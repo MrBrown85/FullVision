@@ -19,7 +19,7 @@ const TEACHER = new Set([
   'tsconfig.json',
   'tests/eval-fixture.js',
   'tests/fixtures/golden-grades.json',
-  'features/print-reports/tests/made.ts',
+  'features/print-reports/tests/madePaper.ts',
   'features/print-reports/tests/sides.json',
 ]);
 

@@ -114,7 +114,7 @@ A right-click, Shift+F10 or the Menu key. On the Mac, here and in H16 and H17: a
 
 | #   | What it does                                                                                    | Today's proof                                    | Web | Mac |
 | --- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------ | --- | --- |
-| F1  | Edit Score; on rubric and Complete/Incomplete work it opens the grader                          | `e/gb-edit-score-guards`                         |     |     |
+| F1  | Edit Score; on rubric and Complete/Incomplete work it opens the grader                          | `e/gb-edit-score-guards`                         | ✓   |     |
 | F2  | Clear Score takes the score and any rubric ticks and keeps the comments; off when there is none | `u/pin-gb-writes`, `u/gb-clear-score-undo-ticks` | ✓   | ✓   |
 | F3  | Mark Missing, Excuse and Mark Late, or their Undo, on scored work too. The score is kept        | `e/gradebook`, `u/pin-gb-writes`                 | ✓   | ✓   |
 | F4  | Add Observation, with the student and the work filled in                                        | `e/observations-capture-strip`                   | ✓   | ✓   |
@@ -129,7 +129,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | G1  | A click on a slanted title acts on the column it leans along             | `e/gb-scores-average`                      | ✓   | ✓   |
 | G2  | The column stays lit while its menu is open                              | None found                                 | ✓   | ✓   |
 | G3  | Return N Graded, naming who is waiting, in one click                     | `u/gb-draft-cells`                         | ✓   | ✓   |
-| G4  | Grade This Assessment opens the grader on the first student shown        | `u/gb-column-menu-keys`                    |     |     |
+| G4  | Grade This Assessment opens the grader on the first student shown        | `u/gb-column-menu-keys`                    | ✓   |     |
 | G5  | View Class Results, with the column's average beside it                  | `e/class-results`                          | ✓   | ✓   |
 | G6  | Edit Assessment Details                                                  | None found                                 | ✓   | ✓   |
 | G7  | Print Rubrics, or Print Scores                                           | `e/reports-print-drafts`                   | ✓   | ✓   |
@@ -192,7 +192,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | #   | What it does                                                                                                           | Today's proof                               | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | --- | --- |
 | K1  | The grid is one Tab stop; the arrows move the selected cell                                                            | `e/gb-keyboard`                             | ✓   | ✓   |
-| K2  | Return or Space opens the grader; Escape lets the cell go                                                              | `e/gb-keyboard`                             |     |     |
+| K2  | Return or Space opens the grader; Escape lets the cell go                                                              | `e/gb-keyboard`                             | ✓   |     |
 | K3  | → on a name goes to the first score, and ← comes back                                                                  | `e/gb-keyboard`                             | ✓   | ✓   |
 | K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` | ✓   | ✓   |
 | K5  | Menus: ↑ ↓ Home End move, Return or Space picks, → and ← open and close a list, Escape closes and gives the focus back | `e/gb-menus`, `u/gb-student-menu`           | ✓   | ✓   |

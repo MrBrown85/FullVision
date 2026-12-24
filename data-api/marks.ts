@@ -50,8 +50,20 @@ export interface Mark {
 type Refusal = 'not allowed' | 'not found' | 'locked' | 'wrong kind of mark' | 'not a possible mark' | 'no room';
 export type Saved = { readonly saved: true } | { readonly saved: false; readonly why: Refusal };
 
+/** What to say when a mark wasn't saved. A device with no room left shows on the sync dot alone. */
+export function refusedWords(answer: Saved): string {
+  if (answer.saved || answer.why === 'no room') return '';
+  if (answer.why === 'not allowed') return 'Not saved. You can look at this class, but not change it.';
+  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to change this score.';
+  return 'Not saved.';
+}
+
 const STATUS_CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' } as const;
 const STATUSES = ['missing', 'excused', 'late'] as const;
+
+export const statusFrom = (code: unknown): Status | null =>
+  STATUSES.find(status => STATUS_CODES[status] === code) ?? null;
+
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 
 function toLevel(entry: Readonly<Record<string, unknown>>): Level | null {
@@ -80,7 +92,7 @@ const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: Ass
     levels: levelsOf({ classId, studentId, assessmentId }),
     points: scoring === 'points' ? numberOf(getPointsScore(classId, studentId, assessmentId)) : null,
     complete: complete === null ? null : complete === 'complete',
-    status: STATUSES.find(status => STATUS_CODES[status] === code) ?? null,
+    status: statusFrom(code),
     locked: isScoreLocked(classId, studentId, assessmentId),
     comment: getScoreComment(classId, studentId, assessmentId),
   };

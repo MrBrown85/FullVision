@@ -13,7 +13,7 @@ import { lookSwift, MADE as LOOK } from '../scripts/tokens-swift.mjs';
 describe('the Swift made from the web', () => {
   it('has every read, save and page rule the Mac is given, and only those', () => {
     const { door, rules } = madeSwift();
-    const calls = text => [...text.matchAll(/public func (\w+)\(/g)].map(m => m[1]).sort();
+    const calls = text => [...text.matchAll(/^ {2}public func (\w+)\(/gm)].map(m => m[1]).sort();
     const listed = (list, own = []) => {
       const files = readdirSync('features').map(page => `features/${page}/mac/${list}.ts`);
       const lists = [...own, ...files.filter(existsSync)];
@@ -76,6 +76,39 @@ describe('the Swift made from the web', () => {
         'Put what planted can do without after',
       );
       expect(() => made('...all: string[]')).toThrow('Give each argument of planted a name');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('hands over a nil as null where the type says so, and leaves out what only some shapes have', () => {
+    const { door, rules } = madeSwift();
+    const struct = (text, name) => text.match(new RegExp(`  public struct ${name}: [^]*?\\n  }`))?.[0] ?? '';
+    const cell = struct(door, 'RowCell');
+    expect(cell).toContain('try values.encode(rowId, forKey: .rowId)');
+    expect(cell).toContain('try values.encode(classId, forKey: .classId)');
+    // `{ change } | { takingBack }`: a rule asks `'change' in undoes`, so Swift's own way is right.
+    expect(struct(rules, 'Undoes')).toContain('public var change: ChangeId?');
+    expect(struct(rules, 'Undoes')).not.toContain('func encode');
+    // Only read, never handed over.
+    expect(struct(door, 'Waiting')).not.toContain('func encode');
+  });
+
+  it('writes both kinds in one struct', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'fv-made-swift-'));
+    const file = path.join(folder, 'planted.ts');
+    const shape = '{ day: string | null; from: string } | { day: string | null; to: string }';
+    writeFileSync(
+      file,
+      `export type Asked = ${shape};\nexport function planted(asked: Asked): number {\n  return 1;\n}\n`,
+    );
+    try {
+      const swift = new Swift();
+      swift.call('planted', file);
+      const made = swift.write('Asked', swift.made.get('Asked')).join('\n');
+      expect(made).toContain('try values.encode(day, forKey: .day)');
+      expect(made).toContain('try values.encodeIfPresent(from, forKey: .from)');
+      expect(made).toContain('try values.encodeIfPresent(to, forKey: .to)');
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }

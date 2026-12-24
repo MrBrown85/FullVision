@@ -3,6 +3,12 @@
 # It leaves the app at ios/build/mac/Build/Products/Debug/FullVision.app.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# One run at a time on a Mac. Every screen test takes its turn on the one main thread, and two runs side by side (a pull
+# request's and main's nightly, twice on Dec 23 2026) starved each other until tests gave up waiting, different ones
+# each time. A second run waits here for the first to end.
+if [ -z "${FV_MAC_TESTS_TURN:-}" ] && command -v lockf >/dev/null; then
+  FV_MAC_TESTS_TURN=1 exec lockf -k -t 1500 /tmp/fullvision-mac-tests.lock bash ios/test-mac.sh "$@"
+fi
 # Swift's test library is Xcode's: the Command Line Tools alone do not have it.
 case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
   *Xcode*) ;;
@@ -14,7 +20,7 @@ node scripts/door-swift.mjs
 # The one class the tests' server knows (TeacherKitTests/OneClass.swift).
 node --input-type=module - <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs';
-import { MADE_CLASS } from './features/print-reports/tests/made.ts';
+import { MADE_CLASS } from './features/print-reports/tests/madePaper.ts';
 import { syntheticClass } from './tests/eval-fixture.js';
 const bundle = syntheticClass();
 const teacher = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 't@example.ca' };
@@ -30,6 +36,8 @@ JS
 # allocator (signal 5 in pas_bitfit_directory_get_first_free_view: nine times on Dec 22 2026, on main too, more often
 # the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not.
 export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
+# LC_ALL=C on each line that reads a log: a crash can cut a "✔" in half, and Apple's grep passes over a line with half a
+# character in it. The crash of Dec 23 2026 got no second go that way.
 # Each test is named as it starts, so a run that hangs says where (one hung for 19 minutes on Dec 23 and named nothing).
 tested() {
   local package=$1 log="ios/build/$1-tests.log"
@@ -38,11 +46,11 @@ tested() {
     if xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" "$@" 2>&1 \
       | tee "$log"; then
       # A test that ends the app ends the run too, and Swift calls that a success: only its last line says all ran.
-      grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$log" && return
+      LC_ALL=C grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$log" && return
       echo "::error::$package: the tests stopped before the end."
       return 1
     fi
-    grep -q 'unexpected signal code 5' "$log" || return 1
+    LC_ALL=C grep -q 'unexpected signal code 5' "$log" || return 1
     echo "::warning::$package: the JavaScript library stopped the tests (signal 5). Running them once more."
   done
   return 1
@@ -55,18 +63,21 @@ for package in TeacherKit TeacherDesk; do
 done
 jobs=()
 for package in TeacherKit TeacherDesk; do
-  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests' &
+  tested "$package" --skip 'GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests' &
   jobs+=($!)
 done
 for job in "${jobs[@]}"; do wait "$job"; done
 # The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
 # the app, and other tests open sheets. A new suite that opens one is named here and in the --skip above.
 tested TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
+# The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
+# letter it typed landed in a box another suite had opened (Dec 23 2026).
+tested TeacherDesk --filter GraderTests
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 tested TeacherDesk --filter GradebookSpeedTests
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
+  LC_ALL=C grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | LC_ALL=C sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
 fi
 # The app itself, signed for this Mac alone.
 xcodebuild build -project ios/TeacherApp.xcodeproj -scheme TeacherMac -destination "platform=macOS" \

@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { chooseCell } from './new-grader.js';
 
 const grid = page => page.getByRole('grid');
 const name = (page, who) => page.getByRole('rowheader').getByRole('link', { name: who });
@@ -93,7 +94,7 @@ test('excuses, clears and copies missing work, in either view (D8 D10 D11)', asy
 });
 
 test('the keyboard opens the menu and its lists, and gets the grid back (K2 K5)', async ({ page }) => {
-  await page.getByRole('gridcell').first().click();
+  await chooseCell(page.getByRole('gridcell').first());
   await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Enter');
   await expect(item(page, 'Open Student Page')).toBeFocused();

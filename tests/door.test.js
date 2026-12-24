@@ -371,6 +371,11 @@ it("gives the Mac the Gradebook's page rules, on the same class the door reads",
   const cell = { classId, studentId: students[0].id, assessmentId: sheet.pieces[0].assessment.id };
   expect(sheet.rows[0].marks[0].shown).toEqual(plain(door.readCellShown(classId, cell.studentId, cell.assessmentId)));
   // The other view, and the rules a screen asks one at a time.
+  const [{ id }] = plain(door.readStudents(classId, 'lastName'));
+  const report = plain(rules.readReportParts(classId, id, 1, 'Term 1', rules.firstReportChoices()));
+  expect(report.state).toBe('here');
+  expect(report.parts.courseGrade.grade).toBe(plain(door.readReportCard(classId, id, 1)).card.courseGrade);
+  expect(report.parts.assessments.groups[0].rows.length).toBeGreaterThan(0);
   const byRow = plain(rules.readSheet(classId, { ...rules.firstChoices(), view: 'competencies' }));
   expect(byRow.pieces.flatMap(piece => piece.columns).every(column => column.row)).toBe(true);
   expect(plain(rules.stepped('scores', { row: 0, column: 0 }, 'ArrowDown', false, 27, 5))).toEqual({
@@ -702,6 +707,19 @@ describe('typing in the Gradebook', () => {
     expect(marked).toBeGreaterThan(0);
     expect(count(after)).toBeGreaterThan(count(before));
     expect(after.missing.length).toBeLessThanOrEqual(5);
+  });
+
+  it('says what a student’s printed report says, and says it again once a mark changes', () => {
+    const [student] = door.readStudents(classId, 'lastName');
+    const read = () => plain(door.readReportCard(classId, student.id, 3));
+    const missing = ({ card }) => card.work.filter(({ status }) => status === 'missing').length;
+    const before = read();
+    expect(before.state).toBe('here');
+    expect(before.card.courseGrade).not.toBe('');
+    const work = door.readAssessments(classId).map(({ id }) => id);
+    const marked = door.markRowCells(classId, student.id, work, ['blank'], 'missing');
+    expect(missing(read())).toBeGreaterThan(missing(before));
+    expect(missing(read()) - missing(before)).toBeLessThanOrEqual(marked);
   });
 
   it('returns the drafts of the students asked about, and takes the grades back', () => {

@@ -55,7 +55,7 @@ describe('a change runs the checks of the apps it reaches', () => {
     ['features/grades-print/web/printBox.ts', false, true],
     ['features/print-reports/web/readSides.ts', false, true],
     ['scripts/teacher-pack/report-page.mjs', false, true],
-    ['features/print-reports/tests/made.ts', false, true],
+    ['features/print-reports/tests/madePaper.ts', false, true],
     ['features/print-reports/tests/sides.json', false, true],
     ['app/base.css', false, true],
     ['features/gradebook/mac/rules.ts', false, true],

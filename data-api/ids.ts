@@ -5,17 +5,21 @@ import { _resolveKnownId } from '../shared/data-pending-ids.ts';
 
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
+/** A question of a quiz. */
 
 export type AssessmentId = Id<'assessment'>;
 export type CategoryId = Id<'category'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
+/** A checkbox under one level of a rubric's row. */
+export type CheckId = Id<'check'>;
 export type ClassId = Id<'class'>;
 export type CompetencyId = Id<'competency'>;
 /** A folder of competencies. */
 export type FolderId = Id<'folder'>;
 export type ModuleId = Id<'module'>;
 export type ObservationId = Id<'observation'>;
+export type QuestionId = Id<'question'>;
 /** What a level is given on: a competency, or a row of a rubric. */
 export type RowId = Id<'row'>;
 /** A sentence starter. */
@@ -38,11 +42,13 @@ export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKn
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');
+export const toCheckId = (value: unknown): CheckId => idOf(value, 'check');
 export const toClassId = (value: unknown): ClassId => idOf(value, 'class');
 export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'competency');
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
+export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');
 export const toStudentId = (value: unknown): StudentId => idOf(value, 'student');

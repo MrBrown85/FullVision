@@ -4,7 +4,14 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { comment, inShort, MADE_CLASS, tallsApart, tallsOf, wordsOn } from '../features/print-reports/tests/made.ts';
+import {
+  comment,
+  inShort,
+  MADE_CLASS,
+  tallsApart,
+  tallsOf,
+  wordsOn,
+} from '../features/print-reports/tests/madePaper.ts';
 
 const LIST = 'features/print-reports/tests/sides.json';
 const TALL = { letter: 792, legal: 1008 };

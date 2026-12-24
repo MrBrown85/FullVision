@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { chooseCell } from './new-grader.js';
 import { addressOf } from './new-gradebook-today.js';
 import { FONTS, useFont } from './wide-font.js';
 import { appBooted } from './app-booted.js';
@@ -278,13 +279,13 @@ test('Show’s counts follow a score, and stay as its options are pressed (B14)'
     expect(await counts()).toEqual(before);
   }
   // A first score is a draft to return. One on work sent in is no longer to grade.
-  await page.getByRole('gridcell', { name: 'Mateo Cruz, Reading a Plant Trial: no score' }).click();
+  await chooseCell(page.getByRole('gridcell', { name: 'Mateo Cruz, Reading a Plant Trial: no score' }));
   await page.keyboard.press('3');
   await page.keyboard.press('Enter');
   await expect.poll(counts).toEqual([before[0], before[1] + 1, before[2]]);
   await page.keyboard.press('Escape');
   await view(page, 'Competencies').click();
-  await page.getByRole('gridcell', { name: /^Amara Osei, Plate Boundaries Explainer, Research Quality/ }).click();
+  await chooseCell(page.getByRole('gridcell', { name: /^Amara Osei, Plate Boundaries Explainer, Research Quality/ }));
   await page.keyboard.press('3');
   await expect.poll(counts).toEqual([before[0] - 1, before[1] + 2, before[2]]);
 });

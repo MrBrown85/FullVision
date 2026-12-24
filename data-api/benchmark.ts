@@ -66,13 +66,13 @@ export interface Benchmark {
   readonly moves: ReadingMoves | null;
 }
 
-const levelOf = (key: string): ReadingLevel => ({
+export const readingLevel = (key: string): ReadingLevel => ({
   level: LEVELS.findIndex(level => level === key) + 1,
   name: textOf(fieldsOf(fieldsOf(DIBELS_LEVELS)[key])['label']),
 });
 
 /** "Intensive" and "Strategic": the level names too long for a score's column. */
-export const LONG_READINGS: readonly string[] = LEVELS.slice(0, 2).map(key => levelOf(key).name);
+export const LONG_READINGS: readonly string[] = LEVELS.slice(0, 2).map(key => readingLevel(key).name);
 
 type Results = ReturnType<typeof dibelsClassResults>;
 
@@ -94,7 +94,7 @@ function windowOf(classId: ClassId, { periods, rows }: Results, key: string): Re
     tested: period.tested,
     words: period.medianWrc === null ? '' : textOf(formatPoints(period.medianWrc)),
     accuracy: period.medianAccuracy === null ? '' : `${textOf(formatPoints(period.medianAccuracy))}%`,
-    levels: order.map(level => ({ ...levelOf(level), readers: (period.ids[level] ?? []).flatMap(readerOf) })),
+    levels: order.map(level => ({ ...readingLevel(level), readers: (period.ids[level] ?? []).flatMap(readerOf) })),
   };
 }
 
@@ -114,8 +114,8 @@ export const readBenchmark = kept((classId: ClassId, assessmentId: AssessmentId)
           same: moved.same.length,
           down: moved.down.map(({ sid, from, to }) => ({
             studentId: toStudentId(sid),
-            from: levelOf(from),
-            to: levelOf(to),
+            from: readingLevel(from),
+            to: readingLevel(to),
           })),
         }
       : null,

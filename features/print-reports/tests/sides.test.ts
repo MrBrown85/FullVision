@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { DrawnReport, PaperPiece } from '../model/sides.ts';
-import { tallsApart, tallsOf } from './made.ts';
+import { tallsApart, tallsOf } from './madePaper.ts';
 import { fillSides, GAP, MARGIN, sideHeight } from '../model/sides.ts';
 
 /** Room for one side of Letter: 994. */
