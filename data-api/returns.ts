@@ -123,10 +123,12 @@ export const returnWords = (count: number) => ({
   question: textOf(GradeState.returnQuestion(count)), // "Return 3 Grades Now?"
 });
 
-/** One of these on its way back stays returned: the Return is the newer choice. */
+/** One of these on its way back stays returned: the Return is the newer choice. One waiting on another student goes
+    on, now, since this Return is what Undo reaches next. */
 function give(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): void {
   const given = fieldsOf(Grader.returnGrades(classId, assessmentId, [...students]))['enrollment_ids'];
   if (listOf(given).some(id => isTakingBack(classId, assessmentId, toStudentId(id)))) keepReturned();
+  else takeBackNow();
 }
 
 /** Returns the one grade that is open, with its group's, and answers whether it was waiting. Returned so, a quiz goes even
