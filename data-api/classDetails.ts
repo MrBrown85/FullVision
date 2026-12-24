@@ -5,19 +5,18 @@ import { fieldsOf, textOf } from './check.ts';
 import { firstIdOf, hasSavedCopy, isClassRead, readClassState } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
+import './layer.ts';
+import { _classUnavailable } from '../shared/class-state.ts';
+import { initData, loadClass } from '../shared/data-class-loading.ts';
+import { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
 import {
-  _classUnavailable,
-  COURSES,
   courseBlockLabel,
-  getActiveCourse,
-  initData,
-  isCourseArchived,
-  loadClass,
   normalizeCourseBlock,
   sortCoursesByBlock,
-  tellData,
   updateCourse,
-} from './layer.ts';
+} from '../shared/data-courses-terms.ts';
+import { tellData } from '../shared/data-heard.ts';
+import { COURSES } from '../shared/data.ts';
 import { isOffline } from './saving.ts';
 import { colourOf, readStudents } from './students.ts';
 

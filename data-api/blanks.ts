@@ -2,7 +2,9 @@
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { blanksMarked, blanksStand, getSaveProblem, markBlanks, unmarkBlanks } from './layer.ts';
+import './layer.ts';
+import { blanksMarked, blanksStand, markBlanks, unmarkBlanks } from '../shared/blank-cells.ts';
+import { getSaveProblem } from '../shared/data-sync-status.ts';
 import { forget, remember } from './undo.ts';
 
 const keyOf = (classId: ClassId, assessmentId: AssessmentId) => `blanks ${classId} ${assessmentId}`;

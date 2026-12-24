@@ -3,26 +3,19 @@ import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
-import {
-  _classBundleEnabled,
-  _classFresh,
-  _classStateText,
-  _isUuid,
-  _refreshState,
-  _useSupabase,
-  ClassCopies,
-  courseLoadFailed,
-  COURSES,
-  courseDisplayName,
-  courseGradeMode,
-  getActiveTerm,
-  getPickerCourses,
-  getReportingTerms,
-  isClassLoaded,
-  isCourseArchived,
-  isSupabaseDegraded,
-  setActiveTerm,
-} from './layer.ts';
+import './layer.ts';
+import { courseGradeMode, getActiveTerm, setActiveTerm } from '../shared/calc.ts';
+import { ClassCopies } from '../shared/class-copies.ts';
+import { _classStateText } from '../shared/class-state.ts';
+import { _classBundleEnabled, _classFresh } from '../shared/data-class-bundle.ts';
+import { courseLoadFailed, isClassLoaded } from '../shared/data-class-loading.ts';
+import { isCourseArchived } from '../shared/data-course-list.ts';
+import { courseDisplayName, getPickerCourses, getReportingTerms } from '../shared/data-courses-terms.ts';
+import { _refreshState } from '../shared/data-server-changes.ts';
+import { _useSupabase } from '../shared/data-state.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { _isUuid } from '../shared/data-utilities.ts';
+import { COURSES } from '../shared/data.ts';
 import { couldNotOpen, isLocked } from './open.ts';
 import { isOffline } from './saving.ts';
 

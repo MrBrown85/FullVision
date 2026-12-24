@@ -4,39 +4,34 @@ import { readAssessments } from './assessments.ts';
 import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
+import './layer.ts';
 import {
-  _fbRead,
-  _isUuid,
-  _safeLSSet,
-  _workRead,
   courseGradeMode,
-  formatDate,
-  getAssessments,
-  getAssignmentStatus,
-  getGoals,
   getOverallProficiency,
-  getQuestionsWaiting,
-  getReflectOnFeedback,
-  getReturnSettings,
   getSectionProficiency,
-  getSections,
-  getStudentQuickObs,
-  getStudentReflections,
-  getStudents,
-  getStudentSubmission,
-  getViewPref,
-  GraderWork,
-  inDemoMode,
   levelFigure,
   levelWord,
-  PROF_LABELS,
-  Questionnaires,
-  refreshCourseFeedback,
-  refreshStudentWork,
   roundLevel,
   studentGradeBadges,
-  StudentVoice,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { PROF_LABELS } from '../shared/constants.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { _fbRead, refreshCourseFeedback } from '../shared/data-feedback-live.ts';
+import { getSections } from '../shared/data-learning-map.ts';
+import { _safeLSSet } from '../shared/data-local-copies.ts';
+import { getStudentQuickObs } from '../shared/data-observations.ts';
+import { getQuestionsWaiting, getReflectOnFeedback, getStudentReflections } from '../shared/data-reflect.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { getAssignmentStatus } from '../shared/data-scoring.ts';
+import { getGoals } from '../shared/data-student-records.ts';
+import { _workRead, getStudentSubmission, refreshStudentWork } from '../shared/data-student-work.ts';
+import { getViewPref } from '../shared/data-term-ratings.ts';
+import { _isUuid, formatDate } from '../shared/data-utilities.ts';
+import { GraderWork } from '../shared/grader.ts';
+import { Questionnaires } from '../shared/questionnaires.ts';
+import { StudentVoice } from '../shared/student-voice.ts';
 
 interface LevelNow {
   readonly text: string;

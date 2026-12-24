@@ -2,7 +2,9 @@
 // or renames passes here, whoever caused it: this screen, another tab, or the server.
 import { fieldsOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { hearData, v2Queue } from './layer.ts';
+import './layer.ts';
+import { hearData } from '../shared/data-heard.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
 import { isSame } from './same.ts';
 
 /** A new item's local id is now the server's. A screen that holds the old id takes the new one. */
