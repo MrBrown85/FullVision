@@ -134,7 +134,7 @@ extension StudentModel {
     guard let id = student?.id else { return }
     visit.setting = nil
     if (try? await rules.levelCleared(classId, studentId: id, id: competency)) == true {
-      say(Labels.overrideCleared, undo: takeBackLast)
+      say(Labels.clearOverride, undo: takeBackLast)
     }
   }
 

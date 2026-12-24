@@ -24,12 +24,8 @@ struct CoreSelfPart: View {
         Spacer(minLength: 0)
         if !core.terms.isEmpty { terms }
       }
-      // As wide as the page where it fits. In a narrow window it scrolls sideways.
-      ViewThatFits(in: .horizontal) {
-        table.frame(minWidth: 760)
-        ScrollView(.horizontal) { table.frame(width: 860) }
-      }
-      .boxed()
+      Sideways(least: 760) { table }
+        .boxed()
     }
   }
 
@@ -113,7 +109,7 @@ struct CoreSelfPart: View {
     }
   }
 
-  /// The student's step, under their name. Where the teacher entered another beside what they sent, that one says You.
+  /// The student's step, under their name. Where the teacher entered another beside what they sent, that one says Set by you.
   @ViewBuilder private func chosen(_ row: Rules.CoreSelfRow, _ step: Int) -> some View {
     let those = row.answers.filter { Int($0.step) == step }
     if those.isEmpty {
@@ -123,7 +119,7 @@ struct CoreSelfPart: View {
       ForEach(those, id: \.by) { answer in
         let isYours = answer.by == .teacher && row.answers.count > 1
         let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
-        Text(isYours ? Labels.you : model.name)
+        Text(isYours ? Labels.setByYou : model.name)
           .font(.system(size: Look.textSm, weight: .bold))
           .foregroundStyle(isYours ? Look.text : Look.surface)
           .lineLimit(1)

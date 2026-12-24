@@ -8,6 +8,7 @@ struct GradesPart: View {
   let shown: Rules.GradesOpen
   let model: StudentModel
   let studentId: Door.StudentId
+  @Environment(\.isNarrowPage) private var isNarrow
 
   var body: some View {
     let tab = shown.tab
@@ -30,7 +31,10 @@ struct GradesPart: View {
 
   /// The grade, and a bar with a part for each category, as wide as its weight and filled to its grade.
   private func course(_ tab: Rules.GradesTab) -> some View {
-    HStack(spacing: 40) {
+    let parts =
+      isNarrow
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space5)) : AnyLayout(HStackLayout(spacing: 40))
+    return parts {
       VStack(alignment: .leading, spacing: 6) {
         label(Labels.courseGrade)
         LevelPill(tab.grade, size: Look.text2xl)

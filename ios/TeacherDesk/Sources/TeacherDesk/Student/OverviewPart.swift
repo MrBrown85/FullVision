@@ -112,6 +112,7 @@ struct GradeNowPart: View {
   let showAll: () -> Void
   @State private var pointed: Pointed?
   @Environment(\.overviewSizes) private var sizes
+  @Environment(\.isNarrowPage) private var isNarrow
 
   var body: some View {
     // Missing beside the grade where there is room, or under it.
@@ -134,7 +135,11 @@ struct GradeNowPart: View {
   }
 
   private var grade: some View {
-    HStack(alignment: .top, spacing: Look.space6) {
+    let parts =
+      isNarrow
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space5))
+      : AnyLayout(HStackLayout(alignment: .top, spacing: Look.space6))
+    return parts {
       VStack(alignment: .leading, spacing: Look.space5) {
         now
         ahead
