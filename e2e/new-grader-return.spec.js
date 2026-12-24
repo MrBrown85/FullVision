@@ -165,6 +165,7 @@ for (const [width, height] of [
   test(`with work showing there is room for a level bar, whatever the comment, ${width} by ${height}`, async ({
     page,
   }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await openGrader(page, HANNAH, CHECKLISTS);
     await page.setViewportSize({ width, height });
     const place = part => part.evaluate(each => each.getBoundingClientRect().toJSON());
@@ -244,6 +245,8 @@ for (const [width, font] of SIZES)
   test(`with no work the message is under the bar and over no criterion, where Tab finds its Undo, ${width} wide, ${font} font`, async ({
     page,
   }) => {
+    // It comes to rest at once.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await openGrader(page, HANNAH, RUBRIC);
     await page.setViewportSize({ width, height: 720 });
     await useFont(page, font);

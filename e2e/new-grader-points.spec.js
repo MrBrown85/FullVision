@@ -294,6 +294,8 @@ for (const [width, font] of SIZES) {
     test(`the page and its Return stay where they are from student to student, on ${work}, ${width} wide, ${font} font`, async ({
       page,
     }) => {
+      // The message comes to rest at once.
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await openGradebook(page, withLongAndGroup);
       await openGrader(page, CECE, work);
       await page.setViewportSize({ width, height: 900 });

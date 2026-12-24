@@ -34,6 +34,15 @@
   background: color-mix(in srgb, currentColor 15%, transparent);
 }
 
+/* Three lines of long words are as tall as two. */
+@media (max-width: 600px) {
+  .message {
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--text-sm);
+    line-height: 18px;
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;

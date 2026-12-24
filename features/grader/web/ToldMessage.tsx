@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { ChangeId } from '../../../data-api/ids.ts';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
+import { placeTold } from './toldPlace.ts';
 import type { Telling, UndoOne } from './useTold.ts';
 
 /** What the message is drawn in. The Grader takes it inside while it is open, where Tab reaches Undo. It is moved, not
@@ -13,8 +14,13 @@ const place = document.body.appendChild(document.createElement('div'));
 export function useToldHere(): RefObject<HTMLDivElement | null> {
   const part = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    part.current?.append(place);
-    return () => document.body.append(place);
+    if (!part.current) return;
+    part.current.append(place);
+    const stop = placeTold(part.current);
+    return () => {
+      stop();
+      document.body.append(place);
+    };
   }, []);
   return part;
 }
@@ -24,6 +30,10 @@ export function ToldMessage({ telling, onUndo }: { readonly telling: Telling; re
   const { last, drop } = telling;
   const change = last?.told.change;
   const before = useRef<Element>(null);
+  const key = last?.key;
+  useLayoutEffect(() => {
+    if (key) place.parentElement?.dispatchEvent(new Event('told'));
+  }, [key]);
   const undo = (one: ChangeId) => {
     onUndo(one);
     if (before.current instanceof HTMLElement) before.current.focus({ preventScroll: true });
