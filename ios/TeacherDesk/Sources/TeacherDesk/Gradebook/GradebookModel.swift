@@ -61,6 +61,7 @@ final class GradebookModel {
   @ObservationIgnored var leaveBox: @MainActor () -> Void = {}
 
   @ObservationIgnored private var read: Read?
+  @ObservationIgnored private var isTrying = false
   /// The sizes the teacher dragged the names and the titles to, or is dragging them to now.
   @ObservationIgnored var kept = GridMeasure.Kept()
   @ObservationIgnored var isDragging = false
@@ -150,6 +151,15 @@ final class GradebookModel {
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
     hasUndo = ((try? await desk.door.lastChange(classId)) ?? nil) != nil
     await results.read()
+  }
+
+  /// Asks again for a class that didn't load, once at a time.
+  func tryAgain() async {
+    guard !isTrying, let classId = desk.classId else { return }
+    isTrying = true
+    defer { isTrying = false }
+    try? await desk.door.readClassAgain(classId)
+    await read()
   }
 
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).

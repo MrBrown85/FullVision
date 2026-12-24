@@ -26,12 +26,12 @@ interface Has {
   readonly marked?: Partial<MissingLate>;
   readonly grade?: string;
   readonly state?: ClassState;
-  readonly problem?: string;
+  readonly problem?: 'offline' | 'failed';
   readonly students?: ReturnType<typeof readStudents>;
 }
 const page = (has: Has = {}) =>
   readDashboard(toClassId('eng'), {
-    readClassProblem: () => has.problem ?? '',
+    readClassProblem: () => has.problem ?? null,
     readClassState: () => has.state ?? 'here',
     readStudents: () => has.students ?? [],
     readClassGrade: () => ({ text: has.grade ?? '', level: has.grade ? 3 : 0, word: has.grade ? 'Proficient' : '' }),
@@ -145,7 +145,7 @@ it.each([
 it('gives why a class could not be opened under the title, and whether asking again could help', () => {
   const problem = 'This class needs a connection to open the first time after the update.';
   const says = { problem: 'This Class Didn’t Load', problemText: problem, hasNoStudents: false };
-  expect(page({ state: 'failed', problem })).toMatchObject({ ...says, canTryAgain: true });
+  expect(page({ state: 'failed', problem: 'offline' })).toMatchObject({ ...says, canTryAgain: true });
   for (const state of ['coming', 'unchecked', 'here', 'offline'] as const)
     expect(page({ state }).canTryAgain).toBe(false);
 });

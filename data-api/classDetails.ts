@@ -2,12 +2,12 @@
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
-import { firstIdOf, hasSavedCopy, isClassRead, readClassState } from './classes.ts';
+import { firstIdOf, isClassRead, readClassState } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './layer.ts';
 import { _classUnavailable } from '../shared/class-state.ts';
-import { initData, loadClass } from '../shared/data-class-loading.ts';
+import { loadClass } from '../shared/data-class-loading.ts';
 import { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
 import {
   courseBlockLabel,
@@ -17,10 +17,10 @@ import {
 } from '../shared/data-courses-terms.ts';
 import { tellData } from '../shared/data-heard.ts';
 import { COURSES } from '../shared/data.ts';
+import { hasSavedCopy } from './readAgain.ts';
+import type { NotRead } from './notRead.ts';
 import { isOffline } from './saving.ts';
 import { colourOf, readStudents } from './students.ts';
-
-type NotRead = 'offline' | 'failed';
 
 export interface ClassDetails {
   readonly id: ClassId;
@@ -83,12 +83,6 @@ export async function readClassesIn(first: ClassId): Promise<void> {
     await loadClass(id);
     tellData('data');
   }
-}
-
-/** For a class that did not load (`problem`). */
-export async function readClassAgain(classId: ClassId): Promise<void> {
-  await initData(classId);
-  tellData('data');
 }
 
 /** What the teacher types about a class. Its grade level is not here: it can change how a percent rounds. */

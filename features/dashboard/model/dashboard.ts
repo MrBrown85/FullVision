@@ -1,6 +1,7 @@
 // What the Dashboard says of a class, card by card: one rule answers for the whole page, on the web and on the Mac.
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClassProblem, readClassState } from '../../../data-api/classes.ts';
+import { CLASS_NOT_READ } from '../../../data-api/notRead.ts';
 import type { ClassGrade, MissingLate } from '../../../data-api/glance.ts';
 import { readClassGrade, readMissingLate } from '../../../data-api/glance.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -145,7 +146,8 @@ export function readDashboard(classId: ClassId, door = DOOR): Dashboard {
   const work = door.readWorkSummary(classId);
   const state = door.readClassState(classId);
   const unsure = UNSURE[state];
-  const problemText = door.readClassProblem(classId);
+  const told = CLASS_NOT_READ[door.readClassProblem(classId) ?? 'failed'];
+  const problemText = door.readClassProblem(classId) ? told.hint || told.title : '';
   const unsureTitle = problemText || state === 'failed' ? LABELS.classFailedTitle : unsure;
   const isEmpty = !door.readStudents(classId, 'lastName').length;
   return {

@@ -401,6 +401,129 @@ test('a class not on this device is loading until the server answers, not empty 
   await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute('href', new RegExp(`course=${next}`));
 });
 
+const [HERE, LATE] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000002${n}`);
+/** Two classes. The server can't be reached for the second, which has Ava and a quiz and no copy on this device. It is
+    the one open at the end. */
+async function openFailed(page) {
+  await mockAuth(page);
+  await page.addInitScript(
+    ([here, late, parts]) => {
+      const { rpc } = window._supabase;
+      window.__e2eFailReads = [late];
+      window._supabase.rpc = async (name, asks) => {
+        if (name === 'get_class_bundle' && asks.p_course_id === late && window.answer) {
+          window.asked += 1;
+          await window.answered;
+        }
+        return rpc(name, asks);
+      };
+      const courses = { [here]: { id: here, name: 'First Class' }, [late]: { id: late, name: 'Late Class' } };
+      localStorage.setItem('gb-courses', JSON.stringify(courses));
+      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: here }));
+      for (const [part, value] of Object.entries(parts))
+        localStorage.setItem(`gb-${part}-${late}`, JSON.stringify(value));
+    },
+    [HERE, LATE, { students: [AVA], assessments: [quiz] }],
+  );
+  await page.goto(NEW_APP + '/gradebook');
+  await expect(page.getByText('This class has no students or assessments yet.')).toBeVisible();
+  // The server has read what it holds.
+  await page.evaluate(
+    late => ['students', 'assessments'].forEach(p => localStorage.removeItem(`gb-${p}-${late}`)),
+    LATE,
+  );
+  await classes(page).selectOption('Late Class');
+  await expect(failure(page)).toBeVisible();
+}
+const failure = page => page.getByRole('main').getByRole('alert').filter({ hasText: /load/i });
+const tryAgain = page => page.getByRole('main').getByRole('button', { name: 'Try Again' });
+const tryingAgain = page => page.getByRole('main').getByRole('button', { name: 'Trying Again…' });
+/** Presses Try Again, with the keyboard unless told how. The server is slow: it answers when `answer` is called. */
+async function pressTryAgain(page, press = () => page.keyboard.press('Enter')) {
+  await page.evaluate(() => {
+    window.asked = 0;
+    window.answered = new Promise(resolve => (window.answer = resolve));
+  });
+  await tryAgain(page).focus();
+  await press();
+  await expect.poll(() => page.evaluate(() => window.asked)).toBe(1);
+}
+/** The server answers: with the class, or that it still can't be reached. */
+const answer = (page, arrives) =>
+  page.evaluate(arrives => {
+    if (arrives) window.__e2eFailReads = null;
+    window.answer();
+  }, arrives);
+
+test('Try Again brings a class that didn’t load, asks once, and keeps the keyboard (A8)', async ({ page }) => {
+  await openFailed(page);
+  const middle = ({ x, y, width }) => [x + width / 2, y];
+  const before = middle(await tryAgain(page).boundingBox());
+  await pressTryAgain(page, async () => {
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+  });
+  await expect(tryingAgain(page)).toBeFocused();
+  await expect(tryingAgain(page)).toHaveAttribute('aria-disabled', 'true');
+  const [across, down] = middle(await tryingAgain(page).boundingBox());
+  expect(across).toBeCloseTo(before[0], 0);
+  expect(down).toBeCloseTo(before[1], 0);
+  await answer(page, true);
+  await expect(names(page)).toHaveText([/^Ava/]);
+  expect(await page.evaluate(() => window.asked)).toBe(1);
+  await expect(tryAgain(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Gradebook', level: 1 })).toBeFocused();
+});
+
+test('Try Again that fails too says so again, and can be pressed again (A8)', async ({ page }) => {
+  await openFailed(page);
+  const words = await failure(page).textContent();
+  await failure(page).evaluate(element => (element.dataset.before = ''));
+  await pressTryAgain(page);
+  await answer(page, false);
+  await expect(tryAgain(page)).toHaveAttribute('aria-disabled', 'false');
+  // A new alert, so a screen reader says the same words again.
+  await expect(failure(page)).not.toHaveAttribute('data-before');
+  await expect(failure(page)).toHaveText(words);
+  await expect(tryAgain(page)).toBeFocused();
+  await pressTryAgain(page, () => tryAgain(page).dblclick());
+  await answer(page, true);
+  await expect(names(page)).toHaveText([/^Ava/]);
+  expect(await page.evaluate(() => window.asked)).toBe(1);
+});
+
+test('a class that didn’t load says so in the approved words, on a card clear of both edges of a phone (A8)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 400, height: 800 });
+  await openFailed(page);
+  await expect(failure(page).locator('p')).toHaveText([
+    'This Class Didn’t Load',
+    'Check your internet connection, then try again. Nothing you saved is lost.',
+  ]);
+  const card = await failure(page).locator('..').boundingBox();
+  expect(card.x).toBeGreaterThanOrEqual(12);
+  expect(card.x + card.width).toBeLessThanOrEqual(400 - 12);
+});
+
+test('an answer to Try Again that comes after another class was picked leaves that class alone (A8)', async ({
+  page,
+}) => {
+  await openFailed(page);
+  await pressTryAgain(page);
+  await classes(page).selectOption('First Class');
+  const isEmpty = page.getByText('This class has no students or assessments yet.');
+  await expect(isEmpty).toBeVisible();
+  await classes(page).focus();
+  await answer(page, true);
+  await expect.poll(() => page.evaluate(id => window.getStudents(id).length, LATE)).toBe(1);
+  await expect(isEmpty).toBeVisible();
+  await expect(classes(page)).toBeFocused();
+  await expect(classes(page)).toHaveValue(HERE);
+  await classes(page).selectOption('Late Class');
+  await expect(names(page)).toHaveText([/^Ava/]);
+});
+
 test('a signed-in teacher’s score is sent, and one typed offline is kept and sent later (A11)', async ({
   page,
   context,

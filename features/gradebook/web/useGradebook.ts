@@ -8,6 +8,7 @@ import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readOverall } from '../../../data-api/overall.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import { canTryAgain } from '../../../data-api/saving.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
 import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
@@ -21,6 +22,7 @@ import { FIRST_CHOICES } from '../model/sheet.ts';
 import type { Show } from '../model/waiting.ts';
 import { nextShow, onlyWaiting, showChoices, showNow } from '../model/waiting.ts';
 import { readLink, useLink } from './useLink.ts';
+import { useTryAgain } from './useTryAgain.ts';
 
 /** What the teacher has chosen to look at. It lasts while the page is open on one class. */
 function useChoices(classId: ClassId) {
@@ -50,10 +52,12 @@ export function useGradebook(classId: ClassId) {
   const show = showNow(waiting, choices.chosen);
   const shown = useMemo(() => onlyWaiting(waiting, show, found, columns), [waiting, show, found, columns]);
   const students = useOrder(classId, shown.students, order);
+  const again = useTryAgain(classId);
   const has = { categories, modules, competencies };
   const counts = {
     problem: useDoor(() => readClassProblem(classId)),
-    state: useDoor(() => readClassState(classId)),
+    state: again.stateShown(useDoor(() => readClassState(classId))),
+    canTryAgain: useDoor(canTryAgain),
     students: everyone.length,
     assessments: everything.length,
     shownStudents: found.length,
@@ -77,6 +81,7 @@ export function useGradebook(classId: ClassId) {
     has,
     chips: chips(filters, has),
     empty: emptyPage(counts, search),
+    again,
   };
 }
 
