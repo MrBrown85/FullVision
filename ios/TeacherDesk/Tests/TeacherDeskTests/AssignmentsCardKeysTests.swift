@@ -64,7 +64,10 @@ struct AssignmentsCardKeysTests {
     try await until { try await at.mark(1).status == .late }
     #expect(try await at.mark(1).points == second.points)
     at.page.type("e", in: box(1))
-    try await until { try await at.mark(1).status == .excused && at.model.keyboard?.at == at.score(2) }
+    try await until {
+      let isExcused = try await at.mark(1).status == .excused
+      return isExcused && at.model.keyboard?.at == at.score(2)
+    }
     at.page.type("n", in: box(2))
     try await until { try await at.mark(2).status == .missing }
   }
@@ -82,7 +85,10 @@ struct AssignmentsCardKeysTests {
     try await until { at.model.keyboard?.at == row(1) }
     try at.page.key("c", 8)
     try await until { at.model.keyboard?.at == row(2) }
-    try await until { try await at.mark(0).complete == false && at.mark(1).complete == true }
+    try await until {
+      let marks = (try await at.mark(0), try await at.mark(1))
+      return marks.0.complete == false && marks.1.complete == true
+    }
   }
 
   @Test("G24 G28 H15: 1 to 4 give a level and go down, 0 clears, and a comment still being typed goes with Return")
