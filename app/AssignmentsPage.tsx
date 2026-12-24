@@ -27,6 +27,7 @@ import {
   studentAt,
   todayAt,
 } from './pages.ts';
+import { useWorkGroups } from '../features/work-groups/web/useWorkGroups.tsx';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
@@ -35,8 +36,10 @@ import { usePicking } from './usePicked.tsx';
 import { ListOpen } from './useRosterPanel.ts';
 import { useRubricBank } from './useRubricBank.tsx';
 import { useTitle } from './useTitle.ts';
+import { useWorkWall } from './useWorkWall.tsx';
 
-/** The words another page, and today's FullVision, put in the address: `?open=<id>`, `?student=<id>`, `?show=tograde`. */
+/** The words another page, and today's FullVision, put in the address: `?open=<id>`, `?student=<id>`, `?show=tograde`. With
+    `open`, `wall=1` has its Work Wall open, and `groups=1` the groups asking on it. */
 const SHOWS: Readonly<Record<string, WorkShow>> = {
   tograde: 'toGrade',
   submitted: 'submitted',
@@ -52,9 +55,15 @@ export function AssignmentsPage() {
   useTitle('FullVision — Assignments');
   // The calendar keeps its month from class to class, until the page is left.
   useEffect(() => forgetMonth, []);
-  const [course, open, show, student, print] = ['course', 'open', 'show', 'student', 'print'].map(name =>
-    textOf(asked[name]),
-  );
+  const [course, open, show, student, print, wall, groups] = [
+    'course',
+    'open',
+    'show',
+    'student',
+    'print',
+    'wall',
+    'groups',
+  ].map(name => textOf(asked[name]));
   useEffect(() => {
     if (!course) return;
     const named = classIdNow(toClassId(course));
@@ -65,11 +74,12 @@ export function AssignmentsPage() {
   return (
     classId && (
       <ClassAssignments
-        key={[classId, open, show, student, print].join('|')}
+        key={[classId, open, show, student, print, wall, groups].join('|')}
         classId={classId}
         open={open ? assessmentIdNow(toAssessmentId(open)) : null}
         show={SHOWS[show ?? ''] ?? null}
         student={student ? toStudentId(student) : null}
+        over={wall ? 'wall' : groups ? 'groups' : null}
         print={print ? assessmentIdNow(toAssessmentId(print)) : null}
       />
     )
@@ -81,12 +91,18 @@ function ClassAssignments(props: {
   readonly open: AssessmentId | null;
   readonly show: WorkShow | null;
   readonly student: StudentId | null;
+  /** What the link has open on the work, over the page. */
+  readonly over: 'wall' | 'groups' | null;
   /** The work whose print box the link opens. */
   readonly print: AssessmentId | null;
 }) {
-  const { classId, open, show } = props;
+  const { classId, open, show, over } = props;
   const { student, setStudent } = useOneStudent(classId, props.student);
-  const { leads, beside } = useLeads(classId, props.print);
+  const { leads, beside } = useLeads(classId, {
+    print: props.print,
+    wall: over === 'wall' ? open : null,
+    groups: over === 'groups' ? open : null,
+  });
   return (
     <>
       <Assignments
@@ -119,17 +135,26 @@ const graderFor =
 
 const check: Leads['check'] = plans => checkCopies(plans, 'Add');
 
-/** What the page opens: the Grader over it, Class Results beside it, and the other pages. */
-function useLeads(classId: ClassId, printed: AssessmentId | null) {
-  const navigate = useNavigate();
+/** What a link has open on a piece of work. */
+type Linked = Readonly<Record<'print' | 'wall' | 'groups', AssessmentId | null>>;
+
+/** The groups on a piece of work, and its Work Wall. The Grader opens over the wall. */
+function useWholeWork(classId: ClassId, linked: Linked, openGrader: OpenGrader, { addWorkPage }: Ways) {
+  const groups = useWorkGroups(classId, linked.groups);
+  const wall = useWorkWall(classId, linked.wall, { openGrader, addWorkPage });
+  const boxes = (
+    <>
+      {groups.box}
+      {wall.box}
+    </>
+  );
+  return { boxes, showAsking: groups.showAsking, changeGroups: groups.change, openWall: wall.openWall };
+}
+
+/** Class Results, beside the page. */
+function useResults(classId: ClassId, ways: Ways, openGrader: OpenGrader, tell: (words: string) => void) {
   const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
-  const { offer, telling } = useMessages(classId);
-  const grading = useGrading(classId, telling);
   const help = useHelp();
-  const go = (href: string) => void navigate({ href }).catch(reportError);
-  const ways = waysFrom(classId, go);
-  const printing = usePrintRubrics(classId, printed && forWork(printed), words => offer.tell(words));
-  const openGrader = graderFor(classId, grading);
   const { panel, open } = useClassResults({
     classId,
     ways: resultWays(classId, ways),
@@ -139,12 +164,32 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
       const everyone = readStudents(classId, 'lastName').map(({ id }) => id);
       if (everyone[0]) openGrader(assessmentId, everyone, everyone[0], opener);
     },
-    onMarked: (count, status) => offer.tell(blanksWords(count, status)),
+    onMarked: (count, status) => tell(blanksWords(count, status)),
   });
   const openResults: Leads['openResults'] = (id, opener) => {
     help.show(null); // it takes the side from Help
     open(id, opener);
   };
+  const beside = (
+    <>
+      {help.at === null && panel}
+      {box}
+    </>
+  );
+  return { beside, openResults };
+}
+
+/** What the page opens: the Grader over it, Class Results beside it, and the other pages. */
+function useLeads(classId: ClassId, linked: Linked) {
+  const navigate = useNavigate();
+  const { offer, telling } = useMessages(classId);
+  const grading = useGrading(classId, telling);
+  const go = (href: string) => void navigate({ href }).catch(reportError);
+  const ways = waysFrom(classId, go);
+  const printing = usePrintRubrics(classId, linked.print && forWork(linked.print), words => offer.tell(words));
+  const openGrader = graderFor(classId, grading);
+  const { boxes, ...whole } = useWholeWork(classId, linked, openGrader, ways);
+  const results = useResults(classId, ways, openGrader, words => offer.tell(words));
   const openOther: Leads['openClass'] = (other, id) => {
     const asks = id ? `?${new URLSearchParams({ open: id }).toString()}` : '';
     openClass(other)
@@ -154,8 +199,8 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
   const bank = useRubricBank(classId, { go, openWork: id => openOther(classId, id) });
   const beside = (
     <>
-      {help.at === null && panel}
-      {box}
+      {results.beside}
+      {boxes}
       {grading.box}
       {printing.box}
       {bank.box}
@@ -165,10 +210,9 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
     <QuizLine classId={classId} assessmentId={id} pageOf={onlyChanged => quizAt(classId, id, onlyChanged)} />
   );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
-  return {
-    leads: { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, openRubrics: bank.open },
-    beside,
-  };
+  const { openResults } = results;
+  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, ...whole };
+  return { leads: { ...leads, openRubrics: bank.open }, beside };
 }
 
 /** Where Class Results leads. */

@@ -5,7 +5,7 @@ import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from '../../../
 import type { Marking } from '../../../data-api/marking.ts';
 import { readMarked, readMarking } from '../../../data-api/marking.ts';
 import { readMark } from '../../../data-api/marks.ts';
-import { readHandIns } from '../../../data-api/studentHandIns.ts';
+import { readGivenOn } from '../../../data-api/studentHandIns.ts';
 import { readPieces } from '../../../data-api/studentPieces.ts';
 import { LABELS } from './labels.ts';
 import { shortDay } from './words.ts';
@@ -65,7 +65,7 @@ function rowsOf(classId: ClassId, studentId: StudentId, id: AssessmentId, markin
 }
 
 export const readRubricCard = kept((classId: ClassId, studentId: StudentId, id: AssessmentId): RubricCard | null => {
-  const handIn = readHandIns(classId, studentId).find(({ assessmentId }) => assessmentId === id);
+  const handIn = readGivenOn(classId, studentId, id);
   const piece = readPieces(classId, studentId).find(each => each.id === id);
   if (!handIn || !piece) return null;
   const isGraded = handIn.state !== 'toGrade' && handIn.mark !== '';

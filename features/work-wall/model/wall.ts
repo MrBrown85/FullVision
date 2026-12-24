@@ -1,0 +1,185 @@
+// The Work Wall's cards: which students show, in what order, and under what headings. The rules are today's
+// (shared/work-wall.ts).
+import { kept } from '../../../data-api/changes.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { HandedIn } from '../../../data-api/studentHandIns.ts';
+import { readStudents } from '../../../data-api/students.ts';
+import type { WallRow } from '../../../data-api/workWall.ts';
+import { readWallRows, readWallViews, WALL_LEVELS } from '../../../data-api/workWall.ts';
+import { LABELS } from './labels.ts';
+
+export type WallSort = 'name' | 'toGrade' | 'level';
+export const WALL_SORTS: readonly { readonly id: WallSort; readonly name: string }[] = [
+  { id: 'name', name: 'Name' },
+  { id: 'toGrade', name: 'To Grade First' },
+  { id: 'level', name: 'Level' },
+];
+
+/** One level, by its number, or how the work stands. */
+export type WallShow = 'all' | 'toGrade' | 'notIn' | `${number}`;
+
+interface WallChip {
+  readonly id: WallShow;
+  readonly name: string;
+  readonly count: number;
+  /** 0 for one that isn't a level's. */
+  readonly level: number;
+}
+
+export interface WallCard {
+  readonly studentId: StudentId;
+  readonly name: string;
+  readonly handedIn: HandedIn | null;
+  /** In place of a first page. '' when there is one, or some writing. */
+  readonly noPage: string;
+  /** "3 pages". '' for one or none. */
+  readonly pages: string;
+  /** "To Grade", "3+". '' for none. */
+  readonly mark: string;
+  readonly level: number;
+  readonly isToGrade: boolean;
+  readonly isDraft: boolean;
+}
+
+interface WallGroup {
+  readonly key: string;
+  /** '' while they are in one list. */
+  readonly name: string;
+  readonly level: number;
+  /** "4 students". */
+  readonly count: string;
+  readonly cards: readonly WallCard[];
+}
+
+export interface Wall {
+  readonly chips: readonly WallChip[];
+  /** What the work can be looked at by, the whole of it first. Null when there is only that. */
+  readonly by: {
+    readonly label: string;
+    readonly choices: readonly { readonly id: string; readonly name: string }[];
+  } | null;
+  readonly groups: readonly WallGroup[];
+  /** Those shown, in the order shown: the Grader steps through them so. */
+  readonly order: readonly StudentId[];
+}
+
+/** To Grade First while work waits, and Level once it is all graded. */
+export const firstSort = (classId: ClassId, id: AssessmentId): WallSort =>
+  readWallRows(classId, id, '').some(({ state }) => state === 'toGrade') ? 'toGrade' : 'level';
+
+/** A pair or group graded together is one piece of work: the member whose pages are in stands for it, or the first. */
+function onePerGroup(rows: readonly WallRow[]): readonly WallRow[] {
+  const standsFor = ({ together }: WallRow) => {
+    const all = rows.filter(row => row.together === together);
+    return all.find(({ handedIn }) => handedIn?.pages.length) ?? all[0];
+  };
+  return rows.filter(row => !row.together || standsFor(row) === row);
+}
+
+function shownOf(rows: readonly WallRow[], show: WallShow): readonly WallRow[] {
+  if (show === 'all') return rows;
+  if (show === 'toGrade') return onePerGroup(rows.filter(({ state }) => state === 'toGrade'));
+  if (show === 'notIn') return rows.filter(({ state }) => state === 'notIn');
+  return rows.filter(({ level }) => level === Number(show));
+}
+
+/** Where a row goes: a lower one is first, and those alike by the level they have, then by name. */
+const RANKS: Readonly<Record<WallSort, (row: WallRow) => number>> = {
+  name: () => 0,
+  toGrade: ({ state }) => (state === 'toGrade' ? 0 : state === 'notIn' ? 2 : 1),
+  level: ({ state, level }) => (state === 'notIn' ? 2 : level ? 0 : 1),
+};
+
+const sorted = (rows: readonly WallRow[], sort: WallSort): readonly WallRow[] =>
+  [...rows].sort((a, b) => RANKS[sort](a) - RANKS[sort](b) || (sort === 'level' ? b.worth - a.worth : 0));
+
+function noPageOf({ handedIn, state }: WallRow): string {
+  if (handedIn?.pages.length || handedIn?.writing.length) return '';
+  if (handedIn?.isOnPaper) return LABELS.onPaper;
+  if (handedIn?.links.length) return LABELS.aLink;
+  return state === 'notIn' ? LABELS.notIn : LABELS.noWork;
+}
+
+const studentsIn = (count: number): string => `${count} ${count === 1 ? 'student' : 'students'}`;
+
+/** Under a heading for each level when they are in order of level, or one level shows. */
+function groupsOf(rows: readonly WallRow[], isByLevel: boolean, cardOf: (row: WallRow) => WallCard) {
+  const groupOf = (key: string, name: string, level: number, inside: readonly WallRow[]): WallGroup => ({
+    key,
+    name,
+    level,
+    count: studentsIn(inside.length),
+    cards: inside.map(cardOf),
+  });
+  const groups = isByLevel
+    ? [
+        ...WALL_LEVELS.map(({ level, name }) =>
+          groupOf(
+            String(level),
+            name,
+            level,
+            rows.filter(row => row.level === level),
+          ),
+        ),
+        groupOf(
+          'none',
+          LABELS.noLevelYet,
+          0,
+          rows.filter(({ level, state }) => !level && state !== 'notIn'),
+        ),
+        groupOf(
+          'notIn',
+          LABELS.notIn,
+          0,
+          rows.filter(({ level, state }) => !level && state === 'notIn'),
+        ),
+      ]
+    : [groupOf('all', '', 0, rows)];
+  return groups.filter(({ cards }) => cards.length > 0);
+}
+
+/** `by`: a criterion or competency to look at the work by, '' for the whole of it. */
+export const readWall = kept((classId: ClassId, id: AssessmentId, sort: WallSort, show: WallShow, by: string): Wall => {
+  const { kind, views } = readWallViews(classId, id);
+  const rows = readWallRows(classId, id, views.some(view => view.id === by) ? by : '');
+  const names = new Map(readStudents(classId, 'lastName').map(student => [student.id, student.name]));
+  const cardOf = (row: WallRow): WallCard => {
+    const pages = row.handedIn?.pages.length ?? 0;
+    const isToGrade = row.state === 'toGrade';
+    return {
+      studentId: row.studentId,
+      name: names.get(row.studentId) ?? '',
+      handedIn: row.handedIn,
+      noPage: noPageOf(row),
+      pages: pages > 1 ? `${pages} pages` : '',
+      mark: isToGrade ? LABELS.toGrade : row.mark,
+      level: row.level,
+      isToGrade,
+      isDraft: row.isDraft && row.mark !== '',
+    };
+  };
+  const chip = (chipId: WallShow, name: string, level = 0): WallChip => ({
+    id: chipId,
+    name,
+    level,
+    count: shownOf(rows, chipId).length,
+  });
+  const shown = sorted(shownOf(rows, show), sort);
+  const groups = groupsOf(shown, sort === 'level' || Number(show) > 0, cardOf);
+  return {
+    chips: [
+      chip('all', LABELS.all),
+      ...WALL_LEVELS.map(({ level, name }) => chip(`${level}`, name, level)),
+      chip('toGrade', LABELS.toGrade),
+      chip('notIn', LABELS.notIn),
+    ],
+    by: views.length
+      ? {
+          label: kind === 'criterion' ? LABELS.criterion : LABELS.competency,
+          choices: [{ id: '', name: LABELS.wholePiece }, ...views],
+        }
+      : null,
+    groups,
+    order: groups.flatMap(({ cards }) => cards.map(({ studentId }) => studentId)),
+  };
+});
