@@ -58,6 +58,7 @@
   align-items: center;
   /* By its button, so a longer grade moves neither. */
   justify-content: flex-end;
+  text-align: right;
   gap: 0 var(--space-2);
   min-width: min-content;
   min-height: var(--control-h);
@@ -95,6 +96,7 @@
   .stands {
     flex: 1 0 100%;
     justify-content: flex-start;
+    text-align: left;
     order: -1;
     min-height: 0;
   }
@@ -118,6 +120,7 @@
   .foot[data-short] .stands {
     flex: 1 0 100%;
     justify-content: flex-start;
+    text-align: left;
     order: -1;
     min-height: 0;
   }

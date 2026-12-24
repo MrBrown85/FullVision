@@ -147,9 +147,10 @@ for (const [width, height] of [
     page,
   }) => {
     await open(page, RUBRIC, width, height);
-    // A Draft from here on, so the foot is as tall throughout.
-    await clear(page, SECOND);
-    await level(page, SECOND, 'Developing').click();
+    // A Draft whatever the levels, so the foot is as tall throughout.
+    await grader(page).getByLabel('Overall Comment').fill('Drafted');
+    await page.keyboard.press('Tab');
+    await expect(grader(page).locator('footer')).toContainText('Not returned yet.');
     await card(page, SECOND)
       .getByRole('button', { name: `Comment on ${SECOND}` })
       .click();
