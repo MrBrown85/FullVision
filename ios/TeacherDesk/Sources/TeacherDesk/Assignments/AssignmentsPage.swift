@@ -29,7 +29,7 @@ struct AssignmentsPage: View {
           .background(Look.activeLight)
       }
       switch view {
-      case .assess: WorkCards(model: model)
+      case .assess: WorkCards(model: model).background(StepKeys(model: model))
       case .calendar: WorkCalendar(model: model)
       case .bulk: BulkEdit(model: model)
       }

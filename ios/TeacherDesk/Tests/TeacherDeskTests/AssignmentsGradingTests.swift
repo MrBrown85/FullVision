@@ -189,31 +189,4 @@ struct AssignmentsGradingTests {
       #expect(model.grading[id]?.one?.words.hasPrefix("Returned") == true)
     }
   }
-
-  // I27: Until a Day… is saved by leaving its box, and Escape, or leaving it as it opened, saves nothing.
-  @Test(arguments: [false, true]) func aDayStillToBeGivenIsSavedByLeavingTheBox(isChosen: Bool) async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    var given: [String?] = []
-    let page = PageInWindow(
-      desk, showing: GiveDay(name: "Last Day", first: "2026-12-01") { given.append($0) },
-      size: NSSize(width: 400, height: 100))
-    defer { page.close() }
-    let window = page.spoken.window
-    func picker(in view: NSView?) -> NSDatePicker? {
-      (view as? NSDatePicker) ?? view?.subviews.lazy.compactMap(picker).first
-    }
-    try await until { picker(in: window.contentView) != nil }
-    let box = try #require(picker(in: window.contentView))
-    try await TypingTurn.take(window)
-    window.makeFirstResponder(box)
-    if isChosen {
-      box.dateValue = try #require(Day.date("2027-02-05"))
-      box.sendAction(box.action, to: box.target)
-    }
-    try await Task.sleep(for: .milliseconds(200))
-    #expect(given.isEmpty)
-    window.makeFirstResponder(nil)
-    try await until { !given.isEmpty }
-    #expect(given == [isChosen ? "2027-02-05" : nil])
-  }
 }

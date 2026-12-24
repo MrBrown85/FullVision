@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 import TeacherKit
 
@@ -21,6 +21,9 @@ final class CalendarModel {
   private(set) var selected: Door.AssessmentId?
   private(set) var openWeeks: [Double] = []
   private(set) var drag: Drag?
+  /// Escape was pressed in a drag that is still going.
+  @ObservationIgnored private var isStopped = false
+  @ObservationIgnored private var escape: Any?
   private(set) var made: [Rules.CalendarDone] = []
   /// Said once in place of the last change: an Undo that came too late.
   private(set) var note = ""
@@ -93,11 +96,26 @@ final class CalendarModel {
 
   // MARK: Dragging
 
-  func drag(_ next: Drag?) { if drag != next { drag = next } }
+  func drag(_ next: Drag?) {
+    guard !isStopped else { return }
+    if drag != next { drag = next }
+    if drag != nil, escape == nil {
+      escape = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] key in
+        guard key.keyCode == 53 else { return key }
+        MainActor.assumeIsolated { self?.stopDrag() }
+        return nil
+      }
+    }
+  }
+
+  /// Escape: nothing moves, and nothing more does until the button is up.
+  private func stopDrag() { (drag, isStopped) = (nil, true) }
 
   func drop() {
     let dropped = drag
-    drag = nil
+    (drag, isStopped) = (nil, false)
+    if let escape { NSEvent.removeMonitor(escape) }
+    escape = nil
     switch dropped {
     case .piece(let id, let kind, let by): move(id, kind, by: by)
     case .days(let from, let to): makeNew(from: from, to: to)

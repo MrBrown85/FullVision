@@ -67,6 +67,9 @@ final class AssignmentsModel {
   /// The class list as it is searched, and the name just pressed there.
   @ObservationIgnored var order: [Door.StudentId] = []
   @ObservationIgnored var justPicked: Door.StudentId?
+  /// Where the keyboard is in the open cards, and where it was as ← or → went to another student.
+  @ObservationIgnored var keyboard: CardPlace?
+  @ObservationIgnored var carried: CardPlace?
 
   /// The last piece deleted on this visit, which ⌘Z puts back, and the heading the keyboard goes to once one has gone.
   var lastDeleted: Door.ChangeId?

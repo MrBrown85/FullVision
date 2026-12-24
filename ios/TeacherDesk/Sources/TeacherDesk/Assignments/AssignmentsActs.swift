@@ -206,6 +206,14 @@ extension AssignmentsModel {
     return true
   }
 
+  /// ← and →. The keyboard stays on the same row, or in the score's box.
+  func stepByKey(_ by: Int) -> Bool {
+    let was = keyboard
+    guard step(by) else { return false }
+    carried = was
+    return true
+  }
+
   /// What is still typed is saved for whom it was typed.
   private func leaveCard() { Task { await boxes.finish() } }
 }

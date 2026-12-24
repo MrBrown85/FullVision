@@ -140,6 +140,7 @@ private struct EditorRowHead: View {
     VStack(alignment: .leading, spacing: Look.space1) {
       FormText(
         label: Labels.criterionName, saved: row.name, prompt: Labels.nameCriterion, lines: 1...4,
+        isUnnamed: row.isUnnamed,
         submit: { if let first = row.cells.first { focus.wrappedValue = .words(row.id, first.key) } },
         type: { act(.row(.rowName, row.id, $0)) }
       )

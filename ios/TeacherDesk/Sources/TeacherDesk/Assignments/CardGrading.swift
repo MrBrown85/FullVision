@@ -33,8 +33,27 @@ struct CardGrading: View {
       }
     }
     .task(id: asked) { await model.readGrading(card) }
-    .onChange(of: at) { was, _ in if case .box(let left) = was { model.boxes.leave(left) } }
+    .onChange(of: at) { was, now in
+      if case .box(let left) = was { model.boxes.leave(left) }
+      model.keyboard = now.map { CardPlace(id: card.id, at: $0) }
+    }
+    .onChange(of: model.grading[card.id]?.blocks.first?.studentId) { carry() }
     .onDisappear { if case .box(let left) = at { model.boxes.leave(left) } }
+  }
+
+  /// Another student by ← or →: the keyboard goes to the same row of theirs.
+  private func carry() {
+    guard let was = model.carried, was.id == card.id, let block = model.grading[card.id]?.blocks.first else { return }
+    model.carried = nil
+    switch was.at {
+    case .row(_, let row?):
+      let line = block.rows.first { $0.rowId == row }.flatMap { $0.line ?? $0.own.first }
+      at = line.map { .row($0.studentId, row) }
+    case .row(_, nil): at = .row(block.studentId, nil)
+    case .box(let box):
+      guard case .score = box.what else { return }
+      at = .box(CardBox(cell: model.cell(card.id, block.studentId), what: .score(called: block.called)))
+    }
   }
 
   @ViewBuilder private func content(_ open: Rules.OpenCard) -> some View {
