@@ -1,5 +1,5 @@
 import type { ClipboardEvent, FocusEvent, KeyboardEvent } from 'react';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { LABELS } from '../model/labels.ts';
 import type { PartKey, WordedKey } from '../model/partList.ts';
 import type { RowRef } from '../model/setup.ts';
@@ -9,6 +9,7 @@ import css from './Handles.module.css';
 import type { OnPage } from './onPage.ts';
 import { useOnPage } from './onPage.ts';
 import parts from './Parts.module.css';
+import { useAsItGoes } from './useAsItGoes.ts';
 
 /** − at the left of a row that can be left off. */
 export function TakeOff({ part, row }: { readonly part: PartKey; readonly row: RowRef }) {
@@ -150,13 +151,12 @@ export function FormWords(props: WordsProps) {
 
 const plain = (words: string | null): string => (words ?? '').replace(/\s+/g, ' ').trim();
 
-/** Saves what is being typed when the page goes with no blur, as Back does. Answers with what to tell it. */
+/** `useAsItGoes`, answering with what to tell it is being typed. */
 function useSavedAsItGoes(save: (typed: string) => void) {
   const typing = useRef<string | null>(null);
-  const saveLast = useEffectEvent(() => {
+  useAsItGoes(() => {
     if (typing.current !== null) save(typing.current);
   });
-  useEffect(() => () => saveLast(), []);
   return (words: string | null) => {
     typing.current = words;
   };
