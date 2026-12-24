@@ -72,7 +72,7 @@ extension GradebookModel {
       }
       guard
         let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: key)
-      else { return say(Rules.GradebookLabels.notSaved, at: at, isRefusal: true) }
+      else { return say(Rules.GradebookLabels.notSavedTip, at: at, isRefusal: true) }
       await took(pressed, at, on: shown)
     }
   }
@@ -134,7 +134,7 @@ extension GradebookModel {
       go(to: cell)
       box = OpenBox(at: open.at, box: open.box, unsaved: text, failures: open.failures + 1)
     }
-    say(Rules.GradebookLabels.notSaved, at: open.at, isRefusal: true)
+    say(Rules.GradebookLabels.notSavedTip, at: open.at, isRefusal: true)
   }
 
   /// Going on from a box in Scores opens the next one, where it takes a typed score.

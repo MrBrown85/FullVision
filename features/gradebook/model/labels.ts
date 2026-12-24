@@ -36,5 +36,5 @@ export const LABELS = {
   key: 'Key',
   bonusUnit: 'bonus',
   /** As a mark refused with no more to say (data-api/marks.ts). */
-  notSaved: 'Not saved.',
+  notSavedTip: 'Not saved.',
 } as const;

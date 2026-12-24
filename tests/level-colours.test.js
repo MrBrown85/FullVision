@@ -54,6 +54,7 @@ const LIGHTER = [
   "RowScoreCell .mark[data-kind='complete']",
   "ScoreCell .cell[data-kind='complete']",
   "ScoreCell .cell[data-kind='incomplete']",
+  'Work .mark[data-level] > .sign',
   // The + or − on a level's own bar, how much is Late, and how many comments are ready.
   "LevelPick .sign[aria-pressed='true']",
   "Owed .owed[data-status='Late'] b",
