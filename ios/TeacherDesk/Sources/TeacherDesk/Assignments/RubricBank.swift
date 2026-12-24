@@ -118,6 +118,14 @@ final class RubricBankModel {
     }
   }
 
+  /// The first rubric in the list is then chosen.
+  func delete(_ id: Door.RubricId) {
+    Task {
+      try? await desk.door.deleteRubric(classId, rubricId: id)
+      if chosen?.id == id { (chosen, isPicked) = (nil, false) }
+    }
+  }
+
   func copyHere() {
     guard let chosen else { return }
     Task {

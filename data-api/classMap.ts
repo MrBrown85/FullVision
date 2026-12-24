@@ -41,6 +41,8 @@ interface MapSubject {
   readonly id: SubjectId;
   readonly name: string;
   readonly colour: string;
+  /** Nothing is under it but competencies removed from the class: it is kept for their scores, and no list shows it. */
+  readonly isGone: boolean;
 }
 export interface ClassMap {
   /** In the teacher's order. */
@@ -95,6 +97,8 @@ export const readClassMap = kept((classId: ClassId): ClassMap => {
   }));
   const named = new Set<FolderId | null>(folders.map(({ id }) => id));
   const sections = rowsIn(map, 'sections').filter(section => tagOf(section)['id']);
+  const removed = listOf(getRemovedSections(classId)).map(row => fieldsOf(fieldsOf(row)['section'])['subject']);
+  const inUse = new Set(sections.map(section => section['subject']));
   return {
     competencies: sections
       .map(toClassCompetency)
@@ -104,6 +108,7 @@ export const readClassMap = kept((classId: ClassId): ClassMap => {
       id: toSubjectId(row['id']),
       name: textOf(row['name']),
       colour: textOf(cssColor(row['color'])),
+      isGone: !inUse.has(row['id']) && removed.includes(row['id']),
     })),
     areFoldersOne: Boolean(getFoldersCountAsOne(classId)),
     courses: listOf(fieldsOf(fieldsOf(COURSES)[classId])['curriculumTags']).map(textOf),

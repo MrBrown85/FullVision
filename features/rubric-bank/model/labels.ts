@@ -23,6 +23,7 @@ export const LABELS = {
   copyToClass: 'Copy to Class',
   duplicate: 'Duplicate',
   rename: 'Rename',
+  deleteRubric: 'Delete Rubric',
   rubricName: 'Rubric name',
   moreActions: 'More actions',
   boxesRule:

@@ -24,6 +24,8 @@ export interface CardMenuLine {
   readonly name: string;
   /** Why it can't be chosen. '' when it can. */
   readonly off: string;
+  /** It is red. */
+  readonly isDanger: boolean;
   /** The list it opens beside it, in groups. */
   readonly lines: readonly (readonly CardMenuLine[])[];
 }
@@ -67,10 +69,11 @@ export interface WorkPage {
   readonly opensFolders: boolean;
 }
 
-const lineOf = ({ id, name, off = '', lines = [] }: MenuLine): CardMenuLine => ({
+const lineOf = ({ id, name, off = '', isDanger, lines = [] }: MenuLine): CardMenuLine => ({
   id,
   name,
   off,
+  isDanger: isDanger === true,
   lines: lines.map(group => group.map(lineOf)),
 });
 

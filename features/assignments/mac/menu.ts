@@ -3,9 +3,10 @@ import { hideChecklists } from '../../../data-api/checklists.ts';
 import { duplicateWork } from '../../../data-api/classCopies.ts';
 import { assignDrafts, unassign } from '../../../data-api/drafts.ts';
 import { hidesChecklists, readLevelWords, setLevelWords } from '../../../data-api/grading.ts';
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, ModuleId } from '../../../data-api/ids.ts';
 import { toModuleId } from '../../../data-api/ids.ts';
-import { moveWorkBeside, moveWorkTo } from '../../../data-api/workOrder.ts';
+import { deleteModule, moveWorkBeside, moveWorkTo } from '../../../data-api/workOrder.ts';
+import { askDelete, askDeleteModule, workDeleted } from '../model/deleting.ts';
 import { UNGROUPED } from '../model/asked.ts';
 import { askEveryone, everyoneSet } from '../model/fill.ts';
 import { besideOf } from '../model/menu.ts';
@@ -57,6 +58,8 @@ const DOES: Readonly<Record<string, (classId: ClassId, id: AssessmentId, at: str
         cardReturned(classId, id);
         return said(null);
       }),
+    delete: (classId, id, _, isSure) =>
+      askedFirst(askDelete(classId, id), isSure, () => said(workDeleted(classId, id))),
   };
 
 /** `line` is its id: "assign", "everyone:4", "module:<id>", or "return" for the card's Return 3 Graded. */
@@ -65,3 +68,10 @@ export function cardMenuChose(classId: ClassId, id: AssessmentId, line: string, 
   const [does, what] = at < 0 ? [line, ''] : [line.slice(0, at), line.slice(at + 1)];
   return DOES[does]?.(classId, id, what, isSure) ?? said(null);
 }
+
+/** Its work stays, in no module. */
+export const moduleDeleteChosen = (classId: ClassId, id: ModuleId, isSure: boolean): WorkAnswer =>
+  askedFirst(askDeleteModule(classId, id), isSure, () => {
+    deleteModule(classId, id);
+    return said(null);
+  });

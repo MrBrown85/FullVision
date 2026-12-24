@@ -1,21 +1,50 @@
-// The class's Recently Deleted, and putting an assessment back from it with every score, comment and hand-in it had
-// (docs/decisions/2026-12-17-recently-deleted.md). Deleting, and Delete Forever, are not here: they wait for Colin's
-// review (CLAUDE.md, rule 2).
+// Deleting an assessment into the class's Recently Deleted, putting it back with every score, comment, hand-in and linked
+// observation it had, and Delete Forever (docs/decisions/2026-12-17-recently-deleted.md). What is taken and what is kept
+// is the data layer's (shared/data-recently-deleted.ts), the same as today's page.
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import { listOf } from './check.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
 import './layer.ts';
+import { remember } from './undo.ts';
 import { RecentlyDeleted } from '../shared/data-recently-deleted.ts';
 
 export interface DeletedWork {
   readonly id: AssessmentId;
   readonly title: string;
+  /** The moment, by which Delete Forever takes only the one listed. */
+  readonly deletedAt: string;
+  readonly goneAfter: string;
   /** "Dec 16" */
   readonly day: string;
   /** "27 days left" */
   readonly left: string;
+}
+
+/** Moves it there, with everything under it. Null when it is gone, or the class can only be looked at. */
+export function deleteWork(classId: ClassId, id: AssessmentId): ChangeId | null {
+  if (!may(classId, 'edit') || !RecentlyDeleted.remove(classId, id)) return null;
+  noteChoice();
+  return remember({
+    classId,
+    cell: null,
+    isApart: true,
+    stands: () => RecentlyDeleted.canUndo(classId, id),
+    takeBack: () => {
+      restoreDeleted(classId, id).catch(() => undefined); // the sync dot says so
+      return () => false;
+    },
+  });
+}
+
+/** Deletes one in the list for good. */
+export async function deleteForever(classId: ClassId, work: DeletedWork): Promise<void> {
+  if (!may(classId, 'edit')) return;
+  const { id, title, deletedAt, goneAfter } = work;
+  const answer = RecentlyDeleted.forever(classId, { id, title, deletedAt, goneAfter });
+  noteChoice();
+  await answer;
 }
 
 /** Whether there is anything there to open. */
@@ -31,6 +60,8 @@ export async function readDeleted(classId: ClassId): Promise<readonly DeletedWor
     ? rows.map(({ id, title, deletedAt, goneAfter }) => ({
         id: toAssessmentId(id),
         title,
+        deletedAt,
+        goneAfter,
         day: DAY.format(new Date(deletedAt)),
         left: RecentlyDeleted.daysLeft(goneAfter),
       }))
