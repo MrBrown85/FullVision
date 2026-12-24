@@ -130,13 +130,12 @@ struct GradebookFrameProofTests {
     let page = try await GradebookWindow(desk)
     defer { page.close() }
     guard !hasStudents else { return }
-    // Add Students goes to today's Dashboard, on this class's students.
+    // Add Students opens this class's own settings, on its students.
     try await until { page.buttonsInPage.count == 1 }
     try page.click(page.buttonsInPage[0])
-    try await until { !page.opened.isEmpty }
-    let course = try #require(desk.classId).rawValue
-    #expect(page.opened.map(\.absoluteString) == ["https://fullvision.ca/dashboard?course=\(course)&manage=students"])
-    #expect(page.grid == nil)
+    let classId = try #require(desk.classId)
+    try await until { desk.place == .classSettings(classId, tab: "students") }
+    #expect(page.opened.isEmpty && page.grid == nil)
   }
 
   // A11: a score typed signed in goes to the server; offline it shows at once and goes when the internet is back; in

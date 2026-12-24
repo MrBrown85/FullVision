@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import TeacherKit
 
@@ -10,9 +11,16 @@ struct UndoMessage: View {
   /// Room left under it.
   static let under: CGFloat = 24
 
-  @Environment(\.colorScheme) private var look
-  @Environment(\.colorSchemeContrast) private var contrast
   private let edge = Look.onFill.opacity(0.3)
+
+  /// Nothing in light, unless Increase Contrast is on.
+  private static let around = Color(
+    nsColor: NSColor(name: nil) { look in
+      let looks: [NSAppearance.Name] = [
+        .aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua,
+      ]
+      return look.bestMatch(from: looks) == .aqua ? .clear : .white.withAlphaComponent(0.3)
+    })
 
   var body: some View {
     HStack(spacing: 12) {
@@ -33,9 +41,7 @@ struct UndoMessage: View {
     .padding(.vertical, 10)
     .background(Look.message, in: .rect(cornerRadius: Look.radius))
     // In dark it is near the colour of the card behind it.
-    .overlay {
-      if look == .dark || contrast == .increased { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(edge) }
-    }
+    .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Self.around) }
     .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
     .padding(.bottom, Self.under)
     .transition(.offset(y: 12).combined(with: .opacity))
