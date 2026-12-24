@@ -142,26 +142,16 @@ struct LevelPicker: View {
   let card: Rules.GraderCard
   let grader: Grader
 
-  /// How much of a name there is room for: every level turns to its short name together, the chosen one last.
-  private enum Names: CaseIterable { case whole, chosenWhole, short }
   private static let signs: CGFloat = 64
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      ForEach(Names.allCases, id: \.self) { bar($0) }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(card.barLabel)
-  }
-
-  private func bar(_ names: Names) -> some View {
     let cell = grader.shown.cell
     return HStack(spacing: 2) {
       ForEach(card.levels, id: \.key) { level in
         Button {
           grader.pick(level.key, on: card.rowId, for: cell)
         } label: {
-          segment(level, names)
+          segment(level)
         }
         .buttonStyle(OnLockedCard())
         .help(level.tip)
@@ -176,15 +166,17 @@ struct LevelPicker: View {
     }
     .padding(2)
     .background(Look.segTrack, in: .rect(cornerRadius: 10))
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(card.barLabel)
   }
 
-  private func segment(_ level: Rules.CardLevel, _ names: Names) -> some View {
-    ZStack {
-      // Every column is as wide as the widest name needs, so they are all alike and the names either all fit or don't.
-      ForEach(card.levels, id: \.key) { each in
-        name(each, names).hidden()
-      }
-      name(level, names).foregroundStyle(level.isChosen ? Look.onMark : Look.text)
+  /// Its whole name where its own column has room for it, with − and + when they are there, and its short one where not.
+  private func segment(_ level: Rules.CardLevel) -> some View {
+    // A rubric's own level has its number for a short name.
+    let short = level.short.isEmpty ? level.number : level.short
+    return ViewThatFits(in: .horizontal) {
+      name([level.number, level.name].filter { !$0.isEmpty }.joined(separator: " "), level)
+      if !short.isEmpty { name(short, level) }
     }
     .padding(.horizontal, Look.space1)
     .frame(maxWidth: .infinity, minHeight: 34)
@@ -192,12 +184,10 @@ struct LevelPicker: View {
     .contentShape(.rect)
   }
 
-  private func name(_ level: Rules.CardLevel, _ names: Names) -> some View {
-    // A rubric's own level has its number for a short name.
-    let short = level.short.isEmpty ? level.number : level.short
-    let isShort = !short.isEmpty && (names == .short || names == .chosenWhole && !level.isChosen)
-    return Text(isShort ? short : [level.number, level.name].filter { !$0.isEmpty }.joined(separator: " "))
+  private func name(_ words: String, _ level: Rules.CardLevel) -> some View {
+    Text(words)
       .font(.system(size: Look.textBase, weight: level.isChosen ? .bold : .medium))
+      .foregroundStyle(level.isChosen ? Look.onMark : Look.text)
       .lineLimit(1)
       .padding(.trailing, level.isChosen && card.signs != nil ? Self.signs : 0)
   }
