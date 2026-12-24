@@ -118,6 +118,8 @@ struct ReviewSheet: View {
   let report: Double
   @State private var shown: Rules.ReviewDrawn?
   @State private var isEnded = false
+  /// The suggestion whose Keep has the keyboard, or "done".
+  @FocusState private var on: String?
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -141,6 +143,7 @@ struct ReviewSheet: View {
           Spacer()
           Button(Labels.later) { end(isDone: false) }.help(Labels.laterTip)
           Button(Labels.done) { end(isDone: true) }.buttonStyle(.borderedProminent).help(Labels.doneTip)
+            .focused($on, equals: "done")
         }
       }
     }
@@ -153,6 +156,8 @@ struct ReviewSheet: View {
     .task(id: model.desk.version) {
       shown = try? await model.rules.readReviewSheet(model.classId, report: report)
     }
+    // The next moves up, and the keyboard with it.
+    .onChange(of: shown?.shown.map(\.key)) { on = shown?.shown.first?.key ?? "done" }
   }
 
   private func suggestion(_ one: Rules.SuggestionDrawn) -> some View {
@@ -165,6 +170,7 @@ struct ReviewSheet: View {
         Spacer()
         Button(Labels.skip) { answer(one.key, isKept: false) }
         Button(Labels.keep) { answer(one.key, isKept: true) }.buttonStyle(.borderedProminent)
+          .focused($on, equals: one.key)
       }
     }
     .fixedSize(horizontal: false, vertical: true)

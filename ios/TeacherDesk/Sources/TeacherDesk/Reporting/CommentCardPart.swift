@@ -175,6 +175,8 @@ struct NoticeLine<Buttons: View>: View {
       Text(words).fixedSize(horizontal: false, vertical: true)
       HStack(spacing: Look.space3) { buttons }.buttonStyle(.plain).fontWeight(.bold)
     }
+    .onAppear { AccessibilityNotification.Announcement(words).post() }
+    .spoken(words)
     .font(.system(size: Look.textSm))
     .foregroundStyle(Look.noticeText)
     .padding(.horizontal, Look.space3)

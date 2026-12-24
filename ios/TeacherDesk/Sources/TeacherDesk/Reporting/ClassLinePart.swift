@@ -81,9 +81,13 @@ private struct ClassLineMenu: View {
   let model: WriteCommentsModel
   @Binding var isOpen: Bool
   @State private var isWriting = false
+  /// The line of the menu with the keyboard.
+  @FocusState private var on: String?
+  @FocusState private var isOnButton: Bool
 
   var body: some View {
     Button("\(menu.name) ▾") { isOpen = true }
+      .focused($isOnButton)
       .controlSize(.small)
       .help(menu.tip)
       .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -91,8 +95,31 @@ private struct ClassLineMenu: View {
           .frame(width: 440)
           .frame(maxHeight: 440)
           .fixedSize(horizontal: false, vertical: true)
-          .onDisappear { isWriting = false }
+          .onAppear { on = rows.first }
+          .onKeyPress(keys: [.upArrow, .downArrow, .home, .end], action: move)
+          .onDisappear { (isWriting, isOnButton) = (false, true) }
       }
+  }
+
+  /// Every line, in the order drawn: the ones to pick, then the ones to tick, which start with "tick ".
+  private var rows: [String] {
+    let ticked = menu.choices.filter(\.isOn).map(\.id)
+    return (ticked.isEmpty ? [] : ticked + ["none"]) + menu.choices.map { "tick \($0.id)" }
+  }
+
+  /// The arrows go round, and Home and End go to the ends.
+  private func move(_ press: KeyPress) -> KeyPress.Result {
+    guard !isWriting, !rows.isEmpty else { return .ignored }
+    let at = on.flatMap(rows.firstIndex) ?? -1
+    let to =
+      switch press.key {
+      case .home: 0
+      case .end: rows.count - 1
+      case .upArrow: at <= 0 ? rows.count - 1 : at - 1
+      default: (at + 1) % rows.count
+      }
+    on = rows[to]
+    return .handled
   }
 
   private var choices: some View {
@@ -115,6 +142,12 @@ private struct ClassLineMenu: View {
           }
         )
         .toggleStyle(.checkbox)
+        .focusable()
+        .focused($on, equals: "tick \(choice.id)")
+        .onKeyPress(keys: [.space, .return]) { _ in
+          model.does { try await $0.lineTicked($1, kind: kind, line: choice.id, isOn: !choice.isOn) }
+          return .handled
+        }
         .fixedSize(horizontal: false, vertical: true)
       }
       if isWriting {
@@ -132,10 +165,11 @@ private struct ClassLineMenu: View {
   }
 
   private func pick(_ id: String, _ text: String, _ about: String, isUsed: Bool) -> some View {
-    Button {
+    let choose = {
       model.does { try await $0.linePicked($1, kind: kind, line: id) }
       isOpen = false
-    } label: {
+    }
+    return Button(action: choose) {
       HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
         Image(systemName: "checkmark").opacity(isUsed ? 1 : 0).accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 1) {
@@ -148,6 +182,12 @@ private struct ClassLineMenu: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .focusable()
+    .focused($on, equals: id)
+    .onKeyPress(keys: [.space, .return]) { _ in
+      choose()
+      return .handled
+    }
     .accessibilityAddTraits(isUsed ? .isSelected : [])
   }
 }
