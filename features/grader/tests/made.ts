@@ -160,6 +160,7 @@ export const madeDoor = (more: Partial<GraderReads & GraderActs> = {}): GraderRe
   readStudents: () => [ana, ben, cy],
   readStudentWork: () => null,
   didWorkFail: () => false,
+  whatIsIn: () => 'nothing',
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),
   readPoints: () => ({ points: null, problem: '' }),

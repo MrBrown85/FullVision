@@ -45,7 +45,9 @@ export function StudentWork({ cell, work, pictures }: StudentWorkProps) {
 }
 
 /** Where it was opened with room for work, and the class's list then had none to show. */
-export const NoWork = () => <div className={css['pane']} />;
+export const NoWork = ({ words }: { readonly words: string }) => (
+  <div className={css['pane']}>{words && <Said words={words} />}</div>
+);
 
 interface PageProps {
   readonly cell: Cell;

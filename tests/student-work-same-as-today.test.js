@@ -7,7 +7,7 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { noteChoice } from '../data-api/changes.ts';
-import { lookForHandIns, openPicture, openWriting, readStudentWork } from '../data-api/studentWork.ts';
+import { lookForHandIns, openPicture, openWriting, readStudentWork, whatIsIn } from '../data-api/studentWork.ts';
 import { readGrader } from '../features/grader/model/grader.ts';
 import { openOn } from '../features/grader/model/queue.ts';
 import { settle } from './helpers/fake-supabase.js';
@@ -367,6 +367,31 @@ it('never says Not In over a recording or a link that is in, though the piece ta
     keepWork([], { takes_recording: false, group_work: 'group' });
     noteChoice();
     expect(rebuilt(1).work.chip).toBe(null);
+  }
+});
+
+it('says nothing was handed in, and not over a recording, where the piece takes no work', () => {
+  newClass();
+  keepWork([], {}, { send_work: false });
+  keepRecording(0, { parts: [{ id: 'one' }] });
+  noteChoice();
+  expect(readStudentWork(cid, who[0], piece)).toBe(null);
+  expect(rebuilt(0).noWork).toContain('Recordings and links aren’t here yet.');
+  expect(rebuilt(1).noWork).toBe('Nothing handed in.');
+});
+
+it.each(['reading', 'failed'])('doesn’t know what is in while the list is %s', async load => {
+  const session = signedIn(() =>
+    load === 'reading' ? new Promise(() => {}) : { data: null, error: { message: 'no' } },
+  );
+  try {
+    lookForHandIns(cid);
+    await settle();
+    expect(readStudentWork(cid, who[0], piece).load).toBe(load);
+    expect(whatIsIn({ classId: cid, studentId: who[0], assessmentId: piece })).toBe('unknown');
+  } finally {
+    session.signOut();
+    clearClass(cid);
   }
 });
 

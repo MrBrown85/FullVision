@@ -66,7 +66,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
             (shown.work ? (
               <StudentWork key={shown.workCell.studentId} cell={shown.workCell} work={shown.work} pictures={pictures} />
             ) : (
-              <NoWork />
+              <NoWork words={shown.noWork} />
             ))}
           <div className={css['grading']}>
             <div ref={work} className={css['work']}>
