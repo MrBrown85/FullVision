@@ -172,8 +172,9 @@ struct ObservationsTests {
     try answerOlder()
     mac.server.hold("get_class_bundle")
     let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
+    let asked = mac.server.count("get_class_bundle")
     let opening = Task { await page.desk.openClass(next) }
-    try await until { page.desk.classId == next }
+    try await until { mac.server.count("get_class_bundle") > asked }
     let visit = ObservationsModel(page.desk, next)
     for _ in 0..<3 { try await visit.read() }
     #expect(asks == 0)
@@ -205,6 +206,7 @@ struct ObservationsTests {
     #expect(page.has("Only in the second.") && !page.has("Long ago.") && !page.has("The newest."))
   }
 
+  // The class on screen stays until the next is ready (Colin, Dec 24 2026): never one's notes under the other's name.
   @Test func anotherClassShowsNothingOfTheLast() async throws {
     try mac.serve([Note("Only in the first.")], hasOther: true)
     let page = PageInWindow(try await mac.signedIn(), at: Self.here)
@@ -213,12 +215,13 @@ struct ObservationsTests {
     try mac.serve([Note("Only in the second.")], hasOther: true)
     mac.server.hold("get_class_bundle")
     let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
+    let asked = mac.server.count("get_class_bundle")
     let opening = Task { await page.desk.openClass(next) }
-    try await until { page.desk.classId == next }
-    try await until { !page.has("Only in the first.") }
-    #expect(!page.has("No Observations Yet"))
+    try await until { mac.server.count("get_class_bundle") > asked }
+    #expect(page.desk.classId != next && page.has("Only in the first."))
     mac.server.letGo("get_class_bundle")
     await opening.value
+    #expect(page.desk.classId == next && !page.has("No Observations Yet"))
     try await page.shows("Only in the second.")
     #expect(!page.has("Only in the first."))
   }

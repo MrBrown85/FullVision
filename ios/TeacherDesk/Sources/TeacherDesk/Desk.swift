@@ -119,7 +119,7 @@ public final class Desk {
   /// The reads of what the data layer holds, to tell one that comes back out of date.
   @ObservationIgnored private var reads = ReadOrder()
   /// The class picked, until it is ready to show. The one before it stays on screen.
-  @ObservationIgnored private var picked: Door.ClassId?
+  private var picked: Door.ClassId?
 
   /// Demo Mode keeps its sample class in `demo`, apart from the teacher's own classes and unsent changes in `store`.
   /// `resources` holds door-pack.js and print-page.html, which the app's build makes (scripts/build-door-pack.mjs).
@@ -286,18 +286,24 @@ public final class Desk {
     try? await door.setRosterOpen(open)
   }
 
+  /// What is on screen takes no press and no key: another class is on its way, or the teacher is signing out.
+  var isWaiting: Bool { picked != nil || isLocked || isLeaving }
+
+  /// The class picked last is the one that opens, the one on screen among them.
   func openClass(_ id: Door.ClassId) async {
-    guard id != classId, await mayLeaveWork() else { return }
+    guard id != picked ?? classId, await mayLeaveWork() else { return }
     if case .student = place, await !mayLoseTyped() { return }
     picked = id
     _ = try? await door.openClass(id)
     guard picked == id else { return }  // Another was picked since, and shows when it is ready.
-    switch place {
-    case .student, .addWork, .quiz: place = .page(.dashboard)
-    case .page, .classSettings, .starters: break
-    }
-    commentOn = nil
     picked = nil
+    if id != classId {
+      switch place {
+      case .student, .addWork, .quiz: place = .page(.dashboard)
+      case .page, .classSettings, .starters: break
+      }
+      commentOn = nil
+    }
     await changed()
   }
 

@@ -17,9 +17,13 @@ public protocol EngineHost: AnyObject, Sendable {
   func changeAccount(_ json: String) async -> Auth.Problem?
   /// A line to the server for live changes. Nil when there is none to be had.
   func line(to address: URL) -> (any LiveLine)?
+  /// What pictures and edge functions are asked over: the same connection as everything else, so nothing a test does goes
+  /// past its stand-in server.
+  nonisolated var connection: URLSession { get }
 }
 
 extension EngineHost {
+  public nonisolated var connection: URLSession { .shared }
   public func signInAgain(password: String) async -> Auth.Problem? { Auth.noConnection }
   public func changeAccount(_ json: String) async -> Auth.Problem? { Auth.noConnection }
   public func line(to address: URL) -> (any LiveLine)? { nil }

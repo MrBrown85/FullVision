@@ -1,4 +1,5 @@
 import Foundation
+import Testing
 
 @testable import TeacherKit
 
@@ -34,6 +35,7 @@ public final class StandInServer: @unchecked Sendable {
   private var password = StandInServer.password
 
   public init(folder: URL) throws {
+    _ = Stray.isStopped
     let served = try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appending(path: "answers.json")))
     answers = served as? [String: Any] ?? [:]
     let setup = URLSessionConfiguration.ephemeral
@@ -140,6 +142,27 @@ public final class StandInServer: @unchecked Sendable {
     }
     let value: Any = request.name == "token" ? signedIn(3600) : lock.withLock { answers[request.name] ?? NSNull() }
     return (200, (try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed)) ?? Data())
+  }
+}
+
+/// A request on the Mac's own connection, past every stand-in: it is refused, and the run fails. On Dec 24 2026 a test's
+/// card requests reached the real server that way. A connection the app makes for itself can't be seen from here, so
+/// .swiftlint.yml allows none.
+public final class Stray: URLProtocol, @unchecked Sendable {
+  /// The one address the guard's own test asks for. No such site can exist.
+  public static let proof = URL(string: "https://guard.invalid/asked")!
+  /// Put on once and never taken off.
+  public static let isStopped = URLProtocol.registerClass(Stray.self)
+
+  override public static func canInit(with request: URLRequest) -> Bool { true }
+  override public static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+  override public func stopLoading() {}
+
+  override public func startLoading() {
+    if let url = request.url, url != Self.proof {
+      Issue.record("Asked for outside the stand-in server: \(url.host() ?? "")\(url.path())")
+    }
+    client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
   }
 }
 
