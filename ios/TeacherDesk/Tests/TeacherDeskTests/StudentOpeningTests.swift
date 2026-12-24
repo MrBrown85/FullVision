@@ -94,13 +94,18 @@ struct StudentOpeningTests {
     try await before.studentShown()
     #expect(![Labels.checking, Shared.classFailed].contains(where: before.has))
     before.close()
+    let kept = try #require(before.desk.classId).rawValue
+    try await until { mac.kept.contains { $0.contains("students") && $0.contains(kept) } }
     if isSlow {
       mac.server.hold("get_class_bundle")
     } else {
       mac.server.refuse("get_class_bundle", 500, #"{"message":"Failed to fetch"}"#)
     }
     let desk = try mac.desk()
-    await desk.open()
+    // Not waited for here: with nothing kept it would wait for the held answer for good.
+    let opening = Task { await desk.open() }
+    defer { mac.server.letGo("get_class_bundle") }
+    try await until { desk.phase == .open }
     let page = PageInWindow(desk, at: .student(id))
     defer { page.close() }
     let why = isSlow ? Labels.checking : Shared.classFailed
@@ -116,6 +121,7 @@ struct StudentOpeningTests {
     }
     try await until { !page.has(why) }
     #expect(page.studentTabs.first?.words.contains(Shared.missing) == true)
+    await opening.value
   }
 
   @Test func aClassOnItsWaySaysNothingOfItYet() async throws {

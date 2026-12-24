@@ -99,7 +99,7 @@ private struct Tag: View {
       case .iep: (Look.score2Text, Look.score2Bg)
       case .modified: (Look.modBadge, Look.modBadge.opacity(0.1))
       }
-    Text(says.code.isEmpty ? says.words : "\(Text(says.code).bold()) \(says.words)")
+    (says.code.isEmpty ? Text(says.words) : Text("\(Text(says.code).bold()) \(says.words)"))
       .font(.system(size: Look.textXs, weight: .semibold))
       .foregroundStyle(ink)
       .padding(.horizontal, Look.space2)
