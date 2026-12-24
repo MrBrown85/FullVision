@@ -31,10 +31,10 @@ function useOlder(classId: ClassId) {
   const isHere = useDoor(() => readClassState(classId)) === 'here';
   const asked = useRef<ClassId>(null);
   useEffect(() => {
-    if (!isHere || asked.current === classId) return;
+    if (!isHere) return;
     asked.current = classId;
     askForOlder(classId);
-  }, [classId, isHere]);
+  });
 }
 
 /** The class's notes, which of them the teacher asked for, how many show, and whose private words do. All of it starts
