@@ -2,7 +2,6 @@
 // what counts is what the packs hold, asked of the packs themselves: a file that goes into one is never missed.
 //
 //   git diff --name-only … | node scripts/ios-changes.mjs     prints students=true|false and teacher=true|false
-import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { packDoorForMac } from './build-door-pack.mjs';
 import { packTeacherPack } from './build-teacher-pack.mjs';
@@ -34,7 +33,16 @@ export function reached(changed, held) {
   return { students, teacher: students || changed.some(file => TEACHER.has(file) || held.has(file)) };
 }
 
+/** Everything piped in. A plain read of a pipe with nothing in it yet fails (EAGAIN): a release's long list of changed
+ * files did that on Dec 24 2026, where a pull request's short one never had. */
+async function piped() {
+  process.stdin.setEncoding('utf8');
+  let text = '';
+  for await (const part of process.stdin) text += part;
+  return text;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { students, teacher } = reached(readFileSync(0, 'utf8').split('\n'), await packedFrom());
+  const { students, teacher } = reached((await piped()).split('\n'), await packedFrom());
   console.log(`students=${students}\nteacher=${teacher}`);
 }
