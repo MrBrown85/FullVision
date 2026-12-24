@@ -314,10 +314,9 @@ test('Demo Mode: a grade returned again while its Take Back waits stays returned
   await expect(toast).toBeVisible();
   const changed = await cellOf(sids[0]).innerText();
   expect(changed).not.toBe(before);
-  // The slanted names overlap, so the right-click is sent to this column's own name.
-  await page
-    .locator('.gb-grid-colhead[data-aid="' + aid + '"] .gb-grid-colhead-label')
-    .dispatchEvent('contextmenu', { clientX: 400, clientY: 200 });
+  // The column's menu from the keyboard: the slanted names overlap, so a right-click could land on the next one.
+  await page.locator('.gb-grid-colhead[data-aid="' + aid + '"] .gb-grid-colhead-label').focus();
+  await page.keyboard.press('Shift+F10');
   await page.locator('.gb-ctx-menu .gb-ctx-return').click();
   await step();
   expect(await stateOf(sids[0])).toBe('returned');
