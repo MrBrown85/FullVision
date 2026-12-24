@@ -13,8 +13,8 @@ export function useBulletins(classId: ClassId): BulletinsPage {
   const isWaiting = useDoor(isLocked);
   useEffect(() => {
     if (isWaiting) return;
-    followBulletins(classId);
-    return leaveBulletins;
+    const ticket = followBulletins(classId);
+    return () => leaveBulletins(ticket);
   }, [classId, isWaiting]);
   return useDoor(() => readBulletinsPage(classId));
 }

@@ -33,6 +33,7 @@ const [LAB, DRAFT, GONE] = [U(51), U(52), U(53)];
 let classes = 500;
 let cid;
 let server;
+let ticket;
 const reset = [];
 
 beforeEach(() => {
@@ -42,7 +43,7 @@ beforeEach(() => {
   cid = newClass();
 });
 afterEach(() => {
-  leaveBulletins();
+  leaveBulletins(ticket);
   for (const undo of reset.splice(0)) undo();
   server.signOut();
   vi.useRealTimers();
@@ -320,9 +321,9 @@ describe('the door', () => {
     const other = newClass();
     const waiting = {};
     server.fake.on('list_bulletins', ({ p_course_id: id }) => new Promise(resolve => (waiting[id] = resolve)));
-    followBulletins(cid);
+    ticket = followBulletins(cid);
     await settle();
-    followBulletins(other);
+    ticket = followBulletins(other);
     await settle();
     waiting[cid](answer([row(ago(0), { body: 'For the first class' })]));
     await settle();
@@ -368,10 +369,10 @@ describe('the door', () => {
       vi.advanceTimersByTime(seconds * 1000);
       await settle();
     };
-    followBulletins(newClass()); // another class takes its place
+    ticket = followBulletins(newClass()); // another class takes its place
     await settle();
     asked = 0;
-    followBulletins(cid);
+    ticket = followBulletins(cid);
     const counts = [];
     for (const step of [
       () => wait(0),
@@ -384,10 +385,33 @@ describe('the door', () => {
       await step();
       counts.push(asked);
     }
-    leaveBulletins();
+    leaveBulletins(ticket);
     await wait(60);
     await show('visible');
     expect([...counts, asked]).toEqual([1, 2, 3, 3, 3, 4, 4]);
+  });
+
+  it.each([
+    ['another class', () => newClass()],
+    ['the same class', id => id],
+  ])('is left by whoever follows now, not by a page that has gone, when %s was opened after it', async (_, nextOf) => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: NOW });
+    const asked = [];
+    server.fake.on('list_bulletins', ({ p_course_id: id }) => (asked.push(id), answer([])));
+    const next = nextOf(cid);
+    const wait = async () => {
+      asked.length = 0;
+      vi.advanceTimersByTime(15_000);
+      await settle();
+      return asked.slice();
+    };
+    const first = followBulletins(cid);
+    ticket = followBulletins(next);
+    await settle();
+    leaveBulletins(first);
+    expect(await wait()).toEqual([next]);
+    leaveBulletins(ticket);
+    expect(await wait()).toEqual([]);
   });
 
   it('says something changed only when it did: the state, a bulletin, a count, the day or who is paused', async () => {
@@ -420,7 +444,7 @@ describe('the door', () => {
     let paused;
     serverHas([one], { paused: 1 });
     server.fake.on('list_student_page_options', () => new Promise(resolve => (paused = resolve)));
-    followBulletins(cid);
+    ticket = followBulletins(cid);
     await settle();
     expect(readersWords(readReaders(cid)).paused).toBe('1 Not Counted (Page Paused)');
     changes = 0;

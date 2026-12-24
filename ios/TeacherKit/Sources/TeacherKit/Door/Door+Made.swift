@@ -953,7 +953,7 @@ extension Door {
   public func clearScore(_ cell: Cell) async throws -> Saved { try await ask("clearScore", cell) }
   public func countToGrade() async throws -> Double? { try await ask("countToGrade") }
   public func findCopies(_ classId: ClassId, assessmentId: AssessmentId) async throws -> [WorkCopy] { try await ask("findCopies", classId, assessmentId) }
-  public func followBulletins(_ classId: ClassId) async throws { try await tell("followBulletins", classId) }
+  public func followBulletins(_ classId: ClassId) async throws -> Double { try await ask("followBulletins", classId) }
   public func forgetClasses() async throws { try await tell("forgetClasses") }
   public func hasMarkedBlanks(_ classId: ClassId, assessmentId: AssessmentId) async throws -> Bool { try await ask("hasMarkedBlanks", classId, assessmentId) }
   public func hasMarkedRow(_ classId: ClassId, studentId: StudentId) async throws -> Bool { try await ask("hasMarkedRow", classId, studentId) }
@@ -965,7 +965,7 @@ extension Door {
   public func isTooOld() async throws -> Bool { try await ask("isTooOld") }
   public func keepReturned() async throws { try await tell("keepReturned") }
   public func lastChange(_ classId: ClassId) async throws -> ChangeId? { try await ask("lastChange", classId) }
-  public func leaveBulletins() async throws { try await tell("leaveBulletins") }
+  public func leaveBulletins(_ ticket: Double) async throws { try await tell("leaveBulletins", ticket) }
   public func lookForQuizzes(_ classId: ClassId) async throws { try await tell("lookForQuizzes", classId) }
   public func makeAllMyData() async throws -> MadeFile? { try await ask("makeAllMyData") }
   public func markBlankCells(_ classId: ClassId, assessmentId: AssessmentId, studentIds: [StudentId], status: BlankStatus) async throws -> Double { try await ask("markBlankCells", classId, assessmentId, studentIds, status) }

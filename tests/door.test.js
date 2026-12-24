@@ -204,7 +204,7 @@ it('brings the Mac a class’s bulletins, and has its screens read again only wh
   const { FullVisionDoor: door, FullVisionRules: rules } = await run({ host });
   const classId = await door.openFullVision();
   const seenNow = () => rules.readBulletinsPage(classId).feed.sections[0]?.cards[0].bulletin.seen.words;
-  door.followBulletins(classId);
+  const ticket = door.followBulletins(classId);
   await until(() => seenNow() === 'Not Seen Yet');
   await settle(20);
 
@@ -222,7 +222,7 @@ it('brings the Mac a class’s bulletins, and has its screens read again only wh
   seen = 1;
   expect(await askAgain()).toBe(1);
   expect(seenNow()).toBe('Seen by 1 of 3');
-  door.leaveBulletins(); // or its timer keeps the test open
+  door.leaveBulletins(ticket); // or its timer keeps the test open
 });
 
 it('shows a class made in another tab under its new id', async () => {
