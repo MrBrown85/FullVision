@@ -13,6 +13,9 @@ struct FilterChips: View {
   }
 
   let chips: [Chip]
+  /// Gives the keyboard to the Filter button.
+  let toFilter: () -> Void
+  @FocusState private var at: String?
 
   var body: some View {
     ZStack(alignment: .leading) {
@@ -24,6 +27,11 @@ struct FilterChips: View {
         }
       }
       .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
+    }
+    .onChange(of: chips.map(\.key)) { was, now in
+      // The chip with the keyboard has gone: the next one has it, or Filter. A click leaves the keyboard where it is.
+      guard let at, !now.contains(at), let place = was.firstIndex(of: at) else { return }
+      if now.isEmpty { toFilter() } else { self.at = now[min(place, now.count - 1)] }
     }
   }
 
@@ -42,6 +50,7 @@ struct FilterChips: View {
       .background(Look.active.opacity(0.1), in: .rect(cornerRadius: 8))
     }
     .buttonStyle(.plain)
+    .focused($at, equals: chip.key)
     .help(chip.tip)
     .accessibilityLabel(chip.spoken)
   }

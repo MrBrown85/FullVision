@@ -8,6 +8,7 @@ struct FindBar: View {
   let model: ObservationsModel
   @FocusState private var isSearching: Bool
   @FocusState private var isOnConcerns: Bool
+  @FocusState private var isOnFilter: Bool
   @State private var isOpen = false
 
   private var hasConcernsOnly: Bool { model.filters.openConcerns }
@@ -15,9 +16,9 @@ struct FindBar: View {
   var body: some View {
     Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
       search
-      filter
+      filter.focused($isOnFilter)
       show
-      FilterChips(chips: chips)
+      FilterChips(chips: chips) { isOnFilter = true }
     }
     .focusedSceneValue(\.findStudents) { isSearching = true }
   }
@@ -109,7 +110,7 @@ struct FindBar: View {
       FilterChips.Chip(
         key: chip.key.rawValue, text: chip.text, tip: Labels.removeFilter,
         spoken: "\(Labels.removeFilter): \(chip.text)"
-      ) { model.filter { _, _ in chip.without } }
+      ) { model.filter { try await $0.withoutChip($1, key: chip.key) } }
     }
   }
 }

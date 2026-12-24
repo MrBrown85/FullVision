@@ -9,6 +9,7 @@ struct GradebookPage: View {
   @Environment(\.accessibilityReduceMotion) private var isStill
   @State private var model: GradebookModel
   @FocusState private var isSearching: Bool
+  @FocusState private var isOnFilter: Bool
 
   private typealias Labels = Rules.GradebookLabels
 
@@ -111,14 +112,14 @@ struct GradebookPage: View {
           .onExitCommand { model.search = "" }
           .accessibilityLabel(Labels.searchStudents)
           .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
-        FilterButton(model: model)
+        FilterButton(model: model).focused($isOnFilter)
         if let sheet = model.sheet, !sheet.shows.isEmpty {
           ShowControl(shows: sheet.shows, chosen: sheet.show, model: model)
         }
         if let classId = desk.classId {
           let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
           HStack(spacing: Look.space2) {
-            FilterChips(chips: chips)
+            FilterChips(chips: chips) { isOnFilter = true }
             more
             Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
               .buttonStyle(.borderedProminent)
