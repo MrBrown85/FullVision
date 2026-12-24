@@ -125,7 +125,7 @@ extension GraderTests {
     #expect(grader.focus == .box(.row(card.rowId, .comment)))
   }
 
-  private static let reflects = "setStudentPageOptions('sci8', { reflect_on_feedback: true })"
+  private static let reflects = "void setCourseFeedbackOptions('sci8', { reflect_on_feedback: true }, _newEntryId())"
 
   @Test("N28 N32: an answer goes to the student who asked, and Save as Observation keeps their plan once")
   func answersAndKeepsAReflection() async throws {
