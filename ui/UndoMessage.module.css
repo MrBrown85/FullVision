@@ -19,6 +19,14 @@
   animation: rise var(--duration-normal) ease-out;
 }
 
+/* In dark it is near the colour of the card behind it, and in High Contrast the same. An outline takes no room. */
+@media (prefers-color-scheme: dark), (forced-colors: active) {
+  .message {
+    outline: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    outline-offset: -1px;
+  }
+}
+
 .undo {
   padding: var(--space-1) var(--space-3);
   border: 1px solid color-mix(in srgb, currentColor 30%, transparent);

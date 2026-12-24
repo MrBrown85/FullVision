@@ -14,7 +14,7 @@ import type { Waiting } from '../../../data-api/waiting.ts';
 import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
-import { chips, filteredWork, shownAssessments, shownStudents } from '../model/filters.ts';
+import { chips, filteredWork, filtersNow, shownAssessments, shownStudents } from '../model/filters.ts';
 import { linkedFilters } from '../model/link.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
 import { inOrder } from '../model/rowOrder.ts';
@@ -38,14 +38,14 @@ function useChoices(classId: ClassId) {
 export function useGradebook(classId: ClassId) {
   const choices = useChoices(classId);
   useEffect(() => showYear(classId), [classId]);
-  const { order, search, filters } = choices;
+  const { order, search } = choices;
+  const filters = useDoor(() => filtersNow(choices.filters));
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
   const everything = useDoor(() => readAssessments(classId));
   const newestFirst = useDoor(readNewestFirst);
   const categories = useDoor(() => readCategories(classId));
   const modules = useDoor(() => readModules(classId));
   const competencies = useDoor(() => readCompetencies(classId));
-
   const found = useMemo(() => shownStudents(everyone, search, filters.students), [everyone, search, filters.students]);
   const columns = useMemo(() => shownAssessments(everything, filters, newestFirst), [everything, filters, newestFirst]);
   const waiting = useWaiting(classId, found, columns);
@@ -65,6 +65,7 @@ export function useGradebook(classId: ClassId) {
   };
   return {
     ...choices,
+    filters,
     students,
     assessments: shown.assessments,
     everything,
@@ -103,7 +104,8 @@ function useWaiting(classId: ClassId, students: readonly Student[], columns: rea
   // React's compiler would leave `rest` out, because nothing below reads it, and never count again.
   'use no memo';
   const rest = useRest();
-  useEffect(() => lookForQuizzes(classId), [classId]);
+  // Asked again once changes stop: the class may not be here yet as the page opens, and more answers may have come in.
+  useEffect(() => lookForQuizzes(classId), [rest, classId]);
   return useMemo(() => {
     const [studentIds, columnIds] = [students.map(({ id }) => id), columns.map(({ id }) => id)];
     return readWaiting(classId, studentIds, columnIds);

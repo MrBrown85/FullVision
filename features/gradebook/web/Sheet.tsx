@@ -2,6 +2,7 @@ import type { ComponentType, DOMAttributes, PointerEvent, ReactNode, RefObject }
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Waiting } from '../../../data-api/waiting.ts';
+import hidden from '../../../ui/Hidden.module.css';
 import type { Range } from '../model/gridSize.ts';
 import { EDGE } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
@@ -97,7 +98,7 @@ function cellUnder(target: EventTarget): Place | null {
 /** The part that scrolls: the headings stay at the top, the names at the left, and only what is in view is drawn. */
 export function Sheet(props: Props) {
   const { classId, students, columns, box, menus } = props;
-  const { place } = props.keys;
+  const { place, tip } = props.keys;
   const { lit, card, on } = useHands(props);
   // Asked here, not in Drawn: a part inside the box is ready before the box is, and would measure nothing.
   const seen = useOnScreen(box, props);
@@ -121,6 +122,10 @@ export function Sheet(props: Props) {
       >
         <Drawn {...props} seen={seen} lit={heldBy(menus)?.column ?? lit} />
       </div>
+      {/* Always here, and outside the grid: a screen reader says only what changes in a part it already has. */}
+      <p role="status" className={hidden['heard']}>
+        {tip && <span key={tip.turn}>{tip.words}</span>}
+      </p>
       {card.shown && <NameCard classId={classId} {...card.shown} onGone={card.close} />}
       <NameMenu menu={menus.name} studentPage={props.studentPage} />
     </>

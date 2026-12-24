@@ -4,7 +4,7 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 
 **A change to today's Class Results adds or edits its line here in the same pull request.** **Web** and **Mac** take a ✓ when the line works there and a test proves it. `e/` is `e2e/` and `u/` is `tests/`. n/a: the Mac's Help is the help site (B10), and it prints the grades table by itself (B11). The rebuilt panel leaves out Grade This Assessment (C2) until the grader is built, and Print (C3) until printing is.
 
-**Its tests:** `e2e/new-class-results.spec.js`, `features/class-results/tests/*.ts`, `tests/class-results-*.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/{ClassResults,AddObservation}*.swift`.
+**Its tests:** `e2e/new-class-results*.spec.js`, `features/class-results/tests/*.ts`, `tests/class-results-*.test.js`, `ios/TeacherDesk/Tests/TeacherDeskTests/{ClassResults,AddObservation}*.swift`.
 
 ## The Average Card
 

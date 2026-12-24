@@ -1,7 +1,10 @@
 // Which rows and columns the Gradebook shows: its search, its filters and Newest First.
 import type { Assessment, Category } from '../../../data-api/assessments.ts';
+import { kept } from '../../../data-api/changes.ts';
 import type { ClassCompetencies, Module } from '../../../data-api/competencies.ts';
 import type { AssessmentId, CategoryId, CompetencyId, ModuleId, StudentId } from '../../../data-api/ids.ts';
+import { categoryIdNow, competencyIdNow, moduleIdNow, studentIdNow } from '../../../data-api/ids.ts';
+import { isSame } from '../../../data-api/same.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { folderTick } from '../../../data-api/ticks.ts';
 
@@ -18,6 +21,29 @@ export interface Filters {
 }
 
 export const NO_FILTERS: Filters = { categories: [], competencies: [], modules: [], students: [], assessments: [] };
+
+const named = kept(
+  (
+    categories: Filters['categories'],
+    competencies: Filters['competencies'],
+    modules: Filters['modules'],
+    students: Filters['students'],
+    assessments: Filters['assessments'],
+  ): Filters => ({
+    categories: categories.map(categoryIdNow),
+    competencies: competencies.map(competencyIdNow),
+    modules: modules.map(moduleIdNow),
+    students: students.map(studentIdNow),
+    assessments,
+  }),
+);
+
+/** The filters by the ids things go by now: one just made may have been ticked before the server named it. The same
+    filters back when nothing was renamed. */
+export function filtersNow(filters: Filters): Filters {
+  const now = named(filters.categories, filters.competencies, filters.modules, filters.students, filters.assessments);
+  return isSame(now, filters) ? filters : now;
+}
 
 /** Any but the students and the assessments, which aren't in the panel. */
 export const hasFilters = ({ categories, competencies, modules }: Filters): boolean =>
@@ -124,7 +150,8 @@ const onlyChip = (key: string, count: number, [one, many]: readonly [string, str
   count ? [{ key, text: `Showing ${count} ${count === 1 ? one : many}`, without }] : [];
 
 /** A chip for each filter that is on, one for a whole folder, in the panel's order. */
-export function chips(filters: Filters, has: FilterLists): readonly Chip[] {
+export function chips(chosen: Filters, has: FilterLists): readonly Chip[] {
+  const filters = filtersNow(chosen);
   const { categories, modules, students, assessments } = filters;
   return [
     ...has.categories
