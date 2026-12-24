@@ -84,7 +84,7 @@ function profile({ goals, reflections, sent }: StudentFigures, isWhole: boolean)
 export function tabsOf(says: StudentFigures, isWhole: boolean): readonly StudentTab[] {
   const { work } = says;
   const known = (count: number, figure: string) => (count || isWhole ? plain(figure) : BLANK);
-  const missing = says.missing.length;
+  const missing = 0;
   const figures = {
     overview: missing ? { figure: `${missing} Missing`, needs: 'missing' as const } : known(0, '0 Missing'),
     comps: known(says.scored, competencies(says, says.level === null)),

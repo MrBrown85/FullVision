@@ -41,7 +41,7 @@ const fact = (kind: StudentFact['kind'], text: string): StudentFact => ({ kind, 
 
 /** The line under the name: those that are set, in order. */
 export const factsOf = ({ pronouns, number }: Student, birthday: string): readonly StudentFact[] =>
-  [fact('pronouns', pronouns), fact('number', number), fact('birthday', birthday)].filter(({ text }) => text);
+  [fact('number', number), fact('pronouns', pronouns), fact('birthday', birthday)].filter(({ text }) => text);
 
 /** Write Comments in today's FullVision. */
 export const commentsAddress = (classId: ClassId, id: StudentId): string =>

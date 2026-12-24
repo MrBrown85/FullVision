@@ -13,6 +13,7 @@
 .person {
   display: flex;
   flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-4);
   min-width: 0;

@@ -25,7 +25,6 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   box-shadow: var(--shadow-md);
-  overflow-y: auto; /* it is given the height there is */
 }
 
 .inside {

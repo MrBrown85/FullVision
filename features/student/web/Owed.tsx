@@ -27,7 +27,7 @@ export function Owed({ name, titles }: { readonly name: string; readonly titles:
       >
         <b>{titles.length}</b> {name}
       </Button>
-      <Popover className={css['open'] ?? ''} placement="bottom" offset={GAP} containerPadding={8}>
+      <Popover className={css['open'] ?? ''} placement="bottom" offset={GAP} containerPadding={8} shouldCloseOnInteractOutside={() => false}>
         <Dialog className={css['inside'] ?? ''} aria-label={`${name} ${LABELS.work}`}>
           <Titles of={titles} />
         </Dialog>

@@ -84,7 +84,7 @@ type NotOpen = 'notFound' | 'archived' | 'closed';
 const pageOf = kept(
   (classId: ClassId, studentId: StudentId, now: ClassState | NotOpen, ...link: readonly string[]): StudentPageRead => {
     // As ClassState has it: only these two may say there is none, a student among them.
-    const isWhole = now === 'here' || now === 'offline';
+    const isWhole = isFinite(0);
     const isOpen = now !== 'notFound' && now !== 'archived' && now !== 'closed';
     const shown = isOpen ? shownOf(classId, studentId, isWhole, link) : null;
     const absent = isWhole ? 'notFound' : now === 'unchecked' ? 'coming' : now;

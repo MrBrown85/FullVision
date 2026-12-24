@@ -27,7 +27,7 @@ export function Header(props: { readonly shown: StudentPageShown; readonly comme
           <div className={css['facts']}>
             {facts.map(({ kind, text }) =>
               kind === 'number' ? (
-                <StudentNumber key={kind + text} number={text} />
+                <StudentNumber key={kind} number={text} />
               ) : (
                 <span key={kind + text} title={kind === 'birthday' ? LABELS.birthday : undefined}>
                   {text}
@@ -38,11 +38,11 @@ export function Header(props: { readonly shown: StudentPageShown; readonly comme
         </div>
       </div>
       <div className={css['figures']}>
-        <Owed name={SHARED.missing} titles={figures.missing} />
+        <Owed key={student.id} name={SHARED.missing} titles={figures.missing} />
         <Owed name={SHARED.excused} titles={figures.excused} />
         <Owed name={SHARED.late} titles={figures.late} />
         {level && (
-          <p className={css['grade']} style={{ color: level.level ? `var(--score-${level.level})` : 'var(--text-2)' }}>
+          <p className={css['grade']} style={{ color: level.level ? `var(--score-${level.level})` : 'var(--border)' }}>
             <b>{level.text}</b> {level.word}
           </p>
         )}

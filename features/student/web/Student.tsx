@@ -30,7 +30,7 @@ export function Student(props: Shown) {
   const { onTab, onStudent } = props;
   const { classId, notice, today } = props.page;
   const { student, figures, tabs, tab, before, after } = props.shown;
-  useEffect(() => watchForSent(classId), [classId, student.id, tab]);
+  useEffect(() => watchForSent(classId), [classId, student.id]);
   const choose = (chosen: Key) => {
     const id = tabs.find(each => each.id === chosen)?.id;
     if (!id || id === tab) return;
@@ -45,7 +45,7 @@ export function Student(props: Shown) {
           <Step way="previous" to={before} onStep={onStudent} />
           <Step way="next" to={after} onStep={onStudent} />
         </div>
-        {figures.hasStudentPage && <a href={props.todayAt(today)}>{LABELS.viewAsStudent}</a>}
+        {figures.hasStudentPage && <a href={props.todayAt(props.shown.comments)}>{LABELS.viewAsStudent}</a>}
         <a href={props.todayAt(today)}>{LABELS.editStudent}</a>
       </div>
       <div className={css['scroll']}>
