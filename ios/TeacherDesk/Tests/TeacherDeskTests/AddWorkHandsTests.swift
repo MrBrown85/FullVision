@@ -231,10 +231,11 @@ extension PageInWindow {
 
   /// Types in the box, over what is there.
   fileprivate func type(_ words: String, in name: String) {
-    guard let box = box(name) else { return Issue.record("No box called \(name)") }
-    if box.currentEditor() == nil { spoken.window.makeFirstResponder(box) }
-    guard let editor = box.currentEditor() as? NSTextView else { return Issue.record("\(name) takes no keyboard") }
-    editor.insertText(words, replacementRange: NSRange(location: 0, length: (editor.string as NSString).length))
+    if !isIn(name) { spoken.window.makeFirstResponder(box(name)) }
+    let editor = box(name)?.currentEditor() as? NSTextView
+    #expect(editor != nil, "\(name) takes no keyboard")
+    editor?.insertText(
+      words, replacementRange: NSRange(location: 0, length: ((editor?.string ?? "") as NSString).length))
   }
 
   fileprivate func key(_ letters: String, _ code: UInt16, _ held: NSEvent.ModifierFlags = []) throws {
