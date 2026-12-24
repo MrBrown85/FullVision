@@ -1,0 +1,153 @@
+.tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h2 {
+  font-size: var(--text-xl);
+}
+
+.head a {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.course {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6) 40px;
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.now {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.now > :last-child {
+  padding: 4px var(--space-3);
+  font-size: var(--text-2xl);
+}
+
+.bar {
+  display: flex;
+  flex: 1 1 480px;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.bar > div {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.track {
+  height: 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--seg-track);
+}
+
+.track > span {
+  display: block;
+  height: 100%;
+  background: var(--level);
+}
+
+.part {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  margin-top: 6px;
+  font-size: var(--text-base);
+}
+
+.bar small {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.average {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  font-size: var(--text-sm);
+}
+
+.group {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.groupHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.groupHead > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.groupHead h3 {
+  font-size: var(--text-lg);
+}
+
+.groupHead p {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.missing {
+  color: var(--notice-text);
+  font-weight: 600;
+}
+
+.class {
+  color: var(--text-2);
+  font-size: var(--text-md);
+}
+
+.none {
+  padding: var(--space-4);
+  color: var(--text-2);
+}
+
+.foot {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}

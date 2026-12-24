@@ -16,11 +16,23 @@ import type { Writing } from './useNote.ts';
 
 export type ListName = 'starters' | 'tags' | 'context' | 'link' | 'work' | 'map';
 
-interface Props {
-  readonly writing: Writing;
+interface Place {
   readonly at: Spot;
   /** Where the keyboard goes: the note, the list's button, or where the teacher pressed. */
   readonly onClose: (to: 'note' | 'button' | null) => void;
+}
+
+interface Props extends Place {
+  readonly writing: Writing;
+}
+
+/** A note whose tags or context a list changes: one being written, or one open to edit. */
+export interface Noted {
+  readonly groups: Writing['groups'];
+  readonly note: Pick<Writing['note'], 'tagIds' | 'context'>;
+  readonly toggleTag: Writing['toggleTag'];
+  readonly makeTag: Writing['makeTag'];
+  readonly set: (more: Pick<Writing['note'], 'context'>) => void;
 }
 
 const closing = (onClose: Props['onClose']) => (isByKey: boolean) => onClose(isByKey ? 'button' : null);
@@ -85,7 +97,7 @@ export function StudentList({ writing, at, onClose }: Props) {
   );
 }
 
-export function TagList({ writing, at, onClose }: Props) {
+export function TagList({ writing, at, onClose }: Place & { readonly writing: Omit<Noted, 'set'> }) {
   const { groups, note, toggleTag, makeTag } = writing;
   const lines = groups.map(({ name, tags }) => ({
     name,
@@ -217,7 +229,7 @@ export function MapList({ classId, writing, at, onClose }: Props & { readonly cl
 
 /** What the observation can still be linked to. */
 export function LinkList(
-  props: Omit<Props, 'writing'> & {
+  props: Place & {
     readonly names: readonly ('work' | 'map')[];
     readonly onOpen: (name: 'work' | 'map') => void;
   },
@@ -236,7 +248,7 @@ export function LinkList(
   );
 }
 
-export function ContextList({ writing, at, onClose }: Props) {
+export function ContextList({ writing, at, onClose }: Place & { readonly writing: Pick<Noted, 'note' | 'set'> }) {
   const { note, set } = writing;
   const choices = CONTEXTS.map(({ id, name }) => ({
     id,

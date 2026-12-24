@@ -1,4 +1,6 @@
 .card {
+  position: relative;
+  isolation: isolate;
   composes: surface from '../../../ui/Card.module.css';
   display: grid;
   grid-template-columns: 74px minmax(0, 1fr);
@@ -46,6 +48,64 @@ button.tag:hover {
 .name {
   font-size: var(--text-md);
   font-weight: 600;
+}
+
+.edit {
+  color: inherit;
+  font: inherit;
+}
+
+/* A press anywhere on the card that is not on another button opens it. */
+.edit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.edit:focus-visible {
+  outline: none;
+}
+
+.edit:focus-visible::after {
+  outline: 2px solid var(--active);
+}
+
+/* Over that. */
+.type,
+.delete,
+.words button,
+.about button {
+  position: relative;
+  z-index: 1;
+}
+
+.about [title] {
+  position: relative;
+}
+
+.delete {
+  align-self: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-xs);
+  color: var(--text-3);
+  line-height: 0;
+}
+
+.delete:hover {
+  background: var(--overlay-hover);
+  color: var(--danger);
+}
+
+@media (hover: hover) {
+  .card:not(:hover, :focus-within) .delete {
+    opacity: 0;
+  }
+}
+
+.card[data-revealed] {
+  outline: 1px solid var(--active);
 }
 
 .others {

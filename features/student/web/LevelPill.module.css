@@ -1,0 +1,15 @@
+.pill {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--level-soft);
+  color: var(--level-words);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pill[data-level='0'] {
+  background: var(--surface-2);
+  color: var(--text-2);
+}

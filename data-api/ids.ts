@@ -9,6 +9,8 @@ type Id<K extends string> = string & { readonly [kind]: K };
 
 export type AssessmentId = Id<'assessment'>;
 export type BulletinId = Id<'bulletin'>;
+/** A photo or a PDF on a bulletin. */
+export type BulletinFileId = Id<'bulletin file'>;
 export type CategoryId = Id<'category'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
@@ -18,6 +20,8 @@ export type ClassId = Id<'class'>;
 export type CompetencyId = Id<'competency'>;
 /** A folder of competencies. */
 export type FolderId = Id<'folder'>;
+/** An entry under an observation. */
+export type FollowUpId = Id<'follow-up'>;
 /** One time work was handed in. */
 export type HandInId = Id<'hand-in'>;
 export type ModuleId = Id<'module'>;
@@ -47,9 +51,13 @@ export const categoryIdNow = (id: CategoryId): CategoryId => toCategoryId(_resol
 export const competencyIdNow = (id: CompetencyId): CompetencyId => toCompetencyId(_resolveKnownId('section', id));
 export const moduleIdNow = (id: ModuleId): ModuleId => toModuleId(_resolveKnownId('module', id));
 
+export const observationIdNow = (id: ObservationId): ObservationId =>
+  toObservationId(_resolveKnownId('observation', id));
+
 /** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
 export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
+export const toBulletinFileId = (value: unknown): BulletinFileId => idOf(value, 'bulletin file');
 export const toBulletinId = (value: unknown): BulletinId => idOf(value, 'bulletin');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');
@@ -57,6 +65,7 @@ export const toCheckId = (value: unknown): CheckId => idOf(value, 'check');
 export const toClassId = (value: unknown): ClassId => idOf(value, 'class');
 export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'competency');
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
+export const toFollowUpId = (value: unknown): FollowUpId => idOf(value, 'follow-up');
 export const toHandInId = (value: unknown): HandInId => idOf(value, 'hand-in');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');

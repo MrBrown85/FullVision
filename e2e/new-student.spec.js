@@ -54,10 +54,6 @@ test('a link opens its student on the tab it names, or the last one opened here 
     await page.goto(at({ id: 'st2', course: 'sci8', ...asks }));
     await expect(chosen(page)).toContainText(name);
   }
-  await expect(page.getByRole('link', { name: 'Open It in Today’s FullVision' })).toHaveAttribute(
-    'href',
-    /\/student\?course=sci8&id=st2&tab=evidence&ob=any$/,
-  );
 });
 
 test('says so when the student isn’t in the class (A5)', async ({ page }) => {
@@ -150,14 +146,13 @@ test('says so when the link is to an archived class, and leads to today’s page
 test('counts the year so far, whatever term was in view (A8)', async ({ page }) => {
   await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
   await expect(chosen(page)).toBeVisible();
-  const shown = await main(page).locator('header, [role=tablist]').allInnerTexts();
-  // On Observations a press on a name picks the student, so this is a page where it opens them.
+  const shown = await main(page).locator('header:has(h1), [role=tablist]').allInnerTexts();
   await page.getByRole('navigation').getByRole('link', { name: 'Bulletins', exact: true }).click();
-  await expect(chosen(page)).toHaveCount(0);
+  await expect(page.getByRole('tab', { selected: true })).toHaveCount(0);
   await page.evaluate(() => setActiveTerm('sci8', 1));
   await row(page, 'Cece Adeyemi').click();
   await expect(chosen(page)).toBeVisible();
-  await expect.poll(() => main(page).locator('header, [role=tablist]').allInnerTexts()).toEqual(shown);
+  await expect.poll(() => main(page).locator('header:has(h1), [role=tablist]').allInnerTexts()).toEqual(shown);
   expect(await page.evaluate(() => getActiveTerm('sci8'))).toBeNull();
 });
 
@@ -354,18 +349,14 @@ test('counts missing work in a 0% category on the tab as in the header (D4)', as
   await expect(tab(page, /^Overview/)).toHaveText('Overview1 Missing');
 });
 
-test('leads to today’s page for View as Student, with the Student Page on, and Edit Student (B3 B4)', async ({
-  page,
-}) => {
-  const link = name => main(page).getByRole('link', { name: `${name} in Today’s FullVision` });
-  const today = /\/student\?course=sci8&id=st1&tab=overview$/;
+test('offers View as Student only with the Student Page on (B3)', async ({ page }) => {
+  const button = name => main(page).getByRole('button', { name, exact: true });
   await page.goto(at({ id: 'st1', course: 'sci8' }));
   await page.evaluate(() => setStudentPageSwitch('sci8', true));
-  await expect(link('View as Student')).toHaveAttribute('href', today);
-  await expect(link('Edit Student')).toHaveAttribute('href', today);
+  await expect(button('View as Student')).toBeVisible();
   await page.evaluate(() => setStudentPageSwitch('sci8', false));
-  await expect(link('View as Student')).toHaveCount(0);
-  await expect(link('Edit Student')).toBeVisible();
+  await expect(button('View as Student')).toHaveCount(0);
+  await expect(button('Edit Student')).toBeVisible();
 });
 
 test('the arrow keys, Home and End open tabs and keep the keyboard (D1 D2)', async ({ page }) => {
@@ -403,7 +394,7 @@ test('a change keeps the scroll, and the keyboard on the tab pressed (A10 A11)',
   await tab(page, /^Observations/).click();
   const before = await chosen(page).textContent();
   const scrolled = () => main(page).evaluate(all => Math.max(...[...all.querySelectorAll('*')].map(e => e.scrollTop)));
-  await page.getByRole('link', { name: 'Open It in Today’s FullVision' }).scrollIntoViewIfNeeded();
+  await page.getByRole('tabpanel').getByRole('heading', { name: 'Seen in Class' }).scrollIntoViewIfNeeded();
   const kept = await scrolled();
   expect(kept).toBeGreaterThan(0);
   await page.evaluate(() => saveQuickObs('sci8', {}));
@@ -420,7 +411,7 @@ test('fits a phone and an iPad, with the boxes 12 px in and the tabs on their pa
   await expect(chosen(page)).toBeVisible();
   const box = locator => locator.boundingBox();
   const [edge, header, open, panel] = await Promise.all(
-    [main(page), main(page).locator('header'), chosen(page), page.getByRole('tabpanel')].map(box),
+    [main(page), main(page).locator('header:has(h1)'), chosen(page), page.getByRole('tabpanel')].map(box),
   );
   expect(header.x - edge.x).toBe(12);
   expect(panel.x).toBe(header.x);
@@ -459,14 +450,14 @@ test('fits a phone and an iPad, with the boxes 12 px in and the tabs on their pa
 
 test('keeps a long name beside its initials, and what wraps in the bar at its edge (B5)', async ({ page }) => {
   const long = all => void Object.assign(all[0], { preferred: '', lastName: 'Featherstonehaugh-Papadopoulos-Adeyemi' });
-  await page.setViewportSize({ width: 800, height: 900 });
+  await page.setViewportSize({ width: 640, height: 900 });
   await openWith(page, 'students-sci8', long, { id: 'st1', course: 'sci8' });
   const [initials, name, crumbs, ways] = [
-    await main(page).locator('header').getByText('CF', { exact: true }).boundingBox(),
+    await main(page).locator('header:has(h1)').getByText('CF', { exact: true }).boundingBox(),
     await heading(page).boundingBox(),
     await page.getByRole('navigation', { name: 'Breadcrumb' }).boundingBox(),
     await main(page)
-      .getByRole('link', { name: /^View as Student/ })
+      .getByRole('button', { name: /^View as Student/ })
       .boundingBox(),
   ];
   expect(name.x).toBeGreaterThan(initials.x + initials.width);
@@ -481,7 +472,10 @@ for (const colorScheme of ['light', 'dark'])
     const add = all => void all.push({ ...all[1], id: 'fresh' });
     await openWith(page, 'students-sci8', add, { id: 'fresh', course: 'sci8' });
     await expect(main(page).getByText('No Evidence')).toBeVisible();
-    const { passes } = await new AxeBuilder({ page }).include('main header p').withRules('color-contrast').analyze();
+    const { passes } = await new AxeBuilder({ page })
+      .include('main header:has(h1) p')
+      .withRules('color-contrast')
+      .analyze();
     expect(
       passes
         .flatMap(({ nodes }) => nodes)

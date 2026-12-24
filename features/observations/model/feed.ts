@@ -2,12 +2,14 @@
 import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { coverOf, isPrivate } from '../../../data-api/classObservations.ts';
 import type { ClassState, Term } from '../../../data-api/classes.ts';
-import type { StudentId } from '../../../data-api/ids.ts';
+import type { ObservationId, StudentId } from '../../../data-api/ids.ts';
 import type { MapSection, ObservationType, Tag } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { CHECK_INTERNET } from '../../../data-api/notRead.ts';
 import type { NoteFilters } from './filters.ts';
 import { dayFrom, NO_FILTERS, passing } from './filters.ts';
+import type { FollowUpsShown } from './followUps.ts';
+import { followUpsShown } from './followUps.ts';
 import { contextName, typeName } from './kinds.ts';
 import { LABELS } from './labels.ts';
 
@@ -37,14 +39,18 @@ export interface FeedAsked {
   /** The cards whose private words are showing, by key. */
   readonly uncovered: readonly string[];
   readonly filters: NoteFilters;
+  /** The cards resolved while Open Concerns is on. They stay until the feed is next filtered. */
+  readonly staying: readonly string[];
 }
 
 /** What the page asks as it opens, and once Show More is pressed. */
-export const openFeed = (): FeedAsked => ({ limit: STEP, uncovered: [], filters: NO_FILTERS });
+export const openFeed = (): FeedAsked => ({ limit: STEP, uncovered: [], filters: NO_FILTERS, staying: [] });
 export const showMore = (asked: FeedAsked): FeedAsked => ({ ...asked, limit: asked.limit + STEP });
 
 export interface NoteCard {
   readonly key: string;
+  readonly id: ObservationId;
+  readonly studentId: StudentId;
   readonly name: string;
   /** "with Sofia Bianchi": the others it was written for. */
   readonly others: string;
@@ -63,6 +69,7 @@ export interface NoteCard {
   readonly work: string;
   readonly competency: string;
   readonly tags: readonly Tag[];
+  readonly followUps: FollowUpsShown;
   /** "Quoted in Report 1" */
   readonly quoted: string;
 }
@@ -142,7 +149,7 @@ export function quotedWords(reports: readonly number[] | null, hasTerms: boolean
 }
 
 function privacyOf(note: ClassObservation): NoteCard['privacy'] {
-  if (note.isFromReflection) return 'From a reflection. Not used in reports.';
+  if (note.isFromReflection) return LABELS.fromReflection;
   return isPrivate(note) ? 'Private' : '';
 }
 
@@ -161,7 +168,10 @@ function groupedBy<T>(all: readonly T[], keyOf: (each: T) => string): ReadonlyMa
 const writingOf = ({ text, written }: ClassObservation): string => `${text.trim()}|${written.slice(0, 16)}`;
 
 /** What a card says of its note, given the class. */
-function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: FeedAsked) {
+export function cardMaker(
+  { notes, students, terms, map, today }: Pick<Noticed, 'notes' | 'students' | 'terms' | 'map' | 'today'>,
+  uncovered: readonly string[],
+) {
   const names = new Map<StudentId, string>(students.map(({ id, name }) => [id, name]));
   const lines = new Map(map.flatMap(section => section.lines.map(({ id, name }) => [id, name])));
   const together = groupedBy(notes, writingOf);
@@ -170,7 +180,10 @@ function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: Feed
     const { studentId, time, type, context, work, mapLineId, tags, quotedIn } = note;
     const others = new Set(together.get(writingOf(note))?.map(each => each.studentId));
     others.delete(studentId);
+    const cover = coverOf(note, showing);
     return {
+      id: note.id,
+      studentId,
       name: names.get(studentId) ?? '',
       others: othersWords([...others].map(each => names.get(each) ?? '')),
       time,
@@ -178,11 +191,12 @@ function cardMaker({ notes, students, terms, map }: Noticed, { uncovered }: Feed
       typeName: type ? typeName(type) : '',
       isOpenConcern: note.isOpenConcern,
       privacy: privacyOf(note),
-      ...coverOf(note, showing),
+      ...cover,
       context: context ? contextName(context) : '',
       work: work === '' ? 'Assessment' : (work ?? ''),
       competency: mapLineId ? (lines.get(mapLineId) ?? 'Competency') : '',
       tags,
+      followUps: followUpsShown(note, cover.isCovered, today),
       quoted: quotedWords(quotedIn, terms.length > 0),
     };
   };
@@ -202,8 +216,13 @@ export function feedOf(noticed: Noticed, asked: FeedAsked): Feed {
   // A withdrawn student's notes are kept, and not shown.
   const inClass = new Set(noticed.students.map(({ id }) => id));
   const all = noticed.notes.filter(({ studentId }) => inClass.has(studentId));
-  const toCard = cardMaker({ ...noticed, notes: all }, asked);
-  const notes = passing(all, asked.filters, { ...noticed, seekOf: note => seekOf(toCard(note), note) });
+  const toCard = cardMaker({ ...noticed, notes: all }, asked.uncovered);
+  const staying = new Set(asked.staying);
+  const notes = passing(all, asked.filters, {
+    ...noticed,
+    seekOf: note => seekOf(toCard(note), note),
+    isStaying: note => staying.has(coverOf(note, staying).key),
+  });
   const counts = groupedBy(notes, ({ day }) => day);
   const shown = groupedBy(notes.slice(0, asked.limit), ({ day }) => day);
   return {

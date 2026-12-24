@@ -18,7 +18,13 @@ const NOTES = [
   { who: 1, text: 'Asked for extra practice', sentiment: 'growth', dims: ['engagement', 'resilience'], days: 1 },
   { who: 1, text: 'Left early twice', sentiment: 'concern', dims: ['respect'], days: 2 },
   { who: 2, text: 'Forgot her goggles', sentiment: 'concern', context: 'whole-class', days: 9 },
-  { who: 2, text: 'Missed the quiz', sentiment: 'concern', followUps: [{ kind: 'resolved', text: '' }], days: 20 },
+  {
+    who: 2,
+    text: 'Missed the quiz',
+    sentiment: 'concern',
+    followUps: [{ id: 'fu', kind: 'resolved', text: '' }],
+    days: 20,
+  },
   { who: 2, text: 'Presented her model', sentiment: 'strength', context: 'presentation', work: 'Cell Model', days: 30 },
   { who: 0, text: 'Kept a tidy bench', sentiment: 'strength', dims: ['tag:Lab Safety'], days: 44 },
 ].map(({ days = 0, work, ...note }, i) => ({
@@ -547,21 +553,28 @@ test('a card’s linked work says its whole name when it is cut short (F7)', asy
 });
 
 test.describe('picked students and observed days', () => {
-  test('+ Add Observation starts with the students picked in the class list, and with nobody when none is (B9)', async ({
+  test('the box takes the students picked in the class list, keeps the feed on them after Add, and keeps them when the chip goes (B9 B11 C7 D24)', async ({
     page,
   }) => {
     const names = await openWith(page);
-    const noteBox = page.getByRole('dialog', { name: 'Add Observation' });
-    await button(page, '+ Add Observation').click();
-    for (const name of names.slice(0, 3)) await expect(noteBox.getByText(name, { exact: true })).toHaveCount(0);
-    await page.keyboard.press('Escape');
+    const noteBox = page.getByRole('region', { name: 'Add Observation' });
+    const inBox = name => noteBox.getByText(name, { exact: true });
     await roster(page).getByRole('link', { name: names[1] }).click();
     await roster(page)
       .getByRole('link', { name: names[2] })
       .click({ modifiers: ['Shift'] });
-    await button(page, '+ Add Observation').click();
-    for (const name of names.slice(1, 3)) await expect(noteBox.getByText(name, { exact: true })).toBeVisible();
-    await expect(noteBox.getByText(names[0], { exact: true })).toHaveCount(0);
+    for (const name of names.slice(1, 3)) await expect(inBox(name)).toBeVisible();
+    await expect(inBox(names[0])).toHaveCount(0);
+    await noteBox.getByRole('textbox', { name: 'Observation note' }).fill('Seen today');
+    await page.keyboard.press('Enter');
+    await expect(inBox(names[1])).toHaveCount(0);
+    await expect(chips(page)).toHaveText(['2 students']);
+    await expect(cards(page).filter({ hasText: 'Seen today' })).toHaveCount(2);
+
+    await roster(page).getByRole('link', { name: names[1] }).click();
+    await button(page, `Remove Filter: ${names[1]}`).click();
+    await expect(chips(page)).toHaveCount(0);
+    await expect(inBox(names[1])).toBeVisible();
   });
 
   test('a note written up later sits under the day it was observed, and the dates go by that day (D17 D19 E4)', async ({

@@ -35,6 +35,10 @@
   pointer-events: none;
 }
 
+.edit {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
 .bar > a {
   color: var(--link);
   font-size: var(--text-sm);
