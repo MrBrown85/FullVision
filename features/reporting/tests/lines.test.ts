@@ -1,5 +1,5 @@
 import { beforeAll, expect, it } from 'vitest';
-import { loadCommentEngine } from '../../../data-api/commentEngine.ts';
+import { loadCommentEngine, sentencesOf } from '../../../data-api/commentEngine.ts';
 import { gapsIn, inGroups, inList, sheetOf } from '../model/lines.ts';
 import { classRow, typedRow } from '../model/rows.ts';
 import { madeDesk } from './made.ts';
@@ -41,4 +41,31 @@ it('says whose each sentence is, and tells two that read alike apart (F2)', () =
 it('keeps the comment’s own paragraphs (K28)', () => {
   const said = ['A.', 'B.', 'C.'].map(text => ({ text }));
   expect(gapsIn('A. B.\nC.', said)).toEqual(['', ' ', '\n']);
+});
+
+it('says each sentence once, however the teacher spaced it (K28)', () => {
+  const shown = (words: string) => {
+    const said = sentencesOf(words).map(text => ({ text }));
+    const gaps = gapsIn(words, said);
+    return said.map(({ text }, i) => `${gaps[i]}${text}`).join('');
+  };
+  const spaced = [
+    'She  sings.',
+    ' She sings  .',
+    'She\tsings\u00a0 well.',
+    'She \n sings.',
+    'She sings.   ',
+    'She sings. She sings.',
+  ];
+  for (const edited of spaced) {
+    const words = `Noor has a B. ${edited} Her next step is to revise.\n\nCome by.`;
+    expect(shown(words).replace(/\s+/g, ' '), JSON.stringify(edited)).toBe(sentencesOf(words).join(' '));
+    expect(shown(words)).toContain('revise.\n\nCome by.');
+  }
+  // Words that aren't in the comment at all are never filled in from it.
+  expect(gapsIn('One. Two. Three.', [{ text: 'One.' }, { text: 'Other.' }, { text: 'Three.' }])).toEqual([
+    '',
+    ' ',
+    ' ',
+  ]);
 });
