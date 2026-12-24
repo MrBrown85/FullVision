@@ -3,29 +3,28 @@ import { engine, loadCommentEngine, readEngineState } from '../../../data-api/co
 import type { CommentPlace } from '../../../data-api/commentSaved.ts';
 import { readSavedComment, saveCommentChange } from '../../../data-api/commentSaved.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import { useUnsaved } from '../../../data-api/useDoor.ts';
 import { ownSentences } from '../model/commentChange.ts';
 import { WORDS } from '../model/labels.ts';
+import type { Draft } from './commentDrafts.ts';
+import { draftAt, keepDraft, placeKey, useDrafts } from './commentDrafts.ts';
 import type { PrintReportsPage } from './usePrintReports.ts';
-
-/** Words changed on the page and not saved. `base`: the comment as it was saved when they were typed. */
-interface Draft {
-  readonly words: string;
-  readonly base: string;
-}
 
 /** What comes after an answer: the next student, or the Print box. */
 type After = (() => void) | null;
 
 interface Open {
-  readonly studentId: StudentId;
+  readonly place: CommentPlace;
   /** Write Them opened it, so the next student without one is offered. */
   readonly isFromWrite: boolean;
   readonly after: After;
+  /** What was already typed and not saved. Escape goes back to it. */
+  readonly before: Draft | null;
+  /** The comment as it was saved then. */
+  readonly base: string;
 }
 
 interface Question {
-  readonly studentId: StudentId;
+  readonly place: CommentPlace;
   readonly why: string;
   readonly after: After;
 }
@@ -38,6 +37,8 @@ export interface Comments {
   /** Null when there is nothing unsaved. */
   readonly draftOf: (id: StudentId) => string | null;
   readonly edit: (id: StudentId, isFromWrite?: boolean, after?: After) => void;
+  /** Keeps what is in the editor, unsaved. */
+  readonly type: (typed: string) => void;
   /** Closes the editor. Null drops what was typed since it opened. */
   readonly end: (typed: string | null, after?: After) => void;
   readonly save: (id: StudentId) => void;
@@ -54,7 +55,6 @@ const placeOf = ({ classId, report }: PrintReportsPage, studentId: StudentId): C
   studentId,
   report,
 });
-const keyOf = (page: PrintReportsPage, id: StudentId) => `${page.classId}|${page.report}|${id}`;
 const savedAt = (page: PrintReportsPage, id: StudentId) => readSavedComment(placeOf(page, id)).words.trimEnd();
 
 /** Saves the words as Write Comments does, with whose each sentence is, and answers with the way back. */
@@ -86,10 +86,6 @@ function saveWords(page: PrintReportsPage, id: StudentId, called: string, words:
   };
 }
 
-/** Only over their own report. */
-const onScreen = <T extends { readonly studentId: StudentId }>({ view, shown }: PrintReportsPage, at: T | null) =>
-  view === 'one' && at?.studentId === shown?.id ? at : null;
-
 /** False when the comment has changed since the words were typed. */
 function saveDraft(page: PrintReportsPage, id: StudentId, draft: Draft): boolean {
   if (savedAt(page, id) !== draft.base) return false;
@@ -98,83 +94,100 @@ function saveDraft(page: PrintReportsPage, id: StudentId, draft: Draft): boolean
   return true;
 }
 
-/** The words not saved yet, by class, report and student: another class or report never sees them. */
-function useDrafts(page: PrintReportsPage) {
-  const [drafts, setDrafts] = useState<ReadonlyMap<string, Draft>>(new Map());
-  const put = (id: StudentId, draft: Draft | null) => {
-    const next = new Map(drafts);
-    if (draft) next.set(keyOf(page, id), draft);
-    else next.delete(keyOf(page, id));
-    setDrafts(next);
+/** One that is over a student's own report, in the report it was opened in. It closes when the page goes anywhere else, and
+ * what was typed stays, unsaved. */
+function useOver<T extends { readonly place: CommentPlace }>(page: PrintReportsPage) {
+  const [at, setAt] = useState<T | null>(null);
+  const { view, shown } = page;
+  const isHere = at && view === 'one' && shown && placeKey(at.place) === placeKey(placeOf(page, shown.id));
+  if (at && !isHere) setAt(null);
+  return [isHere ? at : null, setAt] as const;
+}
+
+/** Shows a student's report, picking them too when others are. */
+function goTo({ picks, pick, show }: PrintReportsPage, id: StudentId): void {
+  if (picks && picks.length !== 1 && !picks.includes(id)) pick([...picks, id]);
+  show(id);
+}
+
+type Ask = (studentId: StudentId, why: string, after: After) => void;
+
+/** The editor. What is in it is kept from the first letter, so no way out of the page loses it. */
+function useEditor(page: PrintReportsPage, ask: Ask) {
+  const [editing, setEditing] = useOver<Open>(page);
+  const type: Comments['type'] = typed => {
+    if (!editing) return;
+    const { place, before, base } = editing;
+    const words = typed.trimEnd();
+    const isSaved = words === savedAt(page, place.studentId);
+    keepDraft(place, isSaved ? null : { words, base: before?.base ?? base });
   };
-  return { drafts, put };
+  const end: Comments['end'] = (typed, after = null) => {
+    setEditing(null);
+    if (!editing) return;
+    const { place, before } = editing;
+    if (typed === null) return keepDraft(place, before);
+    type(typed);
+    const next = after ?? editing.after;
+    if (draftAt(place)) ask(place.studentId, '', next);
+    else next?.();
+  };
+  return { editing, setEditing, type, end };
 }
 
 /** The Teacher Comments changed where they print. Nothing prints until it is saved. */
 export function useComments(page: PrintReportsPage): Comments {
-  const { drafts, put } = useDrafts(page);
-  const [editing, setEditing] = useState<Open | null>(null);
-  const [asking, setAsking] = useState<Question | null>(null);
-  useUnsaved('report-comment', drafts.size > 0 || editing !== null);
-
-  const ask = (studentId: StudentId, why: string, after: After) => {
-    page.show(studentId);
-    setAsking({ studentId, why, after });
+  useDrafts();
+  const [asking, setAsking] = useOver<Question>(page);
+  const ask: Ask = (studentId, why, after) => {
+    goTo(page, studentId);
+    setAsking({ place: placeOf(page, studentId), why, after });
   };
+  const { editing, setEditing, type, end } = useEditor(page, ask);
+  const draftOf = (id: StudentId) => draftAt(placeOf(page, id));
   const answered = (id: StudentId) => {
-    put(id, null);
+    keepDraft(placeOf(page, id), null);
     setAsking(null);
     asking?.after?.();
   };
-  const edit: Comments['edit'] = (studentId, isFromWrite = false, after = null) => {
-    loadCommentEngine().catch(reportError);
-    page.show(studentId);
-    setAsking(null);
-    setEditing({ studentId, isFromWrite, after });
-  };
-  const end: Comments['end'] = (typed, after = null) => {
-    setEditing(null);
-    if (!editing || typed === null) return;
-    const [{ studentId }, next] = [editing, after ?? editing.after];
-    const [words, base] = [typed.trimEnd(), savedAt(page, studentId)];
-    put(studentId, words === base ? null : { words, base });
-    return words === base ? next?.() : ask(studentId, '', next);
-  };
   return {
-    editing: onScreen(page, editing),
-    asking: onScreen(page, asking),
+    editing,
+    asking,
     savedOf: id => savedAt(page, id),
     isApproved: id => readSavedComment(placeOf(page, id)).approvedAt !== '',
-    draftOf: id => drafts.get(keyOf(page, id))?.words ?? null,
-    edit,
+    draftOf: id => draftOf(id)?.words ?? null,
+    edit: (id, isFromWrite = false, after = null) => {
+      loadCommentEngine().catch(reportError);
+      goTo(page, id);
+      setAsking(null);
+      setEditing({ place: placeOf(page, id), isFromWrite, after, before: draftOf(id), base: savedAt(page, id) });
+    },
+    type,
     end,
     save: id => {
-      const draft = drafts.get(keyOf(page, id));
+      const draft = draftOf(id);
       if (!draft || saveDraft(page, id, draft)) return answered(id);
       // Changed meanwhile in Write Comments: the question comes again, and counts what would change now.
-      put(id, { ...draft, base: savedAt(page, id) });
+      keepDraft(placeOf(page, id), { ...draft, base: savedAt(page, id) });
       return ask(id, '', asking?.after ?? null);
     },
     discard: answered,
     closeQuestion: () => setAsking(null),
-    ...useLeaving(page, drafts, ask),
+    ...leaving(page, ask),
   };
 }
 
 /** Nothing unsaved is walked away from, or left out of what prints, without a question. */
-function useLeaving(
-  page: PrintReportsPage,
-  drafts: ReadonlyMap<string, Draft>,
-  ask: (studentId: StudentId, why: string, after: After) => void,
-): Pick<Comments, 'before' | 'mayPrint'> {
-  const waiting = page.students.find(({ id }) => drafts.has(keyOf(page, id)));
+function leaving(page: PrintReportsPage, ask: Ask): Pick<Comments, 'before' | 'mayPrint'> {
+  const isWaiting = (id: StudentId) => draftAt(placeOf(page, id)) !== null;
   return {
     before: next => {
       const id = page.view === 'one' ? page.shown?.id : undefined;
-      if (id && drafts.has(keyOf(page, id))) ask(id, '', next);
+      if (id && isWaiting(id)) ask(id, '', next);
       else next();
     },
     mayPrint: () => {
+      const waiting = page.students.find(({ id }) => isWaiting(id));
       if (waiting) ask(waiting.id, WORDS.beforePrinting, null);
       return !waiting;
     },

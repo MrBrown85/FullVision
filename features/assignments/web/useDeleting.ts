@@ -5,8 +5,7 @@ import { undoKey } from '../../../ui/undoKey.ts';
 import type { Ask } from '../../../ui/useQuestion.tsx';
 import { askDelete, workDeleted } from '../model/deleting.ts';
 import type { Tell } from './useTold.ts';
-
-const TYPING = 'input, textarea, select, [contenteditable], [role=dialog], [role=alertdialog]';
+import { NOT_THE_PAGE } from './useTold.ts';
 
 /** Deleting work: it asks, then moves it to Recently Deleted. ⌘Z, or Ctrl and Z, puts back the last one until the page is
     left, unless the calendar has a change of its own to take back. Answers whether it was deleted. */
@@ -14,7 +13,7 @@ export function useDeleting(classId: ClassId, ask: Ask, tell: Tell) {
   const last = useRef<ChangeId>(null);
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (undoKey(event) !== 'undo' || !last.current || event.defaultPrevented) return;
-    if (event.target instanceof Element && event.target.closest(TYPING)) return;
+    if (event.target instanceof Element && event.target.closest(NOT_THE_PAGE)) return;
     event.preventDefault();
     undoChange(last.current);
     last.current = null;

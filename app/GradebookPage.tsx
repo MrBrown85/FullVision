@@ -2,7 +2,7 @@ import { useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { classIdNow } from '../data-api/classes.ts';
 import type { AssessmentId, ClassId } from '../data-api/ids.ts';
-import { openClassId } from '../data-api/open.ts';
+import { openClass, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { Ways } from '../features/class-results/web/ClassResults.tsx';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
@@ -48,6 +48,7 @@ const waysFrom = (classId: ClassId): Ways => ({
   editPage: edit => editAt(classId, edit),
   printPage: print => printAt(classId, print),
   observationsPage: '/observations',
+  openGradebook: other => void openClass(other).catch(reportError),
   questionPage: (quiz, question) => quizAt(classId, quiz, { question }),
 });
 

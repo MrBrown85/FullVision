@@ -6,11 +6,12 @@ import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { BankAsk, BankLine, PartId } from '../model/bank.ts';
 import { foundElsewhere, PARTS, partName, putFromBank, readBank, takeFromBank, whereItGoes } from '../model/bank.ts';
-import { pickForStudent } from '../model/classLines.ts';
+import { putSupport } from '../model/classLines.ts';
 import { LABELS } from '../model/labels.ts';
 import type { OwnDraft } from '../model/own.ts';
 import { beginOnSheet } from '../model/own.ts';
 import css from './BankSheet.module.css';
+import type { Turned } from './BankCases.tsx';
 import { BankCases } from './BankCases.tsx';
 import { Done } from './CommentNotes.tsx';
 import { OwnBox } from './OwnBox.tsx';
@@ -21,6 +22,8 @@ import { useWriting } from './writing.ts';
 export interface BankOpened {
   readonly part: PartId;
   readonly gap: number | null;
+  /** The Required part a sentence is wanted for, '' for none. */
+  readonly step: string;
 }
 
 /** Every sentence for this student, a part at a time. Each is added, and none takes another's place. */
@@ -34,6 +37,7 @@ export function BankSheet(props: {
   const { desk, studentName } = useWriting();
   const { gap, put, takeOut, ask, setAsk } = usePutting(opened);
   const [kept, setKept] = useState('');
+  const [turned, setTurned] = useState<Turned>({});
   const search = useRested(ask.search);
   const view = readBank(desk, { ...ask, search }, readCourseName(desk.place.classId));
   const onKept = (id: string, part: PartId) => {
@@ -53,8 +57,10 @@ export function BankSheet(props: {
       <Resized>
         {view.cases.length ? (
           <BankCases
-            key={ask.part}
+            part={ask.part}
             view={view}
+            turned={turned}
+            onTurn={(key, isOpen) => setTurned({ ...turned, [key]: isOpen })}
             isSearch={search.trim() !== ''}
             kept={kept}
             onUse={put}
@@ -97,8 +103,8 @@ function usePutting(opened: BankOpened) {
   const [ask, setAsk] = useState<BankAsk>({ part: opened.part, isAll: false, search: '' });
   const [gap, setGap] = useState(opened.gap);
   const put = (line: BankLine) => {
-    if (ask.part === 'support') pickForStudent(desk, 'support', line.id);
-    else tell({ added: putFromBank(desk, line, gap) });
+    if (ask.part === 'support') putSupport(desk, line.id, line.text);
+    else tell({ added: putFromBank(desk, line, gap, opened.step) });
     if (gap !== null) setGap(gap + 1);
   };
   const takeOut = (line: BankLine) => {

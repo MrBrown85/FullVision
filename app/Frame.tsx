@@ -10,6 +10,7 @@ import { SavedMessage } from './SavedMessage.tsx';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { LookFilter } from './useLookFilter.tsx';
+import { LastStudent, useKeptStudent } from './useLastStudent.ts';
 import { PickedKeeper } from './usePicked.tsx';
 import { ListOpen, ListOver, useRosterPanel } from './useRosterPanel.ts';
 import { ShownClass, useShownClass } from './useShownClass.ts';
@@ -18,6 +19,7 @@ import { ShownClass, useShownClass } from './useShownClass.ts';
 export function Frame() {
   const classId = useDoor(openClassId);
   const isWaiting = useDoor(isLocked);
+  const last = useKeptStudent();
   const list = useRosterPanel();
   const page = useLocation({ select: ({ pathname }) => pathname });
   // The calendar and Bulk Edit want the room, and show nothing about students.
@@ -43,21 +45,23 @@ export function Frame() {
   );
   return (
     <PickedKeeper>
-      <LookFilter>
-        <Shell
-          isListOpen={hasList ? list.isOpen && !isHidden : null}
-          onToggleList={isHidden ? printing.showList : list.toggle}
-          beside={beside}
-          isWaiting={isWaiting}
-        >
-          <ListOpen value={list.isOpen}>
-            <ListOver value={list.openOver}>
-              <ShownClass value={shownId}>{classId ? <Outlet /> : <NoClasses />}</ShownClass>
-              <SavedMessage />
-            </ListOver>
-          </ListOpen>
-        </Shell>
-      </LookFilter>
+      <LastStudent value={last}>
+        <LookFilter>
+          <Shell
+            isListOpen={hasList ? list.isOpen && !isHidden : null}
+            onToggleList={isHidden ? printing.showList : list.toggle}
+            beside={beside}
+            isWaiting={isWaiting}
+          >
+            <ListOpen value={list.isOpen}>
+              <ListOver value={list.openOver}>
+                <ShownClass value={shownId}>{classId ? <Outlet /> : <NoClasses />}</ShownClass>
+                <SavedMessage />
+              </ListOver>
+            </ListOpen>
+          </Shell>
+        </LookFilter>
+      </LastStudent>
     </PickedKeeper>
   );
 }

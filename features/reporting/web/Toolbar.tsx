@@ -33,8 +33,8 @@ export function Toolbar(props: {
             <ActionMenu
               label={LABELS.more}
               actions={[
-                { name: LABELS.editStudent, onChoose: doing.onEdit },
-                { name: LABELS.sources, onChoose: doing.onSources },
+                { name: LABELS.editStudent, icon: 'edit', onChoose: doing.onEdit },
+                { name: LABELS.sources, icon: 'info', onChoose: doing.onSources },
               ]}
             >
               <Icon name="more" />
