@@ -21,7 +21,7 @@ extension Grader {
     case .leave: goBack()
     case .close: close()
     case .undo: undo()
-    case .redo: redo()
+    case .redo: undo(again: true)
     }
     return true
   }
@@ -74,6 +74,7 @@ struct GraderKeys: NSViewRepresentable {
       case key(NSEvent)
       /// Pressed before the Grader was up.
       case early(GridKey)
+      case undo(again: Bool)
     }
 
     private let grader: Grader
@@ -98,8 +99,8 @@ struct GraderKeys: NSViewRepresentable {
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       stop()
-      grader.window = window
       guard let window else { return }
+      grader.keys = self
       window.preventsApplicationTerminationWhenModal = false
       window.title = grader.shown.bar.title
       watching = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .leftMouseUp]) {
@@ -149,14 +150,22 @@ struct GraderKeys: NSViewRepresentable {
     }
 
     private func takes(_ event: NSEvent) -> Bool {
-      // A key held with ⌘ is the menu bar's, all but Return, and one that is part of a letter being composed is the
-      // keyboard's.
-      let isMenus = event.modifierFlags.contains(.command) && !event.isReturn
-      guard event.window === window, !isMenus, editor?.hasMarkedText() != true else { return false }
+      // A key that is part of a letter being composed is the keyboard's.
+      guard event.window === window, editor?.hasMarkedText() != true else { return false }
+      if event.modifierFlags.contains(.command), !event.isReturn {
+        // One held with ⌘ is the menu bar's. But the Edit menu's Undo doesn't know of the keys still waiting, and is grey
+        // until the page is drawn again after a change.
+        guard event.isUndo, grader.canUndo || isAsking || !waiting.isEmpty else { return false }
+        undo(again: event.modifierFlags.contains(.shift))
+        return true
+      }
       if grader.early.isEmpty, waiting.isEmpty, isReady, editor != nil, event.isLetter { return false }
       next(.key(event))
       return true
     }
+
+    /// Undo, or Redo, once the keys pressed before it have done what they do.
+    func undo(again isRedo: Bool = false) { next(.undo(again: isRedo)) }
 
     /// Gives the first key waiting its turn, once the student it is for is on screen with the keyboard in their box.
     private func next(_ last: Waiting? = nil) {
@@ -189,6 +198,7 @@ struct GraderKeys: NSViewRepresentable {
 
     private func give(_ waiting: Waiting) async {
       switch waiting {
+      case .undo(let isRedo): grader.undo(again: isRedo)
       case .early(let key):
         if await !grader.press(key), key.name.count == 1 {
           editor?.insertText(key.name, replacementRange: NSRange(location: NSNotFound, length: 0))
@@ -211,6 +221,10 @@ struct GraderKeys: NSViewRepresentable {
 
 extension NSEvent {
   fileprivate var isReturn: Bool { keyCode == 36 || keyCode == 76 }
+  /// ⌘Z or ⌘⇧Z.
+  fileprivate var isUndo: Bool {
+    charactersIgnoringModifiers?.lowercased() == "z" && modifierFlags.isDisjoint(with: [.control, .option])
+  }
   /// It types something, and has no other use on the page.
   fileprivate var isLetter: Bool { specialKey == nil && keyCode != 53 }
 }
