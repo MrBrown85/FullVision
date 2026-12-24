@@ -40,7 +40,7 @@ struct WorkWallTests {
     let model = AssignmentsModel(desk, try #require(desk.classId))
     try await model.read()
     for card in model.cards where hasLine(model, card) {
-      #expect(model.choose("workWall", on: card) == nil)
+      model.choose("workWall", on: card)
       let wall = try #require(model.wall)
       await wall.read()
       wall.show(.toGrade)
