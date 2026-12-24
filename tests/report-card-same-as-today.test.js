@@ -13,6 +13,9 @@ import { standingsShown } from '../features/print-reports/model/competencies.ts'
 import { facts } from '../features/print-reports/model/facts.ts';
 import { LABELS } from '../features/print-reports/model/labels.ts';
 import { readReportParts } from '../features/print-reports/model/parts.ts';
+import { progress } from '../features/print-reports/model/said.ts';
+import { choose } from '../features/print-reports/model/setup.ts';
+import { madeSaid, madeSetup } from '../features/print-reports/tests/made.ts';
 import { CHANGES, kindOf, makeChoices, makeClass, METHODS, STYLES } from './helpers/report-card-classes.js';
 import { beforeIsCompared, drawToday, shown, text } from './helpers/report-card-drawn.js';
 
@@ -265,6 +268,36 @@ it('Strongest now and Next focus print a figure that is true of every competency
     }
     expect(several, style).toBeGreaterThan(0);
   }
+});
+
+it('Highest now and Lowest now follow the competency that prints the highest or lowest, today’s where a percent prints (S27)', () => {
+  setTheDay(1);
+  const box = document.createElement('div');
+  const figureOf = ({ now, sortsBy }) => Number(/(\d+)%/.exec(now)?.[1] ?? sortsBy);
+  for (const style of STYLES)
+    for (const seed of SEEDS.slice(0, 40)) {
+      const CID = makeClass(seed, { style, terms: 'own' });
+      setActiveTerm(CID, 2);
+      for (const student of getStudents(CID)) {
+        const { card } = readReportCard(CID, student.id, 2);
+        const all = [...card.folders.flatMap(({ competencies }) => competencies), ...card.loose].filter(
+          ({ now }) => now,
+        );
+        for (const [area, end] of Object.entries({ highest: Math.max, lowest: Math.min })) {
+          const setup = choose(madeSetup('conference-pack'), 'progress', 'area', area);
+          const found = progress(card, madeSaid(), setup);
+          box.innerHTML = ReportBlocks.renderBlockProgress(CID, student, { termId: 'term-2' }, { area });
+          const title = text(box.querySelector('.report-block-title'));
+          const about = `${style} ${seed} ${area}: ${found?.name}, today ${title}`;
+          expect(Boolean(found), about).toBe(title !== '');
+          if (!found) continue;
+          const figure = figureOf(all.find(({ name }) => name === found.name));
+          expect(figure, about).toBe(end(...all.map(figureOf)));
+          if (style !== 'proficiency') expect(title, about).toContain(found.name);
+        }
+      }
+      setActiveTerm(CID, null);
+    }
 });
 
 it('a report that says IE, or No Letter Grade, still prints its category grades and percents', () => {

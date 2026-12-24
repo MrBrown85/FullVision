@@ -30,7 +30,7 @@ const assessed = (card: ReportCard): readonly ReportCompetency[] =>
 
 /** The first of those that stand the same, in the class's order. */
 const lowestOf = (all: readonly ReportCompetency[]): ReportCompetency | undefined =>
-  [...all].sort((a, b) => (a.sortsBy ?? 0) - (b.sortsBy ?? 0))[0];
+  [...all].sort((a, b) => (a.ranksBy ?? 0) - (b.ranksBy ?? 0))[0];
 
 /** The one picked in Write Comments. With none picked, the one that changed most, or the lowest when none changed. */
 function areaOf(card: ReportCard, said: ReportSaid, which: 'focus' | 'lowest' | 'highest'): Area | null {
@@ -42,7 +42,7 @@ function areaOf(card: ReportCard, said: ReportSaid, which: 'focus' | 'lowest' | 
     const why = card.focus?.isBiggestChange ? 'Focus area (biggest change)' : 'Focus area (lowest now)';
     return found ? { competency: found, why } : null;
   }
-  const [first] = [...all].sort((a, b) => (b.sortsBy ?? 0) - (a.sortsBy ?? 0));
+  const [first] = [...all].sort((a, b) => (b.ranksBy ?? 0) - (a.ranksBy ?? 0));
   const competency = which === 'highest' ? first : lowestOf(all);
   return competency ? { competency, why: which === 'highest' ? 'Highest now' : 'Lowest now' } : null;
 }
