@@ -3,7 +3,7 @@
 import { kept } from '../../../data-api/changes.ts';
 import { dayOfMoment } from '../../../data-api/classClock.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { CoreSelf, CoreSelves, SelfAssessment } from '../../../data-api/selfAssessments.ts';
+import type { CoreSelf, CoreSelves, CoreTerm, SelfAssessment, SelfSaid } from '../../../data-api/selfAssessments.ts';
 import { readCoreSelves } from '../../../data-api/selfAssessments.ts';
 import { LABELS } from './labels.ts';
 import { counted, shortDay } from './words.ts';
@@ -20,7 +20,7 @@ export interface CoreRow {
   readonly group: string;
   readonly answers: readonly CoreAnswer[];
   /** What the boxes start with. */
-  readonly start: Pick<SelfAssessment, 'step' | 'words' | 'goal'>;
+  readonly start: SelfSaid;
   /** The teacher entered something, which Clear takes off. */
   readonly canClear: boolean;
   /** "3 assessments", or "None tagged yet". */
@@ -29,7 +29,7 @@ export interface CoreRow {
 
 export interface CoreSelfShown {
   readonly term: number | null;
-  readonly terms: CoreSelves['terms'];
+  readonly terms: readonly CoreTerm[];
   /** "Term 2: 3 of 6 answered." '' in a class with no terms. */
   readonly status: string;
   readonly rows: readonly CoreRow[];

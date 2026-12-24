@@ -27,15 +27,32 @@ export interface NoteAsks {
 }
 export const ALL_NOTES: NoteAsks = { type: 'all', line: '', search: '' };
 
+interface SeenLine {
+  readonly id: string;
+  readonly name: string;
+  readonly count: number;
+}
+
+interface NoteTypeCount {
+  readonly id: NoteFilter;
+  readonly name: string;
+  readonly count: number;
+}
+
+interface NoteMonth {
+  readonly name: string;
+  readonly notes: readonly ClassObservation[];
+}
+
 export interface NotesTab {
   readonly timeline: Timeline | null;
   /** Each competency, with how many of the notes are on it. */
-  readonly seen: readonly { readonly id: string; readonly name: string; readonly count: number }[];
+  readonly seen: readonly SeenLine[];
   /** "3 competencies have no observation yet. Watch for them next class." */
   readonly unseen: string;
-  readonly types: readonly { readonly id: NoteFilter; readonly name: string; readonly count: number }[];
+  readonly types: readonly NoteTypeCount[];
   /** The newest first. */
-  readonly months: readonly { readonly name: string; readonly notes: readonly ClassObservation[] }[];
+  readonly months: readonly NoteMonth[];
   /** In place of the notes. '' when there are some, or while they may only not have come. */
   readonly empty: string;
   /** A filter, not the search, hides them all: offer Show All Notes. */

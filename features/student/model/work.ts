@@ -3,12 +3,13 @@ import { readCategories } from '../../../data-api/assessments.ts';
 import { kept } from '../../../data-api/changes.ts';
 import { readCompetencyStandings } from '../../../data-api/competencyLevels.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { HandInState, StudentHandIn } from '../../../data-api/studentHandIns.ts';
+import type { StudentHandIn } from '../../../data-api/studentHandIns.ts';
 import { readHandIns } from '../../../data-api/studentHandIns.ts';
 import { LABELS } from './labels.ts';
 import { counted, shortDay } from './words.ts';
 
-export type WorkShow = 'all' | HandInState;
+/** All, or a `HandInState`. */
+export type WorkShow = 'all' | 'toGrade' | 'toReturn' | 'returned';
 export type WorkSort = 'new' | 'old';
 
 export interface WorkPicks {
@@ -36,7 +37,12 @@ interface Choice {
   readonly name: string;
 }
 
-export interface WorkCard {
+interface WorkShowChoice extends Choice {
+  readonly id: WorkShow;
+  readonly count: number;
+}
+
+export interface HandInCard {
   readonly id: AssessmentId;
   readonly title: string;
   readonly day: string;
@@ -58,8 +64,8 @@ export interface WorkTab {
   readonly competencies: readonly Choice[];
   /** None unless it is in two or more. */
   readonly categories: readonly Choice[];
-  readonly shows: readonly (Choice & { readonly id: WorkShow; readonly count: number })[];
-  readonly cards: readonly WorkCard[];
+  readonly shows: readonly WorkShowChoice[];
+  readonly cards: readonly HandInCard[];
   /** "2 Pieces", or "1 of 2 Pieces". */
   readonly count: string;
   readonly hasWork: boolean;
@@ -71,7 +77,7 @@ const noPageOf = ({ pages, writing, isOnPaper, links }: StudentHandIn): string =
   return links.length ? LABELS.aLink : LABELS.noPages;
 };
 
-const cardOf = (handIn: StudentHandIn): WorkCard => {
+const cardOf = (handIn: StudentHandIn): HandInCard => {
   const isToGrade = handIn.state === 'toGrade';
   return {
     id: handIn.assessmentId,

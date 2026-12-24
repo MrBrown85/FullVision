@@ -2,7 +2,7 @@
 import { kept } from '../../../data-api/changes.ts';
 import type { Shown } from '../../../data-api/grades.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { PieceGroup, PieceGrouping } from '../../../data-api/pieceGroups.ts';
+import type { PieceGroup } from '../../../data-api/pieceGroups.ts';
 import { readCourseGrade, readGroupAverages, readPieceGroups } from '../../../data-api/pieceGroups.ts';
 import type { StudentPiece } from '../../../data-api/studentPieces.ts';
 import { readOutlook, readPieces } from '../../../data-api/studentPieces.ts';
@@ -13,7 +13,8 @@ import type { RubricTable } from './rubricTables.ts';
 import { rubricTablesOf } from './rubricTables.ts';
 import { counted, monthOf } from './words.ts';
 
-export type GradesGrouping = PieceGrouping | 'date';
+/** A `PieceGrouping`, or by month. */
+export type GradesGrouping = 'category' | 'module' | 'type' | 'rubric' | 'date';
 
 export const GROUPINGS: readonly { readonly id: GradesGrouping; readonly name: string }[] = [
   { id: 'category', name: LABELS.category },

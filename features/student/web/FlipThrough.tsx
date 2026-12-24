@@ -4,7 +4,7 @@ import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { LABELS } from '../model/labels.ts';
-import type { WorkCard } from '../model/work.ts';
+import type { HandInCard } from '../model/work.ts';
 import css from './FlipThrough.module.css';
 import { askForPicture, usePicture } from './usePicture.ts';
 import { useWays } from './ways.ts';
@@ -22,7 +22,7 @@ export interface FlipPlace {
 /** The student's pages, large, one at a time. The arrow keys and a swipe turn the page; the arrows by the title go to the
  * next piece. */
 export function FlipThrough(props: {
-  readonly cards: readonly WorkCard[];
+  readonly cards: readonly HandInCard[];
   readonly at: FlipPlace;
   readonly onGo: (at: FlipPlace) => void;
   readonly onGrade: (id: AssessmentId) => void;
@@ -95,7 +95,7 @@ function Arrow(props: {
 }
 
 interface PagesProps {
-  readonly card: WorkCard;
+  readonly card: HandInCard;
   readonly at: FlipPlace;
   readonly onGo: (at: FlipPlace) => void;
   readonly onTurn: (by: 1 | -1) => void;
@@ -154,7 +154,7 @@ function Pages({ card, at, onGo, onTurn }: PagesProps) {
 }
 
 /** The page whole. Its small picture stands in until it is here, and the pages either side are asked for too. */
-function Page({ card, at }: { readonly card: WorkCard; readonly at: number }) {
+function Page({ card, at }: { readonly card: HandInCard; readonly at: number }) {
   const { classId, studentId } = useWays();
   const { pages } = card.handIn;
   const cell = { classId, studentId, assessmentId: card.id };

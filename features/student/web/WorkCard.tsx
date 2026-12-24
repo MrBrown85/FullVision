@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { HoverCard } from '../../../ui/HoverCard.tsx';
 import { LABELS } from '../model/labels.ts';
-import type { WorkCard as Card } from '../model/work.ts';
+import type { HandInCard as Card } from '../model/work.ts';
 import { RubricCard } from './RubricCard.tsx';
 import { besideCard } from './besideCard.ts';
 import { Thumb, WritingThumb } from './Thumb.tsx';
