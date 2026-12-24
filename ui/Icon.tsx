@@ -115,6 +115,17 @@ const DRAWINGS = {
       </>
     ),
   },
+  info: {
+    size: 14,
+    on: 16,
+    line: 1.5,
+    shape: (
+      <>
+        <circle cx="8" cy="8" r="6.5" />
+        <path d="M8 7.3V11M8 4.9v.1" />
+      </>
+    ),
+  },
   late: {
     size: 14,
     on: 16,

@@ -1,3 +1,8 @@
+.comment {
+  flex: 1;
+  min-width: 0;
+}
+
 /* As tall as one line, and three while it is typed in or holds words. */
 .comment[data-tall] {
   --comment-h: 72px;

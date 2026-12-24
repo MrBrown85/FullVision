@@ -8,21 +8,33 @@ import { LABELS } from '../model/labels.ts';
 import type { Dropped, droppedIn } from './drops.ts';
 import { useAdding } from './useAdding.ts';
 
-/** Files dropped for the class on the page before this one, as `droppedIn` has them. */
-export type Handed = ReturnType<typeof droppedIn> | null;
+/** Files given for the class on the page before this one, as `droppedIn` has them. */
+export type Handed = {
+  readonly files: ReturnType<typeof droppedIn>;
+  /** The teacher said it is a scan of the whole pile. */
+  readonly isScan: boolean;
+} | null;
 
 /** They arrive as if dropped here, once there is a class to match them to. */
-function useHanded(handed: Handed, { page, give, setIsLooking }: ReturnType<typeof useAdding>): void {
+function useHanded(
+  handed: Handed,
+  { page, give, setIsLooking }: ReturnType<typeof useAdding>,
+  onScan: (file: File) => void,
+): void {
   const [isTaken, setIsTaken] = useState(false);
   const isDue = handed !== null && !isTaken && !page.nobody;
-  const take = useEffectEvent((files: readonly Dropped[]) => give(files, null));
+  const take = useEffectEvent((files: readonly Dropped[], isScan: boolean) => {
+    const [scan] = files;
+    if (isScan && scan) onScan(scan.file);
+    else give(files, null);
+  });
   useEffect(() => {
     if (!isDue) return;
     const land = async () => {
       setIsTaken(true);
       setIsLooking(true);
       try {
-        take(await handed);
+        take(await handed.files, handed.isScan);
       } finally {
         setIsLooking(false);
       }
@@ -47,7 +59,7 @@ export function useAddWork(first: WorkPlace, handed: Handed) {
   /** What closing the scan would lose, which Split the Scan says. */
   const [scanLoses, setScanLoses] = useState('');
   const adding = useAdding(first, setScan);
-  useHanded(handed, adding);
+  useHanded(handed, adding, setScan);
   const { box, ask } = useQuestion();
   const chooser = useRef<HTMLDivElement>(null);
   const closeScan = () => {
