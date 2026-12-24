@@ -10,6 +10,7 @@ import { ImportColumns } from './ImportColumns.tsx';
 import { ImportGroups } from './ImportGroups.tsx';
 import { ImportList } from './ImportList.tsx';
 import { ImportTroubles } from './ImportTroubles.tsx';
+import { ImportWho } from './ImportWho.tsx';
 import css from './Import.module.css';
 import parts from './Parts.module.css';
 import type { Imported, Importing } from './useImport.ts';
@@ -43,6 +44,7 @@ export function ImportReview(props: {
       </div>
       <About importing={importing} fileName={fileName} />
       {isChecking && <ImportColumns importing={importing} />}
+      <ImportWho importing={importing} />
       <ImportTroubles importing={importing} />
       {isFirst ? !isChecking && <ImportList importing={importing} /> : <ImportGroups importing={importing} />}
       <div className={parts['between']}>

@@ -1,0 +1,72 @@
+import { expect, it } from 'vitest';
+import type { StudentRow } from '../../../data-api/classStudents.ts';
+import { toStudentId } from '../../../data-api/ids.ts';
+import type { Answers } from '../model/importMatch.ts';
+import { countPlan, planImport, wantedOf } from '../model/importPlan.ts';
+import { rowsIn } from '../model/listCells.ts';
+import { readColumns } from '../model/listColumns.ts';
+
+const row = (firstName: string, lastName: string, number: string): StudentRow => ({
+  id: toStudentId(firstName),
+  key: firstName,
+  fullName: `${firstName} ${lastName}`,
+  lastName,
+  firstName,
+  preferred: '',
+  pronouns: '',
+  number,
+  born: '',
+  designations: [],
+  ell: false,
+});
+const roster = [row('Kit', 'Marsh', '12'), row('Amara', 'Osei', '')];
+const withdrawn = [{ id: toStudentId('Rowan'), name: 'Rowan Fairweather', number: '11', when: '2026-10-14T20:00:00Z' }];
+const plan = (file: string, answers: Answers = new Map(), ticks = new Map<string, boolean>()) =>
+  planImport(readColumns(rowsIn(file)), new Map(), { roster, withdrawn }, ticks, answers);
+const NOBODY = { added: [], changed: [], returned: [], withdrawn: [] };
+
+it.each([
+  ['by number, under another name', '11,Ro,Fairweather'],
+  ['by name', ',Rowan,Fairweather'],
+])('never adds a withdrawn student as a new one: found %s (decision 1)', (_, line) => {
+  const file = `Student Number,First Name,Last Name\n${line}\n`;
+  expect(plan(file).returning.map(({ student, isOn }) => [student.name, isOn])).toEqual([['Rowan Fairweather', false]]);
+  expect(wantedOf(plan(file))).toEqual(NOBODY);
+  const ticked = plan(file, new Map(), new Map([['returning-Rowan', true]]));
+  expect(wantedOf(ticked)).toEqual({ ...NOBODY, returned: ['Rowan'] });
+  expect(countPlan(ticked)).toMatchObject({ added: 0, returned: 1 });
+});
+
+it('asks about the same name with a different number, and does nothing until it is told (decision 3)', () => {
+  const file = 'Student Number,Name\n99,Kit Marsh\n';
+  const unanswered = plan(file);
+  expect(unanswered.asked.map(({ known, student }) => [known.number, student.number])).toEqual([['12', '99']]);
+  expect(wantedOf(unanswered)).toEqual(NOBODY);
+  // Nor are they offered to withdraw: they may be in the file.
+  expect(unanswered.missing.map(({ row: { firstName } }) => firstName)).toEqual(['Amara']);
+  expect(wantedOf(plan(file, new Map([[2, 'same']])))).toEqual({
+    ...NOBODY,
+    changed: [{ id: 'Kit', details: { number: '99' }, codes: [] }],
+  });
+  const asNew = wantedOf(plan(file, new Map([[2, 'new']])));
+  expect(asNew).toMatchObject({ added: [{ firstName: 'Kit', number: '99' }], changed: [] });
+});
+
+it('asks the same of a withdrawn student: Same Student offers Re-enrol, New Student adds', () => {
+  const file = 'Student Number,Name\n77,Rowan Fairweather\n';
+  expect(plan(file)).toMatchObject({ returning: [], added: [] });
+  expect(plan(file, new Map([[2, 'same']]))).toMatchObject({ returning: [{ student: { id: 'Rowan' } }], added: [] });
+  expect(plan(file, new Map([[2, 'new']]))).toMatchObject({ returning: [], added: [{ student: { number: '77' } }] });
+});
+
+it('asks nothing when a number is missing on either side, or when both numbers are known', () => {
+  const file = 'Student Number,Name\n,Kit Marsh\n13,Amara Osei\n';
+  expect(plan(file).asked).toEqual([]);
+  expect(wantedOf(plan(file)).changed).toEqual([{ id: 'Amara', details: { number: '13' }, codes: [] }]);
+  // Two students with one name, each by their own number, in either order.
+  for (const lines of ['12,Kit Marsh\n99,Kit Marsh', '99,Kit Marsh\n12,Kit Marsh']) {
+    const both = plan(`Student Number,Name\n${lines}\n`);
+    expect(both.asked).toEqual([]);
+    expect(wantedOf(both)).toMatchObject({ added: [{ number: '99' }], changed: [] });
+  }
+});
