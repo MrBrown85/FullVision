@@ -27,8 +27,8 @@ export function Grade(props: Of & { readonly onAssess: (id: string) => void }) {
   const update = ownUpdateWords(plan, student, quiz.scoring);
   const assess = (place: QuizPlace | null) =>
     place && (
-      <button type="button" className={links['button']} onClick={() => props.onAssess(place.id)}>
-        <Icon name="undo" />
+      <button type="button" className={css['assess']} onClick={() => props.onAssess(place.id)}>
+        <Icon name="arrowDown" />
         Assess Question {place.number}
       </button>
     );

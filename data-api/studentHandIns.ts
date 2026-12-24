@@ -100,7 +100,8 @@ function competenciesOf(classId: ClassId, piece: Fields): readonly CompetencyId[
   return [...new Set(ids)].map(toCompetencyId);
 }
 
-function markOf(classId: ClassId, studentId: StudentId, piece: Fields): Pick<StudentHandIn, 'mark' | 'level'> {
+/** What was given on a piece, for a card's corner. */
+export function markOf(classId: ClassId, studentId: StudentId, piece: Fields): Pick<StudentHandIn, 'mark' | 'level'> {
   const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
   const level = numberOf(cell['level']) ?? 0;
   if (cell['kind'] === 'points') {
@@ -138,6 +139,12 @@ function handInOf(classId: ClassId, studentId: StudentId, piece: Fields, sent: F
     categoryId: category ? toCategoryId(category) : null,
   };
 }
+
+/** How one piece stands, with nothing in too. */
+export const readGivenOn = kept((classId: ClassId, studentId: StudentId, id: AssessmentId): StudentHandIn | null => {
+  const piece = pieceOf(classId, id);
+  return piece && handInOf(classId, studentId, piece, sentOn(classId, studentId, id) ?? {});
+});
 
 /** The newest first. */
 export const readHandIns = kept((classId: ClassId, studentId: StudentId): readonly StudentHandIn[] =>

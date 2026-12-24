@@ -47,6 +47,8 @@ it('keeps groups made by hand when there are fewer, and lets go of a student lef
   expect(teamCards(fewer, students).at(-1)).toMatchObject({ at: null, name: 'Unassigned' });
   expect(teamCards(fewer, students).at(-1)?.students).toHaveLength(6);
   expect(listsOf(withLeftOut(made, [second]))).toEqual([[], [], [first]]);
+  const pairs = { ...ALONE, way: 'pair', pairs: [[first, second]] } as const;
+  expect(listsOf(withLeftOut(pairs, [second]))).toEqual([[first]]);
   expect(withGroupCount({ ...groups, groupCount: 2 }, -1, students, true).groupCount).toBe(2);
   expect(withGroupCount({ ...groups, groupCount: 7 }, 1, students, true).groupCount).toBe(7);
 });

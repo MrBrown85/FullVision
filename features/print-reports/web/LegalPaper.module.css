@@ -1,0 +1,119 @@
+.steps {
+  padding: 10px var(--space-3) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--active-light);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.steps > p:first-child {
+  font-weight: 600;
+}
+
+.steps > .small {
+  color: var(--text-2);
+}
+
+/* A small picture of the print box, with what to change numbered. */
+.picture {
+  width: 260px;
+  max-width: 100%;
+  padding: var(--space-1) 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  margin: var(--space-2) 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-xs);
+}
+
+.picture > p {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  padding: 0 10px 0 30px;
+  color: var(--text-2);
+}
+
+.picture > p + p {
+  border-top: 1px solid var(--border);
+}
+
+.picture > [data-change] {
+  box-shadow: inset 3px 0 0 var(--active);
+  color: var(--text);
+}
+
+.picture > [data-change]:last-child > :last-child {
+  padding: 2px var(--space-2);
+  border: 1.5px solid var(--active);
+  border-radius: 6px;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.picture b {
+  position: absolute;
+  left: 8px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--active-fill);
+  color: var(--on-fill);
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.after {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: min(720px, calc(100vw - var(--space-8)));
+  padding: var(--space-3) 44px var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--text-sm);
+  translate: -50%;
+}
+
+.after[data-raised] {
+  bottom: 84px;
+}
+
+.after > p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.after > p > button {
+  flex: none;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.close {
+  position: absolute;
+  top: 8px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  color: var(--text-2);
+  font-size: 18px;
+}
+
+@media print {
+  .after {
+    display: none;
+  }
+}

@@ -100,9 +100,7 @@ function ModuleHead(props: {
       {folder.count && <span className={css['count']}>{folder.count}</span>}
       {moves.length > 0 && !isNarrowed && (
         <span className={css['folderMore']}>
-          <ActionMenu label={`More for ${folder.name}`} actions={moves}>
-            <Icon name="more" />
-          </ActionMenu>
+          <ActionMenu label={`More for ${folder.name}`} actions={moves} />
         </span>
       )}
     </>

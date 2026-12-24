@@ -7,7 +7,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
-  color: var(--text-2);
+  color: var(--text);
   font-size: var(--text-sm);
   line-height: normal;
   white-space: nowrap;
@@ -24,6 +24,10 @@
 /* The words shorten; an icon keeps its size. */
 .button svg {
   flex: none;
+}
+
+.more {
+  composes: more from './Button.module.css';
 }
 
 .joined {

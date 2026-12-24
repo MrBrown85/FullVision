@@ -109,9 +109,7 @@ function Tools({ card, at, editing }: Pick<Props, 'card' | 'at' | 'editing'>) {
       <ActionMenu
         label={`More options for ${name}`}
         actions={isHeading ? headingActions(at, editing, card) : questionActions(at, editing, card)}
-      >
-        <Icon name="more" />
-      </ActionMenu>
+      />
     </div>
   );
 }

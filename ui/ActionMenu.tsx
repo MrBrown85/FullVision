@@ -18,7 +18,7 @@ export interface Action {
   readonly onChoose: () => void;
 }
 
-/** An outlined button that opens a menu of things to do. */
+/** A button that opens a menu of things to do: outlined round its words, or ⋯ with none. */
 export function ActionMenu(props: {
   readonly label: string;
   readonly actions: readonly Action[];
@@ -28,12 +28,15 @@ export function ActionMenu(props: {
   readonly opensUp?: boolean;
   /** Words under the actions. */
   readonly foot?: string | undefined;
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }) {
   return (
     <MenuTrigger>
-      <Button className={css[props.isJoined ? 'joined' : 'button'] ?? ''} aria-label={props.label}>
-        {props.children}
+      <Button
+        className={css[props.isJoined ? 'joined' : props.children ? 'button' : 'more'] ?? ''}
+        aria-label={props.label}
+      >
+        {props.children ?? <Icon name="more" />}
       </Button>
       <Popover className={css['menu'] ?? ''} placement={props.opensUp ? 'top end' : 'bottom end'} offset={4}>
         <Menu className={css['list'] ?? ''} aria-label={props.label}>

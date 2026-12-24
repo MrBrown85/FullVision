@@ -50,3 +50,10 @@ it('saves an Overall Comment, trimmed (G28)', () => {
   commentLeft(cellOf('points', 's2'), ' Clear work. ');
   expect(readMark(cellOf('points', 's2')).comment).toBe('Clear work.');
 });
+
+it('takes a comment off when its box is emptied, so it isn’t returned to the student (G28)', () => {
+  const cell = cellOf('points', 's3');
+  commentLeft(cell, 'Meant for someone else.');
+  commentLeft(cell, ' ');
+  expect(readMark(cell).comment).toBe('');
+});

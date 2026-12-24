@@ -1,0 +1,148 @@
+/* Over the page and its top bar, and under the Grader. */
+.behind {
+  position: fixed;
+  z-index: var(--z-popover);
+  inset: 0;
+  display: flex;
+  padding: var(--space-6);
+  background: var(--bg);
+}
+
+.page {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--divider-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+}
+
+.inside {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  outline: none;
+}
+
+.bar,
+.filters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--divider-medium);
+}
+
+.titles {
+  flex: 1;
+  min-width: 200px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.title {
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.ways,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.grade {
+  gap: 6px;
+}
+
+.label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.chips {
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: 14px;
+  background: var(--seg-track);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.chip[data-work] {
+  background: var(--active-light);
+  color: var(--link);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--surface);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--level);
+}
+
+.by {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  padding: var(--space-4);
+  overflow: auto;
+}
+
+.none {
+  padding: var(--space-6) 0;
+  color: var(--text-2);
+  text-align: center;
+}
+
+.group + .group {
+  margin-top: var(--space-5);
+}
+
+.group h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.group h3 > :last-child {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: var(--space-4);
+}

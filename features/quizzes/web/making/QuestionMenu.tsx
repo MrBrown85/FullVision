@@ -1,6 +1,5 @@
 import type { MadeQuestion } from '../../../../data-api/quizMade.ts';
 import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
-import { Icon } from '../../../../ui/Icon.tsx';
 import { LABELS as SHARED } from '../../../../ui/labels.ts';
 import { useQuestion } from '../../../../ui/useQuestion.tsx';
 import { LABELS } from '../../model/labels.ts';
@@ -29,9 +28,7 @@ export function QuestionMenu(props: Made & { readonly question: MadeQuestion; re
           ...(canMove(making, key, 1) ? [{ name: LABELS.moveDown, onChoose: shut(now => moved(now, key, 1)) }] : []),
           { name: SHARED.remove, isDanger: true, onChoose: () => void remove().catch(reportError) },
         ]}
-      >
-        <Icon name="more" />
-      </ActionMenu>
+      />
       {box}
     </>
   );
