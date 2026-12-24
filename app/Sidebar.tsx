@@ -159,7 +159,7 @@ function Names(props: {
           student={student}
           href={comments?.at(student.id) ?? studentAt(classId, student.id, props.shown.tab)}
           isShown={student.id === shown}
-          isBeside={student.id === printing?.shown}
+          beside={printing?.shown ?? null}
           note={comments?.notes.get(student.id)?.words ?? ''}
         >
           {!comments && !observed && (
@@ -251,8 +251,8 @@ function StudentRow(props: {
   readonly student: Student;
   readonly href: string;
   readonly isShown: boolean;
-  /** Their report is the one on screen, with several picked. */
-  readonly isBeside: boolean;
+  /** Whose report is on screen, among several picked: they alone are the current one. */
+  readonly beside: StudentId | null;
   /** What stands under the name. */
   readonly note: string;
   /** What stands beside it. */
@@ -260,6 +260,7 @@ function StudentRow(props: {
 }) {
   const { classId, student } = props;
   const { picked, press } = usePicked(classId);
+  const [isPicked, isBeside] = [picked?.includes(student.id) ?? false, props.beside === student.id];
   /** On a page that picks, a click picks this student, and Shift adds them or takes them off. */
   const pick = (event: MouseEvent) => {
     if (!picked) return;
@@ -271,8 +272,9 @@ function StudentRow(props: {
       <a
         className={css['row']}
         href={props.href}
-        aria-current={props.isShown ? 'page' : props.isBeside || picked?.includes(student.id) || undefined}
-        data-beside={props.isBeside || undefined}
+        aria-current={props.isShown ? 'page' : (props.beside ? isBeside : isPicked) || undefined}
+        data-picked={isPicked || undefined}
+        data-beside={isBeside || undefined}
         onClick={pick}
         onKeyDown={picked ? goToNext : undefined}
       >

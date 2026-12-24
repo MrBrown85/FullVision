@@ -16,6 +16,10 @@ import { readReportFeedback } from '../data-api/reportFeedback.ts';
 import { draftsLeftOut, returnDrafts } from '../data-api/reportPrint.ts';
 import { readReportBadges } from '../data-api/reportRoster.ts';
 import { readReportSaid } from '../data-api/reportSaid.ts';
+import { readStudentReport } from '../features/print-reports/model/report.ts';
+import { attendance } from '../features/print-reports/model/said.ts';
+import { choose, setRowsOff, switchPart } from '../features/print-reports/model/setup.ts';
+import { madeSetup } from '../features/print-reports/tests/made.ts';
 
 useDemoClass();
 beforeAll(() => {
@@ -136,4 +140,84 @@ it('marks what the student wrote to the teacher alone private, so it is never qu
     ['Graphs', false],
     ['It is loud at home', true],
   ]);
+});
+
+it('asks only about work the report counts, with a partner graded together who isn’t printing, and says when a return failed (Z16 Z17 Z23)', () => {
+  const [first, second] = getReportingTerms(CID);
+  const inTerm = ({ starts_on: from, ends_on: to }) =>
+    getAssessments(CID).find(({ date, rubricId }) => rubricId && date > from && date < to && date <= getTodayStr());
+  const [early, late] = [inTerm(first), inTerm(second)];
+  Object.assign(late, { collaboration: 'pair', pairs: [['st1', 'st2']] });
+  // Still graded together: the one mark on both.
+  const marks = getScores(CID);
+  const theirs = id => marks[id].filter(({ assessmentId }) => assessmentId === late.id);
+  marks.st2 = [...marks.st2.filter(entry => !theirs('st2').includes(entry)), ...structuredClone(theirs('st1'))];
+  for (const id of ['st1', 'st2', 'st3']) Grader.setOverallComment(CID, id, late.id, 'Seen.');
+  noteChoice();
+  expect(draftsLeftOut(CID, 1, ['st1'])).toBeNull();
+  const left = draftsLeftOut(CID, 2, ['st1']);
+  expect(left.pieces.map(({ assessmentId, students }) => [assessmentId, students])).toEqual([
+    [late.id, ['st1', 'st2']],
+  ]);
+  Grader.setOverallComment(CID, 'st1', early.id, 'Seen.');
+  noteChoice();
+  expect(draftsLeftOut(CID, 1, ['st1']).pieces.map(({ assessmentId }) => assessmentId)).toEqual([early.id]);
+
+  const fails = vi.spyOn(Grader, 'returnGrades').mockReturnValue(null);
+  expect(returnDrafts(CID, left)).toBe(false);
+  fails.mockRestore();
+  noteChoice();
+  expect(returnDrafts(CID, left)).toBe(true);
+  expect(GradeState.stateOf(CID, 'st3', late.id)).toBe(GradeState.DRAFT);
+});
+
+it('prints the sentence with an IE deadline only while its date stands, and an approved comment as it was approved (U4)', () => {
+  const words = 'Cece is on her way. Her work to clear the IE is due by [date]. She can ask for help.';
+  const printed = more => {
+    saveCommentChange(placeOf('st1'), { words, ...more });
+    noteChoice();
+    const { comment } = readReportSaid(CID, 'st1', REPORT);
+    return comment.flatMap(({ words: all }) => all.map(({ text }) => text)).join('');
+  };
+  const dayFrom = days => new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-CA');
+  const without = 'Cece is on her way. She can ask for help.';
+  expect(printed({})).toBe(without);
+  upsertTermRating(CID, 'st1', `term-${REPORT}`, { ieDeadline: dayFrom(3) });
+  const named = parseLocalDate(dayFrom(3)).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  expect(printed({})).toBe(words.replace('[date]', named));
+  upsertTermRating(CID, 'st1', `term-${REPORT}`, { ieDeadline: dayFrom(-3) });
+  expect(printed({})).toBe(without);
+  expect(printed({ approvedAt: '2026-12-01T18:00:00Z' })).toBe(words);
+});
+
+it('prints the year’s totals for both when one has no earlier number (S48)', () => {
+  const setup = madeSetup('conference-pack');
+  const printed = () => {
+    noteChoice();
+    const { counts, when } = attendance(readReportSaid(CID, 'st2', REPORT), setup);
+    return [when, ...counts.map(({ count }) => count)];
+  };
+  saveAttendance(placeOf('st2', 1), 3, 1);
+  saveAttendance(placeOf('st2', 2), 8, 5);
+  expect(printed()).toEqual(['This Term', '5', '4']);
+  saveAttendance(placeOf('st2', 1), 3, null);
+  expect(printed()).toEqual(['Year to Date', '8', '5']);
+});
+
+it('a competency taken off Proficiency is still the one Next Steps and Progress in One Area name (S46)', () => {
+  const each = choose(madeSetup('conference-pack'), 'proficiency', 'rows', 'each');
+  const setup = switchPart(switchPart(each, 'progress', true, null), 'next-steps', true, null);
+  const read = with_ => readStudentReport(CID, 'st1', REPORT, 'Term 2', with_).report.parts;
+  const of = (parts, kind) => parts.find(part => part.kind === kind);
+  const before = read(setup);
+  const { name } = of(before, 'progress').progress;
+  const row = of(before, 'standings')
+    .table.groups.flatMap(({ rows }) => rows)
+    .find(found => found.name === name);
+  const after = read(setRowsOff(setup, 'proficiency', [{ id: row.competencyId, name }], null));
+  const names = of(after, 'standings').table.groups.flatMap(({ rows }) => rows.map(found => found.name));
+  expect(names).not.toContain(name);
+  expect(of(after, 'progress')).toEqual(of(before, 'progress'));
+  expect(of(after, 'steps')).toEqual(of(before, 'steps'));
+  expect(of(after, 'steps').steps[0].name).toBe(name);
 });

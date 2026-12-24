@@ -1,65 +1,31 @@
 // Print Reports in the rebuilt Reporting page (features/print-reports/), in Demo Mode: whose report is on each page, what
 // is kept out of it, and what is saved. It names the lines of docs/plans/reporting-print-parity.md it holds.
-import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import {
+  roster,
+  pages,
+  part,
+  box,
+  bar,
+  copies,
+  undo,
+  button,
+  open,
+  visit,
+  student,
+  pick,
+  isPrinting,
+  printed,
+  close,
+  paper,
+  savedSetup,
+} from './new-print-reports.js';
+import qrcode from '../vendor/qrcode.js';
 import { ALICE, CID, id, server, workSeed } from './work-stand-in.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
-
-const roster = page => page.getByRole('complementary', { name: 'Student roster' });
-const pages = page => page.locator('[data-pages]');
-const part = (page, key) => pages(page).locator(`[data-part="${key}"]`).first();
-const box = page => page.getByRole('dialog', { name: 'Print Reports' });
-const bar = page => page.locator('[data-print-button]');
-const copies = page => page.locator('select[aria-label="Copy"]');
-const undo = page => page.getByRole('button', { name: 'Undo', exact: true });
-const button = (page, name) => page.getByRole('button', { name, exact: true });
-
-/** The report has these parts and no feedback pages, and `more` of its setup. */
-async function open(page, parts, more = {}) {
-  await openDemo(page);
-  const one = { v: 1, setup: '', parts, feedback: { rubrics: false, comments: false, observations: false }, ...more };
-  await page.evaluate(text => localStorage.setItem('gb-report-config-sci8', text), JSON.stringify({ one }));
-  await visit(page);
-}
-async function visit(page) {
-  await page.goto(NEW_APP + '/reports?course=sci8&tab=progress');
-  await expect(pages(page)).toBeVisible();
-  // Said once everyone's report is laid out.
-  await expect(page.getByText('for the class, double-sided')).toBeVisible({ timeout: 30_000 });
-  // The browser's print box can't be driven: this one waits until it is told it has closed.
-  await page.evaluate(() => {
-    window.print = () => {
-      document.documentElement.dataset.printing = document.title;
-    };
-    // Making a PDF of the page says so too, and that print box hasn't closed.
-    addEventListener('afterprint', event => event.isTrusted && event.stopImmediatePropagation(), true);
-  });
-}
-const student = (page, name) => roster(page).getByRole('link', { name });
-const pick = async (page, name) => {
-  await student(page, name).click();
-  await expect(pages(page).getByRole('heading', { level: 1 })).toHaveText(name);
-};
-
-const isPrinting = page => expect(page.locator('html')).toHaveAttribute('data-printing', /./, { timeout: 30_000 });
-/** The browser's print box closes. */
-const printed = page =>
-  page.evaluate(() => {
-    delete document.documentElement.dataset.printing;
-    dispatchEvent(new Event('afterprint'));
-  });
-/** A PDF parts a word at a joined pair of letters, so words are compared without their spaces. */
-const close = words => words.normalize('NFKC').replace(/\s/g, '');
-/** The words on each page of the paper. */
-async function paper(page) {
-  const input = await page.pdf({ preferCSSPageSize: true, printBackground: false });
-  const read = execFileSync('node', ['e2e/read-pdf.mjs'], { input, maxBuffer: 64 * 1024 * 1024 });
-  return JSON.parse(read).map(({ words }) => close(words.map(({ str }) => str).join('')));
-}
-const savedSetup = page => page.evaluate(() => JSON.parse(localStorage.getItem('gb-report-config-sci8')).one);
 
 test('prints everyone picked, each on pages of their own with the grade the class list has, and nobody else (AB1 Z2 Z19)', async ({
   page,
@@ -112,6 +78,100 @@ test('This Student prints that student alone (Z2 P8)', async ({ page }) => {
   const [front, back] = await paper(page);
   expect(front).toContain('PriyaKaur');
   expect(back).toBe('');
+});
+
+test('with every part on, nothing a teacher or student said in private is on paper, and no code but the page’s own (AB11 U10 U21 U24 U25 Y15 Y16 Y20 Y21)', async ({
+  page,
+}) => {
+  test.slow();
+  await openDemo(page);
+  const seed = () => {
+    const change = (part, to) => {
+      const key = `gb-${part}-sci8`;
+      const value = JSON.parse(localStorage.getItem(key) ?? '{}');
+      localStorage.setItem(key, JSON.stringify(to(value) ?? value));
+    };
+    const day = new Date().toISOString().slice(0, 10);
+    const note = (text, more) => ({ id: text, text, dims: [], created: day, date: day, ...more });
+    change('quick-obs', all => {
+      all.st1 = [
+        note('Shares her notes', { sentiment: 'strength' }),
+        note('Secret concern', { sentiment: 'concern' }),
+        note('Secret note', { sentiment: 'note' }),
+        note('Secret reflection', { context: 'reflection' }),
+        note('Secret from the Grader', { sentiment: 'strength', assignmentContext: { assessmentId: 'sci8a5' } }),
+      ];
+    });
+    change('overrides', () => ({ st1: { QP1: { level: 4, reason: 'Secret reason', date: day } } }));
+    change('students', all => {
+      all.find(({ id }) => id === 'st1').dateOfBirth = '2012-03-04';
+    });
+    change('questionnaires', all => {
+      for (const each of all) if (each.report_period) each.report_period = 2;
+    });
+    change('responses', all => {
+      const [shield, step] = [all['q-demo-nov'].st1[0].answers, all['q-demo-goal'].st1[0].answers];
+      shield['q-demo-nov-1'] = { num: null, text: 'Secret strength', json: ['Secret strength', '', '', ''] };
+      shield['q-demo-nov-3'].json = { levels: { PAR: 2, PPI: 3 }, why: { PAR: 'I forget to check on them.' } };
+      step['q-demo-goal-2'] = { num: null, text: 'Ask for the lab sheet early.', json: null };
+      step['q-demo-goal-5'] = { num: null, text: 'Secret step', json: null };
+      all['q-demo-about'].st1[0].answers['q-demo-about-8'].text = 'Secret from home';
+    });
+    const made = (aid, transcript, theirs) => {
+      const parts = [{ id: aid, name: 'One', by: 'st1', speakers: ['st1'], ms: 9000, keep: [[0, 9000]], peaks: [] }];
+      const link = { url: 'https://example.org/secret-link', at: day };
+      const said = (by, text) => text && { by, lines: [{ at: 1000, text }] };
+      const rec = { assessmentId: aid, parts, status: 'sent', link, transcript: said('students', transcript) };
+      return { aid, sid: 'st1', rec, comments: [], transcript: said('teacher', theirs) };
+    };
+    change('student-recordings', all => {
+      all.items = [made('sci8a5', 'Our plates moved apart.', null), made('sci8a16', null, 'Secret transcript')];
+    });
+  };
+  await page.evaluate(seed);
+  const parts = ['header', 'proficiency', 'legend', 'assessments', 'category-summary', 'course-grade'];
+  const more = [
+    'term-attendance',
+    'progress',
+    'next-steps',
+    'teacher-narrative',
+    'self-assessment',
+    'learner-dimensions',
+  ];
+  const forms = ['student-reflection-learning', 'student-reflection-habits', 'student-page', 'parent-response'];
+  const one = {
+    ...{ v: 1, setup: '', parts: [...parts, ...more, ...forms], options: { header: { studentPage: true } } },
+    feedback: { rubrics: true, comments: true, observations: true },
+  };
+  await page.evaluate(text => localStorage.setItem('gb-report-config-sci8', text), JSON.stringify({ one }));
+  await visit(page);
+  await pick(page, 'Cece Adeyemi');
+  const codes = pages(page).getByRole('img', { name: 'QR code for the Student Page' }).locator('path');
+  await expect(codes).toHaveCount(2);
+  const drawn = await codes.evaluateAll(all => all.map(at => at.getAttribute('d')));
+  const code = qrcode(1, 'L');
+  code.addData('HTTPS://FULLVISION.CA/S', 'Alphanumeric');
+  code.make();
+  const squares = [...Array(21).keys()].flatMap(y =>
+    [...Array(21).keys()].flatMap(x => (code.isDark(y, x) ? `M${x + 1},${y + 1}h1v1h-1z` : [])),
+  );
+  expect(drawn).toEqual([squares.join(''), squares.join('')]);
+
+  await bar(page).click();
+  await box(page)
+    .getByRole('button', { name: /^Print \d/ })
+    .click();
+  await button(page, 'Print Without Them')
+    .click({ timeout: 2000 })
+    .catch(() => {});
+  await isPrinting(page);
+  const words = (await paper(page)).join(' ');
+  for (const said of ['Shares her notes', 'I forget to check on them.', 'Our plates moved apart.'])
+    expect(words).toContain(close(said));
+  expect(words).toContain(close('What I’ll do next').replace('’', "'"));
+  expect(words).toContain(close('Ask for the lab sheet early.'));
+  expect(words).not.toMatch(/secret/i);
+  expect(words).not.toMatch(/2012|March4|PositivePersonal|Beginning|example\.org/);
 });
 
 test('a grade not returned yet is left out, and is asked about before it is returned (Z13 Z14 Z15)', async ({
