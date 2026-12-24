@@ -55,8 +55,9 @@ final class ClassSettingsModel {
   }
 
   /// Brings the class to this device, and the rest of the list with it. Looking at a class here, archived or not, keeps
-  /// its photos another year.
+  /// its photos another year. Every figure here is the year so far.
   func look() async {
+    try? await desk.door.showYear(classId)
     try? await desk.door.noteOpened(classId)
     try? await desk.door.readClassesIn(classId)
   }
