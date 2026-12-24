@@ -30,6 +30,7 @@
    owner has gone does nothing. And an answer is acted on only while the
    owner says it still stands (owner.still()). */
 import { esc } from '../shared/html.ts';
+import { returnKeeps } from './take-back-ui.ts';
 
 export const DraftsBeforePrint = (function () {
   'use strict';
@@ -71,8 +72,9 @@ export const DraftsBeforePrint = (function () {
   function returnAll(found: import('../types/strict/L1-15').DraftsFound | null) {
     var left = 0;
     ((found && found.pieces) || []).forEach(function (p) {
-      Grader.returnGrades((found as import('../types/strict/L1-15').DraftsFound).cid, p.aid, p.sids);
-      left += GradeState.draftsIn((found as import('../types/strict/L1-15').DraftsFound).cid, p.aid, p.sids).length;
+      const cid = (found as import('../types/strict/L1-15').DraftsFound).cid;
+      returnKeeps(p.aid, Grader.returnGrades(cid, p.aid, p.sids).enrollment_ids);
+      left += GradeState.draftsIn(cid, p.aid, p.sids).length;
     });
     return { all: !!found && left === 0, left: left };
   }
