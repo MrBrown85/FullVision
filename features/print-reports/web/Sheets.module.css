@@ -74,8 +74,26 @@
   margin: auto;
 }
 
+.foot {
+  margin-top: auto;
+}
+
 @media print {
   .blank {
+    display: none;
+  }
+}
+
+/* Where reports are drawn to be measured: off the screen, and never on paper. */
+.stage {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  visibility: hidden;
+}
+
+@media print {
+  .stage {
     display: none;
   }
 }

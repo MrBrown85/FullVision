@@ -1,0 +1,23 @@
+.strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.type {
+  min-width: 0;
+  padding: 6px var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--control-fill);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.type:hover {
+  background: var(--control-fill-hover);
+}
+
+.type[aria-pressed='true'] {
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
