@@ -3,6 +3,8 @@ import { LABELS } from '../model/labels.ts';
 
 /** Said in a sentence, or only to a screen reader. */
 const SAID = [
+  'noteReads',
+  'noteUnused',
   'rowsApart',
   'draftSaid',
   'scoreCleared',
