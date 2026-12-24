@@ -21,6 +21,8 @@ final class NewAssessmentModel: Identifiable {
   let talking: Talking
   /// The same over the rubric's window, which is over the form.
   let windowTalking: Talking
+  /// The quiz on it, where it has one.
+  @ObservationIgnored private(set) lazy var quiz = QuizMaker(self)
   var window: Window?
   /// The start of a rubric that is open. Blank Rubric, for a new one.
   var start: Start?
@@ -29,6 +31,8 @@ final class NewAssessmentModel: Identifiable {
   var isAskingDiscard = false
   /// It opened to be copied to another class.
   let isAtClasses: Bool
+  /// New Quiz: it opens at its questions, with the keyboard in the first.
+  let isNewQuiz: Bool
   /// Goes up when the title is to have the keyboard, with its words chosen.
   private(set) var titleAsked = 0
   @ObservationIgnored private var turn: Task<Void, Never>?
@@ -59,7 +63,7 @@ final class NewAssessmentModel: Identifiable {
   }
 
   private init(_ shown: Rules.FormShown, _ asked: Asked, _ desk: Desk) {
-    (self.desk, self.shown, isAtClasses) = (desk, shown, asked.isAtClasses)
+    (self.desk, self.shown, isAtClasses, isNewQuiz) = (desk, shown, asked.isAtClasses, asked.isQuiz)
     (talking, windowTalking) = (Talking(desk), Talking(desk))
     for each in [talking, windowTalking] { each.tell = { [desk] in desk.saved.tell($0) } }
   }

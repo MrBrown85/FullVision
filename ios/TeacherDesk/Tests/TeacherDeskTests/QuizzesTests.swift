@@ -92,7 +92,7 @@ struct QuizzesTests {
     desk.makeQuiz()
     try await until { desk.making?.shown.hasQuiz == true }
     let form = try #require(desk.making)
-    let maker = QuizMaker(form)
+    let maker = form.quiz
     try await until {
       await maker.read()
       return maker.shown?.question != nil
@@ -123,7 +123,8 @@ struct QuizzesTests {
 
     desk.editAssessment(id)
     try await until { desk.making != nil }
-    let again = QuizMaker(try #require(desk.making))
+    let opened = try #require(desk.making)
+    let again = opened.quiz
     try await until {
       await again.read()
       return again.shown?.isHere == true

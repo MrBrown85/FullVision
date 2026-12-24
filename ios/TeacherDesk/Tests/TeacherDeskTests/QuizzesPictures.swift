@@ -41,7 +41,7 @@ extension GradebookPictures {
     desk.makeQuiz()
     try await until { desk.making?.shown.hasQuiz == true }
     let form = try #require(desk.making)
-    let maker = QuizMaker(form)
+    let maker = form.quiz
     let page = PageInWindow(
       desk, showing: NewAssessmentSheet(model: form), look: look, size: NSSize(width: 860, height: 2000))
     defer { page.close() }

@@ -5,23 +5,26 @@ private typealias Labels = Rules.QuizzesLabels
 
 /// The quiz on the assessment form: its questions, what evidence they give, and its settings (web/making/Maker.tsx).
 struct QuizMakerPart: View {
+  /// Where the form scrolls to for it.
+  static let id = "quiz"
   let form: NewAssessmentModel
-  @State private var maker: QuizMaker
+  private var maker: QuizMaker { form.quiz }
   @AccessibilityFocusState private var isOnStale: Bool
-
-  init(form: NewAssessmentModel) {
-    self.form = form
-    _maker = State(initialValue: QuizMaker(form))
-  }
 
   var body: some View {
     Section {
-      if let shown = maker.shown {
-        if shown.isHere { card(shown) } else { Text(shown.said).foregroundStyle(Look.text2).spoken(shown.said) }
+      // One row that is always there: a section with none would never ask for the questions.
+      VStack(alignment: .leading) {
+        if let shown = maker.shown, shown.isHere {
+          card(shown)
+        } else {
+          Text(Labels.readingQuiz).foregroundStyle(Look.text2).spoken(Labels.readingQuiz)
+        }
       }
+      .task(id: form.shown) { await maker.read() }
+      .talks(maker.talking)
+      .id(Self.id)
     }
-    .task(id: form.shown) { await maker.read() }
-    .talks(maker.talking)
   }
 
   private func card(_ shown: Rules.MakerShown) -> some View {

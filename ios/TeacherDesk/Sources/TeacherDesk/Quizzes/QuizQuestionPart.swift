@@ -18,7 +18,7 @@ struct QuizQuestionPart: View {
         VStack(alignment: .leading, spacing: 2) {
           Text("Question \(Int(question.number))").font(.system(size: Look.textMd, weight: .bold))
             .accessibilityAddTraits(.isHeader).accessibilityHeading(.h2)
-          Text(question.prompt).fixedSize(horizontal: false, vertical: true)
+          Text(question.prompt)
         }
         Spacer(minLength: 0)
         QuizTurns(
@@ -28,6 +28,7 @@ struct QuizQuestionPart: View {
       }
       .padding(.horizontal, Look.space5)
       .padding(.vertical, Look.space3)
+      .layoutPriority(1)  // The prompt whole; what scrolls has the rest.
       Divider()
       ScrollView {
         VStack(alignment: .leading, spacing: Look.space3) {

@@ -11,31 +11,30 @@ struct QuizRowPart: View {
   let at: FocusState<QuizBox?>.Binding
   @State private var isOpen = false
   @State private var isObserving = false
+  @Environment(\.isNarrowPage) private var isNarrow
 
   private var place: Door.RowAt { model.at(row: row.id, question.id) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
-      HStack(spacing: Look.space3) {
-        QuizSign(sign: row.sign, name: row.signName, result: row.result, level: 0)
-        Wrapping(across: Look.space3, down: Look.space1) {
-          Text(row.words)
-          if !row.change.isEmpty { QuizTag(words: row.change) }
-          if row.canCount { QuizCountRight(place: place, words: row.words, model: model) }
-          if row.canGoBack {
-            QuizAct(words: Labels.backToKey, symbol: "arrow.uturn.backward", spoken: row.words) { [place] in
-              model.act { try await $0.quizRowToKey(place) }
-            }
+      let line =
+        isNarrow
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space1))
+        : AnyLayout(HStackLayout(spacing: Look.space3))
+      line {
+        HStack(spacing: Look.space3) {
+          QuizSign(sign: row.sign, name: row.signName, result: row.result, level: 0)
+          answer
+        }
+        HStack(spacing: Look.space3) {
+          if let points = row.points {
+            QuizRowPoints(points: points, number: question.number, place: place, model: model, at: at)
+          } else if !row.fixed.isEmpty {
+            Text(row.fixed).fontWeight(.semibold).monospacedDigit()
           }
+          QuizMeter(share: row.share, ink: ink, tall: 6).frame(maxWidth: 96)
+          count
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        if let points = row.points {
-          QuizRowPoints(points: points, number: question.number, place: place, model: model, at: at)
-        } else if !row.fixed.isEmpty {
-          Text(row.fixed).fontWeight(.semibold).monospacedDigit()
-        }
-        QuizMeter(share: row.share, ink: ink, tall: 6).frame(width: 96)
-        count
       }
       if isOpen { opened.padding(.leading, 32) }
     }
@@ -45,6 +44,20 @@ struct QuizRowPart: View {
     .accessibilityElement(children: .contain)
     .accessibilityLabel(row.words)
     .sheet(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
+  }
+
+  private var answer: some View {
+    Wrapping(across: Look.space3, down: Look.space1) {
+      Text(row.words)
+      if !row.change.isEmpty { QuizTag(words: row.change) }
+      if row.canCount { QuizCountRight(place: place, words: row.words, model: model) }
+      if row.canGoBack {
+        QuizAct(words: Labels.backToKey, symbol: "arrow.uturn.backward", spoken: row.words) { [place] in
+          model.act { try await $0.quizRowToKey(place) }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var ink: Color {
@@ -151,8 +164,8 @@ private struct QuizOtherPart: View {
 
   var body: some View {
     let place = model.at(row: row.id, question.id)
-    HStack(spacing: Look.space3) {
-      Text(row.words).bold().frame(maxWidth: .infinity, alignment: .leading)
+    Wrapping(across: Look.space3, down: Look.space1) {
+      Text(row.words).bold()
       QuizName(name: row.name, student: row.student, model: model)
       if row.canCount { QuizCountRight(place: place, words: row.words, model: model) }
       if let points = row.points {

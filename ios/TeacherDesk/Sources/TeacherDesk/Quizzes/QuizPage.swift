@@ -8,6 +8,7 @@ struct QuizPage: View {
   let desk: Desk
   @State private var model: QuizModel
   @Environment(\.scenePhase) private var scenePhase
+  @State private var isNarrow = false
 
   init(desk: Desk, link: QuizLink) {
     self.desk = desk
@@ -48,6 +49,12 @@ struct QuizPage: View {
     .onAppear { desk.finish = { [weak model] in await model?.finish() } }
     .onDisappear { [model] in Task { await model.finish() } }
     .modifier(HearsUndo())
+    .environment(\.isNarrowPage, isNarrow)
+    .onGeometryChange(for: Bool.self) {
+      $0.size.width < 760
+    } action: {
+      isNarrow = $0
+    }
   }
 
   @ViewBuilder private func shown(_ page: Rules.QuizPage) -> some View {
@@ -70,10 +77,11 @@ struct QuizPage: View {
     _ page: Rules.QuizPage, _ label: String, open: String?, @ViewBuilder beside: () -> some View
   ) -> some View {
     HStack(spacing: 0) {
-      QuizPicks(page: page, label: label, open: open, model: model).frame(width: 260)
+      QuizPicks(page: page, label: label, open: open, model: model).frame(width: isNarrow ? 200 : 260)
       Divider()
-      beside().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      beside().frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
     }
+    .frame(minHeight: 0, maxHeight: .infinity)
   }
 }
 

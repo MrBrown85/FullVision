@@ -83,7 +83,7 @@ struct QuizAnswerPart: View {
       if !answer.descriptor.isEmpty { Text(answer.descriptor) }
     } else if let points = answer.points ?? (isEditing ? answer.ownPoints : nil) {
       let isOwn = answer.isChanged || answer.points == nil
-      HStack(spacing: Look.space3) {
+      Wrapping(across: Look.space3, down: Look.space1) {
         Text(Labels.points)
         QuizPoints(
           points: points, number: answer.number, box: .answer(place, model.was(points, isOwn: isOwn)), model: model,
@@ -102,7 +102,7 @@ struct QuizAnswerPart: View {
 
   /// What can be done to it. They show on the one pointed at, and are always there for the keyboard and VoiceOver.
   private var tools: some View {
-    HStack(spacing: Look.space4) {
+    Wrapping(across: Look.space4, down: Look.space1) {
       QuizAct(
         words: hasNote ? Labels.removeComment : Labels.addComment, symbol: hasNote ? "xmark" : "text.bubble",
         spoken: about, press: note

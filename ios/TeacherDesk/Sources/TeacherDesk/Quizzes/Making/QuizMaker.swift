@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// this says what was typed or pressed, in the order it was, and shows what the page rules answer.
 @MainActor @Observable
 final class QuizMaker {
-  let form: NewAssessmentModel
+  unowned let form: NewAssessmentModel
   let talking: Talking
   private(set) var shown: Rules.MakerShown?
   /// Why a picture was not taken.

@@ -28,6 +28,11 @@ struct NewAssessmentSheet: View {
           }
           .formStyle(.grouped)
           .onAppear { if model.isAtClasses { scroll.scrollTo(Self.classes, anchor: .top) } }
+          .task(id: shown.hasQuiz) {
+            guard shown.hasQuiz, model.isNewQuiz else { return }
+            try? await Task.sleep(for: .milliseconds(100))  // once the form has its rows
+            scroll.scrollTo(QuizMakerPart.id, anchor: .top)
+          }
         }
       } else {
         notReady.frame(maxHeight: .infinity)

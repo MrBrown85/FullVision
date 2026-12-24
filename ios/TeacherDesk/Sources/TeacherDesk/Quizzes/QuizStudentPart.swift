@@ -69,23 +69,28 @@ struct QuizStudentPart: View {
   }
 
   private var head: some View {
-    Wrapping(across: Look.space3, down: Look.space2) {
-      Text(student.name).font(.system(size: Look.textLg, weight: .semibold))
-        .accessibilityAddTraits(.isHeader).accessibilityHeading(.h2)
-      if !student.total.isEmpty { Text(student.total).fontWeight(.semibold).monospacedDigit() }
-      ForEach(student.tags, id: \.self) { QuizTag(words: $0) }
-      if student.canReopen {
-        Button("Reopen for \(student.first)", systemImage: "arrow.uturn.backward") { model.reopen(student.id) }
+    HStack(alignment: .top, spacing: Look.space3) {
+      Wrapping(across: Look.space3, down: Look.space2) {
+        Text(student.name).font(.system(size: Look.textLg, weight: .semibold))
+          .accessibilityAddTraits(.isHeader).accessibilityHeading(.h2)
+        if !student.total.isEmpty { Text(student.total).fontWeight(.semibold).monospacedDigit() }
+        ForEach(student.tags, id: \.self) { QuizTag(words: $0) }
       }
-      QuizTurns(
-        previous: Labels.previousStudent, next: Labels.nextStudent,
-        back: student.previous.map { id in { model.open(id) } }, on: student.next.map { id in { model.open(id) } })
+      .frame(maxWidth: .infinity, alignment: .leading)
+      Wrapping(across: Look.space2, down: Look.space2) {
+        if student.canReopen {
+          Button("Reopen for \(student.first)", systemImage: "arrow.uturn.backward") { model.reopen(student.id) }
+        }
+        QuizTurns(
+          previous: Labels.previousStudent, next: Labels.nextStudent,
+          back: student.previous.map { id in { model.open(id) } }, on: student.next.map { id in { model.open(id) } })
+      }
+      .layoutPriority(1)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private var status: some View {
-    HStack(spacing: Look.space3) {
+    Wrapping(across: Look.space3, down: Look.space2) {
       ForEach(student.statuses, id: \.id) { choice in
         Toggle(
           choice.name,
@@ -217,7 +222,7 @@ private struct QuizGradePart: View {
     }
   }
 
-  @ViewBuilder private func evidence(_ line: Rules.QuizGradeLine) -> some View {
+  private func evidence(_ line: Rules.QuizGradeLine) -> some View {
     HStack(spacing: Look.space3) {
       if !line.evidence.isEmpty { Text(line.evidence).monospacedDigit() }
       if line.canStep {
