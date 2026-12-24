@@ -5,11 +5,11 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// SwiftUI has one editor for every box in the app, so a box in another window takes the Grader's.
+/// What is typed in the Grader after a box in another window has had the keyboard. The cause is not known yet.
 extension GraderTests {
   /// Not `isIntermittent`: this fails on the day the fault is fixed, and is a normal check from then on.
   @Test(
-    "KNOWN FAULT: after a box in another window has had the keyboard, what is typed in the Grader is lost",
+    "KNOWN FAULT: after a box in another window has had the keyboard, the first key typed in the Grader is lost",
     arguments: [true, false])
   func losesWhatIsTypedAfterAnotherWindow(inComment: Bool) async throws {
     let page = try await GraderInWindow(mac)
@@ -35,7 +35,7 @@ extension GraderTests {
     let words = grader.text(in: box)
     #expect(words == was || words == now)
     #expect(other.text.isEmpty && grader.shown.cell == cell && page.sheet != nil)
-    withKnownIssue("A box in another window takes SwiftUI's one editor, and the next key goes to the page") {
+    withKnownIssue("The first key typed after a box in another window had the keyboard is lost") {
       #expect(words == now)
     }
     await grader.finish()
