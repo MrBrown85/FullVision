@@ -6,7 +6,7 @@
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | `open.ts`                                                    | Starting, opening a class, Demo Mode                                                                                       |
 | `classes.ts`, `students.ts`, `assessments.ts`, `grades.ts`   | Reads                                                                                                                      |
-| `readClassState` (`classes.ts`)                              | Whether a class has loaded, for every page. Only `here` lets one say there is none; the other four can't                   |
+| `readClassState` (`classes.ts`)                              | Whether a class has loaded, for every page. Only `here` and `offline` let one say there is none; the other three can't     |
 | `classDetails.ts`                                            | Every class, archived ones too, read without opening it: its details, and saving what is typed there                       |
 | `competencies.ts`                                            | The competencies in their folders, and the modules                                                                         |
 | `overall.ts`                                                 | The Gradebook's Overall column and Class Average row                                                                       |
