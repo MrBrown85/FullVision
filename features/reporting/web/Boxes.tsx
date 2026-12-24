@@ -81,7 +81,7 @@ function Head(props: Props & { readonly search: string; readonly onSearch: (text
   const { student } = props;
   return (
     <header className={css['head']}>
-      <StudentPicture initials={student.initials} colour={student.colour} />
+      <StudentPicture initials={student.initials} colour={student.colour} isSquare />
       <div className={css['who']}>
         <h1 className={css['name']}>{student.name}</h1>
         <p>

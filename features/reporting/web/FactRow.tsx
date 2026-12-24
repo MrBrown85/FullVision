@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { readOwedWork } from '../../../data-api/commentFacts.ts';
+import { Switch } from '../../../ui/Switch.tsx';
 import { say, switchHabit } from '../model/act.ts';
 import { settledFact } from '../model/boxes.ts';
 import type { Fact } from '../model/facts.ts';
@@ -95,16 +96,14 @@ function HabitSwitch({ fact }: { readonly fact: Fact }) {
   if (!habit) return null;
   const { isOn, isLocked } = habit.isIn;
   return (
-    <button
-      type="button"
-      role="switch"
-      className={css['switch']}
-      aria-checked={isOn}
-      aria-label={`${LABELS.inTheComment}: ${fact.name}`}
-      title={LABELS.inTheComment}
-      disabled={isLocked}
-      onClick={() => tell(switchHabit(desk, habit.key, !isOn))}
-    />
+    <span className={css['switch']} title={LABELS.inTheComment}>
+      <Switch
+        label={`${LABELS.inTheComment}: ${fact.name}`}
+        isOn={isOn}
+        isOff={isLocked}
+        onChange={to => tell(switchHabit(desk, habit.key, to))}
+      />
+    </span>
   );
 }
 
