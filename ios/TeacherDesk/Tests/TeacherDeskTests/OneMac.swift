@@ -87,7 +87,7 @@ struct Looks {
       if try await isSo() { return true }
       count += 1
       if count >= most || (count >= min(100, most) && clock.now > ends) { return false }
-      try await Task.sleep(for: max(.milliseconds(20), 2 * (clock.now - began)))
+      try await Task.sleep(for: max(.milliseconds(20), (clock.now - began) * 2))
     }
   }
 }
