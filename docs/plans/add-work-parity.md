@@ -26,7 +26,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | A8  | It covers the page it was opened from. The top says Add Work for the Class, then the assessment, the class and how many students                                    | `u/add-work-class`                                                                                          | ✓   |     |
 | A9  | The arrow at the top left goes back to the page underneath, as Cancel does                                                                                          | `u/add-work-class`                                                                                          | ✓   |     |
 | A10 | Closing it draws the page underneath again, so the new work shows, with the keyboard back on what opened it                                                         | `e/add-work-class` (from Assignments and the Work Wall)                                                     |     |     |
-| A11 | Works in Demo Mode, where the pages stay on the device                                                                                                              | `e/add-work-class`, `u/add-work-class`                                                                      |     |     |
+| A11 | Works in Demo Mode, where the pages stay on the device                                                                                                              | `e/add-work-class`, `u/add-work-class`                                                                      | ✓   |     |
 
 ## The Page
 
@@ -40,7 +40,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | B6  | Already In says Nothing in, "2 photos, Oct 30", "1 link", Handed In, or Handed in on paper **(review)**                  | `u/add-work-class` (not a link, or Handed In) | ✓   |     |
 | B7  | Waiting for a Student is beside the students in Column, and a strip above the cards in Grid                              | `u/add-work-tray`                             |     |     |
 | B8  | The foot counts: "3 ready to add · 2 files waiting · 1 to decide · 12 students with nothing to add stay Not In"          | `u/add-work-class`, `u/add-work-tray`         | ✓   |     |
-| B9  | "Nothing is added until you press Add Work." is always at the foot                                                       | `u/add-work-class`                            |     |     |
+| B9  | "Nothing is added until you press Add Work." is always at the foot                                                       | `u/add-work-class`                            | ✓   |     |
 | B10 | The main button says how many: Add Work for 3 Students. It is off at 0                                                   | `u/add-work-class`, `e/add-work-class`        |     |     |
 | B11 | A student whose only choice is Skip, or who still has a choice to make, is not in that count                             | `u/add-work-class`                            | ✓   |     |
 | B12 | At 1,000 px or less the waiting files go above the students and it all scrolls as one. At 760 px or less each row stacks | None found                                    |     |     |
@@ -87,10 +87,10 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | --- | --- |
 | E1  | JPEG, PNG, HEIC, WebP and PDF, known by type, or by name where the browser gives no type                                                                                        | `u/photo-shrink`                                                |     |     |
 | E2  | A file's first bytes decide what it is, not its name                                                                                                                            | `u/photo-shrink`                                                |     |     |
-| E3  | Word and PowerPoint: "Save it as a PDF first."                                                                                                                                  | `u/add-work-class`, `u/add-work-tray`, `u/photo-shrink`         |     |     |
+| E3  | Word and PowerPoint: "Save it as a PDF first."                                                                                                                                  | `u/add-work-class`, `u/add-work-tray`, `u/photo-shrink`         | ✓   |     |
 | E4  | A PDF with a password: "That PDF has a password. Save a copy without one, then add it."                                                                                         | `u/add-work-split` (in Split the Scan)                          |     |     |
 | E5  | A PDF over 20 pages or 20 MB, outside Split the Scan: "That PDF is too long to add here."                                                                                       | `u/add-work-split` (21 pages), `u/photo-shrink` (not the words) |     |     |
-| E6  | The PDF reader didn't load: "The PDF reader couldn't load. Check the connection and try again."                                                                                 | `u/add-work-split` (in Split the Scan)                          |     |     |
+| E6  | The PDF reader didn't load: "The PDF reader couldn't load. Check the connection and try again."                                                                                 | `u/add-work-split` (in Split the Scan)                          | ✓   |     |
 | E7  | A HEIC this browser can't open: "Save that photo as a JPEG first, then add it."                                                                                                 | `u/heic-refusal-mobile` (the phone's page)                      |     |     |
 | E8  | Anything else that can't be read: "That file couldn't be used. Try another photo."                                                                                              | None found                                                      |     |     |
 | E9  | A phone photo comes out upright, about 2,000 px on its long side, on white, near 500 KB and never over 2 MB, with a small picture beside it. A small photo is never made larger | `u/photo-shrink`, `e/photo-modules`                             |     |     |
@@ -125,15 +125,15 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 
 | #   | What it does                                                                                                                                                           | Today's proof                     | Web | Mac |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | --- | --- |
-| G1  | Placed at once: a first and last name in either order, with other words beside them                                                                                    | `u/name-match`                    |     |     |
-| G2  | Placed at once: a name with the other's initial, or one name alone, when only one student fits and nothing else in it could be a name                                  | `u/name-match`                    |     |     |
+| G1  | Placed at once: a first and last name in either order, with other words beside them                                                                                    | `u/name-match`                    | ✓   |     |
+| G2  | Placed at once: a name with the other's initial, or one name alone, when only one student fits and nothing else in it could be a name                                  | `u/name-match`                    | ✓   |     |
 | G3  | A preferred name counts as a first name, and so does the legal one                                                                                                     | `u/name-match`                    |     |     |
-| G4  | Capitals, accents, apostrophes, numbers, folders and words like scan, page and copy are ignored. A two-part name fits together or apart                                | `u/name-match`                    |     |     |
+| G4  | Capitals, accents, apostrophes, numbers, folders and words like scan, page and copy are ignored. A two-part name fits together or apart                                | `u/name-match`                    | ✓   |     |
 | G5  | A spelling one letter off, two in a long name, is only offered: "The spelling is close, not the same. Is this Mateo?" with Yes, Mateo and Someone Else                 | `u/name-match`, `u/add-work-tray` | ✓   |     |
-| G6  | Another word, or another student's name, in it is only offered: "The file name also says …", "Another student's name is in it too."                                    | `u/name-match` (not the words)    |     |     |
+| G6  | Another word, or another student's name, in it is only offered: "The file name also says …", "Another student's name is in it too."                                    | `u/name-match` (not the words)    | ✓   |     |
 | G7  | Two or more fit: "Two students are named Chen." with a button for each, and Someone Else                                                                               | `u/name-match`, `u/add-work-tray` | ✓   |     |
-| G8  | Two students with the same full name are never told apart                                                                                                              | `u/name-match`                    |     |     |
-| G9  | Nobody fits: "No student here has that name." or "No name in the file name.", with Choose a Student                                                                    | `u/add-work-tray`                 |     |     |
+| G8  | Two students with the same full name are never told apart                                                                                                              | `u/name-match`                    | ✓   |     |
+| G9  | Nobody fits: "No student here has that name." or "No name in the file name.", with Choose a Student                                                                    | `u/add-work-tray`                 | ✓   |     |
 | G10 | Every name is read against the whole class, so a student graded with a group is never taken for a classmate: "That student is graded with a group on this assessment." | `u/add-work-tray`                 | ✓   |     |
 
 ## Choosing the Student by Hand
@@ -162,7 +162,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | I6  | Closing stops the reading                                                                                                                                 | `u/add-work-split`                   |     |     |
 | I7  | A scan that can't be used says why and offers Back                                                                                                        | `u/add-work-split`                   |     |     |
 | I8  | The scan's file name is never shown                                                                                                                       | `e/add-work-split`                   |     |     |
-| I9  | It covers Add Work. Closing it comes back there, with the keyboard on Choose Files…                                                                       | `u/add-work-tray` (not the keyboard) |     |     |
+| I9  | It covers Add Work. Closing it comes back there, with the keyboard on Choose Files…                                                                       | `u/add-work-tray` (not the keyboard) | ✓   |     |
 
 ## Cutting It into Pieces
 
@@ -196,7 +196,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | #   | What it does                                                                                                                                        | Today's proof                                  | Web | Mac |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | --- | --- |
 | L1  | A piece shows the top of its first page, large enough to read a name, then its number and pages: "Piece 5 · Pages 9–10"                             | `e/add-work-split`                             |     |     |
-| L2  | No Order: I’ll Type Names is where it starts                                                                                                        | `e/add-work-touches`                           |     |     |
+| L2  | No Order: I’ll Type Names is where it starts                                                                                                        | `e/add-work-touches`                           | ✓   |     |
 | L3  | Class List Order names every piece from the class list, only when there is one piece for each student. Otherwise it names none and says both counts | `u/add-work-split`                             | ✓   |     |
 | L4  | "Check the first and last pieces against their pages." shows in Class List Order                                                                    | None found                                     |     |     |
 | L5  | A name typed on a piece wins over the list, and an emptied box is nobody                                                                            | `u/add-work-split`                             | ✓   |     |
@@ -208,7 +208,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | L11 | A name belongs to the first page it was read from. If a cut, a moved page or a kept blank page changes that first page, the name comes off          | `u/add-work-split`                             | ✓   |     |
 | L12 | One student on two pieces: "Mia is on pieces 5 and 9", and nothing can be matched until one changes                                                 | `u/add-work-split` (not the words)             | ✓   |     |
 | L13 | The side counts named, to name, on two pieces, and blank pages left out                                                                             | `e/add-work-split` (named)                     | ✓   |     |
-| L14 | Space on a piece shows its pages full size                                                                                                          | `e/add-work-touches`                           |     |     |
+| L14 | Space on a piece shows its pages full size                                                                                                          | `e/add-work-touches`                           | ✓   |     |
 | L15 | ↓ goes from the name to the piece's pages and buttons, the arrows move among them, and ↑ from the first goes back to the name                       | None found                                     |     |     |
 
 ## Moving a Page to Another Piece
@@ -283,7 +283,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | R1  | It waits until every file is read                                                                                                                                                 | `u/add-work-class`, `u/add-work-tray`                       |     |     |
 | R2  | "Adding 2 of 28…" One student at a time, in the list's order, then On Paper for everyone set to it **(review)**                                                                   | `u/add-work-class` (not the words)                          | ✓   |     |
 | R3  | Nothing on the page can be changed or closed while it runs                                                                                                                        | `u/add-work-class` (not the closing)                        |     |     |
-| R4  | One student that can't be added keeps their pages and says why. The rest go on                                                                                                    | `u/add-work-class`                                          |     |     |
+| R4  | One student that can't be added keeps their pages and says why. The rest go on                                                                                                    | `u/add-work-class`                                          | ✓   |     |
 | R5  | "This class has no room for more photos." stops that class, and "This computer is full. Free some space, then try again." stops it all. The students not reached keep their files | `u/add-work-class`, `u/add-work-targets` (one class of two) | ✓   |     |
 | R6  | When pages can't be kept, or no plain reason comes back: "The photos couldn't be kept. Try again."                                                                                | `u/add-work-class` (not the words)                          |     |     |
 | R7  | Only the files that were added leave the page. One placed since stays                                                                                                             | `u/add-work-class`                                          | ✓   |     |
@@ -316,7 +316,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 
 | #   | What it does                                                                                                                                                                   | Today's proof                              | Web | Mac |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------ | --- | --- |
-| U1  | Each page is kept on the device first, then goes up by itself, so the teacher can carry on                                                                                     | `u/student-work-server`, `u/photo-queue`   |     |     |
+| U1  | Each page is kept on the device first, then goes up by itself, so the teacher can carry on                                                                                     | `u/student-work-server`, `u/photo-queue`   | ✓   |     |
 | U2  | A page goes up once, its small picture after it, and is deleted from the device only when the server has the whole piece                                                       | `u/photo-queue`                            |     |     |
 | U3  | Work appears to the student, and on other devices, only when every page is up **(review)**                                                                                     | `u/photo-queue`                            |     |     |
 | U4  | With no connection the work shows here at once and goes when it is back, even after a reload                                                                                   | `u/student-work-server`, `u/photo-queue`   |     |     |
@@ -324,7 +324,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | U6  | Trouble after the page has said Added shows only on the sync dot: "Offline — photos are saved on this device", "Some photos couldn't be sent", "Some photos couldn't be added" | `u/student-work-server` (not every one)    |     |     |
 | U7  | The class is full after the page has said Added: the pages are kept and tried again on the next visit or a click on the dot                                                    | `u/student-work-server`                    |     |     |
 | U8  | The student handed in first, after the page has said Added: the student's work stays, the teacher's pages go, and the dot says so for a day **(review)**                       | `u/student-work-server`                    |     |     |
-| U9  | An upload not finished in two hours is dropped by the server and started again by the device                                                                                   | `u/student-work-server`                    |     |     |
+| U9  | An upload not finished in two hours is dropped by the server and started again by the device                                                                                   | `u/student-work-server`                    | ✓   |     |
 | U10 | Two tabs never send the same page twice                                                                                                                                        | `u/photo-queue`, `e/photo-modules`         |     |     |
 | U11 | Sign Out counts pages still waiting as unsent, and keeps them if the teacher stays. Another teacher on this computer never sees or sends them                                  | `u/signout-offline-queue`, `u/photo-queue` |     |     |
 | U12 | A new student or assessment still saving: the pages wait for it                                                                                                                | `u/photo-queue`, `u/teacher-work`          |     |     |
@@ -352,7 +352,7 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 | W4  | The keyboard stays on the same thing when the page is drawn again, and goes to the next student after On Paper                                          | None found                                                        |     |     |
 | W5  | What changes is read out: counts, refusals, what was matched                                                                                            | None found                                                        |     |     |
 | W6  | It reads in light and dark, and with wide letters                                                                                                       | None found                                                        |     |     |
-| W7  | A file's name never leaves the computer: not to the server, not to the photos waiting to go                                                             | `u/add-work-class`, `u/add-work-tray`, `e/add-work-split`         |     |     |
+| W7  | A file's name never leaves the computer: not to the server, not to the photos waiting to go                                                             | `u/add-work-class`, `u/add-work-tray`, `e/add-work-split`         | ✓   |     |
 | W8  | A name with odd characters in it shows as plain text                                                                                                    | `u/add-work-tray`                                                 |     |     |
 
 ## Where It Opens From, and Opens To

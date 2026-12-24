@@ -101,8 +101,8 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E7  | A draft grade has a dashed outline and no fill                                                                       | `e/gb-draft-cells`, `u/gb-draft-cells`                                   | ✓   | ✓   |
 | E8  | Marks in the cell: To Grade tray, camera for photos, returned for revision, question waiting, each with a hover line | `u/to-grade-everywhere`, `u/reflect-teacher-places`, `u/grader-revision` | ✓   | ✓   |
 | E9  | Class Average under every column, stacked on two lines when it is long                                               | `e/gb-scores-average`                                                    | ✓   | ✓   |
-| E10 | A click selects the cell and opens the grader; it never changes a score                                              | `e/gb-grader-dialog`                                                     |     |     |
-| E11 | The grader steps through the students shown, in their order, and closes on the last one's cell                       | `u/gb-column-menu-keys`                                                  |     |     |
+| E10 | A click selects the cell and opens the grader; it never changes a score                                              | `e/gb-grader-dialog`                                                     | ✓   |     |
+| E11 | The grader steps through the students shown, in their order, and closes on the last one's cell                       | `u/gb-column-menu-keys`                                                  | ✓   |     |
 | E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press                           | `u/gb-scores-type-digit`                                                 | ✓   | ✓   |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 | ✓   | ✓   |
 | E14 | A level typed here goes to every competency, even the level it held. Untyped, no save                                | `u/pin-gb-writes`                                                        | ✓   | ✓   |
@@ -178,7 +178,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 
 | #   | What it does                                                                                                       | Today's proof                          | Web | Mac |
 | --- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | --- | --- |
-| J1  | ⌘Z or Ctrl+Z undoes the last of 50 edits in this class: a score, a clear, a bulk mark or a deleted assessment      | `u/gradebook`, `e/pin-gb-edits-reload` |     |     |
+| J1  | ⌘Z or Ctrl+Z undoes the last of 50 edits in this class: a score, a clear, a bulk mark or a deleted assessment      | `u/gradebook`, `e/pin-gb-edits-reload` | ✓   |     |
 | J2  | It still works after leaving the page and coming back, until the app reloads                                       | None found                             | ✓   | ✓   |
 | J3  | It never undoes an edit whose own score has changed since. Another competency's change does not stop it            | `u/gradebook`                          | ✓   | ✓   |
 | J4  | It never undoes another class's edit                                                                               | `u/gradebook`                          | ✓   | ✓   |
