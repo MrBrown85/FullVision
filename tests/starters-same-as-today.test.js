@@ -36,6 +36,14 @@ const MADE_UP = [
   { id: 's3', text: 'Rushed the write-up', sentiment: 'growth', context: null, dims: ['cc:COM', 'curiosity'], uses: 9 },
   { id: 's4', text: 'Left early', sentiment: 'concern', context: 'independent', dims: [], uses: 1 },
 ];
+const SIX = [
+  'Strong collaboration with peers',
+  'Asked a great question in class',
+  'Focused and on-task during independent work',
+  'Needed additional support to stay on task',
+  'Showed resilience working through a challenge',
+  'Demonstrated respect for diverse perspectives',
+];
 const real = { document: globalThis.document, showConfirm: globalThis.showConfirm, setItem: localStorage.setItem };
 let asked;
 
@@ -163,6 +171,13 @@ describe('the same as today’s page', () => {
     expect(today[0]).toMatchObject({ text: 'Shared <i>the</i> beaker', uses: 2, dims: ['respect', 'curiosity'] });
   });
 
+  it('Edit takes no blank words, and leaves the starter as it was', () => {
+    start(MADE_UP);
+    readMyStarters();
+    expect(changeStarter('s1', { text: '  ', type: null, context: null, tagIds: [] })).toBe(false);
+    expect(stored()).toEqual(MADE_UP);
+  });
+
   it('offers the same six, with the same types and tags, and adds the same six (K13, K14)', () => {
     const { document, press } = openToday([]);
     const offered = [...document.querySelectorAll('.is-suggestion .cm-starter-text')].map(each => each.textContent);
@@ -170,7 +185,8 @@ describe('the same as today’s page', () => {
     const plain = () => stored().map(({ id: _made, ...row }) => row);
     const today = plain();
     start([]);
-    expect(readSuggestedStarters().map(({ text }) => text)).toEqual(offered);
+    expect(offered).toEqual(SIX);
+    expect(readSuggestedStarters().map(({ text }) => text)).toEqual(SIX);
     expect(addSuggestedStarters()).toBe(true);
     expect(plain()).toEqual(today);
     expect(today.map(({ sentiment }) => sentiment)).toEqual(

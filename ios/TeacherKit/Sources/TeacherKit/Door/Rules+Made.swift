@@ -834,6 +834,7 @@ extension Rules {
     public let starters: [MyStarter]
     public let suggested: [Starter]
     public let isLost: Bool
+    public let isChecking: Bool
     public let canAdd: Bool
     public let tagGroups: [TagGroup]
   }
@@ -1122,7 +1123,16 @@ extension Rules {
     public static let myStarters = "My Sentence Starters"
     public static let addStarter = "Add Starter"
     public static let aboutStarters = "Used in all your classes. Type / in any observation box to use one; on the phone, tap a student."
+    public static let starterMenus = "The / menu and the phone list your most-used starters first. To add one while you work, write an observation and choose"
     public static let starterOrder = "Times Used counts every class. The ↑ ↓ order is how this list is sorted here; the menus sort by use."
+    public static let timesUsed = "Times Used"
+    public static let newStarter = "New Starter"
+    public static let editStarter = "Edit Starter"
+    public static let starterExample = "e.g. Explained their thinking to a partner"
+    public static let noType = "No Type"
+    public static let noContext = "No Context"
+    public static let deleteStarter = "Delete Starter"
+    public static let addTheseStarters = "Add These Starters"
     public static let noStarters = "No sentence starters yet. Here are six to begin with."
     public static let startersNotLoaded = "Sentence Starters Didn’t Load"
     public static let startersNotLoadedHint = "Check your internet connection, then try again. Nothing you saved is lost."

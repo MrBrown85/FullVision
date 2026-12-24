@@ -39,8 +39,10 @@ export const readSuggestedStarters = kept((): readonly Starter[] =>
 export const addSuggestedStarters = (): boolean =>
   addObservationTemplates(null, structuredClone(OBS_STARTER_SUGGESTIONS)) !== null;
 
+/** Also false, with nothing changed, when it is left with no words. */
 export function changeStarter(starterId: StarterId, starter: NewStarter): boolean {
   const { text, type, context, tagIds } = starter;
+  if (!text.trim()) return false;
   return updateObservationTemplate(null, starterId, { text, sentiment: type, context, dims: [...tagIds] }) !== false;
 }
 

@@ -6,6 +6,7 @@ import type { MyStarter } from '../../../data-api/starters.ts';
 import { addSuggestedStarters, changeStarter, moveStarter, removeStarter } from '../../../data-api/starters.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
+import { LABELS } from '../model/labels.ts';
 import { deleteWords, readStartersPage } from '../model/myStarters.ts';
 
 /** The form that is open: a starter's, by its row's key, or this one's. */
@@ -57,7 +58,7 @@ export function useMyStarters(classId: ClassId) {
     done(isKept, buttonId(key, isUp ? 'up' : 'down'));
   };
   const remove = async ({ id, text }: MyStarter) => {
-    const question = { title: 'Delete Starter', message: deleteWords(text), yes: 'Delete', isDanger: true };
+    const question = { title: LABELS.deleteStarter, message: deleteWords(text), yes: 'Delete', isDanger: true };
     if (await ask(question)) done(removeStarter(id), ADD);
   };
   return {

@@ -40,6 +40,7 @@ export function MyStarters({ classId }: { readonly classId: ClassId }) {
         {mine.isLost && (
           <Nothing title={LABELS.startersNotLoaded} hint={LABELS.startersNotLoadedHint} onTryAgain={trySavingAgain} />
         )}
+        {mine.isChecking && <Nothing title={LABELS.checking} hint="" onTryAgain={null} />}
         {suggested.length > 0 && <ToBeginWith starters={suggested} onAdd={mine.addSuggested} />}
         {starters.length > 0 && (
           <Table>
@@ -78,8 +79,7 @@ function Head({ onAdd }: { readonly onAdd: (() => void) | null }) {
           i
         </span>
         <span>
-          The / menu and the phone list your most-used starters first. To add one while you work, write an observation
-          and choose <strong>Save as Starter</strong>.
+          {LABELS.starterMenus} <strong>{LABELS.saveAsStarter}</strong>.
         </span>
       </p>
     </>
@@ -91,8 +91,8 @@ function Table({ children }: { readonly children: ReactNode }) {
     <>
       <section className={css['table']} aria-label="Sentence starters">
         <div className={css['heads']}>
-          <span>Starter</span>
-          <span className={css['uses']}>Times Used</span>
+          <span>{LABELS.starter}</span>
+          <span className={css['uses']}>{LABELS.timesUsed}</span>
         </div>
         <ul className={css['rows']}>{children}</ul>
       </section>
@@ -165,7 +165,7 @@ function ToBeginWith({ starters, onAdd }: { readonly starters: readonly Starter[
         ))}
       </ul>
       <button type="button" className={css['main']} onClick={onAdd}>
-        Add These Starters
+        {LABELS.addTheseStarters}
       </button>
     </section>
   );

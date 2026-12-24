@@ -1051,6 +1051,28 @@ describe('observations and flags', () => {
     expect(server.bodies()).toEqual(['Asked for help', NEW.text, 'Helped a classmate']);
   });
 
+  it('doesn’t take a class just made for word that there are none, when the list was lost', async () => {
+    const server = await openKept();
+    server.isDown = true;
+    server.host.answers.create_course = () => 'f2000000-0000-4000-8000-000000000001';
+    const ctx = await run({ host: server.host });
+    const door = ctx.FullVisionDoor;
+    await door.openFullVision();
+    await settle(50);
+    await door.openClass(ctx.createCourse({ name: 'Science 9' }).id);
+    const page = () => plain(ctx.FullVisionRules.readStartersPage(door.openClassId()));
+    const lost = { starters: [], suggested: [], isLost: true, canAdd: false };
+    expect(door.readClassState(door.openClassId())).toBe('here');
+    expect(page()).toMatchObject(lost);
+    await until(() => door.openClassId().startsWith('f2'));
+    expect(page()).toMatchObject(lost);
+
+    server.isDown = false;
+    door.trySavingAgain();
+    await until(() => page().starters.length === 2);
+    expect(page()).toMatchObject({ isLost: false, canAdd: true });
+  });
+
   it('puts a new starter last when a later check of the list fails', async () => {
     const server = await openKept();
     const ctx = await run({ host: server.host });

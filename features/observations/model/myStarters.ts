@@ -1,7 +1,7 @@
 // My Sentence Starters: what the page shows and says, on the web and on the Mac.
 import { kept } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
-import { hasSavedCopy, readClassState, readPicker } from '../../../data-api/classes.ts';
+import { readTeacherState } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { NewStarter, Starter, TagGroup } from '../../../data-api/observations.ts';
 import { readTags } from '../../../data-api/observations.ts';
@@ -15,6 +15,8 @@ export interface StartersPage {
   readonly suggested: readonly Starter[];
   /** The list didn't load, and this device has no copy: what shows, if anything, is not all of it. */
   readonly isLost: boolean;
+  /** None on this device, and the server is slow to say whether that is right: the page says that it is checking. */
+  readonly isChecking: boolean;
   /** Whether a new one can be added. It is numbered from the list, so without the list it would land in the wrong place. */
   readonly canAdd: boolean;
   /** What one can be tagged with: no class's own tags, because it is used in every class. */
@@ -23,18 +25,18 @@ export interface StartersPage {
 
 const KNOWN: readonly ClassState[] = ['here', 'offline'];
 
-/** The list comes from the server with any class, so the open one says whether it has come, and any saved one has it. */
+/** The list comes from the server with any class, so a class says whether it has come. */
 export const readStartersPage = kept((classId: ClassId): StartersPage => {
   const starters = readMyStarters();
-  const state = readClassState(classId);
+  const { state, hasCopy } = readTeacherState(classId);
   const isNone = !starters.length;
   const isKnown = KNOWN.includes(state);
-  const hasCopy = readPicker(classId).some(({ id }) => hasSavedCopy(id));
   const isLost = state === 'failed' && (isNone || !hasCopy);
   return {
     starters,
     suggested: isNone && isKnown ? readSuggestedStarters() : [],
     isLost,
+    isChecking: isNone && state === 'unchecked',
     canAdd: isKnown || (!isNone && !isLost && state !== 'coming'),
     tagGroups: readTags(classId).filter(({ tags }) => !tags.some(({ id }) => id.startsWith('tag:'))),
   };

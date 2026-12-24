@@ -9,8 +9,8 @@ import { toggled } from '../model/note.ts';
 import { Dot } from './Options.tsx';
 import css from './StarterForm.module.css';
 
-const TYPE_CHOICES = [{ id: '', name: 'No Type' }, ...TYPES] as const;
-const CONTEXT_CHOICES = [{ id: '', name: 'No Context' }, ...CONTEXTS] as const;
+const TYPE_CHOICES = [{ id: '', name: LABELS.noType }, ...TYPES] as const;
+const CONTEXT_CHOICES = [{ id: '', name: LABELS.noContext }, ...CONTEXTS] as const;
 
 /** Writes a new starter, or changes one. In the words, Enter saves and Escape cancels. */
 export function StarterForm(props: {
@@ -35,8 +35,8 @@ export function StarterForm(props: {
       }}
     >
       <Field
-        label={starter ? 'Edit Starter' : 'New Starter'}
-        placeholder="e.g. Explained their thinking to a partner"
+        label={starter ? LABELS.editStarter : LABELS.newStarter}
+        placeholder={LABELS.starterExample}
         text={typed.text}
         onType={text => change({ text })}
         onEscape={onCancel}

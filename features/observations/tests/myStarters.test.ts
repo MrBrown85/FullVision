@@ -41,7 +41,7 @@ it('never calls a list none before it has come, nor when it did not load', () =>
   _pageLocks['checking'] = 0;
   _classUnavailable[classId] = 'failed';
   noteChoice();
-  expect(readStartersPage(classId)).toMatchObject({ suggested: [], isLost: true, canAdd: false });
+  expect(readStartersPage(classId)).toMatchObject({ suggested: [], isLost: true, isChecking: false, canAdd: false });
   addStarter(kind); // what is on this device shows all the same, and is not the whole list
   expect(readStartersPage(classId)).toMatchObject({ starters: [{ text: kind.text }], isLost: true, canAdd: false });
 });
