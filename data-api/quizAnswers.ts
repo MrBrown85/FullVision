@@ -29,15 +29,24 @@ const OLD_MS = 180_000;
 const seenKey = (classId: ClassId): string => `fv-quiz-seen-${classId}`;
 const readSeen = (classId: ClassId) => fieldsOf(_safeParseLS(seenKey(classId), null));
 
-/** Pieces that may have a quiz whose answers this page doesn't hold. One that students send work to never does. */
+/** Pieces that could have a quiz. One that students send work to never does. */
+const possible = (classId: ClassId) =>
+  readAssessments(classId).filter(
+    ({ id }) => _isUuid(id) && fieldsOf(getAssessmentStudentWork(classId, id))['students_send'] === 'nothing',
+  );
+const canAsk = (classId: ClassId): boolean => Boolean(GraderQuiz.on() && _quizOnServer(classId));
+const isWithout = (classId: ClassId): boolean => _quizProbe[classId]?.state === 'missing';
+
+/** Whether any piece isn't known to have no quiz, on a server that may keep them. */
+export function mayHaveQuiz(classId: ClassId): boolean {
+  const seen = readSeen(classId);
+  return canAsk(classId) && !isWithout(classId) && possible(classId).some(({ id }) => listOf(seen[id])[0] !== 0);
+}
+
+/** Those whose answers this page doesn't hold. */
 function unread(classId: ClassId): AssessmentId[] {
   const seen = readSeen(classId);
-  const pieces = readAssessments(classId).filter(
-    ({ id }) =>
-      _isUuid(id) &&
-      fieldsOf(getAssessmentStudentWork(classId, id))['students_send'] === 'nothing' &&
-      !getQuizTries(classId, id),
-  );
+  const pieces = possible(classId).filter(({ id }) => !getQuizTries(classId, id));
   const hasNone = ({ id }: { readonly id: AssessmentId }) => listOf(seen[id])[0] === 0;
   const again = pieces
     .filter(piece => hasNone(piece) && Date.now() - Number(listOf(seen[piece.id])[1]) >= OLD_MS)
@@ -55,9 +64,9 @@ async function readOne(classId: ClassId, id: AssessmentId): Promise<boolean> {
 
 /** False when any of them didn't come. The rest are read all the same. */
 export async function readQuizAnswers(classId: ClassId): Promise<boolean> {
-  if (!GraderQuiz.on() || !_quizOnServer(classId)) return true;
+  if (!canAsk(classId)) return true;
   // A server with no quizzes has no answers to wait for.
-  if (!(await probeQuizzes(classId))) return _quizProbe[classId]?.state === 'missing';
+  if (!(await probeQuizzes(classId))) return isWithout(classId);
   const left = unread(classId);
   let isWhole = true;
   const readRest = async () => {
