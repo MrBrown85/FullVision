@@ -26,7 +26,7 @@ final class WriteCommentsModel {
   /// A sheet over the page.
   enum Sheet: Identifiable {
     case sources, review, both
-    case bank(Rules.PartId, gap: Double)
+    case bank(Rules.BankPart, gap: Double)
 
     var id: String {
       switch self {

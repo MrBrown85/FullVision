@@ -65,6 +65,9 @@ extension DashboardModel {
   /// Assignments, on the work to grade.
   func openToGrade() { desk.openWork(WorkLink(classId: classId, show: .toGrade)) }
 
-  /// One assessment on Assignments: its work, the groups asking on it, or a quiz's results.
+  /// The groups asking to work together on one assessment.
+  func openAsking(_ id: Door.AssessmentId) { desk.openWork(WorkLink(classId: classId, open: id, isAsking: true)) }
+
+  /// One assessment on Assignments: its work, or a quiz's results.
   func openAssignment(_ id: Door.AssessmentId) { desk.openWork(WorkLink(classId: classId, open: id)) }
 }

@@ -29,8 +29,19 @@ public final class Desk {
   private(set) var version = 0
   /// The teacher's name. Nil in Demo Mode.
   private(set) var teacherName: String?
-  /// The page on screen, or the student opened from the list.
-  var place = Place.page(.dashboard)
+  /// The page on screen, or the student opened from the list. Add Work asks before it is left (AddWork/LeavingWork.swift).
+  var place: Place {
+    get { placed }
+    set { if work == nil, !newValue.isAddWork { placed = newValue } else { go(to: newValue) } }
+  }
+  var placed = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
+  /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
+  @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
+  /// What is typed on a page and not saved, by name, and the question it asks (Frame/LeavingTyped.swift).
+  var unsaved: Set<String> = []
+  var askingTyped: TypedQuestion?
+  /// Add Work for the Class, while it is open.
+  var work: AddWorkModel?
   /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
   /// What the Dashboard keeps while the class changes, or another page is on screen (Dashboard/DashboardKept.swift).
@@ -40,6 +51,8 @@ public final class Desk {
   /// What Assignments opens on, for the class it was asked for, and how often it has been asked to.
   @ObservationIgnored var workLink: WorkLink?
   var workVisit = 0
+  /// What Class Settings keeps while the teacher is on another tab, class or page.
+  @ObservationIgnored var classSettings = SettingsKept()
   /// Assignments shows its calendar or Bulk Edit, which take the student list's room.
   var isListAway = false
   /// What a save of the assessment form left to do in other classes, and what it says, over whichever page is open.
@@ -210,8 +223,11 @@ public final class Desk {
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     (making, newest, commentOn, isPrintingReports) = (nil, nil, nil, false)
-    (dashboard, filesForWork) = (DashboardKept(), [])
+    (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
     (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
+    answerTyped(false)
+    unsaved = []
+    classSettings = SettingsKept()
     finish = {}
     stopIconCount()
   }
@@ -239,7 +255,8 @@ public final class Desk {
   }
 
   func openClass(_ id: Door.ClassId) async {
-    guard id != classId else { return }
+    guard id != classId, await mayLeaveWork() else { return }
+    if case .student = place, await !mayLoseTyped() { return }
     switch place {
     case .student, .addWork: place = .page(.dashboard)
     case .page, .classSettings, .starters: break
@@ -250,6 +267,7 @@ public final class Desk {
   }
 
   func resetDemo() async {
+    closeWork()
     place = .page(.dashboard)
     try? await door.resetDemo()
     await changed()
@@ -288,6 +306,8 @@ enum Place: Hashable {
   case starters
   /// Add Work for the Class, on one assessment.
   case addWork(Door.AssessmentId)
+
+  var isAddWork: Bool { if case .addWork = self { true } else { false } }
 }
 
 /// The six pages, in the page switcher's order.

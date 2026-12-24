@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Copy } from '../../../data-api/reportCopies.ts';
@@ -38,6 +38,8 @@ export interface Copies {
 export function useCopies(classId: ClassId, report: number, onOpen: (copy: Copy) => void): Copies {
   const listed = useDoor(() => readCopies(classId, String(report)));
   const [opened, setOpened] = useState<{ readonly copy: Copy; readonly report: number } | null>(null);
+  /** The one asked for last. One that comes in after it is not shown. */
+  const asked = useRef('');
   useEffect(() => {
     loadCopies(classId).catch(reportError);
   }, [classId]);
@@ -45,8 +47,10 @@ export function useCopies(classId: ClassId, report: number, onOpen: (copy: Copy)
     listed,
     copy: opened?.report === report ? opened.copy : null,
     open: id => {
+      asked.current = id;
       if (!id) return setOpened(null);
       openCopy(classId, id).then(copy => {
+        if (asked.current !== id) return;
         setOpened(copy && { copy, report });
         if (copy) onOpen(copy);
       }, reportError);
@@ -64,10 +68,11 @@ export function CopyShown(props: {
 }) {
   const { copy, student, scale, across } = props;
   const width = student ? across * WIDTH + (across - 1) * SPACE.across : undefined;
-  const one = copy.students.find(({ studentId }) => studentId === student) ?? copy.students[0];
+  // Someone who isn't in it has no pages here: another student's would stand under their name.
+  const shown = student ? copy.students.filter(({ studentId }) => studentId === student) : copy.students;
   return (
     <div className={css['shown']} style={{ zoom: scale || 1, width }} data-copy>
-      {(student ? (one ? [one] : []) : copy.students).map(({ studentId, html }) => (
+      {shown.map(({ studentId, html }) => (
         <Pages key={studentId} copy={copy} html={html} />
       ))}
     </div>

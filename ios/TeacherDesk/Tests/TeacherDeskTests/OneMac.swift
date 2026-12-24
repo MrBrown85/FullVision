@@ -20,6 +20,7 @@ struct OneMac {
   let internet = Internet()
 
   init() throws {
+    _ = MainLoop.kept
     // With the screen off, the animations of a window opening and closing never finish, and each holds a thread. At 76
     // held, nothing else got one and the tests stopped for good (Dec 23 2026).
     UserDefaults.standard.register(defaults: ["NSAutomaticWindowAnimationsEnabled": false])
@@ -63,16 +64,42 @@ final class Internet {
   }
 }
 
+/// The looks of one wait. Every page a test opens is drawn on the one main thread, and reading a whole page as VoiceOver
+/// does holds it. Looked at every 20 ms, four waiting tests left the pages no time to arrive, and the Mac's tests ran out
+/// of their 30 minutes (Dec 24 2026). So a wait rests for twice as long as its last look took.
+@MainActor
+struct Looks {
+  private let clock = ContinuousClock()
+  private let ends: ContinuousClock.Instant
+  private let most: Int
+  private var count = 0
+
+  /// `most` looks at 20 ms apart. Longer looks end after three times that long, with no fewer than 100 of them.
+  init(_ most: Int = 1000) {
+    self.most = most
+    ends = clock.now + .milliseconds(60 * most)
+  }
+
+  /// Whether it is so, looking again until it is or the wait is over.
+  mutating func see(_ isSo: () async throws -> Bool) async throws -> Bool {
+    while true {
+      let began = clock.now
+      // Asked no more once it is so: some of these press a key, or read the whole window.
+      if try await isSo() { return true }
+      count += 1
+      if count >= most || (count >= min(100, most) && clock.now > ends) { return false }
+      try await Task.sleep(for: max(.milliseconds(20), (clock.now - began) * 2))
+    }
+  }
+}
+
 /// Waits for what is on its way, up to twenty seconds: a whole window takes several when every suite runs at once.
 /// `tries` are 20 ms apart: more of them for what waits on a Mac busy with other runs.
 @MainActor
 func until(
   tries: Int = 1000, sourceLocation: SourceLocation = #_sourceLocation, _ isSo: () async throws -> Bool
 ) async throws {
-  for _ in 0..<tries {
-    // Asked no more once it is so: some of these press a key, or read the whole window.
-    if try await isSo() { return }
-    try await Task.sleep(for: .milliseconds(20))
-  }
-  #expect(try await isSo(), sourceLocation: sourceLocation)
+  var looks = Looks(tries)
+  let isSeen = try await looks.see(isSo)
+  #expect(isSeen, "It never came.", sourceLocation: sourceLocation)
 }

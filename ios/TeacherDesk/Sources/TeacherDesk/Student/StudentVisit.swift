@@ -54,6 +54,12 @@ final class StudentVisit {
 
   init(_ desk: Desk, _ classId: Door.ClassId) { acts = NoteActs(desk, classId) }
 
+  /// A goal, a reflection, a level or a self-assessment typed and not saved. An observation is kept as it is typed.
+  var isUnsaved: Bool {
+    typing.values.contains(where: \.isChanged) || setting?.isChanged == true
+      || selfTyped.map { $0.said != $0.start } == true
+  }
+
   func toggle(note key: String) { uncovered.formSymmetricDifference([key]) }
   func toggle(row id: Door.CompetencyId) {
     if let at = open.firstIndex(of: id) { open.remove(at: at) } else { open.append(id) }
@@ -66,6 +72,12 @@ struct LevelTyped {
   var level: Int?
   var reason: String
   var problem: Rules.LevelProblem?
+  private let was: (level: Int?, reason: String)
+  var isChanged: Bool { level != was.level || reason != was.reason }
+
+  init(id: Door.CompetencyId, level: Int?, reason: String) {
+    (self.id, self.level, self.reason, was) = (id, level, reason, (level, reason))
+  }
 }
 
 /// A goal or a reflection being written.
@@ -73,7 +85,13 @@ struct WordsTyped {
   enum Box: Hashable { case goal(Door.CompetencyId), reflection(Door.CompetencyId) }
 
   var text: String
-  var confidence = 0.0
+  var confidence: Double
+  private let was: (text: String, confidence: Double)
+  var isChanged: Bool { text != was.text || confidence != was.confidence }
+
+  init(text: String, confidence: Double = 0) {
+    (self.text, self.confidence, was) = (text, confidence, (text, confidence))
+  }
 }
 
 /// A Core Competency's self-assessment being entered.

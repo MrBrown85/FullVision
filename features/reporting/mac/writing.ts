@@ -6,7 +6,7 @@ import { readFactsState, readOwedWork } from '../../../data-api/commentFacts.ts'
 import { readEngineState } from '../../../data-api/commentEngine.ts';
 import { readReports } from '../../../data-api/reportComments.ts';
 import { attendanceNote } from '../model/attendance.ts';
-import type { PartId } from '../model/bank.ts';
+import type { BankPart } from '../model/bank.ts';
 import { countFitting, partOfBox, partOfStep } from '../model/bank.ts';
 import type { RequiredPart } from '../model/basis.ts';
 import { boxView, FEW_PIECES, isFound, settledFact } from '../model/boxes.ts';
@@ -104,7 +104,7 @@ interface FactDrawn {
 interface RequiredDrawn extends RequiredPart {
   /** "+ Problem Sentence" */
   readonly writeName: string;
-  readonly bankPart: PartId;
+  readonly bankPart: BankPart;
 }
 
 interface PieceAimed {
@@ -133,7 +133,7 @@ interface BoxDrawn {
   /** "View All 12 Skills ›", '' for none. */
   readonly allSkills: string;
   readonly sayHabits: string;
-  readonly bankPart: PartId | null;
+  readonly bankPart: BankPart | null;
   /** "All 48 Strength Sentences…", '' for none. */
   readonly browse: string;
 }

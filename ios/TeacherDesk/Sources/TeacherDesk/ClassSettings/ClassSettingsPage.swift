@@ -10,14 +10,31 @@ struct ClassSettingsPage: View {
   let tab: String
   @State private var model: ClassSettingsModel
   @State private var students: ClassStudentsModel
+  @State private var talk: SettingsTalk
+  @State private var grading: GradingModel
+  @State private var terms: TermsModel
+  @State private var competencies: CompetenciesModel
+  @State private var studentPage: StudentPageModel
+  @State private var reflect: ReflectModel
 
   init(desk: Desk, classId: Door.ClassId, tab: String) {
     (self.desk, self.tab) = (desk, tab)
     _model = State(initialValue: ClassSettingsModel(desk, classId))
     _students = State(initialValue: ClassStudentsModel(desk, classId))
+    let talk = SettingsTalk()
+    _talk = State(initialValue: talk)
+    _competencies = State(initialValue: CompetenciesModel(desk, classId, talk))
+    _reflect = State(initialValue: ReflectModel(desk, classId, talk))
+    _studentPage = State(initialValue: StudentPageModel(desk, classId, talk))
+    _terms = State(initialValue: TermsModel(desk, classId, talk))
+    _grading = State(initialValue: GradingModel(desk, classId, talk))
   }
 
   var body: some View {
+    if tab == ClassSettingsList.new { NewClassPage(desk: desk) } else { page }
+  }
+
+  private var page: some View {
     VStack(spacing: 0) {
       OfflineLine()
       if let details = model.details {
@@ -39,17 +56,26 @@ struct ClassSettingsPage: View {
     .reads(desk.version) { try await model.read() }
     .task { await model.look() }
     .foregroundStyle(Look.text)
+    .modifier(SettingsTalks(talk: talk))
+    .task {
+      if !desk.classSettings.says.isEmpty {
+        talk.say(desk.classSettings.says)
+        desk.classSettings.says = ""
+      }
+    }
     .onAppear {
       // Quitting and signing out save the box being typed in.
-      desk.finish = { [weak model, weak students] in
+      desk.finish = { [weak model, weak students, weak competencies] in
         await model?.boxes.finish()
         await students?.boxes.finish()
+        await competencies?.boxes.finish()
       }
     }
     .onDisappear {
       Task {
         await model.boxes.finish()
         await students.boxes.finish()
+        await competencies.boxes.finish()
       }
     }
   }
@@ -84,10 +110,7 @@ struct ClassSettingsPage: View {
           }
         }
       }
-      Link(destination: today) { Image(systemName: "ellipsis") }
-        .buttonStyle(.bordered)
-        .help(Labels.classActionsTip)
-        .accessibilityLabel(Labels.classActions)
+      ClassActionsMenu(desk: desk, classId: model.classId, talk: talk, today: today)
     }
   }
 
@@ -115,6 +138,11 @@ struct ClassSettingsPage: View {
     switch tab {
     case "details": ScrollView { ClassDetailsTab(details: details, model: model).padding(.bottom, Look.space5) }
     case "students": ClassStudentsTab(model: students, today: today)
+    case "grading": GradingTabView(model: grading)
+    case "terms": TermsTabView(model: terms)
+    case "questionnaires": ReflectTabView(model: reflect, className: details.name)
+    case "student-page": StudentPageTabView(model: studentPage, className: details.name)
+    case "competencies": CompetenciesTabView(model: competencies, grade: details.grade)
     default:
       ContentUnavailableView {
         Text(model.tabs.first { $0.id == tab }?.name ?? "")

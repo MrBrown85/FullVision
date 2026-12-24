@@ -18,11 +18,7 @@ struct Note {
 /// `until`, saying which line ran out of time.
 @MainActor
 func soon(_ at: SourceLocation = #_sourceLocation, _ isSo: () async throws -> Bool) async throws {
-  for _ in 0..<1000 {
-    if try await isSo() { return }
-    try await Task.sleep(for: .milliseconds(20))
-  }
-  Issue.record("It never came.", sourceLocation: at)
+  try await until(sourceLocation: at, isSo)
 }
 
 /// The page by itself, on a model the test holds: a wait asks the model, not a window full of notes.

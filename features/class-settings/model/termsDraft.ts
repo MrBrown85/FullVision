@@ -55,7 +55,8 @@ const partOf = (terms: readonly TermDates[], today: string): YearPart => {
   return whole ? partOfYear(terms, whole) : 'full';
 };
 
-export function startTerms({ saved, today }: TermsFrom): TermsDraft {
+export function startTerms(from: TermsFrom): TermsDraft {
+  const { saved, today } = from;
   return {
     terms: saved,
     part: partOf(saved, today),
@@ -83,7 +84,8 @@ const asSaved = (terms: readonly TermDates[]): string =>
   JSON.stringify(numberTerms(terms).map(({ number, name, starts, ends }) => [number, name, starts, ends]));
 
 /** Start With. */
-export function startTermsWith(draft: TermsDraft, start: StartWith, { saved, today }: TermsFrom): TermsDraft {
+export function startTermsWith(draft: TermsDraft, start: StartWith, from: TermsFrom): TermsDraft {
+  const { saved, today } = from;
   const terms =
     start === 'current'
       ? saved

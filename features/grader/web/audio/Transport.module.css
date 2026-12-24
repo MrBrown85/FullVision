@@ -1,0 +1,78 @@
+.transport {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--divider-subtle);
+}
+
+.round:hover {
+  background: var(--overlay-pressed);
+}
+
+.round[data-main] {
+  width: 52px;
+  height: 52px;
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.time {
+  font-size: var(--text-md);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.resumed {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--divider-subtle);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.loop,
+.comment {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.loop {
+  background: var(--notice-bg);
+  color: var(--notice-text);
+}
+
+.comment {
+  margin-left: auto;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+}
+
+.comment:disabled {
+  opacity: 0.45;
+}
+
+/* Under Comment, at the right. */
+.criteria {
+  position: absolute;
+  top: calc(100% - 4px);
+  right: 0;
+  z-index: 5;
+  width: 280px;
+}

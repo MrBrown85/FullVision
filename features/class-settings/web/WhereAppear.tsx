@@ -6,7 +6,7 @@ import { Box } from '../../../ui/Box.tsx';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { LABELS } from '../model/labels.ts';
 import { PAGE_LABELS } from '../model/pageLabels.ts';
-import type { Place } from '../model/whereAppear.ts';
+import type { WordsPlace } from '../model/whereAppear.ts';
 import { drawnWith, PLACES, SAMPLES } from '../model/whereAppear.ts';
 import parts from './Parts.module.css';
 import { useRead } from './useRead.ts';
@@ -50,7 +50,7 @@ export function WhereAppear(props: Props & { readonly onClose: () => void }) {
   );
 }
 
-function Picture({ classId, map, competency, place }: Props & { readonly place: Place }) {
+function Picture({ classId, map, competency, place }: Props & { readonly place: WordsPlace }) {
   const drawn = drawnWith(map, competency);
   const levels = useRead(() => readLevelWords(classId, competency.id));
   const levelAt = (at: number) => levels.find(({ level }) => level === SAMPLES[at])?.name;

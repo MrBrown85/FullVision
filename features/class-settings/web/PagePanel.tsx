@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
-import type { Card } from '../../../data-api/cards.ts';
+import type { PageCard } from '../../../data-api/cards.ts';
 import { readUntil } from '../../../data-api/cards.ts';
 import type { PageStudent } from '../../../data-api/pageStudents.ts';
 import { mayChangeStudents } from '../../../data-api/pageStudents.ts';
@@ -11,7 +11,7 @@ import { Segments } from '../../../ui/Segments.tsx';
 import { SidePanel } from '../../../ui/SidePanel.tsx';
 import { cardFor, cardSaid, shortDay, statusSaid } from '../model/cards.ts';
 import { PAGE_LABELS } from '../model/pageLabels.ts';
-import type { Fact } from '../model/studentPage.ts';
+import type { PageFact } from '../model/studentPage.ts';
 import { doneFacts, lastOpenedSaid, pageSaid, seesSaid } from '../model/studentPage.ts';
 import { changer } from './changer.ts';
 import parts from './Parts.module.css';
@@ -73,7 +73,7 @@ const Part = ({ title, children }: { readonly title: string; readonly children: 
   </section>
 );
 
-const Facts = ({ facts }: { readonly facts: readonly Fact[] }) => (
+const Facts = ({ facts }: { readonly facts: readonly PageFact[] }) => (
   <dl className={css['facts']}>
     {facts.flatMap(({ name, says, about }) => [
       <dt key={`${says}-name`}>{name}</dt>,
@@ -122,7 +122,7 @@ function Sees({ of, say, student }: Props) {
   );
 }
 
-function CardPart({ of, student, cards, making, card }: Props & { readonly card: Card | null }) {
+function CardPart({ of, student, cards, making, card }: Props & { readonly card: PageCard | null }) {
   const { today } = useRead(() => readUntil(of.id));
   const status = statusSaid(card, today).words;
   const facts = [

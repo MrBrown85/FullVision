@@ -228,7 +228,7 @@ struct RubricBank: View {
         .onKeyPress(.downArrow) { move(1) }
         .onKeyPress(.upArrow) { move(-1) }
         .onSubmit { if model.chosen?.from == model.classId { edit() } }
-      ScrollView { BankList(model: model) }
+      ScrollView { RubricBankList(model: model) }
       Text(Labels.keys).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
     }
     .padding(Look.space3)
@@ -257,7 +257,7 @@ struct RubricBank: View {
 }
 
 /// The rubrics in their groups, or a class's own, which opens and closes.
-private struct BankList: View {
+private struct RubricBankList: View {
   let model: RubricBankModel
 
   var body: some View {

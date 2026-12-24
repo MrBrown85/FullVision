@@ -80,6 +80,6 @@ struct GradebookFaultTests {
       try await until { page.sheet?.show == show }
     }
     try page.pressInBar(4)
-    try await until { !page.opened.isEmpty }
+    try await until { page.desk.making != nil }
   }
 }

@@ -1,0 +1,264 @@
+import SwiftUI
+import TeacherKit
+
+private typealias Labels = Rules.GraderLabels
+
+/// Back, Play, Forward, the time, and a comment here.
+struct Transport: View {
+  let card: Rules.RecordingCard
+  let shown: Rules.ListeningShown
+  let rows: [Rules.GraderCard]
+  let listening: Listening
+  @State private var clock = ""
+  @State private var resumed = ""
+
+  var body: some View {
+    HStack(spacing: Look.space3) {
+      round(Labels.back10, "gobackward.10") { listening.jump(-1) }
+      round(
+        listening.isPlaying ? Labels.pause : Labels.play, listening.isPlaying ? "pause.fill" : "play.fill",
+        isMain: true, listening.toggle)
+      round(Labels.forward10, "goforward.10") { listening.jump(1) }
+      Text("\(clock) / \(card.total)").font(.system(size: Look.textBase).monospacedDigit()).fixedSize()
+      if listening.resumed != nil { Text("Resumed at \(resumed)").foregroundStyle(Look.text2).fixedSize() }
+      if listening.isLooping {
+        Button(Labels.loopOn, systemImage: "repeat", action: listening.endLoop).fixedSize()
+      }
+      Spacer(minLength: 0)
+      if !shown.isFirst {
+        Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
+          .disabled(shown.isFull)
+          .fixedSize()
+          .popover(isPresented: isAsking, arrowEdge: .bottom) {
+            CriterionPick(rows: rows, last: shown.lastRow, at: listening.asking ?? 0, listening: listening)
+          }
+      }
+    }
+    .font(.system(size: Look.textSm))
+    // A whole second at a time.
+    .task(id: Int(listening.at / 1000)) { clock = await words(listening.at) }
+    .task(id: listening.resumed) { if let at = listening.resumed { resumed = await words(at) } }
+  }
+
+  private func words(_ at: Double) async -> String { await listening.clock(at) }
+
+  private var isAsking: Binding<Bool> {
+    Binding {
+      listening.asking != nil
+    } set: {
+      if !$0 { listening.asking = nil }
+    }
+  }
+
+  private func round(_ name: String, _ icon: String, isMain: Bool = false, _ press: @escaping () -> Void) -> some View {
+    Button(action: press) {
+      Image(systemName: icon)
+        .font(.system(size: isMain ? 20 : 16, weight: .semibold))
+        .foregroundStyle(isMain ? Look.onFill : Look.text)
+        .frame(width: isMain ? 44 : 36, height: isMain ? 44 : 36)
+        .background(isMain ? Look.activeFill : Look.controlFill, in: .circle)
+        .contentShape(.circle)
+    }
+    .buttonStyle(.plain)
+    .help(name)
+    .accessibilityLabel(name)
+  }
+}
+
+/// Which criterion the comment is about: the one of the last tagged comment has the keyboard. ↑ ↓ and Return pick, and
+/// Escape makes no comment.
+private struct CriterionPick: View {
+  let rows: [Rules.GraderCard]
+  let last: Door.RowId?
+  let at: Double
+  let listening: Listening
+  @State private var clock = ""
+  @State private var lit = 0
+  @FocusState private var isIn: Bool
+
+  private var choices: [(row: Door.RowId?, name: String)] {
+    rows.map { ($0.rowId, $0.name) } + [(nil, Labels.noCriterion)]
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text("\(Labels.comment) at \(clock) · \(Labels.tagCriterion)")
+        .font(.system(size: Look.textSm)).foregroundStyle(Look.text2).padding(.bottom, Look.space1)
+      ForEach(Array(choices.enumerated()), id: \.offset) { place, choice in
+        Button {
+          listening.add(at: at, on: choice.row)
+        } label: {
+          Text(choice.name)
+            .foregroundStyle(place == lit ? Look.onFill : Look.text)
+            .padding(.horizontal, Look.space2)
+            .padding(.vertical, Look.space1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(place == lit ? Look.activeFill : .clear, in: .rect(cornerRadius: 6))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .onHover { if $0 { lit = place } }
+      }
+    }
+    .padding(Look.space3)
+    .frame(width: 280)
+    .focusable()
+    .focusEffectDisabled()
+    .focused($isIn)
+    .onMoveCommand { way in
+      if way == .down { lit = min(lit + 1, choices.count - 1) }
+      if way == .up { lit = max(lit - 1, 0) }
+    }
+    .onKeyPress(.return) {
+      listening.add(at: at, on: choices[lit].row)
+      return .handled
+    }
+    .onExitCommand { listening.asking = nil }
+    .onAppear {
+      lit = rows.firstIndex { $0.rowId == last } ?? 0
+      isIn = true
+    }
+    .task { clock = await listening.clock(at) }
+  }
+}
+
+/// The comments in time order, those made on the first sending under a title of their own.
+struct MomentList: View {
+  let shown: Rules.ListeningShown
+  let grader: Grader
+  let writing: FocusState<Door.MomentId?>.Binding
+
+  var body: some View {
+    let (before, own) = (shown.moments.filter(\.isEarlier), shown.moments.filter { !$0.isEarlier })
+    let title = shown.card == nil ? Labels.atTime : Labels.onRecording
+    VStack(alignment: .leading, spacing: Look.space2) {
+      if let again = shown.card?.again, !before.isEmpty {
+        heading(again.earlier)
+        ForEach(before, content: line)
+      }
+      if !own.isEmpty || before.isEmpty || shown.card == nil {
+        heading(title)
+        if shown.card == nil { AddAtTime(shown: shown, grader: grader) }
+        ForEach(own, content: line)
+      }
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(title)
+  }
+
+  private func heading(_ words: String) -> some View {
+    Text(words).font(.system(size: Look.textBase, weight: .semibold)).accessibilityAddTraits(.isHeader)
+  }
+
+  private func line(_ moment: Rules.MomentLine) -> some View {
+    let name = grader.shown.cards.first { $0.rowId == moment.rowId }?.name ?? ""
+    return MomentRow(moment: moment, name: name, shown: shown, listening: grader.work.listening, writing: writing)
+  }
+}
+
+private struct MomentRow: View {
+  let moment: Rules.MomentLine
+  let name: String
+  let shown: Rules.ListeningShown
+  let listening: Listening
+  let writing: FocusState<Door.MomentId?>.Binding
+
+  var body: some View {
+    HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
+      Button(moment.time) { listening.go(to: moment.at, plays: true) }
+        .buttonStyle(.link)
+        .monospacedDigit()
+        .disabled(shown.card == nil)
+        .accessibilityLabel("Play from \(moment.time)")
+      if !name.isEmpty {
+        Chip(words: name).frame(maxWidth: 180, alignment: .leading).fixedSize(horizontal: true, vertical: false).help(
+          name)
+      }
+      TextField(
+        "Your comment at \(moment.time)",
+        text: Binding {
+          listening.text(of: moment)
+        } set: {
+          listening.type(String($0.prefix(Int(shown.longest))), in: moment.id)
+        }, axis: .vertical
+      )
+      .textFieldStyle(.plain)
+      .lineLimit(1...6)
+      .focused(writing, equals: moment.id)
+      .disabled(shown.isFirst)
+      .onExitCommand { writing.wrappedValue = nil }
+      .accessibilityLabel("\(Labels.comment) at \(moment.time)")
+      .padding(.horizontal, Look.space2)
+      .padding(.vertical, 6)
+      .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+      if !moment.place.isEmpty { Chip(words: moment.place) }
+      if !shown.isFirst {
+        Button("Delete the comment at \(moment.time)", systemImage: "trash") { listening.remove(moment.id) }
+          .labelStyle(.iconOnly)
+          .buttonStyle(.borderless)
+          .help(Labels.delete)
+      }
+    }
+    .font(.system(size: Look.textBase))
+    .onAppear { if listening.newest == moment.id { DispatchQueue.main.async { writing.wrappedValue = moment.id } } }
+  }
+}
+
+/// A comment on a link: a time, a criterion and the words.
+private struct AddAtTime: View {
+  let shown: Rules.ListeningShown
+  let grader: Grader
+  @State private var at = "0:00"
+  @State private var row: Door.RowId?
+  @State private var text = ""
+  @State private var isRefused = false
+  @FocusState private var isTyping: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: Look.space1) {
+      HStack(spacing: Look.space2) {
+        Text(Labels.at)
+        TextField(Labels.at, text: $at).frame(width: 64).focused($isTyping).onSubmit(add)
+        if !grader.shown.cards.isEmpty {
+          Picker(Labels.criterion, selection: $row) {
+            Text(Labels.noCriterion).tag(Door.RowId?.none)
+            ForEach(grader.shown.cards, id: \.rowId) { Text($0.name).tag(Optional($0.rowId)) }
+          }
+          .labelsHidden()
+          .frame(maxWidth: 200)
+        }
+        TextField(Labels.yourComment, text: $text).focused($isTyping).onSubmit(add)
+        Button(Labels.add, action: add).disabled(shown.isFull)
+      }
+      .textFieldStyle(.roundedBorder)
+      if isRefused { Text(Labels.timeRefused).foregroundStyle(Look.danger).spoken(Labels.timeRefused) }
+    }
+    .font(.system(size: Look.textSm))
+    .onChange(of: isTyping) { grader.work.isWritingMoment = isTyping }
+  }
+
+  private func add() {
+    Task {
+      guard let time = try? await grader.rules.readTime(at) else { return }
+      isRefused = time < 0
+      if isRefused { return }
+      grader.work.listening.add(at: time, on: row, String(text.prefix(Int(shown.longest))))
+      text = ""
+    }
+  }
+}
+
+/// On a criterion: the moment of the recording its level was picked at, or of its first comment. A press plays from it.
+struct MomentChip: View {
+  let listening: Listening
+  let rowId: Door.RowId
+
+  var body: some View {
+    if listening.shown?.card != nil, let time = listening.shown?.rowTimes.first(where: { $0.rowId == rowId }) {
+      Button(time.time, systemImage: "play.fill") { listening.go(to: time.at, plays: true) }
+        .controlSize(.small)
+        .monospacedDigit()
+        .accessibilityLabel("Play the recording at \(time.time)")
+    }
+  }
+}

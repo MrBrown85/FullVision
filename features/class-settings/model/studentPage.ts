@@ -1,7 +1,7 @@
 // The Student Page tab: what is asked before drafts are returned, and what each student sees and has done.
 import type { GradingStyle } from '../../../data-api/classes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import type { OwnGrade, PageStudent, StudentChange } from '../../../data-api/pageStudents.ts';
+import type { OwnGrade, PageStudent, SeenChange } from '../../../data-api/pageStudents.ts';
 import type { ReturnWay } from '../../../data-api/pageSwitches.ts';
 import { shortDay } from './cards.ts';
 import { PAGE_LABELS } from './pageLabels.ts';
@@ -53,7 +53,7 @@ export function gradeSaid({ grade, isPaused }: PageStudent, classShows: boolean)
 export const sentSaid = ({ sent, late }: PageStudent): string => `${sent}${late ? ` · ${late} late` : ''}`;
 
 /** Whom a change would change: the rest are left out, and with none nothing is done or said. */
-export const changedBy = (students: readonly PageStudent[], change: StudentChange): readonly PageStudent[] =>
+export const changedBy = (students: readonly PageStudent[], change: SeenChange): readonly PageStudent[] =>
   students.filter(student =>
     'grade' in change ? student.grade !== change.grade : student.isPaused !== change.isPaused,
   );
@@ -63,7 +63,7 @@ const GRADE_CHANGED: Readonly<Record<OwnGrade, readonly [one: string, many: stri
   show: ['’s overall grade is shown.', 'Overall grade shown for'],
   class: [' follows the class for Show Overall Grade.', 'Class setting for'],
 };
-export function changeSaid(students: readonly PageStudent[], change: StudentChange): string {
+export function changeSaid(students: readonly PageStudent[], change: SeenChange): string {
   const [one, many] =
     'grade' in change
       ? GRADE_CHANGED[change.grade]
@@ -77,8 +77,8 @@ export function changeSaid(students: readonly PageStudent[], change: StudentChan
 /** What puts each student back as they were. */
 export function backFrom(
   students: readonly PageStudent[],
-  change: StudentChange,
-): readonly { readonly ids: readonly StudentId[]; readonly change: StudentChange }[] {
+  change: SeenChange,
+): readonly { readonly ids: readonly StudentId[]; readonly change: SeenChange }[] {
   const idsWhere = (was: (student: PageStudent) => boolean) => students.filter(was).map(({ id }) => id);
   const backs =
     'grade' in change
@@ -106,14 +106,14 @@ export const lastOpenedSaid = (card: { readonly opened: string } | null): string
   return card.opened ? `Last opened their page ${shortDay(card.opened)}.` : 'Hasn’t opened their page yet.';
 };
 
-export interface Fact {
+export interface PageFact {
   readonly name: string;
   readonly says: string;
   readonly about?: string;
 }
 
 /** What a student has done on their page. */
-export function doneFacts({ sent, late, reflections, questions }: PageStudent): readonly Fact[] {
+export function doneFacts({ sent, late, reflections, questions }: PageStudent): readonly PageFact[] {
   const pieces = sent ? `${sent} ${sent === 1 ? 'piece' : 'pieces'}${late ? `, ${late} late` : ''}` : 'None';
   return [
     { name: PAGE_LABELS.workSent, says: pieces },

@@ -172,8 +172,10 @@ extension GraderTests {
     try await until { try await page.saved(0, Self.rubric).levels[card.rowId]?.level == Int(other.key) }
     try page.press(["Enter"], with: .command)
     try await page.settle()
-    #expect(try grader.shown.cell == page.at(0, Self.rubric).cell && grader.shown.returning == nil)
-    #expect(!page.spoken.words.contains { $0.contains("Return") } && page.menu(with: Labels.returnOne) == nil)
+    #expect(try grader.shown.cell == page.at(0, Self.rubric).cell)
+    // Only asking for another try is left (R1).
+    #expect(grader.shown.returning?.button?.action == .revise && grader.shown.returning?.menu.isEmpty == true)
+    #expect(!page.spoken.canPress(Labels.returnNext) && page.menu(with: Labels.returnOne) == nil)
   }
 
   @Test("Q13: Return ends an Undo still showing, and ⌘Z can't change what was just returned")

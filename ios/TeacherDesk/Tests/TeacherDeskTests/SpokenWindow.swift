@@ -58,8 +58,14 @@ final class SpokenWindow {
   func canPress(_ name: String) -> Bool { button(name)?.value(forKey: "accessibilityEnabled") as? Bool == true }
 
   func press(_ name: String) throws {
-    let press = NSSelectorFromString("accessibilityPerformPress")
-    _ = try #require(button(name)).perform(press)
+    let found = try #require(button(name))
+    // An alert's button is AppKit's own, and a press goes through `performClick`: it waits in a loop of its own, and can end
+    // the whole test run, which then looks passed.
+    if let button = found as? NSButton ?? (found as? NSButtonCell)?.controlView as? NSButton {
+      button.sendAction(button.action, to: button.target)
+      return
+    }
+    _ = found.perform(NSSelectorFromString("accessibilityPerformPress"))
   }
 
   /// A key, as the app hands it to the window in front: to its buttons first, when it is held with ⌘.
@@ -98,9 +104,16 @@ final class SpokenWindow {
 
   /// Where everything with words is, on the screen.
   var places: [String: NSRect] {
-    let named = parts(of: front).compactMap { part -> (String, NSRect)? in
-      guard let name = Self.asked(part, "accessibilityLabel") as? String, !name.isEmpty else { return nil }
-      return (name, (part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+    // Plain words can be a value with no name. What has the name itself comes first.
+    let parts = parts(of: front)
+    let named = ["accessibilityLabel", "accessibilityValue"].flatMap { kind in
+      parts.compactMap { part -> (String, NSRect)? in
+        if kind == "accessibilityValue", Self.asked(part, "accessibilityRole") as? String != "AXStaticText" {
+          return nil
+        }
+        guard let name = Self.asked(part, kind) as? String, !name.isEmpty else { return nil }
+        return (name, (part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+      }
     }
     return Dictionary(named) { first, _ in first }
   }

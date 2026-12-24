@@ -1,0 +1,110 @@
+.wave {
+  position: relative;
+  height: 120px;
+  /* The pins' room, over it. */
+  margin-top: 44px;
+}
+
+.wave[data-many] {
+  height: 96px;
+}
+
+.sound {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.bars > span {
+  --bar: var(--active-fill);
+
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--bar) 28%, var(--surface));
+}
+
+/* The same bars over them, as far as it has played. */
+.bars[data-played] {
+  clip-path: inset(0 calc(100% - var(--played, 0%)) 0 0);
+}
+
+.bars[data-played] > span {
+  background: var(--bar);
+}
+
+.sound::after {
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: var(--played, 0%);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+  content: '';
+}
+
+.loop {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  border: solid var(--score-2-text);
+  border-width: 0 2px;
+  background: var(--score-2-bg);
+  opacity: 0.6;
+}
+
+.edge {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  margin-left: -1px;
+  border-left: 2px dashed var(--text-3);
+}
+
+.pin {
+  position: absolute;
+  top: -42px;
+  overflow: hidden;
+  max-width: 50%;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--active-fill);
+  color: var(--on-fill);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticks {
+  position: relative;
+  height: 16px;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: 16px;
+}
+
+.ticks > span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.ticks > [data-end='first'] {
+  transform: none;
+}
+
+.ticks > [data-end='last'] {
+  transform: translateX(-100%);
+}

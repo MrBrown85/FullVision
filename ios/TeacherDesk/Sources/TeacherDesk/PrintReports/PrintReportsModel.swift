@@ -34,6 +34,8 @@ final class PrintReportsModel {
   private(set) var copies: [Door.CopyListed] = []
   /// The printed copy on screen, '' for the reports as they are now.
   private(set) var copyId = ""
+  /// The one asked for last, which may still be on its way.
+  @ObservationIgnored private var copyAsked = ""
   private(set) var copyPaper = Rules.PaperSize.letter
   private(set) var grades: [Door.StudentId: [Door.RosterBadge]] = [:]
   var elsewhere: Rules.WordingElsewhere?
@@ -75,7 +77,7 @@ final class PrintReportsModel {
 
   /// Signing out or quitting asks first while a comment changed on the page isn't saved.
   private func keepUnsaved(_ isUnsaved: Bool) {
-    Task { try? await desk.door.keepUnsaved("report-comment", isKept: isUnsaved) }
+    desk.keepUnsaved("report-comment", isKept: isUnsaved)
   }
 
   func close() {
@@ -133,9 +135,13 @@ final class PrintReportsModel {
   // MARK: Copies
 
   func open(copy id: String) async {
-    guard id != copyId else { return }
-    guard !id.isEmpty, let text = try? await desk.door.rules.copyOpened(classId, id: id), !text.isEmpty else {
-      copyId = ""
+    guard id != copyAsked else { return }
+    copyAsked = id
+    let text = id.isEmpty ? nil : try? await desk.door.rules.copyOpened(classId, id: id)
+    // Another was asked for since, or another report.
+    guard id == copyAsked else { return }
+    guard let text, !text.isEmpty else {
+      (copyAsked, copyId) = ("", "")
       return await canvas.show(copy: "")
     }
     let copy = try? JSONDecoder().decode(PagesKept.self, from: Data(text.utf8))

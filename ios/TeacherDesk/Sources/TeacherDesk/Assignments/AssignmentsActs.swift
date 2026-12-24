@@ -19,7 +19,9 @@ extension AssignmentsModel {
         over = .print(PrintWork(classId: classId, assessmentId: card.id))
       }
     case "viewAs": viewAs(card.id)
-    case "addWork": return addWork(card.id)
+    case "addWork": desk.place = .addWork(card.id)
+    case "changeGroups": over = .change(card.id, asked: nil)
+    case "workWall": return today(open: card)
     case "byCompetencies":
       change { try await $0.pressByCompetency(try await $0.openCard($1, id: card.id), id: card.id) }
     case "byRubric": change { try await $0.pressByCompetency($1, id: card.id) }
@@ -105,7 +107,6 @@ extension AssignmentsModel {
 
   func today(open card: Rules.WorkCard) -> URL { today(URLQueryItem(name: "open", value: card.id.rawValue)) }
   var newQuiz: URL { today() }
-  private func addWork(_ id: Door.AssessmentId) -> URL { today(URLQueryItem(name: "open", value: id.rawValue)) }
 
   private func today(_ more: URLQueryItem...) -> URL {
     Today.at("/assignments", [URLQueryItem(name: "course", value: classId.rawValue)] + more)

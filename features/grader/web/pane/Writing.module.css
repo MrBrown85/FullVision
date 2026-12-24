@@ -1,0 +1,147 @@
+.row {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.row[data-cards='under'] {
+  flex-direction: column;
+}
+
+.whole {
+  position: relative;
+  flex: none;
+}
+
+.by {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* Paper, white with dark words in every theme. */
+/* A comment's number, after its last word. */
+.number::after {
+  display: inline-block;
+  min-width: 1.6em;
+  margin-left: 2px;
+  padding: 0 0.3em;
+  border-radius: 999px;
+  background: var(--demo-pill-bg);
+  color: var(--demo-pill-text);
+  cursor: pointer;
+  font-size: 0.62em;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+  vertical-align: 0.45em;
+  content: attr(data-number);
+}
+
+.sheet mark {
+  color: inherit;
+}
+
+.sheet [data-pins],
+.sheet[data-picking] {
+  cursor: pointer;
+}
+
+/* Over the end of the first line selected. */
+.float {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-h);
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  background: var(--active-fill);
+  box-shadow: var(--shadow-md);
+  color: var(--on-fill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transform: translate(-100%, calc(-100% - 8px));
+}
+
+/* What a press would pin to. */
+.picked {
+  position: absolute;
+  background: var(--active-light);
+  box-shadow: inset 0 -2px 0 var(--active);
+  pointer-events: none;
+}
+
+.sheet {
+  position: relative;
+  padding: max(24px, 7%) max(24px, 8%) max(24px, 5%);
+  background: Canvas;
+  box-shadow: var(--shadow-md);
+  color: CanvasText;
+  color-scheme: only light;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.sheet p,
+.sheet ul,
+.sheet ol {
+  margin-bottom: 0.6em;
+}
+
+.sheet h1,
+.sheet h2 {
+  margin: 0.8em 0 0.4em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.sheet > :first-child {
+  margin-top: 0;
+}
+
+.sheet h1 {
+  font-size: 1.5em;
+}
+
+.sheet h2 {
+  font-size: 1.2em;
+}
+
+.sheet ul,
+.sheet ol {
+  padding-left: 1.6em;
+}
+
+.sheet table {
+  width: 100%;
+  margin-bottom: 0.8em;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sheet td {
+  padding: 0.35em 0.5em;
+  border: 1px solid GrayText;
+  vertical-align: top;
+}
+
+.sheet sup,
+.sheet sub {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+/* Its words only: it is never one to follow. */
+.link {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-glide] .whole {
+    transition: width 180ms var(--ease-out);
+  }
+}

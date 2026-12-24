@@ -21,7 +21,9 @@ import { formatPoints } from '../shared/constants.ts';
 import { getAssignedAssessments } from '../shared/data-assessments.ts';
 import { getAssessmentCategoryName, showsCategoryBadge } from '../shared/data-categories.ts';
 import { getSections } from '../shared/data-learning-map.ts';
+import { GraderWork } from '../shared/grader.ts';
 import { studentOutlook } from '../shared/student-card.ts';
+import { readQuiz } from './quizzes.ts';
 
 export type PieceStatus = 'missing' | 'excused' | 'late';
 const STATUSES: Readonly<Record<string, PieceStatus>> = { NS: 'missing', EXC: 'excused', LATE: 'late' };
@@ -73,6 +75,7 @@ export interface StudentOutlook {
   readonly assigned: number;
   readonly assessed: number;
   readonly missing: number;
+  /** Those assigned, less the missing and any it is known that nothing has come in for. */
   readonly handedIn: number;
 }
 
@@ -84,17 +87,30 @@ function letterOf(value: unknown): CourseLetter | null {
 
 const idsIn = (pieces: unknown): readonly string[] => listOf(pieces).map(piece => textOf(fieldsOf(piece)['id']));
 
+/** Nothing has come in, though nobody marked it Missing: work students send here, or a quiz. Of other work there is no
+    telling. */
+function isNotIn(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): boolean {
+  if (GraderWork.workStateOf(classId, assessmentId, studentId) === 'notin') return true;
+  const own = readQuiz(classId, assessmentId)?.students.find(({ id }) => id === studentId);
+  return own?.tries.length === 0;
+}
+
 /** Nothing on this page looks at one report: it is the year so far. */
 const outlookOf = kept((classId: ClassId, studentId: StudentId) => {
   const pieces = listOf(getAssignedAssessments(classId)).map(fieldsOf);
   const outlook = studentOutlook(classId, studentId, pieces);
   const { proj, gains, statusOf, dueOf } = outlook;
+  const known = new Set([...idsIn(outlook.marked), ...idsIn(outlook.missing)]);
+  const notIn = listOf(outlook.assigned).filter(piece => {
+    const id = textOf(fieldsOf(piece)['id']);
+    return !known.has(id) && statusOf(piece) !== 'LATE' && isNotIn(classId, studentId, toAssessmentId(id));
+  });
   return {
     now: letterOf(outlook.lg),
     withAll: letterOf(proj?.lg),
     cost: proj?.cost ?? 0,
     isThin: outlook.thin,
-    handedIn: outlook.handedIn,
+    handedIn: outlook.handedIn - notIn.length,
     assigned: idsIn(outlook.assigned),
     assessed: idsIn(outlook.marked),
     missing: idsIn(outlook.missing),

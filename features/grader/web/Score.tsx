@@ -1,9 +1,21 @@
+import type { KeyboardEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { scoreLeft } from '../model/act.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Score.module.css';
 import type { Grading } from './useGrader.ts';
+
+/** Tab goes on to the Overall Comment, over the Note for the Report between them. */
+function toComment(event: KeyboardEvent<HTMLInputElement>): void {
+  if (event.key !== 'Tab' || event.shiftKey) return;
+  const comment = event.currentTarget.closest('[role="dialog"]')?.querySelector<HTMLElement>('footer textarea');
+  if (!comment) return;
+  event.preventDefault();
+  // The dialog keeps Tab inside itself, and would go one on from here.
+  event.stopPropagation();
+  comment.focus();
+}
 
 /** The Score box, and what it comes to. */
 export function Score(props: {
@@ -36,6 +48,7 @@ export function Score(props: {
           autoComplete="off"
           aria-label={score.spoken}
           disabled={isLocked}
+          onKeyDown={toComment}
         />
         <span className={css['outOf']}>/ {score.outOf}</span>
         <div className={css['comes']}>

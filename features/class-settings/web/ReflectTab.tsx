@@ -3,7 +3,7 @@ import { readPageStudents } from '../../../data-api/pageStudents.ts';
 import { askForReflections, keepDraft, readDraft, readReflections } from '../../../data-api/reflections.ts';
 import type { Reflection } from '../../../data-api/reflections.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import type { Draft } from '../model/builder.ts';
+import type { ReflectDraft } from '../model/builder.ts';
 import { draftFrom, startDraft } from '../model/builder.ts';
 import { reflectCards } from '../model/reflect.ts';
 import { REFLECT_LABELS } from '../model/reflectLabels.ts';
@@ -14,7 +14,7 @@ import { SeeAnswers } from './SeeAnswers.tsx';
 import type { TabProps } from './TabProps.ts';
 import { useRead } from './useRead.ts';
 
-type Doing = { readonly draft: Draft } | { readonly answersTo: string } | null;
+type Doing = { readonly draft: ReflectDraft } | { readonly answersTo: string } | null;
 
 /** Reflect: each reflection on its card, with its answers or the builder in their place. A half-built one is where the
     teacher left it. */

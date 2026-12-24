@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { chooseCell } from './new-grader.js';
 
 const main = page => page.locator('main');
 const tabs = page => page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link');
@@ -293,8 +294,7 @@ test.describe('the message with Undo', () => {
 
   /** ⌘Z, then Clear Score once more. */
   async function undoAgain(page) {
-    await score(page).click();
-    await page.keyboard.press('Escape');
+    await chooseCell(score(page)); // a click opens a box or a page a moment later, and ⌘Z would go to that
     await page.keyboard.press('ControlOrMeta+z');
     await expect(score(page)).toHaveText(/\d/);
     await score(page).click({ button: 'right' });

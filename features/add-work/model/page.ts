@@ -22,7 +22,7 @@ import { goingIds, refusedIn } from './run.ts';
 import { spotsOf } from './spots.ts';
 import { switchWords } from './twoClasses.ts';
 import type { PageStudent } from './where.ts';
-import { studentsOn, withClass } from './where.ts';
+import { inGroups, studentsOn, withClass } from './where.ts';
 
 /** The files still being read. */
 export interface BeingRead {
@@ -74,7 +74,7 @@ interface AddButton {
 }
 
 export interface AddWorkPage {
-  /** "Cell Lab · Science 8 · 28 Students" */
+  /** "Cell Lab · Science 8 · 28 Students", and who is left out: "12 are graded with a group on this assessment". */
   readonly about: string;
   readonly nobody: NobodyHere | null;
   /** What is already in didn't come, so no row says that nothing is. */
@@ -223,8 +223,10 @@ export function readAddWork(places: readonly WorkPlace[], adding: Adding, readin
   const paper = adding.run.onPaper.length;
   const lost = adding.run.isPaperLost ? LABELS.paperLost : '';
   const people = listed.length ? plural(listed.length, 'Student') : '';
+  const grouped = listed.length ? inGroups(places) : 0;
+  const leftOut = grouped ? `${grouped} ${grouped === 1 ? 'is' : 'are'} graded with a group on this assessment` : '';
   return {
-    about: [title, classes, people].filter(Boolean).join(' · '),
+    about: [title, classes, people, leftOut].filter(Boolean).join(' · '),
     nobody: listed.length || !first ? null : whyNobody(first.classId),
     isWorkMissing: listed.length > 0 && places.some(({ classId }) => readWorkInState(classId) === 'failed'),
     twoClasses: twoClassesOf(places, title),

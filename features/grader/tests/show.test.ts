@@ -9,6 +9,9 @@ const ids = (students: readonly Student[]) => students.map(({ id }) => id);
 const lists = (toReturn: readonly Student[], returned: readonly Student[] = []): ReturnLists => ({
   toReturn: ids(toReturn),
   returned: ids(returned),
+  toGrade: [],
+  notIn: [],
+  takesWork: false,
 });
 const doorWith = (found: ReturnLists | null, more: Parameters<typeof madeDoor>[0] = {}) =>
   madeDoor({ readReturnLists: () => found, ...more });
@@ -68,4 +71,24 @@ it('has Return N Graded while grades wait, naming them (Q17)', () => {
   const door = doorWith(lists([ana, cy]), { readToReturn: () => ({ students: ids([ana, cy]), who, leftOut: '' }) });
   expect(showOf(on(ben, 'all'), door)?.returnAll).toEqual({ label: 'Return 2 Graded', tip: who });
   expect(showOf(on(ben, 'all'), doorWith(lists([])))?.returnAll).toBe(null);
+});
+
+it('has To Grade and Not In while the piece takes work, counts a group once, and names who waits (C2, C4, C7)', () => {
+  const found = { ...lists([]), toGrade: ids([ana, ben]), notIn: ids([cy]), takesWork: true };
+  const show = showOf(
+    on(ben, 'all'),
+    doorWith(found, { readGradeUnits: () => [group('Group 1', ana, ben), single(cy)] }),
+  );
+  expect(show?.choices.map(({ label, count }) => `${label} ${count}`)).toEqual([
+    'To Grade 1',
+    'To Return 0',
+    'Returned 0',
+    'Not In 1',
+    'All 3',
+  ]);
+  expect(show?.waiting).toEqual({
+    title: 'Groups to Grade',
+    names: [{ studentId: ana.id, name: 'Group 1', isOpen: true }],
+  });
+  expect(stepsShown(on(cy, 'toGrade'), doorWith(found)).map(({ studentId }) => studentId)).toEqual([ben.id, null]);
 });
