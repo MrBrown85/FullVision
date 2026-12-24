@@ -152,6 +152,29 @@ test('one student’s rubric work says it isn’t returned, returns in a click, 
   await expect(lab).toContainText('Maya still sees the grade you returned');
 });
 
+test('one student’s Return on pair or group rubric work asks, naming the partner, and gives both (H22)', async ({
+  page,
+}) => {
+  const lab = card(page, 'Light Refraction Lab');
+  const pick = name =>
+    page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem').filter({ hasText: name }).click();
+  await pick('Aiden');
+  const row = lab.locator('[data-row]').first();
+  await row.getByRole('button', { name: 'Developing', exact: true }).click();
+  await expect(lab).toContainText('Saved. Not returned yet.');
+  await lab.getByRole('button', { name: 'Return', exact: true }).click();
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText(/Aiden.*Olivia/);
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(lab).toContainText('Saved. Not returned yet.');
+  await lab.getByRole('button', { name: 'Return', exact: true }).click();
+  await ask.getByRole('button', { name: 'Return 2 Graded' }).click();
+  await expect(lab).not.toContainText('Not returned yet.');
+  await pick('Olivia');
+  await expect(lab).toContainText('Returned');
+  await expect(lab).not.toContainText('Not returned yet.');
+});
+
 test('⌘Z takes a fill back while its message is up (G20)', async ({ page }) => {
   await opener(page, RUBRIC).click();
   const scores = async () => JSON.stringify((await held(page, 'scores')) ?? {});

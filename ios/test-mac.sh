@@ -42,6 +42,11 @@ JS
 # the busier the Mac). Four is also faster than all at once. That crash alone earns one more go; a failed test does not,
 # nor does a Swift fatal error, which is signal 5 too but names a Swift file and its line (Dec 24 2026).
 export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
+# With this set the system's JavaScript library asks the system for its memory, and not its own allocator, which is where
+# those stops are. On the second Mac (macOS 26.7.3, Dec 24 2026) a fresh process that only started four engines together
+# was stopped 6 times in 120 without it, and none in 120 with it. What it does not cover: the tests are then not on the
+# allocator a teacher's app uses. The app has one engine, and one alone was not stopped in 60, which is not proof.
+export Malloc=1
 # LC_ALL=C on each line that reads a log: a crash can cut a "✔" in half, and Apple's grep passes over a line with half a
 # character in it. The crash of Dec 23 2026 got no second go that way.
 # Each test is named as it starts, so a run that hangs says where (one hung for 19 minutes on Dec 23 and named nothing).
