@@ -185,14 +185,17 @@ function buttonOf({ run }: Adding, reading: BeingRead, ready: number): AddButton
   if (run.step) return { words: `Adding ${run.step.now} of ${run.step.all}…`, isOff: true };
   if (reading.className) return { words: `Reading ${reading.className}…`, isOff: true };
   const isReading = reading.all > 0 || reading.studentIds.length > 0 || reading.isLooking;
-  if (isReading) return { words: readingWords(reading) || 'Reading Files…', isOff: true };
+  if (isReading) return { words: readingWords(reading) || LABELS.readingFiles, isOff: true };
   return { words: `Add Work for ${ready === 1 ? '1 Student' : `${ready} Students`}`, isOff: !ready };
 }
 
-/** Files that aren't kept anywhere but here, and those set to paper and not saved. */
-function losesWords({ pile, run }: Adding): string {
+/** Files that aren't kept anywhere but here, those still being read among them, and those set to paper and not saved. */
+function losesWords({ pile, run }: Adding, { done, all, studentIds, isLooking }: BeingRead): string {
   const isOut = goingIds(run);
-  const files = pile.files.filter(({ id, refusal }) => !refusal && !isOut.has(id)).length;
+  const unread = all - (all && done) + studentIds.length;
+  const files = pile.files.filter(({ id, refusal }) => !refusal && !isOut.has(id)).length + unread;
+  // How many are in a folder isn't known yet.
+  if (isLooking) return LABELS.readingFiles;
   if (files) return files === 1 ? '1 file is waiting.' : `${files} files are waiting.`;
   return pile.onPaper.length ? `${paperWords(pile.onPaper.length)}.` : '';
 }
@@ -244,7 +247,7 @@ export function readAddWork(places: readonly WorkPlace[], adding: Adding, readin
       : '',
     tryAgain: mayGoAgain.length ? { isOff: !mayGoAgain.some(({ isReady }) => isReady) } : null,
     done: readDone(adding, listed, places),
-    loses: losesWords(adding),
+    loses: losesWords(adding, reading),
   };
 }
 

@@ -145,3 +145,16 @@ it('gives back the files of a student who has left the class', () => {
   vi.mocked(readReceivers).mockReturnValue(EVERYONE.slice(0, 2));
   expect(page(pile).waiting).toMatchObject([{ id: 'a', why: 'Choose where it goes.' }]);
 });
+
+it('counts files still being read with those that wait, so leaving asks about every one (T1 T3)', () => {
+  const loses = (pile: Pile, reading: Partial<BeingRead> = {}) => page(pile, { ...STILL, ...reading }).loses;
+  const one = fileReadFor(NO_FILES, file('a'), maple);
+  expect(loses(NO_FILES)).toBe('');
+  expect(loses(one)).toBe('1 file is waiting.');
+  // Two of the page's own left to read, and one of a student's.
+  expect(loses(one, { done: 3, all: 5, studentIds: [ash] })).toBe('4 files are waiting.');
+  expect(loses(NO_FILES, { studentIds: [ash] })).toBe('1 file is waiting.');
+  expect(loses(NO_FILES, { isLooking: true })).toBe('Reading Files…');
+  // One that can't be used is nothing to lose.
+  expect(loses(fileRead(NO_FILES, file('d', { refusal: 'Save it as a PDF first.' }), match()))).toBe('');
+});

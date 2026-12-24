@@ -15,16 +15,19 @@ extension Desk {
     }
   }
 
-  /// Whether Add Work, if it is open, may be left. It is closed when it may.
+  /// Whether Add Work, if it is open, may be left. It is closed when it may: all of it, before the page changes, so
+  /// nothing still counts as unsaved.
   func mayLeaveWork() async -> Bool {
     guard let work else { return true }
     guard await work.mayLeave() else { return false }
     closeWork()
+    await closingWork?.value
     return true
   }
 
+  /// The next one opens once this has closed (`closingWork`), or the late close would empty it.
   func closeWork() {
-    work?.close()
+    if let work { closingWork = work.close() }
     work = nil
   }
 

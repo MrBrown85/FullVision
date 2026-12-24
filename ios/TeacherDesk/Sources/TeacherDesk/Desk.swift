@@ -44,6 +44,8 @@ public final class Desk {
   var askingTyped: TypedQuestion?
   /// Add Work for the Class, while it is open.
   var work: AddWorkModel?
+  /// The last one closing.
+  @ObservationIgnored var closingWork: Task<Void, Never>?
   /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
   @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
   /// What the Dashboard keeps while the class changes, or another page is on screen (Dashboard/DashboardKept.swift).

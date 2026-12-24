@@ -1,6 +1,6 @@
 // A read, for React: the screen draws again when its answer changes, and only then. The reads give the same object back
 // for as long as the answer says the same thing (changes.ts, kept), which is what lets React compare them.
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useLayoutEffect, useSyncExternalStore } from 'react';
 import { onChange } from './changes.ts';
 import { noteWriting } from './heldDraft.ts';
 import { keepUnsaved } from './saving.ts';
@@ -34,7 +34,8 @@ export const useRest = (): number => useSyncExternalStore(onRest, () => rests);
 
 /** `keepUnsaved` for what is typed in a form, while the form is on screen. */
 export function useUnsaved(about: string, isKept: boolean): void {
-  useEffect(() => {
+  // As it is drawn, not a moment later: a quick press on a slow computer is answered by what is on screen.
+  useLayoutEffect(() => {
     keepUnsaved(about, isKept);
     return () => keepUnsaved(about, false);
   }, [about, isKept]);

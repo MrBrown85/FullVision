@@ -63,7 +63,10 @@ final class AddWorkModel {
     desk.filesForWork = []
     // Enough for a class's pages in sight, and a scan's.
     pictures.totalCostLimit = 200_000_000
-    act { [classId, assessmentId] in try await $0.addWorkOpened(classId, assessmentId: assessmentId) }
+    act { [classId, assessmentId, last = desk.closingWork] in
+      await last?.value
+      try await $0.addWorkOpened(classId, assessmentId: assessmentId)
+    }
     working = Task { [weak self] in await self?.makeWhatIsAsked() }
     Task { [weak self] in
       await self?.turn?.value
@@ -261,20 +264,26 @@ final class AddWorkModel {
     return true
   }
 
-  /// Never while it is adding.
+  /// Never while it is adding. The page is read again first: a file may have been dropped since.
   func mayLeave() async -> Bool {
+    var last: Task<Void, Never>?
+    repeat {
+      last = turn
+      await last?.value
+    } while last != turn
+    await read()
     guard !isRunning, await leaveScan() else { return false }
     guard let loses = page?.loses, !loses.isEmpty else { return true }
     return await ask(Labels.leaveTitle, loses, no: Labels.keepAdding)
   }
 
   /// The page is gone. The rules let every file go.
-  func close() {
+  func close() -> Task<Void, Never> {
     working?.cancel()
     for url in opened { url.stopAccessingSecurityScopedResource() }
     opened = []
     let last = turn
-    Task { [rules] in
+    return Task { [rules] in
       await last?.value
       try? await rules.addWorkClosed()
     }

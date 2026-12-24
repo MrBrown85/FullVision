@@ -1,6 +1,8 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
+import { useUnsaved } from '../../../data-api/useDoor.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { Dropped, droppedIn } from './drops.ts';
@@ -29,6 +31,16 @@ function useHanded(handed: Handed, { page, give, setIsLooking }: ReturnType<type
   }, [isDue, handed, setIsLooking]);
 }
 
+/** What is on screen now, for a press to ask. The page's blocker takes a new function only a moment after the page is drawn,
+ * and a press in that moment would be answered by what was there before. */
+function useNow<T>(shown: T): RefObject<T> {
+  const now = useRef(shown);
+  useLayoutEffect(() => {
+    now.current = shown;
+  });
+  return now;
+}
+
 /** The whole of Add Work for the Class: the files, the scan over them, and what leaving now would lose. */
 export function useAddWork(first: WorkPlace, handed: Handed) {
   const [scan, setScan] = useState<File | null>(null);
@@ -43,13 +55,19 @@ export function useAddWork(first: WorkPlace, handed: Handed) {
       setScan(null);
       setScanLoses('');
     });
-    // Where the scan was chosen.
-    chooser.current?.querySelector('button')?.focus();
+    chooser.current?.querySelector('button')?.focus(); // where the scan was chosen
   };
+  useUnsaved('add work scan', scan !== null);
+  const now = useNow({ isRunning: adding.run.isRunning, scanLoses, loses: adding.page.loses });
   const maySplitClose = async () =>
-    !scanLoses ||
-    ask({ title: LABELS.leaveScan, message: scanLoses, yes: LABELS.leave, no: LABELS.keepSplitting, isDanger: true });
-  const { loses } = adding.page;
+    !now.current.scanLoses ||
+    ask({
+      title: LABELS.leaveScan,
+      message: now.current.scanLoses,
+      yes: LABELS.leave,
+      no: LABELS.keepSplitting,
+      isDanger: true,
+    });
   return {
     adding,
     scan,
@@ -65,12 +83,13 @@ export function useAddWork(first: WorkPlace, handed: Handed) {
     chooser,
     /** Asked before the page is left, however it is. Never while it is adding. */
     mayLeave: async (): Promise<boolean> => {
-      if (adding.run.isRunning || !(await maySplitClose())) return false;
+      if (now.current.isRunning || !(await maySplitClose())) return false;
+      const { loses } = now.current;
       const question = { title: LABELS.leaveTitle, message: loses, yes: LABELS.leave, no: LABELS.keepAdding };
       return !loses || ask({ ...question, isDanger: true });
     },
     /** Whether the browser should ask before the tab closes. */
-    isHeld: adding.run.isRunning || scanLoses !== '' || loses !== '',
+    isHeld: (): boolean => now.current.isRunning || now.current.scanLoses !== '' || now.current.loses !== '',
   };
 }
 

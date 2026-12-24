@@ -124,7 +124,37 @@ struct AddWorkTests {
     model.answer(try #require(model.leaving), true)
     try await until { desk.place == .page(.gradebook) }
     #expect(desk.work == nil)
-    try await until { try await desk.door.hasUnsaved() == false }
+    #expect(try await desk.door.hasUnsaved() == false)
+  }
+
+  // Straight after a file is given, before the page has heard of it.
+  @Test func leavingBeforeAFileIsReadAsksToo() async throws {
+    let (desk, model) = try await opened()
+    model.give([try file("scan 9.jpg", ["Lab"])], to: nil)
+    desk.place = .page(.gradebook)
+    try await until { model.leaving != nil || desk.place == .page(.gradebook) }
+    #expect(model.leaving?.message == "1 file is waiting.")
+    #expect(desk.work === model && desk.place.isAddWork)
+  }
+
+  // The first one's file is still being read as it closes, and its close comes late.
+  @Test func anotherAssessmentOpensWholeAndReadsItsOwnFiles() async throws {
+    let (desk, model) = try await opened()
+    let list = try await desk.door.rules.readWorkPage(model.classId, asked: .nothing).list
+    let other = try #require(
+      (list.folders.flatMap(\.cards) + list.loose).first { $0.title == "Light Refraction Lab" })
+    model.give([try file("long.pdf", Array(repeating: "Lab", count: 12))], to: nil)
+    try await until { model.page?.reading.isEmpty == false }
+    desk.place = .addWork(other.id)
+    try await until { model.leaving != nil }
+    model.answer(try #require(model.leaving), true)
+    try await until { desk.work != nil && desk.work !== model && desk.work?.page?.rows.isEmpty == false }
+    let next = try #require(desk.work)
+    #expect(next.assessmentId == other.id)
+    next.give([try file("scan 9.jpg", ["Lab"])], to: nil)
+    try await until { next.page?.waiting.map(\.name) == ["scan 9.jpg"] }
+    try await settled(next)
+    #expect(next.page?.rows.isEmpty == false)
   }
 
   // A pile of the class in one PDF: blank backs are left out, and each piece goes only to the student named on it.

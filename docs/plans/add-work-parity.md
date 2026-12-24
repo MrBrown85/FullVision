@@ -305,12 +305,12 @@ No grade shows here and none is set, so it works the same in Proficiency, Letter
 
 ## Leaving
 
-| #   | What it does                                                                                                                   | Today's proof                         | Web | Mac |
-| --- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | --- | --- |
-| T1  | Back, Cancel or Escape with files placed or waiting asks "Leave without adding?", "3 files are waiting.", Leave or Keep Adding | `u/add-work-class`, `u/add-work-tray` | ✓   | ✓   |
-| T2  | With no files it closes at once                                                                                                | `u/add-work-class`                    | ✓   |     |
-| T3  | Closing or reloading the browser tab with files waiting, or while it is adding, asks first                                     | None found                            |     |     |
-| T4  | Leaving lets every file go. None is kept for next time                                                                         | `u/add-work-class`                    |     |     |
+| #   | What it does                                                                                                                                     | Today's proof                         | Web | Mac |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- | --- | --- |
+| T1  | Back, Cancel or Escape with files placed, waiting or still being read asks "Leave without adding?", "3 files are waiting.", Leave or Keep Adding | `u/add-work-class`, `u/add-work-tray` | ✓   | ✓   |
+| T2  | With no files it closes at once                                                                                                                  | `u/add-work-class`                    | ✓   |     |
+| T3  | Closing or reloading the browser tab with files waiting or still being read, or while it is adding, asks first                                   | None found                            | ✓   |     |
+| T4  | Leaving lets every file go. None is kept for next time                                                                                           | `u/add-work-class`                    |     |     |
 
 ## Saving and Sending
 

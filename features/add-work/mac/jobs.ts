@@ -1,6 +1,7 @@
 // Pictures the Mac app makes for Add Work: a file's pages, a scan's, a page turned, and the codes on one. The web does these in
 // the browser. Here each is asked for, and the app takes them one at a time.
 import type { MadeWorkPage, WhyUnread } from '../../../data-api/madePages.ts';
+import { letPagesGo, pageFrom } from '../../../data-api/madePages.ts';
 import type { CodeSeen } from '../../../data-api/stickerSeen.ts';
 
 /** In the order they are done when several wait. */
@@ -43,11 +44,16 @@ export function jobsOpened(): void {
   isOpen = true;
 }
 
-/** Nothing more is made, and what was asked for is never answered. */
+const NOTHING: PageJobDone = { pages: [], changes: [], why: null, codes: [] };
+
+/** Nothing more is made. Whoever waits for a picture is answered with none: left waiting, they would hold up all that the
+ * next Add Work asks for. */
 export function jobsClosed(): void {
   isOpen = false;
+  const left = [...waiting, ...taken.values()];
   waiting.length = 0;
   taken.clear();
+  for (const { done } of left) done(NOTHING);
   wake?.();
 }
 
@@ -77,11 +83,14 @@ export async function nextPageJob(): Promise<PageJob> {
 export function pageJobDone(id: string, done: PageJobDone): void {
   const asked = taken.get(id);
   taken.delete(id);
-  asked?.done(done);
+  if (asked) asked.done(done);
+  // Made for an Add Work that has closed since.
+  else letPagesGo(done.pages.map(pageFrom));
 }
 
 /** Jobs of a kind not begun yet are no longer wanted. */
 export function jobsDropped(does: PageJobDoes): void {
-  const left = waiting.filter(({ job }) => job.does !== does);
-  waiting.splice(0, waiting.length, ...left);
+  const [left, dropped] = [true, false].map(isLeft => waiting.filter(({ job }) => (job.does !== does) === isLeft));
+  waiting.splice(0, waiting.length, ...(left ?? []));
+  for (const { done } of dropped ?? []) done(NOTHING);
 }
