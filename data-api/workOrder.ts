@@ -5,7 +5,7 @@ import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { readClosedModules, readAssignments, keepFolderClosed } from './classAssignments.ts';
 import type { AssessmentId, ClassId, ModuleId } from './ids.ts';
-import { toModuleId } from './ids.ts';
+import { moduleIdNow, toModuleId } from './ids.ts';
 import './layer.ts';
 import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
 import { getModules, saveModules } from '../shared/data-student-records.ts';
@@ -45,13 +45,11 @@ function change(classId: ClassId, id: ModuleId, to: { readonly name?: string; re
   );
 }
 
-/** An empty name leaves the old one. Answers with the name it has. */
-export function renameModule(classId: ClassId, id: ModuleId, typed: string): string {
-  const was = rowsOf(classId).find(row => row.id === id)?.name ?? '';
+/** An empty name leaves the old one. */
+export function renameModule(classId: ClassId, id: ModuleId, typed: string): void {
+  const now = moduleIdNow(id); // the server's, when it came while the name was typed
   const name = typed.trim();
-  if (!name || name === was) return was;
-  change(classId, id, { name });
-  return name;
+  if (name && rowsOf(classId).some(row => row.id === now && row.name !== name)) change(classId, now, { name });
 }
 
 export function colourModule(classId: ClassId, id: ModuleId, colour: string): void {
