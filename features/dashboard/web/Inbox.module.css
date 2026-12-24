@@ -34,6 +34,12 @@
   font-weight: 600;
 }
 
+.acts a {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .head a:hover {
   text-decoration: underline;
 }
@@ -42,9 +48,11 @@
   flex: none;
 }
 
+/* Short of room, the way to Assignments gives way first. */
 .acts {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   gap: var(--space-3);
   margin-left: auto;

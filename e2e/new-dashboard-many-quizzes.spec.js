@@ -62,9 +62,9 @@ for (const sendWork of [false, true])
     const asks = countAsks(asked);
     await expect.poll(asks).toBe(20);
     await change();
-    await expect(cards(page).getByRole('link')).toHaveCount(sendWork ? 3 : 2);
+    await expect(cards(page).getByRole('link')).toHaveCount(sendWork ? 4 : 3);
     if (sendWork) {
-      await expect(card(page, 'To Grade')).toHaveAccessibleName('0 to grade so far, 0 not returned: open Assignments');
+      await expect(card(page, 'To Grade')).toHaveAccessibleName('0 to grade so far, 0 not returned: go to the Inbox');
       await expect(cards(page).getByRole('status')).toHaveText('Loading the work…');
       await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
     }

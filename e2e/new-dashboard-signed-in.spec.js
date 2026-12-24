@@ -74,10 +74,7 @@ test('shows a class from its saved copy at once, while the server says nothing (
     await page.reload();
     await expect(card(page, 'To Grade')).toContainText('To Grade4');
     await open();
-    await expect(page.locator('main a[href^="/class-settings"]')).toHaveAttribute(
-      'href',
-      new RegExp(`class=${other}$`),
-    );
+    await expect(page.locator('main a[href*="manage=details"]')).toHaveAttribute('href', new RegExp(`class=${other}$`));
     await expect(roster(page).getByRole('listitem')).toHaveText([/Zane/]);
     expect(await page.locator('main').evaluate(main => main.inert)).toBe(true);
   }
@@ -340,7 +337,5 @@ for (const [when, picks, answers] of LATE)
       [`gb-roster-show-${last.cid}`]: 'none',
     });
     await presses[2].click();
-    await expect
-      .poll(() => opened)
-      .toEqual([expect.stringMatching(`student\\?id=${last.student.id}&course=${last.cid}$`)]);
+    await expect(page).toHaveURL(new RegExp(`/student\\?id=${last.student.id}&course=${last.cid}`));
   });

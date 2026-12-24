@@ -163,6 +163,10 @@ function Body(props: InboxProps & { readonly onClose: () => void }) {
         <RollCall classId={classId} across={across} acts={acts} />
       ) : hasCards && fit ? (
         <Stacks classId={classId} view={view} fit={fit} height={height - asked} open={state.open} acts={acts} />
+      ) : view.unsure ? (
+        <p className={css['next']} role="status">
+          {view.unsure}
+        </p>
       ) : (
         <>
           {view.questions.length > 0 && <NextTaking classId={classId} acts={acts} />}

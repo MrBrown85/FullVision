@@ -9,6 +9,9 @@ import { readInbox, readOpenStack } from '../../../data-api/inbox.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import { readDueWork } from '../../../data-api/recentWork.ts';
 import { readStudents } from '../../../data-api/students.ts';
+import type { WorkLoad } from '../../../data-api/work.ts';
+import { readWorkLoad } from '../../../data-api/work.ts';
+import { LABELS } from './labels.ts';
 import { dueDay } from './recent.ts';
 import type { StacksFit } from './rowFit.ts';
 import { shortNameOf } from './students.ts';
@@ -64,7 +67,9 @@ export interface ToGradeView {
   readonly button: '' | 'start' | 'returnAll';
   /** "Return All 9" */
   readonly returnAll: string;
-  /** Nothing to grade, return or answer: the tile is one line. */
+  /** Said while the work is on its way, or didn't come: there may be some. '' once it is all here. */
+  readonly unsure: string;
+  /** Nothing to grade, return or answer, and that is known: the tile is one line. */
   readonly isQuiet: boolean;
 }
 
@@ -127,12 +132,22 @@ function upcomingShown(classId: ClassId, shown: ReadonlySet<AssessmentId>): read
     }));
 }
 
+const UNSURE: Readonly<Record<WorkLoad, string>> = {
+  off: '',
+  ready: '',
+  reading: LABELS.loading,
+  more: LABELS.loading,
+  failed: LABELS.notLoaded,
+  partial: LABELS.someNotLoaded,
+};
+
 /** `seen`: as `stackShown` has it, in text. */
 export const readToGradeView = kept((classId: ClassId, seen: string): ToGradeView => {
   const { stacks, piles } = readInbox(classId);
   const names = new Map(readStudents(classId, 'lastName').map(({ id, name }) => [id, name]));
   const groups = readGroupsAsking(classId).map(groupsShown);
   const questions = readEveryQuestion(classId);
+  const unsure = UNSURE[readWorkLoad(classId)];
   const toReturn = piles.reduce((sum, pile) => sum + pile.toReturn, 0);
   return {
     groups,
@@ -142,7 +157,8 @@ export const readToGradeView = kept((classId: ClassId, seen: string): ToGradeVie
     questions,
     button: stacks.length ? 'start' : piles.length > 1 ? 'returnAll' : '',
     returnAll: `Return All ${toReturn}`,
-    isQuiet: !stacks.length && !piles.length && !groups.length && !questions.length,
+    unsure,
+    isQuiet: !unsure && !stacks.length && !piles.length && !groups.length && !questions.length,
   };
 });
 
