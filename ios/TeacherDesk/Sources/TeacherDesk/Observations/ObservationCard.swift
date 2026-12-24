@@ -10,7 +10,19 @@ struct ObservationCard: View {
 
   var body: some View {
     HStack(alignment: .top, spacing: Look.space3) {
-      type
+      if let kind = card.type {
+        let does = "\(Labels.filterBy) \(model.typeNames[kind] ?? "")"
+        Button {
+          model.filter(type: kind)
+        } label: {
+          type
+        }
+        .buttonStyle(.plain)
+        .help(does)
+        .accessibilityLabel(does)
+      } else {
+        type
+      }
       VStack(alignment: .leading, spacing: 2) {
         HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
           Text(card.name)
@@ -31,6 +43,9 @@ struct ObservationCard: View {
       RoundedRectangle(cornerRadius: Look.radius).fill(Look.surface)
         .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
     }
+    // A moment's wait keeps the feed still as the pointer crosses the bar.
+    .opacity(model.isPreviewing && !card.isOpenConcern ? 0.35 : 1)
+    .animation(.easeOut(duration: Look.motionFast).delay(0.12), value: model.isPreviewing)
     .contentShape(.focusEffect, .rect(cornerRadius: Look.radius))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(card.name)
@@ -99,12 +114,18 @@ struct ObservationCard: View {
           if !card.work.isEmpty { link(card.work).help(card.work) }
           if !card.competency.isEmpty { link(card.competency).help(Labels.linkedCompetency) }
           ForEach(card.tags, id: \.id) { tag in
-            HStack(spacing: 5) {
-              if let colour = Look.given(tag.colour) {
-                Circle().fill(Color(nsColor: colour)).frame(width: 8, height: 8)
+            Button {
+              model.filter(tag: tag.id)
+            } label: {
+              HStack(spacing: 5) {
+                if let colour = Look.given(tag.colour) {
+                  Circle().fill(Color(nsColor: colour)).frame(width: 8, height: 8)
+                }
+                Text(tag.name)
               }
-              Text(tag.name)
             }
+            .buttonStyle(.plain)
+            .help(Labels.filterByTag)
           }
         }
         Spacer(minLength: 0)

@@ -19,7 +19,10 @@ struct ObservationsFeed: View {
       ScrollView {
         // Not lazy: VoiceOver's list of headings has only the ones that are made.
         VStack(alignment: .leading, spacing: Look.space6) {
-          bar
+          VStack(alignment: .leading, spacing: Look.space3) {
+            bar
+            FindBar(model: model)
+          }
           if let feed = model.shown?.feed { notes(feed) } else { ProgressView().frame(maxWidth: .infinity) }
         }
         .frame(maxWidth: Self.width)

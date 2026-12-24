@@ -10,6 +10,7 @@ final class ObservationsModel {
     let version: Int
     let limit: Double
     let uncovered: Set<String>
+    let filters: Rules.NoteFilters
   }
 
   /// How many show at first, and how many more each time (model/feed.ts, STEP).
@@ -20,6 +21,10 @@ final class ObservationsModel {
   private(set) var shown: Rules.ObservationsPage?
   private(set) var typeNames: [Rules.ObservationType: String] = [:]
   private(set) var limit = step
+  private(set) var filters = Rules.NoteFilters(
+    search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
+  /// The pointer or the keyboard rests on Open Concerns while it is off: the cards it would hide fade.
+  var isPreviewing = false
   /// The private notes the teacher is showing, by card.
   private(set) var uncovered: Set<String> = []
   /// Add Observation, while it is open.
@@ -28,19 +33,18 @@ final class ObservationsModel {
   private(set) var flagged: (students: [Door.Student], words: String)?
   @ObservationIgnored private var isOpening = false
   @ObservationIgnored private var hasAskedForOlder = false
+  @ObservationIgnored private var turn: Task<Void, Never>?
 
   init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
 
-  var asked: Asked { Asked(version: desk.version, limit: limit, uncovered: uncovered) }
+  var asked: Asked { Asked(version: desk.version, limit: limit, uncovered: uncovered, filters: filters) }
   var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
 
   func read() async {
     let rules = desk.door.rules
     if typeNames.isEmpty { await readTypes(rules) }
     await askForOlder()
-    let none = Rules.NoteFilters(
-      search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
-    let asked = Rules.FeedAsked(limit: limit, uncovered: Array(uncovered), filters: none)
+    let asked = Rules.FeedAsked(limit: limit, uncovered: Array(uncovered), filters: filters)
     guard let now = try? await rules.readObservations(classId, asked: asked), !Task.isCancelled else { return }
     if shown != now { shown = now }
   }
@@ -71,6 +75,39 @@ final class ObservationsModel {
 
   /// Asks again for a class, or its older notes, that didn't load: the door's own Try Again asks for both.
   func tryAgain() async { try? await desk.door.trySavingAgain() }
+
+  // MARK: Filters
+
+  /// What is typed. A new search starts again at the newest, as a new filter does.
+  var search: String {
+    get { filters.search }
+    set { if newValue != filters.search { (filters.search, limit) = (newValue, Self.step) } }
+  }
+
+  /// Changes the filters as the page rules say (model/filters.ts), one change at a time so that none is lost. What is
+  /// typed meanwhile stays.
+  func filter(_ change: @escaping @MainActor (Rules, Rules.NoteFilters) async throws -> Rules.NoteFilters) {
+    let last = turn
+    turn = Task {
+      await last?.value
+      guard var next = try? await change(desk.door.rules, filters) else { return }
+      next.search = filters.search
+      if next != filters { (filters, limit) = (next, Self.step) }
+    }
+  }
+
+  func filter(type: Rules.ObservationType) { filter { try await $0.typeTicked($1, type: type) } }
+  func filter(tag: Door.TagId) { filter { try await $0.tagTicked($1, id: tag) } }
+
+  /// Show: All, or only the open concerns.
+  func showConcerns(_ isOn: Bool) {
+    isPreviewing = false
+    filter { _, now in
+      var next = now
+      next.openConcerns = isOn
+      return next
+    }
+  }
 
   // MARK: Add Observation
 

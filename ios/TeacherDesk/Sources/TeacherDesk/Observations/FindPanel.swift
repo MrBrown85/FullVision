@@ -1,0 +1,155 @@
+import SwiftUI
+import TeacherKit
+
+private typealias Labels = Rules.ObservationsLabels
+
+/// What the feed can be filtered by, one list under the other: Tag with its search, Type, Date, Context
+/// (web/FindPanel.tsx). It stays open while boxes are ticked. The arrow keys move and Space ticks, as in the Gradebook's.
+struct FindPanel: View {
+  private enum Choice: Hashable {
+    case tag(Door.TagId)
+    case type(Rules.ObservationType)
+    case date(Rules.DateChoice)
+    case context(Rules.ObservationContext)
+  }
+
+  /// What the lists are read for.
+  private struct Asked: Hashable {
+    let typed: String
+    let version: Int
+  }
+
+  let model: ObservationsModel
+  @State private var lists: Rules.NoteLists?
+  @State private var typed = ""
+  @State private var chosen: Choice?
+
+  var body: some View {
+    VStack(spacing: 0) {
+      TextField("\(Labels.searchTags)…", text: $typed)
+        .textFieldStyle(.roundedBorder)
+        .accessibilityLabel(Labels.searchTags)
+        .padding(Look.space2)
+      list
+      Divider()
+      HStack {
+        Spacer()
+        Button(Labels.clearFilters) { model.filter { try await $0.cleared($1) } }
+          .disabled(model.shown?.isFiltered != true)
+      }
+      .padding(Look.space2)
+    }
+    .frame(width: 300)
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Labels.filter)
+    .task(id: Asked(typed: typed, version: model.desk.version)) {
+      let now = try? await model.desk.door.rules.noteLists(model.classId, typed: typed)
+      if let now, !Task.isCancelled { lists = now }
+    }
+  }
+
+  private var list: some View {
+    List(selection: $chosen) {
+      if let lists {
+        ForEach(lists.tags, id: \.name) { group in
+          Section(group.name) { ForEach(group.tags, id: \.id) { box(.tag($0.id), $0.name, dot: $0.colour) } }
+        }
+        Section(Labels.type) { ForEach(lists.types, id: \.id) { box(.type($0.id), $0.name, dot: $0.colour) } }
+        Section(Labels.date) {
+          ForEach(lists.dates, id: \.id) { box(.date($0.id), $0.name) }
+          if model.filters.date == .custom {
+            DayPicked(name: Labels.from, day: model.filters.from) { pick(.from, $0) }
+            DayPicked(name: Labels.to, day: model.filters.to) { pick(.to, $0) }
+          }
+        }
+        Section(Labels.context) { ForEach(lists.contexts, id: \.id) { box(.context($0.id), $0.name) } }
+      }
+    }
+    .listStyle(.sidebar)
+    .scrollContentBackground(.hidden)
+    .environment(\.defaultMinListRowHeight, 28)
+    // With the bar above it and the foot, this keeps it inside a window 600 points high.
+    .frame(height: 320)
+    .onKeyPress(.space) {
+      guard let chosen else { return .ignored }
+      tick(chosen)
+      return .handled
+    }
+  }
+
+  private func box(_ choice: Choice, _ name: String, dot: String = "") -> some View {
+    Toggle(
+      isOn: Binding {
+        isOn(choice)
+      } set: { _ in
+        tick(choice)
+      }
+    ) {
+      HStack(spacing: Look.space2) {
+        if let colour = Look.given(dot) { Circle().fill(Color(nsColor: colour)).frame(width: 8, height: 8) }
+        Text(name).lineLimit(1)
+      }
+    }
+    .toggleStyle(.checkbox)
+    .tag(choice)
+  }
+
+  private func isOn(_ choice: Choice) -> Bool {
+    switch choice {
+    case .tag(let id): model.filters.tags.contains(id)
+    case .type(let type): model.filters.types.contains(type)
+    case .date(let date): model.filters.date == date
+    case .context(let context): model.filters.contexts.contains(context)
+    }
+  }
+
+  private func tick(_ choice: Choice) {
+    switch choice {
+    case .tag(let id): model.filter(tag: id)
+    case .type(let type): model.filter(type: type)
+    case .date(let date): model.filter { try await $0.withDate($1, choice: date) }
+    case .context(let context): model.filter { try await $0.contextTicked($1, context: context) }
+    }
+  }
+
+  private func pick(_ side: Rules.Side, _ day: String) {
+    model.filter { try await $0.withRange($1, side: side, day: day) }
+  }
+}
+
+/// One end of Custom Dates. Unticked, it has no end on that side.
+private struct DayPicked: View {
+  let name: String
+  /// "2026-11-02", or ''.
+  let day: String
+  let pick: (String) -> Void
+
+  private static let written = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+
+  var body: some View {
+    HStack {
+      Toggle(
+        name,
+        isOn: Binding {
+          !day.isEmpty
+        } set: {
+          pick($0 ? Date.now.formatted(Self.written) : "")
+        }
+      )
+      .toggleStyle(.checkbox)
+      Spacer()
+      if let date = try? Self.written.parse(day) {
+        DatePicker(
+          name,
+          selection: Binding {
+            date
+          } set: {
+            pick($0.formatted(Self.written))
+          }, displayedComponents: .date
+        )
+        .labelsHidden()
+      }
+    }
+    .padding(.leading, Look.space5)
+  }
+}
