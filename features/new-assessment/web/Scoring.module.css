@@ -1,6 +1,5 @@
 /* Slides in its card when it is wider: the screen, less the page's edges and the card's. */
 .ways {
-  max-width: calc(100vw - 2 * (var(--space-4) + var(--space-6)));
   overflow-x: auto;
 }
 
