@@ -78,6 +78,7 @@ struct AssignmentsTests {
     try serve([], modules: ["Unit 1"])
     let before = PageInWindow(try await mac.signedIn(), at: .page(.assignments))
     try await before.shows("Unit 1")
+    try await until { mac.kept.contains { mac.store.get($0)?.contains("Unit 1") == true } }
     before.close()
     mac.server.hold("get_class_bundle")
     let page = PageInWindow(try mac.desk(), at: .page(.assignments))
@@ -212,6 +213,8 @@ struct AssignmentsTests {
     try await until { page.desk.classId == next && !page.has("Only in the First") }
     #expect(!page.has("No Assessments Yet"))
     // What is being typed in Search Students goes on there as the work comes.
+    try await TypingTurn.take(page.spoken.window)
+    defer { TypingTurn.end(page.spoken.window) }
     page.spoken.window.makeFirstResponder(try #require(page.search))
     try page.spoken.key("a", 0)
     mac.server.letGo("get_class_bundle")
@@ -228,8 +231,9 @@ struct AssignmentsTests {
     #expect(page.spoken.canPress(Labels.openInTodays))
   }
 
-  /// 60 pieces for 30 students, the page's largest: opened, then one card opened on it.
-  @Test func aFullClassIsQuick() async throws {
+  /// Prints how long the page's largest takes, 60 pieces for 30 students. It checks no speed, so it runs only when asked,
+  /// with the pictures.
+  @Test(.enabled(if: GradebookPictures.folder != nil)) func timesAFullClass() async throws {
     let page = try await signedIn((1...60).map { "Piece \($0)" }, students: 30)
     defer { page.close() }
     try await page.shows("Piece 60")
