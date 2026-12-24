@@ -701,10 +701,10 @@ extension Rules {
   }
 
   public struct Refused: Codable, Hashable, Sendable {
-    public var what: StudentDetail?
+    public var what: StudentChange
     public var reason: StudentRefusal
     public var over: String
-    public init(what: StudentDetail?, reason: StudentRefusal, over: String) {
+    public init(what: StudentChange, reason: StudentRefusal, over: String) {
       self.what = what
       self.reason = reason
       self.over = over
@@ -925,6 +925,16 @@ extension Rules {
     public let id: StudentDetail
     public let head: String
     public let says: String
+  }
+
+  public enum StudentChange: String, Codable, CaseIterable, Sendable {
+    case lastName
+    case firstName
+    case preferred
+    case pronouns
+    case number
+    case born
+    case given
   }
 
   public struct StudentListed: Decodable, Hashable, Sendable {
@@ -1355,7 +1365,7 @@ extension Rules {
   public func readSheet(_ classId: ClassId, choices: Choices) async throws -> Sheet { try await ask("readSheet", classId, choices) }
   public func readStudentTab(_ classId: ClassId, order: StudentSort, all: [String], shown: [String], find: String) async throws -> StudentTab { try await ask("readStudentTab", classId, order, all, shown, find) }
   public func refusalSays(_ reasons: [StudentRefusal]) async throws -> String { try await ask("refusalSays", reasons) }
-  public func refusalsAfter(_ refusals: [Refused], row: StudentRow, what: StudentDetail?, reason: StudentRefusal?) async throws -> [Refused] { try await ask("refusalsAfter", refusals, row, what, reason) }
+  public func refusalsAfter(_ refusals: [Refused], row: StudentRow, what: StudentChange, reason: StudentRefusal?) async throws -> [Refused] { try await ask("refusalsAfter", refusals, row, what, reason) }
   public func refusalsLeft(_ refusals: [Refused], row: StudentRow) async throws -> [Refused] { try await ask("refusalsLeft", refusals, row) }
   public func refusedWords(_ added: Added) async throws -> String { try await ask("refusedWords", added) }
   public func report(_ typed: String, attached: Attached) async throws -> String { try await ask("report", typed, attached) }

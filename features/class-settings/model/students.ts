@@ -115,25 +115,27 @@ export function designationCell(of: StudentRow): DesignationCell {
   };
 }
 
+/** A box, or 'given' for a designation or English Language Learner. Written out in full, for Swift. */
+export type StudentChange = 'lastName' | 'firstName' | 'preferred' | 'pronouns' | 'number' | 'born' | 'given';
+
 /** A change to a student that was refused. */
 export interface Refused {
-  /** Null: a designation, or English Language Learner. */
-  readonly what: StudentDetail | null;
+  readonly what: StudentChange;
   readonly reason: StudentRefusal;
   /** What was saved then. */
   readonly over: string;
 }
 
-const savedIn = (row: StudentRow, what: StudentDetail | null): string => (what === null ? '' : row[what]);
+const savedIn = (row: StudentRow, what: StudentChange): string => (what === 'given' ? '' : row[what]);
 
 /** A row's refusals after another try. Null: it saved, or nothing in the box is left to save. */
 export function refusalsAfter(
   refusals: readonly Refused[],
   row: StudentRow,
-  what: StudentDetail | null,
+  what: StudentChange,
   reason: StudentRefusal | null,
 ): readonly Refused[] {
-  const others = refusals.filter(each => each.what !== what && each.what !== null);
+  const others = refusals.filter(each => each.what !== what && each.what !== 'given');
   return reason ? [...others, { what, reason, over: savedIn(row, what) }] : others;
 }
 
