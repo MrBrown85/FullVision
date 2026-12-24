@@ -10,6 +10,7 @@ import { CLASS_ONLY_HERE } from './storage-kinds.ts';
 import { _COURSE_ROW_FIELD, setPageLock } from './data-class-bundle.ts';
 import { _changedOnly, _resolveCanonicalCourseId, saveConfig } from './data-config-settings.ts';
 import { _studentFeedback } from './data-markup.ts';
+import { noteClassGone } from './data-server-calls.ts';
 
 export function createCourse(data: B20CourseInput) {
   const localId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -206,12 +207,10 @@ export function _clearCourseLocalState(id: string) {
 export async function deleteCourseData(id: string) {
   // Soft-delete in Supabase before clearing local state so a failed delete
   // never leaves the class hidden locally while still visible remotely.
-  if (_useSupabase && _isUuid(id)) {
-    const sb = getSupabase();
-    if (sb) {
-      const res = await _writeRpc('delete_course', { p_course_id: id });
-      if (res.error) throw res.error;
-    }
+  if (_useSupabase && _isUuid(id) && getSupabase()) {
+    const res = await _writeRpc('delete_course', { p_course_id: id });
+    if (res.error) throw res.error;
+    noteClassGone(id);
   }
 
   _clearCourseLocalState(id);

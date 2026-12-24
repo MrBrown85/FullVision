@@ -1,12 +1,11 @@
 // @ts-check
-/* data-landing.js — Landing: the first load, the saved class list, and degraded mode. Moved from shared/data.js
-   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
-   loads right before data.js on every page that loads that. */
+/* data-landing.ts — Landing: the first load, the saved class list, and degraded mode. */
 import { bumpGradeData } from './calc.ts';
 import { ClassCopies } from './class-copies.ts';
 import { enableClassCopies } from './class-state.ts';
 import { DeadLeftovers } from './dead-leftovers.ts';
 import { _configFromTeacher, _notePrefSaves } from './data-teacher-prefs.ts';
+import { noteClassGone } from './data-server-calls.ts';
 
 /* Run one bootstrap_teacher + list_teacher_courses cycle.
    Throws on any error so the caller can decide whether to retry or degrade.
@@ -300,6 +299,7 @@ export function _takeBootstrap(
   _teacherId = teacher.id || _teacherId;
   const prevCourses = _coursesBeforeBoot();
   saveCourses(_canonicalCoursesToBlob(data.courseRows || [], prevCourses));
+  Object.keys(prevCourses).forEach(cid => COURSES[cid] || noteClassGone(cid)); // deleted on another device
   _sendUpCurriculumTags(data.courseRows, prevCourses);
   _cache.config = (kept && kept.config) || _configFromTeacher(teacher, kept && kept.saves);
   var open = kept && kept.open;
