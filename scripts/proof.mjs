@@ -6,6 +6,7 @@
 // until its fix is live. --red names a commit without the fix. Every test whose name holds a --fails text must fail there
 // and pass on the other commit; one failing test in a file says nothing of the rest.
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -97,7 +98,8 @@ function start(ref, { kind, files, grep }) {
   const going = `[.workflow_runs[] | select(.status != "completed")] | length`;
   while (+ask('api', 'repos/{owner}/{repo}/actions/workflows/proof.yml/runs?per_page=50', '--jq', going) >= 8) wait(60);
   const asked = { ref, kind, files: JSON.stringify(files.length ? files : ['']), grep: grep ?? '' };
-  const fields = Object.entries(asked).flatMap(([name, value]) => ['-f', `${name}=${value}`]);
+  const key = createHash('sha256').update(JSON.stringify(asked)).digest('hex').slice(0, 20);
+  const fields = Object.entries({ ...asked, key }).flatMap(([name, value]) => ['-f', `${name}=${value}`]);
   const url = /https:\S+\/runs\/(\d+)/.exec(run('gh', 'workflow', 'run', 'proof.yml', '--ref', WORKFLOW_ON, ...fields));
   if (!url) stop('GitHub gave no run. See the Actions tab.');
   return { id: url[1], url: url[0] };

@@ -18,15 +18,17 @@ on:
         required: true
       grep:
         description: Only the tests whose titles match
+      key:
+        description: A short name for this very ask, made by scripts/proof.mjs. Leave it empty by hand.
 
 run-name: '${{ inputs.kind }} on ${{ inputs.ref }}'
 
 permissions:
   contents: read
 
-# The same ask again replaces the one still going.
+# The same ask again replaces the one still going. A group's name holds 400 characters, too few for many files' names.
 concurrency:
-  group: proof-${{ inputs.ref }}-${{ inputs.kind }}-${{ inputs.files }}-${{ inputs.grep }}
+  group: proof-${{ inputs.key || github.run_id }}
   cancel-in-progress: true
 
 jobs:
