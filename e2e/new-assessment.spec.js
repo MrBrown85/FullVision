@@ -273,10 +273,9 @@ test('Create stops once at a rubric deleted elsewhere, then goes on without one'
   const words = /^No longer in this class, so taken off here: Experimental Design Rubric/;
   await expect(part(page, 'Rubric')).toHaveAccessibleDescription(words);
   await expect(part(page, 'Rubric')).toBeFocused();
-  await page.keyboard.press('ControlOrMeta+Enter'); // still the same press
   await expect(title(page)).toHaveValue('Pond Life Study');
   expect(await works(page)).toHaveLength(before);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(600); // a press sooner is part of the first (tests/new-assessment-loading.test.js)
   await create(page).click();
   await expect(column(page, 'Pond Life Study')).toBeVisible();
   expect(await madeNow(page)).not.toHaveProperty('rubricId');
