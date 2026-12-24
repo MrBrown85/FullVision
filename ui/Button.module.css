@@ -49,3 +49,10 @@
   opacity: 0.45;
   cursor: default;
 }
+
+/* High Contrast takes the fill away. */
+@media (forced-colors: active) {
+  .main {
+    border: 1px solid ButtonBorder;
+  }
+}

@@ -10,6 +10,13 @@
   box-shadow: var(--shadow-lg);
 }
 
+/* High Contrast takes the fill and the shadow away. */
+@media (forced-colors: active) {
+  .card {
+    border: 1px solid CanvasText;
+  }
+}
+
 .title {
   font-size: var(--text-lg);
   font-weight: 600;

@@ -110,3 +110,11 @@
     transform: translateY(1px);
   }
 }
+
+/* High Contrast takes the pill away. A tab's line is in app/base.css. */
+@media (forced-colors: active) {
+  .segment[aria-pressed='true'] {
+    text-decoration: underline 2px Highlight;
+    text-underline-offset: 4px;
+  }
+}
