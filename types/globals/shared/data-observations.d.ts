@@ -2,8 +2,6 @@
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _observationsPayloadToBlob: typeof import('../../../shared/data-observations.ts')._observationsPayloadToBlob;
 declare var _hydrateObservations: typeof import('../../../shared/data-observations.ts')._hydrateObservations;
-declare var _olderObservationsLoading: typeof import('../../../shared/data-observations.ts')._olderObservationsLoading;
-declare var _loadOlderObservations: typeof import('../../../shared/data-observations.ts')._loadOlderObservations;
 declare var getQuickObs: typeof import('../../../shared/data-observations.ts').getQuickObs;
 declare var saveQuickObs: typeof import('../../../shared/data-observations.ts').saveQuickObs;
 declare var getStudentQuickObs: typeof import('../../../shared/data-observations.ts').getStudentQuickObs;

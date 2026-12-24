@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { readMap } from '../../../data-api/observations.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
@@ -12,6 +13,8 @@ import { ContextList, LinkList, MapList, StarterList, TagList, WorkList } from '
 import css from './NoteDetails.module.css';
 import type { Spot } from './PickList.tsx';
 import type { Writing } from './useNote.ts';
+
+const LINK = 'Link';
 
 interface Opened {
   readonly name: ListName;
@@ -36,7 +39,13 @@ function useOpened(focusNote: () => void) {
     if (to === 'button') opened?.button.focus();
   };
   const change = (name: ListName) => setOpened(opened && { ...opened, name });
-  return { row, opened, press, close, change };
+  /** Takes something off, then gives the keyboard to the button that adds one: the × that had it goes. */
+  const remove = (act: () => void, adds: string) => {
+    flushSync(act);
+    const buttons = [...(row.current?.querySelectorAll<HTMLElement>(':scope > button') ?? [])];
+    buttons.find(({ textContent }) => textContent.startsWith(`+ ${adds}`))?.focus();
+  };
+  return { row, opened, press, close, change, remove };
 }
 
 interface Props {
@@ -51,7 +60,7 @@ export function NoteDetails(props: Props) {
   const { writing } = props;
   const { note, toggleTag } = writing;
   const lists = useOpened(writing.focus);
-  const { opened, press, close, change } = lists;
+  const { opened, press, close, change, remove } = lists;
   const isOpen = (name: ListName) => opened?.name === name;
   const links = [...(note.assessmentId ? [] : ['work' as const]), ...(note.mapLineId ? [] : ['map' as const])];
   return (
@@ -61,7 +70,13 @@ export function NoteDetails(props: Props) {
         <Parting />
         <RowName>{LABELS.tags}</RowName>
         {writing.tagged.map(({ id, name, colour }) => (
-          <PickedChip key={id} kind="tag" name={name} dot={colour} onRemove={() => toggleTag(id)} />
+          <PickedChip
+            key={id}
+            kind="tag"
+            name={name}
+            dot={colour}
+            onRemove={() => remove(() => toggleTag(id), LABELS.addTag)}
+          />
         ))}
         <AddChip name={LABELS.addTag} isOpen={isOpen('tags')} onPress={press('tags')} />
         <Parting />
@@ -74,10 +89,10 @@ export function NoteDetails(props: Props) {
           isOpen={isOpen('context')}
           onPress={press('context')}
         />
-        <LinkChips {...props} isOpen={isOpen} press={press} />
+        <LinkChips {...props} isOpen={isOpen} press={press} onRemove={act => remove(act, LINK)} />
         {links.length > 0 && (
           <AddChip
-            name="Link"
+            name={LINK}
             hasArrow
             isOpen={isOpen('link') || isOpen('work') || isOpen('map')}
             onPress={press('link')}
@@ -95,9 +110,10 @@ function LinkChips(
   props: Props & {
     readonly isOpen: (name: ListName) => boolean;
     readonly press: (name: ListName) => (event: MouseEvent<HTMLElement>) => void;
+    readonly onRemove: (act: () => void) => void;
   },
 ) {
-  const { classId, writing, isOpen, press } = props;
+  const { classId, writing, isOpen, press, onRemove } = props;
   const { note, assessment, set } = writing;
   const work = useDoor(() => (note.assessmentId ? readAssessment(classId, note.assessmentId) : null));
   const map = useDoor(() => readMap(classId));
@@ -110,7 +126,7 @@ function LinkChips(
           kind="link"
           name={`${LABELS.assessment}: ${title}`}
           isOpen={isOpen('work')}
-          {...(!assessment && { onPress: press('work'), onRemove: () => set({ assessmentId: null }) })}
+          {...(!assessment && { onPress: press('work'), onRemove: () => onRemove(() => set({ assessmentId: null })) })}
         />
       )}
       {note.mapLineId && (
@@ -119,7 +135,7 @@ function LinkChips(
           name={`${LABELS.competency}: ${line?.name ?? LABELS.competency}`}
           isOpen={isOpen('map')}
           onPress={press('map')}
-          onRemove={() => set({ mapLineId: null })}
+          onRemove={() => onRemove(() => set({ mapLineId: null }))}
         />
       )}
     </>

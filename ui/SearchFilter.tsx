@@ -1,24 +1,27 @@
-import type { KeyboardEvent, RefObject } from 'react';
+import type { KeyboardEvent, ReactNode, RefObject } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { Icon } from '../../../ui/Icon.tsx';
-import { SearchBox } from '../../../ui/SearchBox.tsx';
-import { hasFilters } from '../model/filters.ts';
-import { FilterPanel } from './FilterPanel.tsx';
-import css from './SearchAndFilter.module.css';
-import { LABELS } from '../model/labels.ts';
-import type { useGradebook } from './useGradebook.ts';
+import { Icon } from './Icon.tsx';
+import { SearchBox } from './SearchBox.tsx';
+import css from './SearchFilter.module.css';
 
-/** Search, with the Filter button at its right end and the panel it opens under it. */
-export function SearchAndFilter(props: {
-  readonly page: ReturnType<typeof useGradebook>;
-  /** The Filter button, for the toolbar to give the keyboard to. */
+/** Search, with the Filter button at its right end and the panel it opens under it. Escape, or a press anywhere else,
+    shuts the panel. */
+export function SearchFilter(props: {
+  /** The search box's own words, and what is typed in it. */
+  readonly search: Pick<Parameters<typeof SearchBox>[0], 'label' | 'placeholder' | 'clearLabel' | 'text' | 'onType'>;
+  /** What the button is called. */
+  readonly filterLabel: string;
+  /** A filter is on: the button is blue. */
+  readonly isOn: boolean;
+  /** The Filter button, for the page to give the keyboard to. */
   readonly button: RefObject<HTMLButtonElement | null>;
+  /** The panel, drawn only while it is open (`FilterPanel`). */
+  readonly children: ReactNode;
 }) {
-  const { page, button } = props;
+  const { button } = props;
   const [isOpen, setIsOpen] = useState(false);
   const whole = useRef<HTMLDivElement>(null);
   usePressOutside(whole, isOpen, () => setIsOpen(false));
-  const { filters } = page;
 
   const closeOnEscape = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || !isOpen) return;
@@ -30,28 +33,21 @@ export function SearchAndFilter(props: {
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape, from any control inside it
     <div ref={whole} tabIndex={-1} className={css['whole']} onKeyDown={closeOnEscape}>
-      <SearchBox
-        label={LABELS.searchStudents}
-        placeholder={LABELS.search}
-        clearLabel={LABELS.clearSearch}
-        text={page.search}
-        onType={page.setSearch}
-        keepsOnEscape={isOpen}
-      >
+      <SearchBox {...props.search} keepsOnEscape={isOpen}>
         <button
           ref={button}
           type="button"
           className={css['filter']}
-          title={LABELS.filter}
-          aria-label={LABELS.filter}
+          title={props.filterLabel}
+          aria-label={props.filterLabel}
           aria-expanded={isOpen}
-          data-on={hasFilters(filters) || undefined}
+          data-on={props.isOn || undefined}
           onClick={() => setIsOpen(!isOpen)}
         >
           <Icon name="filter" />
         </button>
       </SearchBox>
-      {isOpen && <FilterPanel {...page.has} filters={filters} onFilters={page.setFilters} />}
+      {isOpen && props.children}
     </div>
   );
 }

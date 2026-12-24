@@ -1,17 +1,20 @@
+import type { RefObject } from 'react';
 import { useRef } from 'react';
 import { readPicker } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { openClass } from '../../../data-api/open.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { Icon } from '../../../ui/Icon.tsx';
+import { FilterChips } from '../../../ui/FilterChips.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
+import { SearchFilter } from '../../../ui/SearchFilter.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
+import { hasFilters } from '../model/filters.ts';
 import type { View } from '../model/gridColumns.ts';
 import type { Show } from '../model/waiting.ts';
 import { LABELS } from '../model/labels.ts';
 import type { TodayAt } from './Gradebook.tsx';
+import { FilterPanel } from './FilterPanel.tsx';
 import { MoreMenu } from './MoreMenu.tsx';
-import { SearchAndFilter } from './SearchAndFilter.tsx';
 import css from './Toolbar.module.css';
 import type { useGradebook } from './useGradebook.ts';
 
@@ -57,7 +60,7 @@ export function Toolbar(props: {
         />
       </div>
       <Segments label={LABELS.viewMode} kind="tabs" segments={VIEWS} chosen={props.view} onChoose={props.onView} />
-      <SearchAndFilter page={page} button={filter} />
+      <Search page={page} button={filter} />
       <ShowControl page={page} onPreview={props.onPreview} />
       <Chips page={page} onGone={() => filter.current?.focus()} />
       <div className={css['more']}>
@@ -93,30 +96,38 @@ function ShowControl({ page, onPreview }: { readonly page: Page; readonly onPrev
   );
 }
 
+/** Search, with Filter at its end and the panel Filter opens. */
+function Search({ page, button }: { readonly page: Page; readonly button: RefObject<HTMLButtonElement | null> }) {
+  return (
+    <SearchFilter
+      search={{
+        label: LABELS.searchStudents,
+        placeholder: LABELS.search,
+        clearLabel: LABELS.clearSearch,
+        text: page.search,
+        onType: page.setSearch,
+      }}
+      filterLabel={LABELS.filter}
+      isOn={hasFilters(page.filters)}
+      button={button}
+    >
+      <FilterPanel {...page.has} filters={page.filters} onFilters={page.setFilters} />
+    </SearchFilter>
+  );
+}
+
 /** A chip for each filter that is on. A press takes it off, and the keyboard goes to Filter. */
 function Chips({ page, onGone }: { readonly page: Page; readonly onGone: () => void }) {
-  if (!page.chips.length) return null;
   return (
-    <div className={css['chips']}>
-      {page.chips.map(({ key, text, without }) => {
+    <FilterChips
+      chips={page.chips.map(({ key, text, without }) => {
         const does = key === 'students' ? LABELS.showAllStudents : LABELS.removeFilter;
-        return (
-          <button
-            key={key}
-            type="button"
-            className={css['chip']}
-            title={does}
-            aria-label={key === 'students' ? does : `${does}: ${text}`}
-            onClick={() => {
-              page.setFilters(without);
-              onGone();
-            }}
-          >
-            {text}
-            <Icon name="close" />
-          </button>
-        );
+        return { key, text, tip: does, label: key === 'students' ? does : `${does}: ${text}`, without };
       })}
-    </div>
+      onRemove={({ without }) => {
+        page.setFilters(without);
+        onGone();
+      }}
+    />
   );
 }

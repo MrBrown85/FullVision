@@ -1,6 +1,7 @@
 // Where the saves are: what the sync dot shows. Problems show there and nowhere else (CLAUDE.md, rule 5).
 import { fieldsOf, textOf } from './check.ts';
 import { noteChoice } from './changes.ts';
+import { askForOlder } from './classObservations.ts';
 import './layer.ts';
 import { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
 import { ensureClassFresh } from '../shared/data-class-bundle.ts';
@@ -42,6 +43,7 @@ export const trySavingAgain = (): void => {
   const open = openClassId();
   if (!open || !_isUuid(open) || courseLoadFailed(open)) return;
   void ensureClassFresh(open);
+  askForOlder(open);
   noteChoice(); // the check that starts is told by nothing else
 };
 
