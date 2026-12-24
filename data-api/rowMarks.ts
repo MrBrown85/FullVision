@@ -4,7 +4,9 @@ import type { BlankStatus } from './blanks.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
-import { getSaveProblem, markRow, rowCells, rowMarked, rowStands, unmarkRow } from './layer.ts';
+import './layer.ts';
+import { getSaveProblem } from '../shared/data-sync-status.ts';
+import { markRow, rowCells, rowMarked, rowStands, unmarkRow } from '../shared/row-marks.ts';
 import { forget, remember } from './undo.ts';
 
 const keyOf = (classId: ClassId, studentId: StudentId) => `row ${classId} ${studentId}`;
