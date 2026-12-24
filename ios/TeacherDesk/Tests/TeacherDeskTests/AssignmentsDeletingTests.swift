@@ -154,7 +154,7 @@ struct AssignmentsDeletingTests {
     #expect(try await marks(model, all) == before)
   }
 
-  @Test func aRubricGoesWithItsScoresAndTheWorkStays() async throws {
+  @Test func aRubricGoesWithItsScoresAndRestoreBringsBothBack() async throws {
     let model = try await opened()
     let all = try await ids(model)
     let before = try await marks(model, all)
@@ -165,7 +165,8 @@ struct AssignmentsDeletingTests {
     bank.choose(classId, row.id)
     await bank.read()
     let asked = try #require(try await door.rules.readDeletion(classId, rubricId: row.id))
-    #expect(asked.losesScores && asked.uses.contains { $0.id == Self.lab && $0.about.contains("27 Students Scored") })
+    #expect(asked.warning.contains("30 days"))
+    #expect(asked.uses.contains { $0.id == Self.lab && $0.about.contains("27 Students Scored") })
     var deletes = 0
     let box = PageInWindow(
       model.desk,
@@ -190,5 +191,15 @@ struct AssignmentsDeletingTests {
     let others = all.subtracting(asked.uses.map(\.id))
     #expect(try await marks(model, others) == before.filter { others.contains($0.key) })
     #expect(try await marks(model, [Self.lab]) != before.filter { $0.key == Self.lab })
+
+    let list = PageInWindow(model.desk, showing: DeletedWork(classId: classId))
+    defer { list.close() }
+    let restore = "Restore Lab Investigation Rubric"
+    try await until { list.spoken.canPress(restore) }
+    try list.spoken.press(restore)
+    try await until { try await marks(model, all) == before }
+    try await until { !list.spoken.canPress(restore) }
+    await bank.read()
+    #expect(bank.shown?.bank.rows.contains { $0.id == row.id } == true)
   }
 }
