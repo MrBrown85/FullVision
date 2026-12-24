@@ -47,12 +47,13 @@ struct DashboardTests {
     try await page.shows(card.spoken)
     try page.spoken.press(card.spoken)
     #expect(page.desk.place == .page(.gradebook))
-    page.close()
-    let model = GradebookModel(page.desk)
     let asked = try #require(page.desk.narrowing).filters
     #expect(asked.students == card.students && asked.assessments == card.assessments && !card.students.isEmpty)
-    model.room = 1200
-    await model.read()
+    // The page's own: it takes what was asked as it opens, and no other may.
+    let grid = { page.spoken.window.contentView?.all(GridScroll.self).first }
+    try await until { grid()?.model.sheet != nil }
+    let model = try #require(grid()).model
+    defer { page.close() }
     func shown() -> [Set<String>] {
       let sheet = model.sheet
       return [
