@@ -52,7 +52,8 @@ struct StudentTabsTests {
     let page = try await PageInWindow.student(
       mac,
       setUp: """
-        (() => {
+        (async () => {
+          await Questionnaires.load('sci8');
           const line = getSections('sci8')[0].tags[0].id;
           addQuickOb('sci8', 'st1', '\(Self.concern)', [], 'concern', null, null, { competencyId: line });
           const about = Questionnaires.list('sci8').find(one => one.kind === 'about_me');
@@ -203,10 +204,12 @@ struct StudentTabsTests {
     await preview.open()
     #expect(preview.phase == .open)
     func says() async throws -> String {
-      try await preview.view.evaluateJavaScript("document.body.innerText") as? String ?? ""
+      try await preview.view.evaluateJavaScript("document.body.textContent") as? String ?? ""
     }
-    let name = try #require(model.student?.name)
-    try await until { try await says().contains(name) }
+    // Read from its parts: with no window to be laid out in, a web view has no text to show.
+    let first = try #require(model.student?.shortName)
+    let title = try await says()
+    #expect(title.contains("Previewing as \(first)"), "\(title.prefix(200))")
     #expect(try await !says().contains("Loading this class"))
     let before = store.all(startingWith: "")
     _ = try await preview.view.evaluateJavaScript(
