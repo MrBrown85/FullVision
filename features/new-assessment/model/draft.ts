@@ -11,6 +11,9 @@ import { isSame } from '../../../data-api/same.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { WorkAsked } from '../../../data-api/workAsked.ts';
 import { FIRST_WORK } from '../../../data-api/workAsked.ts';
+import type { Handout } from '../../../data-api/handouts.ts';
+import type { HandoutsDraft } from './handouts.ts';
+import { handoutProblem, NO_HANDOUTS } from './handouts.ts';
 import { LABELS } from './labels.ts';
 import { pointsFrom } from './points.ts';
 import { readinessOf } from './ready.ts';
@@ -27,6 +30,7 @@ export interface AssessmentDraft extends AssessmentChoices {
   readonly factorTyped: string | null;
   /** What students are asked to send. */
   readonly work: WorkAsked;
+  readonly handouts: HandoutsDraft;
 }
 
 /** What a link to the form already chose. Days as YYYY-MM-DD, '' for none. */
@@ -69,18 +73,25 @@ export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
     showsFactored: false,
     together: ALONE,
     work: FIRST_WORK,
+    handouts: NO_HANDOUTS,
   };
 }
 
 /** The form for work that is already there. */
-export function draftOf({ outOf, ...choices }: NewAssessment, work: WorkAsked = FIRST_WORK): AssessmentDraft {
+export function draftOf(
+  { outOf, ...choices }: NewAssessment,
+  work: WorkAsked = FIRST_WORK,
+  list: readonly Handout[] = [],
+): AssessmentDraft {
   const points = String((choices.scoring === 'points' && outOf) || 100);
-  return { ...choices, points, followed: choices.assigned, isAsLast: false, factorTyped: null, work };
+  const handouts = { ...NO_HANDOUTS, list };
+  return { ...choices, points, followed: choices.assigned, isAsLast: false, factorTyped: null, work, handouts };
 }
 
 /** What the draft would be saved as. */
 export function workOf(draft: AssessmentDraft): NewAssessment {
-  const { points, isAsLast: _asLast, followed: _followed, factorTyped: _typed, work: _work, ...choices } = draft;
+  const { points, isAsLast: _isAsLast, followed: _followed, factorTyped: _typed, ...rest } = draft;
+  const { work: _work, handouts: _handouts, ...choices } = rest;
   return { ...choices, outOf: pointsFrom(points) };
 }
 
@@ -96,8 +107,11 @@ export const isFromRubric = (draft: AssessmentDraft, rubrics: readonly Rubric[])
   draft.scoring === 'rubric' && Boolean(rubrics.find(({ id }) => id === draft.rubricId)?.competencyIds);
 
 /** Whether leaving would lose anything. */
-export const isFilledIn = (draft: AssessmentDraft, first: AssessmentDraft): boolean =>
-  !isSame({ ...draft, isAsLast: first.isAsLast, followed: first.followed, factorTyped: first.factorTyped }, first);
+export function isFilledIn(draft: AssessmentDraft, first: AssessmentDraft): boolean {
+  const { isAsLast, followed, factorTyped } = first;
+  const link = draft.handouts.link?.address.trim() ? draft.handouts.link : null; // an empty row for one is nothing
+  return !isSame({ ...draft, isAsLast, followed, factorTyped, handouts: { ...draft.handouts, link } }, first);
+}
 
 /** Before it is left. `isEdit`: only the changes are lost. */
 export function discardQuestion(draft: AssessmentDraft, isEdit: boolean) {
@@ -136,7 +150,7 @@ function isForNobody(classId: ClassId, { together }: AssessmentDraft): boolean {
 
 /** What stops a save, and the part of the form it is about. */
 export interface Stop {
-  readonly at: 'title' | 'students' | 'category' | 'rubric' | 'points' | 'competencies' | 'close' | 'form';
+  readonly at: 'title' | 'handouts' | 'students' | 'category' | 'rubric' | 'points' | 'competencies' | 'close' | 'form';
   readonly words: string;
 }
 
@@ -144,6 +158,8 @@ export interface Stop {
     scoring or its competencies change. */
 export function stopOf(classId: ClassId, draft: AssessmentDraft, opened: AssessmentDraft | null = null): Stop | null {
   if (!draft.title.trim()) return { at: 'title', words: 'Title is required' };
+  const unread = handoutProblem(draft.handouts);
+  if (unread) return { at: 'handouts', words: unread };
   if (needsCategory(classId, draft))
     return {
       at: 'category',

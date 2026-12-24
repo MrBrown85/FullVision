@@ -16,6 +16,7 @@ import {
   toStudentId,
 } from '../../../data-api/ids.ts';
 import { readRubrics } from '../../../data-api/newAssessment.ts';
+import { readHandouts } from '../../../data-api/handouts.ts';
 import { readWorkAsked } from '../../../data-api/workAsked.ts';
 import type { AssessmentDraft, FormLink, Stop } from './draft.ts';
 import { draftOf, firstDraft, NO_LINK, stopOf } from './draft.ts';
@@ -81,7 +82,11 @@ export function openEdit(classId: ClassId, id: AssessmentId): AssessmentForm | n
   const held = readOpened(classId, id);
   if (!held) return null;
   const { work, isDraft, scored } = held;
-  return opened(classId, draftOf(work, readWorkAsked(classId, work.id)), NO_LINK, { id: work.id, isDraft, scored });
+  return opened(classId, draftOf(work, readWorkAsked(classId, work.id), readHandouts(classId, work.id)), NO_LINK, {
+    id: work.id,
+    isDraft,
+    scored,
+  });
 }
 
 /** Without what the class doesn't have, once all it has is known. How it is scored stays: with nothing left to score,

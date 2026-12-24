@@ -12,6 +12,7 @@ import { Picker } from '../../../ui/Picker.tsx';
 import { isDueEarly, seenFrom, withAssigned } from '../model/draft.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './NewAssessment.module.css';
+import { Handouts } from './Handouts.tsx';
 import { Kind } from './Kind.tsx';
 import { Students } from './Students.tsx';
 import type { Form } from './useNewAssessment.tsx';
@@ -42,6 +43,7 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
         text={draft.description}
         onType={description => change({ description })}
       />
+      <Handouts form={form} />
       <div className={css['row']}>
         <Category form={form} addCategories={addCategories} />
         <Kind form={form} />
