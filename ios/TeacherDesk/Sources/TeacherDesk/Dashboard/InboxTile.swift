@@ -63,7 +63,7 @@ struct InboxTile: View {
         if !questions.isEmpty, let next = inbox.next {
           HStack(spacing: Look.space1) {
             Text("\(Labels.nextTaking) \(next.words)").font(.system(size: Look.textBase)).lineLimit(1)
-            Way(Labels.workWall, size: Look.textBase) { row.page.openAssignment(next.assessmentId) }.fixedSize()
+            Way(Labels.workWall, size: Look.textBase) { row.page.openWall(next.assessmentId) }.fixedSize()
           }
           .padding(.top, Look.space3)
         }

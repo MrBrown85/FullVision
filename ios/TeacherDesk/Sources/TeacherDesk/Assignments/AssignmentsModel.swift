@@ -51,6 +51,7 @@ final class AssignmentsModel {
   /// A student's own page, at a piece of work.
   var previewing: StudentPreview?
   var grader: Grader?
+  var wall: WorkWall?
   var observing: Observing?
   let results: ClassResults
   /// A save that stops to ask, such as copies added from another class.
@@ -89,6 +90,9 @@ final class AssignmentsModel {
     talking.tell = { [weak self] in self?.tell($0) }
     if let id = link?.open, let grade = link?.grade, !grade.isEmpty { self.grade(id, only: grade) }
     if let id = link?.open, link?.isAsking == true { over = .asking(id) }
+    if let id = link?.open, let opened = link?.wall {
+      wall = WorkWall(desk, classId, id, isAfterAddWork: opened == .afterAddWork)
+    }
     if let print = link?.print { over = .print(PrintWork(classId: classId, assessmentId: print)) }
   }
 

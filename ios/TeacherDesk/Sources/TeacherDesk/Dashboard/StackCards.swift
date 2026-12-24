@@ -107,7 +107,9 @@ struct StackCard: View {
           .accessibilityLabel(Labels.newWork)
       }
       VStack(alignment: .leading, spacing: 0) {
-        CardTitle(title: says.title, lines: says.under.isEmpty ? 2 : 1) { row.page.openAssignment(says.assessmentId) }
+        CardTitle(title: says.title, lines: says.under.isEmpty ? 2 : 1) {
+          if says.isQuiz { row.page.openAssignment(says.assessmentId) } else { row.page.openWall(says.assessmentId) }
+        }
         if !says.under.isEmpty {
           Text(says.under).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.link).lineLimit(1)
         }
@@ -157,7 +159,7 @@ struct PileCard: View {
       }
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(says.spoken)
-      CardTitle(title: says.title) { page.openAssignment(says.assessmentId) }.frame(height: 32, alignment: .top)
+      CardTitle(title: says.title) { page.openWall(says.assessmentId) }.frame(height: 32, alignment: .top)
       ReturnButton(words: says.returnWords, isSolid: isSolid) { page.giveBack(says.assessmentId) }
     }
     .frame(width: size.width, alignment: .leading)

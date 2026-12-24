@@ -21,7 +21,7 @@ extension AssignmentsModel {
     case "viewAs": viewAs(card.id)
     case "addWork": desk.place = .addWork(card.id)
     case "changeGroups": over = .change(card.id, asked: nil)
-    case "workWall": return today(open: card)
+    case "workWall": wall = WorkWall(desk, classId, card.id)
     case "byCompetencies":
       change { try await $0.pressByCompetency(try await $0.openCard($1, id: card.id), id: card.id) }
     case "byRubric": change { try await $0.pressByCompetency($1, id: card.id) }
