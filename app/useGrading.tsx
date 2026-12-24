@@ -5,11 +5,9 @@ import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { undoChange } from '../data-api/undo.ts';
 import type { OnGrade } from '../features/gradebook/web/gridContext.ts';
 import type { GraderPlace, GradingRun } from '../features/grader/model/queue.ts';
-import { Grader } from '../features/grader/web/Grader.tsx';
 import { ToldMessage } from '../features/grader/web/ToldMessage.tsx';
 import type { Telling, UndoOne } from '../features/grader/web/useTold.ts';
-
-import { todayAt } from './pages.ts';
+import { GraderOver } from './GraderOver.tsx';
 
 declare module '@tanstack/react-router' {
   interface HistoryState {
@@ -71,9 +69,7 @@ export function useGrading(classId: ClassId, telling: Telling): { readonly box: 
   };
   const box = (
     <>
-      {isOpen && (
-        <Grader {...opened} todayAt={todayAt} ref={inside} tell={telling.tell} onStudent={step} onClose={close} />
-      )}
+      {isOpen && <GraderOver {...opened} ref={inside} tell={telling.tell} onStudent={step} onClose={close} />}
       <ToldMessage telling={telling} onUndo={change => (inside.current ?? undoChange)(change)} />
     </>
   );
