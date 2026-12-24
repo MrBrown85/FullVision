@@ -561,6 +561,24 @@ test.describe('picked students and observed days', () => {
     for (const name of names.slice(1, 3)) await expect(noteBox.getByText(name, { exact: true })).toBeVisible();
     await expect(noteBox.getByText(names[0], { exact: true })).toHaveCount(0);
   });
+
+  test('a note written up later sits under the day it was observed, and the dates go by that day (D17 D19 E4)', async ({
+    page,
+  }) => {
+    const made = { who: 0, dims: [], context: null, sentiment: 'strength', created: at(0) };
+    await openWith(page, [
+      { ...made, id: 'late', text: 'Written up late', date: '2026-11-03' },
+      { ...made, id: 'now', text: 'Written this morning', date: '2026-11-18' },
+    ]);
+    await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Today', 'Tuesday, Nov 3']);
+    await filter(page).click();
+    await date(page, 'This Week').click();
+    await expect(cards(page)).toHaveText([/Written this morning/]);
+    await date(page, 'Custom Dates').click();
+    await panel(page).getByLabel('From').fill('2026-11-03');
+    await panel(page).getByLabel('To').fill('2026-11-03');
+    await expect(cards(page)).toHaveText([/Written up late/]);
+  });
 });
 
 test.describe('another class', () => {
