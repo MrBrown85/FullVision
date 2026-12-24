@@ -4,25 +4,19 @@ import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
-import {
-  _fbRead,
-  _gradeReturnsLoaded,
-  _refreshGradeReturnsSoon,
-  _workRead,
-  courseDayOf,
-  courseToday,
-  getAssessments,
-  getQuestionsWaiting,
-  getReturnSettings,
-  getStudents,
-  getStudentSubmission,
-  GraderQuiz,
-  GraderWork,
-  inDemoMode,
-  isSupabaseDegraded,
-  refreshCourseFeedback,
-  refreshStudentWork,
-} from './layer.ts';
+import './layer.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { _fbRead, refreshCourseFeedback } from '../shared/data-feedback-live.ts';
+import { getQuestionsWaiting } from '../shared/data-reflect.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { _gradeReturnsLoaded, _refreshGradeReturnsSoon } from '../shared/data-server-rows.ts';
+import { _workRead, getStudentSubmission, refreshStudentWork } from '../shared/data-student-work.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { courseDayOf, courseToday } from '../shared/data.ts';
+import { GraderQuiz } from '../shared/grader-quiz.ts';
+import { GraderWork } from '../shared/grader.ts';
 import {
   QUIZ_EVERY_MS,
   hasQuizzesLeft,

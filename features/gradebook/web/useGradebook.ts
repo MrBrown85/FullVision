@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
-import { readClassProblem, showYear } from '../../../data-api/classes.ts';
+import { readClassProblem, readClassState, showYear } from '../../../data-api/classes.ts';
 import { readCompetencies, readModules } from '../../../data-api/competencies.ts';
 import { readNewestFirst } from '../../../data-api/gradebook.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -53,6 +53,7 @@ export function useGradebook(classId: ClassId) {
   const has = { categories, modules, competencies };
   const counts = {
     problem: useDoor(() => readClassProblem(classId)),
+    state: useDoor(() => readClassState(classId)),
     students: everyone.length,
     assessments: everything.length,
     shownStudents: found.length,

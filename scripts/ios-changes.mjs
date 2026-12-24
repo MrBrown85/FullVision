@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { packDoorForMac } from './build-door-pack.mjs';
 import { packTeacherPack } from './build-teacher-pack.mjs';
+import { madeSwift } from './door-swift.mjs';
 
 /* The apps themselves, what the students' app links to, and the sample class every app carries. */
 const APPS = /^(ios\/|docs\/api\/|assets\/sample-|\.github\/workflows\/ios\.yml$|scripts\/ios-changes\.mjs$)/;
@@ -13,16 +14,17 @@ const APPS = /^(ios\/|docs\/api\/|assets\/sample-|\.github\/workflows\/ios\.yml$
 const TEACHER = new Set([
   'scripts/build-teacher-pack.mjs',
   'scripts/build-door-pack.mjs',
+  'scripts/door-swift.mjs',
   'package-lock.json',
   'tsconfig.json',
   'tests/eval-fixture.js',
   'tests/fixtures/golden-grades.json',
 ]);
 
-/** Every file of the web's that a teacher app is packed from. */
+/** Every file of the web's that a teacher app is packed from, or its Swift made from. */
 export async function packedFrom() {
   const packs = await Promise.all([packTeacherPack(), packDoorForMac()]);
-  return new Set(packs.flatMap(({ sources }) => sources));
+  return new Set([...packs.flatMap(({ sources }) => sources), ...madeSwift().from]);
 }
 
 export function reached(changed, held) {
