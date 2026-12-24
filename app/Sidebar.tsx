@@ -1,3 +1,4 @@
+import type { MouseEvent } from 'react';
 import { useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
@@ -20,8 +21,10 @@ import { LevelBadge } from '../ui/LevelBadge.tsx';
 import { Picker } from '../ui/Picker.tsx';
 import { SearchBox } from '../ui/SearchBox.tsx';
 import { StudentPicture } from '../ui/StudentPicture.tsx';
+import { picked as pickedWith } from '../features/observations/model/filters.ts';
 import { todayAt } from './pages.ts';
 import css from './Sidebar.module.css';
+import { usePicked } from './usePicked.tsx';
 
 const ORDER_NAMES: Readonly<Record<RosterOrder, string>> = {
   firstName: 'First Name',
@@ -117,9 +120,21 @@ function ShowMenu({ classId }: { readonly classId: ClassId }) {
 
 function StudentRow({ classId, student }: { readonly classId: ClassId; readonly student: Student }) {
   const badges = useDoor(() => readRosterBadges(classId, student.id));
+  const { picked, setPicked } = usePicked(classId);
+  /** On a page that picks, a click picks this student, and Shift adds them or takes them off. */
+  const pick = (event: MouseEvent) => {
+    if (!picked) return;
+    event.preventDefault();
+    setPicked(pickedWith(picked, student.id, event.shiftKey));
+  };
   return (
     <li>
-      <a className={css['row']} href={todayAt('/student', { id: student.id, course: classId })}>
+      <a
+        className={css['row']}
+        href={todayAt('/student', { id: student.id, course: classId })}
+        aria-current={picked?.includes(student.id) || undefined}
+        onClick={pick}
+      >
         <StudentPicture initials={student.initials} colour={student.colour} />
         <span className={css['name']}>
           {student.flagged && (

@@ -3,33 +3,17 @@ import { describe, expect, it } from 'vitest';
 import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { toObservationId, toRowId } from '../../../data-api/ids.ts';
 import type { Noticed } from '../model/feed.ts';
-import { dayName, feedOf, othersWords, quotedWords, STEP } from '../model/feed.ts';
+import { NO_FILTERS } from '../model/filters.ts';
+import { dayName, feedOf, openFeed, othersWords, quotedWords, showMore, STEP } from '../model/feed.ts';
 import { TYPES } from '../model/kinds.ts';
-import { madeStudent, resilience } from './made.ts';
+import { ana, ben, cy, madeNote, resilience } from './made.ts';
 
-const [ana, ben, cy] = [madeStudent('Ana', 'Ruiz'), madeStudent('Ben', 'Lee'), madeStudent('Cy', 'Park')];
 const SECRET = 'Upset about home';
-
-let made = 0;
-const note = (more: Partial<ClassObservation> = {}): ClassObservation => ({
-  id: toObservationId(`note${(made += 1)}`),
-  studentId: ana.id,
-  text: `Note ${made}`,
-  type: null,
-  isFromReflection: false,
-  context: null,
-  tags: [],
-  work: null,
-  mapLineId: null,
-  written: '2026-10-16T19:00:00.000Z',
-  day: '2026-10-16',
-  time: '12:00 p.m.',
-  quotedIn: null,
-  ...more,
-});
+const note = madeNote;
 const noticed = (notes: readonly ClassObservation[], more: Partial<Noticed> = {}): Noticed => ({
   state: 'here',
   mayHaveOlder: false,
+  isOlderComing: false,
   notes,
   students: [ana, ben],
   terms: [],
@@ -37,9 +21,14 @@ const noticed = (notes: readonly ClassObservation[], more: Partial<Noticed> = {}
   today: '2026-10-16',
   ...more,
 });
+const asked = (limit = STEP, uncovered: readonly string[] = []) => ({
+  limit,
+  uncovered,
+  filters: NO_FILTERS,
+});
 const feed = (notes: readonly ClassObservation[], limit = STEP, uncovered: readonly string[] = []) =>
-  feedOf(noticed(notes), { limit, uncovered: new Set(uncovered) });
-const cards = (...asked: Parameters<typeof feed>) => feed(...asked).days.flatMap(day => day.cards);
+  feedOf(noticed(notes), asked(limit, uncovered));
+const cards = (...given: Parameters<typeof feed>) => feed(...given).days.flatMap(day => day.cards);
 
 describe('private words (F5 F6)', () => {
   const PRIVATE = 'Private';
@@ -79,16 +68,21 @@ describe('the days (E1 E4 E5 E9)', () => {
     const notes = [note({ day: '2026-10-16' }), note({ day: '2026-10-15' }), note({ day: '2026-10-15' })];
     const { days, more } = feed(notes, 2);
     expect(days.map(({ name, count, cards: some }) => [name, count, some.length])).toEqual([
-      ['Today', '1 observation', 1],
-      ['Yesterday', '2 observations', 1],
+      ['Today', '1 Observation', 1],
+      ['Yesterday', '2 Observations', 1],
     ]);
     expect(more).toBe('Showing the newest 2 of 3.');
     expect(feed(notes).more).toBe('');
   });
 
+  it('opens on the newest 50 with no filter on, and Show More adds 50 and keeps the rest', () => {
+    expect(openFeed()).toEqual({ limit: 50, uncovered: [], filters: NO_FILTERS });
+    const wanted = { limit: 50, uncovered: ['a|b'], filters: { ...NO_FILTERS, search: 'lab' } };
+    expect(showMore(wanted)).toEqual({ ...wanted, limit: 100 });
+  });
+
   it('claims no total once there may be older ones it was not given', () => {
-    const of = (mayHaveOlder: boolean) =>
-      feedOf(noticed([note(), note()], { mayHaveOlder }), { limit: 1, uncovered: new Set() }).more;
+    const of = (mayHaveOlder: boolean) => feedOf(noticed([note(), note()], { mayHaveOlder }), asked(1)).more;
     expect(of(false)).toBe('Showing the newest 1 of 2.');
     expect(of(true)).toBe('Showing the newest 1 of at least 2.');
   });
@@ -100,13 +94,12 @@ describe('the days (E1 E4 E5 E9)', () => {
 
   it('leaves out a student who has withdrawn, and does not count them', () => {
     const { days } = feed([note(), note({ studentId: cy.id })]);
-    expect(days.map(({ count, cards: some }) => [count, some.length])).toEqual([['1 observation', 1]]);
+    expect(days.map(({ count, cards: some }) => [count, some.length])).toEqual([['1 Observation', 1]]);
   });
 });
 
 describe('with nothing to show (E6)', () => {
-  const empty = (state: Noticed['state']) =>
-    feedOf(noticed([], { state }), { limit: STEP, uncovered: new Set() }).empty;
+  const empty = (state: Noticed['state']) => feedOf(noticed([], { state }), asked()).empty;
 
   it('says there are none only once they have loaded', () => {
     expect(empty('here')).toMatchObject({ title: 'No Observations Yet', canTryAgain: false });
@@ -116,8 +109,29 @@ describe('with nothing to show (E6)', () => {
     expect(empty('offline')).toEqual(empty('here')); // as today; the offline bar says the rest
   });
 
+  it('says none match only where it may say there are none (E6)', () => {
+    const wanting = { ...asked(), filters: { ...NO_FILTERS, search: 'nothing like this' } };
+    const title = (more: Partial<Noticed>) => feedOf(noticed([note()], more), wanting).empty?.title;
+    expect(title({ state: 'here' })).toBe('No Matching Observations');
+    expect(title({ state: 'offline', mayHaveOlder: true })).toBe('No Matching Observations');
+    expect(title({ state: 'failed' })).toBe('Observations Didn’t Load');
+    expect(title({ state: 'unchecked' })).toBe('Checking for updates…');
+    expect(title({ state: 'coming' })).toBeUndefined();
+  });
+
+  it('says neither while older ones are on their way, nor when they never came (E6)', () => {
+    const wanting = { ...asked(), filters: { ...NO_FILTERS, search: 'nothing like this' } };
+    const coming = { mayHaveOlder: true, isOlderComing: true };
+    const failed = { title: 'Observations Didn’t Load', canTryAgain: true };
+    expect(feedOf(noticed([note()], coming), wanting).empty?.title).toBe('Checking for updates…');
+    expect(feedOf(noticed([], coming), asked()).empty?.title).toBe('Checking for updates…');
+    expect(feedOf(noticed([note()], { mayHaveOlder: true }), wanting).empty).toMatchObject(failed);
+    // Some that match are shown all the same.
+    expect(feedOf(noticed([note()], coming), asked()).empty).toBeNull();
+  });
+
   it('shows the copy on this device when newer ones did not load', () => {
-    const { empty: none, days } = feedOf(noticed([note()], { state: 'failed' }), { limit: 1, uncovered: new Set() });
+    const { empty: none, days } = feedOf(noticed([note()], { state: 'failed' }), asked(1));
     expect(none).toBeNull();
     expect(days).toHaveLength(1);
   });
@@ -142,7 +156,7 @@ describe('a card', () => {
   it('says what goes with the note (F2 F7)', () => {
     const map = [{ name: 'Science', lines: [{ id: toRowId('ask'), name: 'Questioning' }] }];
     const about = note({ context: 'discussion', work: 'Lab 1', mapLineId: toRowId('ask'), tags: [resilience] });
-    const { days } = feedOf(noticed([about], { map }), { limit: STEP, uncovered: new Set() });
+    const { days } = feedOf(noticed([about], { map }), asked());
     expect(days[0]?.cards[0]).toMatchObject({
       name: 'Ana Ruiz',
       time: '12:00 p.m.',

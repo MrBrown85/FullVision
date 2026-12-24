@@ -1825,6 +1825,63 @@ describe('the phone', () => {
   });
 });
 
+describe('a class saved before its copy said whether older notes are still owed', () => {
+  /** The saved copy, with a note in it, as the app left it before gb-bundle-meta had `olderFrom`. */
+  async function savedBefore() {
+    await openApp();
+    const id = 'dddddddd-0000-4000-8000-000000000001';
+    _persistLoadedField(CID, 'observations', { [STUDENTS[0]]: [{ id, text: 'Helped a partner', date: '2026-11-10' }] });
+    closeApp();
+    const meta = JSON.parse(localStorage.getItem('gb-bundle-meta-' + CID));
+    delete meta.olderFrom;
+    localStorage.setItem('gb-bundle-meta-' + CID, JSON.stringify(meta));
+    server.fake.calls.length = 0;
+  }
+
+  it('opens with the same requests as it always has', async () => {
+    await savedBefore();
+    await openApp();
+    expect(server.fake.calls.map(c => c.name)).toEqual([
+      'bootstrap_teacher',
+      'list_teacher_courses',
+      'get_class_bundle',
+      'list_course_submissions_since',
+      'list_course_goal_dates',
+      'list_course_core_self_assessments',
+      'list_course_guardians',
+    ]);
+    expect(server.fake.calls.find(c => c.name === 'get_class_bundle').params.p_if_version).toBe(server.version);
+  });
+
+  it('sends only what was changed of a student and of an assessment, before the server has said if the class changed', async () => {
+    await savedBefore();
+    forgetPage();
+    loadOutbox();
+    await initAllCourses();
+    let answer;
+    server.fake.on('get_class_bundle', () => new Promise(resolve => (answer = resolve)));
+    await initData(CID);
+    const work = getAssessments(CID)[0];
+    saveStudents(
+      CID,
+      getStudents(CID).map(s => (s.id === STUDENTS[0] ? { ...s, preferred: 'Kit' } : s)),
+    );
+    saveAssessments(
+      CID,
+      getAssessments(CID).map(a => (a.id === work.id ? { ...a, title: 'Renamed' } : a)),
+    );
+    await settle();
+    await window.v2Queue.flush();
+    const sent = server.fake.calls.filter(c => /^(update|save|set|upsert|create)_/.test(c.name));
+    answer({ data: { not_modified: true, version: server.version }, error: null });
+    await quiet();
+    expect(sent.map(c => [c.name, c.params.p_patch, c.params.p_tag_ids])).toEqual([
+      ['update_student', { preferred_name: 'Kit' }, undefined],
+      ['update_assessment', { title: 'Renamed' }, undefined],
+    ]);
+  });
+});
+
 describe('Demo Mode', () => {
   it('has one device and no server: a settings save stays on the device', async () => {
     await openApp();

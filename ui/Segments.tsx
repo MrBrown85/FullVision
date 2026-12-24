@@ -5,8 +5,14 @@ interface Segment<Id extends string> {
   readonly id: Id;
   readonly name: string;
   readonly tip?: string;
-  /** `digits` holds that many digits' room, so a falling count moves nothing. */
-  readonly badge?: { readonly count: number; readonly look: 'blue' | 'amber'; readonly digits?: 2 };
+  /** `digits` holds that many digits' room, so a falling count moves nothing. `hidesNone`: at 0 it is hidden, and keeps
+      its room. */
+  readonly badge?: {
+    readonly count: number;
+    readonly look: 'blue' | 'amber';
+    readonly digits?: 2;
+    readonly hidesNone?: true;
+  };
 }
 
 /** A switch between a few views, with the chosen one raised. Its pill slides to a new choice. */
@@ -49,15 +55,20 @@ export function Segments<Id extends string>(props: {
             <span className={css['name']} data-name={name}>
               <span>{name}</span>
             </span>
-            {badge && (
-              <span className={css['badge']} data-look={badge.look} data-digits={badge.digits}>
-                {badge.count}
-              </span>
-            )}
+            {badge && <Badge {...badge} />}
           </button>
         );
       })}
     </div>
+  );
+}
+
+function Badge({ count, look, digits, hidesNone }: NonNullable<Segment<string>['badge']>) {
+  const isHidden = hidesNone && count === 0;
+  return (
+    <span className={css['badge']} data-look={look} data-digits={digits} data-hidden={isHidden || undefined}>
+      {count}
+    </span>
   );
 }
 
