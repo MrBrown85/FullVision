@@ -14,14 +14,14 @@ const newId = () => toMomentId(crypto.randomUUID());
 /** The comments as the page opens them: the first sending's go to where they fall in the one sent again, once. */
 export function readOpened(cell: Cell, { owner, first, parts }: Recording, isFirst: boolean) {
   const kept = readMoments(cell.classId, owner, cell.assessmentId);
-  if (!first) return { moments: kept, earlier: [], isMoved: false };
+  if (!first) return { moments: kept, earlier: [], isMoved: false, savesNow: false };
   const { moments: original, areMoved } = readEarlier(cell, owner, first.sentAt);
   const earlier = original.map(({ id }) => id);
-  if (isFirst) return { moments: original, earlier, isMoved: false };
-  if (areMoved) return { moments: kept, earlier, isMoved: false };
-  keepEarlier(cell, owner, first.sentAt, original);
+  if (isFirst) return { moments: original, earlier, isMoved: false, savesNow: false };
+  if (areMoved) return { moments: kept, earlier, isMoved: false, savesNow: false };
+  const savesNow = keepEarlier(cell, owner, first.sentAt, original);
   const moments = original.map(moment => ({ ...moment, at: whereNow(moment.at, first.parts, parts) }));
-  return { moments, earlier, isMoved: moments.length > 0 };
+  return { moments, earlier, isMoved: moments.length > 0, savesNow };
 }
 
 /** Saves the comments a moment after the last change, and again with the next one when they were refused. */
@@ -47,8 +47,10 @@ function makeSaver({ cell, recording: { owner } }: Opened, now: () => readonly M
 }
 
 /** What is done to the comments. On the first sending's they are only to read. */
-export function makeComments(opened: Opened, store: Store, time: () => number) {
+export function makeComments(opened: Opened, store: Store, time: () => number, isMoved: boolean) {
   const { send, soon } = makeSaver(opened, () => store.now().moments);
+  /** Moved here, and not saved here yet. */
+  let isOwed = isMoved;
   const change = (does: (moments: readonly Moment[]) => readonly Moment[]) => {
     if (opened.isFirst) return;
     store.set({ moments: does(store.now().moments) });
@@ -57,6 +59,11 @@ export function makeComments(opened: Opened, store: Store, time: () => number) {
   return {
     save: send,
     saveSoon: soon,
+    /** Grading has begun: those moved from the first sending are saved too. */
+    graded: () => {
+      if (isOwed) soon();
+      isOwed = false;
+    },
     /** Answers with the new one's id. */
     add: (at: number, rowId: RowId | null, text = ''): MomentId => {
       const id = newId();

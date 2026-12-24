@@ -67,9 +67,10 @@ async function open(isFirst = false) {
 
 function look(cell, isFirst = false) {
   const recording = readRecording(cell.classId, 'e1', 'a1');
-  const { moments, isMoved } = readOpened(cell, recording, isFirst);
+  const { moments, isMoved, savesNow } = readOpened(cell, recording, isFirst);
   const store = makeStore({ moments });
-  const comments = makeComments({ cell, recording, isFirst, card: null }, store, () => 0);
+  const comments = makeComments({ cell, recording, isFirst, card: null }, store, () => 0, isMoved);
+  expect(savesNow).toBe(false);
   return { moments: moments.map(({ id, at }) => [id, at]), isMoved, comments, cell };
 }
 
@@ -82,7 +83,11 @@ it('moves them to where they fall in the new one, once, and keeps them there', a
     ],
     true,
   ]);
-  comments.saveSoon();
+  // Not by looking: the student can take the new one back until it has a comment.
+  comments.save();
+  expect(look(cell)).toMatchObject({ moments, isMoved: true });
+  expect(sent).toEqual([]);
+  comments.graded();
   comments.save();
   await vi.waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0].slice(0, 2)).toEqual(['save_recording_comments', 's2']);

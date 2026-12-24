@@ -63,13 +63,20 @@ test('a comment is kept on its words, waits for a Return, and one half written i
   await expect(sheet.locator('mark')).toHaveText([second]);
   await expect(cards(page)).toContainText('Which <b>one</b>?');
 
-  // On the bar, with words selected. Dropped, it leaves nothing.
+  // On the bar, with words selected. Dropped, it leaves nothing. Escape keeps what was typed (decision 6).
   await select(page, first);
   await comment(page).click();
   await page.keyboard.type('No');
-  await page.keyboard.press('Escape');
+  await cards(page).getByRole('button', { name: 'Close' }).click();
   await expect(box(page)).toHaveCount(0);
   await expect.poll(async () => (await kept(page))[0]).toEqual(['Which <b>one</b>?']);
+  await cards(page)
+    .getByRole('button', { name: /^Edit Comment/ })
+    .click();
+  await box(page).fill('Which <b>two</b>?');
+  await page.keyboard.press('Escape');
+  await expect(box(page)).toHaveCount(0);
+  await expect.poll(async () => (await kept(page))[0]).toEqual(['Which <b>two</b>?']);
 
   // Half written, it is there after another student, and nobody else's.
   await comment(page).click();
@@ -86,7 +93,7 @@ test('a comment is kept on its words, waits for a Return, and one half written i
   await expect(box(page)).toHaveValue('Half');
   await box(page).fill('A half');
   await box(page).press('Enter');
-  await expect.poll(async () => (await kept(page))[0].toSorted()).toEqual(['A half', 'Which <b>one</b>?']);
+  await expect.poll(async () => (await kept(page))[0].toSorted()).toEqual(['A half', 'Which <b>two</b>?']);
   expect((await kept(page))[1]).toEqual([]);
 
   // Lit from its words, it can go.

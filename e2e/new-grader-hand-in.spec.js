@@ -1,4 +1,5 @@
 // Work the teacher puts in for a student, or takes back out, in the new Grader. Demo Mode's made-up class.
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import { grader, NOOR, openGradebook, openGrader, saved, step } from './new-grader.js';
@@ -11,6 +12,17 @@ const more = async (page, name) => {
   await grader(page).getByRole('button', { name: 'More' }).click();
   await page.getByRole('menuitem', { name }).click();
 };
+
+/** How many pages are kept as handed in, null for nothing. */
+const sent = (page, who) =>
+  page.evaluate(name => {
+    const read = key => JSON.parse(localStorage.getItem(key));
+    const { id } = read('gb-students-sci8').find(each => `${each.firstName} ${each.lastName}` === name);
+    const { id: lab } = read('gb-assessments-sci8').find(each => each.title === 'Cell Microscope Lab');
+    const { submissions } = read('gb-student-work-sci8');
+    const mine = submissions.find(each => each.enrollment_id === id && each.assessment_id === lab);
+    return mine ? mine.files.length : null;
+  }, who);
 
 /** Turns the students' page and Send Work on, and takes Ethan's levels on the lab off, all but one. */
 function withWork() {
@@ -58,12 +70,28 @@ test('Unsubmit asks and keeps the grade; a file goes in for that student; Set To
 
   await more(page, 'Unsubmit');
   await ask.getByRole('button', { name: 'Unsubmit' }).click();
-  await side(page)
-    .getByLabel('Choose Files')
-    .setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('a') });
+  // One it can't take keeps out the good one chosen with it, and is said on this student alone.
+  const text = { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('a') };
+  const photo = { name: 'a.jpg', mimeType: 'image/jpeg', buffer: readFileSync(PHOTO) };
+  await side(page).getByLabel('Choose Files').setInputFiles([photo, text]);
   await expect(side(page)).toContainText('That file couldn');
+  await expect(side(page).getByLabel('Choose Files')).toBeEnabled();
+  expect(await sent(page, ETHAN)).toBe(null);
+  await step(page, 'Next').click();
+  await expect(side(page)).not.toContainText('That file couldn');
+  await step(page, 'Previous').click();
+  await expect(side(page)).not.toContainText('That file couldn');
+  // While they go in, the button is off.
+  await page.evaluate(() => {
+    const { prepare } = window.PhotoShrink;
+    const held = new Promise(go => (window.__go = go));
+    window.PhotoShrink.prepare = async (...asked) => (await held, prepare(...asked));
+  });
   await side(page).getByLabel('Choose Files').setInputFiles([PHOTO, PHOTO]);
+  await expect(side(page).getByLabel('Adding…')).toBeDisabled();
+  await page.evaluate(() => window.__go());
   await expect(side(page).getByRole('figure')).toHaveCount(2);
+  expect(await sent(page, ETHAN)).toBe(2);
   await expect(grader(page).getByRole('button', { name: /^Added by you .+ · 2 photos$/ })).toBeVisible();
   // Nobody else's.
   await step(page, 'Previous').click();

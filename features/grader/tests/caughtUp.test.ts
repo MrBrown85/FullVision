@@ -1,12 +1,13 @@
 import { expect, it, vi } from 'vitest';
 import type { AssessmentId } from '../../../data-api/ids.ts';
-import { toAssessmentId } from '../../../data-api/ids.ts';
+import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
 import { caughtUp, runReturned } from '../model/caughtUp.ts';
 import type { GraderPlace } from '../model/queue.ts';
 import { pieceBeside, stepsShown } from '../model/show.ts';
 import { ana, ben, cy, madeWork, madeDoor, madePlace } from './made.ts';
 
 const [ESSAY, GONE, LAB] = [toAssessmentId('essay'), toAssessmentId('gone'), toAssessmentId('lab')];
+const LEFT = toStudentId('left');
 const title = (id: AssessmentId) => (id === ESSAY ? 'Essay' : 'Lab Report');
 const door = (toGrade = [ana.id, ben.id, cy.id]) =>
   madeDoor({
@@ -38,6 +39,12 @@ it('goes on into the next piece still there, back into the one before, and ends 
   expect(last).toMatchObject({ label: 'Finish', studentId: null, isFinish: true });
   expect(previous).toMatchObject({ studentId: cy.id, piece: null });
   expect(stepsShown(on(LAB, cy.id, [cy.id, ana.id]), door())[0]).toMatchObject({ piece: ESSAY, studentId: ben.id });
+  // None of its students is in the class now.
+  const moved = {
+    ...run,
+    pieces: run.pieces.map(each => ({ ...each, studentIds: each.assessmentId === LAB ? [LEFT] : each.studentIds })),
+  };
+  expect(stepsShown({ ...on(ESSAY), run: moved }, door())[1]).toMatchObject({ studentId: null, isFinish: true });
   // Outside a run the last student is the end.
   expect(
     stepsShown(madePlace({ assessmentId: ESSAY, studentId: ben.id, order: [ana.id, ben.id] }), door())[1],
