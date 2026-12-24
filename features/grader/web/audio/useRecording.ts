@@ -8,7 +8,7 @@ import { useSession } from './useListening.ts';
 
 /** The recording that is in, if one is, and what the rubric does with it. */
 export function useRecording(
-  { isFirst = false }: GraderPlace,
+  { isFirst }: GraderPlace,
   shown: GraderShown | null,
   tell: (told: GraderTold | null) => void,
 ) {

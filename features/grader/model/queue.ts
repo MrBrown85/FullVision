@@ -22,9 +22,9 @@ export interface GraderPlace {
   /** What Show is on. Left out, it is All. */
   readonly show?: WhoShown;
   /** The Inbox's stacks, to go through one after another. This assessment is one of them. */
-  readonly run?: GradingRun;
+  readonly run: GradingRun | null;
   /** The first try's work shows, while a second is in. It goes back to the new one with another student. */
-  readonly isFirst?: boolean;
+  readonly isFirst: boolean;
 }
 
 /** Whose grades ‹ and › go through: everyone's, or those whose work waits to be graded, to be returned, is returned, or

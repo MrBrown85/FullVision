@@ -71,7 +71,7 @@ final class Grader: Identifiable {
   static func open(_ place: Rules.GraderPlace, _ desk: Desk) async -> Grader? {
     let rules = desk.door.rules
     guard let place = try? await rules.openOn(place, studentId: place.studentId),
-      let shown = try? await rules.readGrader(place), let since = try? await desk.door.beginUndo()
+      let shown = try? await rules.readGraderOnMac(place), let since = try? await desk.door.beginUndo()
     else { return nil }
     Task { try? await desk.door.lookForQuizzes(place.classId) }
     return Grader(place, shown, since: since, desk)
@@ -96,7 +96,7 @@ final class Grader: Identifiable {
 
   func load(_ next: Rules.GraderPlace) async {
     do {
-      guard let page = try await rules.readGrader(next) else { return isDone = true }
+      guard let page = try await rules.readGraderOnMac(next) else { return isDone = true }
       (place, shown) = (next, page)
       hasUndo = try await desk.door.canUndoSince(next.classId, since: since)
     } catch {}  // The engine has stopped: the page is going.

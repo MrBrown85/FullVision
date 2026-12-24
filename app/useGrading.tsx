@@ -25,11 +25,12 @@ const HERE = { to: '.', search: true, hash: true, resetScroll: false } as const;
 
 /** Null where there is no such row. */
 function placeOf(classId: ClassId, asked: Parameters<Grade>[0]): GraderPlace | null {
-  const { assessmentId, students, row, run, byGroup = false } = asked;
+  const { assessmentId, students, row, run = null, byGroup = false } = asked;
   const order = students.map(({ id }) => id);
   const studentId = order[row];
-  const show = run && { run, show: run.show };
-  return studentId ? { classId, assessmentId, studentId, order, byGroup, opened: null, ...show } : null;
+  return studentId
+    ? { classId, assessmentId, studentId, order, byGroup, opened: null, show: run?.show ?? 'all', run, isFirst: false }
+    : null;
 }
 
 /** The Grader, over a page. It is a step of its own in the browser's history, so Back closes it. A reload closes it too:

@@ -1578,7 +1578,7 @@ it('gives the Mac a student’s own pages and writing, and the pages on either s
     const { id } = door.readStudents(classId, 'lastName').find(each => each.lastName === lastName);
     return { classId, assessmentId, studentId: id };
   };
-  const shownFor = cell => plain(rules.readGrader({ ...cell, order: [], byGroup: false, opened: null })).work;
+  const shownFor = cell => plain(rules.readGraderOnMac({ ...cell, order: [], byGroup: false, opened: null })).work;
 
   const noor = at('Al-Rashid', 'sci8a1');
   const [page] = shownFor(noor).pages;

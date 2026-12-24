@@ -38,7 +38,10 @@ const MOST = 3;
 /** Everyone's grades in the class's order, and which is open. `nameOf` is a student's first name, '' for a group. */
 function peopleOf(cell: Cell, door: OfferDoor) {
   const students = door.readStudents(cell.classId, 'lastName');
-  const units = unitsInOrder({ ...cell, order: students.map(({ id }) => id), byGroup: false, opened: null }, door);
+  const units = unitsInOrder(
+    { ...cell, order: students.map(({ id }) => id), byGroup: false, opened: null, run: null, isFirst: false },
+    door,
+  );
   const at = units.findIndex(({ members }) => members.includes(cell.studentId));
   const nameOf = ({ group, studentId }: GradeUnit) =>
     group ? '' : (students.find(({ id }) => id === studentId)?.shortName ?? '');
