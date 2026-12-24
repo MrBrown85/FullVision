@@ -53,10 +53,10 @@ extension Rules.Sheet {
 
 /// Two classes of five students whose one piece of work is a quiz, with nothing scored. One student has sent it.
 @MainActor
-private struct QuizClass {
+struct QuizClass {
   private let mac: OneMac
   private let students: [String]
-  private let work: String
+  let work: String
   private let criterion: String
 
   init(_ mac: OneMac) throws {

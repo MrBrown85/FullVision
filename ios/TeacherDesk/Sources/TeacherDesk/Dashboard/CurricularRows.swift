@@ -187,7 +187,7 @@ extension Optional {
 }
 
 /// The students at a tick's level, with what would move them on. It closes once no one is there.
-private struct LevelListPart: View {
+struct LevelListPart: View {
   let row: Rules.CurricularRow
   let tick: Rules.Tick
   let page: DashboardModel
