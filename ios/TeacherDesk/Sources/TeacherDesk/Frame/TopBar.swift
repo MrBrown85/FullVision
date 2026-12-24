@@ -77,10 +77,10 @@ private struct SyncDot: View {
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
-    if let saving = desk.saving {
+    if let saving = desk.dot {
       let words = desk.isTooOld ? UpdatedCard.said : saving.words
       Button {
-        if desk.isTooOld { desk.isUpdatePutAway = false } else { Task { try? await desk.door.trySavingAgain() } }
+        if desk.isTooOld { desk.isUpdatePutAway = false } else { desk.trySavingAgain() }
       } label: {
         Circle()
           .fill(colour(saving.state))

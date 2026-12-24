@@ -27,6 +27,14 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
 import { readWorkIn } from '../data-api/addWork.ts';
 import { readUpload, sendPages } from '../data-api/sendWork.ts';
+import { letKeptWorkGo, openKeptWork, readKeptWork } from '../data-api/keptWork.ts';
+import { PhotoQueue as DoorQueue } from '../shared/photo-queue.ts';
+import { _workAwaited as workAwaited } from '../shared/data-student-work.ts';
+import { keptWork } from '../shared/work-refused-keep.ts';
+
+// Only the new app keeps refused work: every other test here is of today's, which doesn't.
+const keepRefused = keptWork.keep;
+keptWork.keep = null;
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
@@ -824,6 +832,92 @@ describe('the rebuilt Add Work', () => {
     expect(modes().slice(1)).not.toContain('replace');
   });
 
+  describe('work refused once the teacher has left the page', () => {
+    const LAB = { classId: CID, assessmentId: CAUSES };
+    beforeEach(() => {
+      keptWork.keep = keepRefused;
+      DoorQueue.configure({ store });
+    });
+    afterEach(() => {
+      keptWork.keep = null;
+    });
+    /** The student hands in first, as the server has it. */
+    const theirs = () => {
+      const own = sent(MATEO, CAUSES, 1);
+      srv.submissions.push(own);
+      return own;
+    };
+    const mateoHas = () => getStudentSubmission(CID, MATEO, CAUSES);
+    async function refusedAsItStarts() {
+      _WORK_START_WAIT_MS = 0;
+      await openClass();
+      setOnline(false);
+      const { upload } = await sendPages(to(MATEO), shrunk(2), 'new', '');
+      const own = theirs();
+      fake.on('start_work_upload', () => ({ data: { result: 'already_sent' }, error: null }));
+      setOnline(true);
+      await quiet();
+      await refreshStudentWork(CID, { force: true });
+      return { upload, own };
+    }
+
+    it('keeps the pages for that student and assessment, with why, and leaves the student’s own work in (U8)', async () => {
+      const { upload, own } = await refusedAsItStarts();
+      expect(readKeptWork(LAB)).toEqual([{ upload, studentId: MATEO }]);
+      expect(readKeptWork({ ...LAB, assessmentId: WEEK1 })).toEqual([]);
+      const pages = await openKeptWork(upload);
+      expect(pages.map(({ hash }) => hash)).toEqual(shrunk(2).map(({ hash }) => hash));
+      expect(await pages[1].blob.text()).toBe('page1');
+      expect(readUpload(to(MATEO), upload, [])).toMatchObject({ state: 'refused', why: 'already_sent' });
+      expect(mateoHas().id).toBe(own.id);
+      expect(getSyncDotState().title).toBe("Some photos couldn't be sent");
+    });
+
+    it('never sends them again by itself, and lets them go only when told to', async () => {
+      const { upload } = await refusedAsItStarts();
+      const starts = callsTo('start_work_upload').length;
+      retryHeldStudentWork();
+      _resumeWorkUploads();
+      await quiet();
+      expect(callsTo('start_work_upload')).toHaveLength(starts);
+      // Unsubmitting the student's work is not taking these off.
+      fake.on('delete_submission', () => ({ data: { deleted: true, pages: 1 }, error: null }));
+      await GraderWork.deleteWork(CID, MATEO, CAUSES);
+      expect(await openKeptWork(upload)).toHaveLength(2);
+      await letKeptWorkGo([upload]);
+      expect([readKeptWork(LAB), store.count()]).toEqual([[], 0]);
+    });
+
+    it('keeps them when the student hands in while they are going up', async () => {
+      await openClass();
+      await sendPages(to(MATEO), shrunk(1), 'new', '');
+      const own = theirs();
+      fake.on('finish_work_upload', () => ({ data: { result: 'already_sent' }, error: null }));
+      await quiet();
+      await refreshStudentWork(CID, { force: true });
+      const [kept] = readKeptWork(LAB);
+      expect(await openKeptWork(kept.upload)).toHaveLength(1);
+      expect(mateoHas().id).toBe(own.id);
+    });
+
+    it('a Replace Them answered after the page has gone replaces nothing', async () => {
+      await openClass();
+      let answer;
+      fake.on('start_work_upload', p => new Promise(done => (answer = () => done(answerStart(p)))));
+      const sending = replaceStudentWorkPages(CID, NOOR, CAUSES, shrunk(1));
+      await vi.waitFor(() => expect(answer).toBeTruthy());
+      // A page opened again waits for no answer.
+      for (const key of Object.keys(workAwaited)) delete workAwaited[key];
+      answer();
+      await sending;
+      await quiet();
+      expect([uploads, callsTo('finish_work_upload')]).toEqual([[], []]);
+      expect(getStudentSubmission(CID, NOOR, CAUSES).files).toHaveLength(2);
+      expect(readKeptWork(LAB)).toMatchObject([{ studentId: NOOR }]);
+    });
+  });
+
+  // Last: the call it leaves unanswered holds up every save after it.
   it('gives up a Replace Them the server doesn’t answer, so it can’t go up later', async () => {
     _WORK_START_WAIT_MS = 0;
     await openClass();

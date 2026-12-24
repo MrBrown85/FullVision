@@ -43,8 +43,8 @@ struct InboxTile: View {
     .overlay {
       if isOverStacks {
         WorkPlaces(inbox: inbox, row: row, isForFiles: true).background(Look.surface)
-      } else if inbox.mode == .rollcall, row.isOver {
-        DropCover(words: inbox.dropWords, takes: inbox.dropOn != nil)
+      } else if inbox.mode == .rollcall, row.isOver, let cover = inbox.cover {
+        DropCover(words: cover.title, hint: cover.hint)
       }
     }
   }
@@ -244,13 +244,13 @@ private struct InboxDrop: DropDelegate {
 /// Files are held over Roll Call: where they would go.
 private struct DropCover: View {
   let words: String
-  let takes: Bool
+  let hint: String
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 10)
     VStack(spacing: Look.space2) {
       Text(words).font(.system(size: Look.textBase, weight: .bold))
-      if takes { Text(Labels.filesHint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2) }
+      if !hint.isEmpty { Text(hint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2) }
     }
     .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity, maxHeight: .infinity)

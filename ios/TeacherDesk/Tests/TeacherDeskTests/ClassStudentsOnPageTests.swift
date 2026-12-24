@@ -24,11 +24,11 @@ struct ClassStudentsOnPageTests {
     func name(_ row: Door.StudentRow) -> String { "Preferred name, \(row.fullName)" }
     try await page.type("Kit", into: name(two[0]))
     try page.spoken.key("\r", 36)
-    try await until { page.typingIn == name(two[1]) }
+    try await until { page.isTyping(in: name(two[1])) }
     try await until { try await rows(page).first { $0.id == two[0].id }?.preferred == "Kit" }
     let up = String(UnicodeScalar(NSUpArrowFunctionKey)!)
     try page.spoken.key(up, 126, [])
-    try await until { page.typingIn?.hasPrefix("Preferred name") == true && page.typingIn != name(two[1]) }
+    try await until { page.isTyping(in: name(try await rows(page)[0])) }
     #expect(try await rows(page).first { $0.id == two[1].id } == two[1])
   }
 

@@ -14,7 +14,7 @@ public struct DeskCommands: Commands {
         Button(page.name) { desk.place = .page(page) }.keyboardShortcut(key(index))
       }
       .disabled(desk.phase != .open || desk.making != nil)
-      GradebookViewActions(desk: desk)
+      GradebookViewActions(desk: desk).disabled(desk.isWaiting)
       Divider()
     }
     CommandMenu("Class") {
@@ -31,19 +31,14 @@ public struct DeskCommands: Commands {
             Toggle(choice.name, isOn: isOpen)
           }
         }
-        DashboardActions(desk: desk)
-        AssignmentsActions(desk: desk)
-        BulletinsActions(desk: desk)
-        ObservationsActions(desk: desk)
-        ReportingActions(desk: desk)
-        StudentActions(desk: desk)
+        ClassActions(desk: desk)
       }
       // It is for the class it was opened on, and would be lost with the page under it.
       .disabled(desk.making != nil)
     }
     CommandGroup(replacing: .importExport) {
       DownloadAllMyData().environment(desk).disabled(desk.phase != .open)
-      GradebookFileActions(desk: desk)
+      GradebookFileActions(desk: desk).disabled(desk.isWaiting)
     }
     CommandGroup(after: .textEditing) {
       Button("Find") { find?() }.keyboardShortcut("f").disabled(find == nil)
@@ -55,4 +50,21 @@ public struct DeskCommands: Commands {
   }
 
   private func key(_ index: Int) -> KeyEquivalent { KeyEquivalent(Character("\(index + 1)")) }
+}
+
+/// What there is to do on each page. Another class can still be picked while one is on its way, but nothing done to this.
+struct ClassActions: View {
+  let desk: Desk
+
+  var body: some View {
+    Group {
+      DashboardActions(desk: desk)
+      AssignmentsActions(desk: desk)
+      BulletinsActions(desk: desk)
+      ObservationsActions(desk: desk)
+      ReportingActions(desk: desk)
+      StudentActions(desk: desk)
+    }
+    .disabled(desk.isWaiting)
+  }
 }

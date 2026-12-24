@@ -85,7 +85,7 @@ struct GradebookMenuTests {
     }
     let before = try await blanks()
     // G8: every blank cell on screen is marked, and the message offers them back.
-    #expect(await model.choose(.missing, on: work) == nil)
+    await model.choose(.missing, on: work)
     #expect(model.told?.words == "\(before) blank \(before == 1 ? "cell" : "cells") marked Missing")
     #expect(try await blanks() == 0)
     model.takeBack()

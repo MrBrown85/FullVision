@@ -48,6 +48,25 @@ private struct DidNotOpen: View {
   }
 }
 
+/// The whole window while the work kept on this Mac can't be opened.
+public struct StoreShut: View {
+  private let tryAgain: () -> Void
+
+  public init(tryAgain: @escaping () -> Void) { self.tryAgain = tryAgain }
+
+  public var body: some View {
+    ContentUnavailableView {
+      Text("FullVision couldn’t open its saved work on this Mac.")
+    } description: {
+      Text("Free up some disk space, then try again.")
+    } actions: {
+      Button("Try Again", action: tryAgain)
+      Button("Quit") { NSApp.terminate(nil) }
+    }
+    .frame(minWidth: DeskWindow.narrowest, minHeight: 600)
+  }
+}
+
 /// What signing in or out has to ask.
 private struct AccountQuestions: ViewModifier {
   @Environment(Desk.self) private var desk
@@ -109,7 +128,7 @@ struct Frame: View {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Look.bgSecondary)
-        .disabled(desk.isLocked || desk.isLeaving)
+        .disabled(desk.isWaiting)
         .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)

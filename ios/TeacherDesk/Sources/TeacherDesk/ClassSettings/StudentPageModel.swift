@@ -160,12 +160,18 @@ final class StudentPageModel {
 
   // MARK: The cards
 
+  /// The page looks at the cards again each minute. A press then waits for that: it was dropped, with nothing said.
+  private func looked() async {
+    while doing == .reading { try? await Task.sleep(for: .milliseconds(20)) }
+  }
+
   /// Makes cards, one press at a time. `print` is given them once they are made, unless they are to be shown here.
   func make(
     _ press: Rules.CardsPress, _ ids: [Door.StudentId] = [], isShown: Bool = false,
     print: @escaping @MainActor ([Rules.CardFaceNow]) async -> Void
   ) async {
     let mine = visit
+    await looked()
     guard doing == .nothing, let cards,
       let plan = try? await rules.planCards(classId, cards: cards, press: press, ids: ids, isShown: isShown),
       mine == visit
@@ -178,7 +184,9 @@ final class StudentPageModel {
   }
 
   private func send(_ asks: [Door.CardAsk], isShown: Bool) async -> [Rules.CardFaceNow]? {
-    guard doing == .nothing, let before = cards, !asks.isEmpty, let mine = visit else { return nil }
+    guard let mine = visit else { return nil }
+    await looked()
+    guard mine == visit, doing == .nothing, let before = cards, !asks.isEmpty else { return nil }
     turn += 1
     drop()
     (doing, problem) = (.making, "")

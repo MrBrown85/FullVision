@@ -60,6 +60,8 @@ final class AssignmentsModel {
   var made: Door.ModuleId?
   /// What a link to the page asked for, brought into view once.
   private(set) var linked: Door.AssessmentId?
+  /// A card another page asked to print. How is the card's to say, once it is here.
+  @ObservationIgnored private var toPrint: Door.AssessmentId?
   /// What is dragged, by its grip, and where it would land.
   var moved: MovedWork?
   var landing: Landing?
@@ -90,14 +92,14 @@ final class AssignmentsModel {
     linked = link?.open
     waiting = [{ rules, _ in try await rules.openWork(link?.open, show: link?.show) }]
     if let student = link?.student { waiting.append { try await $0.pickStudent($1, student: student) } }
-    boxes.save = { [weak self] in await self?.save($1, in: $0) }
+    boxes.save = { [weak self] in try await self?.save($1, in: $0) }
     talking.tell = { [weak self] in self?.tell($0) }
     if let id = link?.open, let grade = link?.grade, !grade.isEmpty { self.grade(id, only: grade) }
     if let id = link?.open, link?.isAsking == true { over = .asking(id) }
     if let id = link?.open, let opened = link?.wall {
       wall = WorkWall(desk, classId, id, isAfterAddWork: opened == .afterAddWork)
     }
-    if let print = link?.print { over = .print(PrintWork(classId: classId, assessmentId: print)) }
+    toPrint = link?.print
   }
 
   var shown: Rules.WorkList? { page?.list }
@@ -132,6 +134,10 @@ final class AssignmentsModel {
         ask = now.asked
         if page != now { page = now }
       } while !waiting.isEmpty
+      if let id = toPrint, let card = cards.first(where: { $0.id == id }) {
+        toPrint = nil
+        choose("print", on: card)
+      }
       await letGo()
     }
     last = read
@@ -239,15 +245,15 @@ final class AssignmentsModel {
 
   // MARK: Boxes
 
-  private func save(_ text: String, in box: CardBox) async {
+  private func save(_ text: String, in box: CardBox) async throws {
     let cell = box.cell
     switch box.what {
-    case .score(let called): tell((try? await rules.cardScoreLeft(cell, text: text, name: called)) ?? nil)
-    case .comment: tell((try? await rules.cardCommentLeft(cell, text: text)) ?? nil)
+    case .score(let called): tell(try await rules.cardScoreLeft(cell, text: text, name: called))
+    case .comment: tell(try await rules.cardCommentLeft(cell, text: text))
     case .row(let row, let which):
-      tell((try? await rules.cardRowCommentLeft(cell, rowId: row, which: which, text: text)) ?? nil)
+      tell(try await rules.cardRowCommentLeft(cell, rowId: row, which: which, text: text))
     case .number(let window, let field):
-      tell((try? await rules.cardNumberLeft(cell, window: window, field: field, text: text)) ?? nil)
+      tell(try await rules.cardNumberLeft(cell, window: window, field: field, text: text))
     }
     await readGrading(cell.assessmentId)
   }

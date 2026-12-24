@@ -12,6 +12,7 @@ import {
   undoDelete,
 } from '../data-api/deletedObservation.ts';
 import { deleteFollowUp, saveFollowUp } from '../data-api/followUps.ts';
+import { readReportFeedback } from '../data-api/reportFeedback.ts';
 import { changeObservation } from '../data-api/observations.ts';
 
 const cid = 'changed';
@@ -94,4 +95,13 @@ it('adds, changes and deletes a follow-up, and Resolved closes a Concern (H3 H7 
   expect(now()).toMatchObject({ isOpenConcern: false, followUps: [{ kind: 'resolved', text: 'Settled' }] });
   deleteFollowUp(cid, 'one', id);
   expect(now()).toMatchObject({ isOpenConcern: true, followUps: [] });
+});
+
+it('puts a note on a report without its follow-ups (H13)', () => {
+  const followUps = [{ id: 'f', kind: 'called_home', text: 'Rang home', created: '2026-10-17T19:00:00.000Z' }];
+  saveQuickObs(cid, { ana: [made('one', { sentiment: 'strength', followUps })] });
+  const { observations } = readReportFeedback(cid, 'ana', 1);
+  expect(observations).toHaveLength(1);
+  expect(JSON.stringify(observations)).toContain('Shared the kit');
+  expect(JSON.stringify(observations)).not.toContain('Rang home');
 });

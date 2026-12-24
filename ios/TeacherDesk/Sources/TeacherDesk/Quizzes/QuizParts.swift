@@ -320,7 +320,7 @@ struct QuizPicture: View {
   /// One held here is the door's. One on the server is at a signed address of its own.
   private static func fetch(_ address: String, _ door: Door) async -> NSImage? {
     if let here = door.picture(address) { return NSImage(data: here) }
-    return await door.file(at: address).flatMap { NSImage(data: $0) }
+    return await door.fetch(address).flatMap { NSImage(data: $0) }
   }
 
   private func large(_ image: NSImage) -> some View {

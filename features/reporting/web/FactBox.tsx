@@ -160,7 +160,7 @@ function Browse({ view }: { readonly view: BoxView }) {
   const count = part ? countFitting(desk, part) : 0;
   if (!part || !count) return null;
   return (
-    <button type="button" className={css['link']} onClick={event => openBank(part, event.currentTarget)}>
+    <button type="button" className={css['link']} onClick={() => openBank(part)}>
       {allSentences(count, view.name)}
     </button>
   );

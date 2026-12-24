@@ -50,7 +50,7 @@ final class QuizModel {
       held: [], steps: [])
     seen = link.question.isEmpty ? nil : link.question
     talking = Talking(desk)
-    boxes.save = { [weak self] in await self?.save($0, $1) ?? "" }
+    boxes.save = { [weak self] in try await self?.save($0, $1) ?? "" }
   }
 
   var rules: Rules { desk.door.rules }
@@ -156,12 +156,13 @@ final class QuizModel {
   func act(_ work: @escaping @MainActor (Rules) async throws -> String) {
     inTurn { [self] in
       await boxes.finish()
-      await doNow(work)
+      try? await doNow(work)
     }
   }
 
-  private func doNow(_ work: @MainActor (Rules) async throws -> String) async {
-    said = (try? await work(rules)) ?? ""
+  private func doNow(_ work: @MainActor (Rules) async throws -> String) async throws {
+    said = ""
+    said = try await work(rules)
     try? await read()
   }
 
@@ -244,9 +245,9 @@ final class QuizModel {
   }
 
   /// Nothing refused stays in its box, as on the web: what is saved shows again, and the page says why.
-  private func save(_ box: QuizBox, _ typed: String) async -> String {
+  private func save(_ box: QuizBox, _ typed: String) async throws -> String {
     let id = await now()
-    await doNow { [classId] rules in
+    try await doNow { [classId] rules in
       switch box {
       case .answer(let at, let was): try await rules.quizAnswerTyped(at, typed: typed, box: was)
       case .row(let at, let was): try await rules.quizRowTyped(at, typed: typed, box: was)

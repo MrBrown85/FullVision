@@ -27,7 +27,10 @@ final class Talking {
         tell(Rules.WorkTold.of(words: told.words, lasts: 10_000, change: told.change, isReturn: false))
       }
       if let ask = step.ask { asked = Asked(talk: talk, ask: ask) }
-      if let end = step.end { return end }
+      if let end = step.end {
+        desk.heard(of: "a talk", isKept: end != "failed")
+        return end
+      }
     }
     return ""
   }

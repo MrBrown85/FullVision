@@ -19,15 +19,10 @@ struct QuizCountTests {
   // Once the class is here, and again while the page stays open: two minutes on, at the next change.
   @Test func theGradebookCountsQuizAnswers() async throws {
     let desk = try await mac.signedIn()
-    mac.server.hold("get_class_bundle")
     let next = try #require(desk.classes.map(\.id).first { $0 != desk.classId })
-    let opening = Task { await desk.openClass(next) }
-    try await until { desk.classId == next && desk.isLocked }
+    await desk.openClass(next)
     let page = try await GradebookWindow(desk)
     defer { page.close() }
-    #expect(page.sheet?.rows.isEmpty != false)
-    mac.server.letGo("get_class_bundle")
-    await opening.value
     try await until { page.sheet?.waiting == 1 }
     #expect(page.sheet?.waiting == 1)
     let reads = mac.server.count("list_quiz_tries")

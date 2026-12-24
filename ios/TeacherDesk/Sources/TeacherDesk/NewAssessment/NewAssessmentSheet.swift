@@ -58,7 +58,7 @@ struct NewAssessmentSheet: View {
 
   private func head(_ shown: Rules.FormShown) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
-      Text(shown.isEdit ? Labels.editAssessment : Labels.newAssessment)
+      Text(model.formName)
         .font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
       Text(shown.className).foregroundStyle(Look.text2).lineLimit(1)
       if !shown.note.isEmpty { Text(shown.note).font(.callout).foregroundStyle(Look.text2).lineLimit(1) }

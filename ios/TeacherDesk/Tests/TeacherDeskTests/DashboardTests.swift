@@ -47,12 +47,13 @@ struct DashboardTests {
     try await page.shows(card.spoken)
     try page.spoken.press(card.spoken)
     #expect(page.desk.place == .page(.gradebook))
-    page.close()
-    let model = GradebookModel(page.desk)
     let asked = try #require(page.desk.narrowing).filters
     #expect(asked.students == card.students && asked.assessments == card.assessments && !card.students.isEmpty)
-    model.room = 1200
-    await model.read()
+    // The page's own: it takes what was asked as it opens, and no other may.
+    let grid = { page.spoken.window.contentView?.all(GridScroll.self).first }
+    try await until { grid()?.model.sheet != nil }
+    let model = try #require(grid()).model
+    defer { page.close() }
     func shown() -> [Set<String>] {
       let sheet = model.sheet
       return [
@@ -272,8 +273,8 @@ extension DashboardTests {
     #expect(model.grading == nil && saves == 1)
   }
 
-  // While another class loads, nothing of the last one is on the page, nor anything said of the new one.
-  @Test func anotherClassShowsNothingOfTheLast() async throws {
+  // The class on screen stays until the next is ready (Colin, Dec 24 2026). That it takes no press: ClassOnItsWayTests.
+  @Test func aClassStaysUntilTheNextIsReady() async throws {
     var one = try OneClassChanged()
     let other = one.another(2, "Another Class")
     one.serve(mac, others: [other])
@@ -289,17 +290,18 @@ extension DashboardTests {
       "(() => { const was = setTimeout; setTimeout = (run, ms, ...a) => (ms === 3000 ? 0 : was(run, ms, ...a)); })()")
     let next = try #require(page.desk.classes.map(\.id).first { $0 != page.desk.classId })
     let opening = Task { await page.desk.openClass(next) }
-    try await until { page.desk.classId == next && page.desk.isLocked }
-    try await until { !page.has(old.average.value) }
+    try await until { page.desk.isLocked }
     // Each look reads the whole window: more of them, on a busy Mac, outlast the wait for the class.
     for _ in 0..<3 {
-      #expect(!page.has(old.average.value) && !page.has(Labels.classAverage) && !page.has(Labels.noStudents))
+      #expect(page.desk.classId != next && page.has(old.average.value) && !page.has("No scores yet."))
       try await Task.sleep(for: .milliseconds(20))
     }
     #expect(page.desk.isLocked)
     mac.server.letGo("get_class_bundle")
     await opening.value
+    #expect(page.desk.classId == next)
     try await page.shows("No scores yet.")
+    #expect(!page.has(old.average.value))
   }
 
   // A check the server is slow to answer: the page says it is checking, or in the end that it

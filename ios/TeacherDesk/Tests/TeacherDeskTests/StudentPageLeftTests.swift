@@ -16,13 +16,12 @@ struct StudentPageLeftTests {
   init() throws { mac = try OneMac() }
 
   /// The class's Student Page tab, with its page on.
-  private func opened(_ one: OneClassChanged, printing: PrintPanel = PrintPanel()) async throws -> PageInWindow {
+  private func opened(_ one: OneClassChanged) async throws -> PageInWindow {
     one.serve(mac)
     mac.server.answer("list_student_cards", [Any]())
     mac.server.answer("course_draft_count", 0)
     let desk = try await mac.signedIn()
-    desk.place = .classSettings(try #require(desk.classId), tab: "student-page")
-    let page = PageInWindow(desk, showing: DeskWindow(desk: desk).environment(\.printPanel, printing))
+    let page = PageInWindow(desk, at: .classSettings(try #require(desk.classId), tab: "student-page"))
     try await page.shows(Labels.returnGrades)
     return page
   }
@@ -86,15 +85,9 @@ struct StudentPageLeftTests {
         "student_id": String(format: "0d000000-0000-4000-8000-%012d", at), "last_name": "Student \(at)",
       ]) { $1 }
     }
-    let printed = Locked(0)
-    let page = try await opened(
-      one,
-      printing: PrintPanel { _, _ in
-        printed.set(printed.get() + 1)
-        return true
-      })
+    let page = try await opened(one)
     defer { page.close() }
-    let server = mac.server
+    let (server, here) = (mac.server, page.desk.place)
     let make = "Make and Print 260 Cards"
     try await page.shows(make)
     server.answer(
@@ -121,9 +114,12 @@ struct StudentPageLeftTests {
     server.letGo("teacher-cards")
     if leaves {
       try await Task.sleep(for: .seconds(1))
-      #expect(server.count("teacher-cards") == 1 && printed.get() == 0)
+      #expect(server.count("teacher-cards") == 1)
+      page.desk.place = here
+      try await page.shows(Labels.returnGrades)
+      #expect(!page.has("went to the printer") && !page.spoken.canPress(Labels.printAgain))
     } else {
-      try await until { printed.get() == 1 }
+      try await page.shows("went to the printer")
       #expect(server.count("teacher-cards") == 2)
     }
   }

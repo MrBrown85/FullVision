@@ -1,4 +1,3 @@
-import Foundation
 import TeacherKit
 
 /// The menus on a score and on a title. Their lines, and what a line does, are the page rules' (model/menuActs.ts).
@@ -38,7 +37,7 @@ extension GradebookModel {
       guard let work = results.work, let list = results.shown?.lists.first(where: \.hasMarking) else { return }
       let unmarked = Rules.Work(
         classId: work.classId, assessmentId: work.assessmentId, shown: list.students.map(\.student.id))
-      _ = await choose(action, on: unmarked)
+      await choose(action, on: unmarked)
     }
   }
 
@@ -69,10 +68,9 @@ extension GradebookModel {
     }
   }
 
-  /// Does a line of a title's menu. Answers the page of today's FullVision it opens: Edit Assessment Details
-  /// and Print.
-  func choose(_ action: Rules.TitleAction, on work: Rules.Work) async -> URL? {
-    guard let chose = try? await desk.door.rules.titleChose(work, action: action) else { return nil }
+  /// Does a line of a title's menu.
+  func choose(_ action: Rules.TitleAction, on work: Rules.Work) async {
+    guard let chose = try? await desk.door.rules.titleChose(work, action: action) else { return }
     if let told = chose.told { tell(told) }
     if let question = chose.question {
       asked = MenuQuestion(question: question) { [self] in
@@ -82,25 +80,15 @@ extension GradebookModel {
     switch chose.opens {
     case .grade: gradeFromTop(work.assessmentId)
     case .results: await results.open(work)
-    case .edit: return work.details
-    case .print: return work.printed
+    case .edit: desk.editAssessment(work.assessmentId)
+    case .print: desk.openWork(WorkLink(classId: work.classId, print: work.assessmentId))
     case nil: break
     }
-    return nil
   }
-}
 
-extension Rules.Work {
-  /// Its own page, in today's FullVision.
-  var page: URL { inAssignments("open") }
-  /// Its Edit Assessment Details there.
-  var details: URL { inAssignments("edit") }
-  /// Its own print box there.
-  var printed: URL { inAssignments("print") }
-
-  fileprivate func inAssignments(_ ask: String) -> URL {
-    Today.at(
-      "/assignments",
-      [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: ask, value: assessmentId.rawValue)])
+  /// A title pressed in Competencies: its card in Assignments.
+  func openWork(under column: Int) {
+    guard let work = shown?.work(under: column) else { return }
+    desk.openWork(WorkLink(classId: work.classId, open: work.assessmentId))
   }
 }

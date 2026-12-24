@@ -77,9 +77,10 @@ private struct PieceToRead: View {
         }
         Spacer(minLength: 0)
         // The teacher's own: it shows when the piece is pointed at, and VoiceOver always has it.
-        TextLink(
-          piece.status == .missing ? Labels.enterScore : Labels.openInAssignments, model.assessmentPage(piece.id)
-        )
+        Button(piece.status == .missing ? Labels.enterScore : Labels.openInAssignments) {
+          model.openAssessment(piece.id)
+        }
+        .buttonStyle(.link)
         .font(.system(size: Look.textSm, weight: .semibold))
         .focused($isAt)
         .opacity(isOver || isAt ? 1 : 0)

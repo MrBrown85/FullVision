@@ -53,13 +53,12 @@ export function CardGrading(props: {
           ))}
         </Ledger>
       )}
-      {one && !isLevels && <OneReturn assessmentId={assessmentId} studentId={one} />}
+      {one && <OneReturn assessmentId={assessmentId} studentId={one} />}
     </div>
   );
 }
 
-/** "Saved. Not returned yet." with Return, under one student's row of points or Complete/Incomplete work, which has no
-    Return of its own. */
+/** "Saved. Not returned yet." with Return, under each card while one student is picked. */
 function OneReturn(props: { readonly assessmentId: AssessmentId; readonly studentId: StudentId }) {
   const { assessmentId, studentId } = props;
   const { classId, ask } = usePage();

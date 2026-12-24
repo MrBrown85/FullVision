@@ -21,11 +21,11 @@ export function ReviewSheet(props: {
   const { waiting, leftOut } = readReview(of, order);
   const shown = waiting.slice(0, SHOWN);
   const list = useRef<HTMLDivElement>(null);
-  const first = shown[0]?.key;
+  const cards = shown.map(({ key }) => key).join('|');
   useEffect(() => {
     const keep = list.current?.querySelector<HTMLElement>('[data-keep]');
     (keep ?? document.getElementById('review-done'))?.focus();
-  }, [first]);
+  }, [cards]);
   const end = (status: 'later' | 'done') => {
     endReview(of, status);
     props.onClose();
