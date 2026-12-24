@@ -53,7 +53,7 @@ export function CompetencyRow(props: Props) {
         <button type="button" className={css['open']} aria-expanded={isOpen} onClick={props.onOpen}>
           <span className={css['code']}>{code}</span>
           <span className={css['words']}>
-            {name} <small>{words}</small>
+            <b>{name}</b> <small>{words}</small>
           </span>
           <span className={css['count']}>
             {[isEdited && LABELS.wordingEdited, iCan.length && `${iCan.length} I Can`].filter(Boolean).join(' · ')}
