@@ -4,7 +4,21 @@ import type { RowsApart } from '../../../data-api/rowsApart.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { readGrader } from '../model/grader.ts';
 import { keyTarget, rowCard, rowCellNow } from '../model/members.ts';
-import { ana, ben, cell, cy, group, madeDoor, madeMark, madeMarking, madePlace, ROW, UNKNOWN_ROWS } from './made.ts';
+import {
+  ana,
+  ben,
+  BOX,
+  cell,
+  cy,
+  group,
+  madeDoor,
+  madeMark,
+  madeMarked,
+  madeMarking,
+  madePlace,
+  ROW,
+  UNKNOWN_ROWS,
+} from './made.ts';
 
 const everyone = [ana, ben, cy];
 const UNIT = group('Group 1', ana, ben, cy);
@@ -14,6 +28,7 @@ const apart = (...ids: readonly StudentId[]): RowsApart => ({
   each: [],
   apart: Object.fromEntries(ids.map(id => [id, [ROW]])),
 });
+const BENS = madeMarked({ ticked: [BOX] });
 const doorWith = (rows: RowsApart, locked: readonly StudentId[] = []) =>
   madeDoor({
     readGradeUnits: () => [UNIT],
@@ -37,6 +52,36 @@ it('gives a row graded for each student a line each, and nothing of the group’
     ['Cy Cole', false, true, ''],
   ]);
   expect(own?.lines[0]?.card.comments).toMatchObject([{ which: 'own', placeholder: 'Only on Ana’s sheet and page' }]);
+});
+
+it('counts on the button the ticks of whoever’s pages show, on a row graded for each student (P19)', () => {
+  const marking = madeMarking({ kind: 'advanced' });
+  const [row] = marking.rows;
+  if (!row) throw new Error('It has a row.');
+  const ticked = {
+    ...doorWith(EACH),
+    readMarked: (_: unknown, id: StudentId) => (id === ben.id ? BENS : madeMarked()),
+  };
+  const counted = (shownId: StudentId) =>
+    rowCard({ cell, unit: UNIT, rows: EACH, marking, students: everyone, shownId }, row, ticked).checklist;
+  expect(counted(ana.id)).toEqual({ text: 'Checklist', spoken: 'Checklist for Ideas, Ana Abe, 0 ticked' });
+  expect(counted(ben.id)).toEqual({ text: '1', spoken: 'Checklist for Ideas, Ben Bo, 1 ticked' });
+  // Everyone apart on a group's row: it opens each one's, so it counts nobody's.
+  const allApart = apart(ana.id, ben.id, cy.id);
+  expect(
+    rowCard(
+      {
+        cell: { ...cell, studentId: ben.id },
+        unit: { ...UNIT, studentId: ben.id },
+        rows: allApart,
+        marking,
+        students: everyone,
+        shownId: ben.id,
+      },
+      row,
+      ticked,
+    ).checklist,
+  ).toEqual({ text: 'Checklist', spoken: 'Checklist for Ideas, each student’s' });
 });
 
 it('saves a group’s row for one still with the group there, never for one apart on it (P23, P24)', () => {

@@ -10,7 +10,7 @@ import { readStudents } from '../../../data-api/students.ts';
 import type { BeingRead } from '../model/page.ts';
 import { readAddWork } from '../model/page.ts';
 import type { Pile } from '../model/pile.ts';
-import { fileRead, fileReadFor, NO_FILES } from '../model/pile.ts';
+import { fileKept, fileRead, fileReadFor, NO_FILES } from '../model/pile.ts';
 import { NOT_RUN } from '../model/run.ts';
 import { ash, certain, EVERYONE, file, maple, match, PLACES, receiver, river, work } from './made.ts';
 
@@ -155,6 +155,8 @@ it('counts files still being read with those that wait, so leaving asks about ev
   expect(loses(one, { done: 3, all: 5, studentIds: [ash] })).toBe('4 files are waiting.');
   expect(loses(NO_FILES, { studentIds: [ash] })).toBe('1 file is waiting.');
   expect(loses(NO_FILES, { isLooking: true })).toBe('Reading Files…');
+  // Work this device keeps is still here next time.
+  expect(loses(fileKept(NO_FILES, file('k'), maple, 'upload'))).toBe('');
   // One that can't be used is nothing to lose.
   expect(loses(fileRead(NO_FILES, file('d', { refusal: 'Save it as a PDF first.' }), match()))).toBe('');
 });

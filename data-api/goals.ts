@@ -1,7 +1,8 @@
 // What is set on each competency for one student: the teacher's goal, and what the student says of themselves in it.
 import { may } from './access.ts';
-import { kept } from './changes.ts';
+import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { holdSave } from './heldSave.ts';
 import type { ClassId, CompetencyId, StudentId } from './ids.ts';
 import { competencyIdNow, studentIdNow, toCompetencyId } from './ids.ts';
 import './layer.ts';
@@ -33,6 +34,13 @@ export interface CompetencyGoal {
   readonly reflectedAt: string;
 }
 
+/** The goal just taken off. No read has it, and Undo can still bring it back, with its date. */
+let taken: { readonly student: StudentId; readonly competency: CompetencyId; readonly drop: () => boolean } | null =
+  null;
+
+const isTaken = (studentId: StudentId, id: string): boolean =>
+  taken !== null && studentIdNow(taken.student) === studentId && competencyIdNow(taken.competency) === id;
+
 /** Each of the class's competencies, in its order. */
 export const readGoals = kept((classId: ClassId, studentId: StudentId): readonly CompetencyGoal[] => {
   const goals = fieldsOf(fieldsOf(getGoals(classId))[studentId]);
@@ -44,7 +52,7 @@ export const readGoals = kept((classId: ClassId, studentId: StudentId): readonly
     const goal = textOf(goals[id]);
     return {
       id: toCompetencyId(id),
-      goal: goal.trim() ? { text: goal, at: textOf(dates[id]) } : null,
+      goal: goal.trim() && !isTaken(studentId, id) ? { text: goal, at: textOf(dates[id]) } : null,
       words: textOf(text),
       confidence: numberOf(confidence) ?? 0,
       reflectedAt: textOf(date),
@@ -75,12 +83,35 @@ export function setGoal(classId: ClassId, studentId: StudentId, id: CompetencyId
   const place = placeOf(classId, studentId, id);
   if (!place) return false;
   const { student, competency } = place;
+  if (isTaken(student, competency)) {
+    taken?.drop(); // this one is newer
+    taken = null;
+  }
   const all = fieldsOf(getGoals(classId));
   const text = goal?.text.trim() ?? '';
   saveGoals(classId, { ...all, [student]: { ...fieldsOf(all[student]), [competency]: text } });
   setGoalDate(classId, student, competency, text ? goal?.at || new Date().toISOString() : null);
   send('saveGoal', student, competency, text);
   return true;
+}
+
+/** Takes a goal off every screen. It is saved when its message goes (heldSave.ts, `sendHeld`). Answers with the way to put
+ * it back as it was, or null when it can't be taken off. */
+export function takeOffGoal(classId: ClassId, studentId: StudentId, id: CompetencyId): (() => void) | null {
+  const place = placeOf(classId, studentId, id);
+  if (!place) return null;
+  const drop = holdSave(() => {
+    setGoal(classId, studentId, id, null);
+    taken = null;
+    noteChoice();
+  });
+  taken = { ...place, drop };
+  noteChoice();
+  return () => {
+    if (!drop()) return;
+    taken = null;
+    noteChoice();
+  };
 }
 
 /** The student's own words on a competency, as the teacher enters them, with how confident they are: 0 for not said. */

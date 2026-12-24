@@ -189,11 +189,11 @@ function buttonOf({ run }: Adding, reading: BeingRead, ready: number): AddButton
   return { words: `Add Work for ${ready === 1 ? '1 Student' : `${ready} Students`}`, isOff: !ready };
 }
 
-/** Files that aren't kept anywhere but here, those still being read among them, and those set to paper and not saved. */
+/** Files that aren't kept anywhere but on the page, those still being read among them, and those set to paper and not saved. */
 function losesWords({ pile, run }: Adding, { done, all, studentIds, isLooking }: BeingRead): string {
   const isOut = goingIds(run);
   const unread = all - (all && done) + studentIds.length;
-  const files = pile.files.filter(({ id, refusal }) => !refusal && !isOut.has(id)).length + unread;
+  const files = pile.files.filter(({ id, refusal, kept }) => !refusal && !kept && !isOut.has(id)).length + unread;
   // How many are in a folder isn't known yet.
   if (isLooking) return LABELS.readingFiles;
   if (files) return files === 1 ? '1 file is waiting.' : `${files} files are waiting.`;
