@@ -132,7 +132,11 @@ struct AddWorkKeepingTests {
     model.give(files, to: student)
     try await until { own(model)?.files.count == pages }
     model.add()
-    try await until { !model.isRunning && waiting == pages }
+    // Sending is over: with no internet it is waited for a while, and the page can't be left before.
+    try await until {
+      await model.read()
+      return waiting == pages && !model.isRunning
+    }
   }
 
   @Test("U1 U2 U3: pages are in the Mac's file first, go up once in order, and go from it once the server has them all")
@@ -203,8 +207,7 @@ struct AddWorkKeepingTests {
     mac.goOffline(false)
     try await until { mac.server.count("start_work_upload") > 0 }
     try await until { try await desk.door.readSaving().words == "Some photos couldn't be sent" }
-    let said = try await desk.door.readSaving()
-    #expect(said.state == .problem, "\(said) \(mac.server.requests.map(\.name).suffix(12)) \(mac.store.waiting())")
+    #expect(try await desk.door.readSaving().state == .problem)
     return desk
   }
 
@@ -242,9 +245,6 @@ struct AddWorkKeepingTests {
     try await until { own(model)?.chosen == .add }
     model.add()
     try await until { waiting == 0 }
-    #expect(
-      waiting == 0,
-      "\(own(model)?.said ?? "") \(mac.server.requests.map(\.name).suffix(14)) \(mac.store.waiting())")
     #expect(try uploads == names(1...2))
     let started = try #require(mac.server.requests.last { $0.name == "start_work_upload" }).body
     #expect((try JSONSerialization.jsonObject(with: started) as? Json)?["p_mode"] as? String == "add")
