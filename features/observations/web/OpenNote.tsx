@@ -7,20 +7,22 @@ import { LABELS } from '../model/labels.ts';
 import { flaggedWords } from '../model/note.ts';
 import { NoteStrip } from './NoteStrip.tsx';
 import css from './Observations.module.css';
-import type { Pressed } from './useNote.ts';
+import type { About, Pressed } from './useNote.ts';
 import { useNote } from './useNote.ts';
 
 const NOBODY = { students: [], assessment: null, canChange: true, isAlwaysOpen: true } as const;
 
-/** The box that is always open at the top of Observations. A press on a name in the class list puts that student in it. */
+/** A box that is open on the page itself: the one at the top of Observations, where a press on a name in the class list
+    puts that student in it, or one `about` a student. */
 export function OpenNote(props: {
   readonly classId: ClassId;
-  readonly pressed: Pressed | null;
+  readonly about?: About;
+  readonly pressed?: Pressed | null;
   readonly onEditStarters: () => void;
 }) {
-  const { classId, pressed } = props;
+  const { classId, about = NOBODY, pressed } = props;
   const [flagged, setFlaggedNow] = useState<readonly Student[]>([]);
-  const writing = useNote(classId, NOBODY, () => {});
+  const writing = useNote(classId, about, () => {});
   const press = useEffectEvent(writing.press);
   useEffect(() => {
     if (pressed) press(pressed);

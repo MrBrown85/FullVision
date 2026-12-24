@@ -1,0 +1,161 @@
+.core {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.head h3 {
+  font-size: var(--text-xl);
+}
+
+.head p {
+  color: var(--text-2);
+}
+
+.scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.scroll table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.scroll :is(th, td) {
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.scroll :is(th, td):is(:first-child, :last-child) {
+  text-align: left;
+}
+
+.scroll thead {
+  background: var(--bg);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.scroll tbody {
+  border-top: 1px solid var(--border);
+}
+
+.scroll small {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+.scroll th small {
+  display: block;
+}
+
+.dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--seg-track);
+}
+
+.chosen {
+  display: inline-block;
+  padding: 4px 10px;
+  border: 1px solid var(--text);
+  border-radius: 4px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.chosen + .chosen {
+  margin-left: var(--space-1);
+}
+
+.chosen[data-yours] {
+  background: none;
+  color: var(--text);
+}
+
+.chip {
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.words {
+  display: inline-block;
+  margin-right: var(--space-5);
+  vertical-align: top;
+}
+
+.words > * + * {
+  margin-top: var(--space-1);
+}
+
+.edit {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.edit fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: 0;
+}
+
+.edit legend {
+  margin-bottom: 6px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.edit fieldset button {
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.edit fieldset button[aria-pressed='true'] {
+  border-color: var(--active);
+  background: var(--active-light);
+  color: var(--link);
+  font-weight: 600;
+}
+
+.edit footer {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.save {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}

@@ -1,0 +1,75 @@
+.card {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.head b {
+  font-size: var(--text-md);
+}
+
+.head p {
+  color: var(--text-2);
+}
+
+.mark {
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--level-soft);
+  color: var(--level-words);
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.draft {
+  color: var(--text-2);
+}
+
+.rubric {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+}
+
+.rubric :is(th, td) {
+  padding: 6px;
+  border: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.rubric td[data-level] {
+  background: var(--level-soft);
+  color: var(--level-words);
+}
+
+.rubric .said {
+  background: var(--bg);
+  white-space: pre-line;
+}
+
+.check {
+  display: block;
+  margin-top: 2px;
+}
+
+.check[data-on] {
+  font-weight: 600;
+}
+
+.feedback p {
+  line-height: 1.45;
+  white-space: pre-line;
+}

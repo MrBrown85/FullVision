@@ -1,0 +1,82 @@
+.sees {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.sees h3 {
+  font-size: var(--text-xl);
+}
+
+.sees > p {
+  color: var(--text-2);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-base);
+}
+
+.table :is(th, td) {
+  width: 22%;
+  padding: 10px var(--space-3) 10px 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table :is(th, td):is(:first-child, :last-child) {
+  width: 28%;
+}
+
+.table thead th {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.table tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1);
+  max-width: 140px;
+  margin-bottom: var(--space-1);
+}
+
+.cells i {
+  height: 12px;
+  border-radius: 3px;
+  background: var(--seg-track);
+}
+
+.cells i[data-on] {
+  background: var(--level);
+}
+
+.cells[data-own] i {
+  border: 2px solid var(--border);
+  background: none;
+}
+
+.cells[data-own] i[data-on] {
+  border-color: var(--text);
+}
+
+.note {
+  color: var(--text-2);
+}
+
+.note[data-apart] {
+  color: var(--notice-text);
+  font-weight: 600;
+}
+
+.more summary {
+  padding: var(--space-2) 0;
+  color: var(--link);
+  font-weight: 600;
+  cursor: pointer;
+}

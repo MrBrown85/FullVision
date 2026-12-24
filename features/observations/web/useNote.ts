@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { onChange } from '../../../data-api/changes.ts';
-import type { ClassId, StudentId, TagId } from '../../../data-api/ids.ts';
+import type { ClassId, RowId, StudentId, TagId } from '../../../data-api/ids.ts';
 import type { Added, NewStarter, Starter } from '../../../data-api/observations.ts';
 import { readStarters, readTags } from '../../../data-api/observations.ts';
 import { keepUnsaved } from '../../../data-api/saving.ts';
@@ -33,6 +33,8 @@ export interface About {
   readonly assessment: Pick<Assessment, 'id' | 'title'> | null;
   /** They were a list to start from: the teacher can take some off and add others. */
   readonly canChange?: boolean;
+  /** The line of the learning map it starts linked to. */
+  readonly mapLineId?: RowId | null;
   /** The box is always on the page, so the keyboard doesn't go to it as the page opens. */
   readonly isAlwaysOpen?: boolean;
 }
@@ -46,22 +48,36 @@ export interface Pressed {
   readonly isAdding: boolean;
 }
 
-/** Notes not added yet. They wait here while FullVision is open. */
-let unsent: readonly Draft[] = [];
-const isAbout = (about: Draft['about']) => (draft: Draft) => keyOf(draft.about) === keyOf(about);
+/** Notes not added yet, each with the line of the learning map its box started on. They wait here while FullVision is open. */
+let unsent: readonly { readonly draft: Draft; readonly line: RowId | null }[] = [];
+const isAbout = (about: Draft['about'], line: RowId | null) => (each: (typeof unsent)[number]) =>
+  keyOf(each.draft.about) === keyOf(about) && each.line === line;
+
+/** Linked to the line it starts on. One that waited keeps what it was linked to. */
+function draftOf(about: Draft['about'], line: RowId | null): Draft {
+  const waited = unsent.find(isAbout(about, line));
+  const draft = openDraft(about, waited?.draft ?? null);
+  return waited ? draft : { ...draft, note: { ...draft.note, mapLineId: line } };
+}
+
+/** Nothing but the link it started with. */
+const isUntouched = ({ about, ...draft }: Draft) =>
+  !isBegun({ ...draft, about, note: { ...draft.note, mapLineId: null } });
 
 /** What is in the box. A caret moves there, and the box takes the keyboard. */
-function useDraft(classId: ClassId, { students, assessment, canChange = false, isAlwaysOpen }: About) {
+function useDraft(classId: ClassId, asked: About) {
+  const { students, assessment, canChange = false, isAlwaysOpen, mapLineId: line = null } = asked;
   const box = useRef<HTMLTextAreaElement>(null);
   const [written, setWritten] = useState<Written>(() => {
     const about = { classId, studentIds: students.map(({ id }) => id), workId: assessment?.id ?? null, canChange };
-    const draft = openDraft(about, unsent.find(isAbout(about)) ?? null);
+    const draft = draftOf(about, line);
     return { draft, caret: isAlwaysOpen ? null : draft.text.length };
   });
   const write = (next: Written) => {
-    const isThis = isAbout(next.draft.about);
+    const isThis = isAbout(next.draft.about, line);
+    const isKept = isBegun(next.draft) && !(line && isUntouched(next.draft));
     setWritten(next);
-    unsent = [...unsent.filter(each => !isThis(each)), ...(isBegun(next.draft) ? [next.draft] : [])];
+    unsent = [...unsent.filter(each => !isThis(each)), ...(isKept ? [{ draft: next.draft, line }] : [])];
     keepUnsaved('observation', unsent.length > 0);
   };
   const follow = () => setWritten(({ draft }) => ({ draft: draftNow(draft), caret: null }));
@@ -138,7 +154,10 @@ export function useNote(classId: ClassId, about: About, onDone: () => void) {
   const add = () => {
     const { draft: left, added, toFlag } = draftAdded(draft, outcome.toFlag);
     outcome.setToFlag(toFlag);
-    write({ draft: left, caret: left.text.length });
+    // The next one in this box starts linked to the same line.
+    const line = added === 'added' ? about.mapLineId : null;
+    const next = line ? { ...left, note: { ...left.note, mapLineId: line } } : left;
+    write({ draft: next, caret: next.text.length });
     if (!added) return who.setIsPicking(!toFlag.length);
     outcome.refuse(added);
     if (added === 'added' && !toFlag.length) onDone();
