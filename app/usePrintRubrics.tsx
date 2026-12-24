@@ -18,11 +18,15 @@ export const forWork = (assessmentId: AssessmentId, studentId: PrintAsked['stude
 
 /** Print Rubrics and Print Scores over a page. It waits for the class's drafts and returned grades: until they load, what
     would print isn't known. `first` is open as the page opens. */
-export function usePrintRubrics(classId: ClassId, first: PrintAsked | null, onFirst: OnPrinted) {
+export function usePrintRubrics(classId: ClassId, first: PrintAsked | null, onFirst: OnPrinted, onClosed?: () => void) {
   const [open, setOpen] = useState(first && { asked: first, onPrinted: onFirst });
   const isReady = useDoor(() => open !== null && canPrint(classId));
+  const close = () => {
+    setOpen(null);
+    onClosed?.();
+  };
   return {
     print: (asked: PrintAsked, onPrinted: OnPrinted) => setOpen({ asked, onPrinted }),
-    box: open && isReady && <PrintRubrics classId={classId} {...open} onClose={() => setOpen(null)} />,
+    box: open && isReady && <PrintRubrics classId={classId} {...open} onClose={close} />,
   };
 }

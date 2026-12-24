@@ -10,6 +10,7 @@ import type { WorkShow } from '../model/asked.ts';
 import type { CheckPlans } from '../model/bringIn.ts';
 import { bringIn } from '../model/bringIn.ts';
 import { LABELS } from '../model/labels.ts';
+import type { Told } from '../model/told.ts';
 import { done, said } from '../model/told.ts';
 import css from './Assignments.module.css';
 import { BringIn } from './BringIn.tsx';
@@ -27,13 +28,13 @@ import { useSteps } from './useSteps.ts';
 import { useTold } from './useTold.ts';
 
 /** What stands over the page. */
-type Over =
-  { readonly what: 'deleted' | 'bringIn' | 'rubrics' } | { readonly what: 'sheet'; readonly id: AssessmentId };
+type Over = { readonly what: 'deleted' | 'bringIn' } | { readonly what: 'sheet'; readonly id: AssessmentId };
 
 /** Where the page leads, and what opens over it. The app says. */
 export type Leads = Pick<PageShared, 'ways' | 'openGrader' | 'openResults' | 'openClass'> & {
   /** Opens the print box. The page says what it did. */
   readonly print: (id: AssessmentId, onPrinted: (words: string, change: ChangeId) => void) => void;
+  readonly openRubrics: (tell: (said: Pick<Told, 'words' | 'change'>) => void) => void;
   /** Check Before Adding. */
   readonly check: CheckPlans;
 };
@@ -61,9 +62,10 @@ export function Assignments(props: Props) {
       else leads.print(id, (words, change) => told.tell(done(words, change)));
     },
   };
+  const rubrics = () => leads.openRubrics(({ words, change }) => told.tell(change ? done(words, change) : said(words)));
   return (
     <PageContext value={shared}>
-      <Views {...props} page={page} onOver={setOver} />
+      <Views {...props} page={page} onOver={setOver} onRubrics={rubrics} />
       {over?.what === 'deleted' && <DeletedBox onClose={() => setOver(null)} />}
       {over?.what === 'bringIn' && (
         <BringIn
@@ -100,6 +102,7 @@ function Views(
   props: Props & {
     readonly page: ReturnType<typeof useAssignments>;
     readonly onOver: (over: Over) => void;
+    readonly onRubrics: () => void;
   },
 ) {
   const { classId, asks, student, onOver, page } = props;
@@ -116,7 +119,7 @@ function Views(
         hasPicker={!props.hasList || view !== 'assess'}
         onPreview={setPreview}
         onStudent={props.onStudent}
-        onRubrics={() => onOver({ what: 'rubrics' })}
+        onRubrics={props.onRubrics}
         onDeleted={() => onOver({ what: 'deleted' })}
         onAddFrom={() => onOver({ what: 'bringIn' })}
       />

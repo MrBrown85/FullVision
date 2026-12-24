@@ -23,6 +23,7 @@ import { useMessages } from './useMessages.ts';
 import { forWork, usePrintRubrics } from './usePrintRubrics.tsx';
 import { usePicking } from './usePicked.tsx';
 import { ListOpen } from './useRosterPanel.ts';
+import { useRubricBank } from './useRubricBank.tsx';
 import { useTitle } from './useTitle.ts';
 
 /** The words another page, and today's FullVision, put in the address: `?open=<id>`, `?student=<id>`, `?show=tograde`. */
@@ -92,6 +93,17 @@ function ClassAssignments(props: {
 const rowsOf = (classId: ClassId, ids: readonly StudentId[]) =>
   ids.flatMap(id => readStudents(classId, 'lastName').filter(student => student.id === id));
 
+const graderFor =
+  (classId: ClassId, grading: ReturnType<typeof useGrading>): OpenGrader =>
+  (assessmentId, students, first, opener) =>
+    grading.grade({
+      assessmentId,
+      students: rowsOf(classId, students),
+      row: students.indexOf(first),
+      from: opener.getBoundingClientRect(),
+      onClosed: () => opener.focus({ preventScroll: true }),
+    });
+
 /** What the page opens: the Grader over it, Class Results beside it, and the other pages. */
 function useLeads(classId: ClassId, printed: AssessmentId | null) {
   const navigate = useNavigate();
@@ -102,14 +114,7 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
   const go = (href: string) => void navigate({ href }).catch(reportError);
   const ways = waysFrom(classId, go);
   const printing = usePrintRubrics(classId, printed && forWork(printed), words => offer.tell(words));
-  const openGrader: OpenGrader = (assessmentId, students, first, opener) =>
-    grading.grade({
-      assessmentId,
-      students: rowsOf(classId, students),
-      row: students.indexOf(first),
-      from: opener.getBoundingClientRect(),
-      onClosed: () => opener.focus({ preventScroll: true }),
-    });
+  const openGrader = graderFor(classId, grading);
   const { panel, open } = useClassResults({
     classId,
     ways: resultWays(classId, ways),
@@ -131,17 +136,22 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
       .then(() => navigate({ href: `/assignments${asks}` }))
       .catch(reportError);
   };
+  const bank = useRubricBank(classId, { go, openWork: id => openOther(classId, id) });
   const beside = (
     <>
       {help.at === null && panel}
       {box}
       {grading.box}
       {printing.box}
+      {bank.box}
     </>
   );
   const check: Leads['check'] = plans => checkCopies(plans, 'Add');
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
-  return { leads: { ways, openGrader, openResults, openClass: openOther, print, check }, beside };
+  return {
+    leads: { ways, openGrader, openResults, openClass: openOther, print, check, openRubrics: bank.open },
+    beside,
+  };
 }
 
 /** Where Class Results leads. */
@@ -157,7 +167,7 @@ function waysFrom(classId: ClassId, go: (href: string) => void): Ways {
   return {
     newPage: `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId }).toString()}`,
     quizPage: today({}),
-    editPage: edit => today({ edit }),
+    editPage: edit => `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId, edit }).toString()}`,
     copyPage: edit => today({ edit }),
     addWorkPage: assessment => `${ADD_WORK_PAGE}?${new URLSearchParams({ class: classId, assessment }).toString()}`,
     todayPage: open => today({ open }),
