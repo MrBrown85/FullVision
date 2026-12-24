@@ -35,6 +35,8 @@ const copyAsWritten = {
     }
     // By the names app/manifest.json has for them. Not in assets/, where a name changes with its file.
     cpSync(resolve(ROOT, 'assets/icons'), resolve(OUT, 'icons'), { recursive: true });
+    // Read by address with the first PDF, and its fonts and decoders as one needs them (shared/photo-readers.ts).
+    cpSync(resolve(ROOT, 'vendor/pdfjs'), resolve(OUT, 'vendor/pdfjs'), { recursive: true });
     copyHelpMedia(ROOT, OUT);
     await buildWorker(ROOT, OUT);
   },

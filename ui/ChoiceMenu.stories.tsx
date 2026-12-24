@@ -51,6 +51,7 @@ export const Large: Story = {
     ),
   },
 };
+export const Link: Story = { args: { label: 'Move to… essay.pdf', isLink: true, children: 'Move to…' } };
 export const LongChoice: Story = {
   args: { chosen: 'gradeLow', children: button('Sort: Grade, Lowest First') },
   decorators: [Part => <div style={{ display: 'flex', width: 120 }}>{Part()}</div>],
