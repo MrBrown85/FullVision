@@ -3,6 +3,7 @@ import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
+import './keptCopy.ts';
 import './layer.ts';
 import { _pageLocks } from '../shared/data-class-bundle.ts';
 import { initData } from '../shared/data-class-loading.ts';
