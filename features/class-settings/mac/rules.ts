@@ -1,5 +1,6 @@
 export { blockChoices, blockChosen, longestBlock, otherBlock } from '../model/blocks.ts';
 export { readClassList } from '../model/classList.ts';
+export { askGradeLevel } from '../model/details.ts';
 export { importSaved, readImport } from '../model/importNow.ts';
 export {
   addedSays,

@@ -71,4 +71,24 @@ struct ClassStudentsTests {
       return model.withdrawn.isEmpty && model.shown?.rows.contains { $0.key == row.key } == true
     }
   }
+
+  // O5: whole-number percents follow grades 10 to 12, so a new grade level can move a grade.
+  @Test("O5: a grade level that would move a grade is saved only on yes")
+  func aGradeLevelThatMovesAGradeAsks() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let classId = try #require(desk.classId)
+    _ = try await desk.door.engine.call(
+      "saveCourseConfig('sci8', { ...getCourseConfig('sci8'), gradingSystem: 'letter' })")
+    let model = ClassSettingsModel(desk, classId)
+    try await model.read()
+    let was = try #require(model.details?.grade)
+    // Only a change that moves a grade proves anything.
+    let asks = try #require(try await desk.door.rules.askGradeLevel(classId, typed: "11"))
+    model.boxes.binding(to: .grade, saved: was).wrappedValue = "11"
+    await model.boxes.finish()
+    try await model.read()
+    #expect(model.askingGrade?.asks == asks && model.details?.grade == was)
+    model.changeGrade(to: "11")
+    try await until { model.details?.grade == "11" }
+  }
 }

@@ -3,7 +3,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import type { CategoryMode, CategoryNotice, WeightedCategory } from '../../../data-api/percentSetup.ts';
 import { movesOfPercent, readEndedTerm } from '../../../data-api/percentSetup.ts';
 import { LABELS } from './labels.ts';
-import type { GradeQuestion } from './moves.ts';
+import type { SettingsQuestion } from './moves.ts';
 import { movesSaid } from './moves.ts';
 import type { PercentDraft } from './percentDraft.ts';
 import { categoriesProblem, changeOf, totalOf } from './percentDraft.ts';
@@ -35,7 +35,7 @@ export const uncategorizedSaid = (count: number): string =>
 export const movingSaid = (count: number, name: string): string =>
   `Move ${count} ${count === 1 ? 'assessment' : 'assessments'} in ${name || 'this category'} to`;
 
-export const askDeleteOnly = (count: number): GradeQuestion => ({
+export const askDeleteOnly = (count: number): SettingsQuestion => ({
   title: 'Delete Category',
   words: [
     `${count} ${count === 1 ? 'assessment' : 'assessments'} will have no category. The course % will count all work by total points, so it can change.`,
@@ -67,7 +67,7 @@ export const percentRules = (proficientCounts: number): readonly string[] => [
 ];
 
 /** What Save asks when a grade would change, and only then: what moved, whose grades, and the term that has ended. */
-export function askPercent(classId: ClassId, draft: PercentDraft): GradeQuestion | null {
+export function askPercent(classId: ClassId, draft: PercentDraft): SettingsQuestion | null {
   const moves = movesOfPercent(classId, changeOf(draft));
   if (moves && !moves.length) return null;
   const ended = readEndedTerm(classId);

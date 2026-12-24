@@ -8,7 +8,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import type { BlockChoice } from './blocks.ts';
 import { blockChoices, longestBlock, otherBlock } from './blocks.ts';
 import { LABELS } from './labels.ts';
-import type { GradeQuestion } from './moves.ts';
+import type { SettingsQuestion } from './moves.ts';
 import { isCountable, moveQuestion } from './moves.ts';
 
 /** One thing to type. Each saves as the teacher leaves it (`saveClassDetail`). */
@@ -84,7 +84,7 @@ export function detailRefusalSays(why: DetailRefusal): string {
 }
 
 /** What to ask before `saveClassDetail` saves a new grade level. Null: save it at once. */
-export function askGradeLevel(classId: ClassId, typed: string): GradeQuestion | null {
+export function askGradeLevel(classId: ClassId, typed: string): SettingsQuestion | null {
   const of = readClassDetails(classId);
   if (!of || of.grade === typed.trim()) return null;
   const moves = isCountable(readClassState(classId)) ? movesOfGradeLevel(classId, typed) : null;

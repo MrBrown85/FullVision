@@ -36,7 +36,7 @@ final class ClassStudentsModel {
   /// Add Student is open.
   var isAdding = false
   /// Who is about to be withdrawn, and the question.
-  var leaving: (row: Door.StudentRow, asks: Rules.GradeQuestion)?
+  var leaving: (row: Door.StudentRow, asks: Rules.SettingsQuestion)?
   /// Who has just been, while Undo is offered.
   private(set) var left: (id: Door.StudentId, says: String)?
   private(set) var columns: [Rules.StudentBox] = []

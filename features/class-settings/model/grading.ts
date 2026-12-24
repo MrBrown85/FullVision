@@ -5,7 +5,7 @@ import type { GradeCount, GradingSetup, LevelOrder, Method, SetupChange } from '
 import { countSetup, methodExample, readGradingSetup } from '../../../data-api/gradingSetup.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { LABELS } from './labels.ts';
-import type { GradeQuestion } from './moves.ts';
+import type { SettingsQuestion } from './moves.ts';
 
 export interface StyleCard {
   readonly id: GradingStyle;
@@ -115,11 +115,11 @@ export function countSaid({ changed, total, example, isLetter }: GradeCount): re
 }
 
 /** Null when no student's grade would change: it saves at once. */
-export const countQuestion = (title: string, yes: string, count: GradeCount, more = ''): GradeQuestion | null =>
+export const countQuestion = (title: string, yes: string, count: GradeCount, more = ''): SettingsQuestion | null =>
   count.changed ? { title, yes, words: [...countSaid(count), ...(more ? [more] : [])] } : null;
 
 /** What to ask before a choice of the tab is saved. */
-export function askSetup(classId: ClassId, change: SetupChange): GradeQuestion | null {
+export function askSetup(classId: ClassId, change: SetupChange): SettingsQuestion | null {
   const count = countSetup(classId, change);
   if ('method' in change)
     return countQuestion(`Change Calculation Method to ${methodName(change.method)}?`, LABELS.changeMethod, count);
