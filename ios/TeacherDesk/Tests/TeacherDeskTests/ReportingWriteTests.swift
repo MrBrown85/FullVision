@@ -16,60 +16,26 @@ struct ReportingWriteTests {
 
   private static let sci8 = Door.ClassId(rawValue: "sci8")
 
-  private struct Opened {
-    let model: WriteCommentsModel
-    let page: PageInWindow
-    let student: Door.StudentId
-
-    /// The page as it now is.
-    @MainActor func read() async throws { try await model.read(model.asked) }
-  }
-
-  private struct Writing: View {
-    let model: WriteCommentsModel
-
-    var body: some View {
-      if let shown = model.page?.shown, let writing = model.shown {
-        WritingPage(shown: shown, writing: writing, model: model)
-          .reads(model.asked) { [asked = model.asked] in try await model.read(asked) }
-      }
-    }
-  }
-
   /// `student`: an expression for their id.
-  private func open(_ student: String = "getStudents('sci8')[0].id", setUp: String? = nil) async throws -> Opened {
-    let desk = try await PageInWindow.demoDesk(mac, setUp: setUp)
-    let id = Door.StudentId(rawValue: try #require(try await desk.door.engine.value(String.self, student)))
-    desk.commentOn = id
-    let model = WriteCommentsModel(desk, Self.sci8)
-    model.open = Set(Rules.BoxKey.allCases)
-    await model.load()
-    try await model.read(model.asked)
-    try #require(model.shown != nil && model.student?.id == id)
-    return Opened(model: model, page: PageInWindow(desk, showing: Writing(model: model)), student: id)
-  }
-
-  private func saved(_ opened: Opened) async throws -> String {
-    let report = try #require(opened.model.page?.report)
-    let all = try await opened.model.desk.door.readComments(Self.sci8, report: report)
-    return try #require(all.first { $0.studentId == opened.student }).text ?? ""
-  }
+  private func open(_ student: String = "getStudents('sci8')[0].id", setUp: String? = nil) async throws
+    -> WritingInWindow
+  { try await WritingInWindow.open(mac, student, setUp: setUp) }
 
   // K1 G1 F2 K14: Generate writes what the marks say, saves it as it shows, and leaves the teacher's own sentence in.
   @Test func generateWritesFromTheMarksAndKeepsTheTeachersOwn() async throws {
     let opened = try await open()
     defer { opened.page.close() }
-    let before = try await saved(opened)
+    let before = try await opened.saved()
     let mine = "She fixed the kiwi press by herself."
     await opened.model.press { try await $0.sentenceWritten($1, box: .strength, typed: mine, step: "") }.value
     try await opened.read()
     try opened.page.spoken.press(Labels.generateAgain)
     try await until {
-      let now = try await saved(opened)
+      let now = try await opened.saved()
       return !now.isEmpty && !now.contains(before)
     }
     try await opened.read()
-    let words = try await saved(opened)
+    let words = try await opened.saved()
     #expect(opened.model.shown?.words == words && words.contains(mine))
     #expect(words.hasPrefix(opened.model.studentName))
     // The grade it names is the student's, in words and never a figure.
@@ -81,7 +47,7 @@ struct ReportingWriteTests {
     #expect(words.contains(grade) && grade.lowercased().contains(level) && !words.contains(facts.head))
     // Undo brings back the comment there was.
     opened.model.takeBack()
-    try await until { try await saved(opened).contains(before) }
+    try await until { try await opened.saved().contains(before) }
   }
 
   // K38: with nothing marked, a typed comment is left alone, and the page says why only once Generate is pressed.
@@ -102,7 +68,7 @@ struct ReportingWriteTests {
     try await opened.page.shows(Labels.generateAgain)
     try opened.page.spoken.press(Labels.generateAgain)
     try await opened.page.shows(why)
-    #expect(try await saved(opened) == "Nova has just joined us.")
+    #expect(try await opened.saved() == "Nova has just joined us.")
   }
 
   // F16: a support sentence opens its menu, and its row keeps the line's words.
@@ -132,14 +98,14 @@ struct ReportingWriteTests {
     await opened.model.does { try await $0.lineSaved($1, isLate: false, text: closing) }.value
     try await opened.read()
     let place = try #require(opened.model.place)
-    #expect(try await !saved(opened).contains(closing))
+    #expect(try await !opened.saved().contains(closing))
     let bank = PageInWindow(
       opened.model.desk, showing: BankSheet(model: opened.model, place: place, part: .closing, gap: -1),
       size: NSSize(width: 820, height: 700))
     defer { bank.close() }
     try await bank.shows(closing)
     try bank.spoken.press(Labels.useIt)
-    try await until { try await saved(opened).contains(closing) }
+    try await until { try await opened.saved().contains(closing) }
     try await bank.shows(Labels.inTheComment)
   }
 
