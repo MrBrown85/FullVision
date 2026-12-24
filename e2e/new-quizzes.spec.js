@@ -313,6 +313,10 @@ test.describe('in Demo Mode', () => {
           if (isAside) delete store.quizzes[id];
           else store.quizzes[id] = JSON.parse(sessionStorage.getItem('aside'));
           localStorage.setItem('gb-quizzes-sci8', JSON.stringify(store));
+          // The piece remembers whose answers wait, which says it is a quiz.
+          const pieces = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
+          delete pieces.find(each => each.id === id).quizAssessing;
+          localStorage.setItem('gb-assessments-sci8', JSON.stringify(pieces));
         },
         [PLANT, isAside],
       );
@@ -391,11 +395,9 @@ test.describe('in Demo Mode', () => {
     await expect(card.getByRole('button', { name: 'Grade Submissions' })).toBeVisible();
 
     await page.goto(`${NEW_APP}/dashboard`);
-    const stack = page
-      .getByRole('main')
-      .getByRole('button', { name: /^Plant Growth Quick Check, .*Open the results\.$/ });
+    const stack = page.getByRole('main').getByRole('link', { name: /^Growth Journal Check-In, .*Open the results\.$/ });
     await stack.click();
-    await expect(heading).toHaveText('Plant Growth Quick Check');
+    await expect(heading).toHaveText('Growth Journal Check-In');
     await button(page, 'Back').click();
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(stack).toBeVisible();
