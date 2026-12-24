@@ -3,6 +3,8 @@
 export const LABELS = {
   undo: 'Undo',
   cancel: 'Cancel',
+  classFailed: 'This Class Didn’t Load',
+  classFailedWhy: 'Check your internet connection. Nothing you saved is lost.',
   missing: 'Missing',
   excused: 'Excused',
   late: 'Late',
