@@ -75,6 +75,8 @@ function CameOutSmall({ onLetter, onClose }: { readonly onLetter: () => void; re
 
 /** At the foot of the screen after a print: what was kept, and on Legal whether the pages came out small. */
 export function AfterPrint(props: {
+  /** Over the message with an Undo, when there is one. */
+  readonly isRaised: boolean;
   readonly isLegal: boolean;
   /** Takes the copy away again. Null once it is, and for a copy printed again. */
   readonly onDidNotPrint: (() => void) | null;
@@ -85,7 +87,12 @@ export function AfterPrint(props: {
   const asks = isLegal && readDevice('fv-legal-print-quiet') !== '1';
   if (!asks && !onDidNotPrint) return null;
   return (
-    <div className={css['after']} role="region" aria-label={LABELS.savedAsPrinted}>
+    <div
+      className={css['after']}
+      role="region"
+      aria-label={LABELS.savedAsPrinted}
+      data-raised={props.isRaised || undefined}
+    >
       {onDidNotPrint && (
         <p>
           <b>{LABELS.savedAsPrinted}</b>

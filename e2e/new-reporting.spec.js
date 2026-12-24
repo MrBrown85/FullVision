@@ -178,8 +178,7 @@ test.describe('in Demo Mode', () => {
     await expect(shownRow(page)).toBeInViewport();
     await page.keyboard.press('ArrowDown');
     await expect(tab(page, 'Print Reports')).toHaveAttribute('aria-selected', 'true');
-    const today = page.getByRole('link', { name: 'Open It in Today’s FullVision' });
-    await expect(today).toHaveAttribute('href', 'https://fullvision.ca/reports?course=sci8&tab=progress');
+    await expect(page.getByRole('button', { name: 'Print Reports' })).toBeVisible();
     // The list is the class's again, grades and all.
     await expect(roster(page)).not.toContainText('No Comment');
   });

@@ -47,7 +47,6 @@ export function usePrint(page: PrintReportsPage, comments: Comments, onWrite: (i
   const [after, setAfter] = useState<After | null>(null);
   const again = useReprint(page, isLegal => setAfter({ copyId: null, isLegal }));
   const copies = useCopies(page.classId, page.report, copy => showIn(page, copy));
-  const { copy } = copies;
 
   const openBox = () => {
     setAfter(null);
@@ -74,6 +73,7 @@ export function usePrint(page: PrintReportsPage, comments: Comments, onWrite: (i
       {again.paper}
       {after && !isOpen && (
         <AfterPrint
+          isRaised={page.told !== null}
           isLegal={after.isLegal}
           onDidNotPrint={after.copyId === null ? null : () => dropLast(after.copyId)}
           onLetter={toLetter}
@@ -87,7 +87,7 @@ export function usePrint(page: PrintReportsPage, comments: Comments, onWrite: (i
     boxes,
     /** Prints the copy on screen, or opens the box. */
     print: () => {
-      if (copy) again.print(copy).catch(reportError);
+      if (copies.copy) again.print(copies.copy).catch(reportError);
       else openBox();
     },
   };

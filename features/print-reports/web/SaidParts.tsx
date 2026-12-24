@@ -215,6 +215,30 @@ const Key = () => (
   </p>
 );
 
+const HabitHeads = ({ called, hasCircles }: { readonly called: string; readonly hasCircles: boolean }) => (
+  <thead>
+    {hasCircles && (
+      <tr>
+        {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- a table's empty corner, not a control */}
+        <td colSpan={2} className={css['plain']} />
+        <th colSpan={HABIT_SCALE.length} className={`${css['plain']} ${css['circle']}`}>
+          {called}’s Own Rating
+        </th>
+      </tr>
+    )}
+    <tr>
+      <th>Work Habit</th>
+      <th className={css['rating']}>Teacher</th>
+      {hasCircles &&
+        HABIT_SCALE.map(word => (
+          <th key={word} className={css['circle']}>
+            {word}
+          </th>
+        ))}
+    </tr>
+  </thead>
+);
+
 export function Habits({ part, cut }: { readonly part: PartOf<'habits'>; readonly cut: Cut }) {
   const { table, called } = part;
   const { rows, hasCircles } = table;
@@ -229,18 +253,7 @@ export function Habits({ part, cut }: { readonly part: PartOf<'habits'>; readonl
         How often {called} showed each habit this term.{ask}
       </p>
       <table className={`${css['table']} ${css['form']}`}>
-        <thead>
-          <tr>
-            <th>Work Habit</th>
-            <th className={css['rating']}>Teacher</th>
-            {hasCircles &&
-              HABIT_SCALE.map(word => (
-                <th key={word} className={css['circle']}>
-                  {word}
-                </th>
-              ))}
-          </tr>
-        </thead>
+        <HabitHeads called={called} hasCircles={hasCircles} />
         <tbody>
           {within(rows, cut).map(({ key, name, about, rating }) => (
             <tr key={key} data-cut>

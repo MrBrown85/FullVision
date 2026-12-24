@@ -86,6 +86,10 @@
   translate: -50%;
 }
 
+.after[data-raised] {
+  bottom: 84px;
+}
+
 .after > p {
   display: flex;
   align-items: center;

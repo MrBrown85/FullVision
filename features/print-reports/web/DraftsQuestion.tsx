@@ -1,3 +1,4 @@
+import { Button } from 'react-aria-components';
 import type { DraftsLeftOut } from '../../../data-api/reportPrint.ts';
 import { Box } from '../../../ui/Box.tsx';
 import { LABELS, WORDS } from '../model/labels.ts';
@@ -13,15 +14,14 @@ export function DraftsQuestion(props: {
 }) {
   const { drafts, onAnswer } = props;
   const button = (name: string, answer: DraftsAnswer, look: string) => (
-    <button
-      type="button"
-      className={css[look]}
+    <Button
+      className={css[look] ?? ''}
       // oxlint-disable-next-line jsx-a11y/no-autofocus -- a Return can't be undone, so the keyboard starts on Cancel
       autoFocus={answer === 'cancel'}
-      onClick={() => onAnswer(answer)}
+      onPress={() => onAnswer(answer)}
     >
       {name}
-    </button>
+    </Button>
   );
   return (
     <Box title={draftsTitle(drafts.count)} onClose={() => onAnswer('cancel')}>

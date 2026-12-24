@@ -134,6 +134,10 @@
   vertical-align: bottom;
 }
 
+.table thead .plain {
+  border-bottom: 0;
+}
+
 .table .figure {
   text-align: right;
   white-space: nowrap;
@@ -411,7 +415,7 @@
 }
 
 /* The line under a statement that has none: there to type in, and nothing on paper. */
-.about.noPrompt {
+.form .about.noPrompt {
   display: none;
 }
 

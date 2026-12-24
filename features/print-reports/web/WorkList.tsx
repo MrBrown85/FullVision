@@ -18,14 +18,14 @@ const linesOf = ({ groups }: AssessmentList): readonly Line[] =>
   ]);
 
 /** Wide enough for the longest of what each column holds, in either typeface a report prints in. */
-function widthsOf({ columns, groups }: AssessmentList): string {
+function widthsOf({ columns, groups }: AssessmentList, isTwoColumns: boolean): string {
   const longest = (at: number) =>
     Math.max(0, ...groups.flatMap(({ rows }) => rows.map(({ cells }) => cells[at]?.length ?? 0)));
   const wide = ({ key, title }: Column, at: number): string => {
     const px = Math.ceil(Math.max(longest(at), title.length) * 7.4) + 4;
     switch (key) {
       case 'title':
-        return 'minmax(200px, 1fr)';
+        return `minmax(${isTwoColumns ? 0 : 200}px, 1fr)`;
       case 'category':
         return `minmax(100px, ${Math.min(px, 210)}px)`;
       case 'number':
@@ -81,7 +81,7 @@ function Lines(props: {
 }) {
   const { part, lines, from, to } = props;
   const { columns } = part.list;
-  const style = { '--columns': widthsOf(part.list) };
+  const style = { '--columns': widthsOf(part.list, part.isTwoColumns) };
   const first = lines[from];
   return (
     <div>
