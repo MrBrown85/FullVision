@@ -254,8 +254,9 @@ extension PageInWindow {
       words, replacementRange: NSRange(location: 0, length: ((editor?.string ?? "") as NSString).length))
   }
 
+  /// A key, as the app hands it to the window it is for: one that isn't in front gets none from the app itself.
   fileprivate func key(_ letters: String, _ code: UInt16, _ held: NSEvent.ModifierFlags = []) throws {
-    NSApplication.shared.sendEvent(
+    spoken.window.sendEvent(
       try #require(
         NSEvent.keyEvent(
           with: .keyDown, location: .zero, modifierFlags: held, timestamp: ProcessInfo.processInfo.systemUptime,
