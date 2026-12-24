@@ -19,8 +19,9 @@ globalThis.addEventListener = realListen;
 
 const CID = 'phone-back-return';
 const QUIZ = 'quiz';
-const state = sid => GradeState.stateOf(CID, sid, QUIZ);
-const grade = (sid, points) => Grader.setPoints(CID, sid, QUIZ, points);
+const LAB = 'lab';
+const state = (sid, aid = QUIZ) => GradeState.stateOf(CID, sid, aid);
+const grade = (sid, points, aid = QUIZ) => Grader.setPoints(CID, sid, aid, points);
 const stack = () => document.getElementById('m-nav-stack');
 const toast = () => document.getElementById('m-toast').textContent;
 const leaveTheApp = () => heard.pagehide.forEach(fn => fn());
@@ -33,14 +34,14 @@ function openCard(index) {
 }
 const takeBack = () => stack().querySelector('#m-grade-return-act [data-m-take-back]');
 
-function returnFromList() {
+function returnFromList(aid = QUIZ) {
   // html-safe: MGrade.renderPicker escapes names and text; a test page
   stack().innerHTML = MGrade.renderPicker(CID);
   MGrade.filterAssessments(CID, 'toreturn');
-  MGrade.askReturnAll(CID, QUIZ, stack().querySelector('[data-action="m-grade-return-all"]'));
+  MGrade.askReturnAll(CID, aid, stack().querySelector('[data-action="m-grade-return-all"]'));
   document.querySelector('#m-sheet-container .m-confirm-ok').onclick();
 }
-const returnFromCard = sid => MGrade.returnFromCard(CID, QUIZ, sid, null, () => {});
+const returnFromCard = (sid, aid = QUIZ) => MGrade.returnFromCard(CID, aid, sid, null, () => {});
 
 let stubDocument;
 beforeEach(() => {
@@ -56,7 +57,10 @@ beforeEach(() => {
   seedClass(CID, {
     students: ['s0', 's1'].map(id => ({ id, firstName: 'Kid', lastName: id })),
     learningMaps: { subjects: [], sections: [], _customized: true },
-    assessments: [{ id: QUIZ, title: 'Quiz', scoreMode: 'points', maxPoints: 10, tagIds: [], date: '2026-10-02' }],
+    assessments: [
+      { id: QUIZ, title: 'Quiz', scoreMode: 'points', maxPoints: 10, tagIds: [], date: '2026-10-02' },
+      { id: LAB, title: 'Lab', scoreMode: 'points', maxPoints: 10, tagIds: [], date: '2026-10-03' },
+    ],
     courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
   });
   vi.stubGlobal('getActiveCourse', () => CID);
@@ -82,7 +86,7 @@ it('a Take Back left alone takes the grade back when its six seconds are up', ()
 });
 
 it.each([
-  ['Return N Graded in To Return', returnFromList],
+  ['Return N Graded in To Return', () => returnFromList()],
   ["Return on a student's card", () => returnFromCard('s0')],
 ])('%s: a grade changed and returned while its Take Back waits stays returned, and the message goes', (_, press) => {
   grade('s0', 9);
@@ -98,7 +102,7 @@ it.each([
 });
 
 it.each([
-  ['Return N Graded in To Return', returnFromList],
+  ['Return N Graded in To Return', () => returnFromList()],
   ["Return on a student's card", () => returnFromCard('s1')],
 ])("%s: a Return of someone else's grade leaves the waiting Take Back to finish", (_, press) => {
   grade('s1', 6);
@@ -106,6 +110,17 @@ it.each([
   expect(toast()).toContain('Taking back');
   vi.advanceTimersByTime(7000);
   expect([state('s0'), state('s1')]).toEqual([GradeState.DRAFT, GradeState.RETURNED]);
+});
+
+it.each([
+  ['Return N Graded in To Return', () => returnFromList(LAB)],
+  ["Return on a student's card", () => returnFromCard('s0', LAB)],
+])("%s: a Return of the student's other assessment leaves the waiting Take Back to finish", (_, press) => {
+  grade('s0', 6, LAB);
+  press();
+  expect(state('s0', LAB)).toBe(GradeState.RETURNED);
+  vi.advanceTimersByTime(7000);
+  expect([state('s0'), state('s0', LAB)]).toEqual([GradeState.DRAFT, GradeState.RETURNED]);
 });
 
 it('a message that has taken the place of the Take Back stays when the Take Back is dropped', () => {
