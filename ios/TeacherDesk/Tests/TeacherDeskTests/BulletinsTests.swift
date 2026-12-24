@@ -63,11 +63,12 @@ struct BulletinsTests {
         !$0.isSubviewCollapsed($0.arrangedSubviews[0]) && $0.arrangedSubviews[0].frame.width > 1
       } == true
     }
+    func names() -> [String] { page.spoken.window.toolbar?.items.map(\.itemIdentifier.rawValue) ?? [] }
     func button() -> Bool {
-      page.spoken.window.toolbar?.items.contains { $0.itemIdentifier == .toggleSidebar } == true
+      names().contains { $0.localizedCaseInsensitiveContains("toggleSidebar") }
     }
     try await until { list() }
-    #expect(button())
+    #expect(button(), "\(names())")
     desk.place = .starters
     try await until { !list() && !button() }
     desk.place = .page(.observations)
