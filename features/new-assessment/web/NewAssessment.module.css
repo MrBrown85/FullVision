@@ -108,7 +108,7 @@
 
 /* Together at the right, on a row of their own when the foot is narrow. */
 .answers {
-  display: flex;
+  display: contents;
   gap: var(--space-2);
   margin-left: auto;
 }
