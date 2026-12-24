@@ -298,6 +298,19 @@ test.describe('signed in', () => {
     expect(await sent(page)).toEqual(['post_bulletin']);
   });
 
+  test('with no internet a file is refused, and the draft is kept (R5)', async ({ page, context }) => {
+    const chooser = page.waitForEvent('filechooser');
+    await button(page, 'Add a File').click();
+    await (await chooser).setFiles([{ name: 'Form.png', mimeType: 'image/png', buffer: PNG }]);
+    await expect(form(page).getByRole('listitem')).toContainText('Form');
+    await context.setOffline(true);
+    await button(form(page), 'Post').click();
+    await expect(form(page)).toContainText('A file needs a connection. Your draft is kept');
+    await expect(form(page).getByRole('listitem')).toContainText('Form');
+    await expect(button(form(page), 'Post')).toBeEnabled();
+    expect(await sent(page)).toEqual([]);
+  });
+
   test('a refused edit is back in the box with why, and what was there is back too (V9 V11)', async ({ page }) => {
     await choose(page, 'From before', 'Edit');
     await button(form(page), 'Save').click();

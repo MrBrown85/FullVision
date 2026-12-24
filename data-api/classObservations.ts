@@ -115,7 +115,7 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
     const note = fieldsOf(row);
     const { id, studentId, competencyId } = note;
     const when = whenOf(note, clock);
-    if (!when || isDeleted(textOf(studentId), textOf(id))) return [];
+    if (!when || isDeleted(toStudentId(studentId), toObservationId(id))) return [];
     return {
       id: toObservationId(id),
       studentId: toStudentId(studentId),

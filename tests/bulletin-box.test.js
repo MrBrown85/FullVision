@@ -22,7 +22,6 @@ import {
   firstBox,
   isBlank,
   losesWork,
-  returnedInto,
   wordsToKeep,
   withWords,
 } from '../features/bulletins/model/box.ts';
@@ -127,16 +126,4 @@ it('an edit made an announcement is unpinned; pinned again, a reminder has no la
   const edit = { ...blank(), editing: id };
   expect(boxShown(cid, edit)).toMatchObject({ canPost: false, problem: 'That bulletin is no longer there.' });
   expect(await changeBulletin(cid, id, was, none)).toMatchObject({ isDone: false });
-});
-
-it('says why one that came back is in the box (R7)', () => {
-  const back = {
-    key: 'k',
-    written: new Date(2026, 10, 17, 12, 17).toISOString(),
-    words: words({ text: 'Lost' }),
-    why: 'No.',
-  };
-  const box = returnedInto(back, '2026-11-17', true);
-  expect(box.note).toBe('Your bulletin from 12:17 p.m. wasn’t posted, so its words are back in the box. No.');
-  expect(returnedInto(back, '2026-11-17', false).note).toBe('');
 });

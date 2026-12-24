@@ -130,7 +130,7 @@ export const readObservationsOn = kept((classId: ClassId, assessmentId: Assessme
     .filter(
       row =>
         fieldsOf(row['assignmentContext'])['assessmentId'] === assessmentId &&
-        !isDeleted(textOf(row['studentId']), textOf(row['id'])),
+        !isDeleted(toStudentId(row['studentId']), toObservationId(row['id'])),
     )
     .map(row => ({
       id: toObservationId(row['id']),
