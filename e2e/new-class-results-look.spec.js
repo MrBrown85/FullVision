@@ -83,70 +83,75 @@ const painted = element =>
     return { page, buttonEdge, fill, edge: borderTopStyle === 'none' ? 'none' : borderTopColor, stroke };
   });
 
+/** Each level that has scores is drawn, no two of them alike. */
+const areTold = async (parts, by) => {
+  const colours = new Map();
+  for (const part of await parts.all()) {
+    const { page: behind, [by]: colour } = await painted(part);
+    expect(colour).not.toBe(behind);
+    colours.set(await part.getAttribute('data-level'), colour);
+  }
+  expect(colours.size).toBeGreaterThan(1);
+  expect(new Set(colours.values()).size).toBe(colours.size);
+};
+
+/** Each chart of Score Spread, its parts, and what in it is only a colour. */
+const CHARTS = [
+  ['Bars', page => panel(page).locator('button[aria-label*=" scored "] [data-level]'), 'fill'],
+  ['Donut', page => panel(page).locator('circle[data-level]'), 'stroke'],
+  ['Dots', page => panel(page).locator('a[data-level]'), 'fill'],
+];
+
+const COUNTS = [
+  ['a count of a level', LEVELS, '5 Developing on Communication'],
+  ['a count of readers', 'Reading Check', /^\d+ .* at Middle/],
+];
+
+/** The middle of an element's words. */
+const middleOf = element =>
+  element.evaluate(el => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const { x, y, width } = range.getBoundingClientRect();
+    return { x: x + width / 2, y };
+  });
+
 for (const colorScheme of ['light', 'dark']) {
   const forced = { colorScheme, forcedColors: 'active' };
 
-  test(`in High Contrast the bars, the donut and the dots keep their colours (E1 E2 E3, ${colorScheme})`, async ({
-    page,
-  }) => {
-    await page.emulateMedia(forced);
-    await openGradebook(page);
-    await open(page, POINTS);
-    const pick = async (from, to) => {
-      await button(page, `Score Spread as ${from}`).click();
-      await page.getByRole('menuitemradio', { name: to, exact: true }).click();
-    };
-    /** Each level that has scores is drawn, no two of them alike. */
-    const areTold = async (parts, by) => {
-      const colours = new Map();
-      for (const part of await parts.all()) {
-        const { page: behind, [by]: colour } = await painted(part);
-        expect(colour).not.toBe(behind);
-        colours.set(await part.getAttribute('data-level'), colour);
+  for (const [chart, parts, by] of CHARTS)
+    test(`in High Contrast the levels in the ${chart} can be told apart (E1 E2 E3, ${colorScheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia(forced);
+      await openGradebook(page);
+      await open(page, POINTS);
+      if (chart !== 'Bars') {
+        await button(page, 'Score Spread as Bars').click();
+        await page.getByRole('menuitemradio', { name: chart, exact: true }).click();
       }
-      expect(colours.size).toBeGreaterThan(1);
-      expect(new Set(colours.values()).size).toBe(colours.size);
-    };
-    await areTold(panel(page).locator('button[aria-label*=" scored "] [data-level]'), 'fill');
-    await pick('Bars', 'Donut');
-    await areTold(panel(page).locator('circle[data-level]'), 'stroke');
-    await pick('a Donut', 'Dots');
-    await areTold(panel(page).locator('a[data-level]'), 'fill');
-  });
+      await expect(parts(page).first()).toBeVisible();
+      await areTold(parts(page), by);
+    });
 
-  test(`in High Contrast a count has an edge, and its number stays where it was (D1 G2, ${colorScheme})`, async ({
-    page,
-  }) => {
-    await withMore(page);
-    for (const [work, words] of [
-      [LEVELS, '5 Developing on Communication'],
-      ['Reading Check', /^\d+ .*Middle/],
-    ]) {
+  for (const [what, work, words] of COUNTS)
+    test(`in High Contrast ${what} has an edge, and stays where it was (D1 G2, ${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme, forcedColors: 'none' });
+      await withMore(page);
       await open(page, work);
       const count = panel(page).getByRole('button', { name: words }).first();
-      const middle = () =>
-        count.evaluate(el => {
-          const range = document.createRange();
-          range.selectNodeContents(el);
-          const { x, y, width } = range.getBoundingClientRect();
-          return { x: x + width / 2, y };
-        });
-      const before = await middle();
       expect((await painted(count)).edge).toBe('none');
+      const before = await middleOf(count);
       await page.emulateMedia(forced);
       const { edge, buttonEdge, page: behind } = await painted(count);
       expect(edge).toBe(buttonEdge);
       expect(edge).not.toBe(behind);
-      const after = await middle();
+      const after = await middleOf(count);
       expect(after.x).toBeCloseTo(before.x, 0);
       expect(after.y).toBeCloseTo(before.y, 0);
-    }
-  });
+    });
 
-  test(`in High Contrast the averages beside this one can still be read off (C8 C9, ${colorScheme})`, async ({
-    page,
-  }) => {
+  test(`in High Contrast another class’s average shows how full it is (C8, ${colorScheme})`, async ({ page }) => {
     await page.emulateMedia(forced);
     await withMore(page);
     await open(page, LEVELS);
@@ -154,10 +159,17 @@ for (const colorScheme of ['light', 'dark']) {
     const [whole, filled] = [await painted(track), await painted(track.locator('span'))];
     expect(filled.fill).not.toBe(whole.page);
     expect(filled.fill).not.toBe(whole.fill);
-    const line = panel(page)
+  });
+
+  test(`in High Contrast this one is filled among the earlier averages (C9, ${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia(forced);
+    await openGradebook(page);
+    await open(page, LEVELS);
+    const dots = panel(page)
       .getByRole('img', { name: /^Earlier in Labs/ })
-      .locator('xpath=following-sibling::*[1]');
-    const [own, earlier] = [await painted(line.locator('i[data-this]')), await painted(line.locator('i').first())];
+      .locator('xpath=following-sibling::*[1]')
+      .locator('i');
+    const [earlier, own] = [await painted(dots.first()), await painted(dots.last())];
     expect(own.fill).not.toBe(own.page);
     expect(own.fill).not.toBe(earlier.fill);
   });
