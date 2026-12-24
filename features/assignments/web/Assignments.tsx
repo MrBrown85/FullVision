@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import type { AssignView } from '../../../data-api/assignView.ts';
+import { useEffect, useState } from 'react';
 import { readAssignView, setAssignView } from '../../../data-api/assignView.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -9,6 +8,7 @@ import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { WorkShow } from '../model/asked.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Assignments.module.css';
+import { BulkEdit } from './bulk/BulkEdit.tsx';
 import { Cards } from './Cards.tsx';
 import { DeletedBox } from './DeletedBox.tsx';
 import type { PageShared } from './pageContext.ts';
@@ -75,7 +75,7 @@ function Views(
 ) {
   const { classId, asks, student, onOver, page } = props;
   const { list } = page;
-  const [view, setView] = useView(asks);
+  const view = useView(asks);
   const [preview, setPreview] = useState<WorkShow | null>(null);
   return (
     <div className={css['page']}>
@@ -83,7 +83,7 @@ function Views(
       <Toolbar
         list={list}
         view={view}
-        onView={setView}
+        onView={setAssignView}
         hasPicker={!props.hasList || view !== 'assess'}
         onPreview={setPreview}
         onStudent={props.onStudent}
@@ -93,7 +93,8 @@ function Views(
       />
       {student && <Grading classId={classId} student={student} />}
       <div className={css['scroll']} data-scrolls>
-        <Cards list={list} preview={preview} linked={asks.open} onFolder={page.onFolder} />
+        {view === 'bulk' && <BulkEdit />}
+        {view === 'assess' && <Cards list={list} preview={preview} linked={asks.open} onFolder={page.onFolder} />}
       </div>
     </div>
   );
@@ -102,12 +103,10 @@ function Views(
 /** The view this device was left on. A link to one of Show's choices opens the cards, whichever that was. */
 function useView({ show }: Asks) {
   const kept = useDoor(readAssignView);
-  const [isLinked, setLinked] = useState(show !== null);
-  const choose = (view: AssignView) => {
-    setLinked(false);
-    setAssignView(view);
-  };
-  return [isLinked ? 'assess' : kept, choose] as const;
+  useEffect(() => {
+    if (show) setAssignView('assess');
+  }, [show]);
+  return kept;
 }
 
 const Message = ({ told: { last, undo, drop } }: { readonly told: ReturnType<typeof useTold> }) =>

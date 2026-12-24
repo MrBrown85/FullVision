@@ -99,6 +99,14 @@ export function moveWorkBeside(classId: ClassId, id: AssessmentId, beside: Asses
   }));
 }
 
+/** Puts work just before or after another in the class's order. It stays in its module. */
+export function moveRow(classId: ClassId, id: AssessmentId, beside: AssessmentId, isAfter: boolean): void {
+  const order = readAssignments(classId).flatMap(work => (work.id === id ? [] : [work.id]));
+  const at = order.indexOf(beside);
+  if (at < 0) return;
+  saveWorkOrder(classId, [...order.slice(0, at + Number(isAfter)), id, ...order.slice(at + Number(isAfter))]);
+}
+
 /** Puts work in a module, or with null in none. It keeps its place in the class's order. */
 export function moveWorkTo(classId: ClassId, ids: readonly AssessmentId[], moduleId: ModuleId | null): void {
   const moved: ReadonlySet<unknown> = new Set(ids);

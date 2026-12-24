@@ -2,13 +2,15 @@ import type { PointerEvent } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AssessmentId, ClassId, ModuleId } from '../../../data-api/ids.ts';
 import { assessmentIdNow, moduleIdNow, toAssessmentId, toModuleId } from '../../../data-api/ids.ts';
-import { moveModule, moveWorkBeside, moveWorkTo, stackWork } from '../../../data-api/workOrder.ts';
+import { moveModule, moveRow, moveWorkBeside, moveWorkTo, stackWork } from '../../../data-api/workOrder.ts';
 import { UNGROUPED } from '../model/asked.ts';
 
 /** What is dragged, by its grip. */
 export type Moved =
   | { readonly what: 'work'; readonly id: AssessmentId; readonly isLoose: boolean }
-  | { readonly what: 'module'; readonly id: ModuleId };
+  | { readonly what: 'module'; readonly id: ModuleId }
+  /** A row of Bulk Edit: it takes a new place, and stays in its module. */
+  | { readonly what: 'row'; readonly id: AssessmentId };
 
 /** Where it would land: beside a card or a folder, into a folder, or onto a card to make a module of the two. */
 interface Landing {
@@ -106,7 +108,8 @@ function landingAt({ clientX, clientY }: PointerEvent<HTMLElement>, moved: Moved
   if (card && id) {
     const part = partOf(card, clientY);
     const isMiddle = part > 1 / 3 && part < 2 / 3;
-    if (isMiddle && moved.isLoose && card.dataset['loose'] !== undefined) return { on: id, how: 'stack' };
+    if (isMiddle && moved.what === 'work' && moved.isLoose && card.dataset['loose'] !== undefined)
+      return { on: id, how: 'stack' };
     return { on: id, how: part < 0.5 ? 'before' : 'after' };
   }
   return key ? { on: key, how: 'into' } : null;
@@ -126,6 +129,7 @@ function land(props: Parameters<typeof useMoving>[0], moved: Moved, { on, how }:
     return;
   }
   const id = assessmentIdNow(moved.id);
+  if (moved.what === 'row') return moveRow(classId, id, toAssessmentId(on), how === 'after');
   if (how === 'into') moveWorkTo(classId, [id], on === UNGROUPED ? null : toModuleId(on));
   else if (how === 'stack') {
     const made = stackWork(classId, id, toAssessmentId(on));
