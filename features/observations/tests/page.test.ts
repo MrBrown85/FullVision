@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { toClassId } from '../../../data-api/ids.ts';
 import { NO_FILTERS } from '../model/filters.ts';
 import { readObservations } from '../model/page.ts';
-import { ana, ben, madeNote, resilience } from './made.ts';
+import { ana, ben, madeNote } from './made.ts';
 
 const TERM = { number: 1, name: 'Term 1', starts: '2026-09-08', ends: '2026-11-13' };
 type Door = NonNullable<Parameters<typeof readObservations>[2]>;
@@ -16,7 +16,6 @@ const door: Door = {
   readStudents: () => [ana, ben],
   readTerms: () => [TERM],
   readMap: () => [],
-  readTags: () => [{ name: 'Tags', tags: [resilience] }],
   readToday: () => '2026-10-16',
 };
 const read = (more: Partial<Door> = {}, filters = NO_FILTERS, uncovered: readonly string[] = []) =>
@@ -26,7 +25,7 @@ it('gives the whole page as plain values, which reach the Mac unchanged', () => 
   const page = read({}, { ...NO_FILTERS, students: [ben.id] });
   expect(page.feed.days[0]).toMatchObject({ name: 'Today', count: '1 Observation' });
   expect(page.chips.map(({ text }) => text)).toEqual(['Ben Lee']);
-  expect(page).toMatchObject({ isFiltered: true, hasTerms: true, tags: [{ name: 'Tags' }] });
+  expect(page).toMatchObject({ isFiltered: true });
   expect(JSON.parse(JSON.stringify(page))).toEqual(page);
 });
 

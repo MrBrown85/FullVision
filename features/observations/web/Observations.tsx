@@ -6,7 +6,7 @@ import { trySavingAgain } from '../../../data-api/saving.ts';
 import { DaySection } from '../../../ui/DaySection.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
 import type { Feed } from '../model/feed.ts';
-import { toggled } from '../model/filters.ts';
+import { tagTicked, typeTicked } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import { FindBar } from './FindBar.tsx';
 import type { FilterBy } from './ObservationCard.tsx';
@@ -92,8 +92,8 @@ function useCards(page: ReturnType<typeof useFeed>, filter: RefObject<HTMLButton
     if (from && !from.isConnected) filter.current?.focus();
   };
   const by: FilterBy = {
-    type: (type, from) => act(() => page.setFilters({ ...filters, types: toggled(filters.types, type) }), from),
-    tag: (tag, from) => act(() => page.setFilters({ ...filters, tags: toggled(filters.tags, tag) }), from),
+    type: (type, from) => act(() => page.setFilters(typeTicked(filters, type)), from),
+    tag: (tag, from) => act(() => page.setFilters(tagTicked(filters, tag)), from),
   };
   // Hidden again, words that a search found are no longer looked in.
   const toggle = (key: string) => act(() => page.toggle(key), document.activeElement);

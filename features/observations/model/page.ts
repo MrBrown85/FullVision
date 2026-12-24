@@ -7,8 +7,7 @@ import {
 } from '../../../data-api/classObservations.ts';
 import { readClassState, readTerms } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import type { TagGroup } from '../../../data-api/observations.ts';
-import { readMap, readTags } from '../../../data-api/observations.ts';
+import { readMap } from '../../../data-api/observations.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { FeedAsked, Feed } from './feed.ts';
 import { feedOf } from './feed.ts';
@@ -20,10 +19,6 @@ export interface ObservationsPage {
   readonly chips: readonly NoteChip[];
   /** A filter is on, other than the search and Open Concerns: Filter is blue, and Clear Filters works. */
   readonly isFiltered: boolean;
-  /** The tags the panel offers, under their headings. */
-  readonly tags: readonly TagGroup[];
-  /** The panel offers This Term. */
-  readonly hasTerms: boolean;
 }
 
 const DOOR = {
@@ -34,7 +29,6 @@ const DOOR = {
   readStudents,
   readTerms,
   readMap,
-  readTags,
   readToday,
 };
 
@@ -43,14 +37,13 @@ export function readObservations(classId: ClassId, asked: FeedAsked, door = DOOR
   // One picked and then withdrawn is no longer picked: their notes went with them.
   const inClass = new Set(students.map(({ id }) => id));
   const filters = { ...asked.filters, students: asked.filters.students.filter(id => inClass.has(id)) };
-  const terms = door.readTerms(classId);
   const noticed = {
     state: door.readClassState(classId),
     mayHaveOlder: door.readMayHaveOlder(classId),
     isOlderComing: door.readOlderComing(classId),
     notes: door.readClassObservations(classId),
     students,
-    terms,
+    terms: door.readTerms(classId),
     map: door.readMap(classId),
     today: door.readToday(classId),
   };
@@ -58,7 +51,5 @@ export function readObservations(classId: ClassId, asked: FeedAsked, door = DOOR
     feed: feedOf(noticed, { ...asked, filters }),
     chips: chips(filters, students),
     isFiltered: hasFilters(filters),
-    tags: door.readTags(classId),
-    hasTerms: terms.length > 0,
   };
 }

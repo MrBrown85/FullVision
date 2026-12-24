@@ -36,6 +36,7 @@ import {
   picked,
   toggled,
   withDate,
+  withoutChip,
   withRange,
 } from '../features/observations/model/filters.ts';
 
@@ -328,7 +329,7 @@ function chooseMore(roll, kind, filters, next) {
   if (kind === 11 && shown.length) {
     const chip = from(shown);
     todays.chipOff(chip.key);
-    return next(chip.without);
+    return next(withoutChip(filters, chip.key));
   }
   if (kind === 12 && roll(3) === 0) {
     todays.clear();

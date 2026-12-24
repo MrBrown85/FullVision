@@ -172,6 +172,14 @@ extension Rules {
     public let without: Filters
   }
 
+  public enum ChipKey: String, Codable, CaseIterable, Sendable {
+    case students
+    case tags
+    case types
+    case contexts
+    case date
+  }
+
   public struct Choices: Codable, Hashable, Sendable {
     public var view: View
     public var order: RowOrder
@@ -208,6 +216,11 @@ extension Rules {
     public let count: Double
   }
 
+  public struct ContextLine: Decodable, Hashable, Sendable, Identifiable {
+    public let id: ObservationContext
+    public let name: String
+  }
+
   public struct ContextNamed: Decodable, Hashable, Sendable, Identifiable {
     public let id: ObservationContext
     public let name: String
@@ -223,6 +236,11 @@ extension Rules {
     case week
     case term
     case custom
+  }
+
+  public struct DateLine: Decodable, Hashable, Sendable, Identifiable {
+    public let id: DateChoice
+    public let name: String
   }
 
   public struct DotShown: Decodable, Hashable, Sendable {
@@ -467,6 +485,7 @@ extension Rules {
     public let others: String
     public let time: String
     public let type: ObservationType?
+    public let typeName: String
     public let isOpenConcern: Bool
     public let privacy: String
     public let isCovered: Bool
@@ -479,16 +498,8 @@ extension Rules {
   }
 
   public struct NoteChip: Decodable, Hashable, Sendable {
-    public enum Key: String, Codable, CaseIterable, Sendable {
-      case students
-      case tags
-      case types
-      case contexts
-      case date
-    }
-    public let key: Key
+    public let key: ChipKey
     public let text: String
-    public let without: NoteFilters
   }
 
   public struct NoteDay: Decodable, Hashable, Sendable {
@@ -521,6 +532,13 @@ extension Rules {
     }
   }
 
+  public struct NoteLists: Decodable, Hashable, Sendable {
+    public let tags: [TagGroup]
+    public let types: [TypeLine]
+    public let contexts: [ContextLine]
+    public let dates: [DateLine]
+  }
+
   public struct NoteShown: Decodable, Hashable, Sendable {
     public let about: String
     public let everyone: [Student]
@@ -546,8 +564,6 @@ extension Rules {
     public let feed: Feed
     public let chips: [NoteChip]
     public let isFiltered: Bool
-    public let tags: [TagGroup]
-    public let hasTerms: Bool
   }
 
   public struct Offer: Decodable, Hashable, Sendable, Identifiable {
@@ -709,6 +725,11 @@ extension Rules {
     public let message: String
     public let yes: String
     public let isDanger: Bool
+  }
+
+  public enum RangeSide: String, Codable, CaseIterable, Sendable {
+    case from
+    case to
   }
 
   public struct ReadingPart: Decodable, Hashable, Sendable {
@@ -1014,6 +1035,12 @@ extension Rules {
     public let places: [TrendPlace]
   }
 
+  public struct TypeLine: Decodable, Hashable, Sendable, Identifiable {
+    public let id: ObservationType
+    public let name: String
+    public let colour: String
+  }
+
   public struct TypeNamed: Decodable, Hashable, Sendable, Identifiable {
     public let id: ObservationType
     public let name: String
@@ -1275,6 +1302,8 @@ extension Rules {
   public func classBadge(_ of: ClassDetails) async throws -> String { try await ask("classBadge", of) }
   public func classHeader(_ of: ClassDetails, assessments: Double, competencies: Double) async throws -> String { try await ask("classHeader", of, assessments, competencies) }
   public func classLine(_ of: ClassDetails) async throws -> String { try await ask("classLine", of) }
+  public func cleared(_ filters: NoteFilters) async throws -> NoteFilters { try await ask("cleared", filters) }
+  public func contextTicked(_ filters: NoteFilters, context: ObservationContext) async throws -> NoteFilters { try await ask("contextTicked", filters, context) }
   public func draftAdded(_ draft: Draft, offered: [Student]) async throws -> Sent { try await ask("draftAdded", draft, offered) }
   public func draftTyped(_ draft: Draft, caret: Double) async throws -> Written { try await ask("draftTyped", draft, caret) }
   public func exportFile(_ classId: ClassId) async throws -> ExportFile { try await ask("exportFile", classId) }
@@ -1288,10 +1317,12 @@ extension Rules {
   public func nameCardAt(_ classId: ClassId, studentId: StudentId) async throws -> NameCardShown { try await ask("nameCardAt", classId, studentId) }
   public func nameChose(_ row: NameRow, id: String) async throws -> NameChose { try await ask("nameChose", row, id) }
   public func nameMenuAt(_ row: NameRow) async throws -> [[NameMenuLine]] { try await ask("nameMenuAt", row) }
+  public func noteLists(_ classId: ClassId, typed: String) async throws -> NoteLists { try await ask("noteLists", classId, typed) }
   public func noteShown(_ draft: Draft) async throws -> NoteShown { try await ask("noteShown", draft) }
   public func offerTook(_ draft: Draft, caret: Double, id: String) async throws -> Written { try await ask("offerTook", draft, caret, id) }
   public func offersAt(_ draft: Draft, caret: Double) async throws -> Offers? { try await ask("offersAt", draft, caret) }
   public func openDraft(_ about: Subject, kept: Draft?) async throws -> Draft { try await ask("openDraft", about, kept) }
+  public func openFeed() async throws -> FeedAsked { try await ask("openFeed") }
   public func openPrintBox(_ classId: ClassId) async throws -> PrintChoices { try await ask("openPrintBox", classId) }
   public func readObservations(_ classId: ClassId, asked: FeedAsked) async throws -> ObservationsPage { try await ask("readObservations", classId, asked) }
   public func readPrintBox(_ classId: ClassId, choices: PrintChoices, shown: [AssessmentId]?) async throws -> PrintBox { try await ask("readPrintBox", classId, choices, shown) }
@@ -1302,16 +1333,22 @@ extension Rules {
   public func resultsAt(_ classId: ClassId, assessmentId: AssessmentId, look: ResultsLook?, key: String?, copies: [WorkCopy]) async throws -> ResultsShown? { try await ask("resultsAt", classId, assessmentId, look, key, copies) }
   public func returnAsked(_ work: Work) async throws -> Question? { try await ask("returnAsked", work) }
   public func returnConfirmed(_ work: Work) async throws -> Bool { try await ask("returnConfirmed", work) }
+  public func showMore(_ asked: FeedAsked) async throws -> FeedAsked { try await ask("showMore", asked) }
   public func sizesOf(_ measured: Measured) async throws -> Sizes { try await ask("sizesOf", measured) }
   public func starterKept(_ draft: Draft, starter: NewStarter) async throws -> Draft? { try await ask("starterKept", draft, starter) }
   public func starterOf(_ draft: Draft) async throws -> NewStarter { try await ask("starterOf", draft) }
   public func starterTook(_ draft: Draft, id: StarterId, start: Double, end: Double) async throws -> Written { try await ask("starterTook", draft, id, start, end) }
   public func stepped(_ view: View, at: Place?, key: String, hasShift: Bool, rows: Double, columns: Double) async throws -> Stepped { try await ask("stepped", view, at, key, hasShift, rows, columns) }
+  public func tagTicked(_ filters: NoteFilters, id: TagId) async throws -> NoteFilters { try await ask("tagTicked", filters, id) }
   public func takeBackConfirmed(_ work: Work) async throws { try await tell("takeBackConfirmed", work) }
   public func titleAt(_ x: Double, up: Double, ends: [Double]) async throws -> Double? { try await ask("titleAt", x, up, ends) }
   public func titleChose(_ work: Work, action: TitleAction) async throws -> TitleChose { try await ask("titleChose", work, action) }
   public func titleMenuAt(_ work: Work) async throws -> TitleMenu { try await ask("titleMenuAt", work) }
   public func toldBack(_ told: Told) async throws -> Undone? { try await ask("toldBack", told) }
   public func toldStands(_ told: Told) async throws -> Bool { try await ask("toldStands", told) }
+  public func typeTicked(_ filters: NoteFilters, type: ObservationType) async throws -> NoteFilters { try await ask("typeTicked", filters, type) }
+  public func withDate(_ filters: NoteFilters, choice: DateChoice) async throws -> NoteFilters { try await ask("withDate", filters, choice) }
   public func withNewTag(_ draft: Draft, name: String) async throws -> Draft { try await ask("withNewTag", draft, name) }
+  public func withRange(_ filters: NoteFilters, side: RangeSide, day: String) async throws -> NoteFilters { try await ask("withRange", filters, side, day) }
+  public func withoutChip(_ filters: NoteFilters, key: ChipKey) async throws -> NoteFilters { try await ask("withoutChip", filters, key) }
 }
