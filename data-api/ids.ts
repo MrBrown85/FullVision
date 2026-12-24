@@ -1,5 +1,8 @@
 // An id for each kind of thing, so a class's id can't be handed over as a student's. A new item has a local id until the
 // server names it; changes.ts says when an id moves.
+import './layer.ts';
+import { _resolveKnownId } from '../shared/data-pending-ids.ts';
+
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
 
@@ -28,6 +31,10 @@ function idOf<K extends string>(value: unknown, what: K): Id<K> {
   throw new Error(`A ${what} came without its id.`);
 }
 
+export const assessmentIdNow = (id: AssessmentId): AssessmentId => toAssessmentId(_resolveKnownId('assessment', id));
+
+/** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
+export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');

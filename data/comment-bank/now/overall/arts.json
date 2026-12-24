@@ -1,0 +1,266 @@
+{
+  "group": "Overall",
+  "subjects": ["arts"],
+  "sets": {
+    "strengths": {
+      "every": { "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n673",
+          "text": "{His} strongest skill is explaining the choices in a piece and what they add.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "reflecting" }
+        },
+        {
+          "id": "n674",
+          "text": "When {he} [talks|talk] about a piece, {he} can explain each choice and what it adds.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "reflecting" }
+        },
+        {
+          "id": "n675",
+          "text": "{His} highest marks are for explaining the choices behind a piece.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "reflecting" }
+        },
+        {
+          "id": "n676",
+          "text": "The skill marked highest so far is trying more than one idea before choosing one to develop.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "creating" }
+        },
+        {
+          "id": "n677",
+          "text": "Before {he} [develops|develop] an idea, {he} [tries|try] several and [chooses|choose] one.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "creating" }
+        },
+        {
+          "id": "n678",
+          "text": "The marks are highest for pieces that began with several ideas, not one.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "creating" }
+        },
+        {
+          "id": "n679",
+          "text": "Of {his} skills, the strongest is presenting work and explaining the ideas behind it.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "communicating" }
+        },
+        {
+          "id": "n680",
+          "text": "When {he} [presents|present] a piece, {he} can explain the ideas behind it.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n681",
+          "text": "{His} highest marks are for presenting work with its ideas explained.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "communicating" }
+        },
+        {
+          "id": "n682",
+          "text": "The skill {he} [has|have] shown most is connecting a piece to its time and place.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "connecting" }
+        },
+        {
+          "id": "n683",
+          "text": "When {he} [studies|study] a piece, {he} can place it in its time and place.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n684",
+          "text": "The highest marks so far are for linking a piece to its time and place.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "connecting" }
+        },
+        {
+          "id": "n685",
+          "text": "{His} strongest skill is practising one hard technique until it is steady.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "technique" }
+        },
+        {
+          "id": "n686",
+          "text": "When a technique is hard, {he} [practises|practise] it until it is steady.",
+          "needs": ["topSkill"],
+          "when": { "topSkill": "technique" }
+        },
+        {
+          "id": "n687",
+          "text": "Where {he} [has|have] practised a technique until it is steady, {his} marks are highest.",
+          "needs": ["strongSkill"],
+          "when": { "strongSkill": "technique" }
+        }
+      ]
+    },
+    "strengths-more": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n748",
+          "text": "{He} can plan a piece with a sketch or an outline before the final version begins.",
+          "when": { "topSkill": "planning" }
+        },
+        {
+          "id": "n749",
+          "text": "Before {he} [starts|start] a final version, {he} [makes|make] a sketch or an outline of the piece.",
+          "when": { "topSkill": "planning" }
+        },
+        {
+          "id": "n750",
+          "text": "Among {his} skills, planning each piece with a sketch or an outline is a strength.",
+          "when": { "topSkill": "planning" }
+        },
+        {
+          "id": "n751",
+          "text": "{He} can take feedback on a draft and change one part of the piece.",
+          "when": { "topSkill": "revising" }
+        },
+        {
+          "id": "n752",
+          "text": "When feedback arrives on a draft, {he} [uses|use] it to change one part of the piece.",
+          "when": { "topSkill": "revising" }
+        },
+        {
+          "id": "n753",
+          "text": "Feedback on a draft leads to a change in {his} next version of the piece.",
+          "when": { "topSkill": "revising" }
+        },
+        {
+          "id": "n754",
+          "text": "{He} can name the elements used in a piece and say what effect each one has.",
+          "when": { "topSkill": "elements" }
+        },
+        {
+          "id": "n755",
+          "text": "In a piece, {he} [names|name] each element used and the effect it has.",
+          "when": { "topSkill": "elements" }
+        },
+        {
+          "id": "n756",
+          "text": "Naming the elements in a piece, and the effect of each, is a strength {he} [has|have] shown.",
+          "when": { "topSkill": "elements" }
+        },
+        {
+          "id": "n757",
+          "text": "{He} can rehearse a part until the whole piece runs without a stop.",
+          "when": { "topSkill": "performing" }
+        },
+        {
+          "id": "n758",
+          "text": "In rehearsal, {he} [works|work] at a part until the whole piece can be performed without a stop.",
+          "when": { "topSkill": "performing" }
+        },
+        {
+          "id": "n759",
+          "text": "Rehearsing a part until the whole piece goes without a stop is a strength {he} [has|have] shown.",
+          "when": { "topSkill": "performing" }
+        },
+        {
+          "id": "n760",
+          "text": "{He} can read a line of music or a rhythm and play or clap it in time.",
+          "when": { "topSkill": "notation" }
+        },
+        {
+          "id": "n761",
+          "text": "Given a line of music or a rhythm, {he} [plays|play] or [claps|clap] it in time.",
+          "when": { "topSkill": "notation" }
+        },
+        {
+          "id": "n762",
+          "text": "Reading notation and playing or clapping it in time is a strength of {his} work.",
+          "when": { "topSkill": "notation" }
+        },
+        {
+          "id": "n763",
+          "text": "{He} can control the light and the framing before taking a photo or a shot.",
+          "when": { "topSkill": "camera" }
+        },
+        {
+          "id": "n764",
+          "text": "Before {he} [takes|take] a photo or a shot, {he} [sets|set] the light and the framing.",
+          "when": { "topSkill": "camera" }
+        },
+        {
+          "id": "n765",
+          "text": "Light and framing are decided before {he} [takes|take] each photo or shot.",
+          "when": { "topSkill": "camera" }
+        },
+        {
+          "id": "n766",
+          "text": "{He} can keep a record of each stage of a piece, with a note on what changed.",
+          "when": { "topSkill": "documenting" }
+        },
+        {
+          "id": "n767",
+          "text": "{His} journal shows each stage of a piece and what changed at each one.",
+          "when": { "topSkill": "documenting" }
+        },
+        {
+          "id": "n768",
+          "text": "At each stage of a piece, {he} [adds|add] a note on what changed to {his} record.",
+          "when": { "topSkill": "documenting" }
+        }
+      ]
+    },
+    "strengths-tie": {
+      "every": { "needs": ["topSkill"], "claims": ["strength"], "src": "new" },
+      "sentences": [
+        {
+          "id": "n940",
+          "text": "{He} can explain the choices in a piece and what they add.",
+          "when": { "topSkill": "reflecting" }
+        },
+        {
+          "id": "n941",
+          "text": "The choices in a piece, and what each adds, are things {he} can explain.",
+          "when": { "topSkill": "reflecting" }
+        },
+        {
+          "id": "n942",
+          "text": "{He} can try more than one idea before choosing one to develop.",
+          "when": { "topSkill": "creating" }
+        },
+        {
+          "id": "n943",
+          "text": "Several ideas are tried in {his} work before one is developed.",
+          "when": { "topSkill": "creating" }
+        },
+        {
+          "id": "n944",
+          "text": "{He} can present work and explain the ideas behind it.",
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n945",
+          "text": "Presenting a piece, with the ideas behind it, is a strength of {his} work.",
+          "when": { "topSkill": "communicating" }
+        },
+        {
+          "id": "n946",
+          "text": "{He} can connect a piece to the time and place that made it.",
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n947",
+          "text": "A piece and the time and place that made it are linked in {his} work.",
+          "when": { "topSkill": "connecting" }
+        },
+        {
+          "id": "n948",
+          "text": "{He} can practise a hard technique until it is steady.",
+          "when": { "topSkill": "technique" }
+        },
+        {
+          "id": "n949",
+          "text": "Hard techniques are practised in {his} work until they are steady.",
+          "when": { "topSkill": "technique" }
+        }
+      ]
+    }
+  }
+}
