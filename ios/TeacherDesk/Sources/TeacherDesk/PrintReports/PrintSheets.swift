@@ -183,8 +183,12 @@ struct ReportsPrintBox: View {
     let html = await model.canvas.does("picture", ["\(page)"]) ?? ""
     let scale = Self.tall / (size == .legal ? 1342 : 1054)
     _ = try? await picture.view.callAsyncJavaScript(
-      "document.body.innerHTML = html; document.body.style.zoom = scale", arguments: ["html": html, "scale": scale],
-      contentWorld: .defaultClient)
+      """
+      document.body.innerHTML = html;
+      document.documentElement.style.overflow = 'hidden';
+      // Not `zoom`: WebKit draws no letter under 9 px in that, so a small page's words would run into each other.
+      Object.assign(document.body.style, { width: '816px', transform: `scale(${scale})`, transformOrigin: '0 0' });
+      """, arguments: ["html": html, "scale": scale], contentWorld: .defaultClient)
   }
 
   private func pictured(_ box: Rules.PrintBoxShown?) -> some View {
