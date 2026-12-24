@@ -13,7 +13,7 @@ extension GradebookModel {
       guard let rows = shown?.sheet.rows else { return }
       let place = Rules.GraderPlace(
         classId: at.cell.classId, assessmentId: at.cell.assessmentId, studentId: at.cell.studentId,
-        order: rows.map(\.student.id), byGroup: false, opened: nil)
+        order: rows.map(\.student.id), byGroup: false, opened: nil, show: .all)
       let grader = await Grader.open(place, desk)
       grader?.early = early ?? []
       grading = grader
