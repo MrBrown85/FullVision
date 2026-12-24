@@ -147,10 +147,10 @@ it('compares files that say something, not only blank ones', () => {
 
 const pick = (...of) => fc.constantFrom(...of);
 const HEADING = pick('Name', 'First Name', 'LAST_NAME', 'Usual First Name', 'Pupil #', 'DOB', 'Date of birth (dd/mm/yyyy)', 'Birthday (mm-dd-yy)', 'Email', 'Parent 2 Email', 'Special Ed', 'ELL status', 'Sex', 'Pronoun', 'Homeroom', 'Block', '', '-', '#', 'Thing', 'Contact (home)', 'Ref 2'); // prettier-ignore
-const CELL = pick('', ' ', 'Kit Marsh', 'Marsh, Kit', 'Kit', '1234567', 'AB-123', '5/6/2012', '13/2/12', '2/13/12', '30/30/2012', '2012-2-30', '2012.05.15', '15 May 2012', 'Mai 15 2012', 'May 32 2012', 'k@a.example', 'k@a.example, m@b.example', 'k@', 'Q', 'q,p', 'ELL', 'yes', 'M', 'x', 'they/them', 'she / her', '-', '/', ',', '.', '#', '@', '"', 'a"b', 'two\nlines', '\ta', 'é’s'); // prettier-ignore
+const CELL = pick('', ' ', 'Kit Marsh', 'Marsh, Kit', 'Kit', '1234567', 'AB-123', '5/6/2012', '13/2/12', '2/13/12', '30/30/2012', '2012-2-30', '2012.05.15', '15 May 2012', 'Mai 15 2012', 'May 32 2012', 'k@a.example', 'k@a.example, m@b.example', 'k@', 'Q', 'q,p', 'ELL', 'yes', 'M', 'F', 'female', 'x', 'they/them', 'she / her', '-', '/', ',', '.', '#', '@', '"', 'a"b', 'two\nlines', '\ta', 'é’s'); // prettier-ignore
 const quoted = cell => (/["\n,\t]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell);
 
-it('reads the same on files made up of all of these, and on any text at all', () => {
+it('reads the same on files made up of all of these, and on any text at all', async () => {
   const { FC_RUNS = 400, FC_SEED } = process.env;
   const runs = { numRuns: Number(FC_RUNS), ...(FC_SEED && { seed: Number(FC_SEED) }) };
   const file = fc
@@ -164,14 +164,14 @@ it('reads the same on files made up of all of these, and on any text at all', ()
     .map(([hasHeadings, headings, rows, between, end]) =>
       [...(hasHeadings ? [headings] : []), ...rows].map(row => row.map(quoted).join(between)).join(end),
     );
-  fc.assert(
+  await fc.assert(
     fc.property(file, text => {
       expectSame(text);
     }),
     runs,
   );
   const marks = fc.string({ unit: pick('"', ',', '\t', '\n', '\r', ' ', 'a', '1', '@', '/'), maxLength: 40 });
-  fc.assert(
+  await fc.assert(
     fc.property(marks, text => {
       expect(rowsIn(text)).toEqual(today(text).cells);
     }),
