@@ -5219,6 +5219,12 @@ export function _demoEthanWritesLater(today) {
   return out;
 }
 
+/* The first right choice as the question is written. The key has them in the order of their ids, which are new each time
+   Demo Mode is made, so the sample's students would send another answer each time. */
+function _demoFirstRight(q) {
+  return q.choices.find(c => q.key.answer.indexOf(c.id) >= 0).id;
+}
+
 export function seedDemoQuizResults() {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return false;
   if (
@@ -5291,7 +5297,7 @@ export function seedDemoQuizResults() {
     var right = q.key.answer;
     var wrong = q.choices.filter(c => right.indexOf(c.id) < 0).map(c => c.id);
     // Several right and none earned: one right and one wrong, as the board's Cece sent.
-    if (q.multiple) return { answer: e > 0 ? right.slice() : [right[0], wrong[0]] };
+    if (q.multiple) return { answer: e > 0 ? right.slice() : [_demoFirstRight(q), wrong[0]] };
     return { answer: e > 0 ? [right[0]] : [wrong[0]] };
   }
   var students = getStudents('sci8') || [];
@@ -5495,7 +5501,7 @@ export function _demoQuizAnswer(q, e, words, n) {
   if (q.kind === 'number') return { answer: e > 0 ? q.key.answer : n % 2 === 0 ? 12 : 11.5 };
   const right = q.key.answer;
   const wrong = q.choices.filter(c => right.indexOf(c.id) < 0).map(c => c.id);
-  if (q.multiple) return { answer: e > 0 ? right.slice() : [right[0], wrong[0]] };
+  if (q.multiple) return { answer: e > 0 ? right.slice() : [_demoFirstRight(q), wrong[0]] };
   return { answer: e > 0 ? [right[0]] : [wrong[0]] };
 }
 
