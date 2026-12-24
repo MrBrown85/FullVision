@@ -1,6 +1,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { useRef, useState } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
+import type { Copy } from '../../../data-api/reportCopies.ts';
 import { Nothing } from '../../../ui/Nothing.tsx';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import hidden from '../../../ui/Hidden.module.css';
@@ -18,11 +19,14 @@ import type { Comments } from './useComments.ts';
 import type { PageTools } from './usePageTools.tsx';
 import { usePageTools } from './usePageTools.tsx';
 import type { PrintReportsPage } from './usePrintReports.ts';
+import { CopyShown } from './PrintedCopy.tsx';
 import { useZoom } from './useZoom.ts';
 
 interface Props {
   readonly page: PrintReportsPage;
   readonly comments: Comments;
+  /** The printed copy on screen, in place of the reports as they are now. */
+  readonly copy: Copy | null;
   /** On a narrow window the panel opens over the pages. */
   readonly isPanelOpen: boolean;
   readonly isHidden: boolean;
@@ -44,7 +48,7 @@ export function PrintReports(props: Props) {
   };
   return (
     <div className={css['page']}>
-      {!props.isHidden && (
+      {!props.isHidden && !props.copy && (
         <div className={css['panel']} data-open={props.isPanelOpen || undefined}>
           <Panel
             page={page}
@@ -58,7 +62,7 @@ export function PrintReports(props: Props) {
         </div>
       )}
       <Canvas {...props} pane={pane} tools={tools}>
-        {shown && comments.editing && (
+        {shown && !props.copy && comments.editing && (
           <CommentEditor
             key={shown.id}
             pane={pane}
@@ -67,7 +71,9 @@ export function PrintReports(props: Props) {
             onNext={goNext(comments, nextWithout(shown.id))}
           />
         )}
-        {shown && comments.asking && <CommentQuestion key={shown.id} pane={pane} comments={comments} student={shown} />}
+        {shown && !props.copy && comments.asking && (
+          <CommentQuestion key={shown.id} pane={pane} comments={comments} student={shown} />
+        )}
       </Canvas>
       {tools.boxes}
       <p className={hidden['heard']} role="status">
@@ -87,10 +93,10 @@ function Canvas(
     readonly children: ReactNode;
   },
 ) {
-  const { page, comments, pane, tools } = props;
+  const { page, comments, copy, pane, tools } = props;
   const { view, shown } = page;
   const one = shown && page.filled.get(shown.id);
-  const zoom = useZoom(pane, view, page.paper, one?.sides.length ?? 2);
+  const zoom = useZoom(pane, view, copy?.paper ?? page.paper, one?.sides.length ?? 2);
   const nameOf = (id: StudentId) => page.students.find(each => each.id === id)?.name ?? '';
   const fits = [...page.filled.values()].map(({ fit }) => fit);
   return (
@@ -98,7 +104,7 @@ function Canvas(
       <CanvasHead
         page={page}
         line={fitLine(fits, page.students.length, view === 'one' ? shown : null, nameOf)}
-        copyPaper=""
+        copyPaper={copy ? WORDS[copy.paper === 'legal' ? 'loadLegal' : 'loadLetter'] : ''}
         {...zoom}
         onView={next => comments.before(() => page.setView(next))}
         onStep={props.onStep}
@@ -106,7 +112,9 @@ function Canvas(
         onHide={props.onHide}
       />
       <Pane at={pane}>
-        {!page.picked.length || !page.filled.size || !page.hasGrades ? (
+        {copy ? (
+          <CopyShown copy={copy} student={view === 'one' ? (shown?.id ?? null) : null} scale={zoom.scale} />
+        ) : !page.picked.length || !page.filled.size || !page.hasGrades ? (
           <NoPages page={page} />
         ) : view === 'all' ? (
           <Everyone page={page} scale={zoom.scale} isWholeClass={zoom.zoom === 'class'} />

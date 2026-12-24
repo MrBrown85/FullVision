@@ -95,8 +95,9 @@ function NewBox({ hint, onFill }: { readonly hint: string; readonly onFill: Word
   /** Return fills it, and taking it off the page would fill it again. */
   const isFilled = useRef(false);
   const fill = (text: string, isByEnter: boolean) => {
-    if (!isFilled.current) onFill(text.replace(/\s+/g, ' ').trim(), isByEnter);
+    if (isFilled.current) return;
     isFilled.current = true;
+    onFill(text.replace(/\s+/g, ' ').trim(), isByEnter);
   };
   return (
     <span

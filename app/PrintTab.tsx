@@ -1,10 +1,11 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
-import type { ClassId } from '../data-api/ids.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { badgeOf } from '../features/print-reports/model/fit.ts';
 import type { Picks } from '../features/print-reports/model/picking.ts';
 import { PrintBar } from '../features/print-reports/web/PrintBar.tsx';
 import { PrintReports } from '../features/print-reports/web/PrintReports.tsx';
 import { useComments } from '../features/print-reports/web/useComments.ts';
+import { usePrint } from '../features/print-reports/web/usePrint.tsx';
 import type { PrintReportsPage } from '../features/print-reports/web/usePrintReports.ts';
 import { usePrintReports } from '../features/print-reports/web/usePrintReports.ts';
 import type { ReportingTab } from '../features/reporting/web/Reporting.tsx';
@@ -13,10 +14,16 @@ import { useFound, useTellList } from './printList.ts';
 import { usePicking } from './usePicked.tsx';
 
 /** Reporting's second tab: the class's reports as they will print. A name in the class list picks that student. */
-export function PrintTab(props: { readonly classId: ClassId; readonly onTab: (tab: ReportingTab) => void }) {
-  const { classId, onTab } = props;
+export function PrintTab(props: {
+  readonly classId: ClassId;
+  readonly onTab: (tab: ReportingTab) => void;
+  /** Opens a student's comment in Write Comments. */
+  readonly onWrite: (id: StudentId) => void;
+}) {
+  const { classId, onTab, onWrite } = props;
   const page = usePrintReports(classId, { ...usePicks(classId), found: useFound() });
   const comments = useComments(page);
+  const printing = usePrint(page, comments, onWrite);
   const [isHidden, setIsHidden] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   useClassList(page, isHidden);
@@ -28,16 +35,16 @@ export function PrintTab(props: { readonly classId: ClassId; readonly onTab: (ta
   const bar = (
     <PrintBar
       page={page}
-      copies={[]}
-      copy=""
-      onCopy={() => {}}
+      copies={printing.listed}
+      copy={printing.copy?.id ?? ''}
+      onCopy={printing.open}
       isPanelOpen={isPanelOpen && !isHidden}
       onPanel={() => {
         setIsHidden(false);
         setIsPanelOpen(isHidden || !isPanelOpen);
       }}
       onStep={step}
-      onPrint={() => {}}
+      onPrint={printing.print}
     />
   );
   return (
@@ -45,11 +52,13 @@ export function PrintTab(props: { readonly classId: ClassId; readonly onTab: (ta
       <PrintReports
         page={page}
         comments={comments}
+        copy={printing.copy}
         isPanelOpen={isPanelOpen}
         isHidden={isHidden}
         onHide={() => setIsHidden(!isHidden)}
         onStep={step}
       />
+      {printing.boxes}
     </Reporting>
   );
 }

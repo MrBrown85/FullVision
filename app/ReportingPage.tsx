@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { readClass } from '../data-api/classes.ts';
-import type { ClassId } from '../data-api/ids.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { keepLastStudent, showReport } from '../data-api/reportComments.ts';
@@ -66,7 +66,10 @@ function OfClass({ classId, asks }: { readonly classId: ClassId; readonly asks: 
   useEffect(() => () => showReport(classId, null), [classId]);
 
   if (page.hasCourses) return <NotBuilt path={REPORTING_PAGE} name={LABELS.severalCourses} asks={{ tab }} />;
-  if (tab === 'progress') return <PrintTab classId={classId} onTab={onTab} />;
+  if (tab === 'progress') {
+    const onWrite = (id: StudentId) => go(reportingAt(classId, 'questionnaire', id));
+    return <PrintTab classId={classId} onTab={onTab} onWrite={onWrite} />;
+  }
   return (
     <WriteComments
       classId={classId}

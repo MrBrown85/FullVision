@@ -75,6 +75,8 @@ export interface PrintedFeedback {
   readonly observations: readonly FeedbackObservation[];
   /** "Science 8 · Block A · Term 1", beside the name on each of these pages. */
   readonly about: string;
+  /** "Science 8 Block A", for the file's name. */
+  readonly className: string;
 }
 
 export interface StudentReport {
@@ -219,8 +221,11 @@ function feedbackOf(given: Given, reportName: string, report: number, classId: C
   const { setup, parts, choices, studentId, card } = given;
   const { rubrics, comments, observations } = setup.feedback;
   const { className, block } = card.header;
-  const about = [className, block, reportName].filter(Boolean).join(' · ');
-  if (!rubrics && !comments && !observations) return { pieces: [], observations: [], about };
+  const names = {
+    about: [className, block, reportName].filter(Boolean).join(' · '),
+    className: [className, block].filter(Boolean).join(' '),
+  };
+  if (!rubrics && !comments && !observations) return { pieces: [], observations: [], ...names };
   const read = readReportFeedback(classId, studentId, report);
   const hasNumbers = parts.assessments?.columns.some(({ key }) => key === 'number') ?? false;
   const numbers = new Map(parts.assessments?.groups.flatMap(({ rows }) => rows.map(row => [row.id, row.number])));
@@ -232,7 +237,7 @@ function feedbackOf(given: Given, reportName: string, report: number, classId: C
   return {
     pieces: choices.assessments.order === 'newest' ? pieces.reverse() : pieces,
     observations: observations ? read.observations : [],
-    about,
+    ...names,
   };
 }
 
