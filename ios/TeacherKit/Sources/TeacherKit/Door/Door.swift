@@ -24,6 +24,15 @@ public struct Door: Asked {
     return engine.picture(address)
   }
 
+  /// The bytes at an address the server lets be had for a minute, over the connection everything else goes over.
+  public func fetch(_ address: String) async -> Data? {
+    guard let host = engine.host,
+      let found = await Network.load(address, method: "GET", headers: [:], body: nil, session: host.connection),
+      found.status == 200
+    else { return nil }
+    return found.data
+  }
+
   /// Keeps a picture the app has made, for the door to send. Its name, which the door lets go of.
   public func hold(_ data: Data, type: String = "image/jpeg") -> String { engine.store.put(data, type: type) }
 

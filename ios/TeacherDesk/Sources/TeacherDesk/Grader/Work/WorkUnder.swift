@@ -125,11 +125,7 @@ struct Download: View {
   /// One held here, or one the server lets be had for a minute.
   private func bytes(_ file: Door.FileToSave) async -> Data? {
     if let here = door.take(file.address) { return here }
-    guard let address = URL(string: file.address), address.scheme == "https",
-      let (data, answer) = try? await URLSession.shared.data(from: address),
-      (answer as? HTTPURLResponse)?.statusCode == 200
-    else { return nil }
-    return data
+    return await door.fetch(file.address)
   }
 }
 
