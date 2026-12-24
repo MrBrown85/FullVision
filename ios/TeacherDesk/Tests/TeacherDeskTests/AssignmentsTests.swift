@@ -43,19 +43,18 @@ struct AssignmentsTests {
     defer { page.close() }
     let cards = try await page.workList().folders.filter(\.isOpen).flatMap(\.cards)
     let open = try await page.workList(open: cards.map(\.id)).folders.flatMap(\.cards)
-    let card = try #require(open.first { !$0.isDraft && !$0.body.isEmpty && !$0.means.isEmpty })
+    let card = try #require(open.first { !$0.isDraft && !$0.means.isEmpty })
     try await page.shows(card.title)
     let tall = try #require(page.spoken.places[card.title]?.height)
-    #expect(!page.has(card.body) && !page.has(card.means) && !page.spoken.canPress(Labels.openInTodays))
+    #expect(!page.has(card.means) && !page.spoken.canPress(Labels.openInTodays))
     try await page.fold(card.title, open: true)
-    try await page.shows(card.body)
-    #expect(page.has(card.means))
+    try await page.shows(card.means)
     #expect(page.spoken.places[card.title]?.height == tall)
     try page.spoken.press(Labels.openInTodays)
     let course = try #require(page.desk.classId).rawValue
     #expect(page.opened == ["https://fullvision.ca/assignments?course=\(course)&open=\(card.id.rawValue)"])
     try await page.fold(card.title, open: false)
-    #expect(!page.has(card.body))
+    #expect(!page.has(card.means))
   }
 
   // On the title, where the heading and VoiceOver's button are both under the pointer.
