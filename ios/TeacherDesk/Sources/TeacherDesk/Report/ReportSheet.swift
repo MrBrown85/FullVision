@@ -95,7 +95,13 @@ struct ReportSheet: View {
 extension Rules.Attached {
   /// The page, this copy of FullVision and the macOS version. Never a student's name, or this Mac's.
   init(about place: Place, app: [String: Any]? = Bundle.main.infoDictionary) {
-    let page = if case .page(let page) = place { page.name } else { "Student" }
+    let page =
+      switch place {
+      case .page(let page): page.name
+      case .student: "Student"
+      case .classSettings: Rules.ClassSettingsLabels.classSettings
+      case .starters: Rules.ObservationsLabels.myStarters
+      }
     let release = [app?["CFBundleShortVersionString"], app?["CFBundleVersion"].map { "(\($0))" }]
     let system = ProcessInfo.processInfo.operatingSystemVersion
     self.init(

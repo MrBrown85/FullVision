@@ -17,5 +17,6 @@ struct ObservationsActions: View {
       Button(Labels.searchAndEdit) { if let model { openURL(model.today) } }
     }
     .disabled(model == nil || desk.isLocked || desk.isLeaving || desk.isReporting)
+    Button(Labels.myStarters) { desk.place = .starters }.disabled(desk.phase != .open || desk.classId == nil)
   }
 }

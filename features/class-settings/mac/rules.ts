@@ -10,4 +10,4 @@ export {
   studentBoxes,
 } from '../model/students.ts';
 export { classTabs } from '../model/tabs.ts';
-export { classBadge, classLine, readClassHeader } from '../model/words.ts';
+export { readClassHeader, readClassRows } from '../model/words.ts';

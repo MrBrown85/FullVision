@@ -248,6 +248,9 @@ public final class Desk {
 enum Place: Hashable {
   case page(Page)
   case student(Door.StudentId)
+  /// A class's own settings, which needn't be the open class's.
+  case classSettings(Door.ClassId, tab: String)
+  case starters
 }
 
 /// The six pages, in the page switcher's order.

@@ -50,7 +50,7 @@ struct DashboardPage: View {
   private var bar: some View {
     HStack(spacing: Look.space2) {
       if !desk.isListOpen { ClassMenu(classId: model.classId).fixedSize() }
-      Link(Labels.classSettings, destination: Today.classSettings(model.classId))
+      Button(Labels.classSettings) { desk.place = .classSettings(model.classId, tab: "details") }
         .buttonStyle(.bordered)
         .tint(Look.link)
       Spacer(minLength: 0)
@@ -69,12 +69,9 @@ struct DashboardPage: View {
         if shown.hasNoStudents {
           box(Labels.noStudents) {
             Text(Labels.howToAdd).foregroundStyle(Look.text2)
-            Link(
-              Labels.addStudents,
-              destination: Today.at("/dashboard", [course, URLQueryItem(name: "manage", value: "students")])
-            )
-            .buttonStyle(.borderedProminent)
-            .padding(.top, Look.space2)
+            Button(Labels.addStudents) { desk.place = .classSettings(model.classId, tab: "students") }
+              .buttonStyle(.borderedProminent)
+              .padding(.top, Look.space2)
           }
         }
       } else {

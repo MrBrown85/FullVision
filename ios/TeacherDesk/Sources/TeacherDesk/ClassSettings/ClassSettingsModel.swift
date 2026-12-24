@@ -1,0 +1,85 @@
+import Observation
+import TeacherKit
+
+private typealias Labels = Rules.ClassSettingsLabels
+
+/// One class's settings as they are on screen (features/class-settings). Looking at a class here opens it nowhere else.
+@MainActor @Observable
+final class ClassSettingsModel {
+  let desk: Desk
+  let classId: Door.ClassId
+  private(set) var tabs: [Rules.ClassTab] = []
+  private(set) var details: Door.ClassDetails?
+  private(set) var header = ""
+  private(set) var mayChange = false
+  /// The class is known not to be theirs, or gone.
+  private(set) var isGone = false
+  private(set) var blocks: [Rules.BlockChoice] = []
+  /// A block typed beside the choices, and the choice shown as on.
+  private(set) var otherBlock = ""
+  private(set) var blockOn = ""
+  private(set) var isTrying = false
+  let boxes = SavedBoxes<Door.TypedDetail>()
+  @ObservationIgnored private var longestBlock = 0
+
+  init(_ desk: Desk, _ classId: Door.ClassId) {
+    (self.desk, self.classId) = (desk, classId)
+    boxes.save = { [weak self] in await self?.save($1, as: $0) ?? "" }
+  }
+
+  func read() async throws {
+    let (door, rules) = (desk.door, desk.door.rules)
+    if tabs.isEmpty {
+      tabs = try await rules.classTabs()
+      blocks = try await rules.blockChoices()
+      longestBlock = Int(try await rules.longestBlock())
+    }
+    guard let now = try await door.readClassDetails(classId) else { return isGone = true }
+    let line = try await rules.readClassHeader(classId)
+    let access = try await door.accessTo(classId)
+    let other = try await rules.otherBlock(now.block)
+    let on = try await rules.blockChosen(now.block, typedBeside: other)
+    guard !Task.isCancelled else { return }
+    (isGone, header, mayChange) = (false, line, access == .manage)
+    (details, otherBlock, blockOn) = (now, other, on)
+  }
+
+  /// Brings the class to this device, and the rest of the list with it.
+  func look() async { try? await desk.door.readClassesIn(classId) }
+
+  func tryAgain() {
+    guard !isTrying else { return }
+    isTrying = true
+    Task {
+      try? await desk.door.readClassAgain(classId)
+      isTrying = false
+    }
+  }
+
+  func saved(_ detail: Door.TypedDetail) -> String {
+    switch detail {
+    case .name: details?.name ?? ""
+    case .block: otherBlock
+    case .description: details?.description ?? ""
+    case .lateWork: details?.lateWork ?? ""
+    }
+  }
+
+  func pick(block: String) {
+    boxes.putBack(.block)
+    Task { _ = await save(block, as: .block) }
+  }
+
+  private func save(_ typed: String, as detail: Door.TypedDetail) async -> String {
+    let text = detail == .block ? String(typed.prefix(longestBlock)) : typed
+    do {
+      switch try await desk.door.saveClassDetail(classId, detail: detail, typed: text) {
+      case .blankName: return Labels.needsName
+      case .notAllowed: return Labels.cantChange
+      case nil:
+        try? await read()
+        return ""
+      }
+    } catch { return Labels.notSaved }  // It never reached the data layer: the words stay in the box.
+  }
+}

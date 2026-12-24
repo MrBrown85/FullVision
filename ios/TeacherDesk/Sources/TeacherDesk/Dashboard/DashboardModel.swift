@@ -59,7 +59,7 @@ final class DashboardModel {
   /// The cards are there, not why they can't be.
   var hasCards: Bool { shown?.problem.isEmpty == true }
   /// To Grade has a number, which opens something.
-  var canGrade: Bool { [.ready, .partial, .off].contains(shown?.toGrade?.load) }
+  var canGrade: Bool { [.ready, .partial, .more, .off].contains(shown?.toGrade?.load) }
 
   /// Opens the Grader on the first of the work waiting, or today's Assignments when there is none to start on.
   func grade(_ open: OpenURLAction) {

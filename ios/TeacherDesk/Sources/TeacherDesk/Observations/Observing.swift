@@ -22,6 +22,8 @@ final class Observing: Identifiable {
   private(set) var toFlag: [Door.Student] = []
   private(set) var flagged: [Door.Student] = []
   private(set) var isDone = false
+  /// My Sentence Starters is open over the note.
+  var isEditingStarters = false
 
   @ObservationIgnored private let desk: Desk
   @ObservationIgnored private let store: Store
@@ -122,7 +124,7 @@ final class Observing: Identifiable {
 
   private func take(_ line: Rules.Offer) async {
     guard line.id != "edit" else {
-      NSWorkspace.shared.open(Self.starters)
+      isEditingStarters = true
       return
     }
     if let took = await answer({ try await rules.offerTook($0, caret: Double(caret), id: line.id) }) {
@@ -131,9 +133,6 @@ final class Observing: Identifiable {
   }
 
   // MARK: Picking
-
-  /// Where starters are edited, in today's FullVision.
-  static let starters = Today.at("/observations/starters")
 
   /// Puts a starter's sentence in place of what is selected.
   func put(_ starter: Door.StarterId, over selected: NSRange) {

@@ -39,6 +39,9 @@ struct AddObservation: View {
     .onChange(of: note.isDone) { if note.isDone { dismiss() } }
     .spoken(note.problem)
     .spoken(note.toFlag.isEmpty ? nil : Labels.concernAdded)
+    .sheet(isPresented: Bindable(note).isEditingStarters) {
+      if let classId = desk.classId { StartersSheet(classId: classId) }
+    }
     .alert(Labels.saveAsStarter, isPresented: isMaking) {
       TextField(
         Labels.starter,
@@ -106,7 +109,7 @@ struct AddObservation: View {
           Button(starter.text) { note.put(starter.id, over: text.selectedRange()) }
         }
         Divider()
-        Link(Labels.editStarters, destination: Observing.starters)
+        Button(Labels.editStarters) { note.isEditingStarters = true }
       }
       .fixedSize()
       Button("\(Labels.saveAsStarter)…") { Task { starter = await note.newStarter() } }.disabled(isBlank)

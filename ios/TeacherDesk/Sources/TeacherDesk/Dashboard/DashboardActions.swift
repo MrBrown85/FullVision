@@ -14,7 +14,7 @@ struct DashboardActions: View {
     Divider()
     Button(Labels.toGrade) { dashboard?.grade(openURL) }.disabled(dashboard?.canGrade != true)
     Button(Labels.missingAndLate) { dashboard?.openMissing() }.disabled(dashboard?.hasCards != true)
-    Button(Labels.classSettings) { if let id = desk.classId { openURL(Today.classSettings(id)) } }
+    Button(Labels.classSettings) { if let id = desk.classId { desk.place = .classSettings(id, tab: "details") } }
       .disabled(desk.phase != .open || desk.classId == nil)
   }
 }

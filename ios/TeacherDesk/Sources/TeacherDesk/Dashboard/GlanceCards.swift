@@ -175,7 +175,17 @@ private struct WorkCard: View {
             .frame(height: 36)
         }
       }
-      if ![.ready, .off].contains(says.load) { again }
+      if says.load == .more {
+        // Not in the notice colour: nothing is wrong, and the rest is on its way.
+        Text(Labels.loading)
+          .font(.system(size: Look.textSm))
+          .foregroundStyle(Look.text2)
+          .padding(.horizontal, Look.space5)
+          .padding(.top, -Look.space2)
+          .padding(.bottom, Look.space4)
+      } else if ![.ready, .off].contains(says.load) {
+        again
+      }
     }
     .modifier(Paper(isPressable: hasNumber))
     .onChange(of: says.load) {
@@ -188,7 +198,7 @@ private struct WorkCard: View {
     switch says.load {
     case .failed: Labels.notLoaded
     case .partial: Labels.someNotLoaded
-    case .reading, .ready, .off: nil
+    case .reading, .ready, .more, .off: nil
     }
   }
 

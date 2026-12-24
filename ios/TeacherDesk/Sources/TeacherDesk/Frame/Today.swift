@@ -10,9 +10,10 @@ enum Today {
 
   /// A page the rules give as its path and query.
   static func page(_ address: String) -> URL { URL(string: "https://fullvision.ca" + address)! }
-  /// Class Settings, on this class.
-  static func classSettings(_ classId: Door.ClassId) -> URL {
-    let asks = [URLQueryItem(name: "manage", value: "details"), URLQueryItem(name: "class", value: classId.rawValue)]
+
+  /// Class Settings, on this class and tab.
+  static func classSettings(_ classId: Door.ClassId, tab: String) -> URL {
+    let asks = [URLQueryItem(name: "manage", value: tab), URLQueryItem(name: "class", value: classId.rawValue)]
     return at("/dashboard", asks)
   }
 

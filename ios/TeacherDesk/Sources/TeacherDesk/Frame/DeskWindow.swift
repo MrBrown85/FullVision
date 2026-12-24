@@ -94,7 +94,14 @@ struct Frame: View {
 
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
-      Sidebar().navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
+      Group {
+        if case .classSettings(let classId, let tab) = desk.place, desk.classId != nil {
+          ClassSettingsList(classId: classId, tab: tab)
+        } else {
+          Sidebar()
+        }
+      }
+      .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -137,6 +144,12 @@ private struct PageShown: View {
         shown(page, classId).id(classId).navigationTitle("FullVision — \(page.name)")
       case .student(let id):
         StudentPage(desk: desk, classId: classId, studentId: id).id(classId)
+      case .classSettings(let id, let tab):
+        ClassSettingsPage(desk: desk, classId: id, tab: tab).id(id)
+          .navigationTitle("FullVision — \(Rules.ClassSettingsLabels.classSettings)")
+      case .starters:
+        MyStarters(desk: desk, classId: classId).id(classId)
+          .navigationTitle("FullVision — \(Rules.ObservationsLabels.myStarters)")
       }
     } else {
       NoClasses()
