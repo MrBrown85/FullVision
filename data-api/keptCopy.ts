@@ -3,33 +3,38 @@
 // has changed. So once the saves have gone the class is downloaded once more, whole: what is kept then has them.
 import { onChange } from './changes.ts';
 import './layer.ts';
-import { ClassCopies } from '../shared/class-copies.ts';
-import { _classMeta, _classVersion } from '../shared/data-class-bundle.ts';
-import { _hasUnsentWrites, courseLoadFailed } from '../shared/data-class-loading.ts';
+import { onCopyNotKept } from '../shared/class-state.ts';
+import { _classVersion } from '../shared/data-class-bundle.ts';
+import { _hasUnsentWrites } from '../shared/data-class-loading.ts';
 import { _handleExternalCourseUpdate } from '../shared/data-server-changes.ts';
 
-/** Downloaded while saves were waiting. */
-const unkept = new Set<string>();
-/** This device won't keep a copy of these, so they aren't downloaded after every save. */
-const refused = new Set<string>();
+/** The most times a class is downloaded for this in one visit: each can end while the teacher is saving again, and a
+ * device may refuse every copy. After that the next whole download, whatever asks for it, keeps the class as usual. */
+const MOST = 3;
+const tries = new Map<string, number>();
 
-/** Downloaded since the page opened, with a record that names no copy. */
-const hasNone = (id: string): boolean =>
-  ClassCopies.cached(id) && !refused.has(id) && !ClassCopies.namesStore(id) && Boolean(_classMeta(id));
+/** Waiting for the saves to go. Almost always empty, and then nothing here listens or asks anything. */
+const waiting = new Set<string>();
+let stop: (() => void) | null = null;
 
-async function keep(id: string): Promise<void> {
-  // With no version to name, the server answers with the whole class. Should that fail, so does every later check.
+function download(id: string): void {
+  tries.set(id, (tries.get(id) ?? 0) + 1);
+  // With no version to name, the server answers with the whole class. One that fails isn't asked for again from here.
   Reflect.deleteProperty(_classVersion, id);
-  await _handleExternalCourseUpdate(id, 'gradebook'); // once typing rests
-  if (hasNone(id) && !_hasUnsentWrites() && !courseLoadFailed(id)) refused.add(id);
+  _handleExternalCourseUpdate(id, 'gradebook').catch(() => {}); // once typing rests. The sync dot says how it went
 }
 
-onChange(() => {
-  if (_hasUnsentWrites()) {
-    for (const id of Object.keys(_classVersion)) if (hasNone(id)) unkept.add(id);
-    return;
-  }
-  const now = [...unkept];
-  unkept.clear();
-  for (const id of now) keep(id).catch(() => {}); // the sync dot says so
+function whenSent(): void {
+  if (_hasUnsentWrites()) return;
+  stop?.();
+  stop = null;
+  const now = [...waiting];
+  waiting.clear();
+  for (const id of now) download(id);
+}
+
+onCopyNotKept(id => {
+  if ((tries.get(id) ?? 0) >= MOST) return;
+  waiting.add(id);
+  stop ??= onChange(whenSent);
 });
