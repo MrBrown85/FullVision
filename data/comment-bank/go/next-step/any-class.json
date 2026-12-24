@@ -1,0 +1,55 @@
+{
+  "group": "Next Step",
+  "note": "One thing to do, never a fault, and never a bare competency label. The skill comes from the competency-to-skill table (SKILLS in teacher/comment-bank.ts); `nextSkill` is its key. The sentences for a skill differ in structure, not in a word, and none names the student twice: a student with no pronouns on file gets the name.",
+  "sets": {
+    "level-step": {
+      "note": "{levelStep} is the step to the level above for a competency from the BC bank: a bare verb phrase of 12 words at most.",
+      "every": { "needs": ["levelStep"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "ls06", "text": "{His} next step is to {levelStep}." },
+        { "id": "ls07", "text": "The next step is to {levelStep}." }
+      ]
+    },
+    "thin-evidence": {
+      "note": "A tentative step, when the skill rests on one piece of work.",
+      "every": { "needs": ["tentStep"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "nt01", "text": "A next step is to {tentStep}." },
+        { "id": "nt02", "text": "One possible next step is to {tentStep}." },
+        { "id": "nt03", "text": "For now, a next step for {him} is to {tentStep}." }
+      ]
+    },
+    "no-evidence": {
+      "note": "A general step that says nothing about the student.",
+      "every": { "claims": [], "src": "new" },
+      "sentences": [
+        { "id": "ng01", "text": "A next step is to use the feedback on each marked piece to improve the next one." },
+        {
+          "id": "ng02",
+          "text": "A next step for {him} is to explain {his} thinking in each piece of work, not just the answer."
+        }
+      ]
+    },
+    "level-step-more": {
+      "every": { "needs": ["levelStep"], "claims": ["nextStep"], "src": "new" },
+      "sentences": [
+        { "id": "ls01", "text": "Next, {he} can {levelStep}." },
+        { "id": "ls02", "text": "The next step for {him} is to {levelStep}." },
+        { "id": "ls03", "text": "{He} can {levelStep}.", "generate": false },
+        { "id": "ls04", "text": "One thing {he} can try next is to {levelStep}.", "generate": false },
+        { "id": "ls05", "text": "To keep growing, {he} can {levelStep}.", "generate": false }
+      ]
+    },
+    "habit": {
+      "sentences": [
+        {
+          "id": "g225",
+          "text": "Keeping the phone in {his} bag for a whole class is the first goal for {him}.",
+          "when": { "devices": 1 },
+          "claims": ["habits"],
+          "src": "new"
+        }
+      ]
+    }
+  }
+}

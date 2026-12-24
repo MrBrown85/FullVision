@@ -1,0 +1,46 @@
+{
+  "group": "Habits That Would Help",
+  "note": "The one or two habits that would help most. The wording for two runs longer, as Colin approved it (`maxWords`).",
+  "sets": {
+    "help": {
+      "every": { "claims": ["habits"], "src": "new" },
+      "sentences": [
+        { "id": "hf31", "text": "The habit that would help {him} most is {habitHelpOne}.", "needs": ["habitHelpOne"] },
+        { "id": "hf32", "text": "One habit would help {him} most: {habitHelpOne}.", "needs": ["habitHelpOne"] },
+        { "id": "hf33", "text": "What would help {him} most is {habitHelpOne}.", "needs": ["habitHelpOne"] },
+        {
+          "id": "hf37",
+          "text": "More than anything, {habitHelpOne} would help {him}.",
+          "needs": ["habitHelpOne"],
+          "generate": false
+        },
+        {
+          "id": "hf34",
+          "text": "Two habits would help {him} most: {habitsHelpTwo}.",
+          "needs": ["habitsHelpTwo"],
+          "maxWords": 26
+        },
+        {
+          "id": "hf35",
+          "text": "The two habits that would help {him} most are {habitsHelpTwo}.",
+          "needs": ["habitsHelpTwo"],
+          "maxWords": 26
+        },
+        {
+          "id": "hf36",
+          "text": "For {him}, two habits would help most: {habitsHelpTwo}.",
+          "needs": ["habitsHelpTwo"],
+          "maxWords": 26,
+          "generate": false
+        },
+        {
+          "id": "hf38",
+          "text": "More than anything, two habits would help {him}: {habitsHelpTwo}.",
+          "needs": ["habitsHelpTwo"],
+          "maxWords": 26,
+          "generate": false
+        }
+      ]
+    }
+  }
+}

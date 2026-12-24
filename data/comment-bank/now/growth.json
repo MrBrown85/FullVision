@@ -1,0 +1,22 @@
+{
+  "group": "Growth",
+  "sets": {
+    "levels": {
+      "every": { "needs": ["progressSkill", "progressFrom", "progressTo"], "claims": ["improved"], "src": "new" },
+      "sentences": [
+        {
+          "id": "ov01",
+          "text": "{He} [has|have] moved from {progressFrom} to {progressTo} in how well {he} can {progressSkill}."
+        },
+        {
+          "id": "ov02",
+          "text": "When {he} [has|have] to {progressSkill}, {his} marks have risen from {progressFrom} to {progressTo}."
+        },
+        {
+          "id": "ov03",
+          "text": "{His} marks have risen from {progressFrom} to {progressTo} where {he} must {progressSkill}."
+        }
+      ]
+    }
+  }
+}

@@ -10,7 +10,7 @@ final class SpokenWindow {
   let window: NSWindow
 
   init(_ view: some View, look: NSAppearance.Name = .aqua) {
-    window = NSWindow(
+    window = TestWindow(
       contentRect: .zero, styleMask: [.titled, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: look)
