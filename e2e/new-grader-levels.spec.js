@@ -127,6 +127,9 @@ for (const [work, criterion, isBeside] of [
         const before = await all();
         const isSame = async () => {
           const now = await all();
+          // The chosen one's own name may be short where the rest are whole: − and + are beside it.
+          const at = await bar.evaluate(bar => [...bar.children].findIndex(each => each.hasAttribute('data-level')));
+          if (at >= 0) now[1][at].isShort = before[1][at].isShort;
           // On a phone the chosen level takes a little from the others, for its − and +.
           if (width === 400) {
             for (const [at, { place }] of now[1].entries()) {
@@ -315,7 +318,7 @@ const cutIn = page =>
       .map(each => each.textContent),
   );
 
-test('level names shorten together before one is cut, and boxes become rows on a narrow rubric (L11 L31 B23 B24)', async ({
+test('the levels not chosen shorten together before one is cut, and boxes become rows on a narrow rubric (L11 L31 B23 B24)', async ({
   page,
 }) => {
   await openGradebook(page, withNoWork);
@@ -328,7 +331,8 @@ test('level names shorten together before one is cut, and boxes become rows on a
   for (const [width, font, short] of [
     [1440, 'page', [false, false, false, false]],
     [1024, 'wide', [false, false, false, false]],
-    [620, 'page', [true, true, true, true]],
+    // Only the chosen one, Developing: it has − and + beside it.
+    [620, 'page', [false, true, false, false]],
     [400, 'wide', [true, true, true, true]],
   ]) {
     await useFont(page, font);
@@ -339,6 +343,50 @@ test('level names shorten together before one is cut, and boxes become rows on a
   const boxes = await card(page, 'Scientific Inquiry').getByRole('checkbox').all();
   const lefts = await Promise.all(boxes.map(async each => Math.round((await each.boundingBox()).x)));
   expect(new Set(lefts).size).toBe(1);
+});
+
+for (const [width, says, short] of [
+  [1440, 'every name is whole', () => false],
+  [1024, 'only the chosen name is short', isChosen => isChosen],
+  [400, 'every name is short', () => true],
+])
+  test(`beside the work at ${width} px, ${says}, whichever level is chosen (L31)`, async ({ page }) => {
+    await openGradebook(page);
+    await openGrader(page, HANNAH, CHECKLISTS);
+    await page.setViewportSize({ width, height: 900 });
+    await expect(grader(page).getByRole('region', { name: 'Student Work' })).toBeVisible();
+    const inquiry = card(page, 'Scientific Inquiry');
+    for (const name of NAMES) {
+      const button = level(page, 'Scientific Inquiry', name);
+      if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
+      await expect(button).toHaveAttribute('aria-pressed', 'true');
+      const areShort = () =>
+        inquiry
+          .locator('[data-name]')
+          .evaluateAll(all => all.map(each => [each.textContent, each.hasAttribute('data-short')]));
+      await expect.poll(areShort, `${name} chosen`).toEqual(NAMES.map(each => [each, short(each === name)]));
+      expect(await cutIn(page), `${name} chosen`).toEqual([]);
+    }
+  });
+
+test('beside the work at 960 px, the others are short only when one of their own names doesn’t fit (L31)', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, HANNAH, CHECKLISTS);
+  await page.setViewportSize({ width: 960, height: 900 });
+  const names = card(page, 'Scientific Inquiry').locator('[data-name]');
+  const areShort = () => names.evaluateAll(all => all.map(each => each.hasAttribute('data-short')));
+  // Developing is the longest: chosen, the rest fit whole.
+  for (const [name, short] of [
+    ['Emerging', [true, true, true, true]],
+    ['Developing', [false, true, false, false]],
+  ]) {
+    await level(page, 'Scientific Inquiry', name).click();
+    await expect(level(page, 'Scientific Inquiry', name)).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(areShort, `${name} chosen`).toEqual(short);
+    expect(await cutIn(page), `${name} chosen`).toEqual([]);
+  }
 });
 
 test('at 400 px every name is inside its own button, whichever level is chosen (L31 L32)', async ({ page }) => {
@@ -367,7 +415,7 @@ test('at 400 px every name is inside its own button, whichever level is chosen (
       const isShort = await first
         .locator('[data-name]')
         .evaluateAll(all => all.map(each => each.hasAttribute('data-short')));
-      expect(new Set(isShort).size).toBe(1);
+      expect(isShort, `${name}, ${font}`).toEqual([true, true, true, true]);
     }
   }
 });

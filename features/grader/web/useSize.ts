@@ -15,24 +15,34 @@ export function useWidth(part: RefObject<HTMLElement | null>): number {
 
 const isCut = (name: HTMLElement): boolean => name.scrollWidth > name.clientWidth + 1;
 
-/** What − and + take beside a chosen name, with the edges (LevelPick.module.css). A rubric's own levels, which are
-    numbered, have neither. */
+/** What stands beside a name in its level, edges and all (LevelPick.module.css): nothing, or − and + once it is chosen.
+    Then the least a chosen level takes, with its name short. */
+const EDGES = 8;
 const SIGNS = 61;
+const SHORTEST = 93;
 
-const isTight = (name: HTMLElement): boolean => {
-  const level = name.closest('button')?.parentElement;
-  if (!level || name.previousElementSibling) return isCut(name);
-  return name.scrollWidth + SIGNS > level.clientWidth;
-};
+/** One bar's names, all measured whole. A rubric's own levels, which are numbered, have no − and +: short together. */
+function shortIn(bar: Element): void {
+  const names = [...bar.querySelectorAll<HTMLElement>('[data-name]')];
+  const shorten = (some: readonly HTMLElement[]) => some.forEach(name => name.setAttribute('data-short', ''));
+  names.forEach(name => name.removeAttribute('data-short'));
+  if (names.some(name => name.previousElementSibling)) return names.some(isCut) ? shorten(names) : undefined;
+  const isChosen = (name: HTMLElement) => name.closest('[aria-pressed]')?.getAttribute('aria-pressed') === 'true';
+  const [chosen, others] = [names.filter(isChosen), names.filter(name => !isChosen(name))];
+  const each = bar.firstElementChild?.clientWidth ?? 0;
+  // On a phone the chosen level takes a little from the others.
+  const taken = chosen.length ? Math.max(0, SHORTEST - each) / others.length : 0;
+  const areTight = others.some(name => name.scrollWidth + EDGES > each - taken);
+  const isTight = chosen.some(name => name.scrollWidth + SIGNS > each);
+  if (isTight) shorten(chosen);
+  if (areTight) shorten(others);
+}
 
-/** Short level names, EMG for Emerging, on every level together as soon as one of them wouldn't fit chosen. Which is chosen
-    changes nothing. */
+/** Short level names, EMG for Emerging, only where there is no room for whole ones. The chosen level's is short when it
+    doesn't fit beside its − and +. The others are short together, once one of theirs doesn't fit. */
 export function useShortNames(cards: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
-    const names = [...(cards.current?.querySelectorAll<HTMLElement>('[data-name]') ?? [])];
-    const shorten = (isShort: boolean) => names.forEach(name => name.toggleAttribute('data-short', isShort));
-    // Measured whole.
-    shorten(false);
-    if (names.some(isTight)) shorten(true);
+    const names = cards.current?.querySelectorAll('[data-name]') ?? [];
+    new Set([...names].map(name => name.closest('[role=group]'))).forEach(bar => bar && shortIn(bar));
   });
 }

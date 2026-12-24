@@ -343,6 +343,8 @@ Add Work, Print, the quiz's own card and the Assignments page's class list get l
 | L33 | On a Standard rubric 560 px or wider, each level's words show under it, the chosen one's darker                                                                                 | `e/gr-level-words`                                                                                                   |     |     |
 | L34 | ⋯ › Level Words shows or hides them at any width; it is one choice with the Assignments page's, on this device                                                                  | `e/gr-level-words`                                                                                                   |     |     |
 
+**L31:** The chosen level's name turns short by itself when it doesn't fit beside − and +. The others turn to EMG, DEV, PRF or EXT together, only when one of their own names doesn't fit. None runs under the − and + (`e/new-grader-levels`).
+
 ### Points
 
 | #   | What it does                                                                                                                      | Today's proof                                                          | Web | Mac |
