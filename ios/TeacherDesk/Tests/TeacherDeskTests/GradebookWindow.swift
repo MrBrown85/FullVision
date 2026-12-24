@@ -76,9 +76,9 @@ final class GradebookWindow {
   }
 
   /// Return, once the button it presses can be pressed.
-  func pressReturn(in box: NSWindow) async throws {
+  func pressReturn(in box: NSWindow, sourceLocation: SourceLocation = #_sourceLocation) async throws {
     let key = try key("\r", 36, false, in: box)
-    try await until { box.performKeyEquivalent(with: key) }
+    try await until(sourceLocation: sourceLocation) { box.performKeyEquivalent(with: key) }
   }
 
   private func key(_ typed: String, _ code: UInt16, _ shift: Bool, in window: NSWindow) throws -> NSEvent {
@@ -194,11 +194,11 @@ extension GradebookWindow {
   }
 
   /// The Print Grades box, opened from ⋯.
-  func openPrintGrades() async throws -> NSWindow {
+  func openPrintGrades(sourceLocation: SourceLocation = #_sourceLocation) async throws -> NSWindow {
     let menu = try #require(openMore())
-    try await until { menu.items.count > 1 }
+    try await until(sourceLocation: sourceLocation) { menu.items.count > 1 }
     menu.performActionForItem(at: 1)
-    try await until { printedPage != nil }
+    try await until(sourceLocation: sourceLocation) { printedPage != nil }
     return try #require(printBox)
   }
   var printBox: NSWindow? { window.attachedSheet }
