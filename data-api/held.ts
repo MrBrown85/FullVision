@@ -237,12 +237,15 @@ export function isAs(cell: Cell, left: Held, changed: readonly string[]): boolea
 /** What a score given to the whole work, or cleared, leaves as it is. A row's comments go when it is cleared. */
 const APART = ['comment', 'reportNote', 'status', ...DIBELS_PERIODS].map(textOf);
 
-/** Whether a row has a newer mark or comment, or a box a newer tick, than a save left, where that save changed nothing. */
-export function isNewerBeside(cell: Cell, left: Held, changed: readonly string[]): boolean {
+/** Whether a row has a newer mark or comment, or a box a newer tick, than a save left, where that save changed nothing.
+    With `rowId`, a save on that row alone: it is asked only of one that gave the mark already there, and split off a
+    student who had another. */
+export function isNewerBeside(cell: Cell, left: Held, changed: readonly string[], rowId: string | null): boolean {
+  if (rowId && changed.some(part => part !== SPLIT)) return false;
   const others = changedIn(left, holdNow(cell, left.students)).filter(part => !changed.includes(part));
   return stillShared(cell, left, others).some(part => {
     const [, name] = part.split(' '); // none for the group's grade set aside
-    return name !== undefined && !APART.includes(name);
+    return name !== undefined && !APART.includes(name) && (!rowId || part.endsWith(` ${rowId}`));
   });
 }
 

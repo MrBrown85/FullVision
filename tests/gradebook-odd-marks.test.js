@@ -937,6 +937,19 @@ it('KNOWN DIFFERENCE: ⌘Z files the pair’s grade set aside under the other pa
   });
 });
 
+it('Redo of the same score typed again leaves a newer one, though typing it split the student off', () => {
+  const marks = [{ ...TWO, score: 1 }, TWO, TWO, TWO];
+  inBoth({ gradingSystem: 'proficiency', pieces: [work({ together: 2, isOwn: true, marks })] }, (_, rebuilt) => {
+    const cell = { classId: rebuilt, studentId: 's1', assessmentId: 'a0' };
+    const { rowId } = columnOf(rebuilt, 'a0', 0);
+    keyPressed('competencies', cell, rowId, '2');
+    giveElsewhere(rebuilt, { sid: 's1', aid: 'a0', row: 0, level: 4 });
+    undoLast(rebuilt);
+    redoLast(rebuilt);
+    expect(both(rebuilt)[1][0]).toBe(4);
+  });
+});
+
 it('⌘Z of Missing leaves blank a partner who was blank, though the pair’s grade is set aside', () => {
   const marks = [{ ...TWO, score: null }, TWO, TWO, TWO];
   inBoth({ gradingSystem: 'proficiency', pieces: [work({ together: 2, isOwn: true, marks })] }, (_, rebuilt) => {

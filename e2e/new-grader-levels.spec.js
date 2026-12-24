@@ -145,6 +145,8 @@ for (const [work, criterion, isBeside] of [
         await page.setViewportSize({ width, height: 900 });
         await chosen.press('Enter');
         await expect(chosen).toHaveCount(0);
+        // Whole in view, or pointing at it would scroll the page, and a scroll is no move.
+        await bar.evaluate(each => each.scrollIntoView({ block: 'center' }));
         const before = await all();
         const isSame = async () => {
           const now = await all();

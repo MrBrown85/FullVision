@@ -210,6 +210,7 @@ test('work that comes after the page opened has its chip open it, and moves noth
   await openGrader(page, 'Alice Anderson', 'Piece 1');
   const levels = grader(page).getByRole('group', { name: 'Level' });
   const before = [await grader(page).boundingBox(), await levels.boundingBox()];
+  // Show is there from the start, and no chip.
   await expect(chipOf(page, /^Added by you/)).toHaveCount(0);
   await page.evaluate(() => window.__come());
   const chip = chipOf(page, /^Added by you Nov 5/);
