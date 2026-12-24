@@ -55,7 +55,10 @@ for (const width of [400, 1024, 1440])
     test(`a second press in the same place clears the level, at its ${where}, ${width} px wide (L27)`, async ({
       page,
     }) => {
+      // Stopped, so two presses are never a second apart, however busy the computer.
+      await page.clock.install({ time: new Date('2026-12-22T12:00:00-08:00') });
       await openAt(page, width, 'page');
+      await page.clock.pauseAt(new Date('2026-12-22T12:30:00-08:00'));
       const wrong = [];
       for (const font of FONTS) {
         await useFont(page, font);
@@ -63,9 +66,8 @@ for (const width of [400, 1024, 1440])
           for (const to of NAMES.filter(name => name !== from)) {
             await startFrom(page, from);
             const at = await placeOn(page, to, where);
-            await press(page, at);
-            await expect(level(page, INQUIRY, to)).toHaveAttribute('aria-pressed', 'true');
-            await press(page, at);
+            // As the browser counts it: two clicks apart are each a first one.
+            await page.mouse.dblclick(...at);
             const [score, sign] = await markOf(page);
             if (score || sign) wrong.push(`${font}: ${from || 'none'} to ${to}: ${score}, ${sign}`);
           }
@@ -73,11 +75,14 @@ for (const width of [400, 1024, 1440])
       expect(wrong).toEqual([]);
     });
 
-for (const isTouch of [false, true])
-  test.describe(`a second press, by ${isTouch ? 'finger' : 'mouse'}`, () => {
+for (const [by, isTouch, near] of [
+  ['mouse', false, 4],
+  ['finger', true, 10],
+])
+  test.describe(`a second press, by ${by}`, () => {
     test.use({ hasTouch: isTouch });
 
-    test('is on the level for a second and 4 px, and on − or + after that or further off (L27 L28)', async ({
+    test(`is on the level for a second and ${near} px, and on − or + after that or further off (L27 L28)`, async ({
       page,
     }) => {
       await page.clock.install({ time: new Date('2026-12-22T12:00:00-08:00') });
@@ -93,13 +98,51 @@ for (const isTouch of [false, true])
         return markOf(page);
       };
       expect(await pressTwice('left', 900, 0)).toEqual([0, 0]);
-      expect(await pressTwice('right', 900, -4)).toEqual([0, 0]);
+      expect(await pressTwice('right', 900, -near)).toEqual([0, 0]);
       expect(await pressTwice('left', 1000, 0)).toEqual([2, -1]);
       expect(await pressTwice('right', 1000, 0)).toEqual([2, 1]);
-      expect(await pressTwice('left', 0, 5)).toEqual([2, -1]);
-      expect(await pressTwice('right', 0, -5)).toEqual([2, 1]);
+      expect(await pressTwice('left', 0, near + 1)).toEqual([2, -1]);
+      expect(await pressTwice('right', 0, -near - 1)).toEqual([2, 1]);
     });
   });
+
+test.describe('by finger, at 400 px', () => {
+  test.use({ hasTouch: true });
+
+  test('a second tap up to 10 px off clears any level, and one on the middle of its − or + is a − or + (L27 L28)', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await openAt(page, 400, 'page');
+    const wrong = [];
+    for (const from of ['', ...NAMES])
+      for (const to of NAMES.filter(name => name !== from)) {
+        const tapThen = async second => {
+          await startFrom(page, from);
+          const at = await placeOn(page, to, 'middle');
+          await press(page, at, true);
+          await press(page, await second(at), true);
+          return markOf(page);
+        };
+        for (const off of [-10, -6, 6, 10]) {
+          const mark = await tapThen(([x, y]) => [x + off, y]);
+          if (mark.some(Boolean)) wrong.push(`${from || 'none'} to ${to}, ${off} px off: ${mark}`);
+        }
+        for (const [label, mod] of [
+          ['Low', to === 'Emerging' ? 0 : -1],
+          ['High', to === 'Extending' ? 0 : 1],
+        ]) {
+          const mark = await tapThen(async () => {
+            const { x, y, width, height } = await sign(page, INQUIRY, `${label} ${to}`).boundingBox();
+            return [x + width / 2, y + height / 2];
+          });
+          const wanted = [NAMES.indexOf(to) + 1, mod];
+          if (String(mark) !== String(wanted)) wrong.push(`${from || 'none'} to ${to}, then ${label}: ${mark}`);
+        }
+      }
+    expect(wrong).toEqual([]);
+  });
+});
 
 test('from the keyboard − and + are always − and +, at once after a pick (L28 L29)', async ({ page }) => {
   await openAt(page, 400, 'page');

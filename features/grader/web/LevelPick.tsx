@@ -7,7 +7,10 @@ import css from './LevelPick.module.css';
 
 /** A − or + this soon after its level was picked, and this near the same place, is a second press on the level: they come
     up under the pointer. From the keyboard, a click has no detail, and is never one. */
-const AGAIN = { ms: 1000, px: 4 };
+const AGAIN = { ms: 1000, px: 4, fingerPx: 10 };
+
+const isFinger = ({ nativeEvent }: MouseEvent): boolean =>
+  'pointerType' in nativeEvent && nativeEvent.pointerType === 'touch';
 
 interface Picked {
   readonly press: MouseEvent;
@@ -19,7 +22,8 @@ const isAgain = (press: MouseEvent, last: MouseEvent): boolean =>
   last.detail > 0 &&
   press.detail > 0 &&
   press.timeStamp - last.timeStamp < AGAIN.ms &&
-  Math.hypot(press.clientX - last.clientX, press.clientY - last.clientY) <= AGAIN.px;
+  Math.hypot(press.clientX - last.clientX, press.clientY - last.clientY) <=
+    (isFinger(press) ? AGAIN.fingerPx : AGAIN.px);
 
 /** The levels in one bar. The chosen one has its − and + beside its name. */
 export function LevelPick(props: {
@@ -41,7 +45,8 @@ export function LevelPick(props: {
   return (
     <div role="group" aria-label={barLabel} className={css['bar']}>
       {levels.map(({ key, name, short, number, level, isChosen, spoken, tip }) => (
-        <div key={key} className={css['level']} data-level={isChosen ? level : undefined}>
+        // One place to press, though − and + come up in it: a double press on it is never two different buttons.
+        <div key={key} className={css['level']} data-level={isChosen ? level : undefined} data-one-press>
           <button
             type="button"
             className={css['pick']}
