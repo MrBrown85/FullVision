@@ -1,8 +1,8 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
-import type { MouseEvent } from 'react';
-import { useState } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readPicker } from '../data-api/classes.ts';
-import type { ClassId } from '../data-api/ids.ts';
+import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { studentIdNow, toStudentId } from '../data-api/ids.ts';
 import { isSwitching, openClass } from '../data-api/open.ts';
 import {
@@ -27,6 +27,7 @@ import { picked as pickedWith } from '../features/observations/model/filters.ts'
 import { tabLinked } from '../features/student/model/tabs.ts';
 import { STUDENT_PAGE, studentAt } from './pages.ts';
 import css from './Sidebar.module.css';
+import { useCommentRoster } from './useCommentRoster.ts';
 import { usePicked } from './usePicked.tsx';
 
 const ORDER_NAMES: Readonly<Record<RosterOrder, string>> = {
@@ -68,6 +69,7 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
   const found = students.filter(s => `${s.name} ${s.firstName} ${s.lastName}`.toLowerCase().includes(wanted));
   const navigate = useNavigate();
   const shown = useShownStudent();
+  const comments = useCommentRoster(classId);
   const open = async (id: ClassId) => {
     setTyped('');
     if (shown.id) await navigate({ to: '/dashboard' }); // the student isn't in the other class
@@ -94,18 +96,51 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
           <ShowMenu classId={classId} />
         </div>
       </div>
-      <ul className={css['list']} inert={isWaiting}>
-        {found.map(student => (
-          <StudentRow
-            key={student.id}
-            classId={classId}
-            student={student}
-            href={studentAt(classId, student.id, shown.tab)}
-            isShown={student.id === shown.id}
-          />
-        ))}
-      </ul>
+      <Names classId={classId} students={found} shown={shown} comments={comments} isWaiting={isWaiting} />
     </aside>
+  );
+}
+
+/** On Write Comments each name opens that student's comment and says where it stands, in place of the grades. */
+function Names(props: {
+  readonly classId: ClassId;
+  readonly students: readonly Student[];
+  readonly shown: ReturnType<typeof useShownStudent>;
+  readonly comments: ReturnType<typeof useCommentRoster>;
+  readonly isWaiting: boolean;
+}) {
+  const { classId, comments } = props;
+  const list = useRef<HTMLUListElement>(null);
+  const shown = comments ? comments.shown : props.shown.id;
+  // On Write Comments the arrow keys move through the list from anywhere on the page. The name keeps the keyboard if the
+  // list had it.
+  const followed = comments?.shown;
+  useEffect(() => {
+    const row = followed && list.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!row) return;
+    row.scrollIntoView({ block: 'nearest' });
+    if (list.current?.contains(document.activeElement)) row.focus({ preventScroll: true });
+  }, [followed]);
+  return (
+    <ul ref={list} className={css['list']} inert={props.isWaiting}>
+      {props.students.map(student => (
+        <StudentRow
+          key={student.id}
+          classId={classId}
+          student={student}
+          href={comments?.at(student.id) ?? studentAt(classId, student.id, props.shown.tab)}
+          isShown={student.id === shown}
+          note={comments?.notes.get(student.id)?.words ?? ''}
+        >
+          {!comments && <Badges classId={classId} of={student.id} />}
+          {comments?.notes.get(student.id)?.isReady && (
+            <span className={css['ready']} role="img" aria-label="Ready">
+              ✓
+            </span>
+          )}
+        </StudentRow>
+      ))}
+    </ul>
   );
 }
 
@@ -152,9 +187,12 @@ function StudentRow(props: {
   readonly student: Student;
   readonly href: string;
   readonly isShown: boolean;
+  /** What stands under the name. */
+  readonly note: string;
+  /** What stands beside it. */
+  readonly children: ReactNode;
 }) {
   const { classId, student } = props;
-  const badges = useDoor(() => readRosterBadges(classId, student.id));
   const { picked, setPicked } = usePicked(classId);
   /** On a page that picks, a click picks this student, and Shift adds them or takes them off. */
   const pick = (event: MouseEvent) => {
@@ -178,11 +216,15 @@ function StudentRow(props: {
             </span>
           )}
           {student.name}
+          {props.note && <span className={css['note']}>{props.note}</span>}
         </span>
-        {badges.map(badge => (
-          <LevelBadge key={badge.text} {...badge} />
-        ))}
+        {props.children}
       </a>
     </li>
   );
+}
+
+function Badges({ classId, of }: { readonly classId: ClassId; readonly of: StudentId }) {
+  const badges = useDoor(() => readRosterBadges(classId, of));
+  return badges.map(badge => <LevelBadge key={badge.text} {...badge} />);
 }

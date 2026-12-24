@@ -3,11 +3,11 @@ import { isLocked, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import css from './Frame.module.css';
 import { NoClasses } from './NoClasses.tsx';
-import { WITHOUT_LIST } from './pages.ts';
+import { REPORTING_PAGE, WITHOUT_LIST } from './pages.ts';
 import { Shell } from './Shell.tsx';
 import { Sidebar } from './Sidebar.tsx';
 import { PickedKeeper } from './usePicked.tsx';
-import { ListOpen, useRosterPanel } from './useRosterPanel.ts';
+import { ListOpen, ListOver, useRosterPanel } from './useRosterPanel.ts';
 import { ShownClass, useShownClass } from './useShownClass.ts';
 
 /** What is round every page: the top bar, the student list and Help. */
@@ -22,7 +22,7 @@ export function Frame() {
   const beside = hasList && (
     <>
       {shownId && classId && (
-        <div className={css['list']} data-open={list.isOpen}>
+        <div className={css['list']} data-open={list.isOpen} data-narrow={page === REPORTING_PAGE || undefined}>
           <Sidebar classId={shownId} picked={classId} />
         </div>
       )}
@@ -33,7 +33,9 @@ export function Frame() {
     <PickedKeeper>
       <Shell isListOpen={hasList ? list.isOpen : null} onToggleList={list.toggle} beside={beside} isWaiting={isWaiting}>
         <ListOpen value={list.isOpen}>
-          <ShownClass value={shownId}>{classId ? <Outlet /> : <NoClasses />}</ShownClass>
+          <ListOver value={list.openOver}>
+            <ShownClass value={shownId}>{classId ? <Outlet /> : <NoClasses />}</ShownClass>
+          </ListOver>
         </ListOpen>
       </Shell>
     </PickedKeeper>

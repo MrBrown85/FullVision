@@ -29,10 +29,16 @@ export function Notice(props: {
 const OPEN_TODAY = 'Open It in Today’s FullVision';
 
 /** Where a page will be. Until then it opens in today's FullVision, at the same class. */
-export function NotBuilt({ path, name }: { readonly path: string; readonly name: string }) {
+export function NotBuilt(props: {
+  readonly path: string;
+  readonly name: string;
+  /** What else its address asks for there, as `{ tab: 'progress' }`. */
+  readonly asks?: Readonly<Record<string, string>>;
+}) {
+  const { path, name, asks } = props;
   const classId = useDoor(openClassId);
   useTitle(`FullVision — ${name}`);
-  const href = todayAt(path, classId ? { course: classId } : {});
+  const href = todayAt(path, { ...(classId && { course: classId }), ...asks });
   return (
     <Notice title={name} text="This page isn’t in the new FullVision yet." way={OPEN_TODAY} href={href}>
       {/* The Dashboard's own button, until it is built. */}
