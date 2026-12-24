@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
@@ -160,7 +160,7 @@ function Settings(props: {
             />
           </Row>
           <Row name={LABELS.name}>
-            <Segments label={LABELS.name} kind="toggles" segments={NAMES} chosen={name} onChoose={setName} />
+            <Choice label={LABELS.name} segments={NAMES} chosen={name} onChoose={setName} />
           </Row>
         </Part>
       </div>
@@ -170,10 +170,35 @@ function Settings(props: {
   );
 }
 
+/** One of two. Left and Right change it too, and the keyboard goes with the choice. */
+function Choice<Id extends string>(props: {
+  readonly label: string;
+  readonly segments: readonly { readonly id: Id; readonly name: string }[];
+  readonly chosen: Id;
+  readonly onChoose: (id: Id) => void;
+}) {
+  const { segments, chosen: now, onChoose } = props;
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    const at = segments.findIndex(({ id }) => id === now) + (by ?? 0);
+    const next = segments[at];
+    if (!by || !next) return;
+    event.preventDefault();
+    onChoose(next.id);
+    event.currentTarget.querySelectorAll('button')[at]?.focus();
+  };
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- each choice is a button; the arrows are a short way
+    <div onKeyDown={onKeyDown}>
+      <Segments {...props} kind="toggles" />
+    </div>
+  );
+}
+
 const PaperPart = ({ page }: { readonly page: PrintReportsPage }) => (
   <Part name={LABELS.page}>
     <Row name={LABELS.paper}>
-      <Segments label={LABELS.paper} kind="toggles" segments={PAPERS} chosen={page.paper} onChoose={page.setPaper} />
+      <Choice label={LABELS.paper} segments={PAPERS} chosen={page.paper} onChoose={page.setPaper} />
     </Row>
   </Part>
 );
