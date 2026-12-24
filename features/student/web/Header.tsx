@@ -27,9 +27,9 @@ export function Header(props: { readonly shown: StudentPageShown; readonly comme
           <div className={css['facts']}>
             {facts.map(({ kind, text }) =>
               kind === 'number' ? (
-                <StudentNumber key={kind} number={text} />
+                <StudentNumber key={kind + text} number={text} />
               ) : (
-                <span key={kind} title={kind === 'birthday' ? LABELS.birthday : undefined}>
+                <span key={kind + text} title={kind === 'birthday' ? LABELS.birthday : undefined}>
                   {text}
                 </span>
               ),

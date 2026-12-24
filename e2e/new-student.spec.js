@@ -190,6 +190,21 @@ test('says who the student is, and copies their number (C1 C2 C3 C4 C10)', async
   await expect(main(page).getByTitle('Birthday')).toHaveCount(0);
 });
 
+test('says Copied! of the number that was copied, not of the next student’s (C4)', async ({
+  page,
+  context,
+  browserName,
+}) => {
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-write'], { origin: NEW_APP });
+  await page.goto(at({ id: 'st1', course: 'sci8' }));
+  await page.getByRole('button', { name: /^Student number/ }).click();
+  await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  await step(page, 'Next').click();
+  await expect(heading(page)).not.toHaveText('Cece Adeyemi');
+  // Asked once: it goes by itself after a second and a half.
+  expect(await page.getByRole('button', { name: 'Copied!' }).count()).toBe(0);
+});
+
 test('counts work missing, excused and late, only when there is some (C6 D4)', async ({ page }) => {
   await openWith(page, 'statuses-sci8', () => ({}), { id: 'st1', course: 'sci8' });
   await expect(tab(page, /^Overview/)).toHaveText('Overview0 Missing');
