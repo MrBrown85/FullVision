@@ -71,6 +71,15 @@ test('Bulk Edit keeps its ticks between views and lets them go with the page, an
   const bar = page.getByRole('group', { name: 'Change the ticked assessments' });
   await ticks.nth(1).check();
   await ticks.nth(2).check();
+  await expect(bar.getByRole('button')).toHaveText([
+    'Set Category',
+    'Set Module',
+    'Late Work…',
+    'Dates…',
+    'Set Factor',
+    'Students Send',
+    'Clear',
+  ]);
   const factors = async () => (await held(page, 'assessments')).map(({ id, weight }) => [id, weight ?? 1]);
   const before = await factors();
   await bar.getByRole('button', { name: 'Set Factor' }).click();
@@ -185,6 +194,9 @@ test('every line of the toolbar’s menus has its icon, and the view’s is alon
   const button = main.getByRole('button', { name: 'View: Assess' });
   await expect(button).toHaveText('Assess');
   await lines(button);
+  await button.click();
+  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText('Assess');
+  await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 480, height: 900 });
   await expect(button.getByText('Assess')).toBeHidden();
   await expect(button.locator('svg').first()).toBeVisible();
@@ -223,7 +235,9 @@ test('Escape leaves the form, and the keyboard is on the ⋯ of the card it was 
   await expect(more).toBeFocused();
 });
 
-test('Escape shuts a rubric’s competency picker, back on its button, and the form stays (Q6 Q11)', async ({ page }) => {
+test('Escape shuts a rubric’s competency picker, back on its button, and the only criterion can’t go (Q6 Q11 Q20)', async ({
+  page,
+}) => {
   await page.getByRole('main').getByRole('link', { name: 'New Assessment' }).click();
   for (const name of ['+ Competency', '+ From Competency']) {
     const button = page.getByRole('button', { name, exact: true }).first();
@@ -235,4 +249,10 @@ test('Escape shuts a rubric’s competency picker, back on its button, and the f
     await expect(search).toHaveCount(0);
     await expect(button).toBeFocused();
   }
+  await page.getByRole('button', { name: 'Weight and Points' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Criterion' })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '+ Add Criterion' }).click();
+  await page.getByRole('button', { name: 'Weight and Points' }).first().click();
+  await expect(page.getByRole('button', { name: 'Remove Criterion' })).toBeEnabled();
 });

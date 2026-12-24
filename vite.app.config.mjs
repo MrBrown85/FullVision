@@ -18,6 +18,8 @@ const OUT = resolve(ROOT, 'dist-app');
 /** The files that are asked for by address. */
 const AS_WRITTEN = [
   'shared/sentry-init.js',
+  // Ends an entrance the browser has stopped drawing, so no box stays unseen.
+  'shared/motion-safety.js',
   'vendor/sentry/bundle.min.js',
   'vendor/supabase.min.js',
   'vendor/exceljs.min.js',

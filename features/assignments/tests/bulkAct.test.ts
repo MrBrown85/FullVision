@@ -8,6 +8,8 @@ import { factorTyped, setOnWork } from '../../../data-api/workChanges.ts';
 import { storedDates } from '../../../data-api/workDates.ts';
 import { saveWorkOrder } from '../../../data-api/workOrder.ts';
 import { undoChange } from '../../../data-api/undo.ts';
+import { NOTHING_ASKED } from '../model/asked.ts';
+import { NOTHING_BULK, readBulk } from '../model/bulk.ts';
 import type { BulkChange } from '../model/bulkAct.ts';
 import { askBulk, bulkAssigned, changeBulk, reopened } from '../model/bulkAct.ts';
 import { madePieceOfWork, openMade, TERMS } from './made.ts';
@@ -92,6 +94,10 @@ it('changes this class’s work and never its copy in another (I21)', () => {
 it('Late Work is set where it can apply, closes and reopens work, and Undo puts each back (I25 I28 I29 I30 I33)', () => {
   const [plan, done] = [toAssessmentId('plan'), toAssessmentId('done')];
   setOnWork(classId, [quiz, lab], 'sends', 'photos');
+  changeBulk(classId, change({ field: 'due', value: '2026-11-20' }), false);
+  changeBulk(classId, change({ field: 'late', value: 'term' }), false);
+  expect(readLateWork(classId)[quiz]?.words).toBe('Until End of Term');
+  changeBulk(classId, change({ field: 'late', value: 'keep' }), false);
   changeBulk(classId, change({ field: 'due', value: '2020-10-20' }), false);
   const late = (id: typeof quiz) => readLateWork(classId)[id];
   const set = (value: string, field: 'late' | 'until' = 'late') =>
@@ -100,6 +106,9 @@ it('Late Work is set where it can apply, closes and reopens work, and Undo puts 
   const told = set('stop');
   expect(told?.words).toBe('Set Late Work for 2 assessments; 2 left as they were.');
   expect([late(quiz)?.isClosed, late(lab)?.isClosed]).toEqual([true, true]);
+  expect(readLateWork(classId)[quiz]?.words).toBe('No');
+  const closed = readBulk(classId, NOTHING_ASKED, { ...NOTHING_BULK, isClosed: true }).rows;
+  expect(closed.map(({ id }) => id).sort()).toEqual([lab, quiz]);
   const open = reopened(classId, [quiz, lab]);
   expect(open?.words).toBe('Reopened 2 assessments, Marked Late.');
   expect([late(quiz)?.late, late(lab)?.isClosed]).toEqual(['keep', false]);

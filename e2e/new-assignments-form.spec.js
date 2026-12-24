@@ -51,7 +51,11 @@ test('student work starts open to late work and to feedback, and is stored as it
   await yesNo(page, 'How students work').getByRole('button', { name: 'Group' }).click();
   await page.getByRole('switch', { name: 'Students Make Their Own Groups' }).click();
   await expect(page.getByRole('switch', { name: 'With My Permission' })).toBeChecked();
-  await button(page, 'One More').last().click();
+  const most = page
+    .locator('div')
+    .filter({ has: page.getByLabel('How Many in a Group?') })
+    .last();
+  await button(most, 'One More').click();
   await expect(page.getByLabel('How Many in a Group?')).toHaveValue('Up To 3');
   await create();
   expect(await sent(page, 'Soil Survey')).toMatchObject({
