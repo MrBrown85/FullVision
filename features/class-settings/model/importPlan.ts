@@ -95,18 +95,25 @@ function newCodes(row: StudentRow, student: ListedStudent): readonly string[] {
   return student.codes.filter(code => !has.has(code));
 }
 
-/** Rows are matched to the class by student number, then by name. */
+/** Rows are matched to the class by student number, then by name. Two students can share a name: a number finds its own
+    student wherever it is in the list, and the other, with a number too, is new. */
 export function planImport(list: ReadList, fixes: Fixes, roster: readonly StudentRow[], ticks: Ticks): ImportPlan {
   const read = studentsIn(list, fixes);
   const { kept, repeats } = withoutRepeats(read.students);
   const tick = (key: string, isUsually: boolean): Tick => ({ key, isOn: ticks.get(key) ?? isUsually });
   const matched = new Map<string, ListedStudent>();
   const added: Added[] = [];
+  const byNumber = ({ number }: ListedStudent) =>
+    number ? roster.find(row => plain(row.number) === plain(number)) : undefined;
   for (const student of kept) {
-    const byNumber = student.number && roster.find(row => plain(row.number) === plain(student.number));
-    const match = byNumber || roster.find(row => plain(nameSaid(row)) === plain(nameSaid(student)));
-    if (!match) added.push({ ...tick(`added-${student.line}`, true), student });
-    else if (!matched.has(match.key)) matched.set(match.key, student);
+    const own = byNumber(student);
+    if (own && !matched.has(own.key)) matched.set(own.key, student);
+  }
+  for (const student of kept.filter(each => !byNumber(each))) {
+    const namesakes = roster.filter(row => plain(nameSaid(row)) === plain(nameSaid(student)));
+    const free = namesakes.find(({ key }) => !matched.has(key));
+    if (free) matched.set(free.key, student);
+    else if (!namesakes.length || student.number) added.push({ ...tick(`added-${student.line}`, true), student });
   }
   const pairs = roster.flatMap(row => {
     const student = matched.get(row.key);

@@ -54,3 +54,11 @@ it('leaves a row with no name out until one is typed (G13)', () => {
   expect(plan(file)).toMatchObject({ added: [], unnamed: [{ line: 2, cells: ['55'] }] });
   expect(plan(file, new Map(), new Map([[2, { name: 'Kaur, Priya' }]])).added[0]?.student.firstName).toBe('Priya');
 });
+
+it('keeps two students of one name apart by their numbers, so neither takes the other’s record (G15)', () => {
+  const read = plan('Student Number,Name\n21,Kit Marsh\n12,Kit Marsh\n');
+  expect(read.updated).toEqual([]);
+  expect(wantedOf(read).added.map(({ firstName, number }) => [firstName, number])).toEqual([['Kit', '21']]);
+  // The same student listed again, with no number, is not another.
+  expect(wantedOf(plan('Student Number,Name\n12,Kit Marsh\n,Kit Marsh\n')).added).toEqual([]);
+});

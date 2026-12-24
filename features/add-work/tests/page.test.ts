@@ -133,6 +133,13 @@ it('says how far the reading is, and which student’s own files are being read 
   expect([reading, ...rows.map(({ isReading }) => isReading)]).toEqual(['', false, true, false]);
 });
 
+it('says what leaving the page would lose: files placed or waiting, then those set to paper', () => {
+  expect(page().loses).toBe('');
+  const pile = fileRead(fileReadFor(NO_FILES, file('a'), maple), file('b'), match());
+  expect(page(pile).loses).toBe('2 files are waiting.');
+  expect(page({ ...NO_FILES, onPaper: [ash] }).loses).not.toBe('');
+});
+
 it('gives back the files of a student who has left the class', () => {
   const pile = fileReadFor(NO_FILES, file('a'), maple);
   vi.mocked(readReceivers).mockReturnValue(EVERYONE.slice(0, 2));
