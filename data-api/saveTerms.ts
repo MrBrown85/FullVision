@@ -6,7 +6,7 @@ import type { GradeMove } from './gradeMoves.ts';
 import { gradeMoves } from './gradeMoves.ts';
 import type { ClassId } from './ids.ts';
 import { ensureClassFresh, getTermRatings, initData, saveReportingTerms, tellData } from './layer.ts';
-import { isOffline, keepUnsaved } from './saving.ts';
+import { keepUnsaved } from './saving.ts';
 import type { TermDates } from './termDates.ts';
 import { numberTerms } from './termDates.ts';
 
@@ -45,7 +45,7 @@ const CHECK_FOR = 20_000;
 async function readFresh(classId: ClassId): Promise<void> {
   try {
     await initData(classId);
-    if (readClassState(classId) === 'here' || isOffline()) return;
+    if (readClassState(classId) === 'here') return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<void>(resolve => {
       timer = setTimeout(resolve, CHECK_FOR);

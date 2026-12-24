@@ -6,7 +6,7 @@
 import './setup.js';
 import * as fc from 'fast-check';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { movesOfTerms } from '../data-api/saveTerms.ts';
+import { movesOfTerms, saveTerms } from '../data-api/saveTerms.ts';
 import { askTerms } from '../features/class-settings/model/askTerms.ts';
 import { askThenSave, gradesShown, madeUpClass, seedClass, TERMS } from './helpers/class-with-grades.js';
 
@@ -82,10 +82,16 @@ it(
         question = askTerms([cid], terms);
         return movesOfTerms(cid, terms);
       };
-      const { moves } = askThenSave(made, ask, cid => saveToday(cid, terms));
+      const { cid, moves } = askThenSave(made, ask, cid => saveToday(cid, terms));
       const { size } = new Set(moves.map(({ studentId }) => studentId));
       const says = size === 1 ? '1 student’s grade would change.' : `${size} students’ grades would change.`;
       expect(question?.words[0]).toBe(size ? says : undefined);
+      // The new save leaves the same terms, and the same grades.
+      const mine = `new-${cid}`;
+      seedClass(mine, made);
+      expect(await saveTerms(mine, terms, [])).toEqual({ saved: [mine], notSaved: [] });
+      expect(getCourseConfig(mine)).toEqual(getCourseConfig(cid));
+      expect(gradesShown(mine)).toEqual(gradesShown(cid));
       note(made, typed, moves);
     });
     await fc.assert(same, { numRuns: RUNS });
