@@ -36,8 +36,14 @@ struct GradingTabView: View {
     .reads(model.asked) { try await model.read() }
     .task(id: model.checking) { await model.readCheck() }
     .sheet(item: $copying) { CopySetupSheet(model: CopySetupModel(model.desk, model.classId, $0, model.talk)) }
-    .onAppear { model.desk.mayLeave = { [weak model] in model?.hold(from: $0) } }
-    .onDisappear { model.desk.mayLeave = { _ in } }
+    .onAppear {
+      model.desk.mayLeave = { [weak model] in model?.hold(from: $0) }
+      model.desk.holding = model
+    }
+    .onDisappear {
+      model.desk.mayLeave = { _ in }
+      if model.desk.holding === model { model.desk.holding = nil }
+    }
   }
 
   /// It waits for what is being changed here: a copy would write over it.

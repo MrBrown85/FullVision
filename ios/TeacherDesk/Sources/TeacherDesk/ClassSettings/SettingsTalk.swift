@@ -21,6 +21,8 @@ final class SettingsTalk {
     /// Nil when there is only one answer.
     var no: String? = Labels.cancel
     var isDanger = false
+    /// For one that waits to hear no as well.
+    var said: (@MainActor () -> Void)?
     let yes: @MainActor () async -> Void
   }
   struct Told: Identifiable {
@@ -63,7 +65,7 @@ struct SettingsTalks: ViewModifier {
     content
       .alert(talk.asked?.asks.title ?? "", isPresented: isAsking, presenting: talk.asked) { asked in
         Button(asked.asks.yes, role: asked.isDanger ? .destructive : nil) { Task { await asked.yes() } }
-        if let no = asked.no { Button(no, role: .cancel) {} }
+        if let no = asked.no { Button(no, role: .cancel) { asked.said?() } }
       } message: {
         Text($0.asks.words.joined(separator: "\n"))
       }

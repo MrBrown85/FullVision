@@ -146,7 +146,9 @@ extension GraderInWindow {
   /// Where Return is, or the menu that says Returned in its place once the grade has gone.
   var returning: NSRect? {
     if let place = spoken.places[Rules.GraderLabels.returnOne] { return place }
-    guard let menu = menuButton(with: Rules.GraderLabels.takeBack) else { return nil }
+    // A grade given before returns were kept can't be taken back, only sent back to revise.
+    let lines = [Rules.GraderLabels.takeBack, Rules.GraderLabels.returnForRevision]
+    guard let menu = lines.lazy.compactMap(menuButton).first else { return nil }
     return menu.window?.convertToScreen(menu.convert(menu.bounds, to: nil))
   }
 

@@ -39,6 +39,8 @@ public final class Desk {
   @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
   /// What is typed on a page and not saved, by name, and the question it asks (Frame/LeavingTyped.swift).
   var unsaved: Set<String> = []
+  /// The page on screen, when it has a question of its own before the app quits.
+  @ObservationIgnored weak var holding: (any HoldsQuitting)?
   var askingTyped: TypedQuestion?
   /// Add Work for the Class, while it is open.
   var work: AddWorkModel?

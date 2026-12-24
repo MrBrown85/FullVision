@@ -46,11 +46,19 @@ extension Desk {
 
   /// Whether the app may quit: files waiting on Add Work, and what is typed and not saved, would be lost.
   public func mayQuit() async -> Bool {
-    guard await mayLeaveWork() else { return false }
-    return await mayLoseTyped()
+    guard await mayLeaveWork(), await mayLoseTyped() else { return false }
+    guard let page = holding else { return true }
+    return await page.mayQuit()
   }
   /// Quitting has something to ask first.
-  public var asksToQuit: Bool { work != nil || !unsaved.isEmpty }
+  public var asksToQuit: Bool { work != nil || !unsaved.isEmpty || holding?.asksToQuit == true }
+}
+
+/// A page with changes that only its own Save keeps, which asks in its own words before the app quits.
+@MainActor
+protocol HoldsQuitting: AnyObject {
+  var asksToQuit: Bool { get }
+  func mayQuit() async -> Bool
 }
 
 struct AsksTyped: ViewModifier {

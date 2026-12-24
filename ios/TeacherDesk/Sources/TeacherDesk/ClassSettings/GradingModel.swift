@@ -226,7 +226,7 @@ final class GradingModel {
   /// The tab, the class or the page is about to go: with changes, the window stays and asks.
   func hold(from was: Place) {
     let to = desk.place
-    guard to != was, now?.isChanged == true, draft != nil, let discards else { return }
+    guard to != was, asksToQuit, let discards else { return }
     let mayLeave = desk.mayLeave
     desk.mayLeave = { _ in }
     // Put back at once, not through `place`: that asks Add Work first and lands later, and this would hear it as leaving.
@@ -238,4 +238,25 @@ final class GradingModel {
       self?.desk.place = to
     }
   }
+
+  // MARK: Quitting
+
+  /// Quitting would lose what only Save keeps. The same question as leaving the page.
+  func mayQuit() async -> Bool {
+    guard asksToQuit, let discards else { return true }
+    // Asked already, by leaving or by another ⌘Q.
+    guard talk.asked == nil else { return false }
+    return await withCheckedContinuation { done in
+      var question = SettingsTalk.Question(asks: discards, no: Labels.keepEditing, isDanger: true) { [weak self] in
+        self?.cancel()
+        done.resume(returning: true)
+      }
+      question.said = { done.resume(returning: false) }
+      talk.asked = question
+    }
+  }
+}
+
+extension GradingModel: HoldsQuitting {
+  var asksToQuit: Bool { draft != nil && now?.isChanged == true }
 }
