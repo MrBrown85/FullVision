@@ -334,7 +334,8 @@ extension DashboardTests {
     #expect(model.shown == nil)
     _ = try await desk.door.engine.call("(() => { \(year) = globalThis.was; })()")
     try await model.read()
-    #expect(try await model.shown != nil && desk.door.readTermShown(classId) == nil)
+    #expect(model.shown != nil)
+    #expect(try await desk.door.readTermShown(classId) == nil)
   }
 
   // Part of A7: the class menu is there only while the student list is shut.
