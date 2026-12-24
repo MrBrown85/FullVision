@@ -186,8 +186,9 @@ struct PrintReportsWindowTests {
     let drop = Dropped("course-grade", at: at, in: window)
     // SwiftUI puts a view of its own behind each part that takes one.
     func views(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(views) }
+    let all = views(try #require(window.contentView))
     let view = try #require(
-      views(try #require(window.contentView)).last {
+      all.last {
         !$0.registeredDraggedTypes.isEmpty && $0.bounds.contains($0.convert(at, from: nil))
       })
     _ = view.draggingEntered(drop)
