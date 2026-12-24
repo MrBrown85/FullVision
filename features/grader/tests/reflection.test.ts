@@ -1,7 +1,8 @@
 import { expect, it, vi } from 'vitest';
 import type { Reflection } from '../../../data-api/reflection.ts';
 import { answerSent, reflectionKept, reflectionOf, reportNoteLeft } from '../model/reflection.ts';
-import { cell } from './made.ts';
+import { readGrader } from '../model/grader.ts';
+import { ana, ben, cell, cy, group, madeDoor, madePlace } from './made.ts';
 
 const made = (more: Partial<Reflection> = {}): Reflection => ({
   id: 'r1',
@@ -21,7 +22,7 @@ const made = (more: Partial<Reflection> = {}): Reflection => ({
 });
 
 it('has the question with a box for the answer, then the reply with room for a second (N27, N28, N31)', () => {
-  expect(reflectionOf(made(), 'Leo')).toMatchObject({
+  expect(reflectionOf(cell, made(), 'Leo')).toMatchObject({
     when: 'Nov 4, the day after you returned it',
     sense: 'Not sure about the feedback',
     lines: [{ by: 'Leo asks:', words: 'What is a variable?' }],
@@ -29,13 +30,13 @@ it('has the question with a box for the answer, then the reply with room for a s
     keeps: '',
   });
   const again = made({ answer: { words: 'What you change.', day: 'Nov 5' }, followUp: 'Which one?' });
-  expect(reflectionOf(again, 'Leo')?.lines.map(({ by }) => by)).toEqual([
+  expect(reflectionOf(cell, again, 'Leo')?.lines.map(({ by }) => by)).toEqual([
     'Leo asks:',
     'You answered Nov 5:',
     'Leo is still not sure and asks:',
   ]);
   const plain = made({ makesSense: true, plan: 'Label it.', isWaiting: false });
-  expect(reflectionOf(plain, 'Leo')).toMatchObject({ answer: null, keeps: 'Save as Observation' });
+  expect(reflectionOf(cell, plain, 'Leo')).toMatchObject({ answer: null, keeps: 'Save as Observation' });
 });
 
 it('sends no blank answer, and says so when one doesn’t go (N29)', async () => {
@@ -60,4 +61,18 @@ it('saves the Note for the Report only when it changed, and there is a score to 
   expect(typeNote).not.toHaveBeenCalled();
   left('Explained why');
   expect(typeNote).toHaveBeenCalledOnce();
+});
+
+it('shows every member of a group’s, under their name, and answers that member alone (N38)', () => {
+  const page = readGrader(
+    madePlace({ studentId: ana.id }),
+    madeDoor({
+      readGradeUnits: () => [group('Group 1', ana, ben, cy)],
+      readReflection: (_class, id) => (id === ana.id ? null : made({ id })),
+    }),
+  );
+  expect(page?.reflections.map(each => [each.title, each.cell.studentId, each.answer?.who])).toEqual([
+    ['Ben’s Reflection', ben.id, 'Only Ben sees your answer.'],
+    ['Cy’s Reflection', cy.id, 'Only Cy sees your answer.'],
+  ]);
 });

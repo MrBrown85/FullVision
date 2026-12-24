@@ -31,14 +31,9 @@ export function Work(props: WorkProps) {
       <Head {...props} />
       {shown.note && <p className={css['note']}>{shown.note}</p>}
       {shown.revision && <RevisionCard revision={shown.revision} />}
-      {shown.reflection && (
-        <ReflectionCard
-          key={shown.reflection.id}
-          cell={shown.cell}
-          reflection={shown.reflection}
-          answers={props.grading.answers}
-        />
-      )}
+      {shown.reflections.map(reflection => (
+        <ReflectionCard key={reflection.id} reflection={reflection} answers={props.grading.answers} />
+      ))}
       {shown.separateFrom && (
         <SeparateFrom words={shown.separateFrom} studentId={shown.cell.studentId} grading={props.grading} />
       )}
