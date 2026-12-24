@@ -164,8 +164,7 @@ extension PrintGradesProofTests {
 
   // A page that can't be loaded leaves out the picture, and the box still opens.
   @Test(.timeLimit(.minutes(1))) func opensWithoutItsPicture() async throws {
-    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let folder = try Scratch.made()
     for file in ["door-pack.js", "curriculum.json"] {
       try FileManager.default.copyItem(at: OneMac.pack.appending(path: file), to: folder.appending(path: file))
     }
@@ -202,7 +201,7 @@ extension PrintGradesProofTests {
 /// A print job sent to a file, with nothing on the screen.
 @MainActor
 final class PrintedFile {
-  let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).pdf")
+  let url = Scratch.file("pdf")
   private(set) var name: String?
 
   var panel: PrintPanel {

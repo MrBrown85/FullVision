@@ -52,12 +52,16 @@ final class PageInWindow {
     PageInWindow(try await demoDesk(mac, setUp: setUp), at: place)
   }
 
-  func close() { spoken.close() }
+  func close() {
+    TypingTurn.end(spoken.window)
+    spoken.close()
+  }
 
   /// Waits for words on the page, or a button or link of that name.
   func shows(_ words: String, _ at: SourceLocation = #_sourceLocation) async throws {
-    for _ in 0..<1000 where !has(words) { try await Task.sleep(for: .milliseconds(20)) }
-    #expect(has(words), "\(words) is not in \(spoken.words)", sourceLocation: at)
+    var looks = Looks()
+    let isShown = try await looks.see { has(words) }
+    #expect(isShown, "\(words) is not in \(spoken.words)", sourceLocation: at)
   }
   func has(_ words: String) -> Bool { spoken.words.contains { $0.contains(words) } }
 }

@@ -7,7 +7,8 @@ import Testing
 @testable import TeacherKit
 
 /// Faults found in the Mac Gradebook, each kept from coming back: docs/plans/gradebook-parity.md.
-@MainActor
+/// One at a time: the toolbar's ends by opening a sheet, which takes the keyboard from the window another is typing in.
+@MainActor @Suite(.serialized)
 struct GradebookFaultTests {
   let mac: OneMac
 
