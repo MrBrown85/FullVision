@@ -189,7 +189,7 @@ private struct AddWorkCard: View {
       isOver = $0
     }
     .fileImporter(
-      isPresented: $isChoosing, allowedContentTypes: WorkFiles.takes, allowsMultipleSelection: true
+      isPresented: $isChoosing, allowedContentTypes: GraderFiles.takes, allowsMultipleSelection: true
     ) { picked in
       if case .success(let files) = picked { put(files) }
     }
@@ -199,7 +199,7 @@ private struct AddWorkCard: View {
     guard !isBusy, !files.isEmpty else { return }
     (isBusy, said) = (true, "")
     Task {
-      said = await WorkFiles.add(files, for: cell, grader.desk.door, grader.desk.resources)
+      said = await GraderFiles.add(files, for: cell, grader.desk.door, grader.desk.resources)
       isBusy = false
     }
   }

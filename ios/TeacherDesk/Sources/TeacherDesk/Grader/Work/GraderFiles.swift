@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 /// A teacher's files made into pages of work on this Mac, as shared/photo-shrink.ts makes them in a browser: each page a
 /// JPEG no larger than the server takes, drawn afresh, so nothing of the photo's own goes with it. A Word file is read by
 /// the web's own reader. Which files are taken, and what is said of the others, is data-api/madeFiles.ts's.
-enum WorkFiles {
+enum GraderFiles {
   static let takes: [UTType] = [.image, .pdf] + [UTType(filenameExtension: "docx")].compactMap(\.self)
   private static let docx = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 

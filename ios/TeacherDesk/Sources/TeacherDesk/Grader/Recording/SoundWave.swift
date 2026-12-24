@@ -22,7 +22,7 @@ struct PartStrip: View {
         }
         .font(.system(size: Look.textSm))
       }
-      Shares(card.strip.map(\.share)) {
+      SoundShares(card.strip.map(\.share)) {
         ForEach(Array(card.strip.enumerated()), id: \.element.id) { place, part in
           Button {
             listening.play(part.id)
@@ -63,7 +63,7 @@ struct PartStrip: View {
 }
 
 /// Side by side, each as wide as its share.
-private struct Shares: Layout {
+private struct SoundShares: Layout {
   let shares: [Double]
   private static let gap = 2.0
 
