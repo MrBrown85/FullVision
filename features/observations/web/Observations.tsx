@@ -65,6 +65,7 @@ export function Observations(props: {
   );
 }
 
+/** Drawn while there are notes too, with no words, so a screen reader hears them when they come (Nothing). */
 const Empty = ({ empty }: Pick<Feed, 'empty'>) => (
   <Nothing {...empty} onTryAgain={empty?.canTryAgain ? trySavingAgain : null} />
 );

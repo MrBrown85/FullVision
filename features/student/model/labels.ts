@@ -50,7 +50,7 @@ export const LABELS = {
   noEvidence: 'No evidence yet',
   addObservation: 'Add observation',
   openInAssignments: 'Open in Assignments',
-  private: 'Private',
+  privateTag: 'Private',
   // Setting its level by hand.
   overrideProficiency: 'Override Proficiency',
   editOverride: 'Edit Override',
