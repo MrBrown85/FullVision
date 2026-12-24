@@ -3,6 +3,9 @@
 // the class's copies in localStorage before this runs.
 import { givePreview, holdPreview } from '../../data-api/previewMemory.ts';
 import { getReturnSettings } from '../../shared/data-draft-returned.ts';
+// The student page looks for these on the window, and does nothing on Save or Print without them.
+import '../../shared/handout-pdf.ts';
+import '../../shared/handout-out.ts';
 import { openPreviewAt, PreviewStudent } from '../../shared/preview-page.ts';
 
 const g = globalThis;

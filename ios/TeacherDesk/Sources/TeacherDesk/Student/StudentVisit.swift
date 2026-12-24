@@ -45,6 +45,8 @@ final class StudentVisit {
   var isNoteShown = false
   /// The boxes open in it, with what is typed.
   var typing: [WordsTyped.Box: WordsTyped] = [:]
+  /// The one closed last, whose Edit takes the keyboard.
+  var left: WordsTyped.Box?
   var selfTyped: SelfTyped?
   var isRestOpen = false
   var isUnratedOpen = false

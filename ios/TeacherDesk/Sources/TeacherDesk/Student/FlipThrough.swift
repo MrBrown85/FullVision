@@ -11,6 +11,38 @@ struct FlipPlace: Identifiable, Equatable {
   var id: Int { 0 }
 }
 
+/// Two fingers across the trackpad: 1 for the page after, -1 for the one before. Once for each swipe.
+private struct Swiped: ViewModifier {
+  let turn: (Int) -> Void
+  @State private var monitor: Any?
+  /// How far this swipe has gone. Nil once it has turned the page.
+  @State private var far: CGFloat? = 0
+
+  init(_ turn: @escaping (Int) -> Void) { self.turn = turn }
+
+  func body(content: Content) -> some View {
+    content
+      .onAppear {
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
+          hear(event)
+          return event
+        }
+      }
+      .onDisappear { monitor.map(NSEvent.removeMonitor) }
+  }
+
+  private func hear(_ event: NSEvent) {
+    if event.phase == .began { far = 0 }
+    guard event.phase == .changed, let was = far, abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else {
+      return
+    }
+    let now = was + event.scrollingDeltaX
+    guard abs(now) > 60 else { return far = now }
+    far = nil
+    turn(now < 0 ? 1 : -1)
+  }
+}
+
 /// The Grader, over the page or over its pages shown large. SwiftUI puts up only one sheet on each.
 struct GradesOver: ViewModifier {
   let model: StudentModel
@@ -79,6 +111,7 @@ struct FlipThrough: View {
       if let to = turned(key.key == .leftArrow ? -1 : 1, of: card?.handIn.pages.count ?? 0) { at = to }
       return .handled
     }
+    .modifier(Swiped { if let to = turned($0, of: card?.handIn.pages.count ?? 0) { at = to } })
     .onAppear { hasKeyboard = true }
     // Its work may be taken back, or graded out of what the tab is narrowed to, meanwhile.
     .onChange(of: cards.count) { if cards.isEmpty { close() } else { at = FlipPlace(piece: 0, page: 0) } }

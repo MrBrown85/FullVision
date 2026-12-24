@@ -140,6 +140,7 @@ struct GoalsPart: View {
 struct GoalWordsPart: View {
   let card: Rules.GoalCard
   let model: StudentModel
+  @FocusState private var isOnEdit: Bool
 
   private var box: WordsTyped.Box { .goal(card.id) }
 
@@ -164,6 +165,8 @@ struct GoalWordsPart: View {
           Whose(words: Labels.setByYou, isYou: true)
           Text(card.goalDay.isEmpty ? Labels.goal : "\(Labels.goal) · \(card.goalDay)").fixedSize()
           Button(Labels.edit, action: open).controlSize(.small)
+            .focused($isOnEdit)
+            .onAppear { isOnEdit = model.visit.left == box }
             .accessibilityLabel("\(Labels.edit) \(Labels.goal): \(card.name)")
         }
         .font(.system(size: Look.textSm))
@@ -180,6 +183,7 @@ struct GoalWordsPart: View {
 struct ReflectionWordsPart: View {
   let card: Rules.GoalCard
   let model: StudentModel
+  @FocusState private var isOnEdit: Bool
 
   private var box: WordsTyped.Box { .reflection(card.id) }
 
@@ -198,6 +202,8 @@ struct ReflectionWordsPart: View {
           Whose(words: "From \(model.name)")
           Text(card.confident.isEmpty ? Labels.howConfident : "\(Labels.howConfident) · \(card.confident)").fixedSize()
           Button(Labels.edit, action: open).controlSize(.small)
+            .focused($isOnEdit)
+            .onAppear { isOnEdit = model.visit.left == box }
             .accessibilityLabel("\(Labels.edit) \(Labels.reflections): \(card.name)")
         }
         .font(.system(size: Look.textSm))
@@ -263,17 +269,25 @@ private struct WordsBox<More: View>: View {
       .focused($isIn)
       .onKeyPress(.return, phases: .down) { press in
         guard !press.modifiers.contains(.shift) else { return .ignored }
-        save(typed)
+        keep()
         return .handled
       }
-      .onExitCommand { visit.typing[box] = nil }
+      .onExitCommand(perform: leave)
       HStack(spacing: Look.space2) {
-        Button(Labels.save) { save(typed) }.buttonStyle(.borderedProminent)
-        Button(Shared.cancel) { visit.typing[box] = nil }
+        Button(Labels.save, action: keep).buttonStyle(.borderedProminent)
+        Button(Shared.cancel, action: leave)
         more
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .onAppear { isIn = true }
+  }
+
+  /// The keyboard goes back to Edit.
+  private func leave() { (visit.left, visit.typing[box]) = (box, nil) }
+
+  private func keep() {
+    visit.left = box
+    save(typed)
   }
 }

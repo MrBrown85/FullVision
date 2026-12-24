@@ -29,14 +29,12 @@ struct ReportingWriteTests {
     let mine = "She fixed the kiwi press by herself."
     await opened.model.press { try await $0.sentenceWritten($1, box: .strength, typed: mine, step: "") }.value
     try await opened.read()
+    let typed = try await opened.saved()
     try opened.page.spoken.press(Labels.generateAgain)
-    try await until {
-      let now = try await opened.saved()
-      return !now.isEmpty && !now.contains(before)
-    }
+    try await until { try await opened.saved() != typed }
     try await opened.read()
     let words = try await opened.saved()
-    #expect(opened.model.shown?.words == words && words.contains(mine))
+    #expect(opened.model.shown?.words == words && words.contains(mine) && words.contains(before))
     #expect(words.hasPrefix(opened.model.studentName))
     // The grade it names is the student's, in words and never a figure.
     let facts = try #require(opened.model.shown?.boxes.first { $0.key == .grade })
@@ -47,7 +45,7 @@ struct ReportingWriteTests {
     #expect(words.contains(grade) && grade.lowercased().contains(level) && !words.contains(facts.head))
     // Undo brings back the comment there was.
     opened.model.takeBack()
-    try await until { try await opened.saved().contains(before) }
+    try await until { try await opened.saved() == typed }
   }
 
   // K38: with nothing marked, a typed comment is left alone, and the page says why only once Generate is pressed.
@@ -84,9 +82,15 @@ struct ReportingWriteTests {
     let sentence = try #require(
       opened.model.shown?.boxes.flatMap(\.facts).first { $0.classLine?.kind == .support }?.lines.first?.text)
     try await opened.page.shows(sentence)
-    let windows = opened.page.spoken.window.childWindows?.count ?? 0
-    try opened.page.spoken.press(sentence)
-    try await until { opened.page.spoken.window.childWindows?.count ?? 0 > windows }
+    // The sentence in its box, by what a press on it says.
+    let press = try #require(
+      opened.page.spoken.parts(of: opened.page.spoken.window).first {
+        SpokenWindow.asked($0, "accessibilityHelp") as? String == Labels.changeForClass
+      })
+    _ = press.perform(NSSelectorFromString("accessibilityPerformPress"))
+    try await until {
+      NSApp.windows.contains { $0.isVisible && SpokenWindow(reading: $0).words.contains(Labels.leaveOut) }
+    }
     #expect(opened.page.has(sentence))
   }
 
@@ -111,7 +115,7 @@ struct ReportingWriteTests {
 
   // N40: a bank sentence picked for a part a report must have counts as that part.
   @Test func aSentencePickedForARequiredPartCountsAsIt() async throws {
-    let opened = try await open()
+    let opened = try await open(setUp: "updateCourse('sci8', { gradingSystem: 'letter', gradeLevel: '10' })")
     defer { opened.page.close() }
     await opened.model.does { _ = try await $0.basisChosen($1, basis: .ie) }.value
     try await opened.read()
