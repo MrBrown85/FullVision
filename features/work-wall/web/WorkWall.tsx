@@ -6,7 +6,6 @@ import { readClass } from '../../../data-api/classes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import button from '../../../ui/Button.module.css';
-import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
@@ -50,6 +49,15 @@ export function WorkWall(props: WallProps) {
       <Modal className={css['page'] ?? ''}>
         <Dialog className={css['inside'] ?? ''}>
           <header className={css['bar']}>
+            <button
+              type="button"
+              className={css['back']}
+              aria-label={LABELS.back}
+              title={LABELS.back}
+              onClick={onClose}
+            >
+              <Icon name="next" />
+            </button>
             <div className={css['titles']}>
               <Heading slot="title" className={css['title'] ?? ''}>
                 {LABELS.workWall}
@@ -57,7 +65,6 @@ export function WorkWall(props: WallProps) {
               <p>{[title, name].filter(Boolean).join(' · ')}</p>
             </div>
             <Bar {...props} view={view} />
-            <CloseButton label={LABELS.back} onClose={onClose} />
           </header>
           <Filters view={view} />
           <Groups wall={wall}>
