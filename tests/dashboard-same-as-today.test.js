@@ -94,7 +94,7 @@ function rebuilt(cid = CID) {
 }
 
 /** The one difference on purpose (the lead, Dec 23 2026): with Send Work off, a waiting quiz still shows on the new page.
- * It says what today's says of a class with its quizzes alone and Send Work on. */
+ * It says what today's says of a class with its quizzes alone and Send Work on, but Not Returned is the whole class's. */
 function quizzesWithSendWorkOff(cid, isQuiz) {
   const [work, pieces] = [getCourseSubmissions(cid), _cache.assessments[cid]];
   const isOn = work.course.send_work;
@@ -107,8 +107,11 @@ function quizzesWithSendWorkOff(cid, isQuiz) {
     pieces.filter(({ id }) => isQuiz(id)),
   );
   const [, card] = todays(cid);
+  setTo(true, pieces);
+  const notReturned = /\d+ Not Returned/;
+  const [whole] = notReturned.exec(todays(cid)[1].line) ?? [];
   setTo(isOn, pieces);
-  return Number(card.value) ? card : null;
+  return Number(card.value) ? { ...card, line: card.line.replace(notReturned, whole) } : null;
 }
 
 const same = () => {

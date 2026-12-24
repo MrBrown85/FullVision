@@ -124,6 +124,18 @@ test('with Send Work off a quiz answer waiting is counted, alone, and nothing sh
   expect(seen.filter(words => /Loading the work|All Caught Up|To Grade\s*[^1\s]/.test(words))).toEqual([]);
 });
 
+test('with Send Work off, To Grade still says how many grades in the class are not returned', async ({ page }) => {
+  const { answer, change } = await openWithQuiz(page, { sendWork: false });
+  await page.evaluate(
+    ([cid, student, piece, tag]) => window.upsertScore(cid, student, piece, tag, 3, '2026-11-06', 'summative', ''),
+    [CID, id(11), id(1000), id(51)],
+  );
+  await answer();
+  await page.clock.fastForward(125_000);
+  await change();
+  await expect(card(page, 'To Grade')).toHaveText(/^To Grade11 Not Returned$/);
+});
+
 test('with Send Work off and no quiz answer waiting there is no To Grade, until one comes', async ({ page }) => {
   const { answer, change, asked } = await openWithQuiz(page, { sendWork: false });
   await expect.poll(asked).toContain('list_quiz_tries quiz');

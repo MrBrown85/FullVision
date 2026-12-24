@@ -190,14 +190,15 @@ function startOf(classId: ClassId, pieces: readonly { readonly aid: string; read
   return first ? { assessmentId: first.assessmentId, studentIds: first.studentIds } : null;
 }
 
-/** With Send Work off, its quizzes alone. */
+/** With Send Work off only its quizzes are to grade, and every grade not returned still counts. */
 function countWork(classId: ClassId) {
   const ids = everyone(classId).map(({ id }) => id);
-  if (GraderWork.workOnInClass(classId)) return GraderWork.classWorkCounts(classId, ids);
+  const all = GraderWork.classWorkCounts(classId, ids);
+  if (GraderWork.workOnInClass(classId)) return all;
   const quizzes = listOf(getAssessments(classId))
     .map(piece => textOf(fieldsOf(piece)['id']))
     .filter(id => GraderQuiz.work(classId, id));
-  return GraderWork.classWorkCounts(classId, ids, quizzes);
+  return { ...GraderWork.classWorkCounts(classId, ids, quizzes), toreturn: all.toreturn };
 }
 
 /** Null with nothing to say: the Student Page is off, or Send Work is and no quiz answer is known to wait. */
