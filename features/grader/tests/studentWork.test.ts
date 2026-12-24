@@ -218,7 +218,7 @@ it('goes by the status of the student whose work it is, not of the one the group
 it('says another of the group has work in when all it is is a recording, though the piece takes none now', () => {
   const work = (more: Partial<StudentWork>, isOtherIn = true, status: Mark['status'] = null) =>
     readGrader(
-      madePlace(),
+      madePlace({ studentId: ana.id }),
       madeDoor({
         readMark: () => madeMark({ status }),
         readGradeUnits: () => [group('Group 1', ana, cy)],
