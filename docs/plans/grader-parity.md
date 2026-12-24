@@ -66,12 +66,6 @@ Add Work, Print, the quiz's own card and the Assignments page's class list get l
 | B23 | At 900 px or narrower the title goes and one chip stays; at 600 px the chips go. An upright iPad keeps the title (E13)                                                                                                                                                            | None found                                                                                     | ✓   |     |
 | B24 | Nothing in the bars is cut off, in the wide font too                                                                                                                                                                                                                              | `e/toolbar-consistency`                                                                        | ✓   |     |
 
-When the class's list of work arrives after the Grader has opened, pressing the chip opens the work beside the grading. It saves nothing.
-
-**B9:** In that one state, a press or tap on the Handed In chip opens the work; pointing at it, or reaching it by keyboard, still gives the whole line.
-
-**B23:** At 600 px the Handed In chip stays, because it opens the work; the other chips go. Differs from today's on purpose.
-
 ## The Queue of Students
 
 | #   | What it does                                                                                                                                                                                                                    | Today's proof                                                        | Web | Mac |
