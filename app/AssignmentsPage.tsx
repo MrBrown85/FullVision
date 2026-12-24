@@ -33,6 +33,7 @@ import { useMessages } from './useMessages.ts';
 import { forWork, usePrintRubrics } from './usePrintRubrics.tsx';
 import { usePicking } from './usePicked.tsx';
 import { ListOpen } from './useRosterPanel.ts';
+import { useQuizFirst } from './useQuizFirst.ts';
 import { useRubricBank } from './useRubricBank.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -124,7 +125,7 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
   const navigate = useNavigate();
   const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
   const { offer, telling } = useMessages(classId);
-  const grading = useGrading(classId, telling);
+  const grading = useQuizFirst(classId, useGrading(classId, telling));
   const help = useHelp();
   const go = (href: string) => void navigate({ href }).catch(reportError);
   const ways = waysFrom(classId, go);
@@ -162,7 +163,7 @@ function useLeads(classId: ClassId, printed: AssessmentId | null) {
     </>
   );
   const quizLine: Leads['quizLine'] = id => (
-    <QuizLine classId={classId} assessmentId={id} pageOf={onlyChanged => quizAt(classId, id, onlyChanged)} />
+    <QuizLine classId={classId} assessmentId={id} pageOf={onlyChanged => quizAt(classId, id, { onlyChanged })} />
   );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
   return {
