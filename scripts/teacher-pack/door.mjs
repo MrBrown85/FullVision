@@ -1,5 +1,6 @@
 // The door (data-api/) as the Mac and iPad app calls it: FullVisionDoor, every read and save by its own name, and the one
 // signal, passed on to the app. The browser imports data-api/ itself. Every value here is plain, so it crosses as JSON.
+// A page adds what only it asks for in features/<page>/mac/door.ts, not here.
 import { accessTo } from '../../data-api/access.ts';
 import {
   forgetClasses,
@@ -14,7 +15,6 @@ import { makeAllMyData, readMaking } from '../../data-api/allMyData.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
 import { dataVersion, onChange } from '../../data-api/changes.ts';
 import { readBenchmark } from '../../data-api/benchmark.ts';
-import { followBulletins, leaveBulletins, refreshBulletins } from '../../data-api/bulletins.ts';
 import { findCopies } from '../../data-api/copies.ts';
 import { readResultRows } from '../../data-api/resultRows.ts';
 import {
@@ -122,7 +122,6 @@ globalThis.FullVisionDoor = {
   countToGrade,
   dataVersion,
   findCopies,
-  followBulletins,
   forgetClasses,
   hasMarkedBlanks,
   hasMarkedRow,
@@ -134,7 +133,6 @@ globalThis.FullVisionDoor = {
   isTooOld,
   keepReturned,
   lastChange,
-  leaveBulletins,
   lookForQuizzes,
   makeAllMyData,
   markBlankCells,
@@ -209,7 +207,6 @@ globalThis.FullVisionDoor = {
   readTrend,
   readWaiting,
   redoLast,
-  refreshBulletins,
   resetDemo,
   restoreAccount,
   returnGrades,
@@ -243,6 +240,10 @@ globalThis.FullVisionDoor = {
   unmarkBlankCells,
   unmarkRowCells,
 };
+Object.assign(
+  globalThis.FullVisionDoor,
+  ...Object.values(import.meta.glob('../../features/*/mac/door.ts', { eager: true })),
+);
 
 onChange(news => {
   const host = globalThis.FullVisionHost;

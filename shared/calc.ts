@@ -363,22 +363,19 @@ export function assessmentInTermWindow(cid: string, a: CalcAssessment) {
   return d >= t.startsOn && d <= t.endsOn;
 }
 
+/* The class's work without its Drafts, which count toward nothing (docs/decisions/2026-12-23-drafts-count-toward-no-grade.md).
+   Filtered here: the student page runs this file and has no getAssignedAssessments. */
+function _assigned(cid: string): CalcAssessment[] {
+  return (getAssessments(cid) || []).filter((a: CalcAssessment) => !a.isDraft);
+}
+
 /* The class's assessments in the year to date as of the active term's end; all of them when none is active. */
 export function _scopedAssessments(cid: string) {
-  var all = getAssessments(cid);
+  const all = _assigned(cid);
   if (!_activeTerm[cid]) return all;
   return all.filter(function (a: CalcAssessment) {
     return assessmentInYearToDate(cid, a);
   });
-}
-
-/* Every assessment id the class has, whatever is in view. */
-export function _everyAssessmentIds(cid: string) {
-  return new Set(
-    (getAssessments(cid) || []).map(function (a: CalcAssessment) {
-      return a.id;
-    }),
-  );
 }
 
 /* The reporting term before a report: the one before the active term, or
@@ -2068,7 +2065,8 @@ export function assessmentCourseWorth(cid: string, assessment: CalcAssessmentDra
      { kind: 'share', share, category, mode, parts }
         share 0–1; category the category's name, or null in a class with no
         categories; parts [{ id, title, share, self }], this one first, then
-        the others in the class's order, leaving out any that count nothing.
+        the others in the class's order, leaving out Drafts and any that
+        count nothing. A Draft asked about is still in its own share.
    or assessmentCourseWorth's { kind: 'uncategorized' } / { kind: 'zero' },
    or null when no % is shown or the work counts toward no grade. */
 export function assessmentCategoryShare(cid: string, assessment: CalcAssessmentDraft) {
@@ -2083,8 +2081,8 @@ export function assessmentCategoryShare(cid: string, assessment: CalcAssessmentD
     return w && w.kind === 'points' ? w.points : 0;
   };
   var parts = [{ id: selfId, title: assessment.title || '', weight: weightOf(assessment, worth), self: true }];
-  ((typeof getAssessments === 'function' && getAssessments(cid)) || []).forEach(function (a: CalcAssessment) {
-    if (!a || (selfId && a.id === selfId) || isDibelsScored(a)) return;
+  _assigned(cid).forEach(function (a) {
+    if ((selfId && a.id === selfId) || isDibelsScored(a)) return;
     if (hasCategories && (a.categoryId || a.category_id || null) !== categoryId) return;
     parts.push({
       id: a.id,
@@ -2950,11 +2948,6 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
   const criteria = _criterionIndex(cid);
   const wholeByRubric = _rubricWholeIndex(cid);
   const wholeSeen: Record<string, boolean> = {};
-  // As of a report, a score only counts when its assessment is in the year
-  // to date (dated on or before the report's end, or undated). Both keep a
-  // score whose assessment is gone.
-  const termActive = !!_activeTerm[cid];
-  const everyIds = termActive ? _everyAssessmentIds(cid) : null;
   const filtered: CalcEntry[] = [];
   studentScores.forEach((s: CalcEntry) => {
     let entry = s;
@@ -2982,11 +2975,10 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
     }
     // Only what the piece measures now is evidence (_pieceMeasures).
     if (!_pieceMeasures(cid, s.assessmentId, s.tagId)) return;
-    // As of a report, a score drops out only when its assessment is dated
-    // after the report's end. A score whose assessment is gone stays, as it
-    // does in the year so far, so the gradebook and the report agree.
-    // everyIds is set whenever termActive is true.
-    if (termActive && !assessMap.has(entry.assessmentId) && (everyIds as Set<string>).has(entry.assessmentId)) return;
+    // A score drops out when its assessment is a Draft or, as of a report,
+    // is dated after the report's end. A score whose assessment is gone stays,
+    // so the gradebook and the report agree.
+    if (!assessMap.has(entry.assessmentId) && _pieceIndex(cid).has(entry.assessmentId)) return;
     /* Excused work is left out. So is Missing work (Colin, 2026-11-09:
        "Missing wins everywhere"): a piece marked Missing counts no level,
        even if one is still stored for it. What Missing does to the course %
@@ -5042,7 +5034,7 @@ export function _scoreKind(a: CalcAssessment) {
 }
 
 /* The `n` pieces before this one in its category (or with no category,
-   when it has none) that are scored the same way (points, levels or
+   when it has none) that are assigned and scored the same way (points, levels or
    Complete/Incomplete) and have a Class Average, newest first:
    [{ assessment, average (classColumnAverage), text }]. Null when there are
    none, and for DIBELS. */
@@ -5054,8 +5046,8 @@ export function earlierInCategory(cid: string, assessment: CalcAssessment, n?: n
   var cat = assessment.categoryId || assessment.category_id || null;
   var kind = _scoreKind(assessment);
   var students = typeof getStudents === 'function' ? getStudents(cid) : [];
-  var out = (getAssessments(cid) || [])
-    .filter(function (x: CalcAssessment) {
+  var out = _assigned(cid)
+    .filter(function (x) {
       var d = _assessmentDate(x);
       return (
         x.id !== assessment.id &&

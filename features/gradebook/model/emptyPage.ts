@@ -1,4 +1,5 @@
 // What the Gradebook says in place of the grid when there is nothing to put in it.
+import type { ClassState } from '../../../data-api/classes.ts';
 
 /** What its button does; null for no button. */
 type WayOut = 'addStudents' | 'clearFilters' | 'clearSearch' | 'showAllStudents';
@@ -12,14 +13,28 @@ export interface EmptyPage {
 interface Counts {
   /** Why the class could not be opened, which is not the same as empty. '' when it could. */
   readonly problem: string;
+  /** Whether what is here is all there is. */
+  readonly state: ClassState;
   readonly students: number;
   readonly assessments: number;
   readonly shownStudents: number;
   readonly shownAssessments: number;
 }
 
+/** Said of a class with no students or no assessments here, until it is known that it has none. As Class Settings and
+    Observations say it. */
+const NOT_KNOWN = {
+  coming: 'Loading this class…',
+  unchecked: 'Checking for updates…',
+  failed: 'This Class Didn’t Load',
+  here: null,
+  offline: null,
+} as const;
+
 export function emptyPage(counts: Counts, search: string): EmptyPage | null {
   if (counts.problem) return { text: counts.problem, wayOut: null };
+  const notKnown = NOT_KNOWN[counts.state];
+  if (notKnown && !(counts.students && counts.assessments)) return { text: notKnown, wayOut: null };
   const words = search.trim();
   if (!counts.students)
     return {
