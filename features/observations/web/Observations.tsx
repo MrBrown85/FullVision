@@ -62,14 +62,10 @@ export function Observations(props: {
   );
 }
 
-/** Here before its words are, so a screen reader says them. A page that didn't load is said by Nothing itself. */
-function Empty({ empty }: Pick<Feed, 'empty'>) {
-  return (
-    <div role={empty?.canTryAgain ? undefined : 'status'}>
-      {empty && <Nothing {...empty} onTryAgain={empty.canTryAgain ? trySavingAgain : null} />}
-    </div>
-  );
-}
+/** Drawn while there are notes too, with no words, so a screen reader hears them when they come (Nothing). */
+const Empty = ({ empty }: Pick<Feed, 'empty'>) => (
+  <Nothing {...empty} onTryAgain={empty?.canTryAgain ? trySavingAgain : null} />
+);
 
 function Days(props: { readonly days: Feed['days']; readonly by: FilterBy; readonly onToggle: (key: string) => void }) {
   return props.days.map(({ day, name, count, cards }) => (
