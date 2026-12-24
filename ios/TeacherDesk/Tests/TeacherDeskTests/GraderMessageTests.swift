@@ -141,8 +141,12 @@ extension GraderInWindow {
 
   /// The message by itself.
   func say(with grader: Grader) async throws {
+    // One that can still be taken back: the Grader puts a message with any other away.
+    let other = try at(20, GraderTests.rubric).cell
+    _ = try await desk.door.rules.commentLeft(other, text: "Made")
+    let change = try #require(try await desk.door.lastChange(other.classId))
     grader.told = Rules.GraderTold(
-      words: Rules.GraderLabels.scoreCleared, lasts: 6000, change: Door.ChangeId(rawValue: "made"))
+      words: Rules.GraderLabels.scoreCleared, lasts: 6000, change: change)
     try await settle()
     try await until { message != nil }
   }

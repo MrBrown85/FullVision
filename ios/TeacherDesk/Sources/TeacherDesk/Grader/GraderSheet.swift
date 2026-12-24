@@ -130,19 +130,14 @@ private struct GraderTop: View {
           Text(bar.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize()
         }
         if let work = grader.shown.work { WorkChips(says: work, grader: grader) }
-        if bar.needsCategory {
-          // Whole or not at all, as on the web: the name comes first in a narrow window.
-          ViewThatFits(in: .horizontal) {
-            Chip(words: Labels.needsCategory, ink: Look.demoPillText, fill: Look.demoPillBg)
-              .help(Labels.needsCategoryTip)
-            Color.clear.frame(width: 0, height: 0)
-          }
-        }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       VStack(spacing: 0) {
         Text(bar.title).font(.system(size: Look.textMd, weight: .semibold)).help(bar.title)
-        if !bar.countsAs.isEmpty {
+        if bar.needsCategory {
+          // Under the title it is about, where the name at the left leaves it room.
+          Chip(words: Labels.needsCategory, ink: Look.demoPillText, fill: Look.demoPillBg).help(Labels.needsCategoryTip)
+        } else if !bar.countsAs.isEmpty {
           Text(bar.countsAs).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
         }
       }
