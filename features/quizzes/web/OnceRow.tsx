@@ -103,7 +103,7 @@ function Comment(props: Of) {
         aria-label={`${words} for ${name} on Question ${question.number}`}
         onClick={press}
       >
-        <Icon name={hasNote ? 'close' : 'comment'} />
+        <Icon name={hasNote ? 'close' : 'observe'} />
         {words}
       </button>
     </>

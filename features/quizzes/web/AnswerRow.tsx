@@ -35,7 +35,7 @@ export function AnswerRow(props: RowOf) {
             className={links['link']}
             onClick={() => void act(() => rowBackToKey(rowAt(props))).catch(reportError)}
           >
-            <Icon name="back" />
+            <Icon name="undo" />
             {LABELS.backToKey}
           </button>
         )}
@@ -120,7 +120,7 @@ function Opened(props: RowOf) {
           className={links['link']}
           onClick={() => void act(() => countAsRight(rowAt(props), false, words)).catch(reportError)}
         >
-          <Icon name="back" />
+          <Icon name="undo" />
           Stop Counting “{words}”
         </button>
       ))}

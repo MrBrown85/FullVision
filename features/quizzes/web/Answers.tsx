@@ -169,7 +169,7 @@ function ByHand(props: HandOf & { readonly isEditing: boolean }) {
           aria-label={names.backToKey}
           onClick={() => save(() => changeAnswer(at, 'key'))}
         >
-          <Icon name="back" />
+          <Icon name="undo" />
           {LABELS.backToKey}
         </button>
       )}
@@ -198,7 +198,7 @@ function Tools(
   return (
     <div className={css['tools']} data-note={hasNote || undefined}>
       <button type="button" className={links['link']} aria-label={names.comment(hasNote)} onClick={note}>
-        <Icon name={hasNote ? 'close' : 'comment'} />
+        <Icon name={hasNote ? 'close' : 'observe'} />
         {hasNote ? LABELS.removeComment : LABELS.addComment}
       </button>
       {isMarked && work.canChange && (

@@ -10,7 +10,7 @@ import { quizNewId } from '../shared/data-quizzes.ts';
 import { quizBlankIds } from '../shared/quiz-blanks.ts';
 import { quizMatchItems } from '../shared/quiz-match.ts';
 
-export const QUESTION_KINDS = ['choice', 'short', 'true_false', 'number', 'text', 'blanks', 'match', 'order'] as const;
+const QUESTION_KINDS = ['choice', 'short', 'true_false', 'number', 'text', 'blanks', 'match', 'order'] as const;
 export type QuestionKind = 'choice' | 'short' | 'true_false' | 'number' | 'text' | 'blanks' | 'match' | 'order';
 
 /** A choice, an item to put in order, or an extra match. */
@@ -26,7 +26,7 @@ export interface MadeSpelling {
 }
 
 /** What happens to an answer the key can't tell. */
-export type WhenUnsure = 'wrong' | 'assess';
+type WhenUnsure = 'wrong' | 'assess';
 
 /** As typed. */
 export interface MadeNumber {
@@ -44,7 +44,7 @@ export interface MadeShort {
   readonly others: WhenUnsure;
 }
 
-export interface MadeBlank {
+interface MadeBlank {
   readonly id: string;
   /** As typed: more answers, with commas between. */
   readonly also: string;
@@ -75,7 +75,7 @@ export interface MadeMatching {
   readonly isEach: boolean;
 }
 
-export interface MadeText {
+interface MadeText {
   readonly isLong: boolean;
   readonly isByLevel: boolean;
   /** Each level's descriptor, Emerging first. Null until the teacher writes one: then they are the competency's own. */
@@ -124,7 +124,7 @@ export interface MadePassage {
 }
 
 export type AfterDue = 'stop' | 'until' | 'keep' | 'term';
-export type QuizShows = 'grade' | 'right' | 'answers';
+type QuizShows = 'grade' | 'right' | 'answers';
 export type QuizCorrections = 'nothing' | 'half' | 'all';
 
 export interface QuizSettings {

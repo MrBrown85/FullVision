@@ -118,38 +118,51 @@ function savesOf(classId: ClassId, assessmentId: AssessmentId | null, kept: Kept
   return { save, settle };
 }
 
+/** Whether the assessment may be saved with the quiz as it stands. If not, what is wrong is on screen. */
+function mayBeSavedNow(
+  kept: Kept,
+  on: MadeOn,
+  assessmentId: AssessmentId | null,
+  say: (words: string) => void,
+): boolean {
+  const { opened, setOpened, making, setMaking } = kept;
+  const { classId } = on;
+  if (!opened) return false; // its questions are still being read
+  const newer = assessmentId && !opened.isStale ? newerQuiz(classId, assessmentId, opened) : null;
+  if (newer) setOpened(newer);
+  if (newer || opened.isStale) return false;
+  if (!making) return true;
+  const bar = opened.isSaved ? 'none' : quizBar(classId, assessmentId);
+  say(BARS[bar]);
+  if (bar === 'none' && isFinished(making, on)) return true;
+  setMaking(now => now && tried(now, on, assessmentId));
+  return false;
+}
+
 /** The quiz on an assessment's form. `making` is null while the assessment has none. */
 export function useMaking(says: FormSays, assessmentId: AssessmentId | null) {
   const { classId } = says;
   const kept = useOpened(classId, assessmentId);
-  const { opened, setOpened, making, setMaking, base } = kept;
+  const { opened, setOpened, making, setMaking, base, setBase } = kept;
   const [note, setNote] = useState('');
+  const [started, setStarted] = useState<MadeQuiz | null>(null);
   const isOffered = useDoor(() => mayMakeQuiz(classId));
   const answered = opened?.theirs?.questions.filter(({ id }) => id && opened.answered.includes(id)) ?? [];
   const on: MadeOn = { ...says, answered };
   const isChanged = opened !== null && JSON.stringify(making?.quiz ?? null) !== JSON.stringify(base);
+  // A new quiz as it opened is nothing to lose.
+  const isTyped = isChanged && JSON.stringify(making?.quiz) !== JSON.stringify(started);
   const update = (change: (now: Making) => Making) => setMaking(now => now && change(now));
 
   /** New Quiz: one question, open for typing. */
   const start = () => {
     const question = newQuestion('choice', thinnest([], says.competencyIds));
-    setMaking(makingOf(newQuiz(question), question.key));
+    const quiz = newQuiz(question);
+    setStarted(quiz);
+    setMaking(makingOf(quiz, question.key));
   };
 
-  /** Whether the assessment may be saved with the quiz as it stands. If not, what is wrong is on screen. */
-  const mayBeSaved = (): boolean => {
-    if (!opened) return false; // its questions are still being read
-    const newer = assessmentId && !opened.isStale ? newerQuiz(classId, assessmentId, opened) : null;
-    if (newer) setOpened(newer);
-    if (newer || opened.isStale) return false;
-    if (!making) return true;
-    const bar = opened.isSaved ? 'none' : quizBar(classId, assessmentId);
-    setNote(BARS[bar]);
-    if (bar === 'none' && isFinished(making, on)) return true;
-    update(now => tried(now, on, assessmentId));
-    return false;
-  };
-
+  const mayBeSaved = () => mayBeSavedNow(kept, on, assessmentId, setNote);
   const said = note || opened?.said || (opened ? '' : LABELS.readingQuiz);
   return {
     on,
@@ -157,13 +170,19 @@ export function useMaking(says: FormSays, assessmentId: AssessmentId | null) {
     opened,
     making,
     isOffered,
-    isChanged,
+    isTyped,
     said,
     update,
     start,
     mayBeSaved,
     ...savesOf(classId, assessmentId, kept, isChanged),
     takeOff: () => setMaking(null),
+    /** For the next assessment made on the same form. */
+    startAgain: () => {
+      setOpened(NOTHING_SAVED);
+      setBase(null);
+      setMaking(null);
+    },
   };
 }
 

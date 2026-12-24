@@ -58,7 +58,7 @@ function ForAll({ grading }: { readonly grading: Grading }) {
   const onShowAnswers = async () => {
     if (await ask(showAnswersAsk)) await act(() => showAnswers(classId, assessmentId));
   };
-  const button = (icon: 'accept' | 'check' | 'send', words: string, doing: () => Promise<void>, isMain = false) => (
+  const button = (icon: 'check' | 'send', words: string, doing: () => Promise<void>, isMain = false) => (
     <button
       type="button"
       className={css[isMain ? 'confirm' : 'button']}
@@ -70,7 +70,7 @@ function ForAll({ grading }: { readonly grading: Grading }) {
   );
   return (
     <>
-      {quiz.canShowAnswers && button('accept', LABELS.showAnswers, onShowAnswers)}
+      {quiz.canShowAnswers && button('check', LABELS.showAnswers, onShowAnswers)}
       {update && button(plan.returning ? 'send' : 'check', update, onUpdate)}
       {plan.confirm && button('check', `Confirm ${plural(plan.confirm.students, 'Student')}`, onConfirm, true)}
     </>
@@ -96,7 +96,7 @@ function Waits({ grading }: { readonly grading: Grading }) {
   };
   return (
     <ActionMenu label={words} actions={who.flatMap(waysFor)}>
-      <Icon name="clock" />
+      <Icon name="late" />
       <span className={css['waits']}>{words}</span>
       <Icon name="chevron" />
     </ActionMenu>

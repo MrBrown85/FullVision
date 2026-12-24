@@ -79,7 +79,7 @@ function Head(props: Made & { readonly ask: Ask; readonly isPreview: boolean; re
       <span>{madeHead(making.quiz, sent)}</span>
       <span className={css['end']}>
         <button type="button" className={links['button']} onClick={props.onPreview}>
-          <Icon name={isPreview ? 'back' : 'eye'} />
+          <Icon name={isPreview ? 'undo' : 'eye'} />
           {isPreview ? LABELS.backToQuestions : LABELS.preview}
         </button>
         {mayTakeOff && (
@@ -130,7 +130,7 @@ function Questions(props: Made & { readonly competencies: readonly QuizCompetenc
         <p role="status" className={css['foot']}>
           {showingWords(only, competencies)}
           <button type="button" className={links['link']} onClick={() => update(now => ({ ...now, only: null }))}>
-            <Icon name="back" />
+            <Icon name="undo" />
             {LABELS.showAll}
           </button>
         </p>

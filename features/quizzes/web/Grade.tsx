@@ -28,7 +28,7 @@ export function Grade(props: Of & { readonly onAssess: (id: string) => void }) {
   const assess = (place: QuizPlace | null) =>
     place && (
       <button type="button" className={links['button']} onClick={() => props.onAssess(place.id)}>
-        <Icon name="back" />
+        <Icon name="undo" />
         Assess Question {place.number}
       </button>
     );

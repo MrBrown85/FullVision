@@ -188,15 +188,18 @@ function Foot(props: {
         <Competency editor={editor} competencies={competencies} />
         {mayBeByLevel && <AssessedBy editor={editor} />}
         {!isByLevel && (
-          <Stepper
-            label={LABELS.points}
-            less={LABELS.pointLess}
-            more={LABELS.pointMore}
-            text={question.points}
-            isLeast={points <= 0}
-            onType={typed => onChange({ ...question, points: typed })}
-            onStep={step}
-          />
+          <span className={css['line']}>
+            {LABELS.points}
+            <Stepper
+              label={LABELS.points}
+              less={LABELS.pointLess}
+              more={LABELS.pointMore}
+              text={question.points}
+              isLeast={points <= 0}
+              onType={typed => onChange({ ...question, points: typed })}
+              onStep={step}
+            />
+          </span>
         )}
         <button type="button" className={css['done']} onClick={props.onDone}>
           <Icon name="check" />

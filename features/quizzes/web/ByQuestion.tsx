@@ -11,6 +11,7 @@ import css from './ByQuestion.module.css';
 import { Done } from './Done.tsx';
 import links from './Links.module.css';
 import { OnceRow } from './OnceRow.tsx';
+import { Picture } from './Picture.tsx';
 import { PickRows } from './PickRows.tsx';
 import page from './QuizCard.module.css';
 import { useGlide } from './useGlide.ts';
@@ -78,7 +79,7 @@ function Panel(
     <section className={links['panel']} aria-label={`Question ${question.number}`}>
       <Head {...props} />
       <div className={css['body']}>
-        <About question={question} />
+        <About grading={grading} question={question} />
         <ForEveryone grading={grading} question={question} />
         {did?.questionId === question.id && (
           <Done
@@ -141,12 +142,13 @@ function Head(props: {
 }
 
 /** Its passage, and how many of its answers are right. */
-function About({ question }: Pick<Of, 'question'>) {
-  const { assessed, right, passage } = question;
+function About({ grading, question }: Of) {
+  const { assessed, right, passage, picture } = question;
   const words = rightWords(question);
   return (
     <>
       <Passage passage={passage} />
+      {picture && <Picture classId={grading.classId} assessmentId={grading.assessmentId} id={picture} />}
       {words && (
         <div className={css['meter']}>
           <progress max={assessed} value={right} aria-label={words} />
@@ -190,14 +192,14 @@ function ForEveryone({ grading, question }: Of) {
       {forEveryone === 'nothing' ? (
         <>
           {!isByLevel && <Act icon="check" words={LABELS.giveFullPoints} onPress={() => setAsked('fullPoints')} />}
-          <Act icon="drop" words={LABELS.drop} onPress={() => setAsked('dropped')} />
+          <Act icon="close" words={LABELS.drop} onPress={() => setAsked('dropped')} />
         </>
       ) : (
         <>
           <span className={links['tag']}>
             {forEveryone === 'dropped' ? LABELS.droppedForAll : LABELS.fullPointsForAll}
           </span>
-          <Act icon="back" words={LABELS.putItBack} onPress={() => set('nothing')} />
+          <Act icon="undo" words={LABELS.putItBack} onPress={() => set('nothing')} />
         </>
       )}
     </div>
@@ -205,7 +207,7 @@ function ForEveryone({ grading, question }: Of) {
 }
 
 const Act = (props: {
-  readonly icon: 'back' | 'check' | 'drop';
+  readonly icon: 'undo' | 'check' | 'close';
   readonly words: string;
   readonly onPress: () => Promise<void>;
 }) => (

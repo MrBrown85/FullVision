@@ -27,7 +27,7 @@ export function CountAsRight(props: RowOf) {
   };
   return (
     <button type="button" className={links['link']} onClick={() => void count().catch(reportError)}>
-      <Icon name="accept" />
+      <Icon name="check" />
       {LABELS.countAsRight}
     </button>
   );

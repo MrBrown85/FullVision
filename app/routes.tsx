@@ -109,10 +109,11 @@ const newAssessment = createRoute({
       ids with commas between, and days as YYYY-MM-DD. */
   validateSearch: (
     asks: Readonly<Record<string, unknown>>,
-  ): { course?: string; edit?: string; competencies?: string; assigned?: string; due?: string } =>
+  ): { course?: string; edit?: string; competencies?: string; assigned?: string; due?: string; quiz?: string } =>
     Object.fromEntries(
-      ['course', 'edit', 'competencies', 'assigned', 'due'].flatMap(name =>
-        typeof asks[name] === 'string' ? [[name, asks[name]]] : [],
+      ['course', 'edit', 'competencies', 'assigned', 'due', 'quiz'].flatMap(name =>
+        // `quiz=1`, for New Quiz, comes as a number.
+        typeof asks[name] === 'string' || typeof asks[name] === 'number' ? [[name, String(asks[name])]] : [],
       ),
     ),
 });

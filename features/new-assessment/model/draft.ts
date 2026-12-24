@@ -46,6 +46,8 @@ export interface FormLink {
   readonly competencyIds: readonly CompetencyId[];
   readonly assigned: string;
   readonly due: string;
+  /** New Quiz: titled Quiz, on the scoring a quiz starts with in this class. */
+  readonly quizScoring?: 'points' | 'competencies';
 }
 
 export const NO_LINK: FormLink = { competencyIds: [], assigned: '', due: '' };
@@ -62,15 +64,15 @@ export function firstDraft(classId: ClassId, link: FormLink): AssessmentDraft {
   const assigned = link.assigned || readToday(classId);
   return {
     id: newAssessmentId(),
-    title: '',
+    title: link.quizScoring ? 'Quiz' : '',
     description: '',
     categoryId: null,
     moduleId: null,
     assigned,
     due: link.due || weekAfter(assigned),
     followed: assigned,
-    scoring: scoring ?? 'rubric',
-    isAsLast: scoring !== null,
+    scoring: link.quizScoring ?? scoring ?? 'rubric',
+    isAsLast: !link.quizScoring && scoring !== null,
     points: '100',
     rubricId: null,
     competencyIds: readChoosable(classId).flatMap(({ id }) => (link.competencyIds.includes(id) ? id : [])),
