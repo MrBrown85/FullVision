@@ -13,6 +13,8 @@ let package = Package(
       name: "TeacherDesk", dependencies: ["TeacherKit", .product(name: "TeacherReports", package: "TeacherKit")]),
     .testTarget(
       name: "TeacherDeskTests",
-      dependencies: ["TeacherDesk", .product(name: "TeacherKitTesting", package: "TeacherKit")]),
+      // TeacherKit by name too: the tests read its types, and without it a build kept from another branch ran them
+      // against the old layout (GradebookMarksTests, Dec 24 2026).
+      dependencies: ["TeacherDesk", "TeacherKit", .product(name: "TeacherKitTesting", package: "TeacherKit")]),
   ]
 )
