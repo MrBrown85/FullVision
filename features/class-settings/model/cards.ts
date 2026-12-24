@@ -1,5 +1,5 @@
 // Student cards: whose are to be made, what each says, what is asked first, and what became of a press.
-import type { Card, CardAsk, MadeCard, UntilDays } from '../../../data-api/cards.ts';
+import type { StudentCard, CardAsk, MadeCard, UntilDays } from '../../../data-api/cards.ts';
 import type { PageStudent } from '../../../data-api/pageStudents.ts';
 import { PAGE_LABELS } from './pageLabels.ts';
 
@@ -9,14 +9,14 @@ export function shortDay(day: string): string {
   return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
 }
 
-type Cards = readonly Card[];
+type Cards = readonly StudentCard[];
 type Students = readonly PageStudent[];
 
-export const cardFor = (cards: Cards, { id }: PageStudent): Card | null =>
+export const cardFor = (cards: Cards, { id }: PageStudent): StudentCard | null =>
   cards.find(({ studentId }) => studentId === id) ?? null;
 
 /** A student may be holding it. */
-const isHandedOut = (card: Card | null): boolean => Boolean(card?.printed || card?.opened);
+const isHandedOut = (card: StudentCard | null): boolean => Boolean(card?.printed || card?.opened);
 
 export const askFor = (cards: Cards, students: Students): readonly CardAsk[] =>
   students.map(student => ({ studentId: student.id, replaces: cardFor(cards, student)?.id ?? null }));
@@ -29,7 +29,7 @@ export const hasHandedOut = (cards: Cards, students: Students): boolean =>
   toMake(cards, students).length < students.length;
 
 /** "Card 2 · Reissued Nov 12" */
-export function cardSaid(card: Card | null): string {
+export function cardSaid(card: StudentCard | null): string {
   if (!card) return 'No Card Yet';
   const { number, made } = card;
   const isAgain = number !== null && number > 1;
@@ -42,7 +42,7 @@ export interface CardStatus {
   readonly words: string;
   readonly look: 'locked' | 'unprinted' | 'plain';
 }
-export function statusSaid(card: Card | null, today: string): CardStatus {
+export function statusSaid(card: StudentCard | null, today: string): CardStatus {
   const plain = (words: string): CardStatus => ({ words, look: 'plain' });
   if (!card) return plain('');
   if (card.needsNew) return plain('Needs a New Card');
@@ -61,7 +61,7 @@ interface Filter {
   readonly name: string;
   readonly none: string;
   readonly look?: 'amber' | 'red';
-  readonly has: (student: PageStudent, card: Card | null) => boolean;
+  readonly has: (student: PageStudent, card: StudentCard | null) => boolean;
 }
 const FILTERS: readonly Filter[] = [
   { id: 'all', name: 'All', none: '', has: () => true },

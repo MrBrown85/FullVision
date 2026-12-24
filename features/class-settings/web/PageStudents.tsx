@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Card } from '../../../data-api/cards.ts';
+import type { StudentCard } from '../../../data-api/cards.ts';
 import { readUntil } from '../../../data-api/cards.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { PageStudent } from '../../../data-api/pageStudents.ts';
@@ -243,7 +243,7 @@ function StudentRow({
   );
 }
 
-const Unlock = (props: { readonly name: string; readonly card: Card | null; readonly cards: CardsHere }) => {
+const Unlock = (props: { readonly name: string; readonly card: StudentCard | null; readonly cards: CardsHere }) => {
   const { name, card, cards } = props;
   if (!card?.locked) return null;
   return (

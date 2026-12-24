@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useId, useState } from 'react';
-import type { Card } from '../../../data-api/cards.ts';
+import type { StudentCard } from '../../../data-api/cards.ts';
 import { readUntil } from '../../../data-api/cards.ts';
 import type { PageStudent } from '../../../data-api/pageStudents.ts';
 import { mayChangeStudents } from '../../../data-api/pageStudents.ts';
@@ -122,7 +122,7 @@ function Sees({ of, say, student }: Props) {
   );
 }
 
-function CardPart({ of, student, cards, making, card }: Props & { readonly card: Card | null }) {
+function CardPart({ of, student, cards, making, card }: Props & { readonly card: StudentCard | null }) {
   const { today } = useRead(() => readUntil(of.id));
   const status = statusSaid(card, today).words;
   const facts = [

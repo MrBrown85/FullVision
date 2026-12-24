@@ -23,12 +23,17 @@ import { Questionnaires } from '../shared/questionnaires.ts';
 /** A student's own overall grade setting, over the class's. */
 export type OwnGrade = 'class' | 'show' | 'hide';
 
-export interface Question {
+export interface WaitingQuestion {
   readonly words: string;
   /** The piece it is about, or ''. */
   readonly piece: string;
   /** The moment it was sent. */
   readonly sent: string;
+}
+
+interface AnsweredCount {
+  readonly answered: number;
+  readonly of: number;
 }
 
 export interface PageStudent {
@@ -44,9 +49,9 @@ export interface PageStudent {
   /** Pieces sent, a revision counted once, and how many of them late. */
   readonly sent: number;
   readonly late: number;
-  readonly questions: readonly Question[];
+  readonly questions: readonly WaitingQuestion[];
   /** Of the reflections students see now. Null until they have been read. */
-  readonly reflections: { readonly answered: number; readonly of: number } | null;
+  readonly reflections: AnsweredCount | null;
 }
 
 /** Each student's newest version of each piece they sent. */
@@ -60,7 +65,7 @@ function newestSent(classId: ClassId): readonly Readonly<Record<string, unknown>
   return [...newest.values()];
 }
 
-function questionsOf(classId: ClassId, studentId: StudentId): readonly Question[] {
+function questionsOf(classId: ClassId, studentId: StudentId): readonly WaitingQuestion[] {
   const pieces = listOf(getAssessments(classId)).map(fieldsOf);
   return listOf(getQuestionsWaiting(classId, studentId))
     .map(fieldsOf)
