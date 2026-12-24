@@ -37,6 +37,8 @@ function studentIn({ place: { classId, studentId } }: About): CpStudent {
   const [firstName, lastName, preferred] = [row['firstName'], row['lastName'], row['preferred']].map(textOf);
   return { id: studentId, firstName: firstName ?? '', lastName: lastName ?? '', preferred: preferred ?? '' };
 }
+/** The student's facts, with each skill as their comment says it. */
+const saidIn = ({ context, facts }: About): Context => engine().saidOf(context, facts.pronouns);
 const othersIn = ({ place }: About) => ({ others: readOtherNames(place.classId, place.studentId) });
 
 /** A sentence as it would be kept. */
@@ -54,13 +56,13 @@ export interface OwnSentence {
 
 /** `from`: the bank sentence it was, with what that one rests on. */
 export function readOwnSentence(text: string, bound: Binding | { readonly from: CpRow }, about: About): OwnSentence {
-  const { context, facts } = about;
+  const { facts } = about;
   const bind =
     'from' in bound ? { row: bound.from } : { ...bound, when: { ...bound.when }, needs: [...(bound.needs ?? [])] };
   const { template, preview, offered, advice, blocked } = bank().compose(
     text,
     bind,
-    context,
+    saidIn(about),
     facts,
     studentIn(about),
     othersIn(about),
@@ -79,9 +81,8 @@ export function keepOwn(template: OwnTemplate): string {
 
 /** Whether these words are kept already, for a sentence that says them of this student. */
 export function isOwnKept(text: string, about: About): boolean {
-  const { context, facts } = about;
   const words = text.replace(/\s+/g, ' ').trim();
-  const blanks = Object.assign(bank().entities(context, facts, studentIn(about), words), { loose: true });
+  const blanks = Object.assign(bank().entities(saidIn(about), about.facts, studentIn(about), words), { loose: true });
   const own = bank().slotify(words, blanks).text.trim().toLowerCase();
   return (
     own !== '' &&
@@ -124,7 +125,7 @@ const termOf = ({ report }: Reviewed): string => `term-${report}`;
 
 /** Notes the teacher's sentences in an approved comment, to be offered. `name`: whose comment it is. */
 export function noteForReview(of: Reviewed, name: string, rows: readonly CpRow[], about: About): void {
-  const items = bank().fromRows([...rows], about.context, about.facts, studentIn(about), othersIn(about));
+  const items = bank().fromRows([...rows], saidIn(about), about.facts, studentIn(about), othersIn(about));
   bank().noteApproved(of.classId, termOf(of), about.place.studentId, name, items);
 }
 export const isNoted = (of: Reviewed, studentId: StudentId): boolean =>

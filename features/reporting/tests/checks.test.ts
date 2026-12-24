@@ -77,3 +77,18 @@ it('an earlier comment’s grade the gradebook doesn’t show stops the approval
   expect(readChecked(PLACE).changes).toMatchObject([{ kind: 'grade', after: 'B · 75%' }]);
   expect(approve(PLACE)).toBe('sentence');
 });
+
+it('a sentence saved with one of the bank’s codes in it is offered without it, approved or not', () => {
+  const bad = 'Next, Noor can support {his} answer with what {he} [has|have] read.';
+  const good = 'Next, Noor can support her answer with what she has read.';
+  for (const approvedAt of ['', '2026-12-01']) {
+    begin();
+    saveCommentChange(PLACE, { words: bad, approvedAt, record: { sentences: [], teacher_text: [] } });
+    expect(readChecked(PLACE).changes).toMatchObject([{ before: bad, after: good }]);
+    expect(approve(PLACE)).toBe('sentence');
+    const now = desk();
+    const [change] = readChecked(PLACE).changes;
+    if (change) takeNewSentence(now, change, [change]);
+    expect(readSavedComment(PLACE)).toMatchObject({ words: good, approvedAt: '' });
+  }
+});

@@ -28,12 +28,53 @@ import { ReportOne } from '../teacher/report-one.ts';
 import type { QnBrowseSentence } from '../teacher/report-qn-browse-cases.ts';
 import { ReportQnBrowseCases } from '../teacher/report-qn-browse-cases.ts';
 
-export { CommentBank, ReportBlocks };
-export { CommentRealiser } from '../teacher/comment-realiser.ts';
+import { CommentRealiser } from '../teacher/comment-realiser.ts';
+import { SKILL_NEEDS } from './comment-bank-format.ts';
+import { SkillWords } from './comment-skill-words.ts';
+
+export { CommentBank, CommentRealiser, ReportBlocks, SkillWords };
 export { PersonalBank } from '../teacher/comment-personal.ts';
 
-/** The engine's own type for a context is looser than what context() is inferred to give. */
-export const contextOf = (facts: CbFacts, picks: CbPicks): CbCtx => CommentBank.context(facts, picks);
+/* A skill in the bank's own words can hold the student's pronouns ("form {his} own answers"). The engine puts it in as it
+   stands, codes and all, so here, for the new apps, what it is asked to fill is a template too. */
+const { tokens, render } = CommentRealiser;
+type Toks = ReturnType<typeof tokens>;
+/** The best piece's sentence comes made, with its skill after "can". */
+const filled = (toks: Toks): Toks =>
+  toks.flatMap(tok => (typeof tok === 'string' && /^ can /.test(tok) && SkillWords.hasCode(tok) ? tokens(tok) : [tok]));
+CommentRealiser.tokens = (text, get) =>
+  tokens(text, slot => {
+    const value = get?.(slot);
+    if (Array.isArray(value)) return filled(value as Toks);
+    return SkillWords.isSkill(slot) && SkillWords.hasCode(value) ? tokens(value) : value;
+  });
+CommentRealiser.render = (toks, who, state) => render(toks && filled(toks), who, state);
+const { valuesIn } = CommentBank;
+CommentBank.valuesIn = (sentence, text) => {
+  const values = valuesIn(sentence, text);
+  const inBank = (slot: string, words: string) =>
+    SkillWords.asInBank(slot, words, window.BANK_SETS?.rows, ReportBlocks.PRONOUN_SETS);
+  return values && Object.fromEntries(Object.entries(values).map(([slot, words]) => [slot, inBank(slot, words)]));
+};
+
+type Slots = CbCtx & Record<string, unknown>;
+/** What the sentences are filled from. A skill with a code no student fills, or a competency named by a standard's code, is
+    '' here, so the sentences that need it are left out. */
+export function contextOf(facts: CbFacts, picks: CbPicks): CbCtx {
+  const isCode = ({ name }: CbComp) => SkillWords.isCodeLabel(name || '');
+  const comps = facts.comps.some(isCode)
+    ? facts.comps.map(comp => (isCode(comp) ? { ...comp, name: '' } : comp))
+    : facts.comps;
+  const context: Slots = CommentBank.context({ ...facts, comps }, picks);
+  for (const slot of SKILL_NEEDS) if (!SkillWords.canSay(context[slot])) context[slot] = '';
+  return context;
+}
+/** With each skill as this student's comment says it, to find in the teacher's own words. */
+export function saidOf(context: CbCtx, pronouns: CbPronouns): CbCtx {
+  const said: Slots = { ...context };
+  for (const slot of SKILL_NEEDS) if (said[slot]) said[slot] = SkillWords.say(said[slot], pronouns);
+  return said;
+}
 const bank = () => window.COMMENT_BANK as unknown as CbBank; // the file's own type is each sentence's, one by one
 export const bankSentences = (): CbSentence[] => bank().sentences;
 /** Sentences a saved comment may still hold. They are never offered. */

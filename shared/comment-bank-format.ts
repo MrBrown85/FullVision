@@ -210,6 +210,23 @@ export const NEEDS = [
   'missingTitles',
 ] as const;
 
+/** The needs that hold a skill or a next step in words. Those words can hold the student's roles and a verb of their own,
+    as a sentence does: "form {his} own answers", "explain what {he} [has|have] learned". */
+export const SKILL_NEEDS = [
+  'strengths',
+  'strength',
+  'strengthNow',
+  'progressSkill',
+  'evenSkill',
+  'highestSkill',
+  'pieceSkill',
+  'hiSkill',
+  'altSkill',
+  'tentStep',
+  'nextSkill',
+  'levelStep',
+] as const;
+
 /** What a sentence says is true of the student, each checked against the marks before it is used. */
 export const CLAIMS = [
   'grade',
