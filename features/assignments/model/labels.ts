@@ -59,6 +59,7 @@ export const LABELS = {
   classResults: 'Class Results',
   printRubrics: 'Print Rubrics',
   printScores: 'Print Scores',
+  benchmarkNote: 'DIBELS scores count toward no grade.',
   printClassSheet: 'Print Class Sheet',
   addWork: 'Add Work for the Class',
   byCompetencies: 'Grade by Competencies',

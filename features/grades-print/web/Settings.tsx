@@ -1,8 +1,5 @@
-import type { ReactNode } from 'react';
-import { Switch } from 'react-aria-components';
 import type { PrintedClass } from '../../../data-api/printGrades.ts';
-import { Picker } from '../../../ui/Picker.tsx';
-import { Segments } from '../../../ui/Segments.tsx';
+import { Choose, OnOff, Part, Toggle } from '../../../ui/PrintBox.tsx';
 import type { PrintChoices, ShownWork } from '../model/choices.ts';
 import { PAPERS, SCORES, SHEETS, SIZES, SORTS, STUDENTS } from '../model/choices.ts';
 import { takes, termChoices, workChoices, workToPick } from '../model/choices.ts';
@@ -27,7 +24,7 @@ export function Settings(props: Props & { readonly shown: ShownWork; readonly is
     <OnOff name={name} isOn={choices[id]} isOff={!isTaken} onChange={isOn => choose({ [id]: isOn })} />
   );
   return (
-    <div className={css['settings']}>
+    <>
       <Part name={LABELS.whatToPrint}>
         <Toggle name={LABELS.sheet} of={SHEETS} chosen={sheet} onChoose={id => choose({ sheet: id })} />
         <Choose name={LABELS.term} of={terms} chosen={term} isOff={!taken.work} onChoose={id => choose({ term: id })} />
@@ -62,13 +59,13 @@ export function Settings(props: Props & { readonly shown: ShownWork; readonly is
         {onOff(LABELS.classAverageRow, 'average')}
         {onOff(LABELS.lateMarks, 'late')}
       </Part>
-    </div>
+    </>
   );
 }
 
 function Dates({ given, choices, choose }: Props) {
   const day = (name: string, end: 'from' | 'to') => (
-    <label className={css['row']}>
+    <label className={css['day']}>
       {name}
       <input
         type="date"
@@ -108,48 +105,3 @@ function Picks({ given, choices, choose }: Props) {
     </div>
   );
 }
-
-const Part = ({ name, children }: { readonly name: string; readonly children: ReactNode }) => (
-  <section>
-    <h3 className={css['name']}>{name}</h3>
-    <div className={css['rows']}>{children}</div>
-  </section>
-);
-
-interface ChooseProps<Id extends string> {
-  readonly name: string;
-  readonly of: readonly { readonly id: Id; readonly name: string }[];
-  readonly chosen: Id;
-  readonly onChoose: (id: Id) => void;
-}
-
-const Choose = <Id extends string>(props: ChooseProps<Id> & { readonly isOff?: boolean }) => (
-  <fieldset className={css['row']} disabled={props.isOff}>
-    {props.name}
-    <Picker label={props.name} isSmall choices={props.of} chosen={props.chosen} onChoose={props.onChoose} />
-  </fieldset>
-);
-
-const Toggle = <Id extends string>({ name, of, ...rest }: ChooseProps<Id>) => (
-  <div className={css['row']}>
-    {name}
-    <Segments label={name} kind="toggles" segments={of} {...rest} />
-  </div>
-);
-
-const OnOff = (props: {
-  readonly name: string;
-  readonly isOn: boolean;
-  readonly isOff?: boolean;
-  readonly onChange: (isOn: boolean) => void;
-}) => (
-  <Switch
-    className={css['row'] ?? ''}
-    isSelected={props.isOn}
-    isDisabled={props.isOff ?? false}
-    onChange={props.onChange}
-  >
-    {props.name}
-    <span className={css['switch']} />
-  </Switch>
-);

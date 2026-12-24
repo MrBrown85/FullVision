@@ -15,10 +15,11 @@ import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.t
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
-import { ADD_WORK_PAGE, NEW_ASSESSMENT_PAGE, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
+import { ADD_WORK_PAGE, NEW_ASSESSMENT_PAGE, printAt, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
+import { forWork, usePrintRubrics } from './usePrintRubrics.tsx';
 import { usePicking } from './usePicked.tsx';
 import { ListOpen } from './useRosterPanel.ts';
 import { useTitle } from './useTitle.ts';
@@ -38,7 +39,9 @@ export function AssignmentsPage() {
   useTitle('FullVision — Assignments');
   // The calendar keeps its month from class to class, until the page is left.
   useEffect(() => forgetMonth, []);
-  const [course, open, show, student] = ['course', 'open', 'show', 'student'].map(name => textOf(asked[name]));
+  const [course, open, show, student, print] = ['course', 'open', 'show', 'student', 'print'].map(name =>
+    textOf(asked[name]),
+  );
   useEffect(() => {
     if (!course) return;
     const named = classIdNow(toClassId(course));
@@ -47,11 +50,12 @@ export function AssignmentsPage() {
   return (
     classId && (
       <ClassAssignments
-        key={[classId, open, show, student].join('|')}
+        key={[classId, open, show, student, print].join('|')}
         classId={classId}
         open={open ? assessmentIdNow(toAssessmentId(open)) : null}
         show={SHOWS[show ?? ''] ?? null}
         student={student ? toStudentId(student) : null}
+        print={print ? assessmentIdNow(toAssessmentId(print)) : null}
       />
     )
   );
@@ -62,10 +66,12 @@ function ClassAssignments(props: {
   readonly open: AssessmentId | null;
   readonly show: WorkShow | null;
   readonly student: StudentId | null;
+  /** The work whose print box the link opens. */
+  readonly print: AssessmentId | null;
 }) {
   const { classId, open, show } = props;
   const { student, setStudent } = useOneStudent(classId, props.student);
-  const { leads, beside } = useLeads(classId);
+  const { leads, beside } = useLeads(classId, props.print);
   return (
     <>
       <Assignments
@@ -86,7 +92,7 @@ const rowsOf = (classId: ClassId, ids: readonly StudentId[]) =>
   ids.flatMap(id => readStudents(classId, 'lastName').filter(student => student.id === id));
 
 /** What the page opens: the Grader over it, Class Results beside it, and the other pages. */
-function useLeads(classId: ClassId) {
+function useLeads(classId: ClassId, printed: AssessmentId | null) {
   const navigate = useNavigate();
   const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
   const { offer, telling } = useMessages(classId);
@@ -94,6 +100,7 @@ function useLeads(classId: ClassId) {
   const help = useHelp();
   const go = (href: string) => void navigate({ href }).catch(reportError);
   const ways = waysFrom(classId, go);
+  const printing = usePrintRubrics(classId, printed && forWork(printed), words => offer.tell(words));
   const openGrader: OpenGrader = (assessmentId, students, first, opener) =>
     grading.grade({
       assessmentId,
@@ -128,16 +135,18 @@ function useLeads(classId: ClassId) {
       {help.at === null && panel}
       {box}
       {grading.box}
+      {printing.box}
     </>
   );
-  return { leads: { ways, openGrader, openResults, openClass: openOther }, beside };
+  const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
+  return { leads: { ways, openGrader, openResults, openClass: openOther, print }, beside };
 }
 
 /** Where Class Results leads. */
 const resultWays = (classId: ClassId, { editPage }: Ways) => ({
   studentPage: (id: StudentId) => studentAt(classId, id),
   editPage,
-  printPage: (print: AssessmentId) => todayAt('/assignments', { course: classId, print }),
+  printPage: (print: AssessmentId) => printAt(classId, print),
   observationsPage: '/observations',
 });
 

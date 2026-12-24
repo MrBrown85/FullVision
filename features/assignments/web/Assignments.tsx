@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { readAssignView, setAssignView } from '../../../data-api/assignView.ts';
-import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { readAssignments } from '../../../data-api/classAssignments.ts';
+import type { AssessmentId, ChangeId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { WorkShow } from '../model/asked.ts';
 import { LABELS } from '../model/labels.ts';
+import { done } from '../model/told.ts';
 import css from './Assignments.module.css';
 import { BulkEdit } from './bulk/BulkEdit.tsx';
 import { Calendar } from './calendar/Calendar.tsx';
 import { Cards } from './Cards.tsx';
+import { ClassSheet } from './ClassSheet.tsx';
 import { DeletedBox } from './DeletedBox.tsx';
 import type { PageShared } from './pageContext.ts';
 import { PageContext } from './pageContext.ts';
@@ -22,10 +25,13 @@ import { useTold } from './useTold.ts';
 
 /** What stands over the page. */
 type Over =
-  { readonly what: 'deleted' | 'bringIn' | 'rubrics' } | { readonly what: 'print'; readonly id: AssessmentId };
+  { readonly what: 'deleted' | 'bringIn' | 'rubrics' } | { readonly what: 'sheet'; readonly id: AssessmentId };
 
 /** Where the page leads, and what opens over it. The app says. */
-export type Leads = Pick<PageShared, 'ways' | 'openGrader' | 'openResults' | 'openClass'>;
+export type Leads = Pick<PageShared, 'ways' | 'openGrader' | 'openResults' | 'openClass'> & {
+  /** Opens the print box. The page says what it did. */
+  readonly print: (id: AssessmentId, onPrinted: (words: string, change: ChangeId) => void) => void;
+};
 
 /** The class's assessments: the cards to grade in, the calendar, and Bulk Edit. */
 export function Assignments(props: Props) {
@@ -44,12 +50,17 @@ export function Assignments(props: Props) {
     ask,
     isNarrowed: list.isNarrowed,
     tell: told.tell,
-    openPrint: id => setOver({ what: 'print', id }),
+    openPrint: id => {
+      const isBenchmark = readAssignments(classId).some(work => work.id === id && work.scoring === 'dibels');
+      if (isBenchmark) setOver({ what: 'sheet', id });
+      else leads.print(id, (words, change) => told.tell(done(words, change)));
+    },
   };
   return (
     <PageContext value={shared}>
       <Views {...props} page={page} onOver={setOver} />
       {over?.what === 'deleted' && <DeletedBox onClose={() => setOver(null)} />}
+      {over?.what === 'sheet' && <ClassSheet classId={classId} assessmentId={over.id} onClose={() => setOver(null)} />}
       {box}
       <Message told={told} />
     </PageContext>

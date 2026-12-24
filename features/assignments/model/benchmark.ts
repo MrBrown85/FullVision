@@ -4,6 +4,9 @@ import { readingLevel } from '../../../data-api/benchmark.ts';
 import { kept } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Status } from '../../../data-api/marks.ts';
+import { headerOf } from '../../../data-api/printGrades.ts';
+import { readAssignments } from '../../../data-api/classAssignments.ts';
+import { dayOf, shortDayWords } from '../../../data-api/dayNumbers.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import type { ReadingCuts, ReadingField, Readings, ReadingWindowName, WindowKey } from '../../../data-api/readings.ts';
 import { readReadings, typeReading } from '../../../data-api/readings.ts';
@@ -87,3 +90,21 @@ export const numberLeft = (
   field: ReadingField,
   text: string,
 ): Told | null => refusedOf(typeReading(cell, window, field, text));
+
+const dayWritten = (iso: string): string => {
+  const day = dayOf(iso);
+  return day === null ? '' : `${shortDayWords(day)}, ${iso.slice(0, 4)}`;
+};
+
+/** What is over the printed class sheet, and what its file is called. */
+export function sheetAbout(classId: ClassId, assessmentId: AssessmentId, window: string) {
+  const work = readAssignments(classId).find(({ id }) => id === assessmentId);
+  const { className, block } = headerOf(classId);
+  const title = work?.title || 'DIBELS 8 Benchmark';
+  const named = className.toLowerCase().includes(block.toLowerCase()) ? className : `${className} ${block}`;
+  return {
+    title,
+    about: [className, window, dayWritten(work?.assigned ?? '')].filter(Boolean).join(' · '),
+    file: [title, named, window],
+  };
+}
