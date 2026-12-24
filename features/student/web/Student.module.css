@@ -52,6 +52,23 @@
   padding: var(--space-3) var(--space-3) var(--space-5);
 }
 
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+}
+
+.again {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
 /* Folder tabs: the open one is the panel's own colour, and covers its top edge. */
 .tabs {
   display: flex;

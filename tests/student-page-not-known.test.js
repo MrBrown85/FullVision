@@ -1,0 +1,97 @@
+/**
+ * What students send comes after their class (data-api/studentPage.ts, features/student/model/tabs.ts). Until it has, and
+ * when the server refuses it, a signed-in student's page must not say there is none.
+ */
+import './setup.js';
+import { syntheticClass } from './eval-fixture.js';
+import { settle } from './helpers/fake-supabase.js';
+import { CID, ENR, openClass, signIn } from './helpers/signed-in-class.js';
+import { afterEach, beforeEach, expect, it } from 'vitest';
+import { readAssessments } from '../data-api/assessments.ts';
+import { lookForSent, readStudentFigures, watchForSent } from '../data-api/studentPage.ts';
+import { tabsOf } from '../features/student/model/tabs.ts';
+
+const WORK = 'list_course_submissions_since';
+const FEEDBACK = 'list_course_feedback';
+const ANSWERS = 'list_course_responses';
+const QUESTIONNAIRES = 'list_course_questionnaires';
+const switches = { send_work: true, reflect_on_feedback: true };
+const REFUSED = { data: null, error: { message: 'no', code: '42501' } };
+let server;
+let stop;
+let answers;
+
+beforeEach(() => {
+  StudentVoice._reset();
+  Questionnaires._reset();
+  for (const reads of [_workRead, _fbRead]) delete reads[CID];
+  server = signIn();
+  const { gradebook } = syntheticClass();
+  const course = { ...gradebook.course, student_page_enabled: true, ...switches };
+  server.server.bundle = { gradebook: { ...gradebook, course } };
+  answers = {};
+  for (const name of [WORK, FEEDBACK, ANSWERS, QUESTIONNAIRES])
+    server.fake.on(name, () => answers[name] ?? new Promise(() => {}));
+});
+afterEach(() => {
+  stop?.();
+  server.signOut();
+});
+
+/** The Work and Learner Profile tabs, as the page has them. */
+const says = () => {
+  const tabs = tabsOf(readStudentFigures(CID, ENR), true);
+  return ['work', 'profile'].map(id => {
+    const { figure, needs } = tabs.find(tab => tab.id === id);
+    return needs ? [figure, needs] : figure;
+  });
+};
+const open = async () => {
+  await openClass(server.fake);
+  stop?.();
+  stop = watchForSent(CID);
+  await settle();
+};
+const sent = more => ({ data: { course: switches, assessments: [], submissions: [], ...more }, error: null });
+const feedback = reflections => ({ data: { course: switches, markup: [], reflections }, error: null });
+const questionnaire = { id: 'q1', kind: 'about_me', title: 'About Me', questions: [] };
+
+it('says nothing of work, questions and goals until each has come (D7 D11 D12)', async () => {
+  await open();
+  expect(says()).toEqual(['', '']);
+});
+
+it('says they aren’t loaded when the server refuses, then what came once it answers (D7 D11)', async () => {
+  answers = { [WORK]: REFUSED, [FEEDBACK]: REFUSED, [ANSWERS]: REFUSED, [QUESTIONNAIRES]: { data: [], error: null } };
+  await open();
+  expect(says()).toEqual(['Not Loaded', 'Not Loaded']);
+  const [{ id }] = readAssessments(CID);
+  const at = '2026-11-05T18:00:00Z';
+  const own = { assessment_id: id, enrollment_id: ENR, sent_at: at };
+  answers[WORK] = sent({ submissions: [{ ...own, id: 'w1', version: 1, state: 'sent', files: [] }] });
+  answers[FEEDBACK] = feedback([{ ...own, id: 'r1', question: 'Why?' }]);
+  await open();
+  expect(says()[0]).not.toMatch(/^(0 .*|Not Loaded|)$/);
+  expect(says()[1]).toEqual(['1 to Answer', 'todo']);
+});
+
+it('says none once the server has said so, and of goals only once someone’s answers have come (D7 D12)', async () => {
+  answers = { [WORK]: sent(), [FEEDBACK]: feedback([]), [ANSWERS]: REFUSED };
+  answers[QUESTIONNAIRES] = { data: [questionnaire], error: null };
+  await open();
+  expect(says()).toEqual(['0 Pieces', '']); // refused reads the same as none: shared/student-voice.ts, load
+  StudentVoice._reset();
+  answers[ANSWERS] = { data: { q1: { other: [{ id: 'a1', submitted_at: '2026-11-05', answers: {} }] } }, error: null };
+  await open();
+  expect(says()).toEqual(['0 Pieces', '0 Goals']);
+});
+
+it('says so when what comes at last is none, which nothing else tells (D7)', async () => {
+  answers = { [WORK]: REFUSED, [FEEDBACK]: feedback([]) };
+  await open();
+  expect(says()[0]).toBe('Not Loaded');
+  answers[WORK] = sent();
+  lookForSent(CID);
+  await settle();
+  expect(says()[0]).toBe('0 Pieces');
+});

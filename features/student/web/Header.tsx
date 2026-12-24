@@ -1,44 +1,42 @@
-import type { StudentFigures } from '../../../data-api/studentPage.ts';
-import type { Student } from '../../../data-api/students.ts';
+import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { useCopied } from '../../../ui/useCopied.ts';
-import { designationTip } from '../model/header.ts';
+import type { StudentFact, StudentTag } from '../model/header.ts';
+import { LABELS } from '../model/labels.ts';
+import type { StudentPageShown } from '../model/page.ts';
 import css from './Header.module.css';
 import { Owed } from './Owed.tsx';
 
 /** Who the student is, the work they owe, their grade, and Write Comments. */
-export function Header(props: {
-  readonly student: Student;
-  readonly figures: StudentFigures;
-  readonly commentsPage: string;
-}) {
-  const { student, figures } = props;
-  const { birthday, level, letter } = figures;
-  const facts = [
-    student.pronouns && <span key="pronouns">{student.pronouns}</span>,
-    student.number && <StudentNumber key={student.number} number={student.number} />,
-    birthday && (
-      <span key="birthday" title="Birthday">
-        {birthday}
-      </span>
-    ),
-  ].filter(Boolean);
+export function Header(props: { readonly shown: StudentPageShown; readonly commentsPage: string }) {
+  const { student, tags, facts, figures } = props.shown;
+  const { level, letter } = figures;
   return (
     <header className={css['header']}>
-      <StudentPicture initials={student.initials} colour={student.colour} isLarge />
-      <div className={css['who']}>
-        <div className={css['names']}>
-          <h1 className={css['name']}>{student.name}</h1>
-          <Tags of={student.designations} />
+      <div className={css['person']}>
+        <StudentPicture initials={student.initials} colour={student.colour} isLarge />
+        <div className={css['who']}>
+          <div className={css['names']}>
+            <h1 className={css['name']}>{student.name}</h1>
+            {tags.map(tag => (
+              <Tag key={tag.kind + tag.code} says={tag} />
+            ))}
+          </div>
+          {facts.length > 0 && (
+            <div className={css['facts']}>
+              {facts.map(fact => (
+                <Fact key={fact.kind + fact.text} says={fact} />
+              ))}
+            </div>
+          )}
         </div>
-        {facts.length > 0 && <div className={css['facts']}>{facts}</div>}
       </div>
       <div className={css['figures']}>
-        <Owed name="Missing" titles={figures.missing} />
-        <Owed name="Excused" titles={figures.excused} />
-        <Owed name="Late" titles={figures.late} />
+        <Owed name={SHARED.missing} titles={figures.missing} />
+        <Owed name={SHARED.excused} titles={figures.excused} />
+        <Owed name={SHARED.late} titles={figures.late} />
         {level && (
-          <p className={css['grade']} style={{ color: `var(--score-${level.level}, var(--text-3))` }}>
+          <p className={css['grade']} style={{ color: level.level ? `var(--score-${level.level})` : 'var(--text-2)' }}>
             <b>{level.text}</b> {level.word}
           </p>
         )}
@@ -48,25 +46,22 @@ export function Header(props: {
           </p>
         )}
         <a className={css['comments']} href={props.commentsPage}>
-          Write Comments
+          {LABELS.writeComments}
         </a>
       </div>
     </header>
   );
 }
 
-function Tags({ of }: { readonly of: Student['designations'] }) {
-  return (
-    <>
-      {of.map(each => (
-        <span key={each.code} className={css['tag']} data-low={each.isLowIncidence} title={designationTip(each)}>
-          <b>{each.code}</b> {each.name}
-        </span>
-      ))}
-      {of.some(({ needsIep }) => needsIep) && <span className={css['iep']}>IEP</span>}
-      {of.some(({ isModified }) => isModified) && <span className={css['modified']}>Modified</span>}
-    </>
-  );
+const Tag = ({ says }: { readonly says: StudentTag }) => (
+  <span className={css['tag']} data-kind={says.kind} title={says.tip || undefined}>
+    {says.code && <b>{says.code}</b>} {says.words}
+  </span>
+);
+
+function Fact({ says: { kind, text } }: { readonly says: StudentFact }) {
+  if (kind === 'number') return <StudentNumber number={text} />;
+  return <span title={kind === 'birthday' ? LABELS.birthday : undefined}>{text}</span>;
 }
 
 /** A click copies it, and says so for a moment. */
@@ -77,14 +72,14 @@ function StudentNumber({ number }: { readonly number: string }) {
       <button
         type="button"
         className={css['number']}
-        title="Copy student number"
-        aria-label={isCopied ? 'Copied!' : `Student number ${number}, copy`}
+        title={LABELS.copyNumber}
+        aria-label={isCopied ? LABELS.copied : `${LABELS.number} ${number}, ${LABELS.copy}`}
         onClick={copy}
       >
-        {isCopied ? 'Copied!' : number}
+        {isCopied ? LABELS.copied : number}
       </button>
       <span role="status" className={css['heard']}>
-        {isCopied && 'Copied!'}
+        {isCopied && LABELS.copied}
       </span>
     </>
   );

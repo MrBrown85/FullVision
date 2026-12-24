@@ -23,7 +23,7 @@ import {
   isSupabaseDegraded,
   setActiveTerm,
 } from './layer.ts';
-import { isLocked } from './open.ts';
+import { couldNotOpen, isLocked } from './open.ts';
 import { isOffline } from './saving.ts';
 
 /** How the class shows a grade. */
@@ -91,7 +91,9 @@ export const hasSavedCopy = (classId: ClassId): boolean => ClassCopies.has('stud
 function stateOf(classId: ClassId): ClassState {
   // The server can't load a class it hasn't named yet, which says nothing of the class.
   const isUnnamed = fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId'] === classId;
-  const isLost = !isUnnamed && (_classStateText(classId) !== '' || courseLoadFailed(classId));
+  const isLost =
+    !isUnnamed &&
+    (_classStateText(classId) !== '' || courseLoadFailed(classId) || (couldNotOpen(classId) && !isClassRead(classId)));
   if (!isLost && (isLocked() || !isClassRead(classId))) return 'coming';
   if (!isLost && isChecked(classId)) return 'here';
   if (isOffline() && hasSavedCopy(classId)) return 'offline';

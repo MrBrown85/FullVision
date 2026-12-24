@@ -9,9 +9,17 @@
   background: var(--surface);
 }
 
+/* A long name wraps beside the picture. */
+.person {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
 .who {
   display: grid;
-  flex: 1 1 auto;
   gap: 3px;
   min-width: 0;
 }
@@ -30,9 +38,7 @@
   letter-spacing: var(--tracking-tight);
 }
 
-.tag,
-.iep,
-.modified {
+.tag {
   padding: 2px var(--space-2);
   border-radius: 6px;
   background: var(--active-light);
@@ -41,17 +47,17 @@
   font-weight: 600;
 }
 
-.tag[data-low='true'] {
+.tag[data-kind='low'] {
   background: var(--score-1-bg);
   color: var(--score-1-text);
 }
 
-.iep {
+.tag[data-kind='iep'] {
   background: var(--score-2-bg);
   color: var(--score-2-text);
 }
 
-.modified {
+.tag[data-kind='modified'] {
   background: color-mix(in srgb, var(--mod-badge) 10%, transparent);
   color: var(--mod-badge);
 }

@@ -9,9 +9,12 @@ import * as fc from 'fast-check';
 import { parseHTML } from 'linkedom';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { showYear } from '../data-api/classes.ts';
+import { toClassId } from '../data-api/ids.ts';
 import { readStudents } from '../data-api/students.ts';
 import { readStudentFigures } from '../data-api/studentPage.ts';
-import { designationTip, neighbours } from '../features/student/model/header.ts';
+import { factsOf, neighbours, tagsOf } from '../features/student/model/header.ts';
+import { LABELS } from '../features/student/model/labels.ts';
 import { tabsOf } from '../features/student/model/tabs.ts';
 
 const RUNS = Number(process.env.FC_RUNS) || 150;
@@ -80,6 +83,7 @@ const madeUpClass = fc.record({
   courses: fc.constantFrom('one', 'two', 'two, equally'),
   folder: fc.constantFrom('none', 'as one', 'apart'),
   terms: fc.constantFrom('none', 'under way', 'over'),
+  hasQuiz: fc.boolean(),
   change: fc.constantFrom(...Object.keys(CHANGES)),
 });
 
@@ -217,6 +221,7 @@ function scoresOn({ kind, tagIds, isPair, marks }, i, s) {
     tagId,
     score,
     mod: isLevel(kind) ? normalizeScoreMod(score, mod) : 0,
+    type: 'summative',
     ...(kind === 'points' && ownTotal && { outOf: ownTotal }),
     date: '2026-10-01',
     note: '',
@@ -224,7 +229,19 @@ function scoresOn({ kind, tagIds, isPair, marks }, i, s) {
 }
 
 /** Points from work since deleted, which read as an impossible level. */
-const LEFTOVER = { assessmentId: 'gone', tagId: 'T1', score: 17, date: '2026-10-01', note: '' };
+const LEFTOVER = { assessmentId: 'gone', tagId: 'T1', score: 17, type: 'summative', date: '2026-10-01', note: '' };
+
+/** Makes the first piece a quiz, with one student's written answer waiting to be marked. */
+function seedQuiz(cid) {
+  const asked = { kind: 'text', prompt: 'Why?', multiple: false, points: 2, tag_id: null };
+  const key = { answer: null, tolerance: null, why: null };
+  saveDemoQuizSeed(cid, 'a0', { ...quizDefaults(), questions: [{ ...asked, key }] }, []);
+  const [{ id }] = _quizDemoLoad(cid).quizzes.a0.questions;
+  const answer = { question_id: id, saved_at: NOW, given_points: null, note: null, answer: 'Because.' };
+  const order = { questions: [id], choices: {} };
+  const sent = { attempt_id: 'try', try: 1, started_at: NOW, sent_at: NOW, reopened_at: null, question_order: order };
+  saveDemoQuizTriesSeed(cid, 'a0', { s1: { tries: [{ ...sent, marked: null, marked_at: null, answers: [answer] }] } });
+}
 
 function seed(cid, made) {
   seedClass(cid, made);
@@ -254,6 +271,7 @@ function seed(cid, made) {
   });
   seedSent(cid, made);
   seedAnswers(cid, made.students);
+  if (made.hasQuiz && made.assessments.length) seedQuiz(cid);
   clearProfCache();
 }
 
@@ -267,6 +285,7 @@ const levelIn = card => Number(Object.keys(PROF_COLORS).find(l => card.getAttrib
 
 /** What today's page draws, read off it. */
 function today(cid, sid) {
+  setActiveTerm(cid, 1); // left in view on another page: each puts the year back
   PageStudent.init({ id: sid, course: cid, tab: 'overview' });
   const owed = name => all('.sh-stat').find(el => said(el.querySelector('.sh-stat-label')) === name);
   const step = way => one(`#main [aria-label^="${way} student"]`)?.getAttribute('aria-label') ?? null;
@@ -297,25 +316,28 @@ function today(cid, sid) {
 
 /** The same, as the new page has it. */
 function rebuilt(cid, sid) {
+  setActiveTerm(cid, 1);
+  showYear(toClassId(cid));
   const students = readStudents(cid, 'lastName');
   const student = students.find(({ id }) => id === sid);
   const figures = readStudentFigures(cid, sid);
-  const { designations } = student;
+  const tags = tagsOf(student.designations);
   const { level, letter, missing, excused, late } = figures;
   const { before, after } = neighbours(students, sid);
-  const step = (way, to) => `${way} student${to ? `: ${to.name}` : ''}`;
+  // Today's page says it with a small s.
+  const step = (way, to) => `${way.replace('Student', 'student')}${to ? `: ${to.name}` : ''}`;
   return {
     name: student.name,
     initials: student.initials,
-    tags: designations.map(tag => [`${tag.code} ${tag.name}`, designationTip(tag), tag.isLowIncidence]),
-    isIep: designations.some(({ needsIep }) => needsIep),
-    isModified: designations.some(({ isModified }) => isModified),
-    facts: [student.pronouns, student.number, figures.birthday].filter(Boolean),
+    tags: tags.filter(({ code }) => code).map(tag => [`${tag.code} ${tag.words}`, tag.tip, tag.kind === 'low']),
+    isIep: tags.some(({ kind }) => kind === 'iep'),
+    isModified: tags.some(({ kind }) => kind === 'modified'),
+    facts: factsOf(student, figures.birthday).map(({ text }) => text),
     owed: [missing, excused, late].map(titles => titles.join('\n') || null),
     level: level && [level.text, level.word, level.level],
     letter: letter && [letter.text, letter.percent],
-    steps: [step('Previous', before), step('Next', after)],
-    tabs: tabsOf(figures).map(({ name, figure, needs }) => [name, figure, needs]),
+    steps: [step(LABELS.previous, before), step(LABELS.next, after)],
+    tabs: tabsOf(figures, true).map(({ name, figure, needs }) => [name, figure, needs]),
   };
 }
 
@@ -423,12 +445,14 @@ const same = fc.asyncProperty(madeUpClass, async made => {
   await null; // what today's page has read is dropped at the end of a turn
   CHANGES[made.change](cid);
   await null;
+  if (GraderQuiz.work(cid, 'a0')?.waiting.s1) reached.add('a quiz to mark');
   if (GradeState.stateOf(cid, 's0', 'a0') === GradeState.DRAFT) reached.add('a grade not returned yet');
   if (JSON.stringify(compare(cid)) !== JSON.stringify(before)) reached.add('after a change: ' + made.change);
 });
 
 const WANTED = [
   'a grade not returned yet',
+  'a quiz to mark',
   ...Object.keys(REACHED),
   ...Object.keys(CHANGES).map(name => 'after a change: ' + name),
 ];

@@ -723,6 +723,18 @@ extension Door {
     case dibels
   }
 
+  public enum SentLoad: String, Codable, CaseIterable, Sendable {
+    case reading
+    case failed
+    case here
+  }
+
+  public struct SentLoads: Decodable, Hashable, Sendable {
+    public let work: SentLoad
+    public let feedback: SentLoad
+    public let answers: SentLoad
+  }
+
   public struct Shown: Decodable, Hashable, Sendable {
     public let text: String
     public let level: Double
@@ -835,8 +847,9 @@ extension Door {
     public let assessments: Double
     public let work: WorkIn?
     public let notes: Double
-    public let goals: Double
+    public let goals: Double?
     public let reflections: Reflected?
+    public let sent: SentLoads
   }
 
   public struct StudentId: DoorId {

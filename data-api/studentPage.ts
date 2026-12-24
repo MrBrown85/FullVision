@@ -5,7 +5,10 @@ import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import {
+  _fbRead,
   _safeLSSet,
+  _workOnServer,
+  _workRead,
   courseGradeMode,
   formatDate,
   getAssessments,
@@ -23,9 +26,12 @@ import {
   getStudentSubmission,
   getViewPref,
   GraderWork,
+  inDemoMode,
   levelFigure,
   levelWord,
   PROF_LABELS,
+  Questionnaires,
+  refreshCourseFeedback,
   refreshStudentWork,
   roundLevel,
   studentGradeBadges,
@@ -53,6 +59,21 @@ interface Reflected {
   readonly waiting: number;
 }
 
+/** What students send comes after their class, so the class can be here while a count of it isn't known.
+ * reading: not come yet. failed: the server was asked and gave none of it. here: it has come once; a later failure leaves
+ * the last of it. */
+type SentLoad = 'reading' | 'failed' | 'here';
+
+/** The counts of a part that isn't `here` mean nothing yet. */
+export interface SentLoads {
+  /** Work handed in: `work`. */
+  readonly work: SentLoad;
+  /** Reflections and questions: `reflections`. */
+  readonly feedback: SentLoad;
+  /** Questionnaires, with the student's own goals: `goals`. */
+  readonly answers: SentLoad;
+}
+
 export interface StudentFigures {
   /** The class's Student Page is on, so there is something to view as the student. */
   readonly hasStudentPage: boolean;
@@ -74,10 +95,11 @@ export interface StudentFigures {
   /** Work handed in, and what of it is to grade. Null when the class takes none and none is in. */
   readonly work: WorkIn | null;
   readonly notes: number;
-  /** The student's own, and those set on a competency. */
-  readonly goals: number;
+  /** The student's own, and those set on a competency. Null for none found that may not be none: see `canTellNone`. */
+  readonly goals: number | null;
   /** On feedback, and the questions waiting for an answer. Null while the class has it off. */
   readonly reflections: Reflected | null;
+  readonly sent: SentLoads;
 }
 
 function gradeOf(classId: ClassId, studentId: StudentId): Pick<StudentFigures, 'level' | 'letter'> {
@@ -115,12 +137,21 @@ function workOf(classId: ClassId, studentId: StudentId): StudentFigures['work'] 
   return { pieces: pieces.length, toGrade: toGrade.length };
 }
 
+/** The data layer files answers the server refused as no answers (shared/student-voice.ts and questionnaires.ts, `load`).
+ * One answer from anyone in the class shows that they did come. */
+const canTellNone = (classId: ClassId): boolean =>
+  inDemoMode() ||
+  !_workOnServer(classId) ||
+  Questionnaires.list(classId).some(
+    asked => Object.keys(StudentVoice.responses(classId, textOf(fieldsOf(asked)['id']))).length > 0,
+  );
+
 /** The goal in About Me and the one in the newest Goal Check-In, and one for each competency. */
-function goalsOf(classId: ClassId, studentId: StudentId, competencyIds: readonly string[]): number {
+function goalsOf(classId: ClassId, studentId: StudentId, competencyIds: readonly string[]) {
   const { about, checkin } = StudentVoice.profile(StudentVoice.entries(classId, studentId));
   const own = [fieldsOf(about)['goal'], checkin?.coreGoal].filter(answer => fieldsOf(answer)['v']);
   const set = fieldsOf(fieldsOf(getGoals(classId))[studentId]);
-  return own.length + competencyIds.filter(id => textOf(set[id]).trim()).length;
+  return own.length + competencyIds.filter(id => textOf(set[id]).trim()).length || (canTellNone(classId) ? 0 : null);
 }
 
 function reflectionsOf(classId: ClassId, studentId: StudentId): StudentFigures['reflections'] {
@@ -128,6 +159,35 @@ function reflectionsOf(classId: ClassId, studentId: StudentId): StudentFigures['
   const assigned = new Set<unknown>(readAssessments(classId).map(({ id }) => id));
   const those = getStudentReflections(classId, studentId).filter(row => assigned.has(fieldsOf(row)['assessment_id']));
   return { count: those.length, waiting: getQuestionsWaiting(classId, studentId).length };
+}
+
+type SentPart = keyof SentLoads;
+
+const loads = new Map<string, SentLoad>();
+const hasAnswered = (reads: unknown, classId: ClassId) => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
+
+/** Demo Mode, and a class the server hasn't named, have all there is. */
+const HAS_COME: Readonly<Record<SentPart, (classId: ClassId) => boolean>> = {
+  work: classId => !_workOnServer(classId) || hasAnswered(_workRead, classId),
+  feedback: classId => inDemoMode() || hasAnswered(_fbRead, classId),
+  answers: classId => StudentVoice.loaded(classId),
+};
+
+const loadOf = (part: SentPart, classId: ClassId): SentLoad =>
+  HAS_COME[part](classId) ? 'here' : (loads.get(part + classId) ?? 'reading');
+
+/** Says so when a part comes, or first fails to. The data layer is silent when what came is none, or an error. */
+function noteLoad(part: SentPart, classId: ClassId, asked: Promise<unknown>): void {
+  const note = (hasFailed: boolean) => {
+    const load = HAS_COME[part](classId) ? 'here' : hasFailed ? 'failed' : 'reading';
+    if (loads.get(part + classId) === load) return;
+    loads.set(part + classId, load);
+    noteChoice();
+  };
+  asked.then(
+    answer => note(Boolean(fieldsOf(answer)['error'])),
+    () => note(true),
+  );
 }
 
 export const readStudentFigures = kept((classId: ClassId, studentId: StudentId): StudentFigures => {
@@ -147,6 +207,11 @@ export const readStudentFigures = kept((classId: ClassId, studentId: StudentId):
     notes: getStudentQuickObs(classId, studentId).length,
     goals: goalsOf(classId, studentId, competencyIds),
     reflections: reflectionsOf(classId, studentId),
+    sent: {
+      work: loadOf('work', classId),
+      feedback: loadOf('feedback', classId),
+      answers: loadOf('answers', classId),
+    },
   };
 });
 
@@ -154,11 +219,12 @@ export const readStudentFigures = kept((classId: ClassId, studentId: StudentId):
 const FRESH = 15_000;
 
 /** Asks the server for what students sent since: work, reflections and answers, which the figures count as they come.
- * Each is read again only once it is old. Nothing says it failed but the sync dot. */
+ * Each is read again only once it is old. */
 export function lookForSent(classId: ClassId): void {
-  refreshStudentWork(classId).catch(() => null);
+  noteLoad('work', classId, refreshStudentWork(classId));
+  noteLoad('feedback', classId, refreshCourseFeedback(classId, {}));
   if (StudentVoice.loaded(classId)) StudentVoice.refreshIfStale(classId, FRESH, noteChoice);
-  else StudentVoice.load(classId, noteChoice).catch(() => null);
+  else noteLoad('answers', classId, StudentVoice.load(classId, noteChoice));
 }
 
 /** Looks now, and at each change to the class, until the function it answers with is called. Start it afresh when the
