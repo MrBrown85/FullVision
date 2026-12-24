@@ -24,7 +24,7 @@ struct UndoMessage: View {
 
   var body: some View {
     HStack(spacing: 12) {
-      Text(words)
+      if !words.isEmpty { Text(words) }
       if let undo {
         Button(Shared.undo, action: undo)
           .buttonStyle(.plain)
