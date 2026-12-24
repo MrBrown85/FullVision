@@ -32,20 +32,20 @@ export const readEngineState = (): typeof state => state;
 
 /** Loads it, once. After a failure it is asked for again the next time. */
 export function loadCommentEngine(): Promise<void> {
-  asked ??= import('../shared/comment-engine.ts').then(
-    engine => {
+  asked ??= import('../shared/comment-engine.ts')
+    .then(engine => {
+      if (!engine.knowsSensitive()) throw new Error('The course wording is missing.');
       // The teacher's own as this device has them, before a comment is read: one of them in it is known for what it is.
       engine.PersonalBank.install();
       engineIn = engine;
       state = 'here';
       noteChoice();
-    },
-    () => {
+    })
+    .catch(() => {
       asked = null;
       state = 'failed';
       noteChoice();
-    },
-  );
+    });
   return asked;
 }
 

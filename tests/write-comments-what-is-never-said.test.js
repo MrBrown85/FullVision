@@ -6,9 +6,8 @@
 import './setup.js';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { noteChoice } from '../data-api/changes.ts';
-import { loadCommentEngine } from '../data-api/commentEngine.ts';
+import { loadCommentEngine, readEngineState } from '../data-api/commentEngine.ts';
 import { generate, setAttendance } from '../features/reporting/model/act.ts';
-import { chooseBasis } from '../features/reporting/model/basis.ts';
 import { readBank } from '../features/reporting/model/bank.ts';
 import { boxView } from '../features/reporting/model/boxes.ts';
 import { readDesk } from '../features/reporting/model/desk.ts';
@@ -19,8 +18,14 @@ import { dropClasses, seedClasses, TODAY } from './helpers/comment-engine-classe
 const [LETTER, BOTH] = ['engine-letter', 'engine-both'];
 const wasToday = globalThis.courseToday;
 
+let withoutSets = '';
 beforeAll(async () => {
   vi.useFakeTimers({ now: new Date(`${TODAY}T19:00:00Z`), toFake: ['Date'] });
+  const sets = window.BANK_SETS;
+  window.BANK_SETS = null;
+  await loadCommentEngine();
+  withoutSets = readEngineState();
+  window.BANK_SETS = sets;
   await loadCommentEngine();
 });
 beforeEach(() => {
@@ -97,6 +102,10 @@ for (const [topic, id, words] of TOPICS)
     expect(offered.length).toBeGreaterThan(0);
     expect(offered.filter(({ id: own }) => own.endsWith(':h'))).toEqual([]); // the help-at-home one
   });
+
+it('nothing can be drafted without the wording that says which topics are sensitive (K56)', () => {
+  expect([withoutSets, readEngineState()]).toEqual(['failed', 'here']);
+});
 
 it('offers “close to” only on six dated pieces (K40)', () => {
   const place = at(LETTER, 'Noor');

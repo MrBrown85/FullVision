@@ -350,15 +350,3 @@ test('a newer comment typed in another tab waits while this one is open to type 
   await expect(comment(page)).toHaveText('She sings. She paints.');
   expect((await saved(page, 'st1')).narrative).toBe('She sings. She paints.');
 });
-
-test.describe('with the course wording out of reach', () => {
-  test.use({ serviceWorkers: 'block' }); // it answers in place of the network
-
-  test('nothing is drafted until the wording that says which topics are sensitive has come (K56)', async ({ page }) => {
-    await page.route(/bank-sets/, route => route.abort());
-    await openDemo(page);
-    await page.goto(`${NEW_APP}/reports?course=sci8&tab=questionnaire&student=st1`);
-    await expect(page.getByText('The sentence bank didn’t load.')).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Generate / })).toHaveCount(0);
-  });
-});
