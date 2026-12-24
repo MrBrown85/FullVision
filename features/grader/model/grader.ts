@@ -2,18 +2,12 @@
 // the grade at the foot. What a press or a key does is act.ts and keys.ts.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { printName, readAssessment } from '../../../data-api/assessments.ts';
-import {
-  hasQuiz,
-  hidesChecklists,
-  readCountsAs,
-  readGiven,
-  readLevelWords,
-  readScoreBox,
-} from '../../../data-api/grading.ts';
+import { hasQuiz, hidesChecklists, readCountsAs, readLevelWords, readScoreBox } from '../../../data-api/grading.ts';
 import type { ScoreBox } from '../../../data-api/grading.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
-import { hasRowsApart } from '../../../data-api/groups.ts';
+import type { Marking } from '../../../data-api/marking.ts';
 import { readMarked, readMarking } from '../../../data-api/marking.ts';
+import type { Student } from '../../../data-api/students.ts';
 import type { Cell, Mark, Status } from '../../../data-api/marks.ts';
 import { lookForReadings, readReadings } from '../../../data-api/readings.ts';
 import { readReturnLists, readReturnState, readToReturn, returnWords } from '../../../data-api/returns.ts';
@@ -23,6 +17,11 @@ import { mayRevise, readRevision } from '../../../data-api/revisions.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { GraderBenchmark } from './benchmark.ts';
 import { benchmarkOf } from './benchmark.ts';
+import type { GraderGrade } from './grade.ts';
+import { GRADE_DOOR, gradeOf } from './grade.ts';
+import type { GraderGroup } from './group.ts';
+import { GROUP_DOOR, groupOf, separateFrom } from './group.ts';
+import { rowCard } from './members.ts';
 import type { GraderCard } from './cards.ts';
 import { cardsOf, hasLevelWords } from './cards.ts';
 import { LABELS } from './labels.ts';
@@ -41,14 +40,14 @@ import { NO_WORK, WORK_DOOR, workOf } from './workShown.ts';
 
 const DOOR = {
   ...WORK_DOOR,
+  ...GROUP_DOOR,
+  ...GRADE_DOOR,
   mayRevise,
   hasQuiz,
-  hasRowsApart,
   hidesChecklists,
   lookForReadings,
   readAssessment,
   readCountsAs,
-  readGiven,
   readLevelWords,
   readMarked,
   readMarking,
@@ -99,15 +98,6 @@ interface GraderComment {
 
 type MarkOn = 'complete' | 'incomplete' | 'neither';
 
-/** The grade at the foot. */
-interface GraderGrade {
-  /** "Developing (1.7)", "Excused · 7 of 10", "Not Graded". */
-  readonly words: string;
-  /** level: the colour of `level`. ink: points. muted: nothing given, or Excused. */
-  readonly tone: 'level' | 'ink' | 'muted';
-  readonly level: number;
-}
-
 /** Print, in today's FullVision. */
 export interface GraderPrint {
   /** "Print Rubrics" or "Print Scores". */
@@ -156,6 +146,10 @@ export interface GraderShown extends WorkShown {
   readonly startsOnScore: boolean;
   /** On Complete/Incomplete work: which is on. */
   readonly complete: MarkOn | null;
+  /** Under the cards of a group: its students. Null for one student. */
+  readonly group: GraderGroup | null;
+  /** Over the cards of one graded separately from their group, with Back to Group Grade. '' for anyone else. */
+  readonly separateFrom: string;
   readonly benchmark: GraderBenchmark | null;
   /** Null on a reading benchmark, which has none. */
   readonly comment: GraderComment | null;
@@ -201,22 +195,29 @@ function barOf(
   };
 }
 
-function gradeOf({ classId, studentId, assessmentId }: Cell, { status }: Mark, door: GraderReads): GraderGrade {
-  const given = door.readGiven(classId, studentId, assessmentId);
-  if (status === 'missing' || status === 'excused') {
-    const word = LABELS[status];
-    const tone = status === 'missing' ? 'level' : 'muted';
-    return { words: given ? `${word} · ${given.words}` : word, tone, level: status === 'missing' ? 1 : 0 };
-  }
-  if (!given) return { words: LABELS.notGraded, tone: 'muted', level: 0 };
-  return { words: given.words, tone: given.kind === 'points' ? 'ink' : 'level', level: given.level };
-}
-
 const WORDS_SHOWN = { auto: 'whenWide', show: 'always', hide: 'never' } as const;
 
-/** The part that differs from one kind of work to the next. */
-function gradingOf(cell: Cell, piece: Assessment, mark: Mark, firstName: string, door: GraderReads) {
+/** Whose grade is open, and whose work is beside it. */
+interface Open {
+  readonly cell: Cell;
+  readonly unit: GradeUnit;
+  readonly students: readonly Student[];
+  readonly student: Student;
+  readonly shownId: StudentId;
+}
+
+/** On group work graded two ways each row says whose it is. */
+function cardsFor({ cell, unit, students, student, shownId }: Open, marking: Marking, mark: Mark, door: GraderReads) {
   const { classId, studentId, assessmentId } = cell;
+  const rows = unit.group ? door.readRowsApart(classId, assessmentId) : null;
+  if (rows) return marking.rows.map(row => rowCard({ cell, unit, rows, marking, students, shownId }, row, door));
+  const marked = door.readMarked(classId, studentId, assessmentId);
+  return cardsOf(marking, mark, marked, student.shortName, door.readRevision(classId, studentId, assessmentId));
+}
+
+/** The part that differs from one kind of work to the next. */
+function gradingOf(open: Open, piece: Assessment, mark: Mark, door: GraderReads) {
+  const { classId, studentId, assessmentId } = open.cell;
   const words = { levelWords: 'never', offersLevelWords: false } as const;
   const none = { heading: '', cards: [], ...words, score: null, complete: null, benchmark: null } as const;
   if (piece.scoring === 'points') {
@@ -239,13 +240,7 @@ function gradingOf(cell: Cell, piece: Assessment, mark: Mark, firstName: string,
     ...none,
     kind: marking.kind,
     heading: marking.kind === 'competencies' ? LABELS.competencies : marking.name || LABELS.rubric,
-    cards: cardsOf(
-      marking,
-      mark,
-      door.readMarked(classId, studentId, assessmentId),
-      firstName,
-      door.readRevision(classId, studentId, assessmentId),
-    ),
+    cards: cardsFor(open, marking, mark, door),
     offersLevelWords,
     levelWords: offersLevelWords ? WORDS_SHOWN[door.readLevelWords()] : 'never',
   } as const;
@@ -285,7 +280,9 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
   const workCell = { ...cell, studentId: worksOwner(place, unit) };
   const mark = door.readMark(cell);
   const isBenchmark = piece.scoring === 'dibels';
-  const notHere = door.hasRowsApart(classId, assessmentId) ? LABELS.rowsApart : '';
+  const notHere = unit.group && door.readRowsApart(classId, assessmentId)?.isUnknown ? LABELS.rowsUnknown : '';
+  const group = notHere ? null : groupOf(cell, unit, students, door);
+  const isSplit = unit.group !== '' && door.readRowsApart(classId, assessmentId) !== null;
   const stands = notHere ? NOT_HERE : standsOf(cell, unit, student.shortName, door);
   const statuses = unit.group ? [] : STATUSES.filter(({ status }) => !isBenchmark || status !== 'late');
   return {
@@ -302,7 +299,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
     checklistsOpen: !door.hidesChecklists(),
     ...WIDTHS,
     startsOnScore: piece.scoring === 'points' && !mark.locked,
-    ...gradingOf(cell, piece, mark, student.shortName, door),
+    ...gradingOf({ cell, unit, students, student, shownId: workCell.studentId }, piece, mark, door),
     comment: isBenchmark
       ? null
       : {
@@ -310,7 +307,10 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
           text: mark.comment,
           savesAfter: SAVES_AFTER,
         },
-    grade: isBenchmark ? null : gradeOf(cell, mark, door),
+    // Each student of a group graded two ways has their own, in the list.
+    grade: isBenchmark || isSplit ? null : gradeOf(cell, mark, door),
+    group,
+    separateFrom: separateFrom(door.readGroupOf(classId, unit.studentId, assessmentId), unit.studentId),
     ...stands,
     print: printOf(cell, piece),
     ...(notHere && { cards: [], comment: null, grade: null }),

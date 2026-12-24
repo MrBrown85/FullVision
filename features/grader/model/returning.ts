@@ -123,7 +123,7 @@ export function returningOf({ state, revision, mayRevise: isOffered }: Standing,
 }
 
 /** What the screen asks before it goes on. */
-interface GraderQuestion {
+export interface GraderQuestion {
   readonly title: string;
   readonly message: string;
   readonly yes: string;

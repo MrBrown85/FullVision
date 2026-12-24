@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { StudentWork } from '../../../data-api/studentWork.ts';
 import type { GraderReads } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
-import { ana, cy, group, madeDoor, madePlace } from './made.ts';
+import { ana, cy, group, madeDoor, madePlace, UNKNOWN_ROWS } from './made.ts';
 
 const madeStudentWork = (more: Partial<StudentWork> = {}): StudentWork => ({
   load: 'ready',
@@ -38,5 +38,5 @@ it('says nothing was handed in where the page kept room for work, once that is k
   expect(shown('unknown')).toBe('');
   // Work that is here speaks for itself, and so does work that can't be graded here.
   expect(shown('nothing', { readStudentWork: () => madeStudentWork() })).toBe('');
-  expect(shown('nothing', { hasRowsApart: () => true })).toBe('');
+  expect(shown('nothing', { ...UNKNOWN_ROWS })).toBe('');
 });

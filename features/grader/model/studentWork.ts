@@ -116,6 +116,8 @@ interface Whose {
   readonly isInGroup: boolean;
   /** A group where each hands in their own: this is one member's, and another has work in too. */
   readonly areOthersIn: boolean;
+  /** Another of the group has sent its one hand-in: this student is Not In, and not late with it. */
+  readonly isSentByOther?: boolean;
   /** The group's members, there. */
   readonly each: readonly StudentId[];
   /** What Add Work calls them: "Dee", or "Group 1". */
@@ -163,8 +165,12 @@ const mayHaveOther = ({ isOtherIn, takesOther }: StudentWork): boolean => isOthe
 
 /** With nothing in. Null when it may only be that it isn't here, or when the line says another of the group has work in:
     the bar names the group, and this is one member's. */
-function chipOut(work: StudentWork, status: Mark['status'], { areOthersIn }: Whose): HandInChip | null {
-  if (areOthersIn && work.load === 'ready') return null;
+function chipOut(
+  work: StudentWork,
+  status: Mark['status'],
+  { areOthersIn, isSentByOther = false }: Whose,
+): HandInChip | null {
+  if (areOthersIn && !isSentByOther && work.load === 'ready') return null;
   if (status === 'excused') return { words: LABELS.excused, line: LABELS.excused };
   if (status !== 'missing' && (work.load !== 'ready' || mayHaveOther(work))) return null;
   const words = status === 'missing' ? LABELS.missing : LABELS.notIn;
@@ -239,7 +245,7 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
     load,
     isIn: sent !== null,
     chip,
-    late: lateOf(work, chip, status),
+    late: !sent && whose.isSentByOther ? '' : lateOf(work, chip, status),
     said: shown === first && first ? '' : saidOf(work),
     offersAgain: load === 'failed',
     ...contentsOf(shown, whose),

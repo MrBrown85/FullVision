@@ -6,9 +6,10 @@ import { readPaperLevels, readSamePhoto, readUnsubmit } from '../../../data-api/
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
+import { readRowsApart } from '../../../data-api/rowsApart.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { didWorkFail, readStudentWork, whatIsIn } from '../../../data-api/studentWork.ts';
+import { didWorkFail, readOwnWork, readStudentWork, whatIsIn } from '../../../data-api/studentWork.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace } from './queue.ts';
 import { studentsOf } from './queue.ts';
@@ -22,6 +23,8 @@ export const WORK_DOOR = {
   readPaperLevels,
   readSamePhoto,
   readStudents,
+  readOwnWork,
+  readRowsApart,
   readStudentWork,
   readUnsubmit,
   whatIsIn,
@@ -57,14 +60,17 @@ export function workOf(
   door: WorkReads,
 ): WorkShown {
   const { classId, assessmentId, studentId } = cell;
-  const work = door.readStudentWork(classId, studentId, assessmentId);
+  // Where some rows are each student's own, the work beside them is one student's too.
+  const isSplit = unit.group !== '' && door.readRowsApart(classId, assessmentId) !== null;
+  const read = isSplit ? door.readOwnWork : door.readStudentWork;
+  const work = read(classId, studentId, assessmentId);
   if (!work) {
     const workFailed = door.didWorkFail(classId) ? LABELS.workFailed : '';
     const each = unit.members.map(id => door.whatIsIn({ ...cell, studentId: id }));
     return { work, workFailed, noWork: noWorkOf(each), unsubmit: null };
   }
   const isIn = (id: StudentId) => {
-    const theirs = door.readStudentWork(classId, id, assessmentId);
+    const theirs = read(classId, id, assessmentId);
     return theirs !== null && (theirs.sent !== null || theirs.isOtherIn);
   };
   const isInGroup = unit.members.length > 1;
@@ -74,6 +80,7 @@ export function workOf(
     isInGroup,
     each,
     areOthersIn: each.some(id => id !== studentId && isIn(id)),
+    isSentByOther: isSplit && Boolean(door.readStudentWork(classId, studentId, assessmentId)?.sent),
     addFor: (work.isTogether && unit.group) || (students.find(({ id }) => id === studentId)?.shortName ?? ''),
     // A level here is the whole group's.
     paperLevels: each.length ? [] : door.readPaperLevels(classId, studentId, assessmentId),

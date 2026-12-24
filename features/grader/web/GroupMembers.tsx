@@ -1,0 +1,115 @@
+import type { StudentId } from '../../../data-api/ids.ts';
+import type { Cell } from '../../../data-api/marks.ts';
+import { ActionMenu } from '../../../ui/ActionMenu.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
+import { Segments } from '../../../ui/Segments.tsx';
+import { statusPicked } from '../model/act.ts';
+import type { GraderGroup, GroupMember } from '../model/group.ts';
+import { LABELS } from '../model/labels.ts';
+import css from './GroupMembers.module.css';
+import type { Grading } from './useGrader.ts';
+
+interface Props {
+  readonly grading: Grading;
+  readonly cell: Cell;
+  readonly group: GraderGroup;
+}
+
+/** Students in This Group: each one's own status and grade, and who is graded separately. */
+export function GroupMembers(props: Props) {
+  const { grading, group } = props;
+  const { title, hint, members, changeOne } = group;
+  const nameOf = (id: StudentId) => members.find(({ studentId }) => studentId === id)?.name ?? '';
+  return (
+    <section className={css['card']} aria-label={title}>
+      <h3 className={css['title']}>{title}</h3>
+      {hint && <p className={css['hint']}>{hint}</p>}
+      {members.map(member => (
+        <Member key={member.studentId} {...props} member={member} />
+      ))}
+      {changeOne.length > 0 && (
+        <ActionMenu
+          label={LABELS.changeOne}
+          actions={changeOne.map(id => ({ name: nameOf(id), onChoose: () => grading.separate(id, true) }))}
+          opensUp
+        >
+          {LABELS.changeOne}
+          <Icon name="chevron" />
+        </ActionMenu>
+      )}
+    </section>
+  );
+}
+
+function Member({ grading, cell, member }: Props & { readonly member: GroupMember }) {
+  const { studentId, name, isSeparate, same, grade, status, statusName, changes } = member;
+  return (
+    <div className={css['member']}>
+      {isSeparate ? (
+        <button type="button" className={css['link']} onClick={() => grading.goTo(studentId)}>
+          {name}
+        </button>
+      ) : (
+        <span className={css['name']}>{name}</span>
+      )}
+      <p className={css['grade']}>
+        {isSeparate && `${LABELS.gradedSeparately} `}
+        {same}
+        {grade && (
+          <span data-tone={grade.tone} data-level={grade.level}>
+            {grade.words}
+          </span>
+        )}
+      </p>
+      <Segments
+        label={statusName}
+        kind="toggles"
+        segments={[
+          { id: 'missing', name: LABELS.missing },
+          { id: 'excused', name: LABELS.excused },
+          { id: 'late', name: LABELS.late },
+        ]}
+        chosen={status ?? 'none'}
+        onChoose={id => id !== 'none' && grading.tell(statusPicked({ ...cell, studentId }, id))}
+      />
+      <Own grading={grading} member={member} />
+      {changes.length > 0 && (
+        <div className={css['changes']}>
+          {changes.map(line => (
+            <p key={line}>{line}</p>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Grade Separately, or Back to Group Grade. */
+const Own = ({ grading, member }: Pick<Props, 'grading'> & { readonly member: GroupMember }) =>
+  member.isSeparate ? (
+    <button type="button" className={css['back']} onClick={() => grading.back(member.studentId)}>
+      {LABELS.backToGroup}
+    </button>
+  ) : (
+    <ActionMenu
+      label={`${LABELS.more}: ${member.name}`}
+      actions={[{ name: LABELS.separately, onChoose: () => grading.separate(member.studentId, false) }]}
+      opensUp
+    >
+      <Icon name="more" />
+    </ActionMenu>
+  );
+
+/** Over the cards of a student graded separately. */
+export const SeparateFrom = (props: {
+  readonly words: string;
+  readonly studentId: StudentId;
+  readonly grading: Grading;
+}) => (
+  <p className={css['from']}>
+    {props.words}
+    <button type="button" className={css['back']} onClick={() => props.grading.back(props.studentId)}>
+      {LABELS.backToGroup}
+    </button>
+  </p>
+);

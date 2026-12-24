@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 import { useEffect, useEffectEvent, useImperativeHandle, useMemo, useState } from 'react';
 import { dataVersion } from '../../../data-api/changes.ts';
-import type { ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
 import { lookForHandIns } from '../../../data-api/studentWork.ts';
@@ -12,12 +12,14 @@ import type { GraderTold } from '../model/act.ts';
 import { cellNow, notSaved, shownAfter } from '../model/act.ts';
 import type { GraderPrint, GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
+import { rowCellNow } from '../model/members.ts';
 import type { GraderPlace } from '../model/queue.ts';
 import { openOn } from '../model/queue.ts';
 import { useAnswers } from './ReflectionCard.tsx';
 import { useReturning } from './useReturning.ts';
 import type { UndoOne } from './useTold.ts';
 import { useTyped } from './useTyped.ts';
+import { useSeparating } from './useSeparating.ts';
 import { useUnsubmit } from './useUnsubmit.ts';
 
 /** The page as it stands, read again at each change to the data. */
@@ -104,6 +106,21 @@ function useUndo(place: GraderPlace, goTo: GoTo, { tell, ref }: Pick<GraderProps
   };
 }
 
+type Act = (cell: Cell, text: string) => GraderTold | null;
+
+/** A box's save, to the grade the page is on by the time it is left. */
+const savesOn = (place: GraderPlace) => ({
+  saveTo: (act: Act) => (text: string) => {
+    const cell = cellNow(place);
+    return cell ? act(cell, text) : notSaved();
+  },
+  /** On a row: the group's box, or one student's on their own line. */
+  saveRow: (rowId: RowId, memberId: StudentId | null, act: Act) => (text: string) => {
+    const cell = rowCellNow(place, rowId, memberId);
+    return cell ? act(cell, text) : notSaved();
+  },
+});
+
 /** Whose grade is open, what is being typed, and the ways on from it. */
 export function useGrader(props: GraderProps) {
   const { tell, todayAt, onClose } = props;
@@ -116,24 +133,26 @@ export function useGrader(props: GraderProps) {
   };
   const { question, ...returning } = useReturning({ place, leave: typed.leave, open, tell });
   const unsubmitting = useUnsubmit();
+  const { question: asksApart, ...taking } = useSeparating({
+    place,
+    title: shown?.bar.title ?? '',
+    leave: typed.leave,
+    open,
+    tell,
+  });
   const answers = useAnswers();
   const undoing = useUndo(place, goTo, props);
   const close = () => {
     typed.leave();
     onClose();
   };
-  /** A box's save, to the grade the page is on by the time it is left. */
-  const saveTo = (act: (cell: Cell, text: string) => GraderTold | null) => (text: string) => {
-    const cell = cellNow(place);
-    return cell ? act(cell, text) : notSaved();
-  };
   useEnds(shown, props.onStudent, close);
   return {
     place,
     shown,
     typed,
-    question: question ?? unsubmitting.question,
-    saveTo,
+    question: question ?? unsubmitting.question ?? asksApart,
+    ...savesOn(place),
     tell,
     goTo,
     showWork: (studentId: StudentId) => {
@@ -147,6 +166,7 @@ export function useGrader(props: GraderProps) {
     openPrint: ({ page, asks }: GraderPrint) => window.open(todayAt(page, asks), '_blank', 'noopener'),
     close,
     ...undoing,
+    ...taking,
   };
 }
 

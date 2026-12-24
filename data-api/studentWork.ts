@@ -128,12 +128,14 @@ export function lookForHandIns(classId: ClassId): void {
   lookAgain(classId).then(undefined, noteChoice);
 }
 
-const isTogether = ({ classId, studentId, assessmentId }: Cell): boolean =>
-  getStudentWorkGroup(classId, studentId, assessmentId) !== null;
+/** `isOwn`: only what the student sent, whoever is graded with them. */
+type WorkCell = Cell & { readonly isOwn?: boolean };
+const isTogether = ({ classId, studentId, assessmentId, isOwn = false }: WorkCell): boolean =>
+  !isOwn && getStudentWorkGroup(classId, studentId, assessmentId) !== null;
 
 /** Every hand-in the student is graded on: their own newest, or each group member's, the first sent first. `isFirst`: the
     first try, while a second is in. */
-export function handInsOf(cell: Cell, isFirst = false): readonly Fields[] {
+export function handInsOf(cell: WorkCell, isFirst = false): readonly Fields[] {
   const { classId, studentId, assessmentId } = cell;
   if (isFirst) {
     const asked = isTogether(cell) ? null : requestOf(cell);
@@ -150,7 +152,7 @@ export function handInsOf(cell: Cell, isFirst = false): readonly Fields[] {
 }
 
 /** Their pages, each with whose it is: a group's in the group's own order. */
-function filesOf(cell: Cell, isFirst = false): readonly Fields[] {
+function filesOf(cell: WorkCell, isFirst = false): readonly Fields[] {
   const { classId, studentId, assessmentId } = cell;
   if (isTogether(cell)) return listOf(getGroupWorkFiles(classId, studentId, assessmentId)).map(fieldsOf);
   return handInsOf(cell, isFirst).flatMap(one =>
@@ -200,7 +202,7 @@ function wordsFor(parts: readonly Fields[], files: readonly Fields[]): string {
     .join(' · ');
 }
 
-function handInOf(cell: Cell, dueDay: string, isFirst = false): HandIn | null {
+function handInOf(cell: WorkCell, dueDay: string, isFirst = false): HandIn | null {
   const parts = handInsOf(cell, isFirst);
   const first = parts[0];
   if (!first) return null;
@@ -238,29 +240,36 @@ const classMayTake = (classId: ClassId): boolean =>
 
 /** Null where the Grader shows no work: a reading benchmark, or a piece that takes none and has none in. Until the list
     has come nobody knows which pieces take work, so any may in a class that may take it. */
-export const readStudentWork = kept(
-  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): StudentWork | null => {
-    const piece = pieceOf(classId, assessmentId);
-    const load = loadOf(classId);
-    // No piece: it is a draft, which takes none until it is assigned.
-    const canTake = piece !== null && piece['scoreMode'] !== 'dibels';
-    const mayTake = load !== 'ready' && canTake && classMayTake(classId);
-    if (!GraderWork.workShown(classId, piece) && !mayTake) return null;
-    const dueDay = textOf(piece?.['dueDate'] || piece?.['due_date']).slice(0, 10);
-    const takes = fieldsOf(getAssessmentStudentWork(classId, assessmentId));
-    const past = dueDay ? Math.round((Date.parse(courseToday(classId)) - Date.parse(dueDay)) / DAY) : 0;
-    const cell = { classId, studentId, assessmentId };
-    return {
-      load,
-      sent: handInOf(cell, dueDay),
-      first: handInOf(cell, dueDay, true),
-      daysLate: Math.max(0, past),
-      due: dueDay && textOf(formatShortDate(dueDay)),
-      isOtherIn: hasRecording(cell),
-      takesOther: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']),
-      isTogether: isTogether(cell),
-    };
-  },
+function workOn(cell: WorkCell): StudentWork | null {
+  const { classId, assessmentId } = cell;
+  const piece = pieceOf(classId, assessmentId);
+  const load = loadOf(classId);
+  // No piece: it is a draft, which takes none until it is assigned.
+  const canTake = piece !== null && piece['scoreMode'] !== 'dibels';
+  const mayTake = load !== 'ready' && canTake && classMayTake(classId);
+  if (!GraderWork.workShown(classId, piece) && !mayTake) return null;
+  const dueDay = textOf(piece?.['dueDate'] || piece?.['due_date']).slice(0, 10);
+  const takes = fieldsOf(getAssessmentStudentWork(classId, assessmentId));
+  const past = dueDay ? Math.round((Date.parse(courseToday(classId)) - Date.parse(dueDay)) / DAY) : 0;
+  return {
+    load,
+    sent: handInOf(cell, dueDay),
+    first: handInOf(cell, dueDay, true),
+    daysLate: Math.max(0, past),
+    due: dueDay && textOf(formatShortDate(dueDay)),
+    isOtherIn: hasRecording(cell),
+    takesOther: Boolean(takes['takes_recording']) || Boolean(takes['takes_link']),
+    isTogether: isTogether(cell),
+  };
+}
+
+export const readStudentWork = kept((classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) =>
+  workOn({ classId, studentId, assessmentId }),
+);
+
+/** One student's own alone, where a group hands in once. */
+export const readOwnWork = kept((classId: ClassId, studentId: StudentId, assessmentId: AssessmentId) =>
+  workOn({ classId, studentId, assessmentId, isOwn: true }),
 );
 
 /** What the server calls a picture says whose it is: class/assessment/student/hand-in/page (migrations/2026111101).

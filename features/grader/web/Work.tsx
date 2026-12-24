@@ -6,6 +6,7 @@ import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
 import { Benchmark } from './Benchmark.tsx';
 import { Cards } from './Cards.tsx';
+import { GroupMembers, SeparateFrom } from './GroupMembers.tsx';
 import { ReflectionCard } from './ReflectionCard.tsx';
 import { ReportNote } from './ReportNote.tsx';
 import { RevisionCard } from './RevisionCard.tsx';
@@ -38,6 +39,9 @@ export function Work(props: WorkProps) {
           answers={props.grading.answers}
         />
       )}
+      {shown.separateFrom && (
+        <SeparateFrom words={shown.separateFrom} studentId={shown.cell.studentId} grading={props.grading} />
+      )}
       {shown.notHere ? (
         <p className={css['notHere']}>{shown.notHere}</p>
       ) : (
@@ -45,6 +49,7 @@ export function Work(props: WorkProps) {
           <Graded {...props} />
         </div>
       )}
+      {shown.group && <GroupMembers grading={props.grading} cell={shown.cell} group={shown.group} />}
       {shown.reportNote && <ReportNote key={shown.cell.studentId} grading={props.grading} note={shown.reportNote} />}
     </>
   );

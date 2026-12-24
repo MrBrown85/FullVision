@@ -5,7 +5,7 @@ import type { Mark } from '../../../data-api/marks.ts';
 import type { HandIn, StudentWork } from '../../../data-api/studentWork.ts';
 import { readGrader } from '../model/grader.ts';
 import { nearPages } from '../model/studentWork.ts';
-import { ana, ben, cy, group, madeDoor, madeMark, madePlace } from './made.ts';
+import { ana, ben, cy, group, madeDoor, madeMark, madePlace, UNKNOWN_ROWS } from './made.ts';
 
 const page = (id: string, shape: number | null = 0.75) => ({ id: toPageId(id), shape });
 const madeHandIn = (more: Partial<HandIn> = {}): HandIn => ({
@@ -53,7 +53,7 @@ const said = (work: ReturnType<typeof side>) => work && [work.chip?.words, work.
 
 it('has no side where there is no work to show, or the grading is not here either (A7)', () => {
   expect(readGrader(madePlace(), madeDoor())?.work).toBe(null);
-  const apart = madeDoor({ hasRowsApart: () => true, readStudentWork: () => madeStudentWork() });
+  const apart = madeDoor({ ...UNKNOWN_ROWS, readStudentWork: () => madeStudentWork() });
   expect(readGrader(madePlace(), apart)?.work).toBe(null);
 });
 

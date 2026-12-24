@@ -151,7 +151,9 @@ type Door = GraderReads & GraderActs & OfferDoor & ReturnDoor;
 /** Nothing in, nothing returned, and every save goes. */
 const QUIET: Door = {
   hasQuiz: () => false,
-  hasRowsApart: () => false,
+  readRowsApart: () => null,
+  readGroupOf: () => null,
+  readOwnWork: () => null,
   hidesChecklists: () => false,
   keepComment: saved,
   lookForReadings: () => undefined,
@@ -200,3 +202,9 @@ const QUIET: Door = {
   typeTick: saved,
 };
 export const madeDoor = (more: Partial<Door> = {}): Door => ({ ...QUIET, ...more });
+
+/** A group's work whose rubric hasn't come, so whose each row is can't be told. */
+export const UNKNOWN_ROWS = {
+  readGradeUnits: () => [group('Group 1', ana, ben, cy)],
+  readRowsApart: () => ({ isUnknown: true, each: [], apart: {} }),
+};
