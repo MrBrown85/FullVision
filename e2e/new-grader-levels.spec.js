@@ -116,8 +116,8 @@ for (const [work, criterion, isBeside] of [
     await expect(grader(page).getByRole('region', { name: 'Student Work' })).toHaveCount(isBeside ? 1 : 0);
     const bar = card(page, criterion).getByRole('group').first();
     const chosen = bar.locator('button[aria-pressed="true"]:has([data-name])');
-    /** What isn't in this bar, then the bar. */
-    const all = async () => [await placesOutside(bar), await levelsOf(bar)];
+    /** What isn't in this bar, then the bar. Which names are short may change, with their places the same (L31). */
+    const all = async () => [await placesOutside(bar), (await levelsOf(bar)).map(({ place }) => place)];
     for (const width of [1440, 1024, 800, 400])
       for (const font of FONTS) {
         await useFont(page, font);
@@ -127,16 +127,13 @@ for (const [work, criterion, isBeside] of [
         const before = await all();
         const isSame = async () => {
           const now = await all();
-          // The chosen one's own name may be short where the rest are whole: − and + are beside it.
-          const at = await bar.evaluate(bar => [...bar.children].findIndex(each => each.hasAttribute('data-level')));
-          if (at >= 0) now[1][at].isShort = before[1][at].isShort;
           // On a phone the chosen level takes a little from the others, for its − and +.
           if (width === 400) {
-            for (const [at, { place }] of now[1].entries()) {
-              const [x, , wide] = before[1][at].place;
+            for (const [at, place] of now[1].entries()) {
+              const [x, , wide] = before[1][at];
               expect(Math.abs(place[0] - x), `${font}`).toBeLessThanOrEqual(24);
               expect(Math.abs(place[0] + place[2] - x - wide), `${font}`).toBeLessThanOrEqual(24);
-              place.splice(0, 4, ...before[1][at].place);
+              place.splice(0, 4, ...before[1][at]);
             }
           }
           expect(now, `${width} ${font}`).toEqual(before);
@@ -346,7 +343,8 @@ test('the levels not chosen shorten together before one is cut, and boxes become
 });
 
 for (const [width, says, short] of [
-  [1440, 'every name is whole', () => false],
+  // At 1440 the longest has under a pixel to spare.
+  [1600, 'every name is whole', () => false],
   [1024, 'only the chosen name is short', isChosen => isChosen],
   [400, 'every name is short', () => true],
 ])
