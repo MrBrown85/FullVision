@@ -22,7 +22,7 @@ const stop = why => (console.error(why), process.exit(2));
 export function readReport(report) {
   const tests = [];
   const broken = [];
-  const short = file => file.replace(/^.*?\/(?=(?:tests|e2e)\/)/, '');
+  const short = file => file.replace(/^(?:file:\/\/)?\/home\/runner\/work\/[^/]+\/[^/]+\//, '');
   const first = text => (text ?? '').replace(/\u001b\[[\d;]*m/g, '').split('\n')[0];
   for (const { name, message, assertionResults } of report.testResults ?? []) {
     if (!assertionResults.length) broken.push(`${short(name)}: ${first(message)}`);
