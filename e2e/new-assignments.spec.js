@@ -291,6 +291,8 @@ test('counts work sent since the class was read once a card is pressed (D14)', a
     window.__sentWork = [];
     window.__workReads = 0;
     window._supabase.rpc = (name, params) => {
+      // No grade returned yet. Without an answer the class's load counts as failed, and its retry reads the work too.
+      if (name === 'list_course_grade_returns') return Promise.resolve({ data: {}, error: null });
       if (name !== 'list_course_submissions_since') return rpc(name, params);
       window.__workReads += 1;
       const assessments = [{ id: lab, students_send: 'photos', group_work: 'each' }];
@@ -308,7 +310,9 @@ test('counts work sent since the class was read once a card is pressed (D14)', a
   await openSignedIn(page, kept, false, [keepWork, LAB]);
   await expect(card(page, 'Lab')).toBeVisible();
   await expect.poll(reads).toBeGreaterThan(0);
-  await page.clock.runFor(2000); // what opening the class sets going is over
+  // What opening the class set going is over, and from here no timer fires by itself.
+  await page.clock.pauseAt(START + 60_000);
+  await page.clock.runFor(2000);
   const before = await reads();
   await page.evaluate(
     ([lab, alice]) => {
@@ -321,10 +325,12 @@ test('counts work sent since the class was read once a card is pressed (D14)', a
     [LAB, ALICE],
   );
   // Past the 30 seconds between reads, with no timer fired: only the press can ask.
-  await page.clock.setSystemTime(START + 60_000);
+  await page.clock.setSystemTime(START + 120_000);
   expect(await reads()).toBe(before);
   await expect(card(page, 'Lab')).not.toContainText('To Grade');
   await opener(page, 'Lab').click();
+  await expect.poll(reads).toBe(before + 1);
+  await page.clock.runFor(1000);
   await expect(card(page, 'Lab')).toContainText('1 To Grade');
 });
 
