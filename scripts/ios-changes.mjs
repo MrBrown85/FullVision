@@ -17,6 +17,8 @@ const TEACHER = new Set([
   'tsconfig.json',
   'tests/eval-fixture.js',
   'tests/fixtures/golden-grades.json',
+  'features/print-reports/tests/made.ts',
+  'features/print-reports/tests/sides.json',
 ]);
 
 /** Every file of the web's that a teacher app is packed from. */

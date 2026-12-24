@@ -16,7 +16,8 @@ const PAGE_STYLES = 'app/base.css';
 const BANK = 'curriculum_by_course.json';
 
 /** For the app's engine: the web's supabase-js, for its listener (live.mjs), what stands in for a browser, what the app
- * gives it, the sample class, then the door and the page rules. `sources` is every file the app's copy is made from. */
+ * gives it, the sample class, then the door and the page rules. `measuring` is what its page of report sheets runs, and
+ * `sources` every file the app's copy is made from. */
 export async function packDoorForMac() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
@@ -28,11 +29,13 @@ export async function packDoorForMac() {
     'scripts/teacher-pack/rules.mjs',
     'shared/seed-data.js',
   ]);
+  const page = await pack(['scripts/teacher-pack/report-page.mjs']);
   // A classic script, which sets the global `supabase` as it does on the page.
   return {
     ...packed,
     text: readFileSync(resolve(ROOT, SUPABASE), 'utf8') + '\n' + packed.text,
-    sources: [...packed.sources, SUPABASE, PAGE_STYLES, BANK],
+    measuring: page.text,
+    sources: [...packed.sources, ...page.sources, SUPABASE, PAGE_STYLES, BANK],
   };
 }
 
@@ -83,12 +86,12 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
 } else {
   const at = process.argv.indexOf('--out');
   const dir = resolve(at > 0 ? process.argv[at + 1] : resolve(ROOT, 'ios/build/door-pack'));
-  const { text, css } = await packDoorForMac();
+  const { text, css, measuring } = await packDoorForMac();
   mkdirSync(dir, { recursive: true });
   writeFileSync(resolve(dir, 'door-pack.js'), text);
   writeFileSync(resolve(dir, 'print-page.html'), printPage(css));
   writeFileSync(resolve(dir, 'report-page.html'), reportPage(css));
-  writeFileSync(resolve(dir, 'report-page.js'), (await pack(['scripts/teacher-pack/report-page.mjs'])).text);
+  writeFileSync(resolve(dir, 'report-page.js'), measuring);
   copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
   console.log(`wrote ${dir}/door-pack.js, ${Math.round(text.length / 1024)} KB`);
 }
