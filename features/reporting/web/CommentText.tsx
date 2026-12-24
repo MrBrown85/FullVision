@@ -4,6 +4,7 @@ import { keepUnsaved } from '../../../data-api/saving.ts';
 import { useWritingKept } from '../../../data-api/useDoor.ts';
 import { dropTyped, endTyping, saveTyped } from '../model/act.ts';
 import type { Desk } from '../model/desk.ts';
+import { beginTyping } from '../model/desk.ts';
 import { LABELS } from '../model/labels.ts';
 import { gapsIn } from '../model/lines.ts';
 import css from './CommentText.module.css';
@@ -87,6 +88,7 @@ function Reading({ onType }: { readonly onType: (at: number) => void }) {
 function Typing(props: { readonly from: number; readonly onCaret: (at: number) => void; readonly onDone: () => void }) {
   const { tell, desk } = useWriting();
   const [begun] = useState(desk);
+  useEffect(() => beginTyping(begun), [begun]);
   const [text, setText] = useState(begun.words);
   const box = useTypingBox(props.from, text);
   useWritingKept('comment', text);

@@ -9,7 +9,7 @@ import { stopsApproval } from './checks.ts';
 import type { ClassLineKind } from './classLines.ts';
 import { sayLine } from './classLines.ts';
 import type { Desk } from './desk.ts';
-import { backTo, commit, keep, readDesk, recordOf, usesOf } from './desk.ts';
+import { backTo, commit, keep, readDesk, recordOf, saveOwn, usesOf } from './desk.ts';
 import { generated, hasNoMarks, redrawn } from './generate.ts';
 import { choiceWith, habitSwitch, namingHabit, ratingsWith, REDRAWN } from './habits.ts';
 import type { BoxKey } from './parts.ts';
@@ -54,14 +54,18 @@ export function generate(desk: Desk): Told | 'noMarks' | null {
   return { words, undo };
 }
 
+/** What each typing last saved, so one that changed nothing saves nothing over a newer comment from another device. */
+const typed = new WeakMap<Desk, string>();
+
 /** Saves what is in the typing box, for the comment it was opened on. `begun`: that comment as typing began. */
 export function saveTyped(begun: Desk, text: string): void {
   const words = text.trimEnd();
+  if (words === (typed.get(begun) ?? begun.words)) return;
+  typed.set(begun, words);
   const desk = { ...begun, saved: readSavedComment(begun.place) };
-  if (words === desk.saved.words) return;
   const rows = sameWords(words, begun.words) ? begun.rows : alignRows(begun.rows, words, takenFrom(begun.place));
   keep(desk, rows);
-  saveCommentChange(desk.place, { words, record: recordOf(desk, rows) });
+  saveOwn(desk.place, { words, record: recordOf(desk, rows) });
 }
 
 /** Typing is over. Undo puts the comment back as it was before. */
@@ -72,7 +76,7 @@ export function endTyping(begun: Desk, text: string): Told | null {
 
 /** Escape: the comment as it was before typing. */
 export function dropTyped(begun: Desk): void {
-  if (readSavedComment(begun.place).words !== begun.saved.words) backTo(begun)();
+  if (typed.has(begun)) backTo(begun)();
 }
 
 const without = (rows: readonly Row[], at: number): readonly Row[] => rows.filter((_, i) => i !== at);

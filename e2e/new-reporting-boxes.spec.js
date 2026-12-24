@@ -330,6 +330,27 @@ test('changing class saves what is being typed, puts the message away, and comes
   await expect(comment(page)).toContainText('He draws.');
 });
 
+test('a newer comment typed in another tab waits while this one is open to type in, and is not saved over (A18)', async ({
+  page,
+  context,
+}) => {
+  await start(page, { rating: { narrative: 'She sings.' } });
+  const other = await context.newPage();
+  await other.goto(`${NEW_APP}/reports?course=sci8&tab=questionnaire&student=st1`);
+  await toTerm2(other);
+  await expect(comment(other)).toHaveText('She sings.');
+  await comment(page).press('Enter');
+  const typing = page.getByRole('textbox', { name: 'Teacher Comment' });
+  await expect(typing).toBeFocused();
+  await comment(other).press('Enter');
+  await other.keyboard.type(' She paints.');
+  await expect.poll(async () => (await saved(page, 'st1')).narrative).toBe('She sings. She paints.');
+  await expect(typing).toHaveValue('She sings.');
+  await page.keyboard.press('Escape');
+  await expect(comment(page)).toHaveText('She sings. She paints.');
+  expect((await saved(page, 'st1')).narrative).toBe('She sings. She paints.');
+});
+
 test.describe('with the course wording out of reach', () => {
   test.use({ serviceWorkers: 'block' }); // it answers in place of the network
 
