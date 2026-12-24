@@ -68,6 +68,7 @@ function Bar(props: {
         label={`${LABELS.assessment}: ${now.title}`}
         placement="bottom start"
         isLarge
+        isBoxed
         choices={assessments.map(each => ({
           id: each.id,
           name: each.toGrade ? `${each.title} · ${each.toGrade} ${LABELS.toGrade}` : each.title,
@@ -76,7 +77,7 @@ function Bar(props: {
         onChoose={onPick}
       >
         <span className={css['title']}>{now.title}</span>
-        <Icon name="opensList" />
+        <Icon name="chevron" />
       </ChoiceMenu>
       <Step to={older} label={LABELS.next} way="older" onPick={onPick} />
       <div className={css['keys']} role="group" aria-label={LABELS.pickOut}>

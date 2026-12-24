@@ -42,7 +42,13 @@ function Placed(props: FilesProps & { readonly file: FileShown }) {
   };
   const setFor = (to: AssessmentId) => props.onFor(id, to === row.own.assessmentId ? null : to);
   return (
-    <div className={css['file']} data-placed={id} draggable onDragStart={event => drag(event, id, true)}>
+    <div
+      className={css['file']}
+      data-placed={id}
+      data-line={!hasPicture || undefined}
+      draggable
+      onDragStart={event => drag(event, id, true)}
+    >
       {!hasPicture && <SeePicture name={name} of={props.pages.get(id)?.[0]?.thumb} onPress={() => props.onSee(id)} />}
       <span className={css['name']} title={name}>
         {name}

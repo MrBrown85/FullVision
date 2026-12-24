@@ -35,10 +35,6 @@
   white-space: nowrap;
 }
 
-.for select {
-  max-width: 170px;
-}
-
 .for {
   display: flex;
   align-items: center;
@@ -49,8 +45,21 @@
 }
 
 /* A long title is cut in the box, and whole in its list. */
-.for select {
+.file .for select {
+  min-width: 0;
   max-width: 170px;
+}
+
+/* In a line of the table a file is one line too, and a long name is cut. */
+@media (min-width: 1200px) {
+  .file[data-line] {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+  }
+
+  .file[data-line] .move {
+    margin-left: auto;
+  }
 }
 
 @media (forced-colors: active) {
