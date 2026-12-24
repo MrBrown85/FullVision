@@ -43,7 +43,8 @@ export interface Sent {
 const reasonOf = (why: unknown, core: string): string => (typeof why === 'string' ? why : textOf(fieldsOf(why)[core]));
 
 function stepsOf(answer: Readonly<Record<string, unknown>>): readonly StepGiven[] {
-  const { levels, why } = fieldsOf(answer['json']);
+  const { json } = answer;
+  const { levels, why } = fieldsOf(Array.isArray(json) ? null : json);
   const cores = Object.keys(fieldsOf(levels));
   if (!cores.length)
     return [{ core: '', step: numberOf(answer['num']) ?? 0, why: reasonOf(why, '') || textOf(answer['text']) }];
@@ -58,7 +59,8 @@ function givenOf(value: unknown): Given {
   const asText = { num: numberOf(answer['num']), text: words, json: null };
   const table = list || !json ? StudentVoice.likertOf(asText) : json;
   const columns = Object.entries(fieldsOf(table)).map(
-    ([statement, column]) => [statement, textOf(column).trim()] as const,
+    // What isn't one word a statement is another kind of question's answer.
+    ([statement, column]) => [statement, typeof column === 'object' ? '' : textOf(column).trim()] as const,
   );
   return {
     words: words || (list ?? []).filter(Boolean).join(', '),

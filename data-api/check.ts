@@ -1,9 +1,19 @@
-// Values from the data layer, checked as they arrive. Its own types are loose, so the door reads each one as unknown.
+// Values from the data layer, checked as they arrive. Its own types are loose, so the door reads each one as unknown. One in
+// the wrong shape reads as a blank, and is told (malformed.ts).
+import { lookedIn, tellMalformed } from './malformed.ts';
 
 export type Fields = Readonly<Record<string, unknown>>;
 
+/** Nothing came, which is no fault. */
+const isAbsent = (value: unknown): boolean => value === null || value === undefined || value === '';
+
 export function fieldsOf(value: unknown): Fields {
-  return isFields(value) ? value : {};
+  if (isFields(value)) {
+    lookedIn(value);
+    return value;
+  }
+  if (!isAbsent(value)) tellMalformed(value, 'a set of fields');
+  return {};
 }
 
 function isFields(value: unknown): value is Record<string, unknown> {
@@ -11,18 +21,27 @@ function isFields(value: unknown): value is Record<string, unknown> {
 }
 
 export function listOf(value: unknown): readonly unknown[] {
-  return Array.isArray(value) ? value : [];
+  if (Array.isArray(value)) {
+    lookedIn(value);
+    return value;
+  }
+  if (!isAbsent(value)) tellMalformed(value, 'a list');
+  return [];
 }
 
 export function textOf(value: unknown): string {
   if (typeof value === 'string') return value;
-  return typeof value === 'number' ? String(value) : '';
+  if (typeof value === 'number') return String(value);
+  if (!isAbsent(value)) tellMalformed(value, 'words');
+  return '';
 }
 
 export function numberOf(value: unknown): number | null {
-  if (value === null || value === undefined || value === '') return null;
+  if (isAbsent(value)) return null;
   const number = Number(value);
-  return Number.isFinite(number) ? number : null;
+  const isFinite = Number.isFinite(number);
+  if (typeof value !== 'number' && (typeof value !== 'string' || !isFinite)) tellMalformed(value, 'a number');
+  return isFinite ? number : null;
 }
 
 /** The one of `choices` this is, or null. */
