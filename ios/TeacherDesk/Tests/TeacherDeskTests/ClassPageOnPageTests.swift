@@ -52,9 +52,11 @@ struct ClassPageOnPageTests {
     }
     let isHeld = was.returns == .onReturn
     try page.pick(isHeld ? Labels.whenSaved : Labels.whenReturned)
-    let title = page.spoken.front === page.spoken.window ? "" : Labels.returnAndChange
-    if !title.isEmpty { try await page.answer(title) }
-    try await until { try await switches(page).returns == (isHeld ? .onSave : .onReturn) }
+    try await until {
+      // It asks first when drafts are waiting.
+      if page.spoken.canPress(Labels.returnAndChange) { try page.spoken.press(Labels.returnAndChange) }
+      return try await switches(page).returns == (isHeld ? .onSave : .onReturn)
+    }
   }
 
   @Test("H9: when the drafts can't be counted it says so, and the page stays on")
@@ -93,11 +95,14 @@ struct ClassPageOnPageTests {
 
   @Test("I9 I13: New Codes asks for everyone first, and a last day gone by says no card opens")
   func newCodesAndDays() async throws {
-    let page = try await PageInWindow.settings(mac, "student-page")
-    defer { page.close() }
-    let (door, id) = (page.desk.door, try page.classId)
-    let before = try #require(try await door.readCards(id))
+    let desk = try await PageInWindow.demoDesk(mac)
+    let (door, id) = (desk.door, try #require(desk.classId))
     let students = try await door.readStudents(id, order: .lastName)
+    let made = try await door.makeCardsNow(id, asks: students.map { Door.CardAsk(studentId: $0.id, replaces: nil) })
+    try await door.markPrinted(id, cards: made)
+    let page = PageInWindow(desk, at: .classSettings(id, tab: "student-page"))
+    defer { page.close() }
+    let before = try #require(try await door.readCards(id))
     #expect(!before.isEmpty)
     try await until { page.spoken.canPress(Labels.newCodes) }
     try page.spoken.press(Labels.newCodes)

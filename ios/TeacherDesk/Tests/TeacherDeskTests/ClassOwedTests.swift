@@ -136,11 +136,10 @@ struct ClassOwedTests {
       return !model.withdrawn.isEmpty
     }
     let file = try #require(try await desk.door.withdrawnRecords(id, studentId: row.id))
-    let lines = file.text.split(whereSeparator: \.isNewline)
+    let lines = file.text.replacing("\"", with: "").split(whereSeparator: \.isNewline)
     #expect(
-      lines.first?.contains("Record,Date,Assessment,Competency or Criterion,Score,Status or Type,Comment or Text")
-        == true)
-    #expect(lines.count { $0.contains("Score,") && !$0.contains("Record,") } == scores)
+      lines.contains("Record,Date,Assessment,Competency or Criterion,Score,Status or Type,Comment or Text"))
+    #expect(lines.count { $0.hasPrefix("Score,") } == scores)
     #expect(file.text.firstMatch(of: /\d+ \/ \d+/) != nil && file.text.contains("Observation"))
   }
 
@@ -164,6 +163,11 @@ struct ClassOwedTests {
     let competencies = CompetenciesModel(desk, classId, SettingsTalk())
     try await competencies.read()
     competencies.addSubject()
+    try await until { competencies.now?.map.subjects.count == 2 }
+    let map = try #require(competencies.now?.map)
+    let moved = map.competencies.prefix(1).map(\.id)
+    await competencies.does(CompetenciesModel.act(.course, moved, subject: map.subjects.last?.id))
+    await competencies.talk.asked?.yes()
     try await until {
       try await model.read()
       return model.now?.tab.courses.count == 2

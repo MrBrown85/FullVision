@@ -63,7 +63,7 @@ struct ClassGradingOnPageTests {
     try await until { try await door.rules.readMapNow(id).map.competencies.count == before.count + 1 }
     let ids = Set(before.map(\.id))
     let new = try #require(try await door.rules.readMapNow(id).map.competencies.first { !ids.contains($0.id) })
-    try await until { page.typingIn == Labels.title }
+    try await until { page.isTyping(in: Labels.title) }
     try await page.type("Weathering", into: Labels.title)
     // The row over the card follows each letter, before it is saved.
     try await until { page.spoken.words.contains("Weathering") }

@@ -57,7 +57,10 @@ struct ClassMadeTests {
     let desk = try await PageInWindow.demoDesk(mac)
     let door = desk.door
     try await door.loadCurriculum()
-    for row in try await classes(desk) { _ = try await door.deleteClass(row.details.id) }
+    for row in try await classes(desk) {
+      _ = try await door.setArchived(row.details.id, archived: true)
+      #expect(try await door.deleteClass(row.details.id))
+    }
     try await until { desk.classId == nil }
     let page = PageInWindow(desk, at: .page(.dashboard))
     defer { page.close() }

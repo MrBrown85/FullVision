@@ -111,7 +111,7 @@ struct BulletinsOwedTests {
     mac.bulletins([])
     let desk = try await mac.signedIn()
     let model = try await opened(desk)
-    mac.server.refuse("post_bulletin", 400, #"{"code":"P0001","message":"Not allowed"}"#)
+    mac.server.refuse("post_bulletin", 400, #"{"code":"22023","message":"Not allowed"}"#)
     try await write(model, "Bring a pen.")
     model.send()
     try await until {
