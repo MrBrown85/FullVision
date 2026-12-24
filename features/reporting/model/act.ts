@@ -18,6 +18,7 @@ import type { Row } from './rows.ts';
 import { asWritten, bankRow, classRow, compose, ended, sameWords, sentenceNamed, typedRow } from './rows.ts';
 import type { SayThis } from './say.ts';
 import { namingPiece, sentenceFor } from './say.ts';
+import { underNewName } from './who.ts';
 
 /** Said once, with a way to take it back. */
 export interface Told {
@@ -230,7 +231,7 @@ export function takeNewSentence(desk: Desk, change: Change, all: readonly Change
     if (!own) return row;
     return own.kind === 'grade' ? [] : (nowTrue(desk, row, own, i === 0) ?? []);
   });
-  commit(desk, rows);
+  commit(desk, underNewName(rows, desk));
   return undo && { words: 'Removed from the comment.', undo };
 }
 
