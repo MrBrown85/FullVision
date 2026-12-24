@@ -31,19 +31,27 @@ export function CommentCard(props: {
 }) {
   const card = cardOf(props.comment, props.reports, props.tab);
   const { earlier, tabs, approved } = card;
+  const beside = (
+    <div className={css['beside']}>
+      {tabs.length > 0 && (
+        <Segments
+          label={LABELS.report}
+          kind="tabs"
+          isSmall
+          segments={tabs}
+          chosen={card.chosen}
+          onChoose={props.onTab}
+        />
+      )}
+      {!earlier && <GenerateButton />}
+    </div>
+  );
   return (
-    <Card title={LABELS.teacherComment} beside={!earlier && <GenerateButton />}>
-      {(approved || tabs.length > 0) && (
-        <div className={css['top']}>
-          {tabs.length > 0 && (
-            <Segments label={LABELS.report} kind="tabs" segments={tabs} chosen={card.chosen} onChoose={props.onTab} />
-          )}
-          {approved && (
-            <span className={css['approved']} title={LABELS.approvedTip}>
-              {approved}
-            </span>
-          )}
-        </div>
+    <Card title={LABELS.teacherComment} beside={beside}>
+      {approved && (
+        <span className={css['approved']} title={LABELS.approvedTip}>
+          {approved}
+        </span>
       )}
       {earlier ? <Earlier card={card} /> : <ThisReport approvedOn={props.comment.approvedOn} onBank={props.onBank} />}
     </Card>
@@ -76,6 +84,7 @@ function GenerateButton() {
       disabled={hasNoMarks(desk.facts)}
       onClick={press}
     >
+      {isAgain && <Icon name="again" />}
       {isAgain ? LABELS.generateAgain : LABELS.generate}
     </button>
   );
@@ -128,6 +137,7 @@ function Foot({ onBank }: { readonly onBank: (opener: HTMLElement) => void }) {
         title={LABELS.commentBankTip}
         onClick={event => onBank(event.currentTarget)}
       >
+        <Icon name="book" />
         {LABELS.commentBank}
       </button>
       <button type="button" className={css['copy']} title={LABELS.copyTip} onClick={copy}>

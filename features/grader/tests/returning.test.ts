@@ -91,6 +91,12 @@ it('asks before Return N Graded, naming who gets one and who doesn’t, but not 
   expect(returnGrades).toHaveBeenCalledWith(cell.classId, cell.assessmentId, [ana.id, ben.id, cy.id]);
 });
 
+it('returns only the students the page it was opened from shows, never one it leaves out (Q17)', () => {
+  const returnGrades = vi.fn(() => true);
+  returnAgreed({ ...madePlace(), order: [cy.id, ana.id] }, 'returnAll', madeDoor({ returnGrades }));
+  expect(returnGrades).toHaveBeenCalledExactlyOnceWith(cell.classId, cell.assessmentId, [cy.id, ana.id]);
+});
+
 it('takes one student’s grade back with an Undo, and asks first for a group’s, naming them (Q22, Q23)', () => {
   const [takeBackSoon, takeBackGrades] = [vi.fn(), vi.fn()];
   const readReturned = (_class: unknown, _work: unknown, ids: readonly string[]) => {

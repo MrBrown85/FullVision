@@ -1,11 +1,12 @@
 import type { ClipboardEvent, FocusEvent, KeyboardEvent } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { LABELS } from '../model/labels.ts';
 import type { PartKey, WordedKey } from '../model/partList.ts';
 import type { RowRef } from '../model/setup.ts';
 import type { WordsAt } from '../model/wordsAt.ts';
 import { placeName } from '../model/wordsAt.ts';
 import css from './Handles.module.css';
+import type { OnPage } from './onPage.ts';
 import { useOnPage } from './onPage.ts';
 import parts from './Parts.module.css';
 
@@ -141,11 +142,31 @@ interface WordsProps {
 }
 
 /** Words of a form. In One Student they are typed over where they print. */
-export function FormWords({ of, at, text, printed = text, className }: WordsProps) {
+export function FormWords(props: WordsProps) {
   const onPage = useOnPage();
-  if (!onPage) return <span className={className}>{printed}</span>;
+  if (!onPage) return <span className={props.className}>{props.printed ?? props.text}</span>;
+  return <TypedWords {...props} onPage={onPage} />;
+}
+
+const plain = (words: string | null): string => (words ?? '').replace(/\s+/g, ' ').trim();
+
+/** Saves what is being typed when the page goes with no blur, as Back does. Answers with what to tell it. */
+function useSavedAsItGoes(save: (typed: string) => void) {
+  const typing = useRef<string | null>(null);
+  const saveLast = useEffectEvent(() => {
+    if (typing.current !== null) save(typing.current);
+  });
+  useEffect(() => () => saveLast(), []);
+  return (words: string | null) => {
+    typing.current = words;
+  };
+}
+
+function TypedWords({ of, at, text, printed = text, className, onPage }: WordsProps & { readonly onPage: OnPage }) {
+  const isTyping = useSavedAsItGoes(typed => typed !== text.trim() && onPage.typed(of, at, typed));
   const onBlur = ({ currentTarget }: FocusEvent<HTMLElement>) => {
-    const typed = (currentTarget.textContent ?? '').replace(/\s+/g, ' ').trim();
+    isTyping(null);
+    const typed = plain(currentTarget.textContent);
     const isNew = typed !== text.trim();
     // Its new words stay until the page is drawn with them. Blank ones give way to what was there first.
     if (!isNew || !typed) currentTarget.textContent = printed;
@@ -181,6 +202,7 @@ export function FormWords({ of, at, text, printed = text, className }: WordsProp
       onFocus={({ currentTarget }) => {
         if (printed !== text) currentTarget.textContent = text;
       }}
+      onInput={({ currentTarget }) => isTyping(plain(currentTarget.textContent))}
       onBlur={onBlur}
       onPaste={onPaste}
       onKeyDown={onKeyDown}

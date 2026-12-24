@@ -120,38 +120,34 @@
 }
 
 .switch {
-  position: relative;
+  display: flex;
   flex: none;
-  width: 36px;
-  height: 22px;
-  border-radius: 11px;
-  background: var(--surface-2);
-  transition: background-color var(--duration-micro);
 }
 
-.switch::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  background: var(--on-fill);
-  box-shadow: var(--shadow-sm);
-  transition: transform calc(150ms * var(--move, 1)) var(--ease-out);
-  content: '';
+/* One that can't be moved yet is as clear as the rest. */
+.switch > input:disabled {
+  opacity: 1;
 }
 
-.switch[aria-checked='true'] {
-  background: var(--active-fill);
-}
+/* No room for a habit on one line: its name, then its bars, word and switch. */
+@container (max-width: 480px) {
+  .fact[data-habit] {
+    flex-wrap: wrap;
+  }
 
-.switch[aria-checked='true']::after {
-  transform: translateX(14px);
-}
+  .fact[data-habit] > .name {
+    flex-basis: 100%;
+  }
 
-.switch:disabled {
-  opacity: 0.45;
+  .fact[data-habit] > [role='slider'] {
+    flex: 1 1 80px;
+    min-width: 0;
+    max-width: 128px;
+  }
+
+  .fact[data-habit] > .value {
+    margin-left: auto;
+  }
 }
 
 /* A skill in a narrow box takes two lines: its name, bar and level, then its chips and what to press. */
@@ -186,12 +182,10 @@
 }
 
 @media (forced-colors: active) {
-  .switch,
   .bar {
     border: 1px solid CanvasText;
   }
 
-  .switch::after,
   .bar > span {
     background: CanvasText;
     forced-color-adjust: none;
