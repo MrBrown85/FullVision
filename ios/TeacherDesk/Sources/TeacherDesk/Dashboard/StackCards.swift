@@ -194,12 +194,12 @@ struct GroupsCard: View {
   private var asking: some View {
     VStack(spacing: Look.space1) {
       HStack(spacing: -6) {
-        ForEach(Array(says.initials.enumerated()), id: \.offset) { student in
-          Text(student.element)
+        ForEach(Array(says.members.enumerated()), id: \.offset) { member in
+          Text(member.element.initials)
             .fontWeight(.bold)
             .foregroundStyle(Look.onFill)
             .frame(width: 28, height: 28)
-            .background(Look.activeFill, in: .circle)
+            .background(Look.colour(member.element.colour), in: .circle)
             .overlay { Circle().stroke(Look.surface, lineWidth: 2) }
         }
       }

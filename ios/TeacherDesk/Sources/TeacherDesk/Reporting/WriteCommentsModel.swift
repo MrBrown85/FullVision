@@ -18,6 +18,13 @@ final class WriteCommentsModel {
   let classId: Door.ClassId
   private(set) var page: Rules.WriteCommentsPage?
   private(set) var card: Rules.CommentOnCard?
+  /// This report's own words. '' while an earlier report's show, and until any are written.
+  var words: String {
+    guard card?.earlier.isEmpty == true else { return "" }
+    return page?.shown?.comment.text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+  }
+  /// Those that can be copied: not while their pronouns may be out of date.
+  var copies: String { page?.shown?.comment.mayHaveOldPronouns == true ? "" : words }
   /// The report whose comment shows on the card. '' for the one worked on.
   var tab = ""
   private(set) var isCopied = false
@@ -44,7 +51,7 @@ final class WriteCommentsModel {
     let tab = who == cardFor ? tab : ""
     var card: Rules.CommentOnCard?
     if let shown = now.shown {
-      card = try await rules.cardOf(shown.comment, reports: now.reports, tab: tab, notKnown: now.empty)
+      card = try await rules.cardOf(shown.comment, reports: now.reports, tab: tab)
     }
     guard !Task.isCancelled, asked == desk.commentOn else { return }
     if who != cardFor { (cardFor, self.tab, isCopied) = (who, "", false) }
@@ -68,7 +75,7 @@ final class WriteCommentsModel {
   func tryAgain() { Task { try? await desk.door.trySavingAgain() } }
 
   func copy() {
-    guard let words = card?.copies, !words.isEmpty, Clipboard.put(words) else { return }
+    guard !copies.isEmpty, Clipboard.put(copies) else { return }
     isCopied = true
     Task {
       try? await Task.sleep(for: .milliseconds(1600))

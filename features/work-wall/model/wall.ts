@@ -2,7 +2,7 @@
 // (shared/work-wall.ts).
 import { kept } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { HandedIn } from '../../../data-api/studentHandIns.ts';
+import type { HandedInWork } from '../../../data-api/studentHandIns.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { WallRow } from '../../../data-api/workWall.ts';
 import { readWallRows, readWallViews, WALL_LEVELS } from '../../../data-api/workWall.ts';
@@ -29,7 +29,7 @@ interface WallChip {
 export interface WallCard {
   readonly studentId: StudentId;
   readonly name: string;
-  readonly handedIn: HandedIn | null;
+  readonly handedIn: HandedInWork | null;
   /** In place of a first page. '' when there is one, or some writing. */
   readonly noPage: string;
   /** "3 pages". '' for one or none. */

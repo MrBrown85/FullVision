@@ -24,6 +24,7 @@ const DARKER = [
   'RubricCard .mark',
   'RubricCard .rubric td[data-level]',
   'RubricTable .score',
+  'WallCard .mark',
   'WorkCard .mark',
   'YourCompetencies .bar',
   'YourCompetencies .split > span',
@@ -55,7 +56,7 @@ const LIGHTER = [
   // The + or − on a level's own bar, how much is Late, and how many comments are ready.
   "LevelPick .sign[aria-pressed='true']",
   "Owed .owed[data-status='Late'] b",
-  'WriteComments .ready[data-all] progress',
+  'Toolbar .ready[data-all] progress',
   // The same + or − on the Student page, a pile's own count, a follow-up that is done, and which way a trend goes.
   "LevelBar .sign[aria-pressed='true']",
   'Stacks .face',

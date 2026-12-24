@@ -66,7 +66,7 @@ struct ReportingPage: View {
           }
           .fixedSize()
         }
-        TextLink(Labels.writeAndApprove, model.today)
+        TextLink(Rules.ClassSettingsLabels.openInToday, model.today)
       }
     }
     .frame(minHeight: 26)
@@ -149,15 +149,7 @@ private struct StudentCommentPart: View {
         }
       }
       if !card.earlier.isEmpty { Text(card.earlier).foregroundStyle(Look.text2) }
-      if let empty = card.empty {
-        NothingToShow(title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { model.tryAgain() } : nil)
-      }
-      if card.mayHaveOldPronouns {
-        HStack(spacing: Look.space1) {
-          Text(Labels.oldPronouns)
-          TextLink(Labels.updateIt, model.today)
-        }
-      }
+      if card.earlier.isEmpty { own }
       ForEach(card.paragraphs.indices, id: \.self) {
         Text(card.paragraphs[$0])
           .font(.system(size: Look.textMd))
@@ -165,7 +157,7 @@ private struct StudentCommentPart: View {
           .textSelection(.enabled)
           .fixedSize(horizontal: false, vertical: true)
       }
-      if !card.copies.isEmpty { foot(card) }
+      if !model.copies.isEmpty { foot }
     }
     .font(.system(size: Look.textBase))
     .padding(Look.space5)
@@ -174,9 +166,26 @@ private struct StudentCommentPart: View {
     .spoken(model.isCopied ? Labels.copied : nil)
   }
 
-  private func foot(_ card: Rules.CommentOnCard) -> some View {
-    HStack {
-      Text(card.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+  /// This report's own comment, or why there is none to read. It is written in today's FullVision.
+  @ViewBuilder private var own: some View {
+    if !model.words.isEmpty {
+      Text(model.words)
+        .font(.system(size: Look.textMd))
+        .lineSpacing(4)
+        .textSelection(.enabled)
+        .fixedSize(horizontal: false, vertical: true)
+    } else if shown.comment.text == nil, let empty = model.page?.empty {
+      NothingToShow(title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { model.tryAgain() } : nil)
+    } else {
+      NothingToShow(title: Labels.noComment)
+    }
+  }
+
+  private var foot: some View {
+    let count = model.copies.count
+    return HStack {
+      Text("\(count.formatted()) \(count == 1 ? "character" : "characters")").font(.system(size: Look.textSm))
+        .foregroundStyle(Look.text2)
       Spacer()
       Button(
         model.isCopied ? Labels.copied : Labels.copy, systemImage: model.isCopied ? "checkmark" : "doc.on.doc"
