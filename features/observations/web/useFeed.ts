@@ -26,12 +26,15 @@ function usePage(classId: ClassId, limit: number, uncovered: ReadonlySet<string>
   );
 }
 
+const askedOnce = new Set<ClassId>();
+
 /** Asks for the class's older notes, if any may be owed: once each time the page opens on a class, when it is here. */
 function useOlder(classId: ClassId) {
   const isHere = useDoor(() => readClassState(classId)) === 'here';
   const asked = useRef<ClassId>(null);
   useEffect(() => {
-    if (!isHere || asked.current === classId) return;
+    if (!isHere || asked.current === classId || askedOnce.has(classId)) return;
+    askedOnce.add(classId);
     asked.current = classId;
     askForOlder(classId);
   }, [classId, isHere]);
