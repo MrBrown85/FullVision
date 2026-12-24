@@ -39,6 +39,7 @@ export function Details({ form, addCategories }: { readonly form: Form; readonly
       <Field
         label={LABELS.description}
         hint={studentsSee && LABELS.studentsRead}
+        placeholder={LABELS.descriptionExample}
         lines={2}
         isOptional
         text={draft.description}
