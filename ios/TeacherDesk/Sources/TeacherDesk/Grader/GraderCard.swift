@@ -170,18 +170,26 @@ struct LevelPicker: View {
     .accessibilityLabel(card.barLabel)
   }
 
-  /// Its whole name where its own column has room for it, with − and + when they are there, and its short one where not.
+  /// The chosen level's name turns short by itself, where it doesn't fit beside − and +. The others turn short together,
+  /// once one of theirs doesn't fit, and so do all of a rubric's own levels, which are numbered.
   private func segment(_ level: Rules.CardLevel) -> some View {
-    // A rubric's own level has its number for a short name.
+    let alike = card.levels.filter { $0.isChosen == level.isChosen || !level.number.isEmpty }
     let short = level.short.isEmpty ? level.number : level.short
     return ViewThatFits(in: .horizontal) {
-      name([level.number, level.name].filter { !$0.isEmpty }.joined(separator: " "), level)
+      ZStack {
+        ForEach(alike, id: \.key) { name(whole($0), $0).hidden() }
+        name(whole(level), level)
+      }
       if !short.isEmpty { name(short, level) }
     }
     .padding(.horizontal, Look.space1)
     .frame(maxWidth: .infinity, minHeight: 34)
     .background { if level.isChosen { RoundedRectangle(cornerRadius: Look.radiusSm).fill(Look.level(level.level)) } }
     .contentShape(.rect)
+  }
+
+  private func whole(_ level: Rules.CardLevel) -> String {
+    [level.number, level.name].filter { !$0.isEmpty }.joined(separator: " ")
   }
 
   private func name(_ words: String, _ level: Rules.CardLevel) -> some View {

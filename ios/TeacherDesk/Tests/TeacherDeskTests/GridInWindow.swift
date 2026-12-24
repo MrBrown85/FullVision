@@ -193,10 +193,10 @@ struct Drawn: Equatable {
     }
   }
 
-  /// How wide the words are, in points: from the first ink to the last, clear of the rounded corners.
+  /// How wide the words are, in points: from the first ink to the last. Its left edge is clear of them.
   var inkWidth: CGFloat {
     let rows = dots.dropFirst(dots.count / 4).dropLast(dots.count / 4)
-    guard let paper = rows.first?.dropFirst(6 * scale).first else { return 0 }
+    guard let paper = rows.first?.dropFirst(2 * scale).first else { return 0 }
     let inked = (rows.first?.indices ?? 0..<0).filter { x in rows.contains { !Self.isNear($0[x], paper, 60) } }
     return CGFloat((inked.last ?? 0) - (inked.first ?? 0)) / CGFloat(scale)
   }
