@@ -6,59 +6,27 @@
 import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, CompetencyId, QuestionId, StudentId } from './ids.ts';
-import { toCompetencyId, toStudentId } from './ids.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { toStudentId } from './ids.ts';
 import './layer.ts';
-import { quizCompetencyEvidence, studentPointsReading } from '../shared/calc.ts';
-import { isCompletionScored, scoreLevelText } from '../shared/constants.ts';
-import { quizLaterDay, quizLaterOn, quizLaterWord } from '../shared/data-quiz-later.ts';
+import { studentPointsReading } from '../shared/calc.ts';
+import { isCompletionScored } from '../shared/constants.ts';
+import { quizLaterDay, quizLaterOn, quizLaterWaiting, quizLaterWord } from '../shared/data-quiz-later.ts';
+import { GradeState } from '../shared/grade-state.ts';
 import { QuizModel } from '../shared/quiz-model.ts';
 import type { Status } from './marks.ts';
 import { statusFrom } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import type { QuizAnswer } from './quizMarks.ts';
-import { answersOf, outOf, questionsOf } from './quizMarks.ts';
+import { outOf } from './quizMarks.ts';
+import type { QuizLevel, QuizPlace, QuizTry } from './quizTries.ts';
+import { isWaiting, triesOf } from './quizTries.ts';
 
 type QuizScoring = 'levels' | 'points' | 'complete';
 type TryThatCounts = 'best' | 'latest';
 /** 'nothing', not 'none': Swift reads `.none` as no value. */
 type PointsBack = 'nothing' | 'half' | 'all';
-type QuizLevelState = 'notSent' | 'waiting' | 'tooFew' | 'level';
 type QuizState = 'notSent' | 'waiting' | 'nothingCounts' | 'marked';
-
-interface QuizTry {
-  readonly number: number;
-  /** "7 / 10". */
-  readonly points: string;
-  readonly answers: readonly QuizAnswer[];
-}
-
-/** Where a question is in the quiz as the teacher wrote it: "Question 3". */
-interface QuizPlace {
-  readonly id: QuestionId;
-  readonly number: number;
-}
-
-interface LevelRead {
-  /** 1 to 4. */
-  readonly level: number;
-  /** "Proficient +". */
-  readonly words: string;
-}
-
-/** One competency. What is saved is the student's grade. What is suggested is not, and must never look like one. */
-interface QuizLevel {
-  readonly id: CompetencyId;
-  readonly name: string;
-  /** What the answers come to now. notSent: there are none. waiting: a written answer isn't assessed yet, so today's card
-      shows the way to it in place of any level, a saved one too. tooFew: not enough questions to suggest a level. */
-  readonly state: QuizLevelState;
-  readonly saved: LevelRead | null;
-  /** Null unless `state` is level. */
-  readonly suggested: LevelRead | null;
-  /** What the suggestion comes from: "3 / 4", "3 / 4 · Developing". */
-  readonly evidence: string;
-}
 
 interface ScoreRead {
   readonly score: string;
@@ -85,15 +53,25 @@ export interface QuizStudent {
   readonly id: StudentId;
   /** "Teddy Okafor". */
   readonly name: string;
+  /** "Teddy". */
+  readonly first: string;
   readonly status: Status | null;
   /** Missing or Excused. Today's card shows the status in place of their answers and grade, which are here all the same,
       and still shows the `total` of a Missing one who sent it. */
   readonly isSetAside: boolean;
   /** "Writes Dec 9", for one given a later day to write it. */
   readonly writesLater: string;
+  /** That day, "2026-12-09", also under a Missing or Excused. '' for none, and for one who sent it. */
+  readonly laterDay: string;
   /** Given one more try, and not sent yet. */
   readonly isReopened: boolean;
   readonly isAnswering: boolean;
+  /** Their work came back showing which were right, so they have seen that. */
+  readonly hasSeenMarks: boolean;
+  /** Their grade is with them. */
+  readonly isReturned: boolean;
+  /** Sent fixes on the try that counts (Corrections). */
+  readonly hasSentFixes: boolean;
   /** The tries sent, the first one first. */
   readonly tries: readonly QuizTry[];
   /** Null when none is sent, and while the best can't be told yet. */
@@ -122,34 +100,17 @@ export interface Quiz {
   readonly counts: TryThatCounts;
   /** The share of its points a right fix gives, once the quiz is returned (Corrections). Null when none can be sent. */
   readonly pointsBack: PointsBack | null;
+  /** Show Answers to Everyone was not pressed yet, and there are fixes it would end. */
+  readonly canShowAnswers: boolean;
+  /** Whether a student who hasn't sent it can be given a later day. */
+  readonly takesLater: boolean;
+  /** Who the right answers wait for: still writing on a day of their own. */
+  readonly waitsFor: readonly StudentId[];
+  /** How many sent it, less those Excused, and how many of their answers wait to be assessed. */
+  readonly sent: number;
+  readonly toAssess: number;
   /** In the class's own order. */
   readonly students: readonly QuizStudent[];
-}
-
-function evidenceOf(cell: Fields): string {
-  const { points, levels } = fieldsOf(quizCompetencyEvidence(cell));
-  const { earned, possible } = fieldsOf(points);
-  const words = listOf(levels).map(level => scoreLevelText(level));
-  return [...(points ? [outOf(earned, possible)] : []), ...words].join(' · ');
-}
-
-const levelFrom = (given: unknown): LevelRead | null => {
-  const { level, mod } = fieldsOf(given);
-  return given ? { level: numberOf(level) ?? 0, words: scoreLevelText(level, mod) } : null;
-};
-
-const LEVEL_STATES = { not_sent: 'notSent', waiting: 'waiting', too_few: 'tooFew', level: 'level' } as const;
-
-function levelOf(tags: readonly Fields[], cell: Fields): QuizLevel {
-  const { tagId, state, held, suggested } = cell;
-  return {
-    id: toCompetencyId(tagId),
-    name: textOf(tags.find(({ id }) => id === tagId)?.['name']),
-    state: LEVEL_STATES[oneOf(state, ['not_sent', 'waiting', 'too_few', 'level']) ?? 'level'],
-    saved: levelFrom(held),
-    suggested: levelFrom(suggested),
-    evidence: state === 'level' || (held && state !== 'too_few') ? evidenceOf(cell) : '',
-  };
 }
 
 const totalOf = ({ counted, total }: Fields): string => {
@@ -177,25 +138,6 @@ function completeOf({ sug, heldPoints }: Fields): QuizCompletion {
   };
 }
 
-const isWaiting = ({ mark }: QuizAnswer): boolean => mark.result === 'waiting';
-
-/** The tries sent, and which to read first: the one that counts; while the best waits on an answer, the latest that has
-    one waiting; else the last. */
-function triesOf(questions: readonly Fields[], { sug: suggestion, row }: Fields) {
-  const { tries: marked, counted } = fieldsOf(suggestion);
-  const sent = listOf(fieldsOf(row)['tries']).map(fieldsOf);
-  const all = listOf(marked).map(fieldsOf);
-  const tries = all.map(marks => ({
-    number: Number(marks['try']),
-    points: outOf(marks['earned'], marks['possible']),
-    answers: answersOf(questions, fieldsOf(sent.find(each => each['attempt_id'] === marks['attempt_id'])), marks),
-  }));
-  const countedTry = numberOf(fieldsOf(counted)['try']);
-  const waiting = all.filter(each => Number(each['waiting']) > 0).at(-1);
-  const firstTry = countedTry ?? numberOf((waiting ?? all.at(-1))?.['try']) ?? 0;
-  return { tries, countedTry, firstTry };
-}
-
 /** calc.ts's `none` is no points to be out of, which is not no question left: its answers say which. A by-level answer
     holds up no score on a quiz scored by points, so there it waits only while nothing is saved. */
 function stateOf({ sug, heldPoints }: Fields, answers: readonly QuizAnswer[]): QuizState {
@@ -206,29 +148,41 @@ function stateOf({ sug, heldPoints }: Fields, answers: readonly QuizAnswer[]): Q
   return answers.every(({ mark }) => mark.result === 'out') ? 'nothingCounts' : 'marked';
 }
 
+/** Fixes the student sent on the try that counts. */
+function hasFixes(model: Fields, { sug, row }: Fields): boolean {
+  if (!fieldsOf(model['quiz'])['corrections']) return false;
+  const { attempt_id: counted } = fieldsOf(fieldsOf(sug)['counted']);
+  const sent = listOf(fieldsOf(row)['tries']).map(fieldsOf);
+  return listOf(sent.find(each => counted && each['attempt_id'] === counted)?.['fixes']).length > 0;
+}
+
 function studentOf(classId: ClassId, model: Fields, scoring: QuizScoring, student: Fields): QuizStudent {
-  const { sid, name, status, locked, row, sug, cells } = student;
-  const tags = listOf(model['tags']).map(fieldsOf);
+  const { sid, name, first: firstName, status, locked, row, sug } = student;
   const { reopened, in_progress: answering } = fieldsOf(row);
-  const tried = triesOf(questionsOf(model), student);
-  const answers = tried.tries.find(({ number }) => number === tried.firstTry)?.answers ?? [];
+  const { answers, ...tried } = triesOf(model, scoring === 'levels', student);
   const state = stateOf(student, answers);
   const first = state === 'waiting' && locked !== true ? answers.find(isWaiting) : null;
-  const day =
-    quizLaterOn(classId) && !tried.tries.length ? quizLaterDay(classId, textOf(model['aid']), textOf(sid)) : '';
+  const assessmentId = textOf(model['aid']);
+  const laterDay =
+    quizLaterOn(classId) && !tried.tries.length ? textOf(quizLaterDay(classId, assessmentId, textOf(sid))) : '';
+  const isReturned = GradeState.stateOf(classId, textOf(sid), assessmentId) === GradeState.RETURNED;
   return {
     id: toStudentId(sid),
     name: textOf(name),
+    first: textOf(firstName),
     status: statusFrom(status),
-    writesLater: day && quizLaterWord(classId, day),
+    writesLater: laterDay && quizLaterWord(classId, laterDay),
+    laterDay,
     isSetAside: locked === true,
     isReopened: reopened === true,
     isAnswering: answering === true,
+    isReturned,
+    hasSeenMarks: isReturned && fieldsOf(model['quiz'])['shows'] !== 'grade',
+    hasSentFixes: hasFixes(model, student),
     ...tried,
     state,
     toAssess: first ? { id: first.id, number: first.number } : null,
     total: status === 'EXC' || state === 'waiting' ? '' : totalOf(fieldsOf(sug)),
-    levels: scoring === 'levels' ? listOf(cells).map(cell => levelOf(tags, fieldsOf(cell))) : [],
     score: scoring === 'points' ? scoreOf(classId, fieldsOf(model['a']), student) : null,
     complete: scoring === 'complete' ? completeOf(student) : null,
   };
@@ -239,12 +193,18 @@ export const readQuiz = kept((classId: ClassId, assessmentId: AssessmentId): Qui
   const found: unknown = pieceOf(classId, assessmentId) && QuizModel.model(classId, assessmentId);
   if (!found) return null;
   const model = fieldsOf(found);
-  const { tries, counts, corrections } = fieldsOf(model['quiz']);
+  const { tries, counts, corrections, fixes_closed_at: fixesClosed } = fieldsOf(model['quiz']);
   const scoring = !model['points'] ? 'levels' : isCompletionScored(fieldsOf(model['a'])) ? 'complete' : 'points';
+  const takesLater = Boolean(quizLaterOn(classId));
   return {
     scoring,
     counts: tries !== 1 && counts === 'best' ? 'best' : 'latest',
     pointsBack: corrections === 'none' ? 'nothing' : oneOf(corrections, ['half', 'all']),
+    canShowAnswers: Boolean(corrections && !fixesClosed && model['sent']),
+    takesLater,
+    waitsFor: takesLater ? listOf(quizLaterWaiting(classId, assessmentId)).map(toStudentId) : [],
+    sent: numberOf(model['sent']) ?? 0,
+    toAssess: numberOf(model['toAssess']) ?? 0,
     students: listOf(model['students']).map(student => studentOf(classId, model, scoring, fieldsOf(student))),
   };
 });
