@@ -426,7 +426,7 @@ Add Work for the Class is in `add-work-parity.md`. Print, the quiz's own card an
 | N19 | A pick fills the box, takes the place of the words typed to find it, or else goes after what is written, and saves at once                                         | `u/rubric-comment-bank-grader`, `e/comment-bank-grader`                                        | ✓   |     |
 | N20 | Add to Bank shows for new words of 3 letters or more, keeps only the new part, and swaps the name for a blank                                                      | `u/rubric-comment-bank-grader`, `e/comment-bank-grader`                                        | ✓   |     |
 | N21 | With no level picked, it is kept at Proficient. Only Add to Bank keeps a comment; nothing is kept by itself                                                        | `u/rubric-comment-bank-grader`                                                                 | ✓   |     |
-| N22 | Bank opens every kept comment by level, the level picked first, with Edit Comments to the rubric                                                                   | `u/rubric-comment-bank-grader`, `e/comment-bank-grader`                                        |     |     |
+| N22 | Bank opens every kept comment by level, the level picked first, with Edit Comments to the rubric                                                                   | `u/rubric-comment-bank-grader`, `e/comment-bank-grader`                                        | ✓   |     |
 | N23 | The Overall Comment has the rubric's overall comments, while it has the keyboard                                                                                   | `u/rubric-comment-bank-grader`, `e/comment-bank-grader`                                        | ✓   |     |
 | N24 | A comment holds 500 characters, a criterion 40 kept comments and a rubric 40 overall                                                                               | `u/rubric-comments` (the 500 and the overall 40), `u/rubric-comment-editor` (a criterion's 40) | ✓   |     |
 | N25 | There, Enter saves and goes to the next criterion's comment, and typing saves as it goes                                                                           | `e/criterion-comment`                                                                          |     |     |
@@ -451,7 +451,7 @@ Add Work for the Class is in `add-work-parity.md`. Print, the quiz's own card an
 | --- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --- | --- |
 | N34 | A closed line under the rubric, Note for the Report, Optional; open by itself for a student who has one                          | `u/report-note` (reads the code)                                    | ✓   |     |
 | N35 | It holds 300 characters, saves on Enter or when left, and is off until the work has a score or a comment                         | `u/report-note`, `u/pin-grader-dialog-writes` (not a comment alone) | ✓   |     |
-| N36 | As it is typed, "The comment will read: …" shows the sentence it makes, or how to start it so it is used. _Needs Colin's review_ | `u/report-note`                                                     |     |     |
+| N36 | As it is typed, "The comment will read: …" shows the sentence it makes, or how to start it so it is used. _Needs Colin's review_ | `u/report-note`                                                     | ✓   |     |
 | N37 | It isn't on Complete/Incomplete, a group's grade or a reading benchmark                                                          | `u/gr-dialog-return`, `e/group-grader` (not the benchmark)          |     |     |
 
 ## Group Work
@@ -731,8 +731,6 @@ Nothing a teacher can reach is on the first list.
 
 **Not on the web yet (2026-12-23):**
 
-- **Edit Comments,** under the Bank's list (N22), until rubrics are edited in the new app.
-- **"The comment will read" (N36).** It is worked out in today's own files, which the new app doesn't read.
 - **A recording sent again, signed in (J37):** the comments on the first one are not there, as today.
 - **Making a transcript, and playing a part this device can't,** once the new app is on a server: its security rules don't let WebAssembly run (`scripts/new-app-site.mjs`), and the transcript's model isn't in its build.
 - **An iPad's own ways (E12, E13, E15, T21).**

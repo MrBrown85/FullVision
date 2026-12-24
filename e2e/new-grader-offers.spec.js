@@ -164,7 +164,7 @@ test('Add to Bank on another criterion keeps it there and nowhere else, and neve
 
 const whole = page => page.getByRole('listbox', { name: 'Bank' });
 
-test('Bank opens every kept comment in full, to search, and one pressed goes after what is written (N22 but for Edit Comments)', async ({
+test('Bank opens every kept comment in full, to search, and one pressed goes after what is written (N22)', async ({
   page,
 }) => {
   await openLab(page);
@@ -346,4 +346,25 @@ test('a press on Return & Next counts with all of the Overall Comment’s Bank o
   await expect(whole(page)).toBeVisible();
   await foot(page).getByRole('button', { name: 'Return & Next' }).click();
   await expect(nameShown(page)).not.toHaveText(HANNAH);
+});
+
+test('Edit Comments opens the rubric over the Grader, with what is typed saved, and comes back to the same student (N22)', async ({
+  page,
+}) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  await openBox(page);
+  await page.keyboard.type('Half a thought');
+  await card(page, ROW).getByRole('button', { name: 'Bank', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Comments', exact: true }).click();
+  const editor = page.getByRole('dialog', { name: 'Edit Rubric' });
+  await expect(editor).toBeVisible();
+  await editor.getByRole('button', { name: '+ Comments' }).first().click();
+  await editor.getByPlaceholder('Add a comment').first().fill('Say what stays the same.');
+  await page.keyboard.press('Enter');
+  await editor.getByRole('button', { name: 'Save Rubric' }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(nameShown(page)).toHaveText(HANNAH);
+  const isKept = () => JSON.stringify(window.getRubrics('sci8')).includes('Say what stays the same.');
+  expect(await page.evaluate(isKept)).toBe(true);
+  await expect(card(page, ROW)).toContainText('Half a thought');
 });

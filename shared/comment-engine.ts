@@ -20,7 +20,7 @@ import './bank-comment.js';
 import './bank-sets.js';
 import './comment-bank.js';
 import '../teacher/comment-realiser.ts';
-import '../teacher/comment-lint.ts';
+import { CommentLint } from '../teacher/comment-lint.ts';
 import '../teacher/comment-bank-habits.ts';
 import { CommentBank } from '../teacher/comment-bank.ts';
 import { ReportBlocks } from '../teacher/report-blocks.ts';
@@ -86,3 +86,8 @@ export function reportParts(cid: string, setup: unknown) {
     off: [...off, ...pages.filter(key => !ReportOne.isOn(model, key))].map(named),
   };
 }
+
+/** What the comment says of a student's best piece, with the teacher's note on it or the skill it shows. */
+export const bestPieceSentence = (student: unknown, piece: { title: string; note: string; skill: string }): string =>
+  CommentBank.bestPieceSentence({ ...piece, ...CommentBank.studentRef(student as FvStudent) });
+export const startsPastTense = (note: string): boolean => CommentLint.startsPastTense(note);

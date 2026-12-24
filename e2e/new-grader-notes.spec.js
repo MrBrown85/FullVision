@@ -53,3 +53,19 @@ test('an answer half written waits for its student, goes to them alone, and the 
   expect((await kept(page)).note).toBe('Drew two kinds of cell');
   await expect(foot(page)).toBeVisible();
 });
+
+test('as the Note for the Report is typed it shows the sentence the comment will have, or how to start it (N36)', async ({
+  page,
+}) => {
+  await openDemo(page);
+  await openGradebook(page);
+  await openGrader(page, 'Jordan Kim', LAB);
+  await grader(page).getByText('Note for the Report').click();
+  const note = grader(page).getByRole('textbox', { name: 'Note for the Report' });
+  await expect(note).toHaveAccessibleDescription(/^The comment will read: “.+ best piece .+‘Cell Microscope Lab.+”$/);
+  await note.fill('Drew two kinds of cell.');
+  await expect(note).toHaveAccessibleDescription(/‘Cell Microscope Lab’, where \w+ drew two kinds of cell\.”$/);
+  await note.fill('A careful drawing');
+  await expect(note).toHaveAccessibleDescription(/Your note isn’t used yet: start it with what the student did/);
+  await expect(note).not.toHaveAccessibleDescription(/a careful drawing/i);
+});
