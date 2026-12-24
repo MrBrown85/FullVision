@@ -92,7 +92,7 @@ function settle(classId: ClassId, load: WorkLoad): void {
   quizzesReadAt.set(classId, Date.now());
   const takesNone = !GraderWork.workOnInClass(classId);
   if (takesNone) tookNone.set(classId, hasPage(classId));
-  if (takesNone && load !== 'off') owed.add(classId);
+  if (takesNone && (load === 'failed' || load === 'partial') && mayHaveQuiz(classId)) owed.add(classId);
   else owed.delete(classId);
 }
 
@@ -238,7 +238,7 @@ function countWork(classId: ClassId) {
   const quizzes = listOf(getAssessments(classId))
     .map(piece => textOf(fieldsOf(piece)['id']))
     .filter(id => GraderQuiz.work(classId, id));
-  return { ...GraderWork.classWorkCounts(classId, ids, quizzes) };
+  return { ...GraderWork.classWorkCounts(classId, ids, quizzes), toreturn: all.toreturn };
 }
 
 /** Null with nothing to say: the Student Page is off, or Send Work is and no quiz answer is known to wait. */

@@ -28,7 +28,7 @@ const OLD_MS = 180_000;
 /** How often it reads a quiz again. */
 export const QUIZ_EVERY_MS = 120_000;
 /** How many pieces never asked about are asked about in a class, and how often, as GraderQuiz does. */
-const NEW_A_MINUTE = 20;
+const NEW_A_MINUTE = 2000;
 export const NEW_EVERY_MS = 60_000;
 
 /** Which pieces have a quiz, as GraderQuiz keeps it on the device: 1 or 0, and when it was asked. */
