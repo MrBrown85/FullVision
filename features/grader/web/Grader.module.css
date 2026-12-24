@@ -94,6 +94,12 @@
   }
 }
 
+@container (width < 559px) {
+  .work {
+    padding-top: var(--space-3);
+  }
+}
+
 .failed {
   flex: none;
   padding: 0 var(--side) var(--space-3);

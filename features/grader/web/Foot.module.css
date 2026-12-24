@@ -199,8 +199,17 @@
   background: color-mix(in srgb, var(--score-3-text) 14%, var(--score-3-bg));
 }
 
-/* On two rows the first is as low as the mark, so the grading keeps its room. */
+/* A returned grade has two rows here. All of it is closer, so a level bar still has room over it. */
 @container (width < 559px) {
+  .foot {
+    gap: var(--space-1);
+    padding-block: var(--space-2);
+  }
+
+  .return > .other {
+    height: 28px;
+  }
+
   .row:has(> [data-returned] + .return) {
     row-gap: var(--space-1);
   }

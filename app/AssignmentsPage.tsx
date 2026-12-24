@@ -125,12 +125,13 @@ const rowsOf = (classId: ClassId, ids: readonly StudentId[]) =>
 
 const graderFor =
   (classId: ClassId, grading: ReturnType<typeof useGrading>, byGroup: boolean): OpenGrader =>
-  (assessmentId, students, first, opener) =>
+  (assessmentId, students, first, opener, isWaiting = false) =>
     grading.grade({
       assessmentId,
       students: rowsOf(classId, students),
       row: students.indexOf(first),
       byGroup,
+      show: isWaiting ? 'toGrade' : 'all',
       from: opener.getBoundingClientRect(),
       onClosed: () => opener.focus({ preventScroll: true }),
     });

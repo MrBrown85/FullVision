@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { readStudents } from '../../../data-api/students.ts';
 import { useEffect, useRef } from 'react';
 import { askForSentWork } from '../../../data-api/classAssignments.ts';
 import { assignDrafts } from '../../../data-api/drafts.ts';
@@ -129,14 +130,15 @@ function Actions({ card }: { readonly card: WorkCard }) {
 }
 
 function GradeSubmissions({ card }: { readonly card: WorkCard }) {
-  const { openGrader } = usePage();
+  const { classId, openGrader } = usePage();
   const [first] = card.toGrade;
+  const everyone = () => readStudents(classId, 'lastName').map(({ id }) => id);
   return (
     first && (
       <button
         type="button"
         className={css['tinted']}
-        onClick={event => openGrader(card.id, card.toGrade, first, event.currentTarget)}
+        onClick={event => openGrader(card.id, everyone(), first, event.currentTarget, true)}
       >
         {LABELS.gradeSubmissions}
         {card.listening && ` · ${card.listening}`}

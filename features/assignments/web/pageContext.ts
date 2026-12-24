@@ -11,6 +11,8 @@ export type OpenGrader = (
   students: readonly StudentId[],
   first: StudentId,
   opener: HTMLElement,
+  /** Only the work waiting: Show is on To Grade, over these students. */
+  isWaiting?: boolean,
 ) => void;
 
 /** Where the page leads. The app says. */
