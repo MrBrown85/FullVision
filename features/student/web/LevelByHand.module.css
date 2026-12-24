@@ -102,3 +102,10 @@
 .save {
   composes: main from '../../../ui/Button.module.css';
 }
+
+@media (hover: none) {
+  .byHand .button,
+  .level > button {
+    min-height: 44px;
+  }
+}

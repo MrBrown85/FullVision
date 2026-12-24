@@ -205,3 +205,10 @@ button.row:hover {
     grid-area: arrow;
   }
 }
+
+/* A finger needs more room. */
+@media (hover: none) {
+  .head [role='group'] button {
+    min-height: 44px;
+  }
+}
