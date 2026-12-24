@@ -8,37 +8,36 @@ import { readClassState, readTerms } from './classes.ts';
 import { readToday } from './classObservations.ts';
 import type { AssessmentId, CategoryId, ClassId, CompetencyId, FolderId, StudentId } from './ids.ts';
 import { studentIdNow, toAssessmentId, toCategoryId, toCompetencyId, toFolderId } from './ids.ts';
+import './layer.ts';
 import {
   _assessmentDate,
   assessmentCellValue,
   assessmentGroupGrade,
   assessmentInTermWindow,
   assessmentInYearToDate,
-  categoryCalcMode,
   courseGradeMode,
   folderCountsAsOne,
-  getAssignedAssessments,
-  getCategories,
-  getGroupedSections,
   getGroupProficiency,
   getOverallProficiency,
-  getReturnSettings,
   getSectionProficiency,
-  getStudents,
-  getSubjects,
-  isDibelsScored,
   levelFigure,
   levelWord,
   nearestScoreLevelName,
-  printedStudentName,
   readAsOfTerm,
-  ReportScores,
   roundLevel,
   studentGradeText,
   studentGroupGradeText,
   studentLevelText,
   studentPointsReading,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { isDibelsScored } from '../shared/constants.ts';
+import { getAssignedAssessments } from '../shared/data-assessments.ts';
+import { categoryCalcMode, getCategories } from '../shared/data-categories.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { getGroupedSections, getSubjects } from '../shared/data-learning-map.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { printedStudentName } from '../shared/data-utilities.ts';
+import { ReportScores } from '../shared/report-scores.ts';
 import { headerOf } from './printGrades.ts';
 
 interface ReportHeader {

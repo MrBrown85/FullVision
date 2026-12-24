@@ -6,33 +6,30 @@ import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
 import type { SchoolClass, Term } from './classes.ts';
 import { readTerms } from './classes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import './layer.ts';
 import {
   assessmentCellValue,
   classColumnAverage,
   classGradeSummary,
-  courseBlockLabel,
   courseGradeMode,
-  COURSES,
   formatColumnAverageLevel,
   formatLevelAs,
-  formatPoints,
   formatPointsPercent,
   getActiveTerm,
   getAssessmentOverallScore,
-  getConfig,
-  getReportingTerms,
-  getViewPref,
-  isCompletionScored,
-  isPointsScored,
   oneDecimal,
   pieceTotal,
-  reportingTermsSchoolMatch,
-  saveViewPref,
   setActiveTerm,
   studentGradeSummary,
   viewedReportTerm,
   wholePercent,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { formatPoints, isCompletionScored, isPointsScored } from '../shared/constants.ts';
+import { getConfig } from '../shared/data-course-list.ts';
+import { courseBlockLabel, getReportingTerms } from '../shared/data-courses-terms.ts';
+import { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
+import { COURSES } from '../shared/data.ts';
+import { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
 import { pieceOf } from './piece.ts';
 import type { Student } from './students.ts';
 import { everyone, readStudents } from './students.ts';

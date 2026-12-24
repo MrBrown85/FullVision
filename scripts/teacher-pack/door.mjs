@@ -1,5 +1,6 @@
 // The door (data-api/) as the Mac and iPad app calls it: FullVisionDoor, every read and save by its own name, and the one
 // signal, passed on to the app. The browser imports data-api/ itself. Every value here is plain, so it crosses as JSON.
+// A page adds what only it asks for in features/<page>/mac/door.ts, not here.
 import { accessTo } from '../../data-api/access.ts';
 import {
   forgetClasses,
@@ -37,7 +38,7 @@ import {
   readEveryClass,
   saveClassDetail,
 } from '../../data-api/classDetails.ts';
-import { readClass, readClassState, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
+import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
 import { countToGrade } from '../../data-api/iconCount.ts';
@@ -97,7 +98,6 @@ import {
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
 import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
-import { readReportCard } from '../../data-api/reportCard.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
   clearScore,
@@ -159,7 +159,6 @@ globalThis.FullVisionDoor = {
   readClassesIn,
   readClassFigure,
   readClassOverall,
-  readClassState,
   readColumns,
   readCompetencies,
   readCompletion,
@@ -191,7 +190,6 @@ globalThis.FullVisionDoor = {
   readRowAverage,
   readRowCells,
   readRowShown,
-  readReportCard,
   readRubricColumns,
   readSaving,
   readScoreSpread,
@@ -242,6 +240,10 @@ globalThis.FullVisionDoor = {
   unmarkBlankCells,
   unmarkRowCells,
 };
+Object.assign(
+  globalThis.FullVisionDoor,
+  ...Object.values(import.meta.glob('../../features/*/mac/door.ts', { eager: true })),
+);
 
 onChange(news => {
   const host = globalThis.FullVisionHost;
