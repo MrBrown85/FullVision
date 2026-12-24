@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import TeacherDesk
@@ -57,12 +58,17 @@ extension GradebookPictures {
     let id = try await PageInWindow.seeStudent(desk)
     let model = StudentModel(desk, PageInWindow.studentClass)
     try await model.read(.init(student: id, tab: "", version: 0))
-    let alone = PageInWindow(
-      desk, showing: AloneOverview(model: model, studentId: id) {}, size: NSSize(width: 1440, height: 1000))
-    defer { alone.close() }
-    try await alone.shows(Labels.yourGradeNow)
-    try await Task.sleep(for: .milliseconds(3000))
-    try take(alone.spoken.window, "student-full-screen")
+    let tab = try await desk.door.rules.readOverviewTab(
+      model.classId, studentId: id, filter: .all, competency: "", isWhole: true)
+    let alone = OverviewPart(tab: tab, model: model, studentId: id, scroll: { _, _ in }, fullScreen: {})
+      .environment(\.overviewSizes, OverviewSizes(isFull: true))
+      .environment(desk)
+      .padding(Look.space8)
+      .frame(width: 1600, height: 1600, alignment: .top)
+      .clipped()
+      .background(Look.surface)
+    let screen = try #require(ImageRenderer(content: alone).cgImage)
+    try write(NSBitmapImageRep(cgImage: screen), "student-full-screen")
     model.preview()
     let preview = try #require(model.previewing)
     let page = PageInWindow(
@@ -80,7 +86,14 @@ extension PageInWindow {
   /// Opens a student with much to show: work of each kind, and answers.
   @discardableResult
   static func seeStudent(_ desk: Desk) async throws -> Door.StudentId {
-    let id = Door.StudentId(rawValue: "st23")
+    // The one with the most work in.
+    let most = try await desk.door.engine.value(
+      String.self,
+      """
+      (() => { const work = id => getAssessments('sci8').filter(a => getStudentSubmission('sci8', id, a.id)).length;
+        return getStudents('sci8').map(s => s.id).sort((a, b) => work(b) - work(a))[0]; })()
+      """)
+    let id = Door.StudentId(rawValue: try #require(most))
     desk.place = .student(id)
     return id
   }

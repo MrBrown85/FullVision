@@ -61,7 +61,7 @@ struct StudentTests {
     #expect(page.isOn(studentTab: "Grades"))
     page.close()
     // Opened another time, it is on the tab last opened.
-    let again = try await PageInWindow.student(mac, at: 3)
+    let again = try await PageInWindow.student(mac, at: 3, tab: nil)
     defer { again.close() }
     #expect(again.isOn(studentTab: "Grades"))
   }

@@ -55,12 +55,12 @@ struct StudentTabsTests {
         (() => {
           const line = getSections('sci8')[0].tags[0].id;
           addQuickOb('sci8', 'st1', '\(Self.concern)', [], 'concern', null, null, { competencyId: line });
-          const about = { id: 'qa', kind: 'about_me', is_on: true, title: 'About Me', questions: [
-            { id: 'qa-1', position: 1, kind: 'text', prompt: 'Anything else?', teacher_only: true }] };
-          localStorage.setItem('gb-questionnaires-sci8', JSON.stringify([about]));
-          localStorage.setItem('gb-responses-sci8', JSON.stringify({ qa: { st1: [{ id: 'r1',
-            submitted_at: '2026-10-04T18:00:00Z',
-            answers: { 'qa-1': { num: null, text: '\(Self.note)', json: null } } }] } }));
+          const about = Questionnaires.list('sci8').find(one => one.kind === 'about_me');
+          const asked = about.questions.find(one => one.teacher_only);
+          const answers = { [asked.id]: { num: null, text: '\(Self.note)', json: null } };
+          const all = JSON.parse(localStorage.getItem('gb-responses-sci8') || '{}');
+          all[about.id] = { st1: [{ id: 'r1', submitted_at: '2026-10-04T18:00:00Z', answers }] };
+          localStorage.setItem('gb-responses-sci8', JSON.stringify(all));
         })()
         """)
     defer { page.close() }
@@ -85,6 +85,23 @@ struct StudentTabsTests {
     try await page.studentShown()
     try await page.shows(Labels.privateNote)
     #expect(!page.has(Self.note))
+  }
+
+  // K1 E1: Full Screen has the Overview alone, inside its window: no tags, no number, no private word.
+  @Test func fullScreenHasTheOverviewAlone() async throws {
+    let model = try await model()
+    let shown = try #require(model.shown)
+    let alone = PageInWindow(
+      model.desk, showing: AloneOverview(model: model, studentId: shown.student.id) {},
+      size: NSSize(width: 1600, height: 1000))
+    defer { alone.close() }
+    try await alone.shows(Labels.yourGradeNow)
+    let place = try #require(alone.spoken.places[Labels.yourGradeNow])
+    #expect(alone.spoken.window.frame.contains(place) && place.width > 50)
+    let words = alone.spoken.words
+    for hidden in shown.facts.map(\.text) + shown.tags.map(\.words) + [Labels.editStudent, Labels.privateNote] {
+      #expect(!words.contains(hidden), "\(hidden)")
+    }
   }
 
   // P1-P6 P11: a level set by hand needs a level and a reason, counts at once, and Clear gives the worked-out one back,

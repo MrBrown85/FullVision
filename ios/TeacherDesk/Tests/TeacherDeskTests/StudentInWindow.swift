@@ -8,9 +8,13 @@ import Testing
 extension PageInWindow {
   static let studentClass = Door.ClassId(rawValue: "sci8")
 
-  /// The first student by last name is open, or the one at `at`.
-  static func student(_ mac: OneMac, setUp: String? = nil, at: Int = 0) async throws -> PageInWindow {
+  /// The first student by last name is open, or the one at `at`. It opens on Work, which has the least to read: every
+  /// look at the Overview goes through a year of work. Nil is the tab last opened.
+  static func student(
+    _ mac: OneMac, setUp: String? = nil, at: Int = 0, tab: Rules.StudentTabId? = .work
+  ) async throws -> PageInWindow {
     let desk = try await demoDesk(mac, setUp: setUp)
+    if let tab { try await desk.door.keepLastTab(tab.rawValue) }
     let page = PageInWindow(desk, at: .student(try await students(desk)[at].id))
     try await page.studentShown()
     return page

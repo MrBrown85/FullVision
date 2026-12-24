@@ -110,12 +110,13 @@ struct CoreSelfPart: View {
   }
 
   /// The student's step, under their name. Where the teacher entered another beside what they sent, that one says Set by you.
-  @ViewBuilder private func chosen(_ row: Rules.CoreSelfRow, _ step: Int) -> some View {
+  private func chosen(_ row: Rules.CoreSelfRow, _ step: Int) -> some View {
     let those = row.answers.filter { Int($0.step) == step }
-    if those.isEmpty {
-      Circle().fill(Look.segTrack).frame(width: 8, height: 8).accessibilityHidden(true)
-    }
-    HStack(spacing: Look.space1) {
+    // One view whatever it holds: the table gives each a column.
+    return HStack(spacing: Look.space1) {
+      if those.isEmpty {
+        Circle().fill(Look.segTrack).frame(width: 8, height: 8).accessibilityHidden(true)
+      }
       ForEach(those, id: \.by) { answer in
         let isYours = answer.by == .teacher && row.answers.count > 1
         let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
