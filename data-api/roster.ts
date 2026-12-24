@@ -3,7 +3,10 @@
 import { kept } from './changes.ts';
 import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { courseGradeMode, getViewPref, PROF_CODES, saveViewPref, studentRosterBadges } from './layer.ts';
+import './layer.ts';
+import { courseGradeMode, studentRosterBadges } from '../shared/calc.ts';
+import { PROF_CODES } from '../shared/constants.ts';
+import { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 import type { Student } from './students.ts';
 import { readStudents } from './students.ts';
 

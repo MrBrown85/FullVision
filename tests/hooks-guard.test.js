@@ -223,3 +223,95 @@ describe('the git hooks', () => {
     expect(git('show', 'HEAD:notes/b.js')).toBe('const a={b:1}\n');
   });
 });
+
+// macOS checks a script the first time it runs, and these run new ones. On a very busy Mac one took 35 s.
+describe('the hooks that make the door’s Swift', { timeout: 120_000 }, () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-swift-'));
+  afterAll(() => fs.rmSync(home, { recursive: true, force: true }));
+  const repo = path.join(home, 'repo');
+  const SWIFT = 'ios/TeacherKit/Sources/TeacherKit/Door/Door+Made.swift';
+  const write = (file, text) => {
+    fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+    fs.writeFileSync(path.join(repo, file), text);
+  };
+  const git = (...args) => spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+  const made = (at = repo) => fs.existsSync(path.join(at, SWIFT)) && fs.readFileSync(path.join(at, SWIFT), 'utf8');
+  const BEFORE = "The door's Swift was not made: this commit is from before it was made here.";
+  const NO_MODULES = /^The door's Swift was not made: there is no node_modules\..*$/;
+  /** What a checkout that worked said of the Swift, a line at most. */
+  const said = ({ status, stdout, stderr }) => {
+    expect(status, stderr).toBe(0);
+    const lines = (stdout + stderr).split('\n').filter(line => /door|hook/i.test(line));
+    expect(lines.length).toBeLessThanOrEqual(1);
+    return lines[0] ?? '';
+  };
+
+  fs.mkdirSync(repo);
+  for (const args of [
+    ['init', '-q', '-b', 'main'],
+    ['config', 'user.name', 'Test'],
+    ['config', 'user.email', 'test@example.com'],
+    ['config', 'core.hooksPath', '.githooks'],
+  ])
+    git(...args);
+  // Before the split the Swift was in git, and there were no such hooks.
+  write(SWIFT, 'kept in git');
+  git('add', '-A');
+  git('commit', '-qm', 'before');
+  git('branch', 'before');
+  git('rm', '-q', SWIFT);
+  for (const hook of ['post-checkout', 'post-merge']) {
+    write('.githooks/' + hook, fs.readFileSync('.githooks/' + hook));
+    fs.chmodSync(path.join(repo, '.githooks', hook), 0o755);
+  }
+  write('.gitignore', '*+Made.swift\nnode_modules\n');
+  write('package.json', '{ "scripts": { "prepare": "node scripts/door-swift.mjs" } }');
+  write(
+    'scripts/door-swift.mjs',
+    `import fs from 'node:fs';
+     if (fs.existsSync('broken')) throw new Error('a door that cannot be read');
+     fs.mkdirSync('${path.dirname(SWIFT)}', { recursive: true });
+     fs.appendFileSync('${SWIFT}', 'made ');`,
+  );
+  git('add', '-A');
+  git('commit', '-qm', 'after');
+  fs.mkdirSync(path.join(repo, 'node_modules'));
+
+  it('let a worktree of a commit from before the split be made', () => {
+    const at = path.join(home, 'old');
+    expect(said(git('worktree', 'add', '--detach', at, 'before'))).toBe(BEFORE);
+    expect(made(at)).toBe('kept in git');
+  });
+
+  it('let a worktree of main be made, on a branch or detached, with no node_modules yet', () => {
+    expect(said(git('worktree', 'add', '-b', 'new', path.join(home, 'new'), 'main'))).toMatch(NO_MODULES);
+    expect(said(git('worktree', 'add', '--detach', path.join(home, 'scratch'), 'main'))).toMatch(NO_MODULES);
+    expect(made(path.join(home, 'scratch'))).toBe(false);
+  });
+
+  it('let one worktree go from after the split to before it and back', () => {
+    git('checkout', '-q', '-b', 'later');
+    expect(made()).toBe('made ');
+    said(git('checkout', 'before'));
+    expect(made()).toBe('kept in git');
+    expect(said(git('checkout', 'later'))).toBe('');
+    expect(made()).toBe('made ');
+  });
+
+  it('make it again after a merge, and not after a file is checked out', () => {
+    git('commit', '-qm', 'more', '--allow-empty');
+    git('checkout', '-q', 'main');
+    const was = made();
+    said(git('checkout', '--', 'package.json'));
+    expect(made()).toBe(was);
+    said(git('merge', '--no-ff', '-m', 'merge', 'later'));
+    expect(made()).toBe(was + 'made ');
+  });
+
+  it('say so in a line, and stop nothing, when it can’t be made', () => {
+    fs.writeFileSync(path.join(repo, 'broken'), '');
+    expect(said(git('checkout', 'later'))).toBe(
+      "The door's Swift was NOT made. To see why: node scripts/door-swift.mjs",
+    );
+  });
+});
