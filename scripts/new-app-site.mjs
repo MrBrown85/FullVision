@@ -48,15 +48,17 @@ export const headersFor = ({ url, isTrial }) => ({
   ...(isTrial ? { 'X-Robots-Tag': 'noindex, nofollow' } : {}),
 });
 
-/** Turns a recording the browser can't play into one it can, with WebAssembly (vendor/opus/opus.wasm). It alone may: it has
-    today's policy for it, word for word (netlify.toml), in place of the page's. */
-const DECODER = '/shared/audio-squeeze-worker.js';
-const DECODERS_POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'";
+/** The two that run WebAssembly, and nothing else may: one turns a recording the browser can't play into one it can
+    (vendor/opus/opus.wasm), and one writes a recording's words out (vendor/transformers/). Each is a worker, with a policy of
+    its own in place of the page's: today's for the first, word for word (netlify.toml). Today's site sends none with the
+    second, which leaves it open to everything, so here it has the first's. */
+const WASM_WORKERS = ['/shared/audio-squeeze-worker.js', '/shared/transcribe-worker.js'];
+const WASM_POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'";
 
 /** What one address is answered with. @param {Site} site @param {string} path @returns {Record<string, string>} */
 export const headersAt = (site, path) => ({
   ...headersFor(site),
-  ...(path === DECODER ? { 'Content-Security-Policy': DECODERS_POLICY } : {}),
+  ...(WASM_WORKERS.includes(path) ? { 'Content-Security-Policy': WASM_POLICY } : {}),
 });
 
 /** Netlify's _headers file. A built file is named after its contents, so a browser keeps it for a year. Netlify has a
@@ -64,7 +66,7 @@ export const headersAt = (site, path) => ({
 export const headersFile = site =>
   ['/*', ...Object.entries(headersFor(site)).map(([name, value]) => `  ${name}: ${value}`)].join('\n') +
   '\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n' +
-  `${DECODER}\n  Content-Security-Policy: ${DECODERS_POLICY}\n`;
+  WASM_WORKERS.map(path => `${path}\n  Content-Security-Policy: ${WASM_POLICY}\n`).join('');
 
 /** Netlify's _redirects file. A real file is served as it is. A built file that is gone says so, and any other address
     is the one page, whose router reads it. */

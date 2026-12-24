@@ -39,19 +39,21 @@ describe("the new app's site", () => {
     expect(headersFor(siteFrom(ENV))['Content-Security-Policy']).toContain(` ${origin};`);
   });
 
-  it("lets only the recording decoder compile WebAssembly, under today's policy for it", () => {
+  it("lets only the recording decoder and the transcript's worker run WebAssembly, under today's policy for the first", () => {
     const [, today] =
       /for = "(?:\/shared\/audio-squeeze-worker\.js)"[^[]*\[headers\.values\]\s+Content-Security-Policy = "([^"]+)"/.exec(
         read('netlify.toml'),
       );
     const policyAt = path => headersAt(siteFrom(ENV), path)['Content-Security-Policy'];
-    expect(policyAt('/shared/audio-squeeze-worker.js')).toBe(today);
-    for (const path of ['/', '/gradebook', '/app/index.html', '/shared/transcribe-worker.js', '/assets/index.js'])
+    const workers = ['/shared/audio-squeeze-worker.js', '/shared/transcribe-worker.js'];
+    expect(workers.map(policyAt)).toEqual([today, today]);
+    for (const path of ['/', '/gradebook', '/app/index.html', '/shared/scan-label-worker.js', '/assets/index.js'])
       expect(policyAt(path), path).not.toContain('wasm');
     const allowed = headersFile(siteFrom(ENV))
       .split(/\n(?=\/)/)
-      .filter(rule => rule.includes('wasm-unsafe-eval'));
-    expect(allowed).toEqual([`/shared/audio-squeeze-worker.js\n  Content-Security-Policy: ${today}\n`]);
+      .filter(rule => rule.includes('wasm-unsafe-eval'))
+      .map(rule => rule.trimEnd());
+    expect(allowed).toEqual(workers.map(path => `${path}\n  Content-Security-Policy: ${today}`));
   });
 
   it('writes no script into the page, which the policy would block', () => {
