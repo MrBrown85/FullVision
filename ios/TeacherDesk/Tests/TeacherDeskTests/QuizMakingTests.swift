@@ -13,24 +13,35 @@ struct QuizMakingTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
 
-  /// The form on a quiz, once its questions are here.
-  private func edit(_ id: Door.AssessmentId, _ desk: Desk) async throws -> NewAssessmentModel {
+  /// The form on an assessment, once its questions are here, or once it is known to have none.
+  private func edit(_ id: Door.AssessmentId, _ desk: Desk, hasQuiz: Bool = true) async throws -> NewAssessmentModel {
     desk.making = nil
     desk.editAssessment(id)
     try await until { desk.making != nil }
     let form = try #require(desk.making)
     try await until {
       await form.quiz.read()
-      form.settle()
-      return form.quiz.shown?.isHere != false
+      return (form.quiz.shown?.isHere == true) == hasQuiz
     }
+    form.settle()
+    try await Task.sleep(for: .milliseconds(400))
     return form
   }
 
-  private func save(_ form: NewAssessmentModel, _ way: Rules.SaveAs) async throws {
+  /// Saves, answering Yes to what it asks first. Gives back what it asked.
+  @discardableResult
+  private func save(_ form: NewAssessmentModel, _ way: Rules.SaveAs) async throws -> [String] {
+    var asked: [String] = []
     try await Task.sleep(for: .milliseconds(600))
     form.save(way)
-    try await until { form.isDone }
+    try await until {
+      if let ask = form.talking.asked {
+        asked.append(ask.ask.title)
+        form.talking.answer(ask, Door.TalkAnswer(button: "yes", on: [], picked: [:]))
+      }
+      return form.isDone
+    }
+    return asked
   }
 
   /// Fills in the open question as True or False, worth `points`.
@@ -90,7 +101,7 @@ struct QuizMakingTests {
     #expect(form.shown.pointsSetBy.isEmpty)
     form.quiz.list(.remove, try #require(form.quiz.shown?.rows.last).key)
     try await until { form.quiz.shown?.rows.count == 1 }
-    try await save(form, .save)
+    #expect(try await save(form, .save).isEmpty, "Editing the questions moved a grade.")
     #expect(try await maxPoints(id, desk) == 4, "Editing the questions changed what a scored piece is out of.")
     #expect(try await desk.door.readMark(cell).points == 2)
 
@@ -114,7 +125,7 @@ struct QuizMakingTests {
     form.did(.takes, true)
     try await until { form.shown.work?.takes == true }
     try await save(form, .save)
-    form = try await edit(id, desk)
+    form = try await edit(id, desk, hasQuiz: false)
     #expect(!form.shown.hasQuiz && form.shown.work?.takes == true)
   }
 
