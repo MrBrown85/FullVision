@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { QuizQuestion } from '../../../data-api/quizQuestions.ts';
 import { readQuizQuestions, readRowPoints, setForEveryone, undoRowPoints } from '../../../data-api/quizQuestions.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
+import { focusPlace } from '../../../ui/focusPlace.ts';
 import { dropAsk, fullPointsAsk } from '../model/asks.ts';
 import { LABELS } from '../model/labels.ts';
 import { mostPickedWords, onceWords, questionFigure, rightWords, rowPointsWords } from '../model/questions.ts';
@@ -17,17 +18,23 @@ import page from './QuizCard.module.css';
 import { useGlide } from './useGlide.ts';
 import type { Grading } from './useGrading.ts';
 
-/** A question at a time: every question down the left, and the open one's answers folded into rows. */
+/** Every question on one page, each with its answers folded into rows. Down the left, the way to each. */
 export function ByQuestion({ grading, asked }: { readonly grading: Grading; readonly asked: string | undefined }) {
   const { classId, assessmentId, go } = grading;
   const questions = useDoor(() => readQuizQuestions(classId, assessmentId));
+  const { column, seen, goTo, onScroll } = useColumn(asked);
   const at = Math.max(
     0,
-    questions.findIndex(({ id }) => id === asked),
+    questions.findIndex(({ id }) => id === (seen ?? asked)),
   );
-  const question = questions[at];
-  if (!question) return null;
-  const open = (id: string) => go({ view: 'question', question: id });
+  const open = (id: string) => {
+    goTo(id);
+    go({ view: 'question', question: id });
+  };
+  const step = (id: string) => {
+    open(id);
+    focusPlace(headingOf(column.current, id)); // the button pressed is out of sight now
+  };
   return (
     <div className={page['split']}>
       <PickRows
@@ -42,19 +49,62 @@ export function ByQuestion({ grading, asked }: { readonly grading: Grading; read
           ),
           figure: questionFigure(each),
         }))}
-        open={question.id}
+        open={questions[at]?.id}
         onOpen={open}
       />
-      <Panel
-        key={question.id}
-        grading={grading}
-        question={question}
-        previous={questions[at - 1]}
-        next={questions[at + 1]}
-        onOpen={open}
-      />
+      <div ref={column} className={links['panel']} data-column onScroll={onScroll}>
+        {questions.map((question, place) => (
+          <Panel
+            key={question.id}
+            grading={grading}
+            question={question}
+            previous={questions[place - 1]}
+            next={questions[place + 1]}
+            onOpen={step}
+          />
+        ))}
+      </div>
     </div>
   );
+}
+
+const sectionOf = (column: HTMLElement | null, id: string) =>
+  column?.querySelector<HTMLElement>(`[data-question="${CSS.escape(id)}"]`) ?? null;
+const headingOf = (column: HTMLElement | null, id: string) =>
+  sectionOf(column, id)?.querySelector<HTMLElement>('h2') ?? null;
+
+/** The question at the top of the column as it scrolls, or the last at its foot. */
+function questionAt(column: HTMLElement): string | undefined {
+  const all = [...column.querySelectorAll<HTMLElement>('[data-question]')];
+  const isAtFoot = column.scrollTop + column.clientHeight >= column.scrollHeight - 1;
+  const top = column.getBoundingClientRect().top + 1;
+  const passed = all.filter(section => section.getBoundingClientRect().top <= top);
+  return (isAtFoot ? all : passed).at(-1)?.dataset['question'];
+}
+
+/** Which question is being read. One the teacher goes to stays so where the column can't bring it to the top. */
+function useColumn(asked: string | undefined) {
+  const column = useRef<HTMLDivElement>(null);
+  /** Where going to a question left the column. */
+  const left = useRef<number | null>(null);
+  const [seen, setSeen] = useState<string | undefined>(undefined);
+  const goTo = (id: string) => {
+    const section = sectionOf(column.current, id);
+    if (!section || !column.current) return;
+    section.scrollIntoView({ block: 'start' });
+    left.current = column.current.scrollTop;
+    setSeen(id);
+  };
+  const begin = useEffectEvent(() => asked && goTo(asked));
+  useEffect(() => {
+    begin();
+  }, []);
+  const onScroll = () => {
+    if (!column.current || column.current.scrollTop === left.current) return;
+    left.current = null;
+    setSeen(questionAt(column.current));
+  };
+  return { column, seen, goTo, onScroll };
 }
 
 interface Of {
@@ -76,7 +126,7 @@ function Panel(
   const list = useRef<HTMLUListElement>(null);
   useGlide(list);
   return (
-    <section className={links['panel']} aria-label={`Question ${question.number}`}>
+    <section className={css['question']} aria-label={`Question ${question.number}`} data-question={question.id}>
       <Head {...props} />
       <div className={css['body']}>
         <About grading={grading} question={question} />

@@ -17,12 +17,15 @@ export function RubricCard({ classId, studentId, assessmentId }: Cell) {
           <p>{card.about}</p>
         </div>
         {card.mark && (
-          <span className={css['mark']} data-level={card.level}>
-            {card.mark}
-            {card.percent && ` · ${card.percent}`}
+          <span className={css['overall']}>
+            <b>{card.markOf}</b>
+            <span className={css['mark']} data-level={card.level} data-to-grade={card.isToGrade || undefined}>
+              {card.mark}
+              {card.percent && ` · ${card.percent}`}
+            </span>
+            {card.isDraft && <span className={css['draft']}>{LABELS.draftNotReturned}</span>}
           </span>
         )}
-        {card.isDraft && <span className={css['draft']}>{LABELS.draftNotReturned}</span>}
       </header>
       {card.notGraded && <p>{card.notGraded}</p>}
       {card.rows.length > 0 && <Rubric card={card} />}

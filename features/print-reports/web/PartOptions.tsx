@@ -1,3 +1,4 @@
+import { useEffect, useEffectEvent, useRef } from 'react';
 import type { OptionValue } from '../../../data-api/reportSetup.ts';
 import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS } from '../model/labels.ts';
@@ -86,14 +87,23 @@ function Choice({ option, value, onSave }: OptionProps) {
   );
 }
 
-/** Saved on leaving the box. */
+/** Saved on leaving the box, or the page with the cursor still in it. */
 function Typed({ option, value: saved, onSave }: OptionProps) {
   const value = String(saved);
+  const typed = useRef<string | null>(null);
+  const save = () => {
+    const text = typed.current;
+    typed.current = null;
+    if (text !== null && text !== value) onSave(option.key, text);
+  };
+  const saveLast = useEffectEvent(save);
+  useEffect(() => () => saveLast(), []);
   const box = {
     defaultValue: value,
-    onBlur: (event: { readonly currentTarget: { readonly value: string } }) => {
-      if (event.currentTarget.value !== value) onSave(option.key, event.currentTarget.value);
+    onChange: (event: { readonly currentTarget: { readonly value: string } }) => {
+      typed.current = event.currentTarget.value;
     },
+    onBlur: save,
   };
   return (
     <label className={css['typed']}>

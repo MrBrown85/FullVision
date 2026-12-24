@@ -38,6 +38,25 @@
   border-bottom: 1px solid var(--divider-medium);
 }
 
+.back {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: 50%;
+  background: var(--seg-track);
+}
+
+.back:hover {
+  background: var(--control-fill-hover);
+}
+
+/* The arrow for next, the other way. */
+.back svg {
+  transform: scaleX(-1);
+}
+
 .titles {
   flex: 1;
   min-width: 200px;
@@ -145,4 +164,16 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: var(--space-4);
+}
+
+/* On a narrow window it has the whole of it. */
+@media (max-width: 600px) {
+  .behind {
+    padding: 0;
+  }
+
+  .page {
+    border: 0;
+    border-radius: 0;
+  }
 }

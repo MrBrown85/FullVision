@@ -20,6 +20,7 @@
 
 .setup > button {
   width: 100%;
+  max-width: none;
   justify-content: flex-start;
   gap: var(--space-2);
   color: var(--text);
@@ -42,6 +43,16 @@
   gap: var(--space-2);
   color: var(--text-2);
   font-size: var(--text-sm);
+}
+
+/* The choices share the rest of the line. In Everyone there is the one. */
+.scope > [role='group'] {
+  flex: 1;
+}
+
+.scope > [role='group'] > button {
+  flex: 1;
+  justify-content: center;
 }
 
 .own {

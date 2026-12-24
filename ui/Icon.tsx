@@ -10,6 +10,7 @@ interface Drawing {
 
 /** The one set of line icons, drawn in the colour of the words beside them. In order of name. */
 const DRAWINGS = {
+  again: { size: 14, on: 24, line: 2, shape: <path d="M21 12a9 9 0 1 1-3-6.7 M21 4v5h-5" /> },
   archive: {
     size: 14,
     on: 16,
@@ -17,6 +18,12 @@ const DRAWINGS = {
     shape: <path d="M1.5 2.5h13v3h-13z M2.5 5.5v8h11v-8M6.5 8.5h3" />,
   },
   arrowDown: { size: 14, on: 16, line: 1.8, shape: <path d="M8 2.5v11M3.5 9 8 13.5 12.5 9" /> },
+  book: {
+    size: 14,
+    on: 24,
+    line: 2,
+    shape: <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5" />,
+  },
   camera: {
     size: 11,
     on: 24,

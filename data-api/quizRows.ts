@@ -72,10 +72,12 @@ function entriesFor(question: Fields, student: Fields): readonly Entry[] {
     const raw = sent.find(each => each['attempt_id'] === marks['attempt_id']);
     const mark = fieldsOf(fieldsOf(marks['questions'])[id]);
     const isFirst = marks === first;
-    if (!raw || (!isFirst && mark['result'] !== 'waiting')) return [];
+    // A Text answer is there for every try, to assess them all down one column.
+    if (!raw || (!isFirst && question['kind'] !== 'text' && mark['result'] !== 'waiting')) return [];
     const answer = listOf(raw['answers'])
       .map(fieldsOf)
       .find(each => each['question_id'] === id);
+    if (!isFirst && !answer) return [];
     return {
       student,
       attemptId: textOf(raw['attempt_id']),
@@ -261,7 +263,7 @@ export function layoutOf(model: Fields, question: Fields): Layout {
   const entries = all.filter(({ otherTry }) => !otherTry);
   const alone = (some: readonly Entry[]) =>
     some.map(entry => rowOf(question, `one:${entry.attemptId}`, [entry], { form: null }));
-  // An answer to assess on a try that isn't the one to read first: it may be what the best try waits on.
+  // On a try that isn't the one to read first. One to assess may be what the best try waits on.
   const later = alone(all.filter(({ otherTry }) => otherTry));
   if (quizByLevel(question)) return { entries, rows: [], once: alone(all) };
   const buckets = bucketsOf(question, entries);

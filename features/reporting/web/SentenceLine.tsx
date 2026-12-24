@@ -1,5 +1,5 @@
 import type { KeyboardEvent, ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { changeSentence, dismissPronouns, keepSentence, moveSentence, removeSentence } from '../model/act.ts';
 import { readChecked } from '../model/checks.ts';
 import { whyChanged } from '../model/composed.ts';
@@ -123,7 +123,7 @@ function Settle({ line }: { readonly line: Line }) {
   );
 }
 
-/** Enter, or leaving it, keeps the change. Escape puts the sentence back. */
+/** Enter, or leaving it or the page, keeps the change. Escape puts the sentence back. */
 function EditBox({ line, onDone }: { readonly line: Line; readonly onDone: () => void }) {
   const { desk } = useWriting();
   const [text, setText] = useState(line.text);
@@ -136,6 +136,11 @@ function EditBox({ line, onDone }: { readonly line: Line; readonly onDone: () =>
     if (isKept) changeSentence(desk, line.at, text);
     onDone();
   };
+  // Back takes the box away without its blur.
+  const saveLast = useEffectEvent(() => {
+    if (!isOver.current) changeSentence(desk, line.at, text);
+  });
+  useEffect(() => () => saveLast(), []);
   const press = (event: KeyboardEvent) => {
     if (event.nativeEvent.isComposing || (event.key !== 'Enter' && event.key !== 'Escape')) return;
     event.preventDefault();

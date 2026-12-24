@@ -11,6 +11,10 @@
   font-weight: 400;
 }
 
+.question + .question {
+  border-top: 1px solid var(--divider-subtle);
+}
+
 .title {
   display: grid;
   flex: 1;

@@ -11,7 +11,15 @@ import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { useNewest } from './justMade.ts';
-import { CLASS_SETTINGS_PAGE, editAt, NEW_ASSESSMENT_PAGE, printAt, STARTERS_PAGE, studentAt } from './pages.ts';
+import {
+  CLASS_SETTINGS_PAGE,
+  NEW_ASSESSMENT_PAGE,
+  STARTERS_PAGE,
+  editAt,
+  printAt,
+  quizAt,
+  studentAt,
+} from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
@@ -39,6 +47,7 @@ const waysFrom = (classId: ClassId): Ways => ({
   editPage: edit => editAt(classId, edit),
   printPage: print => printAt(classId, print),
   observationsPage: '/observations',
+  questionPage: (quiz, question) => quizAt(classId, quiz, { question }),
 });
 
 /** As the title's menu does: from the first row, and down them. */
