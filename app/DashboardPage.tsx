@@ -12,7 +12,7 @@ import type { RowActs } from '../features/dashboard/web/MiddleRow.tsx';
 import type { PicksKept } from '../features/dashboard/web/usePicks.ts';
 import { usePicks } from '../features/dashboard/web/usePicks.ts';
 import { useTold } from '../features/grader/web/useTold.ts';
-import { holdFiles } from './heldFiles.ts';
+import { handedFiles } from './handedFiles.ts';
 import { Opening } from './Opening.tsx';
 import {
   ADD_WORK_PAGE,
@@ -113,7 +113,7 @@ function useOpens(classId: ClassId) {
     onGrade,
     onQuiz: id => go(waysFrom(classId).quiz(id)),
     onAddWork: (assessment, files) => {
-      holdFiles('/dashboard', files);
+      if (files) handedFiles.hold(files);
       go(`${ADD_WORK_PAGE}?${new URLSearchParams({ class: classId, assessment }).toString()}`);
     },
     onAnswer: (question, from) => {

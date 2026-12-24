@@ -4,6 +4,7 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { StudentChoice } from '../model/find.ts';
 import { returnPressed, studentsFor } from '../model/find.ts';
 import { LABELS } from '../model/labels.ts';
+import { withClass } from '../model/where.ts';
 import css from './FindStudent.module.css';
 
 /** A box to type a name in, with the class under it. Return never takes the first of several. */
@@ -11,20 +12,21 @@ export function FindStudent(props: {
   readonly students: readonly StudentChoice[];
   readonly onChoose: (studentId: StudentId) => void;
   readonly onClose: () => void;
+  /** Space, in the empty box. */
+  readonly onSee: () => void;
 }) {
-  const { students, onChoose, onClose } = props;
+  const { students, onChoose, onClose, onSee } = props;
   const [typed, setTyped] = useState('');
   const [said, setSaid] = useState('');
   const finder = useRef<HTMLDivElement>(null);
-  const fit = studentsFor(students, typed);
-  /** Up and Down go from the box through the list and back. */
   const onKey = (event: KeyboardEvent) => {
-    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    if (event.key === 'Escape') onClose();
-    if (!step) return;
-    event.preventDefault();
-    const stops = [...(finder.current?.querySelectorAll<HTMLElement>('input, button') ?? [])];
-    stops[Math.max(0, stops.findIndex(stop => stop === event.currentTarget) + step)]?.focus();
+    if (event.key === ' ' && !typed && event.currentTarget.tagName === 'INPUT') {
+      event.preventDefault();
+      return onSee();
+    }
+    if (event.key !== 'Escape') return stepIn(finder.current, event);
+    event.stopPropagation(); // the list alone, not the page
+    onClose();
   };
   const press = (event: KeyboardEvent) => {
     event.preventDefault(); // or the same press goes on to the button the keyboard moves to
@@ -49,12 +51,21 @@ export function FindStudent(props: {
         }}
         onKeyDown={event => (event.key === 'Enter' ? press(event) : onKey(event))}
       />
-      <Fits students={fit} onKey={onKey} onChoose={onChoose} />
+      <Fits students={studentsFor(students, typed)} onKey={onKey} onChoose={onChoose} />
       <p className={css['said']} role="status">
         {said}
       </p>
     </div>
   );
+}
+
+/** Up and Down go from the box through the list and back. */
+function stepIn(finder: HTMLElement | null, event: KeyboardEvent): void {
+  const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+  if (!step) return;
+  event.preventDefault();
+  const stops = [...(finder?.querySelectorAll<HTMLElement>('input, button') ?? [])];
+  stops[Math.max(0, stops.findIndex(stop => stop === event.currentTarget) + step)]?.focus();
 }
 
 /** Once, as it opens, with the list under it in view. */
@@ -71,7 +82,7 @@ function Fits(props: {
   if (!props.students.length) return <p className={css['none']}>{LABELS.noStudent}</p>;
   return (
     <ul className={css['list']} aria-label={LABELS.students}>
-      {props.students.map(({ key, studentId, name }) => (
+      {props.students.map(({ key, studentId, name, className }) => (
         <li key={key}>
           <button
             type="button"
@@ -79,7 +90,7 @@ function Fits(props: {
             onKeyDown={props.onKey}
             onClick={() => props.onChoose(studentId)}
           >
-            {name}
+            {withClass({ name, className })}
           </button>
         </li>
       ))}
