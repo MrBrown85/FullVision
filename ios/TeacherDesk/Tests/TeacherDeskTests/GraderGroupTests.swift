@@ -8,7 +8,7 @@ import Testing
 extension GraderTests {
   private static let row = Door.RowId(rawValue: "crit_sci8_lab_inquiry")
   /// The pair's first row is graded for each of them.
-  private static let eachStudent = """
+  static let eachStudent = """
     saveAssessments('sci8', getAssessments('sci8').map(a =>
       a.id === 'sci8a21' ? { ...a, eachStudent: ['crit_sci8_lab_inquiry'] } : a))
     """

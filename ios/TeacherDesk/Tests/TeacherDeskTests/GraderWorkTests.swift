@@ -6,26 +6,11 @@ import Testing
 
 /// A student's work on the Mac: what is marked on it, added to it and said of it is saved, for that student alone.
 extension GraderTests {
-  /// Opens the first student who has this in, on a piece that takes work.
-  private func open(
-    _ page: GraderInWindow, _ work: String, where fits: (Rules.GraderWorkSide) -> Bool
-  ) async throws -> Grader {
-    let grader = try await page.open(0, work)
-    for _ in page.grid.shown.sheet.rows {
-      if let side = grader.shown.work, fits(side) { return grader }
-      guard grader.shown.bar.next.studentId != nil else { break }
-      let was = grader.shown.cell
-      grader.step(\.next)
-      try await until { grader.shown.cell != was }
-    }
-    throw CancellationError()
-  }
-
   @Test("H1 H6 H10 H12 T9: a mark is saved as it is made, Undo takes it off, and Escape puts the tools away first")
   func marksAPage() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await open(page, "sci8a4") { !$0.pages.isEmpty && $0.markUp != nil }
+    let grader = try await page.open("sci8a4") { !$0.pages.isEmpty && $0.markUp != nil }
     let look = grader.work.look
     let sheets: () -> [SheetView] = { page.sheet?.contentView?.all(SheetView.self) ?? [] }
     try await until { sheets().first?.picture != nil && sheets().first?.frame.width ?? 0 > 100 }
@@ -59,7 +44,7 @@ extension GraderTests {
   func addsWork() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await open(page, "sci8a4") { $0.add != nil }
+    let grader = try await page.open("sci8a4") { $0.add != nil }
     let (cell, door) = (grader.shown.workCell, page.desk.door)
     let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -90,7 +75,7 @@ extension GraderTests {
   func commentsOnARecording() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
-    let grader = try await open(page, "sci8a5") { $0.recording?.parts.isEmpty == false }
+    let grader = try await page.open("sci8a5") { $0.recording?.parts.isEmpty == false }
     let listening = grader.work.listening
     try await until { listening.shown?.card != nil }
     let had = try #require(listening.shown).moments.count
@@ -101,5 +86,20 @@ extension GraderTests {
     let kept = try await page.desk.door.engine.call(
       "RecordingData.comments('sci8', 'sci8a5', '\(cell.studentId.rawValue)')")
     #expect(kept?.contains("Louder here.") == true)
+  }
+}
+
+extension GraderInWindow {
+  /// Opens the first student who has this in, on a piece that takes work.
+  func open(_ work: String, where fits: (Rules.GraderWorkSide) -> Bool) async throws -> Grader {
+    let grader = try await open(0, work)
+    for _ in grid.shown.sheet.rows {
+      if let side = grader.shown.work, fits(side) { return grader }
+      guard grader.shown.bar.next.studentId != nil else { break }
+      let was = grader.shown.cell
+      grader.step(\.next)
+      try await until { grader.shown.cell != was }
+    }
+    throw CancellationError()
   }
 }
