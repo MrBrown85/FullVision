@@ -35,7 +35,7 @@ struct AssignmentsPage: View {
     .reads(model.asked) { try await model.read() }
     .foregroundStyle(Look.text)
     .background(Look.bg)
-    .focusedSceneValue(\.newAssessment, model.shown?.mayMake == true ? model.newAssessment : nil)
+    .focusedSceneValue(\.newAssessment, model.newAssessment)
   }
 
   /// Every heading in the order they are down the page.
@@ -53,14 +53,14 @@ struct AssignmentsPage: View {
   }
 
   @ViewBuilder private func work(_ list: Rules.WorkList) -> some View {
-    if !list.hasNone, list.mayMake { newAssessment.frame(maxWidth: .infinity, alignment: .trailing) }
+    if !list.hasNone { newAssessment.frame(maxWidth: .infinity, alignment: .trailing) }
     if let empty = list.empty {
       NothingToShow(title: empty.title, hint: empty.hint, tryAgain: empty.canTryAgain ? { model.tryAgain() } : nil)
     }
     if list.hasNone {
       HStack(spacing: Look.space2) {
         if list.mayMakeQuiz { Link("+ \(Labels.newQuiz)", destination: model.newQuiz).buttonStyle(.bordered) }
-        if list.mayMake { newAssessment }
+        newAssessment
       }
       .padding(.bottom, Look.space8)
     }
@@ -76,8 +76,10 @@ struct AssignmentsPage: View {
       head: head(card.key, card.title) { model.press(card) })
   }
 
-  private var newAssessment: some View {
-    Link("+ \(Labels.newAssessment)", destination: model.newAssessment).buttonStyle(.borderedProminent)
+  @ViewBuilder private var newAssessment: some View {
+    if let new = model.newAssessment {
+      Link("+ \(Labels.newAssessment)", destination: new).buttonStyle(.borderedProminent)
+    }
   }
 }
 

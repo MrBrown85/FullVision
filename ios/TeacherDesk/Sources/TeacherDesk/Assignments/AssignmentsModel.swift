@@ -75,7 +75,8 @@ final class AssignmentsModel {
   // MARK: Today's FullVision, where work is made, graded and changed
 
   func today(open card: Rules.WorkCard) -> URL { today(URLQueryItem(name: "open", value: card.id.rawValue)) }
-  var newAssessment: URL { today(URLQueryItem(name: "new", value: "1")) }
+  /// None while the class may not make one: the page and the Class menu both go by this.
+  var newAssessment: URL? { shown?.mayMake == true ? today(URLQueryItem(name: "new", value: "1")) : nil }
   var newQuiz: URL { today() }
 
   private func today(_ more: URLQueryItem...) -> URL {

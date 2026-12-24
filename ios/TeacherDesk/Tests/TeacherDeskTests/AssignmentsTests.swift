@@ -27,7 +27,8 @@ struct AssignmentsTests {
       for card in folder.cards where folder.isOpen {
         #expect(said.contains(card.title) && (card.dates.isEmpty || said.contains(card.dates)))
         for chip in card.chips + card.counts {
-          #expect(said.contains(chip.spoken), "\(chip.spoken) of \(card.title)")
+          let words = chip.spoken.isEmpty ? chip.name : chip.spoken
+          #expect(said.contains(words), "\(words) of \(card.title)")
         }
       }
     }
@@ -42,12 +43,13 @@ struct AssignmentsTests {
     defer { page.close() }
     let cards = try await page.workList().folders.filter(\.isOpen).flatMap(\.cards)
     let open = try await page.workList(open: cards.map(\.id)).folders.flatMap(\.cards)
-    let card = try #require(open.first { !$0.isDraft && !$0.body.isEmpty })
+    let card = try #require(open.first { !$0.isDraft && !$0.body.isEmpty && !$0.means.isEmpty })
     try await page.shows(card.title)
     let tall = try #require(page.spoken.places[card.title]?.height)
-    #expect(!page.has(card.body) && !page.spoken.canPress(Labels.openInTodays))
+    #expect(!page.has(card.body) && !page.has(card.means) && !page.spoken.canPress(Labels.openInTodays))
     try await page.fold(card.title, open: true)
     try await page.shows(card.body)
+    #expect(page.has(card.means))
     #expect(page.spoken.places[card.title]?.height == tall)
     try page.spoken.press(Labels.openInTodays)
     let course = try #require(page.desk.classId).rawValue
@@ -187,6 +189,7 @@ struct AssignmentsTests {
     defer { page.close() }
     try await page.shows("Assignments Didn’t Load")
     #expect(!page.has("No Assessments Yet"))
+    #expect(!page.spoken.canPress("+ \(Labels.newAssessment)"))
     mac.server.allow("get_class_bundle")
     try page.spoken.press(Shared.tryAgain)
     try await page.shows("No Assessments Yet")
