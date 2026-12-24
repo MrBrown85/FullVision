@@ -191,10 +191,11 @@ export function refreshBulletins(classId: ClassId): void {
 }
 
 let leave = (): void => {};
+let following = 0;
 
 /** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds, and when the teacher comes back to
- * the tab. Another class takes its place, and `leaveBulletins` ends it. */
-export function followBulletins(classId: ClassId): void {
+ * the tab. The next to follow takes its place. Answers with the ticket that ends it. */
+export function followBulletins(classId: ClassId): number {
   leave();
   const ask = () => {
     if (document.visibilityState !== 'hidden') refreshBulletins(classId);
@@ -209,6 +210,10 @@ export function followBulletins(classId: ClassId): void {
     clearInterval(timer);
     document.removeEventListener('visibilitychange', ask);
   };
+  return ++following;
 }
 
-export const leaveBulletins = (): void => leave();
+/** Ends it, unless another has taken its place: a page that has gone never stops the one on screen. */
+export function leaveBulletins(ticket: number): void {
+  if (ticket === following) leave();
+}
