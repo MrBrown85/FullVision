@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import type { Line } from '../../model/lines.ts';
 import css from './LevelBar.module.css';
+import { useShortNames } from './useShortNames.ts';
 
 /** A row's levels in one bar. The chosen one has its − and + beside its name, for a mouse; the row takes the keys. */
 export function LevelBar(props: {
@@ -9,9 +11,11 @@ export function LevelBar(props: {
   readonly onSign: (sign: -1 | 1) => void;
 }) {
   const { levels, signs, isLocked, isMixed } = props.line;
+  const bar = useRef<HTMLDivElement>(null);
+  useShortNames(bar);
   return (
-    <div className={css['bar']} role="group" aria-label={props.label} data-locked={isLocked || undefined}>
-      {levels.map(({ key, name, number, level, isChosen, tip }) => (
+    <div ref={bar} className={css['bar']} role="group" aria-label={props.label} data-locked={isLocked || undefined}>
+      {levels.map(({ key, name, short, number, level, isChosen, tip }) => (
         <div
           key={key}
           className={css['level']}
@@ -22,12 +26,16 @@ export function LevelBar(props: {
             type="button"
             className={css['pick']}
             tabIndex={-1}
+            aria-label={[number, name].filter(Boolean).join(' ')}
             aria-pressed={isChosen}
             disabled={isLocked}
             title={tip}
             onClick={() => props.onPick(key)}
           >
-            {number && <b>{number}</b>} {name}
+            {number && <b>{number}</b>}
+            <span className={css['name']} data-name={short}>
+              {name}
+            </span>
           </button>
           {isChosen && signs && (
             <span className={css['signs']}>

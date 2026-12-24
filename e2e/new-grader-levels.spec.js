@@ -35,8 +35,9 @@ const words = page => grader(page).getByText('Correctly identifies independent, 
 const placesOutside = bar =>
   bar.evaluate(bar =>
     [...bar.closest('[role=dialog]').querySelectorAll('h2, h3, p, label, textarea, button')]
-      // "Returned ▾" is words that open a menu, and goes when the grade is a Draft.
+      // "Returned ▾" and Return for Revision are a returned grade's, and go when it is a Draft.
       .filter(each => !bar.contains(each) && !each.closest('[role=alert], button[aria-haspopup]:is([role=status] *)'))
+      .filter(each => each.textContent !== 'Return for Revision')
       .map(each => {
         // A line of words is where its words are: the box around them may take more or less of the row.
         const words = document.createRange();

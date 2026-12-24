@@ -116,7 +116,7 @@ const RESULTS = { saved: 'saved', changed: 'changed', not_found: 'gone', not_ava
     those still waiting are dropped: they were made on top of marks that are gone. */
 export function openPage(classId: ClassId, pageId: PageId): MarkedPage {
   const page = getPageMarkup(classId, pageId);
-  let [rev, turn, last] = [page?.rev ?? 0, 0, Promise.resolve()];
+  let [rev, turn, waiting, last] = [page?.rev ?? 0, 0, 0, Promise.resolve()];
   const send = async (marks: readonly PageMark[], own: number): Promise<MarksSaved> => {
     if (own !== turn) return { result: 'skipped', marks: NO_MARKS };
     if (!may(classId, 'edit')) return { result: 'failed', marks: NO_MARKS };
@@ -132,11 +132,13 @@ export function openPage(classId: ClassId, pageId: PageId): MarkedPage {
     marks: page ? marksOf(page.marks) : NO_MARKS,
     save: marks => {
       const own = turn;
-      const sent = last.then(() => send(marks, own));
-      last = sent.then(
-        () => undefined,
-        () => undefined,
-      );
+      // At once with none before it: the page can be on its way out, or a Return come next.
+      const sent = waiting ? last.then(() => send(marks, own)) : send(marks, own);
+      waiting += 1;
+      const done = () => {
+        waiting -= 1;
+      };
+      last = sent.then(done, done);
       return sent;
     },
   };

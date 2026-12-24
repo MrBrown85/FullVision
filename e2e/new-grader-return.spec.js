@@ -599,10 +599,15 @@ test('Show and the ▾ go round by keyboard, and give it back, to the ▾ in the
   await expect(returned).toBeFocused();
   await page.keyboard.press('Enter');
   await page.getByRole('menuitem', { name: 'Take Back' }).press('Enter');
-  // While it can still be undone the ▾ has only Return for Revision, and the keyboard.
-  await expect(returned).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('menuitem')).toHaveText(['Return for Revision']);
+  // While it can still be undone there is no ▾: its words have the keyboard, and Return for Revision is next.
+  await expect(returned).toHaveCount(0);
+  await expect(
+    foot(page)
+      .getByRole('status')
+      .filter({ hasText: /^Returned [A-Z]/ }),
+  ).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(foot(page).getByRole('button', { name: 'Return for Revision' })).toBeFocused();
 });
 
 test('a line written to one student alone is under their name, to read (N6 in part)', async ({ page }) => {

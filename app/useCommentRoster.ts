@@ -1,4 +1,4 @@
-import { useLocation } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { readComments, readReportShown } from '../data-api/reportComments.ts';
@@ -14,9 +14,8 @@ const REST = 30;
 /** On Write Comments, the student list opens each student's comment and says where it stands, in place of the grades.
     Null on every other page. */
 export function useCommentRoster(classId: ClassId) {
-  const asks = useLocation({ select: ({ pathname, searchStr }) => (pathname === REPORTING_PAGE ? searchStr : null) });
-  const link = new URLSearchParams(asks ?? '');
-  const isHere = asks !== null && link.get('tab') !== 'progress';
+  const link = useSearch({ from: `/frame${REPORTING_PAGE}`, shouldThrow: false });
+  const isHere = link !== undefined && link.tab !== 'progress';
   const comments = useDoor(() => (isHere ? readComments(classId, readReportShown(classId)) : null));
   const { isNarrowed, narrow } = useLookFilter();
   const report = useDoor(() => readReportShown(classId));
@@ -24,7 +23,7 @@ export function useCommentRoster(classId: ClassId) {
   const found = useLooks(classId, report, ids);
   if (!comments) return null;
   const looks = new Map(ids.flatMap((id, i) => (found[i] ? [[id, found[i]] as const] : [])));
-  const shown = link.get('student');
+  const shown = link?.student ?? null;
   return {
     shown,
     notes: new Map(comments.map(comment => [comment.studentId, noteOf(comment, looks.get(comment.studentId))])),

@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from '@tanstack/react-router';
+import { useNavigate, useSearch } from '@tanstack/react-router';
 import type { MouseEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { readReportBadges, readReportEnd, readReportRoster } from '../data-api/reportRoster.ts';
@@ -6,7 +6,7 @@ import { shortDay } from '../data-api/classAssignments.ts';
 import { readToday } from '../data-api/classObservations.ts';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
-import { studentIdNow, toStudentId } from '../data-api/ids.ts';
+import { studentIdNow } from '../data-api/ids.ts';
 import { isSwitching, openClass } from '../data-api/open.ts';
 import {
   readRoster,
@@ -62,12 +62,9 @@ const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
 
 /** The student on screen, and their tab, which the next one opens on too. */
 function useShownStudent() {
-  const link = new URLSearchParams(
-    useLocation({ select: ({ pathname, searchStr }) => (pathname === STUDENT_PAGE ? searchStr : '') }),
-  );
-  const id = link.get('id');
-  const shown = useDoor(() => (id ? studentIdNow(toStudentId(id)) : null));
-  return { id: shown, tab: tabLinked(link.get('tab') ?? '', link.get('ob') ?? '') ?? '' };
+  const { id, tab = '', ob = '' } = useSearch({ from: `/frame${STUDENT_PAGE}`, shouldThrow: false }) ?? {};
+  const shown = useDoor(() => (id ? studentIdNow(id) : null));
+  return { id: shown, tab: tabLinked(tab, ob) ?? '' };
 }
 
 /** The class's students with these letters in their names, in the teacher's order. */
@@ -280,13 +277,15 @@ function StudentRow(props: {
         onKeyDown={picked ? goToNext : undefined}
       >
         <StudentPicture initials={student.initials} colour={student.colour} />
-        <span className={css['name']}>
-          {student.flagged && (
-            <span className={css['flag']} role="img" aria-label="Flagged">
-              ⚑
-            </span>
-          )}
-          {student.name}
+        <span className={css['who']}>
+          <span className={css['name']} title={student.name}>
+            {student.flagged && (
+              <span className={css['flag']} role="img" aria-label="Flagged">
+                ⚑
+              </span>
+            )}
+            {student.name}
+          </span>
           {props.note && <span className={css['note']}>{props.note}</span>}
         </span>
         {props.children}

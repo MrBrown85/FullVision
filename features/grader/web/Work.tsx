@@ -6,6 +6,7 @@ import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
 import { Benchmark } from './Benchmark.tsx';
 import { Cards } from './Cards.tsx';
+import { Drawn } from './Drawn.tsx';
 import { GroupMembers, SeparateFrom } from './GroupMembers.tsx';
 import { ReflectionCard } from './ReflectionCard.tsx';
 import { ReportNote } from './ReportNote.tsx';
@@ -29,7 +30,7 @@ export function Work(props: WorkProps) {
   return (
     <>
       <Head {...props} />
-      {shown.note && <p className={css['note']}>{shown.note}</p>}
+      {shown.note && <div className={css['quiz']}>{props.grading.quizLine(shown.cell)}</div>}
       {shown.revision && <RevisionCard revision={shown.revision} />}
       {shown.reflections.map(reflection => (
         <ReflectionCard key={reflection.id} reflection={reflection} answers={props.grading.answers} />
@@ -74,13 +75,15 @@ function Head({ grading, shown }: WorkProps) {
         </h2>
       )}
       {statuses.length > 0 && (
-        <Segments
-          label={LABELS.status}
-          kind="toggles"
-          segments={statuses.map(({ status, label }) => ({ id: status, name: label }))}
-          chosen={statuses.find(({ isOn }) => isOn)?.status ?? 'none'}
-          onChoose={status => status !== 'none' && grading.tell(statusPicked(cell, status))}
-        />
+        <div className={css['statuses']}>
+          <Segments
+            label={LABELS.status}
+            kind="toggles"
+            segments={statuses.map(({ status, label }) => ({ id: status, name: label }))}
+            chosen={statuses.find(({ isOn }) => isOn)?.status ?? 'none'}
+            onChoose={status => status !== 'none' && grading.tell(statusPicked(cell, status))}
+          />
+        </div>
       )}
     </div>
   );
@@ -113,6 +116,9 @@ function Complete({ cell, isLocked, complete, tell }: CompleteProps) {
       aria-disabled={isLocked}
       onClick={() => tell(markPicked(cell, is === 'complete'))}
     >
+      <span className={css['sign']} data-level={level}>
+        <Drawn name={is === 'complete' ? 'tick' : 'cross'} size={12} />
+      </span>
       {LABELS[is]}
     </button>
   );

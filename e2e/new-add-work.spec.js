@@ -217,6 +217,57 @@ test.describe('in Demo Mode', () => {
     await expect(page).toHaveURL(/assignments/);
   });
 
+  test('leaving while a file is still being read asks first, and so does closing the tab (T1 T3)', async ({ page }) => {
+    // The PDF reader never comes.
+    await page.route('**/vendor/pdfjs/**', () => {});
+    const asks = () =>
+      page.evaluate(() => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      });
+    expect(await asks()).toBe(false);
+    await drop(rows(page).first(), ['essay.pdf'], 'application/pdf', Buffer.from('%PDF-1.4'));
+    await expect(rows(page).first()).toContainText('Reading…');
+    expect(await asks()).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('alertdialog')).toContainText('1 file is waiting.');
+    await button(page.getByRole('alertdialog'), 'Leave').click();
+    await expect(page).toHaveURL(/assignments/);
+  });
+
+  test('a press in the very moment a file shows, or goes, is answered by what is there then', async ({ page }) => {
+    /** Presses Escape, or looks, as the page is changed: before anything React leaves for later. */
+    const atOnce = (words, isThere) =>
+      page.evaluate(
+        ([words, isThere]) =>
+          new Promise(done => {
+            const look = () => {
+              const row = document.querySelector('[data-student]');
+              if (row?.textContent.includes(words) !== isThere) return;
+              watch.disconnect();
+              const held = window._autoUpdate.held.has('add work');
+              if (isThere) window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+              done(held);
+            };
+            const watch = new MutationObserver(look);
+            watch.observe(document.body, { childList: true, subtree: true, characterData: true });
+          }),
+        [words, isThere],
+      );
+    const shown = atOnce('a.jpg', true);
+    await drop(rows(page).first(), ['a.jpg']);
+    expect(await shown).toBe(true);
+    await expect(page.getByRole('alertdialog')).toContainText('1 file is waiting.');
+    await button(page.getByRole('alertdialog'), 'Keep Adding').click();
+    const gone = atOnce('a.jpg', false);
+    await button(page, 'Take this file off: a.jpg').click();
+    expect(await gone).toBe(false);
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/assignments/);
+    expect(await page.evaluate(() => window._autoUpdate.held.size)).toBe(0);
+  });
+
   test('a scan is cut, named by typing, and its pieces go to their students (I2 J2 L7 M2 O1 O2)', async ({
     page,
     browser,
@@ -366,7 +417,7 @@ test.describe('in Demo Mode', () => {
     await expect(page).toHaveURL(/settings/);
     await page.evaluate(() => window.switchActiveCourse(window.createCourse({ name: 'Another Class' }).id));
     await page.goBack();
-    await expect(page).toHaveURL(/class=sci8/);
+    await expect(page).toHaveURL(/course=sci8/);
     await expect(rows(page).first()).toBeVisible();
   });
 

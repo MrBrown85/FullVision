@@ -8,6 +8,7 @@ import { toPartId } from './ids.ts';
 import './layer.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
+import { RecordingDataLive } from '../shared/data-recordings-live.ts';
 import { RecordingData } from '../shared/data-recordings.ts';
 import { getViewPref } from '../shared/data-term-ratings.ts';
 import '../shared/transcribe.ts';
@@ -36,7 +37,7 @@ export interface Transcripts {
   readonly own: Lines | null;
 }
 
-/** The teacher's own, once made: the server answers with the students' once they have sent one. */
+/** The teacher's own, made since the page loaded: one that couldn't be saved is only here. */
 const madeHere = new Map<string, Lines>();
 const keyOf = (classId: ClassId, assessmentId: AssessmentId, owner: StudentId) =>
   [classId, assessmentId, owner].join('|');
@@ -50,20 +51,20 @@ function linesOf(transcript: unknown): Lines | null {
   });
 }
 
-/** Demo Mode keeps both, and answers with the students'. */
-function ownInDemo(classId: ClassId, assessmentId: AssessmentId, owner: StudentId): unknown {
-  const store: unknown = inDemoMode() ? _safeParseLS(`gb-student-recordings-${classId}`, null) : null;
+/** The teacher's own, as it is saved. */
+function savedOwn(classId: ClassId, assessmentId: AssessmentId, owner: StudentId): unknown {
+  if (!inDemoMode()) return RecordingDataLive.ownTranscript(classId, assessmentId, owner);
+  const store: unknown = _safeParseLS(`gb-student-recordings-${classId}`, null);
   const all = listOf(fieldsOf(store)['items']).map(fieldsOf);
   return all.find(({ aid, sid }) => aid === assessmentId && sid === owner)?.['transcript'];
 }
 
 export const readTranscripts = kept((classId: ClassId, owner: StudentId, assessmentId: AssessmentId): Transcripts => {
-  const any: unknown = RecordingData.transcript(classId, assessmentId, owner);
-  const isOwn = fieldsOf(any)['by'] === 'teacher';
-  const made = madeHere.get(keyOf(classId, assessmentId, owner)) ?? null;
+  // Each from its own place, never told apart by what it says of itself.
+  const sent: unknown = RecordingData.of(classId, assessmentId, owner);
   return {
-    students: isOwn ? null : linesOf(any),
-    own: made ?? linesOf(isOwn ? any : ownInDemo(classId, assessmentId, owner)),
+    students: linesOf(fieldsOf(sent)['transcript']),
+    own: madeHere.get(keyOf(classId, assessmentId, owner)) ?? linesOf(savedOwn(classId, assessmentId, owner)),
   };
 });
 

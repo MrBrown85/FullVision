@@ -1,0 +1,26 @@
+# Saves Against a Real Database
+
+The new web app, signed in, saving to a real database that is **not the live one**. Each test works the app's own screen, so the request is the shape the app sends, and reads the saved value back from the database, never from the screen.
+
+They exist because a stand-in server says yes to anything. Twice it passed while the live database refused the save: students could not hand in work (Dec 10 2026), and no printed report's copy was kept for six weeks.
+
+```bash
+npm run test:saves                      # all of them
+npm run test:saves -- -g "typed score"  # one
+```
+
+## Where It Saves
+
+A throwaway PostgreSQL 17 on this computer, rebuilt from the repo and gone after the run. Nothing needs a key or the internet. PostgreSQL's programs come from Postgres.app, or the folder `PG_BIN` names. `where.js` refuses to start on the live project.
+
+The database is the real structure, with every function, rule and grant, so what it refuses is refused here. Only the web server in front of it is made up (`local-api.js`: sign-in, and calls to functions and tables). A request it doesn't know fails the test.
+
+The class is made up too (`seed.sql`): one teacher, four students, three assessments.
+
+## In GitHub
+
+`.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. A failure opens or updates one issue, `real-saves-failing`.
+
+## Adding a Test
+
+Only for a save where a grade, a comment or a student's work could be lost. Give it a value new to the run, read it back with `database.rows`, and see it fail once with the save broken. `saves.onSave` stands between the page and the database, for a save that is refused, slow or sent twice.

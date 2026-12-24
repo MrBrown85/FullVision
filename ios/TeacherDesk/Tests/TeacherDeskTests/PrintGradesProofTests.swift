@@ -101,6 +101,40 @@ extension PrintGradesProofTests {
     #expect(asked == 2 && PDFDocument(url: file.url)?.pageCount == 4)
   }
 
+  // A change on its way as the box opens reads it again before the first read is done. It keeps the one page it shows,
+  // and prints that: with a second, in no window, Print did nothing.
+  @Test func aChangeAsItOpensLeavesItOnePage() async throws {
+    let desk = try mac.desk()
+    await desk.open()
+    if desk.phase == .signIn { await desk.startDemo() }
+    let model = PrintGradesModel(try #require(desk.classId), shown: nil)
+    let window = NSWindow(
+      contentRect: NSRect(x: -9000, y: 0, width: 400, height: 400), styleMask: .borderless, backing: .buffered,
+      defer: false)
+    window.isReleasedWhenClosed = false
+    defer { window.close() }
+    var reading = 12
+    for wait in 0..<reading {
+      Task {
+        try? await Task.sleep(for: .milliseconds(wait * 5))
+        await model.read(desk)
+        reading -= 1
+      }
+    }
+    var papers: [SheetPaper] = []
+    while reading > 0 {
+      if let paper = model.paper, papers.last !== paper { papers.append(paper) }
+      // As the box does: the first is what the teacher sees.
+      if window.contentView !== papers.first?.view, let first = papers.first { window.contentView = first.view }
+      try await Task.sleep(for: .milliseconds(1))
+    }
+    window.orderBack(nil)
+    #expect(papers.count == 1)
+    let file = PrintedFile()
+    #expect(await model.print(desk, in: file.panel))
+    #expect(PDFDocument(url: file.url)?.pageCount == 4)
+  }
+
   // M3 M4 M7: what the filters leave can be printed alone. The paper and what names a student are kept for the class; the
   // sheet and its dates start afresh.
   @Test func takesTheFiltersAndKeepsThePaper() async throws {
@@ -164,8 +198,7 @@ extension PrintGradesProofTests {
 
   // A page that can't be loaded leaves out the picture, and the box still opens.
   @Test(.timeLimit(.minutes(1))) func opensWithoutItsPicture() async throws {
-    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let folder = try Scratch.made()
     for file in ["door-pack.js", "curriculum.json"] {
       try FileManager.default.copyItem(at: OneMac.pack.appending(path: file), to: folder.appending(path: file))
     }
@@ -202,7 +235,7 @@ extension PrintGradesProofTests {
 /// A print job sent to a file, with nothing on the screen.
 @MainActor
 final class PrintedFile {
-  let url = URL.temporaryDirectory.appending(path: "\(UUID().uuidString).pdf")
+  let url = Scratch.file("pdf")
   private(set) var name: String?
 
   var panel: PrintPanel {

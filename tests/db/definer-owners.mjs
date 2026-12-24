@@ -34,6 +34,8 @@ export const HELPERS = {
   fv_owns_tag_score_cell: 'a student, an assessment and a competency of one class',
   fv_owns_rubric_score_cell: 'a student, an assessment and a rubric criterion of one class',
   fv_owns_rubric_check_cell: 'a student, an assessment and a rubric check of one class',
+  // Answers with the rubric's class, or null unless fv_owns_course says it is the caller's.
+  'fv_private.rubric_lock_first': 'the rubric',
 };
 
 /* SECURITY DEFINER functions a teacher may run that check no row's owner, each
@@ -111,6 +113,7 @@ export const SAMPLE = [
     fn: 'set_course_send_work',
     sql: `public.set_course_send_work('\${b.course}', '{"send_work": true}'::jsonb, ${KEY})`,
   },
+  { area: 'classes', fn: 'delete_rubric', sql: `public.delete_rubric('\${b.rubric}', ${KEY}, 0)` },
   // Students
   {
     area: 'students',

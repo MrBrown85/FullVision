@@ -101,10 +101,26 @@ export const signAt = (type: 'tick' | 'cross', color: Ink, id: MarkId, at: PageP
   at: roundedAt(at),
 });
 
+type Marks = readonly PageMark[];
+
 /** Null for no words: there is no note to keep. */
 export function noteAt(id: MarkId, at: PagePoint, typed: string): PageMark | null {
   const text = typed.trim();
   return text ? { id, type: 'note', text, at: roundedAt(at) } : null;
+}
+
+/** A note being written, where it was begun. Its id is its own from the start. */
+export interface NewNote {
+  readonly id: MarkId;
+  readonly page: PageId;
+  readonly at: PagePoint;
+}
+
+/** The page's marks once a note is saved, or left half typed: by Done, Back, another student, another tool, or a Return. Left
+    twice it is there once, as last typed. Null for no words, which keep nothing. Cancel and Escape don't ask. */
+export function noteLeft(marks: Marks, { id, at }: NewNote, typed: string): Marks | null {
+  const note = noteAt(id, at, typed);
+  return note && [...without(marks, [id]), note];
 }
 
 /** From a place to a line between two others, in page widths. `tall`: the page's height over its width. */
@@ -149,7 +165,6 @@ export function isLeftward({ x, y }: PagePoint, turn: number): boolean {
 
 /* ── Undo and Redo ────────────────────────────────────────────── */
 
-type Marks = readonly PageMark[];
 interface PageHistory {
   readonly past: readonly Marks[];
   readonly now: Marks;

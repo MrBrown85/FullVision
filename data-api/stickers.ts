@@ -73,7 +73,7 @@ export async function readStickers<Id>(
         if (!signal.aborted) tell(first.id, first.found);
     }
   };
-  const lanes = numberOf(Reader.lanes() as unknown) ?? 1;
+  const lanes = numberOf(Reader.lanes()) ?? 1;
   await Promise.all(Array.from({ length: lanes }, lane)).catch((failure: unknown) => {
     const why = fieldsOf(failure)['reason'];
     if (why !== 'stopped' && why !== 'no_reader' && !signal.aborted) throw failure;

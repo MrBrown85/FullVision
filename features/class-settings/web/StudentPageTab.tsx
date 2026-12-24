@@ -47,7 +47,7 @@ function PageOn(props: TabProps) {
   const { of, ask } = props;
   const students = useDoor(() => readPageStudents(of.id));
   const cards = useCards(of.id);
-  const making = useMakeCards({ of, ask, cards, students, site: new URL(props.today).origin });
+  const making = useMakeCards({ of, ask, cards, students, site: props.site });
   const [filter, setFilter] = useState<FilterId>('all');
   const [opened, setOpened] = useState<StudentId | null>(null);
   const [picked, setPicked] = useState<StudentId | null>(null);

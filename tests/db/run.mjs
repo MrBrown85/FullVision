@@ -710,9 +710,9 @@ function testDefinerOwnership(fns) {
         'ownership',
         `ALLOWED in tests/db/definer-owners.mjs names ${sig}, which is not a SECURITY DEFINER function a teacher may run. Take it off the list.`,
       );
-  for (const h of Object.keys(HELPERS))
-    if (!definers.some(f => f.schema === 'public' && f.name === h))
-      fail('ownership', `the ownership helper public.${h} is not a SECURITY DEFINER function a teacher may run`);
+  for (const h of Object.keys(HELPERS).map(name => (name.includes('.') ? name : `public.${name}`)))
+    if (!definers.some(f => `${f.schema}.${f.name}` === h))
+      fail('ownership', `the ownership helper ${h} is not a SECURITY DEFINER function a teacher may run`);
   const bySchema = definers.reduce((m, f) => ((m[f.schema] = (m[f.schema] || 0) + 1), m), {});
   const helped = new Set(Object.values(how.helper).flat()).size;
   say(

@@ -80,8 +80,10 @@ interface ReturningProps {
 
 /** Where the grade stands with the student, and Return or Take Back. */
 function Returning({ returning, onReturn }: ReturningProps) {
-  const { mark, words, stillSees, button, menu } = returning;
+  const { mark, words, stillSees, isReturned, button, menu } = returning;
+  const isOnWords = menu.length > 0 && (isReturned || !button);
   const actions = menu.map(({ action, label }) => ({ name: label, onChoose: () => onReturn(action) }));
+  const isJoined = menu.length > 0 && !isOnWords;
   const stands = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // What was pressed is gone once it is done. The keyboard goes to the ▾ in its place, or to the words.
@@ -90,15 +92,15 @@ function Returning({ returning, onReturn }: ReturningProps) {
   }, [button?.action, menu.length]);
   return (
     <>
-      <div ref={stands} role="status" tabIndex={-1} className={css['stands']}>
+      <div ref={stands} role="status" tabIndex={-1} className={css['stands']} data-returned={isReturned || undefined}>
         {mark && <span className={css['mark']}>{mark}</span>}
-        {actions.length && !button ? (
+        {isOnWords ? (
           <ActionMenu label={words} actions={actions} opensUp>
             {words}
             <Icon name="chevron" />
           </ActionMenu>
         ) : (
-          words
+          <span className={isReturned ? css['returned'] : undefined}>{words}</span>
         )}
         {stillSees && <p>{stillSees}</p>}
       </div>
@@ -108,7 +110,7 @@ function Returning({ returning, onReturn }: ReturningProps) {
           <button
             type="button"
             className={css[button.isMain || button.isOff ? 'main' : 'other']}
-            data-joined={actions.length > 0 || undefined}
+            data-joined={isJoined || undefined}
             title={button.tip || undefined}
             disabled={button.isOff}
             // The second press of a double would return the next student's grade, unseen.
@@ -116,7 +118,7 @@ function Returning({ returning, onReturn }: ReturningProps) {
           >
             {button.label}
           </button>
-          {actions.length > 0 && (
+          {isJoined && (
             <ActionMenu label={LABELS.moreReturn} actions={actions} isJoined opensUp>
               <Icon name="chevron" />
             </ActionMenu>

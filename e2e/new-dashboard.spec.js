@@ -89,7 +89,7 @@ test('shows the class’s real numbers, each a link, one To Grade everywhere (A1
   expect(boxes.slice(1).map((box, i) => Math.round(box.left - boxes[i].right))).toEqual([12, 12, 12]);
   const settings = page.getByRole('link', { name: 'Class Settings', exact: true });
   expect((await settings.boundingBox()).x).toBe(boxes[0].left);
-  await expect(settings).toHaveAttribute('href', '/class-settings?manage=details&class=sci8'); // A10
+  await expect(settings).toHaveAttribute('href', '/class-settings?manage=details&course=sci8'); // A10
 
   await card(page, 'Class Average').click();
   await expect(page).toHaveURL(NEW_APP + '/gradebook');
@@ -286,7 +286,7 @@ test('while a class is on its way its list does nothing to the one before, and a
   await pick('New Class');
   await pick('Art 9');
   await page.evaluate(() => window.__arrive());
-  await expect(page.getByRole('link', { name: 'Class Settings', exact: true })).toHaveAttribute('href', /class=art$/);
+  await expect(page.getByRole('link', { name: 'Class Settings', exact: true })).toHaveAttribute('href', /course=art$/);
   await order('First Name');
   expect(JSON.parse(await kept())).toMatchObject({
     'gb-roster-sort-eng': 'flagged',
@@ -318,7 +318,7 @@ test('a class with no students says so in every part, and how to add some (A17)'
   await expect(page.getByRole('heading', { name: 'No Students Yet' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Add Students' })).toHaveAttribute(
     'href',
-    '/class-settings?manage=students&class=new',
+    '/class-settings?manage=students&course=new',
   );
   await expect(card(page, 'Class Average')).toHaveText('Class Average—No scores yet.');
   await expect(card(page, 'Missing and Late')).toHaveText('Missing and Late0Nothing is missing or late.');
@@ -334,7 +334,7 @@ test('an address opens its class, or its part of Class Settings (A1 A3)', async 
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await page.route(TODAY + '/**', route => route.fulfill({ contentType: 'text/html', body: 'Today' }));
   await page.goto(NEW_APP + '/dashboard?course=eng&manage=grading');
-  await expect(page).toHaveURL(NEW_APP + '/class-settings?manage=grading&class=eng');
+  await expect(page).toHaveURL(NEW_APP + '/class-settings?manage=grading&course=eng');
   await page.goto(NEW_APP + '/dashboard?manage=starters');
   await expect(page).toHaveURL(NEW_APP + '/observations/starters');
 });

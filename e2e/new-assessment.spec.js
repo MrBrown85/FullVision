@@ -558,6 +558,32 @@ test('a link can open it with competencies ticked, and Create then goes to the G
   expect((await madeNow(page)).tagIds).toHaveLength(2);
 });
 
+test('Add Categories opens the Grading tab, and the way back finds the form and its quiz as they were (K8)', async ({
+  page,
+}) => {
+  await openDemo(page);
+  await page.goto(`${NEW_APP}/assignments/new?course=sci8&quiz=1`);
+  await page.evaluate(() => window.saveCategories('sci8', []));
+  await title(page).fill('Leaf Quiz');
+  const question = page.getByRole('group', { name: 'Question 1', exact: true });
+  await question.getByRole('textbox', { name: 'Question', exact: true }).fill('What takes up water?');
+  await page.getByRole('link', { name: 'Add Categories' }).click();
+  await expect(page.getByRole('tab', { name: 'Grading', selected: true })).toBeVisible();
+  await page.evaluate(() => window.saveCategories('sci8', [{ id: 'cat-labs', name: 'Labs', weight: 100 }]));
+  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'New Assessment' }).click();
+  await expect(title(page)).toHaveValue('Leaf Quiz');
+  await expect(question.getByRole('textbox', { name: 'Question', exact: true })).toHaveValue('What takes up water?');
+  await part(page, 'Category').selectOption('Labs');
+  // Leaving for good still asks.
+  await cancel(page).click();
+  await button(discard(page), 'Discard').click();
+  await expect(heading(page)).toHaveCount(0);
+  // A new form is a blank one.
+  await page.goto(NEW_APP + '/gradebook');
+  await plus(page).click();
+  await expect(title(page)).toHaveValue('');
+});
+
 test('pressed twice with no internet it makes one, sent once and before its first score (K8)', async ({
   page,
   context,
@@ -592,7 +618,9 @@ test('pressed twice with no internet it makes one, sent once and before its firs
   await expect(page.getByText(/^Students /)).toHaveCount(0);
   await title(page).fill('Offline Quiz');
   await page.getByRole('link', { name: 'Add Categories' }).click();
-  await button(discard(page), 'Keep Editing').click();
+  await expect(page.getByRole('tab', { name: 'Grading', selected: true })).toBeVisible();
+  await page.goBack();
+  await expect(title(page)).toHaveValue('Offline Quiz');
   await scoring(page, 'Points').click();
   await context.setOffline(true);
   // Both presses land before the page can draw the first one's answer.

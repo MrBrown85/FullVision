@@ -1,7 +1,7 @@
 /// <reference path="../types/comment-bank-shapes.d.ts" />
 /// <reference path="../types/batch17-shapes.d.ts" />
 /* comment-engine.ts: the way the rebuilt Reporting page (data-api/commentEngine.ts) reaches today's comment engine, which
-   stays in teacher/ and is unchanged. Everything it reads is loaded here, in the order teacher/entry.js has it: the
+   stays in teacher/. Everything it reads is loaded here, in the order teacher/entry.js has it: the
    engine, its words and the teacher's own sentences.
 
    All of the wording is loaded before any is handed over. Today's page starts without the course sets, and until they land
@@ -28,7 +28,9 @@ import { ReportOne } from '../teacher/report-one.ts';
 import type { QnBrowseSentence } from '../teacher/report-qn-browse-cases.ts';
 import { ReportQnBrowseCases } from '../teacher/report-qn-browse-cases.ts';
 
-export { CommentBank, ReportBlocks };
+import { SkillWords } from './comment-skill-words.ts';
+
+export { CommentBank, ReportBlocks, SkillWords };
 export { CommentRealiser } from '../teacher/comment-realiser.ts';
 export { PersonalBank } from '../teacher/comment-personal.ts';
 

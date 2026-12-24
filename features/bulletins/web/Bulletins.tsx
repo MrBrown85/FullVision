@@ -15,6 +15,7 @@ import type { ComposerWays } from './Composer.tsx';
 import { Composer } from './Composer.tsx';
 import { Returned } from './Returned.tsx';
 import { useBulletins, useGlide } from './useBulletins.ts';
+import type { BulletinsAsked } from './useCards.tsx';
 import { useArrival, useCards } from './useCards.tsx';
 
 /** Where the page leads. */
@@ -25,11 +26,11 @@ export interface Ways {
 }
 
 /** What the class has been told, the pinned first, then the newest, under the box to tell it more. `asks`: what a link
-    here asks for: to `write`, or to `open` a bulletin or who has `seen` it. */
+    here asks for. */
 export function Bulletins(props: {
   readonly classId: ClassId;
   readonly ways: Ways;
-  readonly asks: URLSearchParams | null;
+  readonly asks: BulletinsAsked | null;
 }) {
   const { classId, ways, asks } = props;
   const page = useBulletins(classId);
@@ -41,7 +42,7 @@ export function Bulletins(props: {
   useGlide(column, state === 'here', feed);
   useEffect(() => letGoOfPictures, [classId]);
   const write = useEffectEvent(() => composer.current?.open());
-  const isAsked = asks?.has('write') === true;
+  const isAsked = asks?.write !== undefined;
   useEffect(() => {
     if (isAsked) queueMicrotask(write); // it draws the box at once, which it can't inside an effect
   }, [isAsked]);

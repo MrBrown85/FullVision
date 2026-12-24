@@ -168,11 +168,11 @@ test('a class made a moment ago keeps what is being typed as the server names it
     window.createCourse({ name: 'Drama', description: 'Stage' });
   }, id(5));
   await row(page, 'Drama').click();
-  await expect(page).toHaveURL(/class=c/);
+  await expect(page).toHaveURL(/course=c/);
   await description(page).fill('Room 12, the stage');
   await description(page).evaluate(box => box.setSelectionRange(7, 7));
   await page.evaluate(() => window.__name());
-  await expect(page).toHaveURL(new RegExp(`class=${id(5)}$`));
+  await expect(page).toHaveURL(new RegExp(`course=${id(5)}$`));
   await expect(description(page)).toBeFocused();
   await page.keyboard.type(' now');
   await expect(description(page)).toHaveValue('Room 12 now, the stage');
