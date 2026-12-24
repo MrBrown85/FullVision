@@ -66,9 +66,13 @@ export const percentRules = (proficientCounts: number): readonly string[] => [
   'The letter comes from the % as shown. Shown as a whole number, 85.5% becomes 86% and an A. Shown to one decimal, 85.94% stays 85.9% and a B.',
 ];
 
+const isModeChanged = ({ saved, categories }: PercentDraft): boolean =>
+  categories.some(({ id, mode }) => saved.categories.some(was => was.id === id && was.mode !== mode));
+
 /** What Save asks when a grade would change, and only then: what moved, whose grades, and the term that has ended. */
 export function askPercent(classId: ClassId, draft: PercentDraft): Question | null {
-  const moves = movesOfPercent(classId, changeOf(draft));
+  const change = changeOf(draft);
+  const moves = movesOfPercent(classId, change);
   if (moves && !moves.length) return null;
   const ended = readEndedTerm(classId);
   const words = [
@@ -80,5 +84,5 @@ export function askPercent(classId: ClassId, draft: PercentDraft): Question | nu
         ]
       : []),
   ];
-  return { title: LABELS.changeCoursePercent, words, yes: LABELS.save };
+  return { title: LABELS.changeCoursePercent, words, yes: ended && isModeChanged(draft) ? LABELS.change : LABELS.save };
 }

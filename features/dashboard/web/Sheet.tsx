@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import type { WorkSheet as SheetSays } from '../../../data-api/inbox.ts';
 import { letGo, openPicture } from '../../../data-api/studentWork.ts';
+import { useRest } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import css from './Sheet.module.css';
@@ -31,7 +32,7 @@ export function Sheet(props: Props) {
 }
 
 /** Its picture is asked for once it is near the part of the list in view, small first and then whole. One that can't be
- * had leaves the sheet white. */
+ * had leaves the sheet white, and is asked for again when something next changes. */
 function Page({ classId, assessmentId, says: { studentId, pageId } }: Props) {
   const sheet = useRef<HTMLSpanElement>(null);
   const [isNear, setIsNear] = useState(false);
@@ -44,6 +45,13 @@ function Page({ classId, assessmentId, says: { studentId, pageId } }: Props) {
     look.observe(sheet.current);
     return () => look.disconnect();
   }, []);
+  const hasMissed = useRef(false);
+  const [tries, again] = useReducer((count: number) => count + 1, 0);
+  const rest = useRest();
+  useEffect(() => {
+    if (hasMissed.current) again();
+    hasMissed.current = false;
+  }, [rest]);
   useEffect(() => {
     if (!isNear || !pageId) return undefined;
     let isHere = true;
@@ -57,12 +65,15 @@ function Page({ classId, assessmentId, says: { studentId, pageId } }: Props) {
     };
     show('thumb')
       .then(() => (isHere ? show('page') : undefined))
-      .catch(reportError);
+      .catch(reportError)
+      .finally(() => {
+        if (isHere) hasMissed.current = held.length === 0;
+      });
     return () => {
       isHere = false;
       held.forEach(letGo);
     };
-  }, [classId, studentId, assessmentId, pageId, isNear]);
+  }, [classId, studentId, assessmentId, pageId, isNear, tries]);
   return (
     <span ref={sheet} className={css['page']}>
       {address && <img src={address} alt="" draggable={false} />}

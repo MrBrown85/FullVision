@@ -243,7 +243,7 @@ it('saves nothing anywhere when the class itself isn’t saved, and names every 
     [THREE, 'not tried'],
   ]);
   expect(termsSavedSays(answer)).toEqual([
-    'Not saved in Math 8. The terms have a problem.',
+    'Terms not saved: Fall ends before it starts.',
     'Not saved in Math 9.',
     'Not saved in Math 10.',
   ]);
