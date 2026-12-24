@@ -48,7 +48,7 @@ test('student work starts open to late work and to feedback, and is stored as it
   const due = await page.getByLabel('Due Date (Optional)', { exact: true }).inputValue();
   await close.fill(plus(due, 4));
   await yesNo(page, 'Can Students Read Your Feedback?').getByRole('button', { name: 'No' }).click();
-  await yesNo(page, 'Work Together').getByRole('button', { name: 'Group' }).click();
+  await yesNo(page, 'How students work').getByRole('button', { name: 'Group' }).click();
   await page.getByRole('switch', { name: 'Students Make Their Own Groups' }).click();
   await expect(page.getByRole('switch', { name: 'With My Permission' })).toBeChecked();
   await button(page, 'One More').last().click();
@@ -129,9 +129,8 @@ test('my wording is there for the next work, and Use This Rubric makes it a rubr
 test('a reading benchmark has no Factor and needs no category (W2)', async ({ page }) => {
   // Offered in a class on a reading course.
   await page.evaluate(tag => {
-    const courses = JSON.parse(localStorage.getItem('gb-courses'));
-    courses.sci8.curriculumTags = [tag];
-    localStorage.setItem('gb-courses', JSON.stringify(courses));
+    window.COURSES.sci8.curriculumTags = [tag];
+    window.saveCourses(window.COURSES);
   }, 'SS8');
   await page.goto(`${NEW_APP}/assignments/new?course=sci8`);
   await title(page).fill('Fall Reading');

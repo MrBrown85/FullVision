@@ -35,7 +35,17 @@ export async function openMade(hasLinked = false): Promise<ClassId> {
     other: { id: 'other', name: 'Other 8', ...style },
   });
   keep('config', { activeCourse: 'made' });
-  for (const id of ['made', 'other']) keep(`students-${id}`, PUPILS);
+  for (const id of ['made', 'other']) {
+    keep(`students-${id}`, PUPILS);
+    // Each class has its own Plan. Only the first has Ask.
+    const tags = [{ id: `${id}-plan`, label: 'Plan' }, ...(id === 'made' ? [{ id: 'ask', label: 'Ask' }] : [])];
+    keep(`learningmap-${id}`, {
+      _customized: true,
+      _flatVersion: 2,
+      subjects: [],
+      sections: [{ id: `${id}-1`, name: 'Inquiry', tags }],
+    });
+  }
   keep('rubrics-made', [
     { id: 'r1', name: 'Lab Report', criteria: [row('c1', 'Evidence'), row('c2', 'Safety')] },
     { id: 'r2', name: 'Essay', criteria: [row('c3', 'Voice')] },

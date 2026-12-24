@@ -1,6 +1,6 @@
 import { beforeAll, expect, it } from 'vitest';
 import type { ClassId } from '../../../data-api/ids.ts';
-import { toRubricId } from '../../../data-api/ids.ts';
+import { toLinkedTagId, toRubricId } from '../../../data-api/ids.ts';
 import { copyRubricTo, duplicateRubric } from '../../../data-api/linkedRubrics.ts';
 import { saveRubricBehind } from '../../../data-api/rubricSave.ts';
 import { newBoxId, readStudentsScored } from '../../../data-api/wholeRubric.ts';
@@ -26,13 +26,22 @@ it('a copy keeps everything written, takes a number where its name is taken, and
   const box = { id: newBoxId(), level: 3, label: 'Two sources' };
   const comment = { level: 3, text: 'Clear evidence.' };
   const rows = plain.rows.map((row, at) =>
-    at ? row : { ...row, weight: 2, points: { 1: 1, 2: 2, 3: 5, 4: 8 }, boxes: [box], comments: [comment] },
+    at
+      ? row
+      : {
+          ...row,
+          tagIds: ['made-plan', 'ask'].map(toLinkedTagId),
+          weight: 2,
+          points: { 1: 1, 2: 2, 3: 5, 4: 8 },
+          boxes: [box],
+          comments: [comment],
+        },
   );
   saveRubricBehind(classId, { ...plain, levels, rows, comments: ['Good work.'] });
   const first = rubricIn(classId);
   const written = ({ name: _name, id: _id, copyGroup: _group, rows: list, ...rubric }: typeof first) => ({
     ...rubric,
-    rows: list.map(({ id: _row, boxes, ...row }) => ({
+    rows: list.map(({ id: _row, tagIds: _tags, boxes, ...row }) => ({
       ...row,
       boxes: boxes.map(({ level, label }) => [level, label]),
     })),
@@ -46,6 +55,8 @@ it('a copy keeps everything written, takes a number where its name is taken, and
   expect(rubricIn(OTHER, toRubricId('theirs')).name).toBe('Lab Report');
   expect(rubricIn(classId, here)).toMatchObject({ name: 'Lab Report (2)', copyGroup: '' });
   for (const copy of [rubricIn(OTHER, there), rubricIn(classId, here)]) expect(written(copy)).toEqual(written(first));
+  expect(rubricIn(OTHER, there).rows[0]?.tagIds).toEqual(['other-plan']);
+  expect(rubricIn(classId, here).rows[0]?.tagIds).toEqual(['made-plan', 'ask']);
   expect([
     readStudentsScored(classId, LAB),
     readStudentsScored(OTHER, there),
