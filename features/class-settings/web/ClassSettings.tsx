@@ -15,6 +15,7 @@ import { readClassHeader } from '../model/words.ts';
 import { ClassActions } from './ClassActions.tsx';
 import { ClassList } from './ClassList.tsx';
 import css from './ClassSettings.module.css';
+import { CompetenciesTab } from './CompetenciesTab.tsx';
 import { DetailsTab } from './DetailsTab.tsx';
 import { GradingTab } from './GradingTab.tsx';
 import { NotRead } from './NotRead.tsx';
@@ -29,7 +30,11 @@ const BUILT: Partial<Record<TabId, (props: TabProps) => ReactNode>> = {
   students: StudentsTab,
   terms: TermsTab,
   grading: GradingTab,
+  competencies: CompetenciesTab,
 };
+
+/** Those that take all the room there is. */
+const WIDE: readonly TabId[] = ['students', 'grading', 'competencies'];
 
 interface Props {
   readonly of: ClassDetails;
@@ -135,11 +140,7 @@ function ClassTabs({ tab, onTab, ...given }: TabProps & { readonly tab: TabId; r
           </Tab>
         ))}
       </TabList>
-      <TabPanel
-        id={tab}
-        className={css['panel'] ?? ''}
-        data-wide={tab === 'students' || tab === 'grading' || undefined}
-      >
+      <TabPanel id={tab} className={css['panel'] ?? ''} data-wide={WIDE.includes(tab) || undefined}>
         {Built ? (
           <Built {...given} />
         ) : (

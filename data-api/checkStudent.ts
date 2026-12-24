@@ -3,6 +3,7 @@
 import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { codeOf } from './classMap.ts';
 import { asIf } from './gradeMoves.ts';
 import { readGradingSetup } from './gradingSetup.ts';
 import type { ClassId, StudentId } from './ids.ts';
@@ -22,7 +23,6 @@ import {
 import { formatScoreLevel } from '../shared/constants.ts';
 import { categoryCalcMode, getAssessmentCategoryId } from '../shared/data-categories.ts';
 import { getLearningMap } from '../shared/data-learning-map.ts';
-import { _isUuid } from '../shared/data-utilities.ts';
 import type { Scale } from './percentSetup.ts';
 import { readPercentSetup, storedScale } from './percentSetup.ts';
 import { readStudents } from './students.ts';
@@ -61,11 +61,6 @@ function scoreText(classId: ClassId, { score, level, mod }: Fields): string {
   if (whole !== null) return textOf(formatScoreLevel(whole, mod));
   const value = numberOf(score) ?? 0;
   return Number.isInteger(value) ? String(value) : textOf(formatLevelAs(classId, value, 'proficiency'));
-}
-
-/** What a competency is known by in a small space. */
-function codeOf({ code, id, shortName }: Fields): string {
-  return textOf(code) || (_isUuid(id) ? '' : textOf(id)) || textOf(shortName);
 }
 
 function competenciesOf(classId: ClassId, studentId: StudentId): readonly CheckedCompetency[] {

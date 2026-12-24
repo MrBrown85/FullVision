@@ -23,6 +23,7 @@ const AS_WRITTEN = [
   'vendor/exceljs.min.js',
   'curriculum_data.js',
   'curriculum_by_course.json',
+  'curriculum_crosswalk.json',
   'favicon.svg',
 ];
 const copyAsWritten = {
