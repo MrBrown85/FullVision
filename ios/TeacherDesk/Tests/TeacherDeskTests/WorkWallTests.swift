@@ -76,7 +76,9 @@ struct WorkWallTests {
       let open = model.cards.filter(\.isOpen)
       #expect(Set(open.map(\.id)) == [card.id, other.id])
       await model.readGrading(try #require(open.first { $0.id == card.id }))
-      let line = model.grading[card.id]?.blocks.first { $0.studentId == order[1] }?.rows.first { $0.rowId == row.rowId }
+      // A group is one block, under the member its grade was given on.
+      let block = model.grading[card.id]?.blocks.first { $0.studentId == grader.shown.cell.studentId }
+      let line = try #require(block).rows.first { $0.rowId == row.rowId }
       #expect(line?.line?.levels.first(where: \.isChosen)?.level == 3)
       return
     }
