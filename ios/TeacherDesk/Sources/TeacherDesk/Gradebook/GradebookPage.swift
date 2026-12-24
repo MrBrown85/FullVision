@@ -118,7 +118,7 @@ struct GradebookPage: View {
         if let classId = desk.classId {
           let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
           HStack(spacing: Look.space2) {
-            FilterChips(model: model)
+            FilterChips(chips: chips)
             more
             Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
               .buttonStyle(.borderedProminent)
@@ -133,6 +133,16 @@ struct GradebookPage: View {
     .padding(.vertical, 10)
     .background(Look.surface)
     .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
+  }
+
+  private var chips: [FilterChips.Chip] {
+    model.chips.map { chip in
+      let isStudents = chip.key == "students"
+      let does = isStudents ? Labels.showAllStudents : Labels.removeFilter
+      return FilterChips.Chip(
+        key: chip.key, text: chip.text, tip: does, spoken: isStudents ? does : "\(does): \(chip.text)"
+      ) { model.remove(chip) }
+    }
   }
 
   /// ⋯, for what is rarely wanted.
