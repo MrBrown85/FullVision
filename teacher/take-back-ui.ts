@@ -145,6 +145,13 @@ export function takeBackPressed(cid: string, aid: string, ids: string[], ask: bo
   return true;
 }
 
+/** `ids`, as a Return answers them, were just returned on `aid`: a Take Back waiting on one of them stops, as its Undo
+ * does, so the grade stays returned. A Take Back waiting on anyone else goes on.
+ **/
+export function returnKeeps(aid: string, ids: unknown) {
+  if (waiting && waiting.aid === aid && Array.isArray(ids) && ids.includes(waiting.sid)) executeUndo();
+}
+
 // One listener for every screen's Take Back button.
 document.addEventListener('click', e => {
   const target = e.target as Element | null;

@@ -8,8 +8,14 @@ import { canTakeBack, takeBackReturn } from '../shared/data-take-back.ts';
 import { html } from '../shared/html.ts';
 
 const HOLD_MS = 6000;
-/** The Take Back waiting on its Undo.*/
-let held: { cid: string; aid: string; sid: string; timer: ReturnType<typeof setTimeout> } | null = null;
+/** The Take Back waiting on its Undo, and its message.*/
+let held: {
+  cid: string;
+  aid: string;
+  sid: string;
+  timer: ReturnType<typeof setTimeout>;
+  message?: Element | null;
+} | null = null;
 
 /** The bar's Take Back for the one student on the card, or ''.
  *@param area the bar's return area (an open revision has its own Take Back)*/
@@ -43,23 +49,37 @@ function flush() {
   redraw(h.cid, h.aid);
 }
 
+/** The held Take Back is let go: nothing is taken back. */
+function drop() {
+  const h = held;
+  if (!h) return;
+  held = null;
+  clearTimeout(h.timer);
+  redraw(h.cid, h.aid);
+}
+
+/** `ids`, as a Return answers them, were just returned on `aid`: a Take Back held for one of them is let go, as its
+ * Undo does, and its message goes, so the grade stays returned. One held for anyone else goes on. The desktop's is
+ * returnKeeps (teacher/take-back-ui.ts), on its own wait. */
+export function phoneReturnKeeps(aid: string, ids: unknown) {
+  if (!held || held.aid !== aid || !Array.isArray(ids) || !ids.includes(held.sid)) return;
+  // Another message may have taken its place on the screen: that one stays.
+  if (held.message && held.message.isConnected) window.MComponents.hideToast();
+  drop();
+}
+
 function pressed(cid: string, aid: string, sid: string) {
   flush();
-  const h = { cid, aid, sid, timer: 0 };
+  const h: NonNullable<typeof held> = { cid, aid, sid, timer: 0 };
   h.timer = setTimeout(() => held === h && flush(), HOLD_MS);
   held = h;
   const st = ((getStudents(cid) || []) as FvStudent[]).find(x => x.id === sid);
-  const undo = () => {
-    if (held !== h) return;
-    held = null;
-    clearTimeout(h.timer);
-    redraw(cid, aid);
-  };
   window.MComponents.showToast('Taking back from ' + (st ? displayNameFirst(st) : 'a student'), {
-    onUndo: undo,
+    onUndo: () => held === h && drop(),
     duration: HOLD_MS,
     low: true,
   });
+  h.message = document.querySelector('#m-toast .m-toast-item');
   redraw(cid, aid);
 }
 
