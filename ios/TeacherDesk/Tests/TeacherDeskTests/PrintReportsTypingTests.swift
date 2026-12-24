@@ -145,6 +145,32 @@ struct PrintReportsTypingTests {
     #expect(try await !isSaved(desk))
   }
 
+  // W28: a form's words still being typed are saved by a press on the Mac's own bar, before anything prints.
+  @Test func wordsHalfTypedInAFormAreSavedByAPress() async throws {
+    let desk = try await PageInWindow.demoDesk(
+      mac, setUp: "saveReportConfig('sci8', { one: { parts: ['header', 'parent-response'] } })")
+    let (page, pages) = try await tab(desk)
+    defer { page.close() }
+    try await until {
+      try await pages.run(
+        """
+        const at = document.querySelector('[data-part="parent-response"] [contenteditable]');
+        if (!at) return false;
+        at.focus();
+        at.textContent = words;
+        at.dispatchEvent(new InputEvent('input', { bubbles: true }));
+        return document.activeElement === at;
+        """, ["words": Self.new]) as? Bool == true
+    }
+    func isKept() async throws -> Bool {
+      let saved = "JSON.stringify(getReportConfig('sci8').one?.wording ?? null)"
+      return try await desk.door.engine.value(String.self, saved)?.contains(Self.new) == true
+    }
+    #expect(try await !isKept())
+    try page.spoken.key("p", 35, .command)
+    try await until { try await isKept() }
+  }
+
   // W15 W18: a class with no students has no page to type on, so its words open in a box that can be seen.
   @Test func aClassWithNoStudentsCanChangeItsQuestions() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
