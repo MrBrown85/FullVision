@@ -23,7 +23,7 @@ struct GraderSheet: View {
     VStack(spacing: 0) {
       GraderTop(grader: grader)
       Divider()
-      grading.overlay(alignment: .bottom) { said.padding(.bottom, covered) }
+      grading.overlay(alignment: .top) { said.padding(.top, Look.space2) }
       Divider()
       GraderFoot(grader: grader, focus: $focus, covers: $covered)
     }
