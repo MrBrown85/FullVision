@@ -10,13 +10,13 @@ import { STUDENT_WORK_MAX_PAGES } from '../shared/data-student-work.ts';
 import type { Cell } from './marks.ts';
 
 /** A file the app keeps, by the name it keeps it under. */
-export interface AppFile {
+interface AppFile {
   readonly name: string;
   readonly bytes: number;
 }
 
 /** A page, as a JPEG with nothing of the photo's own in it. */
-export interface MadePage {
+interface MadePage {
   readonly photo: AppFile;
   readonly thumb: AppFile;
   /** SHA-256 of the photo, in hexadecimal. */
@@ -26,13 +26,13 @@ export interface MadePage {
 }
 
 /** Why the app couldn't use a file: a reason of PhotoShrink's. */
-export interface FileRefused {
+interface FileRefused {
   readonly kind: string;
   readonly reason: string;
   readonly isLocked: boolean;
 }
 
-export interface MadeFiles {
+interface MadeFiles {
   readonly pages: readonly MadePage[];
   readonly refused: FileRefused | null;
   /** What shared/word-writing.ts answered for the Word file among them, as JSON. '' for none. */

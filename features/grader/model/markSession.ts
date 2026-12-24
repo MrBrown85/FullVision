@@ -39,7 +39,7 @@ export interface Stroke {
 }
 
 /** A line, a tick or a cross. */
-export interface DrawnMark {
+interface DrawnMark {
   readonly id: MarkId;
   readonly kind: 'pen' | 'highlight' | 'tick' | 'cross';
   /** "#d93025". */
@@ -50,7 +50,7 @@ export interface DrawnMark {
   readonly points: readonly PagePoint[];
 }
 
-export interface DrawnNote {
+interface DrawnNote {
   readonly id: MarkId;
   readonly number: number;
   /** "Remove Note 2". */
@@ -61,7 +61,7 @@ export interface DrawnNote {
   readonly isLeft: boolean;
 }
 
-export interface DrawnPage {
+interface DrawnPage {
   readonly page: PageId;
   readonly marks: readonly DrawnMark[];
   readonly notes: readonly DrawnNote[];
@@ -223,7 +223,7 @@ export function marksStepped(classId: ClassId, isRedo: boolean, door: MarkDoor =
   if (next?.last) saving = keep(classId, next.last, next, door);
 }
 
-export interface MarkKeyPressed {
+interface MarkKeyPressed {
   readonly does: 'nothing' | 'toggle' | 'close' | 'hand' | 'undo' | 'redo';
 }
 

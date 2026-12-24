@@ -246,7 +246,7 @@ interface SpeedButton {
   readonly name: string;
 }
 
-export interface ListeningBar extends ListeningWays {
+interface ListeningBar extends ListeningWays {
   readonly speeds: readonly SpeedButton[];
   /** What plays round a pin rested on, before and after it, and how long the pointer rests first. */
   readonly before: number;
@@ -270,7 +270,7 @@ export const speedStepped = (isFaster: boolean): void => {
   keepListeningWays({ ...ways, speed: speedBy(ways.speed, isFaster ? 1 : -1) });
 };
 
-export interface HeardKey {
+interface HeardKey {
   readonly does: 'nothing' | 'play' | 'back' | 'forward' | 'comment' | 'loop' | 'slower' | 'faster' | 'keys' | 'part';
   /** With part: which, from 1. */
   readonly part: number;
