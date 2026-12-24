@@ -164,7 +164,7 @@ test('a bar’s menu is headed by its colour, title and dates; it gives an Until
 });
 
 test('a bar the fields would cover comes out from under them (Y3)', async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 420 });
+  await page.setViewportSize({ width: 1440, height: 420 });
   await openView(page, 'Calendar');
   await page.getByRole('main').evaluate(main => {
     const scrolls = [main, ...main.querySelectorAll('*')].find(

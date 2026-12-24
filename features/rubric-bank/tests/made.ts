@@ -15,16 +15,16 @@ const PUPILS = ['Avery', 'Blake', 'Casey', 'Devon'].map((firstName, at) => ({
   lastName: `Pupil ${at + 1}`,
 }));
 const row = (id: string, name: string) => ({ id, name, tagIds: [], levels: { 1: 'a', 2: 'b', 3: 'c', 4: 'd' } });
-const talk = (id: string, own: string) => ({
+const talk = (id: string, own: string, second = 'Safety') => ({
   id,
   name: 'Talk',
   copyGroup: 'talks',
-  criteria: [row(`${own}1`, 'Evidence'), row(`${own}2`, 'Safety')],
+  criteria: [row(`${own}1`, 'Evidence'), row(`${own}2`, second)],
 });
 const score = (on: string, row: string, level: number) => ({ assessmentId: on, tagId: row, score: level });
 
-/** Once in a file, as the door opens once. `hasLinked`: with Talk in both classes, linked, and Avery scored on it in the
-    other. */
+/** Once in a file, as the door opens once. `hasLinked`: with Talk in both classes, linked, its second row renamed in the
+    other, where Avery is scored on the first. */
 export async function openMade(hasLinked = false): Promise<ClassId> {
   const keep = (part: string, value: unknown) =>
     // oxlint-disable-next-line no-restricted-globals -- the fixture puts a saved class there, which the door then opens
@@ -42,7 +42,7 @@ export async function openMade(hasLinked = false): Promise<ClassId> {
     ...(hasLinked ? [talk('t', 'a')] : []),
   ]);
   if (hasLinked) {
-    keep('rubrics-other', [talk('u', 'b')]);
+    keep('rubrics-other', [talk('u', 'b', 'Safe Work')]);
     keep('assessments-other', [{ id: 'there', title: 'There', date: '2026-10-10', tagIds: [], rubricId: 'u' }]);
     keep('scores-other', { s1: [score('there', 'b1', 3)] });
   }

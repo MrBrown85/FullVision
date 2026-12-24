@@ -25,25 +25,24 @@ test('the student list waits, closed, behind Calendar and Bulk Edit, and comes b
 }) => {
   const button = page.getByRole('button', { name: 'Toggle Sidebar' });
   const search = roster(page).getByRole('textbox');
+  const list = roster(page).getByRole('list');
+  const away = async () => {
+    for (const name of ['Calendar', 'Bulk Edit']) {
+      await view(page, name).click();
+      await expect(roster(page)).toBeHidden();
+      await expect(button).toBeDisabled();
+    }
+    await view(page, 'Assess').click();
+    await expect(button).toBeEnabled();
+  };
+  await list.evaluate(each => each.scrollTo(0, 40));
+  await away();
+  expect(await list.evaluate(each => each.scrollTop)).toBe(40);
   await search.fill('an');
   const found = await roster(page).getByRole('listitem').count();
-  await roster(page)
-    .getByRole('list')
-    .evaluate(list => list.scrollTo(0, 40));
-  for (const name of ['Calendar', 'Bulk Edit']) {
-    await view(page, name).click();
-    await expect(roster(page)).toBeHidden();
-    await expect(button).toBeDisabled();
-  }
-  await view(page, 'Assess').click();
-  await expect(button).toBeEnabled();
+  await away();
   await expect(search).toHaveValue('an');
   await expect(roster(page).getByRole('listitem')).toHaveCount(found);
-  expect(
-    await roster(page)
-      .getByRole('list')
-      .evaluate(list => list.scrollTop),
-  ).toBe(40);
 });
 
 test('Left and Right go through the class as it is searched, and a score still typed goes to its own student (G4 G5)', async ({
@@ -123,32 +122,31 @@ test('a criterion’s comment takes one from the Bank, and Enter goes on, to the
 });
 
 test('C and I mark Complete and Incomplete and go down, and L sets Late (G16)', async ({ page }) => {
-  const { id, title } = (await held(page, 'assessments')).find(
-    ({ scoreMode, isDraft }) => scoreMode === 'complete' && !isDraft,
-  );
+  const all = await held(page, 'assessments');
+  const { title } = all.find(({ scoreMode, isDraft }) => scoreMode === 'complete' && !isDraft);
   await opener(page, title).click();
   const rows = card(page, title).locator('[data-row=open]');
+  const on = (at, name) => rows.nth(at).getByRole('button', { name, exact: true, pressed: true });
+  await expect(on(0, 'Complete')).toBeVisible();
   await rows.nth(0).focus();
   await page.keyboard.press('i');
+  await expect(on(0, 'Incomplete')).toBeVisible();
   await expect(rows.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
   await page.keyboard.press('c');
-  await expect(rows.nth(2)).toBeFocused();
+  await expect(rows.nth(1)).toBeFocused();
   await page.keyboard.press('l');
-  await expect(rows.nth(2).getByRole('button', { name: 'Late' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(rows.nth(0).getByRole('button', { name: 'Incomplete' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(rows.nth(1).getByRole('button', { name: 'Complete', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  const late = Object.keys(await held(page, 'statuses')).filter(key => key.endsWith(`:${id}`));
-  expect(late.length).toBeGreaterThan(0);
+  await page.reload();
+  await opener(page, title).click();
+  await expect(on(0, 'Complete')).toBeVisible();
+  await expect(on(1, 'Late')).toBeVisible();
 });
 
 test('a comment still being typed goes with the grade as it is returned (H15)', async ({ page }) => {
   await pick(page, 'Maya');
   const lab = card(page, LAB);
   await lab.getByRole('textbox', { name: /^Overall comment/ }).fill('Label each ray.');
-  await lab.getByRole('button', { name: 'Return', exact: true }).evaluate(button => button.click());
+  await lab.getByRole('button', { name: 'Return', exact: true }).click();
   await expect(lab).not.toContainText('Not returned yet.');
   await page.reload();
   await pick(page, 'Maya');

@@ -1,5 +1,4 @@
 /* As tall as one line, and three while it is typed in or holds words. */
-.comment[data-filled],
-.comment:focus-within {
+.comment[data-tall] {
   --comment-h: 72px;
 }

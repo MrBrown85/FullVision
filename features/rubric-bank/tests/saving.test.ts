@@ -60,20 +60,21 @@ it('refuses an empty name, and one another rubric has (O20)', () => {
   expect(rubricIn(classId).name).toBe('Lab Write-Up');
 });
 
-it('a renamed row is matched by its place, a new one goes over, and one scored there stays unless ticked (P15 P16 P18)', async () => {
+it('a row renamed there is matched by its place, a new one goes over, and one scored there stays unless ticked (P15 P16 P18)', async () => {
   const [here, there] = [toRubricId('t'), toRubricId('u')];
   await lookInClass(OTHER);
   const now = rubricIn(classId, here);
   const [evidence, safety] = now.rows;
   if (!evidence || !safety) throw new Error('No rows.');
   const added = { ...safety, id: newRowId(), name: 'Method' };
-  const next = { ...now, rows: [{ ...safety, name: 'Lab Safety' }, added] };
+  const next = { ...now, rows: [{ ...safety, weight: 2 }, added] };
   const [change] = await readRubricChanges(classId, now, next);
-  expect(change?.says).toEqual(['Criterion “Safety” renamed to “Lab Safety”', 'Add criterion “Method”']);
+  expect(change?.says).toEqual(['Weight of “Safety” → 2', 'Add criterion “Method”']);
   expect(change?.removals).toMatchObject([{ name: 'Evidence', students: 1 }]);
   if (!change) throw new Error('No change.');
   updatedElsewhere(classId, [{ change, removed: [] }]);
-  expect(rubricIn(OTHER, there).rows.map(({ name }) => name)).toEqual(['Evidence', 'Lab Safety', 'Method']);
+  expect(rubricIn(OTHER, there).rows.map(({ name }) => name)).toEqual(['Evidence', 'Safe Work', 'Method']);
+  expect(rubricIn(OTHER, there).rows[1]?.weight).toBe(2);
   updatedElsewhere(classId, [{ change, removed: change.removals.map(({ rowId }) => rowId) }]);
-  expect(rubricIn(OTHER, there).rows.map(({ name }) => name)).toEqual(['Lab Safety', 'Method']);
+  expect(rubricIn(OTHER, there).rows.map(({ name }) => name)).toEqual(['Safe Work', 'Method']);
 });

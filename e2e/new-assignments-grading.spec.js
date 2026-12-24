@@ -265,3 +265,44 @@ test('a card moves by its grip and by its menu, and a module is made and named (
   const order = await titles.evaluateAll(list => list.map(each => each.getAttribute('aria-label')));
   expect(order.indexOf(from)).toBe(order.indexOf(to) + 1);
 });
+
+test('two loose cards held together make a module, and a module’s grip changes their order (F16 F17)', async ({
+  page,
+}) => {
+  const modules = async () => (await held(page, 'modules')).map(({ name }) => name);
+  const before = await modules();
+  const loose = page.locator('[data-folder]').last().getByRole('article');
+  const names = await loose.evaluateAll(list => list.slice(0, 2).map(each => each.getAttribute('aria-label')));
+  const drag = async (grip, to, hold) => {
+    await to.scrollIntoViewIfNeeded();
+    const [a, b] = [await grip.boundingBox(), await to.boundingBox()];
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 200, b.y + b.height / 2, { steps: 10 });
+    if (hold) await page.waitForTimeout(500); // held over it, which is what makes the module
+    await page.mouse.up();
+  };
+  await drag(card(page, names[0]).getByTitle('Drag to reorder'), card(page, names[1]), true);
+  await expect.poll(async () => (await modules()).length).toBe(before.length + 1);
+  await expect(page.getByRole('textbox', { name: 'Module name' }).last()).toBeFocused();
+  const made = (await held(page, 'modules')).at(-1).id;
+  const inIt = (await held(page, 'assessments')).filter(({ moduleId }) => moduleId === made).map(({ title }) => title);
+  expect(inIt.sort()).toEqual([...names].sort());
+  await page.keyboard.press('Enter');
+
+  const folders = page.locator('[data-folder]');
+  const shown = () => folders.evaluateAll(list => list.map(each => each.dataset.folder));
+  const [first, second] = await shown();
+  // Closed, both are in view.
+  for (const at of [0, 1]) await folders.nth(at).locator('[aria-expanded="true"]').first().click();
+  await folders.nth(0).scrollIntoViewIfNeeded();
+  const at = await folders.nth(0).getByTitle('Drag to reorder').first().boundingBox();
+  const over = await folders.nth(1).boundingBox();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, over.y + over.height * 0.8, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => (await shown()).slice(0, 2)).toEqual([second, first]);
+  await page.reload();
+  await expect.poll(async () => (await shown()).slice(0, 2)).toEqual([second, first]);
+});

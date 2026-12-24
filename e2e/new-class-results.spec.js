@@ -249,8 +249,12 @@ test('a score changes it at once, and it keeps its place and its pick (B8)', asy
     });
   const was = await top();
   expect(was).toBeGreaterThan(0);
-  await row.locator(`[data-column="${column}"]`).evaluate(cell => cell.closest('[role=grid]').scrollTo(0, 0));
-  await page.keyboard.press('ControlOrMeta+z');
+  // Changed under it, as from another device: Tyler's 8 goes.
+  await page.evaluate(title => {
+    const { id } = window.getAssessments('sci8').find(work => work.title === title);
+    const tyler = window.getStudents('sci8').find(({ lastName }) => lastName === 'Rowe');
+    window.Grader.setPoints('sci8', tyler.id, id, null);
+  }, POINTS);
   await expect(button(page, '7 students scored 8')).toHaveAttribute('aria-pressed', 'true');
   await expect(all).toBeFocused();
   expect(await top()).toBe(was);
