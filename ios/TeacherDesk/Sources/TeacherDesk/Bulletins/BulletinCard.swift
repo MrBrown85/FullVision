@@ -23,8 +23,7 @@ struct BulletinCard: View {
           .fixedSize(horizontal: false, vertical: true)
           .textSelection(.enabled)
       }
-      // The address is the rules', as it stands (shared/data-bulletins.ts, bulletinLinkShown). None for one not safe to open.
-      if let link = bulletin.link, let url = URL(string: link.href) { LinkBox(link: link, url: url) }
+      if let link = bulletin.link { LinkBox(link: link) }
       ForEach(Array(card.files.enumerated()), id: \.offset) { _, file in
         Link(destination: classId.today("/bulletins", ["open": bulletin.id.rawValue])) {
           Text(
@@ -40,10 +39,7 @@ struct BulletinCard: View {
       BulletinFoot(card: card, classId: classId)
     }
     .padding(Look.space4)
-    .background {
-      RoundedRectangle(cornerRadius: Look.radius).fill(Look.surface)
-        .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
-    }
+    .modifier(Paper())
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(card.label), \(card.time)")
   }
@@ -59,37 +55,51 @@ struct BulletinCard: View {
   }
 }
 
-/// The link on a bulletin: its name, the site it really goes to, and what students are asked.
+extension Door.BulletinLink {
+  /// The address to open: the rules' own, letter for letter. Nil when Swift would write it another way, and then it is
+  /// shown and can't be pressed.
+  var opens: URL? {
+    guard let url = URL(string: href, encodingInvalidCharacters: false), ["http", "https"].contains(url.scheme),
+      url.absoluteString == href
+    else { return nil }
+    return url
+  }
+}
+
+/// The link on a bulletin: its name, the site it goes to, and what students are asked.
 private struct LinkBox: View {
   let link: Door.BulletinLink
-  let url: URL
   @State private var isOver = false
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
-    Link(destination: url) {
-      HStack(spacing: Look.space3) {
-        Image(systemName: "link").foregroundStyle(Look.text2).accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 2) {
-          Text(link.name).font(.system(size: Look.textMd)).foregroundStyle(Look.text)
-          Group {
-            Text(link.site)
-            Text(Labels.linkAsks)
-          }
-          .font(.system(size: Look.textXs))
-          .foregroundStyle(Look.text2)
-        }
-        .multilineTextAlignment(.leading)
-        Spacer(minLength: 0)
-      }
-      .padding(.horizontal, Look.space3)
-      .padding(.vertical, Look.space2)
-      .background(isOver ? Look.overlayHover : .clear, in: shape)
-      .overlay { shape.strokeBorder(Look.border) }
-      .contentShape([.interaction, .focusEffect], shape)
+    if let url = link.opens {
+      Link(destination: url) { box }.pointerStyle(.link).onHover { isOver = $0 }
+    } else {
+      box
     }
-    .pointerStyle(.link)
-    .onHover { isOver = $0 }
+  }
+
+  private var box: some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
+    return HStack(spacing: Look.space3) {
+      Image(systemName: "link").foregroundStyle(Look.text2).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(link.name).font(.system(size: Look.textMd)).foregroundStyle(Look.text)
+        Group {
+          Text(link.site)
+          Text(Labels.linkAsks)
+        }
+        .font(.system(size: Look.textXs))
+        .foregroundStyle(Look.text2)
+      }
+      .multilineTextAlignment(.leading)
+      Spacer(minLength: 0)
+    }
+    .padding(.horizontal, Look.space3)
+    .padding(.vertical, Look.space2)
+    .background(isOver ? Look.overlayHover : .clear, in: shape)
+    .overlay { shape.strokeBorder(Look.border) }
+    .contentShape([.interaction, .focusEffect], shape)
   }
 }
 

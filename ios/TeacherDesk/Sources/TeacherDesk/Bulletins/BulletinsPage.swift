@@ -8,6 +8,7 @@ private typealias Labels = Rules.BulletinsLabels
 struct BulletinsPage: View {
   let desk: Desk
   let classId: Door.ClassId
+  @Environment(\.isShowing) private var isShowing
   /// Nil until the class is open.
   @State private var shown: Rules.BulletinsPage?
 
@@ -28,35 +29,25 @@ struct BulletinsPage: View {
     }
     .foregroundStyle(Look.text)
     .focusedSceneValue(\.bulletins, shown)
-    .spoken(shown?.state == .failed ? shown?.feed.empty?.title : nil)
     .task(id: desk.version) {
       guard !desk.isLocked, let now = try? await desk.door.rules.readBulletinsPage(classId), !Task.isCancelled else {
         return
       }
       if shown != now { shown = now }
     }
-    .task(id: desk.isLocked) {
-      if !desk.isLocked { try? await desk.door.followBulletins(classId) }
-    }
-    .onDisappear {
-      // Another class's Bulletins has taken its place, and is being followed: leaving now would stop that.
-      if desk.place == .page(.bulletins), desk.classId != classId { return }
-      Task { try? await desk.door.leaveBulletins() }
+    .task(id: isShowing && !desk.isLocked) {
+      guard isShowing, !desk.isLocked, let ticket = try? await desk.door.followBulletins(classId) else { return }
+      // Until the page goes, the window can't be seen, or the class is locked.
+      while !Task.isCancelled { try? await Task.sleep(for: .seconds(3600)) }
+      try? await desk.door.leaveBulletins(ticket)
     }
   }
 
   @ViewBuilder private func feed(_ page: Rules.BulletinsPage) -> some View {
     if page.state == .coming { ProgressView().frame(maxWidth: .infinity) }
     if let empty = page.feed.empty {
-      ContentUnavailableView {
-        Text(empty.title)
-      } description: {
-        Text(empty.hint)
-      } actions: {
-        if page.state == .failed {
-          Button(Shared.tryAgain) { Task { try? await desk.door.refreshBulletins(classId) } }
-        }
-      }
+      let again = { _ = Task { try? await desk.door.refreshBulletins(classId) } }
+      NothingToShow(title: empty.title, hint: empty.hint, tryAgain: page.state == .failed ? again : nil)
     }
     ForEach(page.feed.sections, id: \.name) { section in
       VStack(alignment: .leading, spacing: Look.space3) {
@@ -85,7 +76,7 @@ private struct BulletinsTop: View {
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(.h1)
         Spacer(minLength: 0)
-        if page.canView {
+        if page.mayViewAsStudent {
           TextLink(Labels.viewAsStudent, classId.today("/bulletins"))
         }
       }
@@ -132,7 +123,6 @@ struct TextLink: View {
 extension Rules.BulletinsPage {
   /// A server with no bulletins takes none.
   var canWrite: Bool { state != .missing }
-  var canView: Bool { state == .here && isPageOn && hasStudents }
 }
 
 extension Door.ClassId {

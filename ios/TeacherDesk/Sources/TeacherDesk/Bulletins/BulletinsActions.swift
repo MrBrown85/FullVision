@@ -10,7 +10,7 @@ struct BulletinsActions: View {
   var body: some View {
     Divider()
     line(Rules.BulletinsLabels.write, ["write": "1"]).disabled(page?.canWrite != true)
-    line(Rules.BulletinsLabels.viewAsStudent, [:]).disabled(page?.canView != true)
+    line(Rules.BulletinsLabels.viewAsStudent, [:]).disabled(page?.mayViewAsStudent != true)
   }
 
   private func line(_ words: String, _ asks: KeyValuePairs<String, String>) -> some View {
