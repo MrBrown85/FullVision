@@ -316,6 +316,22 @@ extension DashboardTests {
     #expect(try await desk.door.readTermShown(classId) == nil)
   }
 
+  // A6: with the year not chosen, a term's figures are not drawn as if they were the year's.
+  @Test func noFigureIsDrawnWithoutTheYear() async throws {
+    let desk = try await mac.signedIn()
+    let classId = try #require(desk.classId)
+    try await desk.door.showTerm(classId, term: 1)
+    let year = "FullVisionDoor.showYear"
+    _ = try await desk.door.engine.call(
+      "(() => { globalThis.was = \(year); \(year) = () => { throw new Error('Not chosen'); }; })()")
+    let model = DashboardModel(desk, classId)
+    await model.read()
+    #expect(model.shown == nil)
+    _ = try await desk.door.engine.call("(() => { \(year) = globalThis.was; })()")
+    await model.read()
+    #expect(try await model.shown != nil && desk.door.readTermShown(classId) == nil)
+  }
+
   // Part of A7: the class menu is there only while the student list is shut.
   @Test(arguments: [true, false]) func theClassMenuStandsInForTheList(_ isListOpen: Bool) async throws {
     let desk = try await mac.signedIn()
