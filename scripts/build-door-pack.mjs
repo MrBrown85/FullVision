@@ -57,6 +57,7 @@ export async function packDoorForMac() {
         SUPABASE,
         PAGE_STYLES,
         BANK,
+        CROSSWALK,
         ...PREVIEW_STYLES,
       ]),
     ],
