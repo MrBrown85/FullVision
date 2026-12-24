@@ -211,9 +211,10 @@ private struct PrintRubricsShown: View {
   private var picture: some View {
     VStack(spacing: Look.space3) {
       if let shown = model.picture {
-        Image(nsImage: shown).resizable().scaledToFit().frame(maxWidth: 370, maxHeight: 440)
+        Image(nsImage: shown).resizable().scaledToFit()
           .background(.white)
           .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
+          .frame(maxWidth: 370, maxHeight: 440)
           .accessibilityHidden(true)
       }
       HStack(spacing: Look.space3) {

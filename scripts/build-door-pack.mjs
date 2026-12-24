@@ -86,6 +86,8 @@ export const reportPage = css => `<!doctype html>
   <style>
 ${readFileSync(resolve(ROOT, 'app/base.css'), 'utf8')}
 ${css}
+/* A rubric's sheet asks for the app's own letters. */
+:root { --font-base: -apple-system, system-ui, sans-serif; }
   </style>
   <body></body>
 </html>

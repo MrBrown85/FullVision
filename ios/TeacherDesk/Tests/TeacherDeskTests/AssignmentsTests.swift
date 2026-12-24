@@ -8,8 +8,9 @@ import Testing
 
 private typealias Labels = Rules.AssignmentsLabels
 
-/// The Assignments page on the Mac, its first step: the class's work to look at (docs/plans/assignments-parity.md).
-@MainActor
+/// The Assignments page on the Mac: the class's work, and what opens in it (docs/plans/assignments-parity.md). One at a
+/// time: each reads its whole window as VoiceOver would, and would hold up what another is timing.
+@MainActor @Suite(.serialized)
 struct AssignmentsTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -46,32 +47,25 @@ struct AssignmentsTests {
     try await page.shows("Lab 1")
     let card = try #require(try await page.workList().cards.first)
     let open = try #require(try await page.workList(open: [card.id]).cards.first)
-    #expect(!open.means.isEmpty && !page.has(open.means))
+    #expect(!open.means.isEmpty && !page.spoken.words.contains(open.means))
     try await page.fold("Lab 1", open: true)
-    try await page.shows(open.means)
+    try await until { page.spoken.words.contains(open.means) }
     let blocks = try await page.block(of: open)
     #expect(blocks.count == 2)
     for block in blocks { try await page.shows(block.name) }
     try await page.fold("Lab 1", open: false)
-    #expect(!page.has(open.means))
+    #expect(!page.spoken.words.contains(open.means))
   }
 
-  // On the title, where the heading and VoiceOver's button are both under the pointer.
-  @Test func aClickOnATitleCountsOnce() async throws {
-    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
+  // On the title, VoiceOver's button is over the heading. The pointer goes through it, or one click would fold it and
+  // unfold it again. A click made in a test never reaches the heading's own tap, so what is under the pointer is asked.
+  @Test func aPressOnATitleCountsOnce() async throws {
+    let page = try await signedIn(["Lab 1"], modules: ["Unit 1"], students: 2)
     defer { page.close() }
-    let folder = try #require(try await page.workList().folders.first { $0.isOpen && !$0.cards.isEmpty })
-    let card = folder.cards[0].title
-    try await page.shows(card)
-    // A module's name is a box to type in, so its heading is pressed beside it.
-    for (name, across, down, opens) in [(card, 60.0, 22.0, true), (folder.name, 600.0, 15.0, false)] {
-      // Where it will stay, once the class has come.
-      try await until {
-        let was = page.spoken.places[name]
-        try await Task.sleep(for: .milliseconds(100))
-        return was != nil && was == page.spoken.places[name]
-      }
-      try page.click(name, across: across, down: down)
+    try await page.shows("Lab 1")
+    for (name, opens) in [("Lab 1", true), ("Unit 1", false)] {
+      #expect(try !(page.under(name, across: 60, down: 20) is FoldButton.Button))
+      try page.spoken.press(name)
       try await until { page.spoken.isOpen(name) == opens }
       try await Task.sleep(for: .milliseconds(300))
       #expect(page.spoken.isOpen(name) == opens)
@@ -96,8 +90,9 @@ struct AssignmentsTests {
   }
 
   @Test func aClosedFolderIsStillClosedOnTheWayBack() async throws {
-    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
+    let page = try await signedIn(["Lab 1", "Lab 2"], modules: ["Unit 1"], students: 2)
     defer { page.close() }
+    try await page.shows("Lab 2")
     let folder = try #require(try await page.workList().folders.first { $0.isOpen && !$0.cards.isEmpty })
     let card = folder.cards[0]
     try await page.shows(card.title)
@@ -115,8 +110,9 @@ struct AssignmentsTests {
 
   // Closed on another computer, it stays open here until its card is closed.
   @Test func anOpenCardKeepsItsFolderOpen() async throws {
-    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
+    let page = try await signedIn(["Lab 1", "Lab 2"], modules: ["Unit 1"], students: 2)
     defer { page.close() }
+    try await page.shows("Lab 2")
     let folder = try #require(try await page.workList().folders.first { $0.isOpen && $0.cards.count > 1 })
     let card = folder.cards[0]
     try await page.shows(card.title)
@@ -130,8 +126,9 @@ struct AssignmentsTests {
   }
 
   @Test func twoQuickPressesBothCount() async throws {
-    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
+    let page = try await signedIn(["Lab 1", "Lab 2"], modules: ["Unit 1"], students: 2)
     defer { page.close() }
+    try await page.shows("Lab 2")
     let folder = try #require(try await page.workList().folders.first { $0.isOpen && $0.cards.count > 1 })
     let (first, second) = (folder.cards[0].title, folder.cards[1].title)
     try await page.shows(second)
@@ -161,8 +158,9 @@ struct AssignmentsTests {
   }
 
   @Test func theKeyboardGoesDownTheHeadingsAndOpensThem() async throws {
-    let page = try await PageInWindow.demo(mac, at: .page(.assignments))
+    let page = try await signedIn(["Lab 1", "Lab 2"], modules: ["Unit 1"], students: 2)
     defer { page.close() }
+    try await page.shows("Lab 2")
     let folder = try #require(try await page.workList().folders.first)
     try #require(folder.isOpen && !folder.cards.isEmpty)
     try await page.shows(folder.cards[0].title)
@@ -230,7 +228,7 @@ struct AssignmentsTests {
     mac.goOffline()
     try await until { page.desk.isOffline }
     try await page.fold("Only in the Second", open: true)
-    try await page.shows(Labels.overallComment)
+    try await page.shows("Overall comment")
   }
 
   /// Prints how long the page's largest takes, 60 pieces for 30 students. It checks no speed, so it runs only when asked,
@@ -250,14 +248,14 @@ struct AssignmentsTests {
     print("Assignments, 60 pieces: shown in \(shown), a card opened in \(opened)")
   }
 
-  private func signedIn(_ titles: [String], students: Int? = nil, hasOther: Bool = false) async throws
-    -> PageInWindow
-  {
-    try serve(titles, students: students, hasOther: hasOther)
+  private func signedIn(
+    _ titles: [String], modules: [String] = [], students: Int? = nil, hasOther: Bool = false
+  ) async throws -> PageInWindow {
+    try serve(titles, modules: modules, students: students, hasOther: hasOther)
     return PageInWindow(try await mac.signedIn(), at: .page(.assignments))
   }
 
-  /// The stand-in server's class with this work in no module, each piece scored for every student.
+  /// The stand-in server's class with this work, in the first module when there is one, each piece scored for every student.
   private func serve(
     _ titles: [String], modules: [String] = [], students: Int? = nil, hasOther: Bool = false
   ) throws {
@@ -265,7 +263,8 @@ struct AssignmentsTests {
     let (work, people) = (try #require(one.list("assessments").first), one.list("students"))
     func id(_ group: Int, _ index: Int) -> String { String(format: "0a%06d-0000-4000-8000-%012d", group, index) }
     one.book["assessments"] = titles.enumerated().map { index, title in
-      work.merging(["id": id(1, index), "title": title, "display_order": index]) { $1 }
+      let module: Any = modules.isEmpty ? NSNull() : id(4, 0)
+      return work.merging(["id": id(1, index), "title": title, "display_order": index, "module_id": module]) { $1 }
     }
     let count = students ?? people.count
     one.book["students"] = (0..<count).map { index in
@@ -311,17 +310,12 @@ extension PageInWindow {
     spoken.window.contentView?.all(NSTextField.self).first { $0.placeholderString == "Search Students" }
   }
 
-  /// Clicks a heading, so far across from its left and down from its top, with the mouse.
-  func click(_ name: String, across: CGFloat, down: CGFloat) throws {
+  /// The view under the pointer, so far across a heading from its left and down from its top.
+  func under(_ name: String, across: CGFloat, down: CGFloat) throws -> NSView? {
     let (window, box) = (spoken.window, try #require(spoken.places[name]))
     let at = window.convertPoint(fromScreen: NSPoint(x: box.minX + across, y: box.maxY - down))
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      window.sendEvent(
-        try #require(
-          NSEvent.mouseEvent(
-            with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)))
-    }
+    let view = try #require(window.contentView)
+    return view.hitTest(view.superview?.convert(at, from: nil) ?? at)
   }
 
   /// Presses a folder's or a card's heading, and waits for it to be open or closed.

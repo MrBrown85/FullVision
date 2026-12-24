@@ -23,6 +23,23 @@ extension GradebookPictures {
     }
   }
 
+  /// Cards marked with levels, open for the class: on a rubric, for groups, and by competency.
+  @Test(.enabled(if: folder != nil), arguments: [1440, DeskWindow.narrowest])
+  func takesRubricCards(_ width: CGFloat) async throws {
+    let desk = try await PageInWindow.demoDesk(try OneMac())
+    let page = PageInWindow(desk, at: .page(.assignments), size: NSSize(width: width, height: 900))
+    defer { page.close() }
+    let cards = try await page.workList().folders.flatMap(\.cards)
+    for (title, name) in [
+      ("Cell Microscope Lab", "rubric"), ("Light Refraction Lab", "groups"), ("Immune System Quick Check", "codes"),
+    ] {
+      let card = try #require(cards.first { $0.title == title })
+      desk.openWork(WorkLink(classId: try #require(desk.classId), open: card.id))
+      try await Task.sleep(for: .seconds(4))
+      try take(page.spoken.window, "card-\(name)-\(Int(width))")
+    }
+  }
+
   /// Bulk Edit, the Calendar and one student's cards, by day and by night.
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
   func takesAssignmentsViews(_ look: NSAppearance.Name) async throws {
@@ -32,7 +49,7 @@ extension GradebookPictures {
     defer { page.close() }
     for view in [Door.AssignView.bulk, .calendar, .assess] {
       try await desk.door.setAssignView(view)
-      try await Task.sleep(for: .seconds(1.5))
+      try await Task.sleep(for: .seconds(4))
       try take(page.spoken.window, "assignments-\(view.rawValue)-\(day)")
     }
     let first = try #require(try await page.workList().folders.flatMap(\.cards).first { !$0.isDraft })
@@ -57,13 +74,12 @@ extension GradebookPictures {
     edit.did(.takes, true)
     try await takeOne(NewAssessmentSheet(model: edit), desk, look, "form-edit", NSSize(width: 860, height: 1500))
     try await takeOne(RubricBank(model: model), desk, look, "bank", NSSize(width: 1120, height: 700))
-    let rubric = try #require(try await desk.door.readLastRubric(classId))
-    _ = try await desk.door.rules.rubricWindowOpened(classId, id: Door.RubricId(rawValue: rubric))
+    let asked = Rules.BankAsked(isAll: false, search: "", open: [classId])
+    let bank = try await desk.door.rules.readBankShown(classId, asked: asked, hasLoaded: false).bank
+    _ = try await desk.door.rules.rubricWindowOpened(classId, id: try #require(bank.rows.first).id)
     try await takeOne(RubricWindowSheet { false }, desk, look, "editor", NSSize(width: 1100, height: 700))
     let print = PrintRubricsBox(work: PrintWork(classId: classId, assessmentId: card.id)) { _ in }
     try await takeOne(print, desk, look, "print-rubrics", NSSize(width: 860, height: 640))
-    let bring = BringIn(classId: classId) { _ in }
-    try await takeOne(bring, desk, look, "bring-in", NSSize(width: 860, height: 620))
   }
 
   /// How long a card scored on a rubric takes to open for a whole class. It checks no speed.
