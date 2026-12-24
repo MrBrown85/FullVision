@@ -46,7 +46,8 @@ extension GraderTests {
     for sends in [false, true] {
       grader.give(.revise, on: grader.place)
       try await until { page.question?.canPress(Labels.returnForRevision) == true }
-      let box = try #require(page.sheet?.attachedSheet?.contentView?.all(NSTextField.self).first(where: \.isEditable))
+      let boxes = page.sheet?.attachedSheet?.contentView?.all(NSTextField.self).filter(\.isEditable) ?? []
+      let box = try #require(boxes.first)
       page.sheet?.attachedSheet?.makeFirstResponder(box)
       (box.currentEditor() as? NSTextView)?.insertText("Label both", replacementRange: NSRange(location: 0, length: 0))
       try await page.settle()
@@ -131,8 +132,9 @@ extension GraderTests {
   func answersAndKeepsAReflection() async throws {
     let page = try await GraderInWindow(mac, setUp: Self.reflects)
     defer { page.close() }
-    let row = { (id: String) in try #require(page.grid.shown.sheet.rows.firstIndex { $0.student.id.rawValue == id }) }
-    let grader = try await page.open(try row("st10"), "sci8a1")
+    let rows = page.grid.shown.sheet.rows.map(\.student.id.rawValue)
+    let (asker, planner) = (try #require(rows.firstIndex(of: "st10")), try #require(rows.firstIndex(of: "st4")))
+    let grader = try await page.open(asker, "sci8a1")
     let asks = try #require(grader.shown.reflections.first { $0.answer != nil })
     grader.focus = .box(.answer(asks.id))
     try await until { grader.editor != nil }
@@ -152,7 +154,7 @@ extension GraderTests {
     grader.close()
     try await page.isClosed()
 
-    let other = try await page.open(try row("st4"), "sci8a1")
+    let other = try await page.open(planner, "sci8a1")
     let keeps = try #require(other.shown.reflections.first?.keeps)
     let notes = {
       try await page.desk.door.engine.value(
