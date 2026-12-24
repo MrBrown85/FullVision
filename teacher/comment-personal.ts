@@ -32,6 +32,7 @@
    which is empty until something is kept. */
 import { BankReview } from '../shared/data-bank-review.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
+import { SkillWords } from '../shared/comment-skill-words.ts';
 
 export const PersonalBank = (function () {
   'use strict';
@@ -940,21 +941,19 @@ export const PersonalBank = (function () {
     add(st.preferred);
     add(st.preferredName);
     add(st.firstName);
-    names.sort(function (a, b) {
-      return b.length - a.length;
-    });
+    names.sort((a, b) => b.length - a.length);
     var p = null as CpPronouns | null;
     if (f && f.pronounsOnFile && f.pronouns) p = f.pronouns;
     else {
-      var t = String(text || '');
-      var he = /\b(?:he|him|his|himself)\b/i.test(t);
-      var she = /\b(?:she|her|hers|herself)\b/i.test(t);
+      var he = /\b(?:he|him|his|himself)\b/i.test(text || '');
+      var she = /\b(?:she|her|hers|herself)\b/i.test(text || '');
       if (he && !she) p = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
       else if (she && !he) p = { subj: 'she', obj: 'her', poss: 'her', refl: 'herself' };
     }
     var values: Record<string, string> = {};
     TITLE_SLOTS.concat(COMP_SLOTS, ['course', 'standingWord', 'missingCount', 'absentCount']).forEach(function (k) {
-      if (ctx && (ctx as Slots<CbCtx>)[k]) values[k] = (ctx as Slots<CbCtx>)[k];
+      var v = ctx ? (ctx as Slots<CbCtx>)[k] : '';
+      if (v) values[k] = SkillWords.isSkill(k) ? SkillWords.say(v, f && f.pronouns) : v;
     });
     // {strengths} fills with the strongest competencies' skills (the plan's
     // part 3), but the teacher may have named the competency itself; its

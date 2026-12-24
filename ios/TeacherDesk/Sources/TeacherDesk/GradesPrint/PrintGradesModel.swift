@@ -24,6 +24,9 @@ final class PrintGradesModel: Identifiable {
   /// The choices as they were last kept for the class.
   @ObservationIgnored private var kept: Rules.PrintChoices?
 
+  /// The box opening: its choices, and the page it draws on.
+  @ObservationIgnored private var opening: Task<Void, Never>?
+
   init(_ classId: Door.ClassId, shown: [Door.AssessmentId]?) {
     self.classId = classId
     self.shown = shown
@@ -33,9 +36,12 @@ final class PrintGradesModel: Identifiable {
   func read(_ desk: Desk) async {
     let rules = desk.door.rules
     if choices == nil {
-      kept = try? await rules.openPrintBox(classId)
-      paper = await SheetPaper.open(desk.resources)
-      choices = kept
+      // Once, however often it is asked before that is done: a change on its way reads the box again, and a second page
+      // would be the one printed while the first is the one in the window. In no window, it prints nothing.
+      let first = opening ?? Task { await open(desk) }
+      opening = first
+      await first.value
+      if choices == nil { opening = nil }
     }
     guard let asked = choices else { return }
     if asked != kept {
@@ -48,6 +54,12 @@ final class PrintGradesModel: Identifiable {
     guard let box = read else { return }
     self.box = box
     await turn(to: min(page, max(0, box.pages.count - 1)))
+  }
+
+  private func open(_ desk: Desk) async {
+    kept = try? await desk.door.rules.openPrintBox(classId)
+    paper = await SheetPaper.open(desk.resources)
+    choices = kept
   }
 
   func turn(to page: Int) async {

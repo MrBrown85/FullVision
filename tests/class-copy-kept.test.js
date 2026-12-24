@@ -9,10 +9,13 @@ import { ClassCache } from '../shared/class-copies-idb.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
 import { tellData } from '../shared/data-heard.ts';
 
-const [CID, SID, EID, AID] = [1, 11, 21, 31].map(n => `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`);
+const idOf = n => `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const [SID, EID, AID] = [11, 21, 31].map(idOf);
+let CID; // each test's own: what is asked for is counted by class
+let made = 100;
 const TEACHER = 'teacher-1';
 
-let asked, server, queued, fake, was;
+let asked, server, queued, fake, was, isDown, isTyping;
 
 /** The server's class. The mark reached it at version 8. */
 const bundle = version => ({
@@ -50,6 +53,8 @@ const settled = async () => {
 const until = isSo => vi.waitFor(() => expect(isSo()).toBe(true), { timeout: 15_000 });
 
 beforeEach(() => {
+  CID = idOf((made += 1));
+  isDown = isTyping = false;
   [asked, server, queued, fake] = [[], 7, 1, createFakeIndexedDB()];
   globalThis.indexedDB = fake.indexedDB;
   localStorage.clear();
@@ -62,6 +67,8 @@ beforeEach(() => {
     rpc(name, { p_if_version: version } = {}) {
       if (name !== 'get_class_bundle') return Promise.resolve({ data: null, error: null });
       asked.push(version ?? null);
+      if (isTyping) queued = 1;
+      if (isDown) return Promise.resolve({ data: null, error: { message: 'out of order', status: 500 } });
       return Promise.resolve({ error: null, data: version === server ? { not_modified: true } : bundle(server) });
     },
   });
@@ -103,12 +110,47 @@ it(
     expect(downloads()).toBe(2);
 
     // Kept, it is not downloaded again after the next save.
-    queued = 1;
-    tellData('saving');
-    await settled();
-    queued = 0;
-    tellData('saving');
-    await settled();
+    await save();
     expect(downloads()).toBe(2);
   },
 );
+
+/** The teacher types, and it is saved. */
+async function save() {
+  for (queued of [1, 0]) {
+    tellData('saving');
+    await settled();
+  }
+}
+
+it('asks once for a class whose download fails, however many saves follow', { timeout: 40_000 }, async () => {
+  await initData(CID);
+  isDown = true;
+  queued = 0;
+  tellData('saving');
+  await until(() => downloads() === 2);
+  await settled();
+  for (let i = 0; i < 5; i++) await save();
+  expect(downloads()).toBe(2);
+});
+
+it('does not ask again after every save on a device with no room for a copy', { timeout: 40_000 }, async () => {
+  fake.failCommits('QuotaExceededError');
+  await initData(CID);
+  for (let i = 0; i < 8; i++) await save();
+  expect(names()).toBe(false);
+  expect(downloads()).toBe(2);
+});
+
+it('stops asking when each download ends as the teacher is saving again', { timeout: 40_000 }, async () => {
+  isTyping = true;
+  await initData(CID);
+  for (let i = 0; i < 8; i++) await save();
+  expect(names()).toBe(false);
+  expect(downloads()).toBe(4); // the first, and three more
+  // The next whole download, whoever asks, keeps it.
+  [isTyping, queued] = [false, 0];
+  delete _classVersion[CID];
+  await initData(CID);
+  await until(names);
+});
