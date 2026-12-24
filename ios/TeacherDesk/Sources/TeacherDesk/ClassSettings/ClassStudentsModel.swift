@@ -20,8 +20,25 @@ final class ClassStudentsModel {
     let order: Door.StudentSort
   }
 
+  /// One who has left, and "Withdrawn Nov 3, 2026".
+  struct Left: Equatable {
+    let student: Door.Withdrawn
+    let when: String
+  }
+
   let desk: Desk
   let classId: Door.ClassId
+  private(set) var withdrawn: [Left] = []
+  /// What the last import did, until its panel is closed or the teacher leaves.
+  var imported: Rules.ImportDone? { didSet { isOnlyBlanks = false } }
+  /// The table shows only those the import left a blank for.
+  var isOnlyBlanks = false
+  /// Add Student is open.
+  var isAdding = false
+  /// Who is about to be withdrawn, and the question.
+  var leaving: (row: Door.StudentRow, asks: Rules.GradeQuestion)?
+  /// Who has just been, while Undo is offered.
+  private(set) var left: (id: Door.StudentId, says: String)?
   private(set) var columns: [Rules.StudentBox] = []
   private(set) var pronouns: [String] = []
   private(set) var shown: Rules.StudentsTab?
@@ -61,9 +78,54 @@ final class ClassStudentsModel {
         words[row.key] = try await rules.refusalSays((left[row.key] ?? []).map(\.reason))
       }
     }
+    var gone: [Left] = []
+    for student in try await desk.door.readWithdrawn(classId) {
+      gone.append(Left(student: student, when: try await rules.withdrawnOn(student)))
+    }
     // Typed on since, or in another order: that read has its own answer.
     guard !Task.isCancelled, asked.find == find, asked.order == order else { return }
     (shown, places, designations, refusals, says) = (now, now.places, cells, left, words)
+    if withdrawn != gone { withdrawn = gone }
+  }
+
+  /// The rows of the table. A row keeps its name when the server names a new student, so an import's still finds them.
+  var rows: [Door.StudentRow] {
+    let all = shown?.rows ?? []
+    guard isOnlyBlanks, let ids = imported?.blankIds else { return all }
+    return all.filter { row in ids.contains { $0.rawValue == row.key || $0 == row.id } }
+  }
+
+  func isNew(_ row: Door.StudentRow) -> Bool {
+    imported?.addedIds.contains { $0.rawValue == row.key || $0 == row.id } == true
+  }
+
+  // MARK: Leaving and coming back
+
+  func askToWithdraw(_ row: Door.StudentRow) {
+    Task {
+      if let asks = try? await desk.door.rules.askWithdraw(row.fullName) { leaving = (row, asks) }
+    }
+  }
+
+  func withdraw(_ row: Door.StudentRow) {
+    Task {
+      guard (try? await desk.door.withdraw(classId, studentId: row.id)) == true else { return }
+      left = (row.id, (try? await desk.door.rules.withdrawnSays(row.fullName)) ?? "")
+    }
+  }
+
+  func reenrol(_ id: Door.StudentId) {
+    left = nil
+    Task { _ = try? await desk.door.reenrol(classId, studentId: id) }
+  }
+
+  func forgetLeft() { left = nil }
+
+  func open(_ row: Door.StudentRow) {
+    Task {
+      await desk.openClass(classId)
+      desk.place = .student(row.id)
+    }
   }
 
   func tryAgain() { Task { try? await desk.door.readClassAgain(classId) } }

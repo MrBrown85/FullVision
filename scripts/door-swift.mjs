@@ -51,9 +51,19 @@ function labelsSwift() {
   const pages = readdirSync(resolve(ROOT, 'features'))
     .filter(page => existsSync(resolve(ROOT, 'features', page, 'model/labels.ts')))
     .sort()
-    .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`]);
-  return [...pages, ['Shared', 'ui/labels.ts']].flatMap(([name, file]) => {
-    const labels = declared(file).words.get('LABELS') ?? [];
+    .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`, 'LABELS']);
+  // A page with many words keeps some in a file of their own: importLabels.ts, `IMPORT_LABELS`.
+  const parts = pages.flatMap(([name, file]) =>
+    readdirSync(resolve(ROOT, posix.dirname(file)))
+      .filter(each => /^[a-z]+Labels\.ts$/.test(each))
+      .sort()
+      .map(each => {
+        const part = each.replace('Labels.ts', '');
+        return [name + capital(part), `${posix.dirname(file)}/${each}`, `${part.toUpperCase()}_LABELS`];
+      }),
+  );
+  return [...pages, ...parts, ['Shared', 'ui/labels.ts', 'LABELS']].flatMap(([name, file, words]) => {
+    const labels = declared(file).words.get(words) ?? [];
     const lines = labels.map(
       ({ key, value }) => `    public static let ${swiftName(key.name)} = ${JSON.stringify(value.value)}`,
     );

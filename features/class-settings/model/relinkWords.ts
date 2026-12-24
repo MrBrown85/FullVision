@@ -3,7 +3,7 @@ import type { ClassState } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { mapMoves, namesSaid } from './competencies.ts';
 import { LABELS } from './labels.ts';
-import type { Question } from './moves.ts';
+import type { GradeQuestion } from './moves.ts';
 import type { Difference, Replacement, Review } from './relink.ts';
 import { changesOf, hasNewLink, homeOf, plain } from './relink.ts';
 
@@ -69,7 +69,7 @@ export function reviewSaid(review: Review): string {
 export const canApply = (review: Review): boolean => changesOf(review).length > 0;
 
 /** Counted together: everything put back, added and removed. */
-export function askApply(classId: ClassId, state: ClassState, review: Review): Question | null {
+export function askApply(classId: ClassId, state: ClassState, review: Review): GradeQuestion | null {
   const words = mapMoves(
     classId,
     state,

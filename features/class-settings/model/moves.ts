@@ -3,7 +3,7 @@ import type { ClassState } from '../../../data-api/classes.ts';
 import type { GradeMove } from '../../../data-api/classMoves.ts';
 import { LABELS } from './labels.ts';
 
-export interface Question {
+export interface GradeQuestion {
   readonly title: string;
   readonly words: readonly string[];
   /** The button that goes on. The other is `LABELS.cancel`. */
@@ -26,7 +26,7 @@ export function moveQuestion(
   yes: string,
   why: readonly string[],
   moves: readonly GradeMove[] | null,
-): Question | null {
+): GradeQuestion | null {
   if (!moves) return { title, words: [LABELS.cantSayMoves], yes };
   return moves.length ? { title, words: [movesSaid(moves), ...why], yes } : null;
 }
