@@ -321,12 +321,18 @@ test('asks for a quiz’s answers once its class has come, though the page was o
   page,
 }) => {
   const [SECOND, QUIZ] = ['e2e00000-0000-4000-8000-000000000005', 'e2e00000-0000-4000-8000-000000000006'];
-  // A second class, whose load the server holds back.
+  // A second class with its student page on, whose load the server holds back.
   const addSecond = ([first, second, quiz]) => {
     const courses = JSON.parse(localStorage.getItem('gb-courses'));
     courses[second] = { ...courses[first], id: second, name: 'Second Class' };
     localStorage.setItem('gb-courses', JSON.stringify(courses));
-    localStorage.setItem('gb-assessments-' + second, JSON.stringify([quiz]));
+    const parts = {
+      assessments: [quiz],
+      courseconfig: { student_page_enabled: true, return_grades: 'on_return', send_work: true },
+      'bundle-meta': { studentPage: true },
+    };
+    for (const [part, value] of Object.entries(parts))
+      localStorage.setItem(`gb-${part}-${second}`, JSON.stringify(value));
     for (const name of ['quizzes', 'quizCard']) localStorage.setItem('fv-build-' + name, '1');
     const { rpc } = window._supabase;
     const released = new Promise(resolve => (window.__release = resolve));
