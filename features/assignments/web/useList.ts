@@ -20,10 +20,7 @@ export function useList(classId: ClassId) {
   }, [classId, isWaiting, isAway, rest]);
   return {
     list: useDoor(() => readWorkList(classId, asked)),
-    onCard: (id: AssessmentId) => {
-      setAsked(was => pressCard(was, id));
-      askForSentWork(classId).catch(reportError);
-    },
+    onCard: (id: AssessmentId) => setAsked(was => pressCard(was, id)),
     onFolder: (folder: WorkFolder) => {
       setAsked(was => pressFolder(was, folder));
       keepFolderClosed(classId, folder.key, folder.isOpen);
