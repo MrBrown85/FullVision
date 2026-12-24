@@ -20,7 +20,7 @@ import { readMark } from './marks.ts';
 import type { Marking } from './marking.ts';
 import { readMarking } from './marking.ts';
 import { pieceOf } from './piece.ts';
-import { keepReturned } from './returns.ts';
+import { isTakingBack, keepReturned, takeBackNow } from './returns.ts';
 
 /** The newest request on one student's piece, as the data layer has it. Null for none, or one taken back. */
 export function requestOf({ classId, studentId, assessmentId }: Cell): Fields | null {
@@ -183,8 +183,9 @@ const newKey = (): string => crypto.randomUUID();
 export async function askForRevision(cell: Cell, ask: RevisionAsk): Promise<string> {
   const { classId, studentId, assessmentId } = cell;
   if (!mayRevise(classId, studentId, assessmentId)) return FAILED;
-  // The return is the newer choice.
-  keepReturned();
+  // It returns the work, so it settles a waiting Take Back as any Return does (returns.ts).
+  if (isTakingBack(classId, assessmentId, studentId)) keepReturned();
+  else takeBackNow();
   const request = {
     what_to_fix: ask.whatToFix.slice(0, 2000),
     revise_by: ask.reviseBy || null,

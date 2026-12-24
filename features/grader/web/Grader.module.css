@@ -116,7 +116,7 @@
   --side: var(--space-3);
 
   flex: none;
-  width: var(--rubric, 560px);
+  width: var(--rubric, min(clamp(560px, 42vw, 760px), 100% - 540px));
   border-left: 1px solid var(--divider-strong);
 }
 

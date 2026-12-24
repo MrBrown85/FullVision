@@ -69,6 +69,7 @@ export const LABELS = {
   all: 'All',
   returnOne: 'Return',
   returnNext: 'Return & Next',
+  moreReturn: 'More Ways to Return',
   returnNextTip: 'Return, then the next student (Ctrl+Enter or ⌘+Enter)',
   emptyTip: 'Nothing is graded yet.',
   returnUnassessed: 'Return This Grade Now?',

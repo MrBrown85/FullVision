@@ -146,3 +146,19 @@
     min-height: 108px;
   }
 }
+
+/* The words' own ▾ takes no more room than words do. */
+.stands > button {
+  padding: 0;
+  border: 0;
+  line-height: inherit;
+}
+
+/* With no button on the row, there is room for the words beside the grade. */
+@container (width < 559px) {
+  .row:not(:has(.return)) > .stands {
+    flex: 1;
+    justify-content: flex-end;
+    order: 0;
+  }
+}

@@ -161,8 +161,18 @@
     padding: 0 var(--space-2);
   }
 
+  .end {
+    gap: 0;
+  }
+
+  /* ⋯ gives its edge to the name. */
+  .end > button[aria-haspopup]:not([data-large]) {
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+
   .end > .done {
-    padding: 0 var(--space-3);
+    padding: 0 var(--space-2);
   }
 
   /* The name has a line to itself, with the count and what came in under it. */

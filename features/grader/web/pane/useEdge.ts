@@ -104,6 +104,8 @@ export function useEdge(look: Look, total: number) {
     at,
     width: dragged ?? width,
     isDragging: dragged !== null,
+    /** Its usual size, which the styles give it: they keep up with the window as it changes. */
+    isLarge: dragged === null && !view.isSmall && !view[at.place],
     glides,
     toggleOver: () => set({ place: at.place === 'over' ? 'beside' : 'over' }),
     handle: {

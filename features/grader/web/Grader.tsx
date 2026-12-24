@@ -93,7 +93,7 @@ function Page({ grading, shown, from }: Pick<GraderProps, 'from'> & { grading: G
       data-over={over?.isOn || undefined}
       data-dragging={edge?.isDragging || undefined}
       data-glides={edge?.glides || undefined}
-      style={edge ? { '--rubric': `${edge.width}px` } : {}}
+      style={edge && !edge.isLarge ? { '--rubric': `${edge.width}px` } : {}}
     >
       <Dialog ref={page} className={css['page'] ?? ''}>
         <Bar grading={grading} shown={shown} hasWords={hasWords} onOpenWork={openWork} over={over} />
