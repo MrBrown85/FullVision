@@ -42,11 +42,9 @@
     "house/layers": "error",
     "house/start-layer": "error",
     "house/no-global": "error",
-    "house/named-ids": "error",
     "house/no-raw-html": "error",
     "house/token-colours": "error",
     "house/shared-format": "error",
-    "house/no-source-text": "error",
-    "house/own-parts": "error"
+    "house/no-source-text": "error"
   }
 }

@@ -1,0 +1,80 @@
+/* A box to measure its sheet by. */
+.whole {
+  flex: none;
+  width: 100%;
+  container-type: inline-size;
+}
+
+.by {
+  margin-bottom: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+/* Paper, white with dark words in every theme, and at least as tall as a sheet of it. */
+.sheet {
+  min-height: calc(100cqw * 11 / 8.5);
+  padding: max(24px, 7%) max(24px, 8%) max(24px, 5%);
+  background: Canvas;
+  box-shadow: var(--shadow-md);
+  color: CanvasText;
+  color-scheme: only light;
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.sheet p,
+.sheet ul,
+.sheet ol {
+  margin-bottom: 0.6em;
+}
+
+.sheet h1,
+.sheet h2 {
+  margin: 0.8em 0 0.4em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.sheet > :first-child {
+  margin-top: 0;
+}
+
+.sheet h1 {
+  font-size: 1.5em;
+}
+
+.sheet h2 {
+  font-size: 1.2em;
+}
+
+.sheet ul,
+.sheet ol {
+  padding-left: 1.6em;
+}
+
+.sheet table {
+  width: 100%;
+  margin-bottom: 0.8em;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sheet td {
+  padding: 0.35em 0.5em;
+  border: 1px solid GrayText;
+  vertical-align: top;
+}
+
+.sheet sup,
+.sheet sub {
+  font-size: 0.75em;
+  line-height: 0;
+}
+
+/* Its words only: it is never one to follow. */
+.link {
+  text-decoration: underline;
+}

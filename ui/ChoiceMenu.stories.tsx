@@ -52,6 +52,20 @@ export const Large: Story = {
   },
 };
 export const Link: Story = { args: { label: 'Move to… essay.pdf', isLink: true, children: 'Move to…' } };
+export const Counts: Story = {
+  play: open,
+  args: {
+    label: 'Show: All, 26',
+    choices: [
+      { id: 'toReturn', name: 'To Return', count: 3 },
+      { id: 'returned', name: 'Returned', count: 0 },
+      { id: 'all', name: 'All', count: 26 },
+    ],
+    chosen: 'all',
+    action: { name: 'Return 3 Graded', tip: '3 drafts: Avery, Mia and Sam can’t see them yet.', onChoose: () => {} },
+    children: button('All 26'),
+  },
+};
 export const LongChoice: Story = {
   args: { chosen: 'gradeLow', children: button('Sort: Grade, Lowest First') },
   decorators: [Part => <div style={{ display: 'flex', width: 120 }}>{Part()}</div>],

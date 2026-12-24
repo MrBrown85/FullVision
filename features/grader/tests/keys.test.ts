@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { GraderFocus } from '../model/keys.ts';
-import { graderKeyDoes } from '../model/keys.ts';
+import { graderKeyDoes, isReturnKey } from '../model/keys.ts';
 
 const does = (key: string, focus: GraderFocus, isTyped = false) =>
   graderKeyDoes(key, focus, isTyped, false, false, false).does;
@@ -17,7 +17,7 @@ it('changes student on ← and →, but not while typing, in a checklist or unde
   expect(graderKeyDoes('ArrowRight', 'page', false, false, true, false).does).toBe('nothing');
 });
 
-it('saves and goes on with Return in the Score box, and nowhere else (T3)', () => {
+it('saves and goes on with Return in the Score box, and nowhere else (T3, Q6)', () => {
   expect(does('Enter', 'score', true)).toBe('saveNext');
   expect(does('Enter', 'comment', true)).toBe('nothing');
   expect(graderKeyDoes('Enter', 'score', true, false, true, false).does).toBe('saveNext');
@@ -62,4 +62,14 @@ it('gives no grade from a key held down, while the arrows and typing go on (T3 T
   expect(held('ArrowRight', 'page')).toBe('next');
   expect(held('1', 'score')).toBe('nothing');
   expect(held('Enter', 'comment')).toBe('nothing');
+});
+
+it('returns and goes on with ⌘Return from anywhere, but only a Draft already waiting, and once (Q6)', () => {
+  for (const focus of ['page', 'card', 'score', 'comment', 'number', 'check'] as const) {
+    expect(isReturnKey('Enter', focus, true, false, true)).toBe(true);
+    expect(isReturnKey('Enter', focus, true, false, false)).toBe(false);
+    expect(isReturnKey('Enter', focus, true, true, true)).toBe(false);
+    expect(isReturnKey('Enter', focus, false, false, true)).toBe(false);
+  }
+  expect(isReturnKey('Enter', 'question', true, false, true)).toBe(false);
 });

@@ -461,6 +461,20 @@ test('a signed-in teacher’s score is sent, and one typed offline is kept and s
   expect(await sent()).toEqual([]);
   await context.setOffline(false);
   await expect.poll(sent, { timeout: 15_000 }).toEqual([[ben, 6]]);
+
+  // One the server won't take, typed in the Grader, is said by the sync dot alone (grader-parity.md, U7).
+  await page.evaluate(() => {
+    const error = { code: '42501', message: 'permission denied' };
+    window._supabase.rpc = () => Promise.resolve({ data: null, error });
+  });
+  await cell(page, 'Ben Brown', 'Quiz').click();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.type('7');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('nav [data-state]')).toHaveAttribute('data-state', 'problem', { timeout: 15_000 });
+  await expect(page.getByRole('dialog')).toContainText('7 of 10');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.getByRole('dialog')).not.toContainText(/saved/i);
 });
 
 test('an average counts each student once, Excused never, and Missing by the grading style (L1 L2)', async ({

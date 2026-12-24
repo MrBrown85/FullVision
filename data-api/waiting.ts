@@ -64,7 +64,8 @@ export const holdsGrades = kept((classId: ClassId): boolean => {
   const settings = getReturnSettings(classId);
   return settings.student_page && Boolean(GradeState.holds(settings));
 });
-const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
+/** Whether students hand in work for this piece. */
+export const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
   Boolean(GraderWork.workOn(classId, pieceOf(classId, assessmentId))),
 );
 /** Whether work can be sent back for another try. */

@@ -9,7 +9,7 @@ import { appScript } from './helpers/app-source.js';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { readAssessments } from '../data-api/assessments.ts';
 import { setComment } from '../data-api/marks.ts';
-import { readToReturn, returnGrades, takeBackGrades } from '../data-api/returns.ts';
+import { readReturnState, readToReturn, returnGrades, takeBackGrades } from '../data-api/returns.ts';
 import { readStudents } from '../data-api/students.ts';
 import { typeRowLevel } from '../data-api/typed.ts';
 import { undoLast } from '../data-api/undo.ts';
@@ -247,4 +247,13 @@ it('gives an evening’s work and an evening’s question the class’s own day,
   });
   const { cameIn, asked } = readCellWaiting(cid, sid, aid);
   expect([cameIn.day, asked]).toEqual(['Nov 2', 'Nov 2']);
+});
+
+it('says a grade returned in the evening went back that day, not the next one', () => {
+  saveCourseConfig(cid, { ...getCourseConfig(cid), return_grades: 'on_return' });
+  const all = structuredClone(getGradeReturns(cid));
+  all[piece] = { ...all[piece], [elsewhere]: { is_draft: false, returned_at: '2026-11-03T04:30:00Z' } }; // 8:30 pm in BC
+  _persistLoadedField(cid, 'gradeReturns', all);
+  _invalidateAndRerender();
+  expect(readReturnState(cid, elsewhere, piece)).toMatchObject({ stands: 'returned', day: 'Nov 2' });
 });

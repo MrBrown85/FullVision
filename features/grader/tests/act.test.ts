@@ -9,12 +9,13 @@ import {
   markPicked,
   numberLeft,
   plusMinusPicked,
+  rowCommentLeft,
   scoreLeft,
   shownAfter,
   statusPicked,
 } from '../model/act.ts';
 import { openOn } from '../model/queue.ts';
-import { ana, ben, BOX, cell, cy, group, madeDoor, madeMark, madePlace, ROW, single, SIX } from './made.ts';
+import { ana, ben, BOX, cell, cy, group, madeDoor, madeMark, madeMarked, madePlace, ROW, single, SIX } from './made.ts';
 
 beforeEach(() => vi.useFakeTimers({ now: Date.parse('2026-12-23T09:00:00') }));
 afterEach(() => vi.useRealTimers());
@@ -23,7 +24,7 @@ const taking = () => vi.fn(() => ({ saved: true }) as const);
 
 const onLevel = (level: 1 | 2 | 3 | 4, plusMinus: -1 | 0 | 1 = 0): Partial<GraderActs> => ({
   readMark: () => madeMark({ levels: { [ROW]: { level, plusMinus } } }),
-  readMarked: () => ({ keys: { [ROW]: level }, ticked: [] }),
+  readMarked: () => madeMarked({ keys: { [ROW]: level } }),
 });
 
 it('picks a level, and clears the one chosen, with Undo for five seconds (L27, U3)', () => {
@@ -36,6 +37,15 @@ it('picks a level, and clears the one chosen, with Undo for five seconds (L27, U
     change: 'change-1',
   });
   expect(giveRowLevel).toHaveBeenLastCalledWith(cell, ROW, null);
+});
+
+it('says why a level wasn’t cleared, and offers no Undo (U3, M4)', () => {
+  const giveRowLevel = () => ({ saved: false, why: 'locked' }) as const;
+  expect(levelPicked(cell, ROW, 2, madeDoor({ ...onLevel(2), giveRowLevel }))).toEqual({
+    words: 'Not saved. Take off Missing or Excused to change this score.',
+    lasts: 6000,
+    change: null,
+  });
 });
 
 it('saves what a rubric’s own level counts as, and nothing for a key it has no level for (L15, T5)', () => {
@@ -107,6 +117,21 @@ it('saves a comment trimmed, and nothing when it was left as it was (N9)', () =>
   expect(typeComment).not.toHaveBeenCalled();
   commentLeft(cell, ' Better. ', door);
   expect(typeComment).toHaveBeenCalledExactlyOnceWith(cell, 'Better.');
+});
+
+it('saves a row’s comment trimmed, each box its own, and nothing when it was left as it was (N3, N5)', () => {
+  const giveRowComment = taking();
+  const comments = { [ROW]: { comment: 'Add dates.', wentBeyond: '', own: '' } };
+  const door = madeDoor({ giveRowComment, readMarked: () => madeMarked({ comments }) });
+  rowCommentLeft(cell, ROW, 'comment', ' Add dates. ', door);
+  rowCommentLeft(cell, ROW, 'wentBeyond', '  ', door);
+  expect(giveRowComment).not.toHaveBeenCalled();
+  rowCommentLeft(cell, ROW, 'comment', ' ', door);
+  rowCommentLeft(cell, ROW, 'wentBeyond', 'Two sources. ', door);
+  expect(giveRowComment.mock.calls).toEqual([
+    [cell, ROW, 'comment', ''],
+    [cell, ROW, 'wentBeyond', 'Two sources.'],
+  ]);
 });
 
 it('says why a save was refused, but leaves a full device to the sync dot (M4, U7)', () => {

@@ -5,6 +5,7 @@ import { _resolveKnownId } from '../shared/data-pending-ids.ts';
 
 declare const kind: unique symbol;
 type Id<K extends string> = string & { readonly [kind]: K };
+/** A checkbox under one level of a rubric's row. */
 
 export type AssessmentId = Id<'assessment'>;
 export type BulletinId = Id<'bulletin'>;
@@ -17,8 +18,12 @@ export type ClassId = Id<'class'>;
 export type CompetencyId = Id<'competency'>;
 /** A folder of competencies. */
 export type FolderId = Id<'folder'>;
+/** One time work was handed in. */
+export type HandInId = Id<'hand-in'>;
 export type ModuleId = Id<'module'>;
 export type ObservationId = Id<'observation'>;
+/** A page of what was handed in. */
+export type PageId = Id<'page'>;
 /** A question of a quiz. */
 export type QuestionId = Id<'question'>;
 /** What a level is given on: a competency, or a row of a rubric. */
@@ -49,9 +54,11 @@ export const toCheckId = (value: unknown): CheckId => idOf(value, 'check');
 export const toClassId = (value: unknown): ClassId => idOf(value, 'class');
 export const toCompetencyId = (value: unknown): CompetencyId => idOf(value, 'competency');
 export const toFolderId = (value: unknown): FolderId => idOf(value, 'folder');
+export const toHandInId = (value: unknown): HandInId => idOf(value, 'hand-in');
 export const toModuleId = (value: unknown): ModuleId => idOf(value, 'module');
 export const toObservationId = (value: unknown): ObservationId => idOf(value, 'observation');
 export const toQuestionId = (value: unknown): QuestionId => idOf(value, 'question');
+export const toPageId = (value: unknown): PageId => idOf(value, 'page');
 export const toRowId = (value: unknown): RowId => idOf(value, 'row');
 export const toRubricId = (value: unknown): RubricId => idOf(value, 'rubric');
 export const toStarterId = (value: unknown): StarterId => idOf(value, 'starter');

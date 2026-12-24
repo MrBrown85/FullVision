@@ -6,6 +6,7 @@ import { toStudentId } from './ids.ts';
 import './layer.ts';
 import { _groupRowSplit } from '../shared/data-group-rows.ts';
 import { collabGroupLabel, groupGradingUnits } from '../shared/data-scoring.ts';
+import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { everyone } from './students.ts';
 
@@ -34,6 +35,10 @@ export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId
     return { studentId: toStudentId(unit.source), group: textOf(collabGroupLabel(unit.group)), members };
   });
 });
+
+/** Everyone a save or a Return for this student reaches: the group still graded with them, or the student alone. */
+export const gradedWith = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
+  readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];
 
 /** Some of a group's rows are graded for each student, or a member is apart on one. */
 export const hasRowsApart = kept(

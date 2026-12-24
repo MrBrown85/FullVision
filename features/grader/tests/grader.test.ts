@@ -13,7 +13,8 @@ it('closes once its assessment or its student is gone (A17)', () => {
 
 it('names the student and the work, says what it counts as, and when it needs a category (B1, B2, B13, B14)', () => {
   const bar = shown({ ...work({ needsCategory: true }), readCountsAs: () => 'Counts as 12 points.' })?.bar;
-  expect(bar).toMatchObject({ name: 'Ben Bo', title: 'Essay', countsAs: 'Counts as 12 points.', needsCategory: true });
+  expect(bar).toMatchObject({ name: 'Ben Bo', count: '2 of 3', title: 'Essay', needsCategory: true });
+  expect(bar?.countsAs).toBe('Counts as 12 points.');
   expect(shown(work({ title: '' }))?.bar.title).toBe('Assessment');
   expect(shown(work({ scoring: 'dibels', needsCategory: true }))?.bar.needsCategory).toBe(false);
 });

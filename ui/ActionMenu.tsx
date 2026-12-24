@@ -17,14 +17,18 @@ export interface Action {
 export function ActionMenu(props: {
   readonly label: string;
   readonly actions: readonly Action[];
+  /** Joined to the blue button at its left (`main`, with `data-joined`): more ways to do what that does. */
+  readonly isJoined?: boolean;
+  /** For one at the bottom of its page. */
+  readonly opensUp?: boolean;
   readonly children: ReactNode;
 }) {
   return (
     <MenuTrigger>
-      <Button className={css['button'] ?? ''} aria-label={props.label}>
+      <Button className={css[props.isJoined ? 'joined' : 'button'] ?? ''} aria-label={props.label}>
         {props.children}
       </Button>
-      <Popover className={css['menu'] ?? ''} placement="bottom end" offset={4}>
+      <Popover className={css['menu'] ?? ''} placement={props.opensUp ? 'top end' : 'bottom end'} offset={4}>
         <Menu className={css['list'] ?? ''} aria-label={props.label}>
           {props.actions.map(action =>
             action.isOn === undefined ? (

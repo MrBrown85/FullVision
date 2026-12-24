@@ -1,0 +1,193 @@
+// The foot's Return: where the open grade stands with the student, the buttons beside it, and what each does. A press asks
+// first where it should, and says who the page opens next.
+import type { Cell } from '../../../data-api/marks.ts';
+import type { StudentId } from '../../../data-api/ids.ts';
+import type { ReturnState } from '../../../data-api/returns.ts';
+import {
+  readReturned,
+  readReturnLists,
+  readReturnState,
+  readToReturn,
+  returnGrade,
+  returnGrades,
+  returnWords,
+  takeBackGrades,
+  takeBackSoon,
+  TO_UNDO,
+} from '../../../data-api/returns.ts';
+import type { GradeUnit } from '../../../data-api/groups.ts';
+import { readGradeUnits } from '../../../data-api/groups.ts';
+import { readStudents } from '../../../data-api/students.ts';
+import { lastChange } from '../../../data-api/undo.ts';
+import type { GraderTold } from './act.ts';
+import { calledOf } from './act.ts';
+import { LABELS } from './labels.ts';
+import type { GraderPlace } from './queue.ts';
+import { openUnit, studentsOf } from './queue.ts';
+import { stepsShown } from './show.ts';
+
+const DOOR = {
+  lastChange,
+  readGradeUnits,
+  readReturned,
+  readReturnLists,
+  readReturnState,
+  readStudents,
+  readToReturn,
+  returnGrade,
+  returnGrades,
+  returnWords,
+  takeBackGrades,
+  takeBackSoon,
+};
+export type ReturnDoor = typeof DOOR;
+
+/** returnAll is Return N Graded, in Show. */
+export type ReturnAction = 'return' | 'returnNext' | 'returnAll' | 'takeBack';
+
+interface ReturnLine {
+  readonly action: ReturnAction;
+  readonly label: string;
+}
+
+interface ReturnButton extends ReturnLine {
+  /** What it does, or why it is grey. '' where the words beside it say so. */
+  readonly tip: string;
+  readonly isOff: boolean;
+}
+
+export interface GraderReturning {
+  /** "Draft" or "Revising", a mark before the words. '' for none. */
+  readonly mark: string;
+  /** "Saved. Not returned yet.", "Returned Nov 3", or why a revision can't be returned. '' for none. */
+  readonly words: string;
+  /** Under them: "Leo still sees the grade you returned Nov 3." '' for nothing. */
+  readonly stillSees: string;
+  /** Blue, or grey when `isOff`. Null for no button. */
+  readonly button: ReturnButton | null;
+  /** Behind a ▾ beside the button, or beside the words when there is none. Empty for no ▾. */
+  readonly menu: readonly ReturnLine[];
+}
+
+const RETURN = { action: 'return', label: LABELS.returnOne } as const;
+const RETURN_NEXT = {
+  action: 'returnNext',
+  label: LABELS.returnNext,
+  tip: LABELS.returnNextTip,
+  isOff: false,
+} as const;
+
+const onDay = (words: string, day: string): string => (day ? `${words} ${day}` : words);
+
+/** `name`: the student's first name, or the group's. */
+export function returningOf({ stands, day, isGiven, canTakeBack }: ReturnState, name: string): GraderReturning {
+  const takeBack: readonly ReturnLine[] = canTakeBack ? [{ action: 'takeBack', label: LABELS.takeBack }] : [];
+  const none = { mark: '', words: '', stillSees: '', button: null, menu: takeBack };
+  switch (stands) {
+    case 'draft': {
+      const stillSees = isGiven ? `${onDay(`${name} still sees the grade you returned`, day)}.` : '';
+      const said = { mark: LABELS.draft, words: LABELS.draftSaid, stillSees };
+      return { ...said, button: RETURN_NEXT, menu: [RETURN, ...takeBack] };
+    }
+    case 'returned':
+      return { ...none, words: onDay(LABELS.returned, day) };
+    case 'revising':
+      return { ...none, mark: LABELS.revising, words: LABELS.returnedForRevision };
+    case 'empty':
+      return { ...none, button: { ...RETURN, tip: LABELS.emptyTip, isOff: true } };
+    case 'revised':
+      return { ...none, words: LABELS.revisedTip, button: { ...RETURN, tip: '', isOff: true } };
+  }
+}
+
+/** What the screen asks before it goes on. */
+interface GraderQuestion {
+  readonly title: string;
+  readonly message: string;
+  readonly yes: string;
+  /** Yes loses something. */
+  readonly isDanger: boolean;
+}
+
+/** What a press did. */
+export interface GraderReturned {
+  /** Nothing is done yet: asked first. Yes is `returnAgreed` with the same place and action. */
+  readonly question: GraderQuestion | null;
+  /** Who the page opens now. Null to stay. */
+  readonly opens: StudentId | null;
+  readonly told: GraderTold | null;
+}
+
+const takeBackQuestion = (names: readonly string[]): GraderQuestion => ({
+  title: `Take Back ${names.length} Grades?`,
+  message: `${names.join(', ')}. They won’t see these grades or feedback until you return them again.`,
+  yes: `Take Back ${names.length}`,
+  isDanger: true,
+});
+
+/** The mark on the page. */
+const cellOf = ({ classId, assessmentId }: GraderPlace, { studentId }: GradeUnit): Cell => ({
+  classId,
+  assessmentId,
+  studentId,
+});
+
+/** Return N Graded asks, naming them, unless the only ones are on the page. */
+function returnAllQuestion(place: GraderPlace, { members }: GradeUnit, door: ReturnDoor): GraderQuestion | null {
+  const waiting = door.readToReturn(place.classId, place.assessmentId, studentsOf(place, door));
+  if (!waiting || (!waiting.leftOut && waiting.students.every(id => members.includes(id)))) return null;
+  const { label, question } = door.returnWords(waiting.students.length);
+  const message = [waiting.who, waiting.leftOut].filter(Boolean).join(' ');
+  return { title: question, message, yes: label, isDanger: false };
+}
+
+function questionOf(
+  place: GraderPlace,
+  open: GradeUnit,
+  action: ReturnAction,
+  door: ReturnDoor,
+): GraderQuestion | null {
+  if (action === 'returnAll') return returnAllQuestion(place, open, door);
+  const { classId, assessmentId } = place;
+  if (action === 'takeBack') {
+    const { names } = door.readReturned(classId, assessmentId, open.members);
+    return names.length > 1 ? takeBackQuestion(names) : null;
+  }
+  const cell = cellOf(place, open);
+  const state = door.readReturnState(classId, cell.studentId, assessmentId);
+  if (state?.stands !== 'draft' || !state.isUnassessed) return null;
+  const message = `${calledOf(cell, door)} has an answer still to assess.`;
+  return { title: LABELS.returnUnassessed, message, yes: LABELS.returnOne, isDanger: false };
+}
+
+/** One of the foot's buttons or its ▾, Return N Graded in Show, or ⌘Return. What is being typed is saved first. */
+export function returnChose(place: GraderPlace, action: ReturnAction, door: ReturnDoor = DOOR): GraderReturned {
+  const open = openUnit(place, door);
+  const question = open && questionOf(place, open, action, door);
+  return question ? { question, opens: null, told: null } : returnAgreed(place, action, door);
+}
+
+/** Yes to its question. */
+export function returnAgreed(place: GraderPlace, action: ReturnAction, door: ReturnDoor = DOOR): GraderReturned {
+  const { classId, assessmentId } = place;
+  const done: GraderReturned = { question: null, opens: null, told: null };
+  const open = openUnit(place, door);
+  if (!open) return done; // that grade is gone, and the page is closing
+  if (action === 'returnAll') {
+    door.returnGrades(classId, assessmentId, studentsOf(place, door));
+    return done;
+  }
+  if (action !== 'takeBack') {
+    door.returnGrade(cellOf(place, open));
+    return action === 'returnNext' ? { ...done, opens: stepsShown(place, door)[1].studentId } : done;
+  }
+  const { students, names } = door.readReturned(classId, assessmentId, open.members);
+  const [only] = students;
+  if (!only || students.length > 1) {
+    door.takeBackGrades(classId, assessmentId, students);
+    return done;
+  }
+  door.takeBackSoon(classId, assessmentId, only);
+  const words = `Taking back from ${names[0] ?? ''}`;
+  return { ...done, told: { words, lasts: TO_UNDO, change: door.lastChange(classId) } };
+}

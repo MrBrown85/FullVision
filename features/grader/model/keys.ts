@@ -81,3 +81,14 @@ export function graderKeyDoes(
   if (!steps || hasShift) return NOTHING;
   return key === 'ArrowLeft' ? doing('previous') : key === 'ArrowRight' ? doing('next') : NOTHING;
 }
+
+/** ⌘Return or Ctrl+Enter is Return & Next (`returnNext`), from a box too. Asked before graderKeyDoes, which has the key when
+    this is false. `hasDraft`: that button is there and blue, before what is being typed is saved, so a first score still in
+    its box is only saved. `hasCommand`: ⌘ or Ctrl is down, and not ⌥. A key held down returns one grade. */
+export const isReturnKey = (
+  key: string,
+  focus: GraderFocus,
+  hasCommand: boolean,
+  isHeld: boolean,
+  hasDraft: boolean,
+): boolean => key === 'Enter' && hasCommand && hasDraft && !isHeld && focus !== 'question';
