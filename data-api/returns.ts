@@ -8,7 +8,9 @@ import { gradedWith } from './groups.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import {
+  courseDayOf,
   displayNameFirst,
+  formatShortDate,
   getStudents,
   Grader,
   GraderWork,
@@ -20,7 +22,10 @@ import {
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { dropChange, lastChange, remember } from './undo.ts';
-import { draftsAmong, holdsGrades, shortDay, takesWork } from './waiting.ts';
+import { draftsAmong, holdsGrades, takesWork } from './waiting.ts';
+
+/** "Nov 3", by the class's own day: an evening in BC is already the next day in the time the server keeps. */
+const classDay = (classId: ClassId, time: string): string => textOf(formatShortDate(courseDayOf(classId, time)));
 
 const STANDS = ['empty', 'draft', 'returned', 'revising', 'revised'] as const;
 
@@ -52,7 +57,7 @@ export const readReturnState = kept(
     const unassessed = QuizPiece.assessing(classId, assessmentId);
     return {
       stands,
-      day: at && shortDay(classId, at),
+      day: at && classDay(classId, at),
       isGiven,
       isUnassessed: students.some(id => unassessed[id]),
       canTakeBack: !area['revision'] && readReturned(classId, assessmentId, students).students.length > 0,
