@@ -230,7 +230,10 @@ test.describe('in Demo Mode', () => {
 
   test('a class with no students says so, under a heading', async ({ page }) => {
     await openDemo(page);
-    await page.evaluate(() => localStorage.setItem('gb-students-sci8', '[]'));
+    await page.evaluate(() => {
+      localStorage.setItem('gb-students-sci8', '[]');
+      localStorage.setItem('gb-data-wiped', '1'); // or Demo Mode puts its students back
+    });
     await page.goto(NEW_APP + '/reports');
     await expect(page.getByText('No students', { exact: true })).toBeVisible();
     await expect(student(page)).toHaveText('Write Comments');
@@ -250,8 +253,13 @@ test.describe('in Demo Mode', () => {
     await page.reload();
     await expect(rows(page).nth(1)).toBeInViewport();
     await rows(page).nth(1).getByRole('link').click();
-    await expect(rows(page).nth(1).locator('[aria-current]')).toHaveCount(1);
-    await expect(rows(page).nth(1)).toBeHidden();
+    // The list closes over the page, so it is looked for among what is hidden.
+    const second = page
+      .getByRole('complementary', { name: 'Student roster', includeHidden: true })
+      .getByRole('listitem', { includeHidden: true })
+      .nth(1);
+    await expect(second.locator('[aria-current]')).toHaveCount(1);
+    await expect(second).toBeHidden();
     await expect(main(page)).toBeVisible();
     // And one taken out of the class while open here.
     await page.evaluate(gone => {
@@ -428,7 +436,8 @@ test.describe('signed in', () => {
   test('says a class did not load, never that a comment was not written, and Try Again brings it', async ({ page }) => {
     await openSignedIn(page, '/reports', true);
     await expect(page.getByRole('alert')).toContainText('This Class Didn’t Load');
-    await expect(student(page)).toHaveText('Write Comments');
+    // Whoever is in the copy saved on this device still shows, as on every page. Their comment isn't known.
+    await expect(student(page)).toHaveText('Ana Ruiz');
     await expect(page.getByText(/No Comment|No comment yet|No students|Ready/)).toHaveCount(0);
     await page.evaluate(() => (window.__e2eFailReads = false));
     await page.getByRole('button', { name: 'Try Again', exact: true }).click();

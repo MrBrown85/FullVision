@@ -48,8 +48,8 @@ function remembered(
     takeBack: () => {
       putBack(cell, was, left, changed);
       const back = holdNow(cell, was.students);
-      // A score given to the whole work, or cleared, writes over rows it had not changed too.
-      const isSafe = () => isAs(cell, back, changed) && !(isOnRows && !rowId && isNewerBeside(cell, left, changed));
+      // Done again, it writes over what it had not changed too: every row, for the whole work.
+      const isSafe = () => isAs(cell, back, changed) && !(isOnRows && isNewerBeside(cell, left, changed, rowId));
       return () => isSafe() && remembered(cell, write, rowId, isOnRows, holdNow(cell), true).saved;
     },
   });
