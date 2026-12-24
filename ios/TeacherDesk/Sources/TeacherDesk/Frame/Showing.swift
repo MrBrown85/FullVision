@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 extension EnvironmentValues {
-  /// Whether the window can be seen: not minimised, and the app not hidden. A page that asks the server every so often
+  /// Whether the window can be seen: not minimised or closed, and the app not hidden. A page that asks the server every so often
   /// stops while it can't.
   @Entry var isShowing = true
 }
@@ -24,30 +24,37 @@ private struct WindowWatched: NSViewRepresentable {
 
   final class Watcher: NSView {
     var tell: (Bool) -> Void = { _ in }
-    private var isMinimised = false
+    private var isAway = false
     private var isHiddenApp = false
+    private let ofWindow = [
+      NSWindow.didMiniaturizeNotification, NSWindow.willCloseNotification, NSWindow.didDeminiaturizeNotification,
+      NSWindow.didBecomeKeyNotification,
+    ]
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
-      let center = NotificationCenter.default
+      let (center, app) = (NotificationCenter.default, NSApplication.shared)
       center.removeObserver(self)
       guard let window else { return }
-      for name in [NSWindow.didMiniaturizeNotification, NSWindow.didDeminiaturizeNotification] {
-        center.addObserver(self, selector: #selector(heard), name: name, object: window)
-      }
+      for name in ofWindow { center.addObserver(self, selector: #selector(heard), name: name, object: window) }
       for name in [NSApplication.didHideNotification, NSApplication.didUnhideNotification] {
-        center.addObserver(self, selector: #selector(heard), name: name, object: NSApp)
+        center.addObserver(self, selector: #selector(heard), name: name, object: app)
       }
+      (isAway, isHiddenApp) = (window.isMiniaturized, app.isHidden)
+      // Not while the window is being drawn.
+      Task { say() }
     }
 
     @objc private func heard(_ news: Notification) {
       switch news.name {
-      case NSWindow.didMiniaturizeNotification: isMinimised = true
-      case NSWindow.didDeminiaturizeNotification: isMinimised = false
+      case NSWindow.didMiniaturizeNotification, NSWindow.willCloseNotification: isAway = true
       case NSApplication.didHideNotification: isHiddenApp = true
-      default: isHiddenApp = false
+      case NSApplication.didUnhideNotification: isHiddenApp = false
+      default: isAway = false
       }
-      tell(!isMinimised && !isHiddenApp)
+      say()
     }
+
+    private func say() { tell(!isAway && !isHiddenApp) }
   }
 }

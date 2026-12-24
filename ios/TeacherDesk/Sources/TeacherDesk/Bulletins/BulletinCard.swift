@@ -134,7 +134,11 @@ private struct BulletinFoot: View {
     }
     if let seen = bulletin.seen {
       VStack(alignment: .leading, spacing: 5) {
-        Text(seen.notSeen.isEmpty ? seen.words : "\(seen.words) · \(Text(seen.notSeen).bold())")
+        if seen.notSeen.isEmpty {
+          Text(seen.words)
+        } else {
+          Text("\(seen.words) · \(Text(seen.notSeen).bold())")
+        }
         SeenBar(percent: seen.percent)
       }
       .fixedSize()

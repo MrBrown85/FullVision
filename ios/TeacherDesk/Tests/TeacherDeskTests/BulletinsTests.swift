@@ -26,8 +26,9 @@ struct BulletinsTests {
       #expect(page.spoken.words.contains(section.name))
       for card in section.cards {
         let (bulletin, seen) = (card.bulletin, try #require(card.bulletin.seen))
-        #expect(page.has("\(card.label), \(card.time)") && page.has(bulletin.words) && page.has(seen.words))
-        #expect(page.has(seen.notSeen) && page.has(bulletin.reactions))
+        #expect(page.has("\(card.label), \(card.time)") && page.has(bulletin.words))
+        let read = seen.notSeen.isEmpty ? seen.words : "\(seen.words) · \(seen.notSeen)"
+        #expect(page.spoken.words.contains(read) && page.has(bulletin.reactions))
         if let link = bulletin.link { #expect(page.has(link.name) && page.has(link.site)) }
         for file in card.files { #expect(page.has("\(file.name) \(file.pages)")) }
       }
@@ -168,7 +169,7 @@ struct BulletinsTests {
     try await until { mac.server.count("list_bulletins") == 3 }
   }
 
-  enum Away: CaseIterable { case locked, minimised, hidden }
+  enum Away: CaseIterable { case locked, minimised, closed, hidden }
 
   /// Goes away, or comes back. macOS's own news of the window and the app: a test's window is on no screen to minimise.
   private func go(_ away: Away, _ isAway: Bool, _ page: PageInWindow) async throws {
@@ -179,6 +180,9 @@ struct BulletinsTests {
       try await until { page.desk.isLocked == isAway }
     case .minimised:
       let name = isAway ? NSWindow.didMiniaturizeNotification : NSWindow.didDeminiaturizeNotification
+      center.post(name: name, object: page.spoken.window)
+    case .closed:
+      let name = isAway ? NSWindow.willCloseNotification : NSWindow.didBecomeKeyNotification
       center.post(name: name, object: page.spoken.window)
     case .hidden:
       center.post(name: isAway ? NSApplication.didHideNotification : NSApplication.didUnhideNotification, object: NSApp)
