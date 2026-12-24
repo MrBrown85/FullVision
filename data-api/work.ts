@@ -63,9 +63,8 @@ async function readParts(classId: ClassId): Promise<WorkLoad> {
   if (!hasCome(_workRead, classId) && getReturnSettings(classId).student_page) return 'failed';
   if (!getReturnSettings(classId).student_page) return 'off';
   const takesWork = GraderWork.workOnInClass(classId);
-  if (!takesWork) return 'off';
   const [hasQuizzes] = await Promise.all<unknown>([
-    readQuizAnswers(classId),
+    mayHaveQuiz(classId) || readQuizAnswers(classId),
     refreshCourseFeedback(classId, {}),
     _gradeReturnsLoaded(classId) || _refreshGradeReturnsSoon(classId),
   ]);
@@ -95,7 +94,6 @@ const QUIZ_EVERY_MS = 120_000;
 
 /** Whether pieces are still to be asked about, in a class whose work has come. */
 export const hasMoreToAsk = (classId: ClassId): boolean =>
-  GraderWork.workOnInClass(classId) &&
   !inDemoMode() &&
   (loads.get(classId) ?? 'reading') !== 'reading' &&
   hasCome(_workRead, classId) &&
