@@ -62,15 +62,19 @@ async function open(isFirst = false) {
   COURSES[cell.classId] = {};
   localStorage.clear();
   await RecordingDataLive.refresh(cell.classId);
+  return look(cell, isFirst);
+}
+
+function look(cell, isFirst = false) {
   const recording = readRecording(cell.classId, 'e1', 'a1');
   const { moments, isMoved } = readOpened(cell, recording, isFirst);
   const store = makeStore({ moments });
   const comments = makeComments({ cell, recording, isFirst, card: null }, store, () => 0);
-  return { moments: moments.map(({ id, at }) => [id, at]), isMoved, comments };
+  return { moments: moments.map(({ id, at }) => [id, at]), isMoved, comments, cell };
 }
 
 it('moves them to where they fall in the new one, once, and keeps them there', async () => {
-  const { moments, isMoved, comments } = await open();
+  const { moments, isMoved, comments, cell } = await open();
   expect([moments, isMoved]).toEqual([
     [
       ['c1', 5000],
@@ -84,8 +88,14 @@ it('moves them to where they fall in the new one, once, and keeps them there', a
   expect(sent[0].slice(0, 2)).toEqual(['save_recording_comments', 's2']);
   expect(server[0].comments).toEqual(COMMENTS);
 
-  // Deleted since: on another device they don't come back, and nothing is saved by looking.
-  server[1].comments = [];
+  // Deleted, then opened again before the page has asked the server for more.
+  for (const { id } of COMMENTS) comments.remove(id);
+  comments.save();
+  await vi.waitFor(() => expect(sent.at(-1)[2]).toEqual([]));
+  expect(look(cell)).toMatchObject({ moments: [], isMoved: false });
+
+  // On another device they don't come back either, and nothing is saved by looking.
+  expect(server[1].comments).toEqual([]);
   expect(await open()).toMatchObject({ moments: [], isMoved: false });
 });
 

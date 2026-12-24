@@ -310,7 +310,6 @@ export const RecordingDataLive = (function () {
           text: String(c.text || ''),
         }));
       r.comments = clean;
-      r.comments_rev = (r.comments_rev || 0) + 1;
       var key = typeof _newEntryId === 'function' ? _newEntryId() : undefined;
       return write('save_recording_comments', {
         p_submission_id: r.submission_id,

@@ -332,6 +332,9 @@ export interface EarlierMoments {
   readonly areMoved: boolean;
 }
 
+/** Signed in, those moved since the page loaded: the server says so of the rest. */
+const movedHere = new Set<string>();
+
 /** `sentAt`: when it was sent again. Signed in, the server has both sendings' comments. Demo Mode has one list, so what it
     was is kept on this device as they are moved. */
 export function readEarlier(cell: Cell, owner: StudentId, sentAt: string): EarlierMoments {
@@ -341,7 +344,7 @@ export function readEarlier(cell: Cell, owner: StudentId, sentAt: string): Earli
     const first = RecordingDataLive.firstComments(classId, assessmentId, owner);
     return {
       moments: (first?.comments ?? now).map(momentOf),
-      areMoved: !first || first.areSaved || now.length > 0,
+      areMoved: !first || first.areSaved || now.length > 0 || movedHere.has(`${keyOf(cell, owner)}|${sentAt}`),
     };
   }
   const { nowAt, original } = stored(`fv-rec-earlier-${keyOf(cell, owner)}`);
@@ -351,7 +354,10 @@ export function readEarlier(cell: Cell, owner: StudentId, sentAt: string): Earli
 }
 
 export function keepEarlier(cell: Cell, owner: StudentId, nowAt: string, moments: readonly Moment[]): void {
-  if (!inDemoMode()) return;
+  if (!inDemoMode()) {
+    movedHere.add(`${keyOf(cell, owner)}|${nowAt}`);
+    return;
+  }
   const original = moments.map(({ id, at, rowId, text }) => ({ id, at, crit: rowId, text }));
   const ids = moments.map(({ id }) => id);
   _safeLSSet(`fv-rec-earlier-${keyOf(cell, owner)}`, JSON.stringify({ nowAt, original, ids }));
