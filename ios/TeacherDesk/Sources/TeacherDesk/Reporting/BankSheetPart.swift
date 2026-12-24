@@ -29,7 +29,7 @@ struct BankSheet: View {
     let gap: Double
   }
 
-  init(model: WriteCommentsModel, place: Rules.CommentPlace, part: Rules.PartId, gap: Double) {
+  init(model: WriteCommentsModel, place: Rules.CommentPlace, part: Rules.BankPart, gap: Double) {
     (self.model, self.place) = (model, place)
     _ask = State(initialValue: Rules.BankAsk(part: part, isAll: false, search: ""))
     _gap = State(initialValue: gap)

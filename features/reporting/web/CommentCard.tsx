@@ -12,7 +12,7 @@ import { cardOf } from '../model/comments.ts';
 import { hasNoMarks } from '../model/generate.ts';
 import { lengthOf, noMarksFor, ratedSoFar } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
-import type { PartId } from '../model/bank.ts';
+import type { BankPart } from '../model/bank.ts';
 import { BasisBar } from './BasisBar.tsx';
 import css from './CommentCard.module.css';
 import { ApprovedChanges, HabitNote, TwinNote } from './CommentNotes.tsx';
@@ -27,7 +27,7 @@ export function CommentCard(props: {
   readonly tab: string;
   readonly onTab: (tab: string) => void;
   /** Opens the Comment Bank to put a sentence after this many. */
-  readonly onBank: (part: PartId, gap: number, opener: HTMLElement) => void;
+  readonly onBank: (part: BankPart, gap: number, opener: HTMLElement) => void;
 }) {
   const card = cardOf(props.comment, props.reports, props.tab);
   const { earlier, tabs, approved } = card;
@@ -83,7 +83,7 @@ function GenerateButton() {
 
 function ThisReport(props: {
   readonly approvedOn: string;
-  readonly onBank: (part: PartId, gap: number, opener: HTMLElement) => void;
+  readonly onBank: (part: BankPart, gap: number, opener: HTMLElement) => void;
 }) {
   const { desk, studentName, picked } = useWriting();
   const [caret, setCaret] = useState<number | null>(null);

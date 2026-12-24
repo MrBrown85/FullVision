@@ -12,8 +12,8 @@ private struct PagesKept: Decodable {
   let paper: Rules.PaperSize
   let students: [PrintedStudent]
 }
+private struct CopyOpened: Decodable { let paper: Rules.PaperSize }
 private struct PrintedStudent: Decodable {
-  let studentId: String
   let html: String
 }
 
@@ -33,7 +33,9 @@ final class PrintReportsModel {
   private(set) var hasFailed = false
   private(set) var copies: [Door.CopyListed] = []
   /// The printed copy on screen, '' for the reports as they are now.
-  private(set) var copyId = ""
+  var copyId: String { state?.copyId ?? "" }
+  /// Goes up with each copy asked for. One that comes in after another was asked for is not shown.
+  @ObservationIgnored private var copyTurn = 0
   private(set) var copyPaper = Rules.PaperSize.letter
   private(set) var grades: [Door.StudentId: [Door.RosterBadge]] = [:]
   var elsewhere: Rules.WordingElsewhere?
@@ -75,7 +77,7 @@ final class PrintReportsModel {
 
   /// Signing out or quitting asks first while a comment changed on the page isn't saved.
   private func keepUnsaved(_ isUnsaved: Bool) {
-    Task { try? await desk.door.keepUnsaved("report-comment", isKept: isUnsaved) }
+    desk.keepUnsaved("report-comment", isKept: isUnsaved)
   }
 
   func close() {
@@ -117,6 +119,16 @@ final class PrintReportsModel {
 
   func does(_ name: String, _ asked: String...) { Task { await canvas.does(name, asked) } }
 
+  /// A part let go on another goes just above it. Moved down onto the last, it goes last. False when it can't go there.
+  func move(_ key: String, onto other: Rules.PartKey) -> Bool {
+    let movable = (state?.panel.on ?? []).filter(\.canMove).map(\.key)
+    guard let from = movable.firstIndex(where: { $0.rawValue == key }), let to = movable.firstIndex(of: other),
+      from != to
+    else { return false }
+    does("movePart", key, to == movable.count - 1 ? "" : other.rawValue)
+    return true
+  }
+
   // MARK: Messages
 
   func takeBack() {
@@ -132,21 +144,15 @@ final class PrintReportsModel {
 
   // MARK: Copies
 
+  /// Shows a printed copy, or with '' the reports as they are now. Whose pages it opens on, and what closes it, are the web's
+  /// rules (features/print-reports/model/copies.ts).
   func open(copy id: String) async {
-    guard id != copyId else { return }
-    guard !id.isEmpty, let text = try? await desk.door.rules.copyOpened(classId, id: id), !text.isEmpty else {
-      copyId = ""
-      return await canvas.show(copy: "")
-    }
-    let copy = try? JSONDecoder().decode(PagesKept.self, from: Data(text.utf8))
-    (copyId, copyPaper) = (id, copy?.paper ?? .letter)
+    copyTurn += 1
+    let turn = copyTurn
+    let text = id.isEmpty ? "" : (try? await rules.copyOpened(classId, id: id)) ?? ""
+    guard turn == copyTurn else { return }
+    if let copy = try? JSONDecoder().decode(CopyOpened.self, from: Data(text.utf8)) { copyPaper = copy.paper }
     await canvas.show(copy: text)
-    // It opens on the student on screen, or on its first if they aren't in it.
-    if state?.view == .one, let first = copy?.students.first,
-      copy?.students.contains(where: { $0.studentId == state?.shown?.rawValue }) != true
-    {
-      await canvas.does("pickOnly", [first.studentId])
-    }
   }
 
   func didNotPrint() {

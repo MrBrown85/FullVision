@@ -22,7 +22,7 @@ extension GraderTests {
     #expect(boxes.count >= 2)
     for box in boxes { #expect(!box.intersects(message), "\(kind): \(box) \(message)") }
     let button = page.returning
-    #expect((button == nil) == (kind == "benchmark") && button?.intersects(message) != true)
+    #expect((button == nil) == (kind == "benchmark") && button?.intersects(message) != true, "\(page.seen)")
   }
 
   enum Under: CaseIterable { case levelsAtTop, levelsAtBottom, boxAtTop }
@@ -129,7 +129,7 @@ extension GraderInWindow {
   func expectClear(of part: () -> NSRect?, sourceLocation: SourceLocation = #_sourceLocation) throws {
     let (places, message) = (spoken.places, try #require(message))
     for place in [part(), places[Rules.GraderLabels.overallComment], returning] {
-      let place = try #require(place, sourceLocation: sourceLocation)
+      let place = try #require(place, "\(seen)", sourceLocation: sourceLocation)
       #expect(!place.intersects(message), "\(place) \(message)", sourceLocation: sourceLocation)
     }
   }
@@ -141,6 +141,15 @@ extension GraderInWindow {
       try await until { grader.focus == .box(.row(last.rowId, .comment)) && grader.editor != nil }
     }
     try await say(with: grader)
+  }
+
+  /// TEMPORARY: what there is.
+  var seen: String {
+    let menus = (sheet?.contentView?.all(NSPopUpButton.self) ?? []).map {
+      "\($0.menu?.lines ?? []) \($0.title) \($0.accessibilityLabel() ?? "-")"
+    }
+    return
+      "RETURNING \(String(describing: grader?.shown.returning)) MENUS \(menus) PLACES \(spoken.places.keys.filter { $0.contains("eturn") }) "
   }
 
   /// Where Return is, or the menu that says Returned in its place once the grade has gone.

@@ -126,4 +126,36 @@ struct ClassGradingTests {
     await asked.yes()
     #expect(desk.place == .page(.dashboard) && model.draft == nil)
   }
+
+  @Test(
+    "Quitting with changes asks in the page's own words: Keep Editing stays with them all, and Discard lets it quit")
+  func quittingAsks() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let classId = try #require(desk.classId)
+    let page = PageInWindow(desk, at: .classSettings(classId, tab: "grading"))
+    defer { page.close() }
+    try await until { desk.holding != nil }
+    let model = try #require(desk.holding as? GradingModel)
+    try await until { model.now != nil }
+    #expect(!desk.asksToQuit)
+    model.edit()
+    try await until { model.draft != nil }
+    model.type("3", "80")
+    await model.settled()
+    try await until { desk.asksToQuit }
+    let draft = model.draft
+
+    let stays = Task { await desk.mayQuit() }
+    try await until { model.talk.asked != nil }
+    let labels = Rules.ClassSettingsLabels.self
+    #expect(model.talk.asked?.asks.title == labels.discardTitle && model.talk.asked?.no == labels.keepEditing)
+    model.talk.asked?.said?()
+    model.talk.asked = nil
+    #expect(await stays.value == false && model.draft == draft && desk.asksToQuit)
+
+    let goes = Task { await desk.mayQuit() }
+    try await until { model.talk.asked != nil }
+    await model.talk.asked?.yes()
+    #expect(await goes.value && !desk.asksToQuit)
+  }
 }
