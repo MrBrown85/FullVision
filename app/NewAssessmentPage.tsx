@@ -1,5 +1,6 @@
 import { Navigate, useBlocker, useRouter, useSearch } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import type { MouseEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readOpened } from '../data-api/assessmentEdit.ts';
 import type { AssessmentId, ClassId } from '../data-api/ids.ts';
 import { assessmentIdNow, toAssessmentId, toCompetencyId } from '../data-api/ids.ts';
@@ -18,13 +19,14 @@ import { NewAssessment } from '../features/new-assessment/web/NewAssessment.tsx'
 import type { Form, FormFor } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { useNewAssessment } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { Failed } from './Failed.tsx';
-import { goOut } from './goOut.ts';
 import { noteMade } from './justMade.ts';
+import { forgetLeft, leaveForCategories, leftHere } from './leftForm.ts';
 import { Opening } from './Opening.tsx';
 import { CHECK, NOT_LOADED, NOT_OPEN } from './notOpen.ts';
-import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
+import { categoriesAt, NEW_ASSESSMENT_PAGE } from './pages.ts';
 import { say } from './SavedMessage.tsx';
 import { useClassFor } from './useClassFor.ts';
+import type { LeftQuiz } from './useQuizOn.tsx';
 import { useQuizOn } from './useQuizOn.tsx';
 import { useTitle } from './useTitle.ts';
 
@@ -70,11 +72,13 @@ const classOf = (search: unknown): unknown => fieldsOf(search)['course'];
 function useLeave(form: Form, mayLeave: () => Promise<boolean>) {
   const router = useRouter();
   const isSaved = useRef(false);
+  const isKept = useRef(false);
   useBlocker({
     // Help opening beside the form is a move too, to the same page.
     shouldBlockFn: async ({ current, next }) =>
       (next.pathname !== current.pathname || classOf(next.search) !== classOf(current.search)) &&
       !isSaved.current &&
+      !isKept.current &&
       !(await mayLeave()),
     enableBeforeUnload: false,
   });
@@ -98,13 +102,22 @@ function useLeave(form: Form, mayLeave: () => Promise<boolean>) {
     if (!form.editing) noteMade(form.draft.id);
     leave();
   };
-  return { leave, leaveSaved };
+  const leaveKept = (event: MouseEvent<HTMLAnchorElement>, quiz: LeftQuiz, isTyped: boolean) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return; // a tab of its own leaves nothing
+    event.preventDefault();
+    isKept.current = true;
+    leaveForCategories(router.history, { form: form.form, quiz }, isTyped);
+  };
+  return { leave, leaveSaved, leaveKept };
 }
 
 function ForClass(props: FormFor) {
-  const form = useNewAssessment({ ...props, say });
-  const quiz = useQuizOn(form, props.link.quizScoring !== undefined);
-  const { leave, leaveSaved } = useLeave(form, quiz.mayLeave);
+  const router = useRouter();
+  const [left] = useState(() => leftHere(router.history, props.classId));
+  useEffect(forgetLeft, []);
+  const form = useNewAssessment({ ...props, kept: left?.form, say });
+  const quiz = useQuizOn(form, props.link.quizScoring !== undefined, left?.quiz ?? null);
+  const { leave, leaveSaved, leaveKept } = useLeave(form, quiz.mayLeave);
   const { classId } = props;
   if (form.readiness === 'coming') return <Opening />;
   if (form.readiness === 'not allowed')
@@ -129,8 +142,8 @@ function ForClass(props: FormFor) {
         quiz.onSaved(work.saved.id);
         leaveSaved(work, isMore);
       }}
-      onOut={event => goOut(event, quiz.mayLeave)}
-      categoriesPage={todayAt('/dashboard', { course: form.classId, manage: 'grading' })}
+      onCategories={event => leaveKept(event, quiz.left(), form.isTyped || quiz.isTyped)}
+      categoriesPage={categoriesAt(form.classId)}
     />
   );
 }

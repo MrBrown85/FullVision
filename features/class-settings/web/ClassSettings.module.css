@@ -125,12 +125,6 @@
   outline-offset: -2px;
 }
 
-.link {
-  color: var(--link);
-  font-size: var(--text-base);
-  font-weight: 500;
-}
-
 /* A finger's room, on an upright iPad and a touch laptop. */
 @media (pointer: coarse) {
   .button,

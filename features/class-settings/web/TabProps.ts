@@ -15,8 +15,8 @@ export type Say = (words: string, onUndo?: () => void) => void;
 /** What every tab is given. The class is read, and another one starts the tab afresh. */
 export interface TabProps {
   readonly of: ClassDetails;
-  /** Today's Class Settings, on this class and tab. */
-  readonly today: string;
+  /** Where students open their page, and the help site is: "https://fullvision.ca". */
+  readonly site: string;
   readonly looking: Looking;
   readonly onLook: (looking: Looking) => void;
   /** The page's one question and one message. */

@@ -11,6 +11,7 @@ import { tabOf } from '../features/class-settings/model/tabs.ts';
 import { ClassSettings, NewClassPage } from '../features/class-settings/web/ClassSettings.tsx';
 import { Breadcrumb } from '../ui/Breadcrumb.tsx';
 import css from './ClassSettingsPage.module.css';
+import { useLeftForm } from './leftForm.ts';
 import { NoClasses } from './NoClasses.tsx';
 import { CLASS_SETTINGS_PAGE, STUDENT_PAGE, todayAt } from './pages.ts';
 import { Shell } from './Shell.tsx';
@@ -42,7 +43,7 @@ function useGuard(): (mayLeave: MayLeave) => void {
 const Frame = (props: { readonly here: string; readonly whose?: string | undefined; readonly children: ReactNode }) => (
   <div className={css['page']}>
     <div className={css['path']}>
-      <Breadcrumb dashboard="/dashboard" here={props.here} whose={props.whose} />
+      <Breadcrumb dashboard="/dashboard" here={props.here} from={useLeftForm()} whose={props.whose} />
     </div>
     {props.children}
   </div>
@@ -134,7 +135,7 @@ export function ClassSettingsPage() {
               if (now) go(now, 'details');
             }}
             onNew={startNew}
-            todayAt={todayAt}
+            site={todayAt('')}
           />
         </Frame>
       ) : (

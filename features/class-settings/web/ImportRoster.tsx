@@ -58,7 +58,7 @@ type ClassList = ReturnType<typeof useClassList>;
 interface ImportProps {
   readonly classId: ClassId;
   readonly list: ClassList;
-  readonly today: string;
+  readonly site: string;
   readonly onDone: (imported: Imported) => void;
 }
 
@@ -98,18 +98,13 @@ const Template = ({ look }: { readonly look: 'link' | 'button' }) => (
     {LABELS.downloadTemplate}
   </a>
 );
-const Guide = ({ today, children }: { readonly today: string; readonly children: string }) => (
-  <a
-    className={css['link']}
-    href={new URL('/help/get-a-class-list-from-myeducation-bc', today).href}
-    target="_blank"
-    rel="noopener"
-  >
+const Guide = ({ site, children }: { readonly site: string; readonly children: string }) => (
+  <a className={css['link']} href={`${site}/help/get-a-class-list-from-myeducation-bc`} target="_blank" rel="noopener">
     {children}
   </a>
 );
 
-const MyEdSteps = ({ today }: { readonly today: string }) => (
+const MyEdSteps = ({ site }: { readonly site: string }) => (
   <div>
     <h3>{LABELS.getList}</h3>
     <ol>
@@ -127,13 +122,13 @@ const MyEdSteps = ({ today }: { readonly today: string }) => (
         Select the printer icon, then <strong>CSV</strong>. It goes to your Downloads folder.
       </li>
     </ol>
-    <Guide today={today}>{LABELS.showMe}</Guide>
+    <Guide site={site}>{LABELS.showMe}</Guide>
   </div>
 );
 
 /** In place of the table, in a class with no students. */
 export function ImportFirst(props: ImportProps & { readonly onType: () => void }) {
-  const { list, today, onType } = props;
+  const { list, site, onType } = props;
   if (list.read) return <Chosen key={list.read.turn} {...props} read={list.read} />;
   return (
     <section className={css['first']} aria-label={LABELS.addYourStudents}>
@@ -146,7 +141,7 @@ export function ImportFirst(props: ImportProps & { readonly onType: () => void }
         <p className={css['hint']}>{LABELS.notUploaded}</p>
       </DropPlace>
       <div className={css['side']}>
-        <MyEdSteps today={today} />
+        <MyEdSteps site={site} />
         <div>
           <h3>{LABELS.noList}</h3>
           <p>{LABELS.aboutTemplate}</p>
@@ -165,7 +160,7 @@ export function ImportFirst(props: ImportProps & { readonly onType: () => void }
 
 /** Under the bar, in a class with students. */
 export function ImportAgain(props: ImportProps) {
-  const { list, today } = props;
+  const { list, site } = props;
   const choose = useRef<HTMLButtonElement>(null);
   useEffect(() => choose.current?.focus(), []);
   if (list.read) return <Chosen key={list.read.turn} {...props} read={list.read} />;
@@ -175,7 +170,7 @@ export function ImportAgain(props: ImportProps) {
         <div className={css['words']}>
           <strong>{LABELS.dropAgain}</strong>
           <span className={css['hint']}>
-            {LABELS.matched} <Guide today={today}>{LABELS.getMyEdList}</Guide>
+            {LABELS.matched} <Guide site={site}>{LABELS.getMyEdList}</Guide>
           </span>
         </div>
         <Template look="link" />

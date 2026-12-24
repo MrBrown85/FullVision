@@ -31,12 +31,14 @@ export interface FormFor {
   readonly link: FormLink;
   /** The work to change. Null for a new one. */
   readonly edit: AssessmentId | null;
+  /** The form as it was left, on a return to it. */
+  readonly kept?: AssessmentForm | undefined;
   /** Says what was saved while the form is open, over the page. */
   readonly say?: Asks['say'];
 }
 
-const opening = ({ classId, link, edit }: FormFor): AssessmentForm =>
-  (edit && openEdit(classId, edit)) || openForm(classId, link);
+const opening = ({ classId, link, edit, kept }: FormFor): AssessmentForm =>
+  (kept ?? (edit && openEdit(classId, edit))) || openForm(classId, link);
 
 /** An assessment being filled in, for the class it was opened on. The page asks `mayLeave` before it goes anywhere
     else. */
@@ -69,6 +71,7 @@ export function useNewAssessment(about: FormFor) {
     ask,
     /** "Created Lab 1.", until the next change. */
     said,
+    isTyped,
     /** Asks before what was typed is lost, wherever the teacher is going. */
     mayLeave: async () => !isTyped || ask({ ...discardQuestion(draft, editing !== null), ...DISCARD }),
     problemAt: stops.problemAt,
