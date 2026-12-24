@@ -9,6 +9,8 @@ type Id<K extends string> = string & { readonly [kind]: K };
 
 export type AssessmentId = Id<'assessment'>;
 export type BulletinId = Id<'bulletin'>;
+/** A photo or a PDF on a bulletin. */
+export type BulletinFileId = Id<'bulletin file'>;
 export type CategoryId = Id<'category'>;
 /** Something done to the scores that can be taken back. */
 export type ChangeId = Id<'change'>;
@@ -55,6 +57,7 @@ export const observationIdNow = (id: ObservationId): ObservationId =>
 /** The id a student or a piece of work goes by now, for a screen that took it before the server named it. */
 export const studentIdNow = (id: StudentId): StudentId => toStudentId(_resolveKnownId('student', id));
 export const toAssessmentId = (value: unknown): AssessmentId => idOf(value, 'assessment');
+export const toBulletinFileId = (value: unknown): BulletinFileId => idOf(value, 'bulletin file');
 export const toBulletinId = (value: unknown): BulletinId => idOf(value, 'bulletin');
 export const toCategoryId = (value: unknown): CategoryId => idOf(value, 'category');
 export const toChangeId = (value: unknown): ChangeId => idOf(value, 'change');
