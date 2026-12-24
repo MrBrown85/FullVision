@@ -7,9 +7,10 @@ import { loadAnswers } from '../data-api/commentVoice.ts';
 import { loadAttendance } from '../data-api/commentSaved.ts';
 import { loadCommentEngine } from '../data-api/commentEngine.ts';
 import { loadOwn } from '../data-api/ownSentences.ts';
-import { readRoster } from '../data-api/roster.ts';
+import { readReportRoster } from '../data-api/reportRoster.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { keepLastStudent, showReport } from '../data-api/reportComments.ts';
+import type { Student } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { emptyOf, NO_STUDENTS } from '../features/reporting/model/empty.ts';
 import { LABELS } from '../features/reporting/model/labels.ts';
@@ -21,8 +22,10 @@ import { Reporting } from '../features/reporting/web/Reporting.tsx';
 import { useWriteComments } from '../features/reporting/web/useWriteComments.ts';
 import type { Ways } from '../features/reporting/web/WriteComments.tsx';
 import { NoStudent, WriteComments } from '../features/reporting/web/WriteComments.tsx';
+import { EditStudent } from '../features/student/web/EditStudent.tsx';
+import { Said } from '../features/student/web/Said.tsx';
 import { NotBuilt } from './NotBuilt.tsx';
-import { CLASS_SETTINGS_PAGE, REPORTING_PAGE, reportingAt, studentAt, todayAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, REPORTING_PAGE, reportingAt, studentAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useLookFilter } from './useLookFilter.tsx';
 import { ListOver } from './useRosterPanel.ts';
@@ -99,10 +102,11 @@ function Comments(props: {
   const telling = useTold();
   const { box, grade } = useGrading(classId, telling);
   const { isNarrowed } = useLookFilter();
+  const [isEditing, setIsEditing] = useState(false);
   const openStudent = (id: StudentId) => props.go(reportingAt(classId, 'questionnaire', id));
   /** The next in the list as it is now, with nobody it hides. */
   const beside = (isDown: boolean) => {
-    const students = readRoster(classId);
+    const students = readReportRoster(classId, page.report);
     const at = students.findIndex(({ id }) => id === student?.id);
     const isIn = (studentId: StudentId) => !isNarrowed || lookOf({ classId, studentId, report: page.report }) !== '';
     return besideOf(students, at, isIn)[isDown ? 'below' : 'above'];
@@ -112,7 +116,7 @@ function Comments(props: {
       <WriteComments
         classId={classId}
         page={page}
-        ways={waysFor(classId, student?.id)}
+        ways={{ ...waysFor(classId, student?.id), editStudent: () => setIsEditing(true) }}
         onStudent={openStudent}
         beside={beside}
         onTab={props.onTab}
@@ -128,14 +132,31 @@ function Comments(props: {
         }
       />
       {box}
+      {student && <Editing classId={classId} student={student} isOpen={isEditing} onOpen={setIsEditing} />}
     </>
   );
 }
 
-const waysFor = (classId: ClassId, student: StudentId | undefined): Ways => ({
+/** The Student page's box, over this one. A change shows in the list and the comment at once. */
+const Editing = (props: {
+  readonly classId: ClassId;
+  readonly student: Student;
+  readonly isOpen: boolean;
+  readonly onOpen: (isOpen: boolean) => void;
+}) => (
+  <Said key={props.student.id}>
+    <EditStudent
+      {...props}
+      studentId={props.student.id}
+      name={props.student.name}
+      shortName={props.student.shortName}
+    />
+  </Said>
+);
+
+const waysFor = (classId: ClassId, student: StudentId | undefined): Omit<Ways, 'editStudent'> => ({
   dashboard: student ? studentAt(classId, student) : '',
   questionnaires: `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage: 'questionnaires', class: classId }).toString()}`,
-  editStudent: todayAt('/student', { id: student ?? '', course: classId }),
 });
 
 /** What only this page needs, asked for as it opens: the sentences, the students' answers, their attendance and the

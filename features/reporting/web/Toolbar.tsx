@@ -19,7 +19,7 @@ export function Toolbar(props: {
     readonly isDone: boolean;
     readonly onApprove: () => void;
     readonly onSources: () => void;
-    readonly editStudent: string;
+    readonly onEdit: () => void;
   } | null;
 }) {
   const { page, doing } = props;
@@ -33,7 +33,7 @@ export function Toolbar(props: {
             <ActionMenu
               label={LABELS.more}
               actions={[
-                { name: LABELS.editStudent, onChoose: () => location.assign(doing.editStudent) },
+                { name: LABELS.editStudent, onChoose: doing.onEdit },
                 { name: LABELS.sources, onChoose: doing.onSources },
               ]}
             >

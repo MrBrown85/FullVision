@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { CommentPlace } from '../../../data-api/commentSaved.ts';
 import { onReviewRead } from '../../../data-api/ownSentences.ts';
-import { readRoster } from '../../../data-api/roster.ts';
+import { readReportRoster } from '../../../data-api/reportRoster.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { approve } from '../model/act.ts';
 import { stopsApproval } from '../model/checks.ts';
@@ -115,7 +115,7 @@ function Sheets(
   },
 ) {
   const { sheet, desk, classId, page, onClose } = props;
-  const order = useDoor(() => readRoster(classId)).map(({ id }) => id);
+  const order = useDoor(() => readReportRoster(classId, page.report)).map(({ id }) => id);
   const report = page.reports.find(({ number }) => number === page.report)?.name ?? '';
   if (sheet !== null && typeof sheet === 'object') {
     return (
@@ -154,13 +154,13 @@ function useDoing(
     if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
     onApprove();
   });
-  return { isDone, onApprove, onSources: () => open('sources'), editStudent: ways.editStudent };
+  return { isDone, onApprove, onSources: () => open('sources'), onEdit: ways.editStudent };
 }
 
 /** Opens Suggested for Your Bank once every comment is approved: after the last, or on coming back to the class. */
 function useReview({ classId, page: { report } }: Props, onReady: () => void) {
   const offer = (isJustDone: boolean) => {
-    if (isReviewReady(classId, report, readRoster(classId), isJustDone)) onReady();
+    if (isReviewReady(classId, report, readReportRoster(classId, report), isJustDone)) onReady();
   };
   const first = useEffectEvent(offer);
   useEffect(() => {
@@ -185,7 +185,12 @@ function approveNow(props: Props & { readonly place: CommentPlace }, offer: (isJ
   }
   const approved = readDesk(place);
   if (approved) noteApproved(approved, shown.student);
-  const next = nextToApprove(place.classId, place.report, readRoster(place.classId), place.studentId);
+  const next = nextToApprove(
+    place.classId,
+    place.report,
+    readReportRoster(place.classId, place.report),
+    place.studentId,
+  );
   if (next) onStudent(next);
   else offer(true);
 }

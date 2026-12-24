@@ -272,3 +272,58 @@ test('is sound for a screen reader, and nothing goes past the side of a narrow w
     expect(past, String(width)).toEqual([]);
   }
 });
+
+test('Edit Student opens the Student page’s own box, and what is saved shows here and in the list (C10)', async ({
+  page,
+}) => {
+  await start(page, { rating: { narrative: 'She sings.' } });
+  await comment(page).press('Enter');
+  await page.keyboard.type(' She paints.');
+  await button(page, 'More').click();
+  await page.getByRole('menuitem', { name: 'Edit Student', exact: true }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit Student' });
+  await edit.getByLabel('Last Name').fill('Adebayo');
+  await edit.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(student(page)).toHaveText('Cece Adebayo');
+  await expect(roster(page)).toContainText('Cece Adebayo');
+  await expect(comment(page)).toHaveText('She sings. She paints.');
+});
+
+test('the Student page and the Dashboard lead here, and back (D18 E3)', async ({ page }) => {
+  await start(page);
+  await page.getByRole('link', { name: 'Student Dashboard ›' }).click();
+  await expect(page).toHaveURL(/\/student\?id=st1&course=sci8/);
+  await page.getByRole('link', { name: /Comment/ }).click();
+  await expect(page).toHaveURL(/\/reports\?course=sci8&tab=questionnaire&student=st1/);
+  await expect(card(page)).toBeVisible();
+  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await page.getByRole('main').locator('a[href^="/reports"]').first().click();
+  await expect(card(page)).toBeVisible();
+});
+
+test('the list’s grades go up to the report’s last day, and are the year so far on other pages (B8 D15)', async ({
+  page,
+}) => {
+  await start(page);
+  // One piece at the top, with no day, and all the rest at the bottom, today: after Term 1 has ended.
+  await page.evaluate(() => {
+    const read = key => JSON.parse(localStorage.getItem(key));
+    const [all, scores] = [read('gb-assessments-sci8'), read('gb-scores-sci8')];
+    const top = all.find(({ id }) => scores.st1.some(({ assessmentId }) => assessmentId === id)).id;
+    const today = new Date().toLocaleDateString('en-CA');
+    for (const each of all) each.date = each.id === top ? '' : today;
+    for (const each of scores.st1) each.score = each.assessmentId === top ? 4 : 1;
+    localStorage.setItem('gb-assessments-sci8', JSON.stringify(all));
+    localStorage.setItem('gb-scores-sci8', JSON.stringify(scores));
+  });
+  await page.reload();
+  const reports = page.getByLabel('Report', { exact: true }).and(page.locator('select'));
+  await reports.selectOption('1');
+  await expect(roster(page).getByText(/^Grades to \w+ \d+$/)).toBeVisible();
+  await page.getByRole('tab', { name: 'Print Reports', exact: true }).click();
+  await expect(rows(page).nth(0)).toContainText('EXT');
+  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard', exact: true }).click();
+  await expect(rows(page).nth(0)).toContainText('EMG');
+  await expect(roster(page).getByText(/^Grades to/)).toHaveCount(0);
+});

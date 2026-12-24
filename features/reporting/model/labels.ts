@@ -32,7 +32,7 @@ export const LABELS = {
 
   // The bar.
   more: 'More',
-  editStudent: 'Edit Student in Today’s FullVision',
+  editStudent: 'Edit Student',
   sources: 'Where This Information Comes From',
   approve: 'Approve and Next ›',
   approveTip: 'Saves this comment to the report card and opens the next student. ⌘ Return',

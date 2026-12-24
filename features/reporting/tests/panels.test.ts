@@ -20,6 +20,7 @@ const note = (id: string, day: string, type: ClassObservation['type'], who = 'no
   day,
   time: '',
   quotedIn: null,
+  followUps: [],
 });
 vi.mock(import('../../../data-api/classObservations.ts'), async load => ({
   ...(await load()),

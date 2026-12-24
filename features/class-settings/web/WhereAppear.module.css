@@ -1,0 +1,64 @@
+.body {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.tabs {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.tab {
+  display: grid;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  text-align: left;
+  cursor: default;
+}
+
+.tab small {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.tab[data-selected] {
+  background: var(--active-light);
+}
+
+.picture {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.sheet {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+
+.sheet th,
+.sheet td {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--divider-subtle);
+  text-align: left;
+}
+
+.here {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+
+.tip {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+}

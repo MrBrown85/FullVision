@@ -1,0 +1,93 @@
+.peek {
+  min-width: 0;
+}
+
+.who {
+  margin-bottom: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--divider-subtle);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.due {
+  white-space: nowrap;
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.title[data-empty] {
+  color: var(--text-3);
+}
+
+.category {
+  justify-self: start;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+
+.way {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  border-radius: 10px;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+/* The first is filled. */
+.way:not(.way ~ .way, [data-line]) {
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.way[data-line] {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.way[data-lit] {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+
+.sub {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

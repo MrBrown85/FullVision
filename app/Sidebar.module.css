@@ -86,6 +86,11 @@
   font-weight: 600;
 }
 
+.gradesTo {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
 .changed {
   flex: none;
   width: 9px;

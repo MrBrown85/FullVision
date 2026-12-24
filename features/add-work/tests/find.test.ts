@@ -6,6 +6,7 @@ const students = ['Zoé Fern', 'Maple Stone', 'Ash Stone', 'Maple Stone'].map((n
   key: `s${at}`,
   studentId: toStudentId(`s${at}`),
   name,
+  className: '',
 }));
 const names = (typed: string) => studentsFor(students, typed).map(({ name }) => name);
 

@@ -1,0 +1,27 @@
+.bubble {
+  display: inline-block;
+  max-width: 68ch;
+  padding: 10px 14px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--bg);
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.whose {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--said);
+  color: var(--said-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.whose[data-you] {
+  background: var(--surface-2);
+  color: var(--text-2);
+}

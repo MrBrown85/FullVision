@@ -1,0 +1,368 @@
+/* minmax(0, 1fr), not 1fr: a long name or a wide strip never widens its column past the others. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 960px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card {
+  composes: paper from './Dashboard.module.css';
+  position: relative;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+/* A chip's tip can run past the card, over the next row. */
+.card:hover,
+.card:focus-within {
+  z-index: 2;
+}
+
+.card[data-flagged] {
+  box-shadow:
+    inset 4px 0 0 var(--priority),
+    var(--shadow-sm);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-3) var(--space-3) 10px;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.name {
+  display: -webkit-box;
+  min-width: 0;
+  margin-right: 3px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* A press anywhere on the card is a press on its name. What has a use of its own sits over it. */
+.name::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  content: '';
+}
+
+.card:hover .name:hover {
+  color: var(--link);
+}
+
+.designation {
+  flex: none;
+  position: relative;
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  background: var(--active-light);
+  color: var(--link);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-weight: 700;
+}
+
+.designation[data-low] {
+  background: var(--priority-light);
+  color: var(--score-1-text);
+}
+
+.iep,
+.mod {
+  flex: none;
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+}
+
+.iep {
+  background: color-mix(in srgb, var(--iep-badge) 12%, transparent);
+  color: var(--notice-text);
+}
+
+.mod {
+  background: color-mix(in srgb, var(--mod-badge) 12%, transparent);
+  color: color-mix(in srgb, var(--mod-badge) 75%, var(--text));
+}
+
+.grade {
+  --back: transparent;
+  --words: var(--text-2);
+
+  flex: none;
+  position: relative;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--back);
+  color: var(--words);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.grade[data-level='1'] {
+  --back: var(--score-1-bg);
+  --words: var(--score-1-text);
+}
+
+.grade[data-level='2'] {
+  --back: var(--score-2-bg);
+  --words: var(--score-2-text);
+}
+
+.grade[data-level='3'] {
+  --back: var(--score-3-bg);
+  --words: var(--score-3-text);
+}
+
+.grade[data-level='4'] {
+  --back: var(--score-4-bg);
+  --words: var(--score-4-text);
+}
+
+.trend {
+  flex: none;
+  color: var(--text-3);
+  font-size: var(--text-md);
+  line-height: 1;
+}
+
+.trend[data-trend='rising'] {
+  color: var(--score-3);
+}
+
+.trend[data-trend='falling'] {
+  color: var(--score-1);
+}
+
+.strip {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  padding: 2px var(--space-3) 10px;
+}
+
+/* Words that read on each level's own colour, in light and in dark. */
+.chip {
+  --back: var(--divider-medium);
+  --words: var(--text-2);
+
+  flex: 1;
+  min-width: 0;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--back);
+  color: var(--words);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 14px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.strip[data-bars] .chip {
+  height: 6px;
+  border-radius: 2px;
+}
+
+.chip[data-level='1'] {
+  --back: var(--score-1);
+  --words: var(--on-mark);
+}
+
+.chip[data-level='2'] {
+  --back: var(--score-2);
+  --words: var(--obs-note-on);
+}
+
+.chip[data-level='3'] {
+  --back: var(--score-3);
+  --words: var(--on-mark);
+}
+
+.chip[data-level='4'] {
+  --back: var(--score-4);
+  --words: var(--on-mark);
+}
+
+.tip {
+  position: absolute;
+  top: 100%;
+  right: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  display: none;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--divider-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  color: var(--text);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.5;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.tip > * {
+  display: block;
+}
+
+.tip b {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.chip:hover .tip,
+.chip:focus-visible .tip {
+  display: block;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-3) 10px;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.flag {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: calc(-1 * var(--space-1));
+  border-radius: var(--radius-xs);
+  color: var(--text-3);
+  font-size: var(--text-md);
+  line-height: 1;
+}
+
+.flag:hover {
+  background: var(--overlay-hover);
+  color: var(--text-2);
+}
+
+.flag[aria-pressed='true'] {
+  color: var(--priority);
+}
+
+/* On a card too narrow for all of it the count goes to a second row that is never shown, and "Last observed 12 days ago"
+   stays whole. */
+.observed {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  gap: 0 5px;
+  min-width: 0;
+  height: 18px;
+  overflow: hidden;
+  color: inherit;
+  white-space: nowrap;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px var(--text-3);
+}
+
+.dot[data-type='strength'] {
+  background: var(--score-3);
+  box-shadow: none;
+}
+
+.dot[data-type='growth'] {
+  background: var(--active);
+  box-shadow: none;
+}
+
+.dot[data-type='concern'] {
+  background: var(--score-2);
+  box-shadow: none;
+}
+
+.dot[data-type='note'] {
+  background: var(--obs-note);
+  box-shadow: inset 0 0 0 1px var(--obs-note-edge);
+}
+
+.when {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.when[data-old] {
+  color: var(--score-2-dark);
+  font-weight: 600;
+}
+
+.missing,
+.notAssessed {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.missing {
+  color: var(--score-1-text);
+}
+
+.missing + .notAssessed {
+  margin-left: 0;
+}

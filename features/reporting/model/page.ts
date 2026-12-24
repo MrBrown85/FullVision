@@ -11,7 +11,7 @@ import {
   readReportShown,
   readSupports,
 } from '../../../data-api/reportComments.ts';
-import { readRoster } from '../../../data-api/roster.ts';
+import { readReportRoster } from '../../../data-api/reportRoster.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { ReadyCount } from './comments.ts';
 import { readyOf } from './comments.ts';
@@ -22,7 +22,7 @@ import { emptyOf, NO_STUDENTS, NOT_FOUND } from './empty.ts';
 const DOOR = {
   readClassState,
   readHasCourses,
-  readRoster,
+  readReportRoster,
   readLastStudent,
   readReports,
   readReportShown,
@@ -31,7 +31,7 @@ const DOOR = {
 };
 export type Reads = typeof DOOR;
 
-interface CommentStudent extends Beside {
+interface CommentStudent extends CommentsBeside {
   readonly student: Student;
   readonly comment: StudentComment;
   /** "she/her", "ELL", "IEP" */
@@ -54,7 +54,7 @@ export interface WriteCommentsPage {
   readonly empty: NothingToRead;
 }
 
-interface Beside {
+interface CommentsBeside {
   /** Whose comment ↑ opens, null for nobody. */
   readonly above: StudentId | null;
   /** Whose comment ↓ opens. Past the last, null, is Print Reports. */
@@ -66,7 +66,7 @@ export function besideOf(
   students: readonly Student[],
   at: number,
   isIn: (student: StudentId) => boolean = () => true,
-): Beside {
+): CommentsBeside {
   const near = (side: readonly Student[]) => side.find(({ id }) => isIn(id))?.id ?? null;
   return { above: near(students.slice(0, at).reverse()), below: near(students.slice(at + 1)) };
 }
@@ -80,7 +80,8 @@ export const studentAsked = (classId: ClassId, course: string, student: string):
 export function readWriteComments(classId: ClassId, asked: string, door: Reads = DOOR): WriteCommentsPage {
   const state = door.readClassState(classId);
   const isKnown = state === 'here' || state === 'offline';
-  const students = door.readRoster(classId);
+  const report = door.readReportShown(classId);
+  const students = door.readReportRoster(classId, report);
   const wanted = asked || door.readLastStudent(classId);
   const id = wanted && studentIdNow(toStudentId(wanted));
   // Nobody else opens in place of the one asked for. The first may stand in for the last one open, once it is known gone.
@@ -89,7 +90,6 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
   const place = at < 0 && mayBeFirst ? 0 : at;
   const student = students[place];
   const isMissing = isKnown && !student && students.length > 0;
-  const report = door.readReportShown(classId);
   const comments = door.readComments(classId, report);
   const comment = student && comments.find(({ studentId }) => studentId === student.id);
   return {

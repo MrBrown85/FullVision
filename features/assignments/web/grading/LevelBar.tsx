@@ -1,0 +1,63 @@
+import type { Line } from '../../model/lines.ts';
+import css from './LevelBar.module.css';
+
+/** A row's levels in one bar. The chosen one has its − and + beside its name, for a mouse; the row takes the keys. */
+export function LevelBar(props: {
+  readonly line: Line;
+  readonly label: string;
+  readonly onPick: (key: number) => void;
+  readonly onSign: (sign: -1 | 1) => void;
+}) {
+  const { levels, signs, isLocked, isMixed } = props.line;
+  return (
+    <div className={css['bar']} role="group" aria-label={props.label} data-locked={isLocked || undefined}>
+      {levels.map(({ key, name, number, level, isChosen, tip }) => (
+        <div
+          key={key}
+          className={css['level']}
+          data-level={isChosen ? level : undefined}
+          data-mixed={(isChosen && isMixed) || undefined}
+        >
+          <button
+            type="button"
+            className={css['pick']}
+            tabIndex={-1}
+            aria-pressed={isChosen}
+            disabled={isLocked}
+            title={tip}
+            onClick={() => props.onPick(key)}
+          >
+            {number && <b>{number}</b>} {name}
+          </button>
+          {isChosen && signs && (
+            <span className={css['signs']}>
+              <SignButton {...signs.minus} words="−" onPress={() => props.onSign(-1)} />
+              <SignButton {...signs.plus} words="+" onPress={() => props.onSign(1)} />
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const SignButton = (props: {
+  readonly label: string;
+  readonly isOn: boolean;
+  readonly isOff: boolean;
+  readonly words: string;
+  readonly onPress: () => void;
+}) => (
+  <button
+    type="button"
+    className={css['sign']}
+    tabIndex={-1}
+    aria-label={props.label}
+    aria-pressed={props.isOn}
+    disabled={props.isOff}
+    title={props.label}
+    onClick={props.onPress}
+  >
+    {props.words}
+  </button>
+);

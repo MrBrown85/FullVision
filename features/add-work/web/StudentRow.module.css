@@ -8,8 +8,24 @@
   box-shadow: inset 0 -0.5px 0 var(--divider-subtle);
 }
 
-.row[data-over='true'] {
+.row[data-over='true'],
+.card[data-over='true'] {
   background: var(--active-light);
+}
+
+.heading {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  background: var(--bg);
+}
+
+.heading,
+.classCard {
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.classCard {
+  grid-column: 1 / -1;
 }
 
 /* Whole, never cut: two students can share the start of a name. */
@@ -20,88 +36,30 @@
   overflow-wrap: anywhere;
 }
 
-.work {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-}
-
-.file {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  max-width: 100%;
-  height: 40px;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--active-light);
-  box-shadow: 0 0 0 1px var(--divider-medium);
-  cursor: grab;
-}
-
-.picture {
-  composes: picture from './File.module.css';
-  width: 26px;
-  height: 34px;
-}
-
-.move {
-  flex: none;
-}
-
-.fileName {
-  composes: name from './File.module.css';
-  min-width: 0;
-}
-
-.pages {
-  color: var(--text-3);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.choose {
-  flex: 1;
-  min-width: 160px;
-  height: 38px;
-  padding: 0 10px;
-  border: 2px dashed var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--bg);
-  color: var(--text-3);
-  font-size: var(--text-sm);
-}
-
-.choose:hover {
-  border-color: var(--text-3);
-  color: var(--text);
-}
-
-.more {
-  flex: none;
-  min-width: 0;
-  height: 32px;
-  padding: 0 var(--space-3);
-}
-
-.row[data-over='true'] .choose {
-  border-color: var(--active);
-  background: var(--active-light);
-  color: var(--link);
-  font-weight: 700;
-}
-
-.note {
-  composes: note from './File.module.css';
-  flex-basis: 100%;
-}
-
 .in {
+  min-width: 0;
+}
+
+.had {
   color: var(--text-3);
   font-size: var(--text-sm);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--divider-medium);
+}
+
+.large {
+  composes: picture from './File.module.css';
+  height: 190px;
+  padding: 0;
 }
 
 /* High Contrast draws no shadows. */
@@ -110,7 +68,7 @@
     border-bottom: 1px solid CanvasText;
   }
 
-  .file {
+  .card {
     border: 1px solid CanvasText;
   }
 }

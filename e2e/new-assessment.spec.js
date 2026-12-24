@@ -6,7 +6,6 @@ import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
-import { addressOf } from './new-gradebook-today.js';
 import { FONTS, useFont } from './wide-font.js';
 
 // The wide font is a style the page's own rules would refuse.
@@ -22,6 +21,11 @@ const scoring = (page, name) => page.getByRole('group', { name: 'Scoring' }).get
 const picker = page => page.getByRole('dialog', { name: 'Choose Competencies' });
 const discard = page => page.getByRole('alertdialog', { name: 'Discard This Assessment?' });
 const column = (page, work) => page.getByRole('columnheader').filter({ hasText: work });
+/** The rubric chosen, whole. */
+const rubricCard = page => page.getByRole('region', { name: 'Rubric', exact: true });
+const start = (page, name) => page.getByRole('tab', { name });
+/** The form's own, after the one of a rubric being written. */
+const cancel = page => button(page, 'Cancel').last();
 const works = page => page.evaluate(() => JSON.parse(localStorage.getItem('gb-assessments-sci8')));
 const chips = page => page.getByRole('button', { name: /^Remove / });
 const madeNow = async page => (await works(page)).at(-1);
@@ -36,7 +40,12 @@ async function openForm(page) {
 test('+ opens the form, Create makes it, and the Gradebook has its column (K5 K13)', async ({ page }) => {
   await openForm(page);
   await expect(title(page)).toBeFocused();
-  await expect(page.getByRole('main').getByRole('heading')).toHaveText(['New Assessment', 'Scoring', 'Competencies']);
+  await expect(page.getByRole('main').getByRole('heading')).toHaveText([
+    'New Assessment',
+    'Scoring',
+    'Competencies',
+    'Student Work',
+  ]);
   await expect(page.getByText('Block A · Science 8')).toBeVisible();
   await expect(page.getByText('Students see this on their page.')).toBeVisible();
   await expect(page.getByText('Students see it as soon as you create it.')).toBeVisible();
@@ -117,11 +126,12 @@ test('each scoring shows only what it needs, and keeps it for a return (K18 K19 
   await openForm(page);
   const last = page.getByText('The same as your last assessment.');
   await expect(last).toBeVisible();
-  await part(page, 'Rubric').selectOption({ index: 1 });
-  const rubric = await part(page, 'Rubric').inputValue();
+  await start(page, /^Choose a Rubric/).click();
+  await button(page, 'Use This Rubric').click();
+  await expect(rubricCard(page)).toContainText('Experimental Design Rubric');
   await scoring(page, 'Points').click();
   await expect(last).toHaveCount(0);
-  await expect(part(page, 'Rubric')).toHaveCount(0);
+  await expect(rubricCard(page)).toHaveCount(0);
   await expect(part(page, 'Max Points')).toHaveValue('100');
   await expect(button(page, '100')).toHaveAttribute('aria-pressed', 'true');
   await button(page, '25').click();
@@ -129,7 +139,7 @@ test('each scoring shows only what it needs, and keeps it for a return (K18 K19 
   await scoring(page, 'Complete/Incomplete').click();
   await expect(part(page, 'Max Points')).toHaveCount(0);
   await scoring(page, 'Rubric').click();
-  await expect(part(page, 'Rubric')).toHaveValue(rubric);
+  await expect(rubricCard(page)).toContainText('Experimental Design Rubric');
   await scoring(page, 'Points').click();
 
   await title(page).fill('Unit Quiz');
@@ -147,12 +157,13 @@ test('a rubric brings its own competencies, which only it can change (K37 T6 T19
   await button(page, 'Use It Again').click();
   const fixed = page.getByText('From the rubric’s criteria. To change them, edit the rubric.');
   await expect(fixed).toBeVisible();
-  await expect(part(page, 'Rubric').locator('option:checked')).toHaveText(/^Experimental Design Rubric/);
+  await expect(rubricCard(page)).toContainText('Experimental Design Rubric');
   await expect(button(page, 'Use It Again')).toHaveCount(0);
-  await expect(part(page, 'Rubric')).toBeFocused();
+  await expect(button(page, 'Pick Another Rubric')).toBeFocused();
   await expect(button(page, '+ Choose Competencies')).toHaveCount(0);
   await expect(chips(page)).toHaveCount(0);
-  await part(page, 'Rubric').selectOption('No Rubric');
+  await button(page, 'Pick Another Rubric').click();
+  await button(page, 'Use No Rubric').click();
   await expect(fixed).toHaveCount(0);
   await expect(chips(page)).not.toHaveCount(0);
 });
@@ -192,23 +203,22 @@ test('competencies are chosen in a window, by folder, search or key (K31 K32 K38
   await expect(heading(page)).toBeVisible();
 });
 
-test('nothing typed leaves at once; otherwise every way out asks first', async ({ page, browserName }) => {
+test('nothing typed leaves at once; otherwise every way out asks first', async ({ page }) => {
   await openDemo(page);
   // The link to today's FullVision is on the new app's own site alone.
   await page.addInitScript(() => Object.defineProperty(window, '__ENV', { value: { TRIAL: true }, writable: false }));
   await page.goto(NEW_APP + '/gradebook');
   await plus(page).click();
-  await button(page, 'Cancel').click();
+  await cancel(page).click();
   await expect(page).toHaveURL(/\/gradebook$/);
   await expect(plus(page)).toBeFocused();
   await plus(page).click();
   await title(page).fill('Half a Quiz');
   const waysOut = [
     () => page.keyboard.press('Escape'),
-    () => button(page, 'Cancel').click(),
+    () => cancel(page).click(),
     () => page.goBack(),
     () => page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click(),
-    () => page.getByRole('link', { name: 'More Options in Today’s FullVision' }).click(),
   ];
   for (const goes of waysOut) {
     await goes();
@@ -231,11 +241,6 @@ test('nothing typed leaves at once; otherwise every way out asks first', async (
   await button(discard(page), 'Discard').click();
   await expect(page).toHaveURL(/\/gradebook$/);
   await expect(column(page, 'Half a Quiz')).toHaveCount(0);
-
-  await plus(page).click();
-  const more = page.getByRole('link', { name: 'More Options in Today’s FullVision' });
-  const { pathname, search } = await addressOf(more, browserName);
-  expect(pathname + search).toBe('/assignments?course=sci8&new=1');
 });
 
 test('a double click on Create makes one, and its second click opens nothing in the Gradebook', async ({ page }) => {
@@ -300,8 +305,8 @@ test('Create stops once at a rubric deleted elsewhere, then goes on without one'
   await page.evaluate(() => window.saveRubrics('sci8', []));
   await create(page).dblclick();
   const words = /^No longer in this class, so taken off here: Experimental Design Rubric/;
-  await expect(part(page, 'Rubric')).toHaveAccessibleDescription(words);
-  await expect(part(page, 'Rubric')).toBeFocused();
+  await expect(start(page, /^Blank Rubric/)).toHaveAccessibleDescription(words);
+  await expect(start(page, /^Blank Rubric/)).toBeFocused();
   await expect(title(page)).toHaveValue('Pond Life Study');
   expect(await works(page)).toHaveLength(before);
   await page.waitForTimeout(600); // a press sooner is part of the first (tests/new-assessment-loading.test.js)
@@ -322,7 +327,7 @@ test('Command+Enter pressed twice in a row stops at the deleted rubric too', asy
   // The page's clock is held, so the second press is soon after the first on any machine.
   await page.clock.pauseAt(Date.now() + 60_000);
   await page.keyboard.press('ControlOrMeta+Enter');
-  await expect(part(page, 'Rubric')).toBeFocused();
+  await expect(start(page, /^Blank Rubric/)).toBeFocused();
   await page.keyboard.press('ControlOrMeta+Enter');
   expect(await works(page)).toHaveLength(before);
   await page.clock.runFor(600);
@@ -382,7 +387,7 @@ test('the Gradebook it goes back to starts fresh, with the new column in view wh
   await expect(button(page, 'Remove Filter: Labs & Investigations')).toHaveCount(0);
   // Only the first time: after a Cancel it opens at its start.
   await plus(page).click();
-  await button(page, 'Cancel').click();
+  await cancel(page).click();
   await expect(page.getByRole('columnheader').nth(1)).toBeInViewport();
   await expect(column(page, 'Unit Quiz')).not.toBeInViewport();
 });
@@ -434,7 +439,7 @@ async function openMadeElsewhere(page) {
 test('a link to a class made on another device waits for the server’s list', async ({ page }) => {
   await openMadeElsewhere(page);
   await page.evaluate(() => window.__list('all'));
-  await expect(page.getByText('Made Elsewhere', { exact: true })).toBeVisible();
+  await expect(page.getByText('Made Elsewhere', { exact: true }).first()).toBeVisible();
   await expect(title(page)).toBeFocused();
 });
 
@@ -491,12 +496,12 @@ test('an address that comes to name another class opens a form for it, and asks 
     await window.switchActiveCourse(mine);
     history.pushState({}, '', `/assignments/new?course=${mine}`);
   }, mine);
-  await expect(page.getByRole('main').getByText('English 9')).toBeVisible();
+  await expect(page.getByRole('main').getByText('English 9').first()).toBeVisible();
   await title(page).fill('Quiz');
   await page.goBack();
   await expect(discard(page)).toBeVisible();
   await button(discard(page), 'Discard').click();
-  await expect(page.getByRole('main').getByText('Made Elsewhere')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Made Elsewhere').first()).toBeVisible();
   await expect(title(page)).toHaveValue('');
 });
 
@@ -636,19 +641,56 @@ test('fits at every width, in a wide font too, with Create always in view', asyn
     }
   // Narrower than the switch for Scoring, which takes a second row.
   await page.setViewportSize({ width: 400, height: 700 });
-  const past = await page
-    .getByRole('main')
-    .evaluate(main =>
-      [...main.querySelectorAll('*')]
-        .filter(el => el.getBoundingClientRect().right > innerWidth + 1)
-        .map(el => el.className),
-    );
+  const past = await page.getByRole('main').evaluate(main =>
+    [...main.querySelectorAll('*')]
+      .filter(el => !el.closest('table') && el.getBoundingClientRect().right > innerWidth + 1) // a rubric scrolls in its card
+      .map(el => el.className),
+  );
   expect(past).toEqual([]);
-  await expect(button(page, 'Cancel')).toBeInViewport({ ratio: 1 });
-  const boxes = [button(page, 'Cancel'), create(page), title(page), part(page, 'Rubric')];
-  const [cancel, make, name, rubric] = await Promise.all(boxes.map(each => each.boundingBox()));
-  expect(cancel.y).toBe(make.y);
+  await expect(cancel(page)).toBeInViewport({ ratio: 1 });
+  const boxes = [cancel(page), create(page), title(page), rubricCard(page)];
+  const [leave, make, name, rubric] = await Promise.all(boxes.map(each => each.boundingBox()));
+  expect(leave.y).toBeLessThanOrEqual(make.y);
   expect(make.x + make.width).toBeCloseTo(400 - 16, 0); // at the right, less the page's edge
   expect(rubric.width).toBeLessThanOrEqual(name.width);
   await expect(create(page)).toBeInViewport({ ratio: 1 });
+});
+
+test('a rubric written on the form is saved with the assessment, and not before (M9 M11 T8)', async ({ page }) => {
+  await openForm(page);
+  const rubrics = () => page.evaluate(() => window.getRubrics('sci8').map(({ name }) => name));
+  const before = await rubrics();
+  await title(page).fill('Pond Life Study');
+  await part(page, 'Category').selectOption('Labs & Investigations');
+  await page.getByRole('textbox', { name: 'Criterion 1, Proficient' }).fill('Names each part.');
+  await cancel(page).click();
+  await button(discard(page), 'Keep Editing').click();
+  expect(await rubrics()).toEqual(before);
+  await create(page).click();
+  await expect(column(page, 'Pond Life Study')).toBeVisible();
+  expect(await rubrics()).toEqual([...before, 'Pond Life Study Rubric']);
+  const { rubricId } = await madeNow(page);
+  const made = await page.evaluate(id => window.getRubricById('sci8', id), rubricId);
+  expect(made).toMatchObject({ name: 'Pond Life Study Rubric', criteria: [{ levels: { 3: 'Names each part.' } }] });
+});
+
+test('a change that moves grades asks first, and Undo puts them back (M7 M12)', async ({ page }) => {
+  await openDemo(page);
+  await page.goto(NEW_APP + '/gradebook');
+  await expect(plus(page)).toBeVisible();
+  const work = (await works(page)).find(({ title }) => title === 'Body Systems Quiz');
+  const now = async () => (await works(page)).find(({ id }) => id === work.id);
+  await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=${work.id}`);
+  await expect(title(page)).toHaveValue('Body Systems Quiz');
+  await button(page, 'Raise the factor').click();
+  await button(page, 'Save Changes').click();
+  const asked = page.getByRole('alertdialog', { name: 'Change the Factor?' });
+  await button(asked, 'Cancel').click();
+  expect(await now()).toEqual(work);
+  await button(page, 'Save Changes').click();
+  await button(asked, 'Save Changes').click();
+  await expect(page.getByText('Changed the Factor of “Body Systems Quiz”.')).toBeVisible();
+  expect((await now()).weight).toBe((work.weight ?? 1) + 0.5);
+  await button(page, 'Undo').click();
+  await expect.poll(now).toEqual(work);
 });

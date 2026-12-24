@@ -35,7 +35,7 @@ export interface StudentPageShown {
   /** The students either side of them, by last name. Null at an end. */
   readonly before: Student | null;
   readonly after: Student | null;
-  /** Write Comments, in today's FullVision. */
+  /** Write Comments, at this student. */
   readonly comments: string;
 }
 

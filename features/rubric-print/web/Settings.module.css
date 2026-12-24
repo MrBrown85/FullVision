@@ -1,0 +1,71 @@
+.copies {
+  composes: row from '../../../ui/PrintBox.module.css';
+}
+
+.copies input {
+  width: 64px;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.printed {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.printed b {
+  color: var(--text);
+}
+
+.picks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 var(--space-2);
+  max-height: 200px;
+  padding: var(--space-2) var(--space-3);
+  overflow-y: auto;
+  font-size: var(--text-sm);
+}
+
+.pick {
+  position: relative;
+  min-height: 26px;
+}
+
+.pick label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.pick small {
+  color: var(--text-2);
+  white-space: nowrap;
+}
+
+.pick small[data-stands='changed'] {
+  color: var(--score-2-text);
+}
+
+/* It shows on the name pointed at, or with the keyboard in it. */
+.pick button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--link);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  opacity: 0;
+}
+
+.pick:is(:hover, :focus-within) button {
+  opacity: 1;
+}

@@ -7,11 +7,11 @@ import {
   Outlet,
   redirect,
 } from '@tanstack/react-router';
-import { AddWorkPage } from './AddWorkPage.tsx';
 import { AssignmentsPage } from './AssignmentsPage.tsx';
 import { BulletinsPage } from './BulletinsPage.tsx';
 import { ClassSettingsPage } from './ClassSettingsPage.tsx';
 import { DashboardPage } from './DashboardPage.tsx';
+import { DeletedNote } from './DeletedNote.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
 import { GradebookPage } from './GradebookPage.tsx';
@@ -26,7 +26,6 @@ import {
   SIGN_IN_PAGE,
   STARTERS_PAGE,
   STUDENT_PAGE,
-  todayAt,
 } from './pages.ts';
 import { QuizzesPage } from './QuizzesPage.tsx';
 import { SettingsPage } from './SettingsPage.tsx';
@@ -39,6 +38,7 @@ const root = createRootRoute({
   component: () => (
     <HelpKeeper>
       <Outlet />
+      <DeletedNote />
     </HelpKeeper>
   ),
   notFoundComponent: () => <Navigate to="/dashboard" replace />,
@@ -56,21 +56,21 @@ const classSettings = createRoute({
 const quizzes = createRoute({ getParentRoute: () => root, path: QUIZZES_PAGE, component: QuizzesPage });
 // Outside the frame too: it has no student list.
 const starters = createRoute({ getParentRoute: () => root, path: STARTERS_PAGE, component: StartersPage });
-const addWork = createRoute({ getParentRoute: () => root, path: ADD_WORK_PAGE, component: AddWorkPage });
+const addWork = createRoute({
+  getParentRoute: () => root,
+  path: ADD_WORK_PAGE,
+  // Few visits need its scan and photo code.
+  component: lazyRouteComponent(() => import('./AddWorkPage.tsx'), 'AddWorkPage'),
+});
 
-/** Today's links to Class Settings are the Dashboard's, with `manage`. Two of them go elsewhere: New Class isn't built
-    here yet. */
+/** Today's links to Class Settings are the Dashboard's, with `manage`. One goes elsewhere. */
 function followManage({ search }: { readonly search: Readonly<Record<string, unknown>> }): void {
   const { manage, class: named, course } = search;
   if (!manage) return;
-  if (manage === 'new') {
-    // oxlint-disable-next-line typescript/only-throw-error -- the router's own way to send someone on
-    throw redirect({ href: todayAt('/dashboard', { manage }) });
-  }
   // oxlint-disable-next-line typescript/only-throw-error -- the router's own way to send someone on
   throw manage === 'starters'
     ? redirect({ to: STARTERS_PAGE })
-    : redirect({ to: CLASS_SETTINGS_PAGE, search: { manage, class: named ?? course } });
+    : redirect({ to: CLASS_SETTINGS_PAGE, search: { manage, ...(manage !== 'new' && { class: named ?? course }) } });
 }
 
 const home = createRoute({
@@ -105,11 +105,26 @@ const newAssessment = createRoute({
   getParentRoute: () => frame,
   path: NEW_ASSESSMENT_PAGE,
   component: NewAssessmentPage,
-  /** The class it is for, and competencies to start with, by their ids with commas between. */
-  validateSearch: (asks: { course?: unknown; competencies?: unknown }) => ({
-    ...(typeof asks.course === 'string' && { course: asks.course }),
-    ...(typeof asks.competencies === 'string' && { competencies: asks.competencies }),
-  }),
+  /** The class it is for, `edit` to change one of its own, and for a new one what it starts with: competencies by their
+      ids with commas between, days as YYYY-MM-DD, and a rubric of
+      the class's by its id. */
+  validateSearch: (
+    asks: Readonly<Record<string, unknown>>,
+  ): {
+    course?: string;
+    edit?: string;
+    competencies?: string;
+    assigned?: string;
+    due?: string;
+    rubric?: string;
+    quiz?: string;
+  } =>
+    Object.fromEntries(
+      ['course', 'edit', 'competencies', 'assigned', 'due', 'rubric', 'quiz'].flatMap(name =>
+        // `quiz=1`, for New Quiz, comes as a number.
+        typeof asks[name] === 'string' || typeof asks[name] === 'number' ? [[name, String(asks[name])]] : [],
+      ),
+    ),
 });
 const framed = [dashboard, assignments, bulletins, observations, gradebook, student, reports, newAssessment];
 

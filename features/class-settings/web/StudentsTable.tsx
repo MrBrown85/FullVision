@@ -3,8 +3,11 @@ import { flushSync } from 'react-dom';
 import type { StudentRefusal, StudentRow, StudentSort } from '../../../data-api/classStudents.ts';
 import { readPronouns, saveStudentDetail, setDesignation } from '../../../data-api/classStudents.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
+import { ActionMenu } from '../../../ui/ActionMenu.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
 import type { Column, useSideways } from '../../../ui/WideTable.tsx';
 import { WideRow, WideTable } from '../../../ui/WideTable.tsx';
+import { IMPORT_LABELS } from '../model/importLabels.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Refused, StudentBox, StudentChange } from '../model/students.ts';
 import { refusalSays, refusalsAfter, refusalsLeft, says, studentBoxes } from '../model/students.ts';
@@ -12,15 +15,16 @@ import { DesignationChips } from './DesignationChips.tsx';
 import css from './StudentsTable.module.css';
 import { useSavedOnLeaving } from './useSavedOnLeaving.ts';
 
-const WIDTHS = { lastName: 150, firstName: 140, preferred: 110, pronouns: 110, number: 120, born: 125 };
+const WIDTHS = { lastName: 150, firstName: 140, preferred: 100, pronouns: 110, number: 120, born: 125 };
 const COLUMNS: readonly Column<StudentSort>[] = [
   ...studentBoxes().map(({ id, head }) => ({
     head,
     width: WIDTHS[id],
     ...((id === 'lastName' || id === 'firstName') && { sorts: id }),
   })),
-  { head: LABELS.designations, width: 220 },
+  { head: LABELS.designations, width: 176 },
   { head: LABELS.ell, width: 48 },
+  { head: '', width: 44 },
 ];
 const PRONOUN_LIST = 'class-settings-pronouns';
 /** How long a refused box keeps its red edge, in milliseconds. */
@@ -35,14 +39,19 @@ interface Props {
   readonly onSort: (order: StudentSort) => void;
   readonly sideways: ReturnType<typeof useSideways>;
   readonly canChange: boolean;
+  /** Just added by an import. */
+  readonly isNew: (row: StudentRow) => boolean;
+  /** Open Student Page, and Withdraw. */
+  readonly onOpen: (row: StudentRow) => void;
+  readonly onWithdraw: (row: StudentRow) => void;
 }
 
 /** The class list. Every box saves as it is left. */
-export function StudentsTable({ classId, rows, says: words, canChange, ...table }: Props) {
+export function StudentsTable({ classId, rows, says: words, canChange, isNew, onOpen, onWithdraw, ...table }: Props) {
   return (
     <WideTable columns={COLUMNS} isReadOnly={!canChange} {...table}>
       {rows.map(row => (
-        <Row key={row.key} classId={classId} row={row} />
+        <Row key={row.key} {...{ classId, row, onOpen, onWithdraw }} isNew={isNew(row)} />
       ))}
       {words && <p className={css['none']}>{words}</p>}
       <datalist id={PRONOUN_LIST}>
@@ -54,9 +63,48 @@ export function StudentsTable({ classId, rows, says: words, canChange, ...table 
   );
 }
 
+function EllTick(props: { readonly row: StudentRow; readonly onGive: (code: string, has: boolean) => void }) {
+  const { row, onGive } = props;
+  return (
+    <span className={css['tick']}>
+      <input
+        type="checkbox"
+        aria-label={says(LABELS.englishLearner, row)}
+        checked={row.ell}
+        onChange={event => onGive('ELL', event.target.checked)}
+        onKeyDown={event => {
+          if (event.key !== 'Enter') return;
+          event.preventDefault();
+          onGive('ELL', !row.ell);
+        }}
+      />
+    </span>
+  );
+}
+
+type Acts = Pick<Props, 'onOpen' | 'onWithdraw'>;
+
+const More = ({ row, onOpen, onWithdraw }: Acts & { readonly row: StudentRow }) => (
+  <ActionMenu
+    label={`${LABELS.moreFor} ${row.fullName}`}
+    actions={[
+      { name: LABELS.openStudentPage, onChoose: () => onOpen(row) },
+      { name: LABELS.withdraw, onChoose: () => onWithdraw(row) },
+    ]}
+  >
+    <Icon name="more" />
+  </ActionMenu>
+);
+
+interface RowProps {
+  readonly classId: ClassId;
+  readonly row: StudentRow;
+  readonly isNew: boolean;
+}
+
 /** A student. When a change is refused, the row says so until it is saved or taken back, and typed words stay in their
     box. A blank first name's words go when its box is next entered. */
-function Row({ classId, row }: { readonly classId: ClassId; readonly row: StudentRow }) {
+function Row({ classId, row, isNew, ...acts }: Acts & RowProps) {
   const [refusals, setRefusals] = useState<readonly Refused[]>([]);
   const why = useId();
   const refused = refusalsLeft(refusals, row);
@@ -70,7 +118,8 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
   return (
     <WideRow>
       {studentBoxes().map(box => (
-        <span key={box.id}>
+        <span key={box.id} className={isNew && box.id === 'lastName' ? css['new'] : undefined}>
+          {isNew && box.id === 'lastName' && <span className={css['tag']}>{IMPORT_LABELS.isNew}</span>}
           <Box
             row={row}
             of={box}
@@ -82,19 +131,8 @@ function Row({ classId, row }: { readonly classId: ClassId; readonly row: Studen
         </span>
       ))}
       <DesignationChips row={row} onGive={give} />
-      <span className={css['tick']}>
-        <input
-          type="checkbox"
-          aria-label={says(LABELS.englishLearner, row)}
-          checked={row.ell}
-          onChange={event => give('ELL', event.target.checked)}
-          onKeyDown={event => {
-            if (event.key !== 'Enter') return;
-            event.preventDefault();
-            give('ELL', !row.ell);
-          }}
-        />
-      </span>
+      <EllTick row={row} onGive={give} />
+      <More row={row} {...acts} />
       {words && (
         <p id={why} role="alert" className={css['unsaved']}>
           {words}

@@ -1,5 +1,5 @@
-// The rebuilt Add Work for the Class (features/add-work/): a pile dropped on the page finds its students. Nothing is
-// saved yet. Each test names the lines of the Add Work list it holds.
+// The rebuilt Add Work for the Class (features/add-work/): a pile dropped on the page finds its students, a scan of it
+// is split, and it is all added. Each test names the lines of the Add Work list it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -27,6 +27,24 @@ async function twoPages(browser) {
   await paper.close();
   return pdf;
 }
+/** A scan of this many pages. */
+async function pages(browser, count) {
+  const paper = await browser.newPage();
+  const page = (_, at) =>
+    `<div style="break-after: page"><h1>Name ${at + 1}</h1>${'<p>Some work.</p>'.repeat(20)}</div>`;
+  await paper.setContent(
+    Array.from({ length: count }, page)
+      .join('')
+      .replace(/break-after: page(?!.*break-after)/s, ''),
+  );
+  const pdf = await paper.pdf();
+  await paper.close();
+  return pdf;
+}
+/** Drags a page of the scan onto another piece. */
+async function dragPage(page, no, onto) {
+  await page.locator(`[data-sheet="${no}"]`).dragTo(onto, { sourcePosition: { x: 20, y: 80 } });
+}
 /** Drops files on it, as a drag from the computer would. The page must stop the browser from opening them. */
 async function drop(onto, names, type = 'image/jpeg', bytes = readFileSync(PHOTO)) {
   const isStopped = await onto.evaluate(
@@ -50,16 +68,15 @@ test.describe('in Demo Mode', () => {
     await expect(rows(page).first()).toBeVisible();
   });
 
-  test('opens on the assessment’s students, with what each has in, and goes back to Assignments (A8 A9 B6)', async ({
-    page,
-  }) => {
+  test('opens on the assessment’s students, with what each has in, and goes back (A8 A9 B6)', async ({ page }) => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Add Work for the Class');
     await expect(page.getByText(/ · \d+ Students$/)).toBeVisible();
     await expect(page.getByText(/\d+ Photos?, \w+/).first()).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Back to Assignments' })).toHaveAttribute('href', '/assignments');
-    await expect(page.getByText('This page can’t save work yet.')).toBeVisible();
+    await expect(page.getByText('Nothing is added until you press Add Work.')).toBeVisible();
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
     expect(violations.map(({ id, nodes }) => `${id} ${nodes[0].target}`)).toEqual([]);
+    await button(page, 'Back').click();
+    await expect(page).toHaveURL(/assignments/);
   });
 
   test('files find their students by name, and the rest wait to be placed by hand (F11 H1 H3)', async ({ page }) => {
@@ -149,21 +166,148 @@ test.describe('in Demo Mode', () => {
     await expect(waits(page, `${first}.pdf`)).toContainText("The PDF reader couldn't load. Check the connection");
   });
 
-  test('one PDF named for nobody may be the scan: it isn’t read, today’s app can split it, and a row takes it', async ({
+  test('files are added with one press, and who is still Not In is listed (R2 S1 S2 V1)', async ({ page }) => {
+    const nothingIn = rows(page).filter({ hasText: 'Nothing in' });
+    const [first, second] = await nothingIn.getByRole('rowheader').allTextContents();
+    const count = await nothingIn.count();
+    await drop(row(page, first), ['1.jpg', '2.jpg']);
+    await expect(row(page, first)).toContainText('2.jpg');
+    await button(row(page, second), 'On Paper').click();
+    await expect(row(page, second)).toContainText('Handed in on paper when you press Add Work');
+    await button(page, 'Add Work for 2 Students').click();
+    await expect(page.getByRole('heading', { name: 'Added Work for 1 Student' })).toBeVisible();
+    await expect(page.getByText('1 set to Handed in on paper')).toBeVisible();
+    await expect(page.getByText(`Still Not In (${count - 2})`)).toBeVisible();
+    await button(page, 'Done').click();
+    await page.goto(NEW_APP + '/add-work?class=sci8&assessment=sci8a1');
+    await expect(row(page, first)).toContainText('2 Photos');
+    await expect(row(page, second)).toContainText('Handed in on paper');
+  });
+
+  test('replacing a student’s own photos asks first, and Cancel adds nothing (D1 D4)', async ({ page }) => {
+    // Two photos in, so what comes after can be told from them.
+    const who = await rows(page).filter({ hasText: '2 Photos, ' }).first().getByRole('rowheader').textContent();
+    const them = row(page, who);
+    await drop(them, ['new.jpg']);
+    await button(them, 'Replace Them').click();
+    await expect(them).toContainText('Deleted photos can’t come back.');
+    await button(page, 'Add Work for 1 Student').click();
+    const box = page.getByRole('alertdialog');
+    await expect(box).toContainText('will be deleted, and the page you added will take');
+    await expect(button(box, 'Cancel')).toBeFocused();
+    await button(box, 'Cancel').click();
+    await expect(them).toContainText('new.jpg');
+    await button(page, 'Add Work for 1 Student').click();
+    await button(box, 'Replace Photos').click();
+    await expect(page.getByRole('heading', { name: 'Added Work for 1 Student' })).toBeVisible();
+    await page.goto(NEW_APP + '/add-work?class=sci8&assessment=sci8a1');
+    await expect(row(page, who)).toContainText('1 Photo, ');
+  });
+
+  test('leaving with files placed asks first (T1 T2)', async ({ page }) => {
+    await drop(rows(page).first(), ['a.jpg']);
+    await expect(rows(page).first()).toContainText('a.jpg');
+    await page.keyboard.press('Escape');
+    const box = page.getByRole('alertdialog');
+    await expect(box).toContainText('1 file is waiting.');
+    await button(box, 'Keep Adding').click();
+    await expect(rows(page).first()).toContainText('a.jpg');
+    await button(page, 'Cancel').click();
+    await button(box, 'Leave').click();
+    await expect(page).toHaveURL(/assignments/);
+  });
+
+  test('a scan is cut, named by typing, and its pieces go to their students (I2 J2 L7 M2 O1 O2)', async ({
     page,
     browser,
   }) => {
-    const pdf = await twoPages(browser);
+    // Every piece in view, to drag a page between two.
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    const [first, second] = await page.getByRole('rowheader').allTextContents();
+    const pdf = await pages(browser, 6);
+    // The PDF reader draws only on a page that is in front.
+    await page.bringToFront();
     await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
-    await expect(page.getByText('That file name doesn’t match a student.')).toBeVisible();
-    await expect(waiting(page).locator('[data-file]')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Split a Scan in Today’s FullVision' })).toHaveAttribute(
-      'href',
-      /\/assignments\?course=sci8/,
-    );
-    await drop(rows(page).first(), ['Period 2.pdf'], 'application/pdf', pdf);
-    await expect(rows(page).first()).toContainText('Period 2.pdf');
-    await expect(rows(page).first()).toContainText('2 Pages');
+    await expect(page.getByRole('heading', { name: 'Split the Scan' })).toBeVisible();
+    await expect(page.getByText('6 pages make 6 pieces of 1.')).toBeVisible();
+    await button(page, 'One more page per student').click();
+    await expect(page.getByText('6 pages make 3 pieces of 2.')).toBeVisible();
+    const pieces = page.locator('[data-piece]');
+    const name = at => pieces.nth(at).getByRole('combobox');
+    await name(0).fill(first);
+    await name(0).press('Enter');
+    await expect(name(1)).toBeFocused();
+    await page.keyboard.type(second);
+    await page.keyboard.press('Enter');
+    await expect(name(2)).toBeFocused();
+    // Space shows the piece full size, and gives the keyboard back.
+    await page.keyboard.press(' ');
+    await expect(page.getByRole('dialog')).toContainText('Page 5 · 1 of 2');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('dialog')).toContainText('Page 6 · 2 of 2');
+    await page.keyboard.press(' ');
+    await expect(name(2)).toBeFocused();
+    await button(pieces.nth(2), 'Page 6: See Full Size or Move').click();
+    await page
+      .getByRole('menuitem', { name: /^Make It .*Page 3$/ })
+      .first()
+      .click();
+    await expect(page.getByText(/^Page 6 is now .*Page 3\.$/)).toBeVisible();
+    await dragPage(page, 5, pieces.nth(1));
+    await expect(page.getByText(/^Page 5 is now .* Piece 3 had no pages left and went\.$/)).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+    expect(violations.map(({ id, nodes }) => `${id} ${nodes[0].target}`)).toEqual([]);
+    await button(page, 'Match the Named Pieces').click();
+    await expect(row(page, first)).toContainText('Scan, pages 1–2, 6');
+    await expect(row(page, first)).toContainText('3 Pages');
+    await expect(row(page, second)).toContainText('Scan, pages 3–5');
+    await expect(button(page, 'Choose Files…')).toBeFocused();
+  });
+
+  test('Grid shows a card for each student, and is kept (B2 B3)', async ({ page }) => {
+    await button(page, 'Grid').click();
+    await drop(rows(page).first(), ['a.jpg']);
+    await expect(rows(page).first().locator('img').first()).toBeVisible();
+    await button(page, /^Take this file off/).click();
+    await page.reload();
+    await expect(button(page, 'Grid')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Nothing is waiting.')).toBeVisible();
+  });
+
+  test('one pile, two classes: each file goes to its own class, and a name in both waits (P1 P4 P6 P7 P10 P12)', async ({
+    page,
+  }) => {
+    const [first] = await page.getByRole('rowheader').allTextContents();
+    await expect(page.getByText('This Pile Has Two Classes')).toHaveCount(0);
+    await page.evaluate(name => {
+      const { id } = window.createCourse({ name: 'Block C', gradeLevel: '8' });
+      const [firstName, ...last] = name.split(' ');
+      window.saveStudents(id, [
+        { id: 's1', firstName: 'Ximena', lastName: 'Quill' },
+        { id: 's2', firstName, lastName: last.join(' ') },
+      ]);
+      const lab = window.getAssessments('sci8').find(each => each.id === 'sci8a1');
+      window.saveAssessments(id, [{ ...lab, id: 'their-lab', title: ' cell microscope  LAB' }]);
+    }, first);
+    await page.getByText('This Pile Has Two Classes').click();
+    await expect(page.getByText('Both classes are listed.')).toBeVisible();
+    await expect(page.getByText('Block C', { exact: true })).toBeVisible();
+    await choose(page, button(page, 'Choose Files…'), [photo(`${first}.jpg`), photo('Ximena Quill.jpg')]);
+    await expect(waits(page, `${first}.jpg`)).toContainText(`${first} · Block C`);
+    await expect(row(page, 'Ximena Quill')).toContainText('Ximena Quill.jpg');
+    await page.getByText('This Pile Has Two Classes').click();
+    await expect(page.getByText('1 file from Block C went back to Waiting for a Student.')).toBeVisible();
+    await expect(page.locator('[data-placed]')).toHaveCount(0);
+    await page.getByText('This Pile Has Two Classes').click();
+    await expect(page.getByText('1 waiting file was placed.')).toBeVisible();
+    await button(waits(page, `${first}.jpg`), /^Take this file off/).click();
+    await button(page, 'Add Work for 1 Student').click();
+    await expect(page.getByRole('heading', { name: 'Added Work for 1 Student' })).toBeVisible();
+    const sent = await page.evaluate(() => {
+      const other = Object.keys(window.COURSES).find(id => window.COURSES[id].name === 'Block C');
+      return window.getStudentSubmission(other, 's1', 'their-lab').files.length;
+    });
+    expect(sent).toBe(1);
   });
 
   test('Return places the one file it was pressed for, however long it is held', async ({ page }) => {
@@ -264,7 +408,7 @@ test.describe('in Demo Mode', () => {
     const held = () => page.evaluate(() => [...window._autoUpdate.held]);
     await drop(rows(page).first(), ['a.jpg']);
     await expect(rows(page).first()).toContainText('a.jpg');
-    expect(await held()).toEqual(['add work']);
+    await expect.poll(held).toEqual(['add work']);
     await button(page, 'Take this file off: a.jpg').click();
     await expect.poll(held).toEqual([]);
   });
@@ -276,6 +420,7 @@ test.describe('in Demo Mode', () => {
     const over = async at => {
       const box = await rows(page).nth(at).boundingBox();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+      await page.mouse.move(box.x + box.width / 2 + 5, box.y + box.height / 2);
     };
     await over(1);
     await expect(page.getByText(/^Drop to Move to /)).toHaveCount(1);

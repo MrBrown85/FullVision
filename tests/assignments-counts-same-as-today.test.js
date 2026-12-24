@@ -8,7 +8,8 @@ import './setup.js';
 import * as fc from 'fast-check';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { showTerm } from '../data-api/classes.ts';
-import { NOTHING_ASKED, readWorkList } from '../features/assignments/model/list.ts';
+import { NOTHING_ASKED } from '../features/assignments/model/asked.ts';
+import { readWorkList } from '../features/assignments/model/list.ts';
 import { clearClass, closePages, openAssignments, seedClass } from './helpers/pin-save-paths.js';
 
 const RUNS = Number(process.env.FC_RUNS) || 150;

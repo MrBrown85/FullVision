@@ -1,0 +1,9 @@
+.body {
+  display: grid;
+  gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-4);
+}
+
+.record {
+  composes: main from '../../../ui/Button.module.css';
+}

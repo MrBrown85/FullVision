@@ -4,40 +4,31 @@
 import { may } from './access.ts';
 import { readCategories } from './assessments.ts';
 import { kept } from './changes.ts';
+import type { Fields } from './check.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
-import { readCompetencies, readModules } from './competencies.ts';
-import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from './ids.ts';
-import { toAssessmentId, toCompetencyId, toRubricId } from './ids.ts';
+import { readChoosable } from './choosable.ts';
+import { readModules } from './competencies.ts';
+import type { AssessmentId, ClassId, CompetencyId, RubricId } from './ids.ts';
+import { toAssessmentId, toRubricId } from './ids.ts';
 import './layer.ts';
+import type { NewAssessment, NewScoring } from './assessmentFields.ts';
+import { formScoring, storedFrom } from './assessmentFields.ts';
 import { rubricScoredTagIds } from '../shared/calc.ts';
-import { COMPLETE_MAX_POINTS } from '../shared/constants.ts';
+import {
+  addedAssessmentTypes,
+  ASSESSMENT_TYPE_MAX_LENGTH,
+  ASSESSMENT_TYPES,
+  ASSESSMENT_TYPES_RETIRED,
+  assessmentTypeKey,
+  assessmentTypeLabel,
+  CORE_COMPETENCIES,
+  courseOffersDibels,
+} from '../shared/constants.ts';
 import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
-import { getSections } from '../shared/data-learning-map.ts';
 import { getRubricById, getRubrics } from '../shared/data-rubrics.ts';
-import { cssColor, uid } from '../shared/data-utilities.ts';
-import { courseToday } from '../shared/data.ts';
-
-/** Competencies is a level on each competency, with no rubric. It is stored as Rubric is, with none chosen. */
-export type NewScoring = 'rubric' | 'points' | 'complete' | 'competencies';
-
-export interface NewAssessment {
-  /** From `newAssessmentId`, once for each form. */
-  readonly id: AssessmentId;
-  readonly title: string;
-  readonly description: string;
-  readonly categoryId: CategoryId | null;
-  readonly moduleId: ModuleId | null;
-  /** Days as YYYY-MM-DD. With '' it is assigned today, and has no due date. */
-  readonly assigned: string;
-  readonly due: string;
-  readonly scoring: NewScoring;
-  /** For points alone. */
-  readonly outOf: number | null;
-  /** For Rubric alone. */
-  readonly rubricId: RubricId | null;
-  readonly competencyIds: readonly CompetencyId[];
-}
+import { uid } from '../shared/data-utilities.ts';
+import { COURSES, courseToday } from '../shared/data.ts';
 
 /** What a new assessment starts with, from the class's last ones. */
 export interface FormStart {
@@ -46,6 +37,8 @@ export interface FormStart {
   readonly lastRubricId: RubricId | null;
   /** The class's Student Page is on, so students read the title, the description and the dates. */
   readonly studentsSee: boolean;
+  /** The kinds of task the teacher has added in this class. */
+  readonly ownKinds: readonly string[];
 }
 
 export interface Rubric {
@@ -55,35 +48,6 @@ export interface Rubric {
   /** The competencies it scores, which the assessment then has. Null when it scores none. */
   readonly competencyIds: readonly CompetencyId[] | null;
 }
-
-/** A competency an assessment can be linked to, in its folder's order. */
-export interface Choosable {
-  readonly id: CompetencyId;
-  /** The tag an assessment stores for it, which is not always its own id. */
-  readonly storedAs: string;
-  readonly code: string;
-  readonly name: string;
-  readonly wording: string;
-  readonly colour: string;
-}
-
-export const readChoosable = kept((classId: ClassId): readonly Choosable[] => {
-  const { folders, loose } = readCompetencies(classId);
-  const sections = new Map(listOf(getSections(classId)).map(row => [fieldsOf(row)['id'], fieldsOf(row)]));
-  return [...folders.flatMap(({ competencies }) => competencies), ...loose].flatMap(({ id, name }) => {
-    const section = fieldsOf(sections.get(id));
-    const tag = fieldsOf(listOf(section['tags'])[0]);
-    if (!tag['id']) return [];
-    return {
-      id: toCompetencyId(id),
-      storedAs: textOf(tag['id']),
-      code: textOf(tag['code']) || textOf(tag['id']),
-      name: textOf(tag['label']) || textOf(tag['shortName']) || name,
-      wording: textOf(tag['text']) || textOf(tag['source_text']) || textOf(section['name']),
-      colour: cssColor(section['color']),
-    };
-  });
-});
 
 export const readRubrics = kept((classId: ClassId): readonly Rubric[] =>
   listOf(getRubrics(classId)).map(row => {
@@ -99,8 +63,6 @@ export const readRubrics = kept((classId: ClassId): readonly Rubric[] =>
   }),
 );
 
-type Fields = Readonly<Record<string, unknown>>;
-
 const hasRubric = (classId: ClassId, { rubricId }: Fields): boolean =>
   Boolean(rubricId && getRubricById(classId, textOf(rubricId)));
 
@@ -109,12 +71,38 @@ function lastScoring(classId: ClassId, work: readonly Fields[]): NewScoring | nu
   const madeAt = (piece: Fields) => textOf(piece['created']);
   const live = work.filter(piece => !piece['deletedAt']);
   const last = live.reduce<Fields>((best, piece) => (madeAt(piece) >= madeAt(best) ? piece : best), {});
-  const mode = live.length ? textOf(last['scoreMode']) || 'proficiency' : '';
-  if (mode === 'points' || mode === 'complete') return mode;
-  if (mode !== 'proficiency') return null;
-  if (hasRubric(classId, last)) return 'rubric';
-  return readChoosable(classId).length ? 'competencies' : null;
+  if (!live.length) return null;
+  const mode = formScoring(classId, last);
+  if (mode === 'dibels') return offersDibels(classId) ? mode : null;
+  return mode === 'competencies' && !readChoosable(classId).length ? null : mode;
 }
+
+/** The kinds of task every class is offered, and those kept only on work that has one. */
+export const KINDS: readonly string[] = ASSESSMENT_TYPES;
+export const OLD_KINDS: readonly string[] = ASSESSMENT_TYPES_RETIRED;
+export const KIND_LENGTH = ASSESSMENT_TYPE_MAX_LENGTH;
+
+/** "Oral", or "No Type" for ''. */
+export const kindName = (kind: string): string => assessmentTypeLabel(kind);
+
+/** A typed kind as it is stored. '' for none. */
+export const cleanKind = (typed: string): string => assessmentTypeKey(typed);
+
+export interface CoreChoice {
+  readonly code: string;
+  readonly name: string;
+  readonly colour: string;
+}
+
+/** BC's Core Competencies, in their own order. */
+export const CORE: readonly CoreChoice[] = CORE_COMPETENCIES.map(({ id, label, color }) => ({
+  code: id,
+  name: label,
+  colour: color,
+}));
+
+/** Whether the class can take a reading benchmark: English Language Arts, and Social Studies 8. */
+export const offersDibels = (classId: ClassId): boolean => courseOffersDibels(fieldsOf(fieldsOf(COURSES)[classId]));
 
 /** The class's own day. Never kept: it changes with no change to the class. */
 export const readToday = (classId: ClassId): string => courseToday(classId);
@@ -131,13 +119,18 @@ export const readFormStart = kept((classId: ClassId): FormStart => {
     scoring: lastScoring(classId, work),
     lastRubricId: onRubric ? toRubricId(onRubric['rubricId']) : null,
     studentsSee: getReturnSettings(classId).student_page,
+    ownKinds: addedAssessmentTypes(work),
   };
 });
 
 /** 'not found': it names something no longer in the class. A category lost on the way would change what it counts for. */
 export type Created = 'created' | 'not allowed' | 'not found';
 
-function hasAll(classId: ClassId, { categoryId, moduleId, scoring, rubricId, competencyIds }: NewAssessment): boolean {
+/** Whether the class still has everything it names. */
+export function hasAll(
+  classId: ClassId,
+  { categoryId, moduleId, scoring, rubricId, competencyIds }: NewAssessment,
+): boolean {
   const has = <Id>(rows: readonly { readonly id: Id }[], id: Id | null) => !id || rows.some(row => row.id === id);
   return (
     has(readCategories(classId), categoryId) &&
@@ -147,40 +140,29 @@ function hasAll(classId: ClassId, { categoryId, moduleId, scoring, rubricId, com
   );
 }
 
-function scoredAs({ scoring, outOf }: NewAssessment) {
-  if (scoring === 'points') return { scoreMode: 'points', maxPoints: outOf };
-  return scoring === 'complete' ? { scoreMode: 'complete', maxPoints: COMPLETE_MAX_POINTS } : {};
+export interface AlsoNew {
+  /** Only the teacher sees it, and it counts toward nothing, until it is assigned. */
+  readonly isDraft?: boolean;
+  /** What links it to its copies in other classes. */
+  readonly copyGroup?: string;
 }
 
 /** Those made since the page opened, by the id they were made with: the server gives each another. */
 const made = new Set<AssessmentId>();
 
 /** Adds it to the class. It has a local id until the server has it. Asked again with the same id, it makes no other. */
-export function createAssessment(classId: ClassId, work: NewAssessment): Created {
+export function createAssessment(classId: ClassId, work: NewAssessment, more: AlsoNew = {}): Created {
   if (made.has(work.id)) return 'created';
   if (!may(classId, 'edit')) return 'not allowed';
   if (!hasAll(classId, work)) return 'not found';
-  const { categoryId, moduleId, rubricId, due, scoring } = work;
-  const date = work.assigned || readToday(classId);
   const piece = {
+    ...storedFrom(classId, work),
     id: work.id,
-    title: work.title.trim(),
-    date,
-    dateAssigned: date,
     type: 'summative',
-    // In their folders' order, where today's form has the class's own. No screen can make the two differ.
-    tagIds: readChoosable(classId)
-      .filter(({ id }) => work.competencyIds.includes(id))
-      .map(({ storedAs }) => storedAs),
-    evidenceType: 'written',
-    description: work.description.trim(),
     notes: '',
     created: new Date().toISOString(),
-    ...(categoryId && { categoryId, category_id: categoryId }),
-    ...(due && { dueDate: due }),
-    ...(moduleId && { moduleId }),
-    ...(scoring === 'rubric' && rubricId && { rubricId }),
-    ...scoredAs(work),
+    ...(more.isDraft && { isDraft: true }),
+    ...(more.copyGroup && { copyGroup: more.copyGroup }),
   };
   saveAssessments(classId, [...listOf(getAssessments(classId)), piece]);
   made.add(work.id);

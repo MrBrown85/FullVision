@@ -1,0 +1,80 @@
+.place {
+  display: grid;
+}
+
+.card {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-2);
+  overflow: hidden;
+  padding-bottom: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: left;
+}
+
+.card:hover {
+  border-color: var(--text-3);
+  box-shadow: var(--shadow-md);
+}
+
+.picture {
+  display: grid;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.noPage {
+  place-self: center;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.title {
+  padding: 0 var(--space-3);
+  font-size: var(--text-base);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.mark {
+  padding: 2px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--level-soft);
+  color: var(--level-words);
+  font-weight: 700;
+}
+
+.mark[data-level='0'] {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.mark[data-to-grade] {
+  background: var(--active-light);
+  color: var(--link);
+}
+
+.mark[data-draft] {
+  border: 1px dashed currentcolor;
+}
+
+.rubric {
+  width: min(720px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: var(--space-4);
+}

@@ -38,6 +38,16 @@ export const SwitchOn: Story = {
   ...Open,
   args: { actions: [{ name: 'App Icon Count', isOn: true, onChoose: noop }, ...actions] },
 };
+export const IconsAndGroups: Story = {
+  ...Open,
+  args: {
+    actions: [
+      { name: 'Duplicate Class', icon: 'copy', onChoose: noop },
+      { name: 'Archive Class', icon: 'archive', isDanger: true, startsGroup: true, onChoose: noop },
+    ],
+    foot: 'Delete Class appears here once a class is archived.',
+  },
+};
 export const Joined: Story = {
   args: {
     label: 'Return',

@@ -25,7 +25,8 @@ const TAKES_ARROWS =
 export interface Ways {
   readonly dashboard: string;
   readonly questionnaires: string;
-  readonly editStudent: string;
+  /** Opens the student's own box. */
+  readonly editStudent: () => void;
 }
 
 export interface PageProps {
