@@ -226,6 +226,19 @@ function sameGrid(cid, aid) {
   same('competency', byCompetency);
 }
 
+/* Where a thing stands along the chart, "28.8%" from its left, to within a tenth of a percent. A place that falls on a
+   half is rounded two ways, as each page multiplies in its own order: a median of 2.875 out of 10 is 0.2875 of the way,
+   and 0.2875 * 1000 is 287.5 (28.8%) where 0.2875 * 100 is 28.749999999999996 (28.7%). Only for places on a chart:
+   a percent that a teacher reads is compared exactly. */
+function samePlaces(made, drawn) {
+  expect(made).toHaveLength(drawn.length);
+  // In tenths, which are whole numbers.
+  const tenths = place => Math.round(parseFloat(place) * 10);
+  made.forEach((place, i) => {
+    expect(Math.abs(tenths(place) - tenths(drawn[i])), `${place} here, ${drawn[i]} there`).toBeLessThanOrEqual(1);
+  });
+}
+
 function sameSpread(cid, aid) {
   const spread = readScoreSpread(cid, aid);
   expect(spread === null).toBe(!all('[data-cr="chartMenu"]').length);
@@ -244,10 +257,8 @@ function sameSpread(cid, aid) {
     all('.cr-stack i').map(i => [levelIn(i), inStyle(i, 'height')]),
   );
   const median = all('.cr-median-label')[0];
-  expect([`Median ${spread.median.words}`, across(spread, spread.median.at)]).toEqual([
-    text(median),
-    inStyle(median, 'left'),
-  ]);
+  expect(`Median ${spread.median.words}`).toBe(text(median));
+  samePlaces([across(spread, spread.median.at)], [inStyle(median, 'left')]);
   choose('donut');
   const counts = spread.levels.map(l => l.students.length);
   const total = counts.reduce((sum, n) => sum + n, 0);
@@ -259,12 +270,20 @@ function sameSpread(cid, aid) {
   expect(madeArcs(counts, 64, 3)).toEqual(drawnArcs());
   choose('dots');
   // Not how high each dot is drawn: a bonus score stands on a full one here, and over it in today's panel.
-  expect(spread.dots.map(d => [`${called([d.studentId])}, ${d.words}`, d.level, across(spread, d.at)])).toEqual(
-    all('.cr-dotp').map(d => [d.getAttribute('title'), levelIn(d), inStyle(d, 'left')]),
+  expect(spread.dots.map(d => [`${called([d.studentId])}, ${d.words}`, d.level])).toEqual(
+    all('.cr-dotp').map(d => [d.getAttribute('title'), levelIn(d)]),
+  );
+  samePlaces(
+    spread.dots.map(d => across(spread, d.at)),
+    all('.cr-dotp').map(d => inStyle(d, 'left')),
   );
   // Today's panel writes a small total's middle point twice, one over the other.
   const ticks = new Map(all('.cr-ticks span').map(t => [text(t), inStyle(t, 'left')]));
-  expect(spread.ticks.map(t => [t.words, across(spread, t.at)])).toEqual([...ticks]);
+  expect(spread.ticks.map(t => t.words)).toEqual([...ticks.keys()]);
+  samePlaces(
+    spread.ticks.map(t => across(spread, t.at)),
+    [...ticks.values()],
+  );
 }
 
 function sameCompletion(cid, aid, figure) {
@@ -286,7 +305,7 @@ function sameCompletion(cid, aid, figure) {
 }
 
 let classes = 0;
-const same = fc.property(madeUpClass, made => {
+function sameClass(made) {
   const cid = 'results' + classes++; // a new class each time: nothing kept from the last one
   mount(() => seed(cid, made), { course: cid });
   try {
@@ -314,8 +333,21 @@ const same = fc.property(madeUpClass, made => {
     unmount();
     _clearCourseLocalState(cid); // or thousands of classes fill the memory
   }
-});
+}
 
 it(`says the same as today's panel on ${RUNS} made-up classes`, { timeout: 20000 + RUNS * 200 }, async () => {
-  await fc.assert(same, { numRuns: RUNS });
+  await fc.assert(fc.property(madeUpClass, sameClass), { numRuns: RUNS });
+});
+
+it('takes a median on a half as in the same place, whichever way it was rounded', () => {
+  // 0, 0.75, 5 and 20 out of 10, one student with no mark. Their median is 2.875: 28.75% of the way along.
+  const marks = [0, null, 2, 0.0625, 0.5].map(part => ({
+    levels: [{}, {}],
+    part,
+    outOf: null,
+    status: null,
+    comment: '',
+  }));
+  const points = { kind: 'points', maxPoints: 10, tagIds: [], date: '', dueDate: '', category: 0, marks };
+  sameClass({ gradingSystem: 'proficiency', levelOrder: 'asc', students: 5, categories: [], pieces: [points] });
 });
