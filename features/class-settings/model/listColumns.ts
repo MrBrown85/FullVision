@@ -5,7 +5,7 @@ import type { DateOrder } from './listDates.ts';
 import { orderOf } from './listDates.ts';
 
 /** What is read from a column. `email` is known so it can be left out: no email address is kept. */
-type Held = (typeof HEADINGS)[number][0];
+export type Held = (typeof HEADINGS)[number][0];
 
 export interface Column {
   readonly heading: string;
@@ -61,6 +61,8 @@ const plain = (heading: string): string =>
     .replace(/\s*\([^()]*\)$/, '')
     .replace(/[_.]+/g, ' ')
     .replace(/\s+/g, ' ');
+/** Never kept, whatever is in it. */
+export const isNeverKept = (heading: string): boolean => isIn(NOT_KEPT, plain(heading));
 const heldBy = (heading: string): Held | null => HEADINGS.find(([, list]) => isIn(list, plain(heading)))?.[0] ?? null;
 
 export function readColumns(file: readonly FileRow[]): ReadList {
@@ -94,6 +96,28 @@ export const withNames = (list: ReadList, column: number): ReadList => ({
     at === column ? columnOf(each.heading, 'fullName', 'chosen', valuesIn(list.rows, at)) : each,
   ),
 });
+
+/** A column's use changed by the teacher. What another column holds already, the two swap. */
+export function readColumnAs(list: ReadList, column: number, holds: Held | null): ReadList {
+  const was = list.columns[column]?.holds ?? null;
+  const as = (at: number, to: Held | null) =>
+    columnOf(list.columns[at]?.heading ?? '', to, to && 'chosen', valuesIn(list.rows, at));
+  return {
+    ...list,
+    columns: list.columns.map((each, at) => {
+      if (at === column) return as(at, holds);
+      return holds && each.holds === holds ? as(at, was) : each;
+    }),
+  };
+}
+
+export const setDateOrder = (list: ReadList, column: number, dates: 'month' | 'day'): ReadList => ({
+  ...list,
+  columns: list.columns.map((each, at) => (at === column ? { ...each, dates } : each)),
+});
+
+/** What is in a column, blanks left out. */
+export const columnValues = ({ rows }: ReadList, at: number): readonly string[] => valuesIn(rows, at);
 
 export const hasNames = ({ columns }: ReadList): boolean =>
   columns.some(({ holds }) => holds === 'firstName' || holds === 'lastName' || holds === 'fullName');

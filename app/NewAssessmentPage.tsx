@@ -7,6 +7,7 @@ import { fieldsOf } from '../data-api/check.ts';
 import { readClassProblem } from '../data-api/classes.ts';
 import { readRubrics } from '../data-api/newAssessment.ts';
 import { CLASS_NOT_READ } from '../data-api/notRead.ts';
+import { quizStartsOnPoints } from '../data-api/quizMaking.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { NO_LINK } from '../features/new-assessment/model/draft.ts';
 import { LABELS } from '../features/new-assessment/model/labels.ts';
@@ -24,12 +25,15 @@ import { CHECK, NOT_LOADED, NOT_OPEN } from './notOpen.ts';
 import { NEW_ASSESSMENT_PAGE, todayAt } from './pages.ts';
 import { say } from './SavedMessage.tsx';
 import { useClassFor } from './useClassFor.ts';
+import { useQuizOn } from './useQuizOn.tsx';
 import { useTitle } from './useTitle.ts';
 
 /** A new assessment for the class the address names, or the open one, or with `edit` one of its own to change. It stays
     that class's while it is filled in. */
 export function NewAssessmentPage() {
-  const { course, edit, competencies, assigned, due, rubric } = useSearch({ from: `/frame${NEW_ASSESSMENT_PAGE}` });
+  const { course, edit, competencies, assigned, due, rubric, quiz } = useSearch({
+    from: `/frame${NEW_ASSESSMENT_PAGE}`,
+  });
   const answer = useClassFor(course);
   useTitle(edit ? 'FullVision — Edit Assessment' : 'FullVision — New Assessment');
   if (answer === 'opening') return <Opening />;
@@ -45,6 +49,7 @@ export function NewAssessmentPage() {
     competencyIds: (competencies ?? '').split(',').filter(Boolean).map(toCompetencyId),
     assigned: assigned ?? '',
     due: due ?? '',
+    ...(quiz && { quizScoring: quizStartsOnPoints(classId) ? ('points' as const) : ('competencies' as const) }),
   };
   if (!edit) return <ForClass key={classId} classId={classId} link={link} edit={null} />;
   return <ToEdit key={`${classId}|${edit}`} classId={classId} id={toAssessmentId(edit)} />;
@@ -62,7 +67,7 @@ function ToEdit({ classId, id }: { readonly classId: ClassId; readonly id: Asses
 const classOf = (search: unknown): unknown => fieldsOf(search)['course'];
 
 /** Leaving asks first while something would be lost, whichever way the teacher goes. */
-function useLeave(form: Form) {
+function useLeave(form: Form, mayLeave: () => Promise<boolean>) {
   const router = useRouter();
   const isSaved = useRef(false);
   useBlocker({
@@ -70,7 +75,7 @@ function useLeave(form: Form) {
     shouldBlockFn: async ({ current, next }) =>
       (next.pathname !== current.pathname || classOf(next.search) !== classOf(current.search)) &&
       !isSaved.current &&
-      !(await form.mayLeave()),
+      !(await mayLeave()),
     enableBeforeUnload: false,
   });
   // Back in the Gradebook, the keyboard is on the button that opened this.
@@ -98,7 +103,8 @@ function useLeave(form: Form) {
 
 function ForClass(props: FormFor) {
   const form = useNewAssessment({ ...props, say });
-  const { leave, leaveSaved } = useLeave(form);
+  const quiz = useQuizOn(form, props.link.quizScoring !== undefined);
+  const { leave, leaveSaved } = useLeave(form, quiz.mayLeave);
   const { classId } = props;
   if (form.readiness === 'coming') return <Opening />;
   if (form.readiness === 'not allowed')
@@ -117,8 +123,13 @@ function ForClass(props: FormFor) {
     <NewAssessment
       form={form}
       onLeave={leave}
-      onSaved={leaveSaved}
-      onOut={event => goOut(event, form.mayLeave)}
+      quiz={quiz}
+      onSaved={(work, isMore) => {
+        // First, so a copy for another class takes the quiz too.
+        quiz.onSaved(work.saved.id);
+        leaveSaved(work, isMore);
+      }}
+      onOut={event => goOut(event, quiz.mayLeave)}
       categoriesPage={todayAt('/dashboard', { course: form.classId, manage: 'grading' })}
     />
   );

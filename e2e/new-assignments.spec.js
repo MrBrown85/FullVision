@@ -6,7 +6,6 @@ import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
-const TODAYS = 'https://fullvision.ca/assignments?course=';
 const cards = page => page.getByRole('article');
 const card = (page, title) => page.getByRole('article', { name: title, exact: true });
 /** A chip with a tip: its name to a screen reader ends with the tip. */
@@ -244,7 +243,7 @@ test('a class with none offers the first to make, and a quiz once its students h
   ]);
   const quiz = page.getByRole('link', { name: '+ New Quiz' });
   const add = page.getByRole('link', { name: '+ New Assessment', exact: true });
-  await expect(quiz).toHaveAttribute('href', TODAYS + 'first');
+  await expect(quiz).toHaveAttribute('href', '/assignments/new?course=first&quiz=1');
   await expect(add).toHaveAttribute('href', '/assignments/new?course=first');
   await classes(page).selectOption('Second Class');
   await expect(add).toHaveAttribute('href', '/assignments/new?course=second');

@@ -5,6 +5,8 @@ import { hidesChecklists, readLevelWords, setLevelWords } from '../../../data-ap
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import { toModuleId } from '../../../data-api/ids.ts';
 import { moveWorkBeside, moveWorkTo } from '../../../data-api/workOrder.ts';
+import { openPreview } from '../../../data-api/preview.ts';
+import { readStudents } from '../../../data-api/students.ts';
 import { hideChecklists } from '../../../data-api/checklists.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { Point } from '../../../ui/PointMenu.tsx';
@@ -48,6 +50,7 @@ type IconName = Parameters<typeof Icon>[0]['name'];
 const ICONS: Readonly<Partial<Record<MenuDoes, IconName>>> = {
   results: 'results',
   print: 'print',
+  viewAs: 'observe',
   edit: 'edit',
   copy: 'copy',
   takeBack: 'undo',
@@ -104,10 +107,16 @@ function useChoose(id: AssessmentId, opener: { readonly current: HTMLElement | n
     const beside = besideOf(classId, id, by);
     if (beside) moveWorkBeside(classId, id, beside, by > 0);
   };
+  /** As the student picked in the class list, or the first. */
+  const viewAs = async () => {
+    const student = page.asked.student ?? readStudents(classId, 'lastName')[0]?.id;
+    if (student && opener.current) await openPreview(classId, student, opener.current, { work: id });
+  };
   const does: Readonly<Record<MenuDoes, (at: string) => void>> = {
     assign: () => void assignDrafts(classId, [id]),
     results: () => opener.current && page.openResults(id, opener.current),
     print: () => page.openPrint(id),
+    viewAs: () => void viewAs().catch(reportError),
     addWork: () => ways.go(ways.addWorkPage(id)),
     byCompetencies: () => change(was => pressByCompetency(openCard(was, id), id)),
     byRubric: () => change(was => pressByCompetency(was, id)),

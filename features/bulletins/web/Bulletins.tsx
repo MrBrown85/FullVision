@@ -1,6 +1,9 @@
-import { useRef } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { letGoOfPictures } from '../../../data-api/bulletinFiles.ts';
 import { refreshBulletins } from '../../../data-api/bulletins.ts';
-import type { ClassId } from '../../../data-api/ids.ts';
+import { openPreview } from '../../../data-api/preview.ts';
+import { readStudents } from '../../../data-api/students.ts';
+import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { DaySection } from '../../../ui/DaySection.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Nothing } from '../../../ui/Nothing.tsx';
@@ -8,52 +11,115 @@ import type { BulletinsPage } from '../model/feed.ts';
 import { LABELS } from '../model/labels.ts';
 import { BulletinCard } from './BulletinCard.tsx';
 import css from './Bulletins.module.css';
+import type { ComposerWays } from './Composer.tsx';
+import { Composer } from './Composer.tsx';
+import { Returned } from './Returned.tsx';
 import { useBulletins, useGlide } from './useBulletins.ts';
+import { useArrival, useCards } from './useCards.tsx';
 
-/** An address in today's FullVision, at this class. It can do what this page can't yet. */
-export type TodayAt = (path: string, asks?: Readonly<Record<string, string>>) => string;
+/** Where the page leads. */
+export interface Ways {
+  /** Class Settings, at Student Page. */
+  readonly settings: string;
+  readonly assessment: (id: AssessmentId) => string;
+}
 
-/** What the class has been told, the pinned first, then the newest. */
-export function Bulletins({ classId, todayAt }: { readonly classId: ClassId; readonly todayAt: TodayAt }) {
+/** What the class has been told, the pinned first, then the newest, under the box to tell it more. `asks`: what a link
+    here asks for: to `write`, or to `open` a bulletin or who has `seen` it. */
+export function Bulletins(props: {
+  readonly classId: ClassId;
+  readonly ways: Ways;
+  readonly asks: URLSearchParams | null;
+}) {
+  const { classId, ways, asks } = props;
   const page = useBulletins(classId);
   const { state, feed } = page;
   const column = useRef<HTMLDivElement>(null);
+  const composer = useRef<ComposerWays>(null);
+  const cards = useCards(classId, composer);
+  const arrived = useArrival(asks, feed, cards.openSeen);
   useGlide(column, state === 'here', feed);
+  useEffect(() => letGoOfPictures, [classId]);
+  const write = useEffectEvent(() => composer.current?.open());
+  const isAsked = asks?.has('write') === true;
+  useEffect(() => {
+    if (isAsked) queueMicrotask(write); // it draws the box at once, which it can't inside an effect
+  }, [isAsked]);
   return (
     <div className={css['page']}>
       <div ref={column} className={css['column']}>
-        <header className={css['head']}>
-          <h1 className={css['title']}>{LABELS.bulletins}</h1>
-          {state === 'here' && <WhoCanRead page={page} todayAt={todayAt} />}
-          {page.mayViewAsStudent && (
-            <a className={css['view']} href={todayAt('/bulletins')}>
-              {LABELS.viewAsStudent}
-            </a>
-          )}
-        </header>
+        <Head classId={classId} page={page} ways={ways} />
         {state !== 'missing' && (
-          <a className={css['write']} href={todayAt('/bulletins', { write: '1' })}>
-            {LABELS.write}
-          </a>
+          <>
+            <Composer classId={classId} ref={composer} onRefused={cards.tell} />
+            <Returned classId={classId} onRest={() => composer.current?.rest()} />
+          </>
         )}
-        {feed.empty && (
-          <Nothing {...feed.empty} onTryAgain={state === 'failed' ? () => refreshBulletins(classId) : null} />
-        )}
-        {feed.sections.map(({ name, isPinned, cards }) => (
-          <DaySection key={name} name={name} icon={isPinned && <Icon name="pin" />}>
-            {cards.map(card => (
-              <BulletinCard key={card.bulletin.id} card={card} todayAt={todayAt} />
-            ))}
-          </DaySection>
-        ))}
+        <Feed classId={classId} feed={feed} ways={ways} cards={cards} arrived={arrived} />
+        <Nothing {...feed.empty} onTryAgain={state === 'failed' ? () => refreshBulletins(classId) : null} />
+        {cards.box}
       </div>
     </div>
   );
 }
 
+function Feed(props: {
+  readonly classId: ClassId;
+  readonly feed: BulletinsPage['feed'];
+  readonly ways: Ways;
+  readonly cards: ReturnType<typeof useCards>;
+  readonly arrived: string | null;
+}) {
+  const { cards } = props;
+  return props.feed.sections.map(({ name, isPinned, cards: shown }) => (
+    <DaySection key={name} name={name} icon={isPinned && <Icon name="pin" />}>
+      {shown.map(card => {
+        const { id, key } = card.bulletin;
+        return (
+          <BulletinCard
+            key={key}
+            classId={props.classId}
+            card={card}
+            ways={props.ways}
+            on={cards.on}
+            isSeenOpen={cards.isSeenOpen(id)}
+            onSeen={() => cards.toggleSeen(id)}
+            problem={cards.problemOf(id)}
+            onProblem={why => cards.tell(id, why)}
+            isArrived={props.arrived === id}
+          />
+        );
+      })}
+    </DaySection>
+  ));
+}
+
+function Head(props: { readonly classId: ClassId; readonly page: BulletinsPage; readonly ways: Ways }) {
+  const { classId, page, ways } = props;
+  /** As the first student. */
+  const viewAs = async (opener: HTMLElement) => {
+    const student = readStudents(classId, 'lastName')[0]?.id;
+    if (student) await openPreview(classId, student, opener, 'bulletins');
+  };
+  return (
+    <header className={css['head']}>
+      <h1 className={css['title']}>{LABELS.bulletins}</h1>
+      {page.state === 'here' && <WhoCanRead page={page} settings={ways.settings} />}
+      {page.mayViewAsStudent && (
+        <button
+          type="button"
+          className={css['view']}
+          onClick={event => void viewAs(event.currentTarget).catch(reportError)}
+        >
+          {LABELS.viewAsStudent}
+        </button>
+      )}
+    </header>
+  );
+}
+
 /** Beside the title: only what keeps students from reading. */
-function WhoCanRead({ page, todayAt }: { readonly page: BulletinsPage; readonly todayAt: TodayAt }) {
-  const settings = todayAt('/dashboard', { manage: 'student-page' });
+function WhoCanRead({ page, settings }: { readonly page: BulletinsPage; readonly settings: string }) {
   if (!page.isPageOn)
     return (
       <p className={css['note']}>

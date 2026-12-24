@@ -18,7 +18,12 @@ import type { Form } from './useNewAssessment.tsx';
 import { Worth } from './Worth.tsx';
 
 /** How it is scored, with only what that needs. */
-export function Scoring({ form }: { readonly form: Form }) {
+export function Scoring(props: {
+  readonly form: Form;
+  /** Why Max Points can't be typed: a quiz sets it. */
+  readonly pointsSetBy: string;
+}) {
+  const { form, pointsSetBy } = props;
   const { draft } = form;
   const segments = useDoor(() => scoringWays(form.classId, draft.scoring));
   return (
@@ -48,7 +53,7 @@ export function Scoring({ form }: { readonly form: Form }) {
         <CompetencyRubric form={form} />
       )}
       {draft.scoring === 'rubric' && <RubricPart form={form} />}
-      {draft.scoring === 'points' && <Points form={form} />}
+      {draft.scoring === 'points' && <Points form={form} setBy={pointsSetBy} />}
       {draft.scoring === 'competencies' && <p className={css['hint']}>{LABELS.eachScored}</p>}
       {draft.scoring === 'dibels' && <p className={css['hint']}>{LABELS.aboutDibels}</p>}
       <Worth form={form} />
@@ -79,7 +84,7 @@ function Factor({ form }: { readonly form: Form }) {
 
 const COMMON = ['10', '25', '50', '100'].map(id => ({ id, name: id }));
 
-function Points({ form }: { readonly form: Form }) {
+function Points({ form, setBy }: { readonly form: Form; readonly setBy: string }) {
   const { points } = form.draft;
   return (
     <div className={own['settings']}>
@@ -88,13 +93,15 @@ function Points({ form }: { readonly form: Form }) {
         keys="decimal"
         problem={form.problemAt('points')}
         text={points}
-        onType={typed => form.change({ points: typed })}
+        hint={setBy}
+        onType={setBy ? undefined : typed => form.change({ points: typed })}
       />
       <Segments
         label={LABELS.commonPoints}
         kind="toggles"
         segments={COMMON}
         chosen={String(pointsFrom(points))}
+        isOff={setBy !== ''}
         onChoose={id => form.change({ points: id })}
       />
     </div>

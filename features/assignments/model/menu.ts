@@ -10,6 +10,7 @@ import { hidesChecklists, readLevelWords } from '../../../data-api/grading.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import type { Marking } from '../../../data-api/marking.ts';
 import { readMarking } from '../../../data-api/marking.ts';
+import { readPageSwitches } from '../../../data-api/pageSwitches.ts';
 import { readOtherClasses } from '../../../data-api/otherClasses.ts';
 import { readReturned } from '../../../data-api/returns.ts';
 import type { WorkAsked } from './asked.ts';
@@ -21,6 +22,7 @@ export type MenuDoes =
   | 'assign'
   | 'results'
   | 'print'
+  | 'viewAs'
   | 'addWork'
   | 'byCompetencies'
   | 'byRubric'
@@ -127,6 +129,7 @@ export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: Work
     [
       isDraft ? line('assign', LABELS.assign) : line('results', LABELS.classResults),
       line('print', printName(scoring)),
+      ...(!isDraft && readPageSwitches(classId).isOn ? [line('viewAs', LABELS.viewAsStudent)] : []),
       ...(!isDraft && !isOne && scoring !== 'dibels' ? [line('addWork', LABELS.addWork)] : []),
     ],
     rubricLines(marking, isByCompetency, !isSplit(classId, assessmentId)),

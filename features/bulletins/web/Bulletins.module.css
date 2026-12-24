@@ -47,8 +47,3 @@
     margin-left: 0;
   }
 }
-
-.write {
-  composes: main from '../../../ui/Button.module.css';
-  margin-bottom: var(--space-5);
-}

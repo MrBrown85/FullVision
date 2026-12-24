@@ -8,7 +8,7 @@ import { readClass } from '../../../data-api/classes.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Picker } from '../../../ui/Picker.tsx';
-import { Switch } from '../../../ui/Switch.tsx';
+import { SwitchRow } from '../../../ui/SwitchRow.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { ShownRubric } from '../model/shown.ts';
 import { readShown } from '../model/shown.ts';
@@ -178,7 +178,7 @@ function SoFarLine(props: {
       )}
       {soFar.isOn && <span>{LABELS.onlyYou}</span>}
       <span className={css['ends']}>
-        <Switch label={LABELS.showStats} isOn={soFar.isOn} onChange={setShowsStats} />
+        <SwitchRow label={LABELS.showStats} isOn={soFar.isOn} onChange={setShowsStats} />
       </span>
     </div>
   );

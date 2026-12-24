@@ -3,14 +3,14 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { matchIn } from '../model/match.ts';
 import type { Offered } from '../model/taken.ts';
 import { takeFiles } from '../model/taken.ts';
-import { ash, certain, CLASS, LAB, maple, match } from './made.ts';
+import { ash, certain, maple, match, PLACES } from './made.ts';
 
 vi.mock('../model/match.ts', () => ({ matchIn: vi.fn() }));
 beforeEach(() => void vi.mocked(matchIn).mockReturnValue(match({ doubt: 'no_name' })));
 
 const jpg = (path: string): Offered => ({ path, type: 'image/jpeg' });
 const pdf = (path: string): Offered => ({ path, type: 'application/pdf' });
-const take = (offered: readonly Offered[], isBusy = false) => takeFiles(CLASS, LAB, offered, isBusy);
+const take = (offered: readonly Offered[], isBusy = false) => takeFiles(PLACES, offered, isBusy);
 
 it('reads files in the order of their names, by number and not by letter (F8)', () => {
   expect(take(['Maple 10.jpg', 'Maple 2.jpg', 'Maple 1.jpg'].map(jpg)).places).toEqual([2, 1, 0]);
@@ -36,21 +36,18 @@ it('known fault 12 of today’s page: takes the first 300 as they came, and says
   expect(said).toBe('Only the first 300 files were read. Add the rest after these.');
 });
 
-it('takes one PDF with no student’s name for a scan of the pile, and reads none of it', () => {
-  expect(take([pdf('Period 2.pdf')])).toEqual({ places: [], said: '', isScan: true });
+it('takes one PDF for a scan of the pile unless it is certainly one student’s (I2)', () => {
+  expect(take([pdf('Period 2.pdf')])).toEqual({ places: [0], said: '', isScan: true });
   expect(take([pdf('Period 2.pdf')], true).isScan).toBe(false);
   expect(take([pdf('a.pdf'), pdf('b.pdf')]).isScan).toBe(false);
   expect(take([jpg('a.jpg')]).isScan).toBe(false);
-  vi.mocked(matchIn).mockReturnValue(match({ doubt: 'unknown' }));
-  expect(take([pdf('Cedar.pdf')]).isScan).toBe(true);
-  const named = [
-    certain(maple),
-    match({ kind: 'close', studentIds: [maple], doubt: 'date' }),
+  for (const found of [
+    match({ kind: 'close', studentIds: [maple] }),
     match({ kind: 'many', studentIds: [maple, ash] }),
-    match({ doubt: 'not_listed' }),
-  ];
-  for (const found of named) {
+  ]) {
     vi.mocked(matchIn).mockReturnValue(found);
-    expect(take([pdf('Maple.pdf')])).toEqual({ places: [0], said: '', isScan: false });
+    expect(take([pdf('Maple.pdf')]).isScan).toBe(true);
   }
+  vi.mocked(matchIn).mockReturnValue(certain(maple));
+  expect(take([pdf('Maple.pdf')])).toEqual({ places: [0], said: '', isScan: false });
 });

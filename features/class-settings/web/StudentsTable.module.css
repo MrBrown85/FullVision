@@ -1,3 +1,19 @@
+.new {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tag {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--active-light);
+  color: var(--link);
+  font-weight: 600;
+  font-size: var(--text-xs);
+}
+
 /* A box looks like plain words until the pointer or the cursor is in its row. */
 .box {
   width: calc(100% + var(--space-4));

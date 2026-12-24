@@ -1,0 +1,30 @@
+.editor {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.box {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-md);
+  line-height: 1.45;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.save {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}

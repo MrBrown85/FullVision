@@ -1,0 +1,48 @@
+.scale {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  overflow-x: clip; /* at 4.0 the mark stays inside */
+  overflow-y: visible;
+}
+
+.cell {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--seg-track);
+}
+
+.cell > span {
+  display: block;
+  height: 100%;
+  background: var(--level);
+}
+
+/* A caret over the track and a tick through it, where the fill would end at that level. */
+.start {
+  position: absolute;
+  top: -7px;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.start::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  border: 5px solid transparent;
+  border-top-color: var(--text);
+  border-bottom: 0;
+}
+
+.start::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--surface);
+}

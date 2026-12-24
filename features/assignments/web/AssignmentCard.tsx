@@ -61,7 +61,7 @@ export function AssignmentCard(props: {
 
 /** The chips, the dates and the counts, in today's order. The category's pill filters the list to it. */
 function About({ card, onPress }: { readonly card: WorkCard; readonly onPress: () => void }) {
-  const { asked, change, openClass } = usePage();
+  const { asked, change, openClass, quizLine } = usePage();
   const { categoryId } = card;
   return (
     <div className={css['about']}>
@@ -91,6 +91,7 @@ function About({ card, onPress }: { readonly card: WorkCard; readonly onPress: (
       {card.counts.map(chip => (
         <CardChip key={chip.look} chip={chip} isOn={null} onPress={onPress} />
       ))}
+      {!card.isDraft && quizLine(card.id)}
     </div>
   );
 }

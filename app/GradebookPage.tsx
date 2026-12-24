@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { ClassId } from '../data-api/ids.ts';
+import type { AssessmentId, ClassId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { Ways } from '../features/class-results/web/ClassResults.tsx';
@@ -11,7 +11,7 @@ import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { useNewest } from './justMade.ts';
-import { NEW_ASSESSMENT_PAGE, printAt, STARTERS_PAGE, studentAt, todayAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, editAt, NEW_ASSESSMENT_PAGE, printAt, STARTERS_PAGE, studentAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useMessages } from './useMessages.ts';
@@ -24,10 +24,18 @@ export function GradebookPage() {
   return classId && <ClassGradebook key={classId} classId={classId} />;
 }
 
+/** Where the Gradebook itself leads. */
+const gridWays = (course: ClassId) => ({
+  editPage: (id: AssessmentId) => editAt(course, id),
+  printPage: (id: AssessmentId) => printAt(course, id),
+  assessmentPage: (open: AssessmentId) => `/assignments?${new URLSearchParams({ course, open }).toString()}`,
+  addStudents: `${CLASS_SETTINGS_PAGE}?${new URLSearchParams({ manage: 'students', class: course }).toString()}`,
+});
+
 /** Where Class Results leads. */
 const waysFrom = (classId: ClassId): Ways => ({
   studentPage: id => studentAt(classId, id),
-  editPage: edit => todayAt('/assignments', { course: classId, edit }),
+  editPage: edit => editAt(classId, edit),
   printPage: print => printAt(classId, print),
   observationsPage: '/observations',
 });
@@ -67,7 +75,7 @@ function ClassGradebook({ classId }: { readonly classId: ClassId }) {
       <Gradebook
         classId={classId}
         page={page}
-        todayAt={todayAt}
+        ways={gridWays(classId)}
         studentPage={id => studentAt(classId, id)}
         newAssessment={`${NEW_ASSESSMENT_PAGE}?course=${classId}`}
         newest={newest}

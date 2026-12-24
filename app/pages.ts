@@ -28,8 +28,16 @@ export const studentAt = (classId: ClassId, id: StudentId, tab?: string): string
 /** Reached from + New Assessment, on whichever page. */
 export const NEW_ASSESSMENT_PAGE = '/assignments/new';
 
+/** The form that changes a piece of work. */
+export const editAt = (classId: ClassId, edit: AssessmentId): string =>
+  `${NEW_ASSESSMENT_PAGE}?${new URLSearchParams({ course: classId, edit }).toString()}`;
+
 /** One quiz's answers: `?course=<id>&open=<the assessment>`, and `student` and `question` to start at. */
 export const QUIZZES_PAGE = '/quizzes';
+
+/** `onlyChanged`: just the students whose grade has changed. */
+export const quizAt = (course: ClassId, open: AssessmentId, onlyChanged = false): string =>
+  `${QUIZZES_PAGE}?${new URLSearchParams({ course, open, ...(onlyChanged && { changed: '1' }) }).toString()}`;
 
 /** Reached from an assessment: `?class=<id>&assessment=<id>`. */
 export const ADD_WORK_PAGE = '/add-work';

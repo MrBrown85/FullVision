@@ -289,7 +289,7 @@ test('the top says what the work is and how it went (C1 C3 C4 C5 C6 C7 C9)', asy
   await expect(panel(page).getByRole('img', { name: /^Earlier in Labs/ })).toHaveAccessibleName(/this one 3\.0$/);
   await expect(panel(page).getByRole('link', { name: 'Edit Assessment Details' })).toHaveAttribute(
     'href',
-    /\/assignments\?.*edit=sci8a4/,
+    /^\/assignments\/new\?.*edit=sci8a4/,
   );
   // The title menu's own line is followed to its print box in new-gradebook-titles.spec.js (G7).
   await expect(printLink(page)).toHaveText('Print Rubrics');

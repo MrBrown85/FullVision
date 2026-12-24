@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import type { PagesMade } from '../../../data-api/addWork.ts';
-import { makePages } from '../../../data-api/addWork.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
+import type { PagesMade } from '../../../data-api/workPages.ts';
+import { makePages } from '../../../data-api/workPages.ts';
 import type { BeingRead } from '../model/page.ts';
 
 /** A file to read. */
@@ -18,7 +18,7 @@ interface Queue {
   readonly done: number;
 }
 
-function beingRead({ jobs, done }: Queue): BeingRead {
+function beingRead({ jobs, done }: Queue): Pick<BeingRead, 'done' | 'all' | 'studentIds'> {
   const own = jobs.filter(({ studentId }) => !studentId).length;
   return { done, all: own && done + own, studentIds: jobs.flatMap(({ studentId }) => studentId ?? []) };
 }

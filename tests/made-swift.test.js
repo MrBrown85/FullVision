@@ -94,6 +94,14 @@ describe('the Swift made from the web', () => {
     expect(struct(door, 'Waiting')).not.toContain('func encode');
   });
 
+  it('borrows from the door only what it has, and every type a draft holds can be handed over', () => {
+    const { door, rules } = madeSwift();
+    const borrowed = [...rules.matchAll(/typealias (\w+) = Door/g)].map(m => m[1]);
+    expect(borrowed.filter(name => !new RegExp(`^  public (struct|enum) ${name}\\b`, 'm').test(door))).toEqual([]);
+    expect(borrowed).toContain('WorkTogether'); // only named by what AssessmentDraft has from WorkChoices
+    expect(rules).toContain('public struct ClassDates: Codable'); // inside a [String: ClassDates]
+  });
+
   it('writes both kinds in one struct', () => {
     const folder = mkdtempSync(path.join(tmpdir(), 'fv-made-swift-'));
     const file = path.join(folder, 'planted.ts');

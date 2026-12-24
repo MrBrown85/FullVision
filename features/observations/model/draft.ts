@@ -76,6 +76,19 @@ export function openDraft(about: Subject, kept: Draft | null): Draft {
   };
 }
 
+/** With the students just pressed in the class list, which the box takes from it: `was` is who was picked there before.
+    Those added in the box stay when Shift adds one more. */
+export function pickedInto(
+  draft: Draft,
+  picked: readonly StudentId[],
+  was: readonly StudentId[],
+  isAdding: boolean,
+): Draft {
+  const own = draft.studentIds.filter(id => !was.includes(id) && !picked.includes(id));
+  const studentIds = isAdding ? [...picked, ...own] : picked;
+  return { ...draft, about: { ...draft.about, studentIds: picked }, studentIds };
+}
+
 /** Whether closing the box would lose anything. */
 export function isBegun(draft: Draft): boolean {
   const { about, text, note, studentIds } = draft;

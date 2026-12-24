@@ -86,7 +86,10 @@ export function readWorkPage(classId: ClassId, asked: WorkAsked): WorkPage {
   const list = readWorkList(classId, now);
   const cards = [...list.folders.flatMap(folder => folder.cards), ...list.loose];
   const leads = ({ id, isDraft }: (typeof cards)[number]): CardLeads => ({
-    menu: menuOf(classId, id, now, list.isNarrowed).map(group => group.map(lineOf)),
+    // The Mac has no picture of the student's page to open yet.
+    menu: menuOf(classId, id, now, list.isNarrowed).map(group =>
+      group.filter(({ does }) => does !== 'viewAs').map(lineOf),
+    ),
     returns: isDraft || now.student ? null : readCardReturn(classId, id),
   });
   return {

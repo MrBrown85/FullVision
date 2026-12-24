@@ -1,0 +1,22 @@
+/* The desktop app's Phone and Chromebook switch (teacher/styles.css, .seg), for Preview as Student in the new FullVision. */
+.ps-overlay .seg {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+}
+.ps-overlay .seg-btn {
+  padding: 5px 14px;
+  border-radius: 6px;
+  color: var(--text-2);
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+.ps-overlay .seg-btn[aria-checked='true'] {
+  background: var(--seg-thumb);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  font-weight: 600;
+}

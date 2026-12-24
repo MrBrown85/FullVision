@@ -1,0 +1,173 @@
+.goals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h3 {
+  font-size: var(--text-xl);
+}
+
+.add {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.list {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.list > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.top b {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  align-items: start;
+  justify-items: start;
+  gap: var(--space-4);
+}
+
+.part {
+  display: grid;
+  gap: 6px;
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.words {
+  font-size: var(--text-lg);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chip {
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.chip:hover {
+  border-color: var(--active);
+}
+
+.remove {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.goals .remove {
+  color: var(--danger);
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.status small {
+  margin-left: auto;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.bars {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.bars i {
+  width: 18px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--seg-track);
+}
+
+.bars i[data-on] {
+  background: var(--active);
+}
+
+.none {
+  padding: var(--space-4);
+  color: var(--text-2);
+}
+
+.part .none {
+  padding: 0;
+}
+
+.rest {
+  padding: var(--space-4);
+}
+
+.rest summary {
+  cursor: pointer;
+}
+
+.rest summary span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.rest ul {
+  margin-top: var(--space-3);
+  list-style: none;
+}
+
+/* An open box takes the row's whole width. */
+.rest li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+
+.rest li + li {
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.rest li > b {
+  flex: 1;
+  min-width: 160px;
+  font-size: var(--text-base);
+}

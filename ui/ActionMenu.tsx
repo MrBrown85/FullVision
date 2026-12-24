@@ -1,6 +1,8 @@
-import type { ReactNode } from 'react';
-import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Text } from 'react-aria-components';
+import type { ComponentProps, ReactNode } from 'react';
+import { Fragment } from 'react';
+import { Button, Menu, MenuItem, MenuSection, MenuTrigger, Popover, Separator, Text } from 'react-aria-components';
 import css from './ActionMenu.module.css';
+import { Icon } from './Icon.tsx';
 
 export interface Action {
   readonly name: string;
@@ -10,6 +12,9 @@ export interface Action {
   readonly isOn?: boolean;
   /** What to know about it, under its name. */
   readonly note?: string;
+  readonly icon?: ComponentProps<typeof Icon>['name'] | undefined;
+  /** A line goes above it. */
+  readonly startsGroup?: boolean;
   readonly onChoose: () => void;
 }
 
@@ -21,6 +26,8 @@ export function ActionMenu(props: {
   readonly isJoined?: boolean;
   /** For one at the bottom of its page. */
   readonly opensUp?: boolean;
+  /** Words under the actions. */
+  readonly foot?: string | undefined;
   readonly children: ReactNode;
 }) {
   return (
@@ -32,7 +39,10 @@ export function ActionMenu(props: {
         <Menu className={css['list'] ?? ''} aria-label={props.label}>
           {props.actions.map(action =>
             action.isOn === undefined ? (
-              <Item key={action.name} {...action} />
+              <Fragment key={action.name}>
+                {action.startsGroup && <Separator className={css['parting'] ?? ''} />}
+                <Item {...action} />
+              </Fragment>
             ) : (
               <MenuSection
                 key={action.name}
@@ -45,12 +55,13 @@ export function ActionMenu(props: {
             ),
           )}
         </Menu>
+        {props.foot && <p className={css['foot']}>{props.foot}</p>}
       </Popover>
     </MenuTrigger>
   );
 }
 
-function Item({ name, isDanger, isOn, note, onChoose }: Action) {
+function Item({ name, isDanger, isOn, note, icon, onChoose }: Action) {
   const isSwitch = isOn !== undefined;
   return (
     <MenuItem
@@ -62,7 +73,10 @@ function Item({ name, isDanger, isOn, note, onChoose }: Action) {
       shouldCloseOnSelect={!isSwitch}
       onAction={onChoose}
     >
-      <Text slot="label">{name}</Text>
+      <Text slot="label" className={icon && css['named']}>
+        {icon && <Icon name={icon} />}
+        {name}
+      </Text>
       {note && (
         <Text slot="description" className={css['note'] ?? ''}>
           {note}

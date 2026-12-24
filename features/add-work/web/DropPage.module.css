@@ -1,0 +1,35 @@
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--divider-medium);
+}
+
+.zone[data-twice] {
+  box-shadow: 0 0 0 2px var(--danger);
+}
+
+.zone[data-over] {
+  background: var(--active-light);
+  box-shadow: 0 0 0 2px var(--active);
+}
+
+.words {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+@media (forced-colors: active) {
+  .zone {
+    border: 1px solid CanvasText;
+  }
+
+  .zone[data-twice] {
+    border-width: 3px;
+  }
+}

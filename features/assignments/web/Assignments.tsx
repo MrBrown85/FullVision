@@ -31,7 +31,7 @@ import { useTold } from './useTold.ts';
 type Over = { readonly what: 'deleted' | 'bringIn' } | { readonly what: 'sheet'; readonly id: AssessmentId };
 
 /** Where the page leads, and what opens over it. The app says. */
-export type Leads = Pick<PageShared, 'ways' | 'openGrader' | 'openResults' | 'openClass'> & {
+export type Leads = Pick<PageShared, 'ways' | 'openGrader' | 'openResults' | 'openClass' | 'quizLine'> & {
   /** Opens the print box. The page says what it did. */
   readonly print: (id: AssessmentId, onPrinted: (words: string, change: ChangeId) => void) => void;
   readonly openRubrics: (tell: (said: Pick<Told, 'words' | 'change'>) => void) => void;

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-/** A file's first page. Its address is let go with it. */
-export function Picture({ of }: { readonly of: Blob | undefined }) {
+/** A page's picture. Its address is let go with it. */
+export function Picture({ of, alt = '' }: { readonly of: Blob | null | undefined; readonly alt?: string }) {
   const image = useRef<HTMLImageElement>(null);
   useEffect(() => {
     if (!of || !image.current) return;
@@ -9,5 +9,5 @@ export function Picture({ of }: { readonly of: Blob | undefined }) {
     image.current.src = address;
     return () => URL.revokeObjectURL(address);
   }, [of]);
-  return of && <img ref={image} alt="" draggable={false} />;
+  return of && <img ref={image} alt={alt} draggable={false} />;
 }

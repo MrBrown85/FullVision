@@ -6,10 +6,12 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { makePages, matchFileName, readReceivers, readWorkInState } from '../data-api/addWork.ts';
+import { matchFileName, readReceivers, readWorkInState } from '../data-api/addWork.ts';
+import { makePages } from '../data-api/workPages.ts';
 import { matchIn } from '../features/add-work/model/match.ts';
 import { readAddWork } from '../features/add-work/model/page.ts';
 import { fileRead, NO_FILES } from '../features/add-work/model/pile.ts';
+import { NOT_RUN } from '../features/add-work/model/run.ts';
 import { takeFiles } from '../features/add-work/model/taken.ts';
 import { clearClass, seedClass, U } from './helpers/pin-save-paths.js';
 
@@ -56,7 +58,7 @@ const [MINE, TODAYS] = [1, 2].map(n => ({
   grouped: U(n * 10 + 1),
   student: at => U(n * 100 + at),
 }));
-const page = { thumb: new Blob(['t'], { type: 'image/jpeg' }) };
+const page = { blob: new Blob(['p'], { type: 'image/jpeg' }), thumb: new Blob(['t'], { type: 'image/jpeg' }) };
 const file = name => ({ name, type: /pdf$/.test(name) ? 'application/pdf' : /docx$/.test(name) ? '' : 'image/jpeg' });
 const text = element => element?.textContent.replace(/\s+/g, ' ').trim() ?? '';
 
@@ -101,9 +103,9 @@ afterEach(() => {
 
 /** All the page says once this pile is dropped on it. */
 async function rebuilt(names, piece) {
+  const places = [{ classId: MINE.class, assessmentId: piece }];
   const taken = takeFiles(
-    MINE.class,
-    piece,
+    places,
     names.map(name => ({ path: name, type: file(name).type })),
     false,
   );
@@ -111,19 +113,19 @@ async function rebuilt(names, piece) {
   for (const place of taken.places) {
     const name = names[place];
     const { pages, refusal } = await makePages(file(name));
-    pile = fileRead(pile, { id: name, name, pages, refusal }, matchIn(MINE.class, piece, name));
+    pile = fileRead(pile, { id: name, name, pages: pages.length, refusal }, matchIn(places, name));
   }
-  const { rows, waiting, waitingCount, counts, about } = readAddWork(MINE.class, piece, pile, {
-    done: 0,
-    all: 0,
-    studentIds: [],
-  });
+  const { rows, waiting, waitingCount, counts, about } = readAddWork(
+    places,
+    { pile, run: NOT_RUN },
+    { done: 0, all: 0, studentIds: [], isLooking: false, className: '' },
+  );
   return {
     about,
     counts,
     waitingCount,
     said: taken.said,
-    rows: rows.map(row => [row.name, row.alreadyIn, ...row.files.map(({ name, pages }) => `${name} ${pages}`)]),
+    rows: rows.map(row => [row.name, row.own.alreadyIn, ...row.own.files.map(({ name, pages }) => `${name} ${pages}`)]),
     waiting: waiting.map(each => [each.name, each.why, each.ask, ...each.offers.map(({ words }) => words)]),
   };
 }
@@ -183,7 +185,7 @@ it('differs in one thing: a name that could be a date is asked about, where toda
 it('takes each short and long month for a date, and no name that only starts like one', () => {
   const doubt = (firstName, name) => {
     saveStudents(MINE.class, [{ id: MINE.student(0), firstName, lastName: 'Brook' }]);
-    return matchFileName(MINE.class, name).doubt;
+    return matchFileName([MINE.class], name).doubt;
   };
   expect([doubt('Mar', 'Mar 3.pdf'), doubt('Apr', 'Apr. 12.pdf'), doubt('June', '3 June.pdf')]).toEqual(
     Array(3).fill('date'),

@@ -2,12 +2,19 @@
 import type { Bulletin, BulletinsState, Readers } from '../../../data-api/bulletins.ts';
 import { readBulletins, readBulletinsState, readDeviceDay, readReaders } from '../../../data-api/bulletins.ts';
 import { kept } from '../../../data-api/changes.ts';
-import type { ClassId } from '../../../data-api/ids.ts';
+import type { BulletinFileId, ClassId } from '../../../data-api/ids.ts';
 
 interface BulletinFileShown {
+  readonly id: BulletinFileId;
   readonly name: string;
   /** "12 Pages" */
   readonly pages: string;
+  /** How many of its pages show, small. */
+  readonly pictures: number;
+  /** "+2 more", or ''. */
+  readonly more: string;
+  /** What a picture is a page of. */
+  readonly of: string;
 }
 
 export interface BulletinShown {
@@ -89,9 +96,15 @@ function labelOf({ kind, pinnedUntil, link, files }: Bulletin): string {
   return !link && files.length === 1 && files[0]?.kind === 'photo' ? 'Photo' : 'Announcement';
 }
 
-const toFile = ({ kind, name, pages }: Bulletin['files'][number]): BulletinFileShown => ({
+const PICTURES = 4;
+
+const toFile = ({ id, kind, name, pages, hasPictures }: Bulletin['files'][number]): BulletinFileShown => ({
+  id,
   name: kind === 'pdf' ? `PDF · ${name || 'PDF'}` : name || 'Photo',
   pages: `${pages} ${pages === 1 ? 'Page' : 'Pages'}`,
+  pictures: hasPictures ? Math.min(PICTURES, pages) : 0,
+  more: hasPictures && pages > PICTURES ? `+${pages - PICTURES} more` : '',
+  of: name || 'the file',
 });
 
 function toCard(bulletin: Bulletin, day: string): BulletinShown {
@@ -105,9 +118,8 @@ function toCard(bulletin: Bulletin, day: string): BulletinShown {
   };
 }
 
-/** `bulletins` in the door's order. `today`: "2026-11-17". */
+/** `bulletins` in the door's order. `today`: "2026-11-17". Those not sent yet show whether or not the others came. */
 export function feedOf(state: BulletinsState, bulletins: readonly Bulletin[], today: string): BulletinFeed {
-  if (state !== 'here' || !bulletins.length) return { sections: [], empty: EMPTY[state] };
   const sections: { name: string; isPinned: boolean; cards: BulletinShown[] }[] = [];
   for (const bulletin of bulletins) {
     const { isPinned, posted } = bulletin;
@@ -116,7 +128,7 @@ export function feedOf(state: BulletinsState, bulletins: readonly Bulletin[], to
     if (sections.at(-1)?.name !== name) sections.push({ name, isPinned, cards: [] });
     sections.at(-1)?.cards.push(toCard(bulletin, day));
   }
-  return { sections, empty: null };
+  return { sections, empty: state === 'here' && bulletins.length ? null : EMPTY[state] };
 }
 
 /** "4 Have No Card Yet", and "Ana Ruiz and Ben Lee Not Counted (Page Paused)". '' for none. */
@@ -144,4 +156,13 @@ const pageOn = kept((classId: ClassId, today: string): BulletinsPage => {
 /** Everything the page says of a class: one rule answers for the whole of it, on the web and on the Mac. */
 export function readBulletinsPage(classId: ClassId): BulletinsPage {
   return pageOn(classId, readDeviceDay());
+}
+
+/** When one that came back was written: "12:17 p.m.", "yesterday at 12:17 p.m." or "Fri, May 1 at 12:17 p.m.". */
+export function writtenAt(written: string, today: string): string {
+  const at = new Date(written);
+  if (Number.isNaN(at.getTime())) return '';
+  const day = dayName(at, today);
+  const time = clock.format(at);
+  return day === 'Today' ? time : `${day === 'Yesterday' ? 'yesterday' : day} at ${time}`;
 }
