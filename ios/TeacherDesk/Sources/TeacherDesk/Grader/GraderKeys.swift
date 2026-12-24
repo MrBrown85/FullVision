@@ -199,6 +199,7 @@ struct GraderKeys: NSViewRepresentable {
     private func give(_ waiting: Waiting) async {
       switch waiting {
       case .undo(let isRedo): grader.undo(again: isRedo)
+      case .early(let key) where key == .undo || key == .redo: grader.undo(again: key == .redo)
       case .early(let key):
         if await !grader.press(key), key.name.count == 1 {
           editor?.insertText(key.name, replacementRange: NSRange(location: NSNotFound, length: 0))

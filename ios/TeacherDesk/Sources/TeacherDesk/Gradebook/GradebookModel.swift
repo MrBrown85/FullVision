@@ -48,6 +48,9 @@ final class GradebookModel {
   @ObservationIgnored var early: [GridKey]?
   /// There is a change to this class's scores that ⌘Z would take back.
   private(set) var hasUndo = false
+  /// Things asked for and not finished. One may be a change, which ⌘Z pressed meanwhile is for.
+  @ObservationIgnored private var underWay = 0
+  var canUndo: Bool { hasUndo || underWay > 0 }
   /// The room the grid has across, and whether the window is 700 points high or less.
   var room: CGFloat = 0
   var isShort = false
@@ -147,8 +150,13 @@ final class GradebookModel {
     await fit()
     // Undone another way, or changed since: there is nothing left to take back.
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
-    hasUndo = ((try? await desk.door.lastChange(classId)) ?? nil) != nil
+    await readUndo()
     await results.read()
+  }
+
+  private func readUndo() async {
+    guard let classId = desk.classId else { return }
+    hasUndo = ((try? await desk.door.lastChange(classId)) ?? nil) != nil
   }
 
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).
@@ -164,7 +172,7 @@ final class GradebookModel {
   /// An arrow or Tab in the grid, one at a time in the order they were pressed. `leaves` is called when Tab goes past
   /// either end of a row, with whether it was going back.
   func press(_ key: String, shift: Bool, leaves: @escaping @MainActor (Bool) -> Void) {
-    inTurn { [self] in
+    inTurn(changes: false) { [self] in
       isTypingDown = false
       guard let shown, shown.layout.rows > 0, !shown.layout.columns.isEmpty else { return }
       let step = try? await desk.door.rules.stepped(
@@ -175,12 +183,17 @@ final class GradebookModel {
     }
   }
 
-  /// One thing at a time, in the order asked: a move and a score typed after it land in that order.
-  func inTurn(_ work: @escaping @MainActor () async -> Void) {
+  /// One thing at a time, in the order asked: a move and a score typed after it land in that order. A move `changes`
+  /// nothing Undo could take back.
+  func inTurn(changes: Bool = true, _ work: @escaping @MainActor () async -> Void) {
     let last = pressing
+    if changes { underWay += 1 }
     pressing = Task {
       await last?.value
       await work()
+      guard changes else { return }
+      await readUndo()
+      underWay -= 1
     }
   }
 
