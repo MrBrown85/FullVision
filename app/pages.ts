@@ -35,9 +35,18 @@ export const editAt = (classId: ClassId, edit: AssessmentId): string =>
 /** One quiz's answers: `?course=<id>&open=<the assessment>`, and `student` and `question` to start at. */
 export const QUIZZES_PAGE = '/quizzes';
 
-/** `onlyChanged`: just the students whose grade has changed. */
-export const quizAt = (course: ClassId, open: AssessmentId, onlyChanged = false): string =>
-  `${QUIZZES_PAGE}?${new URLSearchParams({ course, open, ...(onlyChanged && { changed: '1' }) }).toString()}`;
+interface QuizAsks {
+  /** Just the students whose grade has changed. */
+  readonly onlyChanged?: boolean;
+  readonly student?: StudentId | undefined;
+}
+export const quizAt = (course: ClassId, open: AssessmentId, { onlyChanged, student }: QuizAsks = {}): string =>
+  `${QUIZZES_PAGE}?${new URLSearchParams({
+    course,
+    open,
+    ...(student && { student }),
+    ...(onlyChanged && { changed: '1' }),
+  }).toString()}`;
 
 /** Reached from an assessment: `?class=<id>&assessment=<id>`. */
 export const ADD_WORK_PAGE = '/add-work';

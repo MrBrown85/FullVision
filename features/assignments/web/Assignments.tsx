@@ -153,12 +153,12 @@ function useShowScroll(show: WorkShow, view: string) {
   return scroller;
 }
 
-/** The view this device was left on. A link to one of Show's choices opens the cards, whichever that was. */
-function useView({ show }: Asks) {
+/** The view this device was left on. A link to a card, or to one of Show's choices, opens the cards, whichever that was. */
+function useView({ open, show }: Asks) {
   const kept = useDoor(readAssignView);
   useEffect(() => {
-    if (show) setAssignView('assess');
-  }, [show]);
+    if (open || show) setAssignView('assess');
+  }, [open, show]);
   return kept;
 }
 
