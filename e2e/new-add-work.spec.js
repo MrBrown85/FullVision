@@ -182,6 +182,36 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByRole('button', { name: /^Yes, / }).first()).toBeFocused();
   });
 
+  test('a double-click on a yes, or on ×, acts on one file', async ({ page }) => {
+    const [, , third] = await page.getByRole('rowheader').allTextContents();
+    const close = `${third.replace('nn', 'n')}.jpg`;
+    await choose(page, button(page, 'Choose Files…'), [photo(close), photo(`2 ${close}`), photo(`3 ${close}`)]);
+    const yes = waiting(page).getByRole('button', { name: /^Yes, / });
+    await expect(yes).toHaveCount(3);
+    await yes.first().dblclick();
+    await expect(row(page, third).locator('[data-placed]')).toHaveCount(1);
+    await expect(yes).toHaveCount(2);
+    await waiting(page)
+      .getByRole('button', { name: /^Take this file off/ })
+      .first()
+      .dblclick();
+    await expect(yes).toHaveCount(1);
+  });
+
+  test('Back finds a class by the id it had before the server named it, with another class open since', async ({
+    page,
+  }) => {
+    await page.evaluate(() => window._onCourseCreated({ localId: 'sci8' }, 'e2e00000-0000-4000-8000-000000000020'));
+    await expect(rows(page).first()).toBeVisible();
+    await button(page, 'Account menu').click();
+    await page.getByRole('menuitem', { name: 'Settings' }).click();
+    await expect(page).toHaveURL(/settings/);
+    await page.evaluate(() => window.switchActiveCourse(window.createCourse({ name: 'Another Class' }).id));
+    await page.goBack();
+    await expect(page).toHaveURL(/class=sci8/);
+    await expect(rows(page).first()).toBeVisible();
+  });
+
   test('a student the server names meanwhile keeps their file, what is said of it, and the keyboard’s place', async ({
     page,
   }) => {
@@ -279,11 +309,19 @@ test('a class that didn’t load is not called one with no students, and Try Aga
   await expect(page.getByText('No Students Yet')).toHaveCount(0);
   const { firstName, lastName } = TEST_STUDENTS[0];
   await drop(page.getByRole('alert'), [`${firstName} ${lastName}.jpg`]);
+  const cursor = await page.getByRole('alert').evaluate(element => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([], 'a.jpg'));
+    dataTransfer.dropEffect = 'copy';
+    element.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer }));
+    return dataTransfer.dropEffect;
+  });
+  expect(cursor).toBe('none');
   await page.evaluate(() => (window.__e2eFailReads = false));
   await button(page, 'Try Again').click();
   await expect(rows(page)).toHaveCount(1);
   // Dropped while there was no class to match it to.
-  await expect(page.locator('[data-file]')).toHaveCount(0);
+  await expect(page.locator('[data-file], [data-placed]')).toHaveCount(0);
   // This server has no answer yet for what is in, so nobody is said to have nothing.
   await expect(page.getByRole('alert')).toContainText('What’s already in didn’t load.');
   await expect(page.getByText('Nothing in')).toHaveCount(0);

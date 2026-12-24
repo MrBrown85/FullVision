@@ -28,9 +28,10 @@ it('takes a file by its ending when the system names no type, and an Office file
   expect(take(['a.HEIC', 'b.docx', 'c.tif'].map(path => ({ path, type: '' }))).places).toEqual([0, 1, 2]);
 });
 
-it('takes the first 300 as they came, and says there were more (F7)', () => {
+// Kept on purpose (F7): the cut comes before the sort, so the 300 are the browser's first, not the first by name.
+it('known fault 12 of today’s page: takes the first 300 as they came, and says there were more (F7)', () => {
   const many = Array.from({ length: 302 }, (_, at) => jpg(`${1000 - at}.jpg`));
-  const { places, said } = take(many);
+  const { places, said } = take(many); // named 1000.jpg down to 699.jpg: the two left out would sort first
   expect([places.length, places[0], places.at(-1)]).toEqual([300, 299, 0]);
   expect(said).toBe('Only the first 300 files were read. Add the rest after these.');
 });
