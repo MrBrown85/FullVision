@@ -20,7 +20,7 @@ const row = (firstName: string, lastName: string, number: string, pronouns = '')
 });
 const roster = [row('Rowan', 'Fairweather', '11', 'they/them'), row('Kit', 'Marsh', '12'), row('Amara', 'Osei', '13')];
 const plan = (file: string, ticks = new Map<string, boolean>(), fixes = new Map()) =>
-  planImport(readColumns(rowsIn(file)), fixes, roster, ticks);
+  planImport(readColumns(rowsIn(file)), fixes, { roster, withdrawn: [] }, ticks, new Map());
 
 it('matches by number, then by name, and never offers to withdraw by itself (G15, G16, G18)', () => {
   const read = plan('Student Number,First Name,Last Name\n11,Ro,Fairweather\n,Kit,Marsh\n99,Priya,Kaur\n');
@@ -29,7 +29,7 @@ it('matches by number, then by name, and never offers to withdraw by itself (G15
   ]);
   expect(read.added.map(({ student }) => student.firstName)).toEqual(['Priya']);
   expect(read.missing.map(({ row: { firstName }, isOn }) => [firstName, isOn])).toEqual([['Amara', false]]);
-  expect(countPlan(read)).toEqual({ added: 1, renamed: 1, updated: 0, withdrawn: 0 });
+  expect(countPlan(read)).toEqual({ added: 1, renamed: 1, updated: 0, withdrawn: 0, returned: 0 });
   expect(wantedOf(read).withdrawn).toEqual([]);
 });
 

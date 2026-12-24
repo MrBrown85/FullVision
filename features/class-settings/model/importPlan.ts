@@ -2,7 +2,10 @@
 // here stops an import, and nothing is saved until the teacher says so.
 import type { StudentRow } from '../../../data-api/classStudents.ts';
 import type { RosterChange, RosterImport } from '../../../data-api/importRoster.ts';
+import type { Withdrawn } from '../../../data-api/enrolment.ts';
 import { IMPORT_LABELS } from './importLabels.ts';
+import type { Answers, AskedRow } from './importMatch.ts';
+import { matchRows, nameSaid } from './importMatch.ts';
 import type { ReadList } from './listColumns.ts';
 import type { Fixes, LeftOut, ListedStudent } from './listStudents.ts';
 import { studentsIn } from './listStudents.ts';
@@ -45,6 +48,10 @@ export interface Trouble {
 
 export interface ImportPlan {
   readonly added: readonly Added[];
+  /** The same name with a different number. */
+  readonly asked: readonly AskedRow[];
+  /** In the file, and withdrawn from the class: ticked, they are re-enrolled. */
+  readonly returning: readonly (Tick & { readonly student: Withdrawn })[];
   readonly renamed: readonly Matched[];
   readonly updated: readonly Updated[];
   readonly missing: readonly (Tick & { readonly row: StudentRow })[];
@@ -56,9 +63,6 @@ export interface ImportPlan {
 }
 
 const plain = (text: string): string => text.trim().toLowerCase();
-export const nameSaid = ({ firstName, lastName }: Pick<ListedStudent, 'firstName' | 'lastName'>): string =>
-  `${firstName} ${lastName}`.trim();
-
 /** The first row with a number keeps it. A later one goes in without, until it is fixed. */
 function withoutRepeats(students: readonly ListedStudent[]) {
   const holders = new Map<string, ListedStudent>();
@@ -95,29 +99,26 @@ function newCodes(row: StudentRow, student: ListedStudent): readonly string[] {
   return student.codes.filter(code => !has.has(code));
 }
 
-/** Rows are matched to the class by student number, then by name. Two students can share a name: a number finds its own
-    student wherever it is in the list, and the other, with a number too, is new. */
-export function planImport(list: ReadList, fixes: Fixes, roster: readonly StudentRow[], ticks: Ticks): ImportPlan {
+/** Whom the class has, and had. */
+interface ClassNow {
+  readonly roster: readonly StudentRow[];
+  readonly withdrawn: readonly Withdrawn[];
+}
+
+export function planImport(
+  list: ReadList,
+  fixes: Fixes,
+  { roster, withdrawn }: ClassNow,
+  ticks: Ticks,
+  answers: Answers,
+): ImportPlan {
   const read = studentsIn(list, fixes);
   const { kept, repeats } = withoutRepeats(read.students);
   const tick = (key: string, isUsually: boolean): Tick => ({ key, isOn: ticks.get(key) ?? isUsually });
-  const matched = new Map<string, ListedStudent>();
-  const added: Added[] = [];
-  const byNumber = ({ number }: ListedStudent) =>
-    number ? roster.find(row => plain(row.number) === plain(number)) : undefined;
-  for (const student of kept) {
-    const own = byNumber(student);
-    if (own && !matched.has(own.key)) matched.set(own.key, student);
-  }
-  for (const student of kept.filter(each => !byNumber(each))) {
-    const namesakes = roster.filter(row => plain(nameSaid(row)) === plain(nameSaid(student)));
-    const free = namesakes.find(({ key }) => !matched.has(key));
-    if (free) matched.set(free.key, student);
-    else if (!namesakes.length || student.number) added.push({ ...tick(`added-${student.line}`, true), student });
-  }
+  const { matched, asked, fresh } = matchRows(kept, roster, withdrawn, answers);
   const pairs = roster.flatMap(row => {
-    const student = matched.get(row.key);
-    return student ? [{ row, student }] : [];
+    const match = matched.find(({ known }) => known.row === row);
+    return match ? [{ row, student: match.student }] : [];
   });
   const isRenamed = ({ row, student }: (typeof pairs)[number]) =>
     student.firstName !== '' && plain(nameSaid(row)) !== plain(nameSaid(student));
@@ -126,15 +127,22 @@ export function planImport(list: ReadList, fixes: Fixes, roster: readonly Studen
     .map(pair => ({ ...pair, ...tick(`updated-${pair.row.key}`, true), details: detailsOf(pair.row, pair.student) }))
     .filter(({ details }) => details.length);
   const changed = new Set([...renamed, ...updated].map(({ row }) => row.key));
+  // One a row still asks about may be in the file.
+  const isMissing = (row: StudentRow) =>
+    ![...matched, ...asked.filter(({ answer }) => !answer)].some(({ known }) => known.row === row);
   const troubles = read.leftOut.flatMap(({ line, what, text }): readonly Trouble[] => {
     const student = kept.find(each => each.line === line);
     return student ? [{ line, what, text, student, with: null }] : [];
   });
   return {
-    added,
+    added: fresh.map(student => ({ ...tick(`added-${student.line}`, true), student })),
+    asked,
+    returning: matched.flatMap(({ known }) =>
+      known.withdrawn ? [{ ...tick(`returning-${known.withdrawn.id}`, false), student: known.withdrawn }] : [],
+    ),
     renamed,
     updated,
-    missing: roster.filter(({ key }) => !matched.has(key)).map(row => ({ row, ...tick(`missing-${row.key}`, false) })),
+    missing: roster.filter(isMissing).map(row => ({ row, ...tick(`missing-${row.key}`, false) })),
     same: pairs.filter(({ row }) => !changed.has(row.key)).length,
     troubles: [...troubles, ...repeats].sort((a, b) => a.line - b.line),
     unnamed: list.rows
@@ -145,17 +153,24 @@ export function planImport(list: ReadList, fixes: Fixes, roster: readonly Studen
 
 export interface Counts {
   readonly added: number;
+  readonly returned: number;
   readonly renamed: number;
   readonly updated: number;
   readonly withdrawn: number;
 }
-export function countPlan({ added, renamed, updated, missing }: ImportPlan): Counts {
+export function countPlan({ added, returning, renamed, updated, missing }: ImportPlan): Counts {
   const on = (list: readonly Tick[]) => list.filter(({ isOn }) => isOn).length;
-  return { added: on(added), renamed: on(renamed), updated: on(updated), withdrawn: on(missing) };
+  return {
+    added: on(added),
+    returned: on(returning),
+    renamed: on(renamed),
+    updated: on(updated),
+    withdrawn: on(missing),
+  };
 }
 
 /** What Add or Save saves: only what is ticked. */
-export function wantedOf({ added, renamed, updated, missing }: ImportPlan): RosterImport {
+export function wantedOf({ added, returning, renamed, updated, missing }: ImportPlan): RosterImport {
   const names = renamed
     .filter(({ isOn }) => isOn)
     .map(({ row, student: { firstName, lastName } }): RosterChange => {
@@ -176,6 +191,7 @@ export function wantedOf({ added, renamed, updated, missing }: ImportPlan): Rost
   return {
     added: added.filter(({ isOn }) => isOn).map(({ student }) => ({ ...student })),
     changed: [...both, ...names.filter(({ id }) => !both.some(change => change.id === id))],
+    returned: returning.filter(({ isOn }) => isOn).map(({ student }) => student.id),
     withdrawn: missing.filter(({ isOn }) => isOn).map(({ row }) => row.id),
   };
 }
