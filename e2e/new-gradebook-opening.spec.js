@@ -735,7 +735,7 @@ test('a quiz’s answers are counted once its class is here, and new ones at the
     page.evaluate(id => window.asks.filter(ask => ask[0] === 'list_quiz' && ask[1] === id).length, asked);
   /** A level on the essay, and long enough for the page to rest after it. */
   const change = async level => {
-    await cell(page, 'Ava Adams', 'Essay').click();
+    await chooseCell(cell(page, 'Ava Adams', 'Essay'));
     await page.keyboard.press(level);
     await page.keyboard.press('Enter');
     await expect(cell(page, 'Ava Adams', 'Essay')).toContainText(level);
