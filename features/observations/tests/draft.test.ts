@@ -8,6 +8,7 @@ import {
   isBegun,
   keyOf,
   openDraft,
+  pickedInto,
   starterKept,
   starterOf,
 } from '../model/draft.ts';
@@ -96,4 +97,15 @@ it('makes a starter for anyone, and the note then counts as written from it', ()
     'helped a classmate',
   );
   expect(starterKept(draft, starter, { ...door, addStarter: () => null })).toBeNull();
+});
+
+it('takes the students pressed in the class list, and keeps one added in the box when Shift adds another (B9 B10)', () => {
+  const blank = openDraft({ ...list, studentIds: [] }, null);
+  const onAna = pickedInto(blank, [ana.id], [], false);
+  expect(onAna.studentIds).toEqual([ana.id]);
+  expect(isBegun(onAna)).toBe(false);
+  const withCy = { ...onAna, studentIds: [ana.id, cy.id] };
+  expect(pickedInto(withCy, [ana.id, ben.id], [ana.id], true).studentIds).toEqual([ana.id, ben.id, cy.id]);
+  expect(pickedInto(withCy, [], [ana.id], true).studentIds).toEqual([cy.id]);
+  expect(pickedInto(withCy, [ben.id], [ana.id], false).studentIds).toEqual([ben.id]);
 });

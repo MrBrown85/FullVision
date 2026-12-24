@@ -1,0 +1,51 @@
+.starts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.start {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.start > span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.start:hover:where(:not(:disabled)) {
+  border-color: var(--text-3);
+}
+
+.start[aria-selected='true'] {
+  border-color: var(--active);
+  background: var(--active-light);
+}
+
+.start:disabled {
+  background: var(--bg);
+  color: var(--text-2);
+}
+
+.short {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .name,
+  .start > span {
+    display: none;
+  }
+
+  .short {
+    display: block;
+    text-align: center;
+  }
+}

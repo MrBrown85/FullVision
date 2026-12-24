@@ -1,0 +1,32 @@
+.list {
+  display: grid;
+  padding: var(--space-3) var(--space-4);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--divider-subtle);
+}
+
+.what {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.what > span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.restore {
+  composes: tinted from '../../../ui/Button.module.css';
+}
+
+.done {
+  composes: main from '../../../ui/Button.module.css';
+}

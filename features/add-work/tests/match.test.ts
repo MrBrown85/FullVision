@@ -2,17 +2,17 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { matchFileName, readReceivers } from '../../../data-api/addWork.ts';
 import { matchIn, whyWords } from '../model/match.ts';
-import { ash, CLASS, EVERYONE, LAB, maple, match } from './made.ts';
+import { ash, EVERYONE, maple, match, PLACES } from './made.ts';
 
-vi.mock('../../../data-api/addWork.ts', () => ({ matchFileName: vi.fn(), readReceivers: vi.fn() }));
+vi.mock('../../../data-api/addWork.ts', () => ({ matchFileName: vi.fn(), readReceivers: vi.fn(), MOST_PAGES: 30 }));
 beforeEach(() => void vi.mocked(readReceivers).mockReturnValue(EVERYONE.filter(({ studentId }) => studentId !== ash)));
 
 it('never gives a file to a student who isn’t on the page, nor to a classmate in their place', () => {
   vi.mocked(matchFileName).mockReturnValue(match({ kind: 'one', studentIds: [ash] }));
-  expect(matchIn(CLASS, LAB, 'Ash.pdf')).toMatchObject({ kind: 'none', studentIds: [], doubt: 'not_listed' });
+  expect(matchIn(PLACES, 'Ash.pdf')).toMatchObject({ kind: 'none', studentIds: [], doubt: 'not_listed' });
   const two = match({ kind: 'many', studentIds: [ash, maple], word: 'Stone' });
   vi.mocked(matchFileName).mockReturnValue(two);
-  const found = matchIn(CLASS, LAB, 'Stone.pdf');
+  const found = matchIn(PLACES, 'Stone.pdf');
   expect(found).toMatchObject({ kind: 'many', studentIds: [maple] });
   expect(whyWords(found)).toBe('Two students are named Stone.');
 });

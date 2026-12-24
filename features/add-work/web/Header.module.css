@@ -1,0 +1,56 @@
+/* The top of Add Work, and of Split the Scan over it. */
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: inset 0 -0.5px 0 var(--divider-heavy);
+}
+
+.back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--seg-track);
+  color: var(--text);
+}
+
+/* The arrow that opens a list, turned round. */
+.back svg {
+  transform: rotate(180deg);
+}
+
+.titles {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.about {
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+@media (forced-colors: active) {
+  .bar {
+    border-bottom: 1px solid CanvasText;
+  }
+}
+
+.main {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.button {
+  composes: outline from '../../../ui/Button.module.css';
+}

@@ -249,7 +249,7 @@ test('a heading has the menu a title has in Scores (H17)', async ({ page }) => {
   await expect(menu.getByRole('menuitem', { name: 'View Class Results' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Edit Assessment Details' })).toHaveAttribute(
     'href',
-    /\/assignments\?.*edit=/,
+    /^\/assignments\/new\?.*edit=/,
   );
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);

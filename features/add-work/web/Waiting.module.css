@@ -59,6 +59,7 @@
   composes: picture from './File.module.css';
   width: 56px;
   height: 74px;
+  padding: 0;
 }
 
 .body {

@@ -5,19 +5,24 @@ import css from './SidePanel.module.css';
 /** Something open over the page takes Escape first. */
 const OVER = '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
 
-/** The Side Panel: beside the page, which narrows to make room, or over it in a small window. Keep it on the screen with
-    `isOpen` false until `onGone`: it slides away first. */
-export function SidePanel(props: {
+interface Props {
   readonly isOpen: boolean;
   /** The id of its title. */
   readonly labelledBy: string;
   /** What opened it. Escape closes the panel from there too, but not from elsewhere on the page. */
   readonly opener: HTMLElement | null;
+  /** For a few facts, and not a page's worth. */
+  readonly isNarrow?: boolean;
   readonly onClose: () => void;
   readonly onGone: () => void;
   readonly children: ReactNode;
-}) {
+}
+
+/** The Side Panel: beside the page, which narrows to make room, or over it in a small window. Keep it on the screen with
+    `isOpen` false until `onGone`: it slides away first. */
+export function SidePanel(props: Props) {
   const { isOpen, opener } = props;
+  const look = props.isNarrow ? 'narrow' : 'room';
   const room = useRef<HTMLElement>(null);
   const gone = useEffectEvent(props.onGone);
   const onKey = useEffectEvent((event: KeyboardEvent) => {
@@ -52,7 +57,7 @@ export function SidePanel(props: {
     };
   }, [isOpen]);
   return (
-    <aside ref={room} className={css['room']} aria-labelledby={props.labelledBy} data-open={isOpen} inert={!isOpen}>
+    <aside ref={room} className={css[look]} aria-labelledby={props.labelledBy} data-open={isOpen} inert={!isOpen}>
       <div className={css['panel']}>{props.children}</div>
     </aside>
   );

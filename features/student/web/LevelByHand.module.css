@@ -1,0 +1,111 @@
+.byHand {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.button {
+  composes: outline from '../../../ui/Button.module.css';
+  justify-self: start;
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--text-sm);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.head h4 {
+  font-size: var(--text-md);
+}
+
+.levels {
+  display: grid;
+  gap: 2px;
+}
+
+.level {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px;
+  border-radius: var(--radius-sm);
+  line-height: 1.35;
+}
+
+.level[data-worked] {
+  background: var(--bg);
+}
+
+.level > button {
+  min-height: var(--control-h);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.level > button:hover {
+  background: var(--overlay-hover);
+}
+
+.level > button[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--level);
+  color: var(--on-mark);
+  font-weight: 600;
+}
+
+.level b {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.problem {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.clear {
+  composes: outline from '../../../ui/Button.module.css';
+  margin-right: auto;
+}
+
+.foot .clear {
+  color: var(--danger);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.save {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+@media (hover: none) {
+  .byHand .button,
+  .level > button {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,30 @@
+.work {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 6px;
+  width: 184px;
+}
+
+.work[data-single] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  cursor: zoom-in;
+}
+
+.paper,
+.link {
+  grid-column: 1 / -1;
+  font-size: var(--text-base);
+}
+
+.link {
+  color: var(--link);
+  overflow-wrap: anywhere;
+}

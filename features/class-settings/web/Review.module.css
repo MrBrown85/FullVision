@@ -1,0 +1,70 @@
+.group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 56px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--divider-subtle);
+  font-size: var(--text-base);
+}
+
+.row > .code {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 1.8;
+}
+
+.words {
+  display: grid;
+  gap: 2px;
+}
+
+.words span {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.options {
+  display: grid;
+  grid-column: 2 / -1;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: var(--space-2);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.option:has(:checked) {
+  border-color: var(--active);
+  background: var(--active-light);
+}
+
+.foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-base);
+}
+
+.foot > :first-child {
+  flex: 1 1 300px;
+}
