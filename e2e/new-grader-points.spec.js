@@ -256,6 +256,51 @@ for (const work of [POINTS, COMPLETE])
     }
   });
 
+/** For `openGradebook`: POINTS counts twice, with a total that makes the longest words. */
+function withLargeTotal() {
+  const works = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
+  Object.assign(
+    works.find(({ title }) => title === 'Data Reading Quiz'),
+    { weight: 2, maxPoints: 500 },
+  );
+  localStorage.setItem('gb-assessments-sci8', JSON.stringify(works));
+}
+
+// 924 is the narrowest window where the score is beside its hint.
+for (const [width, change] of [
+  ...[400, 768, 924, 961, 1280].map(width => [width, undefined]),
+  ...[1440, 1700].map(width => [width, withWorkFor]),
+])
+  test(`the Score card is as tall whatever the score comes to, ${width} wide${change ? ' beside the work' : ''}`, async ({
+    page,
+  }) => {
+    if (change) await page.evaluate(change);
+    await openGradebook(page, withLargeTotal);
+    await openGrader(page, CECE, POINTS);
+    await expect(grader(page).getByRole('region', { name: 'Student Work' })).toHaveCount(change ? 1 : 0);
+    await page.setViewportSize({ width, height: 900 });
+    const height = () =>
+      grader(page)
+        .getByRole('heading', { name: 'Score', exact: true })
+        .evaluate(each => each.parentElement.parentElement.getBoundingClientRect().height);
+    const show = async score => {
+      await scoreBox(page).fill(score);
+      await scoreBox(page).press('Tab');
+    };
+    for (const font of FONTS) {
+      await useFont(page, font);
+      await show('');
+      await expect(grader(page)).not.toContainText('%');
+      const none = await height();
+      await show('5');
+      await expect(grader(page)).toContainText('= 10 / 1000');
+      expect(await height(), `5, ${font}`).toBe(none);
+      await show('387.75');
+      await expect(grader(page)).toContainText('= 775.5 / 1000');
+      expect(await height(), `387.75, ${font}`).toBe(none);
+    }
+  });
+
 test('levels with no work to show fill the window', async ({ page }) => {
   await openGradebook(page, withNoWork);
   await openGrader(page, CECE, RUBRIC);
