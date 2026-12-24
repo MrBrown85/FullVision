@@ -17,9 +17,10 @@ enum GridHit: Equatable {
 /// What is at a point in each part of the grid, by that part's own measure.
 @MainActor
 extension GridShown {
-  /// Among the names. Nil under the last of them.
+  /// Among the names. Class Average, under them, is no one's, and it hides the averages of the columns scrolled under it.
   func hit(onNames point: CGPoint) -> GridHit? {
-    guard let row = layout.row(at: point.y), row < layout.rows else { return nil }
+    guard let row = layout.row(at: point.y) else { return nil }
+    guard row < layout.rows else { return .nothing }
     let box = CGRect(x: 0, y: CGFloat(row) * layout.row, width: layout.names, height: layout.row)
     return .name(row: row, isOnName: GridNames.isOnName(point, sheet.rows[row], in: box))
   }
