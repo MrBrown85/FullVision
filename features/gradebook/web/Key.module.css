@@ -23,6 +23,7 @@
   height: 12px;
   border-radius: 3px;
   background: var(--level);
+  forced-color-adjust: none; /* the colour is what it says, and High Contrast would take it away */
 }
 
 .gap {

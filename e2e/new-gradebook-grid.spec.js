@@ -291,7 +291,7 @@ test('the key says the levels and the marks, and the rest only where the class u
 });
 
 for (const colorScheme of ['light', 'dark'])
-  test(`the Question waiting dot shows in High Contrast, in the key and a cell (${colorScheme})`, async ({ page }) => {
+  test(`the Question waiting dot and the key’s levels show in High Contrast (${colorScheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, forcedColors: 'active' });
     await page.getByRole('button', { name: /^Questions/ }).click(); // so one is in view
     const inKey = page.getByRole('group', { name: 'Key' }).getByText('Question waiting').locator('span:empty');
@@ -312,6 +312,10 @@ for (const colorScheme of ['light', 'dark'])
       expect(words).not.toBe(behind);
       expect(fill).toBe(words);
     }
+    // Each level's colour, which is all its swatch says.
+    const levels = page.getByRole('group', { name: 'Key' }).locator('[data-mark^="level"] > span:empty');
+    const colours = await Promise.all((await levels.all()).map(background));
+    expect(new Set(colours).size).toBe(4);
   });
 
 test('a score writes only to what it changes, and a scroll leaves what is drawn alone (C15)', async ({ page }) => {
