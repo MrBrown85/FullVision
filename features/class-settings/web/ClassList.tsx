@@ -8,14 +8,16 @@ import { LABELS } from '../model/labels.ts';
 import { classBadge, classLine } from '../model/words.ts';
 import css from './ClassList.module.css';
 
-/** Every class, in block order, with the archived ones under their own heading. */
-export function ClassList(props: {
+interface Props {
   /** Null in New Class. */
   readonly chosen: ClassId | null;
   readonly onChoose: (classId: ClassId) => void;
   readonly onRestore: () => void;
   readonly onNew: () => void;
-}) {
+}
+
+/** Every class, in block order, with the archived ones under their own heading. */
+export function ClassList(props: Props) {
   const classes = useDoor(readEveryClass);
   const archived = classes.filter(each => each.archived);
   const row = (of: ClassDetails) => (
@@ -43,7 +45,10 @@ export function ClassList(props: {
         </button>
       </header>
       <div className={css['lists']}>
-        <ul>{classes.filter(each => !each.archived).map(row)}</ul>
+        <ul>
+          {props.chosen === null && <Making />}
+          {classes.filter(each => !each.archived).map(row)}
+        </ul>
         {archived.length > 0 && (
           <>
             <h3 className={css['group']}>{LABELS.archived}</h3>
@@ -62,3 +67,16 @@ function Line({ of }: { readonly of: ClassDetails }) {
   const state = useDoor(() => readClassState(of.id));
   return <span className={css['line']}>{classLine(of, state)}</span>;
 }
+
+/** While New Class is open. */
+const Making = () => (
+  <li>
+    <span className={css['row']} aria-current="true">
+      <StudentPicture initials="+" colour="" />
+      <span className={css['words']}>
+        <span className={css['name']}>{LABELS.newClassName}</span>
+        <span className={css['line']}>{LABELS.makingCopy}</span>
+      </span>
+    </span>
+  </li>
+);

@@ -32,16 +32,19 @@ const assessed = (card: ReportCard): readonly ReportCompetency[] =>
 const lowestOf = (all: readonly ReportCompetency[]): ReportCompetency | undefined =>
   [...all].sort((a, b) => (a.sortsBy ?? 0) - (b.sortsBy ?? 0))[0];
 
-/** The one picked in Write Comments. With none picked today's page takes the one that changed most, which it works out
- * outside calc.ts (teacher/report-blocks.ts, focusArea), so this takes the lowest, as that does when nothing changed. */
+/** The one picked in Write Comments. With none picked, the one that changed most, or the lowest when none changed. */
 function areaOf(card: ReportCard, said: ReportSaid, which: 'focus' | 'lowest' | 'highest'): Area | null {
   const all = assessed(card);
-  const picked = which === 'focus' && all.find(({ id }) => id === said.focus);
-  if (picked) return { competency: picked, why: 'Focus area' };
+  if (which === 'focus') {
+    const picked = all.find(({ id }) => id === said.focus);
+    if (picked) return { competency: picked, why: 'Focus area' };
+    const found = all.find(({ id }) => id === card.focus?.id);
+    const why = card.focus?.isBiggestChange ? 'Focus area (biggest change)' : 'Focus area (lowest now)';
+    return found ? { competency: found, why } : null;
+  }
   const [first] = [...all].sort((a, b) => (b.sortsBy ?? 0) - (a.sortsBy ?? 0));
   const competency = which === 'highest' ? first : lowestOf(all);
-  const why = { focus: 'Focus area (lowest now)', lowest: 'Lowest now', highest: 'Highest now' }[which];
-  return competency ? { competency, why } : null;
+  return competency ? { competency, why: which === 'highest' ? 'Highest now' : 'Lowest now' } : null;
 }
 
 /** A competency's marks with the piece each is on, oldest first. */
