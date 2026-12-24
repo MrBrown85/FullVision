@@ -42,6 +42,7 @@ export function noteOlderOwed(cid: string, payload: { observations?: unknown[]; 
   const loaded = (payload.observations || []).length;
   const isOwed = Number(payload.total) > loaded;
   note(cid, isOwed ? loaded : null);
+  if (isOwed) _loadOlderObservations(cid, loaded);
 }
 
 export const _olderObservationsLoading: Record<string, Promise<void> | undefined> = {};

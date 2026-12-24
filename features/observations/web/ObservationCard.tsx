@@ -3,7 +3,6 @@ import { PrivateWords } from '../../../ui/PrivateWords.tsx';
 import type { TagId } from '../../../data-api/ids.ts';
 import type { ObservationType } from '../../../data-api/observations.ts';
 import type { NoteCard } from '../model/feed.ts';
-import { typeName } from '../model/kinds.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ObservationCard.module.css';
 import { Dot } from './Options.tsx';
@@ -23,7 +22,7 @@ interface Props {
 /** One note about one student. */
 export function ObservationCard({ card, onToggle, by }: Props) {
   const { name, type, privacy, isCovered } = card;
-  const filterBy = type && `${LABELS.filterBy} ${typeName(type)}`;
+  const filterBy = type && `${LABELS.filterBy} ${card.typeName}`;
   return (
     <article className={css['card']} aria-label={name} tabIndex={-1} data-open={card.isOpenConcern || undefined}>
       {type && filterBy ? (
@@ -35,7 +34,7 @@ export function ObservationCard({ card, onToggle, by }: Props) {
           aria-label={filterBy}
           onClick={event => by.type(type, event.currentTarget)}
         >
-          {typeName(type)}
+          {card.typeName}
         </button>
       ) : (
         <span className={css['type']} />

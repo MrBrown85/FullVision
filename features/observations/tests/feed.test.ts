@@ -4,7 +4,7 @@ import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { toObservationId, toRowId } from '../../../data-api/ids.ts';
 import type { Noticed } from '../model/feed.ts';
 import { NO_FILTERS } from '../model/filters.ts';
-import { dayName, feedOf, othersWords, quotedWords, STEP } from '../model/feed.ts';
+import { dayName, feedOf, openFeed, othersWords, quotedWords, showMore, STEP } from '../model/feed.ts';
 import { TYPES } from '../model/kinds.ts';
 import { ana, ben, cy, madeNote, resilience } from './made.ts';
 
@@ -73,6 +73,12 @@ describe('the days (E1 E4 E5 E9)', () => {
     ]);
     expect(more).toBe('Showing the newest 2 of 3.');
     expect(feed(notes).more).toBe('');
+  });
+
+  it('opens on the newest 50 with no filter on, and Show More adds 50 and keeps the rest', () => {
+    expect(openFeed()).toEqual({ limit: 50, uncovered: [], filters: NO_FILTERS });
+    const wanted = { limit: 50, uncovered: ['a|b'], filters: { ...NO_FILTERS, search: 'lab' } };
+    expect(showMore(wanted)).toEqual({ ...wanted, limit: 100 });
   });
 
   it('claims no total once there may be older ones it was not given', () => {

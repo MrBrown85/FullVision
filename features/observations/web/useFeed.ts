@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { dataVersion } from '../../../data-api/changes.ts';
 import { readClassState } from '../../../data-api/classes.ts';
-import { readToday } from '../../../data-api/classObservations.ts';
+import { askForOlder, readToday } from '../../../data-api/classObservations.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { useUncovered } from '../../../data-api/useUncovered.ts';
-import { STEP } from '../model/feed.ts';
+import { showMore, STEP } from '../model/feed.ts';
 import type { NoteFilters } from '../model/filters.ts';
 import { NO_FILTERS } from '../model/filters.ts';
 import { readObservations } from '../model/page.ts';
@@ -33,7 +33,7 @@ function useOlder(classId: ClassId) {
   useEffect(() => {
     if (!isHere || asked.current === classId) return;
     asked.current = classId;
-    // Never asks.
+    askForOlder(classId);
   }, [classId, isHere]);
 }
 
@@ -69,8 +69,9 @@ export function useFeed(
   const page = usePage(classId, limit, uncovered, filters);
   return {
     ...page,
+    classId,
     limit,
-    showMore: () => setLimit(limit + STEP),
+    showMore: () => setLimit(showMore({ limit, uncovered: [...uncovered], filters }).limit),
     toggle,
     typed,
     setTyped,

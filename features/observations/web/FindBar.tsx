@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { FilterChips } from '../../../ui/FilterChips.tsx';
 import { SearchFilter } from '../../../ui/SearchFilter.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
+import { withoutChip } from '../model/filters.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './FindBar.module.css';
 import { FindPanel } from './FindPanel.tsx';
@@ -54,8 +55,8 @@ export function FindBar(props: {
       />
       <FilterChips
         chips={page.chips.map(withWords)}
-        onRemove={({ without }) => {
-          setFilters(without);
+        onRemove={({ key }) => {
+          setFilters(withoutChip(filters, key));
           filter.current?.focus();
         }}
       />
