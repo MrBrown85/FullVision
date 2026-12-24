@@ -1,6 +1,19 @@
+import type { ReactNode } from 'react';
 import { createContext, use } from 'react';
+import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import type { AssessmentId, ClassId, ObservationId, RowId, StudentId } from '../../../data-api/ids.ts';
+import type { ObservationType } from '../../../data-api/observations.ts';
 import type { StudentTabId } from '../model/tabs.ts';
+
+/** How a tab shows an observation, and what a press on it does there. */
+export interface NoteCardAsks {
+  /** The private notes showing, by key. */
+  readonly uncovered: ReadonlySet<string>;
+  readonly onShow: (key: string) => void;
+  /** A press on its type, or on one of its tags. */
+  readonly onType: (type: ObservationType) => void;
+  readonly onTag: (name: string) => void;
+}
 
 /** Where the page's tabs lead, and what opens over them. `opener` is the button pressed, which gets the keyboard back. */
 export interface Ways {
@@ -18,8 +31,10 @@ export interface Ways {
   readonly settingsPage: (tab: string) => string;
   /** The Grader on one piece, for this student only. With no `opener` to go back to, `onClosed` says where to. */
   readonly grade: (id: AssessmentId, opener: HTMLElement | null, onClosed?: () => void) => void;
-  /** Add Observation, about this student and, when it is given, one competency. */
-  readonly observe: (mapLineId: RowId | null, opener: HTMLElement) => void;
+  /** The box to write an observation of this student in and, when it is given, of one competency. */
+  readonly noteBox: (mapLineId: RowId | null) => ReactNode;
+  /** One observation, with what can be done to it. */
+  readonly noteCard: (note: ClassObservation, asks: NoteCardAsks) => ReactNode;
   readonly showTab: (tab: StudentTabId, observation?: ObservationId) => void;
 }
 

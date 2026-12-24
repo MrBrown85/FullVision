@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from '@tanstack/react-router';
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { rowKeyOf } from '../data-api/changes.ts';
 import { showYear } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { toClassId, toStudentId } from '../data-api/ids.ts';
@@ -66,13 +67,19 @@ function OfClass(props: {
     );
   }
   if (!shown) return <Opening />;
-  return <Found page={page} shown={shown} />;
+  return <Found page={page} shown={shown} observation={observation} />;
 }
 
 /** The page itself, and what opens over it. */
-function Found({ page, shown }: { readonly page: StudentPageRead; readonly shown: StudentPageShown }) {
+function Found(props: {
+  readonly page: StudentPageRead;
+  readonly shown: StudentPageShown;
+  /** The one the link names, '' for none. */
+  readonly observation: string;
+}) {
+  const { page, shown, observation } = props;
   const navigate = useNavigate();
-  const { classId, notice, today } = page;
+  const { classId, notice } = page;
   const { ways, boxes } = useStudentWays(classId, shown.student, notice === null);
   const go = (href: string) => void navigate({ href }).catch(reportError);
   return (
@@ -84,9 +91,7 @@ function Found({ page, shown }: { readonly page: StudentPageRead; readonly shown
         todayAt={todayAt}
         onStudent={next => go(studentAt(classId, next, shown.tab))}
       >
-        <TabPart tab={shown.tab} sent={shown.figures.sent}>
-          <Notice text={LABELS.notBuilt} way={LABELS.openToday} href={todayAt(today)} />
-        </TabPart>
+        <TabPart key={rowKeyOf(shown.student.id)} tab={shown.tab} sent={shown.figures.sent} observation={observation} />
       </Student>
       {boxes}
     </WaysContext>

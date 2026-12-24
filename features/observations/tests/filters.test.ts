@@ -49,6 +49,7 @@ const feed = (
     {
       limit: more.limit ?? STEP,
       uncovered: more.uncovered ?? [],
+      staying: [],
       filters: { ...NO_FILTERS, ...filters },
     },
   );

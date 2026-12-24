@@ -27,7 +27,9 @@ import { picked as pickedWith } from '../features/observations/model/filters.ts'
 import { tabLinked } from '../features/student/model/tabs.ts';
 import { STUDENT_PAGE, studentAt } from './pages.ts';
 import css from './Sidebar.module.css';
+import { Days, Overdue } from './LastObserved.tsx';
 import { useCommentRoster } from './useCommentRoster.ts';
+import { goToNext, useLastObserved } from './useLastObserved.ts';
 import { usePicked } from './usePicked.tsx';
 
 const ORDER_NAMES: Readonly<Record<RosterOrder, string>> = {
@@ -70,6 +72,7 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
   const navigate = useNavigate();
   const shown = useShownStudent();
   const comments = useCommentRoster(classId);
+  const observed = useLastObserved(classId);
   const open = async (id: ClassId) => {
     setTyped('');
     if (shown.id) await navigate({ to: '/dashboard' }); // the student isn't in the other class
@@ -93,10 +96,18 @@ export function Sidebar({ classId, picked }: { readonly classId: ClassId; readon
         />
         <div className={css['choices']} inert={isWaiting}>
           <OrderMenu classId={classId} />
-          <ShowMenu classId={classId} />
+          {!observed && <ShowMenu classId={classId} />}
         </div>
+        {observed && <Overdue {...observed} />}
       </div>
-      <Names classId={classId} students={found} shown={shown} comments={comments} isWaiting={isWaiting} />
+      <Names
+        classId={classId}
+        students={observed ? found.filter(({ id }) => observed.isListed(id)) : found}
+        shown={shown}
+        comments={comments}
+        observed={observed}
+        isWaiting={isWaiting}
+      />
     </aside>
   );
 }
@@ -107,9 +118,10 @@ function Names(props: {
   readonly students: readonly Student[];
   readonly shown: ReturnType<typeof useShownStudent>;
   readonly comments: ReturnType<typeof useCommentRoster>;
+  readonly observed: ReturnType<typeof useLastObserved>;
   readonly isWaiting: boolean;
 }) {
-  const { classId, comments } = props;
+  const { classId, comments, observed } = props;
   const list = useRef<HTMLUListElement>(null);
   const shown = comments ? comments.shown : props.shown.id;
   // On Write Comments the arrow keys move through the list from anywhere on the page. The name keeps the keyboard if the
@@ -132,7 +144,8 @@ function Names(props: {
           isShown={student.id === shown}
           note={comments?.notes.get(student.id)?.words ?? ''}
         >
-          {!comments && <Badges classId={classId} of={student.id} />}
+          {!comments && !observed && <Badges classId={classId} of={student.id} />}
+          {observed && <Days {...observed.of(student.id)} />}
           {comments?.notes.get(student.id)?.isReady && (
             <span className={css['ready']} role="img" aria-label="Ready">
               ✓
@@ -193,12 +206,12 @@ function StudentRow(props: {
   readonly children: ReactNode;
 }) {
   const { classId, student } = props;
-  const { picked, setPicked } = usePicked(classId);
+  const { picked, press } = usePicked(classId);
   /** On a page that picks, a click picks this student, and Shift adds them or takes them off. */
   const pick = (event: MouseEvent) => {
     if (!picked) return;
     event.preventDefault();
-    setPicked(pickedWith(picked, student.id, event.shiftKey));
+    press(pickedWith(picked, student.id, event.shiftKey), event.shiftKey);
   };
   return (
     <li>
@@ -207,6 +220,7 @@ function StudentRow(props: {
         href={props.href}
         aria-current={props.isShown ? 'page' : picked?.includes(student.id) || undefined}
         onClick={pick}
+        onKeyDown={picked ? goToNext : undefined}
       >
         <StudentPicture initials={student.initials} colour={student.colour} />
         <span className={css['name']}>

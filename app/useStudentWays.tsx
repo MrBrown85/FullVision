@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import type { ClassId } from '../data-api/ids.ts';
 import type { Student } from '../data-api/students.ts';
 import { useTold } from '../features/grader/web/useTold.ts';
-import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import type { Ways } from '../features/student/web/ways.ts';
-import { CLASS_SETTINGS_PAGE, STARTERS_PAGE, studentAt } from './pages.ts';
+import { CLASS_SETTINGS_PAGE, studentAt } from './pages.ts';
+import { useNoteCards } from './useNoteCards.tsx';
 import { useGrading } from './useGrading.tsx';
 
 /** Where a student's page leads, and what opens over it: the Grader and Add Observation, which `boxes` draws. */
@@ -15,7 +15,7 @@ export function useStudentWays(
   isWhole: boolean,
 ): { readonly ways: Ways; readonly boxes: ReactNode } {
   const navigate = useNavigate();
-  const { box, observe } = useAddObservation(classId, STARTERS_PAGE);
+  const notes = useNoteCards(classId, student);
   const grading = useGrading(classId, useTold());
   const back = (opener: HTMLElement | null) => () => opener?.focus({ preventScroll: true });
   const ways: Ways = {
@@ -36,7 +36,8 @@ export function useStudentWays(
         from: opener?.getBoundingClientRect() ?? null,
         onClosed,
       }),
-    observe: (mapLineId, opener) => observe({ students: [student], assessment: null, mapLineId }, back(opener)),
+    noteBox: notes.noteBox,
+    noteCard: notes.noteCard,
     showTab: (tab, ob) =>
       void navigate({
         href: studentAt(classId, student.id, tab) + (ob ? `&ob=${encodeURIComponent(ob)}` : ''),
@@ -47,7 +48,7 @@ export function useStudentWays(
     ways,
     boxes: (
       <>
-        {box}
+        {notes.box}
         {grading.box}
       </>
     ),

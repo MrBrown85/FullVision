@@ -63,6 +63,7 @@ export const madeNote = (more: Partial<ClassObservation> = {}): ClassObservation
   written: '2026-10-16T19:00:00.000Z',
   day: '2026-10-16',
   time: '12:00 p.m.',
+  followUps: [],
   quotedIn: null,
   ...more,
 });

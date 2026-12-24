@@ -17,6 +17,7 @@ import {
   isBegun,
   keyOf,
   openDraft,
+  pickedInto,
   starterKept,
   withNewTag,
 } from '../model/draft.ts';
@@ -34,6 +35,17 @@ export interface About {
   readonly canChange?: boolean;
   /** The line of the learning map it starts linked to. */
   readonly mapLineId?: RowId | null;
+  /** The box is always on the page, so the keyboard doesn't go to it as the page opens. */
+  readonly isAlwaysOpen?: boolean;
+}
+
+/** A press on a name in the class list beside the page. */
+export interface Pressed {
+  /** Who is picked there now, and who was. */
+  readonly picked: readonly StudentId[];
+  readonly was: readonly StudentId[];
+  /** Shift was down. */
+  readonly isAdding: boolean;
 }
 
 /** Notes not added yet, each with the line of the learning map its box started on. They wait here while FullVision is open. */
@@ -53,12 +65,13 @@ const isUntouched = ({ about, ...draft }: Draft) =>
   !isBegun({ ...draft, about, note: { ...draft.note, mapLineId: null } });
 
 /** What is in the box. A caret moves there, and the box takes the keyboard. */
-function useDraft(classId: ClassId, { students, assessment, canChange = false, mapLineId: line = null }: About) {
+function useDraft(classId: ClassId, asked: About) {
+  const { students, assessment, canChange = false, isAlwaysOpen, mapLineId: line = null } = asked;
   const box = useRef<HTMLTextAreaElement>(null);
   const [written, setWritten] = useState<Written>(() => {
     const about = { classId, studentIds: students.map(({ id }) => id), workId: assessment?.id ?? null, canChange };
     const draft = draftOf(about, line);
-    return { draft, caret: draft.text.length };
+    return { draft, caret: isAlwaysOpen ? null : draft.text.length };
   });
   const write = (next: Written) => {
     const isThis = isAbout(next.draft.about, line);
@@ -107,7 +120,10 @@ function picksOf({ box, written, write }: ReturnType<typeof useDraft>) {
   };
   const makeTag = (name: string) => change(withNewTag(draft, name));
   const toggleTag = (id: TagId) => set({ tagIds: toggled(note.tagIds, id) });
-  return { change, putStarter, makeTag, take, set, toggleTag };
+  /** Those just pressed in the class list. The keyboard stays there. */
+  const press = ({ picked, was, isAdding }: Pressed) =>
+    write({ draft: pickedInto(draft, picked, was, isAdding), caret: null });
+  return { change, putStarter, makeTag, take, set, toggleTag, press };
 }
 
 /** What came of adding it: why it wasn't kept, and, after a concern, the students to offer to flag. */
@@ -138,7 +154,10 @@ export function useNote(classId: ClassId, about: About, onDone: () => void) {
   const add = () => {
     const { draft: left, added, toFlag } = draftAdded(draft, outcome.toFlag);
     outcome.setToFlag(toFlag);
-    write({ draft: left, caret: left.text.length });
+    // The next one in this box starts linked to the same line.
+    const line = added === 'added' ? about.mapLineId : null;
+    const next = line ? { ...left, note: { ...left.note, mapLineId: line } } : left;
+    write({ draft: next, caret: next.text.length });
     if (!added) return who.setIsPicking(!toFlag.length);
     outcome.refuse(added);
     if (added === 'added' && !toFlag.length) onDone();

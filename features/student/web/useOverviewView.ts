@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { AssessmentId, CompetencyId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, CompetencyId } from '../../../data-api/ids.ts';
 import type { PieceFilter } from '../model/pieces.ts';
 
 interface Narrowed {
@@ -9,13 +9,12 @@ interface Narrowed {
 const ALL: Narrowed = { filter: 'all', competency: null };
 
 /** What All Your Work is narrowed to, for this visit to this student. */
-export function useOverviewView(studentId: StudentId) {
-  const [kept, setKept] = useState<Narrowed & { readonly of: StudentId }>();
-  const { filter, competency } = kept?.of === studentId ? kept : ALL;
+export function useOverviewView() {
+  const [{ filter, competency }, setNarrowed] = useState(ALL);
   return {
     filter,
     competency,
-    narrow: (to: Partial<Narrowed>) => setKept({ filter, competency, ...to, of: studentId }),
+    narrow: (to: Partial<Narrowed>) => setNarrowed({ filter, competency, ...to }),
   };
 }
 

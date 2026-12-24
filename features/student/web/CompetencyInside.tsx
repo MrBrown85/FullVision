@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { askForWording } from '../../../data-api/competencyScores.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
@@ -63,7 +63,9 @@ function Now({ inside }: { readonly inside: Inside }) {
 }
 
 function Evidence(props: { readonly inside: Inside; readonly name: string; readonly onShow: (key: string) => void }) {
-  const { observe } = useWays();
+  const { noteBox } = useWays();
+  // One button is both, so the keyboard is back on it after Done.
+  const [isWriting, setIsWriting] = useState(false);
   const { explained, evidence, mapLineId } = props.inside;
   return (
     <>
@@ -76,8 +78,9 @@ function Evidence(props: { readonly inside: Inside; readonly name: string; reado
         ))}
         {!evidence.length && <li className={css['none']}>{LABELS.noEvidence}</li>}
       </ul>
-      <button type="button" className={css['add']} onClick={event => observe(mapLineId, event.currentTarget)}>
-        {LABELS.addObservation}
+      {isWriting && noteBox(mapLineId)}
+      <button type="button" className={css['add']} aria-expanded={isWriting} onClick={() => setIsWriting(!isWriting)}>
+        {isWriting ? LABELS.done : LABELS.addObservation}
       </button>
     </>
   );
