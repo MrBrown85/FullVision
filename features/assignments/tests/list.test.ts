@@ -86,6 +86,37 @@ it('says of an open Draft that students can’t see it, and from when they would
   );
 });
 
+it('says what an open card’s chips mean, in their order, and nothing of those whose name says enough', () => {
+  const core = (code: string, name: string) => ({ code, name, colour: '', words: '' });
+  const talk = madeWork('Talk', {
+    rubric: 'Talk Rubric',
+    scoring: 'points',
+    factor: '2×',
+    factorTimes: '2',
+    coreCompetencies: [
+      core('COM', 'Communicating'),
+      core('CT', 'Creative Thinking'),
+      core('CRT', 'Critical & Reflective Thinking'),
+    ],
+    counts: { missing: 1, toGrade: 0, toReturn: 0, returned: 0 },
+  });
+  expect(cardOf(talk).means).toEqual([]);
+  expect(cardOf(talk, {}, opened('Talk')).means).toEqual([
+    'Category worth 30% of the course grade.',
+    'Counts 2 times as much as work at Factor 1×.',
+    'COM: Communicating',
+    'CT: Creative Thinking',
+    'CRT: Critical & Reflective Thinking',
+  ]);
+  const plain = { name: 'No Category', fill: '', words: '', weight: null, isGone: false };
+  const meansOf = (more: Partial<Assignment>) => cardOf(madeWork('Quiz', more), {}, opened('Quiz')).means;
+  expect(meansOf({ category: plain })).toEqual([]);
+  expect(meansOf({ category: null, scoring: 'dibels' })).toEqual([
+    cardOf(madeWork('Quiz', { category: null })).chips[0]?.tip,
+    'A DIBELS 8 benchmark. It counts toward no grade.',
+  ]);
+});
+
 const [unit1, unit2] = [madeModule('Unit 1'), madeModule('Unit 2')];
 const inUnit1 = (title: string) => madeWork(title, { moduleId: unit1.id });
 const works = [inUnit1('Essay'), madeWork('Quiz'), inUnit1('Lab'), madeWork('Lost', { moduleId: toModuleId('gone') })];

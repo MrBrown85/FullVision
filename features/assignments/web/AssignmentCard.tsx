@@ -36,6 +36,13 @@ export function AssignmentCard(props: {
       {card.isOpen && (
         <div className={css['body']}>
           {card.body && <p className={css['words']}>{card.body}</p>}
+          {card.means.length > 0 && (
+            <ul className={css['means']}>
+              {card.means.map(means => (
+                <li key={means}>{means}</li>
+              ))}
+            </ul>
+          )}
           <a className={css['today']} href={props.todayPage}>
             {LABELS.openInTodays}
           </a>

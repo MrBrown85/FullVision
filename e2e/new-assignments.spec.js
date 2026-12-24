@@ -59,6 +59,10 @@ test.describe('in Demo Mode', () => {
     await page.mouse.click(x + width - 40, y + height / 2); // far from the title: the whole header opens it
     await expect(opener(page, title)).toHaveAttribute('aria-expanded', 'true');
     const link = card(page, title).getByRole('link', { name: 'Open in Today’s FullVision' });
+    await expect(card(page, title).getByRole('listitem')).toHaveText([
+      /^Category worth \d+%/,
+      'CRT: Critical & Reflective Thinking',
+    ]);
     await expect(link).toHaveAttribute('href', /^https:\/\/fullvision\.ca\/assignments\?course=sci8&open=\S+$/);
     await opener(page, title).focus();
     await page.keyboard.press('Enter');

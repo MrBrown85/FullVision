@@ -997,7 +997,8 @@ extension Rules {
     public var dates: String
     public var counts: [WorkChip]
     public var body: String
-    public init(id: AssessmentId, key: String, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String) {
+    public var means: [String]
+    public init(id: AssessmentId, key: String, title: String, isDraft: Bool, isOpen: Bool, chips: [WorkChip], dates: String, counts: [WorkChip], body: String, means: [String]) {
       self.id = id
       self.key = key
       self.title = title
@@ -1007,6 +1008,7 @@ extension Rules {
       self.dates = dates
       self.counts = counts
       self.body = body
+      self.means = means
     }
   }
 
@@ -1029,15 +1031,17 @@ extension Rules {
     public var about: String
     public var tip: String
     public var spoken: String
+    public var means: String
     public var fill: String
     public var words: String
     public var edge: String
-    public init(look: Look, name: String, about: String, tip: String, spoken: String, fill: String, words: String, edge: String) {
+    public init(look: Look, name: String, about: String, tip: String, spoken: String, means: String, fill: String, words: String, edge: String) {
       self.look = look
       self.name = name
       self.about = about
       self.tip = tip
       self.spoken = spoken
+      self.means = means
       self.fill = fill
       self.words = words
       self.edge = edge
