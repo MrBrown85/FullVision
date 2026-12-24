@@ -135,6 +135,12 @@ function Handles(
     event.preventDefault();
     // From nowhere, Right is the day after it was assigned, and Left that day itself.
     page.move(piece, kind, kind === 'setDue' ? Math.max(0, by) : by);
+    // Past a week's edge it is drawn again in the next week, so the keyboard is given back.
+    const now = kind === 'setDue' ? 'due' : kind;
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body)
+        document.querySelector<HTMLElement>(`[data-selected] [data-kind="${now}"]`)?.focus();
+    });
   };
   return all
     .filter(({ kind }) => !props.only || kind === props.only)
