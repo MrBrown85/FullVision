@@ -34,7 +34,7 @@ test('a click where a title leans opens its own menu, and its column stays lit (
   await expect(page.getByRole('menu', { name: new RegExp(`^${name}`) })).toBeVisible();
   const first = (await scoresUnder(page, name)).first();
   await expect(first).toHaveAttribute('data-lit', 'true');
-  await expect(item(page, 'Edit Assessment Details')).toHaveAttribute('href', /\/assignments\?.*edit=/);
+  await expect(item(page, 'Edit Assessment Details')).toHaveAttribute('href', /^\/assignments\/new\?.*edit=/);
   await page.keyboard.press('Escape');
   await expect(menu(page)).toBeHidden();
   await page.mouse.move(5, 5);
