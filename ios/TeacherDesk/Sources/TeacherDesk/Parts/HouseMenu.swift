@@ -15,7 +15,8 @@ struct HouseMenu<Lines: View, Face: View>: View {
       face
     } source: {
       Menu {
-        lines
+        // In the house's button style, the Mac drops the words under a line's name.
+        lines.buttonStyle(.automatic)
       } label: {
         face
       }
