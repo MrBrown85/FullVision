@@ -45,6 +45,7 @@ struct RubricWindowSheet: View {
     .padding(Look.space5)
     .frame(width: 1100, height: 700)
     .boxMustAnswer()
+    .modifier(HearsUndo())
     .modifier(AsksFirst(asked: $asked))
     .task(id: desk.version) { shown = (try? await desk.door.rules.readRubricWindow()) ?? shown }
   }

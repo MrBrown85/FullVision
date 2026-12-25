@@ -2,7 +2,8 @@ import AppKit
 import SwiftUI
 
 /// Draws the words in an empty box in the web's `text-3`. SwiftUI gives its field plain words, which the Mac draws
-/// fainter, and passes on no colour, so this is behind the box and gives the field its own.
+/// fainter, and passes on no colour, so this is behind the box and gives the field its own. Never while it is typed in: the
+/// Mac drops what Redo had, and starts a new step of Undo, each time a field is given a hint.
 struct HintInk: NSViewRepresentable {
   func makeNSView(context: Context) -> Behind { Behind() }
   func updateNSView(_ view: Behind, context: Context) { view.find() }
@@ -10,6 +11,7 @@ struct HintInk: NSViewRepresentable {
   final class Behind: NSView {
     private weak var field: NSTextField?
     private var watch: NSKeyValueObservation?
+    private var left: NSObjectProtocol?
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
@@ -37,6 +39,13 @@ struct HintInk: NSViewRepresentable {
           watch = found.observe(\.placeholderString) { field, _ in
             MainActor.assumeIsolated { [weak self] in self?.ink(field) }
           }
+          left.map(NotificationCenter.default.removeObserver)
+          left = NotificationCenter.default.addObserver(
+            forName: NSControl.textDidEndEditingNotification, object: found, queue: nil
+          ) { [weak self] _ in
+            // Once the box has let go of the keyboard.
+            DispatchQueue.main.async { if let self, let field = self.field { self.ink(field) } }
+          }
           return ink(found)
         }
         above = one.superview
@@ -44,12 +53,15 @@ struct HintInk: NSViewRepresentable {
     }
 
     private func ink(_ field: NSTextField) {
+      if field.currentEditor() != nil { return }
       let words = field.placeholderAttributedString?.string ?? field.placeholderString ?? ""
       guard !words.isEmpty, let font = field.font else { return }
       let wanted = NSAttributedString(
         string: words, attributes: [.foregroundColor: NSColor(Look.text3), .font: font])
       if field.placeholderAttributedString != wanted { field.placeholderAttributedString = wanted }
     }
+
+    deinit { left.map(NotificationCenter.default.removeObserver) }
 
     private func field(in view: NSView, at place: NSRect) -> NSTextField? {
       if let field = view as? NSTextField, field.isEditable {
