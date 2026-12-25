@@ -100,7 +100,7 @@ private struct TabRead<Answer, Shown: View>: View {
   let model: StudentModel
   let shown: (Answer) -> Shown
   private let asked: StudentTabFirst.Asked
-  @State private var held: (of: Door.StudentId, answer: Answer)?
+  @State private var answer: Answer?
 
   init(
     _ ask: StudentTabAsk<Answer>, of student: Door.StudentId, model: StudentModel,
@@ -108,12 +108,7 @@ private struct TabRead<Answer, Shown: View>: View {
   ) {
     (self.ask, self.model, self.shown) = (ask, model, shown)
     asked = .init(version: model.desk.version, student: student, of: ask.asked)
-  }
-
-  /// What came with the page, or what was last read of this student.
-  private var answer: Answer? {
-    if model.first?.asked == asked, let first = model.first?.answer as? Answer { return first }
-    return held?.of == asked.student ? held?.answer : nil
+    _answer = State(initialValue: model.first?.asked == asked ? model.first?.answer as? Answer : nil)
   }
 
   var body: some View {
@@ -124,9 +119,9 @@ private struct TabRead<Answer, Shown: View>: View {
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .reads(asked) {
       // It came with the page's.
-      if let answer, model.first?.asked == asked { return held = (asked.student, answer) }
+      if answer != nil, model.first?.asked == asked { return }
       let now = try await ask.read()
-      if !Task.isCancelled { held = (asked.student, now) }
+      if !Task.isCancelled { answer = now }
     }
   }
 }
