@@ -2,6 +2,7 @@ import SwiftUI
 
 /// A switch between a few views, with the chosen one raised. Its pill slides to a new choice (ui/Segments.tsx). It is
 /// written as SwiftUI's `Picker` is, each choice with its `tag`, and hides its name with `labelsHidden()`.
+/// `controlSize(.small)` is 30 high, and `.mini` 26, for a report part's own choices.
 struct Segments<Value: Hashable, Choices: View>: View {
   let name: String
   @Binding var chosen: Value
@@ -104,8 +105,8 @@ private struct Segment: View {
       .lineLimit(1)
       .font(.system(size: isSmall ? Look.textXs : Look.textBase))
       .foregroundStyle(isOn || isOver ? Look.text : Look.text2)
-      .padding(.horizontal, isSmall ? 10 : Look.space3)
-      .frame(height: isSmall ? 24 : Look.controlH - 4)
+      .padding(.horizontal, size == .mini ? Look.space2 : isSmall ? 10 : Look.space3)
+      .frame(height: size == .mini ? 22 : isSmall ? 26 : Look.controlH - 4)
       .contentShape(.rect)
       .animation(Look.easeOut(Look.durationMicro), value: isOver)
     }

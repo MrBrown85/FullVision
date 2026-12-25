@@ -67,7 +67,11 @@ struct Sidebar: View {
           let held = NSApp.currentEvent?.modifierFlags ?? []
           observations.pick($0, isAdding: held.contains(.command) || held.contains(.shift))
         }
-      ) { StudentRow(row: $0, isBesideNotes: true, observed: observations.observed[$0.student.id]) }
+      ) {
+        StudentRow(
+          row: $0, isChosen: observations.filters.students.contains($0.student.id), isBesideNotes: true,
+          observed: observations.observed[$0.student.id])
+      }
     } else if let assignments, desk.place == .page(.assignments) {
       List(
         roster.found(typed),
@@ -77,7 +81,8 @@ struct Sidebar: View {
           assignments.pick($0)
         }
       ) { row in
-        StudentRow(row: row).simultaneousGesture(TapGesture().onEnded { assignments.pressAgain(row.student.id) })
+        StudentRow(row: row, isChosen: row.student.id == assignments.student)
+          .simultaneousGesture(TapGesture().onEnded { assignments.pressAgain(row.student.id) })
       }
       .onChange(of: roster.found(typed).map(\.student.id), initial: true) { assignments.order = $1 }
     } else if let printing, desk.place == .page(.reporting), desk.isPrintingReports {
@@ -86,7 +91,7 @@ struct Sidebar: View {
       List(roster.found(typed).filter { notes == nil || comments?.isListed($0.student.id) != false }, selection: chosen)
       {
         row in
-        StudentRow(row: row, note: notes?[row.student.id])
+        StudentRow(row: row, isChosen: row.student.id == chosen.wrappedValue, note: notes?[row.student.id])
           // Beside Bulletins one can be selected already, and the list says nothing of a press on that one.
           .simultaneousGesture(
             TapGesture().onEnded { if desk.place == .page(.bulletins) { chosen.wrappedValue = row.student.id } })
@@ -168,6 +173,7 @@ extension Door.RosterRow: @retroactive Identifiable {
 
 private struct StudentRow: View {
   let row: Door.RosterRow
+  let isChosen: Bool
   /// On Write Comments, where their comment stands, in place of the grade.
   var note: Rules.CommentNote?
   /// Beside Observations, how long since they were last observed, in place of the grade.
@@ -185,9 +191,9 @@ private struct StudentRow: View {
           .accessibilityLabel("Flagged")
       }
       VStack(alignment: .leading, spacing: 0) {
-        Text(row.student.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1)
+        StudentLineName(row.student.name)
         if let words = note?.words, !words.isEmpty {
-          Text(words).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+          Text(words).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.score2Text)
         }
       }
       Spacer(minLength: Look.space1)
@@ -205,9 +211,7 @@ private struct StudentRow: View {
         ForEach(row.badges, id: \.text) { LevelBadge(badge: $0) }
       }
     }
-    .padding(.vertical, 2)
-    .background(
-      desk.besideQuiz.lit.contains(row.student.id) ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
+    .studentLine(isChosen: isChosen || desk.besideQuiz.lit.contains(row.student.id))
   }
 }
 
