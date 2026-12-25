@@ -14,6 +14,8 @@ final class ClassListKeyboard {
   private var goal: Box?
   private var isSaidThere = false
   private var went = ContinuousClock.now
+  /// How long it may take to arrive on a busy Mac. Giving up drops what was typed.
+  private static let patience = Duration.seconds(10)
   private weak var left: AnyObject?
   private var early: [NSEvent] = []
   private var isSending = false
@@ -60,7 +62,7 @@ final class ClassListKeyboard {
       } else if isSaidThere, let typedIn, typedIn !== left {
         goal = nil
         continue
-      } else if went.duration(to: .now) > .seconds(2) {
+      } else if went.duration(to: .now) > Self.patience {
         stay()
         // Typed on where it stopped, the words would be the wrong student's.
         focus.wrappedValue = nil

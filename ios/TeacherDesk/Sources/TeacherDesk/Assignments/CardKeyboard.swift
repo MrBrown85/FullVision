@@ -27,6 +27,8 @@ final class CardKeyboard {
   /// The next student is on the way in, and where it goes among theirs isn't known yet.
   private var isLeaving = false
   private var went = ContinuousClock.now
+  /// How long it may take to arrive. A busy Mac can need seconds for one student, and giving up drops what was typed.
+  private static let patience = Duration.seconds(10)
   private var early: [NSEvent] = []
   private var (isSending, isTaken) = (false, false)
   private var clicks: Any?
@@ -76,7 +78,7 @@ final class CardKeyboard {
       while went == mine, goal != nil || isLeaving {
         let isInBox = window?.firstResponder is NSTextView
         if isSaidThere, isInBox || goal?.isRow == true { return await send() }
-        if went.duration(to: .now) > .seconds(2) { return goNowhere() }
+        if went.duration(to: .now) > Self.patience { return goNowhere() }
         if !isInBox, window?.firstResponder === window { spot?.take() }
         try? await Task.sleep(for: .milliseconds(5))
       }
@@ -120,7 +122,7 @@ final class CardKeyboard {
       window?.sendEvent(key)
       isSending = false
       if !isTaken {
-        guard went.duration(to: .now) < .seconds(2) else { return goNowhere() }
+        guard went.duration(to: .now) < Self.patience else { return goNowhere() }
         early.insert(key, at: 0)
       }
       try? await Task.sleep(for: .milliseconds(isTaken ? 1 : 10))
@@ -150,7 +152,7 @@ final class CardKeyboard {
       press.modifiers.isDisjoint(with: [.command, .control, .option])
     else { return false }
     // It will not come. This key is lost, which shows. In the wrong student's box it would not.
-    if goal != nil, went.duration(to: .now) > .seconds(2) {
+    if goal != nil, went.duration(to: .now) > Self.patience {
       goNowhere()
       return true
     }
