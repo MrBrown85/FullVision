@@ -385,7 +385,7 @@ When the class didn't load, or is still being checked, the page says so above th
 | AA6 | "Previewing as" and the full name sit over a drawing of a phone. Phone and Chromebook switch the size, and it always opens on Phone                                                  | `u/preview-student`                                                    | ✓   |     |
 | AA7 | ×, a click outside, Escape or the browser's Back closes it, and the keyboard goes back to the button. Tab stays inside                                                               | `u/preview-student`, `e/view-as-student` (not Back)                    | ✓   |     |
 | AA8 | Escape first closes what is open inside: Settings, Sign Out?, a file, Save or Print, or a link's question                                                                            | `u/preview-student` (Settings)                                         | ✓   |     |
-| AA9 | Over Class Settings, it closes if the Student Page is turned off or another class is opened                                                                                          | `u/preview-student`                                                    | ✓   |     |
+| AA9 | Over Class Settings, it closes if the Student Page is turned off or another class is opened                                                                                          | `u/preview-student`                                                    | ✓   | ✓   |
 
 ## Preview as Student: What It Shows
 
