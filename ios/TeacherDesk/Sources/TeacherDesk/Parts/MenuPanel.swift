@@ -137,7 +137,7 @@ private struct MenuRow: View {
       }
       VStack(alignment: .leading, spacing: 2) {
         Text(line.title).fontWeight(isChoice ? line.isOn ? .semibold : .regular : .medium)
-        if let under { Text(under).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).frame(maxWidth: 260) }
+        if let under { AtMost(width: 260) { Text(under).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) } }
       }
       Spacer(minLength: Look.space2)
       if let count = line.item.badge?.stringValue { Text(count).foregroundStyle(Look.text2).monospacedDigit() }
@@ -170,5 +170,19 @@ private struct MenuRow: View {
     let marks: [(NSEvent.ModifierFlags, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
     let named = ["\u{8}": "⌫", "\u{7F}": "⌫", "\r": "↩", "\u{1B}": "⎋", " ": "Space"]
     return marks.filter { held.contains($0.0) }.map(\.1).joined() + (named[key] ?? key.uppercased())
+  }
+}
+
+/// As wide as its words, up to this, and as tall as they are once they wrap. A frame with a widest width counts one line.
+private struct AtMost: Layout {
+  let width: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let words = subviews.first else { return .zero }
+    return words.sizeThatFits(ProposedViewSize(width: min(words.sizeThatFits(.unspecified).width, width), height: nil))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
   }
 }
