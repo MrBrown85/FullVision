@@ -87,7 +87,8 @@ struct WorkCardPart: View {
     .padding(.vertical, Look.space3)
     .overlay(alignment: .trailing) { if !card.isOpen { closedActions } }
     .overlay(alignment: .trailing) {
-      Chevron(isOpen: place.isTurned).foregroundStyle(Look.text3).padding(.trailing, Look.space4)
+      TurningChevron(key: card.key, isOpen: card.isOpen, opening: model.opening, ink: Look.text3)
+        .padding(.trailing, Look.space4)
     }
     .modifier(head)
     .contextMenu { CardMenu(card: card, groups: leads?.menu ?? [], model: model) }
@@ -239,8 +240,6 @@ struct WorkCardPart: View {
 struct CardStand: Equatable {
   let leads: Rules.CardLeads?
   let landing: Landing.How?
-  /// Its arrow points down: it is open, or was just pressed to be.
-  let isTurned: Bool
   let isMoved: Bool
   let mayMove: Bool
   let isCategoryOn: Bool
@@ -249,7 +248,6 @@ struct CardStand: Equatable {
   @MainActor init(_ card: Rules.WorkCard, in model: AssignmentsModel) {
     leads = model.page?.cards[card.id]
     landing = model.landing.flatMap { $0.on == .card(card.id) ? $0.how : nil }
-    isTurned = model.opening.turned[card.key] ?? card.isOpen
     isMoved = if model.landing != nil, case .work(card.id, _) = model.moved { true } else { false }
     mayMove = model.shown?.isNarrowed == false
     isCategoryOn = card.categoryId.map { model.page?.asked.categories.contains($0) == true } ?? false

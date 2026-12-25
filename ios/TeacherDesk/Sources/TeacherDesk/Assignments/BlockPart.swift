@@ -116,7 +116,7 @@ struct BlockPart: View {
   }
 
   private func linePart(_ row: Rules.CardRow, _ line: Rules.CardLine) -> some View {
-    LinePart(row: row, line: line, open: open, id: id, model: model, at: at)
+    LinePart(row: row, line: line, open: open, id: id, model: model, at: at).equatable()
   }
 }
 

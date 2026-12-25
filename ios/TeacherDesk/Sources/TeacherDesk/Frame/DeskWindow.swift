@@ -110,12 +110,14 @@ private struct AccountQuestions: ViewModifier {
 struct Frame: View {
   @Environment(Desk.self) private var desk
   @State private var columns: NavigationSplitViewVisibility
+  /// While a page has the whole window, unless the teacher brings the list back.
+  @State private var away = NavigationSplitViewVisibility.detailOnly
   @State private var isNarrow = false
 
   init(isListOpen: Bool) { _columns = State(initialValue: isListOpen ? .all : .detailOnly) }
 
   var body: some View {
-    NavigationSplitView(columnVisibility: $columns) {
+    NavigationSplitView(columnVisibility: shownColumns) {
       Group {
         if case .classSettings(let classId, let tab) = desk.place, desk.classId != nil {
           ClassSettingsList(classId: classId, tab: tab)
@@ -160,11 +162,17 @@ struct Frame: View {
     } message: {
       Text("All classes are deleted and the sample Science 8 class is restored. This cannot be undone.")
     }
-    .onChange(of: columns) { _, now in
-      if !hasNoList { Task { await desk.keepList(open: now != .detailOnly) } }
+    .onChange(of: columns) { _, now in Task { await desk.keepList(open: now != .detailOnly) } }
+    .onChange(of: hasNoList) { away = .detailOnly }
+  }
+
+  /// Away while a page has the whole window, in the same frame as the page comes, and then as the teacher had it.
+  private var shownColumns: Binding<NavigationSplitViewVisibility> {
+    Binding {
+      hasNoList ? away : columns
+    } set: {
+      if hasNoList { away = $0 } else { columns = $0 }
     }
-    // Away while a page has the whole window, and then as the teacher had it.
-    .onChange(of: hasNoList) { _, isAway in columns = isAway || !desk.isListOpen ? .detailOnly : .all }
   }
 
   /// A page, or the assessment form, has the whole window.

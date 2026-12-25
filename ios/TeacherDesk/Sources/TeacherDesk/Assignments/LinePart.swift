@@ -285,3 +285,11 @@ struct SmallPill: ButtonStyle {
       .onHover { isOver = $0 }
   }
 }
+
+/// A level given on one line draws only that line again.
+extension LinePart: @MainActor Equatable {
+  static func == (was: LinePart, now: LinePart) -> Bool {
+    was.line == now.line && was.row == now.row && was.id == now.id && was.model === now.model
+      && was.open.checklistsOpen == now.open.checklistsOpen
+  }
+}
