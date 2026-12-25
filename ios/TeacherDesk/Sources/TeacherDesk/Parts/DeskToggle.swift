@@ -59,7 +59,10 @@ private struct DeskToggleFace: View {
       Button {
         configuration.isOn.toggle()
       } label: {
-        HStack(alignment: kind == .tick ? .firstTextBaseline : .center, spacing: Look.space2) {
+        HStack(
+          alignment: kind == .tick ? .firstTextBaseline : .center,
+          spacing: kind == .tick && size == .small ? 6 : Look.space2
+        ) {
           if kind == .tick { TickBox(isOn: isOn, isMixed: configuration.isMixed) }
           if names != .hidden { configuration.label }
           if kind == .track { SwitchTrack(isOn: isOn, isSmall: size == .small || size == .mini) }

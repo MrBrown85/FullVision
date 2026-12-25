@@ -267,7 +267,7 @@ struct BlockWork: View {
         model.grade(id, from: block.studentId)
       } label: {
         Image(systemName: isSee ? "tray" : "plus")
-          .font(.system(size: isSee ? Look.textBase : Look.textLg, weight: .semibold))
+          .font(.system(size: isSee ? 11 : Look.textLg, weight: .semibold))
           .foregroundStyle(isSee || isOver ? Look.link : Look.text2)
           .frame(width: 28, height: 28)
           .background { edge(isSee) }

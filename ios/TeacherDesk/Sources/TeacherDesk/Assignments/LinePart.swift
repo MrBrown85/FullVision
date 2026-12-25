@@ -123,7 +123,7 @@ struct LinePart: View {
   }
 
   private func checks(_ level: Rules.WorkLevel) -> some View {
-    VStack(alignment: .leading, spacing: 7) {
+    VStack(alignment: .leading, spacing: 9) {
       ForEach(level.checks) { check in
         Toggle(
           check.words,
@@ -138,7 +138,7 @@ struct LinePart: View {
         .disabled(line.isLocked)
       }
     }
-    .padding(.vertical, 3)
+    .padding(.vertical, 5)
   }
 
   // MARK: Its comment
