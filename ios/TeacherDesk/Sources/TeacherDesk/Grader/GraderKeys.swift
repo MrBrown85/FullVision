@@ -7,13 +7,15 @@ import TeacherKit
 /// on the student before.
 struct GraderKeys: NSViewRepresentable {
   let grader: Grader
+  /// All of the page is on screen. Keys pressed before wait for it.
+  let isThere: Bool
 
   func makeNSView(context: Context) -> KeyTaker { KeyTaker(grader) }
 
   func updateNSView(_ keys: KeyTaker, context: Context) {
     keys.window?.title = grader.shown.bar.title
     let cell = grader.shown.cell
-    if keys.drawn != cell { DispatchQueue.main.async { keys.hasDrawn(cell) } }
+    if isThere, keys.drawn != cell { DispatchQueue.main.async { keys.hasDrawn(cell) } }
   }
 
   static func dismantleNSView(_ keys: KeyTaker, coordinator: ()) { keys.stop() }

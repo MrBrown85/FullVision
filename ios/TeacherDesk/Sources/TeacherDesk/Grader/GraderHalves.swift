@@ -9,6 +9,7 @@ struct GraderHalves<Grading: View>: View {
   let total: CGFloat
   let focus: FocusState<Grader.Focus?>.Binding
   @ViewBuilder let grading: Grading
+  @Environment(\.graderPart) private var part
 
   /// The rubric over the work stands off the page's edge.
   private static var offEdge: CGFloat { Look.space2 }
@@ -34,7 +35,9 @@ struct GraderHalves<Grading: View>: View {
 
   @ViewBuilder private func work(covered: Double) -> some View {
     Group {
-      if grader.shown.work?.recording == nil {
+      if part != .whole {
+        Color.clear
+      } else if grader.shown.work?.recording == nil {
         StudentWorkPane(grader: grader, covered: covered)
       } else {
         RecordingPane(grader: grader, covered: covered)
