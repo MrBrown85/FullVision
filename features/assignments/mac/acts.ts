@@ -9,6 +9,7 @@ import type { Cell, Status } from '../../../data-api/marks.ts';
 import {
   boxTicked,
   commentLeft,
+  competencyCleared,
   competencyPicked,
   competencySigned,
   levelCleared,
@@ -33,7 +34,8 @@ export const cardLevelPicked = (cell: Cell, rowId: RowId, key: number, byCompete
 export const cardSignPicked = (cell: Cell, rowId: RowId, sign: -1 | 1, byCompetency: boolean): WorkTold | null =>
   toldOf(byCompetency ? competencySigned(cell, rowId, sign) : signPicked(cell, rowId, sign));
 
-export const cardLevelCleared = (cell: Cell, rowId: RowId): WorkTold | null => toldOf(levelCleared(cell, rowId));
+export const cardLevelCleared = (cell: Cell, rowId: RowId, byCompetency: boolean): WorkTold | null =>
+  toldOf(byCompetency ? competencyCleared(cell, rowId) : levelCleared(cell, rowId));
 
 export const cardBoxTicked = (cell: Cell, rowId: RowId, checkId: CheckId, isOn: boolean): WorkTold | null =>
   toldOf(boxTicked(cell, rowId, checkId, isOn));

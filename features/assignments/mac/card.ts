@@ -158,6 +158,8 @@ export interface WorkBlock {
   /** The group's rubric hasn't loaded, so none of its rows can be graded. */
   readonly isWaiting: boolean;
   readonly rows: readonly CardRow[];
+  /** Competencies on the work that its rubric doesn't score. */
+  readonly extra: readonly CardRow[];
 }
 
 interface WorkFigure {
@@ -236,7 +238,7 @@ function printedOf(classId: ClassId, assessmentId: AssessmentId, studentId: Stud
 }
 
 function blockOf(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, shown: BlockShown): WorkBlock {
-  const { score, rows, work, returns, ...rest } = shown;
+  const { score, rows, extra, work, returns, ...rest } = shown;
   const showsWords = readLevelWords() === 'show';
   return {
     ...rest,
@@ -251,6 +253,7 @@ function blockOf(classId: ClassId, assessmentId: AssessmentId, studentId: Studen
     factored: score?.factored ?? '',
     isWaiting: rows === 'waiting',
     rows: rows === 'waiting' ? [] : rows.map(row => rowOf(row, showsWords)),
+    extra: extra.map(row => rowOf(row, false)),
   };
 }
 

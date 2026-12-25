@@ -6,22 +6,26 @@ extension AssignmentsModel {
     inTurn { [self] in if let told = (try? await act(rules)) ?? nil { tell(told) } }
   }
 
-  private func isByCompetency(_ cell: Door.Cell) -> Bool {
-    page?.asked.byCompetency.contains(cell.assessmentId) == true && grading[cell.assessmentId]?.fills.isEmpty == true
+  /// Grade by Competencies is on, or the row is of a competency the rubric doesn't score.
+  private func isByCompetency(_ row: Door.RowId, _ cell: Door.Cell) -> Bool {
+    let open = grading[cell.assessmentId]
+    if open?.blocks.contains(where: { $0.extra.contains { $0.rowId == row } }) == true { return true }
+    return page?.asked.byCompetency.contains(cell.assessmentId) == true && open?.fills.isEmpty == true
   }
 
   func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
-    let isBy = isByCompetency(cell)
+    let isBy = isByCompetency(row, cell)
     mark { try await $0.cardLevelPicked(cell, rowId: row, key: level, byCompetency: isBy) }
   }
 
   func pick(sign: Int, on row: Door.RowId, for cell: Door.Cell) {
-    let isBy = isByCompetency(cell)
+    let isBy = isByCompetency(row, cell)
     mark { try await $0.cardSignPicked(cell, rowId: row, sign: sign, byCompetency: isBy) }
   }
 
   func clear(_ row: Door.RowId, for cell: Door.Cell) {
-    mark { try await $0.cardLevelCleared(cell, rowId: row) }
+    let isBy = isByCompetency(row, cell)
+    mark { try await $0.cardLevelCleared(cell, rowId: row, byCompetency: isBy) }
   }
 
   func tick(_ check: Door.CheckId, _ isOn: Bool, on row: Door.RowId, for cell: Door.Cell) {

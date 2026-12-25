@@ -167,8 +167,8 @@ struct LinePart: View {
     CardComment(comment: comment, box: boxOf(comment), hasLabel: line.isSinglePoint, model: model, at: at) {
       // Return goes to the next row, and from the last to the Overall Comment.
       isNoting = false
-      let block = now.blocks.first { $0.rows.contains { rows in lines(rows).contains(focus) } }
-      let own = block?.rows.flatMap(lines) ?? []
+      let block = now.blocks.first { $0.everyRow.contains { rows in lines(rows).contains(focus) } }
+      let own = block?.everyRow.flatMap(lines) ?? []
       if own.last == focus, let block {
         at.wrappedValue = .box(CardBox(cell: model.cell(id, block.studentId), what: .comment))
       } else {
@@ -224,7 +224,7 @@ struct LinePart: View {
   /// To the next open row of the card, or the one before.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
-    let rows = now.blocks.flatMap { $0.rows.flatMap(lines) }
+    let rows = now.blocks.flatMap { $0.everyRow.flatMap(lines) }
     guard let now = rows.firstIndex(of: focus), rows.indices.contains(now + by) else { return .handled }
     at.wrappedValue = rows[now + by]
     return .handled

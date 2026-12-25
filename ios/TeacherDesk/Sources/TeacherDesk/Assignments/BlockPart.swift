@@ -24,8 +24,11 @@ struct BlockPart: View {
         Text(Labels.groupWaits).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
           .fixedSize(horizontal: false, vertical: true)
       } else {
-        VStack(alignment: .leading, spacing: Look.space3) { ForEach(block.rows, id: \.rowId, content: row) }
-          .padding(.leading, Look.space5)
+        VStack(alignment: .leading, spacing: Look.space3) {
+          ForEach(block.rows, id: \.rowId, content: row)
+          if !block.extra.isEmpty { extra }
+        }
+        .padding(.leading, Look.space5)
       }
       HStack(alignment: .top, spacing: Look.space3) {
         OverallComment(block: block, cell: cell, model: model, at: at) {
@@ -91,6 +94,18 @@ struct BlockPart: View {
     .accessibilityHidden(block.returns == .none)
   }
 
+  /// The competencies on the work that the rubric doesn't score, each on the four levels.
+  private var extra: some View {
+    VStack(alignment: .leading, spacing: Look.space3) {
+      Text(Labels.notInRubric)
+        .font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2)
+        .accessibilityAddTraits(.isHeader)
+      ForEach(block.extra, id: \.rowId, content: row)
+    }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Labels.notInRubric)
+  }
+
   @ViewBuilder private func row(_ row: Rules.CardRow) -> some View {
     if row.note.isEmpty, let line = row.line {
       linePart(row, line)
@@ -122,4 +137,9 @@ extension BlockPart: @MainActor Equatable {
     was.block == now.block && was.id == now.id && was.model === now.model && was.open.fills == now.open.fills
       && was.open.checklistsOpen == now.open.checklistsOpen
   }
+}
+
+extension Rules.WorkBlock {
+  /// Down the block, as the keyboard goes.
+  var everyRow: [Rules.CardRow] { rows + extra }
 }
