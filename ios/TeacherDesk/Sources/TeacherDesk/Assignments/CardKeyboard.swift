@@ -64,6 +64,11 @@ final class CardKeyboard {
     spot?.take()
   }
 
+  /// Return selects all that is in a box, and the next letter would take its place.
+  func goAfterWords() {
+    Task { (window?.firstResponder as? NSTextView)?.moveToEndOfDocument(nil) }
+  }
+
   /// Sees to it that it arrives. While no box has the keyboard, what is typed waits in the spot, and not on the page.
   private func watch() {
     let mine = went

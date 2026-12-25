@@ -253,7 +253,7 @@ struct LinePart: View {
       return .ignored
     } else if let level = line.levels.first(where: { String(Int($0.key)) == key }) {
       if !level.isChosen { model.pick(level.key, on: row.rowId, for: cell) }
-      return step(1, isGiven: true)
+      return step(1)
     } else if key == "+" || key == "=" {
       model.pick(sign: 1, on: row.rowId, for: cell)
     } else if key == "-" || key == "_" {
@@ -279,8 +279,8 @@ struct LinePart: View {
 
   /// To the next open row of the card, or the one before.
   @discardableResult
-  private func step(_ by: Int, isGiven: Bool = false) -> KeyPress.Result {
-    CardWay(open: open, id: id, model: model, at: at, keys: keys).step(by, from: focus, isGiven: isGiven)
+  private func step(_ by: Int) -> KeyPress.Result {
+    CardWay(open: open, id: id, model: model, at: at, keys: keys).step(by, from: focus)
     return .handled
   }
 }
