@@ -54,7 +54,7 @@ import { PreviewStudent } from '../teacher/preview-student.ts';
 import { StudentPageView } from '../s/page-view.ts';
 import { StudentView } from './student-view.ts';
 
-export { PreviewStudent };
+export { PreviewStudent, StudentView };
 
 /** Where the student's page would show a piece of work, by the page's own presses (teacher/view-as-student.ts): its card
  * while it is to do, their feedback once it is returned. Work the student has none of leaves the page as it opens. */

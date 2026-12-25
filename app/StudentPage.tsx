@@ -5,6 +5,7 @@ import { showYear } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
 import { trySavingAgain } from '../data-api/saving.ts';
+import { useCalm } from '../data-api/useCalm.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { LABELS } from '../features/student/model/labels.ts';
 import { readStudentPage } from '../features/student/model/page.ts';
@@ -50,7 +51,7 @@ function OfClass(props: {
   const [hadWork, setHadWork] = useState(false);
   const { tab, observation } = props;
   const link = { tab, observation, hadWork };
-  const page = useDoor(() => readStudentPage(props.classNamed, props.studentId, link));
+  const page = useCalm(() => readStudentPage(props.classNamed, props.studentId, link));
   const { classId, state, shown } = page;
   if (shown?.figures.work && !hadWork) setHadWork(true);
   useOpened(classId, state !== 'notFound', shown !== null);

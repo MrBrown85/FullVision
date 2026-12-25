@@ -291,12 +291,12 @@ export const RecordingDataLive = (function () {
       var r = find(cid, aid, sid);
       return r ? JSON.parse(JSON.stringify(r.comments || [])) : [];
     },
-    /** On one sent again, the comments made on the first sending, and whether any were saved on this one since. Null on a
+    /** On one sent again, its own id, the comments made on the first sending, and whether any were saved on this one since. Null on a
         first sending. The new app asks this (data-api/recordings.ts). */
     firstComments: function (cid: string, aid: string, sid: string) {
       const r = find(cid, aid, sid);
       const was = r && r.first && cache[cid].recordings.find(each => each.submission_id === r.first!.submission_id);
-      return was ? { comments: was.comments || [], areSaved: Boolean(r.comments_rev) } : null;
+      return was ? { id: r.submission_id, comments: was.comments || [], areSaved: Boolean(r.comments_rev) } : null;
     },
     saveComments: function (cid: string, aid: string, sid: string, list: RecComment[]) {
       var r = find(cid, aid, sid);

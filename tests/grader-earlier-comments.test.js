@@ -68,9 +68,10 @@ async function open(isFirst = false) {
 
 function look(cell, isFirst = false) {
   const recording = readRecording(cell.classId, 'e1', 'a1');
-  const { moments, isMoved } = readOpened(cell, recording, isFirst);
+  const { moments, isMoved, savesNow } = readOpened(cell, recording, isFirst);
   const store = makeStore({ moments });
-  const comments = makeComments({ cell, recording, isFirst, card: null }, store, () => 0);
+  const comments = makeComments({ cell, recording, isFirst, card: null }, store, () => 0, isMoved);
+  expect(savesNow).toBe(false);
   return { moments: moments.map(({ id, at }) => [id, at]), isMoved, comments, cell };
 }
 
@@ -83,7 +84,11 @@ it('moves them to where they fall in the new one, once, and keeps them there', a
     ],
     true,
   ]);
-  comments.saveSoon();
+  // Not by looking: the student can take the new one back until it has a comment.
+  comments.save();
+  expect(look(cell)).toMatchObject({ moments, isMoved: true });
+  expect(sent).toEqual([]);
+  comments.graded();
   comments.save();
   await vi.waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0].slice(0, 2)).toEqual(['save_recording_comments', 's2']);
@@ -112,4 +117,18 @@ it('shows the first sending’s as they were made, to read only', async () => {
   comments.write('c1', 'Changed.');
   comments.save();
   expect(sent).toEqual([]);
+});
+
+it('sends no 301st when a level is picked as it plays: the database refuses a list that long, and every change in it', async () => {
+  const { cell } = await open();
+  const recording = readRecording(cell.classId, 'e1', 'a1');
+  const moments = Array.from({ length: 300 }, (_, i) => ({ id: `c${i}`, at: i, rowId: null, text: 'One' }));
+  const store = makeStore({ moments, isPlaying: true });
+  const comments = makeComments({ cell, recording, isFirst: false, card: null }, store, () => 9000, false);
+  comments.mark('ideas');
+  comments.write('c0', 'Changed.');
+  comments.save();
+  await vi.waitFor(() => expect(sent).toHaveLength(1));
+  expect(sent[0][2]).toHaveLength(300);
+  expect(sent[0][2][0].text).toBe('Changed.');
 });

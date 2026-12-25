@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { RefObject } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { readAssignView, setAssignView } from '../../../data-api/assignView.ts';
 import { readAssignments } from '../../../data-api/classAssignments.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -7,7 +8,9 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { WorkShow } from '../model/asked.ts';
-import type { CheckPlans } from '../model/bringIn.ts';
+import { quizCopiedWords } from '../../../data-api/quizCopied.ts';
+import type { BringAsked, CheckPlans } from '../model/bringIn.ts';
+import { NOTHING_BULK } from '../model/bulk.ts';
 import { bringIn } from '../model/bringIn.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Told } from '../model/told.ts';
@@ -20,7 +23,10 @@ import { Cards } from './Cards.tsx';
 import { ClassSheet } from './ClassSheet.tsx';
 import { DeletedBox } from './DeletedBox.tsx';
 import type { PageShared } from './pageContext.ts';
-import { PageContext } from './pageContext.ts';
+import { PageContext, usePage } from './pageContext.ts';
+import type { PageKept } from './pageKept.ts';
+import { ListenBar } from './recording/ListenBar.tsx';
+import { DeckContext, useNewDeck } from './recording/useDeck.ts';
 import { Toolbar } from './Toolbar.tsx';
 import type { Asks } from './useAssignments.ts';
 import { useAssignments } from './useAssignments.ts';
@@ -34,31 +40,49 @@ type Over = { readonly what: 'deleted' | 'bringIn' } | { readonly what: 'sheet';
 /** Where the page leads, and what opens over it. The app says. */
 export type Leads = Pick<
   PageShared,
-  'ways' | 'openGrader' | 'openResults' | 'openClass' | 'quizLine' | 'showAsking' | 'changeGroups' | 'openWall'
+  | 'ways'
+  | 'openGrader'
+  | 'openResults'
+  | 'openClass'
+  | 'quizLine'
+  | 'commentBox'
+  | 'showAsking'
+  | 'changeGroups'
+  | 'openWall'
 > & {
   /** Opens the print box. The page says what it did. */
   readonly print: (id: AssessmentId, onPrinted: (words: string, change: ChangeId) => void) => void;
   readonly openRubrics: (tell: (said: Pick<Told, 'words' | 'change'>) => void) => void;
   /** Check Before Adding. */
   readonly check: CheckPlans;
+  /** What did not come across with copied quizzes. '' for nothing. */
 };
 
 /** The class's assessments: the cards to grade in, the calendar, and Bulk Edit. */
 export function Assignments(props: Props) {
   const { classId, asks, student, onStudent, leads } = props;
-  const page = useAssignments(classId, asks, student);
+  const [kept] = useState(props.kept);
+  const page = useAssignments(classId, asks, student, kept?.asked ?? null);
   const told = useTold();
   const { box, ask } = useQuestion();
   const [over, setOver] = useState<Over | null>(null);
   const deleteWork = useDeleting(classId, ask, told.tell);
-  useSteps(classId, student, onStudent);
+  useSteps(classId, student, props.found, onStudent);
   const { asked, change, list } = page;
+  const deck = useNewDeck(classId);
   const shared: PageShared = {
     ...leads,
+    // The Grader plays them itself.
+    openGrader: (...work) => {
+      deck.close();
+      leads.openGrader(...work);
+    },
     classId,
     asked,
     change,
     ask,
+    ...useViewsKept(kept),
+    undoLast: told.undoLast,
     isNarrowed: list.isNarrowed,
     tell: told.tell,
     deleteWork,
@@ -72,25 +96,63 @@ export function Assignments(props: Props) {
     leads.openRubrics(({ words, change }) => told.tell(change ? done(words, change) : refused(words)));
   return (
     <PageContext value={shared}>
-      <Views {...props} page={page} onOver={setOver} onRubrics={rubrics} />
-      {over?.what === 'deleted' && <DeletedBox onClose={() => setOver(null)} />}
-      {over?.what === 'bringIn' && (
-        <BringIn
-          classId={classId}
-          onAdd={picked => {
-            setOver(null);
-            bringIn(classId, picked, leads.check)
-              .then(words => told.tell(refused(words)))
-              .catch(reportError);
-          }}
-          onClose={() => setOver(null)}
-        />
-      )}
-      {over?.what === 'sheet' && <ClassSheet classId={classId} assessmentId={over.id} onClose={() => setOver(null)} />}
+      <DeckContext value={deck}>
+        <Views {...props} kept={kept} page={page} onOver={setOver} onRubrics={rubrics} />
+        <ListenBar />
+      </DeckContext>
+      <OverPage classId={classId} over={over} check={leads.check} tell={told.tell} onClose={() => setOver(null)} />
       {box}
       <Message told={told} />
     </PageContext>
   );
+}
+
+/** The box over the page, one at a time. */
+function OverPage(props: Parameters<typeof Bring>[0] & { readonly over: Over | null }) {
+  const { over, ...bring } = props;
+  const { classId, onClose } = bring;
+  if (over?.what === 'deleted') return <DeletedBox onClose={onClose} />;
+  if (over?.what === 'bringIn') return <Bring {...bring} />;
+  if (over?.what === 'sheet') return <ClassSheet classId={classId} assessmentId={over.id} onClose={onClose} />;
+  return null;
+}
+
+/** Says what was added, then what of their quizzes did not come across too. */
+async function addBrought(classId: ClassId, picked: BringAsked, check: CheckPlans, tell: (words: string) => void) {
+  let [added, lost] = ['', ''];
+  const say = () => added && tell([added, lost].filter(Boolean).join(' '));
+  added = await bringIn(classId, picked, check, copied => {
+    lost = quizCopiedWords(copied);
+    if (lost) say();
+  });
+  say();
+}
+
+/** Add From Another Class. */
+function Bring(props: {
+  readonly classId: ClassId;
+  readonly check: CheckPlans;
+  readonly tell: PageShared['tell'];
+  readonly onClose: () => void;
+}) {
+  const { classId, check, tell, onClose } = props;
+  return (
+    <BringIn
+      classId={classId}
+      onAdd={picked => {
+        onClose();
+        addBrought(classId, picked, check, words => tell(refused(words))).catch(reportError);
+      }}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Let go when the class changes or the page is left, not when another view shows. */
+function useViewsKept(kept: PageKept | null) {
+  const [bar, selectBar] = useState(kept?.selected ?? null);
+  const [bulk, setBulk] = useState(kept?.bulk ?? NOTHING_BULK);
+  return { bulk, setBulk, bar, selectBar };
 }
 
 interface Props {
@@ -99,6 +161,14 @@ interface Props {
   /** The student picked in the class list, and the way to pick another. */
   readonly student: StudentId | null;
   readonly onStudent: (student: StudentId | null) => void;
+  /** Those the class list's search has found. Null for everyone. */
+  readonly found: readonly StudentId[] | null;
+  /** How the page stood when it was left for an assessment's form. Null when it was not. */
+  readonly kept: PageKept | null;
+  /** Heard as the page is left. */
+  readonly onLeave: (kept: PageKept) => void;
+  /** Heard once it is drawn again as `kept` has it. */
+  readonly onBack: () => void;
   /** The student list is beside the page. */
   readonly hasList: boolean;
   readonly leads: Leads;
@@ -116,6 +186,7 @@ function Views(
   const { list } = page;
   const view = useView(asks);
   const scroller = useShowScroll(page.asked.show, view);
+  usePlace(props, scroller);
   const [preview, setPreview] = useState<WorkShow | null>(null);
   return (
     <div className={css['page']}>
@@ -135,7 +206,9 @@ function Views(
       <div ref={scroller} className={css['scroll']} data-scrolls>
         {view === 'bulk' && <BulkEdit />}
         {view === 'calendar' && <Calendar />}
-        {view === 'assess' && <Cards list={list} preview={preview} linked={asks.open} onFolder={page.onFolder} />}
+        {view === 'assess' && (
+          <Cards list={list} preview={preview} linked={props.kept ? null : asks.open} onFolder={page.onFolder} />
+        )}
       </div>
     </div>
   );
@@ -154,6 +227,27 @@ function useShowScroll(show: WorkShow, view: string) {
     box.scrollTop = show === 'all' ? place.current : 0;
   }, [show, view]);
   return scroller;
+}
+
+/** Says how the page stood as it is left, and puts it back where it was. */
+function usePlace(
+  { kept, onLeave, onBack }: Pick<Props, 'kept' | 'onLeave' | 'onBack'>,
+  scroller: RefObject<HTMLDivElement | null>,
+): void {
+  const { asked, bulk, bar } = usePage();
+  const back = useEffectEvent((box: HTMLElement) => {
+    if (!kept) return;
+    box.scrollTop = kept.scroll;
+    onBack();
+  });
+  const leave = useEffectEvent((box: HTMLElement) => onLeave({ asked, bulk, selected: bar, scroll: box.scrollTop }));
+  // Before the page is taken away, while it still has its scroll.
+  useLayoutEffect(() => {
+    const box = scroller.current;
+    if (!box) return undefined;
+    back(box);
+    return () => leave(box);
+  }, [scroller]);
 }
 
 /** The view this device was left on. A link to a card, or to one of Show's choices, opens the cards, whichever that was. */

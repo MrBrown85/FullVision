@@ -65,6 +65,7 @@ export function PictureEdit(
       disabled={isBusy}
       onClick={() => input.current?.click()}
     >
+      <Icon name="photo" />
       {words}
     </button>
   );

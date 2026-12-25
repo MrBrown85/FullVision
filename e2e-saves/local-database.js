@@ -41,6 +41,11 @@ export function makeDatabase() {
       env: { ...process.env, DATABASE_URL: url('saves'), PATH: bin() + delimiter + process.env.PATH },
       stdio: ['ignore', 'ignore', 'inherit'],
     });
+    // Migrations not applied to the live database yet, in order, as tests/db/run.mjs takes them.
+    for (const file of (process.env.FV_DB_TEST_APPLY || '').split(',').filter(Boolean))
+      run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-f', file], {
+        stdio: ['ignore', 'ignore', 'inherit'],
+      });
     const account = `insert into auth.users (id, email) values (gen_random_uuid(), '${TEACHER}')`;
     run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-c', account, '-f', 'e2e-saves/seed.sql'], {
       stdio: ['ignore', 'ignore', 'inherit'],

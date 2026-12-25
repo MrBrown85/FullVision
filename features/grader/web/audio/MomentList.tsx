@@ -91,6 +91,11 @@ function Line({ session, nameOf, newest, moment }: Props & { readonly moment: Mo
         aria-label={`${LABELS.comment} at ${time}`}
         placeholder={`Your comment at ${time}`}
       />
+      {text.length >= LONGEST_MOMENT && (
+        <span role="status" className={css['limit']}>
+          {LABELS.momentLong}
+        </span>
+      )}
       {place && <span className={css['name']}>{place}</span>}
       {!session.isFirst && (
         <button

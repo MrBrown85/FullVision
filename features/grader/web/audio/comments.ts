@@ -1,7 +1,7 @@
 import type { MomentId, RowId } from '../../../../data-api/ids.ts';
 import { toMomentId } from '../../../../data-api/ids.ts';
 import type { Moment } from '../../../../data-api/recordings.ts';
-import { saveMoments } from '../../../../data-api/recordings.ts';
+import { MOST_MOMENTS, saveMoments } from '../../../../data-api/recordings.ts';
 import { levelMarked, momentAdded, momentGone, momentsKept, momentWritten } from '../../model/moments.ts';
 import type { Opened, Store } from './store.ts';
 
@@ -33,16 +33,27 @@ function makeSaver({ cell, recording: { owner } }: Opened, now: () => readonly M
 }
 
 /** What is done to the comments. On the first sending's they are only to read. */
-export function makeComments(opened: Opened, store: Store, time: () => number) {
+export function makeComments(opened: Opened, store: Store, time: () => number, isMoved: boolean) {
   const { send, soon } = makeSaver(opened, () => store.now().moments);
+  /** Moved here, and not saved here yet. */
+  let isOwed = isMoved;
   const change = (does: (moments: readonly Moment[]) => readonly Moment[]) => {
     if (opened.isFirst) return;
-    store.set({ moments: does(store.now().moments) });
+    const now = store.now().moments;
+    const next = does(now);
+    // One too many would have the whole list refused: a level picked as it plays leaves no mark then.
+    if (next.length > Math.max(MOST_MOMENTS, now.length)) return;
+    store.set({ moments: next });
     soon();
   };
   return {
     save: send,
     saveSoon: soon,
+    /** Grading has begun: those moved from the first sending are saved too. */
+    graded: () => {
+      if (isOwed) soon();
+      isOwed = false;
+    },
     /** Answers with the new one's id. */
     add: (at: number, rowId: RowId | null, text = ''): MomentId => {
       const id = newId();

@@ -66,7 +66,7 @@ export function rollName(student: RollStudent, nameOf: (id: StudentId) => string
 }
 
 /** The one the teacher picked last in this class, else the newest with work to grade, else the newest. */
-export const pickedFrom = (assessments: readonly RollAssessment[], picked: string): RollAssessment | null =>
+const pickedFrom = (assessments: readonly RollAssessment[], picked: string): RollAssessment | null =>
   assessments.find(({ id }) => id === picked) ??
   assessments.find(({ toGrade }) => toGrade > 0) ??
   assessments[0] ??

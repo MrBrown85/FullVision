@@ -25,6 +25,7 @@ export function useRecording(
       const isCleared = levels.some(level => level.key === key && level.isChosen);
       const said = levelPicked(cell, rowId, key);
       tell(said);
+      if (!said) listening?.comments.graded();
       if (!isCleared && !said) listening?.comments.mark(rowId);
     },
   };

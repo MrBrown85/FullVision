@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { createContext, use } from 'react';
 import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import type { AssessmentId, ClassId, ObservationId, RowId, StudentId } from '../../../data-api/ids.ts';
-import type { ObservationType } from '../../../data-api/observations.ts';
 import type { StudentTabId } from '../model/tabs.ts';
 
 /** How a tab shows an observation, and what a press on it does there. */
@@ -10,9 +9,6 @@ interface NoteCardAsks {
   /** The private notes showing, by key. */
   readonly uncovered: ReadonlySet<string>;
   readonly onShow: (key: string) => void;
-  /** A press on its type, or on one of its tags. */
-  readonly onType: (type: ObservationType) => void;
-  readonly onTag: (name: string) => void;
 }
 
 /** Where the page's tabs lead, and what opens over them. `opener` is the button pressed, which gets the keyboard back. */

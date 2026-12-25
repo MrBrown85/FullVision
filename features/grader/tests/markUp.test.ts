@@ -88,6 +88,10 @@ it('takes another device’s marks when it saved first, and says why others were
   expect(stepped(after, 'undo')).toBe(null);
   expect(afterSave(mine, ONE, { result: 'saved', marks: [] })).toBe(mine);
   expect(afterSave(mine, ONE, { result: 'gone', marks: [] }).said).toMatch(/no longer handed in/);
+  const refused = (['off', 'failed'] as const).map(result => afterSave(mine, ONE, { result, marks: [] }));
+  expect(refused.map(({ pages }) => pages)).toEqual([mine.pages, mine.pages]);
+  expect(new Set(refused.map(({ said }) => said)).size).toBe(2);
+  expect(refused.every(({ said }) => said)).toBe(true);
 });
 
 it('says who sees the marks (H11)', () => {

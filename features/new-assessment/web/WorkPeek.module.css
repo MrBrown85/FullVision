@@ -91,3 +91,9 @@
   color: var(--text-2);
   font-size: var(--text-sm);
 }
+
+.fact {
+  margin: var(--space-3) 2px 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

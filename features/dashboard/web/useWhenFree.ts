@@ -1,17 +1,18 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffectEvent, useLayoutEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useRest } from '../../../data-api/useDoor.ts';
 
-/** What is on screen, which becomes `now` in a moment, or as soon after as nothing `isBusy`. */
+/** What is on screen, which becomes `now` before the next paint, or as soon after as nothing `isBusy`. */
 export function useWhenFree<T extends object | string | number>(now: T, isBusy: (shown: T) => boolean): T {
   const [shown, setShown] = useState(now);
   const look = useEffectEvent(() => {
-    if (!isBusy(shown)) setShown(now);
+    if (!isBusy(shown)) flushSync(() => setShown(now));
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (shown === now) return undefined;
     // After the click a press ends in, and once the next box has the keyboard.
     const soon = () => setTimeout(look, 0);
-    soon();
+    queueMicrotask(look);
     const timer = setInterval(look, 2000);
     for (const name of ENDS) document.addEventListener(name, soon, true);
     return () => {
