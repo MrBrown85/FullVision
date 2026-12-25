@@ -37,11 +37,14 @@ struct DayBox: View {
     if isField {
       HStack(spacing: Look.space1) {
         entry.frame(maxWidth: .infinity, alignment: .leading)
-        Button("\(Rules.AssignmentsLabels.calendar): \(name)", systemImage: "calendar") {
+        Button {
           if day.isEmpty { add() }
           isPicking = true
+        } label: {
+          CalendarMark().fill(style: FillStyle(eoFill: true)).frame(width: 13, height: 14)
         }
-        .labelStyle(.iconOnly).buttonStyle(.quiet)
+        .buttonStyle(.quiet)
+        .accessibilityLabel("\(Rules.AssignmentsLabels.calendar): \(name)")
         .popover(isPresented: $isPicking, arrowEdge: .bottom) {
           DatePicker(name, selection: $typed, displayedComponents: .date)
             .datePickerStyle(.graphical).labelsHidden().padding(Look.space3)
@@ -104,6 +107,22 @@ struct DayBox: View {
     let now = Day.of(typed)
     // Before 1900 it is a year half typed.
     if now != day, now >= "1900", now >= first { leave(now) }
+  }
+}
+
+/// The calendar at the end of a form's day, as the web's browser draws it: an empty page under a solid band.
+private struct CalendarMark: Shape {
+  func path(in box: CGRect) -> Path {
+    var mark = Path()
+    let (edge, band) = (box.width / 10, box.height * 0.32)
+    let page = CGRect(x: box.minX, y: box.minY + edge, width: box.width, height: box.height - edge)
+    mark.addRoundedRect(in: page, cornerSize: CGSize(width: edge, height: edge))
+    mark.addRect(
+      CGRect(x: page.minX + edge, y: box.minY + band, width: page.width - edge * 2, height: box.height - band - edge))
+    for x in [0.15, 0.75] {
+      mark.addRect(CGRect(x: box.minX + box.width * x, y: box.minY, width: edge, height: edge))
+    }
+    return mark
   }
 }
 
