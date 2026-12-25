@@ -4,8 +4,7 @@ import QuartzCore
 import Testing
 
 /// A picture of a window while the Mac's screen is off or locked, when the screen's own copy is blank white: Core
-/// Animation draws the window's layers into memory. Colours, edges and shadows are as on the screen. Glass is drawn
-/// plain.
+/// Animation draws the window's layers into memory. The top bar is grey, as it is in any window that is behind.
 @MainActor enum PictureInTheDark {
   static var isDark: Bool {
     let session = CGSessionCopyCurrentDictionary() as? [String: Any]
@@ -16,7 +15,9 @@ import Testing
   static func take(_ window: NSWindow) throws -> NSBitmapImageRep {
     let content = try #require(window.contentView)
     let whole = content.superview ?? content
-    let root = try #require(whole.layer)
+    // The frame's own layer draws blank here, so its parts are drawn: the page, and the bar over it.
+    let bars = whole.subviews.filter { String(describing: type(of: $0)).contains("Titlebar") }
+    let parts = ([content] + bars).compactMap(\.layer)
     let size = whole.bounds.size
     let (wide, high) = (Int(size.width * 2), Int(size.height * 2))
     let device = try #require(MTLCreateSystemDefaultDevice())
@@ -25,16 +26,17 @@ import Testing
     let queue = try #require(device.makeCommandQueue())
     let renderer = CARenderer(
       mtlTexture: texture, options: [kCARendererColorSpace: space, kCARendererMetalCommandQueue: queue])
-    let (above, at) = (root.superlayer, root.superlayer?.sublayers?.firstIndex(of: root))
-    let (box, middle) = (root.frame, root.position)
+    let homes = parts.map { ($0, $0.superlayer, $0.superlayer?.sublayers?.firstIndex(of: $0) ?? 0) }
     let board = CALayer()
     still {
       board.bounds = CGRect(origin: .zero, size: size)
       board.position = CGPoint(x: wide / 2, y: high / 2)
       // Its first line is at the bottom otherwise.
       board.transform = CATransform3DMakeScale(2, -2, 1)
-      board.addSublayer(root)
-      root.position = CGPoint(x: middle.x - box.minX, y: middle.y - box.minY)
+      window.effectiveAppearance.performAsCurrentDrawingAppearance {
+        board.backgroundColor = window.backgroundColor.cgColor
+      }
+      parts.forEach(board.addSublayer)
       let holder = CALayer()
       holder.frame = CGRect(x: 0, y: 0, width: wide, height: high)
       holder.addSublayer(board)
@@ -48,8 +50,7 @@ import Testing
     last?.commit()
     last?.waitUntilCompleted()
     still {
-      root.position = middle
-      if let above { above.insertSublayer(root, at: UInt32(at ?? 0)) } else { root.removeFromSuperlayer() }
+      for (part, home, at) in homes { home?.insertSublayer(part, at: UInt32(at)) }
     }
     let part = content.convert(content.bounds, to: nil)
     let place = CGRect(

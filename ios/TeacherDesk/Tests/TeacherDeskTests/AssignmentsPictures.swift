@@ -77,7 +77,8 @@ extension GradebookPictures {
       window.contentView?.all(NSPopUpButton.self)
         .first { $0.accessibilityLabel() == Rules.AssignmentsLabels.waysToAdd && $0.isTransparent }
     }
-    try await until { arrow != nil }
+    // SwiftUI gives the arrow its name once the page has been read.
+    try await until { page.has("+ New Assessment") && arrow != nil }
     let box = try #require(arrow.map { $0.convert($0.bounds, to: nil) })
     try window.click(at: NSPoint(x: box.midX, y: box.midY), 1)
     try await until { window.childWindows?.contains { $0 is MenuPanel } == true }
