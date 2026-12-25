@@ -16,8 +16,6 @@ struct QuizLink: Hashable {
 }
 
 struct BesideQuiz {
-  /// Those a pointed-at answer is from, lit in the class list.
-  var lit: Set<Door.StudentId> = []
   /// Where its page was opened from.
   var from: Place?
   /// The column of the Gradebook it was opened from.

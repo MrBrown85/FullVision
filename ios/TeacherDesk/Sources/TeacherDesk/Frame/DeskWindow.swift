@@ -124,7 +124,7 @@ struct Frame: View {
           Sidebar()
         }
       }
-      .toolbar(removing: desk.place == .starters ? .sidebarToggle : nil)
+      .toolbar(removing: desk.place.hasNoList ? .sidebarToggle : nil)
       // Last: anything put on after it takes the list's width away, on every page.
       .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {

@@ -171,7 +171,6 @@ private struct StudentRow: View {
   /// Beside Observations, how long since they were last observed, in place of the grade.
   var isBesideNotes = false
   var observed: Rules.LastObserved?
-  @Environment(Desk.self) private var desk
 
   var body: some View {
     HStack(spacing: Look.space2) {
@@ -204,8 +203,6 @@ private struct StudentRow: View {
       }
     }
     .padding(.vertical, 2)
-    .background(
-      desk.besideQuiz.lit.contains(row.student.id) ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
 
