@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
-import { HANNAH, RUBRIC, level, openGrader, openGradebook, saved, sign } from './new-grader.js';
+import { HANNAH, RUBRIC, level, nameShown, openGrader, openGradebook, saved, sign } from './new-grader.js';
 
 test.beforeEach(({ page }) => openDemo(page));
 
@@ -20,6 +20,29 @@ test('a double click on a level in the Grader saves that level, and one on its â
   // A press of its own, later, still clears it.
   await level(page, FIRST, 'Extending').click();
   expect((await saved(page, HANNAH, RUBRIC)).scores[0]).toBe(0);
+});
+
+test('a level pressed for the next student in the same place, straight after the last oneâ€™s, is saved', async ({
+  page,
+}) => {
+  await openGradebook(page);
+  await openGrader(page, HANNAH, RUBRIC);
+  const { x, y, width, height } = await level(page, FIRST, 'Extending').boundingBox();
+  const press = async clickCount => {
+    await page.mouse.move(x + width / 3, y + height / 2);
+    await page.mouse.down({ clickCount });
+    await page.mouse.up({ clickCount });
+  };
+  await press(1);
+  await page.keyboard.press('ArrowRight');
+  await expect(nameShown(page)).not.toHaveText(HANNAH);
+  const next = await nameShown(page).textContent();
+  const was = (await saved(page, next, RUBRIC)).scores[0];
+  // As the browser counts it: the key between them doesn't start its count again.
+  await press(2);
+  expect((await saved(page, HANNAH, RUBRIC)).scores[0]).toBe(4);
+  // Pressed on one they already have, it clears it.
+  expect((await saved(page, next, RUBRIC)).scores[0]).toBe(was === 4 ? 0 : 4);
 });
 
 /** Presses that go anywhere, the same ones each run, so one that fails can be run again. */

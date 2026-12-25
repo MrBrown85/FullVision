@@ -116,14 +116,15 @@ export class ClassLayouts {
         isNew = true;
       }
     }
-    const isWhole = at >= students.length;
-    for (const id of isWhole ? laid.keys() : []) if (!students.includes(id)) isNew = laid.delete(id) || isNew;
+    const isDone = at >= students.length;
+    const isWhole = isDone && !isHeld;
+    for (const id of isDone ? laid.keys() : []) if (!students.includes(id)) isNew = laid.delete(id) || isNew;
     // The page is drawn again for the first, which is on screen, and once more when all are done: not for each between.
-    this.isBehind = isNew && from > 0 && !isWhole;
+    this.isBehind = isNew && from > 0 && !isDone;
     const { now } = this;
     const isOther = isWhole !== now.isWhole || isHeld !== now.isHeld || state !== now.state;
     if (!this.isBehind && (isNew || isOther)) this.tell({ laid: new Map(laid), isWhole, isHeld, state });
-    if (!isWhole) this.timer = setTimeout(() => this.go(asked, at), 0);
+    if (!isDone) this.timer = setTimeout(() => this.go(asked, at), 0);
   }
 
   private measure(report: StudentReport): ReadStudent {

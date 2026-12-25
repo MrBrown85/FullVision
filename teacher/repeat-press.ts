@@ -9,6 +9,10 @@ const ACTIONS = new Set([
 const NEAR = 10;
 let last: { x: number; y: number } | null = null;
 
+// A key or a scroll between two presses can bring another student's button to the same place, and the browser counts on.
+for (const moved of ['keydown', 'wheel', 'touchmove'])
+  window.addEventListener(moved, () => (last = null), { capture: true, passive: true });
+
 function isOnce(target: EventTarget | null): boolean {
   // A box ticked inside a level's tile is its own.
   if (!(target instanceof Element) || target.closest('input, label')) return false;
