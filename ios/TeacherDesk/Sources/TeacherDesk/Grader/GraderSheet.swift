@@ -197,7 +197,7 @@ private struct GraderTop: View {
     // In a run, › on the last student says what comes next, or Finish.
     let hasWords = way == \.next && (step.piece != nil || step.isFinish)
     return Button {
-      grader.step(way)
+      if let keys = grader.keys { keys.click { grader.step(way) } } else { grader.step(way) }
     } label: {
       HStack(spacing: Look.space2) {
         if hasWords { Text(step.label).lineLimit(1).truncationMode(.tail) }

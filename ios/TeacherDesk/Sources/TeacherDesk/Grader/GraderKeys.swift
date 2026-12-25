@@ -26,6 +26,8 @@ struct GraderKeys: NSViewRepresentable {
       /// Pressed before the Grader was up.
       case early(GridKey)
       case undo(again: Bool)
+      /// ‹ or › clicked while keys pressed before it still wait.
+      case click(@MainActor () -> Void)
     }
 
     private let grader: Grader
@@ -181,6 +183,9 @@ struct GraderKeys: NSViewRepresentable {
       return true
     }
 
+    /// Clicked, once the keys pressed before it have done what they do: they are for the student it leaves.
+    func click(_ does: @escaping @MainActor () -> Void) { if isIdle { does() } else { next(.click(does)) } }
+
     /// Undo, or Redo, once the keys pressed before it have done what they do.
     func undo(again isRedo: Bool = false) { next(.undo(again: isRedo)) }
 
@@ -212,6 +217,7 @@ struct GraderKeys: NSViewRepresentable {
 
     private func give(_ waiting: Waiting) async {
       switch waiting {
+      case .click(let does): does()
       case .undo(let isRedo): if !grader.undoMark(again: isRedo) { grader.undo(again: isRedo) }
       case .early(let key) where key == .undo || key == .redo: grader.undo(again: key == .redo)
       case .early(let key):
