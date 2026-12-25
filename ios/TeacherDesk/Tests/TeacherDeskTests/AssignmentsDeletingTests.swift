@@ -67,37 +67,20 @@ struct AssignmentsDeletingTests {
     #expect(try await marks(model, all) == before)
   }
 
-  // ⌘Z where the Edit menu sends it: to the first that takes it from the keyboard up.
   @Test func undoPutsBackTheLastOneDeleted() async throws {
     let model = try await opened()
     let all = try await ids(model)
     let page = PageInWindow(model.desk, showing: AssignmentsPage(model: model))
     defer { page.close() }
     try await page.shows("Cell Microscope Lab")
-    #expect(!undo(page.spoken.window))
+    #expect(!page.undo())
     model.delete(Self.lab)
     try await answer(model, title: "Delete “Cell Microscope Lab”?", yes: true)
     try await until { try await !ids(model).contains(Self.lab) }
     #expect(model.told?.words == "Deleted “Cell Microscope Lab”" && model.told?.lasts == 10_000)
-    try await until { undo(page.spoken.window) }
+    try await until { page.undo() }
     try await until { try await ids(model) == all }
     #expect(model.told == nil && model.lastDeleted == nil)
-  }
-
-  private func undo(_ window: NSWindow) -> Bool {
-    let action = Selector(("undo:"))
-    let line = NSMenuItem(title: "", action: action, keyEquivalent: "")
-    var next: NSResponder? = window.firstResponder
-    while let one = next {
-      let helper = one.supplementalTarget(forAction: action, sender: line) as? NSObject
-      if let taker = one.responds(to: action) ? one : helper {
-        guard (taker as? NSUserInterfaceValidations)?.validateUserInterfaceItem(line) ?? true else { return false }
-        taker.perform(action, with: line)
-        return true
-      }
-      next = one.nextResponder
-    }
-    return false
   }
 
   @Test func deleteForeverTakesOnlyTheOneChosen() async throws {
@@ -202,5 +185,24 @@ struct AssignmentsDeletingTests {
     try await until { !list.spoken.canPress(restore) }
     await bank.read()
     #expect(bank.shown?.bank.rows.contains { $0.id == row.id } == true)
+  }
+}
+
+extension PageInWindow {
+  /// ⌘Z where the Edit menu sends it: to the first that takes it from the keyboard up. False when nothing does.
+  func undo() -> Bool {
+    let action = Selector(("undo:"))
+    let line = NSMenuItem(title: "", action: action, keyEquivalent: "")
+    var next: NSResponder? = spoken.window.firstResponder
+    while let one = next {
+      let helper = one.supplementalTarget(forAction: action, sender: line) as? NSObject
+      if let taker = one.responds(to: action) ? one : helper {
+        guard (taker as? NSUserInterfaceValidations)?.validateUserInterfaceItem(line) ?? true else { return false }
+        taker.perform(action, with: line)
+        return true
+      }
+      next = one.nextResponder
+    }
+    return false
   }
 }

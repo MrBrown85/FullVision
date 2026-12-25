@@ -171,63 +171,67 @@ private struct FindStudent: View {
   @State private var typed = ""
   @State private var said = ""
   @State private var fits: [Rules.StudentChoice] = []
-  @FocusState private var at: Int?
+  /// The one the arrows are on. The keyboard stays in the box.
+  @State private var lit: Int?
+  @FocusState private var isIn: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       TextField(Labels.find, text: $typed, prompt: Text(Labels.typeName))
         .labelsHidden().accessibilityLabel(Labels.find)
         .textFieldStyle(.roundedBorder)
-        .focused($at, equals: -1)
+        .focused($isIn)
         .onSubmit(press)
         .onKeyPress(.space) {
           guard typed.isEmpty else { return .ignored }
           see()
           return .handled
         }
-        .onKeyPress(.downArrow) { step(to: 0) }
+        .onKeyPress(.downArrow) { step(1) }
+        .onKeyPress(.upArrow) { step(-1) }
       if fits.isEmpty { Text(Labels.noStudent).foregroundStyle(Look.text2) }
-      ScrollView {
-        VStack(alignment: .leading, spacing: 0) {
-          ForEach(Array(fits.enumerated()), id: \.element.key) { index, one in
-            Button {
-              choose(one.studentId)
-            } label: {
-              Text(one.className.isEmpty ? one.name : "\(one.name) · \(one.className)")
-                .frame(maxWidth: .infinity, alignment: .leading).padding(4)
-                .background(at == index ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .focused($at, equals: index)
-            .onKeyPress(.downArrow) { step(to: index + 1) }
-            .onKeyPress(.upArrow) { step(to: index - 1) }
-            .onKeyPress(.return) {
-              choose(one.studentId)
-              return .handled
+      ScrollViewReader { scroll in
+        ScrollView {
+          VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(fits.enumerated()), id: \.element.key) { index, one in
+              Button {
+                choose(one.studentId)
+              } label: {
+                Text(one.className.isEmpty ? one.name : "\(one.name) · \(one.className)")
+                  .frame(maxWidth: .infinity, alignment: .leading).padding(4)
+                  .background(lit == index ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
+                  .contentShape(.rect)
+              }
+              .buttonStyle(.plain)
+              .accessibilityAddTraits(lit == index ? .isSelected : [])
+              .id(index)
             }
           }
         }
+        .onChange(of: lit) { if let lit { scroll.scrollTo(lit) } }
       }
       .frame(maxHeight: 170)
       .fixedSize(horizontal: false, vertical: true)
       if !said.isEmpty { Text(said).foregroundStyle(Look.danger).spoken(said) }
     }
-    .onAppear { at = -1 }
+    .onAppear { isIn = true }
     .onExitCommand(perform: close)
     .task(id: typed) {
-      said = ""
+      (said, lit) = ("", nil)
       let now = try? await model.desk.door.rules.fitsTyped(typed)
       if !Task.isCancelled, let now { fits = now }
     }
   }
 
-  private func step(to place: Int) -> KeyPress.Result {
-    at = min(max(-1, place), fits.count - 1)
+  /// ↑ from the first goes back to the box.
+  private func step(_ by: Int) -> KeyPress.Result {
+    let to = min((lit ?? -1) + by, fits.count - 1)
+    lit = to < 0 ? nil : to
     return .handled
   }
 
   private func press() {
+    if let lit, fits.indices.contains(lit) { return choose(fits[lit].studentId) }
     Task {
       guard let press = try? await model.desk.door.rules.fitReturned(typed) else { return }
       said = press.said

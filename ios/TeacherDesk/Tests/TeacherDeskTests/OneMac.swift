@@ -32,6 +32,14 @@ struct OneMac {
     return Desk(account: account, store: store, demo: demo, resources: resources, connection: internet.heard())
   }
 
+  /// The app opened again as after a restart: what is kept is read from the file, by nothing that wrote it.
+  func restarted() throws -> Desk {
+    let resources = try #require(Bundle(path: Self.pack.path))
+    let account = Account(keeper: keeper, defaults: defaults, server: server.connection, line: server.line)
+    let read = try #require(Store(url: store.url, locksWithScreen: false))
+    return Desk(account: account, store: read, demo: demo, resources: resources, connection: internet.heard())
+  }
+
   func signedIn() async throws -> Desk {
     let desk = try desk()
     await desk.open()

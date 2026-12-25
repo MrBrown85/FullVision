@@ -195,6 +195,8 @@ extension AssignmentsModel {
   /// The same name pressed again goes back to the class. The press that picked it is not another.
   func pressAgain(_ student: Door.StudentId) {
     if justPicked == student { return justPicked = nil }
+    // Two presses while the class is on its way open the student once.
+    guard !isComing, !desk.isLocked else { return }
     if self.student == student { pick(nil) }
   }
 
@@ -203,6 +205,14 @@ extension AssignmentsModel {
     guard let student, let at = order.firstIndex(of: student), order.indices.contains(at + by) else { return false }
     leaveCard()
     change { [next = order[at + by]] in try await $0.pickStudent($1, student: next) }
+    return true
+  }
+
+  /// ← and →. The keyboard stays on the same row, or in the score's box.
+  func stepByKey(_ by: Int) -> Bool {
+    let was = keyboard
+    guard step(by) else { return false }
+    carried = was
     return true
   }
 

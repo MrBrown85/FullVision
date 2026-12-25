@@ -7,7 +7,7 @@ import SQLite3
 /// before it returns, so nothing a teacher did is lost when the app is closed.
 public final class Store: @unchecked Sendable {
   private var db: OpaquePointer?
-  private let url: URL
+  let url: URL
   private let locksWithScreen: Bool
   /// Files not yet kept (Store+Files.swift).
   var loose: [String: File] = [:]

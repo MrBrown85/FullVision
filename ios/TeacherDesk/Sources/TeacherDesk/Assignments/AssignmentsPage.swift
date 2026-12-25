@@ -22,14 +22,14 @@ struct AssignmentsPage: View {
     VStack(spacing: 0) {
       OfflineLine()
       WorkToolbar(model: model, isNarrow: size.width < 1100)
-      if let student = model.page?.student, !student.isEmpty {
+      if view == .assess, let student = model.page?.student, !student.isEmpty {
         (Text("\(Labels.grading) ") + Text(student).bold())
           .frame(maxWidth: .infinity)
           .padding(.vertical, 6)
           .background(Look.activeLight)
       }
       switch view {
-      case .assess: WorkCards(model: model)
+      case .assess: WorkCards(model: model).background(StepKeys(model: model))
       case .calendar: WorkCalendar(model: model)
       case .bulk: BulkEdit(model: model)
       }
@@ -78,7 +78,7 @@ struct AssignmentsPage: View {
       ResultsPanel(results: model.results, page: model).inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
     .modifier(HearsUndo())
-    .onCommand(Selector(("undo:")), perform: model.lastDeleted == nil ? nil : { model.undoDelete() })
+    .onCommand(Selector(("undo:")), perform: model.hasUndo ? { model.undo() } : nil)
     .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(model)
     .onChange(of: view, initial: true) { desk.isListAway = view != .assess }

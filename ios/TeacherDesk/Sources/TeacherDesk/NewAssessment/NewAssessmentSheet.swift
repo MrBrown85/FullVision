@@ -156,15 +156,18 @@ struct FormText: View {
   var asked = 0
   /// The keyboard goes to it as it appears: it was just added.
   var startsIn = false
+  /// A name nobody has typed: chosen to type over each time the keyboard goes in.
+  var isUnnamed = false
   var submit: () -> Void = {}
   let type: (String) -> Void
   @State private var typed = ""
+  @State private var chosen: TextSelection?
   @FocusState private var isIn: Bool
   @Environment(\.stopHere) private var stop
 
   var body: some View {
     TextField(
-      label, text: $typed, prompt: Text(prompt).foregroundStyle(Look.text3),
+      label, text: $typed, selection: $chosen, prompt: Text(prompt).foregroundStyle(Look.text3),
       axis: lines == nil ? .horizontal : .vertical
     )
     .lineLimit(lines ?? 1...1)
@@ -175,7 +178,10 @@ struct FormText: View {
       if let most, now.count > most { typed = String(now.prefix(most)) } else if now != saved { type(now) }
     }
     .onChange(of: saved, initial: true) { if !isIn || typed.isEmpty { typed = saved } }
-    .onChange(of: isIn) { _, now in if !now, typed != saved { type(typed) } }
+    .onChange(of: isIn) { _, now in
+      if !now, typed != saved { type(typed) }
+      if now, isUnnamed { Task { await chooseAll() } }
+    }
     .onAppear { if startsIn { Task { isIn = true } } }
     .onChange(of: stop.map(ObjectIdentifier.init)) { if let stop, stop.take() { isIn = true } }
     .onChange(of: asked) { _, now in
@@ -184,5 +190,11 @@ struct FormText: View {
       isIn = false
       Task { isIn = true }  // A box given the keyboard has its words selected.
     }
+  }
+
+  /// Once the click that came in is over: it puts the caret where it was.
+  private func chooseAll() async {
+    while NSEvent.pressedMouseButtons != 0 { try? await Task.sleep(for: .milliseconds(20)) }
+    if isIn, typed == saved { chosen = TextSelection(range: typed.startIndex..<typed.endIndex) }
   }
 }

@@ -68,13 +68,18 @@ struct DayBox: View {
   }
 }
 
-/// A day still to be given. Set gives it, and Escape gives none.
+/// A day still to be given. ✓, Return, or leaving the box once a day is chosen gives it. Escape and × give none, and so
+/// does leaving it as it opened.
 struct GiveDay: View {
   let name: String
   /// The earliest it can be. '' for any.
   let first: String
   let give: (String?) -> Void
   @State private var date: Date
+  @State private var isChosen = false
+  @State private var isOver = false
+  private enum Part { case day, yes, no }
+  @FocusState private var at: Part?
 
   init(name: String, first: String, give: @escaping (String?) -> Void) {
     (self.name, self.first, self.give) = (name, first, give)
@@ -85,10 +90,23 @@ struct GiveDay: View {
     HStack(spacing: Look.space1) {
       DatePicker(name, selection: $date, in: (Day.date(first) ?? .distantPast)..., displayedComponents: .date)
         .labelsHidden()
-        .onSubmit { give(Day.of(date)) }
-      Button(name, systemImage: "checkmark") { give(Day.of(date)) }.labelStyle(.iconOnly)
-      Button(Shared.cancel, systemImage: "xmark") { give(nil) }.labelStyle(.iconOnly)
+        .focused($at, equals: .day)
+        .onSubmit { end(true) }
+      Button(name, systemImage: "checkmark") { end(true) }.labelStyle(.iconOnly).focused($at, equals: .yes)
+      Button(Shared.cancel, systemImage: "xmark") { end(false) }.labelStyle(.iconOnly).focused($at, equals: .no)
     }
-    .onExitCommand { give(nil) }
+    .onAppear { at = .day }
+    .onChange(of: date) { isChosen = true }
+    .onChange(of: at) { was, now in if was != nil, now == nil { end(isChosen) } }
+    .onDisappear { end(isChosen) }
+    .onExitCommand { end(false) }
+  }
+
+  private func end(_ isGiven: Bool) {
+    guard !isOver else { return }
+    isOver = true
+    let day = Day.of(date)
+    // Before 1900 it is a year half typed.
+    give(isGiven && day >= "1900" && day >= first ? day : nil)
   }
 }

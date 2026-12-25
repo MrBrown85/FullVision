@@ -1,5 +1,6 @@
 // Add Work while it is open in the Mac app: its files, their pages and what became of them, kept in the app's engine. The Mac
-// says what was dropped or pressed, and shows what the page rules answer. Nothing outlives the page.
+// says what was dropped or pressed, and shows what the page rules answer. Nothing outlives the page
+// but work the server refused (kept.ts).
 import { lookForWorkIn } from '../../../data-api/addWork.ts';
 import { noteChoice, onChange } from '../../../data-api/changes.ts';
 import { letPagesGo } from '../../../data-api/madePages.ts';
@@ -18,6 +19,7 @@ import { secondClassOff, secondClassOn } from '../model/twoClasses.ts';
 import { noticed } from '../model/where.ts';
 import type { HeldScan } from './scanHeld.ts';
 import { jobsClosed, jobsOpened } from './jobs.ts';
+import { keptBrought, keptFollowed } from './kept.ts';
 
 /** A file to read. */
 export interface Reading {
@@ -49,6 +51,7 @@ export interface Held {
 
 let held: Held | null = null;
 let stop: (() => void) | null = null;
+let lookedAt = new Set<string>();
 
 export const heldWork = (): Held | null => held;
 export const placesOf = ({ first, second }: Held): readonly WorkPlace[] => (second ? [first, second] : [first]);
@@ -82,7 +85,9 @@ function tidied(was: Held, now: Held): Held {
 /** Changes what is held, and tells the screen. */
 export function changeWork(next: (now: Held) => Partial<Held>): void {
   if (!held) return;
+  const was = held.adding;
   held = tidied(held, { ...held, ...next(held) });
+  keptFollowed(was, held.adding);
   const { loses } = readAddWork(placesOf(held), held.adding, beingReadOf(held));
   keepUnsaved('add work', loses !== '' || held.isRunning || held.queue.length > 0 || held.scan !== null);
   noteChoice();
@@ -94,10 +99,22 @@ export const changeAdding = (next: (was: Adding) => Adding): void =>
 export const changePile = (next: (pile: Pile) => Pile): void =>
   changeWork(now => ({ adding: { ...now.adding, pile: noticed(placesOf(now), next(now.adding.pile)) } }));
 
+/** Work kept from before, once there are students to put it on. */
+function lookForKept(): void {
+  const now = held;
+  if (!now || readAddWork(placesOf(now), now.adding, beingReadOf(now)).nobody) return;
+  keptBrought(placesOf(now), lookedAt, (id, pages, next) => {
+    // Another Add Work may be open by now.
+    if (held?.first !== now.first) return;
+    changeWork(({ adding, pages: had }) => ({ adding: next(adding), pages: new Map(had).set(id, pages) }));
+  });
+}
+
 /** Follows what is on its way, and takes the server's id for a new student. */
 function follow(): () => void {
   const look = () => {
     if (!held) return;
+    lookForKept();
     const next = lookedAgain(held.adding);
     if (next !== held.adding) changeWork(() => ({ adding: next }));
   };
@@ -129,8 +146,10 @@ export function openWork(first: WorkPlace): void {
     isRunning: false,
     scan: null,
   };
+  lookedAt = new Set();
   jobsOpened();
   stop = follow();
+  lookForKept();
 }
 
 export function closeWork(): void {
@@ -171,6 +190,7 @@ export async function secondOn(other: SameWork): Promise<void> {
   changeWork(() => ({ wanted: null, second }));
   const places = placesOf(held);
   matchAgain(places, pile => secondClassOn(places, pile));
+  lookForKept();
 }
 
 export function secondOff(): void {

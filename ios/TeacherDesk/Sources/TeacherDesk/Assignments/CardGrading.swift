@@ -33,8 +33,27 @@ struct CardGrading: View {
       }
     }
     .task(id: asked) { await model.readGrading(card) }
-    .onChange(of: at) { was, _ in if case .box(let left) = was { model.boxes.leave(left) } }
+    .onChange(of: at) { was, now in
+      if case .box(let left) = was { model.boxes.leave(left) }
+      model.keyboard = now.map { CardPlace(id: card.id, at: $0) }
+    }
+    .onChange(of: model.grading[card.id]?.blocks.first?.studentId) { carry() }
     .onDisappear { if case .box(let left) = at { model.boxes.leave(left) } }
+  }
+
+  /// Another student by ← or →: the keyboard goes to the same row of theirs.
+  private func carry() {
+    guard let was = model.carried, was.id == card.id, let block = model.grading[card.id]?.blocks.first else { return }
+    model.carried = nil
+    switch was.at {
+    case .row(_, let row?):
+      let line = block.rows.first { $0.rowId == row }.flatMap { $0.line ?? $0.own.first }
+      at = line.map { .row($0.studentId, row) }
+    case .row(_, nil): at = .row(block.studentId, nil)
+    case .box(let box):
+      guard case .score = box.what else { return }
+      at = .box(CardBox(cell: model.cell(card.id, block.studentId), what: .score(called: block.called)))
+    }
   }
 
   @ViewBuilder private func content(_ open: Rules.OpenCard) -> some View {
@@ -47,12 +66,12 @@ struct CardGrading: View {
       }
     } else {
       LedgerPart(open: open, id: card.id, isPoints: open.kind == .points, model: model, at: $at)
-      if let one = open.one { OneReturnPart(one: one, id: card.id, model: model) }
     }
+    if let one = open.one { OneReturnPart(one: one, id: card.id, model: model) }
   }
 }
 
-/// "Saved. Not returned yet." with Return, under one student's points or Complete/Incomplete work.
+/// "Saved. Not returned yet." with Return, under each card while one student is picked.
 private struct OneReturnPart: View {
   let one: Rules.OneReturn
   let id: Door.AssessmentId
@@ -63,13 +82,7 @@ private struct OneReturnPart: View {
       if !one.mark.isEmpty { Chip(words: one.mark, ink: Look.demoPillText, fill: Look.demoPillBg) }
       Text(one.words)
       if !one.stillSees.isEmpty { Text(one.stillSees).foregroundStyle(Look.text2) }
-      if one.canReturn, let student = model.student {
-        Button(Labels.returnOne, systemImage: "paperplane") {
-          model.act { [classId = model.classId, id] in
-            try await $0.cardOneReturned(classId, assessmentId: id, studentId: student, isSure: $1)
-          }
-        }
-      }
+      if one.canReturn { Button(Labels.returnOne, systemImage: "paperplane") { model.returnOne(id) } }
     }
     .font(.system(size: Look.textSm))
   }
@@ -126,12 +139,35 @@ struct StatusSwitch: View {
   }
 }
 
+extension Rules.OpenCard {
+  /// From a block's Overall Comment to the next student's first row or score: down the card, or with one student picked
+  /// to the next in the class list.
+  @MainActor func goOn(
+    from block: Rules.WorkBlock, in id: Door.AssessmentId, _ model: AssignmentsModel,
+    _ at: FocusState<CardFocus?>.Binding
+  ) {
+    func first(_ block: Rules.WorkBlock) -> CardFocus {
+      if kind == .points {
+        return .box(CardBox(cell: model.cell(id, block.studentId), what: .score(called: block.called)))
+      }
+      let line = block.rows.first.flatMap { $0.line ?? $0.own.first }
+      return .row(line?.studentId ?? block.studentId, block.rows.first?.rowId)
+    }
+    let place = blocks.firstIndex { $0.studentId == block.studentId } ?? 0
+    if blocks.indices.contains(place + 1) { return at.wrappedValue = first(blocks[place + 1]) }
+    guard model.student != nil, model.step(1) else { return at.wrappedValue = nil }
+    model.carried = CardPlace(id: id, at: first(block))
+  }
+}
+
 /// The comment on the whole piece. It saves 0.8 seconds after typing stops, or when it is left.
 struct OverallComment: View {
   let block: Rules.WorkBlock
   let cell: Door.Cell
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  /// Where Return goes: the next student's first row, or score.
+  let next: () -> Void
 
   var body: some View {
     let box = CardBox(cell: cell, what: .comment)
@@ -146,6 +182,7 @@ struct OverallComment: View {
     .lineLimit(1...6)
     .textFieldStyle(.roundedBorder)
     .focused(at, equals: .box(box))
+    .onSubmit(next)
     .onExitCommand { at.wrappedValue = nil }
     .accessibilityLabel("Overall comment, \(block.name)")
   }

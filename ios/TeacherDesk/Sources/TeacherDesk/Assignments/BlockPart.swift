@@ -23,7 +23,7 @@ struct BlockPart: View {
       }
       ForEach(block.rows, id: \.rowId, content: row)
       HStack(alignment: .top, spacing: Look.space2) {
-        OverallComment(block: block, cell: cell, model: model, at: at)
+        OverallComment(block: block, cell: cell, model: model, at: at) { open.goOn(from: block, in: id, model, at) }
         if block.returns != .off { returning }
       }
     }
