@@ -142,7 +142,7 @@ struct ControlsPictures {
     _ name: String, _ look: NSAppearance.Name, over: Double? = nil, isFocused: Bool = false, types: Bool = false,
     after wait: Duration = .milliseconds(200), opens: Bool = false, @ViewBuilder _ part: () -> some View
   ) async throws {
-    let view = part().labelsHidden().padding(Look.space4).background(Look.bg).deskLook()
+    let view = part().labelsHidden().fixedSize().padding(Look.space4).background(Look.bg).deskLook()
     let screen = NSHostingController(rootView: view)
     let window = TestWindow(
       contentRect: NSRect(origin: NSPoint(x: -9000, y: 0), size: screen.view.fittingSize), styleMask: .borderless,
