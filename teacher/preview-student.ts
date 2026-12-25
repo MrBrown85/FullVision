@@ -45,7 +45,7 @@ export type PreviewStudentOpen = {
   releases?: (() => void)[];
   quiz?: PreviewQuiz | null;
 };
-import { quizAgain } from '../s/quiz-again.ts';
+import { StudentQuizLater } from '../s/quiz-later.ts';
 import { StudentQuizModel } from '../s/quiz-model.ts';
 import { StudentQuizPassage } from '../s/quiz-passage.ts';
 import { _quizCopies } from '../shared/data-quiz-copy.ts';
@@ -214,8 +214,8 @@ export const PreviewStudent = (function () {
     (view.work || []).forEach(function (p: SvPiece) {
       // A returned quiz: See Your Quiz, as the student has it once `quiz-result` says it is back.
       if (p.kind === 'back') {
-        var turn = quizTurn(cid, sid, p.id, view);
-        if (!(turn && quizAgain(p, turn.mayAnswer, turn.hasOpenTry)) && _quizResult(cid, sid, p.id, view))
+        const turn = quizTurn(cid, sid, p.id, view);
+        if (!(turn && StudentQuizLater.again(p, turn.mayAnswer, turn.hasOpenTry)) && _quizResult(cid, sid, p.id, view))
           p.quizReturned = true;
         return;
       }
@@ -283,7 +283,7 @@ export const PreviewStudent = (function () {
     if (!counted) return null;
     // Rule 2: no unsent try the student may still answer, and the quiz closed or no ordinary tries left.
     var q = held.quiz;
-    var turn = quizTurn(cid, sid, aid, view);
+    const turn = quizTurn(cid, sid, aid, view);
     if (!turn || turn.mayAnswer) return null;
     var order = counted.question_order || {};
     var all = (held.questions || []).slice();
