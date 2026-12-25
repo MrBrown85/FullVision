@@ -11,14 +11,14 @@ struct Given: Equatable {
 
   /// The page with it on, or off when it was on already, as saving it does (features/grader/model/act.ts, `levelPicked`).
   func on(_ page: Rules.GraderShown) -> Rules.GraderShown {
-    var page = page
-    guard let at = page.cards.firstIndex(where: { $0.rowId == row }) else { return page }
-    if let line = page.cards[at].own?.lines.firstIndex(where: { $0.studentId == cell.studentId }) {
-      page.cards[at].own?.lines[line].card.pick(level)
+    var cards = page.cards
+    guard let at = cards.firstIndex(where: { $0.rowId == row }) else { return page }
+    if let line = cards[at].own?.lines.firstIndex(where: { $0.studentId == cell.studentId }) {
+      cards[at].own?.lines[line].card.pick(level)
     } else if page.cell == cell {
-      page.cards[at].pick(level)
+      cards[at].pick(level)
     }
-    return page
+    return page.with(cards)
   }
 }
 
