@@ -133,10 +133,12 @@ function Students({ page: { students, picks, pick } }: { readonly page: PrintRep
           // oxlint-disable-next-line jsx-a11y/no-autofocus -- a list opens with the keyboard in it
           autoFocus
           selectedKeys={picks ?? ids}
-          onSelectionChange={() => {}}
-          onAction={key => {
-            const id = ids.find(each => each === key);
-            if (id) pick(ticked(ids, picks, id));
+          // A press ticks or unticks. With anyone ticked the list never calls onAction, so this is the only place to hear it.
+          onSelectionChange={keys => {
+            if (keys === 'all') return pick(null);
+            const now = picks ?? ids;
+            const pressed = ids.filter(id => keys.has(id) !== now.includes(id));
+            pick(pressed.reduce((next, id) => ticked(ids, next, id), picks));
           }}
         >
           {students.map(({ id, name }) => (
