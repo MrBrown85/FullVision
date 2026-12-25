@@ -33,7 +33,7 @@ struct RollCallPart: View {
     Wrapping(across: Look.space2, down: Look.space2) {
       HStack(spacing: Look.space2) {
         step(to: roll.newer, "chevron.left", Labels.previous)
-        Picker(
+        HousePicker(
           Labels.assessment,
           selection: Binding {
             now.id

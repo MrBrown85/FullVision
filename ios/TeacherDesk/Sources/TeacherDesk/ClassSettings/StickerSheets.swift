@@ -110,7 +110,7 @@ struct StickerSheets: View {
 
   private func choices(_ pages: [Rules.StickerPage]) -> some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      Picker(
+      HousePicker(
         Labels.whichStudents,
         selection: Binding {
           picked != nil

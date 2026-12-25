@@ -136,7 +136,7 @@ struct TermsFields {
     VStack(alignment: .leading, spacing: Look.space2) {
       HStack(spacing: Look.space2) {
         Text(Labels.datesFrom).fontWeight(.medium)
-        Picker(
+        HousePicker(
           Labels.datesFrom,
           selection: Binding {
             dates.chosen

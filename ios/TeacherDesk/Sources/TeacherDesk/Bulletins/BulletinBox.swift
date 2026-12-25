@@ -152,7 +152,7 @@ private struct BulletinForm: View {
           model.write { $0.until = day }
         }
       }
-      Picker(Labels.linkTo, selection: bound(\.workId)) {
+      HousePicker(Labels.linkTo, selection: bound(\.workId)) {
         Text("None").tag(Door.AssessmentId?.none)
         ForEach(box.work) { Text($0.title).tag(Optional($0.id)) }
       }

@@ -15,6 +15,8 @@ struct DeskButton: ButtonStyle {
     case plain
     /// A picture alone, with no edge: a grey ground under the pointer.
     case quiet
+    /// The ⋯ of a page or a card: a grey square (ui/Button.module.css `more`).
+    case more
     /// Blue words, with a line under them under the pointer.
     case link
     /// Something the page draws itself: it only dims as it is pressed.
@@ -35,6 +37,7 @@ extension ButtonStyle where Self == DeskButton {
   static var danger: DeskButton { DeskButton(kind: .danger) }
   static var house: DeskButton { DeskButton(kind: .plain) }
   static var quiet: DeskButton { DeskButton(kind: .quiet) }
+  static var more: DeskButton { DeskButton(kind: .more) }
   static var blueWords: DeskButton { DeskButton(kind: .link) }
   static var bare: DeskButton { DeskButton(kind: .bare) }
 }
@@ -74,6 +77,11 @@ struct DeskButtonFace<Label: View>: View {
     case .danger: boxed(Look.space4, Look.danger, Look.onFill, .semibold, dark: 0.85)
     case .tinted: boxed(Look.space3, Look.btnTint, Look.btnTintText, .semibold, dark: 0.95)
     case .outline, .plain: outlined
+    case .more:
+      label.labelStyle(.iconOnly).font(.system(size: Look.textMd)).foregroundStyle(Look.text)
+        .frame(width: height, height: height)
+        .background(isOver ? Look.controlFillHover : Look.controlFill, in: shape)
+        .contentShape(shape).contentShape(.focusEffect, shape)
     case .quiet:
       label
         .contentShape(.rect)

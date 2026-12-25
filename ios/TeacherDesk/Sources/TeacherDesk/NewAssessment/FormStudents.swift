@@ -170,14 +170,14 @@ private struct TeamsPart: View {
         HStack(spacing: Look.space1) {
           Text(one.name).lineLimit(1)
           Spacer(minLength: 0)
-          Menu {
+          HouseMenu {
             ForEach(places.filter { $0.at != team.at }, id: \.name) { place in
               Button(place.name) { does(.move, one.id.rawValue, to: place.at) }
             }
           } label: {
             Image(systemName: "ellipsis")
           }
-          .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+          .menuKind(.quiet).menuIndicator(.hidden).fixedSize()
           .accessibilityLabel("\(Labels.moveTo) \(one.name)")
         }
         .contentShape(.rect)

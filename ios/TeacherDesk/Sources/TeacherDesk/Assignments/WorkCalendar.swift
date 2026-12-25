@@ -113,7 +113,7 @@ private struct CalendarFieldsPart: View {
   /// Until a Day… saves nothing until a day is given.
   private var late: some View {
     named(Labels.lateWork) {
-      Menu(fields.late == "until" ? Labels.until : fields.lateWords) {
+      HouseMenu(fields.late == "until" ? Labels.until : fields.lateWords) {
         ForEach(fields.lateChoices) { choice in
           Toggle(
             choice.name,
@@ -149,12 +149,13 @@ private struct BarMenu: View {
   @State private var menu: Rules.CalendarMenu?
 
   var body: some View {
-    Menu {
+    HouseMenu {
       BarMenuLines(id: id, menu: menu, model: model)
     } label: {
       Image(systemName: "ellipsis")
     }
-    .menuStyle(.button).menuIndicator(.hidden).fixedSize()
+    .redLines((menu?.groups ?? []).joined().filter { $0.id == "delete" }.map(BarMenuLines.name))
+    .menuKind(.more).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("More for \(title)")
     .task(id: model.readFor) { menu = await model.menu(id) }
   }
@@ -166,6 +167,10 @@ struct BarMenuLines: View {
   let menu: Rules.CalendarMenu?
   let model: CalendarModel
 
+  static func name(_ line: Rules.CalendarMenuLine) -> String {
+    line.hint.isEmpty ? line.name : "\(line.name)  (\(line.hint))"
+  }
+
   var body: some View {
     if let menu {
       Section(menu.note) {}
@@ -174,7 +179,7 @@ struct BarMenuLines: View {
         ForEach(group) { line in
           if line.lines.isEmpty {
             Button(
-              line.hint.isEmpty ? line.name : "\(line.name)  (\(line.hint))",
+              Self.name(line),
               role: line.id == "delete" ? .destructive : nil
             ) { model.choose(line.id, on: id) }
           } else {
@@ -203,7 +208,7 @@ private struct CalendarFoot: View {
         toggle(Labels.noDue, colour: "", isHidden: isHidden) { model.toggleNoDue() }
       }
       if !shown.hidden.isEmpty {
-        Menu("\(shown.hidden.count) Hidden") {
+        HouseMenu("\(shown.hidden.count) Hidden") {
           ForEach(shown.hidden) { piece in Button("Show \(piece.title)") { model.show(piece) } }
           Divider()
           Button(Labels.showEvery) { model.show(nil) }

@@ -40,7 +40,7 @@ struct PartsPanel: View {
   }
 
   private var setup: some View {
-    Menu {
+    HouseMenu {
       ForEach(panel.setups, id: \.id) { one in
         Button {
           model.does("startFrom", one.id)
@@ -315,7 +315,7 @@ private struct PartOptions: View {
     if option.kind == .choice {
       VStack(alignment: .leading, spacing: 2) {
         Text(option.name).foregroundStyle(Look.text2)
-        Picker(
+        HousePicker(
           option.name,
           selection: Binding {
             option.value
@@ -323,7 +323,6 @@ private struct PartOptions: View {
             model.does("chooseOption", key, option.key, $0)
           }
         ) { ForEach(option.choices, id: \.id) { Text($0.name).tag($0.id) } }
-        .pickerStyle(.menu)
         .labelsHidden()
       }
     } else {

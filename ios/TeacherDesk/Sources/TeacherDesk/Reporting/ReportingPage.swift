@@ -128,12 +128,13 @@ private struct CommentTools: View {
       Spacer(minLength: 0)
       if let ready = page.ready { Ready(ready: ready) }
       if model.shown != nil {
-        Menu {
+        HouseMenu {
           Button(Labels.editStudent, systemImage: "pencil") { model.edit() }
           Button(Labels.sources, systemImage: "info.circle") { model.sheet = .sources }
         } label: {
           Image(systemName: "ellipsis")
         }
+        .menuKind(.more)
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(Labels.more)
@@ -161,7 +162,7 @@ struct ReportPicker: View {
   let report: Double
 
   var body: some View {
-    Picker(
+    HousePicker(
       Labels.report,
       selection: Binding {
         report

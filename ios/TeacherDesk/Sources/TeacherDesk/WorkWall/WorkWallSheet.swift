@@ -92,7 +92,7 @@ struct WorkWallSheet: View {
       )
       .frame(maxWidth: .infinity, alignment: .leading)
       if let by = shown.by {
-        Picker(
+        HousePicker(
           by.label,
           selection: Binding {
             wall.asked.by

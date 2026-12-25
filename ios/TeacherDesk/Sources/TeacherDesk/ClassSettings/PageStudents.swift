@@ -62,7 +62,7 @@ struct PageStudentsCard: View {
     let on = isPicking ? .day : now.untilOn
     return HStack(spacing: Look.space2) {
       Text(Labels.worksUntil).fontWeight(.medium)
-      Picker(
+      HousePicker(
         Labels.worksUntil,
         selection: Binding {
           on

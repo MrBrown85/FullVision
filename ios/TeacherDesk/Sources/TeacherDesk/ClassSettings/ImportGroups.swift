@@ -166,7 +166,7 @@ struct ImportNewList: View {
     case .born: Text(student.born).monospacedDigit()
     case .pronouns:
       if student.isFromGender {
-        Picker(
+        HousePicker(
           "Pronouns for \(student.name)",
           selection: Binding {
             student.pronouns

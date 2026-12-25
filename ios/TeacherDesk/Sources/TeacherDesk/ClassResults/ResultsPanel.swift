@@ -138,7 +138,7 @@ struct WayMenu<Way: Hashable>: View {
   let choose: (Way) -> Void
 
   var body: some View {
-    Menu {
+    HouseMenu {
       Picker(
         heading,
         selection: Binding {
@@ -154,8 +154,7 @@ struct WayMenu<Way: Hashable>: View {
     } label: {
       Text(name).font(.system(size: Look.textMd, weight: .semibold))
     }
-    .menuStyle(.button)
-    .buttonStyle(.borderless)
+    .menuKind(.quiet)
     .fixedSize()
     .accessibilityLabel("\(heading) \(name)")
   }

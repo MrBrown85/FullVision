@@ -74,7 +74,7 @@ struct GridCorner: View {
   }
 
   private func rubrics(_ chosen: Door.RubricColumns) -> some View {
-    Picker(
+    HousePicker(
       Labels.rubricColumns,
       selection: Binding {
         chosen

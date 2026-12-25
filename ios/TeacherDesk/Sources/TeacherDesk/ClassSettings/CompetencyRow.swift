@@ -75,14 +75,15 @@ struct MapRowPart: View {
       .overlay {
         FoldButton(name: "\(competency.code) \(competency.name)", isOpen: isOpen) { model.open(competency.id) }
       }
-      Menu("\(Labels.moreActions) \(competency.name)", systemImage: "ellipsis") {
+      HouseMenu("\(Labels.moreActions) \(competency.name)", systemImage: "ellipsis") {
         if competency.isEdited {
           Button(Labels.restoreWording) { model.press(Act.act(.restore, [competency.id])) }
         }
         Button(Labels.removeFromClass, role: .destructive) { model.press(Act.act(.remove, [competency.id])) }
       }
+      .redLines(Labels.removeFromClass)
+      .menuKind(.quiet)
       .labelStyle(.iconOnly)
-      .menuStyle(.borderlessButton)
       .menuIndicator(.hidden)
       .fixedSize()
     }
@@ -225,7 +226,7 @@ private struct CompetencyCard: View {
   @ViewBuilder private var belongs: some View {
     HStack(spacing: Look.space3) {
       if !now.map.folders.isEmpty {
-        Picker(
+        HousePicker(
           Labels.folder,
           selection: Binding {
             competency.folder
@@ -240,7 +241,7 @@ private struct CompetencyCard: View {
       }
       let courses = now.map.subjects.filter { !$0.isGone }
       if courses.count > 1 {
-        Picker(
+        HousePicker(
           Labels.course,
           selection: Binding {
             competency.subject

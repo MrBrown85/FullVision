@@ -283,7 +283,7 @@ private struct CopyReview: View {
   }
 
   private func whereTo(_ plan: Rules.CopyPlan, _ work: Rules.WorkToMove) -> some View {
-    Picker(
+    HousePicker(
       work.says,
       selection: Binding {
         work.to

@@ -309,7 +309,7 @@ private struct PrintRubricsChoices: View {
   private func pick(
     _ name: String, _ offers: [Rules.RubricOffer], _ chosen: String, _ does: Rules.RubricBoxDoes
   ) -> some View {
-    Picker(name, selection: choice(chosen, does)) { ForEach(offers) { Text($0.name).tag($0.id) } }
+    HousePicker(name, selection: choice(chosen, does)) { ForEach(offers) { Text($0.name).tag($0.id) } }
   }
 
   private func segments(

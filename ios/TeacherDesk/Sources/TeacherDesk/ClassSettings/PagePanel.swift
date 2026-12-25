@@ -81,7 +81,7 @@ struct PagePanelView: View {
 
   @ViewBuilder private func grade(_ student: Door.PageStudent) -> some View {
     Text(Labels.overallGrade)
-    Picker(
+    HousePicker(
       Labels.overallGrade,
       selection: Binding {
         student.grade

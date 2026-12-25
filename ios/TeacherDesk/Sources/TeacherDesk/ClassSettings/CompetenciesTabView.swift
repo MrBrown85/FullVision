@@ -72,7 +72,7 @@ struct CompetenciesTabView: View {
           model.doing = .select
         }
       }
-      Menu(Labels.importExport) {
+      HouseMenu(Labels.importExport) {
         if hasAny {
           Button(Labels.exportCompetencies) {
             Task { if let file = await model.file() { await savePanel.save(file.name, Data(file.text.utf8)) } }

@@ -146,13 +146,14 @@ struct GradebookPage: View {
 
   /// ⋯, for what is rarely wanted.
   private var more: some View {
-    Menu {
+    HouseMenu {
       Button(Rules.GradesPrintLabels.printGrades) { model.openPrint() }
       Button(Labels.export) { model.export(in: savePanel) }
     } label: {
       // As text it is as tall as the button beside it.
       Text(Image(systemName: "ellipsis"))
     }
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)

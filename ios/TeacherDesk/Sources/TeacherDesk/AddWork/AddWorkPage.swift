@@ -233,7 +233,7 @@ private struct TwoClassesStrip: View {
       .disabled(shown.isRunning || shown.isTwoReading)
       .fixedSize()
       if !two.isOn, two.others.count > 1 {
-        Picker(
+        HousePicker(
           Labels.otherClass,
           selection: Binding {
             other

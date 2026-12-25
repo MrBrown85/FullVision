@@ -212,7 +212,7 @@ struct RubricBank: View {
         }
         .labelsHidden().fixedSize()
       }
-      Menu(Labels.newRubric) {
+      HouseMenu(Labels.newRubric) {
         ForEach(model.starts, id: \.name) { start in
           Button {
             makeNew(start)

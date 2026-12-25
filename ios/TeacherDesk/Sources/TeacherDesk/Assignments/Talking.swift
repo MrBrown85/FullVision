@@ -111,7 +111,7 @@ private struct TalkSheet: View {
   }
 
   @ViewBuilder private func picker(_ pick: Door.TalkPick, _ id: String) -> some View {
-    Picker(
+    HousePicker(
       pick.label,
       selection: Binding {
         picked[id] ?? ""

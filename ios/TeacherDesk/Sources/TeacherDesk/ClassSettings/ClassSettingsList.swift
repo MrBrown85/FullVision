@@ -92,7 +92,7 @@ struct ClassSettingsMenu: View {
     } set: {
       desk.place = .classSettings($0, tab: tab)
     }
-    Picker(Labels.classes, selection: chosen) {
+    HousePicker(Labels.classes, selection: chosen) {
       ForEach(rows, id: \.details.id) { row in
         Text([row.details.block, row.details.name].filter { !$0.isEmpty }.joined(separator: " · "))
           .tag(row.details.id)

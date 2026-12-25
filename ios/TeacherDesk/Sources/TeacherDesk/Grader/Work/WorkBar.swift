@@ -82,7 +82,7 @@ struct WorkBar: View {
       ControlGroup {
         Button(Labels.zoomOut, systemImage: "minus") { look.zoom(isIn: false) }
           .disabled(!laid.canZoomOut).help(Labels.zoomOut)
-        Menu("\(Int(laid.zoom))%") {
+        HouseMenu("\(Int(laid.zoom))%") {
           ForEach(laid.choices, id: \.id) { choice in
             if choice.id == laid.choices.first(where: { $0.id.first?.isNumber == true })?.id { Divider() }
             Toggle(

@@ -114,7 +114,7 @@ struct EditStudentSheet: View {
       field(Labels.preferredName, $edited.typed.preferred)
       VStack(alignment: .leading, spacing: Look.space1) {
         label(Labels.pronouns)
-        Picker(Labels.pronouns, selection: $edited.typed.pronouns) {
+        HousePicker(Labels.pronouns, selection: $edited.typed.pronouns) {
           Text(Labels.notSet).tag("")
           ForEach(edited.choices.pronouns, id: \.self) { Text($0).tag($0) }
         }

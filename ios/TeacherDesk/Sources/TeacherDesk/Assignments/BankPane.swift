@@ -79,7 +79,7 @@ struct BankPane: View {
       Button(Labels.print) { print(PrintWork(classId: chosen.from, rubricId: chosen.id, isOther: isOther)) }
       if !isOther {
         if model.shown?.hasOthers == true { Button(Labels.copyToClass) { isCopying = true } }
-        Menu {
+        HouseMenu {
           Button(Labels.duplicate) { model.duplicate() }
           Button(Labels.rename) { isNaming = true }
           Divider()
@@ -87,7 +87,8 @@ struct BankPane: View {
         } label: {
           Image(systemName: "ellipsis")
         }
-        .menuStyle(.button).menuIndicator(.hidden).fixedSize()
+        .redLines(Labels.deleteRubric)
+        .menuKind(.more).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel(Labels.moreActions)
       }
     }
@@ -99,7 +100,7 @@ struct BankPane: View {
       if rubric.showsStats {
         Text(rubric.soFar).fixedSize()
         if !rubric.works.isEmpty {
-          Picker(Labels.counted, selection: Bindable(model).only) {
+          HousePicker(Labels.counted, selection: Bindable(model).only) {
             Text(Labels.allAssessments).tag(Door.AssessmentId?.none)
             ForEach(rubric.works) { Text($0.title).tag(Optional($0.id)) }
           }

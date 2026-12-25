@@ -120,7 +120,7 @@ private struct PrintTools: View {
     if let state = model.state { StudentPicker(state: state, model: model) }
     ReportPicker(desk: model.desk, classId: model.classId, reports: reports, report: report)
     if !model.copies.isEmpty {
-      Picker(
+      HousePicker(
         Labels.copy,
         selection: Binding {
           model.copyId
@@ -274,7 +274,7 @@ private struct CanvasHead: View {
   private var zoom: some View {
     HStack(spacing: 2) {
       step("minus", Labels.zoomOut, state.zoomOut)
-      Menu(state.zoomName) {
+      HouseMenu(state.zoomName) {
         ForEach(state.zooms, id: \.id) { zoom in
           Toggle(
             zoom.name,

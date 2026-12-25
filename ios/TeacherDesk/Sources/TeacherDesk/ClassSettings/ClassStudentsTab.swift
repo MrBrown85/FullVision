@@ -234,13 +234,13 @@ private struct StudentLine: View {
             Text(Rules.ClassSettingsImportLabels.isNew)
               .font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.link)
           }
-          Menu {
+          HouseMenu {
             Button(Labels.openStudentPage) { model.open(row) }
             Button(Labels.withdraw) { model.askToWithdraw(row) }
           } label: {
             Image(systemName: "ellipsis")
           }
-          .menuStyle(.borderlessButton)
+          .menuKind(.quiet)
           .menuIndicator(.hidden)
           .fixedSize()
           .accessibilityLabel("\(Labels.moreFor) \(row.fullName)")
@@ -323,7 +323,7 @@ private struct StudentLine: View {
       }
       if cell?.needsIep == true { Chip(words: Labels.iep, ink: Look.link, fill: Look.activeLight) }
       if cell?.isModified == true { Chip(words: Labels.modified, ink: Look.noticeText, fill: Look.noticeBg) }
-      Menu {
+      HouseMenu {
         ForEach(cell?.others ?? [], id: \.code) { each in
           Button("\(each.code) \(each.name)") { model.give(each.code, true, to: row) }
         }

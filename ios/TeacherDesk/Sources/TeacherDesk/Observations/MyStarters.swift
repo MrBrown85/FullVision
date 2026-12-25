@@ -281,11 +281,11 @@ private struct StarterForm: View {
       .onSubmit { model.save(starter) }
       .onExitCommand { model.cancel() }
       HStack(spacing: Look.space4) {
-        Picker(Labels.type, selection: $model.typed.type) {
+        HousePicker(Labels.type, selection: $model.typed.type) {
           Text(Labels.noType).tag(Door.ObservationType?.none)
           ForEach(page.types) { Text($0.name).tag(Optional($0.id)) }
         }
-        Picker(Labels.context, selection: $model.typed.context) {
+        HousePicker(Labels.context, selection: $model.typed.context) {
           Text(Labels.noContext).tag(Door.ObservationContext?.none)
           ForEach(page.contexts) { Text($0.name).tag(Optional($0.id)) }
         }

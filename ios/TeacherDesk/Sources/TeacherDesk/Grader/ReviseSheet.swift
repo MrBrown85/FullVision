@@ -53,7 +53,7 @@ struct ReviseSheet: View {
           }
         }
         if !revising.choices.isEmpty {
-          Picker(Labels.revise, selection: $row) {
+          HousePicker(Labels.revise, selection: $row) {
             ForEach(revising.choices, id: \.rowId) { Text($0.name).tag($0.rowId) }
           }
         }

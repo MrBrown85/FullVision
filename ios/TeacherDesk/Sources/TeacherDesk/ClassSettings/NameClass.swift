@@ -155,7 +155,7 @@ struct NameClass: View {
   }
 
   @ViewBuilder private var calculation: some View {
-    Picker(Labels.calculationMethod, selection: put(\.method)) {
+    HousePicker(Labels.calculationMethod, selection: put(\.method)) {
       ForEach(now.methods) { Text($0.name).tag($0.id) }
     }
     .labelsHidden().fixedSize()

@@ -66,7 +66,7 @@ struct WorkPart: View {
         chips: tab.shows.map { .init(id: $0.id, name: $0.name, count: $0.count) }, chosen: tab.picks.show
       ) { visit.picks.show = $0 }
       if !tab.categories.isEmpty {
-        Picker(Labels.category, selection: $visit.picks.category) {
+        HousePicker(Labels.category, selection: $visit.picks.category) {
           Text(Labels.allCategories).tag("")
           ForEach(tab.categories) { Text($0.name).tag($0.id) }
         }

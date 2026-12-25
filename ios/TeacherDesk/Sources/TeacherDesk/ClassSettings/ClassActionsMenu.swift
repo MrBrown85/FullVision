@@ -18,7 +18,7 @@ struct ClassActionsMenu: View {
     HStack(spacing: Look.space2) {
       if isMaking { Hint(Labels.makingCopy) }
       if let menu {
-        Menu(Labels.classActions, systemImage: "ellipsis") {
+        HouseMenu(Labels.classActions, systemImage: "ellipsis") {
           ForEach(menu.actions) { action in
             if action.startsGroup { Divider() }
             Button(action.name, systemImage: icon(action.icon), role: action.isDanger ? .destructive : nil) {
@@ -30,6 +30,7 @@ struct ClassActionsMenu: View {
             Text(menu.note)
           }
         }
+        .menuKind(.more)
         .labelStyle(.iconOnly)
         .menuIndicator(.hidden)
         .fixedSize()

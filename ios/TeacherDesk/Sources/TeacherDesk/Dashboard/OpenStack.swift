@@ -155,14 +155,13 @@ struct NotInMenu<Name: View>: View {
   @ViewBuilder let label: Name
 
   var body: some View {
-    Menu {
+    HouseMenu {
       Button(Labels.onPaper, action: paper)
       Button(Labels.addScan, action: scan)
     } label: {
       label
     }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
+    .menuKind(.bare)
     .menuIndicator(.hidden)
     .help(spoken)
     .accessibilityLabel(spoken)

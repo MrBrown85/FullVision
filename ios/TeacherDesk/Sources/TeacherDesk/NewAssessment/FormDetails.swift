@@ -57,7 +57,7 @@ struct FormDetails: View {
   private func pick(
     _ name: String, _ choices: [Rules.FormChoice], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
-    Picker(
+    HousePicker(
       name,
       selection: Binding {
         chosen
@@ -92,7 +92,7 @@ private struct FormKind: View {
       .onAppear { isIn = true }
       .onChange(of: isIn) { _, now in if !now, isAdding { end(true) } }
     } else {
-      Picker(
+      HousePicker(
         Labels.kind,
         selection: Binding {
           kinds.chosen

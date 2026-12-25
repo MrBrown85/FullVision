@@ -57,7 +57,7 @@ struct QuizQuestionEditor: View {
       Text(question.kindName)
       Label(Labels.locked, systemImage: "lock").font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
     } else {
-      Picker(
+      HousePicker(
         Labels.questionType,
         selection: Binding {
           question.kind.rawValue
@@ -73,7 +73,7 @@ struct QuizQuestionEditor: View {
   /// Its competency, and what it is worth.
   private var foot: some View {
     Wrapping(across: Look.space4, down: Look.space2) {
-      Picker(
+      HousePicker(
         Labels.competency,
         selection: Binding {
           question.competency

@@ -117,7 +117,7 @@ struct BulkRow: View {
   private func pick(
     _ name: String, _ offers: [Rules.BulkOffer], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
-    Picker(
+    HousePicker(
       name,
       selection: Binding {
         chosen
@@ -165,14 +165,13 @@ struct BulkRow: View {
           if let day = $0 { model.change(row.id, .until, to: day) }
         }
       } else if !row.late.isEmpty {
-        Menu(row.late) {
+        HouseMenu(row.late) {
           ForEach(row.lateChoices) { choice in
             Button(choice.name) {
               if choice.id == "until" { isGiving = true } else { model.change(row.id, .late, to: choice.id) }
             }
           }
         }
-        .menuStyle(.button)
         .accessibilityLabel(row.lateSpoken)
       }
     }

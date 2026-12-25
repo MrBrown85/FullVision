@@ -1,0 +1,256 @@
+import AppKit
+import SwiftUI
+
+/// A menu inside a page, drawn as the web's (ui/ActionMenu.tsx, ui/ChoiceMenu.tsx). It is written as SwiftUI's `Menu` is,
+/// and that menu is still under it, unseen: it holds the lines, their ticks and what they do, and VoiceOver uses it.
+/// `menuKind` says how it looks shut, and `redLines` names the lines that lose something.
+struct HouseMenu<Lines: View, Face: View>: View {
+  @ViewBuilder let lines: Lines
+  @ViewBuilder let face: Face
+
+  init(@ViewBuilder content: () -> Lines, @ViewBuilder label: () -> Face) { (lines, face) = (content(), label()) }
+
+  var body: some View {
+    MenuFace {
+      face
+    } source: {
+      Menu {
+        lines
+      } label: {
+        face
+      }
+      .menuStyle(.borderlessButton).menuIndicator(.hidden)
+    }
+  }
+}
+
+extension HouseMenu where Face == Text {
+  init(_ name: String, @ViewBuilder content: () -> Lines) { (lines, face) = (content(), Text(name)) }
+}
+
+extension HouseMenu where Face == Label<Text, Image> {
+  init(_ name: String, systemImage: String, @ViewBuilder content: () -> Lines) {
+    (lines, face) = (content(), Label(name, systemImage: systemImage))
+  }
+}
+
+/// One choice from a list (ui/Picker.tsx), written as SwiftUI's `Picker` is, with `labelsHidden()` to hide its name.
+struct HousePicker<Value: Hashable, Choices: View>: View {
+  let name: String
+  @Binding var chosen: Value
+  @ViewBuilder let choices: Choices
+
+  @Environment(\.labelsVisibility) private var names
+
+  init(_ name: String, selection: Binding<Value>, @ViewBuilder content: () -> Choices) {
+    (self.name, _chosen, choices) = (name, selection, content())
+  }
+
+  var body: some View {
+    if names == .hidden || name.isEmpty { box } else { LabeledContent(name) { box } }
+  }
+
+  private var box: some View {
+    MenuFace(isPicker: true) {
+      Group(subviews: choices) { all in
+        ZStack(alignment: .leading) {
+          // As wide as its longest choice, so choosing moves nothing beside it.
+          ForEach(all.prefix(40)) { $0.hidden() }
+          all.first { $0.containerValues.tag(for: Value.self) == chosen }
+        }
+      }
+    } source: {
+      Picker(name, selection: $chosen) { choices }.pickerStyle(.menu).labelsHidden()
+    }
+  }
+}
+
+extension View {
+  /// How the menus in here look shut. Outlined, if this says nothing.
+  func menuKind(_ kind: DeskButton.Kind) -> some View { environment(\.menuKind, kind) }
+
+  /// The lines of the menus in here that lose something, by their names.
+  func redLines(_ names: String...) -> some View { redLines(names) }
+  func redLines(_ names: [String]) -> some View { environment(\.redLines, Set(names)) }
+}
+
+extension EnvironmentValues {
+  @Entry fileprivate var menuKind = DeskButton.Kind.outline
+  @Entry fileprivate var redLines: Set<String> = []
+}
+
+/// What shows of a shut menu. The system's own is under it, and a press goes to neither: it opens the house's.
+private struct MenuFace<Face: View, Source: View>: View {
+  var isPicker = false
+  @ViewBuilder let face: Face
+  @ViewBuilder let source: Source
+
+  @Environment(\.menuKind) private var kind
+  @Environment(\.redLines) private var red
+  @Environment(\.menuIndicatorVisibility) private var arrow
+  @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.controlSize) private var size
+  @State private var opener = MenuOpener()
+
+  var body: some View {
+    Group {
+      if isPicker {
+        PickerBox(isDown: opener.isDown) { face }
+      } else {
+        DeskButtonFace(kind: kind, isPressed: opener.isDown) {
+          HStack(spacing: 5) {
+            face
+            if arrow != .hidden { MenuArrow() }
+          }
+        }
+      }
+    }
+    .accessibilityHidden(true)
+    .background { source }
+    .overlay { MenuPress(opener: opener, red: red, isEnabled: isEnabled) }
+    .contentShape(.focusEffect, .rect(cornerRadius: kind == .outline || isPicker ? Look.radiusSm : 6))
+    .focusable(isEnabled, interactions: .activate)
+    .onKeyPress(keys: [.space, .return, .downArrow, .upArrow]) { _ in
+      opener.open(byKeyboard: true)
+      return .handled
+    }
+  }
+}
+
+/// The small arrow beside a menu's name.
+struct MenuArrow: View {
+  var body: some View { Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)) }
+}
+
+private struct PickerBox<Words: View>: View {
+  let isDown: Bool
+  @ViewBuilder let words: Words
+
+  @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.controlSize) private var size
+  @State private var isOver = false
+
+  private var isSmall: Bool { size == .small || size == .mini }
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
+    Hugging {
+      HStack(spacing: Look.space2) {
+        words.lineLimit(1).truncationMode(.tail)
+        Spacer(minLength: 0)
+        MenuArrow().foregroundStyle(Look.text2)
+      }
+    }
+    .font(.system(size: isSmall ? Look.textSm : Look.textBase, weight: .semibold))
+    .foregroundStyle(Look.text)
+    .padding(.horizontal, 10)
+    .frame(height: size == .mini ? 24 : isSmall ? 28 : size == .large ? 40 : Look.controlH)
+    .background(Look.surface, in: shape)
+    .overlay { shape.strokeBorder(isOver && isEnabled ? Look.text3 : Look.border) }
+    .opacity(isEnabled ? isDown ? 0.7 : 1 : 0.45)
+    .animation(Look.easeOut(0.12), value: isOver)
+    .onHover { isOver = $0 }
+  }
+}
+
+/// As wide as what is in it, or as the room there is, if that is less. In a set width it fills it.
+private struct Hugging: Layout {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let words = subviews.first else { return .zero }
+    let ideal = words.sizeThatFits(.unspecified)
+    return CGSize(width: min(ideal.width, max(proposal.width ?? ideal.width, 44)), height: ideal.height)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+  }
+}
+
+/// Takes the press, and knows the system's menu that is under it.
+private struct MenuPress: NSViewRepresentable {
+  let opener: MenuOpener
+  let red: Set<String>
+  let isEnabled: Bool
+
+  func makeNSView(context: Context) -> Pad {
+    let pad = Pad()
+    opener.pad = pad
+    pad.opener = opener
+    return pad
+  }
+
+  func updateNSView(_ pad: Pad, context: Context) {
+    (opener.red, pad.isOn) = (red, isEnabled)
+    pad.needsLayout = true
+  }
+
+  final class Pad: NSView {
+    weak var opener: MenuOpener?
+    var isOn = true
+
+    /// The system's menu under this. It draws nothing, and the keyboard goes to the face instead.
+    @discardableResult func findSource() -> NSPopUpButton? {
+      guard let top = window?.contentView?.superview ?? window?.contentView else { return nil }
+      let own = convert(bounds, to: nil).insetBy(dx: -1, dy: -1)
+      guard
+        let root = sequence(first: self as NSView, next: \.superview).first(where: { $0.superview === top })
+          ?? superview
+      else { return nil }
+      let found = root.popUps.first {
+        let at = $0.convert($0.bounds, to: nil)
+        return own.contains(NSPoint(x: at.midX, y: at.midY))
+      }
+      found?.isTransparent = true
+      found?.refusesFirstResponder = true
+      return found
+    }
+
+    override func layout() {
+      super.layout()
+      findSource()
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { false }
+
+    override func mouseDown(with event: NSEvent) { if isOn { opener?.open(byKeyboard: false) } }
+    override func mouseDragged(with event: NSEvent) { opener?.drag(to: NSEvent.mouseLocation, isOver: false) }
+    override func mouseUp(with event: NSEvent) { opener?.drag(to: NSEvent.mouseLocation, isOver: true) }
+  }
+}
+
+extension NSView {
+  fileprivate var popUps: [NSPopUpButton] {
+    (self as? NSPopUpButton).map { [$0] } ?? subviews.flatMap(\.popUps)
+  }
+}
+
+/// Opens one menu, and says while it is open.
+@MainActor @Observable
+final class MenuOpener {
+  private(set) var isDown = false
+  @ObservationIgnored fileprivate weak var pad: MenuPress.Pad?
+  @ObservationIgnored fileprivate var red: Set<String> = []
+  @ObservationIgnored private var board: MenuBoard?
+
+  func open(byKeyboard: Bool) {
+    guard board == nil, let pad, let window = pad.window, let source = pad.findSource(), let menu = source.menu else {
+      return
+    }
+    // SwiftUI writes the lines when the Mac says that the menu is about to show.
+    _ = menu.delegate?.perform(
+      NSSelectorFromString("popUpButtonCell:willShowMenu:"), with: source.cell, with: menu)
+    menu.update()
+    let lines = MenuLine.all(of: menu, red: red)
+    // Nothing to draw: the system's own opens, which is never worse than none.
+    guard !lines.isEmpty else { return source.performClick(nil) }
+    let board = MenuBoard(lines, under: window.convertToScreen(pad.convert(pad.bounds, to: nil)), of: window)
+    board.whenShut = { [weak self] in
+      self?.board = nil
+      self?.isDown = false
+    }
+    (self.board, isDown) = (board, true)
+    board.show(litFirst: byKeyboard)
+  }
+
+  fileprivate func drag(to place: NSPoint, isOver: Bool) { board?.drag(to: place, isOver: isOver) }
+}

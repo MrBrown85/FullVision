@@ -106,7 +106,7 @@ struct StudentPageTabView: View {
     let chosen = model.previewed ?? now.students[0].id
     return SettingsCard(title: Labels.preview) {
       Hint(Labels.aboutPreview)
-      Picker(
+      HousePicker(
         Labels.student,
         selection: Binding {
           chosen

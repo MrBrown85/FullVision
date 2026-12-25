@@ -29,7 +29,7 @@ struct MethodCard: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
       SettingsChoice(name: Labels.recentLimit, hint: tab.limitHint) {
-        Picker(Labels.recentLimit, selection: limit) { ForEach(tab.limits) { Text($0.name).tag($0.id) } }
+        HousePicker(Labels.recentLimit, selection: limit) { ForEach(tab.limits) { Text($0.name).tag($0.id) } }
           .labelsHidden()
           .fixedSize()
           .disabled(tab.method == .mostRecent)

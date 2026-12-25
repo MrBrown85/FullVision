@@ -224,7 +224,7 @@ struct ReportsPrintBox: View {
         if !box.warnings.isEmpty { warnings(box.warnings) }
         part(Labels.whatToPrint) { LabeledContent(Labels.reportSetup) { Text(model.state?.panel.setup ?? "").bold() } }
         part(Labels.students) {
-          Picker(
+          HousePicker(
             Labels.whichStudents,
             selection: Binding {
               box.who

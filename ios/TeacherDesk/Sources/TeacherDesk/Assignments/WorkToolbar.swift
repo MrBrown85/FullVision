@@ -89,7 +89,7 @@ struct WorkToolbar: View {
   }
 
   private var more: some View {
-    Menu {
+    HouseMenu {
       if view == .assess, page?.list.mayExpand == true {
         Button(Labels.expandAll, systemImage: "rectangle.expand.vertical") { model.expand(true) }
       }
@@ -103,6 +103,7 @@ struct WorkToolbar: View {
     } label: {
       Text(Image(systemName: "ellipsis"))
     }
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)
@@ -120,7 +121,7 @@ private struct MakeWork: View {
     if let list, list.mayMake {
       Group {
         if list.mayMakeQuiz || hasOthers {
-          Menu("+ \(Labels.makeAssessment)") {
+          HouseMenu("+ \(Labels.makeAssessment)") {
             if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
             if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
           } primaryAction: {
@@ -178,7 +179,7 @@ private struct ViewSwitch: View {
     }
     Group {
       if isNarrow {
-        Picker(Labels.view, selection: chosen) { choices }.pickerStyle(.menu)
+        HousePicker(Labels.view, selection: chosen) { choices }
       } else {
         Segments(Labels.view, selection: chosen) { choices }
       }

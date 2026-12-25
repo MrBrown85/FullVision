@@ -181,7 +181,7 @@ private struct GraderTop: View {
   private var canFloat: Bool { grader.work.isBeside && !grader.work.edge.isStacked }
 
   private var more: some View {
-    Menu {
+    HouseMenu {
       if grader.shown.offersLevelWords {
         Toggle(
           Labels.levelWords, systemImage: "text.below.rectangle",
@@ -212,6 +212,8 @@ private struct GraderTop: View {
     } label: {
       Text(Image(systemName: "ellipsis"))
     }
+    .redLines(Labels.unsubmit)
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)

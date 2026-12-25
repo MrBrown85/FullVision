@@ -65,7 +65,7 @@ struct PrintSettings: View {
   }
 
   private func picker(_ name: String, _ options: [Rules.PrintOption], _ chosen: Binding<String>) -> some View {
-    Picker(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } }
+    HousePicker(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } }
   }
 
   private func segments(_ name: String, _ options: [Rules.PrintOption], _ chosen: Binding<String>) -> some View {
