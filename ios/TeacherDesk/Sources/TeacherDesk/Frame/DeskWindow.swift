@@ -129,7 +129,7 @@ struct Frame: View {
     } detail: {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Look.bg)
+        .background(ground)
         .disabled(desk.isWaiting)
         .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
@@ -161,6 +161,11 @@ struct Frame: View {
     }
     // Away while a page has the whole window, and then as the teacher had it.
     .onChange(of: desk.isListAway) { _, isAway in columns = isAway || !desk.isListOpen ? .detailOnly : .all }
+  }
+
+  /// Behind the page, and behind its loading. The Dashboard keeps its own, as it does the rest of its look (`macLook`).
+  private var ground: Color {
+    desk.classId != nil && desk.place == .page(.dashboard) ? Look.bgSecondary : Look.bg
   }
 }
 
