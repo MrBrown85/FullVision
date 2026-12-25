@@ -24,7 +24,7 @@ extension PageInWindow {
   /// A text box, by its name.
   func field(_ name: String) -> NSTextField? {
     let boxes = all(NSTextField.self).filter(\.isEditable)
-    if let box = boxes.first(where: { $0.accessibilityLabel() == name || $0.placeholderString == name }) { return box }
+    if let box = boxes.first(where: { $0.accessibilityLabel() == name || $0.hint == name }) { return box }
     // SwiftUI keeps the name on a part of its own, in the same place.
     let places = spoken.places(of: name)
     return boxes.first { box in places.contains { $0.contains(center(of: box)) } }
