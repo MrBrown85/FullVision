@@ -654,8 +654,11 @@ for (const [name, tab, words] of [
       expect(errors).toEqual([]);
     };
     // A class opened before is drawn from its saved copy, before the server has said.
+    // Its inbox's picture is waited for: Safari reports one cut off as the page is left as an error.
+    const picture = page.waitForResponse(/\/storage\/sign\/.*(?<!thumb)\.jpg$/).then(answer => answer.finished());
     await page.goto(`${NEW_APP}/dashboard`);
     await expect.poll(() => page.evaluate(cid => window._savedCopyUsable?.(cid), CID)).toBe(true);
+    await picture;
     await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'yes'));
     await page.goto(`${NEW_APP}/reports?course=${CID}&tab=${tab}`);
     await waits();
