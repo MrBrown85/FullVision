@@ -130,8 +130,8 @@ npm run prove -- --replay --stale      # plant the faults again where something 
 
 - You choose the fault: break the line the test's title names. A browser spec works the same way. Commit the app file first, and the `proofs/` file with your test.
 - A run that was killed outright leaves the fault in the file: `node scripts/prove.mjs --restore`.
-- A Swift test goes through `--run '<command>' --assertion '<pattern>'`, where the pattern is what only a failed assertion prints. It is recorded as that weaker kind.
-- In a browser test, read the failure it prints: a fault that stops the whole page from drawing also fails an `expect`.
+- A Swift test goes through `--run '<command>' --assertion '<pattern>'`, where the pattern is what only a failed assertion prints. It is recorded as that weaker kind (`"runner": "generic"`). Not tried on a Swift test yet.
+- A browser proof that failed because something was not on the page is kept with `"failedOn": "missing element"`, and `--check` lists it apart as "proved, read by a person": a fault that stops the whole page from drawing fails the same way, so read the failure.
 
 ## Landing trains
 

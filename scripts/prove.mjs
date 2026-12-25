@@ -70,10 +70,10 @@ function judge(run, name, allowTimeout) {
   const test = run.tests.find(t => t.name === name);
   if (test?.state === 'passed') return { proved: false, reason: GREEN, says: '' };
   if (!test?.failure) return { proved: false, reason: 'the test never ran', says: '' };
-  const { kind, says } = test.failure;
+  const { kind, says, failedOn } = test.failure;
   if (kind === 'timeout') return timeout(says);
   if (kind === 'crash') return { proved: false, reason: 'it failed on a crash, not on an assertion', says };
-  return { proved: true, reason: '', says };
+  return { proved: true, reason: '', says, failedOn };
 }
 
 /** The test on the code as it is. It must pass, or there is nothing to prove. */
@@ -99,6 +99,7 @@ function entryFor(asked, verdict) {
     result: verdict.proved ? 'proved' : 'not proved',
     reason: verdict.reason || undefined,
     failure: verdict.says || undefined,
+    failedOn: verdict.failedOn,
     runner: runnerOf(asked),
     commit: git('rev-parse', '--short=9', 'HEAD'),
     date: new Date().toLocaleDateString('en-CA'),
@@ -116,7 +117,7 @@ function report(asked, verdicts) {
   for (const { name, ...verdict } of aimed) {
     say(verdict.proved ? `PROVED: ${name}` : `NOT PROVED: ${verdict.reason}. ${name}`);
     if (verdict.says) say(indent(verdict.says));
-    if (/element\(s\) not found/.test(verdict.says))
+    if (verdict.failedOn)
       say('   What it looked for was not on the page. Be sure the fault did not simply stop the page from drawing.');
     const file = save(asked.test, name, entryFor(asked, verdict));
     say(file ? `   Kept in ${file}` : '   Not kept: another fault has already proved this test.');
@@ -149,11 +150,18 @@ async function prove(asked) {
 function check(only) {
   const all = readAll(only).map(entry => ({ ...entry, now: standing(entry) }));
   const count = (key, value) => all.filter(entry => entry[key] === value).length;
-  say(`${all.length} kept: ${count('result', 'proved')} proved, ${count('result', 'not proved')} not proved.`);
+  const toRead = all.filter(entry => entry.result === 'proved' && entry.failedOn);
+  const proved = count('result', 'proved') - toRead.length;
+  say(
+    `${all.length} kept: ${proved} proved, ${toRead.length} "proved, read by a person", ${count('result', 'not proved')} not proved.`,
+  );
   say(`${count('now', 'fresh')} fresh, ${count('now', 'stale')} stale, ${count('now', 'broken')} broken.`);
   for (const { now, test, name, source } of all)
     if (now === 'stale') say(`stale   ${test}: ${name} (it or ${source} has changed since)`);
     else if (now === 'broken') say(`broken  ${test}: ${name} (the fault's text is no longer in ${source})`);
+  if (toRead.length)
+    say('\nProved, read by a person: what the test looked for was missing, as it would be from a blank page.');
+  for (const { test, name, failure } of toRead) say(`read    ${test}: ${name}\n${indent(failure)}`);
 }
 
 /** Plants each kept fault again. A proof that cannot be tried is named, and its entry is left as it was. */

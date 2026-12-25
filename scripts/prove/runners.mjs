@@ -1,7 +1,8 @@
 // scripts/prove/runners.mjs: runs one test and says what became of it (scripts/prove.mjs).
 //
 // Each runner answers the same way: { tests, broke, hung }. A test is { name, title, state, failure }, its failure
-// { kind, says }, where `kind` is 'assertion' (an expect that did not hold), 'timeout' or 'crash'. `broke` is why the
+// { kind, says, failedOn }, where `kind` is 'assertion' (an expect that did not hold), 'timeout' or 'crash', and
+// `failedOn` is 'missing element' for the weaker kind of assertion a browser test can fail on. `broke` is why the
 // run had no tests to report. `hung` is a run stopped at its time limit.
 import fs from 'node:fs';
 import net from 'node:net';
@@ -112,6 +113,9 @@ async function vitest({ test, name }, limit) {
 
 /* ---------------------------------------------------------------- Playwright */
 
+/* An expect that failed because what it looked for was not on the page, or none of it was. A fault that stops the whole
+   page from drawing fails this way too, so a person has to read it. */
+const MISSING = /element\(s\) not found|toHaveCount\([\s\S]*^Received: +0$/m;
 const EXPECT = /^(?:Error: )?(?:AssertionError|expect(?:\.\w+)*\(\w*\)\.)/m;
 
 function playwrightFailure({ status, error }) {
@@ -124,7 +128,8 @@ function playwrightFailure({ status, error }) {
   const facts = lines
     .slice(at + 1)
     .filter(line => /^(?:(?:Locator|Expected|Received|Error)\b[^:]*:|[-+] +\S)/.test(line));
-  return { kind: 'assertion', says: short([lines[at].replace(/^Error: /, ''), ...facts].join('; ')) };
+  const says = short([lines[at].replace(/^Error: /, ''), ...facts].join('; '));
+  return { kind: 'assertion', says, failedOn: MISSING.test(text) ? 'missing element' : undefined };
 }
 
 function playwrightTests(suite, groups = []) {
