@@ -48,7 +48,7 @@ struct TranscriptUnder: View {
 
   /// Which one, the language it is spoken in, and making one here.
   private func tools(_ words: Rules.WordsShown) -> some View {
-    HStack(spacing: Look.space3) {
+    Wrapping(across: Look.space3, down: Look.space2) {
       if words.transcript.hasBoth, let kind = words.transcript.kind {
         Picker(
           Labels.whichTranscript,

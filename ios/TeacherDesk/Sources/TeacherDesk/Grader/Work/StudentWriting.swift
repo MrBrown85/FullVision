@@ -226,6 +226,7 @@ private struct PinEditor: View {
         .textFieldStyle(.plain)
         .lineLimit(3...12)
         .focused($isIn)
+        .startsALine()
         .onSubmit { pins.keep(text) }
         .onExitCommand(perform: pins.drop)
         .onChange(of: text) { was, now in

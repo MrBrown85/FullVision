@@ -70,6 +70,7 @@ final class WorkScroll: NSScrollView {
   func arrange(glides: Bool) {
     guard let laid = look.laid else { return }
     let to = sheets.plan(laid)
+    defer { laidIn = contentView.bounds.size }
     guard hasBegun else {
       sheets.apply(to)
       hasBegun = true
@@ -156,7 +157,6 @@ final class WorkScroll: NSScrollView {
   }
 
   private func go(to point: NSPoint) {
-    laidIn = contentView.bounds.size
     let bounds = NSRect(origin: point, size: contentView.bounds.size)
     contentView.scroll(to: contentView.constrainBoundsRect(bounds).origin)
     reflectScrolledClipView(contentView)

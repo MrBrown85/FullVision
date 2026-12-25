@@ -216,7 +216,7 @@ private struct Asks: View {
       Text(hint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         .fixedSize(horizontal: false, vertical: true)
     }
-    .frame(width: 236, alignment: .leading)
+    .frame(minWidth: 110, maxWidth: 236, alignment: .leading)
   }
 }
 
@@ -275,20 +275,31 @@ private struct BenchmarkCards: View {
 
   var body: some View {
     ForEach(benchmark.measures, id: \.name) { measure in
-      HStack(spacing: Look.space4) {
-        Asks(name: measure.name, hint: measure.hint)
-        ForEach(measure.boxes, id: \.field) { box($0) }
-        ForEach(measure.figures, id: \.label) { figure in
-          under(figure.label) {
-            Text(figure.text)
-              .font(.system(size: Look.textLg, weight: .semibold))
-              .foregroundStyle(figure.level == 0 ? Look.text : Look.level(figure.level))
-              .frame(minWidth: 72, minHeight: 40, alignment: .leading)
-          }
-          .accessibilityElement(children: .combine)
+      // Beside a student's work the numbers go under what they are.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Look.space4) {
+          Asks(name: measure.name, hint: measure.hint).frame(width: 236)
+          numbers(measure)
+        }
+        VStack(alignment: .leading, spacing: Look.space2) {
+          Asks(name: measure.name, hint: measure.hint)
+          HStack(spacing: Look.space4) { numbers(measure) }
         }
       }
       .modifier(OnCard())
+    }
+  }
+
+  @ViewBuilder private func numbers(_ measure: Rules.Measure) -> some View {
+    ForEach(measure.boxes, id: \.field) { box($0) }
+    ForEach(measure.figures, id: \.label) { figure in
+      under(figure.label) {
+        Text(figure.text)
+          .font(.system(size: Look.textLg, weight: .semibold))
+          .foregroundStyle(figure.level == 0 ? Look.text : Look.level(figure.level))
+          .frame(minWidth: 72, minHeight: 40, alignment: .leading)
+      }
+      .accessibilityElement(children: .combine)
     }
   }
 

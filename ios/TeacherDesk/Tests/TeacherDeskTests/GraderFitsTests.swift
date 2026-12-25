@@ -26,7 +26,8 @@ extension GraderTests {
       try await until { edge.laid?.isSmall != was && edge.laid?.isOver == false }
       try await page.settle()
       let left = try #require(page.sheet).frame.maxX - edge.width
-      let cut = try page.cutOff(from: left, among: page.gradingWords())
+      let whole = try page.cutOff(from: try #require(page.sheet).frame.minX, among: [grader.shown.bar.title])
+      let cut = try page.cutOff(from: left, among: page.gradingWords()) + whole
       #expect(cut.isEmpty, "\(work) at \(edge.width): \(cut)")
     }
   }
@@ -156,11 +157,18 @@ extension GraderTests {
       await pins.read()
       return pins.cards.map(\.text)
     }
-    for text in ["", "ab"] {
-      pins.begin(Rules.Passage(start: 0, end: 5))
-      try await until { grader.work.isWriting }
-      for letter in text { try page.press(String(letter)) }
-      if !text.isEmpty {
+    for typed in ["", "ab"] {
+      let view = try #require(text())
+      view.setSelectedRange(NSRange(location: 0, length: 10))
+      #expect(view.pinSelected())
+      try await until { pins.isWriting }
+      try await page.settle()
+      let at = page.sheet?.firstResponder
+      #expect(
+        grader.work.isWriting,
+        "\(String(describing: at)) \(pins.cards) \(String(describing: grader.work.look.laid?.cards))")
+      for letter in typed { try page.press(String(letter)) }
+      if !typed.isEmpty {
         try page.press([Self.shiftReturn], with: .shift)
         try page.press("c")
         try await page.settle()
@@ -168,7 +176,7 @@ extension GraderTests {
       try page.press("Enter")
       try await until { !grader.work.isWriting }
       try await page.settle()
-      #expect(try await words().count == had + (text.isEmpty ? 0 : 1))
+      #expect(try await words().count == had + (typed.isEmpty ? 0 : 1))
     }
     #expect(try await words().contains("ab\nc"))
   }

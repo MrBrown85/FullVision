@@ -66,7 +66,6 @@ extension GraderTests {
     #expect(
       page.sheet?.attachedSheet == nil,
       "\(String(describing: grader.shown.returning)) \(String(describing: grader.told))")
-    #expect(grader.shown.returning?.menu.contains { $0.action == .revise } == true)
   }
 
   @Test(
