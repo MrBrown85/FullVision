@@ -284,7 +284,8 @@ test.describe('in the wide font too', () => {
         expect(arrow.x + arrow.width, at).toBeLessThanOrEqual(inside.x + inside.width);
       }
     await chip.click();
-    await expect(pictures(page)).toHaveCount(1);
+    // Not its picture, which the test above has: Playwright's WebKit sometimes sends this one to the internet, past the stand-in.
+    await expect(side(page).getByRole('figure', { name: 'Page 1 of 1' })).toBeVisible();
   });
 });
 
