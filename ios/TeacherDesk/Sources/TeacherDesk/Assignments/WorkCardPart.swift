@@ -70,6 +70,7 @@ struct WorkCardPart: View {
           .font(.system(size: Look.textLg, weight: .bold))
           .foregroundStyle(card.isDraft ? Look.text2 : Look.text)
           .fixedSize(horizontal: false, vertical: true)
+          .frame(minHeight: 21)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(level)
           .overlay { head.triangle(isOpen: card.isOpen, acts: card.isOpen ? [] : acts) }
@@ -220,7 +221,9 @@ struct WorkCardPart: View {
           Text(card.means)
             .font(.system(size: Look.textSm))
             .foregroundStyle(Look.text2)
+            .lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: 20)
         }
         if card.isDraft { Button(Labels.editAssessment) { model.choose("edit", on: card) } }
       }

@@ -68,9 +68,13 @@ struct BlockPart: View {
       Divider()
       Button(Labels.clear) { model.fill(cell, nil) }
     } label: {
-      Image(systemName: "chevron.down").imageScale(.small)
+      Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+        .frame(width: 32, height: 20)
+        .onSurface(Look.radiusSm, edge: Look.border)
+        .contentShape(.rect)
     }
-    .menuStyle(.button).buttonStyle(.bordered).menuIndicator(.hidden).fixedSize()
+    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    .frame(height: 28)
     .help(Labels.fillRow)
     .accessibilityLabel(Labels.fillRow)
   }

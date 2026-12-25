@@ -15,6 +15,9 @@ extension GradebookPictures {
       defer { page.close() }
       let folders = try await page.workList().folders.filter { $0.isOpen && !$0.cards.isEmpty }
       try #require(folders.count > 1)
+      try await page.shows(folders[0].cards[0].title)
+      try await Task.sleep(for: .milliseconds(500))
+      try take(page.spoken.window, "assignments-list-\(Int(width))-\(look == .aqua ? "light" : "dark")")
       try await page.shows(folders[1].cards[0].title)
       try await page.fold(folders[1].name, open: false)
       try await page.fold(folders[0].cards[0].title, open: true)

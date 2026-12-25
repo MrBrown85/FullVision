@@ -22,8 +22,10 @@ struct WorkToolbar: View {
         if desk.isListAway || !desk.isListOpen { ClassMenu(classId: model.classId).fixedSize() }
         if let sections = page?.sections, !sections.isEmpty { SectionSwitch(sections: sections, chosen: model.classId) }
         ViewSwitch(view: view, isNarrow: isNarrow)
-        searchBox
-        if let page { WorkFilter(page: page, model: model).focused($isOnFilter) }
+        // Filter is the end of the search box.
+        searchBox.overlay(alignment: .trailing) {
+          if let page { WorkFilter(page: page, model: model).focused($isOnFilter) }
+        }
         if view == .assess, let show = page?.list.show { WorkShowControl(show: show, model: model) }
         HStack(spacing: Look.space2) {
           FilterChips(chips: chips) { isOnFilter = true }
@@ -46,7 +48,7 @@ struct WorkToolbar: View {
   private var searchBox: some View {
     TextField(Labels.search, text: $search)
       .textFieldStyle(.search)
-      .frame(width: 220)
+      .frame(width: 216)
       .focused($isSearching)
       .onExitCommand { search = "" }
       .accessibilityLabel(Labels.searchLabel)
@@ -59,7 +61,7 @@ struct WorkToolbar: View {
           .labelStyle(.iconOnly)
           .buttonStyle(.bare)
           .foregroundStyle(Look.text3)
-          .padding(.trailing, 6)
+          .padding(.trailing, 34)
         }
       }
       // It waits for typing to rest, and the box keeps its words.
@@ -188,54 +190,47 @@ private struct ViewSwitch: View {
   }
 }
 
-/// All, and each kind of work with something in it. The one that is on, pressed again, goes back to All.
+/// All, and each kind of work with something in it. The one that is on, pressed again, goes back to All. The pointer on
+/// one shows its work before it is pressed.
 private struct WorkShowControl: View {
   let show: Rules.WorkShowBar
   let model: AssignmentsModel
-  @FocusState private var focused: Rules.WorkShow?
   @State private var over: Rules.WorkShow?
 
   var body: some View {
-    HStack(spacing: Look.space1) {
+    Segments(
+      Labels.show,
+      selection: Binding {
+        show.chosen
+      } set: { chosen in
+        over = nil
+        model.change { try await $0.pressShow($1, show: chosen) }
+      }
+    ) {
       ForEach(show.choices) { choice in
-        Toggle(
-          isOn: Binding {
-            choice.id == show.chosen
-          } set: { _ in
-            over = nil
-            model.change { try await $0.pressShow($1, show: choice.id) }
-          }
-        ) {
-          HStack(spacing: 6) {
-            Text(choice.name)
-            if let count = choice.count, count > 0 { badge(Int(count), isAmber: choice.id == .toReturn) }
+        HStack(spacing: 6) {
+          Text(choice.name)
+          if let count = choice.count, count > 0 {
+            SegmentCount(count: Int(count), tone: choice.id == .toReturn ? .amber : .blue, holdsTwo: true)
           }
         }
-        .toggleStyle(.button)
-        .help(choice.tip)
-        .focused($focused, equals: choice.id)
+        // The whole of the choice, not its words alone.
+        .padding(.horizontal, Look.space3)
+        .frame(maxHeight: .infinity)
+        .contentShape(.rect)
         .onHover { over = $0 ? choice.id : over == choice.id ? nil : over }
+        .padding(.horizontal, -Look.space3)
+        .help(choice.tip)
+        .tag(choice.id)
       }
     }
-    .onChange(of: focused) { over = focused }
+    .labelsHidden()
+    .fixedSize()
     .task(id: over) {
       try? await Task.sleep(for: .milliseconds(over == nil ? 0 : 120))
       guard !Task.isCancelled else { return }
       model.preview = over == .all || over == show.chosen ? nil : over
     }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Labels.show)
-  }
-
-  private func badge(_ count: Int, isAmber: Bool) -> some View {
-    Text("\(count)")
-      .font(.system(size: Look.textXs, weight: .bold))
-      .monospacedDigit()
-      .foregroundStyle(isAmber ? Look.demoPillText : Look.onFill)
-      .padding(.horizontal, 5)
-      // Room for two figures, so 9 going to 10 moves nothing.
-      .frame(minWidth: 24, minHeight: 18)
-      .background(isAmber ? Look.demoPillBg : Look.activeFill, in: .capsule)
   }
 }
 
@@ -249,9 +244,10 @@ private struct WorkFilter: View {
     Button {
       isOpen.toggle()
     } label: {
-      Image(systemName: "line.3.horizontal.decrease.circle" + (page.hasFilters ? ".fill" : ""))
+      Image(systemName: "line.3.horizontal.decrease")
+        .font(.system(size: Look.textBase, weight: .medium))
         .foregroundStyle(page.hasFilters ? Look.active : Look.text2)
-        .imageScale(.large)
+        .frame(width: 32, height: Look.controlH)
         .contentShape(.rect)
     }
     .buttonStyle(.bare)
