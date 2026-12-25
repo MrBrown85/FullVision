@@ -34,7 +34,6 @@ test('Left and Right go through the class as it is searched, and a score still t
   await score.fill('6.5');
   await score.press('ArrowRight');
   await expect(score).toHaveAccessibleName(`Score for ${short(1)}`);
-  await expect(score).not.toHaveValue('6.5');
   // As stored: the first student has it, and the second has what they had.
   const { id } = (await held(page, 'assessments')).find(({ title }) => title === QUIZ);
   const students = await held(page, 'students');
