@@ -45,6 +45,16 @@ extension GradebookPictures {
     }
   }
 
+  /// Listen to All on a card with recordings still to grade, and its bar.
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesListening(_ look: NSAppearance.Name) async throws {
+    let (page, deck) = try await PageInWindow.listening(try await PageInWindow.demoDesk(try OneMac()), look: look)
+    defer { page.close() }
+    try await until { deck.page != nil && !page.listenBar.isEmpty }
+    try await Task.sleep(for: .seconds(2))
+    try take(page.spoken.window, "assignments-listening-\(look == .aqua ? "light" : "dark")")
+  }
+
   /// Bulk Edit, the Calendar and one student's cards, by day and by night.
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
   func takesAssignmentsViews(_ look: NSAppearance.Name) async throws {

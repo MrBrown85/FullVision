@@ -142,7 +142,9 @@ final class CardDeck {
       page = made
       guard self.reel == reel else { return }
       if ways == nil { await readWays() }
-      guard let made, await made.open(reel.cell, isFirst: false, desk.door), self.reel == reel else { return }
+      guard let made, await made.open(reel.cell, isFirst: false, desk.door, isWanted: { self.reel == reel }) else {
+        return
+      }
       made.hear = { [weak self] in self?.hear($0, reel) }
       isIn = true
       if let ways { made.listen(ways.own) }
