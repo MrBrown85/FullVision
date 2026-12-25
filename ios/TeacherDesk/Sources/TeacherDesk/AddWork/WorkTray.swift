@@ -150,7 +150,7 @@ private struct WaitingFiles: View {
         }
       }
       .fixedSize(horizontal: false, vertical: true)
-      Spacer(minLength: 0)
+      .frame(maxWidth: .infinity, alignment: .leading)
       if !file.isRefused { TakeOff(id: file.id, name: file.name, model: model) }
     }
     .padding(10)
