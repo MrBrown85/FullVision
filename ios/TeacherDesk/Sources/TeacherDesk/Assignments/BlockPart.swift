@@ -36,7 +36,9 @@ struct BlockPart: View {
       }
       HStack(alignment: .top, spacing: Look.space3) {
         OverallComment(block: block, cell: cell, model: model, at: at, keys: keys) {
-          model.grading[id]?.goOn(from: block, in: id, model, at, keys)
+          if let open = model.grading[id] {
+            CardWay(open: open, id: id, model: model, at: at, keys: keys).goOn(from: block)
+          }
         }
         if block.returns != .off { returning }
       }

@@ -19,10 +19,13 @@ extension Rules.WorkBlock {
 @MainActor
 final class CardKeyboard {
   let card: String
-  weak var window: NSWindow?
+  fileprivate weak var spot: NobodysKeys.Spot?
+  private var window: NSWindow? { spot?.window }
   /// Where it is sent, until a key is pressed there: SwiftUI says it is there a little before it is.
   private var goal: CardFocus?
   private var isSaidThere = false
+  /// The next student is on the way in, and where it goes among theirs isn't known yet.
+  private var isLeaving = false
   private var went = ContinuousClock.now
   private var early: [NSEvent] = []
   private var (isSending, isTaken) = (false, false)
@@ -35,7 +38,7 @@ final class CardKeyboard {
   func go(
     to place: CardFocus, of student: Door.StudentId, _ at: FocusState<CardFocus?>.Binding, _ model: AssignmentsModel
   ) {
-    (goal, isSaidThere, went) = (place, false, .now)
+    (goal, isSaidThere, isLeaving, went) = (place, false, false, .now)
     // A click puts it where the pointer is instead.
     clicks =
       clicks
@@ -44,6 +47,48 @@ final class CardKeyboard {
         return event
       }
     if drawn[place, default: 0] > 0 { at.wrappedValue = place } else { model.follow(.student(card, student)) }
+    watch()
+  }
+
+  /// Another student takes this one's place in the card, and `go` follows.
+  func leave() {
+    stay()
+    (isLeaving, went) = (true, .now)
+    spot?.take()
+    watch()
+  }
+
+  /// There is nowhere to go, or it didn't get there. No box has the keyboard, and what is typed acts on nothing.
+  func goNowhere() {
+    stay()
+    spot?.take()
+  }
+
+  /// Sees to it that it arrives. While no box has the keyboard, what is typed waits in the spot, and not on the page.
+  private func watch() {
+    let mine = went
+    Task {
+      while went == mine, goal != nil || isLeaving {
+        let isInBox = window?.firstResponder is NSTextView
+        if isSaidThere, isInBox || goal?.isRow == true { return await send() }
+        if went.duration(to: .now) > .seconds(2) { return goNowhere() }
+        if !isInBox, window?.firstResponder === window { spot?.take() }
+        try? await Task.sleep(for: .milliseconds(5))
+      }
+    }
+  }
+
+  /// A key pressed while no box has the keyboard. False for Escape, which goes on to the card's heading.
+  fileprivate func takesNobodys(_ key: NSEvent) -> Bool {
+    if key.keyCode == 53 {
+      stay()
+      return false
+    }
+    // One that waited, come here too soon: `send` puts it back in line.
+    if isSending { return true }
+    if goal != nil || isLeaving { early.append(key) }
+    if isSaidThere { Task { await send() } }
+    return true
   }
 
   /// It is there. The page keeps it whole in view, unless the pointer pressed it: that must not move under it.
@@ -55,7 +100,7 @@ final class CardKeyboard {
 
   /// It goes nowhere, and what was pressed for there is dropped.
   func stay() {
-    (goal, isSaidThere, early) = (nil, false, [])
+    (goal, isSaidThere, isLeaving, early) = (nil, false, false, [])
     if let clicks { NSEvent.removeMonitor(clicks) }
     clicks = nil
   }
@@ -68,7 +113,7 @@ final class CardKeyboard {
       window?.sendEvent(key)
       isSending = false
       if !isTaken {
-        guard went.duration(to: .now) < .seconds(2) else { return stay() }
+        guard went.duration(to: .now) < .seconds(2) else { return goNowhere() }
         early.insert(key, at: 0)
       }
       try? await Task.sleep(for: .milliseconds(isTaken ? 1 : 10))
@@ -99,7 +144,7 @@ final class CardKeyboard {
     else { return false }
     // It will not come. This key is lost, which shows. In the wrong student's box it would not.
     if goal != nil, went.duration(to: .now) > .seconds(2) {
-      stay()
+      goNowhere()
       return true
     }
     let now = NSApp.currentEvent
@@ -118,6 +163,38 @@ final class CardKeyboard {
     let waiting = early
     stay()
     early = waiting
+  }
+}
+
+extension CardFocus {
+  fileprivate var isRow: Bool { if case .row = self { true } else { false } }
+}
+
+/// Has the keyboard while no row or box of the card does. Nothing typed then may press a button of the page, or go in the
+/// name of a module, which is where Tab starts from nothing. Tab never comes here.
+struct NobodysKeys: NSViewRepresentable {
+  let keys: CardKeyboard
+  /// Escape goes on to the card's heading.
+  let out: () -> Void
+
+  func makeNSView(context: Context) -> Spot {
+    let spot = Spot()
+    keys.spot = spot
+    return spot
+  }
+
+  func updateNSView(_ spot: Spot, context: Context) {
+    spot.pressed = { [keys, out] in if !keys.takesNobodys($0) { out() } }
+  }
+
+  final class Spot: NSView {
+    fileprivate var pressed: (NSEvent) -> Void = { _ in }
+    override var acceptsFirstResponder: Bool { true }
+    override var canBecomeKeyView: Bool { false }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func isAccessibilityElement() -> Bool { false }
+    override func keyDown(with event: NSEvent) { pressed(event) }
+    fileprivate func take() { window?.makeFirstResponder(self) }
   }
 }
 
