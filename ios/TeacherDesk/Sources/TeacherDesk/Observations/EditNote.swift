@@ -129,8 +129,10 @@ struct EditNote: View {
           groups: edit.choices.tags, own: edit.open.note.tags + edit.made, chosen: edit.now.tagIds,
           toggle: { edit.now.tagIds.toggle($0) }, make: edit.makeTag)
         if edit.open.note.isFromReflection {
-          RowName(Labels.fromReflection)
+          Parting()
+          Text(Labels.fromReflection).font(.system(size: Look.textSm)).frame(height: 26)
         } else {
+          Parting()
           ContextPicker(contexts: edit.choices.contexts, chosen: edit.now.context) { edit.now.context = $0 }
         }
       }

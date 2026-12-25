@@ -138,7 +138,7 @@ struct SettingsChoice<Control: View>: View {
   var body: some View {
     HStack(spacing: Look.space4) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(name).fontWeight(.medium)
+        Text(name).fontWeight(.semibold)
         if !hint.isEmpty { Hint(hint) }
       }
       Spacer(minLength: 0)

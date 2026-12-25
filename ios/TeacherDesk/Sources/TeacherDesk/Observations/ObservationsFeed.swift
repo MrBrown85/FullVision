@@ -17,6 +17,7 @@ struct ObservationsFeed: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      TopEdge()
       OfflineLine()
       ScrollViewReader { place in
         ScrollView {

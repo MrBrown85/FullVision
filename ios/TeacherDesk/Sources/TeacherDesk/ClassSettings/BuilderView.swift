@@ -34,7 +34,7 @@ struct BuilderView: View {
       }
       DropGap(model: model)
       Wrapping(across: 6, down: 6) {
-        Text(Labels.addAQuestion).fontWeight(.medium).frame(height: 26)
+        Text(Labels.addAQuestion).fontWeight(.semibold).frame(height: 26)
         ForEach(model.now?.kinds ?? []) { kind in
           Button(kind.name) { Task { await model.press(.add, model.draft.cards.count, kind: kind.id) } }
         }
@@ -87,7 +87,7 @@ struct BuilderView: View {
 
   @ViewBuilder private var foot: some View {
     HStack(spacing: Look.space3) {
-      Text(Labels.closesOptional).fontWeight(.medium)
+      Text(Labels.closesOptional).fontWeight(.semibold)
       DayBox(name: Labels.closes, day: model.draft.closes, canClear: true) { model.draft.closes = $0 }
       problem(model.now?.closes)
       Spacer(minLength: 0)

@@ -14,7 +14,7 @@ struct CoreSelfPart: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      HStack(alignment: .top, spacing: Look.space4) {
+      HStack(spacing: Look.space4) {
         VStack(alignment: .leading, spacing: 2) {
           PartTitle(Labels.coreCompetencies, level: .h3)
           Text("\(model.name)’s self-assessment, as BC reporting asks each term. \(core.status)")

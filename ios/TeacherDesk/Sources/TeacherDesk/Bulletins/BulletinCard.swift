@@ -91,7 +91,7 @@ private struct LinkBox: View {
 
   var body: some View {
     if let url = link.opens {
-      Link(destination: url) { box }.pointerStyle(.link).onHover { isOver = $0 }
+      Link(destination: url) { box }.buttonStyle(.bare).pointerStyle(.link).onHover { isOver = $0 }
     } else {
       box
     }
@@ -129,7 +129,7 @@ private struct BulletinFoot: View {
   private var bulletin: Door.Bulletin { card.bulletin }
 
   var body: some View {
-    HStack(alignment: .top, spacing: 14) {
+    HStack(spacing: 14) {
       Wrapping(across: 14, down: Look.space2) {
         if !card.problem.isEmpty {
           Text(card.problem).foregroundStyle(bulletin.state == .stalled ? Look.danger : Look.text2)
@@ -180,7 +180,7 @@ private struct BulletinMenu: View {
       Image(systemName: "ellipsis")
     }
     .redLines(Labels.delete)
-    .menuKind(.quiet)
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)

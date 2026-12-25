@@ -241,7 +241,7 @@ private struct ReadyQuestions: View {
       Button(Labels.addQuestion) { isAdding = true }
       if card.hasCheckIn {
         VStack(alignment: .leading, spacing: Look.space1) {
-          Text(Labels.familyWords).fontWeight(.medium)
+          Text(Labels.familyWords).fontWeight(.semibold)
           WordsBox(name: Labels.familyWords, saved: card.familyWords) { words in
             model.save(card) { try await $0.setFamilyWords($1, id: id, words: words) }
           }

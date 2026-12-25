@@ -124,10 +124,16 @@ final class NoteActs {
 
 extension View {
   /// The edit window, a follow-up's, and the question before a delete, over a page that lists notes.
-  func noteWindows(_ acts: NoteActs) -> some View {
-    @Bindable var acts = acts
-    return
-      box(item: $acts.editing) { EditNote(edit: $0, acts: acts) }
+  func noteWindows(_ acts: NoteActs) -> some View { modifier(NoteWindows(acts: acts)) }
+}
+
+/// Whether one is open is read here, and not by the page: that drew every note again as a box opened.
+private struct NoteWindows: ViewModifier {
+  @Bindable var acts: NoteActs
+
+  func body(content: Content) -> some View {
+    content
+      .box(item: $acts.editing) { EditNote(edit: $0, acts: acts) }
       .box(item: $acts.following) { one in FollowUpBox(one: one) { acts.saved(one, $0) } }
       .modifier(AsksToDelete(acts: acts, isInWindow: false))
   }

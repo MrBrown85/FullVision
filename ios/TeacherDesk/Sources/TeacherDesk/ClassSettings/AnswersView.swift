@@ -171,7 +171,7 @@ private struct SheetLineView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(line.title).fontWeight(.medium)
+      Text(line.title).fontWeight(.semibold)
       if line.isPrivate { Hint(Labels.privateNote) }
       if !line.subtitle.isEmpty { Hint(line.subtitle) }
       ForEach(Array(line.lines.enumerated()), id: \.offset) { _, words in

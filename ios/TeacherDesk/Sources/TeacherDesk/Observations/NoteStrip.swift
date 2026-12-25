@@ -101,9 +101,10 @@ private struct NoteWho: View {
           note.isPicking = true
         }
         .popover(isPresented: Bindable(note).isPicking, arrowEdge: .bottom) { students }
+        Text("or type @name").font(.system(size: Look.textXs)).foregroundStyle(Look.text3).frame(height: 26)
       }
+      Parting()
       TypeChips(types: note.shown.types, chosen: note.draft.note.type) { type in note.change { $0.note.type = type } }
-        .padding(.leading, Look.space2)
     }
   }
 
@@ -146,7 +147,8 @@ struct RowName: View {
   init(_ name: String) { self.name = name }
 
   var body: some View {
-    Text(name).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).frame(height: 26)
+    Text(name).font(.system(size: Look.textSm, weight: .semibold)).foregroundStyle(Look.text)
+      .padding(.trailing, 2).frame(height: 26)
   }
 }
 
@@ -167,22 +169,71 @@ struct TypeChips: View {
             choose($0 ? type.id : nil)
           }
         )
-        .toggleStyle(.housePress)
-        .tint(colour(type.id))
+        .toggleStyle(TypeLook(type: type.id))
       }
     }
     .fixedSize()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.type)
   }
+}
 
-  /// The web's colours for them (web/TypeChips.module.css).
-  private func colour(_ type: Rules.ObservationType) -> Color {
+/// Dashed until it is chosen, then in its own colour (web/TypeChips.module.css).
+private struct TypeLook: ToggleStyle {
+  let type: Rules.ObservationType
+
+  func makeBody(configuration: Configuration) -> some View {
+    TypeFace(type: type, configuration: configuration)
+      .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.button) }
+  }
+}
+
+private struct TypeFace: View {
+  let type: Rules.ObservationType
+  let configuration: ToggleStyleConfiguration
+  @State private var isOver = false
+
+  var body: some View {
+    let isOn = configuration.isOn
+    let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      // Holds the room its bold needs, so choosing one moves nothing beside it.
+      ZStack {
+        configuration.label.fontWeight(.semibold).hidden().accessibilityHidden(true)
+        configuration.label.fontWeight(isOn ? .semibold : .regular)
+      }
+      .font(.system(size: Look.textSm))
+      .foregroundStyle(isOn ? ink : Look.text2)
+      .padding(.horizontal, 9)
+      .frame(height: 26)
+      .background(isOn ? fill : isOver ? Look.overlayHover : .clear, in: shape)
+      .background(Look.surface, in: shape)
+      .overlay {
+        if !isOn { shape.strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [3])) }
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.bare)
+    .onHover { isOver = $0 }
+  }
+
+  private var ink: Color {
     switch type {
     case .strength: Look.score3
-    case .growth: Look.active
+    case .growth: Look.link
     case .concern: Look.score2
-    case .note: Look.obsNoteEdge
+    case .note: Look.obsNoteText
+    }
+  }
+
+  private var fill: Color {
+    switch type {
+    case .strength: Look.score3.opacity(0.14)
+    case .growth: Look.active.opacity(0.14)
+    case .concern: Look.score2.opacity(0.16)
+    case .note: Look.obsNote.opacity(0.24)
     }
   }
 }

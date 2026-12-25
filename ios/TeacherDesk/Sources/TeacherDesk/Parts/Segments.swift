@@ -2,7 +2,8 @@ import SwiftUI
 
 /// A switch between a few views, with the chosen one raised. Its pill slides to a new choice (ui/Segments.tsx). It is
 /// written as SwiftUI's `Picker` is, each choice with its `tag`, and hides its name with `labelsHidden()`.
-/// `controlSize(.small)` is 30 high, and `.mini` 26, for a report part's own choices.
+/// With `buttonSizing(.flexible)` they share the room there is. `controlSize(.small)` is 30 high, and `.mini` 26, for a
+/// report part's own choices.
 struct Segments<Value: Hashable, Choices: View>: View {
   let name: String
   @Binding var chosen: Value
@@ -91,6 +92,7 @@ private struct Segment: View {
 
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.controlSize) private var size
+  @Environment(\.buttonSizing) private var room
   @State private var isOver = false
 
   private var isSmall: Bool { size == .small || size == .mini }
@@ -106,6 +108,7 @@ private struct Segment: View {
       .font(.system(size: isSmall ? Look.textXs : Look.textBase))
       .foregroundStyle(isOn || isOver ? Look.text : Look.text2)
       .padding(.horizontal, size == .mini ? Look.space2 : isSmall ? 10 : Look.space3)
+      .frame(maxWidth: room == .flexible ? .infinity : nil)
       .frame(height: size == .mini ? 22 : isSmall ? 26 : Look.controlH - 4)
       .contentShape(.rect)
       .animation(Look.easeOut(Look.durationMicro), value: isOver)

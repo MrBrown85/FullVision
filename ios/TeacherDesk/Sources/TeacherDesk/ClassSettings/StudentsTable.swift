@@ -11,7 +11,7 @@ struct StudentsTable: View {
   let focus: FocusState<ClassStudentsModel.Box?>.Binding
   @Binding var hasMore: Bool
 
-  static let given: CGFloat = 176
+  static let given: CGFloat = 160
   static let ell: CGFloat = 48
   static let more: CGFloat = 44
   static let gap: CGFloat = 12
@@ -126,11 +126,11 @@ private struct Stays<Fill: View>: ViewModifier {
   func body(content: Content) -> some View {
     content
       .frame(maxHeight: .infinity)
-      .background { fill.padding(.horizontal, -Look.space3) }
+      .background { fill.padding(.leading, -Look.space3) }
       // Its edge, over what goes under it.
       .overlay(alignment: .trailing) {
         LinearGradient(colors: [Look.dividerHeavy, .clear], startPoint: .leading, endPoint: .trailing)
-          .frame(width: 5).opacity(0.5).offset(x: Look.space3 + 5).allowsHitTesting(false)
+          .frame(width: 5).opacity(0.5).offset(x: 5).allowsHitTesting(false)
       }
       .visualEffect { names, place in
         names.offset(x: max(0, Look.space3 - place.frame(in: .scrollView).minX))
@@ -189,7 +189,7 @@ private struct StudentLine: View {
           } label: {
             Image(systemName: "ellipsis")
           }
-          .menuKind(.quiet)
+          .menuKind(.more)
           .menuIndicator(.hidden)
           .fixedSize()
           .accessibilityLabel("\(Labels.moreFor) \(row.fullName)")
@@ -217,9 +217,7 @@ private struct StudentLine: View {
       .labelsHidden()
       .textFieldStyle(.plain)
       .font(.system(size: Look.textSm, weight: column.isName ? .semibold : .regular))
-      .textInputSuggestions {
-        if column.id == .pronouns { ForEach(model.pronouns, id: \.self) { Text($0).textInputCompletion($0) } }
-      }
+      .modifier(Suggests(words: column.id == .pronouns ? model.pronouns : nil))
       .focused(focus, equals: box)
       // Return goes on to the next student, and so do ↓ and ↑, but not in a date.
       .onSubmit {
@@ -288,6 +286,20 @@ private struct StudentLine: View {
       .menuIndicator(.hidden)
       .fixedSize()
       .accessibilityLabel("\(Labels.addDesignation), \(row.fullName)")
+    }
+  }
+}
+
+/// What a box suggests as it is typed in. Only where there is something to: macOS makes a window for each box that
+/// suggests, and a class has a hundred that don't.
+private struct Suggests: ViewModifier {
+  let words: [String]?
+
+  func body(content: Content) -> some View {
+    if let words {
+      content.textInputSuggestions { ForEach(words, id: \.self) { Text($0).textInputCompletion($0) } }
+    } else {
+      content
     }
   }
 }

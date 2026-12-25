@@ -9,7 +9,6 @@ private typealias Labels = Rules.ClassSettingsLabels
 struct CompetenciesTabView: View {
   @Bindable var model: CompetenciesModel
   let grade: String
-  @State private var width: CGFloat = 0
   @State private var isChoosing = false
   @FocusState private var focus: CompetenciesModel.Box?
   @Environment(\.savePanel) private var savePanel
@@ -30,7 +29,6 @@ struct CompetenciesTabView: View {
         .disabled(!isMine)
       }
     }
-    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .reads(model.desk.version) { try await model.read() }
     .task { await model.load() }
     .task(id: model.classId) { isMine = (try? await model.desk.door.accessTo(model.classId)) == .manage }
@@ -46,18 +44,13 @@ struct CompetenciesTabView: View {
   @State private var isMine = true
 
   private func list(_ now: Rules.MapNow) -> some View {
-    let isWide = width > 940
-    let layout =
-      isWide
-      ? AnyLayout(HStackLayout(alignment: .top, spacing: Look.space4))
-      : AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space4))
-    return layout {
+    BesideWhereItFits(from: 940, side: 320) {
       VStack(alignment: .leading, spacing: Look.space3) {
         bar(now)
         if !now.map.areFoldersOne, !now.map.folders.isEmpty { Hint(Labels.foldersOnlyGroup) }
         CompetencyList(model: model, now: now, focus: $focus)
       }
-      CompetencySide(model: model, now: now, focus: $focus).frame(width: isWide ? 320 : nil)
+      CompetencySide(model: model, now: now, focus: $focus)
     }
   }
 

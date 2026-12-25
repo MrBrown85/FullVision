@@ -68,7 +68,8 @@ struct ScaleCard: View {
   let now: Rules.GradingNow
   let onCopy: () -> Void
   @State private var pointed = 0
-  @State private var width: CGFloat = 0
+  /// Wide until it is known, as it nearly always is.
+  @State private var width = CGFloat.infinity
   @FocusState private var onPreset: String?
 
   var body: some View {
@@ -83,10 +84,10 @@ struct ScaleCard: View {
       Hint(isEditing ? "\(Labels.aboutScale) \(Labels.howToMove)" : Labels.aboutScale)
       // It scrolls sideways where it doesn't fit.
       ScrollView(.horizontal) {
-        ScaleRuler(model: model, ruler: now.ruler) { pointed += 1 }.frame(width: max(width, 470))
+        ScaleRuler(model: model, ruler: now.ruler) { pointed += 1 }
+          .containerRelativeFrame(.horizontal) { room, _ in max(room, 470) }
       }
-      .scrollDisabled(width >= 470)
-      .scrollIndicators(width >= 470 ? .hidden : .automatic)
+      .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       if isEditing { editor }
     }
