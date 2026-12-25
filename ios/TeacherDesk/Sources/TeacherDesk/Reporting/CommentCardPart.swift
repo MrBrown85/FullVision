@@ -209,6 +209,7 @@ struct ChangeCard: View {
   let drawn: Rules.ChangeDrawn
   let isApproved: Bool
   let model: WriteCommentsModel
+  @FocusState private var hasKeyboard: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
@@ -229,6 +230,7 @@ struct ChangeCard: View {
           model.does { try await $0.changeKept($1, change: drawn.change) }
         }
         .help(isApproved ? Labels.keepAsApprovedTip : Labels.keepAsWrittenTip)
+        .focused($hasKeyboard)
         Button(drawn.isGrade ? Labels.removeIt : Labels.useNew) {
           model.press { try await $0.changeTaken($1, change: drawn.change) }
         }
@@ -246,6 +248,7 @@ struct ChangeCard: View {
     .overlay {
       if model.visit.settling == "sentence" { RoundedRectangle(cornerRadius: 10).stroke(Look.active, lineWidth: 2) }
     }
+    .onChange(of: model.visit.settling) { _, now in if now == "sentence" { hasKeyboard = true } }
     .id("settle")
   }
 
