@@ -42,6 +42,7 @@ final class GradebookModel {
   var observing: Observing?
   /// The Grader, while it is open.
   var grading: Grader?
+  @ObservationIgnored let starts = GraderStarts()
   /// The column it was opened in, and whether the student it ends on is to be chosen there.
   @ObservationIgnored var gradedFrom: (rowId: Door.RowId?, isChosen: Bool) = (nil, false)
   /// The keys pressed since it was asked for, until it is open.
@@ -53,6 +54,7 @@ final class GradebookModel {
   var canUndo: Bool { hasUndo || underWay > 0 }
   /// The room the grid has across, and whether the window is 700 points high or less.
   var room: CGFloat = 0
+  @ObservationIgnored private var across: CGFloat = 0
   var isShort = false
   /// The kind of work Show's pointer rests on: in Scores, everything else dims.
   var preview = Rules.Show.all
@@ -96,6 +98,7 @@ final class GradebookModel {
   init(_ desk: Desk) {
     self.desk = desk
     results = ClassResults(desk)
+    results.settled = { [weak self] in if let self, across > 0, room != across { room = across } }
     // The sheet last shown, at once, until this visit's own is read.
     guard let last = desk.lastSheet, last.classId == desk.classId, desk.narrowing == nil else { return }
     (choices, first, read, shown, kept) = (last.choices, last.choices, last, last.shown, last.kept)
@@ -198,6 +201,12 @@ final class GradebookModel {
     defer { isTrying = false }
     try? await desk.door.readClassAgain(classId)
     await read()
+  }
+
+  /// How much room the grid has. While Class Results slides that changes with every frame, and it is sized once, after.
+  func has(room now: CGFloat) {
+    across = now
+    if !results.isSliding { room = now }
   }
 
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).

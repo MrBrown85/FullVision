@@ -76,8 +76,8 @@ struct WorkCardPart: View {
           .accessibilityHeading(level)
           .overlay { head.triangle(isOpen: card.isOpen, acts: card.isOpen ? [] : acts) }
         about
-        // In a narrow window an open card's buttons have a row of their own.
-        if isNarrow, card.isOpen, hasButtons { buttons }
+        // In a narrow window an open card's buttons have rows of their own.
+        if isNarrow, card.isOpen, hasButtons { Wrapping(across: Look.space2, down: Look.space2) { eachButton } }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       if card.isOpen {
@@ -188,32 +188,31 @@ struct WorkCardPart: View {
     card.isDraft || card.mayGradeWork || leads?.returns != nil || !card.asking.isEmpty
   }
 
-  private var buttons: some View {
-    HStack(spacing: Look.space2) {
-      if card.isOpen, !card.listening.isEmpty { ListenToAll(card: card, model: model) }
-      Group {
-        if card.isOpen, card.mayGradeWork {
-          Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
-            model.gradeWaiting(card)
-          }
-        }
-        if let returns = leads?.returns {
-          Button(returns.label, systemImage: "paperplane") { model.choose("return", on: card) }
-            .help(returns.tip)
-            .accessibilityLabel("\(returns.label), \(card.title)")
-        }
-        if !card.asking.isEmpty, !card.isDraft {
-          Button(card.asking, systemImage: "person.2") { model.over = .asking(card.id) }
+  private var buttons: some View { HStack(spacing: Look.space2) { eachButton }.fixedSize() }
+
+  @ViewBuilder private var eachButton: some View {
+    if card.isOpen, !card.listening.isEmpty { ListenToAll(card: card, model: model) }
+    Group {
+      if card.isOpen, card.mayGradeWork {
+        Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
+          model.gradeWaiting(card)
         }
       }
-      .buttonStyle(.tinted)
-      if card.isDraft {
-        Button(Labels.assign) { model.choose("assign", on: card) }
-          .buttonStyle(.main)
-          .accessibilityLabel("\(Labels.assign) \(card.title)")
+      if let returns = leads?.returns {
+        Button(returns.label, systemImage: "paperplane") { model.choose("return", on: card) }
+          .help(returns.tip)
+          .accessibilityLabel("\(returns.label), \(card.title)")
+      }
+      if !card.asking.isEmpty, !card.isDraft {
+        Button(card.asking, systemImage: "person.2") { model.over = .asking(card.id) }
       }
     }
-    .fixedSize()
+    .buttonStyle(.tinted)
+    if card.isDraft {
+      Button(Labels.assign) { model.choose("assign", on: card) }
+        .buttonStyle(.main)
+        .accessibilityLabel("\(Labels.assign) \(card.title)")
+    }
   }
 
   private var more: some View {

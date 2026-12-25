@@ -116,7 +116,6 @@ private struct BoxOpener: NSViewRepresentable {
       made.whenCancelled = { [weak self] in self?.shutByHand() }
       open = made
       made.start(drawn)
-      made.fadeIn()
       made.focusFirst()
     }
 
@@ -192,7 +191,7 @@ private final class Opened: BoxWindow {
   }
 
   /// It fades in with the page's dimming. Nothing in it moves, so Reduce Motion has the same.
-  func fadeIn() {
+  override func arrives() {
     room.wantsLayer = true
     // What is added in the turn that shows a new window is thrown away.
     CATransaction.flush()

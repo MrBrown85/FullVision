@@ -123,8 +123,9 @@ final class GraderInWindow {
   }
 
   func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
-    let box = try #require(spoken.places[name])
-    return try #require(sheet).convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
+    let sheet = try #require(sheet)
+    let box = try #require(spoken.places(in: sheet)[name])
+    return sheet.convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
   }
 
   /// Whether the Grader refuses this press, as the second of a double click. For what AppKit draws: it would wait for a

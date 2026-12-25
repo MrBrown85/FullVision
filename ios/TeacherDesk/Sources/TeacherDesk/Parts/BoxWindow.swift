@@ -66,13 +66,19 @@ class BoxWindow: NSWindow {
     room.layoutSubtreeIfNeeded()
     watch(root)
     sit(over: page)
+    // On its way before the keyboard moves: everything the page draws by whether it has the keyboard is drawn again then.
+    arrives()
+    CATransaction.flush()
+    makeKey()
   }
+
+  /// How it comes. Nothing here: it is there at once.
+  func arrives() {}
 
   private func sit(over page: NSWindow) {
     self.page = page
     page.contentView?.setAccessibilityHidden(true)
     page.addChildWindow(self, ordered: .above)
-    makeKey()
   }
 
   private func watch(_ root: NSWindow) {
@@ -117,6 +123,7 @@ class BoxWindow: NSWindow {
     for one in later {
       removeChildWindow(one)
       one.sit(over: had)
+      one.makeKey()
     }
   }
 
