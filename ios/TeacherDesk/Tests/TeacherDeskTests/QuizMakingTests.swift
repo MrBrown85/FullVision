@@ -115,9 +115,8 @@ struct QuizMakingTests {
     #expect(try await maxPoints(id, desk) == 5)
   }
 
-  // A picture still being made smaller when Save is pressed is not left out: the quiz isn't saved without it, and stops
-  // for the picture's description.
-  @Test func aQuizIsNotSavedWithoutThePictureOnItsWay() async throws {
+  // A picture still being made smaller when Save is pressed is saved with the quiz: opened again, the question has it.
+  @Test func aPictureOnItsWayIsSavedWithTheQuiz() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     desk.makeQuiz()
     try await until { desk.making?.shown.hasQuiz == true }
@@ -129,13 +128,14 @@ struct QuizMakingTests {
     form.score(by: "points")
     form.did(.category, try #require(form.shown.categories.last).id)
     try await write("What is this?", worth: "1", on: form)
-    let before = try await desk.door.readAssessments(try #require(desk.classId)).count
     form.quiz.take(try picture())
+    form.quiz.did(.pictureWords, "A green leaf")
     form.save(.create)
-    try await until { form.isDone || form.quiz.shown?.question?.picture != nil && !form.quiz.isBusy }
-    try await Task.sleep(for: .milliseconds(500))
-    #expect(try await desk.door.readAssessments(try #require(desk.classId)).count == before)
-    #expect(form.quiz.shown?.question?.picture != nil)
+    try await until { form.isDone }
+    let quiz = try await Self.edit(try #require(desk.newest), desk).quiz
+    quiz.list(.open, try #require(quiz.shown?.rows.first).key)
+    try await until { quiz.shown?.question != nil }
+    #expect(quiz.shown?.question?.picture?.description == "A green leaf")
   }
 
   /// Large enough to take a moment to make smaller.

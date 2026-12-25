@@ -42,6 +42,8 @@ struct QuizHandTests {
     try await until { try await desk.door.readMark(cell).status == .excused }
     try await model.read()
     #expect(model.page?.student?.answers.isEmpty == true && model.page?.student?.canReopen == false)
+    // Pressed again, not a double click, which counts once.
+    try await Task.sleep(for: .milliseconds(400))
     try page.press(excused)
     try await until { try await desk.door.readMark(cell).status == nil }
     try await model.read()
