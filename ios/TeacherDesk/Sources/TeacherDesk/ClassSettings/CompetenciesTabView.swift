@@ -65,7 +65,7 @@ struct CompetenciesTabView: View {
     let hasAny = !now.map.competencies.isEmpty
     // The words over the buttons where both don't fit in a row.
     return Wrapping(across: Look.space3, down: Look.space2) {
-      if hasAny { Hint(Labels.dragHint) }
+      Hint(hasAny ? Labels.dragHint : Labels.noneHint)
       if hasAny {
         Button(Labels.select) {
           model.ticked = []
@@ -74,11 +74,19 @@ struct CompetenciesTabView: View {
       }
       Menu(Labels.importExport) {
         if hasAny {
-          Button(Labels.exportCompetencies) {
+          Button {
             Task { if let file = await model.file() { await savePanel.save(file.name, Data(file.text.utf8)) } }
+          } label: {
+            Text(Labels.exportCompetencies)
+            Text(Labels.exportNote)
           }
         }
-        Button(Labels.importCompetencies) { isChoosing = true }
+        Button {
+          isChoosing = true
+        } label: {
+          Text(Labels.importCompetencies)
+          Text(Labels.importNote)
+        }
       }
       .fixedSize()
       Button(Labels.addFolder) { model.addFolder() }

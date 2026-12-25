@@ -177,6 +177,7 @@ struct NameClass: View {
           }, in: 10...95)
         Text("\(Int(draft.newer))%").monospacedDigit()
       }
+      Hint(Labels.higherValues)
     }
   }
 

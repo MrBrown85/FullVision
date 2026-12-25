@@ -189,19 +189,21 @@ private struct PickedBar: View {
         // Never against a switch the class doesn't have.
         if now.switches.extras != nil {
           group(Labels.overallGrade) {
-            button(Labels.show, "Show Overall Grade", Door.SeenChange(grade: .show, isPaused: nil))
-            button(Labels.hide, "Hide Overall Grade", Door.SeenChange(grade: .hide, isPaused: nil))
-            button(Labels.useClass, "Overall Grade: Use Class Setting", Door.SeenChange(grade: .class, isPaused: nil))
+            button(Labels.show, "Show Overall Grade", Labels.theySee, Door.SeenChange(grade: .show, isPaused: nil))
+            button(Labels.hide, "Hide Overall Grade", Labels.theyDont, Door.SeenChange(grade: .hide, isPaused: nil))
+            button(
+              Labels.useClass, "Overall Grade: Use Class Setting", Labels.theyFollow,
+              Door.SeenChange(grade: .class, isPaused: nil))
           }
         }
         group("Student Page") {
-          button(Labels.pause, "Pause Student Page", Door.SeenChange(grade: nil, isPaused: true))
-          button(Labels.resume, "Resume Student Page", Door.SeenChange(grade: nil, isPaused: false))
+          button(Labels.pause, "Pause Student Page", Labels.pageOff, Door.SeenChange(grade: nil, isPaused: true))
+          button(Labels.resume, "Resume Student Page", Labels.pageBack, Door.SeenChange(grade: nil, isPaused: false))
         }
       }
       group(Labels.card) {
-        card(Labels.replaceAndShow, Labels.aboutReplaceShow, true)
-        card(Labels.replaceAndPrint, Labels.aboutReplacePrint, false)
+        card(Labels.replaceAndShow, Labels.eachReplaceShow, true)
+        card(Labels.replaceAndPrint, Labels.eachReplacePrint, false)
       }
       Button(Labels.clearSelection) { model.ticked = [] }.buttonStyle(.link)
     }
@@ -217,8 +219,8 @@ private struct PickedBar: View {
       inside()
     }
   }
-  private func button(_ name: String, _ full: String, _ to: Door.SeenChange) -> some View {
-    Button(name) { model.change(model.picked, to) }.accessibilityLabel(full)
+  private func button(_ name: String, _ full: String, _ about: String, _ to: Door.SeenChange) -> some View {
+    Button(name) { model.change(model.picked, to) }.help(about).accessibilityLabel(full)
   }
   private func card(_ name: String, _ about: String, _ isShown: Bool) -> some View {
     Button(name) { Task { await model.make(.many, model.picked, isShown: isShown, print: print) } }
