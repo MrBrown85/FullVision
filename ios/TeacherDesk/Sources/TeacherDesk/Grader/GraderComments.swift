@@ -76,7 +76,7 @@ struct CommentBox: View {
       .lineLimit(lines)
       .focused(focus, equals: .box(box))
       .accessibilityLabel(spoken)
-      .modifier(InCommentBox(isIn: focus.wrappedValue == .box(box), least: least))
+      .modifier(InCommentBox(isIn: focus.wrappedValue == .box(box), least: least) { grader.pressedBeside(box) })
       .keptClear(grader.focus == .box(box))
       .onAppear { DispatchQueue.main.async { grader.hasOpened(box) } }
   }
@@ -87,10 +87,15 @@ struct CommentBox: View {
 struct TypedIn: ViewModifier {
   let isIn: Bool
   let radius: CGFloat
+  /// A press beside the words, which AppKit's own field doesn't reach to.
+  var pressed: (() -> Void)?
 
   func body(content: Content) -> some View {
     content
-      .background(Look.surface, in: .rect(cornerRadius: radius))
+      .background {
+        RoundedRectangle(cornerRadius: radius).fill(Look.surface)
+          .contentShape(.rect).onTapGesture { pressed?() }
+      }
       .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(isIn ? Look.active : Look.border) }
       .background {
         if isIn { RoundedRectangle(cornerRadius: radius + 3).fill(Look.active.opacity(0.15)).padding(-3) }
@@ -104,6 +109,7 @@ struct InCommentBox: ViewModifier {
   var isIn = false
   /// The least it is high.
   var least: CGFloat = 0
+  var pressed: (() -> Void)?
 
   func body(content: Content) -> some View {
     content
@@ -111,6 +117,6 @@ struct InCommentBox: ViewModifier {
       .padding(.horizontal, Look.space3)
       .padding(.vertical, Look.space2)
       .frame(minHeight: max(least, 36), alignment: least > 0 ? .top : .center)
-      .modifier(TypedIn(isIn: isIn, radius: 10))
+      .modifier(TypedIn(isIn: isIn, radius: 10, pressed: pressed))
   }
 }

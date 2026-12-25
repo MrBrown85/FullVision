@@ -53,6 +53,10 @@ extension GridScroll {
     let (layout, top) = (shown.layout, footTop)
     let across = NSRect(x: layout.names, y: top, width: layout.wide, height: layout.row)
     if foot.frame != across { foot.frame = across }
+    // The bar that comes up while the grid is scrolled stays clear of the averages.
+    let isAtEnd = scrollerStyle == .overlay && top + layout.row >= contentView.bounds.height
+    let under = isAtEnd ? layout.row : 0
+    if scrollerInsets.bottom != under { scrollerInsets.bottom = under }
     let y = contentView.frame.minY + top
     footName.frame = NSRect(
       x: 0, y: isFlipped ? y : bounds.height - y - layout.row, width: layout.names, height: layout.row)

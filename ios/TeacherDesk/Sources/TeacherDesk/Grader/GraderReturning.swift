@@ -26,7 +26,7 @@ struct GraderReturning: View {
       if let button = returning.button {
         HStack(spacing: Look.space1) {
           Button(button.label) { [page = grader.place] in grader.give(button.action, on: page) }
-            .blue(button.isMain && !button.isOff)
+            .blue(button.isMain || button.isOff, else: .edged)
             .disabled(button.isOff)
             .help(button.tip)
           if !returning.menu.isEmpty, !returning.isReturned {
@@ -144,14 +144,43 @@ struct WhoToGrade: View {
         Button(all.label) { [page = grader.place] in grader.give(.returnAll, on: page) }.help(all.tip)
       }
     }
+    .menuKind(.tinted)
     .fixedSize()
     .accessibilityLabel(show.spoken)
   }
 }
 
 extension View {
-  /// The one blue button on the page, or a grey one.
-  @ViewBuilder func blue(_ isBlue: Bool) -> some View {
-    buttonStyle(isBlue ? .main : .outline)
+  /// The one blue button on the page, or a quieter one while another is.
+  @ViewBuilder func blue(_ isBlue: Bool, else quieter: QuieterButton.Look) -> some View {
+    if isBlue { buttonStyle(.main) } else { buttonStyle(QuieterButton(look: quieter)) }
+  }
+}
+
+/// `.done[data-grey]` and `.return > .other` (features/grader/web/Bar.module.css and Foot.module.css).
+struct QuieterButton: ButtonStyle {
+  enum Look { case grey, edged }
+
+  let look: Look
+  @State private var isOver = false
+  private typealias Colours = TeacherDesk.Look
+
+  func makeBody(configuration: Configuration) -> some View {
+    let isGrey = look == .grey
+    let shape = RoundedRectangle(cornerRadius: Colours.radiusSm)
+    let under =
+      isOver ? isGrey ? Colours.controlFillHover : Colours.overlayHover : isGrey ? Colours.controlFill : .clear
+    configuration.label
+      .font(.system(size: isGrey ? Colours.textBase : Colours.textSm, weight: .semibold))
+      .foregroundStyle(isGrey ? Colours.text : Colours.btnTintText)
+      .padding(.horizontal, isGrey ? Colours.space4 : Colours.space3)
+      .frame(height: 36)
+      .background(under, in: shape)
+      .overlay { if !isGrey { shape.strokeBorder(isOver ? Colours.text3 : Colours.border) } }
+      .contentShape(shape)
+      .contentShape(.focusEffect, shape)
+      .opacity(configuration.isPressed ? 0.7 : 1)
+      .animation(Colours.easeOut(Colours.durationMicro), value: configuration.isPressed)
+      .onHover { isOver = $0 }
   }
 }

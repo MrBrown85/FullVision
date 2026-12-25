@@ -262,8 +262,10 @@ extension GraderTests {
     try page.click(level.name, count: 2)
     try await until { try await stored() == Int(level.level) }
   }
-  @Test("A level shows as it is pressed, and one that is refused comes off again, says why, and stores nothing")
-  func takesOffARefusedLevel() async throws {
+  @Test(
+    "A level shows as it is pressed, and one that is refused or fails comes off again, says so, and stores nothing",
+    arguments: [false, true])
+  func takesOffARefusedLevel(fails: Bool) async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let grader = try await page.open(0, Self.rubric)
@@ -279,14 +281,18 @@ extension GraderTests {
     let given = try pick()
     #expect(on() == given)
     try await until { try await stored() == given }
-    // Excused work takes no level, as when another device has just excused it.
-    grader.pick(.excused, for: cell)
-    try await until { try await page.desk.door.readMark(cell).status == .excused }
+    if fails {
+      try await page.run("void (FullVisionRules.levelPicked = () => { throw new Error('No room.'); })")
+    } else {
+      // Excused work takes no level, as when another device has just excused it.
+      grader.pick(.excused, for: cell)
+      try await until { try await page.desk.door.readMark(cell).status == .excused }
+    }
     try await page.settle()
     let (was, wasOn) = (try await stored(), on())
     let refused = try pick()
     #expect(on() == refused && refused != wasOn)
-    try await until { grader.told?.words.hasPrefix("Not saved.") == true }
+    try await until { grader.told?.words.hasPrefix(fails ? "What you typed wasn’t saved." : "Not saved.") == true }
     try await page.settle()
     #expect(on() == wasOn)
     #expect(try await stored() == was)

@@ -124,10 +124,7 @@ private struct ListeningBar: View {
     }
     .toggleStyle(.houseSwitch)
     .controlSize(.small)
-    .padding(.horizontal, Look.space3)
-    .padding(.vertical, Look.space2)
-    .background(.regularMaterial, in: .rect(cornerRadius: Look.radius))
-    .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.dividerStrong) }
+    .modifier(OnBar())
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.workTools)
   }
@@ -165,7 +162,7 @@ private struct ListeningBar: View {
 
   private var keys: some View {
     Button(Labels.keys, systemImage: "keyboard") { listening.showsKeys = true }
-      .labelStyle(.iconOnly).help(Labels.keys)
+      .buttonStyle(.more).controlSize(.regular).help(Labels.keys)
   }
 }
 

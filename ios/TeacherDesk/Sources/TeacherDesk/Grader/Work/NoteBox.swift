@@ -120,7 +120,7 @@ struct TurnButton: View {
 
   var body: some View {
     Button(Labels.rotate, systemImage: "rotate.right", action: press)
-      .labelStyle(.iconOnly)
+      .buttonStyle(.more)
       .help(Labels.rotate)
       .fixedSize()
   }
