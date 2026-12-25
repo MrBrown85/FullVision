@@ -72,7 +72,7 @@ struct StudentsPart: View {
           .onExitCommand { kept.picks.search = "" }
           .accessibilityLabel(Labels.search)
         show(bar)
-        HousePicker(Labels.sort, selection: $kept.picks.sort) {
+        Picker(Labels.sort, selection: $kept.picks.sort) {
           ForEach(bar.sorts) { Text($0.name).tag($0.id) }
         }
         .labelsHidden()

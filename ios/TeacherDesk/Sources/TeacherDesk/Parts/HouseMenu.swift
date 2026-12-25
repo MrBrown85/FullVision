@@ -41,13 +41,20 @@ struct HousePicker<Value: Hashable, Choices: View>: View {
   @ViewBuilder let choices: Choices
 
   @Environment(\.labelsVisibility) private var names
+  @Environment(\.keepsMacLook) private var keepsMacLook
 
   init(_ name: String, selection: Binding<Value>, @ViewBuilder content: () -> Choices) {
     (self.name, _chosen, choices) = (name, selection, content())
   }
 
   var body: some View {
-    if names == .hidden || name.isEmpty { box } else { LabeledContent(name) { box } }
+    if keepsMacLook {
+      Picker(name, selection: $chosen) { choices }
+    } else if names == .hidden || name.isEmpty {
+      box
+    } else {
+      LabeledContent(name) { box }
+    }
   }
 
   private var box: some View {

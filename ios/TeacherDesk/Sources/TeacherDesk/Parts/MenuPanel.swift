@@ -136,6 +136,7 @@ private struct MenuRow: View {
         if let under { Text(under).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).frame(maxWidth: 260) }
       }
       Spacer(minLength: Look.space2)
+      if let count = line.item.badge?.stringValue { Text(count).foregroundStyle(Look.text2).monospacedDigit() }
       if !keys.isEmpty { Text(keys).foregroundStyle(Look.text3) }
       if line.isOn { Text("✓").fontWeight(.semibold).foregroundStyle(Look.active) }
       if line.item.submenu != nil {

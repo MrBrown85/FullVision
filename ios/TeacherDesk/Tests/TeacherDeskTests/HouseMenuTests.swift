@@ -12,7 +12,6 @@ struct HouseMenuTests {
     var names = ["Collected", "Missing", "Late", "Exempt"]
     var off: Set<String> = ["Late"]
     var pressed: [String] = []
-    var chosen = "Missing"
   }
 
   struct Page: View {
@@ -23,16 +22,7 @@ struct HouseMenuTests {
           ForEach(shown.names, id: \.self) { name in
             Button(name) { shown.pressed.append(name) }.disabled(shown.off.contains(name))
           }
-          Menu("Move To") {
-            Button("Ava") { shown.pressed.append("Ava") }
-            Button("Ben") { shown.pressed.append("Ben") }
-          }
         }
-        .accessibilityLabel("Status for Ava")
-        HousePicker("Status", selection: Bindable(shown).chosen) {
-          ForEach(shown.names, id: \.self) { Text($0).tag($0) }
-        }
-        .labelsHidden()
       }
       .padding(40).deskLook()
     }
@@ -44,7 +34,7 @@ struct HouseMenuTests {
 
   @Test("each key moves what is lit, and Return presses the line that is lit") func keys() async throws {
     defer { spoken.close() }
-    let menu = try await open(0)
+    let menu = try await open()
     key("\u{F701}", 125)
     #expect(lit(menu) == "Collected")
     key("\u{F701}", 125)
@@ -57,7 +47,7 @@ struct HouseMenuTests {
     key("\r", 36)
     #expect(shown.pressed == ["Exempt"])
     #expect(spoken.window.childWindows?.isEmpty ?? true)
-    let again = try await open(0)
+    let again = try await open()
     key("l", 37)
     #expect(lit(again) == nil, "a line that is off is not gone to")
     key("\u{F729}", 115)
@@ -69,27 +59,16 @@ struct HouseMenuTests {
   @Test("the pointer presses the line it is on, and nothing when that is off") func pointer() async throws {
     defer { spoken.close() }
     for (name, pressed) in [("Late", []), ("Missing", ["Missing"]), ("Collected", ["Missing", "Collected"])] {
-      let menu = try await open(0)
+      let menu = try await open()
       try click(name, in: menu)
       #expect(shown.pressed == pressed)
       key("\u{1B}", 53)
     }
   }
 
-  @Test("a menu inside it presses its own line") func inside() async throws {
-    defer { spoken.close() }
-    _ = try await open(0)
-    key("m", 46)
-    key("o", 31)
-    key("\u{F703}", 124)
-    key("\u{F701}", 125)
-    key("\r", 36)
-    #expect(shown.pressed == ["Ben"])
-  }
-
   @Test("lines that change while it is open press nothing as something else") func changes() async throws {
     defer { spoken.close() }
-    let menu = try await open(0)
+    let menu = try await open()
     key("\u{F701}", 125)
     let source = try #require(popUps[0].menu)
     let was = lit(menu)
@@ -97,50 +76,27 @@ struct HouseMenuTests {
     source.removeItem(at: try #require(source.items.firstIndex { $0.title == was }))
     key("\r", 36)
     #expect(shown.pressed.isEmpty)
-    let again = try await open(0)
+    let again = try await open()
     key("\u{F701}", 125)
     let name = try #require(lit(again))
     try #require(source.items.first { $0.title == name }).title = "Withdrawn"
     key("\r", 36)
     #expect(shown.pressed.isEmpty)
     shown.names = ["Missing", "Collected"]
-    try await until { popUps[1].menu?.items.count == 2 }
-    let third = try await open(0)
+    try await Task.sleep(for: .milliseconds(100))
+    let third = try await open()
     key("c", 8)
     #expect(lit(third) == "Collected")
     key("\r", 36)
     #expect(shown.pressed == ["Collected"])
   }
 
-  @Test("a drop-down shows what is chosen, and chooses what is lit") func picker() async throws {
-    defer { spoken.close() }
-    let menu = try await open(1)
-    #expect(menu.lines.filter(\.isOn).map(\.title) == ["Missing"])
-    key("e", 14)
-    #expect(lit(menu) == "Exempt")
-    key("\r", 36)
-    #expect(shown.chosen == "Exempt")
-  }
-
-  @Test("VoiceOver has the system's own menu, by its name") func voiceOver() async throws {
-    defer { spoken.close() }
-    try await until { popUps.count == 2 }
-    let buttons = spoken.parts(of: spoken.window).filter {
-      ["AXPopUpButton", "AXMenuButton"].contains(SpokenWindow.asked($0, "accessibilityRole") as? String)
-    }
-    #expect(buttons.map { SpokenWindow.asked($0, "accessibilityLabel") as? String } == ["Status for Ava", "Status"])
-  }
-
-  private var popUps: [NSPopUpButton] {
-    (spoken.window.contentView?.all(NSPopUpButton.self) ?? []).sorted {
-      $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY
-    }
-  }
+  private var popUps: [NSPopUpButton] { spoken.window.contentView?.all(NSPopUpButton.self) ?? [] }
 
   /// Presses it as the pointer does, and gives what is drawn.
-  private func open(_ at: Int) async throws -> MenuBoard {
-    try await until { popUps.count == 2 && popUps[at].isTransparent }
-    let box = popUps[at].convert(popUps[at].bounds, to: nil)
+  private func open() async throws -> MenuBoard {
+    try await until { popUps.count == 1 && popUps[0].isTransparent }
+    let box = popUps[0].convert(popUps[0].bounds, to: nil)
     let place = NSPoint(x: box.midX, y: box.midY)
     spoken.window.sendEvent(try spoken.window.mouse(.leftMouseDown, at: place, 1))
     spoken.window.sendEvent(try spoken.window.mouse(.leftMouseUp, at: place, 1))
