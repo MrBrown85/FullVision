@@ -38,7 +38,7 @@ struct BulkRow: View {
           width: widths.of(column.id), alignment: .leading)
       }
       Button(Labels.open) { model.page.desk.editAssessment(row.id) }
-        .buttonStyle(.plain).foregroundStyle(Look.link)
+        .buttonStyle(.bare).foregroundStyle(Look.link)
         .frame(height: Self.line)
         .accessibilityLabel("\(Labels.open) \(name)")
       Spacer(minLength: 0)
@@ -193,7 +193,7 @@ struct LeftBox: View {
   var body: some View {
     TextField(name, text: $typed)
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused($isIn)
       .onSubmit(end)
       .onExitCommand { typed = saved }

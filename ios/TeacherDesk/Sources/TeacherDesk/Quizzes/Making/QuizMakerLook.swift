@@ -133,7 +133,7 @@ struct QuizMadeRow<Words: View>: View {
         .background(Look.bg, in: .rect(cornerRadius: QuizCorner.box))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
   }
 }
 
@@ -162,7 +162,7 @@ struct QuizKey: View {
         .frame(width: 28, height: 28)
         .contentShape(.rect.inset(by: -10))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel(label)
     .accessibilityAddTraits(isRight ? .isSelected : [])
   }
@@ -183,7 +183,7 @@ struct QuizIcon: View {
         .background(isOver && !isOff ? Look.overlayHover : .clear, in: .rect(cornerRadius: Look.radiusSm))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .opacity(isOff ? 0.35 : 1)
     .disabled(isOff)
     .onHover { isOver = $0 }

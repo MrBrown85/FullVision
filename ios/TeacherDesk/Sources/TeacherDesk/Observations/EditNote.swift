@@ -173,7 +173,7 @@ struct EditNote: View {
       Button(Labels.delete, systemImage: "trash", role: .destructive) {
         acts.remove(edit.copy, followUps: card.followUps.list.count)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.danger)
       Text(Labels.editKeys).font(.system(size: Look.textXs)).foregroundStyle(Look.text3)
         .padding(.leading, Look.space2)
@@ -194,7 +194,7 @@ struct ShowWords: View {
   var body: some View {
     let does = isCovered ? Shared.show : Shared.hide
     Button(does, action: press)
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .font(.system(size: Look.textSm, weight: .semibold))
       .foregroundStyle(Look.link)
       .accessibilityLabel("\(does) Note About \(name)")

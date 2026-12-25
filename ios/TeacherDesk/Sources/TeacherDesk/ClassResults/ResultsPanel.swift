@@ -71,19 +71,19 @@ struct ResultsPanel: View {
         Spacer(minLength: 0)
         Button(Labels.close, systemImage: "xmark") { results.close() }
           .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
+          .buttonStyle(.quiet)
           .help(Labels.close)
       }
       Wrapping(across: Look.space2, down: Look.space2) {
         Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(page?.canGradeFromResults != true)
         Button(Labels.edit) { desk.editAssessment(work.assessmentId) }
         if !shown.prints.isEmpty {
           Button(shown.prints) { desk.openWork(WorkLink(classId: work.classId, print: work.assessmentId)) }
         }
       }
-      .buttonStyle(.bordered).controlSize(.large)
+      .buttonStyle(.outline).controlSize(.large)
     }
   }
 }

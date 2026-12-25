@@ -35,7 +35,7 @@ struct PieceName: View {
       )
       .labelsHidden()
       .accessibilityLabel("Who is on piece \(place + 1)")
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .italic(piece.isFromList && !isTyping)
       .focused(at, equals: .name(place))
       .onKeyPress(phases: .down) { keyed($0) }
@@ -62,7 +62,7 @@ struct PieceName: View {
             .background(index == lit ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain).focusable(false)
+        .buttonStyle(.bare).focusable(false)
       }
     }
     .padding(Look.space2)

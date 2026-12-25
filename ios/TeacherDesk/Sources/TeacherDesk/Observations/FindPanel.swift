@@ -27,7 +27,7 @@ struct FindPanel: View {
   var body: some View {
     VStack(spacing: 0) {
       TextField("\(Labels.searchTags)…", text: $typed)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .accessibilityLabel(Labels.searchTags)
         .padding(Look.space2)
       list.reads(Asked(typed: typed, version: model.desk.version)) {

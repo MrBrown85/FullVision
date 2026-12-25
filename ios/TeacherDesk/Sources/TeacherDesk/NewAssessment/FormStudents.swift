@@ -15,7 +15,7 @@ struct FormStudents: View {
       VStack(alignment: .leading, spacing: Look.space2) {
         HStack(spacing: Look.space3) {
           Button("\(students.button) ▾") { isChoosing.toggle() }.accessibilityLabel(students.button)
-          Picker(
+          Segments(
             Labels.howTogether,
             selection: Binding {
               students.way
@@ -23,7 +23,7 @@ struct FormStudents: View {
               model.did(.way, $0)
             }
           ) { ForEach(students.ways) { Text($0.name).tag($0.id) } }
-          .pickerStyle(.segmented).labelsHidden().fixedSize()
+          .labelsHidden().fixedSize()
         }
         FormNote(problem: model.problem(at: "students"), hint: isChoosing ? "" : students.names)
         if isChoosing { chooser }
@@ -118,7 +118,7 @@ private struct TeamsPart: View {
         Text(teams.title).bold()
         if !teams.said.isEmpty {
           Text(teams.said).lineLimit(1).spoken(teams.said)
-          Button(Shared.undo) { does(.undo) }.buttonStyle(.plain).foregroundStyle(Look.link)
+          Button(Shared.undo) { does(.undo) }.buttonStyle(.bare).foregroundStyle(Look.link)
         }
         Spacer(minLength: 0)
         Button(teams.deals) { does(.deal) }

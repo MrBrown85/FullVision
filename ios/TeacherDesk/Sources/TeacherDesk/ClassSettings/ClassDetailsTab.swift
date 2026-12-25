@@ -14,8 +14,7 @@ struct ClassDetailsTab: View {
       Section(Labels.classDetails) {
         box(Labels.className, .name)
         box(Labels.gradeLevel, .grade, example: Labels.gradeLevelExample)
-        Picker(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
-          .pickerStyle(.segmented)
+        Segments(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
         box(Labels.otherBlock, .block, example: Labels.otherBlockExample)
         box(Labels.description, .description, example: Labels.descriptionExample, lines: 2)
         box(Labels.lateWork, .lateWork, example: Labels.lateWorkExample, hint: Labels.lateWorkHint, lines: 2)

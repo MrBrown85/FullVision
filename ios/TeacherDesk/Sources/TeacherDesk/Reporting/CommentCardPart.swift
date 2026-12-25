@@ -44,15 +44,14 @@ struct CommentCard: View {
     if isAgain {
       Button(Labels.generateAgain, action: press).help(Labels.generateAgainTip)
     } else {
-      Button(Labels.generate, action: press).help(Labels.generateTip).buttonStyle(.borderedProminent)
+      Button(Labels.generate, action: press).help(Labels.generateTip).buttonStyle(.main)
     }
   }
 
   private func top(_ card: Rules.CommentOnCard) -> some View {
     Wrapping(across: 10, down: Look.space1) {
       if !card.tabs.isEmpty {
-        Picker(Labels.report, selection: tab(card)) { ForEach(card.tabs) { Text($0.name).tag($0.id) } }
-          .pickerStyle(.segmented)
+        Segments(Labels.report, selection: tab(card)) { ForEach(card.tabs) { Text($0.name).tag($0.id) } }
           .labelsHidden()
           .fixedSize()
       }
@@ -129,7 +128,7 @@ struct CommentCard: View {
           RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border, style: StrokeStyle(dash: [4]))
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
     } else {
       CommentWords(writing: writing, model: model, lit: model.visit.lit, picked: model.visit.picked)
         .padding(.horizontal, Look.space3)
@@ -173,7 +172,7 @@ struct NoticeLine<Buttons: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       Text(words).fixedSize(horizontal: false, vertical: true)
-      HStack(spacing: Look.space3) { buttons }.buttonStyle(.plain).fontWeight(.bold)
+      HStack(spacing: Look.space3) { buttons }.buttonStyle(.bare).fontWeight(.bold)
     }
     .onAppear { AccessibilityNotification.Announcement(words).post() }
     .spoken(words)
@@ -234,7 +233,7 @@ struct ChangeCard: View {
         Button(drawn.isGrade ? Labels.removeIt : Labels.useNew) {
           model.press { try await $0.changeTaken($1, change: drawn.change) }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .help(drawn.isGrade ? Labels.removeItTip : isApproved ? Labels.useNewApprovedTip : Labels.useNewTip)
       }
       .padding(.top, Look.space1)

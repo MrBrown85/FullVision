@@ -203,7 +203,7 @@ private struct OffersShown: View {
           .background(isLit ? Look.activeFill : .clear, in: .rect(cornerRadius: 5))
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityAddTraits(isLit ? .isSelected : [])
       }
     }

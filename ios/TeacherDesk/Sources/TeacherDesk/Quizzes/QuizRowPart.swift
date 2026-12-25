@@ -84,7 +84,7 @@ struct QuizRowPart: View {
       .background(isOverCount ? Look.overlayHover : .clear, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOverCount = $0 }
     .background {
       GeometryReader { room in
@@ -160,7 +160,7 @@ struct QuizName: View {
 
   var body: some View {
     Button(name) { model.open(student) }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.link)
       .pointerStyle(.link)
       .fixedSize()
@@ -285,7 +285,7 @@ private struct QuizObserve: View {
       VStack(alignment: .leading, spacing: Look.space1) {
         Text(Labels.observation).font(.system(size: Look.textSm, weight: .medium))
         TextField(Labels.observation, text: $text, axis: .vertical)
-          .labelsHidden().lineLimit(3...8).textFieldStyle(.roundedBorder)
+          .labelsHidden().lineLimit(3...8).textFieldStyle(.house)
       }
       HStack(spacing: Look.space2) {
         Spacer(minLength: 0)
@@ -294,7 +294,7 @@ private struct QuizObserve: View {
           model.act { [place, text] in try await $0.quizObserved(place, text: text) }
           dismiss()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .keyboardShortcut(.return)
         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }

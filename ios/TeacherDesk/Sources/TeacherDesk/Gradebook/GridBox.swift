@@ -108,7 +108,7 @@ struct GridCorner: View {
       .lineLimit(1)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(tip)
   }
 }

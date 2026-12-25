@@ -91,7 +91,7 @@ private struct SentenceLine: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .focused($hasKeyboard)
       .onChange(of: hasKeyboard) { light(hasKeyboard) }
       .pointerStyle(.horizontalText)
@@ -129,7 +129,7 @@ private struct SentenceLine: View {
     HStack(spacing: Look.space1) {
       Text("\(Labels.pronounsChanged) ·").help(Labels.pronounsChangedTip)
       Button(Labels.dismiss) { model.does { try await $0.pronounsDismissed($1, at: line.at) } }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .fontWeight(.semibold)
     }
     .font(.system(size: Look.textXs))
@@ -322,7 +322,7 @@ private struct Dragged: ViewModifier {
       .offset(y: isLifted ? drag.by : drag.moved[line.key] ?? 0)
       .shadow(color: .black.opacity(isLifted ? 0.2 : 0), radius: 12, y: 6)
       .zIndex(isLifted ? 1 : 0)
-      .animation(isLifted || isStill ? nil : .easeOut(duration: 0.2), value: drag.moved[line.key])
+      .animation(isLifted || isStill ? nil : Look.motionEase(0.2), value: drag.moved[line.key])
   }
 }
 

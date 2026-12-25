@@ -128,33 +128,6 @@ private struct StudentTop: View {
   }
 }
 
-/// A box to search in, with a way to clear it.
-struct SearchField: View {
-  let label: String
-  let hint: String
-  @Binding var text: String
-  var takesKeyboard = false
-  @FocusState private var hasKeyboard: Bool
-
-  var body: some View {
-    TextField(hint, text: $text)
-      .textFieldStyle(.roundedBorder)
-      .focused($hasKeyboard)
-      .accessibilityLabel(label)
-      .overlay(alignment: .trailing) {
-        if !text.isEmpty {
-          Button(Labels.clearSearch, systemImage: "xmark.circle.fill") { text = "" }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
-            .foregroundStyle(Look.text2)
-            .padding(.trailing, 6)
-        }
-      }
-      .onExitCommand { if text.isEmpty { hasKeyboard = false } else { text = "" } }
-      .onAppear { if takesKeyboard { hasKeyboard = true } }
-  }
-}
-
 /// A word or a count beside something.
 struct WordChip: View {
   enum Kind { case plain, own, up, done, warn }

@@ -38,6 +38,7 @@ public struct DeskSettings: View {
     .formStyle(.grouped)
     .frame(width: 500)
     .fixedSize(horizontal: false, vertical: true)
+    .deskLook()
     .task(id: desk.version) { account = try? await desk.door.readAccount() }
     .sheet(item: $changing) { change in
       ChangeSheet(change: change, desk: desk) { done = change }

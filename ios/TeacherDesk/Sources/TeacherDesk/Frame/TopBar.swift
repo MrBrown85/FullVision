@@ -10,7 +10,7 @@ struct TopBar: ToolbarContent {
     if desk.isDemo {
       ToolbarItem(placement: .navigation) { DemoMenu() }.sharedBackgroundVisibility(.hidden)
     }
-    ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }
+    ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) { SyncDot() }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
       Link(destination: Today.help) {
@@ -59,16 +59,13 @@ struct PageSwitcher: View {
   }
 
   var body: some View {
-    if isNarrow {
-      choices.pickerStyle(.menu)
-    } else {
-      choices.pickerStyle(.segmented)
-    }
-  }
-
-  private var choices: some View {
-    Picker("Page", selection: page) {
-      ForEach(Page.allCases) { Text($0.name).tag(Optional($0)) }
+    let choices = ForEach(Page.allCases) { Text($0.name).tag(Optional($0)) }
+    Group {
+      if isNarrow {
+        Picker("Page", selection: page) { choices }.pickerStyle(.menu)
+      } else {
+        Segments("Page", selection: page) { choices }
+      }
     }
     .labelsHidden()
     .fixedSize()
@@ -97,7 +94,7 @@ private struct SyncDot: View {
           .padding(Look.space2)
           .contentShape(.circle)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .allowsHitTesting(saving.state == .problem)
       .help(words)
       .accessibilityLabel(words)

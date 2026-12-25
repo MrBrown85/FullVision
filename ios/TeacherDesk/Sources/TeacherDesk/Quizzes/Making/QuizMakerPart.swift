@@ -245,7 +245,7 @@ struct QuizOpenCard<Content: View, Foot: View>: View {
       HStack(alignment: .center, spacing: Look.space4) {
         foot
         Spacer(minLength: 0)
-        Button(Labels.done, systemImage: "checkmark", action: close).buttonStyle(.borderedProminent)
+        Button(Labels.done, systemImage: "checkmark", action: close).buttonStyle(.main)
       }
     }
     .padding(Look.space4)
@@ -274,7 +274,7 @@ struct QuizField<Content: View>: View {
           .foregroundStyle(isGroup ? Look.text : Look.text2)
           .accessibilityHidden(true)
       }
-      content.labelsHidden().textFieldStyle(.roundedBorder)
+      content.labelsHidden().textFieldStyle(.house)
         .environment(\.stopHere, !problem.isEmpty && stop?.words == problem ? stop : nil)
       if isWanted, !problem.isEmpty { QuizChip(words: problem) } else { FormNote(problem: problem) }
     }
@@ -292,7 +292,7 @@ struct QuizAdd: View {
       UnderlinedWords(words: "+ \(words)").font(.system(size: Look.textSm, weight: .medium)).frame(minHeight: 44)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain).foregroundStyle(Look.link)
+    .buttonStyle(.bare).foregroundStyle(Look.link)
     .pointerStyle(.link)
   }
 }
@@ -324,7 +324,7 @@ struct QuizChoose: View {
         Text(label)
         if !isShort { Spacer(minLength: 0) }
       }
-      Picker(
+      Segments(
         label,
         selection: Binding {
           chosen
@@ -332,7 +332,6 @@ struct QuizChoose: View {
           choose($0)
         }
       ) { ForEach(choices, id: \.id) { Text($0.name).tag($0.id) } }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }

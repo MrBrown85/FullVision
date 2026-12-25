@@ -64,7 +64,7 @@ struct QuizMakerSide: View {
       )
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { over = $0 ? row.id : over == row.id ? nil : over }
     .lands(maker.asks(.evidence(row.id))) { maker.list(.only, row.id) }
     .accessibilityLabel(row.spoken)
@@ -130,7 +130,7 @@ private struct QuizSettingRows: View {
         .frame(minHeight: 48)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityAddTraits(open == id ? .isSelected : [])
       if open == id || isKept {
         VStack(alignment: .leading, spacing: Look.space2) { content() }.padding(.bottom, Look.space3)

@@ -102,7 +102,7 @@ struct TimelinePart: View {
         .scaleEffect(at == mark.key ? 1.25 : 1)
         .contentShape(.rect.inset(by: -4))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .focusable(false)
     .position(place(mark, width))
     .onHover { isOver in

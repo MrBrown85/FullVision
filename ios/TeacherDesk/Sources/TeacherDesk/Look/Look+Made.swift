@@ -82,9 +82,11 @@ extension Look {
   static let mark2Tint = colour(0xC07A00, 0.1, dark: 0xC07A00, 0.1)
   static let mark3Tint = colour(0x2E7D32, 0.1, dark: 0x2E7D32, 0.1)
   static let mark4Tint = colour(0x1565C0, 0.12, dark: 0x1565C0, 0.12)
+  static let mark1Soft = colour(0xFEE2E2, 1, dark: 0xFF453A, 0.2)
   static let mark2Soft = colour(0xF3ECDA, 1, dark: 0xDDA854, 0.2)
   static let mark3Soft = colour(0xDDE9DE, 1, dark: 0x6BAE70, 0.2)
   static let mark4Soft = colour(0xDAEAEE, 1, dark: 0x5AA0AE, 0.2)
+  static let mark1Words = colour(0x991B1B, 1, dark: 0xFF6961, 1)
   static let mark2Words = colour(0x7A5A1E, 1, dark: 0xE5BC72, 1)
   static let mark3Words = colour(0x365C3A, 1, dark: 0x82C487, 1)
   static let mark4Words = colour(0x2A5868, 1, dark: 0x78B8C6, 1)
@@ -96,6 +98,7 @@ extension Look {
   static let controlFill = colour(0x767680, 0.12, dark: 0x767680, 0.12)
   static let controlFillHover = colour(0x767680, 0.16, dark: 0x767680, 0.16)
   static let pressedFill = colour(0x0A6CFF, 0.1, dark: 0x0A6CFF, 0.1)
+  static let shadowPanel = [Shade(colour(0x000000, 0.16, dark: 0x000000, 0.16), y: 10, blur: 30, spread: 0), Shade(colour(0x000000, 0.09, dark: 0xFFFFFF, 0.1), y: 0, blur: 0, spread: 0.5)]
   static let focusBannerBg = colour(0xE8F0FE, 1, dark: 0x0A84FF, 0.12)
   static let focusBannerBorder = colour(0xC4D7F2, 1, dark: 0x0A84FF, 0.25)
   static let sectionHover = colour(0xF0EDE4, 1, dark: 0xFFFFFF, 0.06)
@@ -137,9 +140,9 @@ extension Look {
   static let partNext = colour(0x0F7B83, 1, dark: 0x0F7B83, 1)
   static let partClass = colour(0x5B5B60, 1, dark: 0x5B5B60, 1)
   static let partYours = colour(0x44546A, 1, dark: 0x44546A, 1)
-  static let shadowSm: [Shade] = [.init(down: 1, blur: 1.5, 0.08, dark: 0.3), .init(down: 1, blur: 1, 0.04, dark: 0.2)]
-  static let shadowMd: [Shade] = [.init(down: 4, blur: 6, 0.08, dark: 0.3), .init(down: 2, blur: 2, 0.04, dark: 0.2)]
-  static let shadowLg: [Shade] = [.init(down: 8, blur: 16, 0.12, dark: 0.4), .init(down: 4, blur: 4, 0.04, dark: 0.2)]
+  static let shadowSm = [Shade(colour(0x000000, 0.08, dark: 0x000000, 0.3), y: 1, blur: 3, spread: 0), Shade(colour(0x000000, 0.04, dark: 0x000000, 0.2), y: 1, blur: 2, spread: 0)]
+  static let shadowMd = [Shade(colour(0x000000, 0.08, dark: 0x000000, 0.3), y: 4, blur: 12, spread: 0), Shade(colour(0x000000, 0.04, dark: 0x000000, 0.2), y: 2, blur: 4, spread: 0)]
+  static let shadowLg = [Shade(colour(0x000000, 0.12, dark: 0x000000, 0.4), y: 8, blur: 32, spread: 0), Shade(colour(0x000000, 0.04, dark: 0x000000, 0.2), y: 4, blur: 8, spread: 0)]
   static let text2xs: CGFloat = 12
   static let textXs: CGFloat = 12
   static let textSm: CGFloat = 13
@@ -172,4 +175,5 @@ extension Look {
   static let motionPanel: Double = 0.24
   static func motionEase(_ seconds: Double) -> Animation { .timingCurve(0.2, 0.7, 0.2, 1, duration: seconds) }
   static func motionEaseIn(_ seconds: Double) -> Animation { .timingCurve(0.4, 0, 1, 1, duration: seconds) }
+  static let controlH: CGFloat = 32
 }

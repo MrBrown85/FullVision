@@ -29,7 +29,7 @@ struct WorkPart: View {
           ForEach(tab.cards) { WorkCardCell(card: $0, model: model, studentId: studentId).transition(.opacity) }
         }
         // They slide to their new places. With Reduce Motion they fade.
-        .animation(isStill ? nil : .easeOut(duration: Look.motionBase), value: tab.cards.map(\.id))
+        .animation(isStill ? nil : Look.motionEase(Look.motionBase), value: tab.cards.map(\.id))
         if tab.cards.isEmpty {
           Text(Labels.noWorkMatches)
             .foregroundStyle(Look.text2)
@@ -73,11 +73,10 @@ struct WorkPart: View {
         .labelsHidden()
         .fixedSize()
       }
-      Picker(Labels.sort, selection: $visit.picks.sort) {
+      Segments(Labels.sort, selection: $visit.picks.sort) {
         Text(Labels.newestFirst).tag(Rules.WorkSort.new)
         Text(Labels.oldestFirst).tag(Rules.WorkSort.old)
       }
-      .pickerStyle(.segmented)
       .fixedSize()
     }
   }
@@ -124,7 +123,7 @@ private struct WorkCardCell: View {
       .shadow(color: .black.opacity(isOver ? 0.12 : 0), radius: 6, y: 3)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel([card.title, card.day, card.mark].filter { !$0.isEmpty }.joined(separator: ", "))
     .accessibilityHint(card.isDraft ? Labels.draftTip : "")
     .focused($isAt)

@@ -88,7 +88,7 @@ struct MethodCard: View {
       .background(isOn ? Look.activeLight : .clear)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 

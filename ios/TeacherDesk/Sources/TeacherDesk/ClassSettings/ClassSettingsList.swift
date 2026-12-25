@@ -49,7 +49,7 @@ struct ClassSettingsList: View {
         Spacer()
         Button(Labels.restore) { isRestoring = true }
       }
-      .buttonStyle(.link)
+      .buttonStyle(.blueWords)
       .font(.system(size: Look.textSm))
       .foregroundStyle(Look.link)
       .padding(.horizontal, Look.space4)

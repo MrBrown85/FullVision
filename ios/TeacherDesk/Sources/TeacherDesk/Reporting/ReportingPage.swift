@@ -107,14 +107,12 @@ struct ReportingBar<Tools: View>: View {
   }
 
   private var tabs: some View {
-    Picker(Labels.tabs, selection: Bindable(desk).isPrintingReports) {
-      Text(Labels.writeComments).tag(false)
-      Text(Labels.printReports).tag(true)
+    Segments(Labels.tabs, selection: Bindable(desk).isPrintingReports) {
+      Text(Labels.writeComments).help(Labels.writeCommentsTip).tag(false)
+      Text(Labels.printReports).help(Labels.printReportsTip).tag(true)
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
-    .background(SegmentTips(tips: [Labels.writeCommentsTip, Labels.printReportsTip]))
   }
 }
 
@@ -150,7 +148,7 @@ private struct CommentTools: View {
     } label: {
       Text(model.isDone ? Labels.toPrint : Labels.approve).frame(minWidth: 144)
     }
-    .buttonStyle(.borderedProminent)
+    .buttonStyle(.main)
     .keyboardShortcut(model.canApproveByKey ? KeyboardShortcut(.return, modifiers: .command) : nil)
     .help(model.isDone ? Labels.toPrintTip : Labels.approveTip)
   }

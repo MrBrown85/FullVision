@@ -94,11 +94,10 @@ private struct Forms: View {
       steps.show($0)
     }
     VStack(spacing: 0) {
-      Picker("Sign in or sign up", selection: card) {
+      Segments("Sign in or sign up", selection: card) {
         Text("Sign In").tag(SignInSteps.Card.signIn)
         Text("Sign Up").tag(SignInSteps.Card.signUp)
       }
-      .pickerStyle(.segmented)
       .buttonSizing(.flexible)
       .labelsHidden()
       .controlSize(.large)

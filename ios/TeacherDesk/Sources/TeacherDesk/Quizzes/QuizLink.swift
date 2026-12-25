@@ -76,7 +76,7 @@ struct QuizLine: View {
         Button(line.words) {
           desk.openQuiz(QuizLink(classId: classId, id: id, onlyChanged: line.onlyChanged, show: show))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .foregroundStyle(Look.link)
         .fontWeight(.semibold)
         .pointerStyle(.link)

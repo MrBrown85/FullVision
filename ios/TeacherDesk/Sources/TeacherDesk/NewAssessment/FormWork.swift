@@ -56,7 +56,7 @@ struct FormStudentWork: View {
     -> some View
   {
     LabeledContent(question) {
-      Picker(
+      Segments(
         question,
         selection: Binding {
           isOn
@@ -67,7 +67,7 @@ struct FormStudentWork: View {
         Text(names.0).tag(false)
         Text(names.1).tag(true)
       }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
     }
   }
 

@@ -23,7 +23,7 @@ struct GoalsPart: View {
             model.visit.isRestOpen = true
             isAtFirst = true
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
         }
       }
       VStack(alignment: .leading, spacing: 0) {
@@ -280,7 +280,7 @@ private struct WordsBox<More: View>: View {
         }, prompt: Text(placeholder), axis: .vertical
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .font(.system(size: Look.textMd))
       .lineLimit(3...10)
       .focused($isIn)
@@ -291,7 +291,7 @@ private struct WordsBox<More: View>: View {
       }
       .onExitCommand(perform: leave)
       HStack(spacing: Look.space2) {
-        Button(Labels.save, action: keep).buttonStyle(.borderedProminent)
+        Button(Labels.save, action: keep).buttonStyle(.main)
         Button(Shared.cancel, action: leave)
         more
       }

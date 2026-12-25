@@ -107,7 +107,7 @@ struct WorkChips: View {
           } label: {
             Chip(words: same.words, ink: Look.noticeText, fill: Look.noticeBg)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(same.tip)
         }
       }
@@ -128,7 +128,7 @@ struct WorkChips: View {
     if let chip = says.chip {
       if !work.isBeside, says.isIn {
         Button(action: work.open) { Chip(words: chip.words) }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(chip.line)
           .accessibilityLabel(chip.line)
       } else {
@@ -137,7 +137,7 @@ struct WorkChips: View {
         } label: {
           Chip(words: chip.words)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(chip.line)
         .accessibilityLabel(chip.line)
         .popover(isPresented: $isTelling, arrowEdge: .bottom) { Text(chip.line).padding(Look.space3) }

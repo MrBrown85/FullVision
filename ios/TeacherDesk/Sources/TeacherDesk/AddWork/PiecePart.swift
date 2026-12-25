@@ -178,7 +178,7 @@ private struct PiecePart: View {
         Button(isTurning ? "Turning page \(no)" : "Turn page \(no)", systemImage: "rotate.right") {
           model.split(.turn, sheet.no)
         }
-        .labelStyle(.iconOnly).buttonStyle(.borderless).help(Labels.turn).disabled(isTurning)
+        .labelStyle(.iconOnly).buttonStyle(.quiet).help(Labels.turn).disabled(isTurning)
         .modifier(stop("turn\(no)") { if !isTurning { model.split(.turn, sheet.no) } })
         PageMenu(no: sheet.no, piece: piece, isTurning: split.isTurningEvery, model: model) { see(sheet.no) }
       }
@@ -275,7 +275,7 @@ private struct SheetOut: View {
         Text(Labels.blankOut).font(.system(size: Look.text2xs)).foregroundStyle(Look.text2)
       }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.keepPage)
     .accessibilityLabel("Page \(Int(no)), blank, left out. Keep it.")
   }

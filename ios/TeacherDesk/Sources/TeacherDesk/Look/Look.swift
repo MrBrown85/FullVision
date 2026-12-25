@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The house look (docs/design.md), from the web's own tokens (Look+Made.swift). Apple's controls keep Apple's look.
+/// The house look (docs/design.md), from the web's own tokens (Look+Made.swift).
 enum Look {
   /// One of a shadow's layers: how far it falls, its blur, and its strength by day and by night.
   struct Shade {
@@ -43,7 +43,7 @@ enum Look {
   }
   static func markWords(_ level: Double) -> Color {
     switch level {
-    case 1: score1Text  // --mark-1-words
+    case 1: mark1Words
     case 2: mark2Words
     case 3: mark3Words
     case 4: mark4Words
@@ -52,7 +52,7 @@ enum Look {
   }
   static func markSoft(_ level: Double) -> Color {
     switch level {
-    case 1: score1Bg
+    case 1: mark1Soft
     case 2: mark2Soft
     case 3: mark3Soft
     case 4: mark4Soft

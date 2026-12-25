@@ -130,7 +130,7 @@ private struct QuizBar: View {
   }
 
   private var views: some View {
-    Picker(
+    Segments(
       Labels.gradeThis,
       selection: Binding {
         page.view
@@ -138,7 +138,6 @@ private struct QuizBar: View {
         model.open($0)
       }
     ) { ForEach(page.views, id: \.id) { Text($0.name).tag($0.id) } }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
@@ -162,7 +161,7 @@ private struct QuizBar: View {
     }
     if !bar.confirm.isEmpty {
       Button(bar.confirm, systemImage: "checkmark") { model.confirm() }
-        .buttonStyle(.borderedProminent).fixedSize()
+        .buttonStyle(.main).fixedSize()
     }
   }
 }

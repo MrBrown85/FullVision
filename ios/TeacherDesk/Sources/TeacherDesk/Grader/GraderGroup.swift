@@ -141,7 +141,7 @@ private struct MemberRow: View {
   @ViewBuilder private var name: some View {
     if member.isSeparate {
       Button(member.name) { grader.go(to: member.studentId) }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
         .font(.system(size: Look.textBase, weight: .semibold))
     } else {
       Text(member.name).font(.system(size: Look.textBase)).lineLimit(1).help(member.name)
