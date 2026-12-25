@@ -207,7 +207,9 @@ struct StudentTabsTests {
 
   // AA1 AB1 AB2 AB5: the student's own page, with only what was returned. A press on Hand In changes nothing kept.
   @Test func viewAsStudentShowsTheirPageAndSavesNothing() async throws {
-    let model = try await model()
+    // Demo Mode writes its sample bulletins, and who has seen them, the first time they are read: here before the first
+    // look, so nothing about them may change after it.
+    let model = try await model(try await PageInWindow.demoDesk(mac, setUp: "seedDemoBulletins()"))
     let store = model.desk.store
     model.preview()
     let preview = try #require(model.previewing)
@@ -224,6 +226,7 @@ struct StudentTabsTests {
     // Without the time this copy of the app last said it is the one that saves, which moves by itself.
     func kept() -> [String: String] { store.all(startingWith: "").filter { $0.key != "fv-sync-owner-v1" } }
     let before = kept()
+    #expect(before["gb-bulletins-sci8"] != nil)
     _ = try await preview.view.evaluateJavaScript(
       "[...document.querySelectorAll('.ps-screen button')].find(one => /Hand In/.test(one.textContent))?.click(); 0")
     try await Task.sleep(for: .milliseconds(300))
