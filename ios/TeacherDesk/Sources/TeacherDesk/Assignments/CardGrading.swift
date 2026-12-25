@@ -35,6 +35,7 @@ struct CardGrading: View {
     .task(id: asked) { await model.readGrading(card) }
     .onChange(of: at) { was, now in
       if case .box(let left) = was { model.boxes.leave(left) }
+      if case .box(let here) = now { model.boxes.leaveAll(but: here) } else { model.boxes.leaveAll(but: nil) }
       model.keyboard = now.map { CardPlace(id: card.id, at: $0) }
     }
     .onChange(of: model.grading[card.id]?.blocks.first?.studentId) { carry() }
