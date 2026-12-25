@@ -170,7 +170,7 @@ private struct WorkCards: View {
   }
 
   private func head(_ key: String, _ name: String, _ press: @escaping () -> Void) -> FoldHead {
-    FoldHead(key: key, name: name, at: $at, go: go) {
+    FoldHead(key: key, name: name, at: $at, hasKeyboard: at == key, go: go) {
       at = key
       press()
     }
@@ -213,7 +213,7 @@ private struct WorkCards: View {
     WorkCardPart(
       card: card, level: level, model: model, isLoose: isLoose,
       head: head(card.key, card.title) { model.press(card) },
-      place: CardStand(card, in: model, hasKeyboard: at == card.key)
+      place: CardStand(card, in: model)
     )
     .equatable()
     .opacity(isFaded(card) ? 0.35 : 1)
@@ -282,21 +282,33 @@ struct FoldHead: ViewModifier {
   let key: String
   let name: String
   let at: FocusState<String?>.Binding
+  let hasKeyboard: Bool
   let go: (_ way: Int, _ from: String) -> KeyPress.Result
   let press: () -> Void
+  /// It was clicked: the keyboard is on it, and its ring waits for the next key, as on the web.
+  @State private var isByMouse = false
 
   func body(content: Content) -> some View {
     content
       .contentShape(.rect)
-      .onTapGesture(perform: press)
+      .onTapGesture {
+        isByMouse = true
+        press()
+      }
       .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusSm))
       .focusable()
       .focused(at, equals: key)
+      .onKeyPress(phases: .down) { _ in
+        isByMouse = false
+        return .ignored
+      }
       .onKeyPress(keys: [.return, .space], phases: .down) { _ in
         press()
         return .handled
       }
       .onKeyPress(keys: [.upArrow, .downArrow]) { key in go(key.key == .upArrow ? -1 : 1, self.key) }
+      .focusEffectDisabled(isByMouse)
+      .onChange(of: hasKeyboard) { if !hasKeyboard { isByMouse = false } }
       .id(key)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(name)
