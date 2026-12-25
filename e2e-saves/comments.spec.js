@@ -171,6 +171,54 @@ test('a note for the report is saved as typed, up to 300 characters (G28)', asyn
   await expect.poll(async () => (await database.rows('score', holds))[0].report_note).toBe(text);
 });
 
+for (const { line, first, stored } of [
+  {
+    line: 'Closing Sentence',
+    first: 'Come by at lunch.',
+    stored: async database => (await database.rows('report_config', { course_id: database.course }))[0],
+  },
+  {
+    line: 'Late Work Line',
+    first: 'Late work is fine.',
+    stored: async database => (await database.rows('course', { id: database.course }))[0],
+  },
+])
+  test(`the class’s ${line} opened and saved with nothing typed leaves the other device’s newer one (J14 A18)`, async ({
+    page,
+    database,
+    otherDevice,
+  }) => {
+    const newer = `Newer words ${fresh()}.`;
+    const read = async () => JSON.stringify(await stored(database));
+    const editor = async on => {
+      await openComment(on, database, 'Dev', 5);
+      await open(on, 'For the Class');
+      const fact = box(on, 'For the Class').locator('[data-fact]', { hasText: line });
+      await fact.getByRole('button', { name: /^(Change|\+ .+ for the Class)$/ }).click();
+      return fact;
+    };
+    const mine = await editor(page);
+    await mine.getByRole('textbox').fill(first);
+    await page.keyboard.press('Enter');
+    await expect.poll(read).toContain(first);
+    // Open here, with the words as they are, while the other device changes them.
+    await button(mine, 'Change').click();
+    await expect(mine.getByRole('textbox')).toHaveValue(first);
+    const other = await otherDevice();
+    await (await editor(other)).getByRole('textbox').fill(newer);
+    await other.keyboard.press('Enter');
+    await expect.poll(read).toContain(newer);
+    await button(mine, 'Save for Class').click();
+    await expect(mine.getByRole('textbox')).toHaveCount(0);
+    await button(mine, 'Change').click();
+    await page.keyboard.press('Enter');
+    // A save of this page's that comes after: whatever the line sent has landed by then.
+    await page.getByRole('slider', { name: 'Takes Part', exact: true }).press('3');
+    const rating = { p_enrollment_id: await database.student('Dev'), p_term: 5 };
+    await expect.poll(async () => (await ratingOf(database, rating))?.habits).toMatchObject({ part: 3 });
+    expect(await read()).toContain(newer);
+  });
+
 /** Keeps a sentence of the teacher's own, from the Comment Bank's sheet. */
 async function keepSentence(page, text) {
   await open(page, 'Next Step');
