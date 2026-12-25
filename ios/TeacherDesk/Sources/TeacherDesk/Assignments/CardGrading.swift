@@ -86,7 +86,8 @@ struct CardGrading: View {
           VStack(spacing: 0) {
             // A wide grey band says plainly where one student ends and the next begins.
             if block.studentId != open.blocks.first?.studentId { Look.surface2.frame(height: Look.space2) }
-            BlockPart(block: block, open: open, id: card.id, model: model, at: $at).equatable()
+            BlockPart(
+              block: block, fills: open.fills, checklistsOpen: open.checklistsOpen, id: card.id, model: model, at: $at)
           }
         }
       }

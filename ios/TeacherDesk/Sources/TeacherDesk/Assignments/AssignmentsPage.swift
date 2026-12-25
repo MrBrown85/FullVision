@@ -204,10 +204,11 @@ private struct WorkCards: View {
   }
 
   private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel, isLoose: Bool) -> some View {
-    WorkCardPart(
-      card: card, level: level, model: model, isLoose: isLoose,
-      head: head(card.key, card.title) { model.press(card) },
-      place: CardStand(card, in: model)
+    CardIfChanged(
+      part: WorkCardPart(
+        card: card, level: level, model: model, isLoose: isLoose,
+        head: head(card.key, card.title) { model.press(card) },
+        place: CardStand(card, in: model))
     )
     .equatable()
     .opacity(isFaded(card) ? 0.35 : 1)

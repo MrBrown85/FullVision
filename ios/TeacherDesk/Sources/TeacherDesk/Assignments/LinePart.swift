@@ -9,7 +9,7 @@ private typealias Labels = Rules.AssignmentsLabels
 struct LinePart: View {
   let row: Rules.CardRow
   let line: Rules.CardLine
-  let open: Rules.OpenCard
+  let checklistsOpen: Bool
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
@@ -19,12 +19,12 @@ struct LinePart: View {
   @State private var isNoting = false
 
   private var cell: Door.Cell { model.cell(id, line.studentId) }
-  /// As it is at a press: this row is drawn again only when it changes itself.
-  private var now: Rules.OpenCard { model.grading[id] ?? open }
+  /// The card's students as they are at a press, which may be after this row was drawn.
+  private var blocks: [Rules.WorkBlock] { model.grading[id]?.blocks ?? [] }
   private var focus: CardFocus { .row(line.studentId, row.rowId) }
   /// Its comments have their boxes.
   private var isWriting: Bool { line.isSinglePoint || isNoting }
-  private var isListOpen: Bool { !line.checklist.isEmpty && open.checklistsOpen != isFlipped }
+  private var isListOpen: Bool { !line.checklist.isEmpty && checklistsOpen != isFlipped }
 
   var body: some View {
     let row =
@@ -169,7 +169,7 @@ struct LinePart: View {
     CardComment(comment: comment, box: boxOf(comment), hasLabel: line.isSinglePoint, model: model, at: at) {
       // Return goes to the next row, and from the last to the Overall Comment.
       isNoting = false
-      let block = now.blocks.first { $0.everyRow.contains { rows in lines(rows).contains(focus) } }
+      let block = blocks.first { $0.everyRow.contains { rows in lines(rows).contains(focus) } }
       let own = block?.everyRow.flatMap(lines) ?? []
       if own.last == focus, let block {
         at.wrappedValue = .box(CardBox(cell: model.cell(id, block.studentId), what: .comment))
@@ -226,7 +226,7 @@ struct LinePart: View {
   /// To the next open row of the card, or the one before.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
-    let rows = now.blocks.flatMap { $0.everyRow.flatMap(lines) }
+    let rows = blocks.flatMap { $0.everyRow.flatMap(lines) }
     guard let now = rows.firstIndex(of: focus), rows.indices.contains(now + by) else { return .handled }
     at.wrappedValue = rows[now + by]
     return .handled
@@ -269,13 +269,5 @@ struct SmallPill: ButtonStyle {
       .opacity(configuration.isPressed ? 0.7 : 1)
       .contentShape(.rect)
       .onHover { isOver = $0 }
-  }
-}
-
-/// A level given on one line draws only that line again.
-extension LinePart: @MainActor Equatable {
-  static func == (was: LinePart, now: LinePart) -> Bool {
-    was.line == now.line && was.row == now.row && was.id == now.id && was.model === now.model
-      && was.open.checklistsOpen == now.open.checklistsOpen
   }
 }
