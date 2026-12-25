@@ -10,6 +10,7 @@ struct WorkBar: View {
   let side: Rules.GraderWorkSide
   let grader: Grader
   @State private var said = ""
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   private var look: WorkLook { grader.work.look }
 
@@ -26,8 +27,11 @@ struct WorkBar: View {
         }
         .modifier(OnBar())
       }
-      if look.isDown, let shown = side.markUp { MarkTray(look: look, shown: shown) }
+      if look.isDown, let shown = side.markUp {
+        MarkTray(look: look, shown: shown).transition(.move(edge: .top).combined(with: .opacity)).zIndex(-1)
+      }
     }
+    .animation(isStill ? nil : Look.easeOut(0.18), value: look.isDown)
     .padding(.top, Look.space3)
     .padding(.horizontal, Look.space3)
   }
@@ -145,9 +149,7 @@ private struct OnBar: ViewModifier {
   func body(content: Content) -> some View {
     content
       .padding(Look.space1)
-      .background(.regularMaterial, in: .rect(cornerRadius: Look.radius))
-      .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.dividerStrong) }
-      .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
+      .onSurface(Look.radius, Look.shadowMd, edge: Look.dividerStrong, fill: Look.surface.opacity(0.94))
   }
 }
 

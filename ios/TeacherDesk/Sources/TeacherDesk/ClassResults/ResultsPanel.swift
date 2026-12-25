@@ -19,20 +19,14 @@ struct ResultsPanel: View {
       if let shown = results.shown, let work = results.work {
         VStack(alignment: .leading, spacing: 22) {
           top(shown, work)
-          ResultsBand(shown: shown)
+          ResultsBand(shown: shown, isWide: isWide)
           if let rows = shown.rows { ResultsRows(rows: rows, results: results, isWide: isWide) }
           if let spread = shown.spread { ScoreSpread(spread: spread, results: results) }
           if let reading = shown.reading { ReadingWindows(reading: reading, results: results, isWide: isWide) }
           if let questions = results.questions {
             QuestionResults(shown: questions, isWide: isWide) { results.open(question: $0) }
           }
-          ForEach(shown.lists, id: \.key) { list in
-            ResultsList(
-              list: list, clear: list.key == shown.picked ? { results.pick(nil) } : nil,
-              mark: { page?.markUnmarked($0) }, observe: { page?.observeListed($0) })
-          }
-          if let names = shown.names { FoldedNames(names: names) }
-          if let seen = shown.seen { ObservationsSeen(seen: seen) }
+          lists(shown)
         }
         .padding(Look.space6)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,6 +47,39 @@ struct ResultsPanel: View {
       return .handled
     }
     .task(id: results.opening) { isOnTitle = results.openOn != nil }
+  }
+
+  /// Whom to follow up with on the left, and what has been written on the right (web/Lists.tsx, BenchmarkResults.tsx).
+  /// For work that is done or not, a list for each way of not having done it, side by side, and the rest under a line.
+  @ViewBuilder private func lists(_ shown: Rules.ResultsShown) -> some View {
+    let isDone = !shown.completion.isEmpty
+    let isReading = shown.reading != nil
+    if isDone {
+      InColumns(isWide: isWide, gap: shown.lists.count > 2 ? Look.space6 : Look.space8) {
+        ForEach(shown.lists, id: \.key) { list($0, shown) }
+      }
+      if let names = shown.names { FoldedNames(names: names).underLine() }
+      if let seen = shown.seen { ObservationsSeen(seen: seen).underLine() }
+    } else {
+      let left = shown.lists.filter { !(isReading && $0.key == "down") }
+      InColumns(isWide: isWide, gap: Look.space8) {
+        if !left.isEmpty {
+          VStack(alignment: .leading, spacing: 22) { ForEach(left, id: \.key) { list($0, shown) } }
+        }
+        VStack(alignment: .leading, spacing: 22) {
+          ForEach(shown.lists.filter { isReading && $0.key == "down" }, id: \.key) { list($0, shown) }
+          if let names = shown.names { FoldedNames(names: names) }
+          if let seen = shown.seen { ObservationsSeen(seen: seen) }
+        }
+        if isWide, left.isEmpty { Color.clear.frame(height: 0) }
+      }
+    }
+  }
+
+  private func list(_ list: Rules.StudentsListed, _ shown: Rules.ResultsShown) -> some View {
+    ResultsList(
+      list: list, clear: list.key == shown.picked ? { results.pick(nil) } : nil,
+      mark: { page?.markUnmarked($0) }, observe: { page?.observeListed($0) })
   }
 
   private func top(_ shown: Rules.ResultsShown, _ work: Rules.Work) -> some View {
@@ -85,6 +112,29 @@ struct ResultsPanel: View {
       }
       .buttonStyle(.bordered).controlSize(.large)
     }
+  }
+}
+
+/// Side by side where there is room, each as wide as the next, or one under another (web/Section.tsx, Columns).
+struct InColumns<Content: View>: View {
+  let isWide: Bool
+  let gap: CGFloat
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    let layout =
+      isWide
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: gap))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: 22))
+    layout {
+      Group { content }.frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+  }
+}
+
+extension View {
+  fileprivate func underLine() -> some View {
+    padding(.top, 18).overlay(alignment: .top) { Look.dividerSubtle.frame(height: 1) }
   }
 }
 

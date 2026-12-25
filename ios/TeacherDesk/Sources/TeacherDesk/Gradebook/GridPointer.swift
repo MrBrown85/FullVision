@@ -3,6 +3,16 @@ import TeacherKit
 
 /// What the pointer is on in the grid, and the row, column and button it lights there.
 extension GridScroll {
+  /// What Show dims fades, as on the web.
+  func fadeDims() {
+    for part in [cells, people] as [NSView] {
+      let fade = CATransition()
+      (fade.type, fade.duration) = (.fade, Look.durationMicro)
+      part.layer?.add(fade, forKey: "dims")
+      part.needsDisplay = true
+    }
+  }
+
   /// Where a score is on the screen. Nil out of sight.
   func onScreen(_ chosen: Chosen) -> NSRect? {
     guard let window, let place = shown.place(of: chosen) else { return nil }

@@ -53,20 +53,10 @@ struct GradebookPage: View {
     }
     // SwiftUI counts the student list's width in this page's least, and again beside it: a small window would not fit.
     .frame(minWidth: 0)
-    .inspector(
-      isPresented: Binding {
-        model.results.openOn != nil
-      } set: { isOpen in
-        if !isOpen { model.results.close() }
-      }
-    ) {
-      ResultsPanel(results: model.results, page: model)
-        .modifier(FadesIn(isOpen: model.results.openOn != nil, isStill: isStill))
-        .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
-    }
+    .resultsBeside(model.results, model)
     // For the boxes on the page, and in the sheets over it.
     .modifier(HearsUndo())
-    // SwiftUI slides it even under Reduce Motion.
+    // Nothing slides under Reduce Motion.
     .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(\.findStudents) { isSearching = true }
   }
@@ -183,21 +173,6 @@ struct GradebookPage: View {
   }
 }
 
-/// Under Reduce Motion, what opens fades in where it is.
-private struct FadesIn: ViewModifier {
-  let isOpen: Bool
-  let isStill: Bool
-  @State private var isIn = false
-
-  func body(content: Content) -> some View {
-    content
-      .opacity(isIn || !isStill ? 1 : 0)
-      .onChange(of: isOpen, initial: true) {
-        withAnimation(.easeOut(duration: Look.durationNormal)) { isIn = isOpen }
-      }
-  }
-}
-
 /// All, and each kind of work with something waiting. A press on the one that is on goes back to All.
 private struct ShowControl: View {
   let shows: [Rules.SheetShow]
@@ -256,8 +231,7 @@ private struct EmptyGradebook: View {
     }
     .padding(Look.space6)
     .frame(maxWidth: 440)
-    .background(Look.surface, in: .rect(cornerRadius: Look.radius))
-    .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+    .onSurface(Look.radius, Look.shadowSm)
     .padding(Look.space3)
   }
 

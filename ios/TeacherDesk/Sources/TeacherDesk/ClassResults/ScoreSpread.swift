@@ -102,7 +102,7 @@ struct ScoreSpread: View {
   }
 
   private var donut: some View {
-    HStack(spacing: Look.space4) {
+    HStack(spacing: Look.space8) {
       Chart(spread.slices, id: \.key) { slice in
         let isPicked = picked == slice.key
         SectorMark(
@@ -136,7 +136,7 @@ struct ScoreSpread: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         Text("\(Int(slice.count))").fontWeight(.bold).foregroundStyle(Look.markWords(slice.level))
-        Text(slice.share).foregroundStyle(Look.text2).frame(width: 40, alignment: .trailing)
+        Text(slice.share).foregroundStyle(Look.text2).frame(width: 44, alignment: .trailing)
       }
       .font(.system(size: Look.textSm))
       .lineLimit(1)

@@ -136,7 +136,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     guard new != old else { return }
     marks = new
     for part in parts { part.marks = new }
-    if old.preview != new.preview { (cells.needsDisplay, people.needsDisplay) = (true, true) }
+    if old.preview != new.preview { fadeDims() }
     let layout = shown.layout
     if old.average != new.average || old.openOn != new.openOn {
       let foot = layout.head + layout.tall - layout.row
