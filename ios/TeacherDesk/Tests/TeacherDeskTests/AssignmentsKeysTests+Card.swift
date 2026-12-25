@@ -161,4 +161,31 @@ extension AssignmentsKeysTests {
     try await until { try await at.mark(0).comment == "Clear steps, well drawn." }
     try await until { model.grading[at.id]?.one?.words.hasPrefix("Returned") == true }
   }
+
+  // The box's own: a row filled first is not taken back in place of the words.
+  @Test func undoInACommentTakesBackItsWordsAndLeavesTheMarks() async throws {
+    let at = try await opened(.levels)
+    defer { at.page.close() }
+    let (model, page, block) = (at.model, at.page, at.blocks[0])
+    let was = try await at.mark(0).levels
+    let level = try #require(
+      model.grading[at.id]?.fills.first { fill in was.values.contains { $0.level != Int(fill.key) } })
+    model.fill(model.cell(at.id, block.studentId), level.key)
+    try await until { model.told?.change != nil }
+    let filled = try await at.mark(0).levels
+    try #require(filled != was)
+    let comment = "Overall comment, \(block.name)"
+    page.type("Clear steps.", in: comment)
+    try #require(page.isIn(comment))
+    try await until { page.undo() }
+    try await until { page.box(comment)?.stringValue == block.comment }
+    // With nothing left in the box to undo, the marks still stand.
+    for _ in 0..<5 {
+      _ = page.undo()
+      try await Task.sleep(for: .milliseconds(50))
+    }
+    await model.finish()
+    #expect(try await at.mark(0).levels == filled)
+    #expect(try await at.mark(0).comment == block.comment)
+  }
 }
