@@ -12,6 +12,8 @@ struct FolderPart<Card: View>: View {
   let count: Int
   let head: FoldHead
   @ViewBuilder let card: (Rules.WorkCard) -> Card
+  /// At the press: the page has its cards already, and the rules' answer comes after.
+  private var isOpen: Bool { model.opening.turned[folder.key] ?? folder.isOpen }
   @Environment(\.colorScheme) private var scheme
 
   private var colour: Color? { Look.given(folder.colour).map { Color(nsColor: $0) } }
@@ -21,7 +23,7 @@ struct FolderPart<Card: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       heading
-      if folder.isOpen {
+      if isOpen {
         ForEach(folder.cards, id: \.key, content: card)
         if !folder.hint.isEmpty {
           Text(folder.hint).font(.system(size: Look.textBase))
@@ -86,7 +88,7 @@ struct FolderPart<Card: View>: View {
           .accessibilityLabel(folder.name)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(.h2)
-          .overlay { head.triangle(isOpen: folder.isOpen) }
+          .overlay { head.triangle(isOpen: isOpen) }
       }
   }
 

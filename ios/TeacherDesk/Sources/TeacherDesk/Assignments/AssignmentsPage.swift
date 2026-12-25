@@ -198,7 +198,7 @@ private struct WorkCards: View {
         FolderPart(
           folder: folder, model: model, place: index, count: list.folders.count - 1,
           head: head(folder.key, folder.name) { model.press(folder) }
-        ) { if drawn.contains($0.key) { card($0, .h3, isLoose: folder.isUngrouped) } }
+        ) { if self.drawn == .max || drawn.contains($0.key) { card($0, .h3, isLoose: folder.isUngrouped) } }
       }
     }
     ForEach(list.loose, id: \.key) {
