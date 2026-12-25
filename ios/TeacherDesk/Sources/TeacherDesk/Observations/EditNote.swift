@@ -98,7 +98,7 @@ struct EditNote: View {
   @Bindable var edit: NoteEdit
   let acts: NoteActs
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   private var card: Rules.NoteCard { edit.open.card }
 
@@ -149,7 +149,7 @@ struct EditNote: View {
     .accessibilityLabel("\(Labels.editFor) \(card.name)")
     .task(id: desk.version) { await edit.read() }
     .onChange(of: edit.isDone) { if edit.isDone { dismiss() } }
-    .sheet(item: $edit.following) { one in FollowUpBox(one: one) { acts.saved(one, $0) } }
+    .box(item: $edit.following) { one in FollowUpBox(one: one) { acts.saved(one, $0) } }
     .modifier(AsksToDelete(acts: acts, isInWindow: true))
   }
 

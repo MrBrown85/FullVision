@@ -8,7 +8,7 @@ struct BringIn: View {
   let classId: Door.ClassId
   let add: (Rules.BringAsked) -> Void
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var asked: Rules.BringAsked?
   @State private var shown: Rules.BringShown?
   /// The classes that have loaded.
@@ -51,7 +51,7 @@ struct BringIn: View {
 
   private func tools(_ shown: Rules.BringShown, _ asked: Rules.BringAsked) -> some View {
     HStack(spacing: Look.space3) {
-      Picker(
+      HousePicker(
         Labels.from,
         selection: Binding {
           asked.from
@@ -71,7 +71,8 @@ struct BringIn: View {
     _ name: String, _ offers: [Rules.BringOffer], _ path: WritableKeyPath<Rules.BringAsked, String>
   ) -> some View {
     if !offers.isEmpty {
-      Picker(name, selection: ask(path, "")) { ForEach(offers) { Text($0.name).tag($0.id) } }.labelsHidden().fixedSize()
+      HousePicker(name, selection: ask(path, "")) { ForEach(offers) { Text($0.name).tag($0.id) } }.labelsHidden()
+        .fixedSize()
     }
   }
 
@@ -94,7 +95,7 @@ struct BringIn: View {
             tick(nil, $0)
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .disabled(!shown.mayTickAll)
       } _: {
         [Labels.category, Labels.scoring, Labels.dateAssigned]
@@ -145,7 +146,7 @@ struct BringIn: View {
           }
         }
       }
-      .toggleStyle(.checkbox)
+      .toggleStyle(.houseTick)
     } _: {
       [row.category, row.scoring, row.day]
     }

@@ -63,6 +63,13 @@ struct CardGrading: View {
   }
 
   @ViewBuilder private func content(_ open: Rules.OpenCard) -> some View {
+    // A card of marks has it beside its figures.
+    if open.benchmark != nil || open.kind == .levels {
+      ResultsLink(id: card.id, model: model)
+        .padding(.horizontal, Look.space4)
+        .padding(.vertical, Look.space3)
+      Look.dividerSubtle.frame(height: 1)
+    }
     if let table = open.benchmark {
       BenchmarkPart(table: table, id: card.id, model: model, at: $at)
     } else if open.kind == .levels {
@@ -296,12 +303,12 @@ struct BlockMembers: View {
                 .foregroundStyle(Look.text2)
             } else {
               StatusSwitch(cell: cell, status: member.status, label: "Status for \(member.name)", model: model)
-              Menu {
+              HouseMenu {
                 Button(Labels.gradeSeparately) { model.gradeSeparately(cell) }
               } label: {
                 Image(systemName: "ellipsis")
               }
-              .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+              .menuKind(.more).menuIndicator(.hidden).fixedSize()
               .accessibilityLabel("More for \(member.name)")
             }
           }

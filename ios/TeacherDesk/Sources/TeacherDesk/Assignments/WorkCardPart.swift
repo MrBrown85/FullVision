@@ -190,12 +190,13 @@ struct WorkCardPart: View {
           .buttonStyle(.main)
           .accessibilityLabel("\(Labels.assign) \(card.title)")
       }
-      Menu {
+      HouseMenu {
         CardMenu(card: card, groups: leads?.menu ?? [], model: model)
       } label: {
         Image(systemName: "ellipsis")
       }
-      .menuStyle(.button)
+      .redLines((leads?.menu ?? []).joined().filter(\.isDanger).map(\.name))
+      .menuKind(.more)
       .menuIndicator(.hidden)
       .fixedSize()
       .accessibilityLabel("More for \(card.title)")

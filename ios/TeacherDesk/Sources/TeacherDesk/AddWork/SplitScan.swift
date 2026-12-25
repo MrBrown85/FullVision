@@ -132,7 +132,7 @@ private struct SplitSide: View {
             model.split(.blanks, $0 ? 1 : 0)
           }
         )
-        .toggleStyle(.switch).controlSize(.small)
+        .toggleStyle(.houseSwitch).controlSize(.small)
         hint(page.blanks)
       }
       part(nil) {
@@ -144,7 +144,7 @@ private struct SplitSide: View {
             model.split(.turnEvery)
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .disabled(split.isTurning)
         hint(split.turnWords)
       }

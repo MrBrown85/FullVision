@@ -115,7 +115,7 @@ private struct EditorLevel: View {
   }
 
   private var menu: some View {
-    Menu {
+    HouseMenu {
       if head.steps.isEmpty {
         Text("Counts as \(head.called). Add or rename a level to choose.")
       } else {
@@ -137,7 +137,7 @@ private struct EditorLevel: View {
     } label: {
       Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).padding(Look.space1)
     }
-    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("\(head.called) Options")
   }
 }

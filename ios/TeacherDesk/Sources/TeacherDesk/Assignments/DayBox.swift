@@ -58,13 +58,13 @@ struct DayBox: View {
 
   private func add() { leave([addsOn, first].first { !$0.isEmpty } ?? Day.of(.now)) }
 
-  /// The day to type in. In a form's box the box has the edge, and the system's own is cut away.
+  /// The day to type in. A form's box has the edge itself.
   @ViewBuilder private var picker: some View {
     let days = DatePicker(name, selection: $typed, displayedComponents: .date).labelsHidden()
     if isField {
-      days.datePickerStyle(.field).clipShape(Rectangle().inset(by: 2)).padding(.horizontal, -Look.space1)
+      days.datePickerStyle(.field).background { Unbordered() }.fixedSize().offset(y: 1)
     } else {
-      days.datePickerStyle(.stepperField)
+      days
     }
   }
 

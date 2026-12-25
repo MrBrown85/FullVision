@@ -60,7 +60,7 @@ struct FormDetails: View {
   private func pick(
     _ name: String, _ choices: [Rules.FormChoice], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
-    Picker(
+    HousePicker(
       name,
       selection: Binding {
         chosen
@@ -68,6 +68,7 @@ struct FormDetails: View {
         choose($0)
       }
     ) { ForEach(choices) { Text($0.name).tag($0.id) } }
+    .labelsHidden().controlSize(.large)
     .frame(maxWidth: .infinity)
   }
 }
@@ -104,7 +105,7 @@ private struct FormKind: View {
   }
 
   private var picker: some View {
-    Picker(
+    HousePicker(
       Labels.kind,
       selection: Binding {
         kinds.chosen
@@ -117,6 +118,7 @@ private struct FormKind: View {
       Divider()
       Text(Labels.addKind).tag(Self.add)
     }
+    .labelsHidden().controlSize(.large)
     .frame(maxWidth: .infinity)
   }
 

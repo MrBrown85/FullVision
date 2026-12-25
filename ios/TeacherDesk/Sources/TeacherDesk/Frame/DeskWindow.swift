@@ -86,13 +86,13 @@ private struct AccountQuestions: ViewModifier {
       if !$0 { desk.leaving = nil }
     }
     content
-      .alert("Restore Account", isPresented: isRestoring, presenting: desk.restoring) { _ in
+      .asks("Restore Account", isPresented: isRestoring, presenting: desk.restoring) { _ in
         Button("Restore") { Task { await desk.answerRestore(true) } }
         Button("Continue Deletion", role: .destructive) { Task { await desk.answerRestore(false) } }
       } message: {
         Text("Your account is scheduled for deletion on \($0). Restore it now?")
       }
-      .alert(
+      .asks(
         desk.leaving?.isDemo == true ? "Unsent Changes" : "Unsaved Changes", isPresented: isLeaving,
         presenting: desk.leaving
       ) { leaving in
@@ -141,7 +141,7 @@ struct Frame: View {
     .toolbar(removing: .title)
     .overlay(alignment: .bottom) { MakingLine() }
     .overlay(alignment: .bottomTrailing) { UpdatedCard() }
-    .sheet(isPresented: Bindable(desk).isReporting) {
+    .box(isPresented: Bindable(desk).isReporting) {
       if desk.phase == .open { desk.reportTyped = "" }  // Closed by the teacher, not by the session ending.
     } content: {
       ReportSheet()
@@ -154,7 +154,7 @@ struct Frame: View {
     } action: {
       isNarrow = $0
     }
-    .alert("Reset Demo Data", isPresented: Bindable(desk).isAskingReset) {
+    .asks("Reset Demo Data", isPresented: Bindable(desk).isAskingReset) {
       Button("Reset", role: .destructive) { Task { await desk.resetDemo() } }
       Button("Cancel", role: .cancel) {}
     } message: {
@@ -239,7 +239,7 @@ private struct NoClasses: View {
       Link("Getting Started Guide", destination: Today.at("/help/create-a-class"))
     }
     .safeAreaInset(edge: .top, spacing: 0) { OfflineLine() }
-    .alert("Open Demo Mode", isPresented: $isAskingDemo) {
+    .asks("Open Demo Mode", isPresented: $isAskingDemo) {
       Button("Open Demo Mode") {
         Task {
           await desk.leave()

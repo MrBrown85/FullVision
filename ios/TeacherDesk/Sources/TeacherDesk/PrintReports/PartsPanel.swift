@@ -40,7 +40,7 @@ struct PartsPanel: View {
   }
 
   private var setup: some View {
-    Menu {
+    HouseMenu {
       ForEach(panel.setups, id: \.id) { one in
         Button {
           model.does("startFrom", one.id)
@@ -154,7 +154,7 @@ private struct OnOff: View {
   let turn: (Bool) -> Void
 
   var body: some View {
-    Toggle(name, isOn: Binding(get: { isOn }, set: turn)).labelsHidden().toggleStyle(.switch).controlSize(.mini)
+    Toggle(name, isOn: Binding(get: { isOn }, set: turn)).labelsHidden().toggleStyle(.houseSwitch).controlSize(.mini)
   }
 }
 
@@ -297,7 +297,7 @@ private struct PartOptions: View {
                 model.does("turnOption", key, option.key, "\($0)")
               }
             )
-            .toggleStyle(.button)
+            .toggleStyle(.housePress)
           }
         }
       }
@@ -315,7 +315,7 @@ private struct PartOptions: View {
     if option.kind == .choice {
       VStack(alignment: .leading, spacing: 2) {
         Text(option.name).foregroundStyle(Look.text2)
-        Picker(
+        HousePicker(
           option.name,
           selection: Binding {
             option.value
@@ -323,7 +323,6 @@ private struct PartOptions: View {
             model.does("chooseOption", key, option.key, $0)
           }
         ) { ForEach(option.choices, id: \.id) { Text($0.name).tag($0.id) } }
-        .pickerStyle(.menu)
         .labelsHidden()
       }
     } else {
@@ -332,13 +331,16 @@ private struct PartOptions: View {
   }
 
   private func stepper(_ lines: Rules.LinesShown) -> some View {
-    Stepper(
-      "\(lines.name): \(Int(lines.now))",
-      value: Binding {
-        lines.now
-      } set: {
-        model.does("setLines", key, "\(Int($0))")
-      }, in: lines.least...lines.most)
+    HStack(spacing: Look.space2) {
+      Text(lines.name)
+      HouseStepper(name: "\(lines.name): \(Int(lines.now))", isLeast: lines.now <= lines.least) {
+        if lines.now < lines.most { model.does("setLines", key, "\(Int(lines.now + 1))") }
+      } less: {
+        model.does("setLines", key, "\(Int(max(lines.least, lines.now - 1)))")
+      } middle: {
+        Text("\(Int(lines.now))").frame(width: 40)
+      }
+    }
   }
 }
 
@@ -370,6 +372,7 @@ private struct TypedOption: View {
             }
           )
           .labelsHidden()
+          .toggleStyle(.houseTick)
           if let day = try? Self.day.parse(option.value) {
             DatePicker(
               option.name, selection: Binding(get: { day }, set: { save($0.formatted(Self.day)) }),

@@ -93,7 +93,7 @@ struct AnswersView: View {
     if let student = student(now), let at = now.students.firstIndex(of: student) {
       HStack(spacing: Look.space2) {
         Button(Labels.previous) { picked = now.students[at - 1].id }.disabled(at == 0)
-        Picker(
+        HousePicker(
           Labels.student,
           selection: Binding {
             student.id

@@ -155,7 +155,7 @@ final class RubricBankModel {
 /// The class's rubrics to look through, and the editor for one of them (web/Bank.tsx).
 struct RubricBank: View {
   @State private var model: RubricBankModel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @FocusState private var isSearching: Bool
   @State private var isEditing = false
   @State private var printing: PrintWork?
@@ -185,13 +185,13 @@ struct RubricBank: View {
     .task(id: model.readFor) { await model.read() }
     .onAppear { isSearching = true }
     .talks(model.talking)
-    .sheet(isPresented: $isEditing) {
+    .box(isPresented: $isEditing) {
       RubricWindowSheet {
         await windowTalking.follow { try await $0.bankSaved() } == "saved"
       }
       .talks(windowTalking)
     }
-    .sheet(item: $printing) { work in PrintRubricsBox(work: work) { model.page.tell($0) } }
+    .box(item: $printing) { work in PrintRubricsBox(work: work) { model.page.tell($0) } }
   }
 
   private var head: some View {
@@ -212,7 +212,7 @@ struct RubricBank: View {
         }
         .labelsHidden().fixedSize()
       }
-      Menu(Labels.newRubric) {
+      HouseMenu(Labels.newRubric) {
         ForEach(model.starts, id: \.name) { start in
           Button {
             makeNew(start)

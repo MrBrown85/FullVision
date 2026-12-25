@@ -4,7 +4,7 @@ import TeacherKit
 /// Add Observation: what the teacher noticed about a student, in a sheet over the page (web/AddObservation.tsx).
 struct AddObservation: View {
   let note: Observing
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   private typealias Labels = Rules.ObservationsLabels
 

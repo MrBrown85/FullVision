@@ -110,7 +110,7 @@ struct CoursePicker: View {
         Hint(course.counts)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 }
 
@@ -188,7 +188,7 @@ private struct ReviewRow: View {
       pick($0)
     }
     HStack(alignment: .top, spacing: Look.space3) {
-      if kind == .tick { Toggle(line.name, isOn: chosen).toggleStyle(.checkbox).labelsHidden() }
+      if kind == .tick { Toggle(line.name, isOn: chosen).toggleStyle(.houseTick).labelsHidden() }
       Text(line.code).font(.system(size: Look.textXs, weight: .bold)).frame(width: 60, alignment: .leading)
       VStack(alignment: .leading, spacing: 2) {
         Text(line.name).bold()

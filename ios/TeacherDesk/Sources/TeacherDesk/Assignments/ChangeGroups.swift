@@ -133,14 +133,14 @@ struct ChangeGroups: View {
       Spacer(minLength: 0)
       if !one.sent.isEmpty { Text(one.sent).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).fixedSize() }
       if !one.isHeld {
-        Menu {
+        HouseMenu {
           ForEach(team.moves, id: \.to) { move in
             Button(move.name) { change { try await $0.teamMoved(one.id, to: move.to) } }
           }
         } label: {
           Image(systemName: "ellipsis")
         }
-        .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+        .menuKind(.quiet).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel("Move \(one.name) To…")
       }
     }

@@ -83,6 +83,7 @@ private struct SyncDot: View {
       } label: {
         Circle()
           .fill(colour(saving.state))
+          .animation(Look.easeOut(0.3), value: saving.state)
           .frame(width: 8, height: 8)
           .phaseAnimator(saving.state == .saving && !isStill ? [1, 0.4] : [1]) { dot, strength in
             dot.opacity(strength)

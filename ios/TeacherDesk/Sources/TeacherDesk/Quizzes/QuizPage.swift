@@ -137,7 +137,7 @@ private struct QuizBar: View {
   @ViewBuilder private var acts: some View {
     let bar = page.bar
     if !bar.waits.isEmpty {
-      Menu(bar.waits, systemImage: "clock") {
+      HouseMenu(bar.waits, systemImage: "clock") {
         ForEach(bar.ways, id: \.id) { way in Button(way.name) { model.choose(way) } }
       }
       .fixedSize()

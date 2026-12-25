@@ -15,7 +15,7 @@ struct ChooseCompetencies: View {
   let model: NewAssessmentModel
   @State var chosen: [Door.CompetencyId]
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var search = ""
   @State private var shown: Rules.FormChoosing?
   @State private var pointed: Rules.ChoosingOne?
@@ -126,7 +126,7 @@ struct ChooseCompetencies: View {
         }
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func statements(_ one: Rules.ChoosingOne) -> some View {

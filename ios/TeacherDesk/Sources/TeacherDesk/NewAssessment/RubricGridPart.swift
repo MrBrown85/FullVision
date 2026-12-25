@@ -228,7 +228,7 @@ struct RubricPick: View {
         .onSubmit(use)
         .onExitCommand { model.start = nil }
     } else {
-      Picker(Labels.from, selection: $fromClass) { ForEach(classes) { Text($0.name).tag(Optional($0.id)) } }
+      HousePicker(Labels.from, selection: $fromClass) { ForEach(classes) { Text($0.name).tag(Optional($0.id)) } }
         .onChange(of: fromClass) { picked = nil }
     }
   }

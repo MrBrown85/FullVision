@@ -49,7 +49,7 @@ struct OverviewPart: View {
             fullScreen()
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
       }
       GradeNowPart(
         overview: tab.overview, picked: model.visit.competency, showMissing: showMissing, showPiece: showPiece,

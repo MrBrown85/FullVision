@@ -49,26 +49,23 @@ struct FormScoring: View {
   private var factorPart: some View {
     HStack(spacing: Look.space2) {
       FormLabel(words: Labels.factor)
-      HStack(spacing: Look.space1) {
+      HouseStepper(name: Labels.factor) {
+        isInFactor = false
+        model.did(.factorStep, "1")
+      } less: {
+        isInFactor = false
+        model.did(.factorStep, "-1")
+      } middle: {
         TextField(Labels.factor, text: $factor)
           .labelsHidden()
-          .textFieldStyle(.house).controlSize(.large)
-          .multilineTextAlignment(.center)
-          .frame(width: 56)
+          .frame(width: 48)
           .focused($isInFactor)
           .onChange(of: factor) { if factor != scoring.factor { model.did(.factor, factor) } }
           .onChange(of: scoring.factor, initial: true) { if !isInFactor { factor = scoring.factor } }
           .onChange(of: isInFactor) { _, now in if !now { model.did(.factorLeft) } }
           .onChange(of: model.shown.scoring) { if !isInFactor { factor = scoring.factor } }
-        Stepper(Labels.factor) {
-          isInFactor = false
-          model.did(.factorStep, "1")
-        } onDecrement: {
-          isInFactor = false
-          model.did(.factorStep, "-1")
-        }
-        .labelsHidden()
       }
+      .controlSize(.large)
     }
     .help(scoring.factorTip)
   }

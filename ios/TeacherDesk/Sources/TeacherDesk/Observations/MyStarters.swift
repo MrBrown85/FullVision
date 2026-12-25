@@ -92,7 +92,7 @@ struct MyStarters: View {
     .onAppear { if desk.place == .starters { desk.isListAway = true } }
     .onDisappear { desk.isListAway = false }
     .foregroundStyle(Look.text)
-    .confirmationDialog(Labels.deleteStarter, isPresented: isDeleting, presenting: deleting) { starter in
+    .asks(Labels.deleteStarter, isPresented: isDeleting, presenting: deleting) { starter in
       Button(Labels.deleteStarter, role: .destructive) { model.remove(starter) }
       Button(Shared.cancel, role: .cancel) {}
     } message: { _ in
@@ -281,11 +281,11 @@ private struct StarterForm: View {
       .onSubmit { model.save(starter) }
       .onExitCommand { model.cancel() }
       HStack(spacing: Look.space4) {
-        Picker(Labels.type, selection: $model.typed.type) {
+        HousePicker(Labels.type, selection: $model.typed.type) {
           Text(Labels.noType).tag(Door.ObservationType?.none)
           ForEach(page.types) { Text($0.name).tag(Optional($0.id)) }
         }
-        Picker(Labels.context, selection: $model.typed.context) {
+        HousePicker(Labels.context, selection: $model.typed.context) {
           Text(Labels.noContext).tag(Door.ObservationContext?.none)
           ForEach(page.contexts) { Text($0.name).tag(Optional($0.id)) }
         }
@@ -295,7 +295,9 @@ private struct StarterForm: View {
         VStack(alignment: .leading, spacing: Look.space1) {
           Text(group.name).font(.system(size: Look.textSm, weight: .semibold)).foregroundStyle(Look.text2)
           Wrapping(across: 6, down: 6) {
-            ForEach(group.tags) { tag in Toggle(tag.name, isOn: has(tag.id)).toggleStyle(.button).controlSize(.small) }
+            ForEach(group.tags) { tag in
+              Toggle(tag.name, isOn: has(tag.id)).toggleStyle(.housePress).controlSize(.small)
+            }
           }
         }
       }
@@ -326,7 +328,7 @@ private struct StarterForm: View {
 struct StartersSheet: View {
   let classId: Door.ClassId
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(spacing: 0) {

@@ -42,7 +42,7 @@ struct LedgerPart: View {
       }
       if !open.figures.isEmpty {
         Wrapping(across: Look.space4, down: Look.space2, fillsLast: false) {
-          results
+          ResultsLink(id: id, model: model)
           ForEach(open.figures, id: \.name) { Text("\($0.name) \(Text($0.value).bold())") }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,11 +56,6 @@ struct LedgerPart: View {
   }
 
   private var line: some View { Look.dividerSubtle.frame(height: 1) }
-
-  private var results: some View {
-    Button(Labels.classResults) { model.results(of: id) }.buttonStyle(.bare).fontWeight(.semibold)
-      .foregroundStyle(Look.link)
-  }
 
   /// Each over its column, which is as wide as what is in it.
   private var headings: some View {
@@ -93,7 +88,7 @@ struct LedgerPart: View {
             Text("\(Text(each.value).bold()) \(each.name)")
           }
         }
-        if !isPoints { results }
+        if !isPoints { ResultsLink(id: id, model: model) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       HStack(spacing: Look.space4) {
@@ -110,6 +105,19 @@ struct LedgerPart: View {
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space3)
+  }
+}
+
+/// Class Results, in an open card.
+struct ResultsLink: View {
+  let id: Door.AssessmentId
+  let model: AssignmentsModel
+
+  var body: some View {
+    Button(Labels.classResults) { model.results(of: id) }
+      .buttonStyle(.bare)
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(Look.link)
   }
 }
 

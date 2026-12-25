@@ -35,7 +35,7 @@ struct GradingTabView: View {
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .reads(model.asked) { try await model.read() }
     .task(id: model.checking) { await model.readCheck() }
-    .sheet(item: $copying) { CopySetupSheet(model: CopySetupModel(model.desk, model.classId, $0, model.talk)) }
+    .box(item: $copying) { CopySetupSheet(model: CopySetupModel(model.desk, model.classId, $0, model.talk)) }
     .onAppear {
       model.desk.mayLeave = { [weak model] in model?.hold(from: $0) }
       model.desk.holding = model
