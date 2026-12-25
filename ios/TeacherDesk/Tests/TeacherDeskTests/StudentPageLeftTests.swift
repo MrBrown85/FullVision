@@ -26,13 +26,14 @@ struct StudentPageLeftTests {
     return page
   }
 
-  /// The page's own switch, pressed. The tab over it has the same name.
+  /// The page's own switch, pressed as VoiceOver does, by its name. The tab over it has the same name.
   private func flip(_ page: PageInWindow) throws {
     func top(_ one: NSObject) -> CGFloat { (one.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue.maxY ?? 0 }
     let all = page.spoken.parts(of: page.spoken.window).filter {
-      SpokenWindow.asked($0, "accessibilitySubrole") as? String == "AXSwitch"
+      SpokenWindow.asked($0, "accessibilityRole") as? String == "AXCheckBox"
+        && SpokenWindow.asked($0, "accessibilityLabel") as? String == "Student Page"
     }
-    _ = try #require(all.max { top($0) < top($1) }).perform(NSSelectorFromString("accessibilityPerformPress"))
+    _ = try #require(all.min { top($0) < top($1) }).perform(NSSelectorFromString("accessibilityPerformPress"))
   }
 
   @Test("H10: the page is turned off only for a teacher still there when the drafts are counted")
