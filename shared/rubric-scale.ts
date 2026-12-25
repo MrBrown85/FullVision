@@ -191,8 +191,9 @@ export const RubricScale = (function () {
       return { k: i + 1, name: c.name, level: st.level, mod: st.mod };
     });
   }
-  // Move every criterion's slot `from` to `to` (descriptors and checks).
-  function _remap(rubric: import('../types/strict/L0-04').ScaleRubric, map: Record<string, number>) {
+  // Move every criterion's slot `from` to `to` (descriptors, checks and kept comments). A slot moved to 0 goes.
+  // `added`: 1 for a level put in, -1 for one taken out.
+  function _remap(rubric: import('../types/strict/L0-04').ScaleRubric, map: Record<string, number>, added: 1 | -1) {
     rubric.criteria = (rubric.criteria || []).map(function (cr) {
       var old = cr.levels || {};
       var levels: Record<string, string> = {};
@@ -207,8 +208,18 @@ export const RubricScale = (function () {
         .map(function (ch) {
           return Object.assign({}, ch, { level: map[Number(ch.level)] });
         });
+      // A comment left on no level, past the last, stays on none.
+      var comments = (cr.comments || [])
+        .filter(Boolean)
+        .map(function (c) {
+          var at = Number(c.level);
+          return Object.assign({}, c, { level: at in map ? map[at] : at + added });
+        })
+        .filter(function (c) {
+          return c.level;
+        });
       // Point values belong to the four levels only.
-      return Object.assign({}, cr, { levels: levels, checks: checks, levelValues: null });
+      return Object.assign({}, cr, { levels: levels, checks: checks, levelValues: null }, cr.comments && { comments });
     });
   }
   // A scale that is just the four levels is no scale at all.
@@ -232,7 +243,7 @@ export const RubricScale = (function () {
     s.forEach(function (c, i) {
       map[c.k] = i < at ? i + 1 : i + 2;
     });
-    _remap(rubric, map);
+    _remap(rubric, map, 1);
     // A free step between its neighbours keeps every other column as it
     // was; with none free, the edge column moves in a step, else all of
     // them are spread again.
@@ -284,7 +295,7 @@ export const RubricScale = (function () {
     s.forEach(function (c, i) {
       map[c.k] = i === at ? 0 : i < at ? i + 1 : i;
     });
-    _remap(rubric, map);
+    _remap(rubric, map, -1);
     var list = s.filter(function (c, i) {
       return i !== at;
     });

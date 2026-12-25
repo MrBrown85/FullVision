@@ -47,6 +47,33 @@ describe('RubricScale', () => {
     expect(d.criteria[0].levels).toEqual({ 1: 'a', 2: 'b', 3: 'c', 4: 'd' });
   });
 
+  it('kept comments follow their level, and go with it when it is removed', () => {
+    const kept = [
+      { level: 1, text: 'Emerging' },
+      { level: 2, text: 'Developing' },
+      { level: 4, text: 'Extending' },
+      { level: 5, text: 'On no level, from before' },
+    ];
+    const d = { criteria: [{ levels: { 1: 'a', 2: 'b', 3: 'c', 4: 'd' }, comments: kept }] };
+    const levels = () => d.criteria[0].comments.map(({ level, text }) => [text, level]);
+    R.insertLevel(d, 1, 'New Level');
+    expect(levels()).toEqual([
+      ['Emerging', 1],
+      ['Developing', 3],
+      ['Extending', 5],
+      ['On no level, from before', 6],
+    ]);
+    R.removeLevel(d, 3);
+    // The one on no level is not given to one, nor lost.
+    expect(levels()).toEqual([
+      ['Emerging', 1],
+      ['Extending', 4],
+      ['On no level, from before', 5],
+    ]);
+    R.insertLevel(d, 4, 'New Top');
+    expect(levels().at(-1)).toEqual(['On no level, from before', 6]);
+  });
+
   it('offers the English 12 guides in every ELA and Social Studies course in the bank', () => {
     const bank = JSON.parse(readFileSync('curriculum_by_course.json', 'utf-8'));
     const want = Object.keys(bank)
