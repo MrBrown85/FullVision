@@ -100,6 +100,7 @@ final class OtherWindow {
     let desk = try await OneMac().signedIn()
     let spoken = kind == .report ? SpokenWindow(DeskWindow(desk: desk)) : SpokenWindow(DeskSettings(desk: desk))
     self.spoken = spoken
+    TypingTurn.share(with: spoken.window)
     left.gives(spoken.window)
     if kind == .report { desk.isReporting = true }
     let front = { kind == .report ? spoken.window.attachedSheet : spoken.window }
@@ -112,13 +113,13 @@ final class OtherWindow {
     sheet = try #require(front())
     box = try #require(found())
     if kind == .report { spoken.window.gives(sheet) }
-    sheet.makeFirstResponder(box)
+    #expect(sheet.makeFirstResponder(box))
     let event = NSEvent.keyEvent(
       with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
       windowNumber: sheet.windowNumber, context: nil, characters: "Z", charactersIgnoringModifiers: "Z",
       isARepeat: false, keyCode: 6)
     NSApplication.shared.sendEvent(try #require(event))
-    try await until { self.words.contains("Z") }
+    try await until(tries: 150) { self.words.contains("Z") }
     typed = words
   }
 
