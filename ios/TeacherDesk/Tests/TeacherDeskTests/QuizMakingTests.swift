@@ -129,12 +129,13 @@ struct QuizMakingTests {
     form.did(.category, try #require(form.shown.categories.last).id)
     try await write("What is this?", worth: "1", on: form)
     form.quiz.take(try picture())
+    form.quiz.did(.pictureWords, "A green leaf")
     form.save(.create)
     try await until { form.isDone }
     let quiz = try await Self.edit(try #require(desk.newest), desk).quiz
     quiz.list(.open, try #require(quiz.shown?.rows.first).key)
     try await until { quiz.shown?.question != nil }
-    #expect(quiz.shown?.question?.picture != nil)
+    #expect(quiz.shown?.question?.picture?.description == "A green leaf")
   }
 
   /// Large enough to take a moment to make smaller.

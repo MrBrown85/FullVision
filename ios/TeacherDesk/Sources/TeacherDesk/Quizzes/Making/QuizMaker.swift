@@ -124,11 +124,15 @@ final class QuizMaker {
         let file = Door.PickedFile(
           file: form.desk.door.hold(picture, type: "image/jpeg"), bytes: Double(picture.count), name: "",
           type: "image/jpeg", pages: [], problem: "")
-        show((try? await rules.quizPictureChosen(file)) ?? nil)
+        do { show(try await rules.quizPictureChosen(file)) } catch { await refuse(.unreadable) }
         form.settle()
-      case .failure(let why): refused = (try? await rules.quizPictureRefused(why.rawValue)) ?? ""
+      case .failure(let why): await refuse(why)
       }
     }
+  }
+
+  private func refuse(_ why: QuizPictureFile.Refused) async {
+    refused = (try? await rules.quizPictureRefused(why.rawValue)) ?? ""
   }
 
   func take(_ file: URL) {
