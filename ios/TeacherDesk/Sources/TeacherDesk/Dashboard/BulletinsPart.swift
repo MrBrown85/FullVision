@@ -144,7 +144,7 @@ private struct BulletinRows: View {
           } label: {
             UnderlinedWords(words: note.words, lines: 2).multilineTextAlignment(.leading)
           }
-          .buttonStyle(.bare)
+          .buttonStyle(.plain)
           .font(.system(size: Look.textBase))
           .foregroundStyle(Look.text)
           .pointerStyle(.link)
@@ -205,7 +205,7 @@ private struct SeenBy: View {
         } label: {
           UnderlinedWords(words: note.seen).frame(minHeight: 24)
         }
-        .buttonStyle(.bare)
+        .buttonStyle(.plain)
         .foregroundStyle(ink)
         .pointerStyle(.link)
       } else {
@@ -236,7 +236,7 @@ private struct BulletinPaper: View {
       } label: {
         words
       }
-      .buttonStyle(.bare)
+      .buttonStyle(.plain)
       .pointerStyle(.link)
       .accessibilityLabel(note.spoken)
       .frame(maxHeight: .infinity, alignment: note.isReminder ? .top : .center)
@@ -314,7 +314,7 @@ private struct BlankPaper: View {
       )
       .contentShape(.rect)
     }
-    .buttonStyle(.bare)
+    .buttonStyle(.plain)
     .modifier(Pinned(isOver: isOver, tilt: 0.5, isStill: isStill))
     .onHover { isOver = $0 }
     .accessibilityLabel(Labels.writeBulletin)
@@ -332,6 +332,6 @@ private struct Pinned: ViewModifier {
       .shadow(color: .black.opacity(isOver ? 0.18 : 0.12), radius: isOver ? 8 : 4, y: isOver ? 4 : 2)
       .rotationEffect(.degrees(isOver ? 0 : tilt))
       .offset(y: isOver ? -2 : 0)
-      .animation(isStill ? nil : Look.easeOut(0.15), value: isOver)
+      .animation(isStill ? nil : .easeOut(duration: 0.15), value: isOver)
   }
 }

@@ -6,6 +6,17 @@ extension View {
   func deskLook() -> some View {
     font(.system(size: 13)).buttonStyle(.house).textFieldStyle(.house)
   }
+
+  /// The Mac's own typeface, buttons and boxes to type in, and the cards as they were. The Dashboard has it, set once at
+  /// its top, because Colin likes that page as it is (2026-12-25). What opens over the page has the house look.
+  func macLook() -> some View {
+    font(nil as Font?).buttonStyle(.automatic).textFieldStyle(.automatic).environment(\.keepsMacLook, true)
+  }
+}
+
+extension EnvironmentValues {
+  /// True inside `macLook`. The shared parts ask for it.
+  @Entry var keepsMacLook = false
 }
 
 public enum DeskStart {
