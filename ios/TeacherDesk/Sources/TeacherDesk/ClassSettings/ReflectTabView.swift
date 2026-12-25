@@ -65,15 +65,20 @@ private struct ReflectCardPart: View {
           if card.isClosed { Hint(card.stateWords) }
         }
         Spacer(minLength: 0)
-        Toggle(
+        Segments(
           card.title,
-          isOn: Binding {
+          selection: Binding {
             isOn
           } set: { isOn in
+            guard isOn != card.isOn else { return }
             Task { await model.turn(card, on: isOn) }
           }
-        )
-        .toggleStyle(.switch).labelsHidden()
+        ) {
+          Text(Labels.off).tag(false)
+          Text(Labels.on).tag(true)
+        }
+        .labelsHidden()
+        .fixedSize()
         .disabled(!card.canTurn || model.turning.contains(card.key))
       }
       if card.isOn { whileOn } else if card.isOwn || card.hasAnswers { whileOff }
