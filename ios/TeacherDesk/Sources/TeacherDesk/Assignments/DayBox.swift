@@ -21,7 +21,7 @@ struct DayBox: View {
   /// '' for none.
   let day: String
   var first = ""
-  /// The day it starts on when one is added. '' for the earliest it can be, or today.
+  /// The day whose month opens when it has none. '' for the earliest it can be, or today.
   var addsOn = ""
   /// It can be taken off, with an × beside it.
   var canClear = false
@@ -55,9 +55,7 @@ struct DayBox: View {
         if !Task.isCancelled { end() }
       }
     } else {
-      Button(Rules.ObservationsLabels.none) { leave([addsOn, first].first { !$0.isEmpty } ?? Day.of(.now)) }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(name): \(Rules.ObservationsLabels.none)")
+      EmptyDay(name: name, first: first, opensOn: addsOn, give: leave) { Text(Rules.ObservationsLabels.none) }
     }
   }
 
