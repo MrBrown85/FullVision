@@ -70,7 +70,7 @@ struct LevelPicker: View {
       .padding(.horizontal, Look.space1)
       .frame(maxWidth: .infinity, minHeight: 36)
       .background {
-        RoundedRectangle(cornerRadius: Look.radiusSm).fill(level.isChosen ? Look.level(level.level) : .clear)
+        RoundedRectangle(cornerRadius: Look.radiusSm).fill(level.isChosen ? Look.mark(level.level) : .clear)
           .shaded(level.isChosen ? Look.shadowSm : [])
           .animation(Look.easeOut(Look.durationMicro), value: level.isChosen)
       }
@@ -112,7 +112,7 @@ struct SignButtons: View {
     } label: {
       Text(mark)
         .font(.system(size: Look.textXl, weight: .bold))
-        .foregroundStyle(sign.isOn ? Look.level(level.level) : Look.onMark)
+        .foregroundStyle(sign.isOn ? Look.mark(level.level) : Look.onMark)
         .frame(width: 28, height: 28)
         .background { if sign.isOn { RoundedRectangle(cornerRadius: 6).fill(Look.onMark) } }
         .contentShape(.rect)

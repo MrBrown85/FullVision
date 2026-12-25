@@ -83,9 +83,9 @@ struct WorkBar: View {
       }
       .labelsHidden()
       .fixedSize()
-      ControlGroup {
+      HStack(spacing: 2) {
         Button(Labels.zoomOut, systemImage: "minus") { look.zoom(isIn: false) }
-          .disabled(!laid.canZoomOut).help(Labels.zoomOut)
+          .buttonStyle(ZoomStep()).disabled(!laid.canZoomOut).help(Labels.zoomOut)
         HouseMenu("\(Int(laid.zoom))%") {
           ForEach(laid.choices, id: \.id) { choice in
             if choice.id == laid.choices.first(where: { $0.id.first?.isNumber == true })?.id { Divider() }
@@ -98,15 +98,20 @@ struct WorkBar: View {
               })
           }
         }
+        .menuKind(.quiet)
+        .font(.system(size: Look.textSm, weight: .semibold).monospacedDigit())
+        .frame(minWidth: 64)
         .accessibilityLabel(laid.spoken)
         Button(Labels.zoomIn, systemImage: "plus") { look.zoom(isIn: true) }
-          .disabled(!laid.canZoomIn).help(Labels.zoomIn)
+          .buttonStyle(ZoomStep()).disabled(!laid.canZoomIn).help(Labels.zoomIn)
       }
-      .labelStyle(.iconOnly)
+      .padding(2)
+      .frame(height: Look.controlH)
+      .background(Look.segTrack, in: .rect(cornerRadius: 10))
       .fixedSize()
       if laid.fit != .all, !side.pages.isEmpty {
         Button(Labels.rotate, systemImage: "rotate.right") { look.rotate() }
-          .labelStyle(.iconOnly).help(Labels.rotate)
+          .buttonStyle(.more).controlSize(.regular).help(Labels.rotate)
       }
     }
   }
@@ -129,8 +134,7 @@ struct WorkBar: View {
     ) {
       if hasWords { Label(name, systemImage: icon) } else { Image(systemName: icon) }
     }
-    .toggleStyle(.housePress)
-    .tint(Look.active)
+    .toggleStyle(MarksWith())
     .help(name)
     .accessibilityLabel(name)
   }
@@ -143,11 +147,48 @@ struct WorkBar: View {
   }
 }
 
-private struct OnBar: ViewModifier {
+struct OnBar: ViewModifier {
   func body(content: Content) -> some View {
     content
       .padding(Look.space1)
       .onSurface(Look.radius, Look.shadowMd, edge: Look.dividerStrong, fill: Look.surface.opacity(0.94))
+  }
+}
+
+/// − and + in the zoom's track.
+private struct ZoomStep: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+  @State private var isOver = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .labelStyle(.iconOnly)
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(isOver && isEnabled ? Look.text : Look.text2)
+      .frame(width: 28, height: 28)
+      .contentShape(.rect)
+      .opacity(isEnabled ? configuration.isPressed ? 0.7 : 1 : 0.4)
+      .onHover { isOver = $0 }
+  }
+}
+
+/// Comment and Mark Up: pale blue, and blue while it is down (`.tool` in features/grader/web/pane/WorkBar.module.css).
+private struct MarksWith: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      configuration.label
+        .font(.system(size: Look.textBase, weight: .semibold))
+        .foregroundStyle(configuration.isOn ? Look.onFill : Look.btnTintText)
+        .padding(.horizontal, Look.space3)
+        .frame(height: Look.controlH)
+        .background(configuration.isOn ? Look.activeFill : Look.btnTint, in: .rect(cornerRadius: 10))
+    }
+    .buttonStyle(.bare)
+    .accessibilityRepresentation {
+      Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.button)
+    }
   }
 }
 
@@ -240,13 +281,13 @@ private struct MarkTray: View {
   }
 
   private var steps: some View {
-    ControlGroup {
+    HStack(spacing: Look.space1) {
       Button(Labels.undo, systemImage: "arrow.uturn.backward") { look.step(isRedo: false) }
         .disabled(look.marks?.canUndo != true).help(Labels.undo)
       Button(Labels.redo, systemImage: "arrow.uturn.forward") { look.step(isRedo: true) }
         .disabled(look.marks?.canRedo != true).help(Labels.redo)
     }
-    .labelStyle(.iconOnly)
+    .buttonStyle(.more).controlSize(.regular)
     .fixedSize()
   }
 

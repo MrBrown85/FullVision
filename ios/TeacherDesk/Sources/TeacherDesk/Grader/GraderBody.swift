@@ -254,10 +254,10 @@ private struct CompleteCard: View {
       Asks(name: Labels.mark, hint: Labels.markHint)
       Spacer(minLength: 0)
       HStack(spacing: Look.space3) { [cell = grader.shown.cell] in
-        MarkButton(name: Labels.complete, icon: "checkmark", isOn: complete == .complete, colour: Look.level(3)) {
+        MarkButton(name: Labels.complete, icon: "checkmark", isOn: complete == .complete, colour: Look.mark(3)) {
           grader.mark(isComplete: true, for: cell)
         }
-        MarkButton(name: Labels.incomplete, icon: "xmark", isOn: complete == .incomplete, colour: Look.level(1)) {
+        MarkButton(name: Labels.incomplete, icon: "xmark", isOn: complete == .incomplete, colour: Look.mark(1)) {
           grader.mark(isComplete: false, for: cell)
         }
       }

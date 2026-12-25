@@ -59,11 +59,10 @@ final class WorkScroll: NSScrollView {
   /// The next student's work fades in where it is.
   func fadeIn() {
     guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-    alphaValue = 0
-    NSAnimationContext.runAnimationGroup {
-      $0.duration = Look.motionFast
-      animator().alphaValue = 1
-    }
+    // It is there whatever becomes of the fade: the first student's had none to run, and stayed out of sight.
+    let fade = CABasicAnimation(keyPath: "opacity")
+    (fade.fromValue, fade.toValue, fade.duration) = (0, 1, Look.motionFast)
+    layer?.add(fade, forKey: "fade")
   }
 
   /// Lays the work out as the rules now say.

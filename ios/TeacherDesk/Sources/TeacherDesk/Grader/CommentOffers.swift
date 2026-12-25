@@ -217,7 +217,7 @@ struct BankList: View {
               if !level.name.isEmpty {
                 Text(level.name)
                   .font(.system(size: Look.textSm, weight: .semibold))
-                  .foregroundStyle(Look.level(level.level))
+                  .foregroundStyle(Look.text2)
                   .padding(.top, Look.space2)
                   .accessibilityAddTraits(.isHeader)
               }

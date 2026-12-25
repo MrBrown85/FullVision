@@ -248,7 +248,7 @@ struct Checks: View {
         .focused(focus, equals: .check(check.id))
       }
     }
-    .tint(Look.level(level.level))
+    .environment(\.tickInk, Look.mark(level.level))
   }
 }
 
