@@ -10,9 +10,12 @@ enum Ink {
     let size: CGFloat
     let weight: NSFont.Weight
     var mono = false
+    /// The Mac's own font, for a mark Inter has no letter for. A browser takes it from there too.
+    var own = false
 
     var font: NSFont {
-      mono ? .monospacedSystemFont(ofSize: size, weight: weight) : Typeface.drawn(size, weight)
+      if own { return .systemFont(ofSize: size, weight: weight) }
+      return mono ? .monospacedSystemFont(ofSize: size, weight: weight) : Typeface.drawn(size, weight)
     }
   }
 
