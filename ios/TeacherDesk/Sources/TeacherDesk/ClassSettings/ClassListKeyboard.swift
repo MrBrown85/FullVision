@@ -12,6 +12,7 @@ final class ClassListKeyboard {
   var list: ScrollViewProxy?
   /// Where it is on its way to.
   private var goal: Box?
+  private var from: Box?
   private var isSaidThere = false
   private var went = ContinuousClock.now
   private weak var left: AnyObject?
@@ -23,15 +24,24 @@ final class ClassListKeyboard {
   /// The box the keys go to by now. SwiftUI says it is there a little before it is.
   private var typedIn: AnyObject? { (window?.firstResponder as? NSTextView)?.delegate }
 
-  func go(to box: Box, _ focus: FocusState<Box?>.Binding) {
+  func go(from: Box, to box: Box, _ focus: FocusState<Box?>.Binding) {
+    self.from = from
     (goal, isSaidThere, went, left) = (box, false, .now, typedIn)
     if drawn[box, default: 0] > 0 { focus.wrappedValue = box } else { list?.scrollTo(box.row) }
     if sending == nil { sending = Task { await send(focus) } }
   }
 
   /// It is there. The list keeps it in view, unless the pointer pressed it: that must not move under it.
-  func came(to box: Box) {
-    if box == goal { isSaidThere = true } else { stay() }
+  func came(to box: Box, _ focus: FocusState<Box?>.Binding) {
+    if box == goal {
+      isSaidThere = true
+    } else if let goal, box == from {
+      // SwiftUI heard late of the box it is leaving, and has put the keyboard back there.
+      if drawn[goal, default: 0] > 0 { focus.wrappedValue = goal }
+      return
+    } else {
+      stay()
+    }
     guard ![.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type) else { return }
     Task { list?.scrollTo(box) }
   }
