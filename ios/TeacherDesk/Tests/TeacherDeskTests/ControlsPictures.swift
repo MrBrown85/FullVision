@@ -59,7 +59,7 @@ struct ControlsPictures {
         Text("All").tag(0)
         HStack(spacing: 6) {
           Text("Open Concerns")
-          CountBadge(count: 0, tone: .amber, hidesNone: true)
+          SegmentCount(count: 0, tone: .amber, hidesNone: true)
         }
         .tag(1)
       }
@@ -80,12 +80,12 @@ struct ControlsPictures {
       Text("All").tag(0)
       HStack(spacing: 6) {
         Text("To Grade")
-        CountBadge(count: 4, holdsTwo: true)
+        SegmentCount(count: 4, holdsTwo: true)
       }
       .tag(1)
       HStack(spacing: 6) {
         Text("To Return")
-        CountBadge(count: 12, tone: .amber)
+        SegmentCount(count: 12, tone: .amber)
       }
       .tag(2)
     }
