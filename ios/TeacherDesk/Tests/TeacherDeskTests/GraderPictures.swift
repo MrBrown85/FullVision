@@ -239,7 +239,7 @@ extension GradebookPictures {
 
 extension NSWindow {
   /// Draws as it does when the teacher is in it, though no window of a test's ever is: buttons that are on are blue.
-  fileprivate func beKey() {
+  func beKey() {
     let yes: @convention(block) (NSWindow) -> Bool = { _ in true }
     for state in [#selector(getter: isKeyWindow), #selector(getter: isMainWindow), Selector(("hasKeyAppearance"))] {
       class_replaceMethod(type(of: self), state, imp_implementationWithBlock(yes), "B@:")

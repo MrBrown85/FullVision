@@ -13,7 +13,7 @@ private enum Column {
   static let scale: CGFloat = 140
   static let level: CGFloat = 130
   static let since: CGFloat = 160
-  static let evidence: CGFloat = 180
+  static let evidence: CGFloat = 200
   static let arrow: CGFloat = 12
 }
 
@@ -27,12 +27,14 @@ struct CompetenciesPart: View {
     let tab = shown.tab
     VStack(alignment: .leading, spacing: Look.space4) {
       HStack(spacing: Look.space2) {
-        PartTitle(Labels.competencies)
+        PartTitle(Labels.competencies, size: Look.text2xl)
         Spacer(minLength: 0)
+        Text(Labels.sort).foregroundStyle(Look.text2).accessibilityHidden(true)
         Segments(Labels.sort, selection: Bindable(model.choices).sort) {
           Text("Curriculum Order").tag(Rules.CompetencySort.map)
           Text("Lowest First").tag(Rules.CompetencySort.lowest)
         }
+        .labelsHidden()
         .fixedSize()
       }
       if tab.isEmpty {
@@ -56,7 +58,7 @@ struct CompetenciesPart: View {
   }
 
   private func summary(_ tab: Rules.CompetenciesTab) -> some View {
-    Wrapping(across: Look.space6, down: 6) {
+    Wrapping(across: Look.space6, down: 6, fillsLast: true) {
       if !tab.assessed.isEmpty { Text("\(Text(tab.assessed).bold()) \(tab.assessedWords)") }
       ForEach(tab.picks, id: \.label) { pick in
         HStack(spacing: Look.space2) {
@@ -67,6 +69,7 @@ struct CompetenciesPart: View {
       GoButton(Labels.howLevels) { model.openSettings("grading") }
         .font(.system(size: Look.textSm))
         .help(tab.method)
+        .frame(maxWidth: .infinity, alignment: .trailing)
     }
     .font(.system(size: Look.textMd))
   }
@@ -75,7 +78,7 @@ struct CompetenciesPart: View {
     HStack(spacing: Look.space4) {
       Text(Labels.competency).frame(maxWidth: .infinity, alignment: .leading)
       HStack(spacing: 4) { ForEach(1..<5) { Text("\($0)").frame(maxWidth: .infinity) } }.frame(width: Column.scale)
-      Text(Labels.level).frame(width: Column.level, alignment: .trailing)
+      Text(Labels.level).frame(width: Column.level, alignment: .leading)
       HStack(spacing: 6) {
         // The scale's mark, explained.
         StartCaret().fill(Look.text).frame(width: 10, height: 5)
@@ -211,13 +214,8 @@ private struct CompetencyRowPart: View {
   }
 
   private func arrow(_ isOpen: Bool) -> some View {
-    Image(systemName: "chevron.right")
-      .imageScale(.small)
-      .foregroundStyle(Look.text3)
-      .rotationEffect(.degrees(isOpen ? 90 : 0))
-      .frame(width: Column.arrow)
-      .opacity(row.canOpen ? 1 : 0)
-      .accessibilityHidden(true)
+    RowArrow(isOpen: isOpen, sign: "\u{25B6}\u{FE0E}", size: Look.text2xs).frame(width: Column.arrow).opacity(
+      row.canOpen ? 1 : 0)
   }
 }
 

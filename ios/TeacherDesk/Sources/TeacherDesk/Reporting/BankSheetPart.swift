@@ -40,15 +40,13 @@ struct BankSheet: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
+    VStack(alignment: .leading, spacing: Look.space2) {
       HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          PartTitle(model.shown?.bankTitle ?? Labels.commentBank)
-          if let goes = shown?.goes, !goes.isEmpty { Text(goes).foregroundStyle(Look.text2) }
-        }
+        BoxTitle(model.shown?.bankTitle ?? Labels.commentBank)
         Spacer()
         Button(Labels.done) { dismiss() }.buttonStyle(.main)
       }
+      if let goes = shown?.goes, !goes.isEmpty { Text(goes) }
       bar
       writeOwn
       ScrollViewReader { scroll in
@@ -62,11 +60,15 @@ struct BankSheet: View {
           }
       }
       .frame(height: height)
+      .onSurface(10, edge: Look.border)
+      .clipShape(.rect(cornerRadius: 10))
       edge
     }
     .font(.system(size: Look.textBase))
     .foregroundStyle(Look.text)
-    .padding(Look.space5)
+    .padding(.horizontal, Look.space6)
+    .padding(.top, Look.space4)
+    .padding(.bottom, Look.space5)
     .frame(width: 820)
     .overlay(alignment: .bottom) { CommentMessage(model: model) }
     .onExitCommand { dismiss() }
@@ -122,12 +124,13 @@ struct BankSheet: View {
     if let shown {
       VStack(alignment: .leading, spacing: 0) {
         ForEach(shown.cases, id: \.id) { one in
+          if one.id != shown.cases.first?.id { Look.dividerSubtle.frame(height: 1) }
           let isSearch = !ask.search.trimmingCharacters(in: .whitespaces).isEmpty
           let key = "\(ask.part)|\(isSearch ? "search:" : "")\(one.id)"
           let isOpen = turned[key] ?? (isSearch || one.isOwn || one.lines.contains { $0.line.id == kept })
           BankCasePart(of: one, isOpen: isOpen, turn: { turned[key] = !isOpen }, line: line)
         }
-        if !shown.nothing.isEmpty { Text(shown.nothing).padding(.vertical, Look.space2) }
+        if !shown.nothing.isEmpty { Text(shown.nothing).padding(Look.space4) }
         if !shown.elsewhere.isEmpty {
           Wrapping(across: Look.space3, down: Look.space1) {
             Text("Matches elsewhere:")
@@ -137,16 +140,17 @@ struct BankSheet: View {
               }
             }
           }
+          .padding([.horizontal, .bottom], Look.space4)
         }
-        if !shown.nowhere.isEmpty { Text(shown.nowhere) }
+        if !shown.nowhere.isEmpty { Text(shown.nowhere).padding([.horizontal, .bottom], Look.space4) }
       }
     }
   }
 
   private func line(_ drawn: Rules.BankLineDrawn) -> some View {
     let line = drawn.line
-    return HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-      Text(line.text).font(.system(size: Look.textMd)).fixedSize(horizontal: false, vertical: true)
+    return HStack(spacing: Look.space2) {
+      Text(line.text).font(.system(size: Look.textBase)).fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
       if line.isYours { WordChip(line.isForAny ? Labels.forAny : Labels.yours, .own) }
       if line.uses > 0 { WordChip("\(Int(line.uses))", tip: drawn.usedIn) }
@@ -161,10 +165,16 @@ struct BankSheet: View {
           model.press { rules, _ in try await rules.ownDropped(line.id) }
         }
         .labelStyle(.iconOnly)
+        .buttonStyle(.quiet)
+        .controlSize(.small)
         .help(Labels.deleteOwnTip)
       }
     }
-    .controlSize(.small)
+    .buttonStyle(.grey)
+    .padding(.leading, Look.space6)
+    .padding(.trailing, Look.space3)
+    .padding(.vertical, 7)
+    .background(line.isIn ? Look.activeLight : .clear)
     .id(line.id)
   }
 
@@ -222,26 +232,35 @@ private struct BankCasePart<Line: View>: View {
   let isOpen: Bool
   let turn: () -> Void
   @ViewBuilder let line: (Rules.BankLineDrawn) -> Line
+  @State private var isOver = false
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     Button(action: turn) {
       HStack(spacing: Look.space2) {
-        Image(systemName: "chevron.right").rotationEffect(.degrees(isOpen ? 90 : 0)).foregroundStyle(Look.text2)
+        Drawing.chevron
+          .rotationEffect(.degrees(isOpen ? 0 : -90))
+          .animation(isStill ? nil : Look.easeOut(Look.durationMicro), value: isOpen)
         Text(of.name).fontWeight(.semibold)
-        Text("\(of.lines.count)").foregroundStyle(Look.text2)
         Spacer(minLength: 0)
+        Text("\(of.lines.count)").foregroundStyle(Look.text2)
       }
-      .padding(.vertical, Look.space2)
+      .padding(.horizontal, Look.space3)
+      .padding(.vertical, 9)
+      .background(isOver ? Look.overlayHover : .clear)
       .contentShape(.rect)
     }
     .buttonStyle(.bare)
+    .onHover { isOver = $0 }
     .accessibilityValue(isOpen ? "expanded" : "collapsed")
     if isOpen {
       ForEach(of.lines, id: \.line.id) { drawn in
-        Look.dividerSubtle.frame(height: 1).padding(.leading, Look.space5)
-        line(drawn).padding(.leading, Look.space5).padding(.vertical, 6)
+        Look.dividerSubtle.frame(height: 1)
+        line(drawn)
       }
-      if of.lines.isEmpty { Text(Labels.noneYet).foregroundStyle(Look.text2).padding(.leading, Look.space5) }
+      if of.lines.isEmpty {
+        Text(Labels.noneYet).foregroundStyle(Look.text2).padding(.leading, Look.space6).padding(.bottom, Look.space2)
+      }
     }
   }
 }

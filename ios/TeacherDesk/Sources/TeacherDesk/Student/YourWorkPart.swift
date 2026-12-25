@@ -13,14 +13,18 @@ struct YourWorkPart: View {
   var body: some View {
     let visit = model.visit
     VStack(alignment: .leading, spacing: Look.space2) {
-      Wrapping(across: Look.space2, down: Look.space2) {
+      Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
         PartTitle(Labels.allYourWork, size: 22, level: .h3).padding(.trailing, Look.space4)
-        ShowChips(chips: pieceChips(), chosen: visit.filter) { visit.filter = $0 }
-        if let id = visit.competency {
-          let bars = tab.overview.competencies?.groups.flatMap(\.bars)
-          let name = bars?.first { $0.id == id }?.name ?? Labels.competency
-          OnlyChip(name: name, spoken: "Only \(name): show all work") { visit.competency = nil }
+        HStack(spacing: Look.space2) {
+          ShowChips(chips: pieceChips(), chosen: visit.filter) { visit.filter = $0 }
+          if let id = visit.competency {
+            let bars = tab.overview.competencies?.groups.flatMap(\.bars)
+            let name = bars?.first { $0.id == id }?.name ?? Labels.competency
+            OnlyChip(name: name, spoken: "Only \(name): show all work") { visit.competency = nil }
+          }
         }
+        .fixedSize()
+        .frame(maxWidth: .infinity, alignment: .trailing)
       }
       VStack(spacing: 0) {
         ForEach(tab.work, id: \.piece.id) { one in
@@ -84,6 +88,7 @@ private struct PieceToRead: View {
         .font(.system(size: Look.textSm, weight: .semibold))
         .focused($isAt)
         .opacity(isOver || isAt ? 1 : 0)
+        .animation(.easeInOut(duration: Look.durationMicro), value: isOver || isAt)
         PieceScoreShown(score: piece.score, gain: piece.gain)
       }
       if one.handedIn != nil || isRead {

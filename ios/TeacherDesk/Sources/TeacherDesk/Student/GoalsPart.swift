@@ -36,7 +36,10 @@ struct GoalsPart: View {
           Look.border.frame(height: 1)
         }
         if hasNone, model.isWhole { none(Labels.noGoals) }
-        if !rest.isEmpty { without(rest) }
+        if !rest.isEmpty {
+          if hasNone, model.isWhole { Look.border.frame(height: 1) }
+          without(rest)
+        }
         if !goals.hasCompetencies, model.isWhole { none(Labels.noCompetencies) }
       }
       .boxed()

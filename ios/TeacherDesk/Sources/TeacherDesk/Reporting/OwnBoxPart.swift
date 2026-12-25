@@ -38,7 +38,7 @@ struct OwnBox: View {
           Text("\(Labels.savedAs) \(shown.savedAs)")
           Text(shown.offered)
         }
-        ForEach(shown.advice, id: \.self) { Text($0).foregroundStyle(Look.noticeText) }
+        ForEach(shown.advice, id: \.self) { Text($0).foregroundStyle(Look.score2Text) }
       }
       HStack {
         Spacer()
@@ -51,7 +51,7 @@ struct OwnBox: View {
     .font(.system(size: Look.textSm))
     .fixedSize(horizontal: false, vertical: true)
     .padding(Look.space3)
-    .background(Look.bg, in: .rect(cornerRadius: 10))
+    .onSurface(10, edge: Look.border)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.ownLabel)
     .onExitCommand(perform: close)

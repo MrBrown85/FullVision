@@ -16,7 +16,8 @@ struct WorkPart: View {
         HStack(alignment: .top, spacing: Look.space3) {
           if !tab.competencies.isEmpty { competencies }
           Spacer(minLength: 0)
-          Button(Labels.flipThrough) { model.flipping = FlipPlace(piece: 0, page: 0) }.disabled(withPages.isEmpty)
+          Button(Labels.flipThrough) { model.flipping = FlipPlace(piece: 0, page: 0) }.buttonStyle(.outline).disabled(
+            withPages.isEmpty)
         }
         tools
         HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
@@ -61,10 +62,15 @@ struct WorkPart: View {
 
   private var tools: some View {
     @Bindable var visit = model.visit
-    return Wrapping(across: Look.space3, down: Look.space2) {
-      ShowChips(
-        chips: tab.shows.map { .init(id: $0.id, name: $0.name, count: $0.count) }, chosen: tab.picks.show
-      ) { visit.picks.show = $0 }
+    return Wrapping(across: Look.space3, down: Look.space2, fillsLast: true) {
+      HStack(spacing: Look.space3) {
+        QuietLabel(Labels.show)
+        Segments(Labels.show, selection: $visit.picks.show) {
+          ForEach(tab.shows) { Text("\($0.name) \(Int($0.count))").tag($0.id) }
+        }
+        .labelsHidden()
+      }
+      .fixedSize()
       if !tab.categories.isEmpty {
         HousePicker(Labels.category, selection: $visit.picks.category) {
           Text(Labels.allCategories).tag("")
@@ -73,11 +79,16 @@ struct WorkPart: View {
         .labelsHidden()
         .fixedSize()
       }
-      Segments(Labels.sort, selection: $visit.picks.sort) {
-        Text(Labels.newestFirst).tag(Rules.WorkSort.new)
-        Text(Labels.oldestFirst).tag(Rules.WorkSort.old)
+      HStack(spacing: Look.space2) {
+        QuietLabel(Labels.sort)
+        Segments(Labels.sort, selection: $visit.picks.sort) {
+          Text(Labels.newestFirst).tag(Rules.WorkSort.new)
+          Text(Labels.oldestFirst).tag(Rules.WorkSort.old)
+        }
+        .labelsHidden()
       }
       .fixedSize()
+      .frame(maxWidth: .infinity, alignment: .trailing)
     }
   }
 }
@@ -120,7 +131,7 @@ private struct WorkCardCell: View {
       .background(Look.surface)
       .clipShape(shape)
       .overlay { shape.strokeBorder(isOver ? Look.text3 : Look.border) }
-      .shadow(color: .black.opacity(isOver ? 0.12 : 0), radius: 6, y: 3)
+      .shaded(isOver ? Look.shadowMd : [])
       .contentShape(.rect)
     }
     .buttonStyle(.bare)

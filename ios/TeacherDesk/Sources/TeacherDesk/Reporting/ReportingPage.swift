@@ -40,12 +40,18 @@ struct ReportingPage: View {
     .task { await model.load() }
     .task(id: desk.version) { model.readNotes() }
     .task(id: model.page?.report) { await model.offerReview() }
+    // Once Write Comments has settled, Print Reports' empty page is made ready.
+    .task(id: desk.isPrintingReports) {
+      guard !desk.isPrintingReports, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+      desk.reportsKept.warm(desk, classId)
+    }
     .foregroundStyle(Look.text)
-    .focusedSceneValue(model)
+    .onAppear { desk.reportsKept.comments = model }
     // Another visit opens on now's report again.
     .onDisappear {
       // It opens on Write Comments again, unless something opens Print Reports.
       if desk.place != .page(.reporting) { desk.isPrintingReports = false }
+      desk.reportsKept.coolDown()
       Task {
         await model.leaveTyping()
         try? await desk.door.showReport(classId, report: nil)
@@ -183,9 +189,13 @@ private struct Ready: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      ProgressView(value: ready.ready, total: max(ready.all, 1))
-        .tint(ready.isAll ? Look.score3 : Look.activeFill)
-        .frame(width: 64)
+      Look.segTrack
+        .overlay(alignment: .leading) {
+          (ready.isAll ? Look.score3 : Look.activeFill).frame(width: 64 * ready.ready / max(ready.all, 1))
+        }
+        .frame(width: 64, height: 6)
+        .clipShape(.rect(cornerRadius: 3))
+        .accessibilityElement()
         .accessibilityLabel(Labels.studentsReady)
         .accessibilityValue(ready.words)
       Text(ready.words)
@@ -205,7 +215,7 @@ private struct CommentsOver: ViewModifier {
   func body(content: Content) -> some View {
     @Bindable var model = model
     content
-      .overlay(alignment: .bottom) { if model.sheet == nil { CommentMessage(model: model) } }
+      .overlay(alignment: .bottom) { if model.sheet == nil { CommentMessage(model: model).modifier(MidWindow()) } }
       .box(item: $model.sheet) { sheet in
         if let place = model.place { shown(sheet, place).environment(model.desk) }
       }
@@ -223,6 +233,23 @@ private struct CommentsOver: ViewModifier {
     case .review: ReviewSheet(model: model, report: place.report)
     case .bank(let part, let gap, let step): BankSheet(model: model, place: place, part: part, gap: gap, step: step)
     }
+  }
+}
+
+/// In the middle of the window, as the web's message is, though the student list is beside the page.
+struct MidWindow: ViewModifier {
+  @State private var aside: CGFloat = 0
+
+  func body(content: Content) -> some View {
+    content
+      .frame(maxWidth: .infinity)
+      .offset(x: -aside)
+      .onGeometryChange(for: CGFloat.self) {
+        // The page ends where the window does.
+        $0.frame(in: .global).minX / 2
+      } action: {
+        aside = $0
+      }
   }
 }
 

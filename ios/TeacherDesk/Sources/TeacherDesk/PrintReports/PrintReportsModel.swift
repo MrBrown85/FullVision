@@ -53,16 +53,20 @@ final class PrintReportsModel {
   /// What the app itself did, with its Undo. The pages say theirs in `state`.
   private(set) var told: WriteCommentsModel.Told?
 
-  @ObservationIgnored let canvas: ReportCanvas
+  /// Made when it is first wanted: SwiftUI makes a model each time it looks at the tab, and keeps the first.
+  @ObservationIgnored lazy var canvas: ReportCanvas = {
+    let canvas = desk.reportsKept.takeWarm(classId) ?? ReportCanvas(desk, classId)
+    canvas.told = { [weak self] in self?.heard($0) }
+    canvas.lost = { [weak self] in self?.hasFailed = true }
+    return canvas
+  }()
   @ObservationIgnored private var asked: Rules.ReportsAsked
   @ObservationIgnored private var nameWas = false
   @ObservationIgnored private var paper: ReportPaper?
 
   init(_ desk: Desk, _ classId: Door.ClassId, report: Double) {
-    (self.desk, self.classId, canvas) = (desk, classId, ReportCanvas(desk, classId))
+    (self.desk, self.classId) = (desk, classId)
     asked = Rules.ReportsAsked(picks: nil, found: nil, report: report, hasOthers: false)
-    canvas.told = { [weak self] in self?.heard($0) }
-    canvas.lost = { [weak self] in self?.hasFailed = true }
   }
 
   var rules: Rules { desk.door.rules }

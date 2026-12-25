@@ -12,16 +12,18 @@ private struct DoneSheet<Inside: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack {
-        PartTitle(title)
+        BoxTitle(title)
         Spacer()
-        Button(Labels.done) { dismiss() }.keyboardShortcut(.defaultAction)
+        Button(Labels.done) { dismiss() }.buttonStyle(.main).keyboardShortcut(.defaultAction)
       }
-      .padding(Look.space5)
-      Divider()
+      .padding(.horizontal, Look.space6)
+      .padding(.top, Look.space4)
+      .padding(.bottom, Look.space2)
       ScrollView {
-        VStack(alignment: .leading, spacing: Look.space4) { inside }
+        VStack(alignment: .leading, spacing: Look.space2) { inside }
           .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(Look.space5)
+          .padding(.horizontal, Look.space6)
+          .padding(.bottom, Look.space5)
       }
     }
     .font(.system(size: Look.textBase))
@@ -53,24 +55,37 @@ struct SourcesSheet: View {
   }
 
   private func list(_ title: String, _ sources: [Rules.Source]) -> some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
-      PartTitle(title, size: Look.textMd, level: .h3)
-      ForEach(sources, id: \.part) { source in
-        Look.dividerSubtle.frame(height: 1)
-        HStack(alignment: .firstTextBaseline) {
-          line(source.part, source.from)
-          WordChip(source.who.rawValue, source.who.rawValue == "You" ? .own : .plain)
+    VStack(alignment: .leading, spacing: 0) {
+      Text(title)
+        .font(.system(size: Look.textBase, weight: .semibold))
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityHeading(.h3)
+        .padding(.top, Look.space2)
+        .padding(.bottom, Look.space1)
+      VStack(spacing: 0) {
+        ForEach(sources, id: \.part) { source in
+          if source.part != sources.first?.part { Look.dividerSubtle.frame(height: 1) }
+          HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
+            line(source.part, source.from, isInList: true)
+            WordChip(source.who.rawValue, source.who.rawValue == "You" ? .own : .plain)
+          }
+          .padding(.trailing, Look.space3)
         }
       }
+      .background(Look.bg, in: .rect(cornerRadius: 10))
     }
   }
 
-  private func line(_ part: String, _ words: String) -> some View {
+  private func line(_ part: String, _ words: String, isInList: Bool = false) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
-      Text(part).bold().frame(width: 170, alignment: .leading)
+      Text(part).bold().frame(width: 140, alignment: .leading)
       Text(words).fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
     }
+    .font(.system(size: Look.textSm))
+    .padding(.vertical, Look.space2)
+    .padding(.leading, Look.space3)
+    .padding(.trailing, isInList ? 0 : Look.space3)
   }
 }
 
@@ -83,7 +98,7 @@ struct BothSheet: View {
   var body: some View {
     DoneSheet(title: Labels.bothComments) {
       if let both {
-        Text(both.words).foregroundStyle(Look.text2)
+        Text(both.words).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         HStack(alignment: .top, spacing: Look.space4) {
           ForEach(both.sides, id: \.name) { side in
             VStack(alignment: .leading, spacing: Look.space2) {
@@ -124,7 +139,7 @@ struct ReviewSheet: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      PartTitle(Labels.suggested)
+      BoxTitle(Labels.suggested)
       if let shown {
         Text(shown.about).foregroundStyle(Look.text2)
         Text(Labels.suggestedWhat).foregroundStyle(Look.text2).fixedSize(horizontal: false, vertical: true)
@@ -149,7 +164,9 @@ struct ReviewSheet: View {
     }
     .font(.system(size: Look.textBase))
     .foregroundStyle(Look.text)
-    .padding(Look.space5)
+    .padding(.horizontal, Look.space6)
+    .padding(.top, Look.space4)
+    .padding(.bottom, Look.space5)
     .frame(width: 720, height: 560)
     .onExitCommand { end(isDone: false) }
     .onDisappear { if !isEnded { finish(isDone: false) } }
@@ -162,7 +179,7 @@ struct ReviewSheet: View {
 
   private func suggestion(_ one: Rules.SuggestionDrawn) -> some View {
     VStack(alignment: .leading, spacing: Look.space1) {
-      Text(one.from).foregroundStyle(Look.text2)
+      Text(one.from).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       Text(one.text).font(.system(size: Look.textMd))
       if !one.blanks.isEmpty { Text("\(Labels.forOthers) \(one.blanks)").foregroundStyle(Look.text2) }
       HStack {
@@ -175,7 +192,7 @@ struct ReviewSheet: View {
     }
     .fixedSize(horizontal: false, vertical: true)
     .padding(Look.space3)
-    .boxed(10, fill: Look.surface)
+    .background(Look.bg, in: .rect(cornerRadius: 10))
   }
 
   private func answer(_ key: String, isKept: Bool) {
