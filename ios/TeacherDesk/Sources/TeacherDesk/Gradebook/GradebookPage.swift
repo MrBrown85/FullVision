@@ -83,13 +83,17 @@ struct GradebookPage: View {
         .labelsHidden()
         .fixedSize()
         TextField(Labels.search, text: $model.search)
-          .textFieldStyle(.search)
-          .frame(width: 200)
+          .textFieldStyle(.search(end: Look.controlH + Look.space6))
+          .frame(width: FilterButton.search)
           .focused($isSearching)
           .onExitCommand { model.search = "" }
           .accessibilityLabel(Labels.searchStudents)
-          .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
-        FilterButton(model: model).focused($isOnFilter)
+          .overlay(alignment: .trailing) {
+            HStack(spacing: 0) {
+              if !model.search.isEmpty { clearSearch }
+              FilterButton(model: model).focused($isOnFilter)
+            }
+          }
         if let sheet = model.sheet, !sheet.shows.isEmpty {
           ShowControl(shows: sheet.shows, chosen: sheet.show, model: model)
         }
@@ -142,16 +146,12 @@ struct GradebookPage: View {
     .accessibilityLabel(Labels.more)
   }
 
-  /// The × in the search box. The keyboard stays in the box.
+  /// The keyboard stays in the box.
   private var clearSearch: some View {
-    Button {
+    ClearSearch {
       model.search = ""
       isSearching = true
-    } label: {
-      Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3).padding(.horizontal, 6)
     }
-    .buttonStyle(.bare)
-    .help(Labels.clearSearch)
     .accessibilityLabel(Labels.clearSearch)
   }
 
@@ -178,42 +178,35 @@ private struct ShowControl: View {
   let shows: [Rules.SheetShow]
   let chosen: Rules.Show
   let model: GradebookModel
-  @FocusState private var focused: Rules.Show?
 
   var body: some View {
-    HStack(spacing: Look.space1) {
+    Segments(Rules.GradebookLabels.show, selection: picked) {
       ForEach(shows) { choice in
-        Toggle(
-          isOn: Binding {
-            choice.id == chosen
-          } set: { _ in
-            model.show(choice.next)
-          }
-        ) {
-          HStack(spacing: 6) {
-            Text(choice.name)
-            if let count = choice.count { badge(Int(count), isAmber: choice.id == .toReturn) }
+        HStack(spacing: 6) {
+          Text(choice.name)
+          if let count = choice.count {
+            // To Grade holds two digits' room: a filter can take it from 30 to 4.
+            SegmentCount(
+              count: Int(count), tone: choice.id == .toReturn ? .amber : .blue, holdsTwo: choice.id == .toGrade)
           }
         }
-        .toggleStyle(.housePress)
+        .contentShape(.rect.inset(by: -Look.space3))
+        .onHover { model.rest(on: $0 && choice.id != chosen ? choice.id : nil) }
         .help(choice.tip)
-        .focused($focused, equals: choice.id)
-        .onHover { model.rest(on: $0 ? choice.id : nil) }
+        .tag(choice.id)
       }
     }
-    .onChange(of: focused) { model.rest(on: focused) }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Rules.GradebookLabels.show)
+    .labelsHidden()
+    .fixedSize()
   }
 
-  private func badge(_ count: Int, isAmber: Bool) -> some View {
-    Text("\(count)")
-      .font(.system(size: Look.textXs, weight: .bold))
-      .monospacedDigit()
-      .foregroundStyle(isAmber ? Look.demoPillText : Look.onFill)
-      .padding(.horizontal, 5)
-      .frame(minWidth: 18, minHeight: 18)
-      .background(isAmber ? Look.demoPillBg : Look.activeFill, in: .capsule)
+  private var picked: Binding<Rules.Show> {
+    Binding {
+      chosen
+    } set: { id in
+      model.rest(on: nil)
+      if let choice = shows.first(where: { $0.id == id }) { model.show(choice.next) }
+    }
   }
 }
 

@@ -65,17 +65,22 @@ extension View {
 /// The look of a box to search in: grey, with a magnifier, and white with the blue ring while it is typed in
 /// (ui/SearchBox.module.css). A page whose box needs more than `SearchField` gives its own this.
 struct SearchLook: TextFieldStyle {
+  /// The room at its end for what is there: its ×, and a Filter button.
+  var end = Look.space6
+
   // The name SwiftUI gives it.
   func _body(configuration: TextField<Self._Label>) -> some View {
-    configuration.textFieldStyle(.plain).modifier(SearchEdge())
+    configuration.textFieldStyle(.plain).modifier(SearchEdge(end: end))
   }
 }
 
 extension TextFieldStyle where Self == SearchLook {
   static var search: SearchLook { SearchLook() }
+  static func search(end: CGFloat) -> SearchLook { SearchLook(end: end) }
 }
 
 private struct SearchEdge: ViewModifier {
+  let end: CGFloat
   @FocusState private var isTyping: Bool
 
   func body(content: Content) -> some View {
@@ -85,7 +90,7 @@ private struct SearchEdge: ViewModifier {
       .font(.system(size: Look.textBase))
       .foregroundStyle(Look.text)
       .padding(.leading, 28)
-      .padding(.trailing, Look.space6)
+      .padding(.trailing, end)
       .frame(height: Look.controlH)
       .overlay(alignment: .leading) {
         Image(systemName: "magnifyingglass")
