@@ -153,6 +153,35 @@
   font-weight: 600;
 }
 
+/* Pressed open it grows down, as today's does. One with a name is always there, and only comes with its card. */
+.write[data-pressed] {
+  animation: grow var(--duration-fast) var(--ease-out);
+}
+
+@keyframes grow {
+  from {
+    max-height: 0;
+    overflow: clip;
+  }
+
+  to {
+    max-height: 160px;
+    overflow: clip;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .write[data-pressed] {
+    animation: appear var(--motion-fast) var(--motion-ease);
+  }
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
 /* Under the box, at its right end, while the keyboard is in it. */
 .count {
   justify-self: end;
