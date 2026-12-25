@@ -167,12 +167,8 @@ struct AssignmentsCardTests {
     try await TypingTurn.take(page.spoken.window)
     try await until { linked.grading[id]?.blocks.first?.studentId == to.studentId }
     let comment = try #require(to.rows[0].line?.comments.first).spoken
-    // A press as the card is still being drawn can open nothing: it is pressed again, as a teacher would.
-    for _ in 0..<10 where page.box(comment) == nil {
-      try await until { page.spoken.canPress(comment) }
-      try page.spoken.press(comment)
-      try await Task.sleep(for: .milliseconds(500))
-    }
+    try await until { page.spoken.canPress(comment) }
+    try page.spoken.press(comment)
     let name = "\(offer.who): \(offer.text)"
     try await until { page.isIn(comment) && page.spoken.canPress(name) }
     try page.spoken.press(name)
