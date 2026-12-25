@@ -64,7 +64,8 @@ struct QuizHandTests {
     try await until { try await level() == off.level }
     try await Task.sleep(for: .milliseconds(400))
     try page.window.click(at: place, 2)
-    try await Task.sleep(for: .milliseconds(600))
+    // Nothing is to come of it, so it is given the time that something would take.
+    try await Task.sleep(for: .milliseconds(800))
     #expect(try await level() == off.level)
     try page.window.click(at: place, 1)
     try await until { try await level() == nil }

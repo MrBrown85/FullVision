@@ -106,17 +106,24 @@ extension AssignmentsKeysTests {
     let level = at.blocks[0].rows.first?.line?.levels.first { !$0.isChosen }
     let name = level?.name ?? (before.complete == true ? Labels.markIncomplete : Labels.markComplete)
     try await until { spoken.canPress(name) }
-    // Both in one place, as a hand does: the level's − and + have come up there by the second.
-    let place = try spoken.middle(of: name)
-    try spoken.window.click(at: place, 1)
+    // The card may be below what the window shows, where a click reaches nothing.
+    let view = try #require(spoken.window.contentView)
+    let scroll = try #require(view.all(NSScrollView.self).max { $0.frame.width < $1.frame.width })
+    let down = try view.bounds.midY - spoken.middle(of: name).y
+    scroll.documentView?.scroll(NSPoint(x: 0, y: max(0, scroll.contentView.bounds.minY + down)))
+    try await until { try view.bounds.contains(spoken.middle(of: name)) }
+    // Each click where the button is by then: a level that is on can move its row a little.
+    try spoken.window.click(at: spoken.middle(of: name), 1)
     try await until { try await at.mark(0) != before }
     let given = try await at.mark(0)
     try await Task.sleep(for: .milliseconds(400))
-    try spoken.window.click(at: place, 2)
+    try spoken.window.click(at: spoken.middle(of: name), 2)
+    // Nothing is to come of it, so it is given the time that something would take.
+    try await Task.sleep(for: .milliseconds(800))
     await at.model.finish()
     #expect(try await at.mark(0) == given)
     // A press of its own there still counts.
-    try spoken.window.click(at: place, 1)
+    try spoken.window.click(at: spoken.middle(of: name), 1)
     try await until { try await at.mark(0) != given }
   }
 
