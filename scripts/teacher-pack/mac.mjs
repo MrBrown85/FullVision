@@ -23,6 +23,12 @@ watchAccount();
 globalThis.PromiseRejectionEvent = class extends Event {};
 // A browser has this too. The app hears of a failure nobody waits for as it hears of the data layer's own (Engine+Host.swift).
 globalThis.reportError = failure => globalThis.Sentry.captureException(failure);
+// The curriculum bank's words for a level are fetched only where there is a page to fetch them into
+// (shared/competency-wording.ts, loadBank). They are in this pack, so a head that takes nothing is enough.
+globalThis.document.head = { append: noPage, appendChild: noPage };
+function noPage() {
+  throw new Error('The app has no page to load a script into.');
+}
 // Where the web's download looks for ExcelJS (data-api/allMyData.ts), which runs only once it is looked for.
 Object.defineProperty(globalThis, 'ExcelJS', {
   get: () => import('../../vendor/exceljs.min.js').then(library => library.default),
