@@ -128,6 +128,7 @@ function Steps(props: Of & { readonly level: QuizLevel; readonly at: number | un
         disabled={at === 0}
         onClick={() => step(at - 1)}
       >
+        <Icon name="arrowDown" />
         {LABELS.stepDown}
       </button>
       <button
@@ -137,11 +138,13 @@ function Steps(props: Of & { readonly level: QuizLevel; readonly at: number | un
         disabled={at === LAST_STEP}
         onClick={() => step(at + 1)}
       >
+        <Icon name="arrowUp" />
         {LABELS.stepUp}
       </button>
       {props.at !== undefined && (
         <button type="button" className={links['link']} onClick={() => step(plain)}>
           <span className={css['dot']} />
+          <Icon name="undo" />
           {LABELS.useSuggestion}
         </button>
       )}

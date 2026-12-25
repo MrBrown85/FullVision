@@ -1,5 +1,4 @@
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { useState } from 'react';
 import { Switch } from 'react-aria-components';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS, WORDS } from '../model/labels.ts';
@@ -10,6 +9,7 @@ import css from './Panel.module.css';
 import { panelActs } from './panelActs.ts';
 import { PartIcon } from './PartIcon.tsx';
 import { hasOptions, PartOptions } from './PartOptions.tsx';
+import { useOpenChoices } from './usePanelOpen.ts';
 import type { PrintReportsPage } from './usePrintReports.ts';
 
 export interface PanelActs {
@@ -45,7 +45,7 @@ interface Props extends PanelActs {
 export function PartRow(props: Props) {
   const { page, of, isOn } = props;
   const { setup, kind, shown, view } = page;
-  const [isOpen, setIsOpen] = useState(false);
+  const { isOpen, turn: turnChoices } = useOpenChoices(of);
   const name = nameOf(of, kind);
   const student = view === 'one' ? shown : null;
   const opens = isOn && hasOptions(page, of);
@@ -55,7 +55,7 @@ export function PartRow(props: Props) {
   };
   const press = () => {
     if (!isOn) turn(true);
-    else if (opens) setIsOpen(!isOpen);
+    else if (opens) turnChoices();
     else props.onFlash(of);
   };
   return (

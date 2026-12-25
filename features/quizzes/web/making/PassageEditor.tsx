@@ -18,6 +18,7 @@ import {
   rowOf,
 } from '../../model/making.ts';
 import { passageProblems } from '../../model/problems.ts';
+import { focusSoon, morePlace, UNDO_PLACE } from './focusSoon.ts';
 import css from './Maker.module.css';
 import parts from './parts.module.css';
 import { Add, Named, OpenCard, Problem } from './parts.tsx';
@@ -88,11 +89,12 @@ function Under({ maker, making, passage }: Made & { readonly passage: MadePassag
           );
         })}
       </ul>
-      {!isFull(making.quiz) && (
-        <Add onPress={() => update(now => added(closed(now, on, assessmentId), 'choice', on, id))}>
-          {LABELS.addUnder}
-        </Add>
-      )}
+      <Add
+        isOff={isFull(making.quiz)}
+        onPress={() => update(now => added(closed(now, on, assessmentId), 'choice', on, id))}
+      >
+        {LABELS.addUnder}
+      </Add>
       <Problem>{problems?.questions}</Problem>
     </Named>
   );
@@ -101,18 +103,21 @@ function Under({ maker, making, passage }: Made & { readonly passage: MadePassag
 export function PassageMenu({ maker, making, passage }: Made & { readonly passage: MadePassage }) {
   const { on, assessmentId, update } = maker;
   const { id, title } = passage;
-  const move = (by: 1 | -1) => () => update(now => passageMoved(closed(now, on, assessmentId), id, by));
+  const move = (by: 1 | -1) => () => {
+    update(now => passageMoved(closed(now, on, assessmentId), id, by));
+    focusSoon(morePlace(id));
+  };
+  const remove = () => {
+    update(now => passageRemoved(closed(now, on, assessmentId), id));
+    focusSoon(UNDO_PLACE);
+  };
   return (
     <ActionMenu
       label={`More for Passage: ${passageName(title)}`}
       actions={[
-        ...(canMovePassage(making, id, -1) ? [{ name: LABELS.moveUp, onChoose: move(-1) }] : []),
-        ...(canMovePassage(making, id, 1) ? [{ name: LABELS.moveDown, onChoose: move(1) }] : []),
-        {
-          name: LABELS.removePassage,
-          isDanger: true,
-          onChoose: () => update(now => passageRemoved(closed(now, on, assessmentId), id)),
-        },
+        { name: LABELS.moveUp, icon: 'arrowUp', isOff: !canMovePassage(making, id, -1), onChoose: move(-1) },
+        { name: LABELS.moveDown, icon: 'arrowDown', isOff: !canMovePassage(making, id, 1), onChoose: move(1) },
+        { name: LABELS.removePassage, icon: 'trash', isDanger: true, onChoose: remove },
       ]}
     />
   );

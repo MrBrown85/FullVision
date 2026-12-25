@@ -10,6 +10,7 @@ import type { CalendarPiece } from '../../model/calendarLayout.ts';
 import { LABELS } from '../../model/labels.ts';
 import type { PageShared } from '../pageContext.ts';
 import { usePage } from '../pageContext.ts';
+import css from './Calendar.module.css';
 import type { CalendarPage } from './useCalendar.ts';
 
 const LATE = 'late:';
@@ -46,7 +47,12 @@ export function BarMenu(props: {
     <PointMenu
       label={`Actions for ${piece.title || 'Untitled'}`}
       at={props.at}
-      note={`${piece.title || 'Untitled'}: ${menuDays(piece)}`}
+      note={
+        <>
+          <span className={css['menuSwatch']} style={{ '--bar': piece.colour || undefined }} />
+          {`${piece.title || 'Untitled'}: ${menuDays(piece)}`}
+        </>
+      }
       groups={groupsOf(classId, piece)}
       isByKey
       onChoose={choose}
@@ -78,11 +84,7 @@ function groupsOf(classId: PageShared['classId'], piece: CalendarPiece) {
               id: 'late',
               name: LABELS.lateWork,
               hint: late.words,
-              lines: [
-                late.choices
-                  .filter(({ id }) => id !== 'until' || late.until)
-                  .map(({ id, name }) => ({ id: LATE + id, name })),
-              ],
+              lines: [late.choices.map(({ id, name }) => ({ id: LATE + id, name }))],
             },
           ]
         : []),
@@ -111,9 +113,15 @@ function groupsOf(classId: PageShared['classId'], piece: CalendarPiece) {
   ].filter(group => group.length);
 }
 
-function chooseLate({ classId }: PageShared, { history }: CalendarPage, piece: CalendarPiece, late: string): void {
+function chooseLate(
+  { classId }: PageShared,
+  { history, giveDay }: CalendarPage,
+  piece: CalendarPiece,
+  late: string,
+): void {
   const shown = readLateWork(classId)[piece.id];
   const choice = shown?.choices.find(({ id }) => id === late);
+  if (choice?.id === 'until' && !shown?.until) return giveDay(piece.id);
   if (choice) history.push(lateChosen(classId, piece, choice.id, shown?.until));
 }
 

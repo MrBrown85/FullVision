@@ -152,6 +152,7 @@ test('Approve and Next saves the approval and goes on; a changed mark is shown, 
   await expect(rows(page).nth(0).getByRole('img', { name: 'Approved, Something Changed' })).toBeVisible();
   await rows(page).nth(0).getByRole('link').click();
   await expect(card(page)).toContainText('Approved text is never changed for you.');
+  await expect(card(page)).toContainText(/The grade is now 1\.0\./);
   expect(await saved(page, 'st1')).toMatchObject({ narrative: before.narrative, approvedAt: before.approvedAt });
   await button(page, 'Use the New Sentence').first().click();
   await expect(rows(page).nth(0)).toContainText(/Needs Approval|Out of Date|Next Step/);

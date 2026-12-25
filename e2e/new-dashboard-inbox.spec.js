@@ -30,10 +30,26 @@ const QUESTION = {
 async function open(page, { submissions = [], questions = [], stopped = [], change = seed => seed } = {}) {
   await server(page, change({ ...workSeed(4), submissions }), 0);
   await page.addInitScript(
-    ([questions, note, stopped]) => {
+    ([cid, questions, note, stopped]) => {
       window.__bulletins = { bulletins: [note], can_see: 2, no_card: 0, paused: 0, page_on: true, more: false };
       window.__asks = [];
       window.__flags = [];
+      // Work added here, kept as the server keeps it: uploads begun, their pages, and what is handed in.
+      const held = (window.__held = { begun: [], pages: [], work: [] });
+      const { from } = window._supabase.storage;
+      window._supabase.storage.from = bucket => ({
+        ...from(bucket),
+        upload: async path => (held.pages.push(path), { data: { path }, error: null }),
+      });
+      const handedIn = (enrollment_id, assessment_id, more) => {
+        const [sent_at, version] = [new Date().toISOString(), 1];
+        const work = {
+          ...{ id: crypto.randomUUID(), assessment_id, enrollment_id, version, state: 'sent', sent_by: 'teacher' },
+          ...{ on_paper: false, is_late: false, note: null, created_at: sent_at, sent_at, files: [], ...more },
+        };
+        held.work.push(work);
+        return work;
+      };
       const ask = window._supabase.rpc;
       window._supabase.rpc = async (name, params) => {
         window.__asks.push(name);
@@ -41,14 +57,37 @@ async function open(page, { submissions = [], questions = [], stopped = [], chan
         if (name === 'list_course_feedback')
           return { data: { course: { reflect_on_feedback: true }, markup: [], reflections: questions }, error: null };
         if (name === 'list_bulletins') return { data: structuredClone(window.__bulletins), error: null };
+        if (name === 'mark_handed_in_paper') {
+          const made = params.p_enrollment_ids.map(sid => handedIn(sid, params.p_assessment_id, { on_paper: true }));
+          return { data: { result: 'sent', marked: made.length, submissions: made }, error: null };
+        }
+        if (name === 'start_work_upload') {
+          const submission_id = crypto.randomUUID();
+          const files = params.p_pages.map((_, i) => {
+            const file_id = crypto.randomUUID();
+            // Where the app expects it: it sends nothing to any other place.
+            const base = [cid, params.p_assessment_id, params.p_enrollment_id, submission_id, file_id].join('/');
+            return { file_id, page: i + 1, path: `${base}.jpg`, thumb_path: `${base}-thumb.jpg` };
+          });
+          held.begun.push({ submission_id, files, sid: params.p_enrollment_id, aid: params.p_assessment_id });
+          const data = { result: 'ready', submission_id, mode: params.p_mode, bucket: 'student-photos', files };
+          return { data, error: null };
+        }
+        if (name === 'finish_work_upload') {
+          const { sid, aid, files } = held.begun.find(each => each.submission_id === params.p_submission_id);
+          const pages = files.map(({ file_id, ...file }) => ({ ...file, id: file_id, added_by: 'teacher' }));
+          const submission = handedIn(sid, aid, { id: params.p_submission_id, files: pages });
+          return { data: { result: 'sent', submission }, error: null };
+        }
         const answer = await ask(name, params);
-        if (name === 'list_course_submissions_since')
-          for (const at of JSON.parse(sessionStorage.getItem('e2e-stopped')) ?? stopped)
-            answer.data.assessments[at].after_due = 'stop';
+        if (name !== 'list_course_submissions_since') return answer;
+        answer.data.submissions = [...answer.data.submissions, ...held.work];
+        for (const at of JSON.parse(sessionStorage.getItem('e2e-stopped')) ?? stopped)
+          answer.data.assessments[at].after_due = 'stop';
         return answer;
       };
     },
-    [questions, NOTE, stopped],
+    [CID, questions, NOTE, stopped],
   );
   await page.goto(NEW_APP + '/dashboard');
   await expect(inbox(page)).toBeVisible();
@@ -154,12 +193,21 @@ test('a folder dropped on Roll Call brings all its files, and nothing is saved b
   await expect(page).toHaveURL(/add-work\?/);
   await expect(addWorkFile(page, 'Anderson', names[0])).toBeVisible();
   await expect(addWorkFile(page, 'Baker', names[1])).toBeVisible();
-  const saved = () =>
-    page.evaluate(
-      cid => [getCourseSubmissions(cid).submissions.length, window.__asks.filter(n => /^(add|save|create)_/.test(n))],
-      CID,
-    );
-  expect(await saved()).toEqual([0, []]);
+  // What the server holds, and what this device has still to send it.
+  const held = () =>
+    page.evaluate(async () => {
+      await window.v2Queue.ready();
+      const { begun, pages, work } = window.__held;
+      const waiting = window.v2Queue.queued('start_work_upload');
+      const whose = work.map(each => [each.enrollment_id, each.assessment_id, each.files.length]).sort();
+      return { begun: begun.length, pages: pages.length, waiting: waiting.length, whose };
+    });
+  await page.waitForTimeout(1000); // for a save that should not be on its way
+  expect(await held()).toEqual({ begun: 0, pages: 0, waiting: 0, whose: [] });
+  await button(page, 'Add Work for 2 Students').click();
+  const { assessment } = Object.fromEntries(new URL(page.url()).searchParams);
+  const both = [ALICE, id(12)].map(student => [student, assessment, 1]);
+  await expect.poll(held).toMatchObject({ waiting: 0, whose: both });
 });
 
 test('with only a question waiting, files are chosen for one of three, the next one due picked (M6 M7)', async ({
@@ -199,8 +247,13 @@ test('Handed In on Paper from an open stack takes the name out of Not In and add
   await page.getByRole('menuitem', { name: 'Handed In on Paper' }).click();
   await expect(pages).toHaveCount(2);
   await expect(button(inbox(page), 'Bob Baker')).toHaveCount(0);
+  // From the server's own list, with nothing left here to send.
+  await expect.poll(() => page.evaluate(() => window.v2Queue.stats().queued)).toBe(0);
   const kept = await page.evaluate(
-    ([cid, sid, aid]) => getStudentSubmission(cid, sid, aid)?.on_paper,
+    async ([cid, sid, aid]) => {
+      await window.refreshStudentWork(cid, { force: true });
+      return getStudentSubmission(cid, sid, aid)?.on_paper;
+    },
     [CID, id(12), id(1000)],
   );
   expect(kept).toBe(true);

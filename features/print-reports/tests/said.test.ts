@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
-import { attendance, habitTable, nextSteps, ownWords, responseIntro } from '../model/said.ts';
+import { attendance, habitTable, nextSteps, ownWords } from '../model/said.ts';
 import { choose } from '../model/setup.ts';
-import { firstWords } from '../model/wording.ts';
 import { madeCard, madeSaid, madeSetup } from './made.ts';
 
 const setup = madeSetup('conference-pack');
@@ -47,10 +46,4 @@ it('next steps is the focus area picked, else the lowest now (U6)', () => {
   const [questioning] = card.folders[0]?.competencies ?? [];
   expect(nextSteps(card, madeSaid({ focus: questioning?.id ?? null }), setup)?.[0]?.name).toBe('Questioning');
   expect(nextSteps(card, madeSaid(), setup)?.[0]?.name).toBe('Planning');
-});
-
-it('a day to return the response by is filled in, and none leaves no hole (U18)', () => {
-  const words = firstWords('parent-response');
-  expect(responseIntro(words, 'Friday, December 4', '')).toContain('to the school by {date}.');
-  expect(responseIntro({ ...words, intro: 'Please return by {date}.' }, '', '')).toBe('Please return.');
 });

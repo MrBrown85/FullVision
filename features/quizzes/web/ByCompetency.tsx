@@ -1,6 +1,7 @@
 import type { QuizLevel } from '../../../data-api/quizTries.ts';
 import type { QuizStudent } from '../../../data-api/quizzes.ts';
 import { stepRead } from '../../../data-api/quizConfirm.ts';
+import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import type { OnlyStudents } from '../model/card.ts';
 import { whyNone } from '../model/card.ts';
@@ -113,6 +114,7 @@ function Cell({
   if (state === 'waiting')
     return (
       <button type="button" className={links['button']} onClick={open}>
+        <Icon name="arrowDown" />
         {waitsOn ? `Assess Question ${waitsOn.number}` : LABELS.toAssess}
       </button>
     );

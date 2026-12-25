@@ -16,6 +16,8 @@ async function openPrint(page, title) {
   await openDemo(page);
   await page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true }).click();
   await page.getByPlaceholder('Search…').last().fill(title);
+  // The card moves as the others go, and a pointer put on it sooner is left behind.
+  await expect(page.locator('[data-more]')).toHaveCount(1);
   await page.getByText(title).first().hover();
   await page.getByRole('button', { name: `More for ${title}` }).click();
   await page.getByRole('menuitem', { name: /^Print/ }).click();
@@ -68,4 +70,43 @@ test('a tick in Pick Students sets the size, and with nobody ticked nothing prin
   await names.nth(1).check();
   await expect(box(page).getByRole('button', { name: '2', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(box(page).getByRole('button', { name: 'Print 1 Page' })).toBeVisible();
+});
+
+test('Missing prints where the level would be, with Overall Level off too, Late never does, and a ticked box is filled (V19 V21)', async ({
+  page,
+}) => {
+  await openPrint(page, 'Cell Microscope Lab');
+  const sheet = name => page.locator('body > [data-measured] header').filter({ hasText: name });
+  const mark = async (first, status) => {
+    await page.evaluate(
+      ([name, to]) => {
+        const student = window.getStudents('sci8').find(({ firstName }) => firstName === name);
+        const work = window.getAssessments('sci8').find(({ title }) => title === 'Cell Microscope Lab');
+        window.Grader.setStatus('sci8', student.id, work.id, to);
+      },
+      [first, status],
+    );
+  };
+  await mark('Maya', 'NS');
+  await mark('Liam', 'LATE');
+  await box(page).getByRole('switch', { name: 'Overall Level' }).click({ force: true });
+  await expect(sheet('Maya').first()).toContainText('Missing');
+  await expect(sheet('Liam').first()).not.toContainText(/Late|Overall/);
+  // As it is stored: a box is filled where the student has it, and empty where not.
+  const boxes = await page.evaluate(() => {
+    const work = window.getAssessments('sci8').find(({ title }) => title === 'Cell Microscope Lab');
+    const liam = window.getStudents('sci8').find(({ firstName }) => firstName === 'Liam');
+    const { criteria } = window.getRubricById('sci8', work.rubricId);
+    const ticks = JSON.parse(localStorage.getItem('gb-rubric-checks-sci8'))[`${liam.id}:${work.id}`];
+    const heads = [...document.querySelectorAll('body > [data-measured] header')];
+    const own = heads.find(each => each.textContent.includes('Liam')).parentElement;
+    const printed = [...own.querySelectorAll('i')].map(each => [
+      each.nextSibling.textContent,
+      each.textContent === '✓',
+    ]);
+    const kept = criteria.flatMap(({ checks }) => checks.map(({ id, label }) => [label, ticks.includes(id)]));
+    return { printed: printed.sort(), kept: kept.sort() };
+  });
+  expect(boxes.printed).toEqual(boxes.kept);
+  expect(new Set(boxes.kept.map(([, isOn]) => isOn)).size).toBe(2);
 });

@@ -219,6 +219,7 @@ export const LABELS = {
   notYetShown: 'Not yet shown',
   // The Observations tab.
   observations: 'Observations',
+  noteHint: 'Add an observation…',
   allTime: 'All Time',
   noObservationsYet: 'No observations yet',
   noObservations: 'No observations yet. Add one above.',

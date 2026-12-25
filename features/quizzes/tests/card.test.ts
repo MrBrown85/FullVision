@@ -10,6 +10,7 @@ import {
   shownOnly,
   tagsOf,
   totalOf,
+  whyNone,
 } from '../model/card.ts';
 import { made, madePlan, madeQuiz, notSent, oneTry } from './made.ts';
 
@@ -33,6 +34,18 @@ it('gives each student a figure in the list, or says why there is none (N2 N3)',
   expect(says({ status: 'late' })).toBe('7 / 10');
   expect(says({ complete: { saved: null, suggested: false, blanks: 2 } }, 'complete')).toBe('2 Blanks');
   expect(says({ complete: { saved: false, suggested: true, blanks: 2 } }, 'complete')).toBe('Incomplete');
+});
+
+it('shows the grade given to one who never sent it, but not over a status (N17)', () => {
+  const nine = { saved: { ...suggested, score: '9' }, suggested: null };
+  const ava = made('Ava', { ...notSent, score: nine });
+  expect([figureOf(ava, 'points').words, whyNone(ava)]).toEqual(['9 / 10', '']);
+  const complete = { saved: true, suggested: null, blanks: 0 };
+  expect(figureOf(made('Ava', { ...notSent, complete }), 'complete').words).toBe('Complete');
+  // On levels the list has only a total, which one who never sent it has none of.
+  expect(figureOf(made('Ava', notSent), 'levels').words).toBe('Not Sent');
+  const missing = { ...ava, status: 'missing', isSetAside: true } as const;
+  expect([figureOf(missing, 'points').words, whyNone(missing)]).toEqual(['Missing', 'Missing']);
 });
 
 it('heads a student with the total, which try counts, and that a confirmed grade has changed (N4 U13 X13)', () => {

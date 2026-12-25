@@ -1,6 +1,7 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { changeSentence, dismissPronouns, keepSentence, moveSentence, removeSentence } from '../model/act.ts';
+import { beginTyping } from '../model/desk.ts';
 import { readChecked } from '../model/checks.ts';
 import { whyChanged } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
@@ -126,6 +127,8 @@ function Settle({ line }: { readonly line: Line }) {
 /** Enter, or leaving it or the page, keeps the change. Escape puts the sentence back. */
 function EditBox({ line, onDone }: { readonly line: Line; readonly onDone: () => void }) {
   const { desk } = useWriting();
+  const [begun] = useState(desk);
+  useEffect(() => beginTyping(begun), [begun]);
   const [text, setText] = useState(line.text);
   const input = useTall(text);
   const isOver = useRef(false);

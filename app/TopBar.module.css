@@ -44,7 +44,12 @@
   transition: background var(--duration-micro);
 }
 
-.sidebarButton:hover {
+.sidebarButton:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.sidebarButton:hover:not(:disabled) {
   background: var(--divider-subtle);
 }
 

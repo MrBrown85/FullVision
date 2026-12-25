@@ -24,6 +24,7 @@ it('moves the comments made on the first sending to where they fall now, once (J
     readEarlier: () => earlier,
     keepEarlier: (_cell: unknown, _owner: unknown, _sentAt: string, moments: readonly Moment[]) => {
       earlier = { moments, areMoved: true };
+      return true;
     },
   };
   expect(readOpened(cell, recording, false, door)).toMatchObject({ moments: [{ at: 1000 }], isMoved: true });

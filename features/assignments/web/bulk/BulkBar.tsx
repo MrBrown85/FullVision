@@ -3,6 +3,7 @@ import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
 import type { BulkField } from '../../model/bulkAct.ts';
 import { bulkAssigned, MOVES } from '../../model/bulkAct.ts';
 import { LABELS } from '../../model/labels.ts';
+import { LABELS as SHARED } from '../../../../ui/labels.ts';
 import { usePage } from '../pageContext.ts';
 import { DayBox } from './cells.tsx';
 import css from './BulkEdit.module.css';
@@ -17,7 +18,7 @@ export const SENDS = [
 
 /** Over the ticked rows: what they can all be set to at once. */
 export function BulkBar({ page }: { readonly page: Bulk }) {
-  const { classId, tell } = usePage();
+  const { classId, tell, undoLast } = usePage();
   const { list, bulk, setBulk, changeTicked } = page;
   const set = (field: BulkField, choices: readonly { readonly id: string; readonly name: string }[]) =>
     choices.map(({ id, name }) => ({ name, onChoose: () => changeTicked(field, id) }));
@@ -43,13 +44,16 @@ export function BulkBar({ page }: { readonly page: Bulk }) {
         )}
       />
       {list.takesWork && <Set name={LABELS.studentsSend} actions={set('sends', SENDS)} />}
-      <button
-        type="button"
-        className={`${css['link']} ${css['ends']}`}
-        onClick={() => setBulk({ ...bulk, ticked: [], last: null })}
-      >
-        {LABELS.clear}
-      </button>
+      <span className={css['ends']}>
+        {undoLast && (
+          <button type="button" className={css['link']} onClick={undoLast}>
+            {SHARED.undo}
+          </button>
+        )}
+        <button type="button" className={css['link']} onClick={() => setBulk({ ...bulk, ticked: [], last: null })}>
+          {LABELS.clear}
+        </button>
+      </span>
     </div>
   );
 }

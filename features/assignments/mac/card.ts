@@ -60,6 +60,12 @@ interface WorkAdvice {
   readonly hint: string;
 }
 
+interface AloneWords {
+  readonly studentId: StudentId;
+  readonly first: string;
+  readonly text: string;
+}
+
 export interface CardLine {
   /** Whose mark it shows and saves. */
   readonly studentId: StudentId;
@@ -80,9 +86,8 @@ export interface CardLine {
   readonly isSinglePoint: boolean;
   /** What the rubric says shows under each level. */
   readonly showsWords: boolean;
-  /** "Hannah Only:", and the line for this student alone under a group's comment. '' for none. */
-  readonly ownLabel: string;
-  readonly ownText: string;
+  /** What one student alone sees: "Hannah Only:", and the words. */
+  readonly alone: readonly AloneWords[];
 }
 
 export interface CardRow {
@@ -164,7 +169,7 @@ export interface OpenCard {
 }
 
 function lineOf(name: string, line: Line, showsWords: boolean): CardLine {
-  const { who, ticked, signs, own, levels, comments } = line;
+  const { who, ticked, signs, alone, levels, comments } = line;
   const isSinglePoint = comments.length > 1;
   return {
     studentId: line.studentId,
@@ -184,8 +189,7 @@ function lineOf(name: string, line: Line, showsWords: boolean): CardLine {
     comments,
     isSinglePoint,
     showsWords: showsWords && ticked === null && !isSinglePoint && levels.some(({ words }) => words !== ''),
-    ownLabel: own?.label ?? '',
-    ownText: own?.text ?? '',
+    alone: alone.flatMap(({ studentId, first, comment: { text } }) => (text ? [{ studentId, first, text }] : [])),
   };
 }
 

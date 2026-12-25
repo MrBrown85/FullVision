@@ -3,17 +3,20 @@ import { readStudents } from '../../../data-api/students.ts';
 import { useEffect, useRef } from 'react';
 import { askForSentWork } from '../../../data-api/classAssignments.ts';
 import { assignDrafts } from '../../../data-api/drafts.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { WorkCard } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
 import { pressCard, pressCategory } from '../model/asked.ts';
+import { readRecordingShown, toListenTo } from '../model/recording.ts';
 import { cardReturned, readCardReturn } from '../model/returning.ts';
 import css from './AssignmentCard.module.css';
 import { CardChip } from './CardChip.tsx';
 import { CardMenu } from './CardMenu.tsx';
 import { CardGrading } from './grading/CardGrading.tsx';
 import { usePage } from './pageContext.ts';
+import { useDeck } from './recording/useDeck.ts';
 
 /** One piece of work: what it is, when, and how its marking stands. Its title opens it. */
 export function AssignmentCard(props: {
@@ -102,6 +105,7 @@ function Actions({ card }: { readonly card: WorkCard }) {
   const { classId, asked, showAsking } = usePage();
   return (
     <div className={css['actions']}>
+      {card.isOpen && card.listening && <ListenToAll card={card} />}
       {card.isOpen && card.mayGradeWork && <GradeSubmissions card={card} />}
       {!asked.student && !card.isDraft && <ReturnGraded card={card} />}
       {card.asking && !card.isDraft && (
@@ -126,6 +130,28 @@ function Actions({ card }: { readonly card: WorkCard }) {
       )}
       <CardMenu id={card.id} title={card.title} />
     </div>
+  );
+}
+
+const reelsOf = (classId: ClassId, assessmentId: AssessmentId, those: readonly StudentId[]) =>
+  those.flatMap(studentId => {
+    const id = readRecordingShown(classId, studentId, assessmentId)?.id;
+    return id ? [{ id, assessmentId, studentId }] : [];
+  });
+
+/** Plays every recording still to grade, one after another. */
+function ListenToAll({ card }: { readonly card: WorkCard }) {
+  const { classId } = usePage();
+  const deck = useDeck();
+  // The list is made afresh at each read, so only whether there is one is watched.
+  const read = () => toListenTo(classId, card.id, card.toGrade);
+  const hasAny = useDoor(() => read().length > 0);
+  if (!hasAny) return null;
+  return (
+    <button type="button" className={css['main']} onClick={() => deck.listenToAll(reelsOf(classId, card.id, read()))}>
+      <Icon name="play" />
+      {LABELS.listenToAll}
+    </button>
   );
 }
 

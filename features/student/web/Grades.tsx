@@ -1,4 +1,4 @@
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { GradesTab } from '../model/grades.ts';
 import { GROUPINGS, readGradesTab } from '../model/grades.ts';
@@ -16,7 +16,7 @@ import { useWays } from './ways.ts';
 export function Grades({ view }: { readonly view: GradesView }) {
   const { classId, studentId, isWhole, gradebookPage } = useWays();
   const { by, filter, withClass } = view;
-  const tab = useDoor(() =>
+  const tab = useCalm(() =>
     readGradesTab(classId, studentId, by, filter, withClass ? 'class' : '', isWhole ? 'whole' : ''),
   );
   return (
