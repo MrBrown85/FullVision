@@ -6,10 +6,9 @@ import TeacherKit
 @MainActor @Observable
 final class CardDeck {
   /// One recording. A group's is the same one, whichever of them it is read for.
-  struct Reel: Equatable {
+  struct Reel {
     let cell: Door.Cell
     let sound: Rules.CardSound
-    static func == (one: Reel, other: Reel) -> Bool { one.sound.id == other.sound.id }
   }
   struct All {
     let reels: [Reel]
@@ -39,21 +38,23 @@ final class CardDeck {
 
   init(_ desk: Desk) { self.desk = desk }
 
-  func time(of reel: Reel) -> Double { reel == self.reel ? at : places[reel.sound.id] ?? 0 }
-  func isPlaying(_ reel: Reel) -> Bool { isPlaying && reel == self.reel }
+  /// No == on a recording: it stays the one on when a part is added to it, and is then drawn again with that part.
+  func isOn(_ reel: Reel) -> Bool { self.reel?.sound.id == reel.sound.id }
+  func time(of reel: Reel) -> Double { isOn(reel) ? at : places[reel.sound.id] ?? 0 }
+  func isPlaying(_ reel: Reel) -> Bool { isPlaying && isOn(reel) }
 
   // MARK: Pressed
 
   /// A press on Play leaves Listen to All, unless it is the one that is on.
   func toggle(_ reel: Reel) {
     if isPlaying(reel) { return pause() }
-    if reel != self.reel { all = nil }
+    if !isOn(reel) { all = nil }
     play(reel)
   }
 
   func seek(_ reel: Reel, to at: Double) {
     let to = max(0, min(reel.sound.length, at))
-    guard reel == self.reel else { return places[reel.sound.id] = to }
+    guard isOn(reel) else { return places[reel.sound.id] = to }
     self.at = to
     if isIn { page?.seek(to) }
   }
@@ -114,7 +115,7 @@ final class CardDeck {
 
   private func play(_ reel: Reel) {
     failed = ""
-    let isOn = reel == self.reel
+    let isOn = isOn(reel)
     if !isOn {
       page?.pause()
       if let last = self.reel { places[last.sound.id] = at }
@@ -129,7 +130,7 @@ final class CardDeck {
     isComing = true
     Task {
       defer {
-        if self.reel == reel {
+        if isOn(reel) {
           isComing = false
           if !isIn { isPlaying = false }
         }
@@ -140,9 +141,9 @@ final class CardDeck {
       guard opening == first else { return }
       if made == nil { opening = nil }
       page = made
-      guard self.reel == reel else { return }
+      guard isOn(reel) else { return }
       if ways == nil { await readWays() }
-      guard let made, await made.open(reel.cell, isFirst: false, desk.door), self.reel == reel else { return }
+      guard let made, await made.open(reel.cell, isFirst: false, desk.door), isOn(reel) else { return }
       made.hear = { [weak self] in self?.hear($0, reel) }
       isIn = true
       if let ways { made.listen(ways.own) }
@@ -152,7 +153,7 @@ final class CardDeck {
   }
 
   private func hear(_ heard: SoundPage.Heard, _ reel: Reel) {
-    guard reel == self.reel, isIn else { return }
+    guard isOn(reel), isIn else { return }
     (at, isPlaying) = (heard.at, heard.isPlaying)
     if let words = heard.failed { (failed, isPlaying) = (words, false) }
     guard heard.hasEnded else { return }
