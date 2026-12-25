@@ -16,6 +16,8 @@ async function openPrint(page, title) {
   await openDemo(page);
   await page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true }).click();
   await page.getByPlaceholder('Search…').last().fill(title);
+  // The card moves as the others go, and a pointer put on it sooner is left behind.
+  await expect(page.locator('[data-more]')).toHaveCount(1);
   await page.getByText(title).first().hover();
   await page.getByRole('button', { name: `More for ${title}` }).click();
   await page.getByRole('menuitem', { name: /^Print/ }).click();
