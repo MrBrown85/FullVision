@@ -258,8 +258,9 @@ private struct TeamsPart: View {
           } less: {
             does(.fewer)
           } middle: {
-            Text("\(Int(count))").monospacedDigit().frame(width: 40)
+            Text("\(Int(count))").monospacedDigit().frame(width: 48)
           }
+          .controlSize(.large)
           Text(teams.sizes)
         }
         .font(.system(size: Look.textSm)).foregroundStyle(Look.text2)

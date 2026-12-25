@@ -128,8 +128,10 @@ private struct MakeWork: View {
             Button("+ \(Labels.makeAssessment)", action: make)
             Look.onFill.opacity(0.35).frame(width: 1, height: Look.controlH)
             HouseMenu {
-              if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
-              if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
+              if list.mayMakeQuiz { Button(Labels.quiz, systemImage: "questionmark.circle") { model.desk.makeQuiz() } }
+              if hasOthers {
+                Button(Labels.addFromClass, systemImage: "square.and.arrow.down") { model.over = .bringIn }
+              }
             } label: {
               Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
             }
