@@ -111,6 +111,8 @@ final class GraderWindow: BoxWindow {
     super.init(over: page)
     // Quit saves what is half typed, as closing does.
     preventsApplicationTerminationWhenModal = false
+    // Tab goes to a box that opens later too.
+    autorecalculatesKeyViewLoop = true
   }
 
   /// The page behind dims and the card starts at once. The page in it takes a moment to make, so that comes after.
@@ -130,6 +132,8 @@ final class GraderWindow: BoxWindow {
     DispatchQueue.main.async { [weak self] in
       self?.host?.rootView = AnyView(drawn)
       self?.room.layoutSubtreeIfNeeded()
+      // The page came after the window did, which had worked out Tab's order with nothing in it.
+      self?.recalculateKeyViewLoop()
     }
   }
 
