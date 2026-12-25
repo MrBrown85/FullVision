@@ -53,6 +53,38 @@ struct GradebookUndoProofTests {
     #expect(try await page.saved(2, points).points == 0.2)
   }
 
+  // J1: ⌘Z puts back an assessment deleted from its title, with its scores.
+  @Test func undoPutsBackADeletedAssessment() async throws {
+    let page = try await GridInWindow(mac)
+    let points = try page.column("sci8q12")
+    let scores = page.sheet.rows.map { $0.marks[points].shown.text }
+    page.grid.menus.titleChose(.delete, try page.work(points))
+    try await until { page.model.asked != nil }
+    await page.model.asked?.yes()
+    try await page.settle()
+    #expect(!page.sheet.pieces.contains { $0.assessment.id.rawValue == "sci8q12" })
+    try await page.menuUndo()
+    try await until {
+      try await page.settle()
+      return page.sheet.pieces.contains { $0.assessment.id.rawValue == "sci8q12" }
+    }
+    let back = try page.column("sci8q12")
+    #expect(page.sheet.rows.map { $0.marks[back].shown.text } == scores)
+  }
+
+  // K2: Escape lets a chosen score go, and Return or Space opens the Grader on it.
+  @Test(arguments: ["Enter", " "]) func theGraderOpensFromTheKeyboard(_ key: String) async throws {
+    let page = try await GridInWindow(mac)
+    let points = try page.column("sci8q12")
+    try await page.choose(1, points)
+    try await page.press("Escape")
+    #expect(page.model.place == nil && page.model.grading == nil)
+    try await page.choose(1, points)
+    try await page.press(key)
+    try await until { page.model.grading != nil }
+    #expect(try page.model.grading?.shown.cell == page.score(place(1, points)).cell)
+  }
+
   // J1: pressed with no wait after a mark, ⌘Z takes back that one and leaves the one before it.
   // The second student has a 2 already, so a 2 there would be no change to take back.
   @Test(arguments: [["1"], ["1", "3"]]) func undoAtOnceTakesBackTheLastMark(_ keys: [String]) async throws {
