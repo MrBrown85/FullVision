@@ -200,18 +200,28 @@ struct OverallComment: View {
 
   var body: some View {
     let box = CardBox(cell: cell, what: .comment)
+    let offered = model.offered(for: box, on: nil, saved: block.comment, at)
+    VStack(alignment: .leading, spacing: Look.space1) {
+      field(box, offered)
+      // They show while the keyboard is in it.
+      if at.wrappedValue == .box(box) { CommentOffers(box: offered) }
+    }
+  }
+
+  private func field(_ box: CardBox, _ offered: OfferedBox) -> some View {
     TextField(
       "Overall comment, \(block.name)",
       text: Binding {
         model.boxes.text(in: box, saved: block.comment)
       } set: {
         model.boxes.type($0, in: box, saved: block.comment, rests: .milliseconds(800))
-      }, prompt: Text("Add an overall comment for \(block.called)"), axis: .vertical
+      }, prompt: Text(model.offers.grey(in: box) ?? "Add an overall comment for \(block.called)"), axis: .vertical
     )
     .lineLimit(1...6)
     .textFieldStyle(.roundedBorder)
     .focused(at, equals: .box(box))
-    .onSubmit(next)
+    .modifier(TakesOffers(box: box, offered: offered, model: model))
+    .onSubmit { if !model.takeGrey(offered) { next() } }
     .onExitCommand { at.wrappedValue = nil }
     .accessibilityLabel("Overall comment, \(block.name)")
   }

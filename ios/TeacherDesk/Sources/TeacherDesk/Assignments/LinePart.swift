@@ -46,6 +46,7 @@ struct LinePart: View {
         }
         if line.alone.contains(where: { isWriting || !$0.comment.text.isEmpty }) {
           AloneLines(line: line, rowId: self.row.rowId, id: id, model: model, at: at, isOpen: isWriting)
+            .onExitCommand { at.wrappedValue = focus }
         }
       }
       .font(.system(size: Look.textSm))

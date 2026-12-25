@@ -102,6 +102,8 @@ struct BlockPart: View {
         .accessibilityAddTraits(.isHeader)
       ForEach(block.extra, id: \.rowId, content: row)
     }
+    .padding(.top, Look.space3)
+    .overlay(alignment: .top) { Look.dividerSubtle.frame(height: 1) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.notInRubric)
   }

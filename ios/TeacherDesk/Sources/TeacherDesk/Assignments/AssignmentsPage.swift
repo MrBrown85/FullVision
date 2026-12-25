@@ -229,6 +229,7 @@ private struct WorkOver: View {
         model.over = asked == nil ? nil : .asking(id)
       }
     case .print(let work): PrintRubricsBox(work: work) { model.tell($0) }
+    case .editRubric(let talking): RubricFromGrader(talking: talking)
     }
   }
 }

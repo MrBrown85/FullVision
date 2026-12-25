@@ -35,10 +35,10 @@ struct RowComments: View {
         Text(comment.label).font(.system(size: Look.textSm, weight: .semibold)).accessibilityHidden(true)
       }
       let box = Grader.Box.row(card.rowId, comment.which)
-      if card.isCommentClosed { LastTimeLine(grader: grader, rowId: card.rowId) }
+      if card.isCommentClosed { LastTimeLine(rules: grader.rules, cell: grader.shown.cell, rowId: card.rowId) }
       CommentBox(grader: grader, focus: focus, box: box, placeholder: comment.placeholder, spoken: comment.spoken)
       // A criterion's own comment has its offers too.
-      if card.isCommentClosed, !grader.shown.isLocked { CommentOffers(grader: grader, box: box, rowId: card.rowId) }
+      if card.isCommentClosed, !grader.shown.isLocked { CommentOffers(box: OfferedBox(grader, box, card.rowId)) }
     }
   }
 }

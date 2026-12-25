@@ -17,7 +17,10 @@ struct CardComment: View {
 
   var body: some View {
     let text = model.boxes.text(in: box, saved: comment.text)
+    // Work On and Went Beyond have none, and a line for one student.
+    let offered = hasLabel ? nil : model.offered(for: box, on: row, saved: comment.text, at)
     VStack(alignment: .trailing, spacing: Look.space1) {
+      if let offered, let row { LastTimeLine(rules: model.rules, cell: offered.cell, rowId: row) }
       HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
         if hasLabel { Text(comment.label).fontWeight(.semibold).frame(width: 90, alignment: .leading) }
         TextField(
@@ -26,16 +29,22 @@ struct CardComment: View {
             model.boxes.text(in: box, saved: comment.text)
           } set: {
             model.boxes.type(taken($0), in: box, saved: comment.text)
-          }, prompt: Text(comment.placeholder), axis: .vertical
+          }, prompt: Text(model.offers.grey(in: box) ?? comment.placeholder), axis: .vertical
         )
         .lineLimit(1...6)
         .textFieldStyle(.roundedBorder)
         .focused(at, equals: .box(box))
-        .onSubmit { if hasLabel { at.wrappedValue = nil } else { next() } }
+        .modifier(TakesOffers(box: box, offered: offered, model: model))
+        .onSubmit {
+          if hasLabel { at.wrappedValue = nil } else if !model.takeGrey(offered) { next() }
+        }
       }
+      if let offered { CommentOffers(box: offered) }
       if comment.isPrinted, at.wrappedValue == .box(box) { PrintedCount(text: text, longest: Int(comment.longest)) }
     }
   }
+
+  private var row: Door.RowId? { if case .row(let row, _) = box.what { row } else { nil } }
 
   /// What it takes of what is typed, which is then all it shows.
   private func taken(_ typed: String) -> String {
