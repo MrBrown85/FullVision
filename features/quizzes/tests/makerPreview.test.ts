@@ -27,7 +27,10 @@ it('shows a student no right answer in the preview (O)', () => {
       },
     }),
   ];
-  const shown = JSON.stringify(previewOf({ ...newQuiz(base), questions }, classId));
+  // Without the questions' own ids: each is random, and one can hold the digits 4242.
+  const isId = (value: unknown) => questions.some(({ key }) => key === value);
+  const preview = previewOf({ ...newQuiz(base), questions }, classId);
+  const shown = JSON.stringify(preview, (_, value: unknown) => (isId(value) ? undefined : value));
   expect(shown).toContain('Red');
   expect(shown).toContain('The ________ sat.');
   expect(shown).not.toMatch(/KEY|4242|isTrue|right/);
