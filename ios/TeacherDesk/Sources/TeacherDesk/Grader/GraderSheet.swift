@@ -12,6 +12,7 @@ struct GraderSheet: View {
   @Environment(\.graderLanded) private var landed
   @FocusState private var focus: Grader.Focus?
   /// How much of the page a comment of several lines is over.
+  @State private var typing = Typing()
   @State private var covered: CGFloat = 0
 
   private static let top = "top"
@@ -58,7 +59,8 @@ struct GraderSheet: View {
     .focused($focus, equals: .page)
     .onChange(of: focus) { grader.went(to: focus) }
     .onChange(of: grader.focus) { focus = grader.focus }
-    .onCommand(Selector(("undo:")), perform: grader.canUndo ? { grader.keys?.undo() } : nil)
+    .background(WindowFound { typing.watch($0) })
+    .onCommand(Selector(("undo:")), perform: grader.canUndo || typing.isIn ? { grader.keys?.undo() } : nil)
     .onCommand(Selector(("redo:"))) { grader.keys?.undo(again: true) }
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { close() }
