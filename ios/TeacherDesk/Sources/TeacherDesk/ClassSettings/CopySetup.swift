@@ -132,7 +132,7 @@ final class CopySetupModel {
 
 struct CopySetupSheet: View {
   @State var model: CopySetupModel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
@@ -211,7 +211,7 @@ private struct CopyChoices: View {
         }
       }
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .frame(maxWidth: .infinity, alignment: .leading)
     .onChange(of: model.from) { Task { await model.readParts() } }
   }
@@ -283,7 +283,7 @@ private struct CopyReview: View {
   }
 
   private func whereTo(_ plan: Rules.CopyPlan, _ work: Rules.WorkToMove) -> some View {
-    Picker(
+    HousePicker(
       work.says,
       selection: Binding {
         work.to

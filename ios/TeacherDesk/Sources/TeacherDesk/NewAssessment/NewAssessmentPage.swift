@@ -3,65 +3,79 @@ import TeacherKit
 
 private typealias Labels = Rules.NewAssessmentLabels
 
-/// The form that makes an assessment, or changes one, over the page it was opened from
+/// The form that makes an assessment, or changes one, in the place of the page it was opened from
 /// (features/new-assessment/web/NewAssessment.tsx).
-struct NewAssessmentSheet: View {
+struct NewAssessmentPage: View {
   @Bindable var model: NewAssessmentModel
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
 
   static let classes = "classes"
+  /// As wide as the form is, however wide the window.
+  private static let widest: CGFloat = 1160
 
   var body: some View {
     let shown = model.shown
     VStack(spacing: 0) {
-      head(shown).padding(Look.space4)
-      Divider()
       if shown.isFilledIn || (shown.isAllowed && shown.readiness == .ready) {
         ScrollViewReader { scroll in
-          Form {
-            FormDetails(model: model)
-            FormScoring(model: model)
-            FormCompetencies(model: model)
-            if shown.hasQuiz { QuizMakerPart(form: model) }
-            if let work = shown.work { FormStudentWork(work: work, model: model) }
+          ScrollView {
+            VStack(alignment: .leading, spacing: Look.space4) {
+              head(shown)
+              FormDetails(model: model)
+              FormScoring(model: model)
+              FormCompetencies(model: model)
+              if shown.hasQuiz { FormCard { QuizMakerPart(form: model) } }
+              if let work = shown.work { FormStudentWork(work: work, model: model) }
+            }
+            .padding(.horizontal, Look.space4)
+            .padding(.top, Look.space5)
+            .padding(.bottom, Look.space8)
+            .frame(maxWidth: Self.widest)
+            .frame(maxWidth: .infinity)
           }
-          .formStyle(.grouped)
-          .onAppear { if model.isAtClasses { scroll.scrollTo(Self.classes, anchor: .top) } }
+          .onAppear { if model.isAtClasses { scroll.scrollTo(Self.classes, anchor: .center) } }
           .task(id: shown.hasQuiz) {
             guard shown.hasQuiz, model.isNewQuiz else { return }
-            try? await Task.sleep(for: .milliseconds(100))  // once the form has its rows
+            try? await Task.sleep(for: .milliseconds(100))  // once the form has its parts
             scroll.scrollTo(QuizMakerPart.id, anchor: .top)
           }
         }
       } else {
         notReady.frame(maxHeight: .infinity)
       }
-      Divider()
-      foot.padding(Look.space4)
+      foot
     }
-    .frame(minWidth: 860, maxWidth: 860, minHeight: 560, idealHeight: 720, maxHeight: .infinity)
+    .font(.system(size: Look.textMd))
+    .foregroundStyle(Look.text)
+    .background(Look.bg)
     .task { await model.look() }
     .task(id: desk.version) { model.settle() }
-    .onChange(of: model.isDone) { dismiss() }
-    .alert(shown.discardTitle, isPresented: $model.isAskingDiscard) {
+    .onChange(of: shown.isFilledIn, initial: true) { desk.keepUnsaved(Self.typed, isKept: $1) }
+    .onChange(of: model.isDone) { if model.isDone { desk.closeForm(model) } }
+    .asks(shown.discardTitle, isPresented: $model.isAskingDiscard) {
       Button(Labels.discard, role: .destructive) { model.discard() }
-      Button(Labels.keepEditing, role: .cancel) {}
+      Button(Labels.keepEditing, role: .cancel) { model.next = nil }
     } message: {
       Text(shown.discardWords)
     }
-    .sheet(item: $model.window) { window in FormWindow(window: window, model: model) }
+    .box(item: $model.window) { window in FormWindow(window: window, model: model) }
     .talks(model.talking)
     .spoken(shown.gone.isEmpty ? nil : shown.gone)
     .spoken(shown.stopWords.isEmpty ? nil : shown.stopWords)
   }
 
+  /// What is typed here is not saved, for what asks before the app is left (Frame/LeavingTyped.swift).
+  static let typed = "assessment-form"
+
   private func head(_ shown: Rules.FormShown) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
       Text(model.formName)
-        .font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
-      Text(shown.className).foregroundStyle(Look.text2).lineLimit(1)
-      if !shown.note.isEmpty { Text(shown.note).font(.callout).foregroundStyle(Look.text2).lineLimit(1) }
+        .font(.system(size: Look.textXl, weight: .semibold)).accessibilityAddTraits(.isHeader)
+      Group {
+        Text(shown.className)
+        if !shown.note.isEmpty { Text(shown.note) }
+      }
+      .font(.system(size: Look.textBase)).foregroundStyle(Look.text2).lineLimit(1)
       Spacer(minLength: 0)
       if !shown.isEdit { Button(Labels.startPast) { model.window = .past } }
     }
@@ -84,32 +98,47 @@ struct NewAssessmentSheet: View {
   private var foot: some View {
     let (shown, problem) = (model.shown, model.problem(at: "form"))
     return VStack(alignment: .leading, spacing: Look.space2) {
-      if !shown.gone.isEmpty { Text(shown.gone).foregroundStyle(Look.noticeText) }
-      if !problem.isEmpty { Text(problem).foregroundStyle(Look.danger) }
-      HStack(spacing: Look.space2) {
-        VStack(alignment: .leading, spacing: 2) {
+      if !shown.gone.isEmpty { Text(shown.gone) }
+      FormNote(problem: problem)
+      HStack(spacing: Look.space4) {
+        VStack(alignment: .leading, spacing: 0) {
           if !shown.said.isEmpty { Text(shown.said).spoken(shown.said) }
           Text("\(Text(shown.countsStrong).bold()) \(shown.countsRest)")
         }
-        Spacer(minLength: 0)
-        Button(Shared.cancel, role: .cancel) { model.cancel() }.keyboardShortcut(.cancelAction)
-        if shown.isEdit { editWays(shown) } else { newWays }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: Look.space2) {
+          Button(Shared.cancel, role: .cancel) { model.cancel() }.keyboardShortcut(.cancelAction)
+          if shown.isEdit { editWays(shown) } else { newWays }
+        }
+        .fixedSize()
       }
     }
     .font(.system(size: Look.textSm))
     .fixedSize(horizontal: false, vertical: true)
+    .padding(.horizontal, Look.space4)
+    .padding(.vertical, 14)
+    .frame(maxWidth: Self.widest)
+    .frame(maxWidth: .infinity)
+    .background(Look.surface)
+    .overlay(alignment: .top) { Look.dividerMedium.frame(height: 1) }
   }
 
   // ⌘Return, as on the web: Return alone is a new line in the description.
   @ViewBuilder private var newWays: some View {
     Button(Labels.asDraft) { model.save(.draft) }.help(Labels.draftTip)
-    Button(Labels.another) { model.save(.another) }.keyboardShortcut(.return, modifiers: [.command, .shift])
+    Button(Labels.another) { model.save(.another) }.help(Labels.anotherTip).keyboardShortcut(
+      .return, modifiers: [.command, .shift])
     Button(Labels.create) { model.save(.create) }.buttonStyle(.main).keyboardShortcut(.return)
   }
 
   @ViewBuilder private func editWays(_ shown: Rules.FormShown) -> some View {
-    if shown.isDraft { Button(Labels.assign) { model.save(.assign) } }
-    Button(Labels.save) { model.save(.save) }.buttonStyle(.main).keyboardShortcut(.return)
+    // The last is the one filled in: Assign, on a draft.
+    if shown.isDraft {
+      Button(Labels.save) { model.save(.save) }.keyboardShortcut(.return)
+      Button(Labels.assign) { model.save(.assign) }.buttonStyle(.main)
+    } else {
+      Button(Labels.save) { model.save(.save) }.buttonStyle(.main).keyboardShortcut(.return)
+    }
   }
 }
 
@@ -124,22 +153,7 @@ struct SavedMessage: View {
         UndoMessage(words: told.words, undo: told.change == nil ? nil : { saved.takeBack() }).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: saved.told)
     .spoken(saved.told?.words)
-  }
-}
-
-/// What is wrong with a part of the form, or a line about it.
-struct FormNote: View {
-  var problem = ""
-  var hint = ""
-
-  var body: some View {
-    if !problem.isEmpty {
-      Text(problem).font(.callout).foregroundStyle(Look.danger)
-    } else if !hint.isEmpty {
-      Text(hint).font(.callout).foregroundStyle(Look.text2)
-    }
   }
 }
 

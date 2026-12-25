@@ -11,7 +11,7 @@ struct WallOver: ViewModifier {
   func body(content: Content) -> some View {
     content
       .task(id: model.wall?.readFor) { await model.wall?.read() }
-      .sheet(
+      .box(
         isPresented: Binding {
           model.wall?.shown != nil
         } set: { isOpen in
@@ -53,9 +53,9 @@ struct WorkWallSheet: View {
     VStack(spacing: 0) {
       if let shown = wall.shown {
         WallHead(shown: shown, wall: wall, grade: { grade($0, shown) }, close: { model.wall = nil })
-        Divider()
+        Look.dividerMedium.frame(height: 1)
         filters(shown.wall)
-        Divider()
+        Look.dividerMedium.frame(height: 1)
         ScrollView {
           if shown.wall.order.isEmpty {
             Text(Labels.noneMatch).foregroundStyle(Look.text2).padding(.vertical, Look.space6)
@@ -85,25 +85,30 @@ struct WorkWallSheet: View {
 
   private func filters(_ shown: Rules.Wall) -> some View {
     HStack(alignment: .top, spacing: Look.space3) {
-      ShowChips(
-        label: Labels.show,
-        chips: shown.chips.map { .init(id: $0.id, name: $0.name, count: $0.count, level: $0.level) },
-        chosen: wall.asked.show, choose: wall.show
-      )
+      Wrapping(across: Look.space2, down: Look.space2) {
+        ForEach(shown.chips, id: \.id) { chip in
+          WallChip(chip: chip, isOn: chip.id == wall.asked.show) { wall.show(chip.id) }
+        }
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(Labels.show)
       .frame(maxWidth: .infinity, alignment: .leading)
       if let by = shown.by {
-        Picker(
-          by.label,
-          selection: Binding {
-            wall.asked.by
-          } set: {
-            wall.look(by: $0)
+        HStack(spacing: Look.space2) {
+          Text(by.label).font(.system(size: Look.textSm, weight: .semibold)).accessibilityHidden(true)
+          HousePicker(
+            by.label,
+            selection: Binding {
+              wall.asked.by
+            } set: {
+              wall.look(by: $0)
+            }
+          ) {
+            ForEach(by.choices, id: \.id) { Text($0.name).tag($0.id) }
           }
-        ) {
-          ForEach(by.choices, id: \.id) { Text($0.name).tag($0.id) }
+          .labelsHidden()
         }
-        .frame(maxWidth: 260, alignment: .trailing)
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize()
       }
     }
     .padding(.horizontal, Look.space4)
@@ -114,7 +119,7 @@ struct WorkWallSheet: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       if !group.name.isEmpty {
         HStack(spacing: Look.space2) {
-          if group.level > 0 { LevelDot(level: group.level).clipShape(.circle) }
+          if group.level > 0 { Circle().fill(Look.level(group.level, none: Look.text3)).frame(width: 8, height: 8) }
           Text(group.name).font(.system(size: Look.textMd, weight: .bold))
           Text(group.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
@@ -131,6 +136,31 @@ struct WorkWallSheet: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(group.name.isEmpty ? Labels.all : group.name)
+  }
+}
+
+/// Narrows the wall to one kind. A second press shows everyone again (features/work-wall/web/WorkWall.module.css, `.chip`).
+private struct WallChip: View {
+  let chip: Rules.WallChip
+  let isOn: Bool
+  let press: () -> Void
+
+  private var isWork: Bool { chip.id == .toGrade || chip.id == .notIn }
+
+  var body: some View {
+    Button(action: press) {
+      HStack(spacing: 6) {
+        if chip.level > 0 { Circle().fill(Look.level(chip.level, none: Look.text3)).frame(width: 8, height: 8) }
+        Text("\(chip.name) \(Int(chip.count))")
+      }
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(isOn ? Look.surface : isWork ? Look.link : Look.text)
+      .padding(.horizontal, Look.space3)
+      .frame(height: 28)
+      .background(isOn ? Look.text : isWork ? Look.activeLight : Look.segTrack, in: .capsule)
+    }
+    .buttonStyle(.bare)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 
@@ -163,7 +193,7 @@ private struct WallHead: View {
   private var title: some View {
     HStack(spacing: Look.space3) {
       WorkBack(words: Labels.back, press: close).keyboardShortcut(.cancelAction)
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: 0) {
         Text(Labels.workWall).font(.system(size: Look.textLg, weight: .bold)).accessibilityAddTraits(.isHeader)
         Text(shown.about).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(1)
       }
@@ -172,6 +202,7 @@ private struct WallHead: View {
 
   private var ways: some View {
     HStack(spacing: Look.space3) {
+      Text(Labels.sort).font(.system(size: Look.textSm, weight: .semibold)).accessibilityHidden(true)
       Segments(
         Labels.sort,
         selection: Binding {
@@ -182,6 +213,7 @@ private struct WallHead: View {
       ) {
         ForEach(shown.sorts) { Text($0.name).tag($0.id) }
       }
+      .labelsHidden()
       .fixedSize()
       Button(Labels.addWork) { wall.addWork() }.focused($isOnAdd)
       Button {

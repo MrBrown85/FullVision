@@ -28,6 +28,8 @@ interface WorkLevel {
   /** What picks it. */
   readonly key: number;
   readonly name: string;
+  /** PRF, where the whole name has no room. */
+  readonly short: string;
   /** "5" beside the name of a rubric's own level. '' on the four. */
   readonly number: string;
   /** 1 to 4: its colour. */
@@ -120,6 +122,8 @@ export interface WorkBlock {
   readonly isLocked: boolean;
   readonly members: readonly WorkMember[];
   readonly separateFrom: string;
+  /** What a status means for the grade. '' for nothing to say. */
+  readonly under: string;
   /** "Draft", or "Returned Nov 3". '' for neither. */
   readonly mark: string;
   readonly isDraft: boolean;

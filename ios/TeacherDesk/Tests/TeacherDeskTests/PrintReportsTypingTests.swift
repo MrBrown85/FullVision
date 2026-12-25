@@ -89,7 +89,7 @@ struct PrintReportsTypingTests {
     try page.spoken.key("p", 35, .command)
     try await until { try await pages.has(PrintWords.beforePrinting) }
     try await Task.sleep(for: .milliseconds(300))
-    #expect(page.spoken.window.attachedSheet == nil)
+    #expect(page.spoken.window.over == nil)
 
     // Another tab, page or class puts these pages away. The words are there on coming back, and quitting asks.
     page.close()
@@ -104,7 +104,7 @@ struct PrintReportsTypingTests {
     try await until { !desk.asksToQuit }
     // What prints now is what was written.
     try page.spoken.key("p", 35, .command)
-    try await until { page.spoken.window.attachedSheet != nil }
+    try await until { page.spoken.window.over != nil }
     try await until {
       (try await pages.run("return doReports('pages', [])") as? String)?.contains(Self.new) == true
     }

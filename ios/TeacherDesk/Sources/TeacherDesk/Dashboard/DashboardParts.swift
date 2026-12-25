@@ -113,7 +113,9 @@ final class RestingAnchor: NSView {
       try? await Task.sleep(for: pause)
       guard !Task.isCancelled, let self, let window else { return }
       let onScreen = window.convertToScreen(convert(place, to: nil))
-      panel.show(card, within: Self.widest, over: window) { CardPanel.centred($0, under: onScreen, in: window.frame) }
+      panel.show(card.macLook(), within: Self.widest, over: window) {
+        CardPanel.centred($0, under: onScreen, in: window.frame)
+      }
     }
   }
 

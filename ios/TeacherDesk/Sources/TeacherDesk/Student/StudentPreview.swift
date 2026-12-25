@@ -196,7 +196,7 @@ struct StudentPreviewSheet: View {
   let preview: StudentPreview
   let room: CGSize
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @Environment(\.openURL) private var openURL
   @Environment(\.savePanel) private var savePanel
   @Environment(\.printPanel) private var printPanel

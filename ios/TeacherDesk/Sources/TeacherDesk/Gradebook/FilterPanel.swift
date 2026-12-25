@@ -124,7 +124,7 @@ private struct FilterPanel: View {
         Text(name).lineLimit(1)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
     .tag(choice)
   }
 

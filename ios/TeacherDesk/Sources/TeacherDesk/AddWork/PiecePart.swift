@@ -16,7 +16,7 @@ struct Pieces: View {
   let model: AddWorkModel
   @FocusState private var at: PieceFocus?
 
-  private static let shape = [GridItem(.adaptive(minimum: 280), spacing: Look.space5, alignment: .top)]
+  private static let shape = [GridItem(.adaptive(minimum: 340), spacing: Look.space4, alignment: .top)]
 
   var body: some View {
     let looks = Dictionary(split.looks.map { (Int($0.no), $0) }) { $1 }
@@ -29,14 +29,17 @@ struct Pieces: View {
               ForEach(split.looks, id: \.no) { SheetOut(no: $0.no, look: look($0), model: model) }
             }
           }
-          .padding(Look.space5)
+          .padding(Look.space4)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(Look.surface, in: .rect(cornerRadius: Look.radiusXl))
+          .padding(Look.space4)
         }
-        LazyVGrid(columns: Self.shape, alignment: .leading, spacing: Look.space6) {
+        LazyVGrid(columns: Self.shape, alignment: .leading, spacing: Look.space4) {
           ForEach(split.page.pieces, id: \.at) { piece in
             PiecePart(piece: piece, split: split, looks: looks, model: model, at: $at, next: next)
           }
         }
-        .padding(Look.space5)
+        .padding(Look.space4)
       }
       .onChange(of: at) { _, now in
         if case .name(let place) = now { scroll.scrollTo(Double(place)) }
@@ -86,6 +89,9 @@ private struct PiecePart: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
+      if isOver {
+        Text("Drop to \(piece.makeIt)").font(.system(size: Look.textSm, weight: .bold)).foregroundStyle(Look.link)
+      }
       top
       PieceName(
         piece: piece, count: split.page.pieces.count, model: model, at: at, next: next, first: stops.first,
@@ -98,13 +104,12 @@ private struct PiecePart: View {
       size
     }
     .font(.system(size: Look.textSm))
-    .padding(Look.space2)
-    .background(isOver ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radius))
-    .overlay(alignment: .top) {
-      if isOver {
-        Text("Drop to \(piece.makeIt)").fontWeight(.semibold).foregroundStyle(Look.onFill)
-          .padding(Look.space2).background(Look.activeFill, in: .rect(cornerRadius: Look.radiusSm)).padding(Look.space3)
-      }
+    .padding(Look.space3)
+    .background {
+      let isMarked = isOver || piece.isTwice
+      RoundedRectangle(cornerRadius: Look.radiusXl).fill(isOver ? Look.activeLight : Look.surface)
+        .strokeBorder(
+          isOver ? Look.active : isMarked ? Look.danger : Look.dividerMedium, lineWidth: isMarked ? 2 : 1)
     }
     .onDrop(of: [Self.page], isTargeted: $isOver) { _ in
       guard let no = model.heldPage else { return false }
@@ -164,32 +169,31 @@ private struct PiecePart: View {
   private func sheet(_ sheet: Rules.SheetShown) -> some View {
     let no = Int(sheet.no)
     let isTurning = split.isTurningEvery || split.turning.contains(sheet.no)
-    return VStack(spacing: 2) {
-      SheetPicture(address: looks[no]?.thumb, model: model).frame(width: 76, height: 98)
+    return ZStack(alignment: .topTrailing) {
+      SheetPicture(address: looks[no]?.thumb, model: model).frame(width: 84, height: 112)
         .background(Look.surface)
-        .overlay { Rectangle().strokeBorder(sheet.isUpsideDown ? Look.danger : Look.border) }
+        .overlay(alignment: .bottom) { foot(of: sheet, no) }
+        .clipShape(.rect(cornerRadius: Look.radiusXs))
+        .overlay {
+          RoundedRectangle(cornerRadius: Look.radiusXs)
+            .strokeBorder(sheet.isUpsideDown ? Look.late : Look.border, lineWidth: sheet.isUpsideDown ? 2 : 1)
+        }
         .opacity(isTurning ? 0.5 : 1)
         .overlay(alignment: .topLeading) {
-          Text("\(no)").font(.system(size: Look.text2xs, weight: .bold)).padding(3).background(Look.surface)
+          Text("\(no)").font(.system(size: 10, weight: .bold)).foregroundStyle(Look.onFill).padding(.horizontal, 5)
+            .background(Look.message, in: .rect(cornerRadius: Look.radiusXs)).padding(2)
         }
         .onTapGesture { see(sheet.no) }
         .modifier(stop("page\(no)") { see(sheet.no) })
-      HStack(spacing: 2) {
+      VStack(spacing: 2) {
         Button(isTurning ? "Turning page \(no)" : "Turn page \(no)", systemImage: "rotate.right") {
           model.split(.turn, sheet.no)
         }
-        .labelStyle(.iconOnly).buttonStyle(.quiet).help(Labels.turn).disabled(isTurning)
+        .labelStyle(.iconOnly).buttonStyle(.bare).modifier(OnSheet()).help(Labels.turn).disabled(isTurning)
         .modifier(stop("turn\(no)") { if !isTurning { model.split(.turn, sheet.no) } })
         PageMenu(no: sheet.no, piece: piece, isTurning: split.isTurningEvery, model: model) { see(sheet.no) }
       }
-      if sheet.isUpsideDown {
-        Text(Labels.upsideDown).font(.system(size: Look.text2xs, weight: .bold)).foregroundStyle(Look.danger)
-      }
-      if sheet.mayLeaveOut {
-        Button(Labels.leaveOut) { model.split(.leaveOut, sheet.no) }.controlSize(.mini)
-          .accessibilityLabel("Leave out page \(no), blank")
-          .modifier(stop("out\(no)") { model.split(.leaveOut, sheet.no) })
-      }
+      .padding(2)
     }
     .onDrag {
       guard !split.isTurningEvery else { return NSItemProvider() }
@@ -198,18 +202,34 @@ private struct PiecePart: View {
     }
   }
 
+  /// Across the bottom of a page: that it is upside down, or the way to leave a blank one out.
+  @ViewBuilder private func foot(of sheet: Rules.SheetShown, _ no: Int) -> some View {
+    if sheet.mayLeaveOut {
+      Button {
+        model.split(.leaveOut, sheet.no)
+      } label: {
+        Text(Labels.leaveOut).modifier(SheetWords())
+      }
+      .buttonStyle(.bare)
+      .accessibilityLabel("Leave out page \(no), blank")
+      .modifier(stop("out\(no)") { model.split(.leaveOut, sheet.no) })
+    } else if sheet.isUpsideDown {
+      Text(Labels.upsideDown).modifier(SheetWords())
+    }
+  }
+
   /// ‹ and › give it one page fewer or one more.
   private var size: some View {
     HStack(spacing: Look.space2) {
       Button("Give piece \(place + 1) one page fewer", systemImage: "chevron.left") { model.split(.fewer, piece.at) }
-        .help(Labels.pageFewer).disabled(!piece.mayFewer)
+        .buttonStyle(PieceStep()).help(Labels.pageFewer).disabled(!piece.mayFewer)
         .modifier(stop("fewer") { model.split(.fewer, piece.at) })
       Text(piece.size).foregroundStyle(Look.text2)
       Button("Give piece \(place + 1) one more page", systemImage: "chevron.right") { model.split(.more, piece.at) }
-        .help(Labels.pageMore).disabled(!piece.mayMore)
+        .buttonStyle(PieceStep()).help(Labels.pageMore).disabled(!piece.mayMore)
         .modifier(stop("more") { model.split(.more, piece.at) })
     }
-    .labelStyle(.iconOnly).controlSize(.small)
+    .labelStyle(.iconOnly)
     .frame(maxWidth: .infinity)
   }
 
@@ -259,6 +279,35 @@ private struct PieceStop: ViewModifier {
   }
 }
 
+/// Words across the bottom of a page.
+private struct SheetWords: ViewModifier {
+  func body(content: Content) -> some View {
+    content.font(.system(size: 10, weight: .semibold)).foregroundStyle(Look.onFill).padding(2)
+      .frame(maxWidth: .infinity).background(Look.message)
+  }
+}
+
+/// A small button on a page's corner.
+private struct OnSheet: ViewModifier {
+  func body(content: Content) -> some View {
+    content.imageScale(.small).frame(width: 26, height: 26)
+      .background { RoundedRectangle(cornerRadius: Look.radiusXs).fill(Look.surface).strokeBorder(Look.border) }
+      .contentShape(.rect)
+  }
+}
+
+/// A round ‹ or ›, grey behind.
+private struct PieceStep: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.font(.system(size: 11, weight: .semibold)).frame(width: 28, height: 28)
+      .background(Look.segTrack, in: .circle)
+      .contentShape(.circle)
+      .opacity(isEnabled ? configuration.isPressed ? 0.7 : 1 : 0.35)
+  }
+}
+
 /// A blank page left out, dimmed in its place. A click keeps it.
 private struct SheetOut: View {
   let no: Double
@@ -269,11 +318,11 @@ private struct SheetOut: View {
     Button {
       model.split(.keep, no)
     } label: {
-      VStack(spacing: 2) {
-        SheetPicture(address: look, model: model).frame(width: 76, height: 98).background(Look.surface).opacity(0.45)
-          .overlay { Rectangle().strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
-        Text(Labels.blankOut).font(.system(size: Look.text2xs)).foregroundStyle(Look.text2)
-      }
+      SheetPicture(address: look, model: model).opacity(0.35)
+        .frame(width: 84, height: 112).background(Look.surface)
+        .overlay(alignment: .bottom) { Text(Labels.blankOut).modifier(SheetWords()) }
+        .clipShape(.rect(cornerRadius: Look.radiusXs))
+        .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) }
     }
     .buttonStyle(.bare)
     .help(Labels.keepPage)
@@ -291,15 +340,15 @@ private struct PageMenu: View {
   @State private var moves: [Rules.PieceMove] = []
 
   var body: some View {
-    Menu {
+    HouseMenu {
       Button(Labels.seeFull, action: see)
       if !isTurning {
         ForEach(moves, id: \.at) { move in Button(move.name) { model.split(.move, no, to: move.at) } }
       }
     } label: {
-      Image(systemName: "ellipsis")
+      Image(systemName: "ellipsis").modifier(OnSheet())
     }
-    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("Page \(Int(no)): See Full Size or Move")
     .task(id: model.shown?.scan?.split?.page) {
       moves = (try? await model.desk.door.rules.movesOff(piece.at)) ?? []

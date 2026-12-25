@@ -88,7 +88,13 @@ function isChecked(classId: ClassId): boolean {
 
 const isMadeHere = (classId: ClassId): boolean => !_isUuid(classId) || firstIdOf(classId) !== classId;
 
+/** Pages drawn over a copy of the class (previewMemory.ts) load nothing, so only the app they are part of knows this. */
+const toldOf = new Map<ClassId, ClassState>();
+export const tellClassState = (classId: ClassId, state: ClassState): void => void toldOf.set(classId, state);
+
 function stateOf(classId: ClassId): ClassState {
+  const told = toldOf.get(classId);
+  if (told) return told;
   // The server can't load a class it hasn't named yet, which says nothing of the class.
   const isUnnamed = fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId'] === classId;
   const isLost =
@@ -130,7 +136,7 @@ export function readClassState(classId: ClassId): ClassState {
   return state;
 }
 
-const BEST: readonly ClassState[] = ['here', 'unchecked', 'offline', 'failed', 'coming'];
+export const BEST: readonly ClassState[] = ['here', 'unchecked', 'offline', 'failed', 'coming'];
 
 /** The same for what the server sends with any class, such as the teacher's starters, and whether a copy of that is on
  * this device. A class made here that the server hasn't sent yet brought none of it, so the others answer for it. */

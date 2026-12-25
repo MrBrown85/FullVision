@@ -35,6 +35,7 @@ struct PrintSettings: View {
         }
       }
       .formStyle(.columns)
+      .toggleStyle(.houseTick)
       .padding(.horizontal, Look.space6)
       .padding(.bottom, Look.space4)
       // Where the menus stand doesn't change with what is in them.
@@ -65,7 +66,7 @@ struct PrintSettings: View {
   }
 
   private func picker(_ name: String, _ options: [Rules.PrintOption], _ chosen: Binding<String>) -> some View {
-    Picker(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } }
+    HousePicker(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } }
   }
 
   private func segments(_ name: String, _ options: [Rules.PrintOption], _ chosen: Binding<String>) -> some View {
@@ -118,8 +119,7 @@ private struct DayPicker: View {
     LabeledContent(name) {
       HStack {
         Toggle(name, isOn: isSet)
-        // Beside a stepper, the Mac draws the date against the edge of its field.
-        DatePicker(name, selection: date, displayedComponents: .date).datePickerStyle(.field).disabled(day.isEmpty)
+        DatePicker(name, selection: date, displayedComponents: .date).disabled(day.isEmpty)
       }
       .labelsHidden()
     }

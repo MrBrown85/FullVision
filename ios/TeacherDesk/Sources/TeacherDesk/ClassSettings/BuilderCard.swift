@@ -186,7 +186,7 @@ struct BuilderCard: View {
 
   private func rating(_ most: Double?) -> some View {
     HStack(spacing: Look.space2) {
-      Picker(Labels.levels, selection: set(\.levels)) {
+      HousePicker(Labels.levels, selection: set(\.levels)) {
         ForEach(Array(2...10), id: \.self) { Text("\($0)").tag(Double($0)) }
       }
       .fixedSize()
@@ -210,7 +210,7 @@ struct BuilderCard: View {
       if card.kind == .text { Toggle(Labels.longAnswer, isOn: set(\.isLong)) }
       Toggle(Labels.required, isOn: set(\.isRequired))
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
   }
 }
@@ -220,7 +220,7 @@ extension BuilderCard {
   fileprivate func tools(_ isOpen: Bool) -> some View {
     HStack(spacing: Look.space2) {
       if isOpen {
-        Picker(
+        HousePicker(
           Labels.kind,
           selection: Binding {
             Door.OwnKind(rawValue: card.kind.rawValue) ?? .choice
@@ -232,10 +232,12 @@ extension BuilderCard {
         Button(Labels.copyQuestion, systemImage: "doc.on.doc") { press(.copy) }
           .labelStyle(.iconOnly).buttonStyle(.quiet)
       }
-      Menu("More options for \(name)", systemImage: "ellipsis") {
+      HouseMenu("More options for \(name)", systemImage: "ellipsis") {
         if isHeading { headingMenu } else { questionMenu }
       }
-      .labelStyle(.iconOnly).menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+      .redLines(Labels.keepQuestions, Labels.removeHeading, Labels.removeQuestion)
+      .menuKind(.quiet)
+      .labelStyle(.iconOnly).menuIndicator(.hidden).fixedSize()
     }
   }
 

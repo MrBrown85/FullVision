@@ -73,7 +73,7 @@ struct RecordingPane: View {
     .onDisappear { grader.work.isWritingMoment = false }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.studentWork)
-    .sheet(isPresented: Bindable(listening).showsKeys) { ListeningKeys(rules: grader.rules) }
+    .box(isPresented: Bindable(listening).showsKeys) { ListeningKeys(rules: grader.rules) }
   }
 
   @ViewBuilder private func played(_ card: Rules.RecordingCard, _ shown: Rules.ListeningShown) -> some View {
@@ -122,7 +122,7 @@ private struct ListeningBar: View {
       }
       .fixedSize()
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
     .padding(.horizontal, Look.space3)
     .padding(.vertical, Look.space2)
@@ -173,7 +173,7 @@ private struct ListeningBar: View {
 private struct ListeningKeys: View {
   let rules: Rules
   @State private var lines: [Rules.KeyLine] = []
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {

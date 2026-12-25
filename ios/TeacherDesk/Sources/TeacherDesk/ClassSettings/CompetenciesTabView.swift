@@ -41,7 +41,7 @@ struct CompetenciesTabView: View {
     .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { chosen in
       if case .success(let file) = chosen { Task { await model.take(file) } }
     }
-    .sheet(item: $model.showing) { WhereAppear(model: model, competency: $0) }
+    .box(item: $model.showing) { WhereAppear(model: model, competency: $0) }
   }
   @State private var isMine = true
 
@@ -72,7 +72,7 @@ struct CompetenciesTabView: View {
           model.doing = .select
         }
       }
-      Menu(Labels.importExport) {
+      HouseMenu(Labels.importExport) {
         if hasAny {
           Button(Labels.exportCompetencies) {
             Task { if let file = await model.file() { await savePanel.save(file.name, Data(file.text.utf8)) } }
@@ -213,7 +213,7 @@ private struct FolderBox: View {
             model.press(CompetenciesModel.act(.folderCounts, folder: folder.id, isOne: $0))
           }
         )
-        .toggleStyle(.switch)
+        .toggleStyle(.houseSwitch)
         .controlSize(.mini)
         .accessibilityLabel("\(folder.name) \(Labels.countsAsOne)")
       }

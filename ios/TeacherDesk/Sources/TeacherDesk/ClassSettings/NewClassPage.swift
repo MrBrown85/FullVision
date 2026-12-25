@@ -172,7 +172,7 @@ struct NewClassPage: View {
             Hint(pairing.says)
           }
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
       }
       CoursePicker(desk: model.desk, grade: grade, picked: picked, says: $says)
       Button(Labels.makeYourOwn) { model.change { try await $0.makeOwn($1) } }.buttonStyle(.blueWords)

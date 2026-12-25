@@ -292,7 +292,7 @@ struct QuizPicture: View {
             .accessibilityLabel(said)
           QuizAct(words: Labels.viewFull, symbol: "arrow.up.left.and.arrow.down.right") { isLarge = true }
         }
-        .sheet(isPresented: $isLarge) { large(image) }
+        .box(isPresented: $isLarge) { large(image) }
       } else if hasFailed {
         Text(Labels.pictureNotLoaded)
       } else {

@@ -25,20 +25,57 @@ struct DayBox: View {
   var addsOn = ""
   /// It can be taken off, with an × beside it.
   var canClear = false
+  /// One of a form's boxes, 40 high with a calendar at its end, as the web's.
+  var isField = false
   let leave: (String) -> Void
   @State private var typed = Date.now
+  @State private var isPicking = false
+  @State private var isOver = false
   @FocusState private var isIn: Bool
 
   var body: some View {
+    if isField {
+      HStack(spacing: Look.space1) {
+        entry.frame(maxWidth: .infinity, alignment: .leading)
+        Button("\(Rules.AssignmentsLabels.calendar): \(name)", systemImage: "calendar") {
+          if day.isEmpty { add() }
+          isPicking = true
+        }
+        .labelStyle(.iconOnly).buttonStyle(.quiet)
+        .popover(isPresented: $isPicking, arrowEdge: .bottom) {
+          DatePicker(name, selection: $typed, displayedComponents: .date)
+            .datePickerStyle(.graphical).labelsHidden().padding(Look.space3)
+            .onDisappear(perform: end)
+        }
+      }
+      .modifier(FieldEdge())
+      .controlSize(.large)
+      .onHover { isOver = $0 }
+    } else {
+      entry
+    }
+  }
+
+  private func add() { leave([addsOn, first].first { !$0.isEmpty } ?? Day.of(.now)) }
+
+  /// The day to type in. A form's box has the edge itself.
+  @ViewBuilder private var picker: some View {
+    let days = DatePicker(name, selection: $typed, displayedComponents: .date).labelsHidden()
+    if isField {
+      days.datePickerStyle(.field).background { Unbordered() }.fixedSize().offset(y: 1)
+    } else {
+      days
+    }
+  }
+
+  @ViewBuilder private var entry: some View {
     if let date = Day.date(day) {
       HStack(spacing: 2) {
         // Not held to `first`: AppKit would make a day before it into that day, and it would be saved.
-        DatePicker(name, selection: $typed, displayedComponents: .date)
-          .datePickerStyle(.stepperField)
-          .labelsHidden()
+        picker
           .focused($isIn)
           .onSubmit(end)
-        if canClear {
+        if canClear, !isField || isOver || isIn {
           Button("\(Shared.remove) \(name)", systemImage: "xmark.circle.fill") { leave("") }
             .labelStyle(.iconOnly).buttonStyle(.bare).foregroundStyle(Look.text3)
         }
@@ -55,9 +92,11 @@ struct DayBox: View {
         if !Task.isCancelled { end() }
       }
     } else {
-      Button(Rules.ObservationsLabels.none) { leave([addsOn, first].first { !$0.isEmpty } ?? Day.of(.now)) }
-        .buttonStyle(.bare)
-        .accessibilityLabel("\(name): \(Rules.ObservationsLabels.none)")
+      Button(action: add) {
+        if isField { Text("yyyy-mm-dd").foregroundStyle(Look.text2) } else { Text(Rules.ObservationsLabels.none) }
+      }
+      .buttonStyle(.bare)
+      .accessibilityLabel("\(name): \(Rules.ObservationsLabels.none)")
     }
   }
 

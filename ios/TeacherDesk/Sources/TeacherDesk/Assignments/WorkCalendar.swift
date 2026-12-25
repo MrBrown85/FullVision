@@ -19,14 +19,14 @@ struct WorkCalendar: View {
     VStack(alignment: .leading, spacing: 0) {
       if let shown = model.shown {
         // It stays in sight while the month scrolls.
-        CalendarTop(shown: shown, model: model, focus: $focus).padding(.horizontal, Look.space3).padding(
-          .vertical, Look.space2)
+        CalendarTop(shown: shown, model: model, focus: $focus).padding(Look.space3)
         ScrollView {
           VStack(alignment: .leading, spacing: Look.space3) {
             CalendarGrid(shown: shown, model: model, focus: $focus)
             CalendarFoot(shown: shown, model: model)
           }
-          .padding([.horizontal, .bottom], Look.space3)
+          .padding(.horizontal, Look.space3)
+          .padding(.bottom, Look.space6)
         }
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -52,30 +52,42 @@ private struct CalendarTop: View {
   let focus: FocusState<CalendarFocus?>.Binding
 
   var body: some View {
-    Wrapping(across: Look.space2, down: Look.space2) {
-      ControlGroup {
-        Button(shown.previous, systemImage: "chevron.left") { model.go(by: -1) }.help(shown.previous)
-        Button(shown.next, systemImage: "chevron.right") { model.go(by: 1) }.help(shown.next)
-      }
-      .labelStyle(.iconOnly)
-      .fixedSize()
+    HStack(spacing: Look.space2) {
+      arrow("‹", shown.previous, by: -1)
       Text(shown.name)
         .font(.system(size: Look.textLg, weight: .bold))
-        .frame(minWidth: 160, minHeight: 28)
+        .frame(minWidth: 160)
         .accessibilityAddTraits(.isHeader)
         .spoken(shown.name)
-      Button(Labels.today) { model.goToday() }.focused(focus, equals: .today)
+      arrow("›", shown.next, by: 1)
+      Button(Labels.today) { model.goToday() }.buttonStyle(.tinted).focused(focus, equals: .today)
+      if shown.fields == nil, !model.words.isEmpty { Text(model.words).lineLimit(1) }
       if !model.made.isEmpty {
-        Button(Shared.undo, systemImage: "arrow.uturn.backward") { model.undo() }.help(model.words)
+        Button {
+          model.undo()
+        } label: {
+          Image(systemName: "arrow.uturn.backward")
+          if shown.fields == nil { Text(Shared.undo) }
+        }
+        .buttonStyle(.tinted).help(model.words).accessibilityLabel(Shared.undo)
       }
       if let fields = shown.fields {
         CalendarFieldsPart(fields: fields, model: model).id(fields.id)
-      } else if !model.words.isEmpty {
-        Text(model.words).lineLimit(1)
+      } else {
+        Spacer(minLength: 0)
       }
     }
+    .frame(minHeight: Look.controlH)
     .font(.system(size: Look.textSm))
     .spoken(model.words.isEmpty ? nil : model.words)
+  }
+
+  private func arrow(_ mark: String, _ name: String, by months: Int) -> some View {
+    CalendarFilled(name: name) {
+      model.go(by: months)
+    } mark: {
+      Text(verbatim: mark).font(.system(size: Look.textXl))
+    }
   }
 }
 
@@ -86,7 +98,10 @@ private struct CalendarFieldsPart: View {
 
   var body: some View {
     HStack(spacing: Look.space3) {
-      Text(fields.title).bold().lineLimit(1).frame(maxWidth: 220, alignment: .leading).help(fields.title)
+      Text(fields.title).fontWeight(.semibold).lineLimit(1).frame(
+        minWidth: 120, maxWidth: .infinity, alignment: .leading
+      )
+      .help(fields.title)
       named(Labels.assigned) {
         DayBox(name: Labels.assigned, day: fields.assigned) { model.type($0, in: .assigned, of: fields.id) }
       }
@@ -96,7 +111,7 @@ private struct CalendarFieldsPart: View {
         }
       }
       if fields.hasLate { late }
-      Button(Labels.open) { model.choose("open", on: fields.id) }
+      Button(Labels.open) { model.choose("open", on: fields.id) }.buttonStyle(.tinted)
       BarMenu(id: fields.id, title: fields.title, model: model)
     }
     .accessibilityElement(children: .contain)
@@ -104,7 +119,7 @@ private struct CalendarFieldsPart: View {
   }
 
   private func named(_ name: String, @ViewBuilder _ box: () -> some View) -> some View {
-    HStack(spacing: Look.space1) {
+    HStack(spacing: Look.space2) {
       Text(name).foregroundStyle(Look.text2)
       box()
     }
@@ -113,7 +128,7 @@ private struct CalendarFieldsPart: View {
   /// Until a Day… saves nothing until a day is given.
   private var late: some View {
     named(Labels.lateWork) {
-      Menu(fields.late == "until" ? Labels.until : fields.lateWords) {
+      HouseMenu(fields.late == "until" ? Labels.until : fields.lateWords) {
         ForEach(fields.lateChoices) { choice in
           Toggle(
             choice.name,
@@ -149,12 +164,13 @@ private struct BarMenu: View {
   @State private var menu: Rules.CalendarMenu?
 
   var body: some View {
-    Menu {
+    HouseMenu {
       BarMenuLines(id: id, menu: menu, model: model)
     } label: {
-      Image(systemName: "ellipsis")
+      Image(systemName: "ellipsis").modifier(CalendarFill())
     }
-    .menuStyle(.button).menuIndicator(.hidden).fixedSize()
+    .redLines((menu?.groups ?? []).joined().filter { $0.id == "delete" }.map(BarMenuLines.name))
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("More for \(title)")
     .task(id: model.readFor) { menu = await model.menu(id) }
   }
@@ -166,6 +182,10 @@ struct BarMenuLines: View {
   let menu: Rules.CalendarMenu?
   let model: CalendarModel
 
+  static func name(_ line: Rules.CalendarMenuLine) -> String {
+    line.hint.isEmpty ? line.name : "\(line.name)  (\(line.hint))"
+  }
+
   var body: some View {
     if let menu {
       Section(menu.note) {}
@@ -174,7 +194,7 @@ struct BarMenuLines: View {
         ForEach(group) { line in
           if line.lines.isEmpty {
             Button(
-              line.hint.isEmpty ? line.name : "\(line.name)  (\(line.hint))",
+              Self.name(line),
               role: line.id == "delete" ? .destructive : nil
             ) { model.choose(line.id, on: id) }
           } else {
@@ -194,49 +214,107 @@ private struct CalendarFoot: View {
   let model: CalendarModel
 
   var body: some View {
-    Wrapping(across: Look.space3, down: Look.space2) {
-      ForEach(shown.modules) { module in
-        toggle(module.name, colour: module.colour, isHidden: module.isHidden) { model.hide(module) }
+    HStack(alignment: .top, spacing: Look.space4) {
+      Wrapping(across: Look.space1, down: Look.space1) {
+        ForEach(shown.modules) { module in
+          toggle(module.name, isHidden: module.isHidden) {
+            let (colour, shape) = (BarColour(module.colour).edge, RoundedRectangle(cornerRadius: Look.radiusXs))
+            shape.fill(module.isHidden ? .clear : colour).strokeBorder(colour, lineWidth: 2)
+          } press: {
+            model.hide(module)
+          }
           .help("\(module.isHidden ? "Show" : "Hide") \(module.name)")
-      }
-      if let isHidden = shown.noDueHidden {
-        toggle(Labels.noDue, colour: "", isHidden: isHidden) { model.toggleNoDue() }
-      }
-      if !shown.hidden.isEmpty {
-        Menu("\(shown.hidden.count) Hidden") {
-          ForEach(shown.hidden) { piece in Button("Show \(piece.title)") { model.show(piece) } }
-          Divider()
-          Button(Labels.showEvery) { model.show(nil) }
         }
-        .fixedSize()
-        .accessibilityLabel(Labels.hiddenMenu)
+        if let isHidden = shown.noDueHidden {
+          toggle(Labels.noDue, isHidden: isHidden) {
+            (isHidden ? Color.clear : Look.dividerHeavy).overlay(alignment: .trailing) {
+              Path { $0.addLines([CGPoint(x: 1, y: 0), CGPoint(x: 1, y: 12)]) }
+                .stroke(BarColour("").edge, style: StrokeStyle(lineWidth: 2, dash: [3, 3])).frame(width: 2)
+            }
+          } press: {
+            model.toggleNoDue()
+          }
+        }
+        if !shown.hidden.isEmpty { hidden }
       }
-      if shown.hasLoose { key(Labels.noModule) { RoundedRectangle(cornerRadius: 3).fill(BarColour("").edge) } }
-      key(Labels.keyDue) { RoundedRectangle(cornerRadius: 3).fill(BarColour("").tint) }
-      key(Labels.lateWork) { Stripes(colour: BarColour("")).clipShape(.rect(cornerRadius: 3)) }
+      Spacer(minLength: 0)
+      HStack(spacing: Look.space4) {
+        if shown.hasLoose {
+          key(Labels.noModule) { BarColour("").tint.overlay(alignment: .leading) { Look.text3.frame(width: 3) } }
+        }
+        key(Labels.keyDue) { BarColour("").tint }
+        key(Labels.lateWork) { Stripes(colour: BarColour("")) }
+      }
+      .foregroundStyle(Look.text2)
+      .fixedSize()
+      .frame(minHeight: 24)
     }
     .font(.system(size: Look.textXs, weight: .semibold))
   }
 
-  private func toggle(_ name: String, colour: String, isHidden: Bool, press: @escaping () -> Void) -> some View {
+  private var hidden: some View {
+    HouseMenu("\(shown.hidden.count) Hidden") {
+      ForEach(shown.hidden) { piece in Button("Show \(piece.title)") { model.show(piece) } }
+      Divider()
+      Button(Labels.showEvery) { model.show(nil) }
+    }
+    .fixedSize()
+    .accessibilityLabel(Labels.hiddenMenu)
+  }
+
+  private func toggle(
+    _ name: String, isHidden: Bool, @ViewBuilder _ swatch: () -> some View, press: @escaping () -> Void
+  ) -> some View {
     Button(action: press) {
-      HStack(spacing: Look.space1) {
-        RoundedRectangle(cornerRadius: 3)
-          .fill(isHidden ? .clear : BarColour(colour).edge)
-          .strokeBorder(BarColour(colour).edge, lineWidth: 2)
-          .frame(width: 12, height: 12)
+      HStack(spacing: Look.space2) {
+        swatch().frame(width: 12, height: 12)
         Text(name).strikethrough(isHidden).foregroundStyle(isHidden ? Look.text2 : Look.text)
       }
-      .contentShape(.rect)
+      .padding(.horizontal, Look.space2)
+      .frame(minHeight: 24)
+      .modifier(LitUnder())
     }
     .buttonStyle(.bare)
     .accessibilityAddTraits(isHidden ? [] : .isSelected)
   }
 
   private func key(_ name: String, @ViewBuilder _ look: () -> some View) -> some View {
-    HStack(spacing: Look.space1) {
-      look().frame(width: 18, height: 12)
+    HStack(spacing: Look.space2) {
+      look().frame(width: 12, height: 12).clipShape(.rect(cornerRadius: Look.radiusXs))
       Text(name)
     }
+  }
+}
+
+/// A grey square to press, on the page's own ground (web/calendar/Calendar.module.css, `.arrow` and `.more`).
+private struct CalendarFilled<Mark: View>: View {
+  let name: String
+  let press: () -> Void
+  @ViewBuilder let mark: Mark
+
+  var body: some View {
+    Button(action: press) { mark.modifier(CalendarFill()) }.buttonStyle(.bare).help(name).accessibilityLabel(name)
+  }
+}
+
+private struct CalendarFill: ViewModifier {
+  @State private var isOver = false
+
+  func body(content: Content) -> some View {
+    content
+      .frame(width: Look.controlH, height: Look.controlH)
+      .background(isOver ? Look.controlFillHover : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+      .contentShape(.rect)
+      .onHover { isOver = $0 }
+  }
+}
+
+/// Grey under the pointer.
+struct LitUnder: ViewModifier {
+  var radius = Look.radiusSm
+  @State private var isOver = false
+
+  func body(content: Content) -> some View {
+    content.background(isOver ? Look.overlayHover : .clear, in: .rect(cornerRadius: radius)).onHover { isOver = $0 }
   }
 }

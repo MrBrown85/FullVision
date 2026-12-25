@@ -74,7 +74,7 @@ struct WritingPage: View {
     }
     // A sentence moved, put in or taken out glides, and so do the boxes it shifts.
     .animation(
-      isStill ? nil : .easeOut(duration: Look.durationNormal),
+      isStill ? nil : Look.motionEase(0.2),
       value: writing.boxes.flatMap { ($0.loose + $0.facts.flatMap(\.lines)).map(\.key) }
     )
     .coordinateSpace(.named(SentenceDrag.space))

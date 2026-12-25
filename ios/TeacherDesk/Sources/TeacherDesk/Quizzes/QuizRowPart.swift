@@ -44,7 +44,7 @@ struct QuizRowPart: View {
     .background(Look.bg, in: .rect(cornerRadius: 10))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(row.words)
-    .sheet(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
+    .box(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
   }
 
   private var answer: some View {
@@ -271,7 +271,7 @@ private struct QuizObserve: View {
   let place: Door.RowAt
   let model: QuizModel
   @State private var text: String
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   init(row: Rules.QuizRowShown, place: Door.RowAt, model: QuizModel) {
     (self.row, self.place, self.model) = (row, place, model)

@@ -128,7 +128,7 @@ struct ControlsPictures {
   }
 
   /// At rest, under the pointer, and with the keyboard on it.
-  private func takeStates(
+  func takeStates(
     _ name: String, _ look: NSAppearance.Name, types: Bool = false, at across: Double = 0.5,
     @ViewBuilder _ part: () -> some View
   ) async throws {
@@ -138,11 +138,11 @@ struct ControlsPictures {
   }
 
   /// One part on the page's grey, as big as it is, with 16 round it as the web's has. By night it goes in `dark/`.
-  private func take(
+  func take(
     _ name: String, _ look: NSAppearance.Name, over: Double? = nil, isFocused: Bool = false, types: Bool = false,
-    after wait: Duration = .milliseconds(200), @ViewBuilder _ part: () -> some View
+    after wait: Duration = .milliseconds(200), opens: Bool = false, @ViewBuilder _ part: () -> some View
   ) async throws {
-    let view = part().labelsHidden().padding(Look.space4).background(Look.bg).deskLook()
+    let view = part().labelsHidden().fixedSize().padding(Look.space4).background(Look.bg).deskLook()
     let screen = NSHostingController(rootView: view)
     let window = TestWindow(
       contentRect: NSRect(origin: NSPoint(x: -9000, y: 0), size: screen.view.fittingSize), styleMask: .borderless,
@@ -165,7 +165,15 @@ struct ControlsPictures {
     }
     try FileManager.default.createDirectory(
       at: try #require(GradebookPictures.folder).appending(path: "dark"), withIntermediateDirectories: true)
-    try all.take(window, look == .aqua ? name : "dark/" + name)
+    if opens {
+      let middle = NSPoint(x: window.frame.width / 2, y: window.frame.height / 2)
+      for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+        window.sendEvent(try window.mouse(kind, at: middle, 1))
+      }
+      try await Task.sleep(for: .milliseconds(300))
+    }
+    let shown = opens ? try #require(window.childWindows?.first) : window
+    try all.take(shown, look == .aqua ? name : "dark/" + name)
     if isFocused { TypingTurn.end(window) }
   }
 }

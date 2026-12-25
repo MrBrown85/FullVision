@@ -139,6 +139,7 @@ struct ImportNewList: View {
             }
           )
           .labelsHidden()
+          .toggleStyle(.houseTick)
           .accessibilityLabel(Import.all)
           ForEach([Import.lastName, Import.firstName] + shown.listColumns.map(\.name), id: \.self) { Text($0).bold() }
         }
@@ -166,7 +167,7 @@ struct ImportNewList: View {
     case .born: Text(student.born).monospacedDigit()
     case .pronouns:
       if student.isFromGender {
-        Picker(
+        HousePicker(
           "Pronouns for \(student.name)",
           selection: Binding {
             student.pronouns
@@ -219,7 +220,7 @@ private struct ImportTickBox<Name: View>: View {
         model.tick([key], $0)
       }
     ) { name }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
     .accessibilityLabel(spoken)
   }
 }

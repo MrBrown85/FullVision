@@ -113,7 +113,7 @@ private struct ImportColumns: View {
 
   /// What it can hold, in groups. One another column holds already says so, and the two swap.
   private func choices(_ column: Rules.ImportColumnNow, _ at: Int) -> some View {
-    Menu(column.choice) {
+    HouseMenu(column.choice) {
       ForEach(column.groups, id: \.name) { group in
         Section(group.name) {
           ForEach(group.fields) { field in

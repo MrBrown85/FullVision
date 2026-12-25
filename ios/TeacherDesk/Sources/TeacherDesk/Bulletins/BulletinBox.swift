@@ -106,7 +106,7 @@ private struct BulletinForm: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack(spacing: Look.space3) {
-        Toggle(Labels.letReact, isOn: bound(\.reactionsOn)).toggleStyle(.switch).controlSize(.small)
+        Toggle(Labels.letReact, isOn: bound(\.reactionsOn)).toggleStyle(.houseSwitch).controlSize(.small)
         if words.reactionsOn { Text(box.reactions).accessibilityHidden(true) }
       }
       buttons
@@ -152,7 +152,7 @@ private struct BulletinForm: View {
           model.write { $0.until = day }
         }
       }
-      Picker(Labels.linkTo, selection: bound(\.workId)) {
+      HousePicker(Labels.linkTo, selection: bound(\.workId)) {
         Text("None").tag(Door.AssessmentId?.none)
         ForEach(box.work) { Text($0.title).tag(Optional($0.id)) }
       }

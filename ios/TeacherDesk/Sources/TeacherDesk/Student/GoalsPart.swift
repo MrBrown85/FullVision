@@ -256,7 +256,7 @@ private struct WordsBox<More: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       if case .reflection = box {
-        Picker(
+        HousePicker(
           Labels.confidence,
           selection: Binding {
             typed.confidence

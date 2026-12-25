@@ -20,6 +20,8 @@ const box = async (page, element) => {
 test('a bar moves by a drag, by a handle’s arrows and by its fields, and Undo steps back through them (Y9 Y11 Y12 Y21)', async ({
   page,
 }) => {
+  // Demo Mode's work is dated from today. On some days this bar's end goes into a full week, behind its "+ More".
+  await page.clock.setSystemTime(new Date('2026-12-22T12:00:00-08:00'));
   await openView(page, 'Calendar');
   await bar(page).click();
   const assigned = page.locator('input[aria-label="Assigned"]');

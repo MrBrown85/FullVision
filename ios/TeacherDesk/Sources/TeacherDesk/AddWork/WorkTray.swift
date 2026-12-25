@@ -12,50 +12,66 @@ struct WorkTray: View {
 
   let shown: Rules.AddWorkShown
   let model: AddWorkModel
-  /// A strip over the students, not a column beside them.
-  let isWide: Bool
+  /// A strip over the cards, not a column.
+  let isGrid: Bool
+  /// The room a column beside the students has.
+  let height: CGFloat?
   @State private var choosing: Choosing?
   @State private var isOpen = false
 
   var body: some View {
     let layout =
-      isWide
-      ? AnyLayout(HStackLayout(alignment: .top, spacing: Look.space4))
-      : AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space4))
+      isGrid
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: Look.space3))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space3))
     layout {
-      drop.frame(maxWidth: isWide ? 420 : .infinity)
+      drop.frame(width: isGrid ? 340 : nil)
       VStack(alignment: .leading, spacing: Look.space3) {
         let said = [shown.page.reading, shown.said].filter { !$0.isEmpty }.joined(separator: " ")
-        if !said.isEmpty { Text(said).fixedSize(horizontal: false, vertical: true).spoken(said) }
+        if !said.isEmpty {
+          Text(said).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.text2).fixedSize(
+            horizontal: false, vertical: true
+          ).spoken(said)
+        }
         WaitingFiles(shown: shown, model: model)
+        if height != nil { Spacer(minLength: 0) }
         Text(Labels.namesStay).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
           .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(Look.space3)
+          .background(Look.bg, in: .rect(cornerRadius: 10))
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .font(.system(size: Look.textSm))
     .padding(Look.space4)
+    .frame(minHeight: height, alignment: .top)
   }
 
   private var drop: some View {
     let isOver = model.over.map { $0.student == nil } ?? false
-    return VStack(spacing: Look.space2) {
-      Image(systemName: "square.and.arrow.down").font(.system(size: 26)).foregroundStyle(Look.link)
+    return VStack(spacing: 6) {
+      Image(systemName: "square.and.arrow.up").font(.system(size: 16))
         .accessibilityHidden(true)
-      Text(Labels.dropTitle).font(.system(size: Look.textMd, weight: .bold)).multilineTextAlignment(.center)
-      Text(Labels.dropHint).foregroundStyle(Look.text2).multilineTextAlignment(.center)
+      Text(Labels.dropTitle).font(.system(size: Look.textMd, weight: .bold)).foregroundStyle(Look.text)
+      Text(Labels.dropHint)
       Wrapping(across: Look.space2, down: Look.space2) {
         choose(Labels.chooseFiles, .files)
         choose(Labels.chooseFolder, .folder)
         choose(Labels.splitScan, .scan)
       }
+      .padding(.top, Look.space1)
     }
+    .font(.system(size: Look.textXs))
+    .foregroundStyle(isOver ? Look.link : Look.text3)
+    .multilineTextAlignment(.center)
     .fixedSize(horizontal: false, vertical: true)
-    .padding(Look.space4)
+    .padding(.horizontal, Look.space3)
+    .padding(.vertical, 18)
     .frame(maxWidth: .infinity)
     .background {
-      RoundedRectangle(cornerRadius: Look.radiusLg).fill(isOver ? Look.activeLight : Look.surface)
-        .strokeBorder(isOver ? Look.active : Look.border, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
+      RoundedRectangle(cornerRadius: Look.radius).fill(isOver ? Look.activeLight : Look.bg)
+        .strokeBorder(isOver ? Look.active : Look.border2, style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
     }
     .fileImporter(
       isPresented: $isOpen,
@@ -68,7 +84,12 @@ struct WorkTray: View {
   }
 
   private func choose(_ name: String, _ what: Choosing) -> some View {
-    Button(name) { (choosing, isOpen) = (what, true) }
+    Button {
+      (choosing, isOpen) = (what, true)
+    } label: {
+      Text(name).foregroundStyle(Look.link)
+    }
+    .background(Look.surface, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
 
@@ -86,24 +107,32 @@ private struct WaitingFiles: View {
     let page = shown.page
     let isNone = page.waiting.isEmpty
     VStack(alignment: .leading, spacing: Look.space2) {
-      HStack(spacing: Look.space2) {
+      HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
         Text(Labels.waiting).font(.system(size: Look.textMd, weight: .bold)).accessibilityAddTraits(.isHeader)
-        Text(page.waitingCount).foregroundStyle(Look.text2).spoken(page.waitingCount)
+        Spacer(minLength: 0)
+        Text(page.waitingCount).font(.system(size: Look.textXs)).foregroundStyle(Look.text3).spoken(page.waitingCount)
       }
-      Text(shown.layout == .grid && isNone ? Labels.nothingWaiting : page.waitingHint).foregroundStyle(Look.text2)
+      Text(shown.layout == .grid && isNone ? Labels.nothingWaiting : page.waitingHint)
+        .font(.system(size: Look.textXs)).foregroundStyle(Look.text3).padding(.top, -4)
         .fixedSize(horizontal: false, vertical: true)
-      ForEach(page.waiting) { item($0) }
+      LazyVGrid(
+        columns: [GridItem(.adaptive(minimum: 280), spacing: Look.space2, alignment: .top)], alignment: .leading,
+        spacing: Look.space2
+      ) { ForEach(page.waiting) { item($0) } }
     }
   }
 
   private func item(_ file: Rules.WaitingFile) -> some View {
-    HStack(alignment: .top, spacing: Look.space2) {
-      if !file.isRefused { SeeFile(id: file.id, name: file.name, model: model) }
+    HStack(alignment: .top, spacing: Look.space3) {
+      if !file.isRefused { SeeFile(id: file.id, name: file.name, model: model, isLarge: true) }
       VStack(alignment: .leading, spacing: Look.space1) {
-        Text(file.pages.isEmpty ? "\(Text(file.name).bold())" : "\(Text(file.name).bold()) · \(file.pages)")
-          .lineLimit(2).help(file.name)
-        if !file.why.isEmpty { Text(file.why).foregroundStyle(file.isRefused ? Look.danger : Look.text2) }
-        if !file.note.isEmpty { Text(file.note).foregroundStyle(Look.danger) }
+        let name = Text(file.name).font(.system(size: Look.textBase, weight: .semibold)).foregroundStyle(Look.text)
+        Text(file.pages.isEmpty ? "\(name)" : "\(name) · \(file.pages)").foregroundStyle(Look.text3)
+          .lineLimit(1).help(file.name)
+        if !file.why.isEmpty { Text(file.why).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) }
+        if !file.note.isEmpty {
+          Text(file.note).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.danger)
+        }
         if finding == file.id {
           FindStudent(model: model) {
             place(file, on: $0)
@@ -120,16 +149,19 @@ private struct WaitingFiles: View {
       Spacer(minLength: 0)
       if !file.isRefused { TakeOff(id: file.id, name: file.name, model: model) }
     }
-    .padding(Look.space2)
-    .background { RoundedRectangle(cornerRadius: Look.radius).fill(Look.surface).strokeBorder(Look.border) }
+    .padding(10)
+    .background {
+      RoundedRectangle(cornerRadius: 10).fill(file.isRefused ? Look.bg : Look.surface).strokeBorder(Look.dividerMedium)
+    }
     .onDrag { file.isRefused ? NSItemProvider() : WorkDrop.hold(file.id, from: nil, in: model) }
   }
 
   @ViewBuilder private func acts(_ file: Rules.WaitingFile) -> some View {
-    if !file.ask.isEmpty { Text(file.ask).fontWeight(.semibold) }
-    Wrapping(across: Look.space2, down: Look.space1) {
+    if !file.ask.isEmpty { Text(file.ask).fontWeight(.bold) }
+    Wrapping(across: 6, down: 6) {
       ForEach(file.offers, id: \.key) { offer in
-        Button(offer.words) { place(file, on: offer.studentId) }.focused($at, equals: file.id)
+        Button(offer.words) { place(file, on: offer.studentId) }
+          .buttonStyle(DeskButton(kind: file.ask.isEmpty ? .outline : .main)).focused($at, equals: file.id)
       }
       if file.isRefused {
         Button(Labels.dismiss) {
@@ -138,8 +170,13 @@ private struct WaitingFiles: View {
         }
         .focused($at, equals: file.id)
       } else {
-        Button(file.offers.isEmpty ? Labels.chooseStudent : Labels.someoneElse) { finding = file.id }
-          .focused($at, equals: file.offers.isEmpty ? file.id : "\(file.id)|else")
+        Button {
+          finding = file.id
+        } label: {
+          Text(file.offers.isEmpty ? Labels.chooseStudent : Labels.someoneElse)
+          if file.offers.isEmpty { Image(systemName: "chevron.down").imageScale(.small) }
+        }
+        .focused($at, equals: file.offers.isEmpty ? file.id : "\(file.id)|else")
       }
     }
     .controlSize(.small)
@@ -173,6 +210,8 @@ private struct FindStudent: View {
   @State private var fits: [Rules.StudentChoice] = []
   /// The one the arrows are on. The keyboard stays in the box.
   @State private var lit: Int?
+  /// They moved it there, not the pointer.
+  @State private var isStepping = false
   @FocusState private var isIn: Bool
 
   var body: some View {
@@ -189,7 +228,12 @@ private struct FindStudent: View {
         }
         .onKeyPress(.downArrow) { step(1) }
         .onKeyPress(.upArrow) { step(-1) }
-      if fits.isEmpty { Text(Labels.noStudent).foregroundStyle(Look.text2) }
+      if fits.isEmpty {
+        Text(Labels.noStudent).font(.system(size: Look.textXs)).foregroundStyle(Look.text3).padding(
+          .horizontal, Look.space2
+        )
+        .padding(.vertical, 6)
+      }
       ScrollViewReader { scroll in
         ScrollView {
           VStack(alignment: .leading, spacing: 0) {
@@ -198,21 +242,27 @@ private struct FindStudent: View {
                 choose(one.studentId)
               } label: {
                 Text(one.className.isEmpty ? one.name : "\(one.name) · \(one.className)")
-                  .frame(maxWidth: .infinity, alignment: .leading).padding(4)
-                  .background(lit == index ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
+                  .padding(.horizontal, Look.space2)
+                  .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                  .background(lit == index ? Look.activeLight : .clear, in: .rect(cornerRadius: 5))
                   .contentShape(.rect)
               }
               .buttonStyle(.bare)
+              .onHover { if $0 { (isStepping, lit) = (false, index) } }
               .accessibilityAddTraits(lit == index ? .isSelected : [])
               .id(index)
             }
           }
         }
-        .onChange(of: lit) { if let lit { scroll.scrollTo(lit) } }
+        .onChange(of: lit) { if let lit, isStepping { scroll.scrollTo(lit) } }
       }
-      .frame(maxHeight: 170)
+      .padding(2)
+      .frame(maxHeight: 180)
       .fixedSize(horizontal: false, vertical: true)
-      if !said.isEmpty { Text(said).foregroundStyle(Look.danger).spoken(said) }
+      .overlay {
+        if !fits.isEmpty { RoundedRectangle(cornerRadius: 7).strokeBorder(Look.dividerMedium).allowsHitTesting(false) }
+      }
+      if !said.isEmpty { Text(said).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).spoken(said) }
     }
     .onAppear { isIn = true }
     .onExitCommand(perform: close)
@@ -226,7 +276,7 @@ private struct FindStudent: View {
   /// ↑ from the first goes back to the box.
   private func step(_ by: Int) -> KeyPress.Result {
     let to = min((lit ?? -1) + by, fits.count - 1)
-    lit = to < 0 ? nil : to
+    (isStepping, lit) = (true, to < 0 ? nil : to)
     return .handled
   }
 

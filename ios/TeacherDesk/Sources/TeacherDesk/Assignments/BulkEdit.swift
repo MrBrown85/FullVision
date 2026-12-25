@@ -21,15 +21,19 @@ struct BulkEdit: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: Look.space3) {
       if let table = model.table, let wanted = model.wanted {
         BulkFilters(table: table, wanted: wanted, model: model)
-        if !table.selected.isEmpty { BulkBar(table: table, model: model) }
-        if !table.sorted.isEmpty { sortBar(table) }
-        if !table.reopen.isEmpty {
-          Button(table.reopen) { model.press(isAssign: false) }.buttonStyle(.main)
+        VStack(spacing: 0) {
+          if !table.selected.isEmpty { BulkBar(table: table, model: model).modifier(BulkBand()) }
+          if !table.sorted.isEmpty { sortBar(table).modifier(BulkBand()) }
+          if !table.reopen.isEmpty {
+            Button(table.reopen) { model.press(isAssign: false) }.buttonStyle(.main).modifier(BulkBand())
+          }
+          rows(table)
         }
-        rows(table)
+        .clipShape(.rect(cornerRadius: Look.radiusLg))
+        .onSurface(Look.radiusLg, Look.shadowSm)
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -45,7 +49,7 @@ struct BulkEdit: View {
       Text(table.sorted).spoken(table.sorted)
       Spacer(minLength: 0)
       Button(Labels.keepOrder) { model.keepOrder() }
-      Button(Labels.myOrder) { model.unsort() }.buttonStyle(.bare).foregroundStyle(Look.link)
+      Button(Labels.myOrder) { model.unsort() }.buttonStyle(.blueWords).fontWeight(.semibold)
     }
   }
 
@@ -61,7 +65,7 @@ struct BulkEdit: View {
                 below: at + 1 < table.rows.count ? table.rows[at + 1].id : nil
               )
               BulkRow(row: row, table: table, widths: widths, beside: beside, model: model)
-              Divider()
+              Look.dividerSubtle.frame(height: 1)
             }
             if !table.none.isEmpty { none(table) }
           } header: {
@@ -71,39 +75,51 @@ struct BulkEdit: View {
         .animation(.timingCurve(0.2, 0.8, 0.2, 1, duration: isStill ? 0 : 0.2), value: table.rows.map(\.key))
       }
     }
-    .background { RoundedRectangle(cornerRadius: Look.radius).fill(Look.surface).strokeBorder(Look.border) }
-    .clipShape(.rect(cornerRadius: Look.radius))
   }
 
   private func none(_ table: Rules.BulkTable) -> some View {
     HStack(spacing: Look.space1) {
       Text(table.none).foregroundStyle(Look.text2)
       if table.canClear {
-        Button(Labels.clearList) { model.clearFilters() }.buttonStyle(.bare).foregroundStyle(Look.link)
+        Button(Labels.clearList) { model.clearFilters() }.buttonStyle(.blueWords).fontWeight(.semibold)
       }
     }
-    .padding(Look.space6)
+    .frame(maxWidth: .infinity)
+    .padding(Look.space8)
+  }
+}
+
+/// A band over the rows, tinted: what is ticked, and how the list is sorted (web/bulk/BulkEdit.module.css, `.bar`).
+private struct BulkBand: ViewModifier {
+  func body(content: Content) -> some View {
+    content
+      .font(.system(size: Look.textSm))
+      .padding(.horizontal, Look.space3)
+      .padding(.vertical, Look.space2)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(Look.focusBannerBg)
+      .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }
   }
 }
 
 /// How wide each column is: it fits any window, and nothing scrolls sideways.
 struct BulkWidths {
   private static let shares: [String: CGFloat] = [
-    "title": 3.2, "module": 1.8, "category": 1.9, "assigned": 1.5, "due": 1.5, "factor": 1.2, "scoring": 1.3,
-    "sends": 1.4, "late": 1.5,
+    "title": 324, "module": 124, "category": 138, "assigned": 132, "due": 132, "factor": 88, "scoring": 104,
+    "sends": 124, "late": 146,
   ]
   /// The handle, the box and Open.
-  static let handle: CGFloat = 26
+  static let handle: CGFloat = 24
   static let tick: CGFloat = 26
-  static let open: CGFloat = 60
+  static let open: CGFloat = 56
   private let each: CGFloat
 
   init(_ columns: [Rules.BulkColumn], room: CGFloat) {
-    let all = columns.reduce(0) { $0 + (Self.shares[$1.id] ?? 1) }
+    let all = columns.reduce(0) { $0 + (Self.shares[$1.id] ?? 124) }
     each = max(0, room - Self.handle - Self.tick - Self.open - 2 * Look.space2) / max(all, 1)
   }
 
-  func of(_ column: String) -> CGFloat { each * (Self.shares[column] ?? 1) }
+  func of(_ column: String) -> CGFloat { each * (Self.shares[column] ?? 124) }
 }
 
 /// The columns' names. One that sorts does on a press, and again turns it round.
@@ -113,7 +129,7 @@ private struct BulkHeads: View {
   let model: BulkModel
 
   var body: some View {
-    HStack(alignment: .top, spacing: 0) {
+    HStack(spacing: 0) {
       Color.clear.frame(width: BulkWidths.handle, height: 1)
       Toggle(
         Labels.selectAll,
@@ -123,29 +139,31 @@ private struct BulkHeads: View {
           model.tick(nil, $0, isRun: false)
         }
       )
-      .toggleStyle(.checkbox).labelsHidden()
+      .toggleStyle(.houseTick).labelsHidden()
       .frame(width: BulkWidths.tick, alignment: .leading)
       ForEach(table.columns) { column in
         VStack(alignment: .leading, spacing: 2) {
           if column.sorts.isEmpty { Text(column.name) } else { sorter(column) }
-          if !column.note.isEmpty { Text(column.note).font(.system(size: Look.text2xs)).foregroundStyle(Look.text2) }
+          if !column.note.isEmpty { Text(column.note).fontWeight(.regular) }
         }
-        .padding(.trailing, Look.space2)
+        .padding(.horizontal, Look.space1)
         .frame(width: widths.of(column.id), alignment: .leading)
       }
       Spacer(minLength: 0)
     }
     .font(.system(size: Look.textXs, weight: .semibold))
     .lineLimit(1)
+    .foregroundStyle(Look.text2)
     .padding(Look.space2)
-    .background(Look.surface2)
-    .overlay(alignment: .bottom) { Divider() }
+    .background(Look.surface)
+    .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }
   }
 
   private func sorter(_ column: Rules.BulkColumn) -> some View {
     let mark = column.sorts == "up" ? " ↑" : column.sorts == "down" ? " ↓" : ""
     return Button(column.name + mark) { model.sort(column.id) }
       .buttonStyle(.bare)
+      .foregroundStyle(mark.isEmpty ? Look.text2 : Look.text)
       .accessibilityLabel(column.name)
       .accessibilityValue(column.sorts == "up" ? "Ascending" : column.sorts == "down" ? "Descending" : "")
   }

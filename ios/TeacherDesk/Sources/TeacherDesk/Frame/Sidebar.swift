@@ -148,7 +148,7 @@ struct ClassMenu: View {
   let classId: Door.ClassId
 
   var body: some View {
-    Picker(
+    HousePicker(
       "Class",
       selection: Binding {
         classId
@@ -258,7 +258,7 @@ private struct OrderMenu: View {
     } set: { new in
       Task { try? await desk.door.setRosterOrder(classId, order: new) }
     }
-    Menu {
+    HouseMenu {
       Picker("Sort", selection: chosen) { ForEach(Door.RosterOrder.allCases, id: \.self) { Text(name($0)) } }
         .pickerStyle(.inline)
         .labelsHidden()
@@ -269,7 +269,7 @@ private struct OrderMenu: View {
         Image(systemName: "chevron.down").imageScale(.small)
       }
     }
-    .fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
   }
 
   private func name(_ order: Door.RosterOrder) -> String {
@@ -296,7 +296,7 @@ private struct ShowMenu: View {
     } set: { new in
       Task { try? await desk.door.setRosterShow(classId, show: new) }
     }
-    Menu {
+    HouseMenu {
       Picker("Grades Beside Each Name", selection: chosen) { ForEach(shows, id: \.self) { Text(name($0)) } }
         .pickerStyle(.inline)
     } label: {
@@ -306,7 +306,7 @@ private struct ShowMenu: View {
         Image(systemName: "chevron.down").imageScale(.small)
       }
     }
-    .fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .help("Grades beside each name: \(name(show))")
     .accessibilityLabel("Grades beside each name: \(name(show))")
   }
