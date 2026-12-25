@@ -26,11 +26,11 @@ struct RubricGridPart: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       Text(row.name).font(.system(size: Look.textBase, weight: .semibold))
       if !row.tags.isEmpty {
-        VStack(alignment: .leading, spacing: Look.space1) {
+        VStack(alignment: .leading, spacing: Look.space3) {
           ForEach(row.tags, id: \.self) { tag in
             Text(tag).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).lineLimit(1)
               .padding(.horizontal, Look.space2)
-              .padding(.vertical, 2)
+              .frame(minHeight: 21)
               .background(Look.bgSecondary, in: .capsule)
           }
         }

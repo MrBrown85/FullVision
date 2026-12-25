@@ -77,10 +77,16 @@ struct WorkCardPart: View {
           .overlay { head.triangle(isOpen: card.isOpen, acts: card.isOpen ? [] : acts) }
         about
         // In a narrow window an open card's buttons have a row of their own.
-        if isNarrow, card.isOpen { actions }
+        if isNarrow, card.isOpen, hasButtons { buttons }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !isNarrow, card.isOpen { actions }
+      if card.isOpen {
+        HStack(spacing: Look.space2) {
+          if !isNarrow { buttons }
+          more
+        }
+        .buttonStyle(.outline).fixedSize()
+      }
     }
     .padding(.leading, Look.space4)
     .padding(.trailing, Look.space10)
@@ -97,7 +103,7 @@ struct WorkCardPart: View {
   /// A closed card has no buttons until the pointer or the keyboard is on it: they come up over its right end, and move
   /// nothing. The rest of a class's cards draw none.
   private var closedActions: some View {
-    let isShown = isOver || isInActions || head.at.wrappedValue == card.key
+    let isShown = isOver || isInActions || head.hasKeyboard
     let ground = card.isDraft ? Look.bg : Look.surface
     return ZStack {
       if isShown {
@@ -162,14 +168,27 @@ struct WorkCardPart: View {
       }
       if !card.dates.isEmpty { Text(card.dates).font(.system(size: Look.textSm)).frame(minHeight: 20) }
       ForEach(card.counts, id: \.self) { ChipPart(chip: $0) }
-      if !card.isDraft {
-        QuizLine(classId: model.classId, id: card.id, show: place.show).font(
-          .system(size: Look.textSm))
+      if let quiz = place.quiz {
+        QuizLine(classId: model.classId, id: card.id, show: place.show, line: quiz).font(.system(size: Look.textSm))
       }
     }
   }
 
   private var actions: some View {
+    HStack(spacing: Look.space2) {
+      buttons
+      more
+    }
+    .buttonStyle(.outline)
+    .fixedSize()
+    .focused($isInActions)
+  }
+
+  private var hasButtons: Bool {
+    card.isDraft || card.mayGradeWork || leads?.returns != nil || !card.asking.isEmpty
+  }
+
+  private var buttons: some View {
     HStack(spacing: Look.space2) {
       Group {
         if card.isOpen, card.mayGradeWork {
@@ -192,21 +211,25 @@ struct WorkCardPart: View {
           .buttonStyle(.main)
           .accessibilityLabel("\(Labels.assign) \(card.title)")
       }
-      HouseMenu {
-        CardMenu(card: card, groups: leads?.menu ?? [], model: model)
-      } label: {
-        Image(systemName: "ellipsis")
-      }
-      .redLines((leads?.menu ?? []).joined().filter(\.isDanger).map(\.name))
-      .menuKind(.more)
-      .menuIndicator(.hidden)
-      .fixedSize()
-      .accessibilityLabel("More for \(card.title)")
     }
-    .buttonStyle(.outline)
     .fixedSize()
-    .focused($isInActions)
   }
+
+  private var more: some View {
+    HouseMenu {
+      CardMenu(card: card, groups: leads?.menu ?? [], model: model)
+    } label: {
+      Image(systemName: "ellipsis")
+    }
+    .redLines((leads?.menu ?? []).joined().filter(\.isDanger).map(\.name))
+    .menuKind(.more)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .accessibilityLabel("More for \(card.title)")
+  }
+
+  /// Class Results ends the line of what the work counts for, where there is room.
+  private var hasResultsBeside: Bool { !isNarrow && !card.isDraft && !card.means.isEmpty }
 
   @ViewBuilder private var inside: some View {
     if !card.body.isEmpty || !card.means.isEmpty || card.isDraft {
@@ -221,24 +244,28 @@ struct WorkCardPart: View {
             .frame(maxWidth: 560, alignment: .leading)
         }
         if !card.means.isEmpty {
-          Text(card.means)
-            .font(.system(size: Look.textSm))
-            .foregroundStyle(Look.text2)
-            .lineSpacing(3)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(minHeight: 20)
+          HStack(alignment: .firstTextBaseline, spacing: Look.space4) {
+            Text(card.means)
+              .font(.system(size: Look.textSm))
+              .foregroundStyle(Look.text2)
+              .lineSpacing(3)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+            if hasResultsBeside { ResultsAtEnd(id: card.id, model: model) }
+          }
         }
         if card.isDraft { Button(Labels.editAssessment) { model.choose("edit", on: card) } }
       }
       .padding([.horizontal, .bottom], Look.space4)
     }
-    if !card.isDraft { CardGrading(card: card, model: model) }
+    if !card.isDraft { CardGrading(card: card, model: model, hasResults: !hasResultsBeside) }
   }
 }
 
 /// What of the page a card shows beyond its own words.
 struct CardStand: Equatable {
   let leads: Rules.CardLeads?
+  let quiz: Rules.QuizCardLine?
   let landing: Landing.How?
   let isMoved: Bool
   let mayMove: Bool
@@ -247,6 +274,7 @@ struct CardStand: Equatable {
 
   @MainActor init(_ card: Rules.WorkCard, in model: AssignmentsModel) {
     leads = model.page?.cards[card.id]
+    quiz = card.isDraft ? nil : model.quizzes[card.id]
     landing = model.landing.flatMap { $0.on == .card(card.id) ? $0.how : nil }
     isMoved = if model.landing != nil, case .work(card.id, _) = model.moved { true } else { false }
     mayMove = model.shown?.isNarrowed == false
@@ -259,7 +287,7 @@ struct CardStand: Equatable {
 extension WorkCardPart: @MainActor Equatable {
   static func == (was: WorkCardPart, now: WorkCardPart) -> Bool {
     was.card == now.card && was.place == now.place && was.isLoose == now.isLoose && was.level == now.level
-      && was.head.heads == now.head.heads && was.model === now.model
+      && was.head.hasKeyboard == now.head.hasKeyboard && was.model === now.model
   }
 }
 

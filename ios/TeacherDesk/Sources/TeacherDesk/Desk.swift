@@ -1,5 +1,4 @@
 import Foundation
-import Network
 import Observation
 import TeacherKit
 import TeacherReports
@@ -16,7 +15,7 @@ public final class Desk {
   private(set) var classes: [Door.ClassChoice] = []
   private(set) var saving: Door.Saving?
   /// The saves that failed before they were queued, by name, until the same goes through or the dot is pressed.
-  private var lost: Set<String> = []
+  var lost: Set<String> = []
   /// There is no internet.
   private(set) var isOffline = false
   /// The server takes nothing more from this copy of the app: changes wait on this Mac for a newer one.
@@ -76,6 +75,8 @@ public final class Desk {
   var isAskingReset = false
   /// How the Student page's tabs are, for every student.
   let studentChoices = StudentChoices()
+  /// What other pages last showed (Frame/LastAnswers.swift).
+  let pages = LastAnswers()
   /// What Print Reports keeps while another page or class is open.
   let reportsKept = ReportsKept()
   /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
@@ -129,6 +130,10 @@ public final class Desk {
   @ObservationIgnored var lastTeacher: String?
   /// The reads of what the data layer holds, to tell one that comes back out of date.
   @ObservationIgnored private var reads = ReadOrder()
+  /// The last of them, and whether the pages have still to hear of something new in it.
+  @ObservationIgnored private var frame: Door.Frame?
+  @ObservationIgnored private var hasUntold = false
+  @ObservationIgnored private var tellingLater: Task<Void, Never>?
   /// The class picked, until it is ready to show. The one before it stays on screen.
   private var picked: Door.ClassId?
   /// It is ready, and shows with the next read of what the data layer holds.
@@ -144,11 +149,16 @@ public final class Desk {
     BoxKeeper.start()
     RepeatPress.start()
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+    let hasNews = Locked(false)
     let (saves, hear) = AsyncStream.makeStream(of: (call: String, isKept: Bool).self)
     makeEngine = { store in
       Engine(
-        store: store, host: account, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() },
-        failed: CrashReports.engineError, saved: { hear.yield(($0, $1)) })
+        store: store, host: account, resources: resources, pack: "door-pack",
+        changed: { _, _ in
+          hasNews.set(true)
+          tell.yield()
+        },
+        savesMoved: { tell.yield() }, failed: CrashReports.engineError, saved: { hear.yield(($0, $1)) })
     }
     self.account = account
     self.resources = resources
@@ -158,7 +168,7 @@ public final class Desk {
     steps = SignInSteps(self)
     account.onNews = { [weak self] news in Task { await self?.heard(news) } }
     Task { [weak self] in
-      for await _ in changes { await self?.changed() }
+      for await _ in changes { await self?.changed(hasNews.swap(false)) }
     }
     Task { [weak self] in
       for await save in saves { self?.heard(of: save.call, isKept: save.isKept) }
@@ -200,6 +210,7 @@ public final class Desk {
   /// to them is written. `wiping` is emptied too.
   @discardableResult
   func restart(wiping: Store? = nil) async throws -> Door {
+    pages.empty()
     let (old, fresh) = (engine, makeEngine(store))
     engine = fresh
     door = Door(fresh)
@@ -236,25 +247,9 @@ public final class Desk {
     if error as? Engine.Failure != .stopped { phase = .failed }
   }
 
-  func heard(of save: String, isKept: Bool) {
-    if isKept { if lost.contains(save) { lost.remove(save) } } else { lost.insert(save) }
-  }
-
-  /// What the sync dot shows: where the saves are, and one that never reached the queue, which the data layer can't know.
-  var dot: (state: Door.Saving.State, words: String)? {
-    guard let saving else { return nil }
-    if saving.state == .problem || lost.isEmpty { return (saving.state, saving.words) }
-    return (.problem, "Some changes couldn’t be saved")
-  }
-
-  func trySavingAgain() {
-    lost = []
-    Task { try? await door.trySavingAgain() }
-  }
-
   /// Nothing of a class stays on screen.
   func empty() {
-    (lost, picked, hasArrived) = ([], nil, false)
+    (lost, picked, hasArrived, frame) = ([], nil, false, nil)
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
@@ -264,6 +259,7 @@ public final class Desk {
     answerTyped(false)
     (unsaved, reportsKept.drafts, expired) = ([], [:], nil)
     classSettings = SettingsKept()
+    pages.empty()
     finish = {}
     stopIconCount()
   }
@@ -313,25 +309,38 @@ public final class Desk {
 
   /// Reads what the data layer holds now. Reads overlap, since each change asks for one, and an older one can come
   /// back last: on a busy Mac a read taken before the class had opened once came back after it, and closed it.
-  private func changed() async {
+  /// Without `hasNews` only the saves have moved on, which is the sync dot's: the pages read once, when they have settled.
+  private func changed(_ hasNews: Bool = true) async {
     let read = reads.start()
-    let now = try? await door.openClassId()
-    let choices = if let now { try? await door.readPicker(now) } else { [Door.ClassChoice]() }
-    let state = try? await door.readSaving()
-    let offline = try? await door.isOffline()
-    let tooOld = try? await door.isTooOld()
-    let locked = try? await door.isLocked()
-    let name = try? await door.readTeacherName()
+    if hasNews { hasUntold = true }
+    let now = try? await door.readFrame()
     guard reads.take(read) else { return }
-    take(now)
-    if let choices, classes != choices { classes = choices }
-    if let state, saving != state { saving = state }
-    if let offline, isOffline != offline { isOffline = offline }
-    if let tooOld, isTooOld != tooOld { isTooOld = tooOld }
-    if let locked, isLocked != locked { isLocked = locked }
-    if teacherName != name { teacherName = name }
+    if now?.isSameButSaves(as: frame) != true { hasUntold = true }
+    frame = now
+    take(now?.classId)
+    if let choices = now?.classes, classes != choices { classes = choices }
+    if let state = now?.saving, saving != state { saving = state }
+    if let offline = now?.isOffline, isOffline != offline { isOffline = offline }
+    if let tooOld = now?.isTooOld, isTooOld != tooOld { isTooOld = tooOld }
+    if let locked = now?.isLocked, isLocked != locked { isLocked = locked }
+    if teacherName != now?.teacherName { teacherName = now?.teacherName }
+    if hasUntold { tellPages() } else { tellPagesLater() }
+  }
+
+  private func tellPages() {
+    tellingLater?.cancel()
+    (hasUntold, tellingLater) = (false, nil)
     version += 1
     countIcon()
+  }
+
+  /// A page can show what is still to be sent, or what the server made of it. Several of these come with every save.
+  private func tellPagesLater() {
+    guard tellingLater == nil else { return }
+    tellingLater = Task {
+      try? await Task.sleep(for: .seconds(1))
+      if !Task.isCancelled { tellPages() }
+    }
   }
 }
 
@@ -345,6 +354,7 @@ extension Desk {
     closeWork()
     place = .page(.dashboard)
     try? await door.resetDemo()
+    pages.empty()
     await changed()
   }
 }
@@ -369,25 +379,4 @@ enum Place: Hashable {
   var isAddWork: Bool { if case .addWork = self { true } else { false } }
   /// The student list never goes beside it.
   var hasNoList: Bool { if case .quiz = self { true } else { self == .starters } }
-}
-
-/// The six pages, in the page switcher's order.
-enum Page: String, CaseIterable, Identifiable {
-  case dashboard, assignments, bulletins, observations, gradebook, reporting
-
-  var id: Self { self }
-  var name: String { rawValue.capitalized }
-  /// Its address in today's FullVision.
-  var path: String { self == .reporting ? "/reports" : "/" + rawValue }
-}
-
-extension Desk {
-  public nonisolated static func connection() -> AsyncStream<Bool> {
-    AsyncStream { feed in
-      let monitor = NWPathMonitor()
-      monitor.pathUpdateHandler = { feed.yield($0.status == .satisfied) }
-      feed.onTermination = { _ in monitor.cancel() }
-      monitor.start(queue: .main)
-    }
-  }
 }

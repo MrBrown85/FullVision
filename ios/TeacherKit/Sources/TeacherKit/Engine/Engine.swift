@@ -51,6 +51,8 @@ public final class Engine: @unchecked Sendable {
   let prelude: String?
   /// What the screens show has changed. With two ids: a new item's local id is now the server's.
   let changed: @Sendable (_ from: String, _ to: String) -> Void
+  /// Only where the saves are has changed, which the sync dot shows and no page does. Nil: `changed` hears of that too.
+  let savesMoved: (@Sendable () -> Void)?
   /// An error inside the data layer, in its own words, for the app's crash reports to scrub and send.
   let failed: @Sendable (_ words: String) -> Void
   /// How a call that saves something of the teacher's went (Saves.swift). One that failed never reached the queue of
@@ -72,10 +74,12 @@ public final class Engine: @unchecked Sendable {
   public init(
     store: Store, host: EngineHost?, resources: Bundle = .main, pack: String = "teacher-pack", prelude: String? = nil,
     changed: @escaping @Sendable (String, String) -> Void = { _, _ in },
+    savesMoved: (@Sendable () -> Void)? = nil,
     failed: @escaping @Sendable (String) -> Void = { _ in },
     saved: @escaping @Sendable (String, Bool) -> Void = { _, _ in }
   ) {
     self.changed = changed
+    self.savesMoved = savesMoved
     self.failed = failed
     self.saved = saved
     self.pack = pack

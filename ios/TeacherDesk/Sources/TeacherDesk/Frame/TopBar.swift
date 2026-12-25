@@ -54,7 +54,7 @@ struct PageSwitcher: View {
   @Environment(Desk.self) private var desk
   let isNarrow: Bool
 
-  /// None is chosen while a student is open. A quiz is work on Assignments, and so is the assessment form, which asks
+  /// None is chosen while a student is open. The assessment form and a quiz are work on Assignments, and the form asks
   /// before it is left.
   private var page: Binding<Page?> {
     Binding {

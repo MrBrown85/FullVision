@@ -10,17 +10,27 @@ struct StudentCardsPart: View {
   let isDimming: Bool
   let page: DashboardModel
   @Environment(\.accessibilityReduceMotion) private var isStill
+  /// How many are drawn. They are under the row that fills the window, so the first ones come with the page and the rest a
+  /// row at a time just after: all thirty at once held the page back.
+  @State private var drawn = 8
 
   var body: some View {
     // They slide to their new places after a sort, or are there at once with Reduce Motion.
     CardsLayout(columns: columns) {
-      ForEach(cards.cards) { card in
+      ForEach(cards.cards.prefix(drawn)) { card in
         StudentCard(card: card, areBars: cards.areBars, page: page)
           .opacity(isDimming && !card.flagged ? 0.35 : 1)
       }
     }
     .animation(isStill ? nil : .easeOut(duration: 0.25), value: cards.cards.map(\.id))
     .animation(.easeOut(duration: 0.15).delay(isDimming ? 0.12 : 0), value: isDimming)
+    .task(id: cards.cards.isEmpty) {
+      while !Task.isCancelled, drawn < cards.cards.count {
+        try? await Task.sleep(for: .milliseconds(8))
+        drawn += columns
+      }
+      if !Task.isCancelled, !cards.cards.isEmpty { drawn = .max }
+    }
   }
 }
 
@@ -28,6 +38,23 @@ struct StudentCardsPart: View {
 private struct CardsLayout: Layout {
   private static let gap = Look.space3
   let columns: Int
+
+  /// Where the cards go at the width last asked about, so placing them does not measure every card again. SwiftUI makes it
+  /// again when a card changes.
+  struct Cache {
+    var width: CGFloat?
+    var columns = 0
+    var boxes: [CGRect] = []
+  }
+
+  func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+  private func boxes(_ cards: Subviews, across width: CGFloat, _ cache: inout Cache) -> [CGRect] {
+    if cache.width != width || cache.columns != columns {
+      cache = Cache(width: width, columns: columns, boxes: boxes(cards, across: width))
+    }
+    return cache.boxes
+  }
 
   private func boxes(_ cards: Subviews, across width: CGFloat) -> [CGRect] {
     let each = max(0, (width - Self.gap * CGFloat(columns - 1)) / CGFloat(columns))
@@ -40,13 +67,13 @@ private struct CardsLayout: Layout {
     }
   }
 
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
     let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 800, height: 0)).width
-    return CGSize(width: width, height: boxes(subviews, across: width).last?.maxY ?? 0)
+    return CGSize(width: width, height: boxes(subviews, across: width, &cache).last?.maxY ?? 0)
   }
 
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    for (card, box) in zip(subviews, boxes(subviews, across: bounds.width)) {
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+    for (card, box) in zip(subviews, boxes(subviews, across: bounds.width, &cache)) {
       card.place(
         at: CGPoint(x: bounds.minX + box.minX, y: bounds.minY + box.minY), proposal: ProposedViewSize(box.size))
     }

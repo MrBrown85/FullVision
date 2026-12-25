@@ -105,11 +105,17 @@ private struct WorkCards: View {
   @State private var place = ScrollPosition(edge: .top)
   @State private var top: CGFloat = 0
   @State private var wasTop: CGFloat = 0
+  /// How many headings are drawn, from the top. The first screenful comes at once and the rest below it, a few at a time, so
+  /// a class with sixty pieces opens without holding the app still.
+  @State private var drawn = screenful
+
+  private static let screenful = 20
 
   var body: some View {
     ScrollViewReader { scroll in
       ScrollView {
-        // Not lazy: VoiceOver's list of headings has only the ones that are made.
+        // Not lazy: VoiceOver's list of headings has only the ones that are made, and a card made as it is scrolled to moves
+        // the ones under it.
         VStack(spacing: Look.space3) {
           if let list = model.shown { work(list) }
           if model.isComing { ProgressView() }
@@ -127,13 +133,20 @@ private struct WorkCards: View {
       .onChange(of: at) { if let at { scroll.scrollTo(at) } }
       .onChange(of: model.nextHead) {
         guard let next = model.nextHead else { return }
-        (at, model.nextHead) = (next, nil)
+        (drawn, at, model.nextHead) = (.max, next, nil)
       }
       .onChange(of: model.page?.asked.show) { was, now in
         // A choice of Show's starts at the top. All puts back the place it was left at.
         guard let was, let now else { return }
         if was == .all { wasTop = top }
         place.scrollTo(y: now == .all ? wasTop : 0)
+      }
+      .task(id: heads.isEmpty) {
+        while !Task.isCancelled, drawn < heads.count {
+          try? await Task.sleep(for: .milliseconds(8))
+          drawn = min(drawn, heads.count) + 6
+        }
+        if !Task.isCancelled, !heads.isEmpty { drawn = .max }
       }
       .task(id: model.cards.isEmpty) {
         guard let linked = model.linked, let card = model.cards.first(where: { $0.id == linked }) else { return }
@@ -149,11 +162,26 @@ private struct WorkCards: View {
       + list.loose.map(\.key)
   }
 
+  /// The ones drawn so far, and always as far as the card a link led to.
+  private func drawn(of heads: [String]) -> Set<String> {
+    let card = model.linked.flatMap { id in model.cards.first { $0.id == id } }
+    let linked = card.flatMap { heads.firstIndex(of: $0.key) } ?? 0
+    return Set(heads.prefix(max(drawn, linked + Self.screenful)))
+  }
+
   private func head(_ key: String, _ name: String, _ press: @escaping () -> Void) -> FoldHead {
-    FoldHead(key: key, name: name, heads: heads, at: $at) {
+    FoldHead(key: key, name: name, at: $at, hasKeyboard: at == key, go: go) {
       at = key
       press()
     }
+  }
+
+  /// To the heading before or after, as the page is now.
+  private func go(_ way: Int, from key: String) -> KeyPress.Result {
+    let heads = heads
+    guard let now = heads.firstIndex(of: key), heads.indices.contains(now + way) else { return .ignored }
+    at = heads[now + way]
+    return .handled
   }
 
   @ViewBuilder private func work(_ list: Rules.WorkList) -> some View {
@@ -162,15 +190,21 @@ private struct WorkCards: View {
     }
     if list.hasNone { MakeFirst(model: model, mayMakeQuiz: list.mayMakeQuiz) }
     if list.hasNoMatch { NoMatch(model: model) }
+    let heads = heads
+    let drawn = drawn(of: heads)
     ForEach(Array(list.folders.enumerated()), id: \.element.key) { index, folder in
-      FolderPart(
-        folder: folder, model: model, place: index, count: list.folders.count - 1,
-        head: head(folder.key, folder.name) { model.press(folder) }
-      ) { card($0, .h3, isLoose: folder.isUngrouped) }
+      if drawn.contains(folder.key) {
+        FolderPart(
+          folder: folder, model: model, place: index, count: list.folders.count - 1,
+          head: head(folder.key, folder.name) { model.press(folder) }
+        ) { if drawn.contains($0.key) { card($0, .h3, isLoose: folder.isUngrouped) } }
+      }
     }
-    ForEach(list.loose, id: \.key) { card($0, .h2, isLoose: true) }
+    ForEach(list.loose, id: \.key) {
+      if drawn.contains($0.key) { card($0, .h2, isLoose: true) }
+    }
     // Away while anything hides work: a module made then would hold no card on the page.
-    if !list.isNarrowed, list.mayMake, !list.hasNone, list.empty == nil {
+    if heads.last.map(drawn.contains) != false, !list.isNarrowed, list.mayMake, !list.hasNone, list.empty == nil {
       Button(Labels.addModule) { model.addModule() }.buttonStyle(AddDashed())
     }
   }
@@ -178,7 +212,8 @@ private struct WorkCards: View {
   private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel, isLoose: Bool) -> some View {
     WorkCardPart(
       card: card, level: level, model: model, isLoose: isLoose,
-      head: head(card.key, card.title) { model.press(card) }, place: CardStand(card, in: model)
+      head: head(card.key, card.title) { model.press(card) },
+      place: CardStand(card, in: model)
     )
     .equatable()
     .opacity(isFaded(card) ? 0.35 : 1)
@@ -246,22 +281,34 @@ private struct WorkOver: View {
 struct FoldHead: ViewModifier {
   let key: String
   let name: String
-  let heads: [String]
   let at: FocusState<String?>.Binding
+  let hasKeyboard: Bool
+  let go: (_ way: Int, _ from: String) -> KeyPress.Result
   let press: () -> Void
+  /// It was clicked: the keyboard is on it, and its ring waits for the next key, as on the web.
+  @State private var isByMouse = false
 
   func body(content: Content) -> some View {
     content
       .contentShape(.rect)
-      .onTapGesture(perform: press)
+      .onTapGesture {
+        isByMouse = true
+        press()
+      }
       .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusSm))
       .focusable()
       .focused(at, equals: key)
+      .onKeyPress(phases: .down) { _ in
+        isByMouse = false
+        return .ignored
+      }
       .onKeyPress(keys: [.return, .space], phases: .down) { _ in
         press()
         return .handled
       }
-      .onKeyPress(keys: [.upArrow, .downArrow]) { key in go(key.key == .upArrow ? -1 : 1) }
+      .onKeyPress(keys: [.upArrow, .downArrow]) { key in go(key.key == .upArrow ? -1 : 1, self.key) }
+      .focusEffectDisabled(isByMouse)
+      .onChange(of: hasKeyboard) { if !hasKeyboard { isByMouse = false } }
       .id(key)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(name)
@@ -270,12 +317,6 @@ struct FoldHead: ViewModifier {
   /// The heading for VoiceOver. The pointer goes through it to the heading, or one click would fold and open again.
   func triangle(isOpen: Bool, acts: [FoldButton.Act] = []) -> some View {
     FoldButton(name: name, isOpen: isOpen, press: press, acts: acts).allowsHitTesting(false)
-  }
-
-  private func go(_ way: Int) -> KeyPress.Result {
-    guard let now = heads.firstIndex(of: key), heads.indices.contains(now + way) else { return .ignored }
-    at.wrappedValue = heads[now + way]
-    return .handled
   }
 }
 

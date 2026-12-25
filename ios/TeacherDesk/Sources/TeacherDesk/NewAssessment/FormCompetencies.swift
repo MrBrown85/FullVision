@@ -57,7 +57,7 @@ private struct CoreChip: View {
       .font(.system(size: Look.textBase))
       .foregroundStyle(core.isOn ? Look.onFill : isOver ? Look.text : Look.text2)
       .padding(.horizontal, Look.space3)
-      .padding(.vertical, Look.space2)
+      .frame(height: 39)
       .background(
         core.isOn ? Look.activeFill : isOver ? Look.overlayPressed : Look.dividerSubtle,
         in: .rect(cornerRadius: Look.radiusSm)

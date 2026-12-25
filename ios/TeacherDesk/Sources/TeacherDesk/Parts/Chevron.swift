@@ -34,9 +34,9 @@ struct Chevron: View {
       super.init(frame: .zero)
       wantsLayer = true
       let path = CGMutablePath()
-      path.addLines(between: [CGPoint(x: 1.5, y: 8), CGPoint(x: 6, y: 3.5), CGPoint(x: 10.5, y: 8)])
+      path.addLines(between: [CGPoint(x: 3, y: 7.5), CGPoint(x: 6, y: 4.5), CGPoint(x: 9, y: 7.5)])
       (line.path, line.bounds) = (path, CGRect(x: 0, y: 0, width: 12, height: 12))
-      (line.fillColor, line.lineWidth, line.lineCap, line.lineJoin) = (nil, 1.6, .round, .round)
+      (line.fillColor, line.lineWidth, line.lineCap, line.lineJoin) = (nil, 1.5, .round, .round)
       line.transform = Self.turned(isOpen)
       layer?.addSublayer(line)
     }

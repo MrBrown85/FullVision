@@ -32,7 +32,7 @@ export {
   quizShowing,
   quizUpdating,
 } from './asks.ts';
-export { quizNotice, readQuizLine, readQuizPage, readQuizTitle } from './page.ts';
+export { quizNotice, readQuizLines, readQuizPage, readQuizTitle } from './page.ts';
 export {
   quizAnswerTested,
   quizBlankMade,

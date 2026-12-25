@@ -5,6 +5,8 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
+private typealias Labels = Rules.AssignmentsLabels
+
 extension GradebookPictures {
   /// Assignments by day and by night, in a usual window and in the narrowest, with one card open and one folder closed.
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
@@ -50,17 +52,12 @@ extension GradebookPictures {
     let day = look == .aqua ? "light" : "dark"
     let page = PageInWindow(desk, at: .page(.assignments), look: look)
     defer { page.close() }
+    // Words that only that view has.
+    let own = [Door.AssignView.bulk: Labels.studentsSend, .calendar: Labels.today, .assess: "To Return"]
     for view in [Door.AssignView.bulk, .calendar, .assess] {
-      try await desk.door.setAssignView(view)
       let start = ContinuousClock.now
-      // What only that view has.
-      try await until {
-        switch view {
-        case .bulk: page.spoken.places.keys.contains { $0.hasPrefix("Select ") && $0 != "Select All" }
-        case .calendar: page.spoken.words.contains("Wednesday")
-        default: try await page.workList().folders.contains { !$0.cards.isEmpty }
-        }
-      }
+      try await desk.door.setAssignView(view)
+      try await until { page.has(own[view] ?? "") && hasNoWheel(page) }
       print("\(view.rawValue)-\(day) shown within \(ContinuousClock.now - start)")
       try await Task.sleep(for: .seconds(1))
       try take(page.spoken.window, "assignments-\(view.rawValue)-\(day)")
@@ -80,8 +77,15 @@ extension GradebookPictures {
     let first = try #require(try await page.workList().folders.flatMap(\.cards).first { !$0.isDraft })
     let student = try #require(try await page.block(of: first).first)
     desk.openWork(WorkLink(classId: try #require(desk.classId), open: first.id, student: student.studentId))
-    try await Task.sleep(for: .seconds(1.5))
+    let start = ContinuousClock.now
+    try await until { page.has("Excused") && hasNoWheel(page) }
+    print("student-\(day) shown within \(ContinuousClock.now - start)")
+    try await Task.sleep(for: .seconds(1))
     try take(page.spoken.window, "assignments-student-\(day)")
+  }
+
+  private func hasNoWheel(_ page: PageInWindow) -> Bool {
+    page.spoken.window.contentView?.all(NSProgressIndicator.self).isEmpty == true
   }
 
   /// The arrow beside + New Assessment, pressed in its middle as the pointer does, and what opens.

@@ -115,6 +115,7 @@ import {
 import { isTooOld } from '../../data-api/updated.ts';
 import { canUndo, lastChange, redoLast, undoChange, undoLast } from '../../data-api/undo.ts';
 import { lookForQuizzes, readCellWaiting, readWaiting } from '../../data-api/waiting.ts';
+import { canLook } from '../../data-api/work.ts';
 
 globalThis.FullVisionDoor = {
   accessTo,
@@ -250,9 +251,43 @@ Object.assign(
   ...Object.values(import.meta.glob('../../features/*/mac/door.ts', { eager: true })),
 );
 
+// What the Mac's window asks after every change, in one question: each one waits its turn in the engine, so eight of them
+// kept every page waiting. One that fails is reported, and leaves what the window has.
+const tried = read => {
+  try {
+    return read();
+  } catch (failure) {
+    globalThis.Sentry?.captureException(failure);
+    return undefined;
+  }
+};
+const readFrame = () => {
+  const classId = tried(openClassId);
+  return {
+    classId,
+    classes: classId ? tried(() => readPicker(classId)) : [],
+    saving: tried(readSaving),
+    isOffline: tried(isOffline),
+    isTooOld: tried(isTooOld),
+    isLocked: tried(isLocked),
+    canLook: tried(canLook),
+    teacherName: tried(readTeacherName),
+  };
+};
+const readList = classId => ({
+  order: readRosterOrder(classId),
+  show: readRosterShow(classId),
+  shows: readRosterShows(classId),
+  rows: readRosterRows(classId),
+});
+globalThis.FullVisionFrame = { readFrame, readList };
+
+// Where the saves are is told apart: no page shows it, only the sync dot. What is a page's too, as a class that didn't
+// load, the door tells as data (data-api/classes.ts).
 onChange(news => {
   const host = globalThis.FullVisionHost;
   if (!host || !host.changed) return;
+  if (!news.data && !news.moved.length && host.savesMoved) return host.savesMoved();
   news.moved.forEach(({ from, to }) => host.changed(from, to));
   host.changed('', '');
 });

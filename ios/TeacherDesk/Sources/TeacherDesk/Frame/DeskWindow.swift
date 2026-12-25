@@ -25,6 +25,7 @@ public struct DeskWindow: View {
     .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
     .modifier(Showing())
+    .progressViewStyle(LateSpinner())
     .deskLook()
     .environment(desk)
     .task { await desk.open() }
@@ -130,14 +131,16 @@ struct Frame: View {
       // Last: anything put on after it takes the list's width away, on every page.
       .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {
-      ZStack {
-        // It waits under the form, as it was left.
-        PageShown().opacity(desk.making == nil ? 1 : 0).disabled(desk.making != nil)
-          .accessibilityHidden(desk.making != nil)
-        if let form = desk.making { NewAssessmentPage(model: form).id(form.id) }
+      FillsColumn {
+        ZStack {
+          // It waits under the form, as it was left.
+          PageShown().opacity(desk.making == nil ? 1 : 0).disabled(desk.making != nil)
+            .accessibilityHidden(desk.making != nil)
+          if let form = desk.making { NewAssessmentPage(model: form).id(form.id) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
       .deskLook()
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(ground)
       .disabled(desk.isWaiting)
       .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }

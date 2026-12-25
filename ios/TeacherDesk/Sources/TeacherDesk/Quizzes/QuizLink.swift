@@ -60,31 +60,22 @@ extension Desk {
   }
 }
 
-/// "18 Answered · Confirm Levels", on a quiz's card on Assignments. Nothing on work that has no quiz, or until its answers
-/// are here.
+/// "18 Answered · Confirm Levels", on a quiz's card on Assignments. The page reads it with the card: sixty cards that each
+/// asked for their own held every other question up.
 struct QuizLine: View {
   let classId: Door.ClassId
   let id: Door.AssessmentId
   let show: Rules.WorkShow
+  let line: Rules.QuizCardLine
   @Environment(Desk.self) private var desk
-  @State private var line: Rules.QuizCardLine?
 
   var body: some View {
-    // A view that is there, or the task has nothing to run on.
-    ZStack {
-      if let line {
-        Button(line.words) {
-          desk.openQuiz(QuizLink(classId: classId, id: id, onlyChanged: line.onlyChanged, show: show))
-        }
-        .buttonStyle(.bare)
-        .foregroundStyle(Look.link)
-        .fontWeight(.semibold)
-        .pointerStyle(.link)
-      }
+    Button(line.words) {
+      desk.openQuiz(QuizLink(classId: classId, id: id, onlyChanged: line.onlyChanged, show: show))
     }
-    .task(id: desk.version) {
-      let now = (try? await desk.door.rules.readQuizLine(classId, assessmentId: id)) ?? nil
-      if !Task.isCancelled, line != now { line = now }
-    }
+    .buttonStyle(.bare)
+    .foregroundStyle(Look.link)
+    .fontWeight(.semibold)
+    .pointerStyle(.link)
   }
 }
