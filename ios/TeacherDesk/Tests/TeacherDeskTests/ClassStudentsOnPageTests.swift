@@ -103,6 +103,23 @@ struct ClassStudentsOnPageTests {
     #expect(enrolled == true)
   }
 
+  @Test("Add Student: first names typed fast, each with Return, are saved whole", arguments: [0, 15, 60])
+  func addsStudentsTypedFast(gap: Int) async throws {
+    let page = try await PageInWindow.settings(mac, "students")
+    defer { page.close() }
+    let before = Set(try await rows(page).map(\.id))
+    try await page.shows(Labels.addStudent)
+    try page.spoken.press(Labels.addStudent)
+    try await until { page.box("First name") != nil && page.isIn("First name") }
+    let names = ["Tamara", "Zephyrine", "Barnaby"]
+    try await page.spoken.typeFast(names.map { $0 + "\r" }.joined(), every: gap)
+    func added() async throws -> [String] {
+      try await rows(page).filter { !before.contains($0.id) }.map(\.firstName).sorted()
+    }
+    try? await until { try await added().count == names.count }
+    #expect(try await added() == names.sorted())
+  }
+
   @Test("D9 D10 D11: ELL is ticked, a designation is added from the list, and × takes it off")
   func givesDesignations() async throws {
     let page = try await PageInWindow.settings(mac, "students")
