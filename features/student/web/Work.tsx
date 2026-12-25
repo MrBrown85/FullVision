@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { StudentHandIn } from '../../../data-api/studentHandIns.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { Picker } from '../../../ui/Picker.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { WorkTab } from '../model/work.ts';
@@ -20,7 +20,7 @@ import { WorkCard } from './WorkCard.tsx';
 export function Work({ view }: { readonly view: WorkView }) {
   const { classId, studentId, shortName, grade } = useWays();
   const { competency, category, show, sort } = view.picks;
-  const tab = useDoor(() => readWorkTab(classId, studentId, competency, category, show, sort));
+  const tab = useCalm(() => readWorkTab(classId, studentId, competency, category, show, sort));
   const [flipping, setFlipping] = useState<FlipPlace | null>(null);
   const list = useSliding(tab.cards.map(({ id }) => id).join());
   if (!tab.hasWork) return <p className={css['none']}>No work has come in from {shortName} yet.</p>;

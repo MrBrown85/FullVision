@@ -21,3 +21,9 @@
   max-width: 100%;
   margin: 0 auto;
 }
+
+.close {
+  --control-h: 44px;
+
+  composes: button from './Links.module.css';
+}

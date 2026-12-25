@@ -13,6 +13,7 @@ import { panelActs } from './panelActs.ts';
 import { PartIcon } from './PartIcon.tsx';
 import type { Grip, PanelActs } from './PartRow.tsx';
 import { OnOff, PartRow } from './PartRow.tsx';
+import { useFolded } from './usePanelOpen.ts';
 import type { PrintReportsPage } from './usePrintReports.ts';
 
 interface Props extends PanelActs {
@@ -22,22 +23,21 @@ interface Props extends PanelActs {
 /** The parts of the report: which are on, in what order, and what is chosen in each. */
 export function Panel(props: Props) {
   const { page } = props;
-  const [folded, setFolded] = useState<readonly string[]>([LABELS.addPart]);
+  const { isFolded, fold } = useFolded();
   const { setup, kind, scope } = page;
   const on = partsOn(setup, kind, scope);
   const off = partsOff(setup, kind, scope);
   const cards = FEEDBACK.filter(({ key }) => setup.feedback[key]).length;
   const section = (name: string, aside: string, children: ReactNode) => {
-    const isFolded = folded.includes(name);
-    const fold = () => setFolded(isFolded ? folded.filter(each => each !== name) : [...folded, name]);
+    const isOpen = !isFolded(name);
     return (
       <section>
-        <button type="button" className={css['section']} aria-expanded={!isFolded} onClick={fold}>
+        <button type="button" className={css['section']} aria-expanded={isOpen} onClick={() => fold(name)}>
           <Icon name="chevron" />
           {name}
           <span>{aside}</span>
         </button>
-        {!isFolded && children}
+        {isOpen && children}
       </section>
     );
   };

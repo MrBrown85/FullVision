@@ -1,3 +1,5 @@
+import type { RefObject } from 'react';
+import { useRef } from 'react';
 import { readChoosable } from '../../../../data-api/choosable.ts';
 import { readCompetencies } from '../../../../data-api/competencies.ts';
 import type { ClassId, LinkedTagId, RowId } from '../../../../data-api/ids.ts';
@@ -22,6 +24,7 @@ export function RubricTags(props: {
   const { change, open, setOpen } = useEditing();
   const all = useDoor(() => readChoosable(props.classId));
   const isOpen = open?.what === 'tags' && open.id === rowId;
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <span className={css['tags']}>
       {all
@@ -36,6 +39,7 @@ export function RubricTags(props: {
         ))}
       <span className={css['anchor']}>
         <button
+          ref={button}
           type="button"
           className={css['link']}
           aria-expanded={isOpen}
@@ -45,7 +49,7 @@ export function RubricTags(props: {
         >
           {LABELS.addCompetency}
         </button>
-        {isOpen && <TagPicker rowId={rowId} />}
+        {isOpen && <TagPicker rowId={rowId} button={button} />}
       </span>
     </span>
   );
@@ -54,7 +58,12 @@ export function RubricTags(props: {
 const WIDTH = 300;
 
 /** Finds one by its code or words. One the whole rubric scores is on no row, and one on a row is not on the whole. */
-export function TagPicker({ rowId }: { readonly rowId: RowId | 'new' | null }) {
+export function TagPicker(props: {
+  readonly rowId: RowId | 'new' | null;
+  /** Escape gives the keyboard back to it. */
+  readonly button: RefObject<HTMLButtonElement | null>;
+}) {
+  const { rowId, button } = props;
   const { classId, rubric, change, open, setOpen } = useEditing();
   const isUp = open?.what === 'tags' && open.isUp;
   const all = useDoor(() => readChoosable(classId));
@@ -88,7 +97,11 @@ export function TagPicker({ rowId }: { readonly rowId: RowId | 'new' | null }) {
       groups={groups}
       search={LABELS.findExample}
       onPick={line => pick(line.id, line.short)}
-      onClose={() => setOpen(null)}
+      none={LABELS.noMatch}
+      onClose={isByKey => {
+        setOpen(null);
+        if (isByKey) button.current?.focus();
+      }}
     />
   );
 }

@@ -1,6 +1,6 @@
-import { useRef, useState } from 'react';
+import { use, useLayoutEffect, useRef, useState } from 'react';
 import { sendHeld } from '../../../data-api/heldSave.ts';
-import type { GoalCard } from '../model/goals.ts';
+import type { GoalCard, GoalList } from '../model/goals.ts';
 import { saveGoal, saveReflection, STEPS } from '../model/goals.ts';
 import { LABELS } from '../model/labels.ts';
 import { Picker } from '../../../ui/Picker.tsx';
@@ -9,10 +9,23 @@ import css from './Goals.module.css';
 import { useSaid } from './saidContext.ts';
 import { useWays } from './ways.ts';
 import { WordsBox } from './WordsBox.tsx';
+import { WritingContext } from './writingContext.ts';
+
+interface Part {
+  readonly card: GoalCard;
+  /** The list it is in. */
+  readonly at: GoalList;
+}
 
 /** Opens a box to write in, and gives the keyboard back to the button that opened it. */
-function useEditing() {
+function useEditing({ card: { id }, at }: Part) {
+  const { start, end } = use(WritingContext);
   const [isOpen, setIsOpen] = useState(false);
+  useLayoutEffect(() => {
+    if (!isOpen) return undefined;
+    start(id, at);
+    return () => end(id);
+  }, [isOpen, id, at, start, end]);
   const wasOpen = useRef(false);
   const button = (element: HTMLButtonElement | null) => {
     if (element && wasOpen.current) element.focus();
@@ -26,8 +39,9 @@ function useEditing() {
 }
 
 /** The teacher's goal for one competency. */
-export function GoalPart({ card }: { readonly card: GoalCard }) {
-  const { isOpen, open, close, button } = useEditing();
+export function GoalPart(props: Part) {
+  const { card } = props;
+  const { isOpen, open, close, button } = useEditing(props);
   if (isOpen) return <GoalBox card={card} onClose={close} />;
   if (!card.goal)
     return (
@@ -64,8 +78,11 @@ export function GoalPart({ card }: { readonly card: GoalCard }) {
 function GoalBox({ card, onClose }: { readonly card: GoalCard; readonly onClose: () => void }) {
   const { classId, studentId, shortName } = useWays();
   const say = useSaid();
-  const [text, setText] = useState(card.goal);
+  // As it was when the box opened: a newer one may have come since.
+  const [was] = useState(card.goal);
+  const [text, setText] = useState(was);
   const save = (typed: string) => {
+    if (typed === was) return onClose();
     const { undo } = saveGoal(classId, studentId, card.id, typed);
     onClose();
     if (undo) say(LABELS.goalRemoved, undo, { onGone: sendHeld });
@@ -76,11 +93,11 @@ function GoalBox({ card, onClose }: { readonly card: GoalCard; readonly onClose:
       placeholder={`What will ${shortName} work on next?`}
       text={text}
       onType={setText}
-      isChanged={text !== card.goal}
+      isChanged={text !== was}
       onSave={() => save(text)}
       onCancel={onClose}
       more={
-        card.goal && (
+        was && (
           <button type="button" className={css['remove']} onClick={() => save('')}>
             {LABELS.removeGoal}
           </button>
@@ -91,9 +108,10 @@ function GoalBox({ card, onClose }: { readonly card: GoalCard; readonly onClose:
 }
 
 /** What the student says of themselves in one competency. */
-export function ReflectionPart({ card }: { readonly card: GoalCard }) {
+export function ReflectionPart(props: Part) {
+  const { card } = props;
   const { shortName } = useWays();
-  const { isOpen, open, close, button } = useEditing();
+  const { isOpen, open, close, button } = useEditing(props);
   if (isOpen) return <ReflectionBox card={card} onClose={close} />;
   if (!card.hasReflection)
     return (
@@ -134,10 +152,13 @@ const CONFIDENCES = [
 
 function ReflectionBox({ card, onClose }: { readonly card: GoalCard; readonly onClose: () => void }) {
   const { classId, studentId, shortName } = useWays();
-  const [words, setWords] = useState(card.words);
-  const [confidence, setConfidence] = useState(card.confidence);
+  // As it was when the box opened: a newer one may have come since.
+  const [was] = useState(card);
+  const [words, setWords] = useState(was.words);
+  const [confidence, setConfidence] = useState(was.confidence);
+  const isChanged = words !== was.words || confidence !== was.confidence;
   const save = () => {
-    saveReflection(classId, studentId, card.id, { words, confidence });
+    if (isChanged) saveReflection(classId, studentId, card.id, { words, confidence });
     onClose();
   };
   return (
@@ -146,7 +167,7 @@ function ReflectionBox({ card, onClose }: { readonly card: GoalCard; readonly on
       placeholder={`${shortName}’s own words about this competency…`}
       text={words}
       onType={setWords}
-      isChanged={words !== card.words || confidence !== card.confidence}
+      isChanged={isChanged}
       onSave={save}
       onCancel={onClose}
       above={

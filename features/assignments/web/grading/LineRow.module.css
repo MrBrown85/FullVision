@@ -153,18 +153,47 @@
   font-weight: 600;
 }
 
-.area {
-  composes: edge from '../../../../ui/TextBox.module.css';
-  width: 100%;
-  min-height: 36px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 9px;
+/* Under the box, at its right end, while the keyboard is in it. */
+.count {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.write:not(:focus-within) > .count {
+  visibility: hidden;
+}
+
+.count[data-long] {
+  color: var(--score-2-text);
+}
+
+.alone {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-5);
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.add > button {
+  padding: 2px var(--space-2);
+  color: var(--link);
+  font-weight: 600;
+}
+
+.add > button:hover {
+  text-decoration: underline;
+}
+
+.own > b {
   color: var(--text);
-  font-size: var(--text-base);
-  font-weight: 400;
-  line-height: 1.4;
-  field-sizing: content;
-  resize: none;
 }
 
 .own {

@@ -29,7 +29,7 @@ const more = async (page, name) => {
   await page.getByRole('menuitem', { name }).click();
 };
 
-test('asks for another try, takes it back, and grades what comes: the student keeps the first grade until it is returned (R3 R4 R7 R8 R10 R12 R13 R15)', async ({
+test('asks for another try, takes it back, and grades what comes: the student keeps the first grade until it is returned (R3–R5 R7 R8 R10 R12 R13 R15)', async ({
   page,
 }) => {
   await openDemo(page);
@@ -37,13 +37,39 @@ test('asks for another try, takes it back, and grades what comes: the student ke
   await openGrader(page, NOOR, LAB);
   await page.setViewportSize({ width: 1440, height: 900 });
   const box = page.getByRole('dialog', { name: 'Return for Revision' });
+  const open = () => foot(page).getByRole('button', { name: 'Return for Revision' }).click();
+  const asked = () => page.evaluate(() => Object.keys(window._studentFeedbackDraft('sci8').revisions));
   const ask = async () => {
-    await foot(page).getByRole('button', { name: 'Return for Revision' }).click();
+    await open();
     await box.getByLabel('What to Fix').fill('Label the parts.');
     await box.getByRole('button', { name: 'Return for Revision' }).click();
     await expect(box).toHaveCount(0);
     await expect(foot(page)).toContainText('Returned for Revision');
   };
+  // Cancel and Escape send nothing. One that fails says so, and keeps what was typed.
+  const before = await asked();
+  for (const leave of [
+    () => box.getByRole('button', { name: 'Cancel' }).click(),
+    () => page.keyboard.press('Escape'),
+  ]) {
+    await open();
+    await box.getByLabel('What to Fix').fill('Never mind.');
+    await leave();
+    await expect(box).toHaveCount(0);
+    expect(await asked()).toEqual(before);
+  }
+  await page.evaluate(() => {
+    const { Grader } = window;
+    const send = Grader.returnForRevision;
+    Grader.returnForRevision = async () => ((Grader.returnForRevision = send), { result: 'failed' });
+  });
+  await open();
+  await box.getByLabel('What to Fix').fill('Label the axes.');
+  await box.getByRole('button', { name: 'Return for Revision' }).click();
+  await expect(box.getByRole('status')).toHaveText('This couldn’t be returned for revision. Try again.');
+  await expect(box.getByLabel('What to Fix')).toHaveValue('Label the axes.');
+  expect(await asked()).toEqual(before);
+  await box.getByRole('button', { name: 'Cancel' }).click();
   await ask();
   await more(page, 'Take Back');
   await expect(foot(page)).not.toContainText('Returned for Revision');

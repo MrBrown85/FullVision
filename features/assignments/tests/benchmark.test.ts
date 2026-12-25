@@ -37,3 +37,17 @@ it('keeps a student’s other numbers when one is typed, each in its own window 
   expect(numbersIn('boy')).toMatchObject({ orfWrc: '120', mazeCorrect: '18' });
   expect(numbersIn('eoy')).toMatchObject({ orfWrc: '150', mazeCorrect: '' });
 });
+
+it('Accuracy is the words correct of those read, to one decimal, and a window emptied is cleared (W11)', () => {
+  const read = toAssessmentId('read');
+  const cell = { classId, assessmentId: read, studentId: toStudentId('s4') };
+  pickWindow(read, 'moy');
+  numberLeft(cell, 'moy', 'orfWrc', '120');
+  numberLeft(cell, 'moy', 'orfErrors', '7');
+  const now = () => readReadings(classId, cell.studentId, read);
+  expect(now().accuracy).toBe('94.5%');
+  numberLeft(cell, 'moy', 'orfWrc', '');
+  numberLeft(cell, 'moy', 'orfErrors', '');
+  expect(now()).toMatchObject({ accuracy: '', fluency: null });
+  expect(readBenchmarkCard(classId, read, [cell.studentId])?.tested).toBe('0 of 1 tested');
+});

@@ -36,7 +36,7 @@ struct LinePart: View {
         ForEach(line.comments, id: \.which) { comment in
           if line.isSinglePoint || isNoting { box(comment) } else if !comment.text.isEmpty { note(comment) }
         }
-        if !line.ownText.isEmpty { Text("\(Text(line.ownLabel).bold()) \(line.ownText)") }
+        ForEach(line.alone, id: \.studentId) { Text("\(Text($0.first).bold()) \($0.text)") }
       }
       .font(.system(size: Look.textSm))
     }

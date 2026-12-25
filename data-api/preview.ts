@@ -2,9 +2,13 @@
 // returned grades only, saves nothing and sends nothing. Escape, ×, a click outside and Back all close it, and it
 // closes itself when the class's Student Page goes off or another class is opened.
 import { onChange } from './changes.ts';
+import { listOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { toClassId, toStudentId } from './ids.ts';
 import './layer.ts';
+import { isLeftOut, loadLeftOut } from './leftOut.ts';
 import { openClassId } from './open.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
 
 /** Opens it, at its Bulletins or at a piece of work when `at` says so. `opener` gets the keyboard back. False when it can't be: the class's Student Page is off, the student has
@@ -16,7 +20,11 @@ export async function openPreview(
   at: 'bulletins' | { readonly work: AssessmentId } | null = null,
 ): Promise<boolean> {
   if (!getReturnSettings(classId).student_page) return false;
-  const { PreviewStudent, openPreviewAt } = await import('../shared/preview-page.ts');
+  const [{ PreviewStudent, StudentView, openPreviewAt }] = await Promise.all([
+    import('../shared/preview-page.ts'),
+    loadLeftOut(classId, studentId, listOf(getAssessments(classId))),
+  ]);
+  StudentView.leaveOut((cid, sid, piece) => isLeftOut(toClassId(cid), toStudentId(sid), piece));
   const isOpen = at
     ? openPreviewAt(classId, studentId, opener, at === 'bulletins' ? null : at.work)
     : PreviewStudent.open(classId, studentId, opener, undefined);

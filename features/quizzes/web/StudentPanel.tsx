@@ -12,6 +12,7 @@ import { LABELS } from '../model/labels.ts';
 import { Answers } from './Answers.tsx';
 import { Grade } from './Grade.tsx';
 import links from './Links.module.css';
+import { OverallComment } from './OverallComment.tsx';
 import { StatusRow } from './StatusRow.tsx';
 import css from './StudentPanel.module.css';
 import type { Grading } from './useGrading.ts';
@@ -63,8 +64,10 @@ export function StudentPanel(props: Panel & { readonly question: string | undefi
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- C and I work wherever the keyboard is in it
     <section ref={panel} className={css['panel']} aria-label={student.name} onKeyDown={onKeyDown}>
       <Head {...props} />
-      {student.tries.length > 0 && !student.isSetAside && <Grade grading={grading} student={student} onAssess={goTo} />}
+      {/* One who never sent it can be given a grade too. */}
+      {!student.isSetAside && <Grade grading={grading} student={student} onAssess={goTo} />}
       <StatusRow grading={grading} student={student} />
+      <OverallComment grading={grading} student={student} />
       {student.tries.length > 1 && shown && (
         <div className={css['tries']}>
           {triesWords(student)}

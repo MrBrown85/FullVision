@@ -13,6 +13,7 @@ import type { CardActions } from '../features/observations/web/ObservationCard.t
 import { ObservationCard } from '../features/observations/web/ObservationCard.tsx';
 import { OpenNote } from '../features/observations/web/OpenNote.tsx';
 import { useEditObservation } from '../features/observations/web/useEditObservation.tsx';
+import { LABELS } from '../features/student/model/labels.ts';
 import type { Ways } from '../features/student/web/ways.ts';
 import { STARTERS_PAGE } from './pages.ts';
 
@@ -37,11 +38,12 @@ export function useNoteCards(
     <OpenNote
       key={`${student.id}|${mapLineId ?? ''}`}
       classId={classId}
+      {...(mapLineId === null && { hint: LABELS.noteHint })}
       about={{ students: [student], assessment: null, mapLineId, isAlwaysOpen: mapLineId === null }}
       onEditStarters={() => void navigate({ to: STARTERS_PAGE }).catch(reportError)}
     />
   );
-  const noteCard: Ways['noteCard'] = (note, { uncovered, onShow, onType, onTag }) => {
+  const noteCard: Ways['noteCard'] = (note, { uncovered, onShow }) => {
     const card = cardMaker(noticed, [...uncovered])(note);
     const isShown = uncovered.has(card.key);
     const back = (from: HTMLElement) => () => from.focus();
@@ -56,7 +58,7 @@ export function useNoteCards(
         // Every note here is the same student's: its day tells them apart.
         card={{ ...card, name: shortDay.format(new Date(`${note.day}T12:00:00Z`)) }}
         onToggle={() => onShow(card.key)}
-        by={{ type: onType, tag: tag => onTag(note.tags.find(({ id }) => id === tag)?.name ?? '') }}
+        by={null}
         isFollowUpsOpen={lists.isOpen(card.key)}
         isRevealed={false}
         on={on}

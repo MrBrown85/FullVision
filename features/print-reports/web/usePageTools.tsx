@@ -120,6 +120,8 @@ function useWordsFromPanel(page: PrintReportsPage, soon: Soon) {
   };
 }
 
+/** A part or a line being dragged to another place. */
+const DRAGGED = '[data-mark="held"]';
 const TYPING = 'input, textarea, select, [contenteditable], [role="dialog"], [role="alertdialog"], [role="menu"]';
 
 /** ⌘Z takes back the last change to the setup, except where it has its usual work. */
@@ -127,7 +129,7 @@ function useUndoKey(page: PrintReportsPage, say: (words: string) => void): void 
   const press = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || undoKey(event) !== 'undo') return;
     if (event.target instanceof Element && event.target.closest(TYPING)) return;
-    if (document.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]')) return;
+    if (document.querySelector(`[role="dialog"], [role="alertdialog"], [role="menu"], ${DRAGGED}`)) return;
     const words = page.undoLast();
     if (words === null) return;
     event.preventDefault();

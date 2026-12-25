@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { observeRow } from '../../../data-api/quizQuestions.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
 import { Field } from '../../../ui/Field.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { plural } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
 import { observationOf } from '../model/questions.ts';
-import links from './Links.module.css';
 import css from './Observe.module.css';
 import type { RowOf } from './RowParts.tsx';
 import { rowAt } from './RowParts.tsx';
@@ -27,7 +27,8 @@ export function Observe(
         <Field label={LABELS.observation} lines={3} isFirst text={text} onType={setText} />
       </div>
       <Foot>
-        <button type="button" className={links['button']} onClick={() => onDone(0)}>
+        <button type="button" className={css['cancel']} onClick={() => onDone(0)}>
+          <Icon name="close" />
           {SHARED.cancel}
         </button>
         <button
@@ -36,6 +37,7 @@ export function Observe(
           disabled={!text.trim()}
           onClick={() => onDone(observeRow(rowAt(props), text))}
         >
+          <Icon name="edit" />
           Record for {plural(row.who.length, 'Student')}
         </button>
       </Foot>

@@ -15,7 +15,8 @@ interface Props {
   readonly box: BoxProps;
   /** The box's own label, placeholder and the like. */
   readonly attributes: ComponentProps<'textarea'>;
-  readonly grading: Grading;
+  /** What it needs of the page it is on. */
+  readonly grading: Pick<Grading, 'tell' | 'editRubric'> & { readonly typed: Pick<Grading['typed'], 'drop'> };
   readonly cell: Cell;
   /** Null for the Overall Comment. */
   readonly rowId: RowId | null;
