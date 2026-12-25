@@ -210,21 +210,36 @@ private struct MenuPress: NSViewRepresentable {
     weak var opener: MenuOpener?
     var isOn = true
 
-    /// The system's menu under this. It draws nothing, and the keyboard goes to the face instead.
+    private weak var source: NSPopUpButton?
+
+    /// The system's menu under this. It draws nothing, and the keyboard goes to the face instead. Kept once it is found:
+    /// a page can have a hundred menus, and this is asked each time one is laid out.
     @discardableResult func findSource() -> NSPopUpButton? {
-      guard let top = window?.contentView?.superview ?? window?.contentView else { return nil }
+      guard let window else { return nil }
       let own = convert(bounds, to: nil).insetBy(dx: -1, dy: -1)
-      guard
-        let root = sequence(first: self as NSView, next: \.superview).first(where: { $0.superview === top })
-          ?? superview
-      else { return nil }
-      let found = root.popUps.first {
-        let at = $0.convert($0.bounds, to: nil)
+      let isUnder = { (one: NSPopUpButton) in
+        let at = one.convert(one.bounds, to: nil)
         return own.contains(NSPoint(x: at.midX, y: at.midY))
       }
-      found?.isTransparent = true
-      found?.refusesFirstResponder = true
-      return found
+      if let source, source.window === window, isUnder(source) { return source }
+      source = nearest(below: window.contentView?.superview ?? window.contentView, where: isUnder)
+      source?.isTransparent = true
+      source?.refusesFirstResponder = true
+      return source
+    }
+
+    /// Looks from here outward, and beside this first: it is just behind.
+    private func nearest(below top: NSView?, where isIt: (NSPopUpButton) -> Bool) -> NSPopUpButton? {
+      var searched: NSView = self
+      while let around = searched.superview, around !== top {
+        let all = around.subviews
+        let place = all.firstIndex { $0 === searched } ?? all.count
+        for one in all[..<place].reversed() + all[place...].dropFirst() {
+          if let found = one.popUp(where: isIt) { return found }
+        }
+        searched = around
+      }
+      return nil
     }
 
     override func layout() {
@@ -243,8 +258,10 @@ private struct MenuPress: NSViewRepresentable {
 }
 
 extension NSView {
-  fileprivate var popUps: [NSPopUpButton] {
-    (self as? NSPopUpButton).map { [$0] } ?? subviews.flatMap(\.popUps)
+  fileprivate func popUp(where isIt: (NSPopUpButton) -> Bool) -> NSPopUpButton? {
+    if let button = self as? NSPopUpButton { return isIt(button) ? button : nil }
+    for one in subviews { if let found = one.popUp(where: isIt) { return found } }
+    return nil
   }
 }
 
