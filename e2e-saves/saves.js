@@ -71,6 +71,44 @@ async function reach(route, unknown, said) {
   return () => route.fulfill({ status, headers: CORS, contentType: 'application/json', body: text });
 }
 
+const failuresOf = new WeakMap();
+
+/** Signs in on a page, whose every request goes to the database, and opens the class's Gradebook. */
+async function signIn(page, database, saves) {
+  const [unknown, failures, said] = [[], [], []];
+  failuresOf.set(page, { unknown, failures, said });
+  const context = page.context();
+  page.on('pageerror', error => failures.push(error.message));
+  await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
+  await context.route(SERVER.url + '/**', async route => {
+    const request = route.request();
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
+    const land = () => reach(route, unknown, said);
+    if (!name) return (await land())();
+    const save = { name, body: request.postDataJSON() ?? {} };
+    saves.sent.push(save);
+    if (saves.onSave) return saves.onSave({ ...save, route, land });
+    return (await land())();
+  });
+  await page.goto('/login.html');
+  await page.getByLabel('Email').fill(TEACHER);
+  await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard/);
+  await page.goto(`/gradebook?course=${database.course}`);
+  await expect(page.getByRole('grid', { name: 'Scores' })).toBeVisible();
+}
+
+/** After a test: nothing the page did failed, and it asked for nothing the stand-in doesn't know. */
+async function signOut(page, testInfo) {
+  const { unknown, failures, said } = failuresOf.get(page);
+  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
+  if (testInfo.status !== testInfo.expectedStatus) console.log(`What the database answered:\n  ${said.join('\n  ')}`);
+  expect(unknown, 'requests the local stand-in does not know').toEqual([]);
+  expect(failures).toEqual([]);
+}
+
 export const test = base.extend({
   database: async ({}, use) => {
     const database = await openDatabase();
@@ -86,33 +124,26 @@ export const test = base.extend({
   saves: async ({}, use) => use({ sent: [], onSave: null }),
 
   /** Signed in, on the class's Gradebook. */
-  page: async ({ page, context, database, saves }, use, testInfo) => {
-    const [unknown, failures, said] = [[], [], []];
-    page.on('pageerror', error => failures.push(error.message));
-    await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
-    await context.route(SERVER.url + '/**', async route => {
-      const request = route.request();
-      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
-      const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
-      const land = () => reach(route, unknown, said);
-      if (!name) return (await land())();
-      const save = { name, body: request.postDataJSON() ?? {} };
-      saves.sent.push(save);
-      if (saves.onSave) return saves.onSave({ ...save, route, land });
-      return (await land())();
-    });
-    await page.goto('/login.html');
-    await page.getByLabel('Email').fill(TEACHER);
-    await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
-    await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
-    await page.goto(`/gradebook?course=${database.course}`);
-    await expect(page.getByRole('grid', { name: 'Scores' })).toBeVisible();
+  page: async ({ page, database, saves }, use, testInfo) => {
+    await signIn(page, database, saves);
     await use(page);
-    await context.unrouteAll({ behavior: 'ignoreErrors' });
-    if (testInfo.status !== testInfo.expectedStatus) console.log(`What the database answered:\n  ${said.join('\n  ')}`);
-    expect(unknown, 'requests the local stand-in does not know').toEqual([]);
-    expect(failures).toEqual([]);
+    await signOut(page, testInfo);
+  },
+
+  /** Opens the same teacher's other device: a second signed-in window, with nothing kept on it yet. */
+  otherDevice: async ({ browser, contextOptions, baseURL, database, saves }, use, testInfo) => {
+    const opened = [];
+    await use(async () => {
+      const context = await browser.newContext({ ...contextOptions, baseURL, serviceWorkers: 'block' });
+      const page = await context.newPage();
+      opened.push(page);
+      await signIn(page, database, saves);
+      return page;
+    });
+    for (const page of opened) {
+      await signOut(page, testInfo);
+      await page.context().close();
+    }
   },
 });
 
