@@ -110,6 +110,21 @@ final class GradebookWindow {
     }
   }
 
+  /// A press on a row of the student list. The mouse has come up before it goes down: a list waits for that inside the press.
+  func press(row: Int) throws {
+    let list = try #require(names)
+    let at = list.convert(list.rect(ofRow: row), to: nil)
+    let events = try [NSEvent.EventType.leftMouseUp, .leftMouseDown].map { kind in
+      try #require(
+        NSEvent.mouseEvent(
+          with: kind, location: NSPoint(x: at.midX, y: at.midY), modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+          eventNumber: 0, clickCount: 1, pressure: 1))
+    }
+    NSApplication.shared.postEvent(events[0], atStart: true)
+    window.sendEvent(events[1])
+  }
+
   /// Every button right of the student list. SwiftUI draws them, so each is found by the ring it would have with the
   /// keyboard on it.
   private var rings: [NSRect] {

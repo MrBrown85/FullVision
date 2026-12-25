@@ -33,3 +33,11 @@ it('writes pages that sit apart as they sit', () => {
   ).toBe('Pages 7–8, 21');
   expect(pagesWords([[12, 12]], false)).toBe('page 12');
 });
+
+it('says which pieces their stickers named (N3)', () => {
+  const codes = [{ code: 'M', studentId: maple, isRetired: false }];
+  const found = new Map([1, 2, 3, 4].map(no => [no, no === 1 ? { code: 'M', isUpsideDown: false } : null]));
+  const { pieces, stickers } = readSplit({ scan: scan(4), students: STUDENTS, stickers: { codes, found } });
+  expect(pieces[0]).toMatchObject({ studentId: maple, isBySticker: true });
+  expect(stickers).toMatch(/^1 piece named by sticker/);
+});

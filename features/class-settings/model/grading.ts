@@ -45,6 +45,29 @@ const RULES: Readonly<Record<Exclude<Method, 'decayingAvg'>, string>> = {
     'Sort the scores and take the middle one. With an even number of scores, take the halfway point between the two middle scores.',
   mode: 'The proficiency that comes up most, counted by whole level, so 3+ and 3 both count as 3. A tie goes to the most recent of the tied scores, keeping its + or −.',
 };
+/** Each method with a worked example, and each grading system in full, for a class being made. */
+const METHOD_ABOUT: Readonly<Record<Method, string>> = {
+  mostRecent:
+    'Only the latest score counts. If a student scores 2, then 3, then 4, their grade is 4. Earlier scores are ignored entirely. It answers “where is the student now?” rather than “how did they do on average?”',
+  highest:
+    'Only the best score counts. If a student scores 2, then 4, then 3, their grade is 4. This rewards students who demonstrate mastery at any point and removes the penalty for early struggles while learning new material.',
+  average:
+    'All scores are added up and divided equally. If a student scores 2, 3, and 4, their grade is 3. This is the traditional average — every assignment carries the same weight, so a low early score pulls the final grade down even after improvement.',
+  median:
+    'Scores are sorted and the middle value is used. If a student scores 1, 3, and 4, their grade is 3 (not 2.7 like the mean). This protects against one unusually low or high score skewing the result.',
+  mode: 'The most repeated score is used. If a student scores 3, 3, 4, and 2, their grade is 3 because it appeared most often. This reflects the level a student performs at most consistently, filtering out one-off results.',
+  decayingAvg:
+    'A weighted average where recent scores count more than older ones. If a student scores 2, then 3, then 4, the grade will be closer to 4 than a simple average. Use the slider below to control how much more recent work matters.',
+};
+export const methodAbout = (method: Method): string => METHOD_ABOUT[method];
+const STYLE_ABOUT: Readonly<Record<GradingStyle, string>> = {
+  proficiency: 'Students are scored on the BC proficiency scale: 1 Emerging, 2 Developing, 3 Proficient, 4 Extending.',
+  letter:
+    'A letter grade and % on the BC scale: A, B, C+, C and C–. Under 50% shows IE (Insufficient Evidence) until the course ends, then F.',
+  both: 'Proficiency day to day, and a letter grade and % on reports. Useful in grades 10–12, where report cards need a letter and %.',
+};
+export const styleAbout = (style: GradingStyle): string => STYLE_ABOUT[style];
+
 /** What a method's example is worked out from, the oldest first. */
 const EXAMPLE = [1, 2, 2, 3, 4];
 const LIMITS = [3, 5];

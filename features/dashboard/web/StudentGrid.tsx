@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { readStudents } from '../../../data-api/students.ts';
-import { useDoor, useRest } from '../../../data-api/useDoor.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
 import type { GridCell, GridRow, GridHeading, StudentsGrid } from '../model/grid.ts';
 import { readStudentsGrid } from '../model/grid.ts';
 import { LABELS } from '../model/labels.ts';
@@ -8,12 +8,13 @@ import { pressHeading } from '../model/order.ts';
 import { NoMatches } from './NoMatches.tsx';
 import css from './StudentGrid.module.css';
 import type { StudentsProps } from './Students.tsx';
+import { useCalmRest } from './useWhenFree.ts';
 
 /** Read again a moment after the scores stop changing, and at once for a flag. */
 function useGrid({ classId, picks }: StudentsProps) {
   'use no memo';
   const { search, show, sort } = picks;
-  const rest = useRest();
+  const rest = useCalmRest();
   const students = useDoor(() => readStudents(classId, 'lastName'));
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `rest` and `students` say when to read again
   return useMemo(() => readStudentsGrid(classId, search, show, sort), [rest, students, classId, search, show, sort]);

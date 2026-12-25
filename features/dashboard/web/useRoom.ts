@@ -34,10 +34,21 @@ export function useRoom(row: RefObject<HTMLElement | null>): Room | null {
     look();
     const watch = new ResizeObserver(look);
     if (element.firstElementChild) watch.observe(element.firstElementChild);
-    for (let above = element.previousElementSibling; above; above = above.previousElementSibling) watch.observe(above);
+    const watchAbove = () => {
+      for (let above = element.previousElementSibling; above; above = above.previousElementSibling)
+        watch.observe(above);
+    };
+    watchAbove();
+    // One can be added above it later, or go.
+    const added = new MutationObserver(() => {
+      watchAbove();
+      look();
+    });
+    if (element.parentElement) added.observe(element.parentElement, { childList: true });
     window.addEventListener('resize', look);
     return () => {
       watch.disconnect();
+      added.disconnect();
       window.removeEventListener('resize', look);
     };
   }, [row]);

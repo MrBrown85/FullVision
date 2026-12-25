@@ -214,14 +214,23 @@ struct AssignmentsTests {
     let opening = Task { await page.desk.openClass(next) }
     try await until { mac.server.count("get_class_bundle") > asked }
     #expect(page.desk.classId != next && page.has("Only in the First") && !page.has("No Assessments Yet"))
-    // What is being typed in Search Students goes on there as the work comes.
+    mac.server.letGo("get_class_bundle")
+    // On every look until the new work shows. A look can come before the page is drawn again, so it is looked at twice.
+    var isUnderTheNext = false
+    try await until {
+      if page.desk.classId == next, page.has("Only in the First") {
+        try await Task.sleep(for: .milliseconds(20))
+        isUnderTheNext = isUnderTheNext || page.has("Only in the First")
+      }
+      return page.has("Only in the Second")
+    }
+    await opening.value
+    #expect(!isUnderTheNext && page.desk.classId == next && !page.has("No Assessments Yet"))
+    // What is typed in Search Students stays there, and a space opens no card.
     try await TypingTurn.take(page.spoken.window)
     defer { TypingTurn.end(page.spoken.window) }
     page.spoken.window.makeFirstResponder(try #require(page.search))
     try page.spoken.key("a", 0)
-    mac.server.letGo("get_class_bundle")
-    await opening.value
-    #expect(page.desk.classId == next && !page.has("No Assessments Yet"))
     try await page.shows("Only in the Second")
     #expect(!page.has("Only in the First"))
     try page.spoken.key(" ", 49)
