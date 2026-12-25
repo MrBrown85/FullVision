@@ -53,7 +53,9 @@ export function writeFront() {
   const folder = join(OUT, 'boards');
   const facts = namesIn(folder, '.json').map(each => readJson(join(folder, each)));
   const places = new Map(PAGES.flatMap(({ states }) => states.map(({ id }) => id)).map((id, at) => [id, at]));
-  const names = [...new Set([...FIRST, ...PAGES.map(({ page: name }) => name)])];
+  const isDone = name => facts.some(each => each.page === name && each.rows.some(({ after }) => after));
+  // The pages with new pictures first.
+  const names = [...new Set([...FIRST, ...PAGES.map(({ page: name }) => name)])].sort((a, b) => isDone(b) - isDone(a));
   const own = name =>
     facts
       .filter(each => each.page === name)

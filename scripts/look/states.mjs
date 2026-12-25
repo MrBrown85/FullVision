@@ -1,6 +1,6 @@
 // The pages and states the boards show, in the index's order. Each has the web's way there from Demo Mode, and the name
 // the Mac's picture tests give the same state (ios/TeacherDesk/Tests/TeacherDeskTests/*Pictures.swift). `mac: ''` is a
-// state they don't take yet.
+// state they don't take yet, and a name no test makes shows as a grey box until one does.
 const NOOR = 'Noor Al-Rashid';
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const at = address => page => page.goto(page.site + address);
@@ -95,7 +95,12 @@ export const PAGES = [
         mac: 'form-filled-light',
         go: form(details),
       },
-      { id: 'new-assessment--rubric', name: 'A Rubric Chosen', mac: '', go: form(details, rubric, toCard('Scoring')) },
+      {
+        id: 'new-assessment--rubric',
+        name: 'A Rubric Chosen',
+        mac: 'form-rubric-light',
+        go: form(details, rubric, toCard('Scoring')),
+      },
       {
         id: 'new-assessment--points',
         name: 'Points',
@@ -261,7 +266,12 @@ export const PAGES = [
     page: 'Observations',
     builder: 'claude/mac-look-class-settings',
     states: [
-      { id: 'observations--page', name: 'The Page', mac: '', go: at('/observations?course=sci8') },
+      {
+        id: 'observations--page',
+        name: 'The Page',
+        mac: 'observations-page-light',
+        go: at('/observations?course=sci8'),
+      },
       {
         id: 'observations--writing',
         name: 'Adding One',
@@ -290,7 +300,7 @@ export const PAGES = [
       {
         id: 'bulletins--writing',
         name: 'Writing One',
-        mac: '',
+        mac: 'bulletins-writing-light',
         go: async page => {
           await page.goto(`${page.site}/bulletins?course=sci8`);
           await page
