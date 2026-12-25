@@ -158,6 +158,8 @@ private final class SettingsWindow {
       defer: false)
     window.isReleasedWhenClosed = false
     window.contentViewController = NSHostingController(rootView: DeskSettings(desk: desk))
+    // Every card in view at once.
+    window.setContentSize(NSSize(width: 520, height: 1400))
     window.orderBack(nil)
   }
 

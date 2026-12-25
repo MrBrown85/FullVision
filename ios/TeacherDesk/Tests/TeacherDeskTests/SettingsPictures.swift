@@ -82,6 +82,7 @@ extension GradebookPictures {
     window.appearance = NSAppearance(named: look)
     window.contentViewController = NSHostingController(rootView: view)
     window.orderBack(nil)
+    if name == "settings" { window.setContentSize(NSSize(width: 520, height: 1200)) }
     try await Task.sleep(for: .milliseconds(600))
     try take(window, "\(name)-\(look.rawValue)")
   }

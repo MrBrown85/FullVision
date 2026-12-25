@@ -17,7 +17,7 @@ public struct DeskSettings: View {
           cards(account).padding(
             EdgeInsets(top: Look.space6, leading: Look.space4, bottom: Look.space10, trailing: Look.space4))
         }
-        .frame(height: 700)
+        .frame(minHeight: 420, idealHeight: 700, maxHeight: .infinity)
       } else {
         Text(
           "A signed-in teacher changes their name, email and password here."
