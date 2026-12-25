@@ -69,6 +69,7 @@ struct HousePicker<Value: Hashable, Choices: View>: View {
     } source: {
       // Unseen, but the Mac still measures it: with its own edge that takes 8 ms each, and without it 1.
       Picker(name, selection: $chosen) { choices }.pickerStyle(.menu).labelsHidden().buttonStyle(.borderless)
+        .menuIndicator(.hidden)
     }
   }
 }
