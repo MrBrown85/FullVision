@@ -54,6 +54,7 @@ final class AssignmentsModel {
   var wall: WorkWall?
   var observing: Observing?
   let results: ClassResults
+  let opening = CardOpening()
   /// A save that stops to ask, such as copies added from another class.
   let talking: Talking
   /// The module just made: its name is ready to type over.
@@ -135,8 +136,14 @@ final class AssignmentsModel {
         while !waiting.isEmpty { next = try await waiting.removeFirst()(rules, next) }
         let now = try await rules.readWorkPage(classId, asked: next)
         ask = now.asked
+        // A card stays shut until it has its students, but not for long.
+        let slow = Task {
+          try await Task.sleep(for: .milliseconds(150))
+          if !Task.isCancelled { show(now) }
+        }
         await readOpened(now)
-        if page != now { page = now }
+        slow.cancel()
+        show(now)
       } while !waiting.isEmpty
       if let id = toPrint, let card = cards.first(where: { $0.id == id }) {
         toPrint = nil
@@ -147,6 +154,11 @@ final class AssignmentsModel {
     last = read
     try await read.value
     await results.read()
+  }
+
+  private func show(_ now: Rules.WorkPage) {
+    if page != now { page = now }
+    if waiting.isEmpty { opening.isDrawn() }
   }
 
   /// The class's work may only have come now. The data layer keeps its own wait between looks.
@@ -174,6 +186,10 @@ final class AssignmentsModel {
   private func readOpened(_ now: Rules.WorkPage) async {
     for card in now.list.folders.flatMap(\.cards) + now.list.loose where card.isOpen && !card.isDraft {
       guard grading[card.id] == nil else { continue }
+      if let early = opening.early(card.id, for: .init(desk.version, now.asked, card)) {
+        grading[card.id] = early
+        continue
+      }
       grading[card.id] = try? await rules.readOpenCard(
         classId, assessmentId: card.id, asked: now.asked, shown: card.students)
     }
@@ -193,6 +209,7 @@ final class AssignmentsModel {
 
   /// By its key: the server may have named its work since.
   func press(_ card: Rules.WorkCard) {
+    opening.press(card.key, isOpen: card.isOpen)
     change { [weak self] rules, asked in
       guard let now = self?.cards.first(where: { $0.key == card.key }) else { return asked }
       return try await rules.pressCard(asked, id: now.id)
@@ -202,6 +219,7 @@ final class AssignmentsModel {
 
   func press(_ folder: Rules.WorkFolder) {
     made = nil
+    opening.press(folder.key, isOpen: folder.isOpen)
     change { [weak self] rules, asked in
       guard let self else { return asked }
       // As the press before left it.

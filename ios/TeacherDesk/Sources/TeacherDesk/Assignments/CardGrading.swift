@@ -27,16 +27,21 @@ struct CardGrading: View {
   var body: some View {
     let asked = Asked(read: model.readFor, ask: model.page?.asked, students: card.students)
     let open = model.grading[card.id]
+    let width = width > 0 ? width : model.opening.width
     VStack(alignment: .leading, spacing: 0) {
       Look.dividerSubtle.frame(height: 1)
-      if let open { content(open) }
+      if let open {
+        content(open)
+      } else {
+        ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(Look.space5)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .environment(\.cardRoom, CardRoom(width: width, in: open))
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
-      width = $0
+      (width, model.opening.width) = ($0, $0)
     }
     .task(id: asked) { await model.readGrading(card) }
     .onChange(of: at) { was, now in

@@ -55,7 +55,7 @@ struct FolderPart<Card: View>: View {
   private var heading: some View {
     HStack(spacing: Look.space2) {
       if isMovable { Grip(moved: .module(Door.ModuleId(rawValue: folder.key)), model: model) }
-      Chevron(isOpen: folder.isOpen).padding(.horizontal, Look.space2)
+      Chevron(isOpen: model.opening.turned[folder.key] ?? folder.isOpen).padding(.horizontal, Look.space2)
       if folder.isUngrouped {
         name(Text(folder.name).font(.system(size: Look.textMd, weight: .bold)).accessibilityHidden(true))
       } else {
