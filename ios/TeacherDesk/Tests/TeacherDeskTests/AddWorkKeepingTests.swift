@@ -203,8 +203,9 @@ struct AddWorkKeepingTests {
     let model = try await open(desk)
     mac.goOffline()
     try await add(2, on: model)
+    // Until it has closed, a press on Add Work is for the page still open.
     desk.place = .page(.gradebook)
-    try await until { desk.work == nil }
+    try await until { desk.place == .page(.gradebook) }
     try studentIsFirst()
     mac.goOffline(false)
     try await until { mac.server.count("start_work_upload") > 0 }
@@ -227,7 +228,7 @@ struct AddWorkKeepingTests {
     for look in model.looks(of: file.id) { #expect(await model.picture(look.photo) != nil) }
     // Nothing is lost by going, so nothing asks. It is here again after.
     desk.place = .page(.gradebook)
-    try await until { desk.work == nil }
+    try await until { desk.place == .page(.gradebook) }
     #expect(waiting == 2 && uploads.isEmpty)
     model = try await open(desk)
     try await until { own(model)?.files.count == 1 }
