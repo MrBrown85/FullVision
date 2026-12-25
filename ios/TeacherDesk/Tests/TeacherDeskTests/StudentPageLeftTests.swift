@@ -43,22 +43,32 @@ struct StudentPageLeftTests {
     let page = try await opened(one)
     defer { page.close() }
     let (desk, server) = (page.desk, mac.server)
-    let here = desk.place
+    let (tab, isOff) = (desk.place, #""student_page_enabled":false"#)
+    func sent(_ words: String) -> Bool {
+      server.requests.contains {
+        $0.name == "update_course" && String(bytes: $0.body, encoding: .utf8)?.contains(words) == true
+      }
+    }
     server.hold("course_draft_count")
     try flip(page)
     try await until { server.count("course_draft_count") == 1 }
     desk.place = .page(.dashboard)
     try await until { !page.has(Labels.returnGrades) }
     server.letGo("course_draft_count")
-    try await Task.sleep(for: .seconds(1))
-    #expect(server.count("update_course") == 0)
+    // Another change, by a teacher still here, asked once the drafts are counted. The first one's would be sent before it.
+    let id = try #require(desk.classId)
+    _ = try await desk.door.countDrafts(id)
+    let here = StudentPageModel(desk, id, SettingsTalk())
+    here.came()
+    await here.change(.returns, Door.PageChange(isOn: nil, returns: .onSave))
+    try await until { sent(#""return_grades":"on_save""#) }
+    #expect(!sent(isOff))
 
-    desk.place = here
+    desk.place = tab
     try await page.shows(Labels.returnGrades)
+    #expect(page.has(Labels.isOnSays))
     try flip(page)
-    try await until { server.count("update_course") == 1 }
-    let sent = try #require(server.requests.last { $0.name == "update_course" })
-    #expect(String(bytes: sent.body, encoding: .utf8)?.contains(#""student_page_enabled":false"#) == true)
+    try await until { sent(isOff) }
   }
 
   @Test("H6: opening the tab makes no choice for a teacher who has made none")
