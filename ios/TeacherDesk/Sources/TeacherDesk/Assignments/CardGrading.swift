@@ -16,6 +16,12 @@ struct CardGrading: View {
   let card: Rules.WorkCard
   let model: AssignmentsModel
   @FocusState private var at: CardFocus?
+  @State private var keys: CardKeyboard
+
+  init(card: Rules.WorkCard, model: AssignmentsModel) {
+    (self.card, self.model) = (card, model)
+    _keys = State(initialValue: CardKeyboard(card: card.key))
+  }
 
   private struct Asked: Equatable {
     let read: AssignmentsModel.Asked
@@ -36,6 +42,7 @@ struct CardGrading: View {
     .onChange(of: at) { was, now in
       if case .box(let left) = was { model.boxes.leave(left) }
       model.keyboard = now.map { CardPlace(id: card.id, at: $0) }
+      if let now { keys.came(to: now, model) }
     }
     .onChange(of: model.grading[card.id]?.blocks.first?.studentId) { carry() }
     .onDisappear { if case .box(let left) = at { model.boxes.leave(left) } }
@@ -58,14 +65,16 @@ struct CardGrading: View {
 
   @ViewBuilder private func content(_ open: Rules.OpenCard) -> some View {
     if let table = open.benchmark {
-      BenchmarkPart(table: table, id: card.id, model: model, at: $at)
+      BenchmarkPart(table: table, id: card.id, model: model, at: $at, keys: keys)
     } else if open.kind == .levels {
       // Lazy: a class of thirty has hundreds of levels to press.
       LazyVStack(alignment: .leading, spacing: Look.space3) {
-        ForEach(open.blocks, id: \.studentId) { BlockPart(block: $0, open: open, id: card.id, model: model, at: $at) }
+        ForEach(open.blocks, id: \.[in: keys.card]) {
+          BlockPart(block: $0, open: open, id: card.id, model: model, at: $at, keys: keys)
+        }
       }
     } else {
-      LedgerPart(open: open, id: card.id, isPoints: open.kind == .points, model: model, at: $at)
+      LedgerPart(open: open, id: card.id, isPoints: open.kind == .points, model: model, at: $at, keys: keys)
     }
     if let one = open.one { OneReturnPart(one: one, id: card.id, model: model) }
   }
@@ -144,7 +153,7 @@ extension Rules.OpenCard {
   /// to the next in the class list.
   @MainActor func goOn(
     from block: Rules.WorkBlock, in id: Door.AssessmentId, _ model: AssignmentsModel,
-    _ at: FocusState<CardFocus?>.Binding
+    _ at: FocusState<CardFocus?>.Binding, _ keys: CardKeyboard
   ) {
     func first(_ block: Rules.WorkBlock) -> CardFocus {
       if kind == .points {
@@ -154,7 +163,10 @@ extension Rules.OpenCard {
       return .row(line?.studentId ?? block.studentId, block.rows.first?.rowId)
     }
     let place = blocks.firstIndex { $0.studentId == block.studentId } ?? 0
-    if blocks.indices.contains(place + 1) { return at.wrappedValue = first(blocks[place + 1]) }
+    if blocks.indices.contains(place + 1) {
+      let next = blocks[place + 1]
+      return keys.go(to: first(next), of: next.studentId, at, model)
+    }
     guard model.student != nil, model.step(1) else { return at.wrappedValue = nil }
     model.carried = CardPlace(id: id, at: first(block))
   }
@@ -166,6 +178,7 @@ struct OverallComment: View {
   let cell: Door.Cell
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
   /// Where Return goes: the next student's first row, or score.
   let next: () -> Void
 
@@ -181,7 +194,7 @@ struct OverallComment: View {
     )
     .lineLimit(1...6)
     .textFieldStyle(.roundedBorder)
-    .focused(at, equals: .box(box))
+    .modifier(TakesKeyboard(place: .box(box), at: at, keys: keys))
     .onSubmit(next)
     .onExitCommand { at.wrappedValue = nil }
     .accessibilityLabel("Overall comment, \(block.name)")

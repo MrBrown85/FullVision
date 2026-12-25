@@ -13,6 +13,7 @@ struct LinePart: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
   @Environment(\.isNarrowPage) private var isNarrow
   /// The checklist is not as the teacher has them by default.
   @State private var isFlipped = false
@@ -43,7 +44,7 @@ struct LinePart: View {
     .padding(.vertical, 2)
     .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusSm))
     .background {
-      Color.clear.contentShape(.rect).focusable().focused(at, equals: focus)
+      Color.clear.contentShape(.rect).focusable().modifier(TakesKeyboard(place: focus, at: at, keys: keys))
         .onKeyPress(phases: .down) { keyed($0) }
         .accessibilityLabel(line.spoken)
     }
@@ -205,7 +206,7 @@ struct LinePart: View {
       )
       .lineLimit(1...6)
       .textFieldStyle(.roundedBorder)
-      .focused(at, equals: .box(box))
+      .modifier(TakesKeyboard(place: .box(box), at: at, keys: keys))
       // Return goes to the next row, and from the last to the Overall Comment.
       .onSubmit {
         guard !line.isSinglePoint else { return at.wrappedValue = nil }
@@ -225,6 +226,7 @@ struct LinePart: View {
   // MARK: Its keys
 
   private func keyed(_ press: KeyPress) -> KeyPress.Result {
+    if let next = keys.next, next != focus, let row = row(at: next) { return row.keyed(press) }
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     let key = press.characters.lowercased()
     switch press.key {
@@ -252,6 +254,16 @@ struct LinePart: View {
     return .handled
   }
 
+  /// The row the keyboard is on its way to.
+  private func row(at place: CardFocus) -> LinePart? {
+    for row in open.blocks.flatMap(\.rows) {
+      for line in [row.line].compactMap({ $0 }) + row.own where .row(line.studentId, row.rowId) == place {
+        return LinePart(row: row, line: line, open: open, id: id, model: model, at: at, keys: keys)
+      }
+    }
+    return nil
+  }
+
   private func clear() -> KeyPress.Result {
     guard !line.isLocked else { return .ignored }
     model.clear(row.rowId, for: cell)
@@ -268,9 +280,9 @@ struct LinePart: View {
   /// To the next open row of the card, or the one before.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
-    let rows = open.blocks.flatMap { $0.rows.flatMap(lines) }
-    guard let now = rows.firstIndex(of: focus), rows.indices.contains(now + by) else { return .handled }
-    at.wrappedValue = rows[now + by]
+    let rows = open.blocks.flatMap { block in block.rows.flatMap(lines).map { (block.studentId, $0) } }
+    guard let now = rows.firstIndex(where: { $0.1 == focus }), rows.indices.contains(now + by) else { return .handled }
+    keys.go(to: rows[now + by].1, of: rows[now + by].0, at, model)
     return .handled
   }
 }
