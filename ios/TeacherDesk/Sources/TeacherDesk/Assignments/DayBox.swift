@@ -65,7 +65,7 @@ struct DayBox: View {
   @ViewBuilder private var picker: some View {
     let days = DatePicker(name, selection: $typed, displayedComponents: .date).labelsHidden()
     if isField {
-      days.datePickerStyle(.field).background { Unbordered() }.fixedSize().offset(y: 1)
+      days.datePickerStyle(.field).modifier(Undressed(parts: .date))
     } else {
       days
     }
