@@ -114,8 +114,8 @@ final class Grader: Identifiable {
     guard let text = typedIn, !work.isWriting else { return nil }
     return work.look.scroll.map(text.isDescendant(of:)) == true ? nil : text
   }
-  /// From the page's edge to what is on it, and in a card. The work gives its edges to the level names.
-  var side: CGFloat { work.isBeside && !work.edge.isStacked ? Look.space3 : Look.space4 }
+  /// Any box being typed in, a note on the work too.
+  var typedIn: NSTextView? { window?.firstResponder as? NSTextView }
   /// How wide the grading is, inside the page's edges.
   var width: CGFloat = 928
 

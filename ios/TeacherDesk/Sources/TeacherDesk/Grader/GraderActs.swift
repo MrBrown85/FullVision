@@ -219,9 +219,6 @@ extension Grader {
 
   var canUndo: Bool { hasUndo || changing > 0 || typed != nil || isInComment }
 
-  /// Any box being typed in, a note on the work too.
-  var typedIn: NSTextView? { window?.firstResponder as? NSTextView }
-
   /// Takes back the last change made here, and shows whose it was. Or does again what the last Undo took back. A box
   /// being typed in has its own, and the comment's always.
   func undo(again isRedo: Bool = false) {
