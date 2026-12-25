@@ -14,6 +14,7 @@ struct AddStudentForm: View {
   @State private var codes: [Door.Designation] = []
   /// One save at a time, so two quick ones never add a student twice.
   @State private var isSaving = false
+  @State private var keys = KeysOnTheWay()
   @FocusState private var focus: Door.StudentDetail?
 
   private static let nobody = Door.NewStudent(
@@ -45,7 +46,9 @@ struct AddStudentForm: View {
     .padding(Look.space4)
     .modifier(Paper())
     .onExitCommand(perform: close)
+    .background(WindowFound { keys.window = $0 })
     .onAppear { focus = .firstName }
+    .onDisappear { keys.stay() }
     .task { codes = (try? await model.desk.door.readDesignations()) ?? [] }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.addStudent)
@@ -114,21 +117,28 @@ struct AddStudentForm: View {
     let born = typed.born.trimmingCharacters(in: .whitespaces)
     guard born.isEmpty || ClassStudentsModel.isDay(born) else { return focus = .born }
     isSaving = true
+    let (door, student, was) = (model.desk.door, typed, focus)
+    keys.leave()
     Task {
       defer { isSaving = false }
-      let (door, student) = (model.desk.door, typed)
       do {
         if let why = try await door.addStudent(model.classId, typed: student) {
           problem = why == .blankFirstName ? Labels.needsFirstName : Labels.cantChange
+          keys.stay()
           return focus = .firstName
         }
       } catch {
+        keys.stay()
         return problem = Labels.notSaved
       }
       guard another else { return close() }
       said = (try? await door.rules.addedSays(student)) ?? ""
       typed = Self.nobody
-      focus = .firstName
+      keys.go {
+        focus = .firstName
+      } isThere: {
+        focus == .firstName && keys.isInEmptyBox && (was == .firstName || keys.hasMoved)
+      }
     }
   }
 }
