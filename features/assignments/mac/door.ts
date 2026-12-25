@@ -1,6 +1,8 @@
 export { deleteRubricForever, readDeletedRubrics, restoreRubric } from '../../../data-api/deletedRubrics.ts';
 export { setAssignView } from '../../../data-api/assignView.ts';
 export { askForSentWork, keepFolderClosed } from '../../../data-api/classAssignments.ts';
+export { addWorkLink } from '../../../data-api/handIn.ts';
+export { addMadeFiles } from '../../../data-api/madeFiles.ts';
 export { lookForAsking } from '../../../data-api/groupsAsking.ts';
 export { lookForReadings, pickWindow } from '../../../data-api/readings.ts';
 export { deleteForever, readDeleted, restoreDeleted } from '../../../data-api/recentlyDeleted.ts';

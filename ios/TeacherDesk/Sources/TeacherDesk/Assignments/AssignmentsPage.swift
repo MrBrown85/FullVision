@@ -44,6 +44,7 @@ struct AssignmentsPage: View {
         UndoMessage(words: told.words, undo: told.change == nil ? nil : { model.takeBack() }).id(told)
       }
     }
+    .modifier(DeckOver(model: model))
     .spoken(model.told?.words)
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .talks(model.talking)
@@ -76,6 +77,7 @@ struct AssignmentsPage: View {
     .onChange(of: view, initial: true) { desk.isListAway = view != .assess }
     .onAppear { desk.finish = { [weak model] in await model?.finish() } }
     .onDisappear {
+      model.deck.close()
       desk.isListAway = false
       if desk.place != .page(.assignments) { CalendarModel.forgetMonth() }
       Task { await model.finish() }
@@ -264,6 +266,7 @@ private struct WorkOver: View {
         model.over = asked == nil ? nil : .asking(id)
       }
     case .print(let work): PrintRubricsBox(work: work) { model.tell($0) }
+    case .editRubric(let talking): RubricFromGrader(talking: talking)
     }
   }
 }

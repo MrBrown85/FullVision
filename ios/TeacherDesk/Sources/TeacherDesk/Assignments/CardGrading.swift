@@ -214,18 +214,28 @@ struct OverallComment: View {
 
   var body: some View {
     let box = CardBox(cell: cell, what: .comment)
+    let offered = model.offered(for: box, on: nil, saved: block.comment, at)
+    VStack(alignment: .leading, spacing: Look.space1) {
+      field(box, offered)
+      // They show while the keyboard is in it.
+      if at.wrappedValue == .box(box) { CommentOffers(box: offered) }
+    }
+  }
+
+  private func field(_ box: CardBox, _ offered: OfferedBox) -> some View {
     TextField(
       "Overall comment, \(block.name)",
       text: Binding {
         model.boxes.text(in: box, saved: block.comment)
       } set: {
         model.boxes.type($0, in: box, saved: block.comment, rests: .milliseconds(800))
-      }, prompt: Text("Add an overall comment for \(block.called)"), axis: .vertical
+      }, prompt: Text(model.offers.grey(in: box) ?? "Add an overall comment for \(block.called)"), axis: .vertical
     )
     .lineLimit(1...6)
     .textFieldStyle(.house(size: .comment))
     .focused(at, equals: .box(box))
-    .onSubmit(next)
+    .modifier(TakesOffers(box: box, offered: offered, model: model))
+    .onSubmit { if !model.takeGrey(offered) { next() } }
     .onExitCommand { at.wrappedValue = nil }
     .accessibilityLabel("Overall comment, \(block.name)")
   }
@@ -260,34 +270,24 @@ struct BlockWork: View {
   @State private var isOver = false
 
   var body: some View {
-    if block.work != .none {
-      let isSee = block.work == .see
-      let name = isSee ? Labels.seeWork : "Attach Work for \(block.called)"
+    switch block.work {
+    case .none: EmptyView()
+    case .attach: AttachWork(block: block, id: id, model: model)
+    case .see:
       Button {
         model.grade(id, from: block.studentId)
       } label: {
-        Image(systemName: isSee ? "tray" : "plus")
-          .font(.system(size: isSee ? 11 : Look.textLg, weight: .semibold))
-          .foregroundStyle(isSee || isOver ? Look.link : Look.text2)
+        Image(systemName: "tray")
+          .font(.system(size: 11, weight: .semibold))
+          .foregroundStyle(Look.link)
           .frame(width: 28, height: 28)
-          .background { edge(isSee) }
+          .background { if isOver { RoundedRectangle(cornerRadius: 7).fill(Look.overlayHover) } }
           .contentShape(.rect)
       }
       .buttonStyle(.bare)
       .onHover { isOver = $0 }
-      .help(name)
-      .accessibilityLabel(isSee ? "\(name), \(block.called)" : name)
-    }
-  }
-
-  @ViewBuilder private func edge(_ isSee: Bool) -> some View {
-    let shape = RoundedRectangle(cornerRadius: isSee ? 7 : Look.radiusSm)
-    if isSee {
-      if isOver { shape.fill(Look.overlayHover) }
-    } else if isOver {
-      shape.strokeBorder(Look.active)
-    } else {
-      shape.strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+      .help(Labels.seeWork)
+      .accessibilityLabel("\(Labels.seeWork), \(block.called)")
     }
   }
 }

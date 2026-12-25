@@ -282,7 +282,7 @@ private struct GraderFoot: View {
             grader: grader, focus: focus, box: .comment, placeholder: comment.placeholder,
             spoken: Labels.overallComment, least: least)
           // They show while the keyboard is in it.
-          if focus.wrappedValue == .box(.comment) { CommentOffers(grader: grader, box: .comment, rowId: nil) }
+          if focus.wrappedValue == .box(.comment) { CommentOffers(box: OfferedBox(grader, .comment, nil)) }
         }
       }
       HStack(spacing: Look.space2) {

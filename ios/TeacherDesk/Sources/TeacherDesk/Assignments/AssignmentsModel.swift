@@ -20,6 +20,8 @@ final class AssignmentsModel {
     /// Groups Asking, and Change Groups on one of them or on the card's own.
     case asking(Door.AssessmentId)
     case change(Door.AssessmentId, asked: String?)
+    /// A card's rubric, for its kept comments.
+    case editRubric(Talking)
 
     var id: String {
       switch self {
@@ -29,6 +31,7 @@ final class AssignmentsModel {
       case .print(let work): work.id
       case .asking(let id): "asking|\(id.rawValue)"
       case .change(let id, let asked): "change|\(id.rawValue)|\(asked ?? "")"
+      case .editRubric: "editRubric"
       }
     }
   }
@@ -42,6 +45,9 @@ final class AssignmentsModel {
   private(set) var grading: [Door.AssessmentId: Rules.OpenCard] = [:]
   /// What is typed in the cards, and not saved yet.
   let boxes = TypedBoxes<CardBox>()
+  let offers = CardOffers()
+  /// The recording that plays.
+  let deck: CardDeck
   /// The choice of Show's the pointer rests on: what it would hide fades.
   var preview: Rules.WorkShow?
   /// Said over the page for a while.
@@ -97,6 +103,7 @@ final class AssignmentsModel {
     (self.desk, self.classId) = (desk, classId)
     results = ClassResults(desk)
     talking = Talking(desk)
+    deck = CardDeck(desk)
     let link = desk.workLink.flatMap { $0.classId == classId ? $0 : nil }
     desk.workLink = nil
     linked = link?.open
@@ -324,7 +331,9 @@ final class AssignmentsModel {
     await boxes.finish()
     await turn?.value
   }
+}
 
+extension AssignmentsModel {
   func cell(_ id: Door.AssessmentId, _ student: Door.StudentId) -> Door.Cell {
     Door.Cell(classId: classId, studentId: student, assessmentId: id)
   }

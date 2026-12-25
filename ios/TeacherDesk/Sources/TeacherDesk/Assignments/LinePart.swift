@@ -22,6 +22,8 @@ struct LinePart: View {
   /// As it is at a press: this row is drawn again only when it changes itself.
   private var now: Rules.OpenCard { model.grading[id] ?? open }
   private var focus: CardFocus { .row(line.studentId, row.rowId) }
+  /// Its comments have their boxes.
+  private var isWriting: Bool { line.isSinglePoint || isNoting }
   private var isListOpen: Bool { !line.checklist.isEmpty && open.checklistsOpen != isFlipped }
 
   var body: some View {
@@ -40,11 +42,11 @@ struct LinePart: View {
         if line.showsWords { columns { Text($0.words) } }
         if isListOpen { columns(checks) }
         ForEach(line.comments, id: \.which) { comment in
-          if line.isSinglePoint || isNoting { box(comment) } else if !comment.text.isEmpty { note(comment) }
+          if isWriting { box(comment) } else if !comment.text.isEmpty { note(comment) }
         }
-        ForEach(line.alone, id: \.studentId) {
-          Text("\(Text($0.first).bold().foregroundStyle(Look.text)) \($0.text)").foregroundStyle(Look.text2)
-            .padding(.leading, Look.space5)
+        if line.alone.contains(where: { isWriting || !$0.comment.text.isEmpty }) {
+          AloneLines(line: line, rowId: self.row.rowId, id: id, model: model, at: at, isOpen: isWriting)
+            .onExitCommand { at.wrappedValue = focus }
         }
       }
       .font(.system(size: Look.textSm))
@@ -73,7 +75,7 @@ struct LinePart: View {
             }
           }
           if !line.isSinglePoint, let comment = line.comments.first {
-            let isOn = isNoting || !comment.text.isEmpty || !line.alone.isEmpty
+            let isOn = isNoting || !comment.text.isEmpty || line.alone.contains { !$0.comment.text.isEmpty }
             tool(Labels.comment, "Comment (C)", comment.spoken, isOn: isOn) { note() }
           }
         }
@@ -164,34 +166,18 @@ struct LinePart: View {
   }
 
   private func box(_ comment: Rules.WorkComment) -> some View {
-    let box = boxOf(comment)
-    return HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-      if line.isSinglePoint { Text(comment.label).fontWeight(.semibold).frame(width: 90, alignment: .leading) }
-      TextField(
-        comment.spoken,
-        text: Binding {
-          model.boxes.text(in: box, saved: comment.text)
-        } set: {
-          model.boxes.type($0, in: box, saved: comment.text)
-        }, prompt: Text(comment.placeholder), axis: .vertical
-      )
-      .lineLimit(1...6)
-      .textFieldStyle(.house)
-      .focused(at, equals: .box(box))
+    CardComment(comment: comment, box: boxOf(comment), hasLabel: line.isSinglePoint, model: model, at: at) {
       // Return goes to the next row, and from the last to the Overall Comment.
-      .onSubmit {
-        guard !line.isSinglePoint else { return at.wrappedValue = nil }
-        isNoting = false
-        let block = now.blocks.first { $0.rows.contains { rows in lines(rows).contains(focus) } }
-        let own = block?.rows.flatMap(lines) ?? []
-        if own.last == focus, let block {
-          at.wrappedValue = .box(CardBox(cell: model.cell(id, block.studentId), what: .comment))
-        } else {
-          step(1)
-        }
+      isNoting = false
+      let block = now.blocks.first { $0.everyRow.contains { rows in lines(rows).contains(focus) } }
+      let own = block?.everyRow.flatMap(lines) ?? []
+      if own.last == focus, let block {
+        at.wrappedValue = .box(CardBox(cell: model.cell(id, block.studentId), what: .comment))
+      } else {
+        step(1)
       }
-      .onExitCommand { at.wrappedValue = focus }
     }
+    .onExitCommand { at.wrappedValue = focus }
   }
 
   // MARK: Its keys
@@ -240,7 +226,7 @@ struct LinePart: View {
   /// To the next open row of the card, or the one before.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
-    let rows = now.blocks.flatMap { $0.rows.flatMap(lines) }
+    let rows = now.blocks.flatMap { $0.everyRow.flatMap(lines) }
     guard let now = rows.firstIndex(of: focus), rows.indices.contains(now + by) else { return .handled }
     at.wrappedValue = rows[now + by]
     return .handled

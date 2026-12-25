@@ -4,7 +4,8 @@
 enum Saves {
   static let door: Set<String> = [
     "addMadeFiles", "addModule", "addObservation", "addQuestion", "addStarter", "addStudent", "addSuggestedStarters",
-    "addTag", "askForRevision", "changeObservation", "changePage", "changeStarter", "changeStudents", "colourModule",
+    "addTag", "addWorkLink", "askForRevision", "changeObservation", "changePage", "changeStarter", "changeStudents",
+    "colourModule",
     "copyReflection", "copyRubricTo", "copySetup", "deleteClass", "deleteFollowUp", "deleteForGood", "deleteForever",
     "deleteObservation", "deleteRubric", "deleteRubricForever", "deleteStudent", "dismissCategoryNotice", "dropCopy",
     "duplicateClass", "duplicateRubric", "keepTranscript", "makeCardsNow", "markNotPrinted", "markOnPaper",

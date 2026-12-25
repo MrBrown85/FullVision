@@ -3,9 +3,45 @@ import TeacherKit
 
 private typealias Labels = Rules.GraderLabels
 
+/// A box that words are offered for: one of the Grader's, or one on a card of the Assignments page.
+@MainActor
+struct OfferedBox {
+  let desk: Desk
+  let cell: Door.Cell
+  /// Nil for the Overall Comment.
+  let rowId: Door.RowId?
+  /// What is shown of the grade, which the offers follow.
+  let shown: () -> AnyHashable
+  let text: () -> String
+  let hasKeyboard: () -> Bool
+  /// The offer pointed at, whole in grey while the box is empty.
+  let grey: Binding<String>
+  /// What ↓ and ↑ go through.
+  let offer: ([String]) -> Void
+  /// Puts these words in the box, and saves them.
+  let take: (String) -> Void
+  let tell: (Rules.GraderTold?) -> Void
+  let editRubric: () -> Void
+}
+
+extension OfferedBox {
+  init(_ grader: Grader, _ box: Grader.Box, _ rowId: Door.RowId?) {
+    self.init(
+      desk: grader.desk, cell: grader.shown.cell, rowId: rowId, shown: { grader.shown },
+      text: { grader.text(in: box) }, hasKeyboard: { grader.focus == .box(box) },
+      grey: Binding {
+        grader.grey
+      } set: {
+        grader.grey = $0
+      }, offer: { grader.offered = $0 }, take: { grader.take($0, in: box) }, tell: { grader.tell($0) },
+      editRubric: { grader.editRubric() })
+  }
+}
+
 /// The student's own last comment on what a criterion asks, from earlier work, to read above the box.
 struct LastTimeLine: View {
-  let grader: Grader
+  let rules: Rules
+  let cell: Door.Cell
   let rowId: Door.RowId
   @State private var last: Rules.LastTime?
 
@@ -19,8 +55,8 @@ struct LastTimeLine: View {
           .help(last.words)
       }
     }
-    .task(id: grader.shown.cell) {
-      let read = (try? await grader.rules.lastTime(grader.shown.cell, rowId: rowId)) ?? nil
+    .task(id: cell) {
+      let read = (try? await rules.lastTime(cell, rowId: rowId)) ?? nil
       if !Task.isCancelled { last = read }
     }
   }
@@ -31,21 +67,19 @@ struct LastTimeLine: View {
 struct CommentOffers: View {
   private struct Asked: Equatable {
     let version: Int
-    let shown: Rules.GraderShown
+    let shown: AnyHashable
     let text: String
   }
 
-  let grader: Grader
-  let box: Grader.Box
-  /// Nil for the Overall Comment.
-  let rowId: Door.RowId?
+  let box: OfferedBox
   @State private var others: [Rules.SameAs] = []
   @State private var bank: Rules.CommentBank?
   /// Add to Bank has just put what is typed there.
   @State private var isAdded = false
   @State private var isOpen = false
 
-  private var text: String { grader.text(in: box) }
+  private var text: String { box.text() }
+  private var rules: Rules { box.desk.door.rules }
   private var hasBank: Bool { bank.map { $0.canAdd || $0.levels.contains { !$0.picks.isEmpty } } ?? false }
 
   var body: some View {
@@ -73,7 +107,7 @@ struct CommentOffers: View {
               levels: bank.levels.map { BankShelf(name: $0.name, level: $0.level, picks: $0.picks) }, pick: put
             ) {
               isOpen = false
-              grader.editRubric()
+              box.editRubric()
             }
           }
           ForEach(bank.offers, id: \.text) { pick($0.text, count: $0.count) }
@@ -82,7 +116,7 @@ struct CommentOffers: View {
       }
     }
     .font(.system(size: Look.textSm))
-    .task(id: Asked(version: grader.desk.version, shown: grader.shown, text: text)) { await read() }
+    .task(id: Asked(version: box.desk.version, shown: box.shown(), text: text)) { await read() }
   }
 
   private func row(_ name: String, @ViewBuilder _ parts: () -> some View) -> some View {
@@ -93,16 +127,18 @@ struct CommentOffers: View {
   }
 
   private func read() async {
-    let (rules, cell, text) = (grader.rules, grader.shown.cell, text)
+    let (cell, rowId, text) = (box.cell, box.rowId, text)
     let bank = (try? await rules.bankAt(cell, rowId: rowId, typed: text)) ?? nil
     var others: [Rules.SameAs] = []
     if let rowId, text.allSatisfy(\.isWhitespace) { others = (try? await rules.sameAs(cell, rowId: rowId)) ?? [] }
-    guard !Task.isCancelled, cell == grader.shown.cell else { return }
+    guard !Task.isCancelled else { return }
     (self.bank, self.others) = (bank, others)
     // Until there are new words again.
     if bank?.found.isEmpty != true { isAdded = false }
-    if grader.focus == .box(box) { grader.offered = others.map(\.text) + (bank?.offers ?? []).map(\.text) }
+    if box.hasKeyboard() { box.offer(others.map(\.text) + (bank?.offers ?? []).map(\.text)) }
   }
+
+  private func isGrey(_ words: String) -> Bool { box.grey.wrappedValue == words }
 
   /// Words to press, each cut to its part of the line.
   private func pick(_ words: String, who: String = "", count: String = "") -> some View {
@@ -115,21 +151,21 @@ struct CommentOffers: View {
       }
       .padding(.horizontal, Look.space2)
       .frame(height: 24)
-      .background(grader.grey == words ? Look.activeLight : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+      .background(isGrey(words) ? Look.activeLight : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
     .buttonStyle(.bare)
     .help(words)
     .onHover { isOver in
-      if text.isEmpty, grader.focus == .box(box) { grader.grey = isOver ? words : "" }
+      if text.isEmpty, box.hasKeyboard() { box.grey.wrappedValue = isOver ? words : "" }
     }
   }
 
   private var add: some View {
     Button {
       Task {
-        let refused = (try? await grader.rules.bankAdded(grader.shown.cell, rowId: rowId, typed: text)) ?? nil
-        grader.tell(refused)
+        let refused = (try? await rules.bankAdded(box.cell, rowId: box.rowId, typed: text)) ?? nil
+        box.tell(refused)
         isAdded = refused == nil
       }
     } label: {
@@ -143,8 +179,8 @@ struct CommentOffers: View {
   private func put(_ offer: String) {
     isOpen = false
     Task {
-      guard let words = try? await grader.rules.withOffer(text, found: bank?.found ?? "", offer: offer) else { return }
-      grader.take(words, in: box)
+      guard let words = try? await rules.withOffer(text, found: bank?.found ?? "", offer: offer) else { return }
+      box.take(words)
     }
   }
 }

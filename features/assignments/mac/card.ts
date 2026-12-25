@@ -1,8 +1,10 @@
 // An open card's grading in one answer, for the Mac: a block for each student, pair or group, with every row and word in it.
 import { hidesChecklists, readLevelWords } from '../../../data-api/grading.ts';
 import { readBlocks, readGivenTo } from '../../../data-api/blocks.ts';
+import { offersWorkLinks } from '../../../data-api/handIn.ts';
 import type { Scoring } from '../../../data-api/assessments.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
+import { LONGEST_KEPT } from '../../../data-api/keptComments.ts';
 import { readLedger } from '../../../data-api/ledger.ts';
 import type { RowComment } from '../../../data-api/marking.ts';
 import type { Status } from '../../../data-api/marks.ts';
@@ -15,8 +17,11 @@ import type { Line, Row } from '../model/lines.ts';
 import { isSplit } from '../model/menu.ts';
 import type { OneReturn } from '../model/returning.ts';
 import { readOneReturn } from '../model/returning.ts';
+import type { LineComment } from '../model/rowComments.ts';
 import type { BenchmarkTable } from './benchmark.ts';
 import { readBenchmarkTable } from './benchmark.ts';
+import type { CardSound } from './recording.ts';
+import { readCardSound } from './recording.ts';
 
 interface WorkCheck {
   readonly id: CheckId;
@@ -54,6 +59,10 @@ interface WorkComment {
   readonly spoken: string;
   readonly placeholder: string;
   readonly text: string;
+  /** It prints under its row on the rubric, so its length is said. */
+  readonly isPrinted: boolean;
+  /** The most letters it holds. */
+  readonly longest: number;
 }
 
 interface WorkAdvice {
@@ -62,10 +71,15 @@ interface WorkAdvice {
   readonly hint: string;
 }
 
+/** A line only one student sees. */
 interface AloneWords {
   readonly studentId: StudentId;
+  /** "Hannah", on the button that adds it. */
+  readonly called: string;
+  readonly tip: string;
+  /** "Hannah Only:", before its words. */
   readonly first: string;
-  readonly text: string;
+  readonly comment: WorkComment;
 }
 
 export interface CardLine {
@@ -88,7 +102,7 @@ export interface CardLine {
   readonly isSinglePoint: boolean;
   /** What the rubric says shows under each level. */
   readonly showsWords: boolean;
-  /** What one student alone sees: "Hannah Only:", and the words. */
+  /** What one student alone sees, and on a group's row everyone who may have a line of their own. */
   readonly alone: readonly AloneWords[];
 }
 
@@ -146,6 +160,10 @@ export interface WorkBlock {
   /** The group's rubric hasn't loaded, so none of its rows can be graded. */
   readonly isWaiting: boolean;
   readonly rows: readonly CardRow[];
+  /** Competencies on the work that its rubric doesn't score. */
+  readonly extra: readonly CardRow[];
+  /** What they recorded. Null for none, and on a class's list of scores, whose rows stay short. */
+  readonly sound: CardSound | null;
 }
 
 interface WorkFigure {
@@ -164,6 +182,8 @@ export interface OpenCard {
   /** Fill Row's levels. None by competency, where each goes through the rubric. */
   readonly fills: readonly WorkFill[];
   readonly checklistsOpen: boolean;
+  /** A link can be attached as a student's work. */
+  readonly takesLinks: boolean;
   /** Over the rows of the whole class: "12 Marked", "5 Unmarked" and the Average. None for some of it. */
   readonly tally: readonly WorkFigure[];
   readonly figures: readonly WorkFigure[];
@@ -171,6 +191,8 @@ export interface OpenCard {
   readonly one: OneReturn | null;
   readonly benchmark: BenchmarkTable | null;
 }
+
+const commentOf = (comment: LineComment): WorkComment => ({ ...comment, longest: LONGEST_KEPT });
 
 function lineOf(name: string, line: Line, showsWords: boolean): CardLine {
   const { who, ticked, signs, alone, levels, comments } = line;
@@ -190,10 +212,10 @@ function lineOf(name: string, line: Line, showsWords: boolean): CardLine {
       : [],
     checklist: ticked === null ? '' : ticked ? `✓ ${ticked}` : LABELS.checklist,
     advice: line.advice,
-    comments,
+    comments: comments.map(commentOf),
     isSinglePoint,
     showsWords: showsWords && ticked === null && !isSinglePoint && levels.some(({ words }) => words !== ''),
-    alone: alone.flatMap(({ studentId, first, comment: { text } }) => (text ? [{ studentId, first, text }] : [])),
+    alone: alone.map(each => ({ ...each, comment: commentOf(each.comment) })),
   };
 }
 
@@ -219,8 +241,14 @@ function printedOf(classId: ClassId, assessmentId: AssessmentId, studentId: Stud
   return { printed: mark?.stands === 'printed' ? `Printed ${mark.day}` : '', isChanged };
 }
 
-function blockOf(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, shown: BlockShown): WorkBlock {
-  const { score, rows, work, returns, ...rest } = shown;
+function blockOf(
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  studentId: StudentId,
+  shown: BlockShown,
+  hasSound: boolean,
+): WorkBlock {
+  const { score, rows, extra, work, returns, ...rest } = shown;
   const showsWords = readLevelWords() === 'show';
   return {
     ...rest,
@@ -235,6 +263,8 @@ function blockOf(classId: ClassId, assessmentId: AssessmentId, studentId: Studen
     factored: score?.factored ?? '',
     isWaiting: rows === 'waiting',
     rows: rows === 'waiting' ? [] : rows.map(row => rowOf(row, showsWords)),
+    extra: extra.map(row => rowOf(row, false)),
+    sound: hasSound ? readCardSound(classId, studentId, assessmentId) : null,
   };
 }
 
@@ -285,10 +315,12 @@ export function readOpenCard(
             const block = readBlock(classId, assessmentId, studentId, isByCompetency ? 'yes' : '');
             if (!block) return [];
             // With one student picked, the row under the card has it.
-            return blockOf(classId, assessmentId, studentId, one ? { ...block, returns: null } : block);
+            const shownHere = one ? { ...block, returns: null } : block;
+            return blockOf(classId, assessmentId, studentId, shownHere, !isLedger || one !== null);
           }),
     fills: isByCompetency ? [] : levels.map(({ key, name }) => ({ key, name })),
     checklistsOpen: !hidesChecklists(),
+    takesLinks: offersWorkLinks(classId),
     ...(isLedger && isClass ? ledgerOf(classId, assessmentId, scoring === 'points') : { tally: [], figures: [] }),
     one: one ? readOneReturn(classId, assessmentId, one) : null,
     benchmark: scoring === 'dibels' ? readBenchmarkTable(classId, assessmentId, students) : null,

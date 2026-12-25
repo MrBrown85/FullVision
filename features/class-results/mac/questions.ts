@@ -1,5 +1,5 @@
 // How the class did on each question of a quiz, as the Mac's Class Results shows it.
-import type { AssessmentId, ClassId, QuestionId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, PictureId, QuestionId } from '../../../data-api/ids.ts';
 import type { QuestionResult } from '../../../data-api/quizResults.ts';
 import { readQuestionResults } from '../../../data-api/quizResults.ts';
 import { LABELS } from '../model/labels.ts';
@@ -35,6 +35,7 @@ interface ResultLine {
   /** Over the first question under it. '' for none. */
   readonly passage: string;
   readonly prompt: string;
+  readonly picture: PictureId | null;
   readonly competency: string;
   /** Full Points for Everyone, or ''. */
   readonly fullPoints: string;
@@ -83,7 +84,7 @@ const levelsOf = ({ levels, wrong }: QuestionResult): readonly ResultCount[] => 
 ];
 
 function lineOf(result: QuestionResult, before: QuestionResult | undefined): ResultLine {
-  const { id, number, passage, prompt, competency, isFullPoints, isDropped, levels, waiting } = result;
+  const { id, number, passage, prompt, picture, competency, isFullPoints, isDropped, levels, waiting } = result;
   const isByLevel = levels.length > 0;
   const all = isByLevel ? levelsOf(result) : marksOf(result);
   const words = toAssessWords(result);
@@ -93,6 +94,7 @@ function lineOf(result: QuestionResult, before: QuestionResult | undefined): Res
     number,
     passage: passage && before?.passage !== passage ? passage : '',
     prompt,
+    picture,
     competency,
     fullPoints: isFullPoints ? LABELS.fullPoints : '',
     dropped: isDropped ? LABELS.dropped : '',
