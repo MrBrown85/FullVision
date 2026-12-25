@@ -98,8 +98,10 @@ final class CardKeyboard {
 
   /// It is there. The page keeps it whole in view, unless the pointer pressed it: that must not move under it.
   func came(to place: CardFocus, _ model: AssignmentsModel) {
-    if place == goal { isSaidThere = true } else { stay() }
-    if ![.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type) { model.follow(.place(card, place)) }
+    let isPressed = [.leftMouseDown, .leftMouseUp].contains(NSApp.currentEvent?.type)
+    // Elsewhere before it is there is the way here, as a Tab that waited: what waits behind it is still to be pressed.
+    if place == goal { isSaidThere = true } else if isSaidThere || isPressed { stay() }
+    if !isPressed { model.follow(.place(card, place)) }
     if !early.isEmpty { Task { await send() } }
   }
 
