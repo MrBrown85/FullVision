@@ -13,6 +13,7 @@ enum RepeatPress {
   /// Each press has a number, so that what follows one says nothing of the next: on a Mac that stood still, both wait.
   private static var presses = 0
   private static var wentDown: TimeInterval = 0
+  private static var window = 0
   private static var hasComeUp = true
 
   static func start() {
@@ -28,12 +29,12 @@ enum RepeatPress {
     switch event.type {
     case .leftMouseDown:
       (isRepeat, hasMoved, hasComeUp) = (event.clickCount > 1 && !hasMoved, false, false)
-      (presses, wentDown) = (presses + 1, ProcessInfo.processInfo.systemUptime)
+      (presses, wentDown, window) = (presses + 1, event.timestamp, event.windowNumber)
     case .leftMouseUp:
       // The button acts as the mouse comes up. After that it says nothing of the next press, which can be VoiceOver's.
       hasComeUp = true
       DispatchQueue.main.async { [press = presses] in if press == presses { isRepeat = false } }
-    default: (isRepeat, hasMoved) = (false, true)
+    default: if event.windowNumber == window { (isRepeat, hasMoved) = (false, true) }
     }
   }
 

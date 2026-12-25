@@ -97,7 +97,8 @@ struct QuizHandTests {
     try send(.leftMouseDown, 1)
     try send(.leftMouseUp, 1)
     try send(.leftMouseDown, 2)
-    try await until { try await at.saved() == at.level }
+    // No longer than that takes: other tests click too, and theirs would come between.
+    await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
     try send(.leftMouseUp, 2)
     try await Task.sleep(for: .milliseconds(800))
     #expect(try await at.saved() == at.level)
@@ -107,18 +108,19 @@ struct QuizHandTests {
   func aPressAfterADoubleClickCounts(isHeardComingUp: Bool) async throws {
     let at = try await leveled()
     defer { at.page.close() }
-    // In no window of the app's: a real one would follow the mouse, and wait for it.
+    // In no window of the app's: a real one would follow the mouse, and wait for it. A second old, so that no other
+    // test's press is taken for part of it.
     let send = { (type: NSEvent.EventType) in
       NSApplication.shared.sendEvent(
         try #require(
           NSEvent.mouseEvent(
-            with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime - 1,
             windowNumber: 0, context: nil, eventNumber: 0, clickCount: 2, pressure: 1)))
     }
     try send(.leftMouseDown)
     // A text box follows the mouse by itself, and its coming up is not heard.
     if isHeardComingUp { try send(.leftMouseUp) }
-    try await Task.sleep(for: .milliseconds(isHeardComingUp ? 100 : 700))
+    try await Task.sleep(for: .milliseconds(100))
     try at.page.press(at.name)
     try await until { try await at.saved() == at.level }
   }
