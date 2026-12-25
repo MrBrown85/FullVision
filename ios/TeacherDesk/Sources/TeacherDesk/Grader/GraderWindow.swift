@@ -43,7 +43,8 @@ private struct GraderOpener: NSViewRepresentable {
         GraderSheet(grader: grader, close: close)
           .environment(\.savePanel, save)
           .environment(\.printPanel, print)
-          .environment(grader.desk))
+          .environment(grader.desk)
+          .deskLook())
     }
   }
 

@@ -106,19 +106,56 @@ struct ResultsPanel: View {
         Spacer(minLength: 0)
         Button(Labels.close, systemImage: "xmark") { results.close() }
           .labelStyle(.iconOnly)
-          .buttonStyle(.quiet)
+          .buttonStyle(.more)
           .help(Labels.close)
       }
       Wrapping(across: Look.space2, down: Look.space2) {
         Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
-          .buttonStyle(.main)
+          .buttonStyle(WayButton(isMain: true))
           .disabled(page?.canGradeFromResults != true)
         Button(Labels.edit) { desk.editAssessment(work.assessmentId) }
         if !shown.prints.isEmpty {
           Button(shown.prints) { desk.openWork(WorkLink(classId: work.classId, print: work.assessmentId)) }
         }
       }
-      .buttonStyle(.outline).controlSize(.large)
+      .buttonStyle(WayButton())
+    }
+  }
+}
+
+/// Grade, Edit and Print under the title (features/class-results/web/Header.module.css).
+private struct WayButton: ButtonStyle {
+  var isMain = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    Face(isMain: isMain, isPressed: configuration.isPressed, label: configuration.label)
+  }
+
+  private struct Face: View {
+    let isMain: Bool
+    let isPressed: Bool
+    let label: Configuration.Label
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isUnderPointer = false
+
+    private var fill: Color {
+      let isOver = isUnderPointer && isEnabled
+      return isMain
+        ? isOver ? Look.btnHoverBlue : Look.activeFill : isOver ? Look.overlayPressed : Look.overlayHover
+    }
+
+    var body: some View {
+      label
+        .font(.system(size: Look.textBase, weight: .semibold))
+        .foregroundStyle(isMain ? Look.onFill : Look.text)
+        .lineLimit(1)
+        .padding(.horizontal, 14)
+        .frame(height: 36)
+        .background(fill, in: .rect(cornerRadius: Look.radiusSm))
+        .contentShape(.rect(cornerRadius: Look.radiusSm))
+        .opacity(isEnabled ? isPressed ? 0.7 : 1 : 0.45)
+        .animation(Look.easeOut(Look.durationMicro), value: isPressed)
+        .onHover { isUnderPointer = $0 }
     }
   }
 }
@@ -163,7 +200,7 @@ struct ResultsSection<By: View, Aside: View, Content: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
           if let count {
-            Text(count).font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
+            Text(verbatim: "· \(count)").font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
           }
         }
         .layoutPriority(1)
@@ -210,7 +247,7 @@ struct WayMenu<Way: Hashable>: View {
       .pickerStyle(.inline)
       .labelsHidden()
     } label: {
-      Text(name).font(.system(size: Look.textMd, weight: .semibold))
+      Text(name).font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
     }
     .menuKind(.quiet)
     .fixedSize()

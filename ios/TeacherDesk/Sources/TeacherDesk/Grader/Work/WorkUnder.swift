@@ -158,13 +158,14 @@ private struct AddWorkCard: View {
   @State private var said = ""
 
   var body: some View {
-    VStack(spacing: Look.space3) {
-      Text(add.title).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
+    VStack(alignment: .leading, spacing: Look.space2) {
+      Text(add.title).font(.system(size: Look.textMd, weight: .bold)).accessibilityAddTraits(.isHeader)
       Text(Labels.addWorkHint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       Button(isBusy ? Labels.adding : Labels.chooseFiles) { isChoosing = true }.disabled(isBusy)
+        .buttonStyle(.main).padding(.bottom, Look.space2)
       if !said.isEmpty { Text(said).font(.system(size: Look.textSm)).foregroundStyle(Look.danger).spoken(said) }
       if !add.setTo.isEmpty {
-        Text(Labels.fromPaper).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
+        Text(Labels.fromPaper).font(.system(size: Look.textMd, weight: .bold)).accessibilityAddTraits(.isHeader)
         HouseMenu(add.setTo) {
           ForEach(add.levels, id: \.level) { each in
             Button(each.name) { grader.act(cell) { try await $0.setToPicked($1, level: each.level) } }
@@ -173,8 +174,8 @@ private struct AddWorkCard: View {
         .fixedSize()
       }
     }
-    .padding(Look.space5)
-    .frame(maxWidth: .infinity)
+    .padding(Look.space4)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .modifier(Paper())
     .overlay { if isOver { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.active, lineWidth: 2) } }
     .dropDestination(for: URL.self) { files, _ in

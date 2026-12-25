@@ -232,7 +232,7 @@ private struct ScoreCard: View {
         .focused(focus, equals: .box(.score))
         .padding(.horizontal, Look.space3)
         .frame(width: 120, height: 56)
-        .modifier(TypedIn(isIn: isIn, radius: Look.radius))
+        .modifier(TypedIn(isIn: isIn, radius: Look.radius) { grader.pressedBeside(.score) })
         .keptClear(grader.focus == .box(.score))
         .accessibilityLabel(score.spoken)
       Text("/ \(score.outOf)").font(.system(size: Look.textXl)).foregroundStyle(Look.text2).accessibilityHidden(true)
@@ -254,10 +254,10 @@ private struct CompleteCard: View {
       Asks(name: Labels.mark, hint: Labels.markHint)
       Spacer(minLength: 0)
       HStack(spacing: Look.space3) { [cell = grader.shown.cell] in
-        MarkButton(name: Labels.complete, icon: "checkmark", isOn: complete == .complete, colour: Look.level(3)) {
+        MarkButton(name: Labels.complete, icon: "checkmark", isOn: complete == .complete, colour: Look.mark(3)) {
           grader.mark(isComplete: true, for: cell)
         }
-        MarkButton(name: Labels.incomplete, icon: "xmark", isOn: complete == .incomplete, colour: Look.level(1)) {
+        MarkButton(name: Labels.incomplete, icon: "xmark", isOn: complete == .incomplete, colour: Look.mark(1)) {
           grader.mark(isComplete: false, for: cell)
         }
       }
@@ -348,7 +348,11 @@ private struct BenchmarkCards: View {
         .focused(focus, equals: at)
         .padding(.horizontal, Look.space3)
         .frame(width: 120, height: 40)
-        .modifier(TypedIn(isIn: focus.wrappedValue == at, radius: 10))
+        .modifier(
+          TypedIn(isIn: focus.wrappedValue == at, radius: 10) {
+            grader.pressedBeside(.number(benchmark.window, box.field))
+          }
+        )
         .keptClear(grader.focus == at)
         .accessibilityLabel(box.spoken)
     }

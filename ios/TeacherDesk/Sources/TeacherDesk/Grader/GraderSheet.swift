@@ -164,7 +164,7 @@ private struct GraderTop: View {
       HStack(spacing: Look.space2) {
         if let show = grader.shown.show { WhoToGrade(show: show, grader: grader) }
         if hasMore { more }
-        Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey)
+        Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey, else: .grey)
       }
       .frame(maxWidth: isNarrow ? nil : .infinity, alignment: .trailing)
     }
@@ -298,7 +298,7 @@ private struct GraderFoot: View {
           figure(Labels.grade, grade.words, grade.colour)
         }
         ForEach(grader.shown.benchmark?.foot ?? [], id: \.label) { each in
-          figure(each.label, each.text, each.level == 0 ? Look.text2 : Look.level(each.level))
+          figure(each.label, each.text, each.level == 0 ? Look.text2 : Look.markWords(each.level))
             .padding(.trailing, Look.space3)
         }
         if let returning = grader.shown.returning { GraderReturning(returning: returning, grader: grader) }
@@ -328,7 +328,7 @@ private struct GraderFoot: View {
 extension Rules.GraderGrade {
   var colour: Color {
     switch tone {
-    case .level: Look.level(level)
+    case .level: Look.markWords(level)
     case .ink: Look.text
     case .muted: Look.text2
     }

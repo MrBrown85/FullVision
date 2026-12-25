@@ -49,6 +49,7 @@ struct Transport: View {
   @ViewBuilder private var comment: some View {
     if !shown.isFirst {
       Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
+        .buttonStyle(.tinted)
         .disabled(shown.isFull)
         .fixedSize()
         .popover(isPresented: isAsking, arrowEdge: .bottom) {
@@ -185,13 +186,13 @@ private struct MomentRow: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
       Button(moment.time) { listening.go(to: moment.at, plays: true) }
-        .buttonStyle(.blueWords)
-        .monospacedDigit()
+        .buttonStyle(PlaysFrom(high: 28))
         .disabled(shown.card == nil)
         .accessibilityLabel("Play from \(moment.time)")
       if !name.isEmpty {
-        Chip(words: name).frame(maxWidth: 180, alignment: .leading).fixedSize(horizontal: true, vertical: false).help(
-          name)
+        Chip(words: name, ink: Look.btnTintText, fill: Look.btnTint).frame(maxWidth: 180, alignment: .leading)
+          .fixedSize(horizontal: true, vertical: false).help(
+            name)
       }
       TextField(
         "Your comment at \(moment.time)",
@@ -293,9 +294,24 @@ struct MomentChip: View {
   var body: some View {
     if listening.shown?.card != nil, let time = listening.shown?.rowTimes.first(where: { $0.rowId == rowId }) {
       Button(time.time, systemImage: "play.fill") { listening.go(to: time.at, plays: true) }
-        .controlSize(.small)
-        .monospacedDigit()
+        .buttonStyle(PlaysFrom(high: 24))
         .accessibilityLabel("Play the recording at \(time.time)")
     }
+  }
+}
+
+/// A moment to play from, white on blue (features/grader/web/audio/MomentChip.module.css).
+private struct PlaysFrom: ButtonStyle {
+  let high: CGFloat
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: Look.textXs, weight: .bold).monospacedDigit())
+      .foregroundStyle(Look.onFill)
+      .padding(.horizontal, Look.space2)
+      .frame(height: high)
+      .background(Look.activeFill, in: .rect(cornerRadius: Look.radiusXs))
+      .contentShape(.rect)
+      .opacity(configuration.isPressed ? 0.7 : 1)
   }
 }
