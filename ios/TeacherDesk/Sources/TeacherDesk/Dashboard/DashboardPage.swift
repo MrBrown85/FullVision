@@ -38,6 +38,10 @@ struct DashboardPage: View {
       if let shown = model.shown {
         ScrollViewReader { scroll in
           ScrollView { parts(shown).padding(Look.space3).coordinateSpace(.named(MiddleRow.space)) }
+            // Drawn before it is seen: the row under the cards is made for the room they leave it.
+            .opacity(model.isWhole ? 1 : 0)
+            .accessibilityHidden(!model.isWhole)
+            .task(id: model.shown == nil) { await model.waitForParts() }
             .onGeometryChange(for: CGFloat.self) {
               $0.size.height
             } action: {
@@ -46,7 +50,7 @@ struct DashboardPage: View {
             .onChange(of: model.toInbox) { showInbox(scroll) }
         }
       } else {
-        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        OpeningPart()
       }
     }
     .reads(desk.version) { try await model.read() }

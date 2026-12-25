@@ -9,6 +9,11 @@ struct DashboardCompetenciesPart: View {
   @State private var tile: Rules.CompetenciesTile?
   @Environment(\.accessibilityReduceMotion) private var isStill
 
+  init(page: DashboardModel) {
+    self.page = page
+    _tile = State(initialValue: page.desk.dashboard.last(in: page.classId)?.competencies)
+  }
+
   private var desk: Desk { page.desk }
 
   var body: some View {
@@ -30,6 +35,8 @@ struct DashboardCompetenciesPart: View {
     guard !desk.isLocked, let now = try? await desk.door.rules.readCompetenciesTile(page.classId), !Task.isCancelled
     else { return }
     if tile != now { tile = now }
+    desk.dashboard.keep(in: page.classId) { $0.competencies = now }
+    page.has(.competencies)
   }
 
   private func keep(_ kind: Door.ClassChoiceKind, _ choice: String) {
@@ -78,7 +85,7 @@ struct DashboardCompetenciesPart: View {
         onePage(tile, .core, away: width) { CoreRows(tile: tile, page: page) }
       }
       .frame(width: width, height: room.size.height)
-      .animation(.easeOut(duration: Look.motionBase), value: tile.page)
+      .animation(Look.easeOut(Look.motionBase), value: tile.page)
     }
     // A tick's ring is never cut by the edge.
     .padding(.horizontal, -6)

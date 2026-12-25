@@ -31,6 +31,10 @@ final class RowModel {
   var room: Room?
   /// Add Work was pressed: the Inbox is the assessments to choose from.
   private(set) var isAdding = false
+  /// Add Work has just been opened or shut, and the tiles glide to their new heights. What comes by itself is there at
+  /// once, as on the web (features/dashboard/web/useInbox.ts, `useGlide`).
+  private(set) var isGliding = false
+  @ObservationIgnored private var glides = 0
   /// Why the last press or drop added nothing.
   private(set) var said = ""
   /// The stack just closed: the keyboard goes back to its card.
@@ -48,6 +52,7 @@ final class RowModel {
   init(_ page: DashboardModel) {
     self.page = page
     pictures = WorkPictures(page.desk.door, page.classId)
+    shown = page.desk.dashboard.last(in: page.classId)?.row
   }
 
   var desk: Desk { page.desk }
@@ -70,6 +75,9 @@ final class RowModel {
         seen: seen ?? "", open: asked.open, isAdding: asked.isAdding, isOver: asked.isOver))
     guard let now, !Task.isCancelled else { return }
     if shown != now { shown = now }
+    // Opened afresh, nobody is adding work.
+    if !asked.isAdding, !asked.isOver { desk.dashboard.keep(in: classId) { $0.row = now } }
+    page.has(.row)
     pictures.askAgain()
     await lookForGroups()
   }
@@ -141,15 +149,25 @@ final class RowModel {
 
   // MARK: Adding work
 
-  func startAdding() { (isAdding, said) = (true, "") }
-  func stopAdding() { (isAdding, said) = (false, "") }
+  func startAdding() { add(true) }
+  func stopAdding() { add(false) }
+
+  private func add(_ isAdding: Bool, saying said: String = "") {
+    (self.isAdding, self.said, isGliding) = (isAdding, said, true)
+    glides += 1
+    let mine = glides
+    Task {
+      try? await Task.sleep(for: .seconds(Look.durationFast))
+      if glides == mine { isGliding = false }
+    }
+  }
 
   /// An assessment can stop taking work while its place is on screen.
   func add(to id: Door.AssessmentId, files: [URL] = []) {
     Task {
       if (try? await rules.isTaking(classId, assessmentId: id)) == true { return page.addWork(to: id, files: files) }
       typealias Labels = Rules.DashboardLabels
-      (isAdding, said) = (true, files.isEmpty ? Labels.stopped : Labels.stoppedFiles)
+      add(true, saying: files.isEmpty ? Labels.stopped : Labels.stoppedFiles)
     }
   }
 

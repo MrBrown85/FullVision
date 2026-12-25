@@ -329,9 +329,9 @@ private struct Pinned: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .shadow(color: .black.opacity(isOver ? 0.18 : 0.12), radius: isOver ? 8 : 4, y: isOver ? 4 : 2)
+      .shaded(isOver ? Look.shadowLg : Look.shadowMd)
       .rotationEffect(.degrees(isOver ? 0 : tilt))
       .offset(y: isOver ? -2 : 0)
-      .animation(isStill ? nil : .easeOut(duration: 0.15), value: isOver)
+      .animation(isStill ? nil : Look.easeOut(Look.motionFast), value: isOver)
   }
 }

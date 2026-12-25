@@ -36,7 +36,7 @@ struct StacksPart: View {
       if inbox.open == nil { all } else { spread }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .animation(.easeOut(duration: 0.2), value: inbox.open)
+    .animation(Look.easeOut(0.2), value: inbox.open)
   }
 
   private var all: some View {
@@ -93,7 +93,11 @@ struct StacksPart: View {
           ForEach(inbox.view.stacks, id: \.assessmentId) { says in
             if says.assessmentId == inbox.open, let opened = inbox.opened {
               OpenStack(says: says, opened: opened, height: height, row: row)
-                .modifier(Moves(id: says.assessmentId.rawValue, in: cards, isStill: isStill))
+                .modifier(
+                  Moves(
+                    id: says.assessmentId.rawValue, in: cards, isStill: isStill,
+                    arriving: .modifier(active: Spread(share: 0), identity: Spread(share: 1)))
+                )
                 .id(says.assessmentId)
             } else {
               card(.stack(says), Self.small).padding(.top, 44)
@@ -127,14 +131,31 @@ private struct Moves: ViewModifier {
   let id: String
   let space: Namespace.ID
   let isStill: Bool
+  let arriving: AnyTransition
 
-  init(id: String, in space: Namespace.ID, isStill: Bool) { (self.id, self.space, self.isStill) = (id, space, isStill) }
+  init(id: String, in space: Namespace.ID, isStill: Bool, arriving: AnyTransition = .opacity) {
+    (self.id, self.space, self.isStill, self.arriving) = (id, space, isStill, arriving)
+  }
 
   func body(content: Content) -> some View {
     if isStill {
       content.transition(.opacity)
     } else {
-      content.matchedGeometryEffect(id: id, in: space, properties: .position).transition(.opacity)
+      content.matchedGeometryEffect(id: id, in: space, properties: .position).transition(arriving)
+    }
+  }
+}
+
+/// A stack opens out from its own edge.
+private struct Spread: ViewModifier {
+  let share: CGFloat
+
+  func body(content: Content) -> some View {
+    content.mask(alignment: .leading) {
+      // Its shadow and the count on its corner are past its edges.
+      GeometryReader { room in
+        Rectangle().frame(width: (room.size.width + 40) * share, height: room.size.height + 40).offset(x: -20, y: -20)
+      }
     }
   }
 }

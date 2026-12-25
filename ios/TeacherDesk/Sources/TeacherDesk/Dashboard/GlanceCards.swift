@@ -18,6 +18,8 @@ struct GlanceCards: View {
       missing
       ReportCard(says: shown.nextReport, isShort: isShort) { model.openWriteComments() }
     }
+    // The names on a bar can run past their card, over the row under it.
+    .zIndex(1)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.glance)
   }
@@ -118,7 +120,7 @@ struct CardButton: View {
 
   private func value(of number: Text) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-      number.font(.system(size: isShort ? Look.textLg : 30, weight: .bold)).monospacedDigit()
+      number.font(.system(size: isShort ? Look.textLg : 30, weight: .bold)).monospacedDigit().tracking(-0.3)
       if !word.isEmpty {
         Text(word)
           .font(.system(size: isShort ? Look.textSm : Look.textMd, weight: .semibold))
@@ -190,9 +192,10 @@ private struct BandsBar: View {
         guard case .active(let point) = place else { return over = nil }
         over = boxes.firstIndex { point.x <= $0.maxX + Self.gap }
       }
-      .background {
-        RestingCard(at: over.map { boxes[$0] }) {
-          if let over, bands.indices.contains(over) { names(bands[over]) }
+      // Under the whole bar, so they are inside the card wherever their part is.
+      .overlay(alignment: .topLeading) {
+        if let over, bands.indices.contains(over) {
+          names(bands[over]).fixedSize(horizontal: false, vertical: true).offset(y: 14).allowsHitTesting(false)
         }
       }
     }
@@ -221,6 +224,7 @@ private struct BandsBar: View {
       ForEach(Array(band.students.enumerated()), id: \.offset) { Text($0.element) }
     }
     .modifier(RestingPaper())
+    .shaded(Look.shadowMd)
   }
 }
 
@@ -232,6 +236,8 @@ struct CardLines<Value: View, Bar: View, Notes: View>: View {
   @ViewBuilder let value: Value
   @ViewBuilder let bar: Bar
   @ViewBuilder let notes: Notes
+  @State private var isOver = false
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     VStack(alignment: .leading, spacing: isShort ? Look.space1 : 0) {
@@ -240,7 +246,9 @@ struct CardLines<Value: View, Bar: View, Notes: View>: View {
         if isPressable {
           Image(systemName: "chevron.right")
             .font(.system(size: 11, weight: .semibold))
-            .foregroundStyle(Look.text3)
+            .opacity(0.55)
+            .offset(x: isOver && !isStill ? 2 : 0)
+            .animation(Look.easeOut(Look.durationFast), value: isOver)
             .accessibilityHidden(true)
         }
       }
@@ -254,7 +262,7 @@ struct CardLines<Value: View, Bar: View, Notes: View>: View {
       } else {
         value.frame(maxWidth: .infinity, minHeight: 40, maxHeight: 40, alignment: .bottomLeading)
         // There with no bar in it too, so the notes line up across the cards.
-        ZStack { bar }.frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16)
+        ZStack { bar }.frame(maxWidth: .infinity, minHeight: 16, maxHeight: 16).zIndex(1)
         noted.frame(height: 20)
       }
     }
@@ -262,6 +270,8 @@ struct CardLines<Value: View, Bar: View, Notes: View>: View {
     .padding(.horizontal, isShort ? Look.space4 : Look.space5)
     .padding(.vertical, isShort ? Look.space2 : Look.space4)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .contentShape(.rect)
+    .onHover { isOver = $0 }
   }
 
   private var noted: some View {
