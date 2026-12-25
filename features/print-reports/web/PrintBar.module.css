@@ -34,6 +34,7 @@
 }
 
 .list {
+  composes: menu from '../../../ui/Motion.module.css';
   display: flex;
   flex-direction: column;
   width: 240px;

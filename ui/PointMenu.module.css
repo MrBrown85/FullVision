@@ -5,6 +5,7 @@
 }
 
 .menu {
+  composes: menu from './Motion.module.css';
   min-width: 180px;
   padding: var(--space-1) 0;
   border: 1px solid var(--border);

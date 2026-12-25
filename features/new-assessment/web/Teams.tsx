@@ -8,6 +8,7 @@ import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { Stepper } from '../../../ui/Stepper.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { useDragTo } from '../../../ui/useDragTo.ts';
+import { useGlide } from '../../../ui/useGlide.ts';
 import { countOf, LABELS } from '../model/labels.ts';
 import type { TeamCard } from '../model/together.ts';
 import { byHand, chosenOf, dealt, listsOf, moved, sizeWords, teamCards, withGroupCount } from '../model/together.ts';
@@ -108,11 +109,12 @@ function Cards(props: {
 }) {
   const { cards, onMove } = props;
   const { held, dragOf } = useDragTo<StudentId>((id, place) => onMove(id, place === UNASSIGNED ? null : Number(place)));
+  const { list } = useGlide(cards.map(({ students }) => students.map(({ id }) => id).join(',')).join('|'));
   const places = cards.some(({ at }) => at === null)
     ? cards
     : [...cards, { at: null, name: LABELS.unassigned, students: [] }];
   return (
-    <div className={css['cards']}>
+    <div ref={list} className={css['cards']}>
       {cards.map(card => (
         <section
           key={card.name}
@@ -125,7 +127,13 @@ function Cards(props: {
             <span>{card.name}</span> <span>{countOf(card.students.length, 'student')}</span>
           </header>
           {card.students.map(({ id, name, initials, colour }) => (
-            <div key={id} className={css['member']} data-held={held?.id === id || undefined} {...dragOf(id)}>
+            <div
+              key={id}
+              className={css['member']}
+              data-student={id}
+              data-held={held?.id === id || undefined}
+              {...dragOf(id)}
+            >
               <StudentPicture initials={initials} colour={colour} isSmall />
               <span className={css['name']}>{name}</span>
               <ActionMenu
