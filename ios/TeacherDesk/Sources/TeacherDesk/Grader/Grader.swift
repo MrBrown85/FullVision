@@ -197,7 +197,10 @@ final class Grader: Identifiable {
     hasUndo = read.hasUndo
     if !read.toldStands, told?.change == change { told = nil }
     // A comment is one student's own. The next keys must not go in the next one's, nor grade her.
-    if page.cell != shown.cell, isInComment { focus = .page }
+    if page.cell != shown.cell {
+      letGo()
+      if isInComment { focus = .page }
+    }
     (place, shown) = (read.place, page)
     work.follow(page, at: place)
     // Show has run out, and stays on All when another grade waits.
