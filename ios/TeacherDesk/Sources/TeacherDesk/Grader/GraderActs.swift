@@ -8,7 +8,7 @@ extension Grader {
     leave()
     change { [self] in
       tell(try? await rule(rules, cell))
-      await load(place)
+      await readAgain()
     }
   }
 
@@ -105,7 +105,7 @@ extension Grader {
   func step(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep>) {
     countsTwice = true
     leave()
-    inStep { [self] in await go(shown.bar[keyPath: way]) }
+    inStep { [self] in if let elsewhere = await read(way == \.next ? 1 : -1) { await go(elsewhere) } }
   }
 
   /// In a run through the Inbox it goes on into the next piece, or back into the one before, and ends in All Caught Up.
@@ -146,8 +146,10 @@ extension Grader {
   private func inStep(_ work: @escaping @MainActor () async -> Void) {
     stepping += 1
     inTurn { [self] in
-      defer { stepping -= 1 }
       await work()
+      stepping -= 1
+      if isBehind { await readAgain() }
+      if !isBehind { letGo() }
     }
   }
 
