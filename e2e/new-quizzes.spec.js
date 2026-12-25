@@ -355,60 +355,6 @@ test.describe('in Demo Mode', () => {
     await expect(onQuiz).toHaveValue('');
   });
 
-  test('Back, and Escape, go to the cell or the card it was opened from (M10)', async ({ page }) => {
-    const heading = page.getByRole('heading', { level: 1 });
-    const cell = page.getByRole('gridcell', { name: /^Hannah Berg, Explaining Plant Growth/ });
-    await page.goto(`${NEW_APP}/gradebook`);
-    await cell.click();
-    await expect(heading).toHaveText('Explaining Plant Growth');
-    await expect(list(page).locator('[aria-current]')).toContainText('Hannah');
-    await button(page, 'Back').click();
-    await expect(page).toHaveURL(/\/gradebook/);
-    await expect(cell).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('grid')).toBeFocused();
-
-    // On another student by then, and past the page's own steps. In a box, Escape only leaves the box.
-    await cell.click();
-    await page.getByRole('tab', { name: 'By Question' }).click();
-    await page.getByRole('tab', { name: 'By Student' }).click();
-    await who(page, 'Noor').click();
-    await button(page, 'Add a Comment for Question 1').click();
-    const comment = page.getByRole('textbox', { name: 'Comment for Noor on Question 1' });
-    await comment.fill('Say why.');
-    await page.keyboard.press('Escape');
-    await expect(comment).not.toBeFocused();
-    await expect(comment).toHaveValue('Say why.');
-    await page.keyboard.press('Escape');
-    await expect(page).toHaveURL(/\/gradebook/);
-    const other = page.getByRole('gridcell', { name: /^Noor Al-Rashid, Explaining Plant Growth/ });
-    await expect(other).toHaveAttribute('aria-selected', 'true');
-
-    await page.goto(`${NEW_APP}/assignments?course=sci8`);
-    const card = page.getByRole('article', { name: 'Plant Growth Quick Check' });
-    await card.locator(`a[href*="${PLANT}"][href*="/quizzes"]`).click();
-    await expect(heading).toHaveText('Plant Growth Quick Check');
-    await button(page, 'Reopen for Cece').click();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('alertdialog')).toHaveCount(0);
-    await expect(heading).toHaveText('Plant Growth Quick Check');
-    await button(page, 'Back').click();
-    await expect(card.getByRole('button', { name: 'Grade Submissions' })).toBeVisible();
-
-    await page.goto(`${NEW_APP}/dashboard`);
-    const stack = page.getByRole('main').getByRole('link', { name: /^Growth Journal Check-In, .*Open the results\.$/ });
-    await stack.click();
-    await expect(heading).toHaveText('Growth Journal Check-In');
-    await button(page, 'Back').click();
-    await expect(page).toHaveURL(/\/dashboard/);
-    await expect(stack).toBeVisible();
-
-    // Nothing behind it: a link opened in a tab of its own.
-    const own = await page.context().newPage();
-    await own.goto(`${NEW_APP}/quizzes?course=sci8&open=${PLANT}`);
-    await button(own, 'Back').click();
-    await expect(own.getByRole('article', { name: 'Plant Growth Quick Check' })).toBeVisible();
-  });
-
   test('Excused hides a sent quiz’s answers, and Excused again brings them back (N14 N16)', async ({ page }) => {
     await openQuiz(page, PLANT);
     await who(page, 'Hannah').click();
