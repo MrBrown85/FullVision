@@ -102,11 +102,8 @@ struct EditStudentSheet: View {
     let isBlank = edited.problem == .blankFirstName
     PartTitle(Labels.name, size: Look.textMd, level: .h3)
     VStack(alignment: .leading, spacing: Look.space1) {
-      field(Labels.firstName, $edited.typed.firstName)
+      field(Labels.firstName, $edited.typed.firstName, isWrong: isBlank)
         .focused($isInFirst)
-        .overlay(alignment: .bottom) {
-          if isBlank { RoundedRectangle(cornerRadius: 6).strokeBorder(Look.danger).frame(height: 24) }
-        }
       if isBlank { Text(Labels.enterFirstName).font(.system(size: Look.textSm)).foregroundStyle(Look.danger) }
     }
     field(Labels.lastName, $edited.typed.lastName)
@@ -158,10 +155,10 @@ struct EditStudentSheet: View {
 
   private func label(_ words: String) -> some View { Text(words).font(.system(size: Look.textSm, weight: .semibold)) }
 
-  private func field(_ name: String, _ text: Binding<String>) -> some View {
+  private func field(_ name: String, _ text: Binding<String>, isWrong: Bool = false) -> some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       label(name).accessibilityHidden(true)
-      TextField(name, text: text).labelsHidden().textFieldStyle(.house)
+      TextField(name, text: text).labelsHidden().textFieldStyle(.house(isWrong: isWrong)).controlSize(.large)
     }
   }
 
@@ -180,7 +177,8 @@ struct EditStudentSheet: View {
       .font(.system(size: Look.textSm))
       .foregroundStyle(isOn ? Look.link : Look.text)
       .padding(.horizontal, Look.space3)
-      .padding(.vertical, 6)
+      .padding(.vertical, Look.space1)
+      .frame(minHeight: 44)
       .background(isOn ? Look.activeLight : .clear, in: shape)
       .overlay { shape.strokeBorder(isOn ? Look.active : Look.border) }
       .contentShape(.rect)
