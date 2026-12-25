@@ -1,3 +1,4 @@
+import AppKit
 import TeacherKitTesting
 import Testing
 
@@ -36,5 +37,36 @@ struct LeftFormTests {
     #expect(desk.leftForm == nil)
     #expect(form.shown.title == "Half typed")
     try await until { form.shown.categories.contains { $0.name == "Fieldwork" } }
+  }
+
+  /// ⌘Z put the old words on screen while the form kept, and would have saved, the ones taken back.
+  @Test func undoInTheFormTakesBackWhatWouldBeSaved() async throws {
+    let page = PageInWindow(try await PageInWindow.demoDesk(mac), at: .page(.assignments))
+    defer { page.close() }
+    page.desk.makeAssessment()
+    try await until { page.desk.making != nil }
+    let form = try #require(page.desk.making)
+    let title = Rules.NewAssessmentLabels.title
+    try await until { page.box(title) != nil }
+    page.type("", in: title)
+    let box = try #require(page.box(title))
+    let editor = try #require(box.currentEditor() as? NSTextView)
+    for letter in "Water cycle" {
+      editor.insertText(String(letter), replacementRange: editor.selectedRange())
+      try await Task.sleep(for: .milliseconds(60))
+    }
+    try await until { form.shown.title == "Water cycle" }
+    for _ in 0..<12 where !box.stringValue.isEmpty {
+      _ = page.undo()
+      try await Task.sleep(for: .milliseconds(60))
+    }
+    #expect(box.stringValue.isEmpty)
+    try await until { form.shown.title.isEmpty }
+    for _ in 0..<12 where box.stringValue != "Water cycle" {
+      editor.undoManager?.redo()
+      try await Task.sleep(for: .milliseconds(60))
+    }
+    #expect(box.stringValue == "Water cycle")
+    try await until { form.shown.title == "Water cycle" }
   }
 }
