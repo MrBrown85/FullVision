@@ -22,4 +22,7 @@ extension EnvironmentValues {
 public enum DeskStart {
   /// Asks for the typeface as the app starts, before the first window needs it.
   public static func readTypeface() { Typeface.start() }
+
+  /// A box is open over a page, and the app stays until it is answered, as it does under a system sheet.
+  public static var holdsQuit: Bool { BoxWindow.holdsQuit }
 }
