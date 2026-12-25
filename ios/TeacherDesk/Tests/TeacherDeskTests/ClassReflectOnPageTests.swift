@@ -138,4 +138,21 @@ struct ClassReflectOnPageTests {
     let tab = try await desk.door.rules.readGrading(made, draft: nil, lost: nil, preset: nil).tab
     #expect(tab.method == .decayingAvg && tab.newer == 80 && tab.levels == .asc)
   }
+
+  @Test("K10: a grade typed for the teacher's own class is kept when Return comes right behind it")
+  func theGradeOutlastsReturn() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let page = PageInWindow(desk, at: .classSettings(try #require(desk.classId), tab: ClassSettingsList.new))
+    defer { page.close() }
+    let door = desk.door
+    try await until { page.spoken.canPress(Rules.ClassSettingsLabels.makeYourOwn) }
+    try page.spoken.press(Rules.ClassSettingsLabels.makeYourOwn)
+    let box = Rules.ClassSettingsLabels.gradeExample
+    for typed in ["9", "12"] {
+      try await page.type(typed, into: box)
+      try page.spoken.key("\r", 36)
+      try await until { try await door.rules.openNewClass().typedGrade == typed }
+      #expect(page.field(box)?.stringValue == typed)
+    }
+  }
 }
