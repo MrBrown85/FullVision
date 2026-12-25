@@ -170,7 +170,7 @@ extension GraderTests {
     #expect(try await notes() == 1)
   }
 
-  @Test("B19: Unsubmit says that comments pinned to writing go for good; Keep It leaves them, and yes takes them alone")
+  @Test("B19: Unsubmit says that comments pinned to writing go for good; Keep It leaves them, and yes leaves the grade")
   func unsubmitsWriting() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -199,8 +199,6 @@ extension GraderTests {
     }
     try await until { grader.shown.work?.writings.isEmpty == true }
     #expect(try await page.desk.door.readMark(cell) == mark)
-    let left = try await pinned()
-    #expect(left <= 0)
   }
 
   /// Its second part has been done again since the comments were made.

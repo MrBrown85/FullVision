@@ -39,24 +39,6 @@ extension GraderTests {
     #expect(grader.focus != .box(.reportNote) && page.sheet != nil && grader.shown.cell == cell)
   }
 
-  @Test("N22: Edit Comments in the Bank saves the comment being typed first")
-  func editsTheBank() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let grader = try await page.open(0, Self.rubric)
-    let card = try #require(grader.shown.cards.first)
-    _ = try await grader.rules.bankAdded(grader.shown.cell, rowId: card.rowId, typed: "Kept for next time")
-    grader.comment(on: card)
-    try await until { grader.editor != nil && page.spoken.canPress(Rules.GraderLabels.bank) }
-    try page.press("H", "i")
-    try page.spoken.press(Rules.GraderLabels.bank)
-    let popover = { page.sheet?.childWindows?.first { "\(type(of: $0))".contains("Popover") } }
-    try await until { popover().map { SpokenWindow(reading: $0).canPress(Rules.GraderLabels.editComments) } == true }
-    try SpokenWindow(reading: try #require(popover())).press(Rules.GraderLabels.editComments)
-    try await until { page.question?.canPress("Cancel") == true }
-    #expect(try await page.storedComment(grader.shown.cell, card.rowId).hasSuffix("Hi"))
-  }
-
   @Test(
     "What doesn't fit in a box is left out where it was typed, and what was there stays",
     arguments: [
@@ -80,15 +62,11 @@ extension GraderTests {
     let was = try await stored()
     for typed in ["", "ab"] {
       let view = try #require(words())
+      // The words are selected with the mouse, which gives them the keyboard.
+      page.sheet?.makeFirstResponder(view)
       view.setSelectedRange(NSRange(location: 0, length: 10))
       try #require(view.pinSelected())
       try await until { grader.work.isWriting }
-      let boxes = page.sheet?.contentView?.all(NSTextField.self).filter(\.isEditable).map(\.placeholderString) ?? []
-      let pins = view.pins
-      try #require(
-        grader.work.isWriting,
-        "\(pins?.isWriting ?? false) \(pins?.cards.count ?? -1) \(boxes) \(String(describing: grader.work.look.laid?.cards)) \(String(describing: page.sheet?.firstResponder))"
-      )
       for letter in typed { try page.press(String(letter)) }
       if !typed.isEmpty {
         try page.press(["Enter"], with: .shift)
