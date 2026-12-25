@@ -221,7 +221,7 @@ struct FormText: View {
     guard let turn = turns?.last else { return }
     Task {
       await turn.value
-      answered = mine
+      answered = max(answered, mine)  // Those waiting for one turn may go on in any order.
     }
   }
 
