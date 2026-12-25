@@ -128,8 +128,12 @@ class BoxWindow: NSWindow {
   /// Nothing in the box took it.
   override func keyDown(with event: NSEvent) { if event.keyCode == 53 { cancel() } else { super.keyDown(with: event) } }
 
-  /// Quit waits for a box, as it does for a system sheet.
-  static var holdsQuit: Bool { NSApp.windows.contains { $0 is BoxWindow && $0.isVisible } }
+  /// Quit waits for this box, as it does for a system sheet, unless what is in it has told its window not to: a note and
+  /// the Grader save what is half typed.
+  var holdsQuit: Bool { preventsApplicationTerminationWhenModal }
+
+  /// Quit waits for a box that is open.
+  static var holdsQuit: Bool { NSApp.windows.contains { ($0 as? BoxWindow)?.holdsQuit == true && $0.isVisible } }
 
   /// The second press of a double click on what opened it is not an answer.
   override func sendEvent(_ event: NSEvent) {
