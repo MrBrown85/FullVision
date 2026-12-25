@@ -106,7 +106,7 @@ struct QuizMadeList: View {
       if !shown.undo.isEmpty { QuizDone(words: shown.undo) { maker.list(.undo) }.spoken(shown.undo) }
       add
     }
-    .animation(isStill ? nil : .easeInOut(duration: 0.22), value: shown.rows.map(\.key))
+    .animation(isStill ? nil : Look.quizRows, value: shown.rows.map(\.key))
   }
 
   private func line(_ row: Rules.MakerRow) -> some View {

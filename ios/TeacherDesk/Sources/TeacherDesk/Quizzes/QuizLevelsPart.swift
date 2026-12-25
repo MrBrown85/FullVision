@@ -49,7 +49,7 @@ struct QuizLevelsPart: View {
         total().frame(width: Self.total, alignment: .leading)
       }
       .padding(.vertical, Look.space2)
-      Divider()
+      Look.dividerSubtle.frame(height: 1)
     }
   }
 
@@ -96,7 +96,7 @@ struct QuizLevelsPart: View {
       .fontWeight(isSaved ? .bold : .semibold)
       .foregroundStyle(isSaved ? Look.onMark : Look.markWords(cell.level))
       .padding(.horizontal, Look.space3)
-      .frame(minHeight: 30)
+      .frame(minHeight: 44)
       .background {
         if isSaved {
           shape.fill(Look.mark(cell.level))

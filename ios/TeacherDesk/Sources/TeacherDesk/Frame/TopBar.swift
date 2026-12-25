@@ -45,10 +45,14 @@ struct PageSwitcher: View {
   @Environment(Desk.self) private var desk
   let isNarrow: Bool
 
-  /// None is chosen while a student is open.
+  /// None is chosen while a student is open. A quiz is work on Assignments.
   private var page: Binding<Page?> {
     Binding {
-      if case .page(let page) = desk.place { page } else { nil }
+      switch desk.place {
+      case .page(let page): page
+      case .quiz: .assignments
+      default: nil
+      }
     } set: { chosen in
       if let chosen { desk.place = .page(chosen) }
     }

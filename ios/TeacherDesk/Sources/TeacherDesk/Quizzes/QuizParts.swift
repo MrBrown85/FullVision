@@ -122,7 +122,7 @@ struct QuizLevels: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .padding(.horizontal, Look.space1)
-        .frame(maxWidth: .infinity, minHeight: 34)
+        .frame(maxWidth: .infinity, minHeight: 44)
         .background {
           switch button.state {
           case .off: Color.clear
@@ -181,7 +181,7 @@ struct QuizPoints: View {
     Button {
       step(by)
     } label: {
-      Text(sign).font(.system(size: Look.textMd, weight: .semibold)).frame(width: 30, height: 30).contentShape(.rect)
+      Text(sign).font(.system(size: Look.textMd, weight: .semibold)).frame(width: 40, height: 40).contentShape(.rect)
     }
     .buttonStyle(.plain)
     .accessibilityLabel("\(words) for Question \(Int(number))")
@@ -201,7 +201,7 @@ struct QuizNumber: ViewModifier {
       .multilineTextAlignment(.center)
       .fontWeight(.bold)
       .monospacedDigit()
-      .frame(width: wide, height: 30)
+      .frame(width: wide, height: 40)
       .background(Look.surface, in: shape)
       .overlay {
         shape.strokeBorder(
@@ -334,4 +334,17 @@ struct QuizPicture: View {
     .padding(Look.space5)
     .frame(minWidth: 420)
   }
+}
+
+extension View {
+  /// The thin line under one part of the quiz's page.
+  func ruled() -> some View {
+    frame(maxWidth: .infinity, alignment: .leading)
+      .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }
+  }
+}
+
+extension Look {
+  /// How a quiz's rows glide to a new place, which has a curve of its own (features/quizzes/web/useGlide.ts).
+  static let quizRows = Animation.timingCurve(0.2, 0, 0, 1, duration: motionBase)
 }

@@ -13,9 +13,15 @@ struct QuizQuestionsPart: View {
   var body: some View {
     ScrollView {
       // Not lazy: a question gone to has to be there, and VoiceOver's list of headings has every one.
-      VStack(alignment: .leading, spacing: Look.space6) {
-        ForEach(questions) { QuizQuestionPart(question: $0, model: model, at: $at) }
+      VStack(alignment: .leading, spacing: 0) {
+        ForEach(questions) { question in
+          QuizQuestionPart(question: question, model: model, at: $at)
+            .overlay(alignment: .top) {
+              if question.id != questions.first?.id { Look.dividerSubtle.frame(height: 1) }
+            }
+        }
       }
+      .padding(.horizontal, Look.space5)
       .scrollTargetLayout()
       .padding(.bottom, Look.space8)
     }
@@ -47,9 +53,8 @@ private struct QuizQuestionPart: View {
           back: question.previous.isEmpty ? nil : { model.open(question: question.previous) },
           on: question.next.isEmpty ? nil : { model.open(question: question.next) })
       }
-      .padding(.horizontal, Look.space5)
       .padding(.vertical, Look.space3)
-      Divider()
+      .ruled()
       VStack(alignment: .leading, spacing: Look.space3) {
         about
         forEveryone
@@ -69,11 +74,9 @@ private struct QuizQuestionPart: View {
         }
         ForEach(question.once) { QuizOncePart(row: $0, question: question, model: model, at: at) }
       }
-      .padding(.horizontal, Look.space5)
-      .padding(.top, Look.space4)
-      .padding(.bottom, Look.space8)
+      .padding(.vertical, Look.space4)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .animation(isStill ? nil : .easeInOut(duration: 0.22), value: question.rows.map(\.id))
+      .animation(isStill ? nil : Look.quizRows, value: question.rows.map(\.id))
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("Question \(Int(question.number))")
