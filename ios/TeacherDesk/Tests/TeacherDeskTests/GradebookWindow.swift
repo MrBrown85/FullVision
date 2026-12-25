@@ -53,7 +53,7 @@ final class GradebookWindow {
 
   var grid: GridScroll? { all(GridScroll.self).first }
   var sheet: Rules.Sheet? { grid?.shown.sheet }
-  var search: NSTextField? { all(NSTextField.self).first { $0.placeholderString == Rules.GradebookLabels.search } }
+  var search: NSTextField? { all(NSTextField.self).first { $0.hint == Rules.GradebookLabels.search } }
   /// The student list.
   var names: NSTableView? { all(NSTableView.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
   func show(_ view: Rules.View) {

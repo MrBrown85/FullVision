@@ -99,7 +99,7 @@ private struct BoxOpener: NSViewRepresentable {
         }
         .deskLook()
         .environment(\.shutsBox, ShutsBox { [weak self] in self?.shutByHand() })
-        .environment(\.self, around.inBox))
+        .modifier(FromPage(page: around)))
       self.drawn = drawn
       if let open { open.host?.rootView = drawn } else { DispatchQueue.main.async { [weak self] in self?.start() } }
     }
@@ -135,6 +135,20 @@ private struct BoxOpener: NSViewRepresentable {
       open = nil
       was?.leave()
     }
+  }
+}
+
+/// Whether a screen reader is asking is this window's own to say: the page may have been drawn before one was.
+private struct FromPage: ViewModifier {
+  let page: EnvironmentValues
+  @Environment(\.accessibilityEnabled) private var isSpoken
+
+  func body(content: Content) -> some View { content.environment(\.self, with(isSpoken)) }
+
+  private func with(_ isSpoken: Bool) -> EnvironmentValues {
+    var own = page.inBox
+    own.accessibilityEnabled = isSpoken
+    return own
   }
 }
 
@@ -180,6 +194,8 @@ private final class Opened: BoxWindow {
   /// It fades in with the page's dimming. Nothing in it moves, so Reduce Motion has the same.
   func fadeIn() {
     room.wantsLayer = true
+    // What is added in the turn that shows a new window is thrown away.
+    CATransaction.flush()
     let fade = CABasicAnimation(keyPath: "opacity")
     (fade.fromValue, fade.duration) = (0, Look.durationNormal)
     fade.timingFunction = CAMediaTimingFunction(name: .easeOut)

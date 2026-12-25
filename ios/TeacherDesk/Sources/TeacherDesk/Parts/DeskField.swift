@@ -54,6 +54,7 @@ struct FieldEdge: ViewModifier {
     let shape = RoundedRectangle(cornerRadius: size.corner)
     content
       .focused($isTyping)
+      .background { HintInk() }
       .font(.system(size: size.words))
       .foregroundStyle(Look.text)
       .padding(.horizontal, size.side)
@@ -118,6 +119,7 @@ private struct SearchEdge: ViewModifier {
     let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
     content
       .focused($isTyping)
+      .background { HintInk() }
       .font(.system(size: Look.textBase))
       .foregroundStyle(Look.text)
       .padding(.leading, 28)

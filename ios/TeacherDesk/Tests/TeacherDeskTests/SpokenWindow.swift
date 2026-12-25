@@ -171,3 +171,8 @@ extension NSWindow {
   /// The box over this window, or the system's own sheet.
   var over: NSWindow? { box ?? attachedSheet }
 }
+
+extension NSTextField {
+  /// The words in it while it is empty, whether they have a colour of their own (HintInk) or not.
+  var hint: String? { placeholderAttributedString?.string ?? placeholderString }
+}
