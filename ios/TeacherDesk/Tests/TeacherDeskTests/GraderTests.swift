@@ -89,7 +89,7 @@ struct GraderTests {
     defer { page.close() }
     try await page.open(0, Self.points)
     try page.press("5")
-    try await until { page.grader?.typed != nil }
+    try await until { page.grader?.typed != nil && page.spoken.canPress(Rules.GraderLabels.done) }
     try page.spoken.press(Rules.GraderLabels.done)
     try await page.isClosed()
     #expect(try await page.saved(0, Self.points).points == 5)

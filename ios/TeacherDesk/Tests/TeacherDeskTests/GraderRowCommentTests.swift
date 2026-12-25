@@ -19,7 +19,7 @@ extension GraderTests {
     try page.spoken.press(spoken)
     try await until { grader.focus == .box(one) && grader.editor != nil }
     try page.press(" ", "O", "k", " ")
-    try await until { grader.text(in: one) == " Ok " }
+    try await until { grader.text(in: one) == " Ok " && page.spoken.canPress("Comment on \(second.name)") }
     try page.spoken.press("Comment on \(second.name)")
     try await until { grader.focus == .box(two) && grader.shown.cards[0].comments[0].text == "Ok" }
     try await page.settle()
@@ -83,6 +83,7 @@ extension GraderTests {
     let places = page.spoken.places
     let sides = try card.comments.map { try #require(places[$0.spoken]) }
     #expect(sides[0].maxX < sides[1].minX && sides[0].minY == sides[1].minY)
+    try await until { page.spoken.canPress(Rules.GraderLabels.missing) }
     try page.spoken.press(Rules.GraderLabels.missing)
     try await until { grader.shown.isLocked }
     grader.focus = .box(boxes[0])
