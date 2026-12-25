@@ -8,7 +8,15 @@ enum TypingTurn {
   /// Another window of the test whose turn it is.
   private static weak var second: NSWindow?
 
+  /// A sheet's window is SwiftUI's own, not a `TestWindow`, and its box takes the keyboard as it opens.
+  private static let watchesSheets: Void = {
+    let ways = [#selector(NSWindow.makeFirstResponder), #selector(NSWindow.makeFirstResponderInTurn)]
+      .compactMap { class_getInstanceMethod(NSWindow.self, $0) }
+    method_exchangeImplementations(ways[0], ways[1])
+  }()
+
   static func take(_ own: NSWindow) async throws {
+    watchesSheets
     while !isFree(for: own) { try await Task.sleep(for: .milliseconds(20)) }
     window = own
   }
@@ -18,7 +26,18 @@ enum TypingTurn {
 
   static func end(_ own: NSWindow) { if window === own { (window, second) = (nil, nil) } }
 
-  static func isFree(for own: NSWindow) -> Bool { window == nil || window === own || second === own }
+  /// A sheet has the turn of the window it is over.
+  static func isFree(for own: NSWindow) -> Bool {
+    window == nil || window === own || second === own || (own.sheetParent ?? own.parent).map(isFree) == true
+  }
+}
+
+extension NSWindow {
+  /// Stands in for `makeFirstResponder`, which has this one's name from then on.
+  @objc fileprivate func makeFirstResponderInTurn(_ responder: NSResponder?) -> Bool {
+    if responder is NSTextField, !TypingTurn.isFree(for: self) { return false }
+    return makeFirstResponderInTurn(responder)
+  }
 }
 
 /// A test's window. It gives a text box the keyboard when no other test is typing.
