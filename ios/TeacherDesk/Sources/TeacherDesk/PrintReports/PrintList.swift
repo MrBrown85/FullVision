@@ -27,6 +27,9 @@ struct PrintList: View {
             Text(printed.badge)
               .font(.system(size: Look.textXs, weight: .semibold))
               .foregroundStyle(printed.isOver ? Look.score2Text : Look.text2)
+              .padding(.horizontal, 6)
+              .padding(.vertical, 1)
+              .background(printed.isOver ? Look.score2Bg : Look.segTrack, in: .rect(cornerRadius: 6))
               .help(printed.badgeWhy)
           } else {
             ForEach(model.grades[row.student.id] ?? row.badges, id: \.text) { LevelBadge(badge: $0) }

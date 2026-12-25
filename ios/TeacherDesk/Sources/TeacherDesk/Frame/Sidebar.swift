@@ -37,10 +37,10 @@ struct Sidebar: View {
   @State private var roster = Roster()
   @State private var typed = ""
   /// Write Comments, while it is on screen: a name there opens that student's, and says where it stands.
-  @FocusedValue(WriteCommentsModel.self) private var comments
+  private var comments: WriteCommentsModel? { desk.reportsKept.comments }
   private var notes: [Door.StudentId: Rules.CommentNote]? { isOnComments ? comments?.notes : nil }
   /// Print Reports, while it is on screen: a name there picks that student's report.
-  @FocusedValue(PrintReportsModel.self) private var printing
+  private var printing: PrintReportsModel? { desk.isPrintingReports ? desk.reportsKept.printing : nil }
 
   private var isOnComments: Bool { desk.place == .page(.reporting) && !desk.isPrintingReports }
 
@@ -187,7 +187,7 @@ private struct StudentRow: View {
       VStack(alignment: .leading, spacing: 0) {
         Text(row.student.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1)
         if let words = note?.words, !words.isEmpty {
-          Text(words).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+          Text(words).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.score2Text)
         }
       }
       Spacer(minLength: Look.space1)

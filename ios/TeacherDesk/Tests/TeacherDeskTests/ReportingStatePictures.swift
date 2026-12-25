@@ -73,7 +73,11 @@ extension GradebookPictures {
 
   /// The camera doesn't see what WebKit draws, so its own picture goes over it.
   private func takeWithPages(_ window: NSWindow, _ name: String) async throws {
+    window.makeFirstResponder(nil)
     let pages = try #require(webView(in: window.contentView))
+    // WebKit holds its motion still in a window nobody sees.
+    _ = try? await pages.evaluateJavaScript("document.getAnimations().forEach(one => one.finish())")
+    try await Task.sleep(for: .milliseconds(300))
     let cover = NSImageView(image: try await pages.takeSnapshot(configuration: nil))
     cover.frame = pages.convert(pages.bounds, to: window.contentView)
     window.contentView?.addSubview(cover)
@@ -87,6 +91,8 @@ extension GradebookPictures {
     let part = parts.filter { $0.convert($0.bounds, to: nil).minX > 200 && $0.bounds.width >= width - 1 }
       .min { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
     guard let part, let inside = part.documentView else { return }
-    inside.scroll(NSPoint(x: 0, y: inside.isFlipped ? inside.bounds.height : 0))
+    let end = inside.isFlipped ? max(0, inside.frame.height - part.contentView.bounds.height) : 0
+    part.contentView.scroll(to: NSPoint(x: 0, y: end))
+    part.reflectScrolledClipView(part.contentView)
   }
 }

@@ -21,6 +21,7 @@ struct PrintLook<Picture: View, Settings: View, Said: View, Buttons: View>: View
         Text(about).foregroundStyle(Look.text2)
         Spacer()
       }
+      .frame(minHeight: 1.35 * Look.textXl)
       .modifier(Edge())
       Look.dividerMedium.frame(height: 1)
       HStack(spacing: 0) {
@@ -103,8 +104,9 @@ struct PrintPart<Rows: View>: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: 5) {
       Text(name)
+        .frame(minHeight: 1.35 * Look.textSm)
         .font(.system(size: Look.textSm, weight: .semibold))
         .foregroundStyle(Look.text2)
         .accessibilityAddTraits(.isHeader)

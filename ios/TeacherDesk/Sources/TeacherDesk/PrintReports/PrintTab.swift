@@ -51,7 +51,7 @@ struct PrintTab: View {
       model.close()
     }
     .modifier(PrintOver(model: model, write: write, print: print))
-    .focusedSceneValue(model)
+    .onAppear { desk.reportsKept.printing = model }
     .onCommand(Selector(("undo:"))) { model.does("undoLast") }
     .spoken(model.state?.said)
   }

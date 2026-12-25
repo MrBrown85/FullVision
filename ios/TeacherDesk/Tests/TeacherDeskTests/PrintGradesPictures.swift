@@ -21,7 +21,8 @@ extension GradebookPictures {
     defer { window.close() }
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: look)
-    window.contentView = NSHostingView(rootView: PrintGradesBox(model: model).environment(desk))
+    window.contentView = NSHostingView(
+      rootView: PrintGradesBox(model: model).deskLook().environment(desk).environment(\.controlActiveState, .key))
     window.orderBack(nil)
     try await until { model.box != nil }
     try await take(window, model, "print-box-\(look.rawValue)")

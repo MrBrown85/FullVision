@@ -79,7 +79,7 @@ struct PartRow: View {
           .help(!isOn ? PrintWords.addTip : opens ? "" : PrintWords.showTip)
           note
         }
-        Spacer(minLength: 0)
+        .frame(maxWidth: .infinity, alignment: .leading)
         if part.canTurn {
           OnOff(name: part.name, isOn: isOn) { isTurnedOn in
             if !isTurnedOn { goes() }

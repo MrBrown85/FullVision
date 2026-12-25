@@ -100,7 +100,7 @@ private struct BoxHead: View {
         if box.key == .observations { WordChip(Labels.onlyYou, tip: Labels.onlyYouTip) }
         if !box.head.isEmpty {
           Text(box.head).font(.system(size: Look.textBase, weight: .semibold)).lineLimit(1).truncationMode(.tail)
-            .frame(maxWidth: 260, alignment: .trailing)
+            .modifier(AtMost(width: 260))
         }
         if !box.said.isEmpty { WordChip(box.said, .own) }
         Drawing.opens
@@ -121,6 +121,25 @@ private struct BoxHead: View {
     .accessibilityAddTraits(.isHeader)
     .accessibilityHeading(.h2)
     .accessibilityValue(box.isOpen ? "expanded" : "collapsed")
+  }
+}
+
+/// As wide as its words are, up to `width`. `frame(maxWidth:)` takes all of it.
+private struct AtMost: ViewModifier {
+  let width: CGFloat
+
+  func body(content: Content) -> some View { Room(width: width) { content } }
+
+  private struct Room: Layout {
+    let width: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+      subviews.first?.sizeThatFits(ProposedViewSize(width: min(proposal.width ?? width, width), height: nil)) ?? .zero
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+      subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
   }
 }
 

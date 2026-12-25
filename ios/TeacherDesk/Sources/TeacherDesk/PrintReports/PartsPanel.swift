@@ -11,6 +11,9 @@ final class ReportsKept {
   var folded: Set<String> = [Rules.PrintReportsLabels.addPart]
   /// Parts whose choices are open.
   var opened: Set<Rules.PartKey> = []
+  /// What Reporting has on screen, for the student list beside it. It is so while another window is in front too.
+  weak var comments: WriteCommentsModel?
+  weak var printing: PrintReportsModel?
   /// An empty page ready for the reports of the class Reporting is open on.
   @ObservationIgnored private var warm: (classId: Door.ClassId, canvas: ReportCanvas)?
 
@@ -119,6 +122,7 @@ struct PartsPanel: View {
           Spacer(minLength: 0)
           Text(aside)
         }
+        .frame(minHeight: 1.35 * Look.textSm)
         .foregroundStyle(Look.text2)
         .padding(.vertical, 6)
         .contentShape(.rect)
@@ -163,7 +167,7 @@ struct PartsPanel: View {
             .buttonStyle(.bare)
             .fontWeight(.medium)
             .help(PrintWords.showTip)
-          Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
           OnOff(name: card.name, isOn: card.isOn) { model.does("turnFeedback", card.key.rawValue, "\($0)") }
         }
         .modifier(PartRoom())

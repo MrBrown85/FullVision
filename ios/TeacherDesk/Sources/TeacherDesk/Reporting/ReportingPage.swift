@@ -46,7 +46,7 @@ struct ReportingPage: View {
       desk.reportsKept.warm(desk, classId)
     }
     .foregroundStyle(Look.text)
-    .focusedSceneValue(model)
+    .onAppear { desk.reportsKept.comments = model }
     // Another visit opens on now's report again.
     .onDisappear {
       // It opens on Write Comments again, unless something opens Print Reports.
@@ -215,7 +215,6 @@ private struct CommentsOver: ViewModifier {
     @Bindable var model = model
     content
       .overlay(alignment: .bottom) { if model.sheet == nil { CommentMessage(model: model) } }
-      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
       .sheet(item: $model.sheet) { sheet in
         if let place = model.place { shown(sheet, place).environment(model.desk) }
       }

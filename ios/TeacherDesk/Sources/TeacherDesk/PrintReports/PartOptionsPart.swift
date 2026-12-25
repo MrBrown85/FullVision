@@ -116,8 +116,9 @@ private struct OptionChip: ToggleStyle {
       configuration.label
         .fontWeight(isOn ? .semibold : .regular)
         .foregroundStyle(isOn ? Look.link : Look.text2)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
+        .frame(minHeight: 18)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
         .background(isOn ? Look.activeLight : .clear, in: .capsule)
         .background(Look.surface, in: .capsule)
         .overlay { Capsule().strokeBorder(isOn ? Look.active : Look.border) }

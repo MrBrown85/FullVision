@@ -22,7 +22,9 @@ extension GradebookPictures {
     try await page.shows(Rules.ReportingLabels.teacherComment)
     try await Task.sleep(for: .seconds(2))
     try take(page.spoken.window, "comments-\(name)")
-    try page.spoken.open("Observations")
+    // The box, and not the page of that name in the bar.
+    try page.spoken.press(
+      try #require(page.spoken.words.first { $0.hasPrefix("Observations") && $0 != "Observations" }))
     try await Task.sleep(for: .seconds(1))
     try take(page.spoken.window, "comments-open-\(name)")
   }
@@ -66,7 +68,7 @@ extension GradebookPictures {
     await model.print(in: PrintPanel { _, _ in false })
     try await until { (model.state?.box?.pages ?? 0) > 0 }
     let box = PageInWindow(
-      desk, showing: ReportsPrintBox(model: model) { _ in }, size: NSSize(width: 900, height: 640))
+      desk, showing: ReportsPrintBox(model: model) { _ in }.deskLook(), size: NSSize(width: 960, height: 720))
     try await Task.sleep(for: .seconds(3))
     // The camera doesn't see what WebKit draws here, so its own picture goes over it.
     let paper = try #require(webView(in: box.spoken.window.contentView))

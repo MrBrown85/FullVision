@@ -94,7 +94,7 @@ struct CommentCard: View {
     ForEach(card.paragraphs.indices, id: \.self) {
       Text(card.paragraphs[$0])
         .font(.system(size: Look.textLg))
-        .lineSpacing(5)
+        .lineSpacing(CommentTextView.lineGap)
         .textSelection(.enabled)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -151,7 +151,7 @@ struct CommentCard: View {
     } else {
       CommentWords(writing: writing, model: model, lit: model.visit.lit, picked: model.visit.picked)
         .padding(.horizontal, Look.space3)
-        .padding(.vertical, 10)
+        .padding(.vertical, 10 + CommentTextView.lineGap / 2)
         .background(Look.surface, in: .rect(cornerRadius: 9))
         .overlay {
           RoundedRectangle(cornerRadius: 9)
