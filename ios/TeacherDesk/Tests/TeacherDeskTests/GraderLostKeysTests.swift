@@ -100,6 +100,7 @@ final class OtherWindow {
     let desk = try await OneMac().signedIn()
     let spoken = kind == .report ? SpokenWindow(DeskWindow(desk: desk)) : SpokenWindow(DeskSettings(desk: desk))
     self.spoken = spoken
+    TypingTurn.share(with: spoken.window)
     left.gives(spoken.window)
     if kind == .report {
       desk.isReporting = true
