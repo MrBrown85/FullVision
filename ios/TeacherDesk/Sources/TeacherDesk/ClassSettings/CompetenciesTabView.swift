@@ -63,9 +63,9 @@ struct CompetenciesTabView: View {
 
   private func bar(_ now: Rules.MapNow) -> some View {
     let hasAny = !now.map.competencies.isEmpty
-    return HStack(spacing: Look.space2) {
+    // The words over the buttons where both don't fit in a row.
+    return Wrapping(across: Look.space3, down: Look.space2) {
       if hasAny { Hint(Labels.dragHint) }
-      Spacer(minLength: 0)
       if hasAny {
         Button(Labels.select) {
           model.ticked = []
@@ -94,13 +94,13 @@ private struct CompetencyList: View {
   let focus: FocusState<CompetenciesModel.Box?>.Binding
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
+    VStack(alignment: .leading, spacing: Look.space2) {
       if now.parts.isEmpty { Text(Labels.noneYet) }
       ForEach(now.parts, id: \.key) { part in
         if let folder = part.folder {
           FolderBox(model: model, now: now, part: part, folder: folder, focus: focus)
         } else {
-          VStack(spacing: Look.space2) { rows(part) }
+          VStack(spacing: 6) { rows(part) }
         }
       }
       if now.isAllIn { DropHere(model: model, folder: nil, words: "\(Labels.ungrouped): \(Labels.allInFolders)") }
@@ -152,8 +152,8 @@ private struct FolderBox: View {
 
   var body: some View {
     let isOpen = !model.shut.contains(folder.id)
-    VStack(alignment: .leading, spacing: Look.space2) {
-      head(isOpen)
+    VStack(alignment: .leading, spacing: 6) {
+      head(isOpen).padding(.bottom, 2)
       if isColouring {
         Swatches(colours: now.colours, chosen: folder.colour) {
           model.press(CompetenciesModel.act(.folderColour, folder: folder.id, text: $0))
@@ -166,8 +166,10 @@ private struct FolderBox: View {
         }
       }
     }
-    .padding(Look.space3)
-    .background(Look.bgSecondary, in: .rect(cornerRadius: Look.radius))
+    .padding(.horizontal, Look.space3)
+    .padding(.top, Look.space2)
+    .padding(.bottom, isOpen ? Look.space3 : 0)
+    .background(Look.surface, in: .rect(cornerRadius: Look.radius))
     .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(isOver ? Look.active : Look.dividerSubtle) }
     .dropDestination(for: String.self) { ids, _ in
       guard let id = ids.first else { return false }
@@ -201,9 +203,7 @@ private struct FolderBox: View {
       .accessibilityLabel("\(Labels.colour): \(folder.name)")
       SavedField(model: model, box: .folder(folder.id), name: Labels.folderName, saved: folder.name, focus: focus)
         .fontWeight(.semibold)
-        .frame(maxWidth: 320)
-      Hint(part.count)
-      Spacer(minLength: 0)
+      Text(part.count).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).fixedSize()
       if now.map.areFoldersOne {
         Toggle(
           Labels.countsAsOne,
@@ -215,6 +215,9 @@ private struct FolderBox: View {
         )
         .toggleStyle(.switch)
         .controlSize(.mini)
+        .fixedSize()
+        .font(.system(size: Look.textSm))
+        .foregroundStyle(Look.text2)
         .accessibilityLabel("\(folder.name) \(Labels.countsAsOne)")
       }
       Button("\(Labels.deleteFolder): \(folder.name)", systemImage: "xmark") {

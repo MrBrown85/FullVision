@@ -98,4 +98,39 @@ struct BulletinsOwedTests {
         || model.shown?.feed.sections.first?.cards.first?.problem.isEmpty == false
     }
   }
+
+  @Test("R9: one the server refuses waits under a box with words in it, over a quit too, and its own words come back")
+  func aRefusedPostWaits() async throws {
+    mac.bulletins([])
+    let desk = try await mac.signedIn()
+    let model = try await opened(desk)
+    func write(_ text: String) async throws {
+      model.open()
+      try await until { model.isWriting }
+      model.write { $0.text = text }
+      try await until { model.box?.canPost == true && model.box?.words.text == text }
+    }
+    // Posted with no connection, so the box is free for the next before the server says no.
+    mac.goOffline()
+    try await until { try await desk.door.isOffline() }
+    try await write("Bring a pen.")
+    model.send()
+    try await until { try await cards(model).first?.bulletin.state == .waiting }
+    try await write("Half")
+    mac.server.refuse("post_bulletin", 400, #"{"code":"22023","message":"Not allowed"}"#)
+    mac.goOffline(false)
+    try await until {
+      _ = try await cards(model)
+      return model.box?.returned.count == 1
+    }
+    #expect(model.words?.text == "Half")
+    await desk.quit()
+
+    let again = try mac.desk()
+    await again.open()
+    let back = try await opened(again)
+    try await until { back.box?.returned.count == 1 }
+    back.putBack(try #require(back.box?.returned.first).key)
+    try await until { back.words?.text == "Bring a pen." }
+  }
 }

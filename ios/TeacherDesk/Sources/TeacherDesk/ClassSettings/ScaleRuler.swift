@@ -9,7 +9,7 @@ struct ScaleRuler: View {
   let onLocked: () -> Void
   @State private var width: CGFloat = 1
   @FocusState private var focus: String?
-  /// A locked marker gives a little under a pull, and springs back.
+  /// A locked marker gives a little under a pull, and goes back.
   @State private var pull: (key: String, by: CGFloat)?
   @Environment(\.accessibilityReduceMotion) private var isStill
 
@@ -139,7 +139,7 @@ struct ScaleRuler: View {
       .gesture(
         DragGesture(minimumDistance: 2).onChanged { pull = (grip.key, max(-8, min(8, $0.translation.width / 4))) }
           .onEnded { _ in
-            withAnimation(isStill ? nil : .spring(duration: 0.3)) { pull = nil }
+            withAnimation(isStill ? nil : .easeOut(duration: Look.motionFast)) { pull = nil }
             onLocked()
           },
         isEnabled: !isEditing

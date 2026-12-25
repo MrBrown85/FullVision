@@ -139,17 +139,18 @@ private struct AddBetween: View {
 
   var body: some View {
     HStack(spacing: Look.space3) {
-      VStack { Divider() }
+      Spacer(minLength: 0)
       Button("+ \(Labels.addAQuestion)") { Task { await model.press(.add, at) } }
       Button("+ \(Labels.addAHeading)") { Task { await model.press(.add, at, kind: .section) } }
-      VStack { Divider() }
+      Spacer(minLength: 0)
     }
     .buttonStyle(.link)
     .font(.system(size: Look.textSm))
-    .frame(height: 20)
+    .frame(height: isOver ? 36 : 14)
     .opacity(isOver ? 1 : 0)
     .contentShape(.rect)
     .onHover { isOver = $0 }
+    .animation(.timingCurve(0.2, 0.7, 0.2, 1, duration: Look.durationFast), value: isOver)
     .accessibilityHidden(true)
   }
 }

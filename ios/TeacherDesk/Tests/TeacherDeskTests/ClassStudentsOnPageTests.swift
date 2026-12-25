@@ -47,6 +47,25 @@ struct ClassStudentsOnPageTests {
     #expect(now.preferred == "Kit" && now.number == "770077")
   }
 
+  @Test("O1: each of Details' boxes saves as it is left, by Return or by leaving the tab")
+  func detailsSave() async throws {
+    let page = try await PageInWindow.settings(mac, "details")
+    defer { page.close() }
+    let (door, id) = (page.desk.door, try page.classId)
+    func kept() async throws -> [String] {
+      let now = try await door.readClassDetails(id)
+      return [now?.name ?? "", now?.description ?? "", now?.lateWork ?? ""]
+    }
+    try await page.type("Science", into: Labels.className)
+    try page.spoken.key("\r", 36)
+    try await until { try await kept()[0] == "Science" }
+    try await page.type("Labs on Fridays", into: Labels.description)
+    try await page.type("One day", into: Labels.lateWork)
+    try await until { try await kept()[1] == "Labs on Fridays" }
+    page.desk.place = .classSettings(id, tab: "students")
+    try await until { try await kept() == ["Science", "Labs on Fridays", "One day"] }
+  }
+
   @Test("D7: a blank first name is not saved")
   func aBlankNameIsRefused() async throws {
     let page = try await PageInWindow.settings(mac, "students")

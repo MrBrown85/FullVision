@@ -22,7 +22,7 @@ struct PageStudentsCard: View {
       if now.cardsSay != nil, !now.students.isEmpty {
         Wrapping(across: 6, down: 6) {
           ForEach(now.filters) { filter in
-            PressChip(name: "\(filter.name) \(Int(filter.count))", isOn: filter.id == now.filter, ink: ink(filter)) {
+            FilterPill(name: "\(filter.name) \(Int(filter.count))", isOn: filter.id == now.filter, ink: ink(filter)) {
               model.filter = filter.id
             }
           }
@@ -150,6 +150,29 @@ struct PageStudentsCard: View {
     case .unprinted: Look.noticeText
     case .plain: Look.text2
     }
+  }
+}
+
+/// Which students show: an edge, and blue while it is on (Parts.module.css, .chip).
+private struct FilterPill: View {
+  let name: String
+  let isOn: Bool
+  let ink: Color?
+  let press: () -> Void
+
+  var body: some View {
+    Button(action: press) {
+      Text(name)
+        .font(.system(size: Look.textSm, weight: isOn ? .semibold : .regular))
+        .foregroundStyle(ink ?? (isOn ? Look.link : Look.text))
+        .padding(.horizontal, Look.space3)
+        .padding(.vertical, Look.space1)
+        .background(isOn ? Look.activeLight : Look.surface, in: .capsule)
+        .overlay { Capsule().strokeBorder(isOn ? Look.active : Look.border) }
+        .contentShape(.capsule)
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 

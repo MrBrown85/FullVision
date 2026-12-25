@@ -29,11 +29,11 @@ struct BulletinsPage: View {
               }
               feed(shown)
             }
-            .padding(Look.space5)
-            .frame(maxWidth: 680 + 2 * Look.space5)
+            .padding(EdgeInsets(top: Look.space3, leading: Look.space3, bottom: Look.space8, trailing: Look.space3))
+            .frame(maxWidth: 680 + 2 * Look.space3)
             .frame(maxWidth: .infinity)
             // Those it opened with don't glide in.
-            .animation(model.isSettled ? .easeOut(duration: Look.durationNormal) : nil, value: shown.feed)
+            .animation(model.isSettled ? Unfolds.ease : nil, value: shown.feed)
           }
         }
         .onChange(of: model.arrived) {
