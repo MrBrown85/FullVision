@@ -91,25 +91,27 @@ struct WorkCardPart: View {
     .contextMenu { CardMenu(card: card, groups: leads?.menu ?? [], model: model) }
   }
 
-  /// A closed card keeps no room for its buttons: they come up over its right end as the pointer or the keyboard does, and
-  /// move nothing. Out of sight they take no clicks, so a press there opens the card.
+  /// A closed card has no buttons until the pointer or the keyboard is on it: they come up over its right end, and move
+  /// nothing. The rest of a class's cards draw none.
   private var closedActions: some View {
-    let isShown = isOver || isInActions
+    let isShown = isOver || isInActions || head.at.wrappedValue == card.key
     let ground = card.isDraft ? Look.bg : Look.surface
-    return
-      actions
-      .padding(.leading, Look.space6)
-      .background {
-        HStack(spacing: 0) {
-          LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing)
-            .frame(width: Look.space5)
-          ground
-        }
+    return ZStack {
+      if isShown {
+        actions
+          .padding(.leading, Look.space6)
+          .background {
+            HStack(spacing: 0) {
+              LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing)
+                .frame(width: Look.space5)
+              ground
+            }
+          }
+          .padding(.trailing, Look.space10)
+          .transition(.opacity)
       }
-      .padding(.trailing, Look.space10)
-      .opacity(isShown ? 1 : 0)
-      .animation(.easeOut(duration: Look.durationMicro), value: isShown)
-      .allowsHitTesting(isShown)
+    }
+    .animation(.easeOut(duration: Look.durationMicro), value: isShown)
   }
 
   private var about: some View {
