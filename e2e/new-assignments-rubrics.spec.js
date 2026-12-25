@@ -52,7 +52,7 @@ test('starts a new assessment on the rubric chosen (O15)', async ({ page }) => {
   await expect(page.getByText('Research Project Rubric').first()).toBeVisible();
 });
 
-test('a scored criterion is taken off here, and stays in the other class with its scores unless ticked to go (P16 Q20)', async ({
+test('a scored criterion taken off here stays in the other class with its scores, as its box starts empty (P16)', async ({
   page,
 }) => {
   await openDemo(page);
@@ -109,7 +109,6 @@ test('a scored criterion is taken off here, and stays in the other class with it
       return [rows.includes('there0'), rows.length, read('scores')[id].find(each => each.id === 'one')?.score];
     }, other);
   await expect(page.getByText('Updated the rubric in')).toBeVisible();
-  // Gone here, and there it stands with its score.
-  const here = await page.evaluate(() => JSON.parse(localStorage.getItem('gb-rubrics-sci8'))[0].criteria.length);
-  expect([here, await stored()]).toEqual([other.rows - 1, [true, other.rows, 3]]);
+  // Still there, with the score given it. What is gone here is e2e-saves/rubrics.spec.js's.
+  expect(await stored()).toEqual([true, other.rows, 3]);
 });

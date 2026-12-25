@@ -1,8 +1,25 @@
 {
   "proofs": {
+    "a mark given right after a delete is stored, though the device was too full to store the delete (N31)": {
+      "checklist": "assignments-parity N31",
+      "commit": "ceec73210",
+      "date": "2026-12-24",
+      "failure": "expected [] to match object [ { score: 9 } ]",
+      "fault": {
+        "find": "if (gone && !_scoreGuardDrop(gone, obj, fillUndone!)) prev = gone;",
+        "replace": "if (gone && !_scoreGuardDrop(gone, obj, fillUndone!)) gone = null;"
+      },
+      "line": 289,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/data-shape-upgrades.ts",
+      "sourceHash": "ef32d03646df1ab0",
+      "testHash": "d6c8950a5d979233",
+      "why": "The next mark after deleting big work would be refused and lost"
+    },
     "a mark on work sent back for another try brings no Return, so it isn’t given by mistake (H19)": {
       "checklist": "assignments-parity H19",
-      "commit": "05a122d9d",
+      "commit": "ceec73210",
       "date": "2026-12-24",
       "failure": "expected 'return' to be 'none' // Object.is equality",
       "fault": {
@@ -14,8 +31,25 @@
       "runner": "vitest",
       "source": "features/assignments/model/grading.ts",
       "sourceHash": "fe1e42b61872023a",
-      "testHash": "5bbde2b307b7f05f",
+      "testHash": "d6c8950a5d979233",
       "why": "Return would show on work sent back for another try, and could give its grade by mistake"
+    },
+    "a pair’s rows take no mark until its rubric is here (G37)": {
+      "checklist": "assignments-parity G37",
+      "commit": "f97653de7",
+      "date": "2026-12-24",
+      "failure": "expected [ { id: 's1:lost:overall', …(7) } ] to deeply equal []",
+      "fault": {
+        "find": "if (_groupRowsBlocked(classId, piece)) return 'waiting';",
+        "replace": ""
+      },
+      "line": 97,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "data-api/blocks.ts",
+      "sourceHash": "05606d2ca274e786",
+      "testHash": "d6c8950a5d979233",
+      "why": "A pair would take a level on a row nobody can tell is the group's or each student's"
     }
   },
   "test": "features/assignments/tests/careful.test.ts"
