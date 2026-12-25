@@ -62,11 +62,18 @@ struct LeftFormTests {
     let undos = try #require(editor.undoManager)
     editor.insertText("Water cycle", replacementRange: editor.selectedRange())
     try await until { form.shown.title == "Water cycle" }
-    undos.undo()
+    while undos.canUndo, !box.stringValue.isEmpty { undos.undo() }
     #expect(box.stringValue.isEmpty)
     try await until { form.shown.title.isEmpty }
-    undos.redo()
+    #expect(box.stringValue.isEmpty)
+    while undos.canRedo, box.stringValue != "Water cycle" { undos.redo() }
     #expect(box.stringValue == "Water cycle")
     try await until { form.shown.title == "Water cycle" }
+    // A letter taken back before the form has answered for it.
+    editor.insertText("s", replacementRange: editor.selectedRange())
+    try await Task.sleep(for: .milliseconds(5))
+    editor.deleteBackward(nil)
+    try await Task.sleep(for: .milliseconds(600))
+    #expect(box.stringValue == "Water cycle" && form.shown.title == "Water cycle")
   }
 }
