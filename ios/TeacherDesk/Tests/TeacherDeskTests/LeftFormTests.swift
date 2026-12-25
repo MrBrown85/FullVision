@@ -55,17 +55,20 @@ struct LeftFormTests {
   @Test func aLetterDeletedAtOnceIsNotSaved() async throws {
     let at = try await titled()
     defer { at.close() }
-    var isDeleted = false
-    while !isDeleted {
-      let editor = try await typed("Water cycle", at)
-      editor.insertText("s", replacementRange: editor.selectedRange())
-      try await Task.sleep(for: .milliseconds(5))
-      isDeleted = at.box.currentEditor() === editor
-      if isDeleted { editor.deleteBackward(nil) }
+    // How long the form takes to be told, and to answer, differs: one of these falls between the two.
+    for gap in [2, 8, 16, 32, 64] {
+      var isDeleted = false
+      while !isDeleted {
+        let editor = try await typed("Water cycle", at)
+        editor.insertText("s", replacementRange: editor.selectedRange())
+        try await Task.sleep(for: .milliseconds(gap))
+        isDeleted = at.box.currentEditor() === editor
+        if isDeleted { editor.deleteBackward(nil) }
+      }
+      try await Task.sleep(for: .milliseconds(700))
+      #expect(at.box.stringValue == "Water cycle", "\(gap) ms")
+      #expect(at.form.shown.title == "Water cycle", "\(gap) ms")
     }
-    try await Task.sleep(for: .seconds(1))
-    #expect(at.box.stringValue == "Water cycle")
-    #expect(at.form.shown.title == "Water cycle")
   }
 
   @MainActor private struct Titled {
