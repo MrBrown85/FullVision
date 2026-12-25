@@ -24,7 +24,8 @@ struct HouseMenuTests {
           }
         }
       }
-      .padding(40).deskLook()
+      // Near the window's edge a click would be the start of a resize, which waits for the mouse.
+      .frame(width: 500, height: 400).deskLook()
     }
   }
 

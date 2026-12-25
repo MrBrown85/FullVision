@@ -102,7 +102,7 @@ extension GradebookPictures {
   private func takeOne(
     _ view: some View, _ desk: Desk, _ look: NSAppearance.Name, _ name: String, _ size: NSSize
   ) async throws {
-    let page = PageInWindow(desk, showing: view.deskLook(), look: look, size: size)
+    let page = PageInWindow(desk, showing: view, look: look, size: size)
     defer { page.close() }
     try await Task.sleep(for: .seconds(2.5))
     try take(page.spoken.window, "\(name)-\(look == .aqua ? "light" : "dark")")
