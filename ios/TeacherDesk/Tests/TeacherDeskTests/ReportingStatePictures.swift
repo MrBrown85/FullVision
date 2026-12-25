@@ -54,6 +54,8 @@ extension GradebookPictures {
     try await page.shows("double-sided")
     try await Task.sleep(for: .seconds(2))
     try await takeWithPages(window, "print-\(name)")
+    let list = window.contentView?.all(NSTableView.self).first
+    print("The list's chosen row on Print Reports:", list?.selectedRow ?? -2)
     guard look == .aqua else { return }
     let folds = desk.reportsKept
     folds.opened = [.assessments]
