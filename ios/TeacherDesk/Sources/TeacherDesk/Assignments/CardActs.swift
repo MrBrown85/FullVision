@@ -21,7 +21,8 @@ extension AssignmentsModel {
   }
 
   func clear(_ row: Door.RowId, for cell: Door.Cell) {
-    mark { try await $0.cardLevelCleared(cell, rowId: row) }
+    let isBy = isByCompetency(cell)
+    mark { try await $0.cardLevelCleared(cell, rowId: row, byCompetency: isBy) }
   }
 
   func tick(_ check: Door.CheckId, _ isOn: Bool, on row: Door.RowId, for cell: Door.Cell) {
