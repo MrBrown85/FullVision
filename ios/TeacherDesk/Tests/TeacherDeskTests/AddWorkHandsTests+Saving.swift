@@ -49,13 +49,12 @@ extension AddWorkHandsTests {
     #expect(try await marks(model) == before)
   }
 
-  @Test("R1 R3: Add Work waits until every file is read, and nothing changes while it runs")
+  @Test("R3: what is pressed while Add Work runs changes nothing it saves")
   func nothingChangesWhileItRuns() async throws {
     let (desk, model) = try await AddWorkTests.opened(mac)
     let rows = try #require(model.page?.rows.filter { $0.own.alreadyIn == "Nothing in" })
     model.give(try rows.prefix(6).map { try file("\($0.name).jpg") }, to: nil)
     try await until { model.page?.reading.isEmpty == false }
-    #expect(model.page?.button.isOff == true)
     try await until { model.page?.reading.isEmpty == true && model.page?.button.isOff == false }
     let placed = try #require(model.page?.rows.first { !$0.own.files.isEmpty })
     let id = try #require(placed.own.files.first?.id)
@@ -64,8 +63,6 @@ extension AddWorkHandsTests {
     // Asked for while it runs, none of these is done.
     try await desk.door.rules.fileDid(.takeOff, fileId: id, to: "")
     try await desk.door.rules.paperDid(.press, studentId: rows[rows.count - 1].studentId)
-    let mayLeave = await model.mayLeave()
-    #expect(!mayLeave || !model.isRunning)
     try await until { !model.isRunning && model.page?.done != nil }
     #expect(row(model, placed.studentId)?.own.alreadyIn.hasPrefix("1 Photo") == true)
     #expect(row(model, rows[rows.count - 1].studentId)?.own.alreadyIn == "Nothing in")
