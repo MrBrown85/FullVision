@@ -139,7 +139,7 @@ private struct BulletinFeedView: View {
       ForEach(Array(feed.items.enumerated()), id: \.element.id) { at, item in
         VStack(alignment: .leading, spacing: 6) {
           if at == 0 || feed.items[at - 1].day != item.day { day(item.day) }
-          BulletinRow(model: model, item: item, note: model.notes[item.id], act: act)
+          BulletinRow(model: model, item: item, note: model.notes[item.id], act: act).equatable()
         }
         .id(item.id)
       }

@@ -141,7 +141,7 @@ final class Bulletins {
     guard !cid.isEmpty else { return }
     // A read that fails leaves what was on screen.
     guard let read = try? await teacher.engine.value(BulletinFeed.self, BulletinScript.feed(cid)) else { return }
-    feed = read
+    if feed != read { feed = read }
     for refusal in read.refused { notes[refusal.bulletin] = refusal.message }
     if !read.refused.isEmpty { _ = try? await teacher.engine.call(BulletinScript.dismiss(read.refused.map(\.id))) }
   }
