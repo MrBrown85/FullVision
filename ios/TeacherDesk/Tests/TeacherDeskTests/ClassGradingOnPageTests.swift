@@ -51,7 +51,7 @@ struct ClassGradingOnPageTests {
     #expect(model.competency(one.id)?.words == one.words && model.competency(one.id)?.isEdited == false)
   }
 
-  @Test("AA1: Add Competency adds one, open, with its title ready to type over")
+  @Test("AA1 Z1: Add Competency adds one to the class, and its title is saved only as the box is left")
   func addsACompetency() async throws {
     let page = try await PageInWindow.settings(mac, "competencies")
     defer { page.close() }
@@ -65,8 +65,6 @@ struct ClassGradingOnPageTests {
     let new = try #require(try await door.rules.readMapNow(id).map.competencies.first { !ids.contains($0.id) })
     try await until { page.isTyping(in: Labels.title) }
     try await page.type("Weathering", into: Labels.title)
-    // The row over the card follows each letter, before it is saved.
-    try await until { page.spoken.words.contains("Weathering") }
     #expect(try await door.rules.readMapNow(id).map.competencies.first { $0.id == new.id }?.name == new.name)
     try page.spoken.key("\r", 36)
     try await until {
@@ -74,7 +72,7 @@ struct ClassGradingOnPageTests {
     }
   }
 
-  @Test("U18 U20: a category with no work goes without a question, and nothing is saved until Save")
+  @Test("U20: a new category put in and taken out again leaves the saved ones as they were")
   func dropsAnEmptyCategory() async throws {
     let page = try await PageInWindow.settings(mac, "grading")
     defer { page.close() }

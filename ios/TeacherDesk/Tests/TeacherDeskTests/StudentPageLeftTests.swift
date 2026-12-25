@@ -58,7 +58,7 @@ struct StudentPageLeftTests {
     #expect(String(bytes: sent.body, encoding: .utf8)?.contains(#""student_page_enabled":false"#) == true)
   }
 
-  @Test("H6: with no choice made neither way is marked, and opening the tab makes none")
+  @Test("H6: opening the tab makes no choice for a teacher who has made none, and marks neither")
   func noChoiceIsMarked() async throws {
     var one = try OneClassChanged()
     one.course.merge(["student_page_enabled": true, "return_grades": NSNull()]) { $1 }

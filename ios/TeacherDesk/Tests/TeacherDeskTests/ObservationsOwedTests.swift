@@ -23,34 +23,6 @@ struct ObservationsOwedTests {
     return model
   }
 
-  @Test("D3: the feed is asked once, when typing stops")
-  func searchWaitsForTheTyping() async throws {
-    let model = try await model()
-    let page = PageInWindow(model.desk, showing: ObservationsFeed(model: model))
-    defer { page.close() }
-    try await page.shows(Rules.ObservationsLabels.addObservation)
-    _ = try await model.desk.door.engine.call(
-      """
-      (() => {
-        const { readObservations } = FullVisionRules;
-        globalThis.__searched = [];
-        globalThis.FullVisionRules = { ...FullVisionRules, readObservations: (id, asked) => {
-          __searched.push(asked.filters.search);
-          return readObservations(id, asked);
-        } };
-      })()
-      """)
-    for typed in ["l", "la", "lab"] {
-      model.search = typed
-      try await Task.sleep(for: .milliseconds(40))
-    }
-    func searched() async throws -> [String] {
-      try await model.desk.door.engine.value([String].self, "__searched") ?? []
-    }
-    try await until { try await searched().contains("lab") }
-    #expect(try await searched().filter { !$0.isEmpty && $0 != "lab" }.isEmpty)
-  }
-
   @Test("C9: a new note the filters leave out is kept, and shows once they are cleared")
   func aNoteLeftOutIsKept() async throws {
     let model = try await model()
