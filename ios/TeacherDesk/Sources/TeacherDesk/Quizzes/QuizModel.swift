@@ -42,6 +42,8 @@ final class QuizModel {
   let talking: Talking
   let boxes = SavedBoxes<QuizBox>()
   @ObservationIgnored private var turn: Task<Void, Never>?
+  /// How much of what was pressed is still to be done.
+  @ObservationIgnored private var waiting = 0
 
   private static let again = Duration.seconds(120)
 
@@ -148,9 +150,11 @@ final class QuizModel {
 
   func inTurn(_ work: @escaping @MainActor () async -> Void) {
     let last = turn
+    waiting += 1
     turn = Task {
       await last?.value
       await work()
+      waiting -= 1
     }
   }
 
@@ -210,11 +214,41 @@ final class QuizModel {
     }
   }
 
+  // MARK: Keys
+
+  /// Whom the last press led to, once they are here. A key typed fast is for them, not for the one still on screen.
+  private var reached: Rules.StudentShown? {
+    guard page?.view == .student, let student = page?.student else { return nil }
+    return asked.student == nil || asked.student == student.id ? student : nil
+  }
+
+  private func show(_ student: Door.StudentId) async {
+    await boxes.finish()
+    let was = asked
+    (asked.view, asked.student, asked.tryPicked) = (.student, student, 0)
+    if asked != was { try? await read() }
+  }
+
+  /// ↑ and ↓, over the students.
+  func move(_ by: Int) {
+    inTurn { [self] in
+      guard let student = reached, let picks = page?.picks,
+        let at = picks.firstIndex(where: { $0.id == student.id.rawValue }), picks.indices.contains(at + by)
+      else { return }
+      await show(Door.StudentId(rawValue: picks[at + by].id))
+    }
+  }
+
   /// C and I mark a Complete/Incomplete quiz, and go on to the next student not marked. False where they do nothing.
   func mark(_ isComplete: Bool) -> Bool {
-    guard page?.view == .student, let student = page?.student, let next = student.afterMark else { return false }
-    act(on: student.id) { try await $0.quizMarkPicked($1, isComplete: isComplete) }
-    open(next)
+    guard page?.view == .student, waiting > 0 || page?.student?.afterMark != nil else { return false }
+    inTurn { [self] in
+      guard let student = reached, let next = student.afterMark else { return }
+      await boxes.finish()
+      let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: await now())
+      try? await doNow { try await $0.quizMarkPicked(cell, isComplete: isComplete) }
+      await show(next)
+    }
     return true
   }
 

@@ -227,6 +227,10 @@ private struct QuizPicks: View {
   }
 
   private func move(_ by: Int) -> KeyPress.Result {
+    if page.view == .student {
+      model.move(by)
+      return .handled
+    }
     guard let now = page.picks.firstIndex(where: { $0.id == open }), page.picks.indices.contains(now + by)
     else { return .ignored }
     press(page.picks[now + by].id)

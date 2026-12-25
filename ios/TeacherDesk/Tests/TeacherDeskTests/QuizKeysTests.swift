@@ -12,7 +12,8 @@ struct QuizKeysTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
 
-  // N6, N13: after a press on a name, ↓ opens the next student, and C marks that one Complete.
+  // N6, N13: after a press on a name, ↓ opens the next student, C marks that one Complete, and C again marks the one it
+  // went on to. As fast as fingers go: before the page has shown any of it.
   @Test func arrowsMoveThroughTheNamesAndCMarksComplete() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let (door, classId) = (desk.door, try #require(desk.classId))
@@ -33,14 +34,17 @@ struct QuizKeysTests {
         classId: classId, studentId: Door.StudentId(rawValue: picks[at].id), assessmentId: work.id)
       return try await door.readMark(cell).complete
     }
-    var unmarked: Int?
+    var (unmarked, next): (Int?, Int?) = (nil, nil)
     // C marks only one who sent it.
     for each in picks.indices.dropFirst() where unmarked == nil {
       let id = Door.StudentId(rawValue: picks[each].id)
       let shown = try await door.rules.readQuizPage(classId, assessmentId: work.id, asked: asked(id))?.student
-      if shown?.afterMark != nil, try await mark(each) == nil { unmarked = each }
+      guard let after = shown?.afterMark, try await mark(each) == nil else { continue }
+      (unmarked, next) = (each, picks.firstIndex { $0.id == after.rawValue })
     }
-    let at = try #require(unmarked)
+    let (at, then) = (try #require(unmarked), try #require(next))
+    let was = try await (mark(at - 1), mark(then))
+    try #require(then != at && then != at - 1 && was.1 == nil)
     // A name is one button with its figure.
     var before = ""
     try await until {
@@ -48,11 +52,15 @@ struct QuizKeysTests {
       return !before.isEmpty
     }
     try page.press(before)
-    try await Task.sleep(for: .milliseconds(300))
+    try await until { page.window.firstResponder !== page.window }
     try page.key("\u{F701}", 125)
-    try await Task.sleep(for: .milliseconds(300))
     try page.key("c", 8)
-    try await until { try await mark(at) == true }
+    try page.key("c", 8)
+    try await until {
+      let now = try await [mark(at), mark(then)]
+      return now == [true, true]
+    }
+    #expect(try await mark(at - 1) == was.0)
 
     // N12: pressed again, it comes off. On a page opened at that student: the one before has a Complete of their own.
     let link = QuizLink(classId: classId, id: work.id, student: Door.StudentId(rawValue: picks[at].id))
