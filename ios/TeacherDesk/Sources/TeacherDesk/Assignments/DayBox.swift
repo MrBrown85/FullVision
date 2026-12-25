@@ -76,6 +76,7 @@ struct DayBox: View {
         // Not held to `first`: AppKit would make a day before it into that day, and it would be saved.
         picker
           .focused($isIn)
+          .modifier(StepsByDay(isIn: isIn, day: $typed))
           .onSubmit(end)
         if canClear, !isField || isOver || isIn {
           Button("\(Shared.remove) \(name)", systemImage: "xmark.circle.fill") {
@@ -114,6 +115,36 @@ struct DayBox: View {
   }
 }
 
+/// ↑ and ↓ in a day go to the day after and the day before. The Mac's own change the part the keyboard is in, and that is
+/// the year as the box is come to, so one press moved a piece by a year.
+private struct StepsByDay: ViewModifier {
+  let isIn: Bool
+  @Binding var day: Date
+  @State private var watch: Any?
+
+  func body(content: Content) -> some View {
+    content
+      .onChange(of: isIn, initial: true) {
+        end()
+        guard isIn else { return }
+        watch = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+          guard let step = [126: 1, 125: -1][event.keyCode], event.window?.firstResponder is NSDatePicker,
+            event.modifierFlags.isDisjoint(with: [.command, .option, .control]),
+            let next = Calendar(identifier: .gregorian).date(byAdding: .day, value: step, to: day)
+          else { return event }
+          day = next
+          return nil
+        }
+      }
+      .onDisappear(perform: end)
+  }
+
+  private func end() {
+    if let watch { NSEvent.removeMonitor(watch) }
+    watch = nil
+  }
+}
+
 /// A day still to be given. ✓, Return, or leaving the box once a day is chosen gives it. Escape and × give none, and so
 /// does leaving it as it opened.
 struct GiveDay: View {
@@ -137,6 +168,7 @@ struct GiveDay: View {
       DatePicker(name, selection: $date, in: (Day.date(first) ?? .distantPast)..., displayedComponents: .date)
         .labelsHidden()
         .focused($at, equals: .day)
+        .modifier(StepsByDay(isIn: at == .day, day: $date))
         .onSubmit { end(true) }
       Button(name, systemImage: "checkmark") { end(true) }.labelStyle(.iconOnly).focused($at, equals: .yes)
       Button(Shared.cancel, systemImage: "xmark") { end(false) }.labelStyle(.iconOnly).focused($at, equals: .no)
