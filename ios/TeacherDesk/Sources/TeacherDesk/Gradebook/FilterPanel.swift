@@ -20,7 +20,7 @@ struct FilterButton: View {
         .imageScale(.large)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Rules.GradebookLabels.filter)
     .accessibilityLabel(Rules.GradebookLabels.filter)
     .popover(item: $lists, attachmentAnchor: .rect(.rect(Self.box)), arrowEdge: .bottom) { now in
@@ -124,7 +124,7 @@ private struct FilterPanel: View {
         Text(name).lineLimit(1)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
     .tag(choice)
   }
 

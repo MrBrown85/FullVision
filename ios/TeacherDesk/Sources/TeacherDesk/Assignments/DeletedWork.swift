@@ -8,7 +8,7 @@ private typealias Labels = Rules.AssignmentsLabels
 struct DeletedWork: View {
   let classId: Door.ClassId
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var lines: [Line] = []
   /// Said in place of the rows.
   @State private var says = Labels.loading
@@ -62,7 +62,7 @@ struct DeletedWork: View {
               Spacer(minLength: Look.space3)
               if line.canGoForever {
                 Button(Labels.deleteForever, role: .destructive) { ask(line) }
-                  .buttonStyle(.plain)
+                  .buttonStyle(.bare)
                   .font(.system(size: Look.textSm, weight: .semibold))
                   .foregroundStyle(Look.danger)
                   .accessibilityLabel("\(Labels.deleteForever): \(line.title)")

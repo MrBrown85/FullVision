@@ -54,10 +54,10 @@ struct GraderSheet: View {
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { dismiss() }
     .modifier(AsksFirst(asked: asked))
-    .sheet(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
-    .sheet(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
-    .sheet(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
-    .sheet(
+    .box(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
+    .box(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
+    .box(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
+    .box(
       isPresented: Binding {
         grader.editingRubric != nil
       } set: {
@@ -96,7 +96,7 @@ struct GraderSheet: View {
       .contentMargins(.bottom, covered, for: .scrollContent)
       .onChange(of: grader.shown.cell) { scroll.scrollTo(Self.top, anchor: .top) }
       .onChange(of: focus) {
-        withAnimation(.easeOut(duration: Look.motionFast)) {
+        withAnimation(Look.easeOut(Look.motionFast)) {
           switch focus {
           case .card(let row): scroll.scrollTo(row)
           case .line: scroll.scrollTo(focus)
@@ -181,7 +181,7 @@ private struct GraderTop: View {
   private var canFloat: Bool { grader.work.isBeside && !grader.work.edge.isStacked }
 
   private var more: some View {
-    Menu {
+    HouseMenu {
       if grader.shown.offersLevelWords {
         Toggle(
           Labels.levelWords, systemImage: "text.below.rectangle",
@@ -212,6 +212,8 @@ private struct GraderTop: View {
     } label: {
       Text(Image(systemName: "ellipsis"))
     }
+    .redLines(Labels.unsubmit)
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)

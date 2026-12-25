@@ -55,15 +55,7 @@ extension PageInWindow {
   }
 
   /// Picks one part of a row of choices.
-  func pick(_ choice: String) throws {
-    for row in all(NSSegmentedControl.self) {
-      guard let at = (0..<row.segmentCount).first(where: { row.label(forSegment: $0) == choice }) else { continue }
-      row.selectedSegment = at
-      row.sendAction(row.action, to: row.target)
-      return
-    }
-    Issue.record("There is no \(choice) in \(all(NSSegmentedControl.self).map { $0.label(forSegment: 0) ?? "" })")
-  }
+  func pick(_ choice: String) throws { try spoken.press(choice) }
 
   /// Chooses a line from the first menu that has it.
   func choose(_ line: String, at place: Int = 0) throws {

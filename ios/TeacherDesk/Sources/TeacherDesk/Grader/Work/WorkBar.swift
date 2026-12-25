@@ -44,7 +44,7 @@ struct WorkBar: View {
   /// New and First, while a second try is in.
   @ViewBuilder private var versions: some View {
     if !side.versions.isEmpty {
-      Picker(
+      Segments(
         Labels.version,
         selection: Binding {
           side.isFirst
@@ -54,7 +54,6 @@ struct WorkBar: View {
       ) {
         ForEach(side.versions, id: \.isFirst) { Text($0.name).tag($0.isFirst) }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }
@@ -62,7 +61,7 @@ struct WorkBar: View {
 
   @ViewBuilder private func sizes(hasWords: Bool) -> some View {
     if let laid = look.laid {
-      Picker(
+      Segments(
         Labels.fit,
         selection: Binding {
           laid.fit
@@ -78,13 +77,12 @@ struct WorkBar: View {
           .help(each.name)
         }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       ControlGroup {
         Button(Labels.zoomOut, systemImage: "minus") { look.zoom(isIn: false) }
           .disabled(!laid.canZoomOut).help(Labels.zoomOut)
-        Menu("\(Int(laid.zoom))%") {
+        HouseMenu("\(Int(laid.zoom))%") {
           ForEach(laid.choices, id: \.id) { choice in
             if choice.id == laid.choices.first(where: { $0.id.first?.isNumber == true })?.id { Divider() }
             Toggle(
@@ -127,7 +125,7 @@ struct WorkBar: View {
     ) {
       if hasWords { Label(name, systemImage: icon) } else { Image(systemName: icon) }
     }
-    .toggleStyle(.button)
+    .toggleStyle(.housePress)
     .tint(Look.active)
     .help(name)
     .accessibilityLabel(name)
@@ -198,7 +196,7 @@ private struct MarkTray: View {
   }
 
   private func tools(hasWords: Bool) -> some View {
-    Picker(
+    Segments(
       Labels.markTool,
       selection: Binding {
         look.tool
@@ -214,7 +212,6 @@ private struct MarkTray: View {
         .help(each.name)
       }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
@@ -230,7 +227,7 @@ private struct MarkTray: View {
             .overlay { if look.ink == each.ink { Circle().strokeBorder(Look.text, lineWidth: 2) } }
             .contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(each.name)
         .accessibilityLabel(each.name)
         .accessibilityAddTraits(look.ink == each.ink ? .isSelected : [])

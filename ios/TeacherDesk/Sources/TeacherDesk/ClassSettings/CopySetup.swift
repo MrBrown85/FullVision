@@ -132,7 +132,7 @@ final class CopySetupModel {
 
 struct CopySetupSheet: View {
   @State var model: CopySetupModel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
@@ -180,11 +180,10 @@ private struct CopyChoices: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      Picker(Labels.direction, selection: $model.way) {
+      Segments(Labels.direction, selection: $model.way) {
         Text(Labels.copyToOthers).tag(CopyStart.Way.to)
         Text(Labels.importFrom).tag(CopyStart.Way.from)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       Text(model.way == .to ? "Copy \(model.name)’s Setup Into" : "Import Into \(model.name) From").fontWeight(.medium)
@@ -212,7 +211,7 @@ private struct CopyChoices: View {
         }
       }
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .frame(maxWidth: .infinity, alignment: .leading)
     .onChange(of: model.from) { Task { await model.readParts() } }
   }
@@ -284,7 +283,7 @@ private struct CopyReview: View {
   }
 
   private func whereTo(_ plan: Rules.CopyPlan, _ work: Rules.WorkToMove) -> some View {
-    Picker(
+    HousePicker(
       work.says,
       selection: Binding {
         work.to

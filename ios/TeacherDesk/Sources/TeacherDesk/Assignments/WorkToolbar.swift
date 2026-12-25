@@ -22,17 +22,20 @@ struct WorkToolbar: View {
         if desk.isListAway || !desk.isListOpen { ClassMenu(classId: model.classId).fixedSize() }
         if let sections = page?.sections, !sections.isEmpty { SectionSwitch(sections: sections, chosen: model.classId) }
         ViewSwitch(view: view, isNarrow: isNarrow)
-        searchBox
-        if let page { WorkFilter(page: page, model: model).focused($isOnFilter) }
+        // Filter is the end of the search box.
+        searchBox.overlay(alignment: .trailing) {
+          if let page { WorkFilter(page: page, model: model).focused($isOnFilter) }
+        }
         if view == .assess, let show = page?.list.show { WorkShowControl(show: show, model: model) }
         HStack(spacing: Look.space2) {
-          FilterChips(chips: chips) { isOnFilter = true }
+          if !chips.isEmpty { FilterChips(chips: chips) { isOnFilter = true } }
           if view == .assess, model.student != nil {
             Button(Labels.showAllStudents) { model.change { try await $0.pickStudent($1, student: nil) } }.fixedSize()
           }
           more
           MakeWork(model: model)
         }
+        .frame(maxWidth: .infinity, alignment: .trailing)
       }
       .frame(minHeight: 26)
     }
@@ -45,8 +48,8 @@ struct WorkToolbar: View {
 
   private var searchBox: some View {
     TextField(Labels.search, text: $search)
-      .textFieldStyle(.roundedBorder)
-      .frame(width: 220)
+      .textFieldStyle(.search(button: 26))
+      .frame(width: 212)
       .focused($isSearching)
       .onExitCommand { search = "" }
       .accessibilityLabel(Labels.searchLabel)
@@ -57,9 +60,9 @@ struct WorkToolbar: View {
             isSearching = true
           }
           .labelStyle(.iconOnly)
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .foregroundStyle(Look.text3)
-          .padding(.trailing, 6)
+          .padding(.trailing, 34)
         }
       }
       // It waits for typing to rest, and the box keeps its words.
@@ -89,7 +92,7 @@ struct WorkToolbar: View {
   }
 
   private var more: some View {
-    Menu {
+    HouseMenu {
       if view == .assess, page?.list.mayExpand == true {
         Button(Labels.expandAll, systemImage: "rectangle.expand.vertical") { model.expand(true) }
       }
@@ -103,6 +106,7 @@ struct WorkToolbar: View {
     } label: {
       Text(Image(systemName: "ellipsis"))
     }
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)
@@ -120,18 +124,23 @@ private struct MakeWork: View {
     if let list, list.mayMake {
       Group {
         if list.mayMakeQuiz || hasOthers {
-          Menu("+ \(Labels.makeAssessment)") {
-            if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
-            if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
-          } primaryAction: {
-            make()
+          HStack(spacing: 0) {
+            Button("+ \(Labels.makeAssessment)", action: make)
+            Look.onFill.opacity(0.35).frame(width: 1, height: Look.controlH)
+            HouseMenu {
+              if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
+              if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
+            } label: {
+              Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+            }
+            .menuKind(.main).menuIndicator(.hidden).accessibilityLabel(Labels.waysToAdd)
           }
-          .menuStyle(.button)
+          .background(Look.activeFill, in: .rect(cornerRadius: Look.radiusSm))
         } else {
           Button("+ \(Labels.makeAssessment)", action: make)
         }
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
       .fixedSize()
     }
   }
@@ -144,7 +153,7 @@ private struct SectionSwitch: View {
   @Environment(Desk.self) private var desk
 
   var body: some View {
-    Picker(
+    Segments(
       Labels.sections,
       selection: Binding {
         chosen
@@ -154,7 +163,6 @@ private struct SectionSwitch: View {
     ) {
       ForEach(sections) { Text($0.shortName).tag($0.id).help($0.name) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
@@ -172,65 +180,64 @@ private struct ViewSwitch: View {
     } set: { next in
       if next != view { Task { try? await desk.door.setAssignView(next) } }
     }
-    let choices = Picker(Labels.view, selection: chosen) {
+    let choices = Group {
       Text(Labels.assess).tag(Door.AssignView.assess)
       Text(Labels.calendar).tag(Door.AssignView.calendar)
       Text(Labels.bulkEdit).tag(Door.AssignView.bulk)
     }
+    Group {
+      if isNarrow {
+        HousePicker(Labels.view, selection: chosen) { choices }
+      } else {
+        Segments(Labels.view, selection: chosen) { choices }
+      }
+    }
     .labelsHidden()
     .fixedSize()
-    if isNarrow { choices.pickerStyle(.menu) } else { choices.pickerStyle(.segmented) }
   }
 }
 
-/// All, and each kind of work with something in it. The one that is on, pressed again, goes back to All.
+/// All, and each kind of work with something in it. The one that is on, pressed again, goes back to All. The pointer on
+/// one shows its work before it is pressed.
 private struct WorkShowControl: View {
   let show: Rules.WorkShowBar
   let model: AssignmentsModel
-  @FocusState private var focused: Rules.WorkShow?
   @State private var over: Rules.WorkShow?
 
   var body: some View {
-    HStack(spacing: Look.space1) {
+    Segments(
+      Labels.show,
+      selection: Binding {
+        show.chosen
+      } set: { chosen in
+        over = nil
+        model.change { try await $0.pressShow($1, show: chosen) }
+      }
+    ) {
       ForEach(show.choices) { choice in
-        Toggle(
-          isOn: Binding {
-            choice.id == show.chosen
-          } set: { _ in
-            over = nil
-            model.change { try await $0.pressShow($1, show: choice.id) }
-          }
-        ) {
-          HStack(spacing: 6) {
-            Text(choice.name)
-            if let count = choice.count, count > 0 { badge(Int(count), isAmber: choice.id == .toReturn) }
+        HStack(spacing: 6) {
+          Text(choice.name)
+          if let count = choice.count, count > 0 {
+            SegmentCount(count: Int(count), tone: choice.id == .toReturn ? .amber : .blue, holdsTwo: true)
           }
         }
-        .toggleStyle(.button)
-        .help(choice.tip)
-        .focused($focused, equals: choice.id)
+        // The whole of the choice, not its words alone.
+        .padding(.horizontal, Look.space3)
+        .frame(maxHeight: .infinity)
+        .contentShape(.rect)
         .onHover { over = $0 ? choice.id : over == choice.id ? nil : over }
+        .padding(.horizontal, -Look.space3)
+        .help(choice.tip)
+        .tag(choice.id)
       }
     }
-    .onChange(of: focused) { over = focused }
+    .labelsHidden()
+    .fixedSize()
     .task(id: over) {
       try? await Task.sleep(for: .milliseconds(over == nil ? 0 : 120))
       guard !Task.isCancelled else { return }
       model.preview = over == .all || over == show.chosen ? nil : over
     }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Labels.show)
-  }
-
-  private func badge(_ count: Int, isAmber: Bool) -> some View {
-    Text("\(count)")
-      .font(.system(size: Look.textXs, weight: .bold))
-      .monospacedDigit()
-      .foregroundStyle(isAmber ? Look.demoPillText : Look.onFill)
-      .padding(.horizontal, 5)
-      // Room for two figures, so 9 going to 10 moves nothing.
-      .frame(minWidth: 24, minHeight: 18)
-      .background(isAmber ? Look.demoPillBg : Look.activeFill, in: .capsule)
   }
 }
 
@@ -244,12 +251,13 @@ private struct WorkFilter: View {
     Button {
       isOpen.toggle()
     } label: {
-      Image(systemName: "line.3.horizontal.decrease.circle" + (page.hasFilters ? ".fill" : ""))
+      Image(systemName: "line.3.horizontal.decrease")
+        .font(.system(size: Look.textBase, weight: .medium))
         .foregroundStyle(page.hasFilters ? Look.active : Look.text2)
-        .imageScale(.large)
+        .frame(width: 32, height: Look.controlH)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.filter)
     .accessibilityLabel(Labels.filterLabel)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) { panel }
@@ -293,6 +301,6 @@ private struct WorkFilter: View {
         press()
       }, label: name
     )
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 }

@@ -39,7 +39,7 @@ struct ScaleRuler: View {
     .frame(height: top + 82)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = max($0, 1) }
     .coordinateSpace(.named(space))
-    .animation(model.preset == nil || isStill ? nil : .easeOut(duration: 0.2), value: ruler)
+    .animation(model.preset == nil || isStill ? nil : Look.motionEase(0.2), value: ruler)
     .padding(.horizontal, 18)
     .padding(.vertical, Look.space2)
     .overlay {
@@ -139,7 +139,7 @@ struct ScaleRuler: View {
       .gesture(
         DragGesture(minimumDistance: 2).onChanged { pull = (grip.key, max(-8, min(8, $0.translation.width / 4))) }
           .onEnded { _ in
-            withAnimation(isStill ? nil : .spring(duration: 0.3)) { pull = nil }
+            withAnimation(isStill ? nil : Look.motionEase(Look.motionBase)) { pull = nil }
             onLocked()
           },
         isEnabled: !isEditing
@@ -181,7 +181,7 @@ struct ScaleRuler: View {
             .strokeBorder(Look.text3, style: StrokeStyle(lineWidth: 1, dash: [3]))
         }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(ghost.back)
     .accessibilityLabel(ghost.back)
     .position(x: x(ghost.percent), y: ghost.isStart ? top + 50 : down + 10)

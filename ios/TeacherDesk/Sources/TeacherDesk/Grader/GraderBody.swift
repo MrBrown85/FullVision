@@ -55,7 +55,7 @@ struct GraderBody: View {
 
   /// The time of year, where a rubric has its name.
   @ViewBuilder private func windows(_ benchmark: Rules.GraderBenchmark) -> some View {
-    Picker(
+    Segments(
       Labels.benchmarkWindow,
       selection: Binding {
         benchmark.window
@@ -65,7 +65,6 @@ struct GraderBody: View {
     ) {
       ForEach(benchmark.windows, id: \.key) { Text($0.name).tag($0.key) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
     Text(Labels.noGrade).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
@@ -123,7 +122,7 @@ private struct FadesToNext: ViewModifier {
     content.phaseAnimator([1.0, 0], trigger: cell) {
       $0.opacity($1)
     } animation: {
-      $0 == 1 ? .easeOut(duration: Look.motionFast) : nil
+      $0 == 1 ? Look.easeOut(Look.motionFast) : nil
     }
   }
 }

@@ -42,7 +42,7 @@ struct BuilderView: View {
       problem(model.now?.questions)
       foot
     }
-    .animation(isStill ? nil : .easeOut(duration: 0.2), value: model.draft.cards.map(\.key))
+    .animation(isStill ? nil : Look.motionEase(0.2), value: model.draft.cards.map(\.key))
     .reads(model.asked) { try await model.read() }
     .onChange(of: model.goTo) {
       if let box = model.goTo { (focus, model.goTo) = (box, nil) }
@@ -67,7 +67,7 @@ struct BuilderView: View {
       if let keys { NSEvent.removeMonitor(keys) }
       keys = nil
     }
-    .sheet(isPresented: $isPreviewing) { BuilderPreview(model: model) }
+    .box(isPresented: $isPreviewing) { BuilderPreview(model: model) }
   }
 
   @ViewBuilder private func problem(_ words: String?) -> some View {
@@ -80,7 +80,7 @@ struct BuilderView: View {
   ) -> some View {
     TextField(name, text: $model.draft[dynamicMember: of].cut(to: most), prompt: Text(name))
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused($focus, equals: BuilderModel.Box(key: "", name: box))
       .onSubmit(onEnter)
   }
@@ -93,10 +93,10 @@ struct BuilderView: View {
       Spacer(minLength: 0)
       Button(Rules.ClassSettingsLabels.cancel) { Task { await model.cancel() } }
       if model.draft.wasOn {
-        Button(Labels.save) { save(true) }.buttonStyle(.borderedProminent)
+        Button(Labels.save) { save(true) }.buttonStyle(.main)
       } else {
         Button(Labels.saveOff) { save(false) }
-        Button(Labels.saveOn) { save(true) }.buttonStyle(.borderedProminent)
+        Button(Labels.saveOn) { save(true) }.buttonStyle(.main)
       }
     }
     .disabled(model.isSaving)
@@ -144,7 +144,7 @@ private struct AddBetween: View {
       Button("+ \(Labels.addAHeading)") { Task { await model.press(.add, at, kind: .section) } }
       VStack { Divider() }
     }
-    .buttonStyle(.link)
+    .buttonStyle(.blueWords)
     .font(.system(size: Look.textSm))
     .frame(height: 20)
     .opacity(isOver ? 1 : 0)
@@ -173,7 +173,7 @@ extension BuilderModel {
 private struct BuilderPreview: View {
   let model: BuilderModel
   @State private var questions: [Door.ReflectQuestion] = []
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {

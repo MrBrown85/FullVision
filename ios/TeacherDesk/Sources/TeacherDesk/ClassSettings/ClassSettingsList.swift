@@ -49,7 +49,7 @@ struct ClassSettingsList: View {
         Spacer()
         Button(Labels.restore) { isRestoring = true }
       }
-      .buttonStyle(.link)
+      .buttonStyle(.blueWords)
       .font(.system(size: Look.textSm))
       .foregroundStyle(Look.link)
       .padding(.horizontal, Look.space4)
@@ -58,7 +58,7 @@ struct ClassSettingsList: View {
     .task(id: desk.version) {
       if let now = try? await desk.door.rules.readClassRows(), !Task.isCancelled, rows != now { rows = now }
     }
-    .sheet(isPresented: $isRestoring) { RestoreClass(desk: desk) }
+    .box(isPresented: $isRestoring) { RestoreClass(desk: desk) }
   }
 
   private func row(_ row: Rules.ClassRow) -> some View {
@@ -92,7 +92,7 @@ struct ClassSettingsMenu: View {
     } set: {
       desk.place = .classSettings($0, tab: tab)
     }
-    Picker(Labels.classes, selection: chosen) {
+    HousePicker(Labels.classes, selection: chosen) {
       ForEach(rows, id: \.details.id) { row in
         Text([row.details.block, row.details.name].filter { !$0.isEmpty }.joined(separator: " · "))
           .tag(row.details.id)

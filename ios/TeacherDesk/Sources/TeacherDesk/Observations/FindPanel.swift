@@ -27,7 +27,7 @@ struct FindPanel: View {
   var body: some View {
     VStack(spacing: 0) {
       TextField("\(Labels.searchTags)…", text: $typed)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .accessibilityLabel(Labels.searchTags)
         .padding(Look.space2)
       list.reads(Asked(typed: typed, version: model.desk.version)) {
@@ -112,7 +112,7 @@ struct FindPanel: View {
         Text(name).lineLimit(1)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
     .tag(choice)
   }
 
@@ -160,7 +160,7 @@ struct DayPicked: View {
           pick($0 ? max(Date.now.formatted(Self.written), first) : "")
         }
       )
-      .toggleStyle(.checkbox)
+      .toggleStyle(.houseTick)
       .fixedSize()
       Spacer(minLength: 0)
       if let date = try? Self.written.parse(day) {

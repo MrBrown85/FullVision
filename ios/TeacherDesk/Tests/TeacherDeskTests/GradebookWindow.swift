@@ -56,10 +56,10 @@ final class GradebookWindow {
   var search: NSTextField? { all(NSTextField.self).first { $0.placeholderString == Rules.GradebookLabels.search } }
   /// The student list.
   var names: NSTableView? { all(NSTableView.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
-  private var views: NSSegmentedControl? { all(NSSegmentedControl.self).first { $0.label(forSegment: 0) == "Scores" } }
   func show(_ view: Rules.View) {
-    views?.selectedSegment = view == .scores ? 0 : 1
-    views?.sendAction(views?.action, to: views?.target)
+    #expect(throws: Never.self) {
+      try SpokenWindow(reading: window).press(view == .scores ? "Scores" : "Competencies")
+    }
   }
 
   /// Puts the keyboard in the search box, when no other window has it.
@@ -122,8 +122,8 @@ final class GradebookWindow {
     guard let content = window.contentView else { return [] }
     return rings(content).map { $0.convert($0.bounds, to: nil) }.filter { $0.minX > 250 }
   }
-  /// The Filter button, just right of the search box.
-  var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<20).contains($0.minX - bar.maxX) } }
+  /// The Filter button, just right of the search box, which keeps room for its × after the words.
+  var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<44).contains($0.minX - bar.maxX) } }
   /// The toolbar's own buttons, a line at a time: Show's, then + New Assessment.
   var buttonsInBar: [NSRect] {
     let top = grid.map { $0.convert($0.bounds, to: nil).maxY } ?? 0

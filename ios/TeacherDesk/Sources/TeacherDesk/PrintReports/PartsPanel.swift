@@ -40,7 +40,7 @@ struct PartsPanel: View {
   }
 
   private var setup: some View {
-    Menu {
+    HouseMenu {
       ForEach(panel.setups, id: \.id) { one in
         Button {
           model.does("startFrom", one.id)
@@ -58,7 +58,7 @@ struct PartsPanel: View {
   @ViewBuilder private var scope: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       Text(Labels.changesApplyTo).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
-      Picker(
+      Segments(
         Labels.changesApplyTo,
         selection: Binding {
           panel.isForStudent
@@ -69,7 +69,6 @@ struct PartsPanel: View {
         Text(Labels.wholeClass).tag(false)
         if !panel.studentName.isEmpty { Text(panel.studentName).tag(true) }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
     }
     if !panel.ownChanges.isEmpty {
@@ -96,7 +95,7 @@ struct PartsPanel: View {
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(.isHeader)
     .accessibilityValue(isFolded ? "collapsed" : "expanded")
     if !isFolded { inside() }
@@ -129,7 +128,7 @@ struct PartsPanel: View {
   private var feedback: some View {
     ForEach(panel.feedback, id: \.key) { card in
       HStack {
-        Button(card.name) { model.does("findPart", "feedback") }.buttonStyle(.plain).help(PrintWords.showTip)
+        Button(card.name) { model.does("findPart", "feedback") }.buttonStyle(.bare).help(PrintWords.showTip)
         Spacer()
         OnOff(name: card.name, isOn: card.isOn) { model.does("turnFeedback", card.key.rawValue, "\($0)") }
       }
@@ -155,7 +154,7 @@ private struct OnOff: View {
   let turn: (Bool) -> Void
 
   var body: some View {
-    Toggle(name, isOn: Binding(get: { isOn }, set: turn)).labelsHidden().toggleStyle(.switch).controlSize(.mini)
+    Toggle(name, isOn: Binding(get: { isOn }, set: turn)).labelsHidden().toggleStyle(.houseSwitch).controlSize(.mini)
   }
 }
 
@@ -203,7 +202,7 @@ private struct PartRow: View {
             }
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(!isOn ? PrintWords.addTip : opens ? "" : PrintWords.showTip)
           note
         }
@@ -298,7 +297,7 @@ private struct PartOptions: View {
                 model.does("turnOption", key, option.key, "\($0)")
               }
             )
-            .toggleStyle(.button)
+            .toggleStyle(.housePress)
           }
         }
       }
@@ -316,7 +315,7 @@ private struct PartOptions: View {
     if option.kind == .choice {
       VStack(alignment: .leading, spacing: 2) {
         Text(option.name).foregroundStyle(Look.text2)
-        Picker(
+        HousePicker(
           option.name,
           selection: Binding {
             option.value
@@ -324,7 +323,6 @@ private struct PartOptions: View {
             model.does("chooseOption", key, option.key, $0)
           }
         ) { ForEach(option.choices, id: \.id) { Text($0.name).tag($0.id) } }
-        .pickerStyle(.menu)
         .labelsHidden()
       }
     } else {
@@ -333,13 +331,16 @@ private struct PartOptions: View {
   }
 
   private func stepper(_ lines: Rules.LinesShown) -> some View {
-    Stepper(
-      "\(lines.name): \(Int(lines.now))",
-      value: Binding {
-        lines.now
-      } set: {
-        model.does("setLines", key, "\(Int($0))")
-      }, in: lines.least...lines.most)
+    HStack(spacing: Look.space2) {
+      Text(lines.name)
+      HouseStepper(name: "\(lines.name): \(Int(lines.now))", isLeast: lines.now <= lines.least) {
+        if lines.now < lines.most { model.does("setLines", key, "\(Int(lines.now + 1))") }
+      } less: {
+        model.does("setLines", key, "\(Int(max(lines.least, lines.now - 1)))")
+      } middle: {
+        Text("\(Int(lines.now))").frame(width: 40)
+      }
+    }
   }
 }
 
@@ -371,6 +372,7 @@ private struct TypedOption: View {
             }
           )
           .labelsHidden()
+          .toggleStyle(.houseTick)
           if let day = try? Self.day.parse(option.value) {
             DatePicker(
               option.name, selection: Binding(get: { day }, set: { save($0.formatted(Self.day)) }),
@@ -383,7 +385,7 @@ private struct TypedOption: View {
         TextField(option.name, text: $text, axis: option.kind == .longWords ? .vertical : .horizontal)
           .labelsHidden()
           .lineLimit(option.kind == .longWords ? 4...10 : 1...1)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.house)
           .focused($hasKeyboard)
           .onSubmit { if option.kind != .longWords { end() } }
           .onChange(of: hasKeyboard) { was, now in if was, !now { end() } }

@@ -113,7 +113,7 @@ struct Sidebar: View {
   private func top(_ classId: Door.ClassId) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       ClassMenu(classId: classId).buttonSizing(.flexible)
-      TextField("Search Students", text: $typed).textFieldStyle(.roundedBorder)
+      TextField("Search Students", text: $typed).textFieldStyle(.search)
       Group {
         HStack {
           OrderMenu(classId: classId, order: roster.order)
@@ -148,7 +148,7 @@ struct ClassMenu: View {
   let classId: Door.ClassId
 
   var body: some View {
-    Picker(
+    HousePicker(
       "Class",
       selection: Binding {
         classId
@@ -173,7 +173,6 @@ private struct StudentRow: View {
   /// Beside Observations, how long since they were last observed, in place of the grade.
   var isBesideNotes = false
   var observed: Rules.LastObserved?
-  @Environment(Desk.self) private var desk
 
   var body: some View {
     HStack(spacing: Look.space2) {
@@ -206,8 +205,6 @@ private struct StudentRow: View {
       }
     }
     .padding(.vertical, 2)
-    .background(
-      desk.besideQuiz.lit.contains(row.student.id) ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
 
@@ -245,7 +242,7 @@ private struct OverdueOnly: View {
       .background(isOn ? Look.score2 : Look.score2Bg, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
   }
 }
@@ -261,7 +258,7 @@ private struct OrderMenu: View {
     } set: { new in
       Task { try? await desk.door.setRosterOrder(classId, order: new) }
     }
-    Menu {
+    HouseMenu {
       Picker("Sort", selection: chosen) { ForEach(Door.RosterOrder.allCases, id: \.self) { Text(name($0)) } }
         .pickerStyle(.inline)
         .labelsHidden()
@@ -272,7 +269,7 @@ private struct OrderMenu: View {
         Image(systemName: "chevron.down").imageScale(.small)
       }
     }
-    .fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
   }
 
   private func name(_ order: Door.RosterOrder) -> String {
@@ -299,7 +296,7 @@ private struct ShowMenu: View {
     } set: { new in
       Task { try? await desk.door.setRosterShow(classId, show: new) }
     }
-    Menu {
+    HouseMenu {
       Picker("Grades Beside Each Name", selection: chosen) { ForEach(shows, id: \.self) { Text(name($0)) } }
         .pickerStyle(.inline)
     } label: {
@@ -309,7 +306,7 @@ private struct ShowMenu: View {
         Image(systemName: "chevron.down").imageScale(.small)
       }
     }
-    .fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .help("Grades beside each name: \(name(show))")
     .accessibilityLabel("Grades beside each name: \(name(show))")
   }

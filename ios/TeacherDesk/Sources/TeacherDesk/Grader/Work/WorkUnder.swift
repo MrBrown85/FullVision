@@ -12,7 +12,7 @@ struct WhoseWork: View {
 
   var body: some View {
     if let whose = shown.work?.whose, !whose.isEmpty {
-      Picker(
+      Segments(
         Labels.studentWork,
         selection: Binding {
           shown.workCell.studentId
@@ -22,7 +22,6 @@ struct WhoseWork: View {
       ) {
         ForEach(whose, id: \.studentId) { Text($0.name).tag($0.studentId) }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       .frame(maxWidth: .infinity)
@@ -166,7 +165,7 @@ private struct AddWorkCard: View {
       if !said.isEmpty { Text(said).font(.system(size: Look.textSm)).foregroundStyle(Look.danger).spoken(said) }
       if !add.setTo.isEmpty {
         Text(Labels.fromPaper).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
-        Menu(add.setTo) {
+        HouseMenu(add.setTo) {
           ForEach(add.levels, id: \.level) { each in
             Button(each.name) { grader.act(cell) { try await $0.setToPicked($1, level: each.level) } }
           }

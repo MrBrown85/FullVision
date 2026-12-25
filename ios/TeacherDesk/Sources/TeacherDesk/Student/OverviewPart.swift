@@ -49,7 +49,7 @@ struct OverviewPart: View {
             fullScreen()
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
       }
       GradeNowPart(
         overview: tab.overview, picked: model.visit.competency, showMissing: showMissing, showPiece: showPiece,
@@ -208,7 +208,7 @@ struct GradeNowPart: View {
   @ViewBuilder private var missing: some View {
     if overview.missing.count > 0 {
       Button(action: showMissing) { missingTile(Look.noticeText) }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .background(Look.noticeBg, in: .rect(cornerRadius: Look.radius))
     } else {
       missingTile(Look.text2).boxed()

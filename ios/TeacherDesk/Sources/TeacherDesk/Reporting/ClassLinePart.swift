@@ -61,9 +61,9 @@ private struct LineEditor: View {
 
   var body: some View {
     HStack(spacing: Look.space2) {
-      TextField(label, text: $text).labelsHidden().textFieldStyle(.roundedBorder).focused($hasKeyboard).onSubmit(end)
+      TextField(label, text: $text).labelsHidden().textFieldStyle(.house).focused($hasKeyboard).onSubmit(end)
       Button(Shared.cancel, action: close)
-      Button(Labels.saveForClass, action: end).buttonStyle(.borderedProminent)
+      Button(Labels.saveForClass, action: end).buttonStyle(.main)
     }
     .padding(.vertical, 6)
     .onExitCommand(perform: close)
@@ -145,7 +145,7 @@ private struct ClassLineMenu: View {
             model.does { try await $0.lineTicked($1, kind: kind, line: choice.id, isOn: isOn) }
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .focusable()
         .focused($on, equals: "tick \(choice.id)")
         .onKeyPress(keys: [.space, .return]) { _ in
@@ -185,7 +185,7 @@ private struct ClassLineMenu: View {
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .focusable()
     .focused($on, equals: id)
     .onKeyPress(keys: [.space, .return]) { _ in

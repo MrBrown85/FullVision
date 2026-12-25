@@ -72,7 +72,7 @@ final class GraderInWindow {
     return try #require(grader)
   }
 
-  var sheet: NSWindow? { window.attachedSheet }
+  var sheet: NSWindow? { window.over }
 
   /// Waits for all that was asked to be done and on screen.
   func settle() async throws {
@@ -158,7 +158,7 @@ final class GraderInWindow {
   var spoken: SpokenWindow { SpokenWindow(reading: window) }
 
   /// The question over the Grader.
-  var question: SpokenWindow? { sheet?.attachedSheet.map { SpokenWindow(reading: $0) } }
+  var question: SpokenWindow? { sheet?.over.map { SpokenWindow(reading: $0) } }
 
   /// The Grader's menu with this line in it. SwiftUI writes a menu's lines as it is about to show.
   func menu(with line: String) -> NSMenu? { menuButton(with: line)?.menu }

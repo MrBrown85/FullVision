@@ -49,7 +49,7 @@ struct PageStudentsCard: View {
       if model.hasFailed { Button(Rules.ClassSettingsLabels.tryAgain) { Task { await model.readCards() } } }
       if now.locked > 1 { Button(Labels.unlockAll) { model.unlockAll() } }
       if now.hasHandedOut { Button(Labels.newCodes) { make(.codes) } }
-      if !now.make.isEmpty { Button(now.make) { make(.new) }.buttonStyle(.borderedProminent) }
+      if !now.make.isEmpty { Button(now.make) { make(.new) }.buttonStyle(.main) }
     }
     .disabled(model.isBusy)
     if model.held != nil { Button(Labels.printAgain) { Task { await model.printAgain(print) } } }
@@ -62,7 +62,7 @@ struct PageStudentsCard: View {
     let on = isPicking ? .day : now.untilOn
     return HStack(spacing: Look.space2) {
       Text(Labels.worksUntil).fontWeight(.medium)
-      Picker(
+      HousePicker(
         Labels.worksUntil,
         selection: Binding {
           on
@@ -109,7 +109,7 @@ struct PageStudentsCard: View {
         row(line)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func row(_ line: Rules.PageLine) -> some View {
@@ -125,7 +125,7 @@ struct PageStudentsCard: View {
       )
       .labelsHidden()
       Button(line.student.name) { model.opened = model.opened == id ? nil : id }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
         .frame(maxWidth: .infinity, alignment: .leading)
       Text(line.card)
       Text(line.status.words).foregroundStyle(ink(line.status.look))
@@ -133,7 +133,7 @@ struct PageStudentsCard: View {
       if now.mayChange { Text(line.grade) }
       if line.isLocked {
         Button(Labels.unlock) { model.unlock(line.cardId) }
-          .buttonStyle(.link).disabled(model.isBusy).accessibilityLabel("Unlock \(line.student.name)’s Card")
+          .buttonStyle(.blueWords).disabled(model.isBusy).accessibilityLabel("Unlock \(line.student.name)’s Card")
       }
     }
   }
@@ -180,7 +180,7 @@ private struct PickedBar: View {
         card(Labels.replaceAndShow, Labels.aboutReplaceShow, true)
         card(Labels.replaceAndPrint, Labels.aboutReplacePrint, false)
       }
-      Button(Labels.clearSelection) { model.ticked = [] }.buttonStyle(.link)
+      Button(Labels.clearSelection) { model.ticked = [] }.buttonStyle(.blueWords)
     }
     .controlSize(.small)
     .padding(Look.space3)

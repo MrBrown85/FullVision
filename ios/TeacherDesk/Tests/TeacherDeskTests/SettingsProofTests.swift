@@ -41,7 +41,7 @@ struct SettingsProofTests {
       try choices.press("Sign In")
       try await until { page.words.contains { $0.hasPrefix("2 changes have not reached the server.") } }
       try page.press(answer)
-      try await until { page.window.attachedSheet == nil }
+      try await until { page.window.over == nil }
     }
     try await until { desk.phase == .signIn && !desk.isDemo }
   }
@@ -163,7 +163,7 @@ private final class SettingsWindow {
 
   func close() { window.close() }
 
-  var sheet: NSWindow? { window.attachedSheet }
+  var sheet: NSWindow? { window.over }
   var boxes: [NSSecureTextField] { sheet?.contentView?.all(NSSecureTextField.self) ?? [] }
 
   /// Its buttons, down the window. SwiftUI draws them, so each is found by the ring it would have with the keyboard on it.

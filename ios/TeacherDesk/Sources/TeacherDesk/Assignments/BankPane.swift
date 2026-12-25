@@ -39,13 +39,13 @@ struct BankPane: View {
       .font(.system(size: Look.textSm))
       .padding(Look.space4)
       .onChange(of: model.chosen) { (isNaming, isEveryUse) = (false, false) }
-      .sheet(item: $losing) { losing in DeleteRubricBox(classId: model.classId, id: losing.id) { model.delete($0) } }
-      .sheet(isPresented: $isCopying) { CopyRubricBox(model: model, rubricId: chosen.id, name: rubric.name) }
+      .box(item: $losing) { losing in DeleteRubricBox(classId: model.classId, id: losing.id) { model.delete($0) } }
+      .box(isPresented: $isCopying) { CopyRubricBox(model: model, rubricId: chosen.id, name: rubric.name) }
     } else if model.shown?.isEmpty == true {
       VStack(spacing: Look.space3) {
         Text(Labels.noneHere).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
         Button(Labels.newRubric) { if let first = model.starts.first { makeNew(first) } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
         if model.shown?.hasOthers == true { Button(Labels.copyFromOther) { model.showAll(true) } }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -72,14 +72,14 @@ struct BankPane: View {
       Spacer(minLength: 0)
       let isOther = !rubric.copyHere.isEmpty
       if isOther {
-        Button(rubric.copyHere) { model.copyHere() }.buttonStyle(.borderedProminent)
+        Button(rubric.copyHere) { model.copyHere() }.buttonStyle(.main)
       } else {
-        Button(Labels.edit, action: edit).buttonStyle(.borderedProminent)
+        Button(Labels.edit, action: edit).buttonStyle(.main)
       }
       Button(Labels.print) { print(PrintWork(classId: chosen.from, rubricId: chosen.id, isOther: isOther)) }
       if !isOther {
         if model.shown?.hasOthers == true { Button(Labels.copyToClass) { isCopying = true } }
-        Menu {
+        HouseMenu {
           Button(Labels.duplicate) { model.duplicate() }
           Button(Labels.rename) { isNaming = true }
           Divider()
@@ -87,7 +87,8 @@ struct BankPane: View {
         } label: {
           Image(systemName: "ellipsis")
         }
-        .menuStyle(.button).menuIndicator(.hidden).fixedSize()
+        .redLines(Labels.deleteRubric)
+        .menuKind(.more).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel(Labels.moreActions)
       }
     }
@@ -99,7 +100,7 @@ struct BankPane: View {
       if rubric.showsStats {
         Text(rubric.soFar).fixedSize()
         if !rubric.works.isEmpty {
-          Picker(Labels.counted, selection: Bindable(model).only) {
+          HousePicker(Labels.counted, selection: Bindable(model).only) {
             Text(Labels.allAssessments).tag(Door.AssessmentId?.none)
             ForEach(rubric.works) { Text($0.title).tag(Optional($0.id)) }
           }
@@ -116,7 +117,7 @@ struct BankPane: View {
           Task { try? await model.desk.door.setShowsStats(isOn) }
         }
       )
-      .toggleStyle(.switch).controlSize(.mini).fixedSize()
+      .toggleStyle(.houseSwitch).controlSize(.mini).fixedSize()
     }
   }
 
@@ -134,7 +135,7 @@ struct BankPane: View {
         }
         if uses.count < rubric.uses.count {
           Button("+ \(rubric.uses.count - uses.count) More") { isEveryUse = true }
-            .buttonStyle(.plain).foregroundStyle(Look.link)
+            .buttonStyle(.bare).foregroundStyle(Look.link)
         }
       }
       .controlSize(.small)
@@ -160,7 +161,7 @@ private struct BankName: View {
   var body: some View {
     TextField(Labels.rubricName, text: $typed)
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .frame(width: 320)
       .focused($isIn)
       .overlay { if isRefused { RoundedRectangle(cornerRadius: 5).strokeBorder(Look.danger, lineWidth: 1.5) } }
@@ -294,7 +295,7 @@ private struct CopyRubricBox: View {
   let model: RubricBankModel
   let rubricId: Door.RubricId
   let name: String
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var choices: [Rules.CopyChoice]?
   @State private var ticked: [Door.ClassId] = []
 
@@ -350,7 +351,7 @@ private struct CopyRubricBox: View {
               if isOn { ticked.append(choice.classId) }
             }
           )
-          .toggleStyle(.checkbox)
+          .toggleStyle(.houseTick)
           .disabled(choice.hasIt)
           ForEach(choice.says, id: \.self) {
             Text($0).font(.callout).foregroundStyle(Look.text2).fixedSize(horizontal: false, vertical: true)

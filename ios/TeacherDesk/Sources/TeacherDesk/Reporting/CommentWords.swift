@@ -109,7 +109,7 @@ final class CommentTextView: NSTextView {
     let lines = NSMutableParagraphStyle()
     lines.lineSpacing = 5
     return [
-      .font: NSFont.systemFont(ofSize: Look.textLg), .foregroundColor: NSColor(Look.text), .paragraphStyle: lines,
+      .font: Typeface.drawn(Look.textLg), .foregroundColor: NSColor(Look.text), .paragraphStyle: lines,
     ]
   }
 

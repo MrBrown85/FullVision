@@ -38,10 +38,9 @@ struct GradebookPage: View {
         UndoMessage(words: told.words, undo: hasUndo ? { model.takeBack() } : nil).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: model.told)
     .modifier(AsksFirst(asked: Bindable(model).asked))
-    .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
-    .sheet(item: Bindable(model).observing) { note in
+    .box(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
+    .box(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
     .sheet(item: Bindable(model).grading) { grader in
@@ -94,15 +93,14 @@ struct GradebookPage: View {
     @Bindable var model = model
     return Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
       Group {
-        Picker(Labels.viewMode, selection: $model.view) {
+        Segments(Labels.viewMode, selection: $model.view) {
           Text(Labels.scores).tag(Rules.View.scores)
           Text(Labels.competencies).tag(Rules.View.competencies)
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
         TextField(Labels.search, text: $model.search)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.search)
           .frame(width: 200)
           .focused($isSearching)
           .onExitCommand { model.search = "" }
@@ -117,7 +115,7 @@ struct GradebookPage: View {
             FilterChips(chips: chips, toFilter: toFilter)
             more
             Button(Labels.newAssessment) { desk.makeAssessment() }
-              .buttonStyle(.borderedProminent)
+              .buttonStyle(.main)
               .fixedSize()
           }
         }
@@ -147,13 +145,14 @@ struct GradebookPage: View {
 
   /// ⋯, for what is rarely wanted.
   private var more: some View {
-    Menu {
+    HouseMenu {
       Button(Rules.GradesPrintLabels.printGrades) { model.openPrint() }
       Button(Labels.export) { model.export(in: savePanel) }
     } label: {
       // As text it is as tall as the button beside it.
       Text(Image(systemName: "ellipsis"))
     }
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)
@@ -168,7 +167,7 @@ struct GradebookPage: View {
     } label: {
       Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3).padding(.horizontal, 6)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.clearSearch)
     .accessibilityLabel(Labels.clearSearch)
   }
@@ -201,7 +200,7 @@ private struct FadesIn: ViewModifier {
     content
       .opacity(isIn || !isStill ? 1 : 0)
       .onChange(of: isOpen, initial: true) {
-        withAnimation(.easeOut(duration: Look.durationNormal)) { isIn = isOpen }
+        withAnimation(Look.easeOut(Look.durationMicro)) { isIn = isOpen }
       }
   }
 }
@@ -228,7 +227,7 @@ private struct ShowControl: View {
             if let count = choice.count { badge(Int(count), isAmber: choice.id == .toReturn) }
           }
         }
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .help(choice.tip)
         .focused($focused, equals: choice.id)
         .onHover { model.rest(on: $0 ? choice.id : nil) }

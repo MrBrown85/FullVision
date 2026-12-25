@@ -18,7 +18,7 @@ struct StickerSheets: View {
   /// The student whose code is new, whose sheet can be printed alone.
   @State private var renewed: Door.StudentId?
   @State private var count = ""
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @Environment(\.printPanel) private var printPanel
 
   var body: some View {
@@ -82,7 +82,7 @@ struct StickerSheets: View {
         }
         Button("New Code for \(page.firstName)") { renew(page) }
         if renewed == page.studentId {
-          Button("Print \(page.firstName)’s Sheet") { print([page]) }.buttonStyle(.borderedProminent)
+          Button("Print \(page.firstName)’s Sheet") { print([page]) }.buttonStyle(.main)
         }
       }
     } else {
@@ -92,7 +92,7 @@ struct StickerSheets: View {
 
   private func turn(_ name: String, _ icon: String, _ to: Int, _ count: Int) -> some View {
     Button(name, systemImage: icon) { at = to }
-      .labelStyle(.iconOnly).buttonStyle(.borderless).disabled(to < 0 || to >= count)
+      .labelStyle(.iconOnly).buttonStyle(.quiet).disabled(to < 0 || to >= count)
   }
 
   private func renew(_ page: Rules.StickerPage) {
@@ -110,7 +110,7 @@ struct StickerSheets: View {
 
   private func choices(_ pages: [Rules.StickerPage]) -> some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      Picker(
+      HousePicker(
         Labels.whichStudents,
         selection: Binding {
           picked != nil
@@ -136,14 +136,13 @@ struct StickerSheets: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .frame(maxHeight: 260)
       }
-      Picker(Labels.printOn, selection: $isPlain) {
+      Segments(Labels.printOn, selection: $isPlain) {
         Text(Labels.stickerSheets).tag(false)
         Text(Labels.plainPaper).tag(true)
       }
-      .pickerStyle(.segmented)
       Hint(Labels.fullSize)
     }
   }

@@ -96,7 +96,7 @@ struct FactRow: View {
       }
     )
     .labelsHidden()
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
     .disabled(habit.isLocked)
     .help(Labels.inTheComment)
@@ -164,7 +164,7 @@ struct TintedButton: View {
         .background(Look.btnTint, in: .rect(cornerRadius: 7))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .fixedSize()
   }
 }
@@ -284,7 +284,7 @@ private struct AttendanceFields: View {
       Text(label).font(.system(size: Look.textSm)).fixedSize().accessibilityHidden(true)
       TextField(label, text: text)
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused($hasKeyboard)
         .frame(width: 52)
         .overlay { if isLow { RoundedRectangle(cornerRadius: 6).strokeBorder(Look.noticeEdge) } }

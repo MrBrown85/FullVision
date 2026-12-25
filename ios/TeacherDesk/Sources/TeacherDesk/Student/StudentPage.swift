@@ -105,12 +105,11 @@ private struct StudentOver: ViewModifier {
             }
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
       .modifier(GradesOver(model: model, isOverPages: false))
-      .sheet(item: $model.editing) { edited in
+      .box(item: $model.editing) { edited in
         EditStudentSheet(edited: edited, classId: model.classId).onDisappear { model.edited(edited) }
       }
-      .sheet(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: model.room) }
+      .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: model.room) }
       .spoken(model.told?.words)
       .onDisappear { fullScreen.close() }
   }
@@ -156,7 +155,7 @@ private struct StudentBar: View {
         Text("›").foregroundStyle(Look.text3).accessibilityHidden(true)
         Text(shown?.student.name ?? "").lineLimit(1)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .fontWeight(.semibold)
       .frame(minHeight: 26)
       HStack(spacing: Look.space1) {
@@ -168,7 +167,7 @@ private struct StudentBar: View {
           if shown.figures.hasStudentPage { Button(Labels.viewAsStudent, action: model.preview) }
           Button(Labels.editStudent, action: model.edit)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .font(.system(size: Look.textSm, weight: .semibold))
         .foregroundStyle(Look.link)
         .frame(minHeight: 26)
@@ -188,7 +187,7 @@ private struct StudentBar: View {
     let words = student.map { "\(way): \($0.name)" } ?? way
     let isEnd = shown != nil && student == nil
     return Button(sign) { model.go(to: student) }
-      .buttonStyle(.bordered)
+      .buttonStyle(.outline)
       .opacity(isEnd ? 0.45 : 1)
       .help(student == nil ? "" : words)
       .accessibilityRepresentation { Button(words) { model.go(to: student) }.disabled(student == nil) }

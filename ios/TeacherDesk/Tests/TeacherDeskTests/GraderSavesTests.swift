@@ -47,13 +47,13 @@ extension GraderTests {
     for sends in [false, true] {
       grader.give(.revise, on: grader.place)
       try await until { page.question?.canPress(Labels.returnForRevision) == true }
-      let boxes = page.sheet?.attachedSheet?.contentView?.all(NSTextField.self).filter(\.isEditable) ?? []
+      let boxes = page.sheet?.over?.contentView?.all(NSTextField.self).filter(\.isEditable) ?? []
       let box = try #require(boxes.first)
-      page.sheet?.attachedSheet?.makeFirstResponder(box)
+      page.sheet?.over?.makeFirstResponder(box)
       (box.currentEditor() as? NSTextView)?.insertText("Label both", replacementRange: NSRange(location: 0, length: 0))
       try await page.settle()
       try page.question?.press(sends ? Labels.returnForRevision : Labels.cancel)
-      try await until { page.sheet?.attachedSheet == nil }
+      try await until { page.sheet?.over == nil }
       try await page.settle()
       #expect((try await asked() == none) == !sends)
       #expect((grader.shown.returning?.mark == Labels.draft) == !sends)
@@ -64,7 +64,7 @@ extension GraderTests {
     grader.give(.takeBackRevision, on: grader.place)
     try await until { grader.shown.returning?.menu.contains { $0.action == .takeBackRevision } == false }
     #expect(
-      page.sheet?.attachedSheet == nil,
+      page.sheet?.over == nil,
       "\(String(describing: grader.shown.returning)) \(String(describing: grader.told))")
   }
 
@@ -106,7 +106,7 @@ extension GraderTests {
     try await until { page.spoken.canPress("Delete the comment at 2:14") }
     try page.spoken.press("Delete the comment at 2:14")
     try await until { grader.work.listening.shown?.moments.isEmpty == true }
-    #expect(page.sheet?.attachedSheet == nil)
+    #expect(page.sheet?.over == nil)
     #expect(try await kept() == was)
   }
 

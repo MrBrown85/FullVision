@@ -101,7 +101,7 @@ struct AsksTyped: ViewModifier {
     } set: {
       if !$0 { desk.answerTyped(false) }
     }
-    content.alert("Unsaved Changes", isPresented: isAsking) {
+    content.asks("Unsaved Changes", isPresented: isAsking) {
       Button("Leave Anyway", role: .destructive) { desk.answerTyped(true) }
       Button("Cancel", role: .cancel) { desk.answerTyped(false) }
     } message: {

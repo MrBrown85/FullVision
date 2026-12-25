@@ -112,7 +112,10 @@ final class QuizMaker {
   func take(_ data: Data) {
     guard !isBusy else { return }
     (isBusy, refused) = (true, "")
-    Task {
+    let last = turn
+    // In its turn: Save waits for it, and so does opening another question, which would have had it.
+    turn = Task {
+      await last?.value
       defer { isBusy = false }
       guard let limits = try? await rules.quizPictureLimits() else { return }
       let made = await Task.detached { QuizPictureFile.made(data, limits) }.value
@@ -121,10 +124,15 @@ final class QuizMaker {
         let file = Door.PickedFile(
           file: form.desk.door.hold(picture, type: "image/jpeg"), bytes: Double(picture.count), name: "",
           type: "image/jpeg", pages: [], problem: "")
-        change { try await $0.quizPictureChosen(file) }
-      case .failure(let why): refused = (try? await rules.quizPictureRefused(why.rawValue)) ?? ""
+        do { show(try await rules.quizPictureChosen(file)) } catch { await refuse(.unreadable) }
+        form.settle()
+      case .failure(let why): await refuse(why)
       }
     }
+  }
+
+  private func refuse(_ why: QuizPictureFile.Refused) async {
+    refused = (try? await rules.quizPictureRefused(why.rawValue)) ?? ""
   }
 
   func take(_ file: URL) {

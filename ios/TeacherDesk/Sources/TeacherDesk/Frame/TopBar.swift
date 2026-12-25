@@ -10,17 +10,17 @@ struct TopBar: ToolbarContent {
     if desk.isDemo {
       ToolbarItem(placement: .navigation) { DemoMenu() }.sharedBackgroundVisibility(.hidden)
     }
-    ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }
+    ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) { SyncDot() }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
-      Link(destination: Today.help) {
-        // The toolbar puts a link's words right against its rounded ends. The space there takes a click too.
-        Label("Help", systemImage: "questionmark.circle").padding(.horizontal, Look.space2).contentShape(.rect)
-      }
-      .labelStyle(.titleAndIcon)
+      Link(destination: Today.help) { Label("Help", systemImage: "questionmark.circle") }
+        .labelStyle(.titleAndIcon)
+        .buttonStyle(.outline)
+        .controlSize(.regular)  // The toolbar's own is larger than the tabs.
     }
+    .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
-      Menu {
+      HouseMenu {
         Section(desk.teacherName ?? "Demo Mode") {
           SettingsLink { Text("Settings…") }
           ReportAProblem(desk: desk)
@@ -30,10 +30,19 @@ struct TopBar: ToolbarContent {
           Button("Sign Out", role: .destructive) { Task { await desk.leave() } }
         }
       } label: {
-        Label("Account", systemImage: "person")
+        HStack(spacing: 5) {
+          Image(systemName: "person")
+          if let name = desk.teacherName, !name.isEmpty { Text(name).frame(maxWidth: 140).fixedSize() }
+        }
       }
+      .redLines("Reset Demo Data…", "Sign Out")
+      .menuIndicator(.hidden)
+      .fixedSize()
+      .controlSize(.regular)
+      .accessibilityLabel("Account")
       .disabled(desk.isLeaving)
     }
+    .sharedBackgroundVisibility(.hidden)
   }
 }
 
@@ -45,26 +54,30 @@ struct PageSwitcher: View {
   @Environment(Desk.self) private var desk
   let isNarrow: Bool
 
-  /// None is chosen while a student is open.
+  /// None is chosen while a student is open. A quiz is work on Assignments, and so is the assessment form, which asks
+  /// before it is left.
   private var page: Binding<Page?> {
     Binding {
-      if case .page(let page) = desk.place { page } else { nil }
+      if desk.making != nil { return .assignments }
+      return switch desk.place {
+      case .page(let page): page
+      case .quiz: .assignments
+      default: nil
+      }
     } set: { chosen in
-      if let chosen { desk.place = .page(chosen) }
+      guard let chosen else { return }
+      if let form = desk.making { form.leave(to: .page(chosen)) } else { desk.place = .page(chosen) }
     }
   }
 
   var body: some View {
-    if isNarrow {
-      choices.pickerStyle(.menu)
-    } else {
-      choices.pickerStyle(.segmented)
-    }
-  }
-
-  private var choices: some View {
-    Picker("Page", selection: page) {
-      ForEach(Page.allCases) { Text($0.name).tag(Optional($0)) }
+    let choices = ForEach(Page.allCases) { Text($0.name).tag(Optional($0)) }
+    Group {
+      if isNarrow {
+        HousePicker("Page", selection: page) { choices }
+      } else {
+        Segments("Page", selection: page) { choices }
+      }
     }
     .labelsHidden()
     .fixedSize()
@@ -84,6 +97,7 @@ private struct SyncDot: View {
       } label: {
         Circle()
           .fill(colour(saving.state))
+          .animation(Look.easeOut(0.3), value: saving.state)
           .frame(width: 8, height: 8)
           .phaseAnimator(saving.state == .saving && !isStill ? [1, 0.4] : [1]) { dot, strength in
             dot.opacity(strength)
@@ -93,7 +107,7 @@ private struct SyncDot: View {
           .padding(Look.space2)
           .contentShape(.circle)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .allowsHitTesting(saving.state == .problem)
       .help(words)
       .accessibilityLabel(words)
@@ -111,7 +125,7 @@ private struct SyncDot: View {
 
 private struct DemoMenu: View {
   var body: some View {
-    Menu {
+    HouseMenu {
       DemoChoices()
     } label: {
       HStack(spacing: 6) {
@@ -120,12 +134,13 @@ private struct DemoMenu: View {
       }
       .font(.system(size: Look.textBase, weight: .semibold))
       .foregroundStyle(Look.demoPillText)
+      .padding(.horizontal, Look.space3)
+      .frame(height: 30)
+      .background(Look.demoPillBg, in: .capsule)
     }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
-    .padding(.horizontal, Look.space3)
-    .frame(height: 30)
-    .background(Look.demoPillBg, in: .capsule)
+    .redLines("Reset Demo Data…")
+    .menuKind(.bare)
+    .menuIndicator(.hidden)
     .fixedSize()
   }
 }

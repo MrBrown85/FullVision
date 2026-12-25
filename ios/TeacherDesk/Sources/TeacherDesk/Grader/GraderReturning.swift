@@ -31,7 +31,7 @@ struct GraderReturning: View {
             .help(button.tip)
           if !returning.menu.isEmpty, !returning.isReturned {
             // Words, so it is as tall as the button beside it: a menu that is only a picture is shorter.
-            Menu {
+            HouseMenu {
               menu
             } label: {
               Text(Image(systemName: "chevron.down"))
@@ -56,12 +56,12 @@ struct GraderReturning: View {
         if returning.menu.isEmpty {
           Text(returning.words)
         } else {
-          Menu {
+          HouseMenu {
             menu
           } label: {
             Text("\(returning.words) \(Image(systemName: "chevron.down"))")
           }
-          .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden)
+          .menuKind(.quiet).menuIndicator(.hidden)
           .accessibilityLabel(returning.words)
         }
       }
@@ -72,7 +72,7 @@ struct GraderReturning: View {
       .frame(height: 24)
       .background(Look.score3Bg, in: .rect(cornerRadius: Look.radiusSm))
     } else if returning.button == nil, !returning.menu.isEmpty {
-      Menu(returning.words) { menu }.menuStyle(.button).buttonStyle(.borderless).fixedSize()
+      HouseMenu(returning.words) { menu }.menuKind(.quiet).fixedSize()
     } else {
       Text(returning.words)
     }
@@ -113,7 +113,7 @@ struct WhoToGrade: View {
 
   var body: some View {
     let on = show.choices.first(where: \.isOn)
-    Menu(on.map { "\($0.label) \(Int($0.count))" } ?? "") {
+    HouseMenu(on.map { "\($0.label) \(Int($0.count))" } ?? "") {
       ForEach(show.choices, id: \.show) { choice in
         Toggle(
           choice.label,
@@ -152,6 +152,6 @@ struct WhoToGrade: View {
 extension View {
   /// The one blue button on the page, or a grey one.
   @ViewBuilder func blue(_ isBlue: Bool) -> some View {
-    if isBlue { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
+    buttonStyle(isBlue ? .main : .outline)
   }
 }

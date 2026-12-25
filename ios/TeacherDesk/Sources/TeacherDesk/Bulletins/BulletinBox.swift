@@ -54,7 +54,7 @@ struct BulletinBox: View {
           .background(Look.segTrack, in: .rect(cornerRadius: 8))
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .focused($isOnBar)
       .onChange(of: model.deletes) { toButton { isOnBar = true } }
       Button(Labels.addFile) {
@@ -92,11 +92,10 @@ private struct BulletinForm: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      Picker(Labels.kind, selection: bound(\.kind)) {
+      Segments(Labels.kind, selection: bound(\.kind)) {
         Text(Labels.announcement).tag(Door.BulletinWords.Kind.announcement)
         Text(Labels.reminder).tag(Door.BulletinWords.Kind.reminder)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       text
       if words.kind == .reminder { reminder }
@@ -107,7 +106,7 @@ private struct BulletinForm: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack(spacing: Look.space3) {
-        Toggle(Labels.letReact, isOn: bound(\.reactionsOn)).toggleStyle(.switch).controlSize(.small)
+        Toggle(Labels.letReact, isOn: bound(\.reactionsOn)).toggleStyle(.houseSwitch).controlSize(.small)
         if words.reactionsOn { Text(box.reactions).accessibilityHidden(true) }
       }
       buttons
@@ -153,7 +152,7 @@ private struct BulletinForm: View {
           model.write { $0.until = day }
         }
       }
-      Picker(Labels.linkTo, selection: bound(\.workId)) {
+      HousePicker(Labels.linkTo, selection: bound(\.workId)) {
         Text("None").tag(Door.AssessmentId?.none)
         ForEach(box.work) { Text($0.title).tag(Optional($0.id)) }
       }
@@ -169,7 +168,7 @@ private struct BulletinForm: View {
       TextField(Labels.linkName, text: bound(\.linkName), prompt: Text("\(Labels.linkName) (Optional)"))
         .accessibilityLabel("\(Labels.linkName) (Optional)")
     }
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
   }
 
   /// One for each file, those it already has and the new ones, and one while any is still being made into pages.
@@ -180,7 +179,7 @@ private struct BulletinForm: View {
         Spacer(minLength: 0)
         Text(file.pages).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         Button(Labels.remove) { model.remove(file) }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .font(.system(size: Look.textSm))
           .foregroundStyle(Look.danger)
           .accessibilityLabel("\(Labels.remove) \(file.name)")
@@ -198,7 +197,7 @@ private struct BulletinForm: View {
       Spacer(minLength: 0)
       Button(Labels.cancel, role: .cancel) { model.cancel() }
       Button(box.isEditing ? Labels.save : box.isBusy ? Labels.posting : Labels.post) { model.send() }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .keyboardShortcut(.return, modifiers: .command)
         .disabled(!box.canPost)
     }

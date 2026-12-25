@@ -367,6 +367,8 @@ enum Place: Hashable {
   case quiz(QuizLink)
 
   var isAddWork: Bool { if case .addWork = self { true } else { false } }
+  /// The student list never goes beside it.
+  var hasNoList: Bool { if case .quiz = self { true } else { self == .starters } }
 }
 
 /// The six pages, in the page switcher's order.

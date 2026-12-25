@@ -16,8 +16,6 @@ struct QuizLink: Hashable {
 }
 
 struct BesideQuiz {
-  /// Those a pointed-at answer is from, lit in the class list.
-  var lit: Set<Door.StudentId> = []
   /// Where its page was opened from.
   var from: Place?
   /// The column of the Gradebook it was opened from.
@@ -78,7 +76,7 @@ struct QuizLine: View {
         Button(line.words) {
           desk.openQuiz(QuizLink(classId: classId, id: id, onlyChanged: line.onlyChanged, show: show))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .foregroundStyle(Look.link)
         .fontWeight(.semibold)
         .pointerStyle(.link)

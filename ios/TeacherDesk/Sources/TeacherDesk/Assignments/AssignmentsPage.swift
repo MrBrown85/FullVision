@@ -44,16 +44,15 @@ struct AssignmentsPage: View {
         UndoMessage(words: told.words, undo: told.change == nil ? nil : { model.takeBack() }).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: model.told)
     .spoken(model.told?.words)
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .talks(model.talking)
-    .sheet(item: Bindable(model).previewing) { StudentPreviewSheet(preview: $0, room: size) }
-    .sheet(item: Bindable(model).over) { over in WorkOver(over: over, model: model) }
+    .box(item: Bindable(model).previewing) { StudentPreviewSheet(preview: $0, room: size) }
+    .box(item: Bindable(model).over) { over in WorkOver(over: over, model: model) }
     // Over the Work Wall when that is open, and over the page when it isn't.
     .modifier(GraderOver(model: model, room: size, isHere: model.wall?.shown == nil))
     .modifier(WallOver(model: model, room: size))
-    .sheet(item: Bindable(model).observing) { note in
+    .box(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
     .environment(\.isNarrowPage, size.width < 900)
@@ -107,8 +106,6 @@ private struct WorkCards: View {
   @State private var top: CGFloat = 0
   @State private var wasTop: CGFloat = 0
 
-  private static let width: CGFloat = 980
-
   var body: some View {
     ScrollViewReader { scroll in
       ScrollView {
@@ -117,9 +114,8 @@ private struct WorkCards: View {
           if let list = model.shown { work(list) }
           if model.isComing { ProgressView() }
         }
-        .frame(maxWidth: Self.width)
         .padding([.horizontal, .top], Look.space3)
-        .padding(.bottom, Look.space12)
+        .padding(.bottom, Look.space8)
         .frame(maxWidth: .infinity)
       }
       .scrollPosition($place)
@@ -175,17 +171,18 @@ private struct WorkCards: View {
     ForEach(list.loose, id: \.key) { card($0, .h2, isLoose: true) }
     // Away while anything hides work: a module made then would hold no card on the page.
     if !list.isNarrowed, list.mayMake, !list.hasNone, list.empty == nil {
-      Button(Labels.addModule) { model.addModule() }.buttonStyle(.bordered).padding(.top, Look.space2)
+      Button(Labels.addModule) { model.addModule() }.buttonStyle(AddDashed())
     }
   }
 
   private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel, isLoose: Bool) -> some View {
     WorkCardPart(
       card: card, level: level, model: model, isLoose: isLoose,
-      head: head(card.key, card.title) { model.press(card) }
+      head: head(card.key, card.title) { model.press(card) }, place: CardStand(card, in: model)
     )
+    .equatable()
     .opacity(isFaded(card) ? 0.35 : 1)
-    .animation(.easeOut(duration: Look.motionFast), value: model.preview)
+    .animation(Look.easeOut(Look.motionFast), value: model.preview)
   }
 
   private func isFaded(_ card: Rules.WorkCard) -> Bool { model.preview.map { !card.fits.contains($0) } ?? false }
@@ -198,8 +195,8 @@ private struct MakeFirst: View {
 
   var body: some View {
     HStack(spacing: Look.space2) {
-      if mayMakeQuiz { Button("+ \(Labels.quiz)") { model.desk.makeQuiz() }.buttonStyle(.bordered) }
-      Button("+ \(Labels.makeAssessment)") { model.desk.makeAssessment() }.buttonStyle(.borderedProminent)
+      if mayMakeQuiz { Button("+ \(Labels.quiz)") { model.desk.makeQuiz() }.buttonStyle(.outline) }
+      Button("+ \(Labels.makeAssessment)") { model.desk.makeAssessment() }.buttonStyle(.main)
     }
     .padding(.bottom, Look.space8)
   }
@@ -215,7 +212,7 @@ private struct NoMatch: View {
       HStack(spacing: Look.space1) {
         Text(Labels.noMatchHint).foregroundStyle(Look.text2)
         Button(Labels.clearAll) { model.change { try await $0.clearAll($1) } }
-          .buttonStyle(.plain).foregroundStyle(Look.link)
+          .buttonStyle(.bare).foregroundStyle(Look.link)
       }
     }
     .padding(.vertical, Look.space12)
@@ -271,13 +268,32 @@ struct FoldHead: ViewModifier {
   }
 
   /// The heading for VoiceOver. The pointer goes through it to the heading, or one click would fold and open again.
-  func triangle(isOpen: Bool) -> some View {
-    FoldButton(name: name, isOpen: isOpen, press: press).allowsHitTesting(false)
+  func triangle(isOpen: Bool, acts: [FoldButton.Act] = []) -> some View {
+    FoldButton(name: name, isOpen: isOpen, press: press, acts: acts).allowsHitTesting(false)
   }
 
   private func go(_ way: Int) -> KeyPress.Result {
     guard let now = heads.firstIndex(of: key), heads.indices.contains(now + way) else { return .ignored }
     at.wrappedValue = heads[now + way]
     return .handled
+  }
+}
+
+/// A dashed place as wide as the page, which adds to it.
+private struct AddDashed: ButtonStyle {
+  @State private var isOver = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusLg)
+    configuration.label
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(Look.link)
+      .frame(maxWidth: .infinity)
+      .padding(Look.space3)
+      .background(isOver ? Look.activeLight : .clear, in: shape)
+      .overlay { shape.strokeBorder(Look.dividerHeavy, style: Look.draftLine) }
+      .contentShape(shape)
+      .opacity(configuration.isPressed ? 0.7 : 1)
+      .onHover { isOver = $0 }
   }
 }

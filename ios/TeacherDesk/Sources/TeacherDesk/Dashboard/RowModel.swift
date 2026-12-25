@@ -48,6 +48,7 @@ final class RowModel {
   init(_ page: DashboardModel) {
     self.page = page
     pictures = WorkPictures(page.desk.door, page.classId)
+    shown = page.desk.dashboard.last(in: page.classId)?.row
   }
 
   var desk: Desk { page.desk }
@@ -70,6 +71,9 @@ final class RowModel {
         seen: seen ?? "", open: asked.open, isAdding: asked.isAdding, isOver: asked.isOver))
     guard let now, !Task.isCancelled else { return }
     if shown != now { shown = now }
+    // Opened afresh, nobody is adding work.
+    if !asked.isAdding, !asked.isOver { desk.dashboard.keep(in: classId) { $0.row = now } }
+    page.has(.row)
     pictures.askAgain()
     await lookForGroups()
   }

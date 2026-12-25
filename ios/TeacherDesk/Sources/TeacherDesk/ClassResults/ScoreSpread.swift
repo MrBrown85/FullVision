@@ -158,7 +158,7 @@ struct ScoreSpread: View {
           } label: {
             Circle().fill(Look.mark(dot.level)).stroke(Look.surface, lineWidth: 1.5).frame(width: 12, height: 12)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(dot.words)
           .accessibilityLabel(dot.words)
           .position(x: dot.at * room.size.width, y: room.size.height - dot.bottom - 6)

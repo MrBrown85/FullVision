@@ -19,7 +19,7 @@ struct BenchmarkPart: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack(spacing: Look.space3) {
-        Picker(
+        Segments(
           "Benchmark window",
           selection: Binding {
             table.window
@@ -27,7 +27,7 @@ struct BenchmarkPart: View {
             Task { try? await model.desk.door.pickWindow(id, window: window) }
           }
         ) { ForEach(table.windows, id: \.key) { Text($0.name).tag($0.key) } }
-        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        .labelsHidden().fixedSize()
         Text(table.tested).bold()
         Text("Doesn’t count toward grades").foregroundStyle(Look.text2)
       }
@@ -83,7 +83,7 @@ struct BenchmarkPart: View {
         }
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .frame(width: 56)
       .focused(at, equals: .box(box))
       .disabled(row.isLocked)

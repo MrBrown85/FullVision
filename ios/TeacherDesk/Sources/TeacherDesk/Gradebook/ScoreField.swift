@@ -30,7 +30,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     super.init(frame: .zero)
     let hasPercent = open.box.hasPercent
     text.stringValue = open.unsaved ?? open.box.text
-    text.font = hasPercent ? Self.line.font : .systemFont(ofSize: Look.textSm, weight: .semibold)
+    text.font = hasPercent ? Self.line.font : Typeface.drawn(Look.textSm, .semibold)
     text.textColor = Ink.colour(Look.text)
     text.alignment = .center
     (text.isBordered, text.drawsBackground, text.focusRingType) = (false, false, .none)
@@ -169,7 +169,7 @@ final class TipBubble: NSView {
     words = NSAttributedString(
       string: said.words,
       attributes: [
-        .font: NSFont.systemFont(ofSize: Look.textSm), .foregroundColor: Ink.colour(Look.surface),
+        .font: Typeface.drawn(Look.textSm), .foregroundColor: Ink.colour(Look.surface),
         .paragraphStyle: lines, .baselineOffset: 1,
       ])
     let room = NSSize(width: 260 - 2 * Look.space3, height: .greatestFiniteMagnitude)

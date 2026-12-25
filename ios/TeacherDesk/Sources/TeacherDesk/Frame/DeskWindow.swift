@@ -25,6 +25,7 @@ public struct DeskWindow: View {
     .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
     .modifier(Showing())
+    .deskLook()
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
@@ -64,6 +65,7 @@ public struct StoreShut: View {
       Button("Quit") { NSApp.terminate(nil) }
     }
     .frame(minWidth: DeskWindow.narrowest, minHeight: 600)
+    .deskLook()
   }
 }
 
@@ -84,13 +86,13 @@ private struct AccountQuestions: ViewModifier {
       if !$0 { desk.leaving = nil }
     }
     content
-      .alert("Restore Account", isPresented: isRestoring, presenting: desk.restoring) { _ in
+      .asks("Restore Account", isPresented: isRestoring, presenting: desk.restoring) { _ in
         Button("Restore") { Task { await desk.answerRestore(true) } }
         Button("Continue Deletion", role: .destructive) { Task { await desk.answerRestore(false) } }
       } message: {
         Text("Your account is scheduled for deletion on \($0). Restore it now?")
       }
-      .alert(
+      .asks(
         desk.leaving?.isDemo == true ? "Unsent Changes" : "Unsaved Changes", isPresented: isLeaving,
         presenting: desk.leaving
       ) { leaving in
@@ -108,12 +110,14 @@ private struct AccountQuestions: ViewModifier {
 struct Frame: View {
   @Environment(Desk.self) private var desk
   @State private var columns: NavigationSplitViewVisibility
+  /// While a page has the whole window, unless the teacher brings the list back.
+  @State private var away = NavigationSplitViewVisibility.detailOnly
   @State private var isNarrow = false
 
   init(isListOpen: Bool) { _columns = State(initialValue: isListOpen ? .all : .detailOnly) }
 
   var body: some View {
-    NavigationSplitView(columnVisibility: $columns) {
+    NavigationSplitView(columnVisibility: shownColumns) {
       Group {
         if case .classSettings(let classId, let tab) = desk.place, desk.classId != nil {
           ClassSettingsList(classId: classId, tab: tab)
@@ -121,26 +125,34 @@ struct Frame: View {
           Sidebar()
         }
       }
-      .toolbar(removing: desk.place == .starters ? .sidebarToggle : nil)
+      .deskLook()
+      .toolbar(removing: desk.place.hasNoList ? .sidebarToggle : nil)
       // Last: anything put on after it takes the list's width away, on every page.
       .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {
-      PageShown()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Look.bgSecondary)
-        .disabled(desk.isWaiting)
-        .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
+      ZStack {
+        // It waits under the form, as it was left.
+        PageShown().opacity(desk.making == nil ? 1 : 0).disabled(desk.making != nil)
+          .accessibilityHidden(desk.making != nil)
+        if let form = desk.making { NewAssessmentPage(model: form).id(form.id) }
+      }
+      .deskLook()
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(ground)
+      .disabled(desk.isWaiting)
+      .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
+    // Outside this the house's buttons reach the top bar, inside the ones the system draws there.
+    .systemLook()
     .overlay(alignment: .bottom) { MakingLine() }
     .overlay(alignment: .bottomTrailing) { UpdatedCard() }
-    .sheet(isPresented: Bindable(desk).isReporting) {
+    .box(isPresented: Bindable(desk).isReporting) {
       if desk.phase == .open { desk.reportTyped = "" }  // Closed by the teacher, not by the session ending.
     } content: {
       ReportSheet()
     }
     .modifier(NotesOverWindow())
-    .sheet(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).interactiveDismissDisabled() }
     .talks(desk.saved.talking)
     .overlay(alignment: .bottom) { SavedMessage() }
     .onGeometryChange(for: Bool.self) {
@@ -148,17 +160,31 @@ struct Frame: View {
     } action: {
       isNarrow = $0
     }
-    .alert("Reset Demo Data", isPresented: Bindable(desk).isAskingReset) {
+    .asks("Reset Demo Data", isPresented: Bindable(desk).isAskingReset) {
       Button("Reset", role: .destructive) { Task { await desk.resetDemo() } }
       Button("Cancel", role: .cancel) {}
     } message: {
       Text("All classes are deleted and the sample Science 8 class is restored. This cannot be undone.")
     }
-    .onChange(of: columns) { _, now in
-      if !desk.isListAway { Task { await desk.keepList(open: now != .detailOnly) } }
+    .onChange(of: columns) { _, now in Task { await desk.keepList(open: now != .detailOnly) } }
+    .onChange(of: hasNoList) { away = .detailOnly }
+  }
+
+  /// Away while a page has the whole window, in the same frame as the page comes, and then as the teacher had it.
+  private var shownColumns: Binding<NavigationSplitViewVisibility> {
+    Binding {
+      hasNoList ? away : columns
+    } set: {
+      if hasNoList { away = $0 } else { columns = $0 }
     }
-    // Away while a page has the whole window, and then as the teacher had it.
-    .onChange(of: desk.isListAway) { _, isAway in columns = isAway || !desk.isListOpen ? .detailOnly : .all }
+  }
+
+  /// A page, or the assessment form, has the whole window.
+  private var hasNoList: Bool { desk.isListAway || desk.making != nil }
+
+  /// Behind the page, and behind its loading. The Dashboard keeps its own, as it does the rest of its look (`macLook`).
+  private var ground: Color {
+    desk.classId != nil && desk.making == nil && desk.place == .page(.dashboard) ? Look.bgSecondary : Look.bg
   }
 }
 
@@ -222,7 +248,7 @@ private struct NoClasses: View {
       Text("Build a class from BC curriculum courses, then add students.")
     } actions: {
       Button("Create a Class") { desk.place = .classSettings(Door.ClassId(rawValue: ""), tab: ClassSettingsList.new) }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
       if !desk.isDemo {
         Text("Or look around a sample Science 8 class with 27 students. Nothing is saved to your account.")
         Button("Open Demo Mode…") { isAskingDemo = true }
@@ -230,7 +256,7 @@ private struct NoClasses: View {
       Link("Getting Started Guide", destination: Today.at("/help/create-a-class"))
     }
     .safeAreaInset(edge: .top, spacing: 0) { OfflineLine() }
-    .alert("Open Demo Mode", isPresented: $isAskingDemo) {
+    .asks("Open Demo Mode", isPresented: $isAskingDemo) {
       Button("Open Demo Mode") {
         Task {
           await desk.leave()

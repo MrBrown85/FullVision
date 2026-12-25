@@ -107,14 +107,12 @@ struct ReportingBar<Tools: View>: View {
   }
 
   private var tabs: some View {
-    Picker(Labels.tabs, selection: Bindable(desk).isPrintingReports) {
-      Text(Labels.writeComments).tag(false)
-      Text(Labels.printReports).tag(true)
+    Segments(Labels.tabs, selection: Bindable(desk).isPrintingReports) {
+      Text(Labels.writeComments).help(Labels.writeCommentsTip).tag(false)
+      Text(Labels.printReports).help(Labels.printReportsTip).tag(true)
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
-    .background(SegmentTips(tips: [Labels.writeCommentsTip, Labels.printReportsTip]))
   }
 }
 
@@ -130,12 +128,13 @@ private struct CommentTools: View {
       Spacer(minLength: 0)
       if let ready = page.ready { Ready(ready: ready) }
       if model.shown != nil {
-        Menu {
+        HouseMenu {
           Button(Labels.editStudent, systemImage: "pencil") { model.edit() }
           Button(Labels.sources, systemImage: "info.circle") { model.sheet = .sources }
         } label: {
           Image(systemName: "ellipsis")
         }
+        .menuKind(.more)
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(Labels.more)
@@ -150,7 +149,7 @@ private struct CommentTools: View {
     } label: {
       Text(model.isDone ? Labels.toPrint : Labels.approve).frame(minWidth: 144)
     }
-    .buttonStyle(.borderedProminent)
+    .buttonStyle(.main)
     .keyboardShortcut(model.canApproveByKey ? KeyboardShortcut(.return, modifiers: .command) : nil)
     .help(model.isDone ? Labels.toPrintTip : Labels.approveTip)
   }
@@ -163,7 +162,7 @@ struct ReportPicker: View {
   let report: Double
 
   var body: some View {
-    Picker(
+    HousePicker(
       Labels.report,
       selection: Binding {
         report
@@ -207,14 +206,13 @@ private struct CommentsOver: ViewModifier {
     @Bindable var model = model
     content
       .overlay(alignment: .bottom) { if model.sheet == nil { CommentMessage(model: model) } }
-      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
-      .sheet(item: $model.sheet) { sheet in
+      .box(item: $model.sheet) { sheet in
         if let place = model.place { shown(sheet, place).environment(model.desk) }
       }
       .sheet(item: $model.grading) { grader in
         GraderSheet(grader: grader, room: model.room).onDisappear { Task { await model.graded(grader) } }
       }
-      .sheet(item: $model.editing) { EditStudentSheet(edited: $0, classId: model.classId) }
+      .box(item: $model.editing) { EditStudentSheet(edited: $0, classId: model.classId) }
       .spoken(model.told?.words)
   }
 

@@ -80,7 +80,7 @@ private struct PieceToRead: View {
         Button(piece.status == .missing ? Labels.enterScore : Labels.openInAssignments) {
           model.openAssessment(piece.id)
         }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
         .font(.system(size: Look.textSm, weight: .semibold))
         .focused($isAt)
         .opacity(isOver || isAt ? 1 : 0)
@@ -111,7 +111,7 @@ private struct PieceToRead: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(isFlashing ? Look.activeLight : .clear)
     .overlay(alignment: .leading) { if isFlashing { Look.active.frame(width: 3) } }
-    .animation(.easeOut(duration: 0.2), value: isFlashing)
+    .animation(Look.motionEase(0.2), value: isFlashing)
     .contentShape(.rect)
     .onHover { isOver = $0 }
     .accessibilityElement(children: .contain)

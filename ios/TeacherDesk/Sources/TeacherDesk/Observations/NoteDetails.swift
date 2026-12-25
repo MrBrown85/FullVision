@@ -37,7 +37,7 @@ struct NoteDetails: View {
             if note.staysOpen, !note.isPicking { note.takeKeyboard() }
           }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .disabled(isBlank || note.draft.studentIds.isEmpty)
       }
       .fixedSize()
@@ -104,7 +104,7 @@ struct NoteDetails: View {
       .popover(isPresented: isOpen(.map), arrowEdge: .bottom) { map }
     }
     if workId == nil || lineId == nil {
-      Menu("+ \(Self.link)") {
+      HouseMenu("+ \(Self.link)") {
         if workId == nil { Button(Labels.assessment) { opened = .work } }
         if lineId == nil { Button(Labels.competency) { opened = .map } }
       }
@@ -190,7 +190,7 @@ struct TagsPicked: View {
     } foot: {
       HStack(spacing: Look.space2) {
         TextField("\(Labels.newTag)…", text: $newTag)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.house)
           .accessibilityLabel(Labels.newTag)
           .onSubmit(add)
         Button("Add tag", action: add).disabled(newTag.allSatisfy(\.isWhitespace))
@@ -212,7 +212,7 @@ struct ContextPicker: View {
   let choose: (Rules.ObservationContext?) -> Void
 
   var body: some View {
-    Picker(
+    HousePicker(
       Labels.context,
       selection: Binding {
         chosen

@@ -58,7 +58,7 @@ struct ChooseWork: View {
         }
       )
       .labelsHidden()
-      .toggleStyle(.switch)
+      .toggleStyle(.houseSwitch)
       .controlSize(.small)
       .disabled(piece.isHeld)
     }
@@ -92,7 +92,7 @@ struct UseElsewhere: View {
             }
           }
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
       }
       HStack {
         Spacer()
@@ -166,14 +166,14 @@ struct ReportsPrintBox: View {
     .onChange(of: box?.who) { page = 0 }
     // Fewer pages, as Legal has: the last of them.
     .onChange(of: box?.pages) { _, now in if let now, now > 0, page >= Int(now) { page = Int(now) - 1 } }
-    .sheet(
+    .box(
       isPresented: Binding {
         model.drafts != nil
       } set: {
         if !$0 { model.drafts = nil }
       }
     ) { if let drafts = model.drafts { DraftsQuestion(drafts: drafts, model: model) } }
-    .alert(Labels.printReports, isPresented: Bindable(model).isAskingStale) {
+    .asks(Labels.printReports, isPresented: Bindable(model).isAskingStale) {
       Button(Labels.print) { Task { await model.printNow(in: printPanel) } }
       Button(Labels.cancel, role: .cancel) {}
     } message: {
@@ -224,7 +224,7 @@ struct ReportsPrintBox: View {
         if !box.warnings.isEmpty { warnings(box.warnings) }
         part(Labels.whatToPrint) { LabeledContent(Labels.reportSetup) { Text(model.state?.panel.setup ?? "").bold() } }
         part(Labels.students) {
-          Picker(
+          HousePicker(
             Labels.whichStudents,
             selection: Binding {
               box.who
@@ -234,7 +234,7 @@ struct ReportsPrintBox: View {
           ) { ForEach(box.choices, id: \.id) { Text($0.name).tag($0.id) } }
           .focused($isOnWho)
           .onAppear { isOnWho = true }
-          Picker(
+          Segments(
             Labels.name,
             selection: Binding {
               box.isFirstName
@@ -245,10 +245,9 @@ struct ReportsPrintBox: View {
             Text(Labels.preferredName).tag(false)
             Text(Labels.firstName).tag(true)
           }
-          .pickerStyle(.segmented)
         }
         part(Labels.page) {
-          Picker(
+          Segments(
             Labels.paper,
             selection: Binding {
               model.state?.paper ?? .letter
@@ -259,7 +258,6 @@ struct ReportsPrintBox: View {
             Text(Labels.letter).tag(Rules.PaperSize.letter)
             Text(Labels.legal).tag(Rules.PaperSize.legal)
           }
-          .pickerStyle(.segmented)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -322,7 +320,7 @@ private struct DraftsQuestion: View {
       Text(PrintWords.whyDrafts).fixedSize(horizontal: false, vertical: true)
       VStack(spacing: Look.space2) {
         Button(PrintWords.returnThenPrint) { Task { await model.returnThenPrint(in: printPanel) } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .buttonSizing(.flexible)
         Button(Labels.printWithoutThem) { Task { await model.printWithoutDrafts(in: printPanel) } }
           .buttonSizing(.flexible)

@@ -135,7 +135,7 @@ private struct BulletinFoot: View {
           Text(card.problem).foregroundStyle(bulletin.state == .stalled ? Look.danger : Look.text2)
         }
         if !bulletin.takeBackKey.isEmpty {
-          Button(Labels.takeBack) { model.takeBack(bulletin) }.buttonStyle(.plain).foregroundStyle(Look.link)
+          Button(Labels.takeBack) { model.takeBack(bulletin) }.buttonStyle(.bare).foregroundStyle(Look.link)
         }
         if let seen = bulletin.seen { seenButton(seen) }
         if !bulletin.reactions.isEmpty { Text(bulletin.reactions) }
@@ -143,7 +143,7 @@ private struct BulletinFoot: View {
           HStack(alignment: .firstTextBaseline, spacing: Look.space1) {
             Text(Labels.linkedTo)
             Button(work.title) { model.openWork(work.id) }
-              .buttonStyle(.plain).foregroundStyle(Look.link).pointerStyle(.link)
+              .buttonStyle(.bare).foregroundStyle(Look.link).pointerStyle(.link)
           }
         }
       }
@@ -174,12 +174,13 @@ private struct BulletinMenu: View {
   let model: BulletinsModel
 
   var body: some View {
-    Menu {
+    HouseMenu {
       BulletinMenuLines(card: card, model: model)
     } label: {
       Image(systemName: "ellipsis")
     }
-    .menuStyle(.borderlessButton)
+    .redLines(Labels.delete)
+    .menuKind(.quiet)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)

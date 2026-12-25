@@ -4,36 +4,57 @@ import TeacherKit
 private typealias Labels = Rules.NewAssessmentLabels
 
 /// The competencies a row scores, or the whole rubric does, each to take off, and + Competency.
-struct EditorTags: View {
+struct EditorTags<More: View>: View {
   let tags: [Rules.EditorTag]
   /// A row's id, or '' for the whole rubric.
   let row: String
   let isWindow: Bool
   let act: (Rules.RubricAct) -> Void
+  /// What comes after + Competency, on the same lines.
+  @ViewBuilder let more: More
 
   var body: some View {
-    Wrapping(across: Look.space1, down: Look.space1) {
-      ForEach(tags) { tag in
-        Button {
-          act(.tag(tag.id, on: row, false))
-        } label: {
-          HStack(spacing: Look.space1) {
-            Text(tag.name).lineLimit(1)
-            Image(systemName: "xmark").imageScale(.small)
-          }
-          .font(.system(size: Look.textXs, weight: .semibold))
-          .foregroundStyle(Look.link)
-          .padding(.horizontal, 6)
-          .frame(height: 22)
-          .background(Look.activeLight, in: .rect(cornerRadius: Look.radiusSm))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(Shared.remove) \(tag.name)")
-      }
+    Wrapping(across: Look.space2, down: Look.space1) {
+      ForEach(tags) { TagTaken(tag: $0, isNarrow: !row.isEmpty) { act(.tag($0, on: row, false)) } }
       TagButton(name: Labels.addCompetency, row: row, isWindow: isWindow) { act(.tag($0, on: row, true)) }
-        .buttonStyle(.plain)
-        .foregroundStyle(Look.link)
+      more
     }
+  }
+}
+
+/// A competency already there, with a × to take it off.
+private struct TagTaken: View {
+  let tag: Rules.EditorTag
+  /// On a row, where its words shorten to the column.
+  let isNarrow: Bool
+  let remove: (Door.LinkedTagId) -> Void
+  @State private var isOver = false
+
+  var body: some View {
+    HStack(spacing: 5) {
+      Text(tag.name).lineLimit(1)
+      Button {
+        remove(tag.id)
+      } label: {
+        Image(systemName: "xmark").font(.system(size: 9, weight: .semibold))
+          .foregroundStyle(isOver ? Look.text : Look.text3)
+          .frame(width: 22, height: 22)
+          .background(isOver ? Look.overlayPressed : .clear, in: .rect(cornerRadius: Look.radiusXs))
+          .contentShape(.rect)
+      }
+      .buttonStyle(.bare)
+      .onHover { isOver = $0 }
+      .accessibilityLabel("\(Shared.remove) \(tag.name)")
+    }
+    .font(.system(size: Look.textSm))
+    .foregroundStyle(Look.text2)
+    .padding(.leading, 9)
+    .padding(.trailing, 2)
+    .frame(height: 26)
+    .background(Look.overlayHover, in: .rect(cornerRadius: Look.radiusXs))
+    .frame(maxWidth: isNarrow ? RubricLines.first - 2 * Look.space3 : 300)
+    .fixedSize(horizontal: !isNarrow, vertical: true)
+    .help(tag.name)
   }
 }
 
@@ -51,11 +72,11 @@ struct TagButton: View {
   @FocusState private var isIn: Bool
 
   var body: some View {
-    Button(name) { isOpen = true }
+    FormWords(words: name) { isOpen = true }
       .popover(isPresented: $isOpen, arrowEdge: .bottom) {
         VStack(alignment: .leading, spacing: Look.space2) {
           TextField(Labels.competencies, text: $search, prompt: Text(Labels.findExample))
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.house)
             .focused($isIn)
             .onKeyPress(.downArrow) { step(1) }
             .onKeyPress(.upArrow) { step(-1) }
@@ -75,24 +96,15 @@ struct TagButton: View {
   private var tags: [Rules.RubricTagChoice] { groups.flatMap(\.tags) }
 
   private var list: some View {
-    VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: 0) {
       ForEach(groups, id: \.name) { group in
-        Text(group.name).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.text2)
-          .padding(.top, Look.space1)
+        ListHeading(words: group.name)
         ForEach(group.tags) { tag in
-          Button {
+          ListLine(isLit: tags.indices.contains(at) && tags[at].id == tag.id) {
             take(tag.id)
-          } label: {
+          } content: {
             Text("\(Text(tag.code).bold()) \(tag.name)")
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(4)
-              .background(
-                tags.indices.contains(at) && tags[at].id == tag.id ? Look.activeLight : .clear,
-                in: .rect(cornerRadius: Look.radiusXs)
-              )
-              .contentShape(.rect)
           }
-          .buttonStyle(.plain)
         }
       }
       if groups.isEmpty { Text(Labels.noMatch).foregroundStyle(Look.text2) }

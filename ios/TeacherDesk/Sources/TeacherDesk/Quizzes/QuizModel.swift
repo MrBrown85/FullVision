@@ -44,6 +44,7 @@ final class QuizModel {
   @ObservationIgnored private var turn: Task<Void, Never>?
   /// How much of what was pressed is still to be done.
   @ObservationIgnored private var waiting = 0
+  @ObservationIgnored private var statusPressed = Date.distantPast
 
   private static let again = Duration.seconds(120)
 
@@ -185,15 +186,23 @@ final class QuizModel {
     }
   }
 
+  /// With every step pressed before it: the last may still be waiting its turn.
   func confirm() {
-    let steps = asked.steps
-    ask(clears: true) { [classId] in try await $0.quizConfirming(classId, assessmentId: $1, steps: steps) }
+    ask(clears: true) { [self] in try await $0.quizConfirming(classId, assessmentId: $1, steps: asked.steps) }
   }
   func update() { ask { [classId] in try await $0.quizUpdating(classId, assessmentId: $1) } }
   func giveBack() { ask { [classId] in try await $0.quizReturning(classId, assessmentId: $1) } }
   func showAnswers() { ask { [classId] in try await $0.quizShowing(classId, assessmentId: $1) } }
   func reopen(_ student: Door.StudentId) {
     ask { [classId] in try await $0.quizReopening(classId, assessmentId: $1, studentId: student) }
+  }
+
+  /// Missing, Excused, Late or Writes Later, on or off. A second press straight after the first counts for nothing
+  /// (docs/decisions/2026-12-24-a-double-click-counts-once.md, 3).
+  func pick(status: String, for student: Door.StudentId) {
+    guard Date.now.timeIntervalSince(statusPressed) > 1 / 3 else { return }
+    statusPressed = .now
+    act(on: student) { try await $0.quizStatusPicked($1, id: status) }
   }
 
   func undoConfirm() {

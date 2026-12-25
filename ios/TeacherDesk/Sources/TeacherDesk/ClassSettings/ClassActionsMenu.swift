@@ -18,7 +18,7 @@ struct ClassActionsMenu: View {
     HStack(spacing: Look.space2) {
       if isMaking { Hint(Labels.makingCopy) }
       if let menu {
-        Menu(Labels.classActions, systemImage: "ellipsis") {
+        HouseMenu(Labels.classActions, systemImage: "ellipsis") {
           ForEach(menu.actions) { action in
             if action.startsGroup { Divider() }
             Button(action.name, systemImage: icon(action.icon), role: action.isDanger ? .destructive : nil) {
@@ -30,6 +30,7 @@ struct ClassActionsMenu: View {
             Text(menu.note)
           }
         }
+        .menuKind(.more)
         .labelStyle(.iconOnly)
         .menuIndicator(.hidden)
         .fixedSize()
@@ -41,7 +42,7 @@ struct ClassActionsMenu: View {
       let now = try? await desk.door.rules.readClassMenu(classId)
       if !Task.isCancelled { menu = now ?? nil }
     }
-    .sheet(item: $asked) { asked in DuplicateClass(asked: asked) { block in Task { await duplicate(block) } } }
+    .box(item: $asked) { asked in DuplicateClass(asked: asked) { block in Task { await duplicate(block) } } }
   }
 
   private func icon(_ icon: Rules.ActionIcon) -> String {
@@ -98,7 +99,7 @@ private struct DuplicateClass: View {
   let asked: Rules.DuplicateBox
   let yes: (String) -> Void
   @State private var block = ""
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
@@ -131,8 +132,8 @@ struct BlockBox: View {
   var body: some View {
     let isListed = blocks.contains { $0.id == block }
     HStack(spacing: Look.space3) {
-      Picker(name, selection: $block) { ForEach(blocks) { Text($0.name).tag($0.id) } }
-        .pickerStyle(.segmented).labelsHidden().fixedSize()
+      Segments(name, selection: $block) { ForEach(blocks) { Text($0.name).tag($0.id) } }
+        .labelsHidden().fixedSize()
       TextField(
         Labels.otherBlock,
         text: Binding {
@@ -141,7 +142,7 @@ struct BlockBox: View {
           if $0 != (isListed ? "" : block) { block = String($0.prefix(24)) }
         }, prompt: Text(Labels.otherBlockExample)
       )
-      .labelsHidden().textFieldStyle(.roundedBorder).frame(maxWidth: 220)
+      .labelsHidden().textFieldStyle(.house).frame(maxWidth: 220)
     }
   }
 }
@@ -157,7 +158,7 @@ struct RestoreClass: View {
   @State private var problem = ""
   @State private var isChoosing = false
   @State private var isBusy = false
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
@@ -172,7 +173,7 @@ struct RestoreClass: View {
         Text(shown.line)
         if !shown.read.hasSettings { Notice { Text(Labels.oldBackup) } }
         TextField(Labels.className, text: $name.cut(to: 120), prompt: Text(Labels.className))
-          .labelsHidden().textFieldStyle(.roundedBorder)
+          .labelsHidden().textFieldStyle(.house)
       }
       HStack {
         Spacer(minLength: 0)
