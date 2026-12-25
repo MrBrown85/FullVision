@@ -1,0 +1,41 @@
+{
+  "proofs": {
+    "a score given offline on a criterion just added lands on it, with a later change of the rubric waiting too (U5)": {
+      "checklist": "assignments-parity U5",
+      "commit": "f97653de7",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-24",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 1; -     \"Added Later\",; -     \"Added Later\": 3,; -     \"Method\": 2,; +     \"Method\": 3,; - Timeout 30000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "pairs[at] ? pairs[at].row : null",
+        "replace": "pairs[at] ? pairs[0].row : null"
+      },
+      "line": 95,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "shared/rubric-rows-as-sent.ts",
+      "sourceHash": "c95b6ab25e69e910",
+      "testHash": "4ee67fb7f453a0fd",
+      "why": "A score given offline would land on another criterion, over its own score"
+    },
+    "a tick given offline on a checkbox just added lands on it, with a later change of the boxes waiting too (U6)": {
+      "checklist": "assignments-parity U6",
+      "commit": "f97653de7",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-24",
+      "fault": {
+        "find": "? null : pair.checks[i]",
+        "replace": "? null : pair.checks[0]"
+      },
+      "line": 104,
+      "reason": "the test stayed green",
+      "result": "not proved",
+      "runner": "playwright",
+      "source": "shared/rubric-rows-as-sent.ts",
+      "sourceHash": "c95b6ab25e69e910",
+      "testHash": "4ee67fb7f453a0fd",
+      "why": "A tick given offline would land on another checkbox"
+    }
+  },
+  "test": "e2e-saves/rubrics.spec.js"
+}

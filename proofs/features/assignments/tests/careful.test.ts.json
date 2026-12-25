@@ -36,7 +36,7 @@
     },
     "a pair’s rows take no mark until its rubric is here (G37)": {
       "checklist": "assignments-parity G37",
-      "commit": "ceec73210",
+      "commit": "f97653de7",
       "date": "2026-12-24",
       "failure": "expected [ { id: 's1:lost:overall', …(7) } ] to deeply equal []",
       "fault": {

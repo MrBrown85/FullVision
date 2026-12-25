@@ -1,9 +1,16 @@
 // The rubric editor and the marks on a rubric: what a change to its criteria and checkboxes leaves on a student, read from
 // the database. The rules are docs/plans/assignments-parity.md's, named by their lines. Each test makes its own rubric and
-// work, puts Ada's marks on it, and takes the work away after.
+// work, puts marks on it, and takes the work away after.
 import { expect, test as base } from './saves.js';
 
 const PROFICIENT = 3;
+
+/** In the order written: rows with no place of their own come in any order. */
+const inOrder = (row, display_order) => ({
+  ...row,
+  display_order,
+  ...(row.checks && { checks: row.checks.map((box, at) => ({ ...box, display_order: at })) }),
+});
 
 /** Work of its own on a rubric of its own. The criteria are the server's shape: { name, checks }. */
 const test = base.extend({
@@ -13,7 +20,13 @@ const test = base.extend({
       const name = `Rubric ${Date.now().toString(36)}`;
       const key = () => ({ p_idempotency_key: crypto.randomUUID() });
       const rubric = await database.call('upsert_rubric', {
-        ...{ p_id: null, p_course_id: database.course, p_name: name, p_criteria: criteria, p_style: 'advanced' },
+        ...{
+          p_id: null,
+          p_course_id: database.course,
+          p_name: name,
+          p_criteria: criteria.map(inOrder),
+          p_style: 'advanced',
+        },
         ...key(),
       });
       const { category_id } = await database.only('assessment', { id: await database.work('Rubric Lab') });
@@ -41,18 +54,20 @@ const test = base.extend({
           const scores = await database.rows('rubric_score', holds);
           return Object.fromEntries(scores.map(({ criterion_id, value }) => [names[criterion_id], value]));
         },
-        /** Ada's ticked checkboxes, by what each says now. */
-        ticks: async () => {
+        /** A student's ticked checkboxes, by what each says now. */
+        ticks: async first => {
           const labels = Object.fromEntries((await boxes()).map(({ id, label }) => [id, label]));
-          return (await database.rows('rubric_check_score', holds)).map(({ check_id }) => labels[check_id]).sort();
+          const ticked = { enrollment_id: await database.student(first), assessment_id: work };
+          return (await database.rows('rubric_check_score', ticked)).map(({ check_id }) => labels[check_id]).sort();
         },
         score: async (row, p_value) => {
           const { id } = (await rows()).find(each => each.name === row);
           await database.call('upsert_rubric_score', { ...place, p_criterion_id: id, p_value });
         },
-        tick: async label => {
+        tick: async (first, label) => {
           const { id } = (await boxes()).find(each => each.label === label);
-          await database.call('set_rubric_check', { ...place, p_check_id: id, p_on: true });
+          const whose = { ...place, p_enrollment_id: await database.student(first) };
+          await database.call('set_rubric_check', { ...whose, p_check_id: id, p_on: true });
         },
       };
     });
@@ -159,8 +174,8 @@ test('a tick given offline on a checkbox just added lands on it, with a later ch
 }) => {
   const box = label => ({ level: PROFICIENT, label });
   const lab = await made([{ name: 'Method', checks: [box('Goes'), box('Stays')] }]);
-  await lab.tick('Goes');
-  await lab.tick('Stays');
+  await lab.tick('Ada', 'Stays');
+  await lab.tick('Ben', 'Goes');
   await openAssignments(page, database, lab.name);
   await card(page, lab.name).getByRole('button', { name: lab.name, exact: true }).click();
   await openEditor(page, lab.name);
@@ -176,5 +191,7 @@ test('a tick given offline on a checkbox just added lands on it, with a later ch
   await boxes.nth(1).fill('Stays Reworded');
   await save(page);
   await page.context().setOffline(false);
-  await expect.poll(lab.ticks, { timeout: 30_000 }).toEqual(['Added', 'Stays Reworded']);
+  // Ben's went with the box it was on, and is on no other.
+  const stored = async () => [await lab.ticks('Ada'), await lab.ticks('Ben')];
+  await expect.poll(stored, { timeout: 30_000 }).toEqual([['Added', 'Stays Reworded'], []]);
 });
