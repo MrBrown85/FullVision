@@ -37,7 +37,7 @@ struct NoteDetails: View {
             if note.staysOpen, !note.isPicking { note.takeKeyboard() }
           }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .disabled(isBlank || note.draft.studentIds.isEmpty)
       }
       .fixedSize()
@@ -190,7 +190,7 @@ struct TagsPicked: View {
     } foot: {
       HStack(spacing: Look.space2) {
         TextField("\(Labels.newTag)…", text: $newTag)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.house)
           .accessibilityLabel(Labels.newTag)
           .onSubmit(add)
         Button("Add tag", action: add).disabled(newTag.allSatisfy(\.isWhitespace))

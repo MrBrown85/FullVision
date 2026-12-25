@@ -174,7 +174,7 @@ private struct WorkCards: View {
     ForEach(list.loose, id: \.key) { card($0, .h2, isLoose: true) }
     // Away while anything hides work: a module made then would hold no card on the page.
     if !list.isNarrowed, list.mayMake, !list.hasNone, list.empty == nil {
-      Button(Labels.addModule) { model.addModule() }.buttonStyle(.bordered).padding(.top, Look.space2)
+      Button(Labels.addModule) { model.addModule() }.buttonStyle(.outline).padding(.top, Look.space2)
     }
   }
 
@@ -184,7 +184,7 @@ private struct WorkCards: View {
       head: head(card.key, card.title) { model.press(card) }
     )
     .opacity(isFaded(card) ? 0.35 : 1)
-    .animation(.easeOut(duration: Look.motionFast), value: model.preview)
+    .animation(Look.easeOut(Look.motionFast), value: model.preview)
   }
 
   private func isFaded(_ card: Rules.WorkCard) -> Bool { model.preview.map { !card.fits.contains($0) } ?? false }
@@ -197,8 +197,8 @@ private struct MakeFirst: View {
 
   var body: some View {
     HStack(spacing: Look.space2) {
-      if mayMakeQuiz { Button("+ \(Labels.quiz)") { model.desk.makeQuiz() }.buttonStyle(.bordered) }
-      Button("+ \(Labels.makeAssessment)") { model.desk.makeAssessment() }.buttonStyle(.borderedProminent)
+      if mayMakeQuiz { Button("+ \(Labels.quiz)") { model.desk.makeQuiz() }.buttonStyle(.outline) }
+      Button("+ \(Labels.makeAssessment)") { model.desk.makeAssessment() }.buttonStyle(.main)
     }
     .padding(.bottom, Look.space8)
   }
@@ -214,7 +214,7 @@ private struct NoMatch: View {
       HStack(spacing: Look.space1) {
         Text(Labels.noMatchHint).foregroundStyle(Look.text2)
         Button(Labels.clearAll) { model.change { try await $0.clearAll($1) } }
-          .buttonStyle(.plain).foregroundStyle(Look.link)
+          .buttonStyle(.bare).foregroundStyle(Look.link)
       }
     }
     .padding(.vertical, Look.space12)

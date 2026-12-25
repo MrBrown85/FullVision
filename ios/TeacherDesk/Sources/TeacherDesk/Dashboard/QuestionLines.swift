@@ -34,7 +34,7 @@ struct QuestionLines: View {
           .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityElement(children: .combine)
       }
       if !more.isEmpty, questions.indices.contains(lines) {
@@ -79,7 +79,7 @@ struct QuestionsCard: View {
     }
     .padding(.horizontal, Look.space5)
     .padding(.vertical, Look.space4)
-    .modifier(Paper())
+    .modifier(Paper(hasEdge: true))
     .accessibilityElement(children: .contain)
   }
 }

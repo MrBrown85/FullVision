@@ -62,7 +62,7 @@ struct BulkBar: View {
   var body: some View {
     Wrapping(across: Look.space2, down: Look.space2) {
       Text(table.selected).bold().spoken(table.selected)
-      if table.mayAssign { Button(Labels.assign) { model.press(isAssign: true) }.buttonStyle(.borderedProminent) }
+      if table.mayAssign { Button(Labels.assign) { model.press(isAssign: true) }.buttonStyle(.main) }
       set(Labels.setCategory, table.rowCategories, .category)
       set(Labels.setModule, table.rowModules, .module)
       if !table.lateChoices.isEmpty {
@@ -94,7 +94,7 @@ struct BulkBar: View {
       }
       set(Labels.setFactor, table.factors, .factor)
       set(Labels.studentsSend, table.sends, .sends)
-      Button(Labels.clear) { model.clearTicks() }.buttonStyle(.plain).foregroundStyle(Look.link)
+      Button(Labels.clear) { model.clearTicks() }.buttonStyle(.bare).foregroundStyle(Look.link)
     }
     .padding(Look.space2)
     .background(Look.activeLight, in: .rect(cornerRadius: Look.radius))

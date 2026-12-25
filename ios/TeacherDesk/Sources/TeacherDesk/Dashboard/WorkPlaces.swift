@@ -31,7 +31,7 @@ struct WorkPlaces: View {
             } label: {
               PlaceFace(title: target.title, under: target.notIn, isOver: row.overPlace == target.assessmentId)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bare)
             .accessibilityLabel(target.spoken)
             .focused($first, equals: target.assessmentId == inbox.targets.first?.assessmentId)
             .onGeometryChange(for: CGRect.self) {
@@ -46,7 +46,7 @@ struct WorkPlaces: View {
             } label: {
               PlaceFace(title: Labels.anotherAssessment, plus: true)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bare)
             .accessibilityLabel(Labels.anotherAssessment)
           }
         }
@@ -87,7 +87,7 @@ private struct PlaceFace: View {
     }
     .contentShape(shape)
     .scaleEffect(isOver && !isStill ? 1.04 : 1)
-    .animation(.easeOut(duration: Look.motionFast), value: isOver)
+    .animation(Look.easeOut(Look.motionFast), value: isOver)
     .onHover { isPointed = $0 }
   }
 }
@@ -103,7 +103,7 @@ struct CloseButton: View {
         .frame(width: 24, height: 24)
         .contentShape(.rect)
     }
-    .buttonStyle(.borderless)
+    .buttonStyle(.quiet)
     .keyboardShortcut(.cancelAction)
     .help(Labels.close)
     .accessibilityLabel(Labels.close)

@@ -63,7 +63,7 @@ struct ReviseSheet: View {
         Spacer()
         Button(Labels.cancel, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
         Button(isSending ? Labels.returning : Labels.returnForRevision, action: send)
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .keyboardShortcut(.defaultAction)
       }
       .disabled(isSending)

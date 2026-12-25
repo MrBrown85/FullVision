@@ -234,7 +234,7 @@ struct ReportsPrintBox: View {
           ) { ForEach(box.choices, id: \.id) { Text($0.name).tag($0.id) } }
           .focused($isOnWho)
           .onAppear { isOnWho = true }
-          Picker(
+          Segments(
             Labels.name,
             selection: Binding {
               box.isFirstName
@@ -245,10 +245,9 @@ struct ReportsPrintBox: View {
             Text(Labels.preferredName).tag(false)
             Text(Labels.firstName).tag(true)
           }
-          .pickerStyle(.segmented)
         }
         part(Labels.page) {
-          Picker(
+          Segments(
             Labels.paper,
             selection: Binding {
               model.state?.paper ?? .letter
@@ -259,7 +258,6 @@ struct ReportsPrintBox: View {
             Text(Labels.letter).tag(Rules.PaperSize.letter)
             Text(Labels.legal).tag(Rules.PaperSize.legal)
           }
-          .pickerStyle(.segmented)
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -322,7 +320,7 @@ private struct DraftsQuestion: View {
       Text(PrintWords.whyDrafts).fixedSize(horizontal: false, vertical: true)
       VStack(spacing: Look.space2) {
         Button(PrintWords.returnThenPrint) { Task { await model.returnThenPrint(in: printPanel) } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .buttonSizing(.flexible)
         Button(Labels.printWithoutThem) { Task { await model.printWithoutDrafts(in: printPanel) } }
           .buttonSizing(.flexible)

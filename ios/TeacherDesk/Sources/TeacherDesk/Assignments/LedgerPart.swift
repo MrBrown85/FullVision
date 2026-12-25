@@ -32,7 +32,7 @@ struct LedgerPart: View {
   private var tally: some View {
     Wrapping(across: Look.space4, down: Look.space2) {
       figures(open.tally)
-      Button(Labels.classResults) { model.results(of: id) }.buttonStyle(.plain).foregroundStyle(Look.link)
+      Button(Labels.classResults) { model.results(of: id) }.buttonStyle(.bare).foregroundStyle(Look.link)
       ForEach(Array(sets.enumerated()), id: \.offset) { index, name in
         Button(name) {
           model.act { [classId = model.classId, id] in
@@ -115,7 +115,7 @@ private struct LedgerRow: View {
       )
       .labelsHidden()
       .accessibilityLabel("Score for \(block.name)")
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .multilineTextAlignment(.trailing)
       .frame(width: 64)
       .focused(at, equals: .box(box))
@@ -181,7 +181,7 @@ private struct LedgerRow: View {
           .background(isOn ? isComplete ? Look.mark3 : Look.mark1 : .clear, in: .rect(cornerRadius: Look.radiusXs))
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }
     }

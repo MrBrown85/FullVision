@@ -45,7 +45,7 @@ struct WorkCard: View {
         again
       }
     }
-    .modifier(Paper(isPressable: hasNumber))
+    .modifier(Paper(isPressable: hasNumber, hasEdge: true))
     .onChange(of: says.load) {
       if says.load == .ready, focus == .again { focus = .number }
     }

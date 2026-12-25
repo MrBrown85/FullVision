@@ -184,7 +184,7 @@ private struct PinShown: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityLabel("\(name): \(pin.text)")
       .accessibilityAddTraits(pin.isLit ? .isSelected : [])
       if pin.isLit {
@@ -196,7 +196,7 @@ private struct PinShown: View {
           Button("\(Labels.delete) \(name)", systemImage: "trash") { pins.remove(pin.id) }.help(Labels.delete)
             .labelStyle(.iconOnly)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.quiet)
       }
     }
   }
@@ -219,7 +219,7 @@ private struct PinEditor: View {
       HStack {
         PinNumber(pin: pin)
         Spacer()
-        Button(Labels.close, systemImage: "xmark", action: pins.drop).labelStyle(.iconOnly).buttonStyle(.borderless)
+        Button(Labels.close, systemImage: "xmark", action: pins.drop).labelStyle(.iconOnly).buttonStyle(.quiet)
           .help(Labels.close)
       }
       TextField(Labels.addComment, text: $text, axis: .vertical)
@@ -238,7 +238,7 @@ private struct PinEditor: View {
       HStack {
         if !bank.isEmpty {
           Button(Labels.fromBank) { isOpen = true }
-            .buttonStyle(.borderless)
+            .buttonStyle(.quiet)
             .popover(isPresented: $isOpen, arrowEdge: .bottom) {
               BankList(levels: [BankShelf(name: "", level: 0, picks: bank)]) {
                 (text, isOpen) = ($0, false)
@@ -247,7 +247,7 @@ private struct PinEditor: View {
             }
         }
         Spacer()
-        Button(Labels.comment) { pins.keep(text) }.buttonStyle(.borderedProminent)
+        Button(Labels.comment) { pins.keep(text) }.buttonStyle(.main)
       }
     }
     .task { bank = await pins.bank() }

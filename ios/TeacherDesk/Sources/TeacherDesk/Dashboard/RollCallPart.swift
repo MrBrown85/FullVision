@@ -230,7 +230,7 @@ private struct RollNameCell: View {
         } label: {
           face
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(name.spoken)
         .accessibilityLabel(name.spoken)
       }

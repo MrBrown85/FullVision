@@ -90,10 +90,10 @@ private struct CategoryRow: View {
       } label: {
         Image(systemName: "xmark")
       }
-      .buttonStyle(.borderless)
+      .buttonStyle(.quiet)
       .accessibilityLabel("\(Labels.deleteCategory): \(name)")
     }
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
   }
 
   private func place(_ by: Int) -> KeyPress.Result {

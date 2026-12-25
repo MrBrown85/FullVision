@@ -99,7 +99,7 @@ private struct InboxHead: View {
   private func line(hasWay: Bool, gap: CGFloat = Look.space3) -> some View {
     HStack(spacing: gap) {
       TileTitle(words: Labels.inbox, size: Look.textXl, weight: .bold)
-      Picker(
+      Segments(
         Labels.inboxShows,
         selection: Binding {
           inbox.mode
@@ -110,7 +110,6 @@ private struct InboxHead: View {
         Text(Labels.toGrade).tag(Rules.InboxView.stacks)
         Text(Labels.rollCall).tag(Rules.InboxView.rollcall)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       if isToGrade, !inbox.more.isEmpty {
@@ -172,7 +171,7 @@ private struct WaitingChips: View {
       .overlay { Capsule().strokeBorder(Look.text3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])) }
       .contentShape(.capsule)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(chip.title)
     .accessibilityLabel(chip.spoken)
   }
@@ -195,7 +194,7 @@ struct ReturnButton: View {
         .overlay { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.score3) }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .fixedSize()
   }
 }

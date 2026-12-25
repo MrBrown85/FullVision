@@ -26,10 +26,10 @@ struct CompetencySide: View {
             SavedField(
               model: model, box: .subject(subject.id), name: Labels.subjectName, saved: subject.name, focus: focus)
             Button("\(Labels.deleteSubject): \(subject.name)", systemImage: "xmark") { model.drop(subject.id) }
-              .labelStyle(.iconOnly).buttonStyle(.borderless).help(Labels.deleteSubject)
+              .labelStyle(.iconOnly).buttonStyle(.quiet).help(Labels.deleteSubject)
           }
         }
-        Button(Labels.addSubject) { model.addSubject() }.buttonStyle(.link)
+        Button(Labels.addSubject) { model.addSubject() }.buttonStyle(.blueWords)
       }
     }
   }
@@ -44,7 +44,7 @@ struct CompetencySide: View {
             Hint(count.says)
           }
           Spacer(minLength: 0)
-          Picker(
+          Segments(
             "\(Labels.howFoldersCount): \(count.folder.name)",
             selection: Binding {
               count.isOne
@@ -56,7 +56,6 @@ struct CompetencySide: View {
             Text(Labels.asOne).tag(true)
             Text(Labels.each).tag(false)
           }
-          .pickerStyle(.segmented)
           .labelsHidden()
           .fixedSize()
         }
@@ -77,7 +76,7 @@ struct SelectCompetencies: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       HStack(spacing: Look.space2) {
         Text("\(chosen.count) \(Labels.selected)").bold()
-        Button(Labels.selectAll) { model.ticked = Set(all.map(\.id)) }.buttonStyle(.link)
+        Button(Labels.selectAll) { model.ticked = Set(all.map(\.id)) }.buttonStyle(.blueWords)
         Spacer(minLength: 0)
         if !now.map.folders.isEmpty {
           Menu(Labels.moveToFolder) {
@@ -91,7 +90,7 @@ struct SelectCompetencies: View {
           model.press(CompetenciesModel.act(.remove, chosen)) { model.ticked = [] }
         }
         .disabled(chosen.isEmpty)
-        Button(Labels.done) { model.doing = .list }.buttonStyle(.borderedProminent)
+        Button(Labels.done) { model.doing = .list }.buttonStyle(.main)
       }
       ForEach(all) { competency in
         Toggle(

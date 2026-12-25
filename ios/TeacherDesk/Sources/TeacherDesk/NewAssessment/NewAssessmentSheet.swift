@@ -104,12 +104,12 @@ struct NewAssessmentSheet: View {
   @ViewBuilder private var newWays: some View {
     Button(Labels.asDraft) { model.save(.draft) }.help(Labels.draftTip)
     Button(Labels.another) { model.save(.another) }.keyboardShortcut(.return, modifiers: [.command, .shift])
-    Button(Labels.create) { model.save(.create) }.buttonStyle(.borderedProminent).keyboardShortcut(.return)
+    Button(Labels.create) { model.save(.create) }.buttonStyle(.main).keyboardShortcut(.return)
   }
 
   @ViewBuilder private func editWays(_ shown: Rules.FormShown) -> some View {
     if shown.isDraft { Button(Labels.assign) { model.save(.assign) } }
-    Button(Labels.save) { model.save(.save) }.buttonStyle(.borderedProminent).keyboardShortcut(.return)
+    Button(Labels.save) { model.save(.save) }.buttonStyle(.main).keyboardShortcut(.return)
   }
 }
 

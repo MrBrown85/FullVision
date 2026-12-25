@@ -35,7 +35,7 @@ struct CurricularRows: View {
         } label: {
           UnderlinedWords(words: tile.notAssessed.names[index], lines: 2).multilineTextAlignment(.leading)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -54,7 +54,7 @@ private struct CompetencyRow: View {
         } label: {
           UnderlinedWords(words: row.name).fontWeight(.semibold)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .pointerStyle(.link)
         .help(row.name)
         Spacer(minLength: 0)
@@ -246,7 +246,7 @@ private struct LevelListPart: View {
             .background(Look.scoreBg(tick.level), in: .rect(cornerRadius: 6))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

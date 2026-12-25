@@ -12,7 +12,7 @@ struct WhoseWork: View {
 
   var body: some View {
     if let whose = shown.work?.whose, !whose.isEmpty {
-      Picker(
+      Segments(
         Labels.studentWork,
         selection: Binding {
           shown.workCell.studentId
@@ -22,7 +22,6 @@ struct WhoseWork: View {
       ) {
         ForEach(whose, id: \.studentId) { Text($0.name).tag($0.studentId) }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       .frame(maxWidth: .infinity)

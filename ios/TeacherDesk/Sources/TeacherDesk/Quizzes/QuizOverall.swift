@@ -24,7 +24,7 @@ struct QuizOverall: View {
       )
       .labelsHidden()
       .lineLimit(2...8)
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused(at, equals: box)
       .onChange(of: at.wrappedValue) { was, _ in if was == box { model.boxes.leave(box) } }
       .task(id: now) {

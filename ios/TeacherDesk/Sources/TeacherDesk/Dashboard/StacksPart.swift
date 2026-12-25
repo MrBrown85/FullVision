@@ -36,7 +36,7 @@ struct StacksPart: View {
       if inbox.open == nil { all } else { spread }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .animation(.easeOut(duration: 0.2), value: inbox.open)
+    .animation(Look.motionEase(0.2), value: inbox.open)
   }
 
   private var all: some View {

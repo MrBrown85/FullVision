@@ -199,7 +199,7 @@ struct RubricBank: View {
       Text(Labels.bank).font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
       Spacer(minLength: 0)
       if model.shown?.hasOthers == true {
-        Picker(
+        Segments(
           Labels.whichRubrics,
           selection: Binding {
             model.isAll
@@ -210,7 +210,7 @@ struct RubricBank: View {
           Text(Labels.thisClass).tag(false)
           Text(Labels.allClasses).tag(true)
         }
-        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        .labelsHidden().fixedSize()
       }
       Menu(Labels.newRubric) {
         ForEach(model.starts, id: \.name) { start in
@@ -231,7 +231,7 @@ struct RubricBank: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       TextField(Labels.searchLabel, text: $model.search, prompt: Text(Labels.search))
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .focused($isSearching)
         .onKeyPress(.downArrow) { move(1) }
         .onKeyPress(.upArrow) { move(-1) }
@@ -311,7 +311,7 @@ private struct RubricBankList: View {
       .background(isChosen ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isChosen ? .isSelected : [])
   }
 }

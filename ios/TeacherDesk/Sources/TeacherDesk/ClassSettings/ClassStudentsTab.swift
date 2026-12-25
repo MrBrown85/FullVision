@@ -48,7 +48,7 @@ struct ClassStudentsTab: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack(spacing: Look.space3) {
         TextField(Labels.findStudent, text: $model.find)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.search)
           .frame(width: 240)
           .focused($isSearching)
           .onExitCommand { model.find = "" }
@@ -60,7 +60,7 @@ struct ClassStudentsTab: View {
         Spacer(minLength: 0)
         if model.shown?.canChange == true {
           Button(Labels.importRoster) { if list.read == nil { list.isOpen = true } else { list.isChoosing = true } }
-          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.borderedProminent).focused($isOnAdd)
+          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.main).focused($isOnAdd)
         }
       }
       if model.isAdding {
@@ -177,7 +177,7 @@ private struct StudentsTable: View {
           }
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityAddTraits(model.order == sort ? .isSelected : [])
       } else {
         Text(column.head)
@@ -261,7 +261,7 @@ private struct StudentLine: View {
     let isWrong = !model.boxes.problem(in: box, saved: saved).isEmpty || model.refusedNow == box
     return TextField(column.head, text: model.boxes.binding(to: box, saved: saved), prompt: prompt(column.id))
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .textInputSuggestions {
         if column.id == .pronouns { ForEach(model.pronouns, id: \.self) { Text($0).textInputCompletion($0) } }
       }
@@ -317,7 +317,7 @@ private struct StudentLine: View {
           .frame(height: 22)
           .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help("\(each.code) — \(each.name)")
         .accessibilityLabel("\(Labels.remove) \(each.code) \(each.name)")
       }

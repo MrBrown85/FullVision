@@ -72,7 +72,7 @@ struct WhereAppear: View {
       .background(isOn ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 

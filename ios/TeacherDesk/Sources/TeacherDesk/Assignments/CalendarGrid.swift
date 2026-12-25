@@ -147,7 +147,7 @@ private struct CalendarWeekPart: View {
       if let track = week.track { trackLine(track).zIndex(4) }
       if !week.more.isEmpty {
         Button(week.more) { model.toggle(week.start) }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .font(.system(size: Look.textXs, weight: .semibold))
           .foregroundStyle(Look.link)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)

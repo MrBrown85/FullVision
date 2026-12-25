@@ -42,7 +42,7 @@ struct PartStrip: View {
             }
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help("\(part.name) · \(part.who)")
         }
       }
@@ -244,7 +244,7 @@ private struct PinOnWave: View {
         .frame(width: 10, height: 14)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help([moment.time, name].filter { !$0.isEmpty }.joined(separator: " · "))
     .accessibilityLabel(["\(Labels.comment) at \(moment.time)", name].filter { !$0.isEmpty }.joined(separator: ", "))
     .onHover { isOver in
