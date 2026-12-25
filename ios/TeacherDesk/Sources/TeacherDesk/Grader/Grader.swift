@@ -75,7 +75,6 @@ final class Grader: Identifiable {
   var answers: [String: String] = [:]
   /// Steps asked for and not finished: a key pressed meanwhile is for the student who is coming.
   var stepping = 0
-  /// What the keys pressed so far do.
   @ObservationIgnored var keysKnown: [GraderKeyAsked: Rules.GraderKey] = [:]
   /// Something was saved since the page was read.
   @ObservationIgnored var isBehind = false
@@ -354,10 +353,11 @@ final class Grader: Identifiable {
 
 /// Where the keyboard goes.
 extension Grader {
-  /// The words saved go back in the box, which is left.
+  /// The words saved go back in the box, which is left: those saved by now, on another device too.
   func putBack() {
     typed = nil
     goBack()
+    inTurn { await self.readAgain() }
   }
 
   /// Out of a box to the card the keyboard was on before it, so 1 to 4 grade it at once.
