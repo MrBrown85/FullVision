@@ -11,6 +11,7 @@ struct TeacherMac: App {
 
   init() {
     Self.leaveToTheOneOpen()
+    DeskStart.readTypeface()
     let opened = Opened()
     _opened = State(initialValue: opened)
     quitting.opened = opened

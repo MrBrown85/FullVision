@@ -42,7 +42,7 @@ private struct TagTaken: View {
           .background(isOver ? Look.overlayPressed : .clear, in: .rect(cornerRadius: Look.radiusXs))
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .onHover { isOver = $0 }
       .accessibilityLabel("\(Shared.remove) \(tag.name)")
     }
@@ -76,7 +76,7 @@ struct TagButton: View {
       .popover(isPresented: $isOpen, arrowEdge: .bottom) {
         VStack(alignment: .leading, spacing: Look.space2) {
           TextField(Labels.competencies, text: $search, prompt: Text(Labels.findExample))
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.house)
             .focused($isIn)
             .onKeyPress(.downArrow) { step(1) }
             .onKeyPress(.upArrow) { step(-1) }

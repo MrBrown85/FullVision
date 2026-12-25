@@ -27,7 +27,7 @@ struct BulkEdit: View {
         if !table.selected.isEmpty { BulkBar(table: table, model: model) }
         if !table.sorted.isEmpty { sortBar(table) }
         if !table.reopen.isEmpty {
-          Button(table.reopen) { model.press(isAssign: false) }.buttonStyle(.borderedProminent)
+          Button(table.reopen) { model.press(isAssign: false) }.buttonStyle(.main)
         }
         rows(table)
       } else {
@@ -45,7 +45,7 @@ struct BulkEdit: View {
       Text(table.sorted).spoken(table.sorted)
       Spacer(minLength: 0)
       Button(Labels.keepOrder) { model.keepOrder() }
-      Button(Labels.myOrder) { model.unsort() }.buttonStyle(.plain).foregroundStyle(Look.link)
+      Button(Labels.myOrder) { model.unsort() }.buttonStyle(.bare).foregroundStyle(Look.link)
     }
   }
 
@@ -79,7 +79,7 @@ struct BulkEdit: View {
     HStack(spacing: Look.space1) {
       Text(table.none).foregroundStyle(Look.text2)
       if table.canClear {
-        Button(Labels.clearList) { model.clearFilters() }.buttonStyle(.plain).foregroundStyle(Look.link)
+        Button(Labels.clearList) { model.clearFilters() }.buttonStyle(.bare).foregroundStyle(Look.link)
       }
     }
     .padding(Look.space6)
@@ -145,7 +145,7 @@ private struct BulkHeads: View {
   private func sorter(_ column: Rules.BulkColumn) -> some View {
     let mark = column.sorts == "up" ? " ↑" : column.sorts == "down" ? " ↓" : ""
     return Button(column.name + mark) { model.sort(column.id) }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityLabel(column.name)
       .accessibilityValue(column.sorts == "up" ? "Ascending" : column.sorts == "down" ? "Descending" : "")
   }

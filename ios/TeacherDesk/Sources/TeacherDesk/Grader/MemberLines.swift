@@ -61,7 +61,7 @@ private struct MemberLineRow: View {
           .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .frame(width: MemberLines.who)
       .help(line.name)
       .accessibilityLabel(line.spoken)

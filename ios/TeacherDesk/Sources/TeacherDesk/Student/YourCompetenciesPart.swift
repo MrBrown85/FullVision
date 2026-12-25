@@ -153,7 +153,7 @@ private struct CompetencyBarPart: View {
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(bar.pieces.isEmpty)
     .opacity(isLit ? 1 : 0.28)
     .onHover { isOver in

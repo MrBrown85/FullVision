@@ -71,7 +71,7 @@ struct EditorGrid: View {
         }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.addLevel).accessibilityLabel(Labels.addLevel)
     .frame(width: Self.last)
     .frame(maxHeight: .infinity)
@@ -209,13 +209,13 @@ private struct EditorRowHead: View {
   }
 
   private func line(_ name: String, press: @escaping () -> Void) -> some View {
-    Button(name, action: press).buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+    Button(name, action: press).buttonStyle(.bare).frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private func number(_ name: String, _ value: String, type: @escaping (String) -> Void) -> some View {
     LabeledContent(name) {
       FormText(label: name, saved: value, type: type)
-        .labelsHidden().textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).frame(width: 64)
+        .labelsHidden().textFieldStyle(.house).multilineTextAlignment(.trailing).frame(width: 64)
     }
   }
 }
@@ -326,7 +326,7 @@ private struct EditorComments: View {
             .background(Look.btnTint, in: .rect(cornerRadius: 10))
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(comment.text)
         }
       }

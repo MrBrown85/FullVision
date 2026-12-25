@@ -131,8 +131,8 @@ struct BlockBox: View {
   var body: some View {
     let isListed = blocks.contains { $0.id == block }
     HStack(spacing: Look.space3) {
-      Picker(name, selection: $block) { ForEach(blocks) { Text($0.name).tag($0.id) } }
-        .pickerStyle(.segmented).labelsHidden().fixedSize()
+      Segments(name, selection: $block) { ForEach(blocks) { Text($0.name).tag($0.id) } }
+        .labelsHidden().fixedSize()
       TextField(
         Labels.otherBlock,
         text: Binding {
@@ -141,7 +141,7 @@ struct BlockBox: View {
           if $0 != (isListed ? "" : block) { block = String($0.prefix(24)) }
         }, prompt: Text(Labels.otherBlockExample)
       )
-      .labelsHidden().textFieldStyle(.roundedBorder).frame(maxWidth: 220)
+      .labelsHidden().textFieldStyle(.house).frame(maxWidth: 220)
     }
   }
 }
@@ -172,7 +172,7 @@ struct RestoreClass: View {
         Text(shown.line)
         if !shown.read.hasSettings { Notice { Text(Labels.oldBackup) } }
         TextField(Labels.className, text: $name.cut(to: 120), prompt: Text(Labels.className))
-          .labelsHidden().textFieldStyle(.roundedBorder)
+          .labelsHidden().textFieldStyle(.house)
       }
       HStack {
         Spacer(minLength: 0)

@@ -76,7 +76,7 @@ struct MyStarters: View {
         VStack(alignment: .leading, spacing: Look.space4) {
           if desk.place == .starters {
             Button(Labels.observations, systemImage: "chevron.left") { desk.place = .page(.observations) }
-              .buttonStyle(.plain)
+              .buttonStyle(.bare)
               .foregroundStyle(Look.link)
           }
           head
@@ -118,7 +118,7 @@ struct MyStarters: View {
       }
       Spacer(minLength: Look.space3)
       if model.open != .new, model.shown?.canAdd == true {
-        Button(Labels.addStarter) { model.show(nil) }.buttonStyle(.borderedProminent)
+        Button(Labels.addStarter) { model.show(nil) }.buttonStyle(.main)
       }
     }
     Label {
@@ -151,7 +151,7 @@ struct MyStarters: View {
         words(starter.text, type: starter.type, context: starter.context, tags: starter.tags, in: shown)
         Divider()
       }
-      Button(Labels.addTheseStarters) { model.addSuggested() }.buttonStyle(.borderedProminent)
+      Button(Labels.addTheseStarters) { model.addSuggested() }.buttonStyle(.main)
     }
     .padding(Look.space5)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -275,7 +275,7 @@ private struct StarterForm: View {
         starter == nil ? Labels.newStarter : Labels.editStarter, text: $model.typed.text,
         prompt: Text(Labels.starterExample)
       )
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .labelsHidden()
       .focused($isInWords)
       .onSubmit { model.save(starter) }
@@ -301,7 +301,7 @@ private struct StarterForm: View {
       }
       HStack {
         Button(starter == nil ? Labels.addStarter : "Save") { model.save(starter) }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(model.typed.text.allSatisfy(\.isWhitespace))
         Button(Shared.cancel) { model.cancel() }
       }

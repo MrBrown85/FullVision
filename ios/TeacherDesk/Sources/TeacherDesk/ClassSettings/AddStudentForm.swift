@@ -38,7 +38,7 @@ struct AddStudentForm: View {
         Spacer(minLength: 0)
         Button(Labels.cancel, action: close)
         Button(Labels.saveAndAdd) { save(another: true) }
-        Button(Labels.save) { save(another: false) }.buttonStyle(.borderedProminent)
+        Button(Labels.save) { save(another: false) }.buttonStyle(.main)
       }
     }
     .font(.system(size: Look.textBase))
@@ -62,7 +62,7 @@ struct AddStudentForm: View {
       Text(box.says).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       TextField(box.says, text: bound(box.id), prompt: prompt(box.id))
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .textInputSuggestions {
           if box.id == .pronouns { ForEach(model.pronouns, id: \.self) { Text($0).textInputCompletion($0) } }
         }

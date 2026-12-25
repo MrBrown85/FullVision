@@ -45,7 +45,7 @@ struct BankPane: View {
       VStack(spacing: Look.space3) {
         Text(Labels.noneHere).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
         Button(Labels.newRubric) { if let first = model.starts.first { makeNew(first) } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
         if model.shown?.hasOthers == true { Button(Labels.copyFromOther) { model.showAll(true) } }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -72,9 +72,9 @@ struct BankPane: View {
       Spacer(minLength: 0)
       let isOther = !rubric.copyHere.isEmpty
       if isOther {
-        Button(rubric.copyHere) { model.copyHere() }.buttonStyle(.borderedProminent)
+        Button(rubric.copyHere) { model.copyHere() }.buttonStyle(.main)
       } else {
-        Button(Labels.edit, action: edit).buttonStyle(.borderedProminent)
+        Button(Labels.edit, action: edit).buttonStyle(.main)
       }
       Button(Labels.print) { print(PrintWork(classId: chosen.from, rubricId: chosen.id, isOther: isOther)) }
       if !isOther {
@@ -134,7 +134,7 @@ struct BankPane: View {
         }
         if uses.count < rubric.uses.count {
           Button("+ \(rubric.uses.count - uses.count) More") { isEveryUse = true }
-            .buttonStyle(.plain).foregroundStyle(Look.link)
+            .buttonStyle(.bare).foregroundStyle(Look.link)
         }
       }
       .controlSize(.small)
@@ -160,7 +160,7 @@ private struct BankName: View {
   var body: some View {
     TextField(Labels.rubricName, text: $typed)
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .frame(width: 320)
       .focused($isIn)
       .overlay { if isRefused { RoundedRectangle(cornerRadius: 5).strokeBorder(Look.danger, lineWidth: 1.5) } }

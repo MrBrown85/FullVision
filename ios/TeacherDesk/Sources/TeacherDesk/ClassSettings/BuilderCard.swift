@@ -32,7 +32,7 @@ struct BuilderCard: View {
           } label: {
             QuestionView(question: QuestionLook(card), number: number, kind: line?.kind ?? "").contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel("Edit \(name)")
         }
         if let problem = line?.problem, !problem.isEmpty { Text(problem).foregroundStyle(Look.danger) }
@@ -103,7 +103,7 @@ struct BuilderCard: View {
     -> some View
   {
     TextField(name, text: text, prompt: Text(name))
-      .labelsHidden().textFieldStyle(.roundedBorder).focused(focus, equals: box).onSubmit(enter)
+      .labelsHidden().textFieldStyle(.house).focused(focus, equals: box).onSubmit(enter)
   }
 
   /// Enter goes to the next box down, then to a new question.
@@ -140,7 +140,7 @@ struct BuilderCard: View {
           Button("Remove \(noun.lowercased()) \(place + 1)", systemImage: "xmark") {
             items.wrappedValue.remove(at: place)
           }
-          .labelStyle(.iconOnly).buttonStyle(.borderless)
+          .labelStyle(.iconOnly).buttonStyle(.quiet)
         }
       }
       if card.kind == .choice { other }
@@ -149,7 +149,7 @@ struct BuilderCard: View {
           items.wrappedValue.append("")
           model.goTo = box(name, items.wrappedValue.count - 1)
         }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
       } else {
         Hint("Up to \(most) \(noun.lowercased())s.")
       }
@@ -177,10 +177,10 @@ struct BuilderCard: View {
       HStack {
         Hint(Labels.otherTyped)
         Button(Labels.removeOther, systemImage: "xmark") { set(\.hasOther).wrappedValue = false }
-          .labelStyle(.iconOnly).buttonStyle(.borderless)
+          .labelStyle(.iconOnly).buttonStyle(.quiet)
       }
     } else {
-      Button(Labels.addOther) { set(\.hasOther).wrappedValue = true }.buttonStyle(.link)
+      Button(Labels.addOther) { set(\.hasOther).wrappedValue = true }.buttonStyle(.blueWords)
     }
   }
 
@@ -230,7 +230,7 @@ extension BuilderCard {
         ) { ForEach(model.now?.kinds ?? []) { Text($0.name).tag($0.id) } }
         .labelsHidden().fixedSize()
         Button(Labels.copyQuestion, systemImage: "doc.on.doc") { press(.copy) }
-          .labelStyle(.iconOnly).buttonStyle(.borderless)
+          .labelStyle(.iconOnly).buttonStyle(.quiet)
       }
       Menu("More options for \(name)", systemImage: "ellipsis") {
         if isHeading { headingMenu } else { questionMenu }

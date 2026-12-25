@@ -47,7 +47,7 @@ private struct PastWork: View {
       Text(Labels.startPast).font(.system(size: Look.textXl, weight: .semibold)).accessibilityAddTraits(.isHeader)
       TextField(Labels.findPast, text: $search, prompt: Text(Labels.findPast))
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .focused($isIn)
         .onKeyPress(.downArrow) { step(1) }
         .onKeyPress(.upArrow) { step(-1) }
@@ -134,7 +134,7 @@ private struct EditWording: View {
                     line.name, text: $line.text, prompt: Text(line.hint).foregroundStyle(Look.text3), axis: .vertical
                   )
                   .lineLimit(2...6)
-                  .textFieldStyle(.roundedBorder)
+                  .textFieldStyle(.house).controlSize(.large)
                 }
               }
             }
@@ -156,7 +156,7 @@ private struct EditWording: View {
           }
           dismiss()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .keyboardShortcut(.return)
       }
     }

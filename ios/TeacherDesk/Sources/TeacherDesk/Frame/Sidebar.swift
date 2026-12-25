@@ -111,7 +111,7 @@ struct Sidebar: View {
   private func top(_ classId: Door.ClassId) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       ClassMenu(classId: classId).buttonSizing(.flexible)
-      TextField("Search Students", text: $typed).textFieldStyle(.roundedBorder)
+      TextField("Search Students", text: $typed).textFieldStyle(.search)
       Group {
         HStack {
           OrderMenu(classId: classId, order: roster.order)
@@ -243,7 +243,7 @@ private struct OverdueOnly: View {
       .background(isOn ? Look.score2 : Look.score2Bg, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
   }
 }

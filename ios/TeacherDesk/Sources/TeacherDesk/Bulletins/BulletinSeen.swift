@@ -92,7 +92,7 @@ struct BulletinSeen: View {
             } label: {
               PersonPill(person: one, isPicked: isPicked)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bare)
             .allowsHitTesting(said.mayPick)
             .accessibilityAddTraits(isPicked ? .isSelected : [])
           }

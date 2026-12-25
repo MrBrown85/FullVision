@@ -62,7 +62,7 @@ struct DeletedWork: View {
               Spacer(minLength: Look.space3)
               if line.canGoForever {
                 Button(Labels.deleteForever, role: .destructive) { ask(line) }
-                  .buttonStyle(.plain)
+                  .buttonStyle(.bare)
                   .font(.system(size: Look.textSm, weight: .semibold))
                   .foregroundStyle(Look.danger)
                   .accessibilityLabel("\(Labels.deleteForever): \(line.title)")

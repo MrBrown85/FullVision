@@ -93,7 +93,7 @@ struct QuizQuestionEditor: View {
         HStack(spacing: Look.space1) {
           Text(Labels.points)
           FormText(label: Labels.points, saved: question.points) { maker.did(.points, $0) }
-            .labelsHidden().textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).frame(width: 52)
+            .labelsHidden().textFieldStyle(.house).multilineTextAlignment(.trailing).frame(width: 52)
           Stepper(Labels.points) {
             maker.did(.pointsStep, "1")
           } onDecrement: {

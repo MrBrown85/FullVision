@@ -21,8 +21,7 @@ struct FormCard<Beside: View, Content: View>: View {
       content
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(EdgeInsets(top: Look.space5, leading: Look.space6, bottom: Look.space6, trailing: Look.space6))
-    .modifier(Paper())
+    .modifier(CardLook())
     .accessibilityElement(children: .contain)
     .accessibilityLabel(title)
   }
@@ -86,7 +85,7 @@ struct FormWords: View {
       Text(words).font(.system(size: size, weight: .medium)).foregroundStyle(Look.link).underline(isOver)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .pointerStyle(.link)
     .onHover { isOver = $0 }
   }
@@ -130,7 +129,7 @@ struct FormTick: View {
       .background(isOn ? Look.activeLight : Look.segTrack, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(isHeld)
     .onHover { isOver = $0 && !isHeld }
     .accessibilityLabel(spoken.isEmpty ? name : spoken)
@@ -156,7 +155,7 @@ struct QuietBox: ViewModifier {
       .overlay { shape.strokeBorder(edge) }
       .background { if isIn { shape.inset(by: -1.5).stroke(Look.active.opacity(0.15), lineWidth: 3) } }
       .onHover { isOver = $0 }
-      .animation(.easeOut(duration: Look.durationMicro), value: isIn)
+      .animation(Look.easeOut(Look.durationMicro), value: isIn)
   }
 }
 
@@ -224,7 +223,7 @@ struct PressChip: View {
       .background(isOn ? fill : Look.controlFill, in: .capsule)
       .contentShape(.capsule)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(isOff)
     .accessibilityLabel(name)
     .accessibilityAddTraits(isOn ? .isSelected : [])

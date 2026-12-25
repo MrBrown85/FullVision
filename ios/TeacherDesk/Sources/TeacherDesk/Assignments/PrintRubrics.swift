@@ -267,7 +267,7 @@ private struct PrintRubricsChoices: View {
     Form {
       if !box.kinds.isEmpty {
         Section(Labels.whatToPrint) {
-          pick(Labels.rubrics, box.kinds, wanted.isBlank ? "blank" : "completed", .blank).pickerStyle(.segmented)
+          segments(Labels.rubrics, box.kinds, wanted.isBlank ? "blank" : "completed", .blank)
           if !box.works.isEmpty { pick(Labels.assessment, box.works, wanted.assessmentId?.rawValue ?? "", .work) }
           if wanted.isBlank {
             Stepper(
@@ -284,13 +284,13 @@ private struct PrintRubricsChoices: View {
         Section(Labels.students) {
           pick(Labels.whichStudents, box.whos, box.who, .who)
           if !box.picks.isEmpty { PickedStudents(picks: box.picks, wanted: wanted, model: model) }
-          pick(Labels.name, box.names, wanted.name, .name).pickerStyle(.segmented)
+          segments(Labels.name, box.names, wanted.name, .name)
           if !box.printed.isEmpty {
             Text("\(Text(Labels.alreadyPrinted).bold()) \(box.printed)").fixedSize(horizontal: false, vertical: true)
           }
         }
       }
-      Section(Labels.page) { pick(Labels.perPage, box.sizes, wanted.size, .size).pickerStyle(.segmented) }
+      Section(Labels.page) { segments(Labels.perPage, box.sizes, wanted.size, .size) }
       Section(Labels.include) {
         ForEach(box.parts) { part in
           Toggle(
@@ -309,14 +309,21 @@ private struct PrintRubricsChoices: View {
   private func pick(
     _ name: String, _ offers: [Rules.RubricOffer], _ chosen: String, _ does: Rules.RubricBoxDoes
   ) -> some View {
-    Picker(
-      name,
-      selection: Binding {
-        chosen
-      } set: {
-        model.did(does, $0)
-      }
-    ) { ForEach(offers) { Text($0.name).tag($0.id) } }
+    Picker(name, selection: choice(chosen, does)) { ForEach(offers) { Text($0.name).tag($0.id) } }
+  }
+
+  private func segments(
+    _ name: String, _ offers: [Rules.RubricOffer], _ chosen: String, _ does: Rules.RubricBoxDoes
+  ) -> some View {
+    Segments(name, selection: choice(chosen, does)) { ForEach(offers) { Text($0.name).tag($0.id) } }
+  }
+
+  private func choice(_ chosen: String, _ does: Rules.RubricBoxDoes) -> Binding<String> {
+    Binding {
+      chosen
+    } set: {
+      model.did(does, $0)
+    }
   }
 }
 
@@ -347,7 +354,7 @@ private struct PickedStudents: View {
                   try? await desk.door.markNotPrinted(model.work.classId, assessmentId: work, studentId: one.id)
                 }
               }
-              .buttonStyle(.plain).foregroundStyle(Look.link)
+              .buttonStyle(.bare).foregroundStyle(Look.link)
               .accessibilityLabel("\(Labels.markNotPrinted), \(one.name)")
             }
           }
@@ -356,32 +363,6 @@ private struct PickedStudents: View {
     }
     .frame(height: 170)
     .accessibilityLabel(Labels.pickStudents)
-  }
-}
-
-/// The window a view is in, for the Mac's print window to open over.
-struct WindowFound: NSViewRepresentable {
-  let found: (NSWindow?) -> Void
-
-  func makeNSView(context: Context) -> Finder { Finder(found) }
-  func updateNSView(_ view: Finder, context: Context) {}
-
-  final class Finder: NSView {
-    private let found: (NSWindow?) -> Void
-
-    init(_ found: @escaping (NSWindow?) -> Void) {
-      self.found = found
-      super.init(frame: .zero)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { nil }
-
-    override func viewDidMoveToWindow() {
-      super.viewDidMoveToWindow()
-      let now = window
-      Task { found(now) }  // Not while the window is being drawn.
-    }
   }
 }
 

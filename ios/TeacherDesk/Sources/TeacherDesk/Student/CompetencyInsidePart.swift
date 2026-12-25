@@ -144,7 +144,7 @@ private struct ScoreEvidence: View {
       } label: {
         row
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .help(Labels.openInAssignments)
       .accessibilityLabel("\(line.score), \(line.title), \(line.day)")
     } else {
@@ -191,7 +191,7 @@ private struct NoteEvidence: View {
           }
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .help(isCovered ? "" : line.text)
       .accessibilityLabel(
         [line.title, line.isPrivate ? Labels.privateTag : "", words, line.day].filter { !$0.isEmpty }

@@ -180,11 +180,10 @@ private struct CopyChoices: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      Picker(Labels.direction, selection: $model.way) {
+      Segments(Labels.direction, selection: $model.way) {
         Text(Labels.copyToOthers).tag(CopyStart.Way.to)
         Text(Labels.importFrom).tag(CopyStart.Way.from)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       Text(model.way == .to ? "Copy \(model.name)’s Setup Into" : "Import Into \(model.name) From").fontWeight(.medium)

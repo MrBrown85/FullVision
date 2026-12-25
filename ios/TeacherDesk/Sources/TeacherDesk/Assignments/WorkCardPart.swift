@@ -34,7 +34,7 @@ struct WorkCardPart: View {
       if card.isDraft {
         shape.strokeBorder(Look.dividerMedium, style: Look.draftLine)
       } else {
-        shape.fill(Look.surface).shadow(color: .black.opacity(0.06), radius: 1, y: 1)
+        shape.fill(Look.surface).shaded(Look.shadowSm)
       }
     }
     .overlay { if landing == .stack { stack } }
@@ -111,7 +111,7 @@ struct WorkCardPart: View {
           .transition(.opacity)
       }
     }
-    .animation(.easeOut(duration: Look.durationMicro), value: isShown)
+    .animation(Look.easeOut(Look.durationMicro), value: isShown)
   }
 
   /// A closed card's buttons and its ⋯, where they are not drawn.
@@ -140,7 +140,7 @@ struct WorkCardPart: View {
           } label: {
             ChipPart(chip: chip)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel(chip.spoken)
           .accessibilityAddTraits(place.isCategoryOn ? .isSelected : [])
         } else {
@@ -149,7 +149,7 @@ struct WorkCardPart: View {
       }
       ForEach(card.copies, id: \.classId) { copy in
         Button("⇄ \(Labels.alsoIn) \(copy.shortName)") { model.open(copy) }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .font(.system(size: Look.textXs, weight: .semibold))
           .foregroundStyle(Look.link)
           .padding(.horizontal, Look.space2)
@@ -167,22 +167,25 @@ struct WorkCardPart: View {
 
   private var actions: some View {
     HStack(spacing: Look.space2) {
-      if card.isOpen, card.mayGradeWork {
-        Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
-          model.gradeWaiting(card)
+      Group {
+        if card.isOpen, card.mayGradeWork {
+          Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
+            model.gradeWaiting(card)
+          }
+        }
+        if let returns = leads?.returns {
+          Button(returns.label, systemImage: "paperplane") { model.choose("return", on: card) }
+            .help(returns.tip)
+            .accessibilityLabel("\(returns.label), \(card.title)")
+        }
+        if !card.asking.isEmpty, !card.isDraft {
+          Button(card.asking, systemImage: "person.2") { model.over = .asking(card.id) }
         }
       }
-      if let returns = leads?.returns {
-        Button(returns.label, systemImage: "paperplane") { model.choose("return", on: card) }
-          .help(returns.tip)
-          .accessibilityLabel("\(returns.label), \(card.title)")
-      }
-      if !card.asking.isEmpty, !card.isDraft {
-        Button(card.asking, systemImage: "person.2") { model.over = .asking(card.id) }
-      }
+      .buttonStyle(.tinted)
       if card.isDraft {
         Button(Labels.assign) { model.choose("assign", on: card) }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .accessibilityLabel("\(Labels.assign) \(card.title)")
       }
       Menu {
@@ -195,7 +198,7 @@ struct WorkCardPart: View {
       .fixedSize()
       .accessibilityLabel("More for \(card.title)")
     }
-    .buttonStyle(.bordered)
+    .buttonStyle(.outline)
     .fixedSize()
     .focused($isInActions)
   }

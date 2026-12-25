@@ -101,7 +101,7 @@ struct NotesPart: View {
         visit.asks.type = $0
       }
       TextField(Labels.searchNotes, text: Bindable(visit).asks.search)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .frame(width: 200)
         .focused($isSearching)
         .onExitCommand { visit.asks.search = "" }
@@ -112,7 +112,7 @@ struct NotesPart: View {
             } label: {
               Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3).padding(.horizontal, 6)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bare)
             .help(Labels.clearSearch)
             .accessibilityLabel(Labels.clearSearch)
           }

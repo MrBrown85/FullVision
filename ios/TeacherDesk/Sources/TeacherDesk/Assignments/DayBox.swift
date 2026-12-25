@@ -40,7 +40,7 @@ struct DayBox: View {
           .onSubmit(end)
         if canClear {
           Button("\(Shared.remove) \(name)", systemImage: "xmark.circle.fill") { leave("") }
-            .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Look.text3)
+            .labelStyle(.iconOnly).buttonStyle(.bare).foregroundStyle(Look.text3)
         }
       }
       .onChange(of: day, initial: true) { typed = date }
@@ -56,7 +56,7 @@ struct DayBox: View {
       }
     } else {
       Button(Rules.ObservationsLabels.none) { leave([addsOn, first].first { !$0.isEmpty } ?? Day.of(.now)) }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityLabel("\(name): \(Rules.ObservationsLabels.none)")
     }
   }

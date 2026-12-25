@@ -43,7 +43,7 @@ struct SplitScan: View {
       Button(Labels.cancel) { Task { _ = await model.leaveScan() } }
       if let split = scan.split {
         Button(Labels.match) { model.act { _ = try await $0.piecesMatched() } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(!split.page.mayMatch || split.isTurning)
       }
     }
@@ -57,7 +57,7 @@ struct SplitScan: View {
       VStack(spacing: Look.space3) {
         Text(scan.refusal).multilineTextAlignment(.center).frame(maxWidth: 460).spoken(scan.refusal)
         Button(Labels.back) { Task { _ = await model.leaveScan() } }
-          .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+          .buttonStyle(.main).keyboardShortcut(.defaultAction)
       }
     } else {
       VStack(spacing: Look.space3) {
