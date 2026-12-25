@@ -1,0 +1,99 @@
+/* A report's sheets. What is measured is what prints, so both wear the same styles: one typeface, a line height that is
+   the same in any typeface, and columns whose widths don't hang on what is in them, so a table cut in two keeps its rows
+   as tall as they were. Black on white in dark mode too. */
+.ink {
+  background: Canvas;
+  color: CanvasText;
+  color-scheme: only light;
+  font:
+    9.5pt / 17px 'Helvetica Neue',
+    Arial,
+    sans-serif;
+  /* Shading prints with the browser's Background Graphics off. */
+  print-color-adjust: exact;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  break-after: page;
+}
+
+.side:last-child {
+  break-after: auto;
+}
+
+/* Named, and with no margin of the browser's: the side has its own. */
+@page report-letter {
+  size: letter portrait;
+  margin: 0;
+}
+
+@page report-legal {
+  size: legal portrait;
+  margin: 0;
+}
+
+.side[data-paper='letter'] {
+  page: report-letter;
+}
+
+.side[data-paper='legal'] {
+  page: report-legal;
+}
+
+.title {
+  font-size: 11pt;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+/* Not collapsed: a rule two rows share would make a row's height hang on the row beside it. */
+.rows {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+}
+
+.rows th,
+.rows td {
+  padding: 3px 5px;
+  border-bottom: 1px solid;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rows [data-heading] td {
+  background: color-mix(in srgb, CanvasText 12%, Canvas);
+  font-weight: 700;
+}
+
+.blank {
+  margin: auto;
+}
+
+.foot {
+  margin-top: auto;
+}
+
+@media print {
+  .blank {
+    display: none;
+  }
+}
+
+/* Where reports are drawn to be measured: off the screen, and never on paper. */
+.stage {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  visibility: hidden;
+}
+
+@media print {
+  .stage {
+    display: none;
+  }
+}

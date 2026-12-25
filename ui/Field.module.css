@@ -1,36 +1,32 @@
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.label {
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
 .input {
   composes: edge from './TextBox.module.css';
   padding: 10px 14px;
   border-radius: 10px;
+  font-family: inherit;
   font-size: var(--text-md);
   line-height: normal;
+  resize: vertical;
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
+}
+
+.input[type='date'] {
+  color-scheme: light dark;
+}
+
+/* It grows with what is typed. */
+textarea.input {
+  min-height: calc(2lh + 22px);
+  field-sizing: content;
 }
 
 .input::placeholder {
   color: var(--text-3);
 }
 
-.input[aria-invalid='true'] {
-  border-color: var(--score-1-text);
-}
-
-.problem {
-  color: var(--score-1-text);
-  font-size: var(--text-sm);
-  font-weight: 500;
+/* Only to read, so it doesn't look like a box to type in. */
+.input:read-only {
+  border-color: transparent;
+  background: var(--bg-secondary);
 }

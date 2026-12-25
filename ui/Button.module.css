@@ -1,5 +1,6 @@
 /* The buttons in a page's bars. A page's own rule takes one with `composes`, and adds only where it goes. */
 .main,
+.tinted,
 .outline {
   display: inline-flex;
   flex: none;
@@ -22,14 +23,32 @@
     transform var(--duration-micro) var(--ease-out);
 }
 
+/* A ▾ is joined to it (ActionMenu's isJoined). */
+.main[data-joined] {
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
 .main:hover:where(:not(:disabled)) {
   background: var(--btn-hover-blue);
+}
+
+/* Beside it, the next most used. */
+.tinted {
+  padding: 0 var(--space-3);
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.tinted:hover:where(:not(:disabled)) {
+  filter: brightness(0.95);
 }
 
 .outline {
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
-  color: var(--text-2);
+  color: var(--text);
   font-size: var(--text-base);
   font-weight: 500;
 }
@@ -37,7 +56,23 @@
 .outline:hover:where(:not(:disabled)) {
   border-color: var(--text-3);
   background: var(--overlay-hover);
+}
+
+/* ⋯, for more there is to do. Every one on the site is this. */
+.more {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: var(--radius-sm);
+  background: var(--control-fill);
   color: var(--text);
+}
+
+.more:hover,
+.more[aria-expanded='true'] {
+  background: var(--control-fill-hover);
 }
 
 .main:active:where(:not(:disabled)) {
@@ -45,7 +80,15 @@
 }
 
 .main:disabled,
+.tinted:disabled,
 .outline:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* High Contrast takes the fill away. */
+@media (forced-colors: active) {
+  .main {
+    border: 1px solid ButtonBorder;
+  }
 }

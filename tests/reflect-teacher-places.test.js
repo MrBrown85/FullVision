@@ -211,6 +211,31 @@ describe('the gradebook: the Question Waiting mark', () => {
     });
   });
 
+  it('dates an evening’s question and an evening’s work by the class’s own day, not the next one', () => {
+    const evening = '2026-11-03T04:30:00Z'; // 8:30 pm on November 2 in BC
+    const change = (key, edit) => {
+      const kept = JSON.parse(localStorage.getItem(key + CID));
+      edit(kept);
+      localStorage.setItem(key + CID, JSON.stringify(kept));
+    };
+    let sent;
+    const prep = () => {
+      on();
+      sendWorkOn();
+      change('gb-student-feedback-', kept => (kept.reflections[LAB][JORDAN].sent_at = evening));
+      change('gb-student-work-', kept => {
+        const asks = s => s.enrollment_id === JORDAN && s.assessment_id === LAB;
+        sent = kept.submissions.find(s => s.state === 'sent' && !s.on_paper && !asks(s));
+        sent.sent_at = evening;
+      });
+    };
+    gradebookHtml(prep, doc => {
+      const tip = (sid, aid) => $(doc, `.gb-scores-cell[data-sid="${sid}"][data-aid="${aid}"]`).getAttribute('title');
+      expect(tip(JORDAN, LAB)).toContain('Asked you a question ' + formatShortDate('2026-11-02'));
+      expect(tip(sent.enrollment_id, sent.assessment_id)).toContain('Sent ' + formatShortDate('2026-11-02'));
+    });
+  });
+
   it('"1 question" pressed leaves only that student and that piece', () => {
     gradebookHtml(on, doc => {
       click(doc, $(doc, '[data-show="questions"]'));

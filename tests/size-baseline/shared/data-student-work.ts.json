@@ -1,14 +1,14 @@
 {
-  "lines": 2362,
+  "lines": 2360,
   "functions": {
-    "_serverTeacherWork": 68,
-    "_serverTeacherWork > _teacherWorkQueued callback 1": 65,
+    "_serverTeacherWork": 66,
+    "_serverTeacherWork > _teacherWorkQueued callback 1": 63,
     "_teacherWork": 64,
     "_teacherWork > _teacherWorkQueued callback 1": 59,
     "_teacherWork > _teacherWorkQueued callback 1 > then callback 1": 53,
     "_workCommit": 57,
-    "_workServerView": 154,
-    "_workUploadStarted": 89,
+    "_workServerView": 152,
+    "_workUploadStarted": 85,
     "addStudentWorkLink": 52,
     "getStudentWork": 52,
     "saveAssessmentStudentWork": 60

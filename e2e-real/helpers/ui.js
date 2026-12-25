@@ -12,7 +12,7 @@
  * sidebar renders doesn't leave us with a stale node.
  */
 export async function openWizardFromClassManager(page) {
-  await page.evaluate(() => window.DashClassManager.openClassManager());
+  await page.evaluate(() => window.DashClassManager.openClassManager('new'));
   await page.evaluate(async () => {
     const dcm = window.DashClassManager;
     const deadline = Date.now() + 10_000;

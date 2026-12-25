@@ -1,0 +1,17 @@
+/* Out of sight until the keyboard is on it. */
+.skip {
+  position: fixed;
+  top: -100px;
+  left: var(--space-4);
+  z-index: var(--z-skip);
+  padding: var(--space-2) var(--space-4);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+  background: var(--active-fill);
+  color: var(--on-fill);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.skip:focus {
+  top: var(--space-2);
+}

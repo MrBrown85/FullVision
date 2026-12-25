@@ -11,6 +11,10 @@ extension GridKey {
     36: "Enter", 76: "Enter", 51: "Backspace", 117: "Delete", 53: "Escape",
   ]
 
+  /// ⌘Z and ⌘⇧Z, which the Edit menu gives: they wait their turn with the keys.
+  static let undo = GridKey(name: "Undo")
+  static let redo = GridKey(name: "Redo")
+
   var isMove: Bool { Self.moves.values.contains(name) }
 
   /// A key the grid takes: one that moves, one with a name, or a letter, digit or sign. Nil with ⌘, ⌃ or ⌥ held.
@@ -18,12 +22,12 @@ extension GridKey {
     guard event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else { return nil }
     let shift = event.modifierFlags.contains(.shift)
     if let name = Self.moves[event.keyCode] ?? Self.named[event.keyCode] {
-      self.init(name: name, shift: shift)
+      self.init(name: name, shift: shift, isHeld: event.isARepeat)
     } else if let typed = event.charactersIgnoringModifiers, typed.count == 1,
       typed.unicodeScalars.allSatisfy(\.isASCII),
       typed >= " "
     {
-      self.init(name: typed, shift: shift)
+      self.init(name: typed, shift: shift, isHeld: event.isARepeat)
     } else {
       return nil
     }
@@ -33,7 +37,7 @@ extension GridKey {
 /// Typing in the grid: one key at a time, the box over a cell, the words beside it, and the menus.
 extension GridScroll {
   func send(_ key: GridKey) {
-    if opensNameMenu(key) { return }
+    if model.isForGrader(key) || opensNameMenu(key) { return }
     // Escape puts the card away, whatever else it lets go of.
     if key.name == "Escape" { cards.close() }
     (isBusy, cards.byKey) = (true, key.isMove)
@@ -51,8 +55,27 @@ extension GridScroll {
     (isBusy, cards.byKey) = (false, false)
     while !isBusy, !waiting.isEmpty {
       let key = waiting.removeFirst()
-      if let field { field.take(key) } else { send(key) }
+      if key == .undo || key == .redo {
+        takeBack(key)
+      } else if let field {
+        field.take(key)
+      } else {
+        send(key)
+      }
     }
+  }
+
+  func inLine(_ undo: GridKey) {
+    if model.grading != nil { return }
+    if isBusy { waiting.append(undo) } else { takeBack(undo) }
+  }
+
+  private func takeBack(_ undo: GridKey) {
+    if model.isForGrader(undo) { return }
+    let isRedo = undo == .redo
+    guard let field else { return isRedo ? model.redo() : model.undo() }
+    let boxs = field.text.currentEditor()?.undoManager
+    if isRedo { boxs?.redo() } else { boxs?.undo() }
   }
 
   /// Puts the box and the words by their cells, wherever those are now.

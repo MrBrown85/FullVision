@@ -63,6 +63,15 @@ class PhoneBlob {
   }
 }
 g.Blob = PhoneBlob;
+g.File = class File extends PhoneBlob {
+  constructor(parts, name, options) {
+    super(parts, options);
+    // Asked for, it is the app's own name for it, as any Blob's is. As a word it is what the teacher called it.
+    const own = () => super.name();
+    own.toString = () => String(name);
+    this.name = own;
+  }
+};
 
 /** A file the app already keeps, as the data layer takes a picture. */
 function file(name, size, type) {
@@ -74,8 +83,11 @@ function file(name, size, type) {
 }
 const found = f => (f ? file(f.file, f.size, f.type) : null);
 
+// What the app calls it. A file the teacher picked has a word for its own `name`, as a browser's has.
+const nameOf = blob => PhoneBlob.prototype.name.call(blob);
+
 // The address a screen shows a waiting picture by: the app reads the file itself.
-g.URL.createObjectURL = blob => 'fullvision-file:' + blob.name();
+g.URL.createObjectURL = blob => 'fullvision-file:' + nameOf(blob);
 g.URL.revokeObjectURL = address => files().release(String(address).replace('fullvision-file:', ''));
 
 /* The photo queue's store (shared/photo-queue.ts, "A store keeps pages"), kept by the app. One copy of the data layer
@@ -87,8 +99,8 @@ const photoStore = {
       JSON.stringify(
         items.map(({ meta, photo, thumb }) => ({
           meta,
-          photo: photo.name(),
-          thumb: thumb ? thumb.name() : null,
+          photo: nameOf(photo),
+          thumb: thumb ? nameOf(thumb) : null,
         })),
       ),
     );

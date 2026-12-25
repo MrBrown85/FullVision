@@ -98,6 +98,11 @@ struct ObsDraft: Codable {
   var saveStarter = false
   var starter: String?
 
+  var isEmpty: Bool {
+    students.isEmpty && text.isEmpty && sentiment == nil && context == nil && tags.isEmpty && assessment == nil
+      && competency == nil && !saveStarter
+  }
+
   struct Linked: Codable {
     let id: String
     let title: String

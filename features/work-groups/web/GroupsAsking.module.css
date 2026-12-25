@@ -1,0 +1,90 @@
+.groups {
+  border-top: 1px solid var(--divider-medium);
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--divider-medium);
+}
+
+.who {
+  display: grid;
+  flex: 1 1 320px;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+}
+
+.members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px 0 4px;
+  border-radius: 15px;
+  background: var(--overlay-hover);
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.changed {
+  padding: 2px var(--space-2);
+  border-radius: 6px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.change {
+  composes: outline from '../../../ui/Button.module.css';
+  gap: 6px;
+}
+
+.no {
+  composes: change;
+}
+
+/* Stronger than the button it is made from, whichever comes first. */
+.group .no {
+  color: var(--score-1-text);
+}
+
+.ok {
+  composes: tinted from '../../../ui/Button.module.css';
+  gap: 6px;
+}
+
+.all {
+  composes: main from '../../../ui/Button.module.css';
+  gap: 6px;
+}
+
+/* The three answers stay on one line. */
+@media (max-width: 400px) {
+  .group {
+    gap: var(--space-2) var(--space-1);
+  }
+
+  .group .no,
+  .group .change,
+  .group .ok {
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+}

@@ -50,3 +50,13 @@
 .way:hover {
   background: var(--overlay-pressed);
 }
+
+.grade {
+  composes: way;
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.grade:hover {
+  background: var(--btn-hover-blue);
+}

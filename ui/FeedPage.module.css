@@ -1,0 +1,13 @@
+/* A page that is one column of cards. A page's own rule takes one with `composes`, and adds its width. */
+
+/* The page scrolls inside itself, so each visit starts at the top. */
+.page {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: var(--bg);
+}
+
+.column {
+  padding: var(--space-3) var(--space-3) var(--space-8);
+}

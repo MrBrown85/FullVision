@@ -52,7 +52,7 @@
 
 /* Its own colour, where there is a level. */
 .cell[data-draft] .level[data-level] {
-  border-color: var(--level);
+  border-color: var(--level-words);
   color: var(--level-words);
 }
 

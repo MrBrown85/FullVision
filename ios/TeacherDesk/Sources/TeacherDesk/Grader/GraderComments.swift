@@ -1,0 +1,99 @@
+import SwiftUI
+import TeacherKit
+
+/// The comments on a criterion or a competency, and a line for one student of the group, to read.
+struct RowComments: View {
+  let card: Rules.GraderCard
+  let grader: Grader
+  let focus: FocusState<Grader.Focus?>.Binding
+
+  var body: some View {
+    if card.isCommentClosed, !grader.isCommenting(card) {
+      let words = grader.text(in: .row(card.rowId, .comment))
+      if !words.isEmpty {
+        Button {
+          grader.comment(on: card)
+        } label: {
+          Text(words).modifier(Quoted(edge: Look.link)).contentShape(.rect)
+        }
+        .buttonStyle(OnLockedCard())
+      }
+    } else if !card.comments.isEmpty {
+      // Work On at the left and Went Beyond at the right, as on paper. Beside a student's work, one under the other.
+      let across = AnyLayout(HStackLayout(alignment: .top, spacing: Look.space3))
+      let down = AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space3))
+      (grader.work.isBeside ? down : across) { ForEach(card.comments, id: \.which) { box($0) } }
+    }
+    if let own = card.ownLine {
+      Text("\(Text(own.label).bold()) \(own.text)").modifier(Quoted(edge: Look.dividerStrong))
+    }
+  }
+
+  private func box(_ comment: Rules.CardComment) -> some View {
+    VStack(alignment: .leading, spacing: Look.space1) {
+      if !card.isCommentClosed {
+        Text(comment.label).font(.system(size: Look.textSm, weight: .semibold)).accessibilityHidden(true)
+      }
+      let box = Grader.Box.row(card.rowId, comment.which)
+      if card.isCommentClosed { LastTimeLine(grader: grader, rowId: card.rowId) }
+      CommentBox(grader: grader, focus: focus, box: box, placeholder: comment.placeholder, spoken: comment.spoken)
+      // A criterion's own comment has its offers too.
+      if card.isCommentClosed, !grader.shown.isLocked { CommentOffers(grader: grader, box: box, rowId: card.rowId) }
+    }
+  }
+}
+
+/// Words said before, beside a line.
+private struct Quoted: ViewModifier {
+  let edge: Color
+
+  func body(content: Content) -> some View {
+    content
+      .font(.system(size: Look.textSm))
+      .foregroundStyle(Look.text2)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.leading, Look.space3)
+      .overlay(alignment: .leading) { edge.frame(width: 3) }
+      .padding(.vertical, 2)
+      .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// A comment to type. It grows to three lines, and then scrolls.
+struct CommentBox: View {
+  let grader: Grader
+  let focus: FocusState<Grader.Focus?>.Binding
+  let box: Grader.Box
+  let placeholder: String
+  let spoken: String
+  var lines = 1...3
+
+  var body: some View {
+    let isGrey = focus.wrappedValue == .box(box) && !grader.grey.isEmpty
+    TextField(isGrey ? grader.grey : placeholder, text: grader.binding(to: box), axis: .vertical)
+      .textFieldStyle(.plain)
+      .lineLimit(lines)
+      .focused(focus, equals: .box(box))
+      .accessibilityLabel(spoken)
+      .modifier(InCommentBox(isIn: focus.wrappedValue == .box(box)))
+      .keptClear(grader.focus == .box(box))
+      .onAppear { DispatchQueue.main.async { grader.hasOpened(box) } }
+  }
+}
+
+/// The box around it.
+struct InCommentBox: ViewModifier {
+  /// It has the keyboard.
+  var isIn = false
+
+  func body(content: Content) -> some View {
+    content
+      .font(.system(size: Look.textBase))
+      .padding(.horizontal, Look.space3)
+      .padding(.vertical, Look.space2)
+      .background(isIn ? Look.surface : Look.controlFill, in: .rect(cornerRadius: Look.radius))
+      .overlay {
+        RoundedRectangle(cornerRadius: Look.radius).strokeBorder(isIn ? Look.active : .clear, lineWidth: 2)
+      }
+  }
+}

@@ -1,0 +1,45 @@
+.note {
+  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow:
+    inset 0 0 0 1px var(--divider-strong),
+    var(--shadow-sm);
+}
+
+.note summary {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.note summary > span {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.box {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 100%;
+  height: var(--control-h);
+  margin-top: var(--space-2);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+}
+
+.reads {
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.reads:empty {
+  display: none;
+}
+
+.reads > span {
+  display: block;
+  color: var(--score-2-text);
+}

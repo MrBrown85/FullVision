@@ -1,0 +1,253 @@
+/* One Print Box, as Print Grades has it. */
+.behind {
+  composes: behind from '../../../ui/Box.module.css';
+}
+
+/* As small as a school laptop's window, 1366 by 657, without scrolling. */
+.box {
+  width: 960px;
+  max-width: calc(100vw - var(--space-8));
+  height: min(720px, calc(100vh - var(--space-6)));
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  font-size: var(--text-base);
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  outline: none;
+}
+
+.head,
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-6);
+}
+
+.head {
+  border-bottom: 1px solid var(--divider-medium);
+  color: var(--text-2);
+}
+
+.title {
+  color: var(--text);
+  font-size: var(--text-xl);
+  font-weight: 700;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.picture {
+  display: flex;
+  flex: 0 0 360px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  border-right: 1px solid var(--divider-medium);
+  background: var(--bg);
+}
+
+/* The printed page itself, small: 400px of paper from top to bottom. */
+.page {
+  width: calc(400px * 8.5 / 11);
+  height: 400px;
+  overflow: hidden;
+  background: Canvas;
+  box-shadow: var(--shadow-panel);
+  color-scheme: only light;
+}
+
+.page[data-paper-size='legal'] {
+  width: calc(400px * 8.5 / 14);
+}
+
+.page > div {
+  transform-origin: 0 0;
+}
+
+.turn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: 500;
+}
+
+.turn button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--overlay-hover);
+  place-items: center;
+}
+
+/* Previous is Next, turned round. */
+.turn button:first-child {
+  rotate: 180deg;
+}
+
+.turn button:disabled,
+.print:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.foot {
+  border-top: 1px solid var(--divider-medium);
+}
+
+.foot p {
+  flex: 1;
+  font-weight: 500;
+}
+
+.cancel {
+  composes: no from '../../../ui/Box.module.css';
+}
+
+.print {
+  composes: yes from '../../../ui/Box.module.css';
+}
+
+.settings {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3) var(--space-6);
+  overflow-y: auto;
+}
+
+.name {
+  margin-bottom: 2px;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.rows {
+  border: 1px solid var(--divider-medium);
+  border-radius: var(--radius);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 1px var(--space-3);
+}
+
+.row + .row {
+  border-top: 1px solid var(--divider-medium);
+}
+
+.before,
+.failed {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+  font-size: var(--text-sm);
+}
+
+.failed {
+  font-weight: 600;
+}
+
+.before button {
+  color: var(--link);
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .body {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .picture {
+    flex: none;
+    padding: var(--space-4);
+  }
+
+  .settings {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* A phone's width: the sheets on a line of their own, and the two buttons share the one under it. */
+@media (max-width: 600px) {
+  .head,
+  .foot {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .foot p {
+    flex-basis: 100%;
+    font-size: var(--text-xs);
+  }
+
+  .cancel,
+  .print {
+    white-space: nowrap;
+  }
+
+  .print {
+    flex: 1;
+  }
+
+  .page {
+    zoom: 0.8;
+  }
+
+  .settings {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  /* A choice too long to stand beside its name goes under it. */
+  .row {
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    padding-block: var(--space-1);
+  }
+}
+
+.paper {
+  display: none;
+}
+
+@media print {
+  .paper {
+    display: block;
+  }
+
+  .paper > :not([data-prints]) {
+    display: none;
+  }
+
+  body:has(> .paper) {
+    background: none;
+  }
+
+  body:has(> .paper) > :not(.paper) {
+    display: none;
+  }
+}

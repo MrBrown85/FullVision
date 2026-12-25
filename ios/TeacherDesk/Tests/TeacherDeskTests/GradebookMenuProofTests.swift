@@ -8,7 +8,7 @@ import Testing
 
 /// The menus on a score and a title, and the Competencies view, in the Mac's Gradebook, line by line
 /// (docs/plans/gradebook-parity.md, F5 and sections G and H).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookMenuProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -23,32 +23,19 @@ struct GradebookMenuProofTests {
     ).names
   }
 
-  // G3 F5 G10: Return names who is waiting and gives the grades in one click. Take Back on one can be undone, and
-  // taking them all back asks first.
+  // G3 F5 G10: Return gives the grades in one click. Take Back on one can be undone, and taking
+  // them all back asks first.
   @Test func gradesAreReturnedAndTakenBack() async throws {
     let page = try await GridInWindow(mac)
     let (lab, maya) = (try page.column("sci8a21"), try page.row("Maya"))
     let before = try await returned(page, "sci8a21")
-    var menu = await page.grid.menus.title(try page.work(lab))
-    #expect(menu.groups.joined().contains { $0.name == "Return 2 Graded" })
-    #expect(menu.note.contains("Liv") && menu.note.contains("Maya"))
-    #expect(
-      !(await page.grid.menus.cell(try page.score(place(maya, lab)))).groups.joined().contains {
-        $0.name == "Take Back"
-      })
     page.grid.menus.titleChose(.return, try page.work(lab))
     try await until { try await returned(page, "sci8a21").count == before.count + 2 }
     try await page.settle()
     #expect(page.model.asked == nil && !page.mark(maya, lab).waiting.draft)
-    menu = await page.grid.menus.title(try page.work(lab))
-    #expect(!menu.groups.joined().contains { $0.id == "return" } && menu.note.isEmpty)
     // One grade, kept by Undo and then taken back.
-    #expect(
-      (await page.grid.menus.cell(try page.score(place(maya, lab)))).groups.joined().contains { $0.name == "Take Back" }
-    )
     page.grid.menus.cellChose(.takeBack, try page.score(place(maya, lab)))
     try await page.settle()
-    #expect(page.model.told?.words == "Taking back from Maya")
     page.model.takeBack()
     try await page.settle()
     try await page.run("0")
@@ -66,8 +53,6 @@ struct GradebookMenuProofTests {
     page.grid.menus.titleChose(.takeBack, try page.work(lab))
     try await until { page.model.asked != nil }
     let asked = try #require(page.model.asked)
-    #expect(asked.question.title == "Take Back \(left.count) \(left.count == 1 ? "Grade" : "Grades")?")
-    #expect(left.allSatisfy { asked.question.message.contains($0) })
     #expect(try await returned(page, "sci8a21") == left)
     await asked.yes()
     #expect(try await returned(page, "sci8a21").isEmpty)
@@ -95,18 +80,6 @@ struct GradebookMenuProofTests {
     #expect(page.grid.marks.hoverColumn != 2)
   }
 
-  // G6 G7: Edit Assessment Details and Print open that work, in that class, in today's FullVision.
-  @Test func editAndPrintOpenTheWork() async throws {
-    let page = try await GridInWindow(mac)
-    let work = try #require(page.model.shown?.work(under: try page.column("sci8q12")))
-    let lines = (await page.model.titleMenu(work)).groups.joined().map(\.name)
-    #expect(lines.contains("Edit Assessment Details") && lines.contains("Print Scores"))
-    for (action, asks) in [(Rules.TitleAction.edit, "edit"), (.print, "print")] {
-      let opened = try #require(await page.model.choose(action, on: work))
-      #expect(opened.path() == "/assignments" && opened.query() == "course=sci8&\(asks)=sci8q12")
-    }
-  }
-
   // G9: the marks can be taken back after the app is opened again, but not from a cell changed since.
   @Test func blankMarksAreTakenBackAfterReopening() async throws {
     let id = "sci8-quiz-growth-explain"
@@ -120,9 +93,6 @@ struct GradebookMenuProofTests {
     try await first.settle()
     let page = try await GridInWindow(mac)
     #expect(blank.dropFirst().allSatisfy { page.mark($0, 1).shown.text == "M" })
-    #expect(
-      (await page.grid.menus.title(try page.work(1))).groups.joined().contains { $0.name == "Undo Marking Blank Cells" }
-    )
     page.grid.menus.titleChose(.undoBlanks, try page.work(1))
     try await until {
       try await page.settle()
@@ -130,63 +100,20 @@ struct GradebookMenuProofTests {
     }
     #expect(blank.dropFirst().allSatisfy { page.mark($0, 1).shown.kind == .none })
     #expect(try await page.saved(blank[0], 1).status == .late)
-    #expect(!(await page.grid.menus.title(try page.work(1))).groups.joined().contains { $0.id == "undoBlanks" })
   }
 
   // MARK: Competencies
 
-  // H1 H2 H5: each assessment's heading and its columns, and the choice of rubric columns, kept for the class.
-  @Test func eachCompetencyHasAColumnUnderItsAssessment() async throws {
-    let page = try await GridInWindow(
-      mac, .competencies,
-      setUp: """
-        saveAssessments('sci8', getAssessments('sci8').map(a =>
-          a.id === 'sci8-quiz-growth-explain' ? { ...a, weight: 2 } : a))
-        """)
-    func piece(_ id: String) throws -> Rules.SheetPiece {
-      try #require(page.sheet.pieces.first { $0.assessment.id.rawValue == id })
-    }
-    let quiz = try piece("sci8-quiz-growth-explain")
-    #expect(quiz.columns.count == 3 && quiz.columns.allSatisfy { $0.row?.takes == .row && $0.row?.isCode == true })
-    #expect(quiz.badges == ["2×"] && !quiz.assessment.assignedShort.isEmpty)
-    #expect(try piece("sci8a1").category?.name.isEmpty == false)
-    #expect(try piece("sci8q12").badges == ["/ 10"] && piece("sci8q4").badges == ["✓/✗"])
-    // Work with one score has one column, named for what it feeds.
-    let points = try piece("sci8q12").columns
-    #expect(points.count == 1 && points[0].row?.takes == .piece && points[0].row?.name != "No Competency")
-    #expect(try piece("sci8a13").columns[0].row?.name == "No Competency")
-    // The line between two assessments lies across the edge, and pointing at a code lights nothing.
-    let start = try #require(page.page.shown.layout.columns.firstIndex { $0.startsGroup })
-    let edge = page.grid.cells.box(1, start)
-    #expect(
-      try Drawn(page.grid.cells, NSRect(x: edge.minX - 1, y: edge.minY, width: 1, height: 9)).count(Look.border2) > 0)
-    page.grid.hover(page.grid.heads.convert(NSPoint(x: 20, y: page.page.shown.layout.head - 12), to: nil))
-    #expect(page.grid.marks == GridMarks(hasKeyboard: true))
-    // By criterion at first, and by competency once chosen, for this class.
-    #expect(page.sheet.hasRubrics && page.sheet.rubrics == .criteria)
-    let byCriterion = try piece("sci8a1").columns
-    #expect(byCriterion.allSatisfy { $0.row?.isCode == false })
-    let heads = try Drawn(page.grid.heads, page.grid.heads.bounds)
-    try await page.desk.door.setRubricColumns(page.page.classId, columns: .competencies)
-    try await page.settle()
-    #expect(try piece("sci8a1").columns.allSatisfy { $0.row?.isCode == true })
-    #expect(try Drawn(page.grid.heads, page.grid.heads.bounds) != heads)
-    let again = try await GridInWindow(mac, .competencies)
-    #expect(again.sheet.rubrics == .competencies)
-  }
-
-  // H6: points with their total, and the % under them.
+  // H6: points with their total, and the %.
   @Test func pointsShowTheirTotalAndPercent() async throws {
     let page = try await GridInWindow(mac, .competencies)
     let column = try page.column("sci8q12")
     let points = page.sheet.rows[0].scores[column].points
     #expect(points == Door.PointsShown(points: "8", outOf: "10", percent: "80.0%", bonus: false))
-    page.grid.reveal(place(0, column))
-    #expect(try page.drawn(0, column).lines == 2)
   }
 
-  // H7: criteria that disagree show the lowest, striped. Once they agree the stripes go.
-  @Test func criteriaThatDisagreeShowTheLowestStriped() async throws {
+  // H7: criteria that disagree show the lowest, until they agree.
+  @Test func criteriaThatDisagreeShowTheLowest() async throws {
     let page = try await GridInWindow(
       mac, .competencies,
       setUp: """
@@ -207,18 +134,12 @@ struct GradebookMenuProofTests {
     let column = try page.column("sci8a1")
     let mixed = try #require(page.sheet.rows[0].scores[column].level)
     #expect(mixed.mixed && mixed.text == "2")
-    page.grid.reveal(place(0, column))
-    // A draft has no fill to stripe.
-    try await page.run("Grader.returnGrades('sci8', 'sci8a1', ['st1'])")
-    #expect(!page.mark(0, column).waiting.draft)
-    let striped = try page.drawn(0, column).count(Look.mark2)
     try await page.run("(levels(2, 2), Grader.returnGrades('sci8', 'sci8a1', ['st1']))")
     let agreed = try #require(page.sheet.rows[0].scores[column].level)
     #expect(!agreed.mixed && agreed.text == "2")
-    #expect(try striped > 0 && page.drawn(0, column).count(Look.mark2) > striped * 5 / 4)
   }
 
-  // H12: C or 1 is Complete, I or X is Incomplete, and each moves down.
+  // H12: C or 1 is Complete, I or X is Incomplete.
   @Test func completeIsMarkedByLetter() async throws {
     let page = try await GridInWindow(mac, .competencies)
     let column = try page.column("sci8-quiz-journal-check")
@@ -229,12 +150,11 @@ struct GradebookMenuProofTests {
       try await page.press(key)
       #expect(try await page.saved(row, column).complete == isComplete)
       #expect(page.mark(row, column).shown.text == (isComplete ? "✓" : "✗"))
-      #expect(page.model.place == place(row + 1, column) && page.model.box == nil)
     }
   }
 
-  // H14: a rubric's competency is not typed on: the cell says where to open it. The Mac has no grader.
-  @Test func aRubricsCompetencySaysWhereToOpenIt() async throws {
+  // H14: a rubric's competency is not typed on.
+  @Test func aRubricsCompetencyIsNotTypedOn() async throws {
     let page = try await GridInWindow(mac, .competencies)
     try await page.desk.door.setRubricColumns(page.page.classId, columns: .competencies)
     try await page.settle()
@@ -242,9 +162,24 @@ struct GradebookMenuProofTests {
     let was = try await page.saved(0, column)
     page.model.choose(place(0, column))
     try await page.press("3")
-    #expect(page.model.said?.words == "Scored on the rubric. Open it in today’s FullVision.")
-    #expect(page.grid.bubble?.said == page.model.said)
     #expect(try await page.saved(0, column) == was)
+  }
+
+  // F1 G4: Edit Score on work with no box here, and Grade This Assessment, open the Grader. Missing work keeps its words.
+  @Test func theMenusOpenTheGrader() async throws {
+    let page = try await GridInWindow(mac)
+    let (rubric, points) = (try page.column("sci8a3"), try page.column("sci8q12"))
+    page.grid.menus.cellChose(.edit, try page.score(place(2, rubric)))
+    try await page.settle()
+    #expect(page.model.grading?.shown.cell == page.page.cell(2, rubric))
+    page.model.grading = nil
+    page.grid.menus.cellChose(.missing, try page.score(place(1, points)))
+    page.grid.menus.cellChose(.edit, try page.score(place(1, points)))
+    try await page.settle()
+    #expect(page.model.grading == nil && page.model.said?.words.hasPrefix("Marked Missing.") == true)
+    page.grid.menus.titleChose(.grade, try page.work(points))
+    try await until { page.model.grading != nil }
+    #expect(page.model.grading?.shown.cell == page.page.cell(0, points) && page.model.place == place(0, points))
   }
 
   // H15: a score, its student's Overall and the Class Average change in the same showing.

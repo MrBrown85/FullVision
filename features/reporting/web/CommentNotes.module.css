@@ -1,0 +1,70 @@
+.changes {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 9px;
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.note > span {
+  flex: 1 1 200px;
+}
+
+.link {
+  flex: none;
+  color: inherit;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.both {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  font-size: var(--text-base);
+  line-height: 1.6;
+}
+
+.name {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.shared {
+  border-radius: 4px;
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+
+.done {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+@media (max-width: 720px) {
+  .both {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

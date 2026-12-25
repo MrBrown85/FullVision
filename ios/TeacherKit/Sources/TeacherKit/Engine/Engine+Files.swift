@@ -17,8 +17,13 @@ extension Engine {
 
   static let fileScheme = "fullvision-file:"
 
-  /// A file of Demo Mode's class (assets/sample-…), packed into the app.
+  /// A file of Demo Mode's class (assets/sample-…), or what an older class's competencies became, packed into the app.
   private func sample(_ address: String) -> Data? {
+    if address == "/curriculum_crosswalk.json" {
+      return resources.url(forResource: "curriculum_crosswalk", withExtension: "json").flatMap {
+        try? Data(contentsOf: $0)
+      }
+    }
     let parts = address.split(separator: "/")
     guard parts.count == 3, parts[0] == "assets", parts[1].hasPrefix("sample-"), !parts.contains("..") else {
       return nil
@@ -49,6 +54,20 @@ extension Engine {
     let host = context.objectForKeyedSubscript("FullVisionHost")
     host?.setObject(files, forKeyedSubscript: "files" as NSString)
     host?.setObject(fetch(), forKeyedSubscript: "fetch" as NSString)
+    host?.setObject(copies(), forKeyedSubscript: "copies" as NSString)
+  }
+
+  /// FullVisionHost.copies: the pages of printed reports (scripts/teacher-pack/mac.mjs).
+  private func copies() -> JSValue? {
+    let store = self.store
+    let get: @convention(block) (String) -> Any = { store.copy($0) ?? NSNull() }
+    let put: @convention(block) (String, String) -> Bool = { store.keep(copy: $0, $1) }
+    let drop: @convention(block) (String) -> Void = { store.drop(copy: $0) }
+    let copies = JSValue(newObjectIn: context)
+    for (name, block) in ["get": get, "put": put, "drop": drop] as [String: Any] {
+      copies?.setObject(block, forKeyedSubscript: name as NSString)
+    }
+    return copies
   }
 
   private func fetch() -> @convention(block) (String, JSValue, JSValue) -> Void {
@@ -74,9 +93,10 @@ extension Engine {
       let data = sample(address)
       return Network.Loaded(status: data == nil ? 404 : 200, data: data ?? Data(), type: "")
     }
+    guard let host else { return nil }
     return await Network.load(
       address, method: all["method"] as? String ?? "GET", headers: all["headers"] as? [String: String] ?? [:],
-      body: body ?? (all["text"] as? String).map { Data($0.utf8) })
+      body: body ?? (all["text"] as? String).map { Data($0.utf8) }, session: host.connection)
   }
 
   /// The app's file JavaScript named, or nil when it named none.

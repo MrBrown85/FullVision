@@ -1,0 +1,115 @@
+/* Beside the sheet, each level with its words (PinCards.tsx places them). */
+.cards {
+  position: relative;
+  flex: none;
+  width: 248px;
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+}
+
+.cards[data-under] {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.cards[data-under] > .card {
+  position: static;
+}
+
+.card[data-lit] {
+  z-index: 1;
+  box-shadow:
+    0 0 0 2px var(--active),
+    var(--shadow-md);
+}
+
+.words {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+.number {
+  flex: none;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--demo-pill-bg);
+  color: var(--demo-pill-text);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.words + .row {
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  color: var(--text-2);
+}
+
+.icon:hover {
+  background: var(--divider-subtle);
+  color: var(--text);
+}
+
+.bank {
+  margin-right: auto;
+  color: var(--link);
+  font-weight: 600;
+}
+
+.save {
+  height: 32px;
+  margin-left: auto;
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  background: var(--active-fill);
+  color: var(--on-fill);
+  font-weight: 600;
+}
+
+.card > textarea {
+  width: 100%;
+  min-height: 64px;
+  margin: var(--space-1) 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--divider-subtle);
+  color: var(--text);
+  resize: vertical;
+}
+
+.card > textarea:focus {
+  outline: 2px solid var(--active);
+}

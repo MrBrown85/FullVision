@@ -2,17 +2,16 @@
 import { noteChoice } from './changes.ts';
 import { fieldsOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
-import {
-  _removeLocalKeys,
-  ClassCopies,
-  formatDeletionDeadline,
-  inDemoMode,
-  isSupabaseDegraded,
-  leaveDemoMode,
-  leaveDemoUnsentText,
-  session,
-  v2Queue,
-} from './layer.ts';
+import './layer.ts';
+import { ClassCopies } from '../shared/class-copies.ts';
+import { inDemoMode, leaveDemoMode, leaveDemoUnsentText } from '../shared/data-demo.ts';
+import { _removeLocalKeys } from '../shared/data-landing.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
+import { session } from '../shared/session-calls.ts';
+import { formatDeletionDeadline } from '../shared/sign-in.ts';
+import { deleteForGood } from './deletedObservation.ts';
+import { sendHeld } from './heldSave.ts';
 import { openFullVision } from './open.ts';
 import { takeBackNow } from './returns.ts';
 
@@ -75,6 +74,8 @@ export const readTeacherName = (): string | null => account?.name ?? null;
 
 /** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
 export async function signOut(force: boolean): Promise<string | null> {
+  deleteForGood();
+  sendHeld();
   if (inDemoMode()) return leaveDemo('/login.html', force);
   takeBackNow();
   const unsent = numberOf((await session.signOut({ force }))?.unsent) ?? 0;

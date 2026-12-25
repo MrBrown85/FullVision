@@ -1,0 +1,139 @@
+.grid {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: separate;
+  border-spacing: 6px 0;
+  table-layout: fixed;
+  font-size: var(--text-sm);
+}
+
+.grid :is(th, td) {
+  padding: var(--space-3);
+  border-top: 1px solid var(--divider-medium);
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: break-word;
+  vertical-align: top;
+}
+
+.grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-block: var(--space-2);
+  border-top: 0;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.corner {
+  width: 190px;
+  color: var(--text-2);
+}
+
+.grid .level {
+  border-radius: 6px;
+  color: var(--on-fill);
+}
+
+.level > span {
+  float: right;
+}
+
+.grid .level[data-tone='1'] {
+  background: var(--score-1);
+}
+
+.grid .level[data-tone='2'] {
+  background: var(--score-2);
+}
+
+.grid .level[data-tone='3'] {
+  background: var(--score-3);
+}
+
+.grid .level[data-tone='4'] {
+  background: var(--score-4);
+}
+
+.grid tbody b {
+  display: block;
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.grid small {
+  display: block;
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+}
+
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  margin: var(--space-2) var(--space-1) 0 0;
+  padding: 2px var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--bg-secondary);
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* No match in this class. */
+.tag[data-missing] {
+  border: 1px dashed var(--text-3);
+  background: none;
+}
+
+.pie {
+  float: right;
+  width: 34px;
+  height: 34px;
+  margin-left: var(--space-2);
+  border-radius: 50%;
+}
+
+.grid ul {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.grid li {
+  padding-left: 18px;
+  text-indent: -18px;
+}
+
+.grid li::before {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 7px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 3px;
+  content: '';
+  vertical-align: -1px;
+}
+
+.overall {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--divider-medium);
+  border-radius: var(--radius);
+}
+
+.overall small {
+  color: var(--text-2);
+}
+
+@media (forced-colors: active) {
+  .level {
+    border: 1px solid CanvasText;
+  }
+}

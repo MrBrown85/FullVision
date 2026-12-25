@@ -6,7 +6,8 @@ import TeacherKit
 struct ResultsPanel: View {
   let results: ClassResults
   /// The page its buttons act on. SwiftUI keeps a closed panel, and the page must not stay with it.
-  weak let page: GradebookModel?
+  weak let page: (any ResultsBeside)?
+  @Environment(Desk.self) private var desk
   @FocusState private var isOnTitle: Bool
   /// Wide enough for the levels' names over their counts.
   @State private var isWide = false
@@ -22,6 +23,9 @@ struct ResultsPanel: View {
           if let rows = shown.rows { ResultsRows(rows: rows, results: results, isWide: isWide) }
           if let spread = shown.spread { ScoreSpread(spread: spread, results: results) }
           if let reading = shown.reading { ReadingWindows(reading: reading, results: results, isWide: isWide) }
+          if let questions = results.questions {
+            QuestionResults(shown: questions, isWide: isWide) { results.open(question: $0) }
+          }
           ForEach(shown.lists, id: \.key) { list in
             ResultsList(
               list: list, clear: list.key == shown.picked ? { results.pick(nil) } : nil,
@@ -70,9 +74,14 @@ struct ResultsPanel: View {
           .buttonStyle(.borderless)
           .help(Labels.close)
       }
-      HStack(spacing: Look.space2) {
-        Link(Labels.edit, destination: work.details)
-        if !shown.prints.isEmpty { Link(shown.prints, destination: work.printed) }
+      Wrapping(across: Look.space2, down: Look.space2) {
+        Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
+          .buttonStyle(.borderedProminent)
+          .disabled(page?.canGradeFromResults != true)
+        Button(Labels.edit) { desk.editAssessment(work.assessmentId) }
+        if !shown.prints.isEmpty {
+          Button(shown.prints) { desk.openWork(WorkLink(classId: work.classId, print: work.assessmentId)) }
+        }
       }
       .buttonStyle(.bordered).controlSize(.large)
     }

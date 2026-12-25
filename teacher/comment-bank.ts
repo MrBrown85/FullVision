@@ -24,6 +24,7 @@ import {
   startAndNow,
   tagMarksByAssessment,
 } from '../shared/calc.ts';
+import { SkillWords } from '../shared/comment-skill-words.ts';
 import { WORK_HABIT_NAMES } from '../shared/work-habits.ts';
 
 export interface CommentBankPageState {
@@ -1264,9 +1265,12 @@ export const CommentBank = (function () {
     var se = c.bankId ? setEntry(c.bankId) : null;
     // A course set's own key, so no line written for a table skill (a
     // History frame for an Ethics competency) is bound to it.
-    if (se) return { key: 'set:' + se.key, name: c.name, skill: se.phrase, steps: se.steps, set: se };
+    var said = SkillWords.sayable;
+    if (se && !SkillWords.canSay(se.phrase)) return null;
+    if (se) return { key: 'set:' + se.key, name: c.name, skill: se.phrase, steps: said(se.steps), set: se };
     var e = c.bankId ? bankEntry(c.bankId) : null;
-    if (e) return { key: e.key, name: c.name, skill: e.phrase, steps: e.steps };
+    if (e && !SkillWords.canSay(e.phrase)) return null;
+    if (e) return { key: e.key, name: c.name, skill: e.phrase, steps: said(e.steps) };
     return skillOf(f.family, c.name);
   }
 
@@ -2289,7 +2293,9 @@ export const CommentBank = (function () {
     var note = reportNoteText(o.note);
     var piece = { value: title, title: true };
     if (!note && o.skill)
-      return [{ ref: 'poss' }, ' best piece was ', piece, ', which shows ', { ref: 'subj' }, ' can ' + o.skill + '.'];
+      return ([{ ref: 'poss' }, ' best piece was ', piece, ', which shows ', { ref: 'subj' }] as CbTok[]).concat(
+        R.tokens(' can ' + o.skill + '.'),
+      );
     if (!note) return [{ ref: 'poss' }, ' best piece was ', piece, '.'];
     return [
       { ref: 'poss' },
@@ -3462,34 +3468,12 @@ export const CommentBank = (function () {
         // The label only for a competency with no wording of its own (a
         // class not linked to the bank): "her skill in predictions" reads
         // badly for a linked one whose phrase runs long.
-        var label = plainLabel(c.name);
+        var label = SkillWords.plainLabel(c.name);
         pick = label ? { comp: c, key: key, label: label } : null;
       }
       pickV = pick ? v : pickV;
     });
     return pick;
-  }
-
-  /* A competency's own label as a comment can say it inside a sentence:
-     lower case except names and initialisms ("Questioning and Predicting"
-     → "questioning and predicting"; "Indigenous Perspectives" keeps its
-     capital). '' for a label that reads as curriculum wording rather than
-     a name: a sentence, or longer than six words. */
-  var KEEP_CAPS =
-    /^(Indigenous|First|Peoples|Canada|Canadian|Canadians|BC|British|Columbia|English|French|Spanish|Mandarin|Punjabi|Japanese|German|Latin|Aboriginal|Métis|Inuit|Earth|I)$/;
-  function plainLabel(name: string | null | undefined) {
-    var t = String(name || '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .replace(/[.:;]+$/, '');
-    if (!t || /[.:;?!]/.test(t) || t.split(' ').length > 6) return '';
-    return t
-      .split(' ')
-      .map(function (w) {
-        if (KEEP_CAPS.test(w) || /^[A-Z0-9]{2,}$/.test(w) || !/^[A-Z][a-z’'-]*$/.test(w)) return w;
-        return w.toLowerCase();
-      })
-      .join(' ');
   }
 
   /* The best piece's title as a comment names it after "her" (the frames
@@ -3544,7 +3528,7 @@ export const CommentBank = (function () {
     var sk = skillFor(f, c);
     if (sk && R.wordCount(sk.skill) <= PIECE_SKILL_WORDS) return { comp: c, key: sk.key, skill: sk.skill };
     if (sk && c.bankId) return null;
-    var label = plainLabel(c.name);
+    var label = SkillWords.plainLabel(c.name);
     return label ? { comp: c, key: 'label:' + c.id, label: label } : null;
   }
   /* What the best piece's sentence names (bestPieceSkillOf), or null. */
@@ -5081,6 +5065,11 @@ export const CommentBank = (function () {
   function _reEsc(t: string) {
     return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
+  /* A skill read back from a comment, in the bank's words (SkillWords.asInBank). */
+  function _skillAsBank(slot: string, text: string) {
+    const b = globalThis.BANK_SETS;
+    return SkillWords.asInBank(slot, text, (b && b.rows) || undefined, ReportBlocks.PRONOUN_SETS);
+  }
   var _anchored: Record<string, { re: RegExp; keys: string[] }> = {};
   function valuesIn(s: CbSentence, text: string | null | undefined) {
     var t = String(text || '')
@@ -5133,7 +5122,7 @@ export const CommentBank = (function () {
     var out: Record<string, string> = {};
     a.keys.forEach(function (k, i) {
       if (PRONOUN_SLOTS[k] || k in out) return;
-      out[k] = (hit as RegExpMatchArray)[i + 1];
+      out[k] = _skillAsBank(k, (hit as RegExpMatchArray)[i + 1]);
     });
     return out;
   }
@@ -7938,12 +7927,8 @@ export const CommentBank = (function () {
         out.push(Object.assign({}, pv, { values: vals }));
         return;
       }
-      // A sentence the teacher kept is theirs, as written, and so is a class
-      // line (support, closing, late work), and a sentence the bank has since
-      // retired (RETIRED): not checked.
-      // A course-set sentence the student no longer has among their own
-      // is read back from the set file; before it loads, it stands as
-      // written.
+      // Not checked: a sentence the teacher kept, a class line, and one the bank has since retired (RETIRED). A course-set
+      // sentence the student no longer has is read back from the set file, and stands as written before that loads.
       if (!byId[pv.sentenceId] && /^set:/.test(pv.sentenceId)) {
         var ss = setSentenceById(f, pv.sentenceId);
         if (ss) byId[pv.sentenceId] = ss;
@@ -7965,6 +7950,8 @@ export const CommentBank = (function () {
         });
         if (!plain.length) failed = plain;
       }
+      // Saved before Dec 24, 2026, it can hold a code where a pronoun belongs, which nobody should read.
+      if (s && SkillWords.hasCode(said)) failed = failed.concat('words');
       if (!failed.length) {
         sentences.push(d.sentences[i]);
         out.push(pv);
@@ -8610,7 +8597,7 @@ export const CommentBank = (function () {
     tentSkillOf: tentSkillOf,
     stepSkillOf: stepSkillOf,
     spreadOf: spreadOf,
-    plainLabel: plainLabel,
+    plainLabel: SkillWords.plainLabel,
     pieceTitle: pieceTitle,
     CORE_ORDER: CORE_ORDER,
     compsOf: compsOf,

@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Answers, Box } from './Box.tsx';
 import css from './useQuestion.module.css';
 import { LABELS } from './labels.ts';
 
-interface Question {
+export interface Question {
   readonly title: string;
   readonly message: string;
   readonly yes: string;
@@ -20,19 +20,66 @@ export type Ask = (question: Question) => Promise<boolean>;
 /** The Confirm Box. Put `box` on the screen, then `await ask({…})`: true for Yes. */
 export function useQuestion(): { readonly box: ReactNode; readonly ask: Ask } {
   const [asked, setAsked] = useState<{ question: Question; answer: (isYes: boolean) => void } | null>(null);
+  const pressed = useRef<Point | null>(null);
+  useEffect(() => {
+    const note = ({ clientX: x, clientY: y }: PointerEvent) => (pressed.current = { x, y });
+    document.addEventListener('pointerdown', note, { capture: true });
+    return () => document.removeEventListener('pointerdown', note, { capture: true });
+  }, []);
   const ask: Ask = question => new Promise(resolve => setAsked({ question, answer: resolve }));
   const answer = (isYes: boolean) => {
     asked?.answer(isYes);
     setAsked(null);
   };
-  return { box: asked && <ConfirmBox question={asked.question} onAnswer={answer} />, ask };
+  return { box: asked && <ConfirmBox question={asked.question} pressed={pressed} onAnswer={answer} />, ask };
 }
 
-function ConfirmBox(props: { readonly question: Question; readonly onAnswer: (isYes: boolean) => void }) {
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** How far the box may stand from the window's edge, and Yes from the press. */
+const ROOM = 8;
+
+/** Moves the box when its Yes would be where the press that opened it was: a second press must not answer. It goes only as
+ * far as it must, and never past the window's edge, where nobody could press its buttons. With no room either way, in a
+ * window hardly larger than the box, it stays. */
+function keepClear(box: HTMLElement, at: Point | null): void {
+  const yes = [...box.querySelectorAll('button')].at(-1)?.getBoundingClientRect();
+  if (!yes || !at) return;
+  const [left, right] = [at.x - yes.right - ROOM, at.x - yes.left + ROOM];
+  const [up, down] = [at.y - yes.bottom - ROOM, at.y - yes.top + ROOM];
+  if (left > 0 || right < 0 || up > 0 || down < 0) return;
+  const now = box.getBoundingClientRect();
+  if (now.top + up >= ROOM) box.style.translate = `0 ${up}px`;
+  else if (now.bottom + down <= innerHeight - ROOM) box.style.translate = `0 ${down}px`;
+  else if (now.left + left >= ROOM) box.style.translate = `${left}px 0`;
+  else if (now.right + right <= innerWidth - ROOM) box.style.translate = `${right}px 0`;
+}
+
+function ConfirmBox(props: {
+  readonly question: Question;
+  readonly pressed: { readonly current: Point | null };
+  readonly onAnswer: (isYes: boolean) => void;
+}) {
+  const words = useRef<HTMLParagraphElement>(null);
+  const { pressed } = props;
+  useLayoutEffect(() => {
+    const box = words.current?.closest<HTMLElement>('[role=alertdialog]')?.parentElement;
+    if (!box) return undefined;
+    keepClear(box, pressed.current);
+    // It was moved for the window as it was.
+    const back = () => (box.style.translate = '');
+    addEventListener('resize', back);
+    return () => removeEventListener('resize', back);
+  }, [pressed]);
   const { title, message, yes, no = LABELS.cancel, isDanger = false, mustAnswer = false } = props.question;
   return (
     <Box title={title} role="alertdialog" mustAnswer={mustAnswer} onClose={() => props.onAnswer(false)}>
-      <p className={css['message']}>{message}</p>
+      <p ref={words} className={css['message']}>
+        {message}
+      </p>
       <Answers yes={yes} no={no} isDanger={isDanger} first={isDanger ? 'no' : 'yes'} onAnswer={props.onAnswer} />
     </Box>
   );

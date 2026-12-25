@@ -1,0 +1,48 @@
+/// The calls that save something of the teacher's: a mark, a comment, a class's settings, work returned. The others read,
+/// look for news, remember how a page looks, or hold what is still being made. One of these that fails never reached the
+/// queue of changes to send, so the sync dot can't know of it (Engine.notSaved). A new call that saves goes here.
+enum Saves {
+  static let door: Set<String> = [
+    "addMadeFiles", "addModule", "addObservation", "addQuestion", "addStarter", "addStudent", "addSuggestedStarters",
+    "addTag", "askForRevision", "changeObservation", "changePage", "changeStarter", "changeStudents", "colourModule",
+    "copyReflection", "copyRubricTo", "copySetup", "deleteClass", "deleteFollowUp", "deleteForGood", "deleteForever",
+    "deleteObservation", "deleteRubric", "deleteRubricForever", "deleteStudent", "dismissCategoryNotice", "dropCopy",
+    "duplicateClass", "duplicateRubric", "keepTranscript", "makeCardsNow", "markNotPrinted", "markOnPaper",
+    "markPrinted", "moveModule", "moveRow", "moveStarter", "moveWorkBeside", "moveWorkTo", "pinBulletin", "redoLast",
+    "redoSince", "reenrol", "remindOf", "removeBulletin", "removeStarter", "renameModule", "restoreAccount",
+    "restoreDeleted", "restoreRubric", "returnGrades", "returnNow", "saveClassDetail", "saveFollowUp",
+    "saveGradingStyle", "saveLevelOrder", "saveLevelWords", "savePercent", "saveSetup", "saveStudentDetail",
+    "saveTerms", "savedOnPages", "sendHeld", "setArchived", "setCheckIn", "setCloses", "setDesignation", "setExtra",
+    "setFamilyWords", "setFlagged", "setLevelWords", "setQuestionCores", "setQuestionWords", "setStatus", "stackWork",
+    "stopCardsOn", "takeBack", "takeBackNow", "takeBackRevision", "turnOff", "undoChange", "undoDelete", "undoLast",
+    "undoScale", "undoSince", "unlockAllCards", "unlockOneCard", "unsubmit", "withdraw",
+  ]
+  static let rules: Set<String> = [
+    "addAgainPressed", "addWorkPressed", "answerSent", "askForStickerPages", "attendanceTyped", "bankAdded",
+    "bankCopied", "bankOffered", "bankPut", "bankRenamed", "bankSaved", "bankTakenOut", "basisChosen", "boxDone",
+    "boxSent", "boxTicked", "bulkChanged", "bulkOrderKept", "bulkPressed", "calendarChose", "calendarMoved",
+    "calendarTyped", "cardBackToGroup", "cardBlockReturned", "cardBoxTicked", "cardCommentLeft",
+    "cardGradeSeparately", "cardLevelCleared", "cardLevelPicked", "cardMarkPicked", "cardMenuChose", "cardNumberLeft",
+    "cardOneReturned", "cardRowCommentLeft", "cardRowFilled", "cardScoreLeft", "cardSignPicked", "cardStatusPicked",
+    "cardUnmarkedSet", "cellChose", "changeKept", "changeTaken", "changeTyped", "commentApproved", "commentGenerated",
+    "commentLeft", "commentTyped", "copyKept", "createNewClass", "deadlinePicked", "detailsSaved", "draftAdded",
+    "draftsReturned", "everyGroupOked", "factSaid", "formFollowed", "formSaving", "formWordingSaved", "goalSaved",
+    "groupAnswered", "habitNoteKept", "habitRated", "habitSwitched", "importSaved", "importUndone", "keyPressed",
+    "levelCleared", "levelPicked", "levelSaved", "lineAdded", "linePicked", "lineSaid", "lineSaved", "lineTicked",
+    "markPicked", "markRemoved", "marksSaved", "marksStepped", "moduleDeleteChosen", "momentsSaved", "nameChose",
+    "noSchoolPressed", "noteKept", "numberLeft", "ownDropped", "ownKept", "paperDid", "pinBanked", "pinKept",
+    "pinRemoved", "pinsSaved", "plusMinusPicked", "pronounsDismissed", "pronounsSettled", "questionPutBack",
+    "questionTakenOut", "quizAnswerLevel", "quizAnswerNoted", "quizAnswerOut", "quizAnswerStepped", "quizAnswerToKey",
+    "quizAnswerTyped", "quizCommented", "quizConfirmUndone", "quizConfirming", "quizCounting", "quizDayPicked",
+    "quizForEveryone", "quizLevelPicked", "quizMarkPicked", "quizObserved", "quizPutBack", "quizReopening",
+    "quizReturning", "quizRowNoted", "quizRowStepped", "quizRowToKey", "quizRowTyped", "quizRowUncounted",
+    "quizRowUndone", "quizScoreTyped", "quizShowing", "quizStatusPicked", "quizUpdating", "quizUsed", "quizWayChosen",
+    "reflectionDeleted", "reflectionKept", "reflectionSaved", "rejoined", "renewSticker", "report", "reportNoteLeft",
+    "restoreBackup", "returnAgreed", "returnChose", "returnConfirmed", "reviewAnswered", "reviewEnded",
+    "rowCommentLeft", "rowRejoined", "rowSeparated", "rubricPrinted", "runReturned", "saveMapAct", "saveReflection",
+    "saveReview", "scoreLeft", "selfAssessmentSaved", "sentenceChanged", "sentenceKept", "sentenceMoved",
+    "sentenceRemoved", "sentenceWritten", "separated", "setToPicked", "starterKept", "statusPicked", "strokeDone",
+    "subjectRemoved", "takeBackComment", "takeBackLast", "teamsSaved", "titleChose", "titleConfirmed", "toldBack",
+    "turnOnReflection", "typingEnded", "wayTaken", "withNewTag", "wordingTakenBack", "wordingUsedIn", "workBrought",
+  ]
+}

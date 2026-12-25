@@ -1,0 +1,128 @@
+.students {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.label {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* The menus over it, to look at. */
+.choose {
+  min-width: 200px;
+  height: 40px;
+  padding: 0 30px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface) var(--select-chevron) no-repeat right 10px center;
+  font-size: var(--text-md);
+  text-align: left;
+}
+
+.controls[data-wrong] > .choose {
+  border-color: var(--score-1-text);
+}
+
+.names {
+  composes: hint from '../../../ui/Labelled.module.css';
+}
+
+.names:empty {
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.problem {
+  composes: problem from '../../../ui/Labelled.module.css';
+}
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: var(--space-2);
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 40px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-3);
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.chip[aria-pressed='true'] {
+  border-color: color-mix(in srgb, var(--active) 35%, transparent);
+  background: color-mix(in srgb, var(--active) 7%, transparent);
+  color: var(--text);
+}
+
+.name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mark {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.6px solid var(--border);
+  border-radius: 50%;
+  color: var(--on-fill);
+  font-size: var(--text-2xs);
+  line-height: 15px;
+  text-align: center;
+}
+
+.chip[aria-pressed='true'] > .mark {
+  border-color: var(--active-fill);
+  background: var(--active-fill);
+}
+
+.chip[aria-pressed='true'] > .mark::after {
+  content: '✓';
+}

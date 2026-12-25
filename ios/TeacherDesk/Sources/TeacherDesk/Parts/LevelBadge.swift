@@ -8,7 +8,7 @@ struct LevelBadge: View {
   var body: some View {
     Text(badge.text)
       .font(.system(size: Look.textXs, weight: .bold, design: .monospaced))
-      .foregroundStyle(Look.level(badge.level))
+      .foregroundStyle(badge.level == 0 ? Look.level(0) : Look.markWords(badge.level))
       .padding(.horizontal, Look.space2)
       .padding(.vertical, 2)
       .background(tint, in: .rect(cornerRadius: Look.radiusXs))
@@ -18,6 +18,12 @@ struct LevelBadge: View {
   }
 
   private var tint: Color {
-    badge.level == 0 ? .clear : Look.level(badge.level).opacity(badge.level == 4 ? 0.12 : 0.1)
+    switch badge.level {
+    case 1: Look.mark1Tint
+    case 2: Look.mark2Tint
+    case 3: Look.mark3Tint
+    case 4: Look.mark4Tint
+    default: .clear
+    }
   }
 }

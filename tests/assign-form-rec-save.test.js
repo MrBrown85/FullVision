@@ -15,6 +15,8 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
+import { FIRST_WORK, readWorkAsked, saveWorkAsked } from '../data-api/workAsked.ts';
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
   filename: 'shared/offline-queue.ts',
@@ -416,5 +418,39 @@ describe('saving the Student Work answers, signed in', () => {
     await quiet();
     expect(calls()).toEqual([]);
     expect(settingsSent).toEqual([]);
+  });
+});
+
+describe('the rebuilt form’s Student Work card (data-api/workAsked.ts), signed in', () => {
+  const NEW = { way: null, due: '' };
+  let today;
+  beforeEach(() => {
+    flag('recordings', true);
+    flag('workTogether', true);
+    today = window.AssignFormRec;
+    delete window.AssignFormRec; // today's form, which the new app never loads
+  });
+  afterEach(() => (window.AssignFormRec = today));
+
+  it('sends what today’s form sends: the recording and the groups apart from the rest, and only what differs', async () => {
+    const kinds = ['photos', 'files', 'writing', 'recording', 'link'];
+    const work = { ...FIRST_WORK, takes: true, kinds, minutes: 8, isEach: true, ownGroups: 'ok', ownMost: 3 };
+    saveWorkAsked(CID, WEEK1, work, 'group', NEW);
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos_files', group_work: 'group' }]);
+    const recording = { takes_recording: true, recording_minutes: 8, recording_minutes_per: 'each', takes_link: true };
+    expect(settingsSent).toEqual([[CID, WEEK1, { ...recording, self_groups: 'ok', self_group_max: 3 }]]);
+  });
+
+  it('sends nothing for a card nobody touched, and reads back what it keeps', async () => {
+    saveWorkAsked(CID, CAUSES, readWorkAsked(CID, CAUSES), 'individual', { way: 'individual', due: '' });
+    saveWorkAsked(CID, WEEK1, FIRST_WORK, 'individual', NEW);
+    await quiet();
+    expect([calls(), settingsSent]).toEqual([[], []]);
+    const late = { ...readWorkAsked(CID, CAUSES), takesLate: false };
+    saveWorkAsked(CID, CAUSES, late, 'individual', { way: 'individual', due: '' });
+    expect(readWorkAsked(CID, CAUSES)).toEqual(late);
+    await quiet();
+    expect(calls().map(c => c.p_patch)).toEqual([{ after_due: 'stop' }]);
   });
 });

@@ -1,0 +1,365 @@
+.page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg);
+}
+
+.heard {
+  composes: heard from '../../../ui/Hidden.module.css';
+}
+
+.grading {
+  flex: none;
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--focus-banner-border);
+  background: var(--focus-banner-bg);
+  font-size: var(--text-sm);
+}
+
+.scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.column {
+  padding: var(--space-3) var(--space-3) var(--space-8);
+}
+
+.new {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.quiz {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+/* The first to make, under what the page says of having none. */
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.noMatch {
+  padding: var(--space-10) 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.noMatch h2 {
+  color: var(--text);
+  font-size: var(--text-md);
+}
+
+.noMatch button {
+  color: var(--link);
+  text-decoration: underline;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* A module's folder is tinted its own colour, which arrives as the folder's text colour. */
+.folder {
+  position: relative;
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  box-shadow: inset 0 0 0 1px var(--divider-medium);
+}
+
+@media (prefers-color-scheme: dark) {
+  .folder {
+    background: color-mix(in srgb, currentColor 16%, transparent);
+  }
+}
+
+/* Work in no module sits under a plain heading. With none, the heading is faded. */
+.folder:not([data-look='tinted']) {
+  padding: var(--space-2) 0 0;
+  background: none;
+  box-shadow: none;
+}
+
+.folder[data-look='none'] {
+  opacity: 0.55;
+}
+
+.folder[data-look='none'][data-landing] {
+  opacity: 1;
+}
+
+.folder[data-landing='into'] {
+  box-shadow: 0 0 0 2px var(--active);
+}
+
+.head,
+.folder > .cards {
+  color: var(--text);
+}
+
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 30px;
+  font-size: var(--text-md);
+}
+
+.hint {
+  margin-top: var(--space-3);
+  padding: var(--space-6);
+  border: 1.5px dashed var(--divider-heavy);
+  border-radius: 14px;
+  color: var(--text);
+  font-size: var(--text-base);
+  text-align: center;
+}
+
+.folder > .cards {
+  margin-top: var(--space-3);
+}
+
+/* It reaches over the whole heading. What is typed or pressed there stands over it. */
+.toggle {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 30px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  text-align: left;
+}
+
+.toggle::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.toggle svg {
+  flex: none;
+  transform: rotate(-90deg);
+  transition: transform var(--duration-micro) var(--ease-out);
+}
+
+.toggle[aria-expanded='true'] svg {
+  transform: none;
+}
+
+.colours {
+  position: relative;
+  display: inline-flex;
+}
+
+.colour {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+}
+
+.swatches {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(5, 28px);
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.swatches button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+/* Under the ten. */
+.custom {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.customBox {
+  composes: edge from '../../../ui/TextBox.module.css';
+  height: 28px;
+  border-radius: 7px;
+}
+
+.customBox[type='color'] {
+  width: 36px;
+  padding: 2px;
+}
+
+.customBox[type='text'] {
+  flex: 1;
+  min-width: 0;
+  padding: 0 var(--space-2);
+}
+
+.swatches button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 4px var(--text);
+}
+
+.name {
+  font-size: var(--text-md);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.nameBox {
+  position: relative;
+  min-width: 6ch;
+  max-width: min(420px, 60%);
+  padding: 2px var(--space-2);
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  font-size: var(--text-md);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  field-sizing: content;
+}
+
+.nameBox:hover {
+  background: var(--overlay-hover);
+}
+
+.nameBox:focus {
+  border-color: var(--active);
+  background: var(--surface);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--active) 15%, transparent);
+}
+
+.count {
+  flex: none;
+  padding: 2px var(--space-2);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.folder:not([data-look='tinted']) .count {
+  background: var(--overlay-hover);
+}
+
+.folderMore {
+  position: relative;
+  margin-left: auto;
+}
+
+.grip {
+  position: relative;
+  z-index: 1;
+  grid-area: grip;
+  flex: none;
+  padding: var(--space-1);
+  color: var(--text-3);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+.place {
+  position: relative;
+  transition: opacity var(--duration-micro) 120ms;
+}
+
+.place[data-faded] {
+  opacity: 0.35;
+}
+
+.place[data-moved],
+.folder[data-moved] {
+  opacity: 0.35;
+}
+
+/* Where what is dragged would land. */
+.place[data-landing='before']::before,
+.place[data-landing='after']::before,
+.folder[data-landing='before']::before,
+.folder[data-landing='after']::before {
+  position: absolute;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--active);
+  content: '';
+}
+
+.place[data-landing='before']::before,
+.folder[data-landing='before']::before {
+  top: -8px;
+}
+
+.place[data-landing='after']::before,
+.folder[data-landing='after']::before {
+  bottom: -8px;
+}
+
+.place[data-landing='stack'] {
+  border-radius: var(--radius-lg);
+  outline: 2px solid var(--accent-purple);
+}
+
+.stack {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  z-index: 2;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius);
+  background: var(--accent-purple);
+  color: var(--on-fill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.add {
+  width: 100%;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1.5px dashed var(--divider-heavy);
+  border-radius: var(--radius-lg);
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.add:hover {
+  background: var(--active-light);
+}

@@ -1,0 +1,179 @@
+.roll {
+  margin-top: var(--space-3);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.nothing {
+  padding: 10px var(--space-1);
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+}
+
+.step {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--divider-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.step[aria-disabled='true'] {
+  color: var(--text-3);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.step[data-way='newer'] svg {
+  transform: rotate(180deg);
+}
+
+.title {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 34px;
+  padding: var(--space-1) 13px var(--space-1) 9px;
+  border: 1px solid var(--divider-strong);
+  border-radius: 17px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.key[aria-pressed='true'] {
+  border-color: var(--active);
+  background: var(--active-light);
+}
+
+.key:hover,
+.step:hover:not([aria-disabled='true']) {
+  border-color: var(--active);
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 19px;
+  height: 25px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.mark[data-is='toGrade'] {
+  border-color: var(--active);
+  background: repeating-linear-gradient(to bottom, transparent 0 4px, var(--active) 4px 5.5px) center / 11px 17px
+    no-repeat var(--surface);
+}
+
+.mark[data-is='returned'] {
+  border-color: var(--score-3);
+  background: var(--score-3);
+  color: var(--surface);
+}
+
+.mark[data-is='notIn'] {
+  border-style: dashed;
+  background: none;
+}
+
+.names {
+  display: grid;
+  flex: 1;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows), 38px);
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-content: start;
+  gap: 3px 10px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.names > li {
+  display: flex;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-2) 0 7px;
+  border: 1.5px solid transparent;
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: var(--text-base);
+  text-align: left;
+}
+
+.name[data-mark='toGrade'] {
+  background: var(--active-light);
+  font-weight: 700;
+}
+
+.name[data-mark='notIn'] {
+  border: 1.5px dashed var(--text-3);
+  background: var(--surface);
+}
+
+.names > li > .name:hover,
+.names > li > .name[aria-expanded='true'] {
+  border-color: var(--active);
+}
+
+/* Another mark is picked out: these stay readable, only plainer. */
+.names > li[data-dim] > .name {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.names > li[data-dim] .mark {
+  opacity: 0.55;
+}
+
+.who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

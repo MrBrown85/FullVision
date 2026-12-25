@@ -1,0 +1,17 @@
+export { showYear } from '../../../data-api/classes.ts';
+export { readClassGrade, readMissingLate } from '../../../data-api/glance.ts';
+export { setLevelWords } from '../../../data-api/grading.ts';
+export { unsubmit } from '../../../data-api/handIn.ts';
+export { loadCommentEngine } from '../../../data-api/commentEngine.ts';
+export { addMadeFiles } from '../../../data-api/madeFiles.ts';
+export { readRubricId } from '../../../data-api/marking.ts';
+export { readInk } from '../../../data-api/pageInk.ts';
+export { pickWindow } from '../../../data-api/readings.ts';
+export { letSoundGo, openSound, readSound } from '../../../data-api/recordingSound.ts';
+export { askForRevision, takeBackRevision } from '../../../data-api/revisions.ts';
+export { letGo, lookAgain, lookForHandIns, openPicture } from '../../../data-api/studentWork.ts';
+export { beginUndo, canUndoSince, redoSince, undoSince } from '../../../data-api/undo.ts';
+export { hasWordFile, openFile } from '../../../data-api/workFiles.ts';
+export { openWriting } from '../../../data-api/writing.ts';
+export { canLook, lookForWork, readWorkLoad, readWorkSummary } from '../../../data-api/work.ts';
+export { keepLanguage, keepTranscript, keepTranscriptOpen, transcriptFailed } from '../../../data-api/transcripts.ts';

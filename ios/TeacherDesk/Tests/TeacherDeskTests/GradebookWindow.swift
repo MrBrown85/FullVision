@@ -11,11 +11,9 @@ import Testing
 @MainActor
 final class GradebookWindow {
   let desk: Desk
-  private let window: PointedWindow
+  private let window: TestWindow
   /// The addresses its links opened.
   private(set) var opened: [URL] = []
-  /// The window whose search box a test types in.
-  private static var typedIn: NSWindow?
 
   init(
     _ desk: Desk, width: CGFloat = 1440, height: CGFloat = 800, savePanel: SavePanel = SavePanel(),
@@ -23,7 +21,7 @@ final class GradebookWindow {
   ) async throws {
     self.desk = desk
     desk.place = .page(.gradebook)
-    window = PointedWindow(
+    window = TestWindow(
       contentRect: NSRect(x: -9000, y: 0, width: width, height: height), styleMask: .borderless, backing: .buffered,
       defer: false)
     window.isReleasedWhenClosed = false
@@ -44,7 +42,7 @@ final class GradebookWindow {
   }
 
   func close() {
-    if Self.typedIn === window { Self.typedIn = nil }
+    TypingTurn.end(window)
     window.close()
   }
 
@@ -56,32 +54,33 @@ final class GradebookWindow {
   var grid: GridScroll? { all(GridScroll.self).first }
   var sheet: Rules.Sheet? { grid?.shown.sheet }
   var search: NSTextField? { all(NSTextField.self).first { $0.placeholderString == Rules.GradebookLabels.search } }
-  /// The class picker, over the student list.
-  var picker: NSPopUpButton? { all(NSPopUpButton.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
+  /// The student list.
+  var names: NSTableView? { all(NSTableView.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
   private var views: NSSegmentedControl? { all(NSSegmentedControl.self).first { $0.label(forSegment: 0) == "Scores" } }
   func show(_ view: Rules.View) {
     views?.selectedSegment = view == .scores ? 0 : 1
     views?.sendAction(views?.action, to: views?.target)
   }
 
-  /// Puts the keyboard in the search box. One window at a time: SwiftUI has one editor for every text box in the app, so
-  /// a box typed in takes it from every other window's.
+  /// Puts the keyboard in the search box, when no other window has it.
   func goToSearch() async throws {
-    while let other = Self.typedIn, other !== window { try await Task.sleep(for: .milliseconds(20)) }
-    Self.typedIn = window
+    try await TypingTurn.take(window)
     window.makeFirstResponder(search)
   }
-  var isSearching: Bool { search?.currentEditor().map { $0 === window.firstResponder } ?? false }
 
   /// A key as the keyboard sends it, to whatever the keyboard is in.
   func press(_ typed: String, code: UInt16 = 0, shift: Bool = false, in other: NSWindow? = nil) throws {
     let window = other ?? window
+    window.sendEvent(try key(typed, code, shift, in: window))
+  }
+
+  private func key(_ typed: String, _ code: UInt16, _ shift: Bool, in window: NSWindow) throws -> NSEvent {
     let event = NSEvent.keyEvent(
       with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [],
       timestamp: ProcessInfo.processInfo.systemUptime,
       windowNumber: window.windowNumber, context: nil, characters: typed, charactersIgnoringModifiers: typed,
       isARepeat: false, keyCode: code)
-    window.sendEvent(try #require(event))
+    return try #require(event)
   }
 
   func write(_ text: String) async throws {
@@ -102,14 +101,26 @@ final class GradebookWindow {
     }
   }
 
+  /// A press on a row of the student list. The mouse has come up before it goes down: a list waits for that inside the press.
+  func press(row: Int) throws {
+    let list = try #require(names)
+    let at = list.convert(list.rect(ofRow: row), to: nil)
+    let events = try [NSEvent.EventType.leftMouseUp, .leftMouseDown].map { kind in
+      try #require(
+        NSEvent.mouseEvent(
+          with: kind, location: NSPoint(x: at.midX, y: at.midY), modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+          eventNumber: 0, clickCount: 1, pressure: 1))
+    }
+    NSApplication.shared.postEvent(events[0], atStart: true)
+    window.sendEvent(events[1])
+  }
+
   /// Every button right of the student list. SwiftUI draws them, so each is found by the ring it would have with the
   /// keyboard on it.
   private var rings: [NSRect] {
     guard let content = window.contentView else { return [] }
     return rings(content).map { $0.convert($0.bounds, to: nil) }.filter { $0.minX > 250 }
-  }
-  private var buttons: [NSPoint] {
-    rings.map { NSPoint(x: $0.midX, y: $0.midY) }.sorted { $0.x < $1.x }
   }
   /// The Filter button, just right of the search box.
   var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<20).contains($0.minX - bar.maxX) } }
@@ -119,20 +130,12 @@ final class GradebookWindow {
     return rings.filter { $0.minY > top && !bar.contains($0) && $0 != filter }
       .sorted { abs($0.midY - $1.midY) > 12 ? $0.midY > $1.midY : $0.minX < $1.minX }
   }
-  var viewsAndSearch: [NSRect] { [views, search].compactMap { $0 }.map { $0.convert($0.bounds, to: nil) } }
   private var bar: NSRect { search.map { $0.convert($0.bounds, to: nil) } ?? .zero }
-  var buttonsInPage: [NSPoint] { buttons.filter { $0.y < bar.minY } }
 
   /// Clicks a button of the toolbar, by its place after the search box.
   func pressInBar(_ index: Int) throws {
     let button = try #require(buttonsInBar.dropFirst(index).first)
     try click(NSPoint(x: button.midX, y: button.midY))
-  }
-
-  /// Clicks the button inside the search box.
-  func pressInSearch() throws {
-    let inside = buttons.first { bar.contains($0) }
-    try click(try #require(inside))
   }
 
   private func rings(_ view: NSView) -> [NSView] {
@@ -141,33 +144,6 @@ final class GradebookWindow {
 }
 
 extension GradebookWindow {
-  /// Rests the pointer on a button of the toolbar, by its place after Filter, or takes it off the page.
-  func rest(on index: Int?) throws {
-    let button = buttonsInBar[index ?? 0]
-    let at = NSPoint(x: button.midX, y: button.midY)
-    let page = try #require(window.contentView?.hitTest(at))
-    window.pointer = index == nil ? .zero : at
-    for area in page.trackingAreas {
-      let crosses = NSEvent.enterExitEvent(
-        with: index == nil ? .mouseExited : .mouseEntered, location: window.pointer, modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-        eventNumber: 0, trackingNumber: Int(bitPattern: ObjectIdentifier(area)), userData: nil)
-      if index == nil {
-        page.mouseExited(with: try #require(crosses))
-      } else {
-        page.mouseEntered(with: try #require(crosses))
-      }
-    }
-  }
-
-  /// The chips on screen: between Show and + New Assessment.
-  var chips: [NSRect] { buttonsInBar.dropFirst(sheet?.shows.count ?? 0).dropLast() }
-
-  func resize(to width: CGFloat) {
-    window.setContentSize(NSSize(width: width, height: 800))
-    window.layoutIfNeeded()
-  }
-
   /// The window and the panel, on the screen: where a popover goes depends on where the screen ends.
   func onScreen() -> NSRect {
     window.setFrameOrigin(NSScreen.main?.visibleFrame.origin ?? .zero)
@@ -187,17 +163,6 @@ extension GradebookWindow {
     return menu
   }
 
-  /// The Print Grades box, opened from ⋯.
-  func openPrintGrades() async throws -> NSWindow {
-    let menu = try #require(openMore())
-    try await until { menu.items.count > 1 }
-    menu.performActionForItem(at: 1)
-    try await until { printedPage != nil }
-    return try #require(printBox)
-  }
-  var printBox: NSWindow? { window.attachedSheet }
-  var printedPage: PageView? { all(PageView.self, in: printBox?.contentView).first }
-
   /// The Filter panel, while it is open.
   var panel: FilterPanelOpen? {
     let popovers = window.childWindows?.filter { "\(type(of: $0))".contains("Popover") && $0.isVisible } ?? []
@@ -206,6 +171,14 @@ extension GradebookWindow {
 
   func openFilter() async throws -> FilterPanelOpen {
     let button = try #require(filter)
+    let opens = NotificationCenter.default.addObserver(
+      forName: NSPopover.willShowNotification, object: nil, queue: nil
+    ) { note in
+      nonisolated(unsafe) let popover = note.object as? NSPopover
+      // Whoever is using this Mac would shut it with a click anywhere, as a teacher does.
+      MainActor.assumeIsolated { popover?.behavior = .applicationDefined }
+    }
+    defer { NotificationCenter.default.removeObserver(opens) }
     try click(NSPoint(x: button.midX, y: button.midY))
     try await until { panel?.clear != nil }
     return try #require(panel)
@@ -219,15 +192,7 @@ extension GradebookWindow {
     return corner.convert(NSPoint(x: x < 0 ? wide + x : x, y: corner.isFlipped ? high - fromFoot : fromFoot), to: nil)
   }
 
-  func sortByStudent() throws -> NSPoint { try inCorner(40, 24) }
   func sortByOverall() throws -> NSPoint { try inCorner(-34, 17) }
-  func newestFirst() throws -> NSPoint { try inCorner(50, -20) }
-}
-
-/// A window that is told where the pointer is: SwiftUI asks its window, and the Mac's own pointer is elsewhere.
-final class PointedWindow: NSWindow {
-  var pointer = NSPoint.zero
-  override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
 }
 
 /// The class the stand-in server knows, changed for one test.
@@ -235,7 +200,6 @@ final class PointedWindow: NSWindow {
 struct OneClassChanged {
   var course: [String: Any]
   var book: [String: Any]
-  var map: [String: Any]
   private var bundle: [String: Any]
 
   init() throws {
@@ -244,7 +208,6 @@ struct OneClassChanged {
     bundle = try #require(answers["get_class_bundle"] as? [String: Any])
     book = try #require(bundle["gradebook"] as? [String: Any])
     course = try #require(book["course"] as? [String: Any])
-    map = try #require(bundle["learning_map"] as? [String: Any])
   }
 
   func list(_ name: String) -> [[String: Any]] { book[name] as? [[String: Any]] ?? [] }
@@ -253,7 +216,7 @@ struct OneClassChanged {
   func serve(_ mac: OneMac, others: [[String: Any]] = []) {
     var (served, book) = (bundle, book)
     book["course"] = course
-    (served["gradebook"], served["learning_map"]) = (book, map)
+    served["gradebook"] = book
     mac.server.answer("get_class_bundle", served)
     mac.server.answer("list_teacher_courses", [course] + others)
   }

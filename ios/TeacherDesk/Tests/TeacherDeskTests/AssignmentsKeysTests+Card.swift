@@ -1,0 +1,191 @@
+import AppKit
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+private typealias Labels = Rules.AssignmentsLabels
+
+/// Grades given by the keyboard in an open card on the Mac's Assignments page, read back from what was saved
+/// (docs/plans/assignments-parity.md, G and H).
+extension AssignmentsKeysTests {
+  fileprivate struct CardOpened {
+    let model: AssignmentsModel
+    let page: PageInWindow
+    let id: Door.AssessmentId
+    /// The first students who can be graded by themselves, in the card's order.
+    let blocks: [Rules.WorkBlock]
+
+    @MainActor func mark(_ at: Int) async throws -> Door.Mark {
+      try await model.desk.door.readMark(model.cell(id, blocks[at].studentId))
+    }
+    @MainActor func score(_ at: Int) -> CardFocus {
+      .box(CardBox(cell: model.cell(id, blocks[at].studentId), what: .score(called: blocks[at].called)))
+    }
+  }
+
+  private func opened(_ kind: Door.Scoring) async throws -> CardOpened {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = AssignmentsModel(desk, try #require(desk.classId))
+    try await model.read()
+    for card in model.cards where !card.isDraft {
+      let asked = try #require(model.ask)
+      let open = try await desk.door.rules.readOpenCard(model.classId, assessmentId: card.id, asked: asked, shown: nil)
+      let blocks = open?.blocks.prefix { !$0.isLocked && !$0.isGroup } ?? []
+      guard open?.kind == kind, blocks.count > 3 else { continue }
+      // One student's rows are quick to read. Going down the class takes all of it.
+      let one = kind == .levels ? blocks.first?.studentId : nil
+      model.change { rules, _ in
+        try await rules.pickStudent(try await rules.openWork(card.id, show: nil), student: one)
+      }
+      let page = PageInWindow(desk, showing: AssignmentsPage(model: model))
+      try await TypingTurn.take(page.spoken.window)
+      try await until { model.grading[card.id] != nil && model.student == one }
+      try await page.shows(blocks[0].name)
+      return CardOpened(model: model, page: page, id: card.id, blocks: Array(blocks))
+    }
+    throw CancellationError()
+  }
+
+  @Test("G10 G11: Return saves a score and goes down, Escape puts it back, and L, E and N set a status")
+  func scoresAreTypedDownTheCard() async throws {
+    let at = try await opened(.points)
+    defer { at.page.close() }
+    let box = { (place: Int) in "Score for \(at.blocks[place].name)" }
+    try await until { at.page.box(box(0)) != nil }
+    let second = try await at.mark(1)
+    let had = try #require(second.points)
+    at.page.type("7", in: box(0))
+    try at.page.key("\r", 36)
+    try await until { at.model.keyboard?.at == at.score(1) }
+    try await until { try await at.mark(0).points == 7 }
+    at.page.type("3", in: box(1))
+    try at.page.key("\u{1B}", 53)
+    try await until { at.model.keyboard == nil }
+    await at.model.finish()
+    #expect(try await at.mark(1).points == second.points)
+    // Come to by Return, a box has its score selected. A letter pressed there must leave that score as it is.
+    at.page.type("7", in: box(0))
+    try at.page.key("\r", 36)
+    try await until { at.model.keyboard?.at == at.score(1) }
+    try at.page.key("l", 37)
+    try await until { try await at.mark(1).status == .late }
+    #expect(try await at.mark(1).points == had)
+    try at.page.key("e", 14)
+    try await until {
+      let isExcused = try await at.mark(1).status == .excused
+      return isExcused && at.model.keyboard?.at == at.score(2)
+    }
+    try at.page.key("n", 45)
+    try await until { try await at.mark(2).status == .missing }
+  }
+
+  @Test("G16: C and I on a row mark it and go down")
+  func completeIsMarkedByKey() async throws {
+    let at = try await opened(.complete)
+    defer { at.page.close() }
+    let row = { (place: Int) in CardFocus.row(at.blocks[place].studentId, nil) }
+    try await until(tries: 5000) {
+      at.page.focus(at.blocks[0].name)
+      return at.model.keyboard?.at == row(0)
+    }
+    // The mark a student has already is cleared by its own key (G15), so each is given the other one.
+    for place in 0...1 {
+      let isComplete = try await at.mark(place).complete != true
+      try at.page.key(isComplete ? "c" : "i", isComplete ? 8 : 34)
+      try await until { at.model.keyboard?.at == row(place + 1) }
+      try await until { try await at.mark(place).complete == isComplete }
+    }
+  }
+
+  @Test("A double click on a level or on Complete leaves it on", arguments: [Door.Scoring.levels, .complete])
+  func aDoubleClickCountsOnce(_ kind: Door.Scoring) async throws {
+    let at = try await opened(kind)
+    defer { at.page.close() }
+    let (spoken, before): (SpokenWindow, Door.Mark) = (at.page.spoken, try await at.mark(0))
+    let level = at.blocks[0].rows.first?.line?.levels.first { !$0.isChosen }
+    let name = level?.name ?? (before.complete == true ? Labels.markIncomplete : Labels.markComplete)
+    try await until { spoken.canPress(name) }
+    // The card may be below what the window shows, where a click reaches nothing.
+    let view = try #require(spoken.window.contentView)
+    let scroll = try #require(view.all(NSScrollView.self).max { $0.frame.width < $1.frame.width })
+    let down = try view.bounds.midY - spoken.middle(of: name).y
+    scroll.documentView?.scroll(NSPoint(x: 0, y: max(0, scroll.contentView.bounds.minY + down)))
+    try await until { try view.bounds.contains(spoken.middle(of: name)) }
+    // Each click where the button is by then: a level that is on can move its row a little.
+    try spoken.window.click(at: spoken.middle(of: name), 1)
+    try await until { try await at.mark(0) != before }
+    let given = try await at.mark(0)
+    try await Task.sleep(for: .milliseconds(400))
+    try spoken.window.click(at: spoken.middle(of: name), 2)
+    // Nothing is to come of it, so it is given the time that something would take.
+    try await Task.sleep(for: .milliseconds(800))
+    await at.model.finish()
+    #expect(try await at.mark(0) == given)
+    // A press of its own there still counts.
+    try spoken.window.click(at: spoken.middle(of: name), 1)
+    try await until { try await at.mark(0) != given }
+  }
+
+  @Test("G24 G28 H15: 1 to 4 give a level and go down, 0 clears, and a comment still being typed goes with Return")
+  func levelsAreGivenByKeyAndACommentIsKept() async throws {
+    let at = try await opened(.levels)
+    defer { at.page.close() }
+    let (model, page, block) = (at.model, at.page, at.blocks[0])
+    try #require(block.rows.count > 1)
+    let spoken = try #require(block.rows[0].line?.spoken)
+    let place = { (row: Int) in CardFocus.row(block.studentId, block.rows[row].rowId) }
+    try await until {
+      page.focus(spoken)
+      return model.keyboard?.at == place(0)
+    }
+    try page.key("2", 19)
+    try await until { model.keyboard?.at == place(1) }
+    try page.key("4", 21)
+    try await until {
+      let levels = try await at.mark(0).levels
+      return levels[block.rows[0].rowId]?.level == 2 && levels[block.rows[1].rowId]?.level == 4
+    }
+    try await until {
+      page.focus(spoken)
+      return model.keyboard?.at == place(0)
+    }
+    try page.key("0", 29)
+    try await until { try await at.mark(0).levels[block.rows[0].rowId] == nil }
+
+    let comment = "Overall comment, \(block.name)"
+    page.type("Clear steps.", in: comment)
+    try await until { try await at.mark(0).comment == "Clear steps." }  // Typing has rested.
+    page.type("Clear steps, well drawn.", in: comment)
+    model.returnOne(at.id)
+    try await until { try await at.mark(0).comment == "Clear steps, well drawn." }
+    try await until { model.grading[at.id]?.one?.words.hasPrefix("Returned") == true }
+  }
+
+  // The box's own: a row filled first is not taken back in place of the words.
+  @Test func undoInACommentTakesBackItsWordsAndLeavesTheMarks() async throws {
+    let at = try await opened(.levels)
+    defer { at.page.close() }
+    let (model, page, block) = (at.model, at.page, at.blocks[0])
+    let was = try await at.mark(0).levels
+    let level = try #require(
+      model.grading[at.id]?.fills.first { fill in was.values.contains { $0.level != Int(fill.key) } })
+    model.fill(model.cell(at.id, block.studentId), level.key)
+    try await until { model.told?.change != nil }
+    let filled = try await at.mark(0).levels
+    try #require(filled != was)
+    let comment = "Overall comment, \(block.name)"
+    page.type("Clear steps.", in: comment)
+    try #require(page.isIn(comment))
+    try await until { page.undo() }
+    try await until { page.box(comment)?.stringValue == block.comment }
+    // With nothing left in the box to undo, the marks still stand.
+    for _ in 0..<5 {
+      _ = page.undo()
+      try await Task.sleep(for: .milliseconds(50))
+    }
+    await model.finish()
+    #expect(try await at.mark(0).levels == filled)
+    #expect(try await at.mark(0).comment == block.comment)
+  }
+}

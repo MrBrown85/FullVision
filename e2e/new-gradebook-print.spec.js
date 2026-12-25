@@ -1,6 +1,7 @@
 // Print Grades in the rebuilt Gradebook (features/grades-print/), in Demo Mode. It names the lines of
 // docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
+import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
 
 test.use({ viewport: { width: 1366, height: 657 } });
@@ -31,12 +32,12 @@ test('prints as many pages as it says, and opens the way the class was last prin
   const comesOut = async (pages, paper) => {
     if (browserName === 'chromium') expect(await pdfPages(page)).toEqual(Array(pages).fill(paper));
   };
-  await page.goto(`${NEW_APP}/login.html?demo=1`);
+  await openDemo(page);
   await page.goto(`${NEW_APP}/gradebook`);
   const [letter, legal] = ['612 792', '612 1008'];
 
   await openPrintGrades(page);
-  await expect(box(page)).toContainText('27 students · 51 columns');
+  await expect(box(page)).toContainText('27 Students · 51 Columns');
   await expect(box(page)).toContainText('Page 1 of 4');
   await expect(box(page).getByRole('button', { name: 'Print 4 Pages' })).toBeEnabled();
   await comesOut(4, letter);
@@ -68,7 +69,7 @@ test('prints what the filters leave, names the file, and puts the page’s title
       window.dispatchEvent(new Event('afterprint'));
     };
   });
-  await page.goto(`${NEW_APP}/login.html?demo=1`);
+  await openDemo(page);
   await page.goto(`${NEW_APP}/gradebook`);
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   const filter = page.getByRole('group', { name: 'Filter', exact: true });
@@ -77,7 +78,7 @@ test('prints what the filters leave, names the file, and puts the page’s title
 
   await openPrintGrades(page);
   await box(page).getByLabel('Assessments').selectOption('Shown in the Gradebook');
-  await expect(box(page)).not.toContainText('51 columns');
+  await expect(box(page)).not.toContainText('51 Columns');
   await box(page).getByLabel('Term').selectOption({ index: 1 });
   await box(page)
     .getByRole('button', { name: /^Print \d+ Page/ })

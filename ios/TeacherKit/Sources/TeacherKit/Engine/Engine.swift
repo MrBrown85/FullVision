@@ -17,9 +17,13 @@ public protocol EngineHost: AnyObject, Sendable {
   func changeAccount(_ json: String) async -> Auth.Problem?
   /// A line to the server for live changes. Nil when there is none to be had.
   func line(to address: URL) -> (any LiveLine)?
+  /// What pictures and edge functions are asked over: the same connection as everything else, so nothing a test does goes
+  /// past its stand-in server.
+  nonisolated var connection: URLSession { get }
 }
 
 extension EngineHost {
+  public nonisolated var connection: URLSession { .shared }
   public func signInAgain(password: String) async -> Auth.Problem? { Auth.noConnection }
   public func changeAccount(_ json: String) async -> Auth.Problem? { Auth.noConnection }
   public func line(to address: URL) -> (any LiveLine)? { nil }
@@ -49,12 +53,17 @@ public final class Engine: @unchecked Sendable {
   let changed: @Sendable (_ from: String, _ to: String) -> Void
   /// An error inside the data layer, in its own words, for the app's crash reports to scrub and send.
   let failed: @Sendable (_ words: String) -> Void
+  /// How a call that saves something of the teacher's went (Saves.swift). One that failed never reached the queue of
+  /// changes to send.
+  let saved: @Sendable (_ call: String, _ isKept: Bool) -> Void
   var context: JSContext!
   var timers: [Int: DispatchWorkItem] = [:]
   var nextTimer = 1
   /// The lines open for live changes, by number.
   var lines: [Int: any LiveLine] = [:]
   var nextLine = 0
+  /// What the call being asked threw, before it had an answer.
+  var thrown: JSValue?
   private(set) var isStopped = false
   /// The calls not yet answered.
   private var waiting: [UUID: CheckedContinuation<Box<String?>, Error>] = [:]
@@ -63,10 +72,12 @@ public final class Engine: @unchecked Sendable {
   public init(
     store: Store, host: EngineHost?, resources: Bundle = .main, pack: String = "teacher-pack", prelude: String? = nil,
     changed: @escaping @Sendable (String, String) -> Void = { _, _ in },
-    failed: @escaping @Sendable (String) -> Void = { _ in }
+    failed: @escaping @Sendable (String) -> Void = { _ in },
+    saved: @escaping @Sendable (String, Bool) -> Void = { _, _ in }
   ) {
     self.changed = changed
     self.failed = failed
+    self.saved = saved
     self.pack = pack
     self.store = store
     self.host = host
@@ -86,9 +97,10 @@ public final class Engine: @unchecked Sendable {
       self.context.name = "FullVision"
       self.install()
       if let prelude = self.prelude { self.context.evaluateScript(prelude) }
+      self.thrown = nil
       self.context.evaluateScript(script, withSourceURL: url)
-      if let problem = self.context.exception {
-        self.context.exception = nil
+      if let problem = self.thrown {
+        self.thrown = nil
         throw Failure.script(problem.toString())
       }
     }
@@ -106,9 +118,10 @@ public final class Engine: @unchecked Sendable {
         self.waiting[id] = done
         let wrapped =
           "(async () => { const v = await (\(expression)); return v === undefined ? null : JSON.stringify(v); })()"
+        self.thrown = nil
         let promise = self.context.evaluateScript(wrapped)
-        if let problem = self.context.exception {
-          self.context.exception = nil
+        if let problem = self.thrown {
+          self.thrown = nil
           self.waiting.removeValue(forKey: id)?.resume(throwing: Failure.script(problem.toString()))
           return
         }

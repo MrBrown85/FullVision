@@ -1,0 +1,182 @@
+.card {
+  position: relative;
+  isolation: isolate;
+  composes: surface from '../../../ui/Card.module.css';
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  transition: opacity var(--duration-micro) ease 120ms;
+}
+
+/* While the pointer or the keyboard rests on Open Concerns, the cards that are not open concerns fade. The wait keeps
+   the feed still as the pointer crosses the bar. */
+[data-preview] .card:not([data-open]) {
+  opacity: 0.35;
+}
+
+/* A fixed width, so the names line up. */
+.type {
+  composes: type from './StarterLook.module.css';
+  width: 74px;
+  height: 22px;
+}
+
+button.type:hover {
+  filter: brightness(0.94);
+}
+
+button.tag:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+.main {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  line-height: 22px;
+}
+
+.name {
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.edit {
+  color: inherit;
+  font: inherit;
+}
+
+/* A press anywhere on the card that is not on another button opens it. */
+.edit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.edit:focus-visible {
+  outline: none;
+}
+
+.edit:focus-visible::after {
+  outline: 2px solid var(--active);
+}
+
+/* Over that. */
+.type,
+.delete,
+.words button,
+.about button {
+  position: relative;
+  z-index: 1;
+}
+
+.about [title] {
+  position: relative;
+}
+
+.delete {
+  align-self: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-xs);
+  color: var(--text-3);
+  line-height: 0;
+}
+
+.delete:hover {
+  background: var(--overlay-hover);
+  color: var(--danger);
+}
+
+@media (hover: hover) {
+  .card:not(:hover, :focus-within) .delete {
+    opacity: 0;
+  }
+}
+
+.card[data-revealed] {
+  outline: 1px solid var(--active);
+}
+
+.others {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.time {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.words {
+  max-width: 68ch;
+  margin-top: 2px;
+  font-size: var(--text-md);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.private,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.private {
+  height: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xl);
+  background: var(--overlay-hover);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+
+.context {
+  color: var(--text-3);
+}
+
+.work {
+  max-width: 260px;
+  overflow: hidden;
+  color: var(--link);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quoted {
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}

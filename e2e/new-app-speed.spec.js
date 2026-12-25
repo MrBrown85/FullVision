@@ -9,6 +9,7 @@ import { appendFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { chooseCell } from './new-grader.js';
 
 // A kept copy would answer for the server on every try after the first.
 test.use({ serviceWorkers: 'block' });
@@ -79,7 +80,7 @@ test('a typed mark is in its cell in under 0.1 s', async ({ page }) => {
     .getByRole('columnheader')
     .evaluateAll(titles => titles.findIndex(title => /Quick Check/.test(title.innerText)));
   const cell = row => page.locator(`[data-row="${row}"][data-column="${column}"]`);
-  await cell(0).click();
+  await chooseCell(cell(0));
   const times = [];
   for (let row = 0; row < TRIES; row++) {
     const mark = (await cell(row).innerText()).startsWith('3') ? '2' : '3';
@@ -101,4 +102,55 @@ test('a typed mark is in its cell in under 0.1 s', async ({ page }) => {
     times.push(await (await page.waitForFunction(() => window.__took)).jsonValue());
   }
   held('Typed mark shown', times, 100);
+});
+
+/** Watches what a press costs: the longest the page was held up, how often it drew the words under `watch` again, and how
+    far anything moved that the press did not ask to. */
+const watchPress = (page, watch) =>
+  page.evaluate(words => {
+    window.__held = [];
+    window.__drew = [];
+    new PerformanceObserver(list => window.__held.push(...list.getEntries().map(({ duration }) => duration))).observe({
+      type: 'longtask',
+    });
+    const look = () => {
+      const now = document.body.innerText.match(new RegExp(words))?.[0] ?? '';
+      if (window.__drew.at(-1) !== now) window.__drew.push(now);
+    };
+    look();
+    new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }, watch);
+
+test('a part switched on in Print Reports shows in under 0.2 s, and counts the class once', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto(NEW_APP + '/reports?tab=progress');
+  const line = page.getByText(/sheets? for the class/);
+  await expect(line).toBeVisible();
+  const part = page.getByRole('switch', { name: 'Rubrics', exact: true });
+  const times = [];
+  for (let i = 0; i < TRIES; i++) {
+    // Every report is measured before the next press.
+    await page.waitForTimeout(1500);
+    await part.evaluate(at => {
+      window.__took = null;
+      at.addEventListener(
+        'click',
+        ({ timeStamp }) =>
+          requestAnimationFrame(() => setTimeout(() => (window.__took = performance.now() - timeStamp))),
+        { once: true },
+      );
+    });
+    if (i === 0) await watchPress(page, '\\d+ sheets? for the class');
+    await part.press('Space');
+    times.push(await (await page.waitForFunction(() => window.__took)).jsonValue());
+    if (i > 0) continue;
+    await page.waitForTimeout(3000);
+    const { held: tasks, drew } = await page.evaluate(() => ({ held: window.__held, drew: window.__drew }));
+    console.log(
+      `Held up ${tasks.length} times, ${Math.round(Math.max(0, ...tasks))} ms at most; counts: ${drew.join(', ')}`,
+    );
+    // As it was, with the one on screen done, and with everyone done.
+    expect(drew.length).toBeLessThanOrEqual(3);
+  }
+  held('Part switched on', times, 200);
 });

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useId, useMemo, useState } from 'react';
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
-import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, QuestionId, StudentId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -23,9 +23,16 @@ export interface Ways {
   readonly editPage: (assessmentId: AssessmentId) => string;
   readonly printPage: (assessmentId: AssessmentId) => string;
   readonly observationsPage: string;
+  /** Opens another class's Gradebook. */
+  readonly openGradebook: (classId: ClassId) => void;
+  /** A quiz, at one of its questions. */
+  readonly questionPage: (assessmentId: AssessmentId, questionId: QuestionId) => string;
 }
 
 export type Observe = (students: readonly Student[], work: Assessment, opener: HTMLElement) => void;
+
+/** Opens the Grader on this work. Then the keyboard goes back to `opener`. */
+export type Grade = (work: AssessmentId, opener: HTMLElement) => void;
 
 interface Props extends Pick<BodyProps, 'onLook' | 'onMarked'> {
   readonly classId: ClassId;
@@ -37,6 +44,7 @@ interface Props extends Pick<BodyProps, 'onLook' | 'onMarked'> {
   readonly ways: Ways;
   /** Opens Add Observation on these students, about this work. Then the keyboard goes back to `opener`. */
   readonly observe: Observe;
+  readonly grade: Grade;
   readonly onClose: () => void;
   readonly onGone: () => void;
 }
@@ -52,13 +60,15 @@ export function ClassResults(props: Props): ReactNode {
   const [last, setLast] = useState(now);
   if (now && now !== last) setLast(now);
   if (!last) return null;
-  const { studentPage, observationsPage } = ways;
+  const { studentPage, observationsPage, openGradebook } = ways;
   const page = {
     classId,
     assessmentId,
     students,
     studentPage,
     observationsPage,
+    openGradebook,
+    questionPage: (questionId: QuestionId) => ways.questionPage(assessmentId, questionId),
     observe: (whom: readonly Student[], opener: HTMLElement) => observe(whom, last, opener),
   };
   return (
@@ -77,6 +87,7 @@ export function ClassResults(props: Props): ReactNode {
             assessment={last}
             editPage={ways.editPage(assessmentId)}
             printPage={ways.printPage(assessmentId)}
+            onGrade={opener => props.grade(assessmentId, opener)}
             onClose={props.onClose}
           />
           <Body {...props} assessment={last} />

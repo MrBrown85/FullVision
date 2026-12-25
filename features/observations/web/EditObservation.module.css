@@ -1,0 +1,120 @@
+.behind {
+  composes: behind from './AddObservation.module.css';
+  align-items: center;
+  padding-top: var(--space-4);
+  animation: appear var(--duration-normal) ease-out;
+}
+
+.behind[data-exiting] {
+  animation: leave var(--duration-normal) ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.box {
+  composes: box from './AddObservation.module.css';
+  width: 680px;
+}
+
+.inside {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px var(--space-4);
+  outline: none;
+}
+
+.band,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.when {
+  margin-left: auto;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.head {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.head b {
+  margin-right: var(--space-1);
+  color: var(--text);
+  font-size: var(--text-lg);
+}
+
+.notice {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+}
+
+.words {
+  composes: box from './NoteBox.module.css';
+  field-sizing: content; /* as tall as its words */
+  min-height: 104px;
+  max-height: 280px;
+}
+
+.problem {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.foot {
+  margin-top: var(--space-1);
+}
+
+.delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px var(--space-1);
+  color: var(--danger);
+  font-size: var(--text-base);
+}
+
+.delete:hover {
+  text-decoration: underline;
+}
+
+.keys {
+  flex: 1;
+  color: var(--text-3);
+  font-size: var(--text-xs);
+}
+
+.cancel {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.save {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+/* No room for it, and no keys on a phone. */
+@media (max-width: 600px) {
+  .keys {
+    visibility: hidden;
+    height: 0;
+  }
+}

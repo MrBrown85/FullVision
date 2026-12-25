@@ -3,7 +3,10 @@
 import { kept } from './changes.ts';
 import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { courseGradeMode, getViewPref, PROF_CODES, saveViewPref, studentRosterBadges } from './layer.ts';
+import './layer.ts';
+import { courseGradeMode, studentRosterBadges } from '../shared/calc.ts';
+import { PROF_CODES } from '../shared/constants.ts';
+import { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 import type { Student } from './students.ts';
 import { readStudents } from './students.ts';
 
@@ -46,7 +49,8 @@ export const setRosterShow = (classId: ClassId, show: RosterShow): void =>
 /** The class's students, in the teacher's order. */
 export const readRoster = (classId: ClassId): readonly Student[] => readStudents(classId, readRosterOrder(classId));
 
-export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): readonly RosterBadge[] => {
+/** Of the grades in use: `readRosterBadges` is the one to ask for. */
+export function badgesOf(classId: ClassId, studentId: StudentId): readonly RosterBadge[] {
   const show = readRosterShow(classId);
   if (show === 'none') return [];
   const { prof, letter } = fieldsOf(studentRosterBadges(classId, studentId));
@@ -62,7 +66,11 @@ export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): r
     badges.push({ text: textOf(words), level: numberOf(level) ?? 0, title: textOf(title) });
   }
   return badges;
-});
+}
+
+export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): readonly RosterBadge[] =>
+  badgesOf(classId, studentId),
+);
 
 /** A student in the list, with what shows beside their name. */
 export interface RosterRow {

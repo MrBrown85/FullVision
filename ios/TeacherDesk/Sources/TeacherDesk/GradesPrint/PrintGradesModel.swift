@@ -19,8 +19,13 @@ final class PrintGradesModel: Identifiable {
   private(set) var page = 0
   /// The Mac's print window has the pages: they stay as they are.
   private(set) var isPrinting = false
+  /// The last read didn't work, so the pages may be out of date. They aren't printed.
+  private(set) var hasFailed = false
   /// The choices as they were last kept for the class.
   @ObservationIgnored private var kept: Rules.PrintChoices?
+
+  /// The box opening: its choices, and the page it draws on.
+  @ObservationIgnored private var opening: Task<Void, Never>?
 
   init(_ classId: Door.ClassId, shown: [Door.AssessmentId]?) {
     self.classId = classId
@@ -31,19 +36,30 @@ final class PrintGradesModel: Identifiable {
   func read(_ desk: Desk) async {
     let rules = desk.door.rules
     if choices == nil {
-      kept = try? await rules.openPrintBox(classId)
-      paper = await SheetPaper.open(desk.resources)
-      choices = kept
+      // Once, however often it is asked before that is done: a change on its way reads the box again, and a second page
+      // would be the one printed while the first is the one in the window. In no window, it prints nothing.
+      let first = opening ?? Task { await open(desk) }
+      opening = first
+      await first.value
+      if choices == nil { opening = nil }
     }
     guard let asked = choices else { return }
     if asked != kept {
       kept = asked
       try? await rules.keepPrintChoices(classId, choices: asked)
     }
-    guard let box = try? await rules.readPrintBox(classId, choices: asked, shown: shown), asked == choices
-    else { return }
+    let read = try? await rules.readPrintBox(classId, choices: asked, shown: shown)
+    guard asked == choices else { return }
+    hasFailed = read == nil
+    guard let box = read else { return }
     self.box = box
     await turn(to: min(page, max(0, box.pages.count - 1)))
+  }
+
+  private func open(_ desk: Desk) async {
+    kept = try? await desk.door.rules.openPrintBox(classId)
+    paper = await SheetPaper.open(desk.resources)
+    choices = kept
   }
 
   func turn(to page: Int) async {
@@ -57,7 +73,7 @@ final class PrintGradesModel: Identifiable {
     isPrinting = true
     defer { isPrinting = false }
     await read(desk)
-    guard let box, let paper else { return false }
+    guard !hasFailed, let box, let paper else { return false }
     return await paper.print(box, in: panel)
   }
 }

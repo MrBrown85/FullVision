@@ -1,9 +1,9 @@
 // Download All My Data: one Excel file of every class. shared/all-my-data.ts makes it, for today's app too. It, the
-// questionnaires and ExcelJS load when the teacher asks for the file, never with the page.
+// questionnaires' templates and ExcelJS load when the teacher asks for the file, never with the page.
 import { readTeacherName } from './account.ts';
 import { noteChoice } from './changes.ts';
 import { fieldsOf } from './check.ts';
-import { loadAllMyData } from './layer.ts';
+import './layer.ts';
 
 const FAILED_SHOWN = 4000;
 const LINK_KEPT = 60_000;
@@ -39,7 +39,7 @@ export async function makeAllMyData(): Promise<MadeFile | null> {
 
 async function make(say: Say, save: (file: Blob, name: string) => void): Promise<void> {
   try {
-    const { AllMyData } = await loadAllMyData();
+    const { AllMyData } = await import('../shared/all-my-data.ts');
     await AllMyData.run({ teacher: async () => readTeacherName() ?? 'Demo Teacher', library, say, save });
   } catch (error) {
     // The code itself didn't come. Anything later, `run` says for itself, in the same words.

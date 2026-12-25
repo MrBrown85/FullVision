@@ -7,18 +7,14 @@ import type { Scoring } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
-import {
-  getAssignmentStatus,
-  getCompletionMark,
-  getPointsScore,
-  getScoreComment,
-  getSaveProblem,
-  getScores,
-  Grader,
-  isScoreLocked,
-  pointsPossibleFor,
-  refusedPointsText,
-} from './layer.ts';
+import './layer.ts';
+import { pointsPossibleFor } from '../shared/calc.ts';
+import { getScoreComment } from '../shared/data-report-notes.ts';
+import { getAssignmentStatus, getCompletionMark, getPointsScore, isScoreLocked } from '../shared/data-scoring.ts';
+import { getScores } from '../shared/data-shape-upgrades.ts';
+import { getSaveProblem } from '../shared/data-sync-status.ts';
+import { Grader } from '../shared/grader.ts';
+import { refusedPointsText } from '../shared/points-typed.ts';
 import { pieceOf } from './piece.ts';
 import { readStudents } from './students.ts';
 
@@ -54,8 +50,20 @@ export interface Mark {
 type Refusal = 'not allowed' | 'not found' | 'locked' | 'wrong kind of mark' | 'not a possible mark' | 'no room';
 export type Saved = { readonly saved: true } | { readonly saved: false; readonly why: Refusal };
 
+/** What to say when a mark wasn't saved. A device with no room left shows on the sync dot alone. */
+export function refusedWords(answer: Saved): string {
+  if (answer.saved || answer.why === 'no room') return '';
+  if (answer.why === 'not allowed') return 'Not saved. You can look at this class, but not change it.';
+  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to change this score.';
+  return 'Not saved.';
+}
+
 const STATUS_CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' } as const;
 const STATUSES = ['missing', 'excused', 'late'] as const;
+
+export const statusFrom = (code: unknown): Status | null =>
+  STATUSES.find(status => STATUS_CODES[status] === code) ?? null;
+
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 
 function toLevel(entry: Readonly<Record<string, unknown>>): Level | null {
@@ -65,12 +73,19 @@ function toLevel(entry: Readonly<Record<string, unknown>>): Level | null {
   return { level, plusMinus: mod > 0 ? 1 : mod < 0 ? -1 : 0 };
 }
 
-function levelsOf({ classId, studentId, assessmentId }: Cell): Mark['levels'] {
+/** The level stored on a row, whether or not it is one of the work's own rows. */
+export function levelOn({ classId, studentId, assessmentId }: Cell, rowId: RowId): Level | null {
+  const entry = listOf(fieldsOf(getScores(classId))[studentId])
+    .map(fieldsOf)
+    .find(each => each['assessmentId'] === assessmentId && each['tagId'] === rowId);
+  return entry ? toLevel(entry) : null;
+}
+
+function levelsOf(cell: Cell): Mark['levels'] {
+  const { classId, assessmentId } = cell;
   const levels: Record<RowId, Level> = {};
-  const entries = listOf(fieldsOf(getScores(classId))[studentId]).map(fieldsOf);
   for (const row of readAssessment(classId, assessmentId)?.rows ?? []) {
-    const entry = entries.find(e => e['assessmentId'] === assessmentId && e['tagId'] === row.id);
-    const level = entry && toLevel(entry);
+    const level = levelOn(cell, row.id);
     if (level) levels[row.id] = level;
   }
   return levels;
@@ -84,7 +99,7 @@ const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: Ass
     levels: levelsOf({ classId, studentId, assessmentId }),
     points: scoring === 'points' ? numberOf(getPointsScore(classId, studentId, assessmentId)) : null,
     complete: complete === null ? null : complete === 'complete',
-    status: STATUSES.find(status => STATUS_CODES[status] === code) ?? null,
+    status: statusFrom(code),
     locked: isScoreLocked(classId, studentId, assessmentId),
     comment: getScoreComment(classId, studentId, assessmentId),
   };

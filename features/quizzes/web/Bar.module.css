@@ -1,0 +1,63 @@
+.bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-5);
+  border-bottom: 1px solid var(--divider-subtle);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* A student's name whole. */
+.end > button,
+.waiting > button {
+  max-width: 320px;
+}
+
+.button {
+  composes: button from './Links.module.css';
+}
+
+.confirm {
+  composes: main from '../../../ui/Button.module.css';
+  gap: var(--space-1);
+}
+
+.waiting > button {
+  min-height: 32px;
+}
+
+.waits {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.done {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: var(--text-sm);
+}
+
+.undo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  color: var(--link);
+  font-weight: 600;
+}

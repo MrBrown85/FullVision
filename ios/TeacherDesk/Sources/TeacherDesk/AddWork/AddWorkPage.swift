@@ -1,0 +1,301 @@
+import SwiftUI
+import TeacherKit
+
+private typealias Labels = Rules.AddWorkLabels
+
+/// Add Work for the Class: a pile put on the students of one assessment, each file on the one it is named for, then added
+/// with one button (features/add-work/web/AddWork.tsx). It has the whole window.
+struct AddWorkPage: View {
+  let assessmentId: Door.AssessmentId
+  @Environment(Desk.self) private var desk
+  @State private var room = CGSize.zero
+
+  var body: some View {
+    ZStack {
+      if let model = desk.work, model.assessmentId == assessmentId, let shown = model.shown {
+        AddWorkBody(shown: shown, model: model, room: room)
+      } else {
+        ProgressView()
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
+    } action: {
+      room = $0
+    }
+    .task(id: desk.version) { await desk.work?.read() }
+    .onAppear { desk.isListAway = true }
+    .onDisappear { desk.isListAway = false }
+  }
+}
+
+private struct AddWorkBody: View {
+  let shown: Rules.AddWorkShown
+  @Bindable var model: AddWorkModel
+  let room: CGSize
+  @Environment(Desk.self) private var desk
+
+  var body: some View {
+    ZStack {
+      // It stays under Split the Scan, so both lists are where they were when that closes.
+      under
+        .opacity(shown.scan == nil ? 1 : 0)
+        .disabled(shown.scan != nil)
+        .accessibilityHidden(shown.scan != nil)
+      if let scan = shown.scan { SplitScan(scan: scan, model: model) }
+    }
+    .talks(model.talking)
+    .sheet(item: $model.viewed) { PagesView(viewed: $0, model: model) }
+    .sheet(item: $model.grader) { grader in
+      GraderSheet(grader: grader, room: room).onDisappear { Task { await grader.finish() } }
+    }
+    .alert(
+      model.leaving?.title ?? "",
+      isPresented: Binding {
+        model.leaving != nil
+      } set: {
+        if !$0, let asked = model.leaving { model.answer(asked, false) }
+      }, presenting: model.leaving
+    ) { asked in
+      Button(Labels.leave, role: .destructive) { model.answer(asked, true) }
+      Button(asked.no, role: .cancel) { model.answer(asked, false) }
+    } message: {
+      Text($0.message)
+    }
+    .onExitCommand {
+      if shown.scan == nil { desk.backFromWork() } else { Task { _ = await model.leaveScan() } }
+    }
+  }
+
+  private var under: some View {
+    VStack(spacing: 0) {
+      AddWorkHead(shown: shown, model: model)
+      Divider()
+      if let done = shown.page.done {
+        WorkDone(done: done, model: model)
+      } else if let nobody = shown.page.nobody {
+        NothingToShow(
+          title: nobody.title, hint: nobody.hint, tryAgain: nobody.canTryAgain ? { model.lookAgain() } : nil
+        )
+        .frame(maxHeight: .infinity)
+      } else {
+        stage
+      }
+    }
+  }
+
+  private var isGrid: Bool { shown.layout == .grid }
+
+  @ViewBuilder private var stage: some View {
+    // Too narrow for both side by side, or in Grid, the files are over the students, and the two scroll as one.
+    let isStacked = isGrid || room.width < 1000
+    Group {
+      if isStacked {
+        ScrollView {
+          VStack(spacing: 0) {
+            WorkTray(shown: shown, model: model, isWide: true)
+            Divider()
+            students
+          }
+        }
+      } else {
+        HStack(spacing: 0) {
+          ScrollView { WorkTray(shown: shown, model: model, isWide: false) }.frame(width: 340).background(Look.bg)
+          Divider()
+          ScrollView { students }
+        }
+      }
+    }
+    .disabled(shown.isRunning)
+    .onDrop(of: WorkDrop.types, delegate: WorkDrop(row: nil, model: model))
+    foot
+  }
+
+  private var students: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      if shown.page.isWorkMissing {
+        HStack(spacing: Look.space3) {
+          Text(Labels.workNotRead).foregroundStyle(Look.text2)
+          Button(Labels.tryAgain) { model.lookAgain() }
+        }
+        .padding(Look.space3)
+      }
+      if let two = shown.page.twoClasses { TwoClassesStrip(two: two, shown: shown, model: model) }
+      WorkRows(shown: shown, model: model)
+    }
+    .background(Look.surface)
+  }
+
+  private var foot: some View {
+    VStack(alignment: .leading, spacing: Look.space2) {
+      Divider()
+      VStack(alignment: .leading, spacing: Look.space2) {
+        if !shown.page.after.isEmpty, !shown.isRunning {
+          HStack(spacing: Look.space3) {
+            Text(shown.page.after).fontWeight(.semibold).fixedSize(horizontal: false, vertical: true)
+            if let again = shown.page.tryAgain { Button(Labels.tryAgain) { model.addAgain() }.disabled(again.isOff) }
+          }
+        }
+        HStack(spacing: Look.space4) {
+          Text(shown.page.counts).fontWeight(.semibold)
+          Text(Labels.notYet).foregroundStyle(Look.text2)
+        }
+      }
+      .font(.system(size: Look.textSm))
+      .padding(.horizontal, Look.space4)
+      .padding(.bottom, Look.space2)
+    }
+    .background(Look.bg)
+    .spoken(shown.page.after.isEmpty ? shown.page.counts : shown.page.after)
+  }
+}
+
+/// The top: the way back, what this is for, and the one button that adds it all.
+private struct AddWorkHead: View {
+  let shown: Rules.AddWorkShown
+  let model: AddWorkModel
+  @Environment(Desk.self) private var desk
+
+  var body: some View {
+    let page = shown.page
+    HStack(spacing: Look.space3) {
+      WorkBack { desk.backFromWork() }.disabled(shown.isRunning)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(Labels.addWork).font(.system(size: Look.textLg, weight: .bold)).accessibilityAddTraits(.isHeader)
+        Text(page.about).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(1)
+      }
+      Spacer(minLength: Look.space2)
+      if let done = page.done {
+        ForEach(done.grade, id: \.classId) { grade in Button(grade.words) { model.grade(grade) } }
+        Button(Labels.done) { desk.backFromWork() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+      } else {
+        Picker(
+          Labels.layout,
+          selection: Binding {
+            shown.layout
+          } set: { layout in
+            model.act { try await $0.addWorkLayout(layout) }
+          }
+        ) {
+          Text(Labels.column).tag(Rules.Layout.column)
+          Text(Labels.grid).tag(Rules.Layout.grid)
+        }
+        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        Button(Labels.cancel) { desk.backFromWork() }.disabled(shown.isRunning)
+        if page.nobody == nil {
+          Button(page.button.words) { model.add() }
+            .buttonStyle(.borderedProminent)
+            .disabled(page.button.isOff || shown.isRunning)
+            .spoken(page.button.isOff ? page.button.words : nil)
+        }
+      }
+    }
+    .padding(.horizontal, Look.space4)
+    .padding(.vertical, Look.space3)
+    .background(Look.surface)
+  }
+}
+
+/// The arrow at the top left, to the page underneath.
+struct WorkBack: View {
+  var words = Labels.back
+  let press: () -> Void
+
+  var body: some View {
+    Button(action: press) { Image(systemName: "chevron.left").fontWeight(.semibold).frame(width: 20, height: 22) }
+      .help(words)
+      .accessibilityLabel(words)
+  }
+}
+
+/// This Pile Has Two Classes, over the students. It is here only when another class has the same assessment.
+private struct TwoClassesStrip: View {
+  let two: Rules.TwoClasses
+  let shown: Rules.AddWorkShown
+  let model: AddWorkModel
+  @State private var picked: Door.ClassId?
+
+  private var other: Door.ClassId? { two.others.first { $0.classId == picked }?.classId ?? two.others.first?.classId }
+
+  var body: some View {
+    let words = shown.twoSaid.isEmpty ? two.words : shown.twoSaid
+    HStack(spacing: Look.space3) {
+      Toggle(
+        Labels.twoClasses,
+        isOn: Binding {
+          two.isOn
+        } set: { isOn in
+          model.act { [other] in try await $0.secondClassPressed(isOn ? other : nil) }
+        }
+      )
+      .toggleStyle(.switch).controlSize(.small)
+      .disabled(shown.isRunning || shown.isTwoReading)
+      .fixedSize()
+      if !two.isOn, two.others.count > 1 {
+        Picker(
+          Labels.otherClass,
+          selection: Binding {
+            other
+          } set: {
+            picked = $0
+          }
+        ) { ForEach(two.others, id: \.classId) { Text($0.className).tag(Optional($0.classId)) } }
+        .labelsHidden().fixedSize()
+      }
+      Text(words).foregroundStyle(Look.text2).fixedSize(horizontal: false, vertical: true).spoken(words)
+      Spacer(minLength: 0)
+    }
+    .font(.system(size: Look.textSm))
+    .padding(Look.space3)
+    .background(Look.bg)
+  }
+}
+
+/// Once everything is added: who is still Not In, each to set to On Paper or leave.
+private struct WorkDone: View {
+  let done: Rules.Done
+  let model: AddWorkModel
+  @FocusState private var at: String?
+
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: Look.space3) {
+        Text(done.title).font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
+          .spoken(done.title)
+        ForEach(done.lines, id: \.self) { Text($0).spoken($0) }
+        if !done.stillTitle.isEmpty {
+          Text(done.stillTitle).font(.system(size: Look.textMd, weight: .bold)).accessibilityAddTraits(.isHeader)
+            .padding(.top, Look.space3)
+        }
+        ForEach(done.still, id: \.key, content: student)
+      }
+      .frame(maxWidth: 640, alignment: .leading)
+      .padding(Look.space6)
+      .frame(maxWidth: .infinity)
+    }
+    .frame(maxHeight: .infinity)
+  }
+
+  private func student(_ one: Rules.StillNotIn) -> some View {
+    HStack(spacing: Look.space3) {
+      Text(one.className.isEmpty ? one.name : "\(one.name) · \(one.className)").fontWeight(.semibold)
+      Spacer(minLength: 0)
+      if let paper = one.paper {
+        Text(paper == .saved ? Labels.isOnPaper : Labels.saving).foregroundStyle(Look.text2)
+      } else {
+        Button(Labels.onPaper) { press(.now, one) }.focused($at, equals: one.key)
+          .accessibilityLabel("\(Labels.onPaper), \(one.name)")
+        Button(Labels.leaveNotIn) { press(.leave, one) }.accessibilityLabel("\(Labels.leaveNotIn), \(one.name)")
+      }
+    }
+    .frame(minHeight: 30)
+  }
+
+  /// The keyboard goes to the next student.
+  private func press(_ does: Rules.PaperDoes, _ one: Rules.StillNotIn) {
+    let place = done.still.firstIndex { $0.key == one.key } ?? 0
+    at = done.still.dropFirst(place + 1).first { $0.paper == nil }?.key
+    model.act { try await $0.paperDid(does, studentId: one.studentId) }
+  }
+}

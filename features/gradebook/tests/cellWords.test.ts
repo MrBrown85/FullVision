@@ -34,10 +34,12 @@ it('reads out what is waiting after it', () => {
 
 it('says what came in, and the question first', () => {
   expect(cellTip(QUIET)).toBe('');
-  expect(cellTip({ ...QUIET, cameIn: PHOTOS })).toBe('Sent Oct 30 · 2 photos.');
-  expect(cellTip({ ...QUIET, cameIn: { ...PHOTOS, how: 'teacher', day: '' } })).toBe('Added by you · 2 photos.');
-  expect(cellTip({ ...QUIET, asked: 'Nov 4', cameIn: { ...PHOTOS, how: 'paper' } })).toBe(
-    'Asked you a question Nov 4. Handed in on paper.',
+  expect(cellTip({ ...QUIET, cameIn: PHOTOS })).toBe('Sent Oct 30 · 2 photos. Click to open in the grader.');
+  expect(cellTip({ ...QUIET, cameIn: { ...PHOTOS, how: 'teacher', day: '' } })).toBe(
+    'Added by you · 2 photos. Click to open in the grader.',
   );
-  expect(cellTip({ ...QUIET, asked: '' })).toBe('Asked you a question.');
+  expect(cellTip({ ...QUIET, asked: 'Nov 4', cameIn: { ...PHOTOS, how: 'paper' } })).toBe(
+    'Asked you a question Nov 4. Handed in on paper. Click to open in the grader.',
+  );
+  expect(cellTip({ ...QUIET, asked: '' })).toBe('Asked you a question. Click to open in the grader.');
 });

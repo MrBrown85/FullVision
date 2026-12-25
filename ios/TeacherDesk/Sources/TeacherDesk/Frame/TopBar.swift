@@ -13,8 +13,11 @@ struct TopBar: ToolbarContent {
     ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }
     ToolbarItem(placement: .primaryAction) { SyncDot() }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
-      Link(destination: Today.help) { Label("Help", systemImage: "questionmark.circle") }
-        .labelStyle(.titleAndIcon)
+      Link(destination: Today.help) {
+        // The toolbar puts a link's words right against its rounded ends. The space there takes a click too.
+        Label("Help", systemImage: "questionmark.circle").padding(.horizontal, Look.space2).contentShape(.rect)
+      }
+      .labelStyle(.titleAndIcon)
     }
     ToolbarItem(placement: .primaryAction) {
       Menu {
@@ -74,10 +77,10 @@ private struct SyncDot: View {
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
-    if let saving = desk.saving {
+    if let saving = desk.dot {
       let words = desk.isTooOld ? UpdatedCard.said : saving.words
       Button {
-        if desk.isTooOld { desk.isUpdatePutAway = false } else { Task { try? await desk.door.trySavingAgain() } }
+        if desk.isTooOld { desk.isUpdatePutAway = false } else { desk.trySavingAgain() }
       } label: {
         Circle()
           .fill(colour(saving.state))

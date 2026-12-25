@@ -29,7 +29,7 @@ function door(more: Partial<Acts> = {}): Acts {
     typePlusMinus: vi.fn(() => SAVED),
     typePoints: vi.fn(() => SAVED),
     typeRowLevel: vi.fn(() => SAVED),
-    lastChange: () => toChangeId('change-7'),
+    lastChange: vi.fn(() => toChangeId('change-7')).mockReturnValueOnce(toChangeId('change-6')),
     canUndo: () => true,
     undoChange: vi.fn(() => ({ cell: { ...on(lab), rowId: null } })),
     isTakingBack: () => false,
@@ -53,27 +53,24 @@ it('opens the box on a digit in Scores, or on the score for Edit Score, and save
     words: 'Type a level from 1 to 4.',
   });
   expect(keyPressed('scores', on(lab), null, 'a', acts).isTaken).toBe(false);
-  expect(keyPressed('scores', on(lab), null, 'Enter', acts).words).toContain(
-    'The grader isn’t in the new FullVision yet.',
-  );
   expect(acts.typeLevel).not.toHaveBeenCalled();
 });
 
-it('says on Return only what can be done to that score, with no grader to open (K2)', () => {
+it('says why a score has no box, for a column typed down from its title (E15)', () => {
   const words = (view: 'scores' | 'competencies', piece: typeof lab, more: Partial<Acts> = {}) =>
     keyPressed(view, on(piece), row, 'Enter', door(more)).words;
   const rubric = { readAssessment: () => madeAssessment('lab', { onRubric: true }) };
   const benchmark = { readAssessment: () => madeAssessment('lab', { scoring: 'dibels' }) };
   const missing = { readCellShown: () => madeShown({ kind: 'missing', text: 'M' }) };
-  expect(words('scores', quiz)).toMatch(/Type a score here, or grade in today’s FullVision\.$/);
-  expect(words('scores', lab, rubric)).toBe('Scored on the rubric. Open it in today’s FullVision.');
-  expect(words('scores', lab, benchmark)).toBe('Enter these scores in today’s FullVision.');
-  expect(words('scores', done)).toBe('Mark this Complete or Incomplete in Competencies.');
+  expect(words('scores', quiz)).toBe('');
+  expect(words('scores', lab, rubric)).toBe('Scored on the rubric. Press Return to open it.');
+  expect(words('scores', lab, benchmark)).toBe('Press Return to enter the scores.');
+  expect(words('scores', done)).toBe('Complete or Incomplete work is marked in the grader. Press Return to open it.');
   expect(words('scores', lab, missing)).toBe('Marked Missing. Take it off in the cell menu to score this work.');
 
-  expect(words('competencies', done)).toMatch(/Type a score here/);
+  expect(words('competencies', done)).toBe('');
   expect(words('competencies', lab, { readColumns: () => [[madeColumn('T1', { takes: 'nothing' })]] })).toBe(
-    'Scored on the rubric. Open it in today’s FullVision.',
+    'Scored on the rubric. Press Return to open it.',
   );
   expect(words('competencies', lab, missing)).toMatch(/^Marked Missing\. Take it off in Scores/);
 });
@@ -112,6 +109,32 @@ it('says what to press for Edit Score in Competencies, and opens the box on poin
   const missing = { readCellShown: () => madeShown({ kind: 'missing', text: 'M' }) } as const;
   expect(edit(quiz, missing).box).toBeNull();
   expect(edit(quiz, missing).words).toMatch(/^Marked Missing/);
+});
+
+it('says when Edit Score is the Grader’s, on Missing and Excused work too, and never of a digit (F1)', () => {
+  const opens = (
+    view: 'scores' | 'competencies',
+    piece: typeof lab,
+    more: Partial<Acts> = {},
+    key: string | null = null,
+  ) => keyPressed(view, on(piece), row, key, door(more)).opensGrader;
+  const rubric = { readAssessment: () => madeAssessment('lab', { onRubric: true }) };
+  const benchmark = { readAssessment: () => madeAssessment('lab', { scoring: 'dibels' }) };
+  const byCompetency = { readColumns: () => [[madeColumn('T1', { takes: 'nothing' })]] };
+  for (const kind of ['level', 'missing', 'excused'] as const) {
+    const shown = { readCellShown: () => madeShown({ kind }) };
+    expect([opens('scores', lab, shown), opens('scores', quiz, shown)], kind).toEqual([false, false]);
+    expect([opens('scores', done, shown), opens('scores', lab, { ...rubric, ...shown })], kind).toEqual([true, true]);
+    expect([
+      opens('scores', lab, { ...benchmark, ...shown }),
+      opens('competencies', lab, { ...benchmark, ...shown }),
+    ]).toEqual([true, true]);
+    expect([opens('competencies', lab, { ...byCompetency, ...shown }), opens('competencies', done, shown)]).toEqual([
+      true,
+      false,
+    ]);
+  }
+  expect(opens('scores', done, {}, '1')).toBe(false);
 });
 
 it('clears a score and offers it back by name, and does nothing to an empty cell (H13)', () => {

@@ -50,9 +50,13 @@ struct GradeTests {
     let list = try #require(try await engine.value(GradeList.self, "FVGrade.list('sci8', 'all')"))
     #expect(list.days.count > 1)
     #expect(Set(list.days.map(\.title)).count == list.days.count)
-    let tags = list.days.flatMap(\.rows).compactMap(\.tag)
-    let checks = try #require(tags.first { $0.name == "Quizzes & Checks" })
+    let rows = list.days.flatMap(\.rows)
+    let checks = try #require(rows.flatMap(\.chips).first { $0.name == "Quizzes & Checks" })
     #expect(checks.fill == 0xF5E9FB)  // hsl(280, 70%, 95%), third in CATEGORY_PALETTE
+    // The rest of what the Mac's card says of it.
+    let lab = try #require(rows.first { $0.title == "Light Refraction Lab" })
+    #expect(lab.chips.map(\.name) == ["Labs & Investigations", "Lab Investigation Rubric", "Pair"])
+    #expect(lab.due.hasPrefix("Due "))
   }
 
   /// A list with nothing in it is not on the slider; asked for, the first that has something answers.
@@ -69,7 +73,8 @@ struct GradeTests {
     #expect(returned.mode == "tograde")
     #expect(returned.segments.map(\.value) == ["tograde", "all"])
     // Nothing waits: no work in the class has been handed in.
-    _ = try await engine.call("(GraderWork.workCounts = () => null, GraderQuiz.work = () => null, 0)")
+    let none = "({ tograde: 0, ids: { tograde: [], notin: [] } })"
+    _ = try await engine.call("(GraderWork.workCounts = () => \(none), GraderQuiz.work = () => null, 0)")
     let done = try await list("tograde")
     #expect(done.mode == "all")
     #expect(done.segments.map(\.value) == ["all"])

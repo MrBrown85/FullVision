@@ -1,0 +1,108 @@
+name: Saves to a real database
+
+# The new web app, signed in, saving to a real database that is not the live one (e2e-saves/README.md): each test works
+# the app's own screen and reads the saved value back from the database. The browser tests on a pull request use a
+# stand-in server, which says yes to a request the real one would refuse.
+#
+# After a merge to main, nightly at 11:00 UTC, and by hand (Actions > Saves to a real database > Run workflow). It is
+# not a required check and never runs on a pull request.
+#
+# It makes its own PostgreSQL 17 on the runner from the repo, and is given no database address and no secrets. A failure
+# opens or updates one issue labelled real-saves-failing; a pass closes it.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'ios/**']
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: real-saves
+  cancel-in-progress: false
+
+jobs:
+  saves:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: |
+          # live-student.yml says why each of these lines is here.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          ok=''
+          for try in 1 2 3; do
+            if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
+            sleep 20
+          done
+          if [ -z "$ok" ]; then npx playwright install chromium; fi
+
+      - name: Install PostgreSQL 17
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get -o Acquire::Retries=3 install -y postgresql-17
+
+      - name: Run the tests
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+        run: npm run test:saves
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-saves
+          # The repository is public: pictures of the made-up class and the tests' own words, nothing else.
+          path: |
+            test-results/**/*.png
+            test-results/saves.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  report:
+    needs: saves
+    if: always() && (needs.saves.result == 'success' || needs.saves.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Bring the report
+        if: needs.saves.result == 'failure'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: real-saves
+          path: report
+
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.saves.result }}
+        run: |
+          node scripts/live-report.mjs "$RESULT" \
+            --label real-saves-failing \
+            --title "The new web app's saves are failing on a real database" \
+            --what "The new web app's saves failed on a real database (e2e-saves/): the screen may say saved when nothing was kept" \
+            --reports report/saves.json

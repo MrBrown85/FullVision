@@ -3,10 +3,11 @@ import { kept } from './changes.ts';
 import { numberOf, textOf } from './check.ts';
 import type { Shown } from './grades.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { studentCard } from './layer.ts';
+import './layer.ts';
+import { studentCard } from '../shared/student-card.ts';
 
 /** How the grade has moved in a month. */
-interface GradeMove {
+interface CardMove {
   readonly isUp: boolean;
   /** "5% Since Oct 26", or "From Developing Since Oct 26". */
   readonly words: string;
@@ -48,7 +49,7 @@ export interface StudentCard {
   readonly grade: Shown;
   /** "Proficient". '' in a class that doesn't use the words. */
   readonly word: string;
-  readonly move: GradeMove | null;
+  readonly move: CardMove | null;
   /** None with fewer than three graded days. */
   readonly line: readonly LinePoint[];
   readonly categories: readonly CategoryGrade[];

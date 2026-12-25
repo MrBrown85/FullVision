@@ -97,7 +97,7 @@ function Panel({ at, shown, inside, onShow, page, opener, todayAt, onReport, onG
         </header>
         {/* Each article starts from its top. */}
         <div key={shown} className={css['body']}>
-          {hasFailed && <p>Help articles could not be loaded.</p>}
+          {hasFailed && <p>Help Articles Didn’t Load</p>}
           {open && <OpenArticle article={open} ways={ways} onBack={() => onShow('')} />}
           {!open && articles.length > 0 && (
             <Listing

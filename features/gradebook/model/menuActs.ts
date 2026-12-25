@@ -2,9 +2,12 @@
 // does. The web's hooks (web/useCellMenu.ts, web/useTitleMenu.ts) and the Mac both ask here.
 import type { BlankStatus } from '../../../data-api/blanks.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../../data-api/blanks.ts';
+import type { DeleteWords } from '../../../data-api/deleteWords.ts';
+import { readDeleteWords } from '../../../data-api/deleteWords.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { readMark, setStatus } from '../../../data-api/marks.ts';
+import { deleteWork } from '../../../data-api/recentlyDeleted.ts';
 import { readClassFigure } from '../../../data-api/results.ts';
 import { readReturned, readToReturn, returnGrades, takeBackGrades, takeBackSoon } from '../../../data-api/returns.ts';
 import { printName, readAssessment } from '../../../data-api/assessments.ts';
@@ -12,12 +15,12 @@ import { readStudents } from '../../../data-api/students.ts';
 import { clearScore, hasScore } from '../../../data-api/typed.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import type { Told } from './act.ts';
-import { nameOf, toldOf } from './act.ts';
+import { clearedBy, toldOf } from './act.ts';
 import type { CellAction, CellMenuLine } from './cellMenu.ts';
 import { cellMenu, takingBackWords } from './cellMenu.ts';
 import type { TitleAction, TitleMenuLine } from './titleMenu.ts';
 import { blanksWords, returnName, returnTitle, takeBackQuestion, titleMenu } from './titleMenu.ts';
-import { clearedWords, refusedWords } from './typing.ts';
+import { refusedWords } from './typing.ts';
 
 const DOOR = {
   readMark,
@@ -36,6 +39,8 @@ const DOOR = {
   unmarkBlankCells,
   readClassFigure,
   lastChange,
+  readDeleteWords,
+  deleteWork,
 };
 export type MenuActs = typeof DOOR;
 
@@ -78,8 +83,7 @@ export function cellChose(cell: Cell, action: CellAction, door: MenuActs = DOOR)
     const status = door.readMark(cell).status;
     return { ...CHOSE, words: refusedWords(door.setStatus(whole(cell), action === status ? null : action)) };
   }
-  const saved = door.clearScore(cell);
-  const told = saved.saved ? toldOf(cell, clearedWords(nameOf(cell, door)), door) : null;
+  const { saved, told } = clearedBy(cell, () => door.clearScore(cell), door);
   return { ...CHOSE, words: refusedWords(saved), told };
 }
 
@@ -126,37 +130,56 @@ interface Question {
   readonly isDanger: boolean;
 }
 
-type Opens = 'results' | 'edit' | 'print';
+type Opens = 'grade' | 'results' | 'edit' | 'print';
 
 /** What choosing a line of a title's menu did. */
 export interface TitleChose {
   readonly told: Told | null;
-  /** Asked first. Yes is `takeBackConfirmed`. */
+  /** Asked first. Yes is `titleConfirmed`. */
   readonly question: Question | null;
-  /** View Class Results, Edit Assessment Details or Print: the screen opens it. */
+  /** View Class Results, Edit Assessment Details, Print, or the Grader on the first student shown: the screen opens it. */
   readonly opens: Opens | null;
 }
+
+const asked = ({ title, message, yes }: DeleteWords) => ({ title, message, yes });
 
 function marked({ classId, assessmentId, shown }: Work, status: BlankStatus, door: MenuActs): Told | null {
   const count = door.markBlankCells(classId, assessmentId, shown, status);
   return count ? toldOf({ classId }, blanksWords(count, status), door) : null;
 }
 
-/** Return gives the grades in one click, Take Back asks first, and the blanks marked are offered back. */
+/** Return gives the grades in one click, Take Back and Delete ask first, and the blanks marked are offered back. */
 export function titleChose(work: Work, action: TitleAction, door: MenuActs = DOOR): TitleChose {
   const { classId, assessmentId, shown } = work;
   const none: TitleChose = { told: null, question: null, opens: null };
-  if (action === 'results' || action === 'edit' || action === 'print') return { ...none, opens: action };
+  if (action === 'grade' || action === 'results' || action === 'edit' || action === 'print')
+    return { ...none, opens: action };
   if (action === 'missing' || action === 'excused') return { ...none, told: marked(work, action, door) };
   if (action === 'return') door.returnGrades(classId, assessmentId, shown);
   if (action === 'undoBlanks') door.unmarkBlankCells(classId, assessmentId);
+  if (action === 'delete') {
+    const words = door.readDeleteWords(classId, assessmentId);
+    return { ...none, question: words && { ...asked(words), isDanger: true } };
+  }
   if (action !== 'takeBack') return none;
   const { students, names } = door.readReturned(classId, assessmentId, shown);
   return { ...none, question: students.length ? takeBackQuestion(names) : null };
 }
 
-/** Yes to Take Back Returned Work. */
-export function takeBackConfirmed(work: Work, door: MenuActs = DOOR): void {
+/** Yes to what `titleChose` asked: Take Back Returned Work, or Delete Assessment, which is offered back. */
+export function titleConfirmed(work: Work, action: TitleAction, door: MenuActs = DOOR): Told | null {
+  if (action === 'delete') return deleted(work, door);
+  if (action === 'takeBack') takeBackReturned(work, door);
+  return null;
+}
+
+function deleted({ classId, assessmentId }: Work, door: MenuActs): Told | null {
+  const words = door.readDeleteWords(classId, assessmentId);
+  const change = words && door.deleteWork(classId, assessmentId, true);
+  return change && { words: words.done, undoes: { change } };
+}
+
+function takeBackReturned(work: Work, door: MenuActs): void {
   const { classId, assessmentId, shown } = work;
   const { students } = door.readReturned(classId, assessmentId, shown);
   if (students.length) door.takeBackGrades(classId, assessmentId, students);

@@ -1,4 +1,5 @@
 .message {
   margin-bottom: var(--space-5);
   color: var(--text-2);
+  white-space: pre-line;
 }

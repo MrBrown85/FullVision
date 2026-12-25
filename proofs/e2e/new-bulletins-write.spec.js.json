@@ -1,0 +1,21 @@
+{
+  "proofs": {
+    "signed in > a page that never goes up is tried again, then nothing is posted and the draft stays (R6)": {
+      "commit": "a5ab78cbf",
+      "date": "2026-12-24",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: \"delete_bulletin\"; Received: \"page-1.jpg\"; - Timeout 5000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "          _writeRpc('delete_bulletin', { p_bulletin_id: posted.id, p_idempotency_key: _newEntryId() });",
+        "replace": ""
+      },
+      "line": 1127,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "shared/data-bulletins.ts",
+      "sourceHash": "34320b2a2223db74",
+      "testHash": "b2a84304964f80ea",
+      "why": "A bulletin whose file never went up is left waiting on the server"
+    }
+  },
+  "test": "e2e/new-bulletins-write.spec.js"
+}

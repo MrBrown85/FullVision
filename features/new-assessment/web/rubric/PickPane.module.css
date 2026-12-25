@@ -1,0 +1,52 @@
+.pane {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+@media (max-width: 760px) {
+  .pane {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.side {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-width: 0;
+}
+
+.side > [role='listbox'] {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.row {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.row > small,
+.codes,
+.none {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.none {
+  padding: var(--space-3);
+}
+
+.preview {
+  min-width: 0;
+  max-height: 380px;
+  overflow: auto;
+}
+
+/* Wide enough for its longest words whole. */
+.preview table {
+  min-width: 740px;
+}

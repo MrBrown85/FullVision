@@ -1,5 +1,6 @@
 // The door (data-api/) as the Mac and iPad app calls it: FullVisionDoor, every read and save by its own name, and the one
 // signal, passed on to the app. The browser imports data-api/ itself. Every value here is plain, so it crosses as JSON.
+// A page adds what only it asks for in features/<page>/mac/door.ts, not here.
 import { accessTo } from '../../data-api/access.ts';
 import {
   forgetClasses,
@@ -30,6 +31,7 @@ import {
 import { readScoreSpread } from '../../data-api/scoreSpread.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../data-api/blanks.ts';
 import { readStudentCard } from '../../data-api/card.ts';
+import { readClassDetails, readClassesIn, readEveryClass, saveClassDetail } from '../../data-api/classDetails.ts';
 import { readClass, readPicker, readTerms, readTermShown, showTerm } from '../../data-api/classes.ts';
 import { readColumns } from '../../data-api/columns.ts';
 import { readCompetencies, readModules } from '../../data-api/competencies.ts';
@@ -54,7 +56,16 @@ import {
   setPoints,
   setStatus,
 } from '../../data-api/marks.ts';
-import { isDemo, isLocked, openClass, openClassId, openDemo, openFullVision, resetDemo } from '../../data-api/open.ts';
+import {
+  isDemo,
+  isLocked,
+  leaveArchived,
+  openClass,
+  openClassId,
+  openDemo,
+  openFullVision,
+  resetDemo,
+} from '../../data-api/open.ts';
 import {
   addObservation,
   addStarter,
@@ -89,6 +100,7 @@ import {
 } from '../../data-api/roster.ts';
 import { pointsTyped, readPointsShown, readRowShown } from '../../data-api/rowGrades.ts';
 import { hasMarkedRow, markRowCells, readRowCells, unmarkRowCells } from '../../data-api/rowMarks.ts';
+import { readClassAgain } from '../../data-api/readAgain.ts';
 import { isOffline, readSaving, trySavingAgain } from '../../data-api/saving.ts';
 import { readStudents, setFlagged } from '../../data-api/students.ts';
 import {
@@ -130,6 +142,7 @@ globalThis.FullVisionDoor = {
   markBlankCells,
   markRowCells,
   onChange,
+  leaveArchived,
   openClass,
   openClassId,
   openDemo,
@@ -145,7 +158,10 @@ globalThis.FullVisionDoor = {
   readCellShown,
   readCellWaiting,
   readClass,
+  readClassAgain,
   readClassAverage,
+  readClassDetails,
+  readClassesIn,
   readClassFigure,
   readClassOverall,
   readColumns,
@@ -153,6 +169,7 @@ globalThis.FullVisionDoor = {
   readCompletion,
   readCourseShare,
   readDeletionDay,
+  readEveryClass,
   readFeedback,
   readGrade,
   readLevelCounts,
@@ -198,6 +215,7 @@ globalThis.FullVisionDoor = {
   resetDemo,
   restoreAccount,
   returnGrades,
+  saveClassDetail,
   setComment,
   setComplete,
   setFlagged,
@@ -227,6 +245,10 @@ globalThis.FullVisionDoor = {
   unmarkBlankCells,
   unmarkRowCells,
 };
+Object.assign(
+  globalThis.FullVisionDoor,
+  ...Object.values(import.meta.glob('../../features/*/mac/door.ts', { eager: true })),
+);
 
 onChange(news => {
   const host = globalThis.FullVisionHost;

@@ -1,6 +1,7 @@
 // The new web app's frame (app/, docs/data-api.md): the top bar and the student list, in Demo Mode, on its own server
 // (playwright.config.js). Every student's grade here is the door's.
 import { expect, test } from '@playwright/test';
+import { OTHER_PAGES, PAGES, WITHOUT_LIST } from '../app/pages.ts';
 import { NEW_APP } from './new-app.js';
 
 const rows = page => page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem');
@@ -18,10 +19,11 @@ test.afterEach(({ page }) => expect(page.failures).toEqual([]));
 
 test('opens Demo Mode with its class, and finds a student', async ({ page }) => {
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByRole('status').getByRole('button')).toHaveAccessibleName('All changes saved');
+  await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
   await expect(rows(page).first()).toContainText('Cece Adeyemi');
-  await page.getByLabel('Search students').fill('kaur');
+  // The Dashboard's Students has a search of its own.
+  await page.getByRole('complementary', { name: 'Student roster' }).getByLabel('Search students').fill('kaur');
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page)).toContainText('EXT');
 });
@@ -38,12 +40,12 @@ test('keeps the order, what shows and a closed list through a reload', async ({ 
   await page.getByRole('button', { name: 'Toggle Sidebar' }).click();
   await expect(rows(page)).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('link', { name: 'Gradebook' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Gradebook', exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(0);
 });
 
 test('moves between pages, and Reset Demo Data puts the class back', async ({ page }) => {
-  await page.getByRole('link', { name: 'Gradebook' }).click();
+  await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
   await expect(page).toHaveURL(/\/gradebook/);
   await expect(page.getByRole('heading', { name: 'Gradebook' })).toBeVisible();
   await page.goBack();
@@ -53,6 +55,21 @@ test('moves between pages, and Reset Demo Data puts the class back', async ({ pa
   await page.getByRole('alertdialog').getByRole('button', { name: 'Reset' }).click();
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(rows(page)).toHaveCount(27);
+});
+
+test('every page has its own address, and the student list where it belongs', async ({ page }) => {
+  for (const { path } of [...PAGES, ...OTHER_PAGES]) {
+    await page.goto(NEW_APP + path);
+    await expect(page.getByRole('main').or(page.locator('h1, section')).first()).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(path); // an address with no page goes to the Dashboard
+  }
+  for (const { path } of PAGES) {
+    await page.goto(NEW_APP + path);
+    await expect(page.getByRole('link', { name: 'Dashboard', exact: true })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: 'Student roster' })).toHaveCount(
+      WITHOUT_LIST.includes(path) ? 0 : 1,
+    );
+  }
 });
 
 test('Reset Demo Data removes every class and undoes what was done, and nothing is sent (H8 H9)', async ({ page }) => {

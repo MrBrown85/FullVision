@@ -1,6 +1,7 @@
 // The panel's fixed words. The web and the Mac app both take them from here (Rules+Made.swift, `ClassResultsLabels`).
 export const LABELS = {
   close: 'Close Class Results',
+  grade: 'Grade This Assessment',
   edit: 'Edit Assessment Details',
   classAverage: 'Class Average',
   results: 'Results',
@@ -12,6 +13,7 @@ export const LABELS = {
   clear: 'Clear',
   otherClasses: 'Other Classes',
   thisClass: 'This Class',
+  fullPoints: 'Full Points',
   feedback: 'Feedback Written',
   observations: 'Observations',
   seeAll: 'See All',
@@ -20,6 +22,7 @@ export const LABELS = {
   hideNames: 'Hide Names',
   incomplete: 'Incomplete',
   unmarked: 'Unmarked',
+  dropped: 'Dropped',
   excused: 'Excused',
   markMissing: 'Mark Missing',
   markExcused: 'Mark Excused',

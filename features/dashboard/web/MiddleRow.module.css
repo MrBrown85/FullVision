@@ -1,0 +1,51 @@
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Until anything this term carries a competency. */
+.row[data-narrow] {
+  grid-template-columns: minmax(0, 1fr) clamp(260px, 22%, 340px);
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.slot,
+.side {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* It glides to a new height when the teacher opens or shuts Add Work. What comes by itself is there at once: the tile's
+   contents have their new size already, and a slow computer would show them cut for as long as it glides. */
+.left[data-glides] > .slot {
+  transition: height calc(200ms * var(--move)) var(--ease-out);
+}
+
+.slot > *,
+.side > * {
+  flex: 1;
+  min-width: 0;
+}
+
+/* One under another: the Inbox, Bulletins, then Competencies. */
+@media (max-width: 900px) {
+  .row,
+  .row[data-narrow] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    height: 520px;
+  }
+}

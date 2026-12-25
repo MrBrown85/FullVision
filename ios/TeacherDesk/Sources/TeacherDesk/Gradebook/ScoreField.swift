@@ -1,12 +1,6 @@
 import AppKit
 import TeacherKit
 
-/// A key the grid was given, by the name the page rules know it by.
-struct GridKey: Equatable {
-  let name: String
-  var shift = false
-}
-
 /// Where a score is typed, over its cell. Return saves and goes down, Tab goes across, Escape leaves the score as it
 /// was, and clicking away saves (web/ScoreBox.tsx). In Scores the number is typed straight into the cell, as a score
 /// is set there, with no box round it; in Competencies on a line, with what the points come to as a % under it.
@@ -24,8 +18,6 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   private var isUntouched: Bool
   private var asks = 0
 
-  /// What a number box takes.
-  private static let taken = Set("0123456789.-+eE")
   private static let line = Ink.Pen(size: Look.textBase, weight: .bold, mono: true)
   private static let small = Ink.Pen(size: Look.textXs, weight: .semibold, mono: true)
 
@@ -34,10 +26,10 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     onEnd: @escaping (String, Bool, GridKey) -> Void
   ) {
     (self.open, self.percentOf, self.onEnd) = (open, percentOf, onEnd)
-    isUntouched = open.box.selects
+    isUntouched = open.box.selects && open.unsaved == nil
     super.init(frame: .zero)
     let hasPercent = open.box.hasPercent
-    text.stringValue = open.box.text
+    text.stringValue = open.unsaved ?? open.box.text
     text.font = hasPercent ? Self.line.font : .systemFont(ofSize: Look.textSm, weight: .semibold)
     text.textColor = Ink.colour(Look.text)
     text.alignment = .center
@@ -86,7 +78,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
 
   /// Takes the keyboard as it opens, with the score selected when it opened on one.
   func takeKeyboard() {
-    guard let window, window.makeFirstResponder(text), !open.box.selects else { return }
+    guard let window, window.makeFirstResponder(text), !isUntouched else { return }
     text.currentEditor()?.selectedRange = NSRange(location: text.stringValue.utf16.count, length: 0)
   }
 
@@ -96,7 +88,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     case "Enter", "Tab", "Escape": end(key)
     case "Backspace", "Delete": type { String($0.dropLast()) }
     default:
-      if key.name.count == 1, Self.taken.isSuperset(of: key.name) { type { $0 + key.name } }
+      if key.name.count == 1, GridKey.taken.isSuperset(of: key.name) { type { $0 + key.name } }
     }
   }
 
@@ -144,7 +136,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   // MARK: The field's own keys
 
   func controlTextDidChange(_ notice: Notification) {
-    let kept = text.stringValue.filter(Self.taken.contains)
+    let kept = text.stringValue.filter(GridKey.taken.contains)
     if kept != text.stringValue { text.stringValue = kept }
     changed()
   }

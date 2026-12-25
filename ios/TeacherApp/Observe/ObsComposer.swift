@@ -8,16 +8,25 @@ final class ObsComposing {
   var draft = ObsDraft()
   /// A saved observation in the composer for Edit; nil while it holds a new one.
   private(set) var editing: ObsCard?
-  /// Moves on when something outside asks for the keyboard.
-  private(set) var focus = 0
-  /// The composer is open: writing, or holding something.
-  var open = false
+  /// Something outside the words asks for the keyboard; the words let go of it once they have it.
+  var calling = false
+  /// The keyboard is on the words.
+  var writing = false
+  /// The list on screen over the feed.
+  var picking: ObsPicking?
+  /// Sweep is over the feed, so there is no box to write in.
+  var sweeping = false
   /// The new one, set aside while a saved one is edited.
   private var aside: ObsDraft?
 
+  /// The card is open: writing, choosing from a list, or holding something. Otherwise the box by the tabs is there.
+  var open: Bool { writing || calling || picking != nil || editing != nil || !draft.isEmpty }
+
+  func write() { calling = true }
+
   func write(for sid: String) {
     if editing == nil, !draft.students.contains(sid) { draft.students.append(sid) }
-    focus += 1
+    calling = true
   }
 
   func edit(_ card: ObsCard) {
@@ -26,7 +35,7 @@ final class ObsComposing {
     draft = ObsDraft(
       students: [card.sid], text: card.text, sentiment: card.sentiment, context: card.contextKey,
       tags: card.tags.map(\.key))
-    focus += 1
+    calling = true
   }
 
   func stopEditing() {
@@ -35,10 +44,9 @@ final class ObsComposing {
   }
 }
 
-/// Where an observation is written, as a text is (Colin, Dec 20 2026; docs/decisions/2026-12-20-iphone-observe-composer.md):
-/// a + and a field at the foot of Observe, which opens into a card on the keyboard with who it is about and what is
-/// set above the words, and the kind, Starters, Tags, Speak, ⋯ and send below them (teacher-mobile/tab-observe.ts,
-/// presentNewObsSheet and presentEditObsSheet).
+/// Where an observation is written, as a text is (docs/decisions/2026-12-20-iphone-observe-composer.md): a
+/// card on the keyboard with who it is about and what is set above the words, and the kind, Starters, Tags, Speak, ⋯
+/// and send below them (teacher-mobile/tab-observe.ts, presentNewObsSheet and presentEditObsSheet).
 struct ObsComposer: View {
   let composing: ObsComposing
   let roster: [ObsStudent]
@@ -48,7 +56,6 @@ struct ObsComposer: View {
   @Environment(Teacher.self) private var teacher
   @FocusState private var writing: Bool
   @State private var options = ObsOptions()
-  @State private var picking: ObsPicking?
   @State private var toFlag: [ObsStudent]?
   @State private var added = false
   @State private var busy = false
@@ -56,74 +63,63 @@ struct ObsComposer: View {
 
   private var draft: ObsDraft { composing.draft }
   private var editing: ObsCard? { composing.editing }
-  private var open: Bool {
-    writing || editing != nil || !draft.students.isEmpty || !draft.text.isEmpty || draft.sentiment != nil
-  }
   private var ready: Bool {
     !draft.students.isEmpty && !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !busy
   }
 
   var body: some View {
     @Bindable var composing = composing
-    // One field throughout, so it keeps the keyboard as the bar opens into the card around it.
-    HStack(alignment: .bottom, spacing: 8) {
-      if !open { plus }
-      card
+    // Always there, though empty at rest: it keeps the unsent words, and shows what a save opens.
+    VStack(spacing: 0) {
+      if composing.open {
+        card.padding(.horizontal, 12).padding(.vertical, 8).transition(.opacity)
+      } else if #unavailable(iOS 26.1) {
+        ObsBox(composing: composing).drawnByScreen()
+      }
     }
-    .animation(.snappy(duration: 0.25), value: open)
-    .padding(.horizontal, 12).padding(.vertical, 8)
-    .onChange(of: open, initial: true) { composing.open = open }
-    .onChange(of: composing.focus) { writing = true }
+    .animation(.snappy(duration: 0.25), value: composing.open)
+    .onChange(of: writing) { composing.writing = writing }
     .task(id: teacher.classID) { await load() }
-    .onDisappear { if editing == nil { keep(draft.text) } }
+    .onDisappear {
+      composing.writing = false
+      if editing == nil { keep(draft.text) }
+    }
     .sensoryFeedback(.success, trigger: added)
-    .sheet(item: $picking) { ObsPickSheet(picking: $0, draft: $composing.draft, roster: roster, options: options) }
+    .sheet(item: $composing.picking) {
+      ObsPickSheet(picking: $0, draft: $composing.draft, roster: roster, options: options)
+    }
     .sheet(isPresented: .presence($toFlag)) {
       NavigationStack { FlagOffer(students: toFlag ?? []) { toFlag = nil } }
     }
   }
 
-  // MARK: The bar and the card
-
-  private var plus: some View {
-    Menu {
-      Button("Choose Students", systemImage: "person.2") { picking = .students }
-      Button("Use a Starter", systemImage: "text.quote") { picking = .starters }
-      Button("Add Tags", systemImage: "tag") { picking = .tags }
-    } label: {
-      Image(systemName: "plus").font(.body.weight(.medium)).foregroundStyle(Color.ink)
-        .frame(width: 44, height: 44).contentShape(.circle)
-    }
-    .background(.white, in: .circle)
-    .overlay(Circle().stroke(Color.hairline, lineWidth: 0.5))
-    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-    .accessibilityLabel("Add to an Observation")
-  }
+  // MARK: The card
 
   private var card: some View {
     @Bindable var composing = composing
     return VStack(alignment: .leading, spacing: 10) {
-      if open {
-        if let editing { editingLine(editing) }
-        ObsWho(
-          students: roster.filter { draft.students.contains($0.id) }, fixed: editing != nil,
-          remove: { id in composing.draft.students.removeAll { $0 == id } }, add: { picking = .students })
-        ObsSet(
-          draft: $composing.draft, options: options, kinds: kinds, fromReflection: editing?.fromReflection == true)
-      }
+      if let editing { editingLine(editing) }
+      ObsWho(
+        students: roster.filter { draft.students.contains($0.id) }, fixed: editing != nil,
+        remove: { id in composing.draft.students.removeAll { $0 == id } }, add: { composing.picking = .students })
+      ObsSet(
+        draft: $composing.draft, options: options, kinds: kinds, fromReflection: editing?.fromReflection == true)
       TextField("What did you notice?", text: $composing.draft.text, axis: .vertical)
         .lineLimit(1...7).font(.body).focused($writing).accessibilityLabel("Observation")
         .frame(minHeight: 24)
-      if open {
-        if let failure { Text(failure).font(.footnote).foregroundStyle(Color.ink) }
-        tools
-      }
+        .task(id: composing.calling) {
+          guard composing.calling else { return }
+          // Both at once: with neither, the card would close before the keyboard came.
+          (writing, composing.writing) = (true, true)
+          composing.calling = false
+        }
+      if let failure { Text(failure).font(.footnote).foregroundStyle(Color.ink) }
+      tools
     }
-    .padding(.horizontal, 16).padding(.top, open ? 12 : 10).padding(.bottom, open ? 6 : 10)
-    .frame(minHeight: 44)
+    .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
     // Solid, as Messages' field is, and as Bulletins' composer is.
-    .background(.white, in: .rect(cornerRadius: open ? 26 : 22))
-    .overlay(RoundedRectangle(cornerRadius: open ? 26 : 22).stroke(Color.hairline, lineWidth: 0.5))
+    .background(.white, in: .rect(cornerRadius: 26))
+    .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.hairline, lineWidth: 0.5))
     .shadow(color: .black.opacity(0.08), radius: 10, y: 2)
   }
 
@@ -135,6 +131,7 @@ struct ObsComposer: View {
         Spacer()
         Button {
           composing.stopEditing()
+          writing = false
           delete(card)
         } label: {
           Image(systemName: "trash").font(.footnote.weight(.semibold)).foregroundStyle(.red)
@@ -160,8 +157,8 @@ struct ObsComposer: View {
     return HStack(spacing: 2) {
       ObsKindDots(kind: $composing.draft.sentiment, kinds: kinds)
       Divider().frame(height: 22).padding(.horizontal, 6)
-      if editing == nil { tool("text.quote", "Starters") { picking = .starters } }
-      tool("tag", "Tags") { picking = .tags }
+      if editing == nil { tool("text.quote", "Starters") { composing.picking = .starters } }
+      tool("tag", "Tags") { composing.picking = .tags }
       SpeakButton { composing.draft.text = joined(composing.draft.text, $0) }
         .labelStyle(.iconOnly).foregroundStyle(Color.ink2).frame(width: 38, height: 38)
       more
@@ -190,8 +187,8 @@ struct ObsComposer: View {
         .pickerStyle(.menu)
       }
       if editing == nil {
-        Button("Assessment…", systemImage: "doc.text") { picking = .assessment }
-        Button("Competency…", systemImage: "star") { picking = .competency }
+        Button("Assessment…", systemImage: "doc.text") { composing.picking = .assessment }
+        Button("Competency…", systemImage: "star") { composing.picking = .competency }
         Toggle("Also Save as Starter", systemImage: "text.badge.plus", isOn: $composing.draft.saveStarter)
       }
     } label: {

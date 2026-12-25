@@ -325,9 +325,10 @@ export function _canonicalCollabModeFromAssessment(a: B20CollabSource | null | u
 
 export function _collabConfigFromAssessment(a: B20CollabSource) {
   var config: B20CollabConfig = {};
+  if (a && Array.isArray(a.excludedStudents) && a.excludedStudents.length) config.excludedStudents = a.excludedStudents;
+  if (_canonicalCollabModeFromAssessment(a) === 'none') return config.excludedStudents ? config : null; // all it keeps
   if (a && Array.isArray(a.pairs) && a.pairs.length) config.pairs = a.pairs;
   if (a && Array.isArray(a.groups) && a.groups.length) config.groups = a.groups;
-  if (a && Array.isArray(a.excludedStudents) && a.excludedStudents.length) config.excludedStudents = a.excludedStudents;
   // The group panel's Number of Groups, kept even before any groups are made.
   if (_canonicalCollabModeFromAssessment(a) === 'groups' && (a.groupCount as number) > 0)
     config.groupCount = a.groupCount;
@@ -341,7 +342,7 @@ export function _collabConfigFromAssessment(a: B20CollabSource) {
 export function _persistAssessmentCollab(sb: FvSupabase | null, assessmentId: string, a: FvAssessment) {
   if (!sb || !_isSendableId(assessmentId)) return Promise.resolve();
   var mode = _canonicalCollabModeFromAssessment(a);
-  var config = mode === 'none' ? null : _groupRowsSendable(_collabConfigFromAssessment(a)); // no local ids
+  var config = _groupRowsSendable(_collabConfigFromAssessment(a)); // no local ids
   return _writeRpc('save_collab', { p_id: assessmentId, p_mode: mode, p_config: config }).then(function (
     res: B20WriteResult,
   ) {
@@ -394,10 +395,9 @@ export function _canonicalCreateAssessment(sb: FvSupabase | null, cid: string, a
     // success.
     if (rec) _onCreateLanded(rec.entryId, res.data);
   });
-  // Collaboration settings go right behind the create, re-keyed when it
-  // lands, so they are not lost with this page. create_assessment defaults
-  // to no collaboration, so only a real mode is sent.
-  if (_canonicalCollabModeFromAssessment(a) !== 'none' && rec) {
+  // Collaboration settings go right behind the create, re-keyed when it lands, so they are not lost with this page.
+  // create_assessment defaults to individual work for everyone, so only another answer is sent.
+  if ((_canonicalCollabModeFromAssessment(a) !== 'none' || _collabConfigFromAssessment(a)) && rec) {
     return Promise.all([created, _persistAssessmentCollab(sb, localId, a)]);
   }
   return created;

@@ -8,23 +8,77 @@
   animation: appear var(--duration-normal) ease-out;
 }
 
-.box {
-  width: 90%;
-  max-width: 380px;
-  padding: var(--space-6) 28px;
+.box,
+.wide {
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
+}
+
+.box {
+  width: 90%;
+  max-width: 380px;
+  /* In a short window it scrolls, so its buttons can be reached. */
+  max-height: calc(100vh - var(--space-4));
+  padding: var(--space-6) 28px;
+  overflow: auto;
+}
+
+.wide {
+  display: flex;
+  width: calc(100vw - var(--space-8));
+  max-height: calc(100vh - var(--space-8));
 }
 
 .inside {
   outline: none;
 }
 
-.title {
+.wide .inside {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4) var(--space-6) var(--space-5);
+  overflow: auto;
+}
+
+.box .head {
   margin-bottom: var(--space-2);
+}
+
+.wide .head,
+.foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* With only an × beside it, a long title goes onto a second line and the × stays in the corner. */
+.wide .head:has(> .title + button:last-child) {
+  flex-wrap: nowrap;
+}
+
+.head > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+
+.foot {
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.title {
   font-size: var(--text-lg);
   font-weight: 600;
+}
+
+.wide .title {
+  font-size: var(--text-xl);
 }
 
 .answers {
@@ -45,7 +99,7 @@
 
 .no {
   border: 1px solid var(--border);
-  color: var(--text-2);
+  color: var(--text);
   font-weight: 500;
 }
 
@@ -67,5 +121,17 @@
 @keyframes appear {
   from {
     opacity: 0;
+  }
+}
+
+/* High Contrast takes the fills and the shadow away. */
+@media (forced-colors: active) {
+  .box {
+    border: 1px solid CanvasText;
+  }
+
+  .yes,
+  .danger {
+    border: 1px solid ButtonBorder;
   }
 }

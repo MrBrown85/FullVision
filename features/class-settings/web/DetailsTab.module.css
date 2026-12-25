@@ -1,0 +1,13 @@
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-4) var(--space-6);
+}
+
+.block {
+  composes: label from '../../../ui/Labelled.module.css';
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+}

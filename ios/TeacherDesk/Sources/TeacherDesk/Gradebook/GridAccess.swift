@@ -115,7 +115,7 @@ final class GridAccess {
       let cell = cell(at, column, in: row, of: table)
       let place = Rules.Place(row: Double(at), column: Double(column))
       cell.setAccessibilityLabel(score.spoken)
-      cell.press = { [weak table] in table?.grid?.choose(place) }
+      cell.press = { [weak table] in table?.grid?.grade(place) }
       cell.menu = { [weak table] in table?.grid?.askMenu(on: place) }
       return cell
     }

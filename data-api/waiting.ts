@@ -1,25 +1,24 @@
 // What is waiting for the teacher in a class whose students have a page: work to grade, grades to return, and questions.
 // The rules are shared/grader.ts's (GraderWork), so every screen counts the same.
-import { kept, keptForStudent, noteChoice } from './changes.ts';
+import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
-import {
-  _classRevisions,
-  formatShortDate,
-  getQuestionsWaiting,
-  getReflectOnFeedback,
-  getReturnSettings,
-  getStudentSubmission,
-  GraderQuiz,
-  GraderWork,
-  GradeState,
-  peekStudentWork,
-  QuizPiece,
-  WritingWork,
-} from './layer.ts';
+import './layer.ts';
+import { getReturnSettings } from '../shared/data-draft-returned.ts';
+import { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
+import { _classRevisions } from '../shared/data-revisions.ts';
+import { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
+import { formatShortDate } from '../shared/data-utilities.ts';
+import { courseDayOf } from '../shared/data.ts';
+import { GradeState } from '../shared/grade-state.ts';
+import { GraderQuiz } from '../shared/grader-quiz.ts';
+import { GraderWork } from '../shared/grader.ts';
+import { QuizPiece } from '../shared/quiz-piece.ts';
+import { WritingWork } from '../shared/writing-work.ts';
 import { readAssessments } from './assessments.ts';
 import { pieceOf } from './piece.ts';
+import { loadEveryQuiz } from './quizLoads.ts';
 import { everyone } from './students.ts';
 
 /** One kind of waiting, over the students and assessments asked about. */
@@ -65,7 +64,8 @@ export const holdsGrades = kept((classId: ClassId): boolean => {
   const settings = getReturnSettings(classId);
   return settings.student_page && Boolean(GradeState.holds(settings));
 });
-const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
+/** Whether students hand in work for this piece. */
+export const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
   Boolean(GraderWork.workOn(classId, pieceOf(classId, assessmentId))),
 );
 /** Whether work can be sent back for another try. */
@@ -77,7 +77,9 @@ interface Question {
   readonly asked: string;
 }
 
-const shortDay = (time: unknown): string => textOf(formatShortDate(textOf(time).slice(0, 10)));
+/** The class's own day: an evening in BC is already the next day in the time the server keeps. */
+const shortDay = (classId: ClassId, time: unknown): string =>
+  textOf(formatShortDate(courseDayOf(classId, textOf(time))));
 
 /** Null while the class takes no questions. */
 const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
@@ -89,7 +91,7 @@ const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
     return {
       studentId: toStudentId(question['enrollment_id']),
       assessmentId: toAssessmentId(question['assessment_id']),
-      asked: shortDay(time),
+      asked: shortDay(classId, time),
     };
   });
 });
@@ -115,7 +117,7 @@ function cameIn(classId: ClassId, studentId: StudentId, assessmentId: Assessment
   const photos = listOf(work['files']).length;
   return {
     how: work['on_paper'] ? 'paper' : byTeacher,
-    day: shortDay(work['sent_at'] || work['created_at']),
+    day: shortDay(classId, work['sent_at'] || work['created_at']),
     photos,
     what: textOf(WritingWork.words(work, `${photos} ${photos === 1 ? 'photo' : 'photos'}`, 0)),
   };
@@ -237,5 +239,6 @@ export const readCellWaiting = kept(
 );
 
 /** Asks the server for quiz answers to grade, which don't come with the class, and counts them as they arrive. For a page
- * that shows the counts, as it opens. It may be asked often: each quiz is read at most every two minutes. */
-export const lookForQuizzes = (classId: ClassId): void => GraderQuiz.load(classId, noteChoice);
+ * that shows the counts, as it opens. It may be asked often: `loadEveryQuiz` keeps the pace. */
+export const lookForQuizzes = (classId: ClassId): void =>
+  void loadEveryQuiz(classId).catch((error: unknown) => console.warn('quizzes to grade not read:', error));

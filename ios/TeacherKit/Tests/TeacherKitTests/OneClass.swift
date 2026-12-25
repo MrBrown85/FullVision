@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 
 @testable import TeacherKit
 
@@ -42,7 +43,8 @@ enum Pack {
   static let folder = URL(filePath: #filePath).appending(path: "../../../../build/door-pack").standardizedFileURL
 
   static func freshStore() -> Store {
-    Store(url: URL.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"), locksWithScreen: false)!
+    _ = Stops.said
+    return Scratch.store { Store(url: $0, locksWithScreen: false) }
   }
 
   static func open(

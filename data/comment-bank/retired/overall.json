@@ -1,0 +1,47 @@
+{
+  "group": "Overall",
+  "sets": {
+    "as-worded": {
+      "every": { "src": "new" },
+      "sentences": [
+        {
+          "id": "n411",
+          "text": "Marks rose this term, and {he} can {strengths}.",
+          "needs": ["climb", "strengths"],
+          "story": "climb",
+          "claims": ["improved", "strength"]
+        },
+        {
+          "id": "n415",
+          "text": "{He} can {strengths}, and {his} marks rose over the term.",
+          "needs": ["climb", "strengths"],
+          "story": "climb",
+          "claims": ["improved", "strength"]
+        },
+        {
+          "id": "n442",
+          "text": "Since joining the class this term, {he} [has|have] shown {he} can {strengths}.",
+          "needs": ["newcomer", "strengths"],
+          "story": "newcomer",
+          "claims": ["newcomer", "strength"]
+        },
+        {
+          "id": "n871",
+          "text": "{His} marks in the language rose over the term.",
+          "needs": ["climb"],
+          "subjects": ["languages"],
+          "story": "climb",
+          "claims": ["improved"]
+        },
+        {
+          "id": "n873",
+          "text": "Marks in the language climbed from the start of this term to its end.",
+          "needs": ["climb"],
+          "subjects": ["languages"],
+          "story": "climb",
+          "claims": ["improved"]
+        }
+      ]
+    }
+  }
+}

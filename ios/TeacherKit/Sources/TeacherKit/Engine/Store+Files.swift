@@ -12,6 +12,7 @@ extension Store {
 
   static let fileTables = """
     CREATE TABLE IF NOT EXISTS files (name TEXT PRIMARY KEY, type TEXT NOT NULL, bytes BLOB NOT NULL);
+    CREATE TABLE IF NOT EXISTS copies (id TEXT PRIMARY KEY, pages TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS waiting (id TEXT PRIMARY KEY, meta TEXT NOT NULL, photo TEXT NOT NULL, thumb TEXT);
     """
 
@@ -128,6 +129,24 @@ extension Store {
       run("DELETE FROM files")
     }
   }
+
+  // A printed report's pages, by the copy's id, read only when it is opened. A class's worth is too big for `kept`,
+  // which is all read as the app opens.
+
+  func copy(_ id: String) -> String? {
+    lock.withLock {
+      var pages: String?
+      query("SELECT pages FROM copies WHERE id = ?", id) { pages = text($0, 0) }
+      return pages
+    }
+  }
+
+  /// False when the disk is full.
+  func keep(copy id: String, _ pages: String) -> Bool {
+    lock.withLock { run("INSERT OR REPLACE INTO copies (id, pages) VALUES (?, ?)", id, pages) == SQLITE_DONE }
+  }
+
+  func drop(copy id: String) { lock.withLock { _ = run("DELETE FROM copies WHERE id = ?", id) } }
 
   private static func json(_ value: Any) -> String? {
     (try? JSONSerialization.data(withJSONObject: value)).flatMap { String(bytes: $0, encoding: .utf8) }

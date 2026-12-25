@@ -1,0 +1,45 @@
+.switch {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: none;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--seg-track);
+}
+
+.choice {
+  position: relative;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 7px;
+  font-size: var(--text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.choice:hover:not([aria-pressed='true']) {
+  background: var(--overlay-hover);
+}
+
+.choice[aria-pressed='true'] {
+  font-weight: 700;
+}
+
+.pill {
+  composes: pill from '../../../../ui/Segments.module.css';
+  border-radius: 7px;
+}
+
+.words {
+  position: relative;
+  z-index: 1;
+}
+
+.choice[data-status='missing'][aria-pressed='true'] {
+  color: var(--score-1-text);
+}
+
+.choice[data-status='late'][aria-pressed='true'] {
+  color: var(--mark-late);
+}

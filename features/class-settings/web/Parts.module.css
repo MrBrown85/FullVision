@@ -1,0 +1,138 @@
+/* What the tabs are put together from. */
+.stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+fieldset.stack {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.between {
+  composes: row;
+  justify-content: space-between;
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.hint {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.label {
+  color: var(--text);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.main {
+  composes: main from '../../../ui/Button.module.css';
+}
+
+.tinted {
+  composes: tinted from '../../../ui/Button.module.css';
+}
+
+.outline {
+  composes: outline from '../../../ui/Button.module.css';
+}
+
+.link {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.danger {
+  composes: link;
+  color: var(--priority);
+}
+
+.input {
+  composes: edge from '../../../ui/TextBox.module.css';
+  min-width: 0;
+  height: var(--control-h);
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-base);
+}
+
+.input[type='date'] {
+  color-scheme: light dark;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.problem {
+  color: var(--score-1-text);
+  font-size: var(--text-sm);
+}
+
+.notice {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--notice-edge);
+  border-radius: var(--radius-sm);
+  background: var(--notice-bg);
+  color: var(--notice-text);
+  font-size: var(--text-sm);
+}
+
+.chip {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--active);
+  background: var(--active-light);
+  color: var(--link);
+  font-weight: 600;
+}
+
+/* A finger's room, on an upright iPad and a touch laptop. */
+@media (pointer: coarse) {
+  .main,
+  .tinted,
+  .outline,
+  .input,
+  .chip,
+  .link {
+    min-height: 44px;
+  }
+}
+
+.card {
+  composes: card from '../../../ui/Card.module.css';
+}
+
+.title {
+  font-weight: 600;
+  font-size: var(--text-lg);
+}

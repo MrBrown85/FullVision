@@ -8,7 +8,9 @@ struct GradebookPage: View {
   @Environment(\.savePanel) private var savePanel
   @Environment(\.accessibilityReduceMotion) private var isStill
   @State private var model: GradebookModel
+  @State private var size = CGSize.zero
   @FocusState private var isSearching: Bool
+  @FocusState private var isOnFilter: Bool
 
   private typealias Labels = Rules.GradebookLabels
 
@@ -37,28 +39,21 @@ struct GradebookPage: View {
       }
     }
     .animation(.easeOut(duration: Look.durationNormal), value: model.told)
-    .alert(
-      model.asked?.question.title ?? "",
-      isPresented: Binding {
-        model.asked != nil
-      } set: { isAsking in
-        if !isAsking { model.asked = nil }
-      },
-      presenting: model.asked
-    ) { asked in
-      Button(asked.question.yes, role: asked.question.isDanger ? .destructive : nil) {
-        Task { await asked.yes() }
-      }
-      Button(Shared.cancel, role: .cancel) {}
-    } message: { asked in
-      Text(asked.question.message)
-    }
+    .modifier(AsksFirst(asked: Bindable(model).asked))
     .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
+    .sheet(item: Bindable(model).grading) { grader in
+      GraderSheet(grader: grader, room: size).onDisappear { model.graded(grader) }
+    }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read() }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit() }
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
+    } action: {
+      size = $0
+    }
     .onGeometryChange(for: Bool.self) {
       $0.size.height + $0.safeAreaInsets.top <= 700
     } action: {
@@ -77,6 +72,8 @@ struct GradebookPage: View {
         .modifier(FadesIn(isOpen: model.results.openOn != nil, isStill: isStill))
         .inspectorColumnWidth(min: 380, ideal: 460, max: 720)
     }
+    // For the boxes on the page, and in the sheets over it.
+    .modifier(HearsUndo())
     // SwiftUI slides it even under Reduce Motion.
     .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(\.findStudents) { isSearching = true }
@@ -111,16 +108,15 @@ struct GradebookPage: View {
           .onExitCommand { model.search = "" }
           .accessibilityLabel(Labels.searchStudents)
           .overlay(alignment: .trailing) { if !model.search.isEmpty { clearSearch } }
-        FilterButton(model: model)
+        FilterButton(model: model).focused($isOnFilter)
         if let sheet = model.sheet, !sheet.shows.isEmpty {
           ShowControl(shows: sheet.shows, chosen: sheet.show, model: model)
         }
-        if let classId = desk.classId {
-          let asks = [URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "new", value: "1")]
+        if desk.classId != nil {
           HStack(spacing: Look.space2) {
-            FilterChips(model: model)
+            FilterChips(chips: chips, toFilter: toFilter)
             more
-            Link(Labels.newAssessment, destination: Today.at("/assignments", asks))
+            Button(Labels.newAssessment) { desk.makeAssessment() }
               .buttonStyle(.borderedProminent)
               .fixedSize()
           }
@@ -133,6 +129,20 @@ struct GradebookPage: View {
     .padding(.vertical, 10)
     .background(Look.surface)
     .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
+  }
+
+  /// A button takes the keyboard only with the Mac's Keyboard Navigation on. Sent there without it, the keyboard goes to
+  /// the search box, and so does what is typed next.
+  private func toFilter() { if NSApp.isFullKeyboardAccessEnabled { isOnFilter = true } }
+
+  private var chips: [FilterChips.Chip] {
+    model.chips.map { chip in
+      let isStudents = chip.key == "students"
+      let does = isStudents ? Labels.showAllStudents : Labels.removeFilter
+      return FilterChips.Chip(
+        key: chip.key, text: chip.text, tip: does, spoken: isStudents ? does : "\(does): \(chip.text)"
+      ) { model.remove(chip) }
+    }
   }
 
   /// ⋯, for what is rarely wanted.
@@ -263,10 +273,7 @@ private struct EmptyGradebook: View {
     switch empty.wayOut {
     case .addStudents:
       if let classId = model.desk.classId {
-        let asks = [
-          URLQueryItem(name: "course", value: classId.rawValue), URLQueryItem(name: "manage", value: "students"),
-        ]
-        Link(Labels.addStudents, destination: Today.at("/dashboard", asks)).buttonStyle(.bordered)
+        Button(Labels.addStudents) { model.desk.place = .classSettings(classId, tab: "students") }
       }
     case .clearSearch:
       Button(Labels.clearSearch) { model.search = "" }
@@ -274,6 +281,8 @@ private struct EmptyGradebook: View {
       Button(Labels.clearFilters) { model.clearFilters() }
     case .showAllStudents:
       Button(Labels.showAllStudents) { model.narrow(to: []) }
+    case .tryAgain:
+      Button(Rules.SharedLabels.tryAgain) { Task { await model.tryAgain() } }
     case nil:
       EmptyView()
     }

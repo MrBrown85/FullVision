@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { readClassAverage, readRowAverage } from '../../../data-api/overall.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { averageLines } from '../model/averageLines.ts';
+import { averageLines, averageSpoken } from '../model/averageLines.ts';
 import css from './AverageCell.module.css';
 import box from './cellBox.module.css';
 import type { AverageProps } from './gridContext.ts';
@@ -30,7 +30,7 @@ export const AverageCell = memo(function AverageCell(props: AverageProps) {
       <button
         type="button"
         className={css['button']}
-        aria-label={`Class Results for ${assessment.title || 'this assessment'}`}
+        aria-label={averageSpoken(assessment, row, text)}
         aria-expanded={props.isOpen}
         tabIndex={props.isStop ? 0 : -1}
         data-average={at}

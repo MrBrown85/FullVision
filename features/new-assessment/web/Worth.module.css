@@ -1,0 +1,50 @@
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.bar > span {
+  flex: 0 1 0;
+  min-width: 1px;
+  background: var(--border);
+}
+
+.bar > [data-this] {
+  background: var(--active);
+}
+
+.words {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.bar + .words {
+  margin-top: var(--space-2);
+}
+
+.words > b {
+  color: var(--link);
+  white-space: nowrap;
+}
+
+.words > span {
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+@media (forced-colors: active) {
+  .bar > span {
+    border: 1px solid CanvasText;
+  }
+
+  .bar > [data-this] {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

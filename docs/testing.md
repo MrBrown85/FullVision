@@ -25,6 +25,8 @@ npm run check:new           # the rebuild's code rules (docs/new-code.md)
 npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
+- A run that names only specs of the new web app doesn't build today's (`scripts/new-app-only.mjs`). Write options with `=` (`--workers=2`); with `-g`, a folder or no name, both are built.
+- To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit> --fails "<title>"` also runs a commit without the fix, where each test named must fail (`.github/workflows/proof.yml`). On GitHub the run itself ends green even when tests fail, so a red meant to be red never shows as a failed check on `main` or a pull request. Never for a branch that must stay private.
 - Fix a type error with a true type, never `any`, `@ts-ignore` or a cast that hides a real null.
 - A browser spec that lands on the teacher app, then moves pages, reloads or runs code there, first calls `await appBooted(page)` (`e2e/app-booted.js`; `gotoApp` does).
 - CI fails a pull request that raises any count in `npm run debt` over main's. New code exports a name and its readers import it; nothing new goes on `window`. If a count must rise, say why in the pull request and ask Colin.
@@ -58,6 +60,7 @@ One file per entry, so two pull requests never edit the same lines (`docs/decisi
 - A migration's local rehearsal: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
 - A module's globals: `types/globals/<its path>.d.ts`, not `types/globals.d.ts`.
 - A file's size limits: `tests/size-baseline/<its path>.json`.
+- What the new app's pages share (the Mac's lists, routes, icons): `docs/new-code.md`, "Lists Every Page Adds To".
 - A spec that runs in WebKit: `e2e/webkit/<student, teacher or phone>/<spec-name>.txt` holding the spec's name.
 
 ### Layout and fit tests run in a wide font too
@@ -92,6 +95,10 @@ Specs run against `dist/`, the Vite build Netlify publishes.
 - A spec waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand and `entryFile(page)` for a page's entry (`scripts/e2e-build.mjs`).
 - A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/sw-upgrade.spec.js` in Chromium and WebKit.
 
+### The door's Swift
+
+It is not in git, so **before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`.** `ios/test-mac.sh`, `ios/test.sh`, Xcode, and a checkout, merge or pull do it for you. A merge you finish by hand and your own edit to the door do not.
+
 ### The student page
 
 GitHub runs it in WebKit on main after each merge; a red run there is fixed next. Run WebKit by hand only to debug, or before a pull request that changes how the student page is laid out or loads: `FV_WEBKIT=1 npx playwright test --project=webkit-student <spec>`.
@@ -111,16 +118,36 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 Could a teacher see a survivor's change? If yes, the missing test is grade math: list it for Colin (CLAUDE.md rule 2), do not write it. If no, leave it.
 
-## More than one pull request
+### Proving a test can fail
 
-There is no merge queue. Whoever starts the builders keeps the ordered list of open pull requests, in lanes. Ask them for your place before you open one.
+`scripts/prove.mjs` breaks one line of the app on purpose, sees that your test catches it, puts the line back, and keeps a record in `proofs/` for a reviewer to read. The test must pass first, then fail on an assertion: a crash, a syntax error or a timeout is not a proof.
 
-- **Lanes.** One migration pull request at a time, applied and merged before the next is applied. Of two pull requests that edit the same file, the later is not pushed until the earlier merges.
+```bash
+npm run prove -- tests/a.test.js --name "the test's title" --file shared/x.ts --find 'a < b' --replace 'a <= b' --why "what a teacher would see"
+npm run prove -- --check               # which proofs still stand, and which have changed since; it never fails a build
+npm run prove -- --replay --stale      # plant the faults again where something changed (without --stale, all of them)
+```
+
+- You choose the fault: break the line the test's title names. A browser spec works the same way, and so does a save test (`e2e-saves/`), with nothing more to set. Commit the app file first, and the `proofs/` file with your test.
+- A run that was killed outright leaves the fault in the file: `node scripts/prove.mjs --restore`.
+- A Swift test goes through `--run '<command>' --assertion '<pattern>'`, where the pattern is what only a failed assertion prints. It is recorded as that weaker kind (`"runner": "generic"`). Not tried on a Swift test yet.
+- A browser proof that failed because something was not on the page is kept with `"failedOn": "missing element"`, and `--check` lists it apart as "proved, read by a person": a fault that stops the whole page from drawing fails the same way, so read the failure.
+
+## Landing trains
+
+Far fewer pull requests, and code is read before it is tested (Colin, 2026-12-23). A branch does not open its own pull request. Each division keeps one train branch at a time: finished branches merge into it, it opens one pull request, gets one full check and lands, and the next train starts from main. There is no merge queue. Whoever starts the builders keeps the order of trains.
+
+- **Read before run.** Write, then run only what takes seconds: the type checks, lint, `check:new` and the unit file for what changed. A reviewer who did not write it reads the diff. Only then does it take a browser run, a Mac compile or a simulator turn. Each behaviour still gets its red-then-green proof.
+- **Joining.** A branch joins by a merge once it has been read and its own tests pass. Whoever joins second settles the conflict, inside the train. Generated files are remade once, at the end.
+- **Leaving.** A train leaves with what is ready, at about 5,000 changed lines or when nothing else is within the hour. It never waits for a straggler. Its driver opens the pull request, sets auto-merge and confirms it.
+- **A failed check.** The failing test names the branch. Revert that branch's merge in the train (`git revert -m 1 --no-edit <merge>`) and run again. A revert finished by hand after a conflict removes that branch's tests, so its message needs a `Tests removed:` line naming the branch. Git then counts the branch as merged, so before it joins a later train, merge main into it, revert the revert there, and see that `git diff origin/main...HEAD` shows all of it.
+- **Alone, never in a train:** a change to `shared/offline-queue.ts`, class loading, the data-layer map or the re-key paths; grade math; a migration; a `Type check:` change, a gather or a cut (the same-program proof covers the whole diff). Code that is wrong without a database change stays off main until that change is live.
+- **Size.** Never split work to make it easier to read. One reviewer reads about 3,000 changed lines in a pass; a bigger train gets one reader per folder and one for the seams between them.
 - **A push is expected to be green.** Before the first push, run the tests for your change, both type checks, Prettier and your browser spec (none when the same-program proof passes). The checks run the rest.
 - **Never push to a pull request whose run is still going.** After a failed run, fix every failing job, then push once.
-- **A migration pull request** is rehearsed locally first (`docs/migrations.md`), pushed once with the schema snapshot as it will be, and stays a draft until applied. Apply it only when it is next to merge and green but for `checks`, re-run `checks` alone (`gh run rerun <run> --job <id>`), and merge. Nothing else merges in between.
+- **A migration pull request** is rehearsed locally first (`docs/migrations.md`), pushed once with the schema snapshot as it will be, and stays a draft until applied. One at a time: apply it only when it is next to merge and green but for `checks`, re-run `checks` alone (`gh run rerun <run> --job <id>`), and merge. Nothing else merges in between.
 - **When `origin/main` has moved in files you touch,** merge it in once, right before your final run.
-- **When main's run is red, nothing else merges.** Whoever keeps the list turns auto-merge off on queued pull requests (`gh pr merge N --disable-auto`) until main is green. The fix goes first.
+- **When main's run is red, nothing else merges.** Whoever keeps the order turns auto-merge off on open pull requests (`gh pr merge N --disable-auto`) until main is green. The fix goes first.
 - **Two fix pull requests that each fail on the other's fault** become one.
 
 ## A red check
@@ -133,7 +160,7 @@ Do not touch the code until step 3.
    - **This change broke it.** Fix the code and add a test.
    - **The test is wrong.** Fix the test and say why in the commit.
    - **It fails on `origin/main` too.** Stop and tell whoever keeps the list. Change nothing.
-   - **It cannot be reproduced and passes on one re-run.** Add `@flaky` to its title (unit tests: `it.skipIf(!process.env.FV_FLAKY)`) and open a `flaky-test` issue with the log and your search for the cause. The fix is its own pull request.
+   - **It cannot be reproduced and passes on one re-run.** Add `@flaky` to its title (unit tests: `it.skipIf(!process.env.FV_FLAKY)`) and open a `flaky-test` issue with the log and your search for the cause. The fix is its own branch.
 4. Never re-run until green, raise a timeout, weaken or delete an assertion, or tag `@flaky` before looking for the cause.
 
 A test that fails twice under load is a lead: run it alone and trace what the app did.
@@ -151,13 +178,15 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 `load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
 
-They and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
+`real-saves.yml` runs the new web app's saves against a real database that is never the live one, after a merge to main, nightly at 11:00 UTC and by hand (`npm run test:saves`, `e2e-saves/README.md`).
+
+The live ones and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
 
 ## Hooks
 
 `scripts/hooks/guard.mjs` checks a Claude session's shell and Supabase calls. It refuses `production` unless Colin's latest message says "release", asks him before any write to `gradebook-prod`, and refuses to skip or turn off the git hooks or to force-push to `main` or `production`.
 
-`.githooks/` runs on every commit, whoever or whatever makes it: `pre-commit` formats what is staged and then runs the check below, and `commit-msg` stops a commit that deletes a test, in either app or the Swift ones, without a line that starts `Tests removed:`. `npm install` turns them on; in an old checkout, `git config core.hooksPath .githooks`.
+`.githooks/` runs on every commit, whoever or whatever makes it: `pre-commit` formats what is staged and then runs the check below, and `commit-msg` stops a commit that deletes a test, in either app or the Swift ones, without a line that starts `Tests removed:`. `post-checkout` and `post-merge` make the door's Swift again. `npm install` turns them on; in an old checkout, `git config core.hooksPath .githooks`.
 
 `scripts/hooks/typecheck.mjs` checks code as it is written: after each edit a Claude session makes, after each shell command that leaves a checked file changed, and before each commit that stages one. Today's app gets the type check, the rebuild's code gets its own rules (`npm run check:new`, all but unused code), and the apps' Swift gets `bash ios/lint.sh` once that has been run in any worktree. Fix its errors before moving on.
 
@@ -165,6 +194,15 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 ## The Mac as a runner
 
-The Swift jobs in `.github/workflows/ios.yml` run where the repository variable `MAC_RUNNER` says: `self-hosted` is Colin's own Mac, and with no variable they run on GitHub's Macs (Colin, 2026-12-22: his Mac for now, GitHub's later). To go back to GitHub's, delete the variable: `gh variable delete MAC_RUNNER`.
+Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone: it is `fullvision-mac-app`, a label on one runner of each of Colin's Macs, so two can run at once, and if one Mac is off the other takes the work. `MAC_RUNNER` is for the others. It is not set, so they run on GitHub's Macs: their simulators flooded the M5 (Dec 23 2026).
 
-The repository is public, so while the Mac is a runner **Settings › Actions › Require approval for all external contributors stays on**: without it, a stranger's pull request could run its own code on the Mac. The workflow also sends a fork's pull request to GitHub's Macs whatever the variable says, but a fork can rewrite the workflow, so the setting is the lock. There are five runners, so the Swift jobs run side by side: `~/actions-runner` and `~/actions-runner-2` to `-5`. Each starts at login and has a simulator of its own, FullVision CI 1 to 5, named in its `.env` file as `FV_SIMULATOR`. `cd ~/actions-runner && ./svc.sh status` says whether one is up. A job waits, and then times out, when the Mac is off.
+`mac-app` needs one of Colin's Macs: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
+
+- **M1**: one runner, `colins-m1`, one job at a time, about ten minutes each. To send every Mac check to it alone: `gh variable set MAC_APP_RUNNER --body fullvision-m1`.
+- **M5**: five runners, `colins-mac` to `colins-mac-5`. Only the first takes `mac-app`, one at a time. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
+
+A job waits up to a day for a Mac that is off.
+
+After a merge, `mac-app` is skipped on main when the merge's files are exactly those the pull request's `mac-app` passed on (`scripts/mac-repeat.mjs`). `iphone-app` is then green and names the run it stands on. With any doubt it runs. The other Swift jobs, the browser tests and the nightly run are never skipped this way.
+
+The repository is public, so **Settings › Actions › Require approval for all external contributors stays on**. A fork's pull request goes to GitHub's Macs, but a fork can rewrite the workflow: the setting is the lock.

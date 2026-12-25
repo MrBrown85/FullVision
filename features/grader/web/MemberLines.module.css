@@ -1,0 +1,125 @@
+.table {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.line {
+  --levels: 4;
+
+  display: grid;
+  grid-template-columns: minmax(84px, 1.3fr) repeat(var(--levels), minmax(0, 1fr)) 30px;
+  align-items: center;
+  gap: 2px;
+}
+
+.table[data-count='2'] .line {
+  --levels: 2;
+}
+
+.table[data-count='3'] .line {
+  --levels: 3;
+}
+
+.table[data-count='5'] .line {
+  --levels: 5;
+}
+
+.table[data-count='6'] .line {
+  --levels: 6;
+}
+
+.head {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.head small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.who {
+  overflow: hidden;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who:hover {
+  background: var(--overlay-hover);
+}
+
+.who[aria-pressed='true'] {
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
+}
+
+.cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: var(--seg-track);
+}
+
+.cell:hover {
+  background: var(--overlay-pressed);
+}
+
+.cell[data-level] {
+  background: var(--level);
+  color: var(--on-mark);
+}
+
+.pick {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.sign {
+  position: relative;
+  width: 22px;
+  height: 24px;
+  border-radius: var(--radius-xs);
+  color: inherit;
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.sign[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--on-mark) 30%, transparent);
+  opacity: 1;
+}
+
+.sign[aria-disabled='true'] {
+  opacity: 0.35;
+}
+
+.line[data-locked] .cell {
+  opacity: 0.45;
+}
+
+.more {
+  display: grid;
+  place-items: center;
+}
+
+.more > button {
+  padding: var(--space-1);
+  border-color: transparent;
+}

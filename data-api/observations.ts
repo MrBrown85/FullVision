@@ -4,28 +4,35 @@ import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
+import { isDeleted } from './deletedObservation.ts';
 import type { AssessmentId, ClassId, ObservationId, RowId, StarterId, StudentId, TagId } from './ids.ts';
-import { toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
+import { observationIdNow, toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
+import './layer.ts';
+import {
+  CORE_COMPETENCIES,
+  isReflectionObservation,
+  LEARNING_DIMS,
+  obsTagColor,
+  RELATIONAL_DIMS,
+} from '../shared/constants.ts';
+import { getSections } from '../shared/data-learning-map.ts';
 import {
   addCustomTag,
   addObservationTemplate,
   addQuickOb,
-  CORE_COMPETENCIES,
-  cssColor,
   getAllQuickObs,
   getCustomTags,
   getObservationTemplatesByUse,
-  getSections,
-  LEARNING_DIMS,
-  obsTagColor,
-  RELATIONAL_DIMS,
+  getQuickObs,
   resolveTag,
-} from './layer.ts';
+  updateQuickOb,
+} from '../shared/data-observations.ts';
+import { cssColor } from '../shared/data-utilities.ts';
 import { readStudents } from './students.ts';
 
 /** Concerns and notes are private: they never print or go home. */
-const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
-const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
+export const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
+export const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
 export type ObservationType = (typeof TYPES)[number];
 export type ObservationContext = (typeof CONTEXTS)[number];
 
@@ -60,7 +67,7 @@ export interface MapSection {
   readonly lines: readonly MapLine[];
 }
 
-const toTag = (key: string): Tag => ({
+export const toTag = (key: string): Tag => ({
   id: toTagId(key),
   name: textOf(fieldsOf(resolveTag(key))['label']),
   colour: textOf(cssColor(obsTagColor(key))),
@@ -77,7 +84,7 @@ export const readTags = kept((classId: ClassId): readonly TagGroup[] => {
   return groups.filter(({ keys }) => keys.length).map(({ name, keys }) => ({ name, tags: keys.map(toTag) }));
 });
 
-function toStarter(row: unknown): Starter {
+export function toStarter(row: unknown): Starter {
   const { id, text, sentiment, context, dims } = fieldsOf(row);
   return {
     id: toStarterId(id),
@@ -113,18 +120,24 @@ export interface Observation {
   readonly studentId: StudentId;
   readonly text: string;
   readonly type: ObservationType | null;
+  readonly isFromReflection: boolean;
 }
 
 /** Those about a piece of work, the newest first. */
 export const readObservationsOn = kept((classId: ClassId, assessmentId: AssessmentId): readonly Observation[] =>
   listOf(getAllQuickObs(classId))
     .map(fieldsOf)
-    .filter(row => fieldsOf(row['assignmentContext'])['assessmentId'] === assessmentId)
+    .filter(
+      row =>
+        fieldsOf(row['assignmentContext'])['assessmentId'] === assessmentId &&
+        !isDeleted(toStudentId(row['studentId']), toObservationId(row['id'])),
+    )
     .map(row => ({
       id: toObservationId(row['id']),
       studentId: toStudentId(row['studentId']),
       text: textOf(row['text']),
       type: oneOf(row['sentiment'], TYPES),
+      isFromReflection: isReflectionObservation({ context: textOf(row['context']) }),
     })),
 );
 
@@ -159,6 +172,25 @@ export function addObservation(classId: ClassId, observation: NewObservation): A
   const link = mapLineId && { competencyId: mapLineId };
   const isKept = addQuickOb(classId, studentId, observation.text, [...tagIds], type, context, work, link, starterId);
   return isKept === false ? 'no room' : 'added';
+}
+
+export type Changed = 'changed' | 'not allowed' | 'not found' | 'no words' | 'no room';
+
+/** Changes one student's copy: its words, type, context and tags. One from a reflection keeps its context, which is what
+ * keeps it out of every report. */
+export function changeObservation(
+  classId: ClassId,
+  studentId: StudentId,
+  id: ObservationId,
+  words: NewStarter,
+): Changed {
+  const { text, type, context, tagIds } = words;
+  if (!may(classId, 'edit')) return 'not allowed';
+  if (!text.trim()) return 'no words';
+  const now = observationIdNow(id);
+  if (!listOf(fieldsOf(getQuickObs(classId))[studentId]).some(each => fieldsOf(each)['id'] === now)) return 'not found';
+  const isKept: unknown = updateQuickOb(classId, studentId, now, { text, sentiment: type, context, dims: [...tagIds] });
+  return isKept === false ? 'no room' : 'changed';
 }
 
 /** Adds a tag of the class's own. One it already has is used again. */

@@ -2,6 +2,7 @@
 // Demo Mode. Each test names the lines of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
+import { chooseCell, grader } from './new-grader.js';
 
 const grid = page => page.getByRole('grid');
 const nameOf = (page, who) => page.getByRole('rowheader').getByRole('link', { name: who });
@@ -15,7 +16,7 @@ const scoreOf = async (page, who, work) =>
   rowOf(page, who).locator(`[data-column="${await title(page, work).getAttribute('data-title')}"]`);
 /** Types a score, saves it, and puts the keyboard back on the grid. */
 async function type(page, cell, text) {
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.type(text);
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
@@ -172,10 +173,16 @@ test('Missing or Excused work takes no score, in either view (I4)', async ({ pag
     const cell = await scoreOf(page, who, work);
     before[work] = await cell.innerText();
     await pick(page, cell, line);
-    await cell.click();
+    await chooseCell(cell);
     await page.keyboard.press('4');
-    await expect(page.getByText(/^(Marked Missing|Excused)\. Take it off/)).toBeVisible();
+    await expect(page.getByRole('grid').getByText(/^(Marked Missing|Excused)\. Take it off/)).toBeVisible();
     await pick(page, cell, 'Edit Score');
+    // Complete or Incomplete work has no box in Scores, so Edit Score is the Grader's, whatever is on it.
+    if (work === 'Lab Safety Contract') {
+      await expect(grader(page)).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
+    await expect(grader(page)).toHaveCount(0);
     await expect(cell.getByRole('spinbutton')).toHaveCount(0);
     await expect(cell).toHaveText(mark);
   }
@@ -183,7 +190,7 @@ test('Missing or Excused work takes no score, in either view (I4)', async ({ pag
   for (const [work, , mark, keys] of works) {
     const cell = await competencyScoreOf(page, who, work);
     for (const key of keys) {
-      await cell.click();
+      await chooseCell(cell);
       await page.keyboard.press(key);
       await expect(cell).toHaveText(mark);
       await expect(cell).toHaveAttribute('aria-selected', 'true');
@@ -214,7 +221,9 @@ test('a student’s own total is used where a question was dropped for them (I5)
   expect(await grade()).not.toBe(usual);
   const cell = await scoreOf(page, who, work);
   await type(page, cell, '101');
-  await expect(page.getByText(/101 was not saved\. This is out of 50, and extra credit stops at 100\./)).toBeVisible();
+  await expect(
+    page.getByRole('grid').getByText(/101 was not saved\. This is out of 50, and extra credit stops at 100\./),
+  ).toBeVisible();
   await expect(cell).toHaveText('40');
   await page.getByRole('tab', { name: 'Competencies' }).click();
   await expect(await competencyScoreOf(page, who, work)).toHaveText('40/5080.0%');
@@ -250,7 +259,7 @@ test('a save that fails shows only on the sync dot (I8)', async ({ page }) => {
   await open(page);
   const cell = await scoreOf(page, 'Cece Adeyemi', 'Cell Structure Quiz');
   await type(page, cell, '7');
-  const dot = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('status').getByRole('button');
+  const dot = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: /saved|storage/ });
   await expect(dot).toHaveAccessibleName('All changes saved');
   await page.evaluate(() => {
     const save = Storage.prototype.setItem;
@@ -290,7 +299,7 @@ for (const [who, partner, work, count] of [
     await page.getByRole('tab', { name: 'Competencies' }).click();
     const cell = await competencyScoreOf(page, who, work);
     const isThree = (await cell.innerText()).startsWith('3');
-    await cell.click();
+    await chooseCell(cell);
     await page.keyboard.press(isThree ? '2' : '3');
     await page.getByRole('tab', { name: 'Scores' }).click();
     const other = await scoreOf(page, partner, work);
@@ -404,7 +413,7 @@ async function quickCheckCells(page) {
   return [first, rowOf(page, 'Cece Adeyemi').locator(`[data-column="${at + 1}"]`)];
 }
 async function press(page, cell, key) {
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.press(key);
 }
 
@@ -434,7 +443,7 @@ test('⌘⇧Z and Ctrl+Y put back what Undo took away, until something new is ty
     await undo(page);
     await expect(cell).toHaveText(text);
   }
-  await other.click();
+  await chooseCell(other);
   await redo();
   await expect(cell).toHaveText('2');
   await expect(cell).toHaveAttribute('aria-selected', 'true');
@@ -455,7 +464,7 @@ test('no key changes a score the teacher isn’t looking at, or by one (E13 J1)'
   await open(page);
   const cell = await scoreOf(page, 'Cece Adeyemi', 'Cell Structure Quiz');
   await type(page, cell, '3');
-  await cell.click();
+  await chooseCell(cell);
   await page.keyboard.type('4');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowUp');
@@ -472,7 +481,7 @@ test('no key changes a score the teacher isn’t looking at, or by one (E13 J1)'
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await expect(cell).toHaveText('4');
-  await cell.click();
+  await chooseCell(cell);
   await undo(page);
   await expect(cell).toHaveText('3');
 });

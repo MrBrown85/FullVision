@@ -1,0 +1,26 @@
+/* It takes no room of its own. */
+.around {
+  display: contents;
+}
+
+.list {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-4);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.foot {
+  margin-top: var(--space-1);
+  font-weight: 600;
+}
+
+/* Over a window too, which it can be in. */
+.tip.tip {
+  z-index: 10003;
+  max-width: 340px;
+}

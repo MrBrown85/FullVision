@@ -363,22 +363,19 @@ export function assessmentInTermWindow(cid: string, a: CalcAssessment) {
   return d >= t.startsOn && d <= t.endsOn;
 }
 
+/* The class's work without its Drafts, which count toward nothing (docs/decisions/2026-12-23-drafts-count-toward-no-grade.md).
+   Filtered here: the student page runs this file and has no getAssignedAssessments. */
+function _assigned(cid: string): CalcAssessment[] {
+  return (getAssessments(cid) || []).filter((a: CalcAssessment) => !a.isDraft);
+}
+
 /* The class's assessments in the year to date as of the active term's end; all of them when none is active. */
 export function _scopedAssessments(cid: string) {
-  var all = getAssessments(cid);
+  const all = _assigned(cid);
   if (!_activeTerm[cid]) return all;
   return all.filter(function (a: CalcAssessment) {
     return assessmentInYearToDate(cid, a);
   });
-}
-
-/* Every assessment id the class has, whatever is in view. */
-export function _everyAssessmentIds(cid: string) {
-  return new Set(
-    (getAssessments(cid) || []).map(function (a: CalcAssessment) {
-      return a.id;
-    }),
-  );
 }
 
 /* The reporting term before a report: the one before the active term, or
@@ -1546,17 +1543,17 @@ export function getRubricAssessmentScore(
 
 /* A rubric assessment's points for one student, for the course %: each
    scored criterion's value out of its top value, times its weight. Excused
-   is null; not submitted is 0 out of every criterion's top value.
+   is null; not submitted is 0 out of every criterion's top value. `kept` asks for the grade under either instead.
    Undefined when the assessment isn't rubric-scored. */
-export function _rubricAssessmentPoints(cid: string, studentId: string, assessment: CalcAssessment) {
+export function _rubricAssessmentPoints(cid: string, studentId: string, assessment: CalcAssessment, kept?: boolean) {
   var entries = (_scoreRead.scores(cid)[studentId] || []).filter(function (entry: CalcEntry) {
     return entry.assessmentId === assessment.id;
   });
   var scored = _rubricScoredCriteria(cid, assessment, entries, true);
   if (scored === undefined) return undefined;
   var status = _scoreRead.status(cid, studentId, assessment.id);
-  if (status === 'EXC') return null;
-  if (status === 'NS') {
+  if (status === 'EXC' && !kept) return null;
+  if (status === 'NS' && !kept) {
     var full = _rubricFullPoints(cid, assessment).possible;
     return full > 0 ? { earned: 0, possible: full } : null;
   }
@@ -1979,15 +1976,15 @@ export function isScoreOutOfRange(
    3+ = 83.3%). Each assessment's points earned and possible are multiplied
    by its Factor (4/6 at 4x counts as 16/24). Returns { pct, count }
    (count = graded assessments), or null when nothing in the group is graded.
-   calcMode 'percent' (a category set to Average of Percentages,
-   categoryCalcMode): each assessment becomes its own percent first, and the
-   percents are averaged, each counted its Factor times, so a 20-point
-   rubric and an 8-point one count the same. */
+   calcMode 'percent' (a category set to Average of Percentages, categoryCalcMode): each assessment becomes its own
+   percent first, and the percents are averaged, each counted its Factor times, so a 20-point rubric and an 8-point
+   one count the same. `kept`: a rubric's grade under Missing or Excused (only for showing that grade). */
 export function getAssessmentGroupPercentage(
   cid: string,
   studentId: string,
   assessments: CalcAssessment[],
   calcMode?: string,
+  kept?: boolean,
 ) {
   var averaged = calcMode === 'percent';
   var earned = 0;
@@ -1996,7 +1993,7 @@ export function getAssessmentGroupPercentage(
   var factors = 0;
   var count = 0;
   (assessments || []).forEach(function (assessment) {
-    var pts = _assessmentEarnedPossible(cid, studentId, assessment);
+    var pts = _assessmentEarnedPossible(cid, studentId, assessment, kept);
     if (!pts) return;
     var factor = getAssessmentWeight(assessment);
     if (averaged) {
@@ -2068,7 +2065,8 @@ export function assessmentCourseWorth(cid: string, assessment: CalcAssessmentDra
      { kind: 'share', share, category, mode, parts }
         share 0–1; category the category's name, or null in a class with no
         categories; parts [{ id, title, share, self }], this one first, then
-        the others in the class's order, leaving out any that count nothing.
+        the others in the class's order, leaving out Drafts and any that
+        count nothing. A Draft asked about is still in its own share.
    or assessmentCourseWorth's { kind: 'uncategorized' } / { kind: 'zero' },
    or null when no % is shown or the work counts toward no grade. */
 export function assessmentCategoryShare(cid: string, assessment: CalcAssessmentDraft) {
@@ -2083,8 +2081,8 @@ export function assessmentCategoryShare(cid: string, assessment: CalcAssessmentD
     return w && w.kind === 'points' ? w.points : 0;
   };
   var parts = [{ id: selfId, title: assessment.title || '', weight: weightOf(assessment, worth), self: true }];
-  ((typeof getAssessments === 'function' && getAssessments(cid)) || []).forEach(function (a: CalcAssessment) {
-    if (!a || (selfId && a.id === selfId) || isDibelsScored(a)) return;
+  _assigned(cid).forEach(function (a) {
+    if ((selfId && a.id === selfId) || isDibelsScored(a)) return;
     if (hasCategories && (a.categoryId || a.category_id || null) !== categoryId) return;
     parts.push({
       id: a.id,
@@ -2133,9 +2131,9 @@ export function _categoryMode(category: FvCategory) {
    or null when it doesn't count (not graded, excused). Points work counts
    its points, rubric work its criteria's points (6 of 10 = 60%), not a
    level; other proficiency work its level as points out of 4. */
-export function _assessmentEarnedPossible(cid: string, studentId: string, assessment: CalcAssessment) {
+export function _assessmentEarnedPossible(cid: string, studentId: string, assessment: CalcAssessment, kept?: boolean) {
   if (isPointsScored(assessment)) return _assessmentPoints(cid, studentId, assessment) || null;
-  var rubricPts = _rubricAssessmentPoints(cid, studentId, assessment);
+  var rubricPts = _rubricAssessmentPoints(cid, studentId, assessment, kept);
   if (rubricPts !== undefined) return rubricPts || null;
   var level = getAssessmentOverallScore(cid, studentId, assessment.id);
   if (level == null) return null;
@@ -2950,11 +2948,6 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
   const criteria = _criterionIndex(cid);
   const wholeByRubric = _rubricWholeIndex(cid);
   const wholeSeen: Record<string, boolean> = {};
-  // As of a report, a score only counts when its assessment is in the year
-  // to date (dated on or before the report's end, or undated). Both keep a
-  // score whose assessment is gone.
-  const termActive = !!_activeTerm[cid];
-  const everyIds = termActive ? _everyAssessmentIds(cid) : null;
   const filtered: CalcEntry[] = [];
   studentScores.forEach((s: CalcEntry) => {
     let entry = s;
@@ -2982,11 +2975,10 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
     }
     // Only what the piece measures now is evidence (_pieceMeasures).
     if (!_pieceMeasures(cid, s.assessmentId, s.tagId)) return;
-    // As of a report, a score drops out only when its assessment is dated
-    // after the report's end. A score whose assessment is gone stays, as it
-    // does in the year so far, so the gradebook and the report agree.
-    // everyIds is set whenever termActive is true.
-    if (termActive && !assessMap.has(entry.assessmentId) && (everyIds as Set<string>).has(entry.assessmentId)) return;
+    // A score drops out when its assessment is a Draft or, as of a report,
+    // is dated after the report's end. A score whose assessment is gone stays,
+    // so the gradebook and the report agree.
+    if (!assessMap.has(entry.assessmentId) && _pieceIndex(cid).has(entry.assessmentId)) return;
     /* Excused work is left out. So is Missing work (Colin, 2026-11-09:
        "Missing wins everywhere"): a piece marked Missing counts no level,
        even if one is still stored for it. What Missing does to the course %
@@ -3864,7 +3856,7 @@ export function assessmentCellValue(cid: string, sid: string, assessment: CalcAs
       out.text = formatPoints(val);
       return out;
     }
-    var own = rubricVal !== undefined ? getAssessmentGroupPercentage(cid, sid, [a]) : null;
+    var own = rubricVal !== undefined ? getAssessmentGroupPercentage(cid, sid, [a], undefined, ignoreStatus) : null;
     out.percent = own && own.pct != null ? own.pct : levelToPercent(cid, val);
     out.percentText = _wholePercent(out.percent as number) + '%';
     out.text = _levelAtPercent(cid, val, out.percent as number);
@@ -3878,6 +3870,50 @@ export function assessmentCellValue(cid: string, sid: string, assessment: CalcAs
 export function levelWord(cid: string, value: number | null | undefined) {
   if (!((value as number) > 0) || courseGradeMode(cid) === 'letter') return '';
   return PROF_LABELS[roundLevel(value) as 0 | 1 | 2 | 3 | 4] || '';
+}
+
+/* The proficiency word for any level, in any class: a Letter class prints it
+   beside a figure when its Proficiency Word is on (levelWord gives such a
+   class none). The level's printed figure rounded, never past Emerging or
+   Extending. */
+export function anyLevelWord(value: number) {
+  return value > 0 ? PROF_LABELS[_wordLevel(value) as 0 | 1 | 2 | 3 | 4] : '';
+}
+
+/* How far a Letter class's course % moved between two reports: the
+   difference of the two %s to one decimal ("+4.3%", "\u22121%", "0%"). "—"
+   when either report had none. */
+export function coursePercentChange(before: number | null, after: number | null) {
+  if (before == null || after == null) return '\u2014';
+  const d = Math.round((after - before) * 10) / 10;
+  return (d > 0 ? '+' : d < 0 ? '\u2212' : '') + Math.abs(d) + '%';
+}
+
+/* Which competency a report follows when the teacher picked none: the one
+   whose level moved most, up or down, by the printed tenths; of those that
+   moved alike, the lowest now, then the first. One with no earlier level
+   comes last. `moved` is false when none did, so it is only the lowest now.
+   Takes only competencies with a level now; null for none. */
+export function biggestLevelChange<T extends { before: number; now: number }>(rows: readonly T[]) {
+  const tenths = (v: number) => Math.round(printedLevel(v) * 10);
+  const change = (r: T) => (r.before > 0 ? Math.abs(tenths(r.now) - tenths(r.before)) : -1);
+  const first = rows.slice().sort((a, b) => change(b) - change(a) || a.now - b.now)[0];
+  return first ? { row: first, moved: change(first) > 0 } : null;
+}
+
+/* A competency's mark on each piece of work, by the piece's id. A competency
+   can hold several standards: each has its own mark on the piece
+   (tagMarksByAssessment), and where they disagree the highest is the
+   competency's. */
+export function competencyMarksByAssessment(cid: string, studentId: string, tagIds: readonly string[]) {
+  const best: Record<string, number> = {};
+  tagIds.forEach(function (tagId) {
+    tagMarksByAssessment(cid, studentId, tagId).forEach(function (s) {
+      const score = s.score as number;
+      if (score > 0 && (best[s.assessmentId] == null || score > best[s.assessmentId])) best[s.assessmentId] = score;
+    });
+  });
+  return best;
 }
 
 /* A student's or competency's level (an average) as the class describes it
@@ -5042,7 +5078,7 @@ export function _scoreKind(a: CalcAssessment) {
 }
 
 /* The `n` pieces before this one in its category (or with no category,
-   when it has none) that are scored the same way (points, levels or
+   when it has none) that are assigned and scored the same way (points, levels or
    Complete/Incomplete) and have a Class Average, newest first:
    [{ assessment, average (classColumnAverage), text }]. Null when there are
    none, and for DIBELS. */
@@ -5054,8 +5090,8 @@ export function earlierInCategory(cid: string, assessment: CalcAssessment, n?: n
   var cat = assessment.categoryId || assessment.category_id || null;
   var kind = _scoreKind(assessment);
   var students = typeof getStudents === 'function' ? getStudents(cid) : [];
-  var out = (getAssessments(cid) || [])
-    .filter(function (x: CalcAssessment) {
+  var out = _assigned(cid)
+    .filter(function (x) {
       var d = _assessmentDate(x);
       return (
         x.id !== assessment.id &&

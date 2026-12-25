@@ -1,0 +1,775 @@
+{
+  "group": "Grade",
+  "note": "Says the grade once; no later sentence says it again. A letter comes with its Letter Grades Order standing word and a proficiency word is exact: only the sentence around them varies.",
+  "sets": {
+    "sample-voice": {
+      "note": "The voice Generate writes in, from six sample comments Colin approved: \"Noor is working at an Extending level in Science 8\"; \"Sam has a C+ in Science 8 so far, which is good work\". The level's meaning at most once, plainly, and even marks joined to it.",
+      "every": { "src": "new" },
+      "sentences": [
+        {
+          "id": "gv01",
+          "text": "{He} [is|are] working at an Extending level in {course}.",
+          "when": { "grade": "proficiency", "standing": "Extending" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv02",
+          "text": "{He} [is|are] working at an Extending level in {course}, which means {his} understanding is sophisticated.",
+          "when": { "grade": "proficiency", "standing": "Extending" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv03",
+          "text": "In {course}, {his} work is at an Extending level.",
+          "when": { "grade": "proficiency", "standing": "Extending" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv04",
+          "text": "{He} [is|are] working at an Extending level in {course}, with marks close across everything {he} [has|have] done so far.",
+          "needs": ["evenResults"],
+          "when": { "grade": "proficiency", "standing": "Extending" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv05",
+          "text": "In {course}, {he} [is|are] working at an Extending level, with marks close across all of {his} work.",
+          "needs": ["evenResults"],
+          "when": { "grade": "proficiency", "standing": "Extending" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv11",
+          "text": "{He} [is|are] working at a Proficient level in {course}.",
+          "when": { "grade": "proficiency", "standing": "Proficient" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv12",
+          "text": "{He} [is|are] working at a Proficient level in {course}, which means {he} [meets|meet] what the course expects.",
+          "when": { "grade": "proficiency", "standing": "Proficient" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv13",
+          "text": "In {course}, {his} work is at a Proficient level.",
+          "when": { "grade": "proficiency", "standing": "Proficient" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv14",
+          "text": "{He} [is|are] working at a Proficient level in {course}, with marks close across everything {he} [has|have] done so far.",
+          "needs": ["evenResults"],
+          "when": { "grade": "proficiency", "standing": "Proficient" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv15",
+          "text": "In {course}, {he} [is|are] working at a Proficient level, with marks close across all of {his} work.",
+          "needs": ["evenResults"],
+          "when": { "grade": "proficiency", "standing": "Proficient" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv21",
+          "text": "{He} [is|are] working at a Developing level in {course}.",
+          "when": { "grade": "proficiency", "standing": "Developing" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv22",
+          "text": "{He} [is|are] working at a Developing level in {course}, which means {his} understanding is growing but not yet steady.",
+          "when": { "grade": "proficiency", "standing": "Developing" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv23",
+          "text": "In {course}, {his} work is at a Developing level.",
+          "when": { "grade": "proficiency", "standing": "Developing" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv24",
+          "text": "{He} [is|are] working at a Developing level in {course}, with marks close across everything {he} [has|have] done so far.",
+          "needs": ["evenResults"],
+          "when": { "grade": "proficiency", "standing": "Developing" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv25",
+          "text": "In {course}, {he} [is|are] working at a Developing level, with marks close across all of {his} work.",
+          "needs": ["evenResults"],
+          "when": { "grade": "proficiency", "standing": "Developing" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv31",
+          "text": "{He} [is|are] working at an Emerging level in {course}.",
+          "when": { "grade": "proficiency", "standing": "Emerging" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv32",
+          "text": "{He} [is|are] working at an Emerging level in {course}, which means {his} understanding is just beginning.",
+          "when": { "grade": "proficiency", "standing": "Emerging" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv33",
+          "text": "In {course}, {his} work is at an Emerging level.",
+          "when": { "grade": "proficiency", "standing": "Emerging" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv34",
+          "text": "{He} [is|are] working at an Emerging level in {course}, with marks close across everything {he} [has|have] done so far.",
+          "needs": ["evenResults"],
+          "when": { "grade": "proficiency", "standing": "Emerging" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv35",
+          "text": "In {course}, {he} [is|are] working at an Emerging level, with marks close across all of {his} work.",
+          "needs": ["evenResults"],
+          "when": { "grade": "proficiency", "standing": "Emerging" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv41",
+          "text": "{He} [has|have] {gradeLetter} in {course} so far, which is {gradeStanding} work.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv42",
+          "text": "{His} grade in {course} so far is {gradeLetter}, which is {gradeStanding} work.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv43",
+          "text": "In {course}, {he} [has|have] {gradeLetter}, which is {gradeStanding} work.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv44",
+          "text": "{He} [has|have] {gradeLetter} in {course}, which is {gradeStanding} work, with marks close across everything {he} [has|have] done.",
+          "needs": ["gradeLetter", "gradeStanding", "evenResults"],
+          "when": { "grade": "letter" },
+          "claims": ["grade", "evenResults"]
+        },
+        {
+          "id": "gv51",
+          "text": "{He} [has|have] {gradeLetter} in {course} so far, which is {gradeStanding} work and close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv52",
+          "text": "{His} grade in {course} so far is {gradeLetter}, {gradeStanding} work that is close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv53",
+          "text": "In {course}, {he} [has|have] {gradeLetter}, which is {gradeStanding} work and close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv61",
+          "text": "{He} [has|have] a C- in {course} so far, which is minimally acceptable work.",
+          "when": { "grade": "cminus" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv62",
+          "text": "{His} grade in {course} so far is a C-, which is minimally acceptable work.",
+          "when": { "grade": "cminus" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv63",
+          "text": "In {course}, {he} [has|have] a C-, which is minimally acceptable work.",
+          "when": { "grade": "cminus" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv71",
+          "text": "{He} [has|have] a C- in {course} so far, which is minimally acceptable work and close to a C.",
+          "when": { "grade": "cminusClose" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv72",
+          "text": "{His} grade in {course} so far is a C-, minimally acceptable work that is close to a C.",
+          "when": { "grade": "cminusClose" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv73",
+          "text": "In {course}, {he} [has|have] a C-, which is minimally acceptable work and close to a C.",
+          "when": { "grade": "cminusClose" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv81",
+          "text": "{His} grade in {course} is IE so far: {his} marked work is not yet enough for a letter grade.",
+          "when": { "grade": "ie" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv82",
+          "text": "{His} grade in {course} is IE for now: there is not yet enough marked work for a letter grade.",
+          "when": { "grade": "ie" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv91",
+          "text": "{He} [is|are] assessed in relation to {his} goals for English language proficiency.",
+          "when": { "grade": "languageGoals" },
+          "claims": ["grade"]
+        },
+        {
+          "id": "gv92",
+          "text": "{He} [is|are] assessed in relation to the goals in {his} IEP.",
+          "when": { "grade": "iepGoals" },
+          "claims": ["grade"]
+        }
+      ]
+    },
+    "sample-voice-more": {
+      "every": { "claims": ["grade"], "src": "new" },
+      "sentences": [
+        {
+          "id": "gv06",
+          "text": "{He} [is|are] working at an Extending level in {course}: {his} work goes beyond what the course expects.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gv07",
+          "text": "In {course}, {he} [is|are] working at an Extending level, so {he} can use the learning in new ways.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gv08",
+          "text": "{His} work in {course} is at an Extending level so far.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gv16",
+          "text": "{He} [is|are] working at a Proficient level in {course}: {his} work shows the full learning the course expects.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gv17",
+          "text": "In {course}, {he} [is|are] working at a Proficient level, which means {his} understanding is complete.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gv18",
+          "text": "{His} work in {course} is at a Proficient level so far.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gv26",
+          "text": "{He} [is|are] working at a Developing level in {course}: {his} understanding is partial and growing.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gv27",
+          "text": "In {course}, {he} [is|are] working at a Developing level, which means {he} [shows|show] some of the learning the course expects.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gv28",
+          "text": "{His} work in {course} is at a Developing level so far.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gv36",
+          "text": "{He} [is|are] working at an Emerging level in {course}: {he} [is|are] beginning to show the expected learning.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gv37",
+          "text": "In {course}, {he} [is|are] working at an Emerging level, which means {his} understanding is at its start.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gv38",
+          "text": "{His} work in {course} is at an Emerging level so far.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        }
+      ]
+    },
+    "browse": {
+      "every": { "generate": false, "claims": ["grade"], "src": "new" },
+      "sentences": [
+        {
+          "id": "gr01",
+          "text": "{He} [is|are] earning {gradeLetter} so far, which is {gradeStanding} work.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" }
+        },
+        {
+          "id": "gr02",
+          "text": "{He} [is|are] earning {gradeLetter} so far, which is {gradeStanding} work and close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" }
+        },
+        {
+          "id": "gr03",
+          "text": "{He} [is|are] earning a C- so far, which is minimally acceptable work.",
+          "when": { "grade": "cminus" }
+        },
+        {
+          "id": "gr04",
+          "text": "{He} [is|are] earning a C- so far, which is minimally acceptable work and close to a C.",
+          "when": { "grade": "cminusClose" }
+        },
+        {
+          "id": "gr05",
+          "text": "{He} [is|are] {gradeWord} so far.",
+          "needs": ["gradeWord"],
+          "when": { "grade": "proficiency" }
+        },
+        {
+          "id": "gr06",
+          "text": "{His} mark so far is IE, which means there is not yet enough evidence for a letter grade.",
+          "when": { "grade": "ie" }
+        },
+        {
+          "id": "gr09",
+          "text": "{gradeLetter} is {his} mark so far, and that is {gradeStanding} work.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" }
+        },
+        {
+          "id": "gr10",
+          "text": "{His} mark so far is {gradeLetter}, which is {gradeStanding} work.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" }
+        },
+        {
+          "id": "gr11",
+          "text": "{His} work so far is {gradeStanding}, and {he} [is|are] earning {gradeLetter}.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" }
+        },
+        {
+          "id": "gr12",
+          "text": "So far, {his} marks give {him} {gradeLetter}, which is {gradeStanding} work.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" }
+        },
+        {
+          "id": "gr13",
+          "text": "{gradeStanding} work earns {gradeLetter}, and that is {his} mark so far.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" }
+        },
+        {
+          "id": "gr14",
+          "text": "The {course} work {he} [has|have] done so far is {gradeStanding}, and {his} mark is {gradeLetter}.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" }
+        },
+        {
+          "id": "gr15",
+          "text": "In {course} so far, {gradeStanding} work has earned {him} {gradeLetter}.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" }
+        },
+        {
+          "id": "gr16",
+          "text": "{gradeLetter} is {his} mark so far, {gradeStanding} work that is close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" }
+        },
+        {
+          "id": "gr17",
+          "text": "{His} mark so far is {gradeLetter}, which is {gradeStanding} work and close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" }
+        },
+        {
+          "id": "gr18",
+          "text": "{His} work so far is {gradeStanding}: {he} [is|are] earning {gradeLetter} and [is|are] close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" }
+        },
+        {
+          "id": "gr19",
+          "text": "The {course} work {he} [has|have] done so far is {gradeStanding}: {gradeLetter}, close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" }
+        },
+        {
+          "id": "gr20",
+          "text": "So far, {his} marks give {him} {gradeLetter}, {gradeStanding} work close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" }
+        },
+        {
+          "id": "gr21",
+          "text": "{He} [is|are] close to {gradeNext}: {his} mark so far is {gradeLetter}, {gradeStanding} work.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" }
+        },
+        {
+          "id": "gr22",
+          "text": "A C- is {his} mark so far, and that is minimally acceptable work.",
+          "when": { "grade": "cminus" }
+        },
+        {
+          "id": "gr23",
+          "text": "{His} mark so far is a C-, which is minimally acceptable work.",
+          "when": { "grade": "cminus" }
+        },
+        {
+          "id": "gr24",
+          "text": "{His} work so far is minimally acceptable, and {he} [is|are] earning a C-.",
+          "when": { "grade": "cminus" }
+        },
+        {
+          "id": "gr25",
+          "text": "The {course} work {he} [has|have] done so far is minimally acceptable, and {his} mark is a C-.",
+          "when": { "grade": "cminus" }
+        },
+        {
+          "id": "gr26",
+          "text": "So far, {his} marks give {him} a C-, which is minimally acceptable work.",
+          "when": { "grade": "cminus" }
+        },
+        {
+          "id": "gr27",
+          "text": "In {course} so far, minimally acceptable work has earned {him} a C-.",
+          "when": { "grade": "cminus" }
+        },
+        {
+          "id": "gr28",
+          "text": "A C- is {his} mark so far, minimally acceptable work that is close to a C.",
+          "when": { "grade": "cminusClose" }
+        },
+        {
+          "id": "gr29",
+          "text": "{His} mark so far is a C-, which is minimally acceptable work and close to a C.",
+          "when": { "grade": "cminusClose" }
+        },
+        {
+          "id": "gr30",
+          "text": "{His} work so far is minimally acceptable: {he} [is|are] earning a C- and [is|are] close to a C.",
+          "when": { "grade": "cminusClose" }
+        },
+        {
+          "id": "gr31",
+          "text": "The {course} work {he} [has|have] done so far is minimally acceptable: a C-, close to a C.",
+          "when": { "grade": "cminusClose" }
+        },
+        {
+          "id": "gr32",
+          "text": "{He} [is|are] close to a C: {his} mark so far is a C-, minimally acceptable work.",
+          "when": { "grade": "cminusClose" }
+        },
+        {
+          "id": "gr33",
+          "text": "The work marked so far puts {him} at {gradeWord}.",
+          "needs": ["gradeWord"],
+          "when": { "grade": "proficiency" }
+        },
+        {
+          "id": "gr34",
+          "text": "{He} [is|are] {gradeWord} in {course} so far.",
+          "needs": ["gradeWord"],
+          "when": { "grade": "proficiency" }
+        },
+        {
+          "id": "gr35",
+          "text": "{gradeWord} is where {his} work in {course} sits so far.",
+          "needs": ["gradeWord"],
+          "when": { "grade": "proficiency" }
+        },
+        {
+          "id": "gr36",
+          "text": "{His} work in {course} so far is {gradeWord}.",
+          "needs": ["gradeWord"],
+          "when": { "grade": "proficiency" }
+        },
+        {
+          "id": "gr37",
+          "text": "Judged on the work marked so far, {he} [is|are] {gradeWord}.",
+          "needs": ["gradeWord"],
+          "when": { "grade": "proficiency" }
+        },
+        {
+          "id": "gr38",
+          "text": "Across {his} {course} work so far, {he} [is|are] {gradeWord}.",
+          "needs": ["gradeWord"],
+          "when": { "grade": "proficiency" }
+        }
+      ]
+    },
+    "browse-by-word": {
+      "note": "Each says what its word means, in the scale's own words: an initial, partial, complete or sophisticated understanding.",
+      "every": { "generate": false, "claims": ["grade"], "src": "new" },
+      "sentences": [
+        {
+          "id": "gr39",
+          "text": "{He} [is|are] Extending: {his} work shows a sophisticated understanding of what the course asks.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr40",
+          "text": "{His} work is Extending, the word for a sophisticated understanding of the expected learning.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr41",
+          "text": "So far, {his} marks in {course} show a sophisticated understanding, and {his} proficiency is Extending.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr42",
+          "text": "The work marked so far places {him} at Extending.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr43",
+          "text": "{His} {course} work is Extending: {he} [applies|apply] the course’s skills with a sophisticated understanding.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr44",
+          "text": "In {course}, {his} proficiency is Extending, which means {his} work shows a sophisticated understanding of the course.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr45",
+          "text": "Extending is {his} proficiency in {course}: {his} work shows a sophisticated understanding of what the course expects.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr46",
+          "text": "At Extending, {he} [shows|show] a sophisticated understanding of what {course} expects.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr47",
+          "text": "{His} work so far earns Extending for its sophisticated understanding of the course.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr48",
+          "text": "{His} work in {course} is Extending, which means a sophisticated understanding.",
+          "when": { "grade": "proficiency", "standing": "Extending" }
+        },
+        {
+          "id": "gr49",
+          "text": "{He} [is|are] Proficient: {his} work shows a complete understanding of what the course asks.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr50",
+          "text": "{His} work is Proficient, the word for a complete understanding of the expected learning.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr51",
+          "text": "So far, {his} marks in {course} show a complete understanding, and {his} proficiency is Proficient.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr52",
+          "text": "The work marked so far places {him} at Proficient.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr53",
+          "text": "{His} {course} work is Proficient: {he} [shows|show] the skills the course expects.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr54",
+          "text": "In {course}, {his} proficiency is Proficient, which means {he} [meets|meet] what the course expects.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr55",
+          "text": "{His} work meets what {course} expects, which is Proficient.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr56",
+          "text": "At Proficient, {he} [shows|show] a complete understanding of what {course} expects.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr57",
+          "text": "{His} work so far earns Proficient for its complete understanding of the course.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr58",
+          "text": "{His} work in {course} is Proficient, which means a complete understanding.",
+          "when": { "grade": "proficiency", "standing": "Proficient" }
+        },
+        {
+          "id": "gr59",
+          "text": "{He} [is|are] Developing: {his} work shows a partial understanding of what the course asks.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr60",
+          "text": "{His} work is Developing, the word for a partial understanding of the expected learning.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr61",
+          "text": "So far, {his} marks in {course} show a partial understanding, and {his} proficiency is Developing.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr62",
+          "text": "The work marked so far places {him} at Developing.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr63",
+          "text": "{His} {course} work is Developing: {he} [shows|show] some of the skills the course expects.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr64",
+          "text": "In {course}, {his} proficiency is Developing, which means {he} [is|are] learning what the course expects.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr65",
+          "text": "Developing is {his} proficiency in {course}: {his} work shows a partial understanding of what the course expects.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr66",
+          "text": "At Developing, {he} [shows|show] a partial understanding of what {course} expects.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr67",
+          "text": "{His} work so far earns Developing for its partial understanding of the course.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr68",
+          "text": "{His} work in {course} is Developing, which means a partial understanding.",
+          "when": { "grade": "proficiency", "standing": "Developing" }
+        },
+        {
+          "id": "gr69",
+          "text": "{He} [is|are] Emerging: {his} work shows an initial understanding of what the course asks.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr70",
+          "text": "{His} work is Emerging, the word for an initial understanding of the expected learning.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr71",
+          "text": "So far, {his} marks in {course} show an initial understanding, and {his} proficiency is Emerging.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr72",
+          "text": "The work marked so far places {him} at Emerging.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr73",
+          "text": "{His} {course} work is Emerging: {he} [is|are] beginning to show the course’s skills.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr74",
+          "text": "In {course}, {his} proficiency is Emerging, which means {he} [is|are] beginning to learn what the course expects.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr75",
+          "text": "Emerging is {his} proficiency in {course}: {his} work shows an initial understanding of what the course expects.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr76",
+          "text": "At Emerging, {he} [shows|show] an initial understanding of what {course} expects.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr77",
+          "text": "{His} work so far earns Emerging for its initial understanding of the course.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        },
+        {
+          "id": "gr78",
+          "text": "{His} work in {course} is Emerging, which means an initial understanding.",
+          "when": { "grade": "proficiency", "standing": "Emerging" }
+        }
+      ]
+    },
+    "school-bank": {
+      "note": "From the school's own comment bank, which docs/comment-bank-school-codes.md sorts: the letter and its standing word are exact.",
+      "every": { "generate": false, "claims": ["grade"] },
+      "sentences": [
+        {
+          "id": "scr01",
+          "text": "{He} [has|have] shown a {gradeStanding} understanding of the topics in {course} so far, earning {gradeLetter}.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" },
+          "src": "GHS 192-196"
+        },
+        {
+          "id": "scr02",
+          "text": "{He} [has|have] shown a {gradeStanding} understanding of {course}, earning {gradeLetter} and close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "letterClose" },
+          "src": "GHS 192-196"
+        },
+        {
+          "id": "scr03",
+          "text": "{He} [is|are] earning {gradeLetter} so far, which is {gradeStanding} work in {course}.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "cminus" },
+          "src": "GHS 43, 196"
+        },
+        {
+          "id": "scr04",
+          "text": "{He} [is|are] earning {gradeLetter}, which is {gradeStanding} work, and {he} [is|are] close to {gradeNext}.",
+          "needs": ["gradeLetter", "gradeStanding", "gradeNext"],
+          "when": { "grade": "cminusClose" },
+          "src": "GHS 43, 196"
+        },
+        {
+          "id": "scr05",
+          "text": "To date, {his} achievement in {course} is {gradeStanding}, and {he} [is|are] earning {gradeLetter}.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" },
+          "src": "GHS 26, 30, 34"
+        },
+        {
+          "id": "scr06",
+          "text": "{His} assessed work so far is {gradeStanding}, which earns {gradeLetter}.",
+          "needs": ["gradeLetter", "gradeStanding"],
+          "when": { "grade": "letter" },
+          "src": "GHS 35, 137"
+        }
+      ]
+    }
+  }
+}

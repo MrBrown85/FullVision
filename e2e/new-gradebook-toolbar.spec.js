@@ -2,10 +2,10 @@
 // docs/plans/gradebook-parity.md it holds.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
-import { addressOf } from './new-gradebook-today.js';
+import { chooseCell } from './new-grader.js';
 import { FONTS, useFont } from './wide-font.js';
-import { appBooted } from './app-booted.js';
 
 // The wide font is a style the page's own rules would refuse.
 test.use({ bypassCSP: true, viewport: { width: 1440, height: 900 } });
@@ -42,7 +42,7 @@ async function openEveryFolder(page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await expect(grid(page)).toBeVisible();
 });
@@ -278,13 +278,13 @@ test('Show’s counts follow a score, and stay as its options are pressed (B14)'
     expect(await counts()).toEqual(before);
   }
   // A first score is a draft to return. One on work sent in is no longer to grade.
-  await page.getByRole('gridcell', { name: 'Mateo Cruz, Reading a Plant Trial: no score' }).click();
+  await chooseCell(page.getByRole('gridcell', { name: 'Mateo Cruz, Reading a Plant Trial: no score' }));
   await page.keyboard.press('3');
   await page.keyboard.press('Enter');
   await expect.poll(counts).toEqual([before[0], before[1] + 1, before[2]]);
   await page.keyboard.press('Escape');
   await view(page, 'Competencies').click();
-  await page.getByRole('gridcell', { name: /^Amara Osei, Plate Boundaries Explainer, Research Quality/ }).click();
+  await chooseCell(page.getByRole('gridcell', { name: /^Amara Osei, Plate Boundaries Explainer, Research Quality/ }));
   await page.keyboard.press('3');
   await expect.poll(counts).toEqual([before[0] - 1, before[1] + 2, before[2]]);
 });
@@ -360,15 +360,10 @@ test('⋯ holds Print Grades and Export, which saves the whole class whatever is
   await expect.poll(() => columns(page)).toBe(days.length + 1);
 });
 
-test('+ New Assessment opens today’s assessment form on this class (B17)', async ({ page, baseURL, browserName }) => {
-  const { pathname, search: asks } = await addressOf(newAssessment(page), browserName);
-  // The same address in this build of today's app.
-  await page.goto(baseURL + '/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/);
-  await appBooted(page);
-  await page.goto(baseURL + pathname + asks);
+test('+ New Assessment opens the new form on this class (B17)', async ({ page }) => {
+  await newAssessment(page).click();
+  await expect(page).toHaveURL(/\/assignments\/new\?course=sci8$/);
   await expect(page.getByLabel('Assignment Title')).toHaveValue('');
-  expect(asks).toContain('course=sci8');
 });
 
 test('is one row, and nothing in it moves between the views or as Show is pressed (B18)', async ({ page }) => {

@@ -33,7 +33,8 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -42,6 +43,18 @@ button {
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+/* What is pressed dims while it is held, whatever its fill, and comes back as it is let go. A part with a press of its own
+   (ui/Button.module.css, ui/Segments.module.css, the level bars) adds to it. */
+:where(button, [role='menuitem'], [role='option'], [role='tab'], summary) {
+  transition: opacity var(--duration-micro) var(--ease-out);
+}
+
+:where(button, [role='menuitem'], [role='option'], [role='tab'], summary):active:where(
+    :not(:disabled, [aria-disabled='true'])
+  ) {
+  opacity: 0.7;
 }
 
 a {
@@ -83,4 +96,19 @@ a {
   --level: var(--mark-4);
   --level-soft: var(--mark-4-soft);
   --level-words: var(--mark-4-words);
+}
+
+/* High Contrast takes away the fill that shows what is chosen, so a line under its words does. The keyboard's is round it.
+   A path's last step is not a choice, and is plain words. */
+@media (forced-colors: active) {
+  [role='tab'][aria-selected='true'],
+  :is(a, button)[aria-current] {
+    text-decoration: underline 2px Highlight;
+    text-underline-offset: 4px;
+  }
+
+  /* A see-through edge would be drawn, on every tab. */
+  [role='tab'][aria-selected='false'] {
+    border-style: none;
+  }
 }

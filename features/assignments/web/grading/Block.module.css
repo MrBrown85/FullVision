@@ -1,0 +1,155 @@
+.block {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+/* A wide grey band says plainly where one student ends and the next begins. */
+.block + .block {
+  border-top: 8px solid var(--surface-2);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.name {
+  font-size: 1.3125rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.mark {
+  color: var(--text-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.mark[data-draft] {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius);
+  background: var(--demo-pill-bg);
+  color: var(--demo-pill-text);
+}
+
+.separate {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.note {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.link {
+  color: var(--link);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.work {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  color: var(--link);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.work:hover {
+  background: var(--overlay-hover);
+}
+
+.fill {
+  margin-left: auto;
+}
+
+.members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border-radius: 10px;
+  background: var(--overlay-hover);
+}
+
+.memberName {
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+
+.rows,
+.split {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.rows,
+.foot {
+  padding-left: var(--space-5);
+}
+
+.extra {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider-subtle);
+}
+
+.split {
+  padding: var(--space-3);
+  border-radius: 10px;
+  background: var(--overlay-hover);
+}
+
+.splitName {
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.waits {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+
+.foot {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+/* As wide for Return as for Returning…, and there for neither. */
+.return {
+  display: flex;
+  flex: 0 0 8.5rem;
+  align-items: center;
+  justify-content: flex-end;
+  height: 36px;
+  outline: none;
+}
+
+.returnButton {
+  composes: main from '../../../../ui/Button.module.css';
+  gap: 6px;
+}

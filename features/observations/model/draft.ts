@@ -1,6 +1,7 @@
 // A half-written note: what it holds, where it waits, and what typing, picking and adding do to it. The web's hook
 // (web/useNote.ts) and the Mac both ask here, so a note is kept and sent the same way on each.
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { assessmentIdNow, studentIdNow } from '../../../data-api/ids.ts';
 import type { Added, NewStarter } from '../../../data-api/observations.ts';
 import { addObservation, addStarter, addTag, readStarters, readTags } from '../../../data-api/observations.ts';
 import type { Student } from '../../../data-api/students.ts';
@@ -38,24 +39,54 @@ export interface Written {
   readonly caret: number | null;
 }
 
+const subjectNow = (about: Subject): Subject => ({
+  ...about,
+  studentIds: about.studentIds.map(studentIdNow),
+  workId: about.workId && assessmentIdNow(about.workId),
+});
+
+/** The same draft, once the server has named a student or the work it was begun on. */
+export const draftNow = (draft: Draft): Draft => ({
+  ...draft,
+  about: subjectNow(draft.about),
+  note: { ...draft.note, assessmentId: draft.note.assessmentId && assessmentIdNow(draft.note.assessmentId) },
+  studentIds: joined(draft.studentIds.map(studentIdNow), []),
+});
+
 /** A half-written note waits by the student it is about or, begun from a list, by the work. */
-export const keyOf = (about: Subject): string =>
-  [about.classId, about.canChange ? 'list' : about.studentIds[0], about.workId].join('|');
+export function keyOf(about: Subject): string {
+  const { classId, canChange, studentIds, workId } = subjectNow(about);
+  return [classId, canChange ? 'list' : studentIds[0], workId].join('|');
+}
 
 /** The box as it opens: blank, or all of what waited. Of a list that has changed since, those taken off stay off, and
     those added stay. */
 export function openDraft(about: Subject, kept: Draft | null): Draft {
   if (!kept) return { about, text: '', note: blankNote(about.workId), studentIds: about.studentIds };
-  const [was, now] = [kept.about.studentIds, kept.studentIds];
+  const last = draftNow(kept);
+  const [was, now] = [last.about.studentIds, last.studentIds];
   const stay = about.studentIds.filter(id => now.includes(id) || !was.includes(id));
   return {
-    ...kept,
+    ...last,
     about,
     studentIds: joined(
       stay,
       now.filter(id => !was.includes(id)),
     ),
   };
+}
+
+/** With the students just pressed in the class list, which the box takes from it: `was` is who was picked there before.
+    Those added in the box stay when Shift adds one more. */
+export function pickedInto(
+  draft: Draft,
+  picked: readonly StudentId[],
+  was: readonly StudentId[],
+  isAdding: boolean,
+): Draft {
+  const own = draft.studentIds.filter(id => !was.includes(id) && !picked.includes(id));
+  const studentIds = isAdding ? [...picked, ...own] : picked;
+  return { ...draft, about: { ...draft.about, studentIds: picked }, studentIds };
 }
 
 /** Whether closing the box would lose anything. */
@@ -152,8 +183,9 @@ export interface Sent {
 
 /** Adds it, one observation for each student. With no words, a flag already `offered` stays on offer. */
 export function draftAdded(draft: Draft, offered: readonly Student[], door: DraftDoor = DOOR): Sent {
-  const { text, ...picks } = parsed(draft.text, tagsFor(draft, door), namedFor(draft, door));
-  const full = { ...withAll(draft, picks), text };
+  const now = draftNow(draft);
+  const { text, ...picks } = parsed(now.text, tagsFor(now, door), namedFor(now, door));
+  const full = { ...withAll(now, picks), text };
   const { about, note, studentIds } = full;
   if (!text && offered.length) return { draft: full, added: null, toFlag: offered };
   if (!studentIds.length) return { draft: full, added: null, toFlag: [] };

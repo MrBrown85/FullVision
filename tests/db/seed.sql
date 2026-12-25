@@ -25,6 +25,7 @@ declare
     sub uuid; sf uuid; card uuid; rr uuid; sc uuid; nt uuid; ds uuid; fr uuid;
     a_grp uuid := gen_random_uuid();
     r_grp uuid := gen_random_uuid();
+    r_gone uuid;
     hex64 text := encode(sha256(convert_to(p_mark, 'utf8')), 'hex');
 begin
     insert into auth.users (id, email) values (p_uid, p_email);
@@ -62,6 +63,11 @@ begin
     a_prof := public.create_assessment(c, p_mark || ' Skill', cat, p_tag_ids => array[tg]);
     a_rub := public.create_assessment(c, p_mark || ' Lab', cat, p_rubric_id => rub, p_tag_ids => array[tg]);
     a_dib := public.create_assessment(c, p_mark || ' Reading', p_score_mode => 'dibels');
+    -- A rubric in Recently Deleted, with what its assessment lost.
+    r_gone := public.upsert_rubric(null, c, p_mark || ' Deleted Rubric',
+             jsonb_build_array(jsonb_build_object('name', p_mark || ' Criterion')), null, gen_random_uuid());
+    perform public.create_assessment(c, p_mark || ' Essay', cat, p_rubric_id => r_gone);
+    perform public.delete_rubric(r_gone, gen_random_uuid(), 0);
 
     perform public.upsert_score(e1, a_pts, 8, null);
     perform public.upsert_score(e1, a_pts, 9, null);
@@ -315,7 +321,7 @@ begin
 
     return _ids || jsonb_build_object(
         'course', c, 'subject', subj, 'student', st1, 'student2', st2, 'enrollment', e1, 'enrollment2', e2,
-        'category', cat, 'module', md, 'competency_group', cg, 'section', sec, 'tag', tg, 'rubric', rub,
+        'category', cat, 'module', md, 'competency_group', cg, 'section', sec, 'tag', tg, 'rubric', rub, 'rubric_deleted', r_gone,
         'criterion', crit, 'criterion_check', chk, 'assessment', a_pts, 'assessment_prof', a_prof,
         'assessment_rubric', a_rub, 'assessment_dibels', a_dib, 'score', sc, 'custom_tag', ctag,
         'observation_template', otpl, 'observation', obs, 'observation_follow_up', fup, 'term_rating', tr, 'note', nt, 'guardian', gu,

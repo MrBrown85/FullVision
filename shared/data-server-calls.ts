@@ -3,6 +3,7 @@
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { _idempotencyKey, uid } from './data-utilities.ts';
 import { _onlyOwnReturnSettings } from './data-draft-returned.ts';
+import { isClassGone } from './gone-classes.ts';
 import { _saveProblemChanged } from './data-state.ts';
 import { _trackWriteSync, consumeLongFormSessionExpired, isLongFormAuthContextActive } from './data-sync-status.ts';
 import { _noteOutboxSend } from './data-server-changes.ts';
@@ -47,6 +48,26 @@ export interface RpcCallOptions {
 interface SettledCoursePatch {
   params?: unknown;
   answer?: unknown;
+}
+
+/* The server's own answer about a class that is gone, given without asking it: a page still open on the class (a timer,
+   a read that was on its way) gets the refusal it would have got. Null for a write, and for any class in the class list. */
+function _goneClassAnswer(sb: FvSupabase, name: string, params: object | null | undefined) {
+  const cid = params && 'p_course_id' in params ? params.p_course_id : null;
+  if (typeof cid !== 'string' || !isClassGone(sb, cid) || COURSES[cid] || !_isReadRpc(name)) return null;
+  return { data: null, error: { code: 'P0002', message: 'course not found' } as RpcError };
+}
+
+/* One request. A class deleted while it was out has its answer dropped. */
+async function _askServer<N extends RpcName>(sb: FvSupabase, name: N, params: RpcCallArgs<N>) {
+  const gone = _goneClassAnswer(sb, name, params);
+  if (gone) return gone;
+  try {
+    const res = await sb.rpc(name, params);
+    return _goneClassAnswer(sb, name, params) || res;
+  } catch (err) {
+    return { data: null, error: err as RpcError };
+  }
 }
 
 export async function _callRpcWithAuthGuard<N extends RpcName>(
@@ -101,14 +122,7 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
     return _queueLongFormSessionRetry(name, params, options, { message: 'idle_timeout', status: 401 });
   }
 
-  async function execRpc() {
-    try {
-      return await (sb as FvSupabase).rpc(name, params);
-    } catch (err) {
-      return { data: null, error: err as RpcError };
-    }
-  }
-
+  const execRpc = () => _askServer(sb as FvSupabase, name, params);
   var res = await execRpc();
   if (hold) await hold;
   if (res && res.error && _isSessionExpiredRpcError(res.error)) {

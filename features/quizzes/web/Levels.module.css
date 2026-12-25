@@ -1,0 +1,49 @@
+.levels {
+  display: flex;
+  gap: 2px;
+  max-width: 520px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--seg-track);
+}
+
+.levels button {
+  flex: 1 1 0;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  border: 1.5px solid transparent;
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.levels button:hover {
+  background: var(--overlay-hover);
+}
+
+.levels button[data-on='saved'] {
+  background: var(--level);
+  color: var(--on-mark);
+  font-weight: 700;
+}
+
+.levels button[data-on='suggested'] {
+  border: 1.5px dashed var(--level-words);
+  background: var(--surface);
+  color: var(--level-words);
+  font-weight: 600;
+}
+
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (forced-colors: active) {
+  .levels button[data-on='saved'] {
+    border-color: Highlight;
+  }
+}

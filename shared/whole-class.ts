@@ -5,7 +5,7 @@
 import { ClassCopies } from './class-copies.ts';
 import { ensureClassFresh } from './data-class-bundle.ts';
 import { courseLoadFailed, loadClass } from './data-class-loading.ts';
-import { _olderObservationsLoading } from './data-observations.ts';
+import { _olderObservationsLoading } from './older-observations.ts';
 
 /* With marks still to send, the check waits until they are sent. */
 const LONGEST_CHECK_MS = 15000;

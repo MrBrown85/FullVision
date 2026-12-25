@@ -1,0 +1,65 @@
+import { expect, it } from 'vitest';
+import type { StudentRow } from '../../../data-api/classStudents.ts';
+import { toStudentId } from '../../../data-api/ids.ts';
+import { countPlan, planImport, wantedOf } from '../model/importPlan.ts';
+import { rowsIn } from '../model/listCells.ts';
+import { readColumns } from '../model/listColumns.ts';
+
+const row = (firstName: string, lastName: string, number: string, pronouns = ''): StudentRow => ({
+  id: toStudentId(firstName),
+  key: firstName,
+  fullName: `${firstName} ${lastName}`,
+  lastName,
+  firstName,
+  preferred: '',
+  pronouns,
+  number,
+  born: '2012-01-01',
+  designations: [],
+  ell: false,
+});
+const roster = [row('Rowan', 'Fairweather', '11', 'they/them'), row('Kit', 'Marsh', '12'), row('Amara', 'Osei', '13')];
+const plan = (file: string, ticks = new Map<string, boolean>(), fixes = new Map()) =>
+  planImport(readColumns(rowsIn(file)), fixes, { roster, withdrawn: [] }, ticks, new Map());
+
+it('matches by number, then by name, and never offers to withdraw by itself (G15, G16, G18)', () => {
+  const read = plan('Student Number,First Name,Last Name\n11,Ro,Fairweather\n,Kit,Marsh\n99,Priya,Kaur\n');
+  expect(read.renamed.map(({ row: { firstName }, student }) => [firstName, student.firstName])).toEqual([
+    ['Rowan', 'Ro'],
+  ]);
+  expect(read.added.map(({ student }) => student.firstName)).toEqual(['Priya']);
+  expect(read.missing.map(({ row: { firstName }, isOn }) => [firstName, isOn])).toEqual([['Amara', false]]);
+  expect(countPlan(read)).toEqual({ added: 1, renamed: 1, updated: 0, withdrawn: 0, returned: 0 });
+  expect(wantedOf(read).withdrawn).toEqual([]);
+});
+
+it('clears nothing with a blank, and keeps pronouns on file over a Gender column (F20, G17)', () => {
+  const read = plan('Name,Gender,DOB,Designations\nRowan Fairweather,F,,P\nKit Marsh,M,,\n');
+  expect(wantedOf(read).changed).toEqual([
+    { id: 'Rowan', details: {}, codes: ['P'] },
+    { id: 'Kit', details: { pronouns: 'he/him' }, codes: [] },
+  ]);
+});
+
+it('saves only what is ticked, and gives a repeated number to its first row (G12, G19)', () => {
+  const file = 'Student Number,Name\n70,Priya Kaur\n70,Leo Martin\n';
+  const read = plan(file, new Map([['added-2', false]]));
+  expect(wantedOf(read).added.map(({ firstName, number }) => [firstName, number])).toEqual([['Leo', '']]);
+  const fixed = plan(file, new Map(), new Map([[3, { number: '71' }]]));
+  expect(fixed.troubles).toEqual([]);
+  expect(wantedOf(fixed).added.map(({ number }) => number)).toEqual(['70', '71']);
+});
+
+it('leaves a row with no name out until one is typed (G13)', () => {
+  const file = 'Name,Student Number\n,55\n';
+  expect(plan(file)).toMatchObject({ added: [], unnamed: [{ line: 2, cells: ['55'] }] });
+  expect(plan(file, new Map(), new Map([[2, { name: 'Kaur, Priya' }]])).added[0]?.student.firstName).toBe('Priya');
+});
+
+it('keeps two students of one name apart by their numbers, so neither takes the other’s record (G15)', () => {
+  const read = plan('Student Number,Name\n21,Kit Marsh\n12,Kit Marsh\n');
+  expect(read.updated).toEqual([]);
+  expect(wantedOf(read).added.map(({ firstName, number }) => [firstName, number])).toEqual([['Kit', '21']]);
+  // The same student listed again, with no number, is not another.
+  expect(wantedOf(plan('Student Number,Name\n12,Kit Marsh\n,Kit Marsh\n')).added).toEqual([]);
+});

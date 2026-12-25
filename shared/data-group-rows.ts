@@ -128,13 +128,10 @@ export function _groupGradeKey(
     return e && e.assessmentId === aid;
   });
   if (!skip) {
-    return JSON.stringify(
-      mine
-        .map(function (e) {
-          return [e.tagId, e.score, e.mod || 0, e.note || '', e.critNote || '', e.critBeyond || ''];
-        })
-        .sort(),
-    );
+    // The Overall Comment is one comment, on whichever rows hold it: an undo puts it on them all.
+    const notes = new Set(mine.map(e => e.note || '').filter(Boolean));
+    const rows = mine.map(e => [e.tagId, e.score, e.mod || 0, e.critNote || '', e.critBeyond || '']);
+    return JSON.stringify([rows.sort(), [...notes].sort()]);
   }
   var noted = mine.find(function (e) {
     return !!e.note;

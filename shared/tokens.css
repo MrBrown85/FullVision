@@ -200,6 +200,19 @@
   --red-text: #c62828;
   --said: #e8f1ff;
   --said-text: #0058d0;
+  /* The eleven boxes of Write Comments, by what each holds: the same in light and dark, with white on them
+     (teacher/report-wc-parts.ts has today's page's). */
+  --part-grade: #0066cc;
+  --part-best: #a8690a;
+  --part-strength: #2e7d4f;
+  --part-habits: #6b4fbb;
+  --part-attendance: #3f6fb5;
+  --part-voice: #b83a72;
+  --part-observations: #44546a;
+  --part-missing: #a35f00;
+  --part-next: #0f7b83;
+  --part-class: #5b5b60;
+  --part-yours: #44546a;
 
   /* Z-index scale — use these instead of magic numbers */
   --z-navbar: 50; /* fixed nav bars */
@@ -418,6 +431,7 @@
     --mark-3-words: #82c487;
     --mark-4-words: #78b8c6;
     --mark-late: #e5bc72;
+    --mark-separate: #98989d;
     --on-mark: #1d1d1f;
     --focus-banner-bg: rgba(10, 132, 255, 0.12);
     --focus-banner-border: rgba(10, 132, 255, 0.25);

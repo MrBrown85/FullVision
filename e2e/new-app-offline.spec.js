@@ -108,7 +108,8 @@ test('a page left open moves to the new release once it is out of sight', async 
   await show(page, 'hidden');
   await expect.poll(() => isNew(page).catch(() => false)).toBe(true);
   await expect(roster(page)).toHaveCount(27);
-  await expect(page).toHaveURL(server.site + '/reports');
+  // Reporting adds the class, the tab and the student to its address.
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/reports');
 });
 
 test('it stays while something would be lost, and moves after', async ({ page }) => {

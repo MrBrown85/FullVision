@@ -9,7 +9,7 @@ import { appScript } from './helpers/app-source.js';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { readAssessments } from '../data-api/assessments.ts';
 import { setComment } from '../data-api/marks.ts';
-import { readToReturn, returnGrades, takeBackGrades } from '../data-api/returns.ts';
+import { readReturnState, readToReturn, returnGrades, takeBackGrades } from '../data-api/returns.ts';
 import { readStudents } from '../data-api/students.ts';
 import { typeRowLevel } from '../data-api/typed.ts';
 import { undoLast } from '../data-api/undo.ts';
@@ -227,4 +227,33 @@ it('answers as the rules do after each change, here and on another device', asyn
     rows({ is_draft: true }); // left from before
   });
   expect([theirs['a draft again'][0], theirs['grades no longer held'][0]]).toEqual([true, false]);
+});
+
+it('says a grade returned in the evening went back that day, not the next one', () => {
+  saveCourseConfig(cid, { ...getCourseConfig(cid), return_grades: 'on_return' });
+  const all = structuredClone(getGradeReturns(cid));
+  all[piece] = { ...all[piece], [elsewhere]: { is_draft: false, returned_at: '2026-11-03T04:30:00Z' } }; // 8:30 pm in BC
+  _persistLoadedField(cid, 'gradeReturns', all);
+  _invalidateAndRerender();
+  expect(readReturnState(cid, elsewhere, piece)).toMatchObject({ stands: 'returned', day: 'Nov 2' });
+});
+
+it('gives an evening’s work and an evening’s question the class’s own day, not the next one', () => {
+  const evening = '2026-11-03T04:30:00Z'; // 8:30 pm on November 2 in BC
+  setCourseSendWork(cid, { send_work: true });
+  let sent;
+  onAnotherDevice('gb-student-work-', kept => {
+    sent = kept.submissions.find(s => s.state === 'sent' && !s.on_paper && pieces.includes(s.assessment_id));
+    sent.sent_at = evening;
+  });
+  const { enrollment_id: sid, assessment_id: aid } = sent;
+  onAnotherDevice('gb-student-feedback-', kept => {
+    const asked = { id: 'late', assessment_id: aid, enrollment_id: sid, sent_at: evening };
+    kept.reflections[aid] = {
+      ...kept.reflections[aid],
+      [sid]: { ...asked, makes_sense: 'not_sure', question: 'Why?' },
+    };
+  });
+  const { cameIn, asked } = readCellWaiting(cid, sid, aid);
+  expect([cameIn.day, asked]).toEqual(['Nov 2', 'Nov 2']);
 });

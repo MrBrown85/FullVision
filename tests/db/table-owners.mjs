@@ -93,6 +93,7 @@ export const OWNERS = {
   'public.revision_request': 'rls_test.of_course(t.course_id)',
   'public.rubric': 'rls_test.of_course(t.course_id)',
   'public.rubric_check_score': 'rls_test.of_enrollment(t.enrollment_id)',
+  'public.rubric_deleted_mark': 'rls_test.of_rubric(t.rubric_id)',
   'public.rubric_print': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.rubric_score': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.rubric_tag': 'rls_test.of_rubric(t.rubric_id)',

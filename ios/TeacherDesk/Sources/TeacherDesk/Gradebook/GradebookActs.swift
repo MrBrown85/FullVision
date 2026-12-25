@@ -5,6 +5,10 @@ import TeacherKit
 struct OpenBox: Equatable {
   let at: ScoreAt
   let box: Rules.Box
+  /// What was typed in it and couldn't be saved: it opens again on that.
+  var unsaved: String?
+  /// How many times that has happened, so it opens afresh each time.
+  var failures = 0
 }
 
 /// What is said beside a cell.
@@ -38,14 +42,14 @@ extension GradebookModel {
     if said?.isRefusal != true { said = nil }
   }
 
-  /// Says a few words beside a cell. A refusal goes by itself after six seconds, as on the web (web/useTip.ts).
+  /// Says a few words beside a cell. A refusal goes by itself after `saysFor`.
   func say(_ words: String, at score: ScoreAt, isRefusal: Bool) {
     let saying = CellSaid(words: words, at: score, isRefusal: isRefusal)
     said = saying
     quieting?.cancel()
     guard isRefusal else { return }
-    quieting = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(6))
+    quieting = Task { [weak self, saysFor] in
+      try? await Task.sleep(for: saysFor)
       if !Task.isCancelled, self?.said == saying { self?.said = nil }
     }
   }
@@ -58,12 +62,17 @@ extension GradebookModel {
         isTypingDown = false
         return said != nil ? (said = nil) : (chosen = nil)
       }
-      if isTypingDown, key == "Enter" || key == " ", let next = await below(place, on: shown) {
+      guard case .score(let at)? = chosen, let view = choices?.view else { return }
+      if key == "Enter" || key == " " {
+        // Typing down a column goes on past a score that can't be typed, unless its work is the Grader's.
+        let edit = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: nil)
+        guard isTypingDown, let edit, !edit.opensGrader else { return grade(at) }
+        guard let next = await below(place, on: shown) else { return isTypingDown = false }
         return await goDown(to: next)
       }
-      guard case .score(let at)? = chosen, let view = choices?.view,
+      guard
         let pressed = try? await desk.door.rules.keyPressed(view, cell: at.cell, rowId: at.rowId, key: key)
-      else { return }
+      else { return say(Rules.GradebookLabels.notSavedTip, at: at, isRefusal: true) }
       await took(pressed, at, on: shown)
     }
   }
@@ -72,6 +81,7 @@ extension GradebookModel {
   /// Below is as the key found the sheet: what it saved may since have taken this student off the page.
   func took(_ pressed: Rules.Pressed, _ at: ScoreAt, on shown: GridShown) async {
     guard pressed.isTaken else { return }
+    if pressed.opensGrader { grade(at) }
     if !pressed.words.isEmpty { say(pressed.words, at: at, isRefusal: pressed.isRefusal) }
     if let box = pressed.box { self.box = OpenBox(at: at, box: box) }
     if pressed.goesDown {
@@ -99,8 +109,11 @@ extension GradebookModel {
       }
       var words = ""
       if left?.saves ?? (key != "Escape") {
-        words =
-          (try? await rules.boxDone(open.at.cell, text: text, isTyped: isTyped, scoring: open.box.scoring)) ?? ""
+        do {
+          words = try await rules.boxDone(open.at.cell, text: text, isTyped: isTyped, scoring: open.box.scoring)
+        } catch {
+          return couldNotSave(text, isTyped: isTyped, from: open)
+        }
       }
       if let left, let next = left.place.flatMap(shown.chosen(at:)) {
         isTypingDown ? await goDown(to: next) : await went(on: next, opens: left.opensNext)
@@ -111,6 +124,17 @@ extension GradebookModel {
       // to the next student by the time it is read.
       if !words.isEmpty { say(words, at: open.at, isRefusal: true) }
     }
+  }
+
+  /// The box is open again on what was typed in it, and says so. One whose student has left the page only says so.
+  private func couldNotSave(_ text: String, isTyped: Bool, from open: OpenBox) {
+    isTypingDown = false
+    guard isTyped else { return }
+    if let place = shown?.place(of: .score(open.at)), let cell = shown?.chosen(at: place) {
+      go(to: cell)
+      box = OpenBox(at: open.at, box: open.box, unsaved: text, failures: open.failures + 1)
+    }
+    say(Rules.GradebookLabels.notSavedTip, at: open.at, isRefusal: true)
   }
 
   /// Going on from a box in Scores opens the next one, where it takes a typed score.
@@ -197,12 +221,12 @@ extension GradebookModel {
 
   // MARK: Undo
 
-  /// Shows what was done, with its Undo, for ten seconds (ui/UndoMessage.tsx).
+  /// Shows what was done, with its Undo, for as long as `tellsFor`.
   func tell(_ told: Rules.Told, undo: (@MainActor () async -> Void)? = nil) {
     (self.told, undoTold) = (told, undo)
     forgetting?.cancel()
-    forgetting = Task { [weak self] in
-      try? await Task.sleep(for: .seconds(10))
+    forgetting = Task { [weak self, tellsFor] in
+      try? await Task.sleep(for: tellsFor)
       if !Task.isCancelled, self?.told == told { self?.told = nil }
     }
   }
@@ -219,16 +243,16 @@ extension GradebookModel {
 
   /// ⌘Z: the last change to this class's scores.
   func undo() {
-    inTurn { [self] in
-      guard let classId = desk.classId, box == nil else { return }
+    inTurn { [self, asked = desk.classId] in
+      guard let classId = desk.classId, classId == asked, box == nil else { return }
       if let undone = try? await desk.door.undoLast(classId) { show(undone) }
     }
   }
 
   /// ⌘⇧Z: does again what the last ⌘Z took back.
   func redo() {
-    inTurn { [self] in
-      guard let classId = desk.classId, box == nil else { return }
+    inTurn { [self, asked = desk.classId] in
+      guard let classId = desk.classId, classId == asked, box == nil else { return }
       if let redone = try? await desk.door.redoLast(classId) { show(redone) }
     }
   }

@@ -37,7 +37,7 @@
 .draft {
   width: 22px;
   height: 14px;
-  border: 1.5px dashed var(--mark-3);
+  border: 1.5px dashed var(--mark-3-words);
   border-radius: 4px;
 }
 
@@ -45,5 +45,13 @@
   .key {
     gap: var(--space-1) var(--space-3);
     padding-top: var(--space-1);
+  }
+}
+
+/* No score has its level's colour here, so there is none to explain. */
+@media (forced-colors: active) {
+  .entry[data-mark^='level'],
+  .gap {
+    display: none;
   }
 }

@@ -7,7 +7,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
-  color: var(--text-2);
+  color: var(--text);
   font-size: var(--text-sm);
   line-height: normal;
   white-space: nowrap;
@@ -26,6 +26,25 @@
   flex: none;
 }
 
+.more {
+  composes: more from './Button.module.css';
+}
+
+.joined {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: var(--control-h);
+  margin-left: 1px;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.joined:hover {
+  background: var(--btn-hover-blue);
+}
+
 .menu {
   min-width: 120px;
   padding: var(--space-1);
@@ -33,6 +52,8 @@
   border-radius: 8px;
   background: var(--surface);
   box-shadow: var(--shadow-md);
+  /* One too tall for its place scrolls. Spilling over its own button, it took the press that opened it as a choice. */
+  overflow-y: auto;
 }
 
 .list {
@@ -52,6 +73,12 @@
 
 .action[data-focused] {
   background: var(--overlay-hover);
+}
+
+/* As every button that is off. */
+.action[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .action[data-danger] {
@@ -84,8 +111,31 @@
 }
 
 .note {
+  display: block;
   grid-column: 1 / -1;
+  max-width: 260px;
+  margin-top: 2px;
   color: var(--text-2);
   font-size: var(--text-xs);
   font-weight: 400;
+  white-space: normal;
+}
+
+.named {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.parting {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--border);
+}
+
+.foot {
+  max-width: 240px;
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  color: var(--text-2);
+  font-size: var(--text-xs);
 }

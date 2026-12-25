@@ -6,33 +6,31 @@ import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
 import type { SchoolClass, Term } from './classes.ts';
 import { readTerms } from './classes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import './layer.ts';
+import { passOn } from './passOn.ts';
 import {
   assessmentCellValue,
   classColumnAverage,
   classGradeSummary,
-  courseBlockLabel,
   courseGradeMode,
-  COURSES,
   formatColumnAverageLevel,
   formatLevelAs,
-  formatPoints,
   formatPointsPercent,
   getActiveTerm,
   getAssessmentOverallScore,
-  getConfig,
-  getReportingTerms,
-  getViewPref,
-  isCompletionScored,
-  isPointsScored,
   oneDecimal,
   pieceTotal,
-  reportingTermsSchoolMatch,
-  saveViewPref,
   setActiveTerm,
   studentGradeSummary,
   viewedReportTerm,
   wholePercent,
-} from './layer.ts';
+} from '../shared/calc.ts';
+import { formatPoints, isCompletionScored, isPointsScored } from '../shared/constants.ts';
+import { getConfig } from '../shared/data-course-list.ts';
+import { courseBlockLabel, getReportingTerms } from '../shared/data-courses-terms.ts';
+import { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
+import { COURSES } from '../shared/data.ts';
+import { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
 import { pieceOf } from './piece.ts';
 import type { Student } from './students.ts';
 import { everyone, readStudents } from './students.ts';
@@ -128,7 +126,8 @@ function asOf<T>(classId: ClassId, term: string, read: () => T): T {
   }
 }
 
-function headerOf(classId: ClassId): Pick<PrintedClass, 'school' | 'className' | 'block' | 'teacher'> {
+/** Who a printed page is from: a report's too. */
+export function headerOf(classId: ClassId): Pick<PrintedClass, 'school' | 'className' | 'block' | 'teacher'> {
   const row = fieldsOf(fieldsOf(COURSES)[classId]);
   const match = fieldsOf(reportingTermsSchoolMatch(getReportingTerms(classId)));
   return {
@@ -197,6 +196,7 @@ export function readKeptPrinting(classId: ClassId): KeptPrinting {
 }
 
 export function keepPrinting(classId: ClassId, choices: KeptPrinting): void {
+  passOn('keepPrinting', classId, choices);
   const { paper, size, students, sortBy, finalGrade, average, late } = choices;
   const [key, text] = [
     `${DEVICE_KEY}-${classId}`,

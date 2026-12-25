@@ -93,7 +93,7 @@ export const COPIES: CopyRow[] = [
   {
     part: 'bundle-meta',
     of: 'class',
-    load: 'written with each load of the class: owner, schema, settings, version, savedAt',
+    load: 'written with each load of the class: owner, schema, settings, version, savedAt, olderFrom',
     has: 'dirty, lastOpenedAt, and noSendUp: the lock a discarded save leaves until the class is read again',
   },
   { part: 'grade-returns', of: 'class', load: 'list_course_grade_returns' },
@@ -164,6 +164,8 @@ export const CACHED_PARTS_NAME = CACHED_CLASS_COPIES.join(',');
 const ONLY_HERE = [
   // Signed in: work on its way to the server, or that the server never gets.
   'gb-category-draft-', // categories changed and not yet saved
+  'gb-reflection-draft-', // a reflection half built (data-api/reflections.ts)
+  'gb-new-class', // a class half made in New Class (data-api/newClass.ts)
   'gb-quiz-unsent-', // a quiz save waiting to be sent
   'gb-quiz-pictures-', // a quiz's pictures waiting to upload
   'gb-bulletins-draft-', // a bulletin half written (teacher/bulletin-draft.ts)
@@ -312,6 +314,7 @@ const copyKey = (row: CopyRow) => 'gb-' + row.part + (row.of === 'class' ? '-' :
    removes them by these starts, after the class's copies. */
 export const CLASS_ONLY_HERE = [
   'gb-category-draft-',
+  'gb-reflection-draft-',
   'gb-student-cards-',
   // Per-student options on the Student Page (shared/data-reflect.js), kept on the device in Demo Mode.
   'gb-student-page-options-',

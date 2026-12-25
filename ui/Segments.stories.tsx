@@ -30,3 +30,22 @@ export const TogglesWithCounts: Story = {
     ],
   },
 };
+/** In less room than it takes. */
+export const OnTwoLines: Story = {
+  args: { ...TogglesWithCounts.args, wraps: true },
+  decorators: [Story => <div style={{ width: 200 }}>{Story()}</div>],
+};
+/** With none, the badge is hidden and keeps its room. */
+export const ACountOfNone: Story = {
+  args: {
+    label: 'Show',
+    kind: 'toggles',
+    chosen: 'all',
+    segments: [
+      { id: 'all', name: 'All' },
+      { id: 'concerns', name: 'Open Concerns', badge: { count: 0, look: 'amber', hidesNone: true } },
+    ],
+  },
+};
+export const Off: Story = { args: { kind: 'toggles', isOff: true } };
+export const Small: Story = { args: { kind: 'toggles', isSmall: true } };

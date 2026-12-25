@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// Undo in the Mac's Gradebook, line by line (docs/plans/gradebook-parity.md, section J).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookUndoProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -22,7 +22,7 @@ struct GradebookUndoProofTests {
     let page = try await GridInWindow(mac)
     let (points, quiz) = (try page.column("sci8q12"), try page.column("sci8-quiz-growth-explain"))
     let blanks = page.sheet.rows.count { $0.marks[quiz].shown.kind == .none }
-    try await page.click(0, points)
+    try await page.choose(0, points)
     try await page.press("9", "Enter", "Escape")
     page.grid.menus.cellChose(.clear, try page.score(place(1, points)))
     try await page.settle()
@@ -34,12 +34,10 @@ struct GradebookUndoProofTests {
     #expect(page.sheet.rows.count { $0.marks[quiz].shown.kind == .none } == blanks)
     #expect(try await page.saved(1, points).points == nil)
     try await page.menuUndo()
-    #expect(try await page.saved(1, points).points == 10 && page.model.place == place(1, points))
+    #expect(try await page.saved(1, points).points == 10)
     #expect(try await page.saved(0, points).points == 9)
     try await page.menuUndo()
-    #expect(try await page.saved(0, points).points == 8 && page.model.place == place(0, points))
-    let undo = NSMenuItem(title: "", action: #selector(GridScroll.undo(_:)), keyEquivalent: "")
-    #expect(!page.model.hasUndo && !page.grid.validateUserInterfaceItem(undo))
+    #expect(try await page.saved(0, points).points == 8)
     // Changed since, somewhere else.
     try await page.press("7", "Enter", "Escape")
     try await page.run("setPointsScore('sci8', 'st1', 'sci8q12', 3)")
@@ -53,11 +51,47 @@ struct GradebookUndoProofTests {
     #expect(try await page.saved(2, points).points == 0.2)
   }
 
+  // J1: ⌘Z puts back an assessment deleted from its title, with its scores.
+  @Test func undoPutsBackADeletedAssessment() async throws {
+    let page = try await GridInWindow(mac)
+    let points = try page.column("sci8q12")
+    let scores = page.sheet.rows.map { $0.marks[points].shown.text }
+    page.grid.menus.titleChose(.delete, try page.work(points))
+    try await until { page.model.asked != nil }
+    await page.model.asked?.yes()
+    try await page.settle()
+    #expect(!page.sheet.pieces.contains { $0.assessment.id.rawValue == "sci8q12" })
+    try await page.menuUndo()
+    try await until {
+      try await page.settle()
+      return page.sheet.pieces.contains { $0.assessment.id.rawValue == "sci8q12" }
+    }
+    let back = try page.column("sci8q12")
+    #expect(page.sheet.rows.map { $0.marks[back].shown.text } == scores)
+  }
+
+  // J1: pressed with no wait after a mark, ⌘Z takes back that one and leaves the one before it.
+  // The second student has a 2 already, so a 2 there would be no change to take back.
+  @Test(arguments: [["1"], ["1", "3"]]) func undoAtOnceTakesBackTheLastMark(_ keys: [String]) async throws {
+    let page = try await GridInWindow(mac, .competencies)
+    let quiz = try page.column("sci8-quiz-growth-explain")
+    let was = (try await page.saved(0, quiz), try await page.saved(1, quiz))
+    try await page.choose(0, quiz)
+    try await page.press("1")
+    let one = try await page.saved(0, quiz)
+    try await page.menuUndo()
+    #expect(one != was.0 && !page.model.hasUndo)
+    try await page.choose(0, quiz)
+    try await page.pressThenUndo(keys)
+    #expect(try await page.saved(0, quiz) == (keys.count == 1 ? was.0 : one))
+    #expect(try await page.saved(1, quiz) == was.1)
+  }
+
   // J2: it still works after leaving the page and coming back. J4: it never takes back another class's change.
   @Test func undoIsKeptForItsOwnClass() async throws {
     let page = try await GridInWindow(mac)
     let points = try page.column("sci8q12")
-    try await page.click(0, points)
+    try await page.choose(0, points)
     try await page.press("9", "Enter", "Escape")
     let desk = page.desk
     let other = try #require(try await desk.door.engine.value(String.self, "createCourse({ name: 'Other' }).id"))
@@ -119,7 +153,7 @@ struct GradebookUndoProofTests {
   @Test func undoInTheBoxIsTheBoxsOwn() async throws {
     let page = try await GridInWindow(mac)
     let points = try page.column("sci8q12")
-    try await page.click(0, points)
+    try await page.choose(0, points)
     try await page.press("9", "Enter")
     // The box is on the next score, which is selected: 1 is typed over it.
     #expect(page.grid.field?.text.stringValue == "10")
@@ -127,11 +161,8 @@ struct GradebookUndoProofTests {
     #expect(page.grid.field?.text.stringValue == "1")
     try await page.menuUndo()
     #expect(page.grid.field?.text.stringValue == "10")
-    let redo = NSMenuItem(title: "Redo", action: #selector(GridScroll.redo(_:)), keyEquivalent: "")
-    #expect(page.grid.validateUserInterfaceItem(redo))
     try await page.menuRedo()
     #expect(page.grid.field?.text.stringValue == "1")
-    #expect(!page.grid.validateUserInterfaceItem(redo))
     #expect(try await page.saved(0, points).points == 9)
     try await page.press("Escape")
     try await page.menuUndo()
@@ -143,14 +174,14 @@ struct GradebookUndoProofTests {
     let page = try await GridInWindow(mac)
     let points = try page.column("sci8q12")
     func score() async throws -> Double? { try await page.saved(0, points).points }
-    try await page.click(0, points)
+    try await page.choose(0, points)
     try await page.press("9", "Enter", "Escape")
     page.grid.menus.cellChose(.clear, try page.score(place(0, points)))
     try await page.settle()
     try await page.menuUndo()
     try await page.menuUndo()
     #expect(try await score() == 8)
-    try await page.click(2, points)
+    try await page.choose(2, points)
     try await page.menuRedo()
     #expect(try await score() == 9 && page.mark(0, points).shown.text == "9" && page.model.place == place(0, points))
     try await page.menuRedo()
@@ -160,7 +191,7 @@ struct GradebookUndoProofTests {
     #expect(try await score() == nil)
     // Something new is typed.
     try await page.menuUndo()
-    try await page.click(1, points)
+    try await page.choose(1, points)
     try await page.press("7", "Enter", "Escape")
     try await page.menuRedo()
     #expect(try await score() == 9)

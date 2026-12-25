@@ -1,0 +1,37 @@
+{
+  "proofs": {
+    "Clear Score clears both of a pair after ⌘Z took Missing off, with the Overall Comment on one row or on both": {
+      "commit": "9470cdb30",
+      "date": "2026-12-25",
+      "failure": "expected [ [ [ [], [] ], [] ], …(1) ] to deeply equal [ [ [ [], [] ], [] ], …(1) ]",
+      "fault": {
+        "find": "e.mod || 0, e.critNote || '', e.critBeyond || '']);",
+        "replace": "e.mod || 0, e.note || '', e.critNote || '', e.critBeyond || '']);"
+      },
+      "line": 133,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/data-group-rows.ts",
+      "sourceHash": "267b01d6892d9453",
+      "testHash": "3f1cbe54ff783e0e",
+      "why": "A pair is split without a word, and the partner keeps a score that was cleared"
+    },
+    "Clear Score leaves a partner whose Overall Comment is another their own grade": {
+      "commit": "9470cdb30",
+      "date": "2026-12-25",
+      "failure": "expected [ [ [], [] ], [ [], [] ] ] to deeply equal [ [ [], [ 2, 2 ] ], [ [], [ 2, 2 ] ] ]",
+      "fault": {
+        "find": "[...notes].sort()",
+        "replace": "[]"
+      },
+      "line": 134,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/data-group-rows.ts",
+      "sourceHash": "267b01d6892d9453",
+      "testHash": "3f1cbe54ff783e0e",
+      "why": "A partner's own grade is cleared with the other's"
+    }
+  },
+  "test": "tests/gradebook-odd-marks.test.js"
+}

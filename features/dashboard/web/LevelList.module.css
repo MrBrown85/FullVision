@@ -1,0 +1,75 @@
+.list {
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  border: 1px solid var(--divider-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+}
+
+.inside {
+  outline: none;
+}
+
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+}
+
+.next {
+  line-height: 1.4;
+}
+
+.next b {
+  font-weight: 600;
+}
+
+.students {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.student {
+  padding: 3px var(--space-2);
+  border-radius: 6px;
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+  font-weight: 600;
+}
+
+.student[data-level='2'] {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+
+.student[data-level='3'] {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+
+.student[data-level='4'] {
+  background: var(--score-4-bg);
+  color: var(--score-4-text);
+}
+
+.student:hover,
+.all:hover {
+  text-decoration: underline;
+}
+
+.all {
+  color: var(--link);
+  font-weight: 600;
+}

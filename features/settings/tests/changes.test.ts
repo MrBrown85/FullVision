@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import type { AccountRefusal } from '../../../data-api/accountChanges.ts';
 import { changeEmail, changeName, changePassword, changeTyped } from '../model/changes.ts';
 
-const server = vi.hoisted(() => ({ refusal: null as AccountRefusal | null, asked: [] as string[][] }));
+const server = vi.hoisted((): { refusal: AccountRefusal | null; asked: string[][] } => ({ refusal: null, asked: [] }));
 vi.mock('../../../data-api/accountChanges.ts', () => {
   const save = async (...asks: string[]) => {
     server.asked.push(asks);

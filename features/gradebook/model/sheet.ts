@@ -3,7 +3,7 @@
 // rest. The web page reads the same things a cell at a time (web/useGradebook.ts).
 import type { Assessment, Category } from '../../../data-api/assessments.ts';
 import { readAssessments, readCategories } from '../../../data-api/assessments.ts';
-import { readClassProblem, readTermShown, showTerm } from '../../../data-api/classes.ts';
+import { readClassProblem, readClassState, readTermShown, showTerm, showYear } from '../../../data-api/classes.ts';
 import type { Column } from '../../../data-api/columns.ts';
 import { readColumns } from '../../../data-api/columns.ts';
 import type { RubricColumns } from '../../../data-api/gradebook.ts';
@@ -16,6 +16,7 @@ import { readClassAverage, readClassOverall, readOverall, readRowAverage } from 
 import { readToReturn } from '../../../data-api/returns.ts';
 import type { PointsShown, RowShown } from '../../../data-api/rowGrades.ts';
 import { readPointsShown, readRowShown } from '../../../data-api/rowGrades.ts';
+import { canTryAgain } from '../../../data-api/saving.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { CellWaiting } from '../../../data-api/waiting.ts';
@@ -26,7 +27,7 @@ import { headingBadges, NEEDS_CATEGORY, NEEDS_CATEGORY_TIP, titleLine } from './
 import type { EmptyPage } from './emptyPage.ts';
 import { emptyPage } from './emptyPage.ts';
 import type { Filters } from './filters.ts';
-import { filteredWork, NO_FILTERS, shownAssessments, shownStudents } from './filters.ts';
+import { filteredWork, filtersNow, NO_FILTERS, shownAssessments, shownStudents } from './filters.ts';
 import type { GridColumn, Group, View } from './gridColumns.ts';
 import { competencyGroups, longReadings, scoreColumns } from './gridColumns.ts';
 import type { KeyEntry } from './key.ts';
@@ -50,7 +51,9 @@ const DOOR = {
   readWaiting,
   takesRevisions,
   readOverall,
+  canTryAgain,
   readClassProblem,
+  readClassState,
   readClassOverall,
   readClassAverage,
   readRowAverage,
@@ -266,10 +269,10 @@ function groupsOf(
   classId: ClassId,
   assessments: readonly Assessment[],
   students: readonly Student[],
-  choices: Choices,
+  { view, filters }: Pick<Choices, 'view' | 'filters'>,
   door: Reads,
 ): readonly Group[] {
-  if (choices.view === 'scores') {
+  if (view === 'scores') {
     const long = longReadings(assessments, students, (student, piece) => door.readCellShown(classId, student, piece));
     return scoreColumns(assessments, long).map(column => ({
       assessment: column.assessment,
@@ -278,20 +281,15 @@ function groupsOf(
     }));
   }
   const ids = assessments.map(({ id }) => id);
-  const rows = door.readColumns(classId, ids, door.readRubricColumns(classId), choices.filters.competencies);
+  const rows = door.readColumns(classId, ids, door.readRubricColumns(classId), filters.competencies);
   return competencyGroups(assessments, rows);
-}
-
-/** The Gradebook is always the year so far: a term chosen in Reports does not carry over. Asked as the page opens on a
-    class (web/useGradebook.ts), and by readSheet for the app that asks for the whole sheet. */
-export function showYear(classId: ClassId, door: Pick<Reads, 'readTermShown' | 'showTerm'> = DOOR): void {
-  if (door.readTermShown(classId) !== null) door.showTerm(classId, null);
 }
 
 /** Everything the Gradebook shows of a class, as the teacher has chosen to look at it. */
 export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR): Sheet {
   showYear(classId, door);
-  const { order, search, filters } = choices;
+  const { view, order, search } = choices;
+  const filters = filtersNow(choices.filters);
   const everyone = door.readStudents(classId, 'lastName');
   const everything = door.readAssessments(classId);
   const newestFirst = door.readNewestFirst();
@@ -305,10 +303,12 @@ export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR
   const show = showNow(waiting, choices.show);
   const shown = onlyWaiting(waiting, show, found, dated);
   const students = inOrder(shown.students, order, ({ id }) => door.readOverall(classId, id));
-  const groups = groupsOf(classId, shown.assessments, students, choices, door);
+  const groups = groupsOf(classId, shown.assessments, students, { view, filters }, door);
   const beside = { categories: door.readCategories(classId), students: students.map(({ id }) => id) };
   const counts = {
     problem: door.readClassProblem(classId),
+    state: door.readClassState(classId),
+    canTryAgain: door.canTryAgain(),
     students: everyone.length,
     assessments: everything.length,
     shownStudents: found.length,

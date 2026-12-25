@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react';
 import { Fragment, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Menu, MenuItem, Popover, Separator, SubmenuTrigger } from 'react-aria-components';
 import { Icon } from './Icon.tsx';
 import css from './PointMenu.module.css';
@@ -17,10 +19,14 @@ interface Line<Id extends string> {
   readonly count?: number;
   /** A figure at its end: "Avg 3.0". */
   readonly hint?: string | undefined;
+  /** What it does, under the pointer. */
+  readonly tip?: string | undefined;
   /** Why it can't be chosen: it is grey, and says so under the pointer. */
   readonly off?: string | undefined;
   /** The line the menu is most often opened for. */
   readonly isStrong?: boolean;
+  /** Ends or erases something: it is red. */
+  readonly isDanger?: boolean;
   /** It goes to a page. */
   readonly href?: string | undefined;
   /** The list it opens beside it. */
@@ -35,7 +41,7 @@ export function PointMenu<Id extends string>(props: {
   readonly label: string;
   readonly at: Point;
   /** A few words over the first line, about what it does. */
-  readonly note?: string | undefined;
+  readonly note?: ReactNode;
   readonly groups: Groups<Id>;
   /** Opened by a key: the first line has the focus, not the menu. */
   readonly isByKey?: boolean;
@@ -50,7 +56,11 @@ export function PointMenu<Id extends string>(props: {
   };
   return (
     <>
-      <span ref={point} className={css['point']} style={{ left: props.at.x, top: props.at.y }} />
+      {/* On the page itself: inside a card that keeps its layout to itself, a place in the window would be a place in it. */}
+      {createPortal(
+        <span ref={point} className={css['point']} style={{ left: props.at.x, top: props.at.y }} />,
+        document.body,
+      )}
       <Popover
         className={css['menu'] ?? ''}
         triggerRef={point}
@@ -75,6 +85,8 @@ function Lines(props: {
   readonly onChoose: (key: unknown) => void;
   readonly onClose?: () => void;
 }) {
+  // With an icon on some lines the others keep its room, so the words line up.
+  const hasIcons = props.groups.flat().some(({ icon }) => icon);
   const off = props.groups.flat().filter(line => line.off || line.count === 0);
   return (
     <Menu
@@ -88,7 +100,9 @@ function Lines(props: {
       {props.groups.map((group, index) => (
         <Fragment key={group[0]?.id}>
           {index > 0 && <Separator className={css['parting'] ?? ''} />}
-          {group.map(line => (line.lines ? listLine(line, line.lines, props.onChoose) : menuLine(line)))}
+          {group.map(line =>
+            line.lines ? listLine(line, hasIcons, line.lines, props.onChoose) : menuLine(line, hasIcons),
+          )}
         </Fragment>
       ))}
     </Menu>
@@ -96,17 +110,21 @@ function Lines(props: {
 }
 
 /** Not a component of its own, nor is the next: the menu reads its lines from what it is given. */
-const menuLine = ({ id, name, icon, count, hint, off, isStrong, href, lines }: Line<string>) => (
+const menuLine = (
+  { id, name, icon, count, hint, tip, off, isStrong, isDanger, href, lines }: Line<string>,
+  hasIcons: boolean,
+) => (
   <MenuItem
     key={id}
     id={id}
     className={css['line'] ?? ''}
     textValue={name}
     data-strong={isStrong || undefined}
+    data-danger={isDanger || undefined}
     {...(href && { href })}
   >
-    <span className={css['inside']} title={off}>
-      {icon && <Icon name={icon} />}
+    <span className={css['inside']} title={off ?? tip}>
+      {hasIcons && <span className={css['icon']}>{icon && <Icon name={icon} />}</span>}
       {name}
       {count || hint ? <span className={css['count']}>{count || hint}</span> : null}
       {lines && (
@@ -118,9 +136,9 @@ const menuLine = ({ id, name, icon, count, hint, off, isStrong, href, lines }: L
   </MenuItem>
 );
 
-const listLine = (line: Line<string>, lines: Groups<string>, onChoose: (key: unknown) => void) => (
+const listLine = (line: Line<string>, hasIcons: boolean, lines: Groups<string>, onChoose: (key: unknown) => void) => (
   <SubmenuTrigger key={line.id}>
-    {menuLine(line)}
+    {menuLine(line, hasIcons)}
     <Popover className={css['menu'] ?? ''} data-list offset={-3} crossOffset={-5} containerPadding={8}>
       <Lines label={line.name} groups={lines} onChoose={onChoose} />
     </Popover>
