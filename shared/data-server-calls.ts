@@ -3,6 +3,7 @@
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { _idempotencyKey, uid } from './data-utilities.ts';
 import { _onlyOwnReturnSettings } from './data-draft-returned.ts';
+import { isClassGone } from './gone-classes.ts';
 import { _saveProblemChanged } from './data-state.ts';
 import { _trackWriteSync, consumeLongFormSessionExpired, isLongFormAuthContextActive } from './data-sync-status.ts';
 import { _noteOutboxSend } from './data-server-changes.ts';
@@ -49,18 +50,11 @@ interface SettledCoursePatch {
   answer?: unknown;
 }
 
-/* The classes this sign-in knows are gone, by its connection: deleted here, or dropped from the server's class list. */
-const _goneClasses = new WeakMap<FvSupabase, Set<string>>();
-export function noteClassGone(cid: string) {
-  const sb = getSupabase();
-  if (sb) _goneClasses.set(sb, new Set(_goneClasses.get(sb)).add(cid));
-}
-
 /* The server's own answer about a class that is gone, given without asking it: a page still open on the class (a timer,
    a read that was on its way) gets the refusal it would have got. Null for a write, and for any class in the class list. */
 function _goneClassAnswer(sb: FvSupabase, name: string, params: object | null | undefined) {
   const cid = params && 'p_course_id' in params ? params.p_course_id : null;
-  if (typeof cid !== 'string' || !_goneClasses.get(sb)?.has(cid) || COURSES[cid] || !_isReadRpc(name)) return null;
+  if (typeof cid !== 'string' || !isClassGone(sb, cid) || COURSES[cid] || !_isReadRpc(name)) return null;
   return { data: null, error: { code: 'P0002', message: 'course not found' } as RpcError };
 }
 

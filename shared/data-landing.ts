@@ -5,7 +5,7 @@ import { ClassCopies } from './class-copies.ts';
 import { enableClassCopies } from './class-state.ts';
 import { DeadLeftovers } from './dead-leftovers.ts';
 import { _configFromTeacher, _notePrefSaves } from './data-teacher-prefs.ts';
-import { noteClassGone } from './data-server-calls.ts';
+import { noteClassGone } from './gone-classes.ts';
 
 /* Run one bootstrap_teacher + list_teacher_courses cycle.
    Throws on any error so the caller can decide whether to retry or degrade.
