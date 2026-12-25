@@ -27,6 +27,18 @@ async function twoPages(browser) {
   await paper.close();
   return pdf;
 }
+/** Chrome saves each picture of a page when the browser is idle, or after a second if it never is. From here on it never
+ * is, and is six times slower, so a two-page PDF takes over five seconds. A test waits for the reading to end instead. */
+async function neverIdle(page) {
+  const chrome = await page.context().newCDPSession(page);
+  await chrome.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  await page.evaluate(() => {
+    setInterval(() => {
+      const until = performance.now() + 15;
+      while (performance.now() < until);
+    }, 0);
+  });
+}
 /** A scan of this many pages. */
 async function pages(browser, count) {
   const paper = await browser.newPage();
@@ -169,20 +181,31 @@ test.describe('in Demo Mode', () => {
     await expect(page).toHaveURL(/add-work/);
   });
 
-  test('a PDF becomes pages in the built app, and its reader is not kept on every device', async ({
-    page,
-    browser,
-  }) => {
-    const pdf = await twoPages(browser);
-    await page.bringToFront(); // the PDF reader draws only on a page that is in front
-    const [first] = await page.getByRole('rowheader').allTextContents();
+  test('a PDF is added whole and in order, however busy the computer is (E11)', async ({ page, browser }) => {
+    const pdf = await twoPages(browser); // a tall page, then a wide one
+    await page.bringToFront();
+    const who = rows(page).filter({ hasText: 'Nothing in' }).first();
+    const id = await who.getAttribute('data-student');
+    const them = page.locator(`[data-student="${id}"]`);
+    const name = await them.getByRole('rowheader').textContent();
+    await neverIdle(page);
     await choose(page, button(page, 'Choose Files…'), [
-      { name: `${first}.pdf`, mimeType: 'application/pdf', buffer: pdf },
+      { name: `${name}.pdf`, mimeType: 'application/pdf', buffer: pdf },
     ]);
-    await expect(row(page, first).getByText('2 Pages')).toBeVisible();
-    const shapes = row(page, first).locator('[data-placed] img');
-    const isWide = image => image.naturalWidth > image.naturalHeight;
-    await expect.poll(() => shapes.first().evaluate(isWide)).toBe(false);
+    await them.locator('[data-placed]').waitFor(); // it is read
+    await button(page, 'Add Work for 1 Student').click();
+    await page.getByRole('heading', { name: 'Added Work for 1 Student' }).waitFor();
+    await page.reload();
+    await them.waitFor();
+    const stored = await page.evaluate(
+      student =>
+        window.getStudentSubmission('sci8', student, 'sci8a1').files.map(({ width, height }) => width > height),
+      id,
+    );
+    expect(stored).toEqual([false, true]);
+  });
+
+  test('the PDF reader is not kept on every device', async ({ page }) => {
     const worker = await (await page.request.get(NEW_APP + '/sw.js')).text();
     expect(worker).toContain('/vendor/exceljs.min.js');
     expect(worker).not.toContain('pdfjs');
@@ -312,12 +335,12 @@ test.describe('in Demo Mode', () => {
     await page.setViewportSize({ width: 1280, height: 1400 });
     const [first, second] = await page.getByRole('rowheader').allTextContents();
     const pdf = await pages(browser, 6);
-    // The PDF reader draws only on a page that is in front.
+    // The page the scan was made on was in front.
     await page.bringToFront();
     await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
     await expect(page.getByRole('heading', { name: 'Split the Scan' })).toBeVisible();
-    // The reader itself is loaded first, and this Mac may be busy.
-    await expect(page.getByText('6 pages make 6 pieces of 1.')).toBeVisible({ timeout: 20_000 });
+    await page.locator('[data-piece]').first().waitFor(); // the scan is read
+    await expect(page.getByText('6 pages make 6 pieces of 1.')).toBeVisible();
     await button(page, 'One more page per student').click();
     await expect(page.getByText('6 pages make 3 pieces of 2.')).toBeVisible();
     const pieces = page.locator('[data-piece]');
@@ -393,6 +416,7 @@ test.describe('in Demo Mode', () => {
     await page.bringToFront();
     await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
     const pieces = page.locator('[data-piece]');
+    await pieces.first().waitFor(); // the scan is read
     await expect(pieces).toHaveCount(2);
     await expect(pieces.first()).toContainText('By Sticker');
     await expect(pieces.nth(1)).not.toContainText('By Sticker');
