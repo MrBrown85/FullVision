@@ -17,7 +17,7 @@ jobs:
         include:
           - browser: firefox
             on: ubuntu-latest
-            run: e2e/new-app-offline.spec.js -g 'first visit after' --repeat-each=5 --retries=0
+            run: e2e/new-app-offline.spec.js -g 'first visit after' --repeat-each=12 --retries=0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

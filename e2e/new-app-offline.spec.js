@@ -78,40 +78,19 @@ test('still opens with no internet after leaving, with nothing else kept', async
 });
 
 test('the first visit after a release is the new one, with none of the old files', async ({ page }) => {
-  const t0 = Date.now();
-  const say = (...x) => console.log('LOOK', Date.now() - t0, ...x);
-  page.on('console', m => m.text().startsWith('SAW') && say(m.text()));
-  page.on('request', r => (r.isNavigationRequest() || /sw\.js/.test(r.url())) && say('asked', r.url().slice(22)));
-  page.on('requestfailed', r => say('failed', r.url().slice(22), r.failure()?.errorText));
-  page.on('response', r => r.status() >= 400 && say('status', r.status(), r.url().slice(22)));
-  page.on('framenavigated', f => say('at', f.url().slice(22)));
-  await page.addInitScript(() => {
-    const saw = what =>
-      console.log(
-        'SAW ' +
-          what +
-          ' on ' +
-          location.pathname +
-          ' ' +
-          document.visibilityState +
-          ' new:' +
-          !!document.querySelector('meta[name="two"]') +
-          ' ' +
-          Math.round(performance.now()),
-      );
-    navigator.serviceWorker?.addEventListener('controllerchange', () => saw('controllerchange'));
-    addEventListener('vite:preloadError', () => saw('preloadError'));
-    addEventListener('fv:release-gone', () => saw('release-gone'));
-    addEventListener('visibilitychange', () => saw('visibilitychange'), true);
-    addEventListener('beforeunload', () => saw('beforeunload'));
-    addEventListener('pagehide', () => saw('pagehide'));
-  });
   await opened(page);
-  say('release 2');
+  // Reporting's last file is in. Left while one is still coming, and that release gone, Firefox has the page reload where it
+  // is (shared/stale-release.ts), in place of going on.
+  const files = () =>
+    page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .map(({ name }) => name)
+        .join(),
+    );
+  await expect.poll(files).toContain('/assets/comment-engine-');
   server.release = 2;
-  await page.goto(server.site + '/dashboard').catch(e => say('CUT OFF', e.message.slice(0, 60)));
-  await page.waitForTimeout(3000);
-  say('ends at', page.url().slice(22), 'new:', await isNew(page));
+  await page.goto(server.site + '/dashboard');
   await expect(roster(page)).toHaveCount(27);
   expect(await isNew(page)).toBe(true);
   const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map(r => r.name));
