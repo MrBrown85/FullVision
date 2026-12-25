@@ -93,7 +93,7 @@ struct BulkBar: View {
   }
 
   @ViewBuilder private var sets: some View {
-    Text(table.selected).fontWeight(.semibold).spoken(table.selected)
+    Text(table.selected).fontWeight(.semibold).frame(minHeight: Look.controlH).spoken(table.selected)
     if table.mayAssign { Button(Labels.assign) { model.press(isAssign: true) }.buttonStyle(.main) }
     set(Labels.setCategory, table.rowCategories, .category)
     set(Labels.setModule, table.rowModules, .module)

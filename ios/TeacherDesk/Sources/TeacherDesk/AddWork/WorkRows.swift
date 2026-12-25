@@ -55,7 +55,7 @@ struct WorkRows: View {
             .font(.system(size: Look.textXs, weight: .bold))
             .foregroundStyle(Look.text3)
             .padding(.horizontal, Look.space4)
-            .padding(.vertical, Look.space2)
+            .frame(minHeight: 34)
             .background(Look.surface)
             .overlay(alignment: .bottom) { Look.dividerHeavy.frame(height: 0.5) }
           }
@@ -234,9 +234,8 @@ private struct WorkToAdd: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       // In a card each file has the card's width, and what can be done with it goes under its name.
-      if hasPicture { files(row.own) }
-      Wrapping(across: Look.space2, down: Look.space2) {
-        if !hasPicture { files(row.own) }
+      files(row.own)
+      HStack(spacing: Look.space2) {
         if row.isReading { Text(Labels.reading).font(.system(size: Look.textXs)).foregroundStyle(Look.text3) }
         if row.paper == .set, held == nil {
           Text(Labels.paperSet).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).frame(minHeight: 32)

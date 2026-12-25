@@ -81,7 +81,7 @@ struct WorkWallSheet: View {
   }
 
   private func filters(_ shown: Rules.Wall) -> some View {
-    HStack(alignment: .top, spacing: Look.space3) {
+    HStack(alignment: .center, spacing: Look.space3) {
       Wrapping(across: Look.space2, down: Look.space2) {
         ForEach(shown.chips, id: \.id) { chip in
           WallChip(chip: chip, isOn: chip.id == wall.asked.show) { wall.show(chip.id) }
@@ -116,7 +116,7 @@ struct WorkWallSheet: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       if !group.name.isEmpty {
         HStack(spacing: Look.space2) {
-          if group.level > 0 { Circle().fill(Look.level(group.level, none: Look.text3)).frame(width: 8, height: 8) }
+          if group.level > 0 { Circle().fill(Look.mark(group.level)).frame(width: 8, height: 8) }
           Text(group.name).font(.system(size: Look.textMd, weight: .bold))
           Text(group.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
@@ -147,7 +147,7 @@ private struct WallChip: View {
   var body: some View {
     Button(action: press) {
       HStack(spacing: 6) {
-        if chip.level > 0 { Circle().fill(Look.level(chip.level, none: Look.text3)).frame(width: 8, height: 8) }
+        if chip.level > 0 { Circle().fill(Look.mark(chip.level)).frame(width: 8, height: 8) }
         Text("\(chip.name) \(Int(chip.count))")
       }
       .font(.system(size: Look.textSm, weight: .semibold))

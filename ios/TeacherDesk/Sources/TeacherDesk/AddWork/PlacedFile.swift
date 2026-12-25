@@ -67,18 +67,21 @@ struct PlacedFile: View {
   }
 
   private var forWhich: some View {
-    HousePicker(
-      Labels.for,
-      selection: Binding {
-        spot.assessmentId
-      } set: { to in
-        model.act { [file] in try await $0.fileDid(.setFor, fileId: file.id, to: to.rawValue) }
-      }
-    ) { ForEach(row.forChoices, id: \.id) { Text($0.name).tag($0.id) } }
-    .font(.system(size: Look.textXs)).foregroundStyle(Look.text3)
-    .controlSize(.small)
-    .frame(maxWidth: 190)
-    .accessibilityLabel("Which assessment \(file.name) is for")
+    HStack(spacing: Look.space1) {
+      Text(Labels.for).font(.system(size: Look.textXs)).foregroundStyle(Look.text3).accessibilityHidden(true)
+      HousePicker(
+        Labels.for,
+        selection: Binding {
+          spot.assessmentId
+        } set: { to in
+          model.act { [file] in try await $0.fileDid(.setFor, fileId: file.id, to: to.rawValue) }
+        }
+      ) { ForEach(row.forChoices, id: \.id) { Text($0.name).tag($0.id) } }
+      .labelsHidden()
+      .controlSize(.small)
+      .frame(maxWidth: 190)
+      .accessibilityLabel("Which assessment \(file.name) is for")
+    }
   }
 }
 

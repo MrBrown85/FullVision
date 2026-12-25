@@ -49,6 +49,7 @@ struct SplitScan: View {
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space3)
+    .frame(minHeight: 68)
     .background(Look.surface)
   }
 
