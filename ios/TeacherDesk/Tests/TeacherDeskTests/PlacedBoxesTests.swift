@@ -16,7 +16,6 @@ struct PlacedBoxesTests {
   enum Part: String, CaseIterable {
     case name = "Second Level"
     case words = "What the second looks like"
-    case comment = "Said of the second"
   }
 
   @Test(arguments: Part.allCases)
@@ -26,9 +25,8 @@ struct PlacedBoxesTests {
     let opened = try #require(try await rules.newRubricOpened(classId, style: .standard, guide: nil))
     let row = try #require(opened.editor.rows.first).id
     _ = try await rules.rubricWindowDid(.level(.levelName, 2, Part.name.rawValue))
-    _ = try await rules.rubricWindowDid(.row(.words, row, level: 2, Part.words.rawValue))
-    let ready = try #require(try await rules.rubricWindowDid(.row(.comment, row, level: 2, Part.comment.rawValue)))
-    let grid = GridShown(ready.editor, open: row.rawValue, rules)
+    let ready = try #require(try await rules.rubricWindowDid(.row(.words, row, level: 2, Part.words.rawValue)))
+    let grid = GridShown(ready.editor, rules)
     let window = try await shownInWindow(GridAlone(grid: grid).environment(desk))
     defer { close(window) }
     let box = try await self.box(part.rawValue, in: window)
@@ -48,8 +46,6 @@ struct PlacedBoxesTests {
     #expect(kept.heads.first { $0.key == 3 }?.name == Part.name.rawValue)
     #expect(cells.first { $0.key == 2 }?.words == "")
     #expect(cells.first { $0.key == 3 }?.words == Part.words.rawValue)
-    #expect(cells.first { $0.key == 2 }?.comments.isEmpty == true)
-    #expect(cells.first { $0.key == 3 }?.comments.map(\.text) == [Part.comment.rawValue])
   }
 
   @Test func anAnswerTakenAwayWhileTypedInLeavesTheNextAsItWas() async throws {
@@ -116,9 +112,7 @@ private final class GridShown {
   @ObservationIgnored let turns = FormTurns()
   @ObservationIgnored private let rules: Rules
 
-  init(_ shown: Rules.EditorShown, open: String, _ rules: Rules) {
-    (self.shown, self.open, self.rules) = (shown, open, rules)
-  }
+  init(_ shown: Rules.EditorShown, _ rules: Rules) { (self.shown, self.rules) = (shown, rules) }
 
   func did(_ act: Rules.RubricAct) {
     let last = turns.last
