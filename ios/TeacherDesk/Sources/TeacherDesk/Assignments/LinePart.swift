@@ -13,6 +13,7 @@ struct LinePart: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
   @Environment(\.cardRoom) private var room
   /// The checklist is not as the teacher has them by default.
   @State private var isFlipped = false
@@ -48,7 +49,7 @@ struct LinePart: View {
           if isWriting { box(comment) } else if !comment.text.isEmpty { note(comment) }
         }
         if line.alone.contains(where: { isWriting || !$0.comment.text.isEmpty }) {
-          AloneLines(line: line, rowId: self.row.rowId, id: id, model: model, at: at, isOpen: isWriting)
+          AloneLines(line: line, rowId: self.row.rowId, id: id, model: model, at: at, keys: keys, isOpen: isWriting)
             .onExitCommand { at.wrappedValue = focus }
         }
       }
@@ -56,7 +57,7 @@ struct LinePart: View {
     }
     .contentShape(.focusEffect, .rect(cornerRadius: 9))
     .background {
-      Color.clear.contentShape(.rect).focusable().focused(at, equals: focus)
+      Color.clear.contentShape(.rect).focusable().modifier(TakesKeyboard(place: focus, at: at, keys: keys))
         .onKeyPress(phases: .down) { keyed($0) }
         .accessibilityLabel(line.spoken)
     }
@@ -169,7 +170,7 @@ struct LinePart: View {
   }
 
   private func box(_ comment: Rules.WorkComment) -> some View {
-    CardComment(comment: comment, box: boxOf(comment), hasLabel: line.isSinglePoint, model: model, at: at) {
+    CardComment(comment: comment, box: boxOf(comment), hasLabel: line.isSinglePoint, model: model, at: at, keys: keys) {
       // Return goes to the next row, and from the last to the Overall Comment.
       isNoting = false
       let block = blocks.first { $0.everyRow.contains { rows in lines(rows).contains(focus) } }
@@ -186,6 +187,19 @@ struct LinePart: View {
   // MARK: Its keys
 
   private func keyed(_ press: KeyPress) -> KeyPress.Result {
+    guard let place = keys.bound(from: focus) else { return marked(press) }
+    for row in blocks.flatMap(\.everyRow) {
+      for line in [row.line].compactMap({ $0 }) + row.own where .row(line.studentId, row.rowId) == place {
+        return LinePart(
+          row: row, line: line, checklistsOpen: checklistsOpen, id: id, model: model, at: at, keys: keys
+        )
+        .marked(press)
+      }
+    }
+    return .handled
+  }
+
+  private func marked(_ press: KeyPress) -> KeyPress.Result {
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     let key = press.characters.lowercased()
     switch press.key {
@@ -229,9 +243,9 @@ struct LinePart: View {
   /// To the next open row of the card, or the one before.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
-    let rows = blocks.flatMap { $0.everyRow.flatMap(lines) }
-    guard let now = rows.firstIndex(of: focus), rows.indices.contains(now + by) else { return .handled }
-    at.wrappedValue = rows[now + by]
+    let rows = blocks.flatMap { block in block.everyRow.flatMap(lines).map { (block.studentId, $0) } }
+    guard let now = rows.firstIndex(where: { $0.1 == focus }), rows.indices.contains(now + by) else { return .handled }
+    keys.go(to: rows[now + by].1, of: rows[now + by].0, at, model)
     return .handled
   }
 }

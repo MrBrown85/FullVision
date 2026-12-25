@@ -12,6 +12,7 @@ struct CardComment: View {
   let hasLabel: Bool
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
   /// Where Return goes from a comment with no name beside it.
   var next: () -> Void = {}
 
@@ -33,7 +34,7 @@ struct CardComment: View {
         )
         .lineLimit(1...6)
         .textFieldStyle(.house)
-        .focused(at, equals: .box(box))
+        .modifier(TakesKeyboard(place: .box(box), at: at, keys: keys))
         .accessibilityLabel(comment.spoken)
         .modifier(TakesOffers(box: box, offered: offered, model: model))
         .onSubmit {
@@ -87,6 +88,7 @@ struct AloneLines: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
   let isOpen: Bool
   /// Given a box on this opening. The next time, only those with words have one.
   @State private var added: Set<Door.StudentId> = []
@@ -97,7 +99,7 @@ struct AloneLines: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       ForEach(shown, id: \.studentId) { one in
         if isOpen {
-          CardComment(comment: one.comment, box: box(one), hasLabel: true, model: model, at: at)
+          CardComment(comment: one.comment, box: box(one), hasLabel: true, model: model, at: at, keys: keys)
         } else if !one.comment.text.isEmpty {
           Text("\(Text(one.first).bold().foregroundStyle(Look.text)) \(one.comment.text)").foregroundStyle(Look.text2)
         }

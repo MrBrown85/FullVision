@@ -24,7 +24,7 @@ extension AssignmentsKeysTests {
     }
   }
 
-  private func opened(_ kind: Door.Scoring) async throws -> CardOpened {
+  private func opened(_ kind: Door.Scoring, isWholeClass: Bool = false) async throws -> CardOpened {
     let desk = try await PageInWindow.demoDesk(mac)
     let model = AssignmentsModel(desk, try #require(desk.classId))
     try await model.read()
@@ -34,7 +34,7 @@ extension AssignmentsKeysTests {
       let blocks = open?.blocks.prefix { !$0.isLocked && !$0.isGroup } ?? []
       guard open?.kind == kind, blocks.count > 3 else { continue }
       // One student's rows are quick to read. Going down the class takes all of it.
-      let one = kind == .levels ? blocks.first?.studentId : nil
+      let one = kind == .levels && !isWholeClass ? blocks.first?.studentId : nil
       model.change { rules, _ in
         try await rules.pickStudent(try await rules.openWork(card.id, show: nil), student: one)
       }
@@ -187,5 +187,102 @@ extension AssignmentsKeysTests {
     await model.finish()
     #expect(try await at.mark(0).levels == filled)
     #expect(try await at.mark(0).comment == block.comment)
+  }
+
+  @Test("Scores typed down a whole class with no wait each go to their own student")
+  func scoresTypedFastAreEachTheirOwn() async throws {
+    let at = try await opened(.points)
+    defer { at.page.close() }
+    let first = "Score for \(at.blocks[0].name)"
+    try await until { at.page.box(first) != nil }
+    var given: [Double] = []
+    for place in at.blocks.indices {
+      // The first is unlike the others, so one written over it shows.
+      let score: Double = place == 0 ? 3 : try await at.mark(place).points == 7 ? 8 : 7
+      given.append(score)
+    }
+    at.page.type("\(Int(given[0]))", in: first)
+    try at.page.key("\r", 36)
+    for score in given.dropFirst() {
+      try at.page.key("\(Int(score))", score == 7 ? 26 : 28)
+      try at.page.key("\r", 36)
+    }
+    var got: [Double?] = []
+    try await until(tries: 100) {
+      got = []
+      for place in at.blocks.indices { got.append(try await at.mark(place).points) }
+      return got == given
+    }
+    #expect(got == given)
+  }
+
+  @Test("G16: C, I and L pressed down a whole class with no wait each go to their own student")
+  func completeIsMarkedFastDownTheClass() async throws {
+    let at = try await opened(.complete)
+    defer { at.page.close() }
+    try await until(tries: 5000) {
+      at.page.focus(at.blocks[0].name)
+      return at.model.keyboard?.at == .row(at.blocks[0].studentId, nil)
+    }
+    var given: [Bool] = []
+    for place in at.blocks.indices { given.append(try await at.mark(place).complete != true) }
+    let last = at.blocks.count - 1
+    for place in at.blocks.indices {
+      if place == last { try at.page.key("l", 37) }
+      try at.page.key(given[place] ? "c" : "i", given[place] ? 8 : 34)
+    }
+    var got: [Bool?] = []
+    try await until(tries: 100) {
+      got = []
+      for place in at.blocks.indices { got.append(try await at.mark(place).complete) }
+      return got == given
+    }
+    #expect(got == given)
+    #expect(try await at.mark(last).status == .late)
+  }
+
+  @Test("A whole class is marked by key, far below the window, and every row has its own level")
+  func aWholeClassIsMarkedByKey() async throws {
+    let at = try await opened(.levels, isWholeClass: true)
+    defer { at.page.close() }
+    let (model, page) = (at.model, at.page)
+    var rows: [(id: Door.RowId, line: Rules.CardLine)] = []
+    for block in try #require(model.grading[at.id]).blocks {
+      for row in block.everyRow {
+        for line in [row.line].compactMap({ $0 }) + row.own where !line.isLocked {
+          rows.append((row.rowId, line))
+        }
+      }
+    }
+    try #require(rows.count > 25)
+    let place = { (at: Int) in CardFocus.row(rows[at].line.studentId, rows[at].id) }
+    // Every student's row has the same name, and the first are the first student's.
+    let named = page.spoken.parts(of: page.spoken.front).filter {
+      SpokenWindow.asked($0, "accessibilityLabel") as? String == rows[0].line.spoken
+    }
+    try await until {
+      for part in named.prefix(3) where model.keyboard?.at != place(0) {
+        part.setValue(true, forKey: "accessibilityFocused")
+        try await Task.sleep(for: .milliseconds(100))
+      }
+      return model.keyboard?.at == place(0)
+    }
+    try #require(model.keyboard?.at == place(0))
+    var given: [Double] = []
+    for (index, row) in rows.enumerated() {
+      // Another than it has, so each is a change.
+      let level = try #require(row.line.levels.first { !$0.isChosen && $0.key > 0 }).key
+      given.append(level)
+      try page.key("\(Int(level))", [18, 19, 20, 21][Int(level) - 1])
+      // Every other key comes at once, before the keyboard has moved.
+      guard !index.isMultiple(of: 2), index + 1 < rows.count else { continue }
+      try await until { model.keyboard?.at == place(index + 1) }
+      try #require(model.keyboard?.at == place(index + 1), "The keyboard stopped at row \(index) of \(rows.count)")
+    }
+    await model.finish()
+    for (index, row) in rows.enumerated() {
+      let mark = try await model.desk.door.readMark(model.cell(at.id, row.line.studentId))
+      #expect(mark.levels[row.id]?.level == Int(given[index]), "row \(index) of \(rows.count)")
+    }
   }
 }

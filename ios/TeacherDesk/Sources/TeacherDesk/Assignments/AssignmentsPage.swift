@@ -125,6 +125,7 @@ private struct WorkCards: View {
         top = $1
       }
       .onChange(of: at) { if let at { scroll.scrollTo(at) } }
+      .onAppear { model.follow = { scroll.scrollTo($0) } }
       .onChange(of: model.nextHead) {
         guard let next = model.nextHead else { return }
         (drawn, at, model.nextHead) = (.max, next, nil)

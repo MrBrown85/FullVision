@@ -13,6 +13,7 @@ struct BlockPart: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
 
   private var cell: Door.Cell { model.cell(id, block.studentId) }
   /// As a page's heading is, between Look.textXl and Look.text2xl: the web's 1.3125rem.
@@ -34,8 +35,8 @@ struct BlockPart: View {
         .padding(.leading, Look.space5)
       }
       HStack(alignment: .top, spacing: Look.space3) {
-        OverallComment(block: block, cell: cell, model: model, at: at) {
-          model.grading[id]?.goOn(from: block, in: id, model, at)
+        OverallComment(block: block, cell: cell, model: model, at: at, keys: keys) {
+          model.grading[id]?.goOn(from: block, in: id, model, at, keys)
         }
         if block.returns != .off { returning }
       }
@@ -136,7 +137,7 @@ struct BlockPart: View {
   }
 
   private func linePart(_ row: Rules.CardRow, _ line: Rules.CardLine) -> some View {
-    LinePart(row: row, line: line, checklistsOpen: checklistsOpen, id: id, model: model, at: at)
+    LinePart(row: row, line: line, checklistsOpen: checklistsOpen, id: id, model: model, at: at, keys: keys)
   }
 }
 
