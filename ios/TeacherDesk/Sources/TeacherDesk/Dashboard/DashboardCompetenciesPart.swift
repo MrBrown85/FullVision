@@ -38,7 +38,7 @@ struct DashboardCompetenciesPart: View {
 
   private func head(_ tile: Rules.CompetenciesTile) -> some View {
     let title = TileTitle(words: Labels.competencies)
-    let pick = Segments(
+    let pick = Picker(
       Labels.competencies,
       selection: Binding {
         tile.page
@@ -49,6 +49,7 @@ struct DashboardCompetenciesPart: View {
       Text(Labels.curricular).tag(Rules.CompetenciesTile.Page.curricular)
       Text(Labels.core).tag(Rules.CompetenciesTile.Page.core)
     }
+    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
     .onKeyPress(keys: [.home, .end]) {
@@ -77,7 +78,7 @@ struct DashboardCompetenciesPart: View {
         onePage(tile, .core, away: width) { CoreRows(tile: tile, page: page) }
       }
       .frame(width: width, height: room.size.height)
-      .animation(Look.motionEase(Look.motionBase), value: tile.page)
+      .animation(.easeOut(duration: Look.motionBase), value: tile.page)
     }
     // A tick's ring is never cut by the edge.
     .padding(.horizontal, -6)
@@ -115,7 +116,7 @@ struct DashboardCompetenciesPart: View {
 
   /// The term by its own name, or the year.
   private func span(_ tile: Rules.CompetenciesTile) -> some View {
-    Segments(
+    Picker(
       Labels.countedOver,
       selection: Binding {
         tile.span
@@ -126,6 +127,7 @@ struct DashboardCompetenciesPart: View {
       Text(tile.term).tag(Rules.CoveredSpan.term)
       Text(Labels.year).tag(Rules.CoveredSpan.year)
     }
+    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
