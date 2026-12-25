@@ -138,6 +138,7 @@ struct AssignmentsGradingTests {
     let window = PageInWindow(model.desk, showing: AssignmentsPage(model: model))
     defer { window.close() }
     try await window.shows(card.title)
+    try await window.takeTheKeyboard()
     #expect(!window.undo())
     model.fill(cell, level.key)
     try await until { try await mark(model, cell).levels.values.allSatisfy { $0.level == Int(level.key) } }

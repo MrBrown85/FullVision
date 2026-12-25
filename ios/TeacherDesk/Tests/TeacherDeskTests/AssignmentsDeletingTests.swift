@@ -74,6 +74,7 @@ struct AssignmentsDeletingTests {
     let page = PageInWindow(model.desk, showing: AssignmentsPage(model: model))
     defer { page.close() }
     try await page.shows("Cell Microscope Lab")
+    try await page.takeTheKeyboard()
     #expect(!page.undo())
     model.delete(Self.lab)
     try await answer(model, title: "Delete “Cell Microscope Lab”?", yes: true)
@@ -184,6 +185,16 @@ struct AssignmentsDeletingTests {
 }
 
 extension PageInWindow {
+  /// In one of the page's boxes, as when it opens. ⌘Z goes up from there, and with the keyboard nowhere it stops at the
+  /// window. While another test types, this window's boxes are left without it (TypingTurn).
+  func takeTheKeyboard() async throws {
+    let window = spoken.window
+    try await TypingTurn.take(window)
+    if window.firstResponder === window {
+      window.makeFirstResponder(try #require(window.contentView?.all(NSTextField.self).first { $0.isEditable }))
+    }
+  }
+
   /// ⌘Z where the Edit menu sends it: to the first that takes it from the keyboard up. False when nothing does.
   func undo() -> Bool {
     let action = Selector(("undo:"))
