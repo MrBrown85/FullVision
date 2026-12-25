@@ -24,6 +24,12 @@ extension GridScroll {
   /// What a point in the window is on.
   func hit(_ inWindow: NSPoint) -> GridHit {
     guard !corner.frame.contains(convert(inWindow, from: nil)) else { return .nothing }
+    // It lies over a student: what is under it is never what was pressed.
+    if footName.frame.contains(convert(inWindow, from: nil)) { return .nothing }
+    let onFoot = foot.convert(inWindow, from: nil)
+    if foot.bounds.contains(onFoot) {
+      return shown.layout.column(at: onFoot.x).map { .score(row: shown.layout.rows, column: $0) } ?? .nothing
+    }
     let onNames = people.convert(inWindow, from: nil)
     if people.bounds.contains(onNames), let name = shown.hit(onNames: onNames) { return name }
     let onHeads = heads.convert(inWindow, from: nil)
