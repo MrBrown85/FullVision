@@ -185,8 +185,9 @@ struct Frame: View {
     }
   }
 
-  /// A page, or the assessment form, has the whole window.
-  private var hasNoList: Bool { desk.isListAway || desk.making != nil }
+  /// A page, or the assessment form, has the whole window. The Gradebook has every name in its own first column, as on the
+  /// web.
+  private var hasNoList: Bool { desk.isListAway || desk.making != nil || desk.place == .page(.gradebook) }
 
   /// Behind the page, and behind its loading. The Dashboard keeps its own, as it does the rest of its look (`macLook`).
   private var ground: Color {
