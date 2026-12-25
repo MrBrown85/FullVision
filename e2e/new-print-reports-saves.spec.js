@@ -317,7 +317,7 @@ test('a form’s words are used in the classes ticked and no other, Undo puts al
   await expect.poll(async () => (await kept(page, 'gb-report-config-art10')).one.wording).toEqual({});
 
   // A class with nobody in it has no page to type them on.
-  await page.goto(page.url().replace(/reports.*/, 'reports?course=art9&tab=progress'));
+  await page.goto(`${NEW_APP}/reports?course=art9&tab=progress`);
   await page.getByRole('button', { name: /^Add a Part/ }).click();
   await page.getByRole('switch', { name: 'Reflection: My Learning' }).focus();
   await page.keyboard.press('Space');
