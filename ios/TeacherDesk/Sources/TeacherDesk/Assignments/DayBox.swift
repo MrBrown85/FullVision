@@ -21,7 +21,7 @@ struct DayBox: View {
   /// '' for none.
   let day: String
   var first = ""
-  /// The day it starts on when one is added. '' for the earliest it can be, or today.
+  /// The day whose month opens when it has none. '' for the earliest it can be, or today.
   var addsOn = ""
   /// It can be taken off, with an × beside it.
   var canClear = false
@@ -32,6 +32,8 @@ struct DayBox: View {
   /// The saved day it last showed: while `typed` is still this, nothing has been typed.
   @State private var shown = Date.now
   @State private var isPicking = false
+  /// It had no day as its calendar opened, and has none until one is pressed.
+  @State private var isEmpty = false
   @State private var isOver = false
   @FocusState private var isIn: Bool
 
@@ -40,7 +42,7 @@ struct DayBox: View {
       HStack(spacing: Look.space1) {
         entry.frame(maxWidth: .infinity, alignment: .leading)
         Button {
-          if day.isEmpty { add() }
+          isEmpty = day.isEmpty
           isPicking = true
         } label: {
           CalendarMark().fill(style: FillStyle(eoFill: true)).frame(width: 13, height: 14)
@@ -48,9 +50,16 @@ struct DayBox: View {
         .buttonStyle(.quiet)
         .accessibilityLabel("\(Rules.AssignmentsLabels.calendar): \(name)")
         .popover(isPresented: $isPicking, arrowEdge: .bottom) {
-          DatePicker(name, selection: $typed, displayedComponents: .date)
-            .datePickerStyle(.graphical).labelsHidden().padding(Look.space3)
-            .onDisappear(perform: end)
+          if isEmpty {
+            DayCalendar(name: name, first: first, opensOn: addsOn) {
+              isPicking = false
+              leave($0)
+            }
+          } else {
+            DatePicker(name, selection: $typed, displayedComponents: .date)
+              .datePickerStyle(.graphical).labelsHidden().padding(Look.space3)
+              .onDisappear(perform: end)
+          }
         }
       }
       .modifier(FieldEdge())
@@ -60,8 +69,6 @@ struct DayBox: View {
       entry
     }
   }
-
-  private func add() { leave([addsOn, first].first { !$0.isEmpty } ?? Day.of(.now)) }
 
   /// The day to type in. A form's box has the edge itself.
   @ViewBuilder private var picker: some View {
@@ -103,11 +110,9 @@ struct DayBox: View {
         if !Task.isCancelled { end() }
       }
     } else {
-      Button(action: add) {
+      EmptyDay(name: name, first: first, opensOn: addsOn, give: leave) {
         if isField { Text("yyyy-mm-dd").foregroundStyle(Look.text2) } else { Text(Rules.ObservationsLabels.none) }
       }
-      .buttonStyle(.bare)
-      .accessibilityLabel("\(name): \(Rules.ObservationsLabels.none)")
     }
   }
 
