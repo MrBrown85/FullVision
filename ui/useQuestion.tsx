@@ -39,15 +39,23 @@ interface Point {
   readonly y: number;
 }
 
-/** Moves the box off where the press that opened it was, when its Yes would be there: a second press must not answer. */
-function keepClear(words: HTMLElement | null, at: Point | null): void {
-  const box = words?.closest<HTMLElement>('[role=alertdialog]')?.parentElement;
-  const yes = [...(box?.querySelectorAll('button') ?? [])].at(-1)?.getBoundingClientRect();
-  if (!box || !yes || !at) return;
-  const [across, down] = [at.x - yes.left, at.y - yes.top];
-  if (across < -8 || across > yes.width + 8 || down < -8 || down > yes.height + 8) return;
-  const { top, height } = box.getBoundingClientRect();
-  box.style.translate = `0 ${top > height + 24 ? '-' : ''}${Math.ceil(height + 24)}px`;
+/** How far the box may stand from the window's edge, and Yes from the press. */
+const ROOM = 8;
+
+/** Moves the box when its Yes would be where the press that opened it was: a second press must not answer. It goes only as
+ * far as it must, and never past the window's edge, where nobody could press its buttons. With no room either way, in a
+ * window hardly larger than the box, it stays. */
+function keepClear(box: HTMLElement, at: Point | null): void {
+  const yes = [...box.querySelectorAll('button')].at(-1)?.getBoundingClientRect();
+  if (!yes || !at) return;
+  const [left, right] = [at.x - yes.right - ROOM, at.x - yes.left + ROOM];
+  const [up, down] = [at.y - yes.bottom - ROOM, at.y - yes.top + ROOM];
+  if (left > 0 || right < 0 || up > 0 || down < 0) return;
+  const now = box.getBoundingClientRect();
+  if (now.top + up >= ROOM) box.style.translate = `0 ${up}px`;
+  else if (now.bottom + down <= innerHeight - ROOM) box.style.translate = `0 ${down}px`;
+  else if (now.left + left >= ROOM) box.style.translate = `${left}px 0`;
+  else if (now.right + right <= innerWidth - ROOM) box.style.translate = `${right}px 0`;
 }
 
 function ConfirmBox(props: {
@@ -57,7 +65,15 @@ function ConfirmBox(props: {
 }) {
   const words = useRef<HTMLParagraphElement>(null);
   const { pressed } = props;
-  useLayoutEffect(() => keepClear(words.current, pressed.current), [pressed]);
+  useLayoutEffect(() => {
+    const box = words.current?.closest<HTMLElement>('[role=alertdialog]')?.parentElement;
+    if (!box) return undefined;
+    keepClear(box, pressed.current);
+    // It was moved for the window as it was.
+    const back = () => (box.style.translate = '');
+    addEventListener('resize', back);
+    return () => removeEventListener('resize', back);
+  }, [pressed]);
   const { title, message, yes, no = LABELS.cancel, isDanger = false, mustAnswer = false } = props.question;
   return (
     <Box title={title} role="alertdialog" mustAnswer={mustAnswer} onClose={() => props.onAnswer(false)}>

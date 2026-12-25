@@ -91,7 +91,7 @@ test('with every part on, nothing a teacher or student said in private is on pap
       const value = JSON.parse(localStorage.getItem(key) ?? '{}');
       localStorage.setItem(key, JSON.stringify(to(value) ?? value));
     };
-    const day = new Date().toISOString().slice(0, 10);
+    const day = new Date().toLocaleDateString('en-CA');
     const note = (text, more) => ({ id: text, text, dims: [], created: day, date: day, ...more });
     change('quick-obs', all => {
       all.st1 = [
