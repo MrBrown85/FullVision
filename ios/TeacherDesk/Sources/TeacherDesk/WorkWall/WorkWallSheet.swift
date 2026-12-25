@@ -11,7 +11,7 @@ struct WallOver: ViewModifier {
   func body(content: Content) -> some View {
     content
       .task(id: model.wall?.readFor) { await model.wall?.read() }
-      .sheet(
+      .box(
         isPresented: Binding {
           model.wall?.shown != nil
         } set: { isOpen in
@@ -96,7 +96,7 @@ struct WorkWallSheet: View {
       if let by = shown.by {
         HStack(spacing: Look.space2) {
           Text(by.label).font(.system(size: Look.textSm, weight: .semibold)).accessibilityHidden(true)
-          Picker(
+          HousePicker(
             by.label,
             selection: Binding {
               wall.asked.by

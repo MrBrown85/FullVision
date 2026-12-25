@@ -11,7 +11,7 @@ struct GroupsAsking: View {
   /// Opens Change Groups on one of them.
   let change: (String) -> Void
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var shown: Rules.AskingShown?
   /// The one that had changed as it was answered.
   @State private var changed: String?

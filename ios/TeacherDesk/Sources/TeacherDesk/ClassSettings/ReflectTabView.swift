@@ -60,7 +60,7 @@ private struct ReflectCardPart: View {
           Task { await model.turn(card, on: isOn) }
         }
       )
-      .toggleStyle(.switch).labelsHidden()
+      .toggleStyle(.houseSwitch).labelsHidden()
       .disabled(!card.canTurn || model.turning.contains(card.key))
     } inside: {
       if card.needsGrade { grade }
@@ -74,7 +74,7 @@ private struct ReflectCardPart: View {
   }
 
   private var grade: some View {
-    Picker(
+    HousePicker(
       Labels.gradeForTheme,
       selection: Binding {
         model.grade
@@ -139,7 +139,7 @@ private struct ReflectCardPart: View {
 
   @ViewBuilder private var copyMenu: some View {
     if !others.isEmpty {
-      Menu(Labels.copyTo) { ForEach(others) { other in Button(other.name) { model.copy(card, to: other) } } }
+      HouseMenu(Labels.copyTo) { ForEach(others) { other in Button(other.name) { model.copy(card, to: other) } } }
         .fixedSize()
     }
     Button(Labels.delete) { Task { await model.delete(card) } }
@@ -241,7 +241,7 @@ private struct ReadyQuestions: View {
           .controlSize(.small).accessibilityLabel("Remove \(core.name)")
       }
       if !question.others.isEmpty {
-        Menu(Labels.addCore) {
+        HouseMenu(Labels.addCore) {
           ForEach(question.others) { core in Button(core.name) { set(question.cores.map(\.id) + [core.id]) } }
         }
         .controlSize(.small).fixedSize()
@@ -262,7 +262,7 @@ private struct ReadyQuestions: View {
             model.setCheckIn(card, $0)
           }
         )
-        .toggleStyle(.switch).labelsHidden().controlSize(.small)
+        .toggleStyle(.houseSwitch).labelsHidden().controlSize(.small)
       }
       Hint(card.checkInAsks)
     }

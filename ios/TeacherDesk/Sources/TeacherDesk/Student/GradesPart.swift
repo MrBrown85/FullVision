@@ -70,7 +70,7 @@ struct GradesPart: View {
       ShowChips(chips: pieceChips { tab.counts[$0] }, chosen: choices.filter) { choices.filter = $0 }
       // A month has no grade, and a rubric's table has none of the class's.
       if choices.groupBy != .rubric, choices.groupBy != .date {
-        Toggle(Labels.showClassAverage, isOn: $choices.withClass).toggleStyle(.checkbox).frame(minHeight: 24)
+        Toggle(Labels.showClassAverage, isOn: $choices.withClass).toggleStyle(.houseTick).frame(minHeight: 24)
       }
     }
   }

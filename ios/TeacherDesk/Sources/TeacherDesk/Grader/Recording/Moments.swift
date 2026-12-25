@@ -237,7 +237,7 @@ private struct AddAtTime: View {
         Text(Labels.at)
         TextField(Labels.at, text: $at).frame(width: 64).focused($isTyping).onSubmit(add)
         if !grader.shown.cards.isEmpty {
-          Picker(Labels.criterion, selection: $row) {
+          HousePicker(Labels.criterion, selection: $row) {
             Text(Labels.noCriterion).tag(Door.RowId?.none)
             ForEach(grader.shown.cards, id: \.rowId) { Text($0.name).tag(Optional($0.rowId)) }
           }

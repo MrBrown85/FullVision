@@ -139,7 +139,7 @@ private struct BulkHeads: View {
           model.tick(nil, $0, isRun: false)
         }
       )
-      .toggleStyle(.checkbox).labelsHidden()
+      .toggleStyle(.houseTick).labelsHidden()
       .frame(width: BulkWidths.tick, alignment: .leading)
       ForEach(table.columns) { column in
         VStack(alignment: .leading, spacing: 2) {

@@ -18,7 +18,7 @@ struct StickerSheets: View {
   /// The student whose code is new, whose sheet can be printed alone.
   @State private var renewed: Door.StudentId?
   @State private var count = ""
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @Environment(\.printPanel) private var printPanel
 
   var body: some View {
@@ -110,7 +110,7 @@ struct StickerSheets: View {
 
   private func choices(_ pages: [Rules.StickerPage]) -> some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      Picker(
+      HousePicker(
         Labels.whichStudents,
         selection: Binding {
           picked != nil
@@ -136,7 +136,7 @@ struct StickerSheets: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .frame(maxHeight: 260)
       }
       Segments(Labels.printOn, selection: $isPlain) {

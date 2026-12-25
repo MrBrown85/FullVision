@@ -56,6 +56,7 @@ final class Quitting: NSObject, NSApplicationDelegate {
   var opened: Opened?
 
   func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+    if DeskStart.holdsQuit { return .terminateCancel }
     guard let desk = opened?.desk else { return .terminateNow }
     if desk.asksToQuit {
       // Files waiting on Add Work and words not saved are asked about first, for as long as it takes.

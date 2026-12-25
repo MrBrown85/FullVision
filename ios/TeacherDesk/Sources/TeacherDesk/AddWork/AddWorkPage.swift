@@ -46,11 +46,11 @@ private struct AddWorkBody: View {
       if let scan = shown.scan { SplitScan(scan: scan, model: model) }
     }
     .talks(model.talking)
-    .sheet(item: $model.viewed) { PagesView(viewed: $0, model: model) }
+    .box(item: $model.viewed) { PagesView(viewed: $0, model: model) }
     .sheet(item: $model.grader) { grader in
       GraderSheet(grader: grader, room: room).onDisappear { Task { await grader.finish() } }
     }
-    .alert(
+    .asks(
       model.leaving?.title ?? "",
       isPresented: Binding {
         model.leaving != nil
@@ -231,19 +231,6 @@ struct WorkTitles: View {
   }
 }
 
-/// A button that stays pressed: blue while it is on, outlined while it is not.
-struct PressedToggle: ToggleStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    Button {
-      configuration.isOn.toggle()
-    } label: {
-      configuration.label
-    }
-    .buttonStyle(DeskButton(kind: configuration.isOn ? .main : .outline))
-    .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
-  }
-}
-
 /// This Pile Has Two Classes, over the students. It is here only when another class has the same assessment.
 private struct TwoClassesStrip: View {
   let two: Rules.TwoClasses
@@ -264,12 +251,12 @@ private struct TwoClassesStrip: View {
           model.act { [other] in try await $0.secondClassPressed(isOn ? other : nil) }
         }
       )
-      .toggleStyle(.switch)
+      .toggleStyle(.houseSwitch)
       .fontWeight(.semibold)
       .disabled(shown.isRunning || shown.isTwoReading)
       .fixedSize()
       if !two.isOn, two.others.count > 1 {
-        Picker(
+        HousePicker(
           Labels.otherClass,
           selection: Binding {
             other

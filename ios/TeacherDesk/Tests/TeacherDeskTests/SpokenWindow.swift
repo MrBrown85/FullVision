@@ -33,7 +33,7 @@ final class SpokenWindow {
   func close() { window.close() }
 
   /// The sheet or the question over it, or itself.
-  var front: NSWindow { window.attachedSheet ?? window }
+  var front: NSWindow { window.over ?? window }
 
   /// Every word in front, a button's and a link's included.
   var words: [String] {
@@ -163,4 +163,9 @@ extension NSMenu {
   var lines: [String] { items.map(\.title).filter { !$0.isEmpty } }
 
   func choose(_ line: String) { performActionForItem(at: indexOfItem(withTitle: line)) }
+}
+
+extension NSWindow {
+  /// The box over this window, or the system's own sheet.
+  var over: NSWindow? { box ?? attachedSheet }
 }

@@ -120,7 +120,7 @@ private struct PrintTools: View {
     if let state = model.state { StudentPicker(state: state, model: model) }
     ReportPicker(desk: model.desk, classId: model.classId, reports: reports, report: report)
     if !model.copies.isEmpty {
-      Picker(
+      HousePicker(
         Labels.copy,
         selection: Binding {
           model.copyId
@@ -146,7 +146,7 @@ private struct PrintTools: View {
           (model.isPanelOpen, model.isHidden) = ($0, false)
         }
       )
-      .toggleStyle(.button)
+      .toggleStyle(.housePress)
       .focused($isOnParts)
     }
     Button(model.copyId.isEmpty ? Labels.printReports : Labels.printCopy, action: print)
@@ -189,7 +189,7 @@ private struct StudentPicker: View {
                   model.does("tick", student.id.rawValue)
                 }
               )
-              .toggleStyle(.checkbox)
+              .toggleStyle(.houseTick)
             }
           }
           .frame(maxWidth: .infinity, alignment: .leading)
@@ -274,7 +274,7 @@ private struct CanvasHead: View {
   private var zoom: some View {
     HStack(spacing: 2) {
       step("minus", Labels.zoomOut, state.zoomOut)
-      Menu(state.zoomName) {
+      HouseMenu(state.zoomName) {
         ForEach(state.zooms, id: \.id) { zoom in
           Toggle(
             zoom.name,
@@ -322,21 +322,21 @@ private struct PrintOver: ViewModifier {
           if let after = model.after { AfterPrint(after: after, model: model) }
         }
       }
-      .sheet(
+      .box(
         isPresented: Binding {
           choosing != nil
         } set: {
           if !$0 { model.does("closeWork") }
         }
       ) { ChooseWork(model: model) }
-      .sheet(
+      .box(
         isPresented: Binding {
           model.elsewhere != nil
         } set: {
           if !$0 { model.closeElsewhere() }
         }
       ) { if let elsewhere = model.elsewhere { UseElsewhere(elsewhere: elsewhere, model: model) } }
-      .sheet(
+      .box(
         isPresented: Binding {
           model.isBoxOpen
         } set: {

@@ -7,7 +7,7 @@ private typealias Labels = Rules.AddWorkLabels
 struct PagesView: View {
   let viewed: AddWorkModel.Viewed
   let model: AddWorkModel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var at: Int
   @FocusState private var isIn: Bool
 

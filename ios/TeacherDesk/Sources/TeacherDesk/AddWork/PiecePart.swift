@@ -340,7 +340,7 @@ private struct PageMenu: View {
   @State private var moves: [Rules.PieceMove] = []
 
   var body: some View {
-    Menu {
+    HouseMenu {
       Button(Labels.seeFull, action: see)
       if !isTurning {
         ForEach(moves, id: \.at) { move in Button(move.name) { model.split(.move, no, to: move.at) } }
@@ -348,7 +348,7 @@ private struct PageMenu: View {
     } label: {
       Image(systemName: "ellipsis").modifier(OnSheet())
     }
-    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("Page \(Int(no)): See Full Size or Move")
     .task(id: model.shown?.scan?.split?.page) {
       moves = (try? await model.desk.door.rules.movesOff(piece.at)) ?? []

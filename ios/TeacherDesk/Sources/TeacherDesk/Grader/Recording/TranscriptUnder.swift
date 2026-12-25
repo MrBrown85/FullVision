@@ -64,7 +64,7 @@ struct TranscriptUnder: View {
         .labelsHidden()
         .fixedSize()
       }
-      Picker(
+      HousePicker(
         Labels.spokenIn,
         selection: Binding {
           words.language

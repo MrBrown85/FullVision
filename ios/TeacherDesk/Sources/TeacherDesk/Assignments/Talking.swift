@@ -44,7 +44,7 @@ final class Talking {
 extension View {
   /// Puts what `talking` asks over the page.
   func talks(_ talking: Talking) -> some View {
-    sheet(item: Bindable(talking).asked) { TalkSheet(asked: $0, talking: talking).interactiveDismissDisabled() }
+    box(item: Bindable(talking).asked) { TalkSheet(asked: $0, talking: talking).boxMustAnswer() }
   }
 }
 
@@ -107,11 +107,11 @@ private struct TalkSheet: View {
         if $0 { on.insert(id) } else { on.remove(id) }
       }
     )
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   @ViewBuilder private func picker(_ pick: Door.TalkPick, _ id: String) -> some View {
-    Picker(
+    HousePicker(
       pick.label,
       selection: Binding {
         picked[id] ?? ""

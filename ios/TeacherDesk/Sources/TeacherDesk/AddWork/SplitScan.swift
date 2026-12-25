@@ -134,7 +134,7 @@ private struct SplitSide: View {
             model.split(.blanks, $0 ? 1 : 0)
           }
         )
-        .toggleStyle(.switch).fontWeight(.semibold)
+        .toggleStyle(.houseSwitch).fontWeight(.semibold)
         hint(page.blanks)
       }
       part(nil) {
@@ -146,7 +146,7 @@ private struct SplitSide: View {
             model.split(.turnEvery)
           }
         )
-        .toggleStyle(PressedToggle())
+        .toggleStyle(.housePress)
         .disabled(split.isTurning)
         hint(split.turnWords)
       }
@@ -187,7 +187,7 @@ private struct SplitSide: View {
         model.split(.listOrder, isInListOrder ? 1 : 0)
       }
     )
-    .toggleStyle(PressedToggle())
+    .toggleStyle(.housePress)
   }
 
   private var tally: some View {

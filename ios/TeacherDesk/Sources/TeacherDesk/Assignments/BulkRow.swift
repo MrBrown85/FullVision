@@ -33,7 +33,7 @@ struct BulkRow: View {
           model.tick(row.id, $0, isRun: NSEvent.modifierFlags.contains(.shift))
         }
       )
-      .toggleStyle(.checkbox).labelsHidden()
+      .toggleStyle(.houseTick).labelsHidden()
       .frame(width: BulkWidths.tick, height: Self.line, alignment: .leading)
       ForEach(table.columns) { column in
         cell(column.id).frame(minHeight: Self.line).padding(.horizontal, Look.space1).frame(
@@ -120,7 +120,7 @@ struct BulkRow: View {
   private func pick(
     _ name: String, _ offers: [Rules.BulkOffer], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
-    Picker(
+    HousePicker(
       name,
       selection: Binding {
         chosen
@@ -176,14 +176,13 @@ struct BulkRow: View {
           if let day = $0 { model.change(row.id, .until, to: day) }
         }
       } else if !row.late.isEmpty {
-        Menu(row.late) {
+        HouseMenu(row.late) {
           ForEach(row.lateChoices) { choice in
             Button(choice.name) {
               if choice.id == "until" { isGiving = true } else { model.change(row.id, .late, to: choice.id) }
             }
           }
         }
-        .menuStyle(.button)
         .accessibilityLabel(row.lateSpoken)
       }
     }

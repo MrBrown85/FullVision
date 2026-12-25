@@ -29,6 +29,8 @@ final class NewAssessmentModel: Identifiable {
   private(set) var isDone = false
   /// Cancel would lose what was typed.
   var isAskingDiscard = false
+  /// Where the teacher was going when it asked. Nil for back to the page it was opened from.
+  @ObservationIgnored var next: Place?
   /// It opened to be copied to another class.
   let isAtClasses: Bool
   /// New Quiz: it opens at its questions, with the keyboard in the first.
@@ -158,7 +160,13 @@ final class NewAssessmentModel: Identifiable {
     }
   }
 
-  func cancel() { if shown.isFilledIn { isAskingDiscard = true } else { discard() } }
+  func cancel() { leave(to: nil) }
+
+  /// Another page was picked, or nil for Cancel. It asks first when something would be lost.
+  func leave(to place: Place?) {
+    next = place
+    if shown.isFilledIn { isAskingDiscard = true } else { discard() }
+  }
 
   func discard() {
     isDone = true
@@ -195,6 +203,13 @@ extension Desk {
     guard let left = leftForm else { return }
     if case .classSettings = place { return }
     (leftForm, making) = (nil, left.form)
+  }
+
+  /// It is over, and the page it was opened from is there again, or the one picked meanwhile.
+  func closeForm(_ form: NewAssessmentModel) {
+    keepUnsaved(NewAssessmentPage.typed, isKept: false)
+    if making === form { making = nil }
+    if let next = form.next { place = next }
   }
 
   private func openForm(_ asked: NewAssessmentModel.Asked) {

@@ -165,7 +165,7 @@ private struct AddWorkCard: View {
       if !said.isEmpty { Text(said).font(.system(size: Look.textSm)).foregroundStyle(Look.danger).spoken(said) }
       if !add.setTo.isEmpty {
         Text(Labels.fromPaper).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
-        Menu(add.setTo) {
+        HouseMenu(add.setTo) {
           ForEach(add.levels, id: \.level) { each in
             Button(each.name) { grader.act(cell) { try await $0.setToPicked($1, level: each.level) } }
           }

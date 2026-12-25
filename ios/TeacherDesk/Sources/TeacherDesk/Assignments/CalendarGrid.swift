@@ -217,12 +217,12 @@ private struct CalendarDayPart: View {
       if day.isWeekend {
         number.accessibilityLabel(day.spoken)
       } else {
-        Menu {
+        HouseMenu {
           lines
         } label: {
           number.modifier(LitUnder(radius: Look.radiusXl))
         }
-        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+        .menuKind(.bare).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel(day.spoken)
       }
       if day.isNoSchool { Text(Labels.noSchool) }

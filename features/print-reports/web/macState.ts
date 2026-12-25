@@ -1,4 +1,5 @@
 // What the pages answer the Mac app with (mac/state.ts), from the same page the web draws.
+import { readClassState } from '../../../data-api/classes.ts';
 import { readReportCard } from '../../../data-api/reportCard.ts';
 import type {
   ChoosingWork,
@@ -102,12 +103,14 @@ function panelShown(page: PrintReportsPage): PanelShown {
 }
 
 function emptyOf(page: PrintReportsPage): EmptyPages | null {
-  const { students, picked, filled, hasGrades, state } = page;
+  const { classId, students, picked, filled, hasGrades } = page;
+  // With nobody to lay out, the pages have no answer of their own.
+  const state = students.length ? page.state : readClassState(classId);
   if (picked.length && filled.size && hasGrades) return null;
   const say = (title: string, hint = '', canTryAgain = false) => ({ title, hint, canTryAgain });
   if (students.length && !picked.length) return say(WORDS.nobody);
   if (state === 'failed') return say(LABELS.notLoaded, WORDS.notLoadedHint, true);
-  if (state === 'coming' && students.length) return say(WORDS.loading);
+  if (state === 'coming') return say(WORDS.loading);
   return say(WORDS.noData, WORDS.noDataHint);
 }
 

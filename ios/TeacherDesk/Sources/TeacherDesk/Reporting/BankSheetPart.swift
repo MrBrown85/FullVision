@@ -23,7 +23,7 @@ struct BankSheet: View {
   @State private var parts: [Rules.BankPartNamed] = []
   @State private var height = 420.0
   @State private var from: Double?
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   private static let least = 160.0
 
