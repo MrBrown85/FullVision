@@ -4,7 +4,7 @@ import { giveRowLevel } from '../../../data-api/marking.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from '../../../data-api/ids.ts';
 import { toRowId, toStudentId } from '../../../data-api/ids.ts';
 import type { Cell, LevelNumber, Saved } from '../../../data-api/marks.ts';
-import { pointsProblem, refusedWords } from '../../../data-api/marks.ts';
+import { pointsProblem, readMark, refusedWords } from '../../../data-api/marks.ts';
 import { undoConfirm, updateStudent } from '../../../data-api/quizConfirm.ts';
 import type { AnswerAt } from '../../../data-api/quizGrading.ts';
 import {
@@ -31,7 +31,7 @@ import {
 } from '../../../data-api/quizQuestions.ts';
 import type { QuizStudent } from '../../../data-api/quizzes.ts';
 import { readQuiz } from '../../../data-api/quizzes.ts';
-import { typeComplete, typePoints } from '../../../data-api/typed.ts';
+import { typeComment, typeComplete, typePoints } from '../../../data-api/typed.ts';
 import { LEVELS } from '../model/answers.ts';
 import { plural } from '../model/card.ts';
 
@@ -112,6 +112,10 @@ export async function quizScoreTyped(cell: Cell, typed: string): Promise<string>
   const problem = points === null ? '' : pointsProblem(cell, points);
   return problem || act(cell, () => typePoints(cell, points));
 }
+
+/** The Overall Comment, which the Grader shows too. */
+export const quizCommented = (cell: Cell, text: string): Promise<string> =>
+  text.trim() === readMark(cell).comment ? Promise.resolve('') : act(cell, () => typeComment(cell, text.trim()));
 
 /** missing, excused, late or later. The one that is on comes off. */
 export function quizStatusPicked(cell: Cell, id: string): Promise<string> {

@@ -23,6 +23,7 @@ struct QuizStudentPart: View {
               Divider()
             }
             status
+            QuizOverall(student: student, model: model, at: $at)
             if !student.tryChoices.isEmpty { tries }
             VStack(alignment: .leading, spacing: Look.space4) {
               ForEach(student.answers) { answer in

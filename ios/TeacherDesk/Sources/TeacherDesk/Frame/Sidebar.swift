@@ -204,7 +204,7 @@ private struct StudentRow: View {
     }
     .padding(.vertical, 2)
     .background(
-      desk.lit.contains(row.student.id) ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
+      desk.besideQuiz.lit.contains(row.student.id) ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
 

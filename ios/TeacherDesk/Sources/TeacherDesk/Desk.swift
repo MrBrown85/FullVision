@@ -44,8 +44,8 @@ public final class Desk {
   }
   /// Whose page was open last: the one selected in the list beside Bulletins.
   private(set) var lastStudent: LastStudent?
-  /// Those a pointed-at answer is from, lit in the list.
-  var lit: Set<Door.StudentId> = []
+  /// What the page round a quiz keeps for it (Quizzes/QuizLink.swift).
+  var besideQuiz = BesideQuiz()
   /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
   @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
   /// What is typed on a page and not saved, by name, and the question it asks (Frame/LeavingTyped.swift).

@@ -5,6 +5,7 @@ export {
   quizAnswerStepped,
   quizAnswerToKey,
   quizAnswerTyped,
+  quizCommented,
   quizConfirmUndone,
   quizDayPicked,
   quizLevelPicked,

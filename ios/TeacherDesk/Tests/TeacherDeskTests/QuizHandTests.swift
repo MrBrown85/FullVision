@@ -45,17 +45,81 @@ struct QuizHandTests {
     #expect(model.page?.student?.answers.isEmpty == false)
   }
 
-  // P1, P2: Writes Later gives a day, Missing takes it off again, and the other way about.
-  @Test func writesLaterAndMissingTakeEachOtherOff() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let model = try await QuizModel.sample(desk)
-    let ids = try #require(model.page).picks.map { Door.StudentId(rawValue: $0.id) }
-    for id in ids where model.page?.student?.statuses.contains(where: { $0.id == "later" }) != true {
-      model.open(id)
+  /// The first student who never sent it, open.
+  private func notSent(_ model: QuizModel) async throws -> Rules.StudentShown {
+    let picks = try #require(model.page).picks
+    for pick in picks where model.page?.student?.statuses.contains(where: { $0.id == "later" }) != true {
+      model.open(Door.StudentId(rawValue: pick.id))
       await model.finish()
     }
     let student = try #require(model.page?.student)
     try #require(student.statuses.contains { $0.id == "later" }, "Everyone sent it.")
+    return student
+  }
+
+  // N17: one who never sent it, whose work was on paper, is given a level, which is stored as the teacher pressed it.
+  @Test func oneWhoNeverSentItIsGivenALevel() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await QuizModel.sample(desk)
+    let student = try await notSent(model)
+    let cell = Door.Cell(classId: model.classId, studentId: student.id, assessmentId: model.id)
+    #expect(try await desk.door.readMark(cell).levels.isEmpty)
+    let line = try #require(student.lines.first, "There is no level to press.")
+    let page = SpokenWindow(
+      QuizPage(desk: desk, link: QuizLink(classId: model.classId, id: model.id, student: student.id)).environment(desk))
+    defer { page.close() }
+    let extending = try #require(line.buttons.first { $0.level == 4 }).name
+    try await until { page.canPress(extending) }
+    try page.press(extending)
+    try await until { try await desk.door.readMark(cell).levels[Door.RowId(rawValue: line.id)]?.level == 4 }
+  }
+
+  // N17, by points: 3 typed is 3 stored.
+  @Test func oneWhoNeverSentItIsGivenAScore() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await QuizModel.sample(desk, "Measuring Growth Points Check")
+    let student = try await notSent(model)
+    let cell = Door.Cell(classId: model.classId, studentId: student.id, assessmentId: model.id)
+    #expect(try await desk.door.readMark(cell).points == nil)
+    #expect(student.score != nil, "There is no box to type it in.")
+    model.boxes.binding(to: .score(student.id), saved: "").wrappedValue = "3"
+    model.boxes.leave(.score(student.id))
+    await model.finish()
+    #expect(try await desk.door.readMark(cell).points == 3)
+  }
+
+  // N18: the Overall Comment is stored for one who sent the quiz and one who did not, trimmed, and an emptied box takes
+  // it away. It is the Grader's own: what that saved is here.
+  @Test func theOverallCommentIsStoredForAnyone() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await QuizModel.sample(desk)
+    let sent = try #require(model.page?.student)
+    let unsent = try await notSent(model)
+    for student in [sent, unsent] {
+      model.open(student.id)
+      await model.finish()
+      let cell = Door.Cell(classId: model.classId, studentId: student.id, assessmentId: model.id)
+      func type(_ words: String) async {
+        let box = QuizBox.comment(student.id)
+        model.boxes.binding(to: box, saved: model.page?.student?.comment ?? "").wrappedValue = words
+        model.boxes.leave(box)
+        await model.finish()
+      }
+      await type("  Clear steps, \(student.first).  ")
+      #expect(try await desk.door.readMark(cell).comment == "Clear steps, \(student.first).")
+      await type("")
+      #expect(try await desk.door.readMark(cell).comment.isEmpty)
+      _ = try await desk.door.setComment(cell, comment: "From the Grader")
+      try await model.read()
+      #expect(model.page?.student?.comment == "From the Grader")
+    }
+  }
+
+  // P1, P2: Writes Later gives a day, Missing takes it off again, and the other way about.
+  @Test func writesLaterAndMissingTakeEachOtherOff() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await QuizModel.sample(desk)
+    let student = try await notSent(model)
     let cell = Door.Cell(classId: model.classId, studentId: student.id, assessmentId: model.id)
     func pick(_ status: String) async {
       model.act(on: student.id) { try await $0.quizStatusPicked($1, id: status) }
@@ -99,14 +163,11 @@ struct QuizHandTests {
 }
 
 extension QuizModel {
-  /// The sample class's quiz by competencies, with written answers, once they are here.
-  static func sample(_ desk: Desk) async throws -> QuizModel {
+  /// One of the sample class's quizzes, or the one by competencies with written answers, once its answers are here.
+  static func sample(_ desk: Desk, _ title: String = "Plant Growth Quick Check") async throws -> QuizModel {
     let classId = try #require(desk.classId)
-    let asked = Rules.RowAsked(
-      windowHeight: 800, top: 180, width: 1150, isStacked: false, seen: "", open: nil, isAdding: false, isOver: false)
-    let inbox = try #require(try await desk.door.rules.readMiddleRow(classId, asked: asked).inbox)
-    let quiz = try #require(inbox.view.stacks.first { $0.title == "Plant Growth Quick Check" })
-    let model = QuizModel(desk, QuizLink(classId: classId, id: quiz.assessmentId))
+    let quiz = try #require(try await desk.door.readAssessments(classId).first { $0.title == title })
+    let model = QuizModel(desk, QuizLink(classId: classId, id: quiz.id))
     model.tryAgain()
     try await until { model.page != nil && model.hasAsked }
     return model

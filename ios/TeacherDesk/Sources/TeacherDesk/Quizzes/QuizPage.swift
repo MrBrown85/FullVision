@@ -6,12 +6,13 @@ private typealias Labels = Rules.QuizzesLabels
 /// One quiz, graded a student, a question or a competency at a time (features/quizzes/web/QuizCard.tsx).
 struct QuizPage: View {
   let desk: Desk
+  let link: QuizLink
   @State private var model: QuizModel
   @Environment(\.scenePhase) private var scenePhase
   @State private var isNarrow = false
 
   init(desk: Desk, link: QuizLink) {
-    self.desk = desk
+    (self.desk, self.link) = (desk, link)
     _model = State(initialValue: QuizModel(desk, link))
   }
 
@@ -19,6 +20,7 @@ struct QuizPage: View {
     VStack(spacing: 0) {
       OfflineLine()
       HStack(alignment: .firstTextBaseline, spacing: Look.space4) {
+        Button(Labels.back, systemImage: "chevron.left", action: back).keyboardShortcut(.cancelAction)
         Text(model.title).font(.system(size: Look.textLg, weight: .semibold))
           .accessibilityAddTraits(.isHeader).accessibilityHeading(.h1)
         if let page = model.page { Text(page.sent) }
@@ -54,6 +56,15 @@ struct QuizPage: View {
       $0.size.width < 760
     } action: {
       isNarrow = $0
+    }
+  }
+
+  /// Escape in a box only leaves the box, with what was typed kept.
+  private func back() {
+    if NSApp.currentEvent?.type == .keyDown, let window = NSApp.keyWindow, window.firstResponder is NSTextView {
+      window.makeFirstResponder(nil)
+    } else {
+      desk.leaveQuiz(link, on: model.page?.student?.id)
     }
   }
 

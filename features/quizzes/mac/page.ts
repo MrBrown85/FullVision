@@ -160,20 +160,21 @@ function heldBy(classId: ClassId, assessmentId: AssessmentId, { show, held }: Qu
 }
 
 interface Listed {
+  readonly assessmentId: AssessmentId;
   readonly quiz: Quiz;
   readonly plan: QuizPlan;
   /** Null for the whole class. */
   readonly only: OnlyStudents | null;
 }
 
-function byStudent(classId: ClassId, { quiz, plan, only }: Listed, asked: QuizAsked): Beside {
+function byStudent(classId: ClassId, { assessmentId, quiz, plan, only }: Listed, asked: QuizAsked): Beside {
   const students = only?.students ?? quiz.students;
   const open = openAt(students, asked.student);
   return {
     ...NOTHING,
     picks: students.map(each => pickOf(each.id, '', each.name, figureOf(each, quiz.scoring))),
     only: only?.words ?? '',
-    student: open && studentShown({ classId, quiz, plan, students, asked }, open),
+    student: open && studentShown({ classId, assessmentId, quiz, plan, students, asked }, open),
   };
 }
 
@@ -198,7 +199,7 @@ export function readQuizPage(classId: ClassId, assessmentId: AssessmentId, asked
   const only = asked.onlyChanged
     ? changedOnly(quiz.students, plan)
     : shownOnly(quiz.students, quizShowAt(asked.show), held);
-  const listed = { quiz, plan, only };
+  const listed = { assessmentId, quiz, plan, only };
   const view = viewAt(asked.view, quiz.scoring);
   const beside = {
     student: () => byStudent(classId, listed, asked),

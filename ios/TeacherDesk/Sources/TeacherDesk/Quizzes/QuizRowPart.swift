@@ -41,8 +41,8 @@ struct QuizRowPart: View {
     .padding(.horizontal, Look.space3)
     .padding(.vertical, Look.space2)
     .background(Look.bg, in: .rect(cornerRadius: 10))
-    .onHover { model.desk.lit = $0 ? students : [] }
-    .onDisappear { model.desk.lit.subtract(students) }
+    .onHover { model.desk.besideQuiz.lit = $0 ? students : [] }
+    .onDisappear { model.desk.besideQuiz.lit.subtract(students) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(row.words)
     .sheet(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
