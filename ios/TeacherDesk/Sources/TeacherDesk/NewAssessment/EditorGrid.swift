@@ -165,7 +165,7 @@ private struct EditorRowHead: View {
       .labelsHidden()
       .font(.system(size: Look.textBase, weight: .semibold))
       .focused(focus, equals: .row(row.id))
-      .modifier(GridBox(isIn: focus.wrappedValue == .row(row.id), isQuiet: true))
+      .modifier(QuietBox(isIn: focus.wrappedValue == .row(row.id), isQuiet: true))
       // Its words are level with what is under them.
       .padding(.horizontal, -Look.space2 - 1)
       if let isOn = row.each {
@@ -238,7 +238,7 @@ private struct EditorCellPart: View {
       .labelsHidden()
       .focused(focus, equals: .words(row.id, cell.key))
       .frame(maxWidth: .infinity, minHeight: 78, maxHeight: .infinity, alignment: .topLeading)
-      .modifier(GridBox(isIn: isIn))
+      .modifier(QuietBox(isIn: isIn))
       // All of the box takes the click, not its first line alone.
       .onTapGesture { focus.wrappedValue = .words(row.id, cell.key) }
       if shown.isAdvanced { boxes }
@@ -278,7 +278,7 @@ private struct BoxLabel: View {
     FormText(label: Labels.checkbox, saved: label, prompt: Labels.lookFor, lines: 1...3, type: type)
       .labelsHidden()
       .focused($isIn)
-      .modifier(GridBox(isIn: isIn, isQuiet: true))
+      .modifier(QuietBox(isIn: isIn, isQuiet: true))
   }
 }
 
@@ -308,7 +308,7 @@ private struct EditorComments: View {
             )
             .focused($at, equals: at)
             .labelsHidden()
-            .modifier(GridBox(isIn: self.at == at))
+            .modifier(QuietBox(isIn: self.at == at))
             if at < comments.count { uses(comments[at]) }
           }
         }

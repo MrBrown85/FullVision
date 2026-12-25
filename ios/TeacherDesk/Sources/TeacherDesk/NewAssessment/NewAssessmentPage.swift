@@ -24,7 +24,7 @@ struct NewAssessmentPage: View {
               FormDetails(model: model)
               FormScoring(model: model)
               FormCompetencies(model: model)
-              if shown.hasQuiz { QuizMakerPart(form: model) }
+              if shown.hasQuiz { FormCard { QuizMakerPart(form: model) } }
               if let work = shown.work { FormStudentWork(work: work, model: model) }
             }
             .padding(.horizontal, Look.space4)

@@ -140,7 +140,7 @@ struct FormTick: View {
 
 /// A box's edge where it is typed in on a grid: quiet until the pointer is over it when it is `isQuiet`, blue with a soft
 /// ring while it has the keyboard.
-struct GridBox: ViewModifier {
+struct QuietBox: ViewModifier {
   let isIn: Bool
   var isQuiet = false
   @State private var isOver = false

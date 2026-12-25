@@ -16,6 +16,7 @@ struct CardGrading: View {
   let card: Rules.WorkCard
   let model: AssignmentsModel
   @FocusState private var at: CardFocus?
+  @State private var width: CGFloat = 0
 
   private struct Asked: Equatable {
     let read: AssignmentsModel.Asked
@@ -25,12 +26,17 @@ struct CardGrading: View {
 
   var body: some View {
     let asked = Asked(read: model.readFor, ask: model.page?.asked, students: card.students)
-    VStack(alignment: .leading, spacing: Look.space3) {
-      if let open = model.grading[card.id] {
-        content(open)
-      } else {
-        ProgressView().frame(maxWidth: .infinity)
-      }
+    let open = model.grading[card.id]
+    VStack(alignment: .leading, spacing: 0) {
+      Look.dividerSubtle.frame(height: 1)
+      if let open { content(open) }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .environment(\.cardRoom, CardRoom(width: width, in: open))
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width
+    } action: {
+      width = $0
     }
     .task(id: asked) { await model.readGrading(card) }
     .onChange(of: at) { was, now in
@@ -61,8 +67,14 @@ struct CardGrading: View {
       BenchmarkPart(table: table, id: card.id, model: model, at: $at)
     } else if open.kind == .levels {
       // Lazy: a class of thirty has hundreds of levels to press.
-      LazyVStack(alignment: .leading, spacing: Look.space3) {
-        ForEach(open.blocks, id: \.studentId) { BlockPart(block: $0, open: open, id: card.id, model: model, at: $at) }
+      LazyVStack(alignment: .leading, spacing: 0) {
+        ForEach(open.blocks, id: \.studentId) { block in
+          VStack(spacing: 0) {
+            // A wide grey band says plainly where one student ends and the next begins.
+            if block.studentId != open.blocks.first?.studentId { Look.surface2.frame(height: Look.space2) }
+            BlockPart(block: block, open: open, id: card.id, model: model, at: $at).equatable()
+          }
+        }
       }
     } else {
       LedgerPart(open: open, id: card.id, isPoints: open.kind == .points, model: model, at: $at)
@@ -78,13 +90,16 @@ private struct OneReturnPart: View {
   let model: AssignmentsModel
 
   var body: some View {
-    HStack(spacing: Look.space2) {
+    HStack(spacing: Look.space3) {
       if !one.mark.isEmpty { Chip(words: one.mark, ink: Look.demoPillText, fill: Look.demoPillBg) }
       Text(one.words)
       if !one.stillSees.isEmpty { Text(one.stillSees).foregroundStyle(Look.text2) }
-      if one.canReturn { Button(Labels.returnOne, systemImage: "paperplane") { model.returnOne(id) } }
+      Spacer(minLength: 0)
+      if one.canReturn { Button(Labels.returnOne) { model.returnOne(id) }.buttonStyle(.borderedProminent) }
     }
     .font(.system(size: Look.textSm))
+    .padding(.horizontal, Look.space4)
+    .padding(.vertical, Look.space3)
   }
 }
 
@@ -97,26 +112,16 @@ struct StatusSwitch: View {
   var statuses: [Door.Status] = [.missing, .excused, .late]
 
   var body: some View {
-    HStack(spacing: 2) {
+    HStack(spacing: 0) {
       ForEach(statuses, id: \.self) { each in
         let isOn = status == each
-        Button {
-          model.setStatus(each, on: cell)
-        } label: {
-          Text(Self.name(each))
-            .font(.system(size: Look.textXs, weight: isOn ? .bold : .medium))
-            .foregroundStyle(isOn ? Look.onMark : Look.text2)
-            .padding(.horizontal, Look.space2)
-            .frame(minHeight: 22)
-            .background(isOn ? Self.fill(each) : .clear, in: .rect(cornerRadius: Look.radiusXs))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        Button(Self.name(each)) { model.setStatus(each, on: cell) }
+          .buttonStyle(StatusPress(isOn: isOn, ink: isOn ? Self.ink(each) : Look.text))
+          .accessibilityAddTraits(isOn ? .isSelected : [])
       }
     }
     .padding(2)
-    .background(Look.segTrack, in: .rect(cornerRadius: Look.radiusSm))
+    .background(Look.segTrack, in: .rect(cornerRadius: 9))
     .fixedSize()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
@@ -130,12 +135,36 @@ struct StatusSwitch: View {
     }
   }
 
-  private static func fill(_ status: Door.Status) -> Color {
+  private static func ink(_ status: Door.Status) -> Color {
     switch status {
-    case .missing: Look.score1Dark
-    case .excused: Look.accentPurple
+    case .missing: Look.score1Text
+    case .excused: Look.text
     case .late: Look.markLate
     }
+  }
+}
+
+private struct StatusPress: ButtonStyle {
+  let isOn: Bool
+  let ink: Color
+  @State private var isOver = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: Look.textXs, weight: isOn ? .bold : .medium))
+      .foregroundStyle(ink)
+      .padding(.horizontal, Look.space2)
+      .frame(height: 24)
+      .background {
+        if isOn {
+          RoundedRectangle(cornerRadius: 7).fill(Look.segThumb).shadow(color: .black.opacity(0.06), radius: 1, y: 1)
+        } else if isOver {
+          RoundedRectangle(cornerRadius: 7).fill(Look.overlayHover)
+        }
+      }
+      .opacity(configuration.isPressed ? 0.7 : 1)
+      .contentShape(.rect)
+      .onHover { isOver = $0 }
   }
 }
 
@@ -188,27 +217,13 @@ struct OverallComment: View {
   }
 }
 
-/// Whose it is: the mark that a grade waits or is returned, whether its rubric was printed, and the way to the work.
+/// The mark that a grade waits or is returned, and whether its rubric was printed.
 struct BlockMarks: View {
   let block: Rules.WorkBlock
-  let id: Door.AssessmentId
-  let model: AssignmentsModel
 
   var body: some View {
     if !block.mark.isEmpty { mark(block.mark, isDraft: block.isDraft) }
     if !block.printed.isEmpty { mark(block.printed, isDraft: block.isChanged) }
-    if block.work != .none {
-      let isSee = block.work == .see
-      let name = isSee ? Labels.seeWork : "Attach Work for \(block.called)"
-      Button {
-        model.grade(id, from: block.studentId)
-      } label: {
-        Image(systemName: isSee ? "tray.full" : "plus")
-      }
-      .buttonStyle(.borderless)
-      .help(name)
-      .accessibilityLabel(isSee ? "\(name), \(block.called)" : name)
-    }
   }
 
   private func mark(_ words: String, isDraft: Bool) -> some View {
@@ -217,47 +232,107 @@ struct BlockMarks: View {
       .foregroundStyle(isDraft ? Look.demoPillText : Look.text2)
       .padding(.horizontal, isDraft ? Look.space2 : 0)
       .padding(.vertical, 2)
-      .background(isDraft ? Look.demoPillBg : .clear, in: .capsule)
+      .background(isDraft ? Look.demoPillBg : .clear, in: .rect(cornerRadius: Look.radius))
       .fixedSize()
+      .frame(minHeight: 28)
   }
 }
 
-/// Who is in a group, each with their own status and Grade Separately, and the way back for one graded apart.
-struct BlockPeople: View {
+/// See the Work, which opens the Grader on it, or where nothing is in a + to attach some.
+struct BlockWork: View {
+  let block: Rules.WorkBlock
+  let id: Door.AssessmentId
+  let model: AssignmentsModel
+  @State private var isOver = false
+
+  var body: some View {
+    if block.work != .none {
+      let isSee = block.work == .see
+      let name = isSee ? Labels.seeWork : "Attach Work for \(block.called)"
+      Button {
+        model.grade(id, from: block.studentId)
+      } label: {
+        Image(systemName: isSee ? "tray" : "plus")
+          .font(.system(size: isSee ? Look.textBase : Look.textLg, weight: .semibold))
+          .foregroundStyle(isSee || isOver ? Look.link : Look.text2)
+          .frame(width: 28, height: 28)
+          .background { edge(isSee) }
+          .contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      .onHover { isOver = $0 }
+      .help(name)
+      .accessibilityLabel(isSee ? "\(name), \(block.called)" : name)
+    }
+  }
+
+  @ViewBuilder private func edge(_ isSee: Bool) -> some View {
+    let shape = RoundedRectangle(cornerRadius: isSee ? 7 : Look.radiusSm)
+    if isSee {
+      if isOver { shape.fill(Look.overlayHover) }
+    } else if isOver {
+      shape.strokeBorder(Look.active)
+    } else {
+      shape.strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+    }
+  }
+}
+
+/// Who is in a group, each with their own status and Grade Separately.
+struct BlockMembers: View {
   let block: Rules.WorkBlock
   let id: Door.AssessmentId
   let model: AssignmentsModel
 
   var body: some View {
-    ForEach(block.members, id: \.studentId) { member in
-      let cell = model.cell(id, member.studentId)
-      HStack(spacing: Look.space2) {
-        Text(member.name).frame(width: 180, alignment: .leading)
-        if member.isSeparate {
-          Text(Labels.gradedSeparately).foregroundStyle(Look.text2)
-        } else {
-          StatusSwitch(cell: cell, status: member.status, label: "Status for \(member.name)", model: model)
-          Menu {
-            Button(Labels.gradeSeparately) { model.gradeSeparately(cell) }
-          } label: {
-            Image(systemName: "ellipsis")
+    if !block.members.isEmpty {
+      Wrapping(across: Look.space2, down: Look.space2) {
+        ForEach(block.members, id: \.studentId) { member in
+          let cell = model.cell(id, member.studentId)
+          HStack(spacing: Look.space2) {
+            Text(member.name).font(.system(size: Look.textBase, weight: .semibold))
+            if member.isSeparate {
+              Text(Labels.gradedSeparately).font(.system(size: Look.textSm, weight: .medium))
+                .foregroundStyle(Look.text2)
+            } else {
+              StatusSwitch(cell: cell, status: member.status, label: "Status for \(member.name)", model: model)
+              Menu {
+                Button(Labels.gradeSeparately) { model.gradeSeparately(cell) }
+              } label: {
+                Image(systemName: "ellipsis")
+              }
+              .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+              .accessibilityLabel("More for \(member.name)")
+            }
           }
-          .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
-          .accessibilityLabel("More for \(member.name)")
+          .padding(.leading, Look.space3)
+          .padding(.trailing, Look.space2)
+          .frame(minHeight: 40)
+          .background(Look.overlayHover, in: .rect(cornerRadius: 10))
         }
       }
-      .font(.system(size: Look.textSm))
     }
+  }
+}
+
+/// "Graded Separately From Group 1", and the way back.
+struct BlockApart: View {
+  let block: Rules.WorkBlock
+  let id: Door.AssessmentId
+  let model: AssignmentsModel
+
+  var body: some View {
     if !block.separateFrom.isEmpty {
       HStack(spacing: Look.space2) {
-        Text(block.separateFrom).foregroundStyle(Look.text2)
+        Text(block.separateFrom).fontWeight(.medium).foregroundStyle(Look.text2)
         Button(Labels.backToGroup) {
           let cell = model.cell(id, block.studentId)
           model.act { try await $0.cardBackToGroup(cell, isSure: $1) }
         }
-        .buttonStyle(.plain).foregroundStyle(Look.link)
+        .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Look.link)
       }
       .font(.system(size: Look.textSm))
+      .frame(minHeight: 28)
     }
   }
 }

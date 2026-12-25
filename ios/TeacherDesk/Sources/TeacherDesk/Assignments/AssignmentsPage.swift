@@ -106,8 +106,6 @@ private struct WorkCards: View {
   @State private var top: CGFloat = 0
   @State private var wasTop: CGFloat = 0
 
-  private static let width: CGFloat = 980
-
   var body: some View {
     ScrollViewReader { scroll in
       ScrollView {
@@ -116,9 +114,8 @@ private struct WorkCards: View {
           if let list = model.shown { work(list) }
           if model.isComing { ProgressView() }
         }
-        .frame(maxWidth: Self.width)
         .padding([.horizontal, .top], Look.space3)
-        .padding(.bottom, Look.space12)
+        .padding(.bottom, Look.space8)
         .frame(maxWidth: .infinity)
       }
       .scrollPosition($place)
@@ -174,15 +171,16 @@ private struct WorkCards: View {
     ForEach(list.loose, id: \.key) { card($0, .h2, isLoose: true) }
     // Away while anything hides work: a module made then would hold no card on the page.
     if !list.isNarrowed, list.mayMake, !list.hasNone, list.empty == nil {
-      Button(Labels.addModule) { model.addModule() }.buttonStyle(.bordered).padding(.top, Look.space2)
+      Button(Labels.addModule) { model.addModule() }.buttonStyle(AddDashed())
     }
   }
 
   private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel, isLoose: Bool) -> some View {
     WorkCardPart(
       card: card, level: level, model: model, isLoose: isLoose,
-      head: head(card.key, card.title) { model.press(card) }
+      head: head(card.key, card.title) { model.press(card) }, place: CardStand(card, in: model)
     )
+    .equatable()
     .opacity(isFaded(card) ? 0.35 : 1)
     .animation(.easeOut(duration: Look.motionFast), value: model.preview)
   }
@@ -278,5 +276,24 @@ struct FoldHead: ViewModifier {
     guard let now = heads.firstIndex(of: key), heads.indices.contains(now + way) else { return .ignored }
     at.wrappedValue = heads[now + way]
     return .handled
+  }
+}
+
+/// A dashed place as wide as the page, which adds to it.
+private struct AddDashed: ButtonStyle {
+  @State private var isOver = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusLg)
+    configuration.label
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(Look.link)
+      .frame(maxWidth: .infinity)
+      .padding(Look.space3)
+      .background(isOver ? Look.activeLight : .clear, in: shape)
+      .overlay { shape.strokeBorder(Look.dividerHeavy, style: Look.draftLine) }
+      .contentShape(shape)
+      .opacity(configuration.isPressed ? 0.7 : 1)
+      .onHover { isOver = $0 }
   }
 }

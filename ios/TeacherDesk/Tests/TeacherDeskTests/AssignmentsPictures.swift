@@ -105,6 +105,13 @@ extension GradebookPictures {
       FormWindow(window: .competencies, model: form), desk, look, "form-competencies", NSSize(width: 720, height: 640))
     form.score(by: "points")
     try await takeOne(NewAssessmentPage(model: form), desk, look, "form-points", size)
+    form.score(by: "rubric")
+    try await takeOne(
+      RubricPick(model: form, from: nil), desk, look, "form-choose-rubric", NSSize(width: 960, height: 640))
+    let saved = try await desk.door.rules.readFormRubrics("", picked: nil)
+    let rubric = try #require(saved.chosen)
+    form.use(rubric)
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-rubric", NSSize(width: 1440, height: 2900))
   }
 
   /// How long a card scored on a rubric takes to open for a whole class. It checks no speed.

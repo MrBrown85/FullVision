@@ -135,6 +135,7 @@ final class AssignmentsModel {
         while !waiting.isEmpty { next = try await waiting.removeFirst()(rules, next) }
         let now = try await rules.readWorkPage(classId, asked: next)
         ask = now.asked
+        await readOpened(now)
         if page != now { page = now }
       } while !waiting.isEmpty
       if let id = toPrint, let card = cards.first(where: { $0.id == id }) {
@@ -161,6 +162,15 @@ final class AssignmentsModel {
     let open = Set(cards.filter(\.isOpen).map(\.id))
     grading = grading.filter { open.contains($0.key) }
     if let change = told?.change, (try? await desk.door.canUndo(change)) == false { told = nil }
+  }
+
+  /// A card just opened has its grading read before it is drawn, so it opens with everything in it.
+  private func readOpened(_ now: Rules.WorkPage) async {
+    for card in now.list.folders.flatMap(\.cards) + now.list.loose where card.isOpen && !card.isDraft {
+      guard grading[card.id] == nil else { continue }
+      grading[card.id] = try? await rules.readOpenCard(
+        classId, assessmentId: card.id, asked: now.asked, shown: card.students)
+    }
   }
 
   func readGrading(_ card: Rules.WorkCard) async {
