@@ -39,33 +39,22 @@ struct LeftFormTests {
     try await until { form.shown.categories.contains { $0.name == "Fieldwork" } }
   }
 
-  /// ⌘Z put the old words on screen while the form kept, and would have saved, the ones taken back.
+  /// Over a page with no Undo of its own. ⌘Z put the old words on screen while the form kept the ones taken back, and
+  /// would have saved them.
   @Test func undoInTheFormTakesBackWhatWouldBeSaved() async throws {
-    let page = PageInWindow(try await PageInWindow.demoDesk(mac), at: .page(.assignments))
+    let page = PageInWindow(try await PageInWindow.demoDesk(mac), at: .page(.dashboard))
     defer { page.close() }
     page.desk.makeAssessment()
     try await until { page.desk.making != nil }
     let form = try #require(page.desk.making)
-    let title = Rules.NewAssessmentLabels.title
-    try await until { page.box(title) != nil }
-    page.type("", in: title)
-    let box = try #require(page.box(title))
-    let editor = try #require(box.currentEditor() as? NSTextView)
-    for letter in "Water cycle" {
-      editor.insertText(String(letter), replacementRange: editor.selectedRange())
-      try await Task.sleep(for: .milliseconds(60))
-    }
+    try await page.type("Water cycle", into: Rules.NewAssessmentLabels.title)
+    let box = try #require(page.field(Rules.NewAssessmentLabels.title))
+    let undos = try #require(box.currentEditor()?.undoManager)
     try await until { form.shown.title == "Water cycle" }
-    for _ in 0..<12 where !box.stringValue.isEmpty {
-      _ = page.undo()
-      try await Task.sleep(for: .milliseconds(60))
-    }
-    #expect(box.stringValue.isEmpty)
+    undos.undo()
+    try #require(box.stringValue.isEmpty)
     try await until { form.shown.title.isEmpty }
-    for _ in 0..<12 where box.stringValue != "Water cycle" {
-      editor.undoManager?.redo()
-      try await Task.sleep(for: .milliseconds(60))
-    }
+    undos.redo()
     #expect(box.stringValue == "Water cycle")
     try await until { form.shown.title == "Water cycle" }
   }

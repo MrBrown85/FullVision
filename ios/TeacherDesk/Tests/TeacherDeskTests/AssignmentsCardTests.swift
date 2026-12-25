@@ -115,12 +115,13 @@ struct AssignmentsCardTests {
     // With no page up, the card stays as it was last read.
     for card in model.cards where !card.isDraft {
       model.change { try await $0.pressByCompetency(try await $0.openCard($1, id: card.id), id: card.id) }
-      try await until { model.page?.asked.byCompetency == [card.id] }
+      try await model.read()
       await model.readGrading(card.id)
       let open = model.grading[card.id]
       let block = open?.blocks.first { !$0.isLocked && !$0.isGroup && $0.rows.first?.line != nil }
       model.change { try await $0.pressByCompetency($1, id: card.id) }
-      try await until { model.page?.asked.byCompetency.isEmpty == true }
+      try await model.read()
+      try #require(model.page?.asked.byCompetency.isEmpty == true)
       guard let open, open.kind == .levels, open.fills.isEmpty, let block else { continue }
       let row = block.rows[0]
       let level = try #require(row.line?.levels.first { !$0.isChosen })
