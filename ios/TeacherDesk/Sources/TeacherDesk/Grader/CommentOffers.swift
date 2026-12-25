@@ -4,24 +4,34 @@ import TeacherKit
 private typealias Labels = Rules.GraderLabels
 
 /// The student's own last comment on what a criterion asks, from earlier work, to read above the box.
-struct LastTimeLine: View {
-  let grader: Grader
-  let rowId: Door.RowId
-  @State private var last: Rules.LastTime?
+struct UnderLastTime: ViewModifier {
+  private struct Read {
+    let cell: Door.Cell
+    let last: Rules.LastTime?
+  }
 
-  var body: some View {
-    Group {
-      if let last {
+  let rules: Rules
+  /// Nil for a box that says nothing of last time.
+  let cell: Door.Cell?
+  let rowId: Door.RowId?
+  @State private var read: Read?
+
+  func body(content: Content) -> some View {
+    // The task is on what is always drawn: on an empty Group it never runs.
+    VStack(alignment: .leading, spacing: Look.space1) {
+      if let read, read.cell == cell, let last = read.last {
         Text("\(Text(last.label).bold()) \(last.words)")
           .font(.system(size: Look.textSm))
           .foregroundStyle(Look.text2)
           .lineLimit(2)
           .help(last.words)
       }
+      content
     }
-    .task(id: grader.shown.cell) {
-      let read = (try? await grader.rules.lastTime(grader.shown.cell, rowId: rowId)) ?? nil
-      if !Task.isCancelled { last = read }
+    .task(id: cell) {
+      guard let cell, let rowId else { return }
+      let last = (try? await rules.lastTime(cell, rowId: rowId)) ?? nil
+      if !Task.isCancelled { read = Read(cell: cell, last: last) }
     }
   }
 }
