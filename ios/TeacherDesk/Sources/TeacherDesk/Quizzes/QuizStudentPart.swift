@@ -243,6 +243,7 @@ private struct QuizGradePart: View {
     Button("Assess Question \(Int(place.number))", systemImage: "arrow.down") {
       model.open(student.id, at: place.id.rawValue)
     }
+    .buttonStyle(.tinted)
   }
 
   private func evidence(_ line: Rules.QuizGradeLine) -> some View {

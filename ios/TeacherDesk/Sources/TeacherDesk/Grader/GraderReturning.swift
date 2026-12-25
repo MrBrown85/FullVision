@@ -34,7 +34,7 @@ struct GraderReturning: View {
             HouseMenu {
               menu
             } label: {
-              Text(Image(systemName: "chevron.down"))
+              Text(Drawing.chevron.picture)
             }
             .menuIndicator(.hidden)
             .accessibilityLabel(Rules.GraderLabels.returnOne)
@@ -59,7 +59,7 @@ struct GraderReturning: View {
           HouseMenu {
             menu
           } label: {
-            Text("\(returning.words) \(Image(systemName: "chevron.down"))")
+            Text("\(returning.words) \(Drawing.chevron.picture)")
           }
           .menuKind(.quiet).menuIndicator(.hidden)
           .accessibilityLabel(returning.words)

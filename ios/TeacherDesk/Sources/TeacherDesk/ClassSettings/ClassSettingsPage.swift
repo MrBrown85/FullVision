@@ -117,6 +117,7 @@ struct ClassSettingsPage: View {
           desk.place = .page(.gradebook)
         }
       }
+      .buttonStyle(.tinted)
       ClassActionsMenu(desk: desk, classId: model.classId, talk: talk)
     }
   }

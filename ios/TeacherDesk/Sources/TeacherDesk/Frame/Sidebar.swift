@@ -303,8 +303,9 @@ private struct OrderMenu: View {
       HStack(spacing: Look.space1) {
         Image(systemName: "arrow.up.arrow.down")
         Text("Sort: \(name(order))")
-        Image(systemName: "chevron.down").imageScale(.small)
+        Drawing.chevronSmall
       }
+      .modifier(DarkUnderPointer())
     }
     .menuKind(.bare).menuIndicator(.hidden).fixedSize()
   }
@@ -318,6 +319,11 @@ private struct OrderMenu: View {
     case .flagged: "Flagged First"
     }
   }
+}
+
+private struct DarkUnderPointer: ViewModifier {
+  @Environment(\.isMenuUnderPointer) private var isOver
+  func body(content: Content) -> some View { content.foregroundStyle(isOver ? Look.text : Look.text2) }
 }
 
 /// A class graded by proficiency alone has two choices, and its button shows no word, as on the web.
@@ -340,8 +346,9 @@ private struct ShowMenu: View {
       HStack(spacing: Look.space1) {
         Image(systemName: "eye")
         if hasPercent { Text(show == .percent ? "%" : name(show)) }
-        Image(systemName: "chevron.down").imageScale(.small)
+        Drawing.chevronSmall
       }
+      .modifier(DarkUnderPointer())
     }
     .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .help("Grades beside each name: \(name(show))")

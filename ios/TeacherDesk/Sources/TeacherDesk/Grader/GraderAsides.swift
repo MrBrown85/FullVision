@@ -74,7 +74,7 @@ struct ReflectionCard: View {
         fill: said.isUnsure ? Look.noticeBg : Look.okBg)
       ForEach(said.lines, id: \.self) { SaidBy(by: $0.by, words: $0.words) }
       if let answer = said.answer { answerBox(answer) }
-      if !said.keeps.isEmpty { Button(said.keeps, action: keep).disabled(said.isKept) }
+      if !said.keeps.isEmpty { Button(said.keeps, action: keep).buttonStyle(.tinted).disabled(said.isKept) }
       if !problem.isEmpty { Text(problem).font(.system(size: Look.textSm)).foregroundStyle(Look.danger) }
     }
     .modifier(OnCard())
