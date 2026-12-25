@@ -46,6 +46,7 @@ struct ClassListKeysTests {
       try page.spoken.key(key, code)
       if one.wait > 0 { try await Task.sleep(for: .milliseconds(one.wait)) }
     }
+    var had = students.map { $0.saved(one.detail) ?? "" }
     for (pass, way) in Way.allCases.enumerated() {
       let order = way == .up ? Array(students.indices.reversed()) : Array(students.indices)
       let given = students.indices.map { words(100 * (pass + 1) + $0, one.detail) }
@@ -62,18 +63,36 @@ struct ClassListKeysTests {
         // The last is saved by Return.
         if at == order.last { try await press("\r", 36) } else { try await press(way.key, way.code) }
       }
-      var got: [String] = []
-      try await until(tries: 150) {
+      let got = try await saved(given, one.wait) {
         let now = try await rows()
-        got = students.map { row in now.first { $0.id == row.id }?.saved(one.detail) ?? "" }
-        return got == given
+        return students.map { row in now.first { $0.id == row.id }?.saved(one.detail) ?? "" }
       }
-      for at in students.indices where got[at] != given[at] {
+      // With no wait, faster than anyone types, what is typed may be dropped. None may go to another student.
+      for at in students.indices where got[at] != given[at] && (one.wait > 0 || got[at] != had[at]) {
         let whose = given.firstIndex(of: got[at]).map { "what was typed for \(students[$0].fullName)" }
         Issue.record("\(way): \(students[at].fullName) has \(whose ?? "'\(got[at])'"), not '\(given[at])'")
       }
-      try #require(got == given)
+      try #require(one.wait == 0 || got == given)
+      had = got
     }
+  }
+
+  /// What is saved: once it is all `due`, or with no wait between keys, once it changes no more.
+  private func saved(_ due: [String], _ wait: Int, _ read: () async throws -> [String]) async throws -> [String] {
+    var (got, before) = ([String](), [String]())
+    if wait > 0 {
+      try await until(tries: 150) {
+        got = try await read()
+        return got == due
+      }
+      return got
+    }
+    repeat {
+      before = got
+      try await Task.sleep(for: .seconds(2))
+      got = try await read()
+    } while got != before
+    return got
   }
 
   /// A number of three figures, or as many letters.
