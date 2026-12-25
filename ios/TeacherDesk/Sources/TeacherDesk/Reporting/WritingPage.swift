@@ -50,7 +50,8 @@ struct WritingPage: View {
         }
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    // As wide as the window gives, not as wide as the two beside each other want, or it could never go to one.
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
@@ -109,13 +110,15 @@ private struct StudentTop: View {
     @Bindable var visit = model.visit
     HStack(spacing: 14) {
       StudentPicture(student: shown.student, isSquare: true)
-      VStack(alignment: .leading, spacing: 2) {
-        PartTitle(shown.student.name, level: .h1)
+      VStack(alignment: .leading, spacing: 0) {
+        PartTitle(shown.student.name, level: .h1).frame(minHeight: 1.5 * Look.textXl)
         HStack(spacing: 0) {
           Text(shown.facts.map { "\($0) · " }.joined()).foregroundStyle(Look.text2)
-          GoButton(Labels.studentDashboard) { model.desk.place = .student(shown.student.id) }
+          Button(Labels.studentDashboard) { model.desk.place = .student(shown.student.id) }
+            .buttonStyle(.bare).foregroundStyle(Look.link).pointerStyle(.link)
         }
         .font(.system(size: Look.textSm))
+        .frame(minHeight: 1.5 * Look.textSm)
       }
       Spacer(minLength: Look.space2)
       SearchField(label: Labels.searchLabel, hint: Labels.search, text: $visit.search).frame(maxWidth: 240)

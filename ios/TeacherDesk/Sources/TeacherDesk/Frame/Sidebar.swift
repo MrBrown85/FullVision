@@ -27,11 +27,21 @@ struct Sidebar: View {
     }
   }
 
+  /// The page's, for while a box over it or another app has the keyboard: neither is given then, and the whole list was
+  /// made again as each box opened and closed. The page keeps them, and they go with it.
+  private final class Seen {
+    weak var observations: ObservationsModel?
+    weak var assignments: AssignmentsModel?
+  }
+
   @Environment(Desk.self) private var desk
   /// Observations, while it is on screen: a name there narrows it to that student.
-  @FocusedValue(ObservationsModel.self) private var observations
+  private var observations: ObservationsModel? { seenObservations ?? seen.observations }
+  @FocusedValue(ObservationsModel.self) private var seenObservations
   /// Assignments, while it is on screen: a name there shows every card for that student.
-  @FocusedValue(AssignmentsModel.self) private var assignments
+  private var assignments: AssignmentsModel? { seenAssignments ?? seen.assignments }
+  @FocusedValue(AssignmentsModel.self) private var seenAssignments
+  @State private var seen = Seen()
   @State private var roster = Roster()
   @State private var typed = ""
   /// Write Comments, while it is on screen: a name there opens that student's, and says where it stands.
@@ -128,6 +138,12 @@ struct Sidebar: View {
         if roster != now { roster = now }
       }
       .onChange(of: desk.classId) { typed = "" }
+      .onChange(of: seenObservations.map(ObjectIdentifier.init), initial: true) {
+        if let seenObservations { seen.observations = seenObservations }
+      }
+      .onChange(of: seenAssignments.map(ObjectIdentifier.init), initial: true) {
+        if let seenAssignments { seen.assignments = seenAssignments }
+      }
   }
 
   private func top(_ classId: Door.ClassId) -> some View {

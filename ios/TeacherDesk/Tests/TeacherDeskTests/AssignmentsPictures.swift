@@ -63,7 +63,9 @@ extension GradebookPictures {
       try take(page.spoken.window, "assignments-\(view.rawValue)-\(day)")
       if view == .bulk {
         // The first three, as they stand on the screen.
-        let boxes = page.spoken.places.filter { $0.key.hasPrefix("Select ") && $0.key != "Select All" }
+        let boxes = page.spoken.places.filter {
+          $0.key.hasPrefix("Select ") && $0.key != Rules.AssignmentsLabels.selectAll
+        }
         for box in boxes.sorted(by: { $0.value.maxY > $1.value.maxY }).prefix(3) { try page.spoken.press(box.key) }
         try await Task.sleep(for: .seconds(2))
         try take(page.spoken.window, "assignments-bulk-chosen-\(day)")

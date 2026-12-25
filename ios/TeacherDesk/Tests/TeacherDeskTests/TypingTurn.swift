@@ -28,14 +28,14 @@ enum TypingTurn {
 
   /// A sheet has the turn of the window it is over.
   static func isFree(for own: NSWindow) -> Bool {
-    window == nil || window === own || second === own || (own.sheetParent ?? own.parent).map(isFree) == true
+    window == nil || window === own || second === own || own.sheetParent.map(isFree) == true
   }
 }
 
 extension NSWindow {
-  /// Stands in for `makeFirstResponder`, which has this one's name from then on.
+  /// Stands in for `makeFirstResponder`, which has this one's name from then on. Only a sheet is held back here.
   @objc fileprivate func makeFirstResponderInTurn(_ responder: NSResponder?) -> Bool {
-    if responder is NSTextField, !TypingTurn.isFree(for: self) { return false }
+    if responder is NSTextField, sheetParent != nil, !TypingTurn.isFree(for: self) { return false }
     return makeFirstResponderInTurn(responder)
   }
 }
