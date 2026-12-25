@@ -58,7 +58,10 @@ extension GraderTests {
     page.window.gives(try #require(page.sheet))
     let words = { page.sheet?.contentView?.all(WritingTextView.self).first }
     try await until { words()?.pins?.shown != nil }
-    let stored = { try await page.desk.door.engine.call("localStorage.getItem('gb-student-writing-sci8')") ?? "" }
+    // As it is in storage: `value` takes off the JSON an answer comes in.
+    let stored = {
+      try await page.desk.door.engine.value(String.self, "localStorage.getItem('gb-student-writing-sci8')") ?? ""
+    }
     let was = try await stored()
     for typed in ["", "ab"] {
       let view = try #require(words())
