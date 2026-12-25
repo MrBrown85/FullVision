@@ -53,6 +53,7 @@ struct DashboardPage: View {
     // It never shows an archived class, which a student's page may have opened.
     .task(id: desk.classId) { try? await desk.door.leaveArchived() }
     .foregroundStyle(Look.text)
+    .macLook()
     .overlay(alignment: .bottom) {
       if model.grading == nil, let grader = model.graded, let told = grader.told {
         UndoMessage(words: told.words, undo: told.change.map { change in { grader.takeBack(change) } })
@@ -80,7 +81,7 @@ struct DashboardPage: View {
 
   /// Brings the Inbox into view, with a ring round it for a moment.
   private func showInbox(_ scroll: ScrollViewProxy) {
-    withAnimation(isStill ? nil : Look.motionEase(Look.motionBase)) { scroll.scrollTo(InboxTile.name) }
+    withAnimation(isStill ? nil : .easeOut(duration: Look.motionBase)) { scroll.scrollTo(InboxTile.name) }
     isRinged = true
     Task {
       try? await Task.sleep(for: .milliseconds(700))
@@ -93,7 +94,7 @@ struct DashboardPage: View {
     HStack(spacing: Look.space2) {
       if !desk.isListOpen { ClassMenu(classId: model.classId).fixedSize() }
       Button(Labels.classSettings) { model.openSettings("details") }
-        .buttonStyle(.outline)
+        .buttonStyle(.bordered)
         .tint(Look.link)
       Spacer(minLength: 0)
     }
@@ -119,7 +120,7 @@ struct DashboardPage: View {
         NothingToShow(
           title: shown.problem, hint: shown.problemText, tryAgain: shown.canTryAgain ? { model.tryAgain() } : nil
         )
-        .modifier(Paper(hasEdge: true))
+        .modifier(Paper())
       }
     }
   }
@@ -129,7 +130,7 @@ struct DashboardPage: View {
       Text(Labels.noStudents).font(.system(size: Look.textXl, weight: .semibold)).accessibilityAddTraits(.isHeader)
       Text(Labels.howToAdd).foregroundStyle(Look.text2)
       Button(Labels.addStudents) { model.openSettings("students") }
-        .buttonStyle(.main)
+        .buttonStyle(.borderedProminent)
         .padding(.top, Look.space2)
     }
     .font(.system(size: Look.textBase))
@@ -137,7 +138,7 @@ struct DashboardPage: View {
     .frame(maxWidth: .infinity)
     .padding(.horizontal, Look.space6)
     .padding(.vertical, Look.space8)
-    .modifier(Paper(hasEdge: true))
+    .modifier(Paper())
   }
 }
 

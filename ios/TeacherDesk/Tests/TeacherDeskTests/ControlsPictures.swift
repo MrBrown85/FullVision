@@ -9,7 +9,7 @@ import Testing
 /// name: `button-main--resting-hover.png`. They are made only when `FV_PICTURES` names a folder.
 @MainActor @Suite(.inTime)
 struct ControlsPictures {
-  static let looks = [NSAppearance.Name.aqua, .darkAqua]
+  nonisolated static let looks = [NSAppearance.Name.aqua, .darkAqua]
   let all = GradebookPictures()
 
   @Test(.enabled(if: GradebookPictures.folder != nil), arguments: looks)
@@ -59,7 +59,7 @@ struct ControlsPictures {
         Text("All").tag(0)
         HStack(spacing: 6) {
           Text("Open Concerns")
-          CountBadge(count: 0, tone: .amber, hidesNone: true)
+          SegmentCount(count: 0, tone: .amber, hidesNone: true)
         }
         .tag(1)
       }
@@ -80,12 +80,12 @@ struct ControlsPictures {
       Text("All").tag(0)
       HStack(spacing: 6) {
         Text("To Grade")
-        CountBadge(count: 4, holdsTwo: true)
+        SegmentCount(count: 4, holdsTwo: true)
       }
       .tag(1)
       HStack(spacing: 6) {
         Text("To Return")
-        CountBadge(count: 12, tone: .amber)
+        SegmentCount(count: 12, tone: .amber)
       }
       .tag(2)
     }
@@ -119,7 +119,7 @@ struct ControlsPictures {
   func takesCards(_ look: NSAppearance.Name) async throws {
     try await take("card--with-atitle", look) { Card(title: "Class Details") { Text("Room 204") }.frame(width: 360) }
     try await take("paper--plain", look) { Text("Room 204").padding(Look.space4).modifier(Paper()) }
-    try await take("paper--edge", look) { Text("Room 204").padding(Look.space4).modifier(Paper(hasEdge: true)) }
+    try await take("paper--mac-look", look) { Text("Room 204").padding(Look.space4).modifier(Paper()).macLook() }
     let words = "3 blank cells marked Missing for Mateo Cruz"
     try await take("undo-message--with-undo", look, after: .milliseconds(700)) { UndoMessage(words: words) {} }
     try await take("undo-message--words-only", look, after: .milliseconds(700)) {

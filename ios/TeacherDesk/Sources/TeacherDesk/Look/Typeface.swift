@@ -40,16 +40,34 @@ enum Typeface {
   }
 }
 
-/// These stand in front of SwiftUI's own of the same name, so every page's words are in the house typeface.
-extension Font {
-  static func system(size: CGFloat, weight: Font.Weight? = nil, design: Font.Design? = nil) -> Font {
-    guard design != .monospaced else {
-      return Font(NSFont.monospacedSystemFont(ofSize: size, weight: weight == .bold ? .bold : .regular) as CTFont)
-    }
-    return Typeface.font(size, weight ?? .regular)
+/// What a page writes in `.font(…)`, in SwiftUI's own words: `.font(.system(size: Look.textSm, weight: .semibold))`. It is
+/// drawn in the house typeface, or in the Mac's own on the page that keeps it (`keepsMacLook`).
+struct Lettering {
+  fileprivate var house: Font
+  fileprivate var mac: Font
+
+  static func system(size: CGFloat, weight: Font.Weight? = nil, design: Font.Design? = nil) -> Lettering {
+    let mac = Font.system(size: size, weight: weight, design: design)
+    return Lettering(house: design == .monospaced ? mac : Typeface.font(size, weight ?? .regular), mac: mac)
   }
 
-  static var body: Font { Typeface.font(13, .regular) }
-  static var callout: Font { Typeface.font(12, .regular) }
-  static var headline: Font { Typeface.font(13, .bold) }
+  static var body: Lettering { Lettering(house: Typeface.font(13, .regular), mac: .body) }
+  static var callout: Lettering { Lettering(house: Typeface.font(12, .regular), mac: .callout) }
+  static var headline: Lettering { Lettering(house: Typeface.font(13, .bold), mac: .headline) }
+
+  func monospacedDigit() -> Lettering { Lettering(house: house.monospacedDigit(), mac: mac.monospacedDigit()) }
+}
+
+extension View {
+  /// Chosen over SwiftUI's own, whose font is an optional one.
+  func font(_ lettering: Lettering) -> some View { modifier(Lettered(lettering: lettering)) }
+}
+
+private struct Lettered: ViewModifier {
+  let lettering: Lettering
+  @Environment(\.keepsMacLook) private var keepsMacLook
+
+  func body(content: Content) -> some View {
+    content.environment(\.font, keepsMacLook ? lettering.mac : lettering.house)
+  }
 }
