@@ -24,7 +24,7 @@ struct CoreSelfPart: View {
         Spacer(minLength: 0)
         if !core.terms.isEmpty { terms }
       }
-      Sideways(least: 860) { table }
+      Sideways(least: 900) { table }
         .boxed()
     }
   }
