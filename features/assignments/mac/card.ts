@@ -4,6 +4,7 @@ import { readBlocks, readGivenTo } from '../../../data-api/blocks.ts';
 import { offersWorkLinks } from '../../../data-api/handIn.ts';
 import type { Scoring } from '../../../data-api/assessments.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
+import { LONGEST_KEPT } from '../../../data-api/keptComments.ts';
 import { readLedger } from '../../../data-api/ledger.ts';
 import type { RowComment } from '../../../data-api/marking.ts';
 import type { Status } from '../../../data-api/marks.ts';
@@ -16,6 +17,7 @@ import type { Line, Row } from '../model/lines.ts';
 import { isSplit } from '../model/menu.ts';
 import type { OneReturn } from '../model/returning.ts';
 import { readOneReturn } from '../model/returning.ts';
+import type { LineComment } from '../model/rowComments.ts';
 import type { BenchmarkTable } from './benchmark.ts';
 import { readBenchmarkTable } from './benchmark.ts';
 
@@ -55,6 +57,10 @@ interface WorkComment {
   readonly spoken: string;
   readonly placeholder: string;
   readonly text: string;
+  /** It prints under its row on the rubric, so its length is said. */
+  readonly isPrinted: boolean;
+  /** The most letters it holds. */
+  readonly longest: number;
 }
 
 interface WorkAdvice {
@@ -63,10 +69,15 @@ interface WorkAdvice {
   readonly hint: string;
 }
 
+/** A line only one student sees. */
 interface AloneWords {
   readonly studentId: StudentId;
+  /** "Hannah", on the button that adds it. */
+  readonly called: string;
+  readonly tip: string;
+  /** "Hannah Only:", before its words. */
   readonly first: string;
-  readonly text: string;
+  readonly comment: WorkComment;
 }
 
 export interface CardLine {
@@ -89,7 +100,7 @@ export interface CardLine {
   readonly isSinglePoint: boolean;
   /** What the rubric says shows under each level. */
   readonly showsWords: boolean;
-  /** What one student alone sees: "Hannah Only:", and the words. */
+  /** What one student alone sees, and on a group's row everyone who may have a line of their own. */
   readonly alone: readonly AloneWords[];
 }
 
@@ -175,6 +186,8 @@ export interface OpenCard {
   readonly benchmark: BenchmarkTable | null;
 }
 
+const commentOf = (comment: LineComment): WorkComment => ({ ...comment, longest: LONGEST_KEPT });
+
 function lineOf(name: string, line: Line, showsWords: boolean): CardLine {
   const { who, ticked, signs, alone, levels, comments } = line;
   const isSinglePoint = comments.length > 1;
@@ -193,10 +206,10 @@ function lineOf(name: string, line: Line, showsWords: boolean): CardLine {
       : [],
     checklist: ticked === null ? '' : ticked ? `✓ ${ticked}` : LABELS.checklist,
     advice: line.advice,
-    comments,
+    comments: comments.map(commentOf),
     isSinglePoint,
     showsWords: showsWords && ticked === null && !isSinglePoint && levels.some(({ words }) => words !== ''),
-    alone: alone.flatMap(({ studentId, first, comment: { text } }) => (text ? [{ studentId, first, text }] : [])),
+    alone: alone.map(each => ({ ...each, comment: commentOf(each.comment) })),
   };
 }
 
