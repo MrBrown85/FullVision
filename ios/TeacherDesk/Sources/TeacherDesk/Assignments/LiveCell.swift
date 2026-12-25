@@ -1,14 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// A box among many, drawn only as words until it is wanted. The control itself is a view of AppKit's, and a page with a
-/// hundred and fifty of them takes seconds to open. It is made as the pointer comes over it, as the keyboard gets to it,
+/// A date among many, drawn only as words until it is wanted. The system's date box is dear to make: Bulk Edit's thirty
+/// took half the time it needs to open (Dec 25 2026). It is made as the pointer comes over it, as the keyboard gets to it,
 /// and always while VoiceOver is on, and goes again a moment after it is left.
 struct LiveCell<Rest: View, Live: View>: View {
   let name: String
   let value: String
-  /// Typed in, so Tab stops here whatever the Mac's own keyboard setting is.
-  var isTyped = false
   @ViewBuilder let live: Live
   @ViewBuilder let rest: Rest
 
@@ -16,6 +14,8 @@ struct LiveCell<Rest: View, Live: View>: View {
   @State private var isOver = false
   /// Got to by the keyboard, so the control has it as soon as it is made.
   @State private var isReached = false
+  /// Pressed before it was made: what to do with it once it is there.
+  @State private var press: (@MainActor () -> Void)?
   @FocusState private var isIn: Bool
   @FocusState private var isAt: Bool
   @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
@@ -26,15 +26,19 @@ struct LiveCell<Rest: View, Live: View>: View {
         live
           .focused($isIn)
           .onAppear {
-            guard isReached else { return }
-            isReached = false
-            // Its own box is there to take the keyboard only after this.
-            DispatchQueue.main.async { isIn = true }
+            let (hasKeyboard, press) = (isReached, press)
+            (isReached, self.press) = (false, nil)
+            // Its own box is there to take the keyboard, or a press, only after this.
+            DispatchQueue.main.async {
+              if hasKeyboard { isIn = true }
+              DispatchQueue.main.async { press?() }
+            }
           }
       } else {
         rest
           .contentShape(.rect)
-          .focusable(true, interactions: isTyped ? .edit : .activate)
+          // Typed in, so Tab stops here whatever the Mac's own keyboard setting is.
+          .focusable(true, interactions: .edit)
           .focused($isAt)
           .onChange(of: isAt) { if isAt { reach() } }
           .onTapGesture(perform: pressAgain)
@@ -51,10 +55,7 @@ struct LiveCell<Rest: View, Live: View>: View {
     }
     .task(id: isOver || isIn) {
       guard isLive, !isOver, !isIn else { return }
-      repeat {
-        try? await Task.sleep(for: .milliseconds(1500))
-        // An open menu does nothing once the control it came from has gone.
-      } while !Task.isCancelled && NSApp.windows.contains { $0 is MenuPanel && $0.isVisible }
+      try? await Task.sleep(for: .milliseconds(1500))
       if !Task.isCancelled { isLive = false }
     }
   }
@@ -63,18 +64,18 @@ struct LiveCell<Rest: View, Live: View>: View {
 
   /// The pointer was here already, as after a scroll, so the control was not made until this press: it is pressed again.
   private func pressAgain() {
-    let press = NSApp.currentEvent
-    isLive = true
-    Task {
-      try? await Task.sleep(for: .milliseconds(30))
-      guard let press, let window = press.window else { return }
-      for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-        let event = NSEvent.mouseEvent(
-          with: kind, location: press.locationInWindow, modifierFlags: press.modifierFlags,
-          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-          eventNumber: 0, clickCount: 1, pressure: kind == .leftMouseDown ? 1 : 0)
-        if let event { NSApp.postEvent(event, atStart: false) }
+    if let event = NSApp.currentEvent, let window = event.window {
+      let at = event.locationInWindow
+      press = {
+        for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+          let again = NSEvent.mouseEvent(
+            with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
+            pressure: kind == .leftMouseDown ? 1 : 0)
+          if let again { NSApp.postEvent(again, atStart: false) }
+        }
       }
     }
+    isLive = true
   }
 }

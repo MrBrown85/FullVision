@@ -217,18 +217,13 @@ private struct CalendarDayPart: View {
       if day.isWeekend {
         number.accessibilityLabel(day.spoken)
       } else {
-        LiveCell(name: day.spoken, value: "") {
-          HouseMenu {
-            lines
-          } label: {
-            numberToPress.modifier(LitUnder(radius: Look.radiusXl))
-          }
-          .menuKind(.bare).menuIndicator(.hidden)
-          .accessibilityLabel(day.spoken)
-        } rest: {
-          numberToPress
+        HouseMenu {
+          lines
+        } label: {
+          numberToPress.modifier(LitUnder(radius: Look.radiusXl))
         }
-        .fixedSize()
+        .menuKind(.bare).menuIndicator(.hidden).fixedSize()
+        .accessibilityLabel(day.spoken)
       }
       if day.isNoSchool { Text(Labels.noSchool) }
       if !day.termEnds.isEmpty { Text(day.termEnds).help(day.termEnds) }

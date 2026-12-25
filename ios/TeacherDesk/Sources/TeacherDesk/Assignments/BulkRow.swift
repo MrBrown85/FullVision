@@ -82,17 +82,11 @@ struct BulkRow: View {
     case "title":
       HStack(spacing: Look.space1) {
         if row.isDraft { Chip(words: Labels.draft) }
-        LiveCell(name: Labels.title, value: row.title, isTyped: true) {
-          LeftBox(name: Labels.title, saved: row.title, again: model.refused, isTitle: true) {
-            let title = String($0.trimmingCharacters(in: .whitespaces).prefix(200))
-            if title.isEmpty { return false }
-            model.change(row.id, .title, to: title)
-            return true
-          }
-        } rest: {
-          Text(row.title).font(.system(size: Look.textBase, weight: .semibold)).lineLimit(1)
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+        LeftBox(name: Labels.title, saved: row.title, again: model.refused, isTitle: true) {
+          let title = String($0.trimmingCharacters(in: .whitespaces).prefix(200))
+          if title.isEmpty { return false }
+          model.change(row.id, .title, to: title)
+          return true
         }
         .help(row.title)
       }
@@ -128,7 +122,7 @@ struct BulkRow: View {
   }
 
   private func day(_ name: String, _ day: String, @ViewBuilder _ box: () -> some View) -> some View {
-    LiveCell(name: name, value: day, isTyped: true) {
+    LiveCell(name: name, value: day) {
       box()
     } rest: {
       dayFace(day)
@@ -162,8 +156,8 @@ struct BulkRow: View {
     _ name: String, _ offers: [Rules.BulkOffer], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
     let now = offers.first { $0.id == chosen }?.name ?? ""
-    return LiveCell(name: name, value: now) {
-      HousePicker(
+    return HouseMenu {
+      Picker(
         name,
         selection: Binding {
           chosen
@@ -171,9 +165,8 @@ struct BulkRow: View {
           if $0 != chosen { choose($0) }
         }
       ) { ForEach(offers) { Text($0.name).tag($0.id) } }
-      .labelsHidden()
-      .buttonSizing(.flexible)
-    } rest: {
+      .pickerStyle(.inline).labelsHidden()
+    } label: {
       HStack(spacing: Look.space2) {
         Text(now)
         Spacer(minLength: 0)
@@ -185,7 +178,11 @@ struct BulkRow: View {
       .padding(.trailing, 6)
       .frame(maxWidth: .infinity, minHeight: 28)
       .background(row.isTicked ? Look.surface : .clear, in: .rect(cornerRadius: Look.radiusSm))
+      .modifier(QuietEdge(isIn: false))
     }
+    .menuKind(.bare).menuIndicator(.hidden)
+    .accessibilityLabel(name)
+    .accessibilityValue(now)
   }
 
   private func under(_ words: String, isWarning: Bool = false, @ViewBuilder _ box: () -> some View) -> some View {
@@ -202,15 +199,11 @@ struct BulkRow: View {
     if !row.factor.isEmpty {
       HStack(spacing: 0) {
         step("−", Labels.lowerFactor, by: -1)
-        LiveCell(name: Labels.factor, value: row.factor, isTyped: true) {
-          LeftBox(name: Labels.factor, saved: row.factor, again: model.refused, isBare: true) {
-            model.typed($0, factorOf: row)
-            return true
-          }
-          .multilineTextAlignment(.center)
-        } rest: {
-          Text(row.factor).lineLimit(1).frame(maxWidth: .infinity, minHeight: 28)
+        LeftBox(name: Labels.factor, saved: row.factor, again: model.refused, isBare: true) {
+          model.typed($0, factorOf: row)
+          return true
         }
+        .multilineTextAlignment(.center)
         .frame(minWidth: 18, maxWidth: 34)
         step("+", Labels.raiseFactor, by: 1)
       }
@@ -237,23 +230,14 @@ struct BulkRow: View {
           if let day = $0 { model.change(row.id, .until, to: day) }
         }
       } else if !row.late.isEmpty {
-        LiveCell(name: row.lateSpoken, value: "") {
-          HouseMenu(row.late) {
-            ForEach(row.lateChoices) { choice in
-              Button(choice.name) {
-                if choice.id == "until" { isGiving = true } else { model.change(row.id, .late, to: choice.id) }
-              }
-            }
-          }
-          .accessibilityLabel(row.lateSpoken)
-        } rest: {
-          DeskButtonFace(kind: .outline, isPressed: false) {
-            HStack(spacing: 5) {
-              Text(row.late)
-              MenuArrow()
+        HouseMenu(row.late) {
+          ForEach(row.lateChoices) { choice in
+            Button(choice.name) {
+              if choice.id == "until" { isGiving = true } else { model.change(row.id, .late, to: choice.id) }
             }
           }
         }
+        .accessibilityLabel(row.lateSpoken)
       }
     }
   }
