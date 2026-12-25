@@ -79,7 +79,11 @@ struct LedgerPart: View {
   }
 
   private var tally: some View {
-    HStack(spacing: Look.space4) {
+    let row =
+      room.isNarrowLedger
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space2))
+      : AnyLayout(HStackLayout(spacing: Look.space4))
+    return row {
       Wrapping(across: Look.space4, down: Look.space2) {
         ForEach(open.tally, id: \.name) { each in
           // The Average is said before its figure, as the figures under the rows are.
@@ -92,14 +96,17 @@ struct LedgerPart: View {
         if !isPoints { results }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      ForEach(Array(sets.enumerated()), id: \.offset) { index, name in
-        Button(name) {
-          model.act { [classId = model.classId, id] in
-            try await $0.cardUnmarkedSet(classId, assessmentId: id, to: index == 0 ? .missing : .full, isSure: $1)
+      HStack(spacing: Look.space4) {
+        ForEach(Array(sets.enumerated()), id: \.offset) { index, name in
+          Button(name) {
+            model.act { [classId = model.classId, id] in
+              try await $0.cardUnmarkedSet(classId, assessmentId: id, to: index == 0 ? .missing : .full, isSure: $1)
+            }
           }
+          .buttonStyle(SmallPill(isOn: index > 0, height: 28, round: 14))
         }
-        .buttonStyle(SmallPill(isOn: index > 0, height: 28, round: 14))
       }
+      .fixedSize()
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space3)
