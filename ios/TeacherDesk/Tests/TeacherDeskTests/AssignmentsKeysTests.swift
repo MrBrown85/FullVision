@@ -4,10 +4,11 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// Dates given on the Mac's Assignments page: one is saved by leaving its box, and none by a drag Escape stops.
+/// Dates and grades given by hand on the Mac's Assignments page: a date is saved by leaving its box, and none by a drag
+/// Escape stops. Grades given by the keyboard are in AssignmentsKeysTests+Card.swift.
 @MainActor @Suite(.serialized)
 struct AssignmentsKeysTests {
-  private let mac: OneMac
+  let mac: OneMac
   init() throws { mac = try OneMac() }
 
   // I27: Until a Day… is saved by leaving its box, and Escape, or leaving it as it opened, saves nothing.

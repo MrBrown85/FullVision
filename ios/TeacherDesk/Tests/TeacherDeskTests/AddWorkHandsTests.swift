@@ -9,8 +9,8 @@ import Testing
 /// (docs/plans/add-work-parity.md). Each works the page in a window as a teacher does.
 @MainActor @Suite(.serialized)
 struct AddWorkHandsTests {
-  private let mac: OneMac
-  private let folder = FileManager.default.temporaryDirectory.appending(path: "hands-\(UUID().uuidString)")
+  let mac: OneMac
+  let folder = FileManager.default.temporaryDirectory.appending(path: "hands-\(UUID().uuidString)")
   init() throws {
     mac = try OneMac()
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

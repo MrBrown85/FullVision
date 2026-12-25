@@ -6,15 +6,7 @@ import Testing
 
 /// What pressing Add Work on the Mac saves, and what it leaves alone, in the sample class
 /// (docs/plans/add-work-parity.md).
-@MainActor @Suite(.serialized)
-struct AddWorkSavingTests {
-  private let mac: OneMac
-  private let folder = FileManager.default.temporaryDirectory.appending(path: "saving-\(UUID().uuidString)")
-  init() throws {
-    mac = try OneMac()
-    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-  }
-
+extension AddWorkHandsTests {
   private func file(_ name: String, _ pages: Int = 1, in place: URL? = nil) throws -> URL {
     try AddWorkTests.file(name, Array(repeating: "Lab", count: pages), in: place ?? folder)
   }

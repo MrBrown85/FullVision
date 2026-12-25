@@ -6,12 +6,8 @@ import Testing
 
 /// Grades given by the keyboard in an open card on the Mac's Assignments page, read back from what was saved
 /// (docs/plans/assignments-parity.md, G and H).
-@MainActor @Suite(.serialized)
-struct AssignmentsCardKeysTests {
-  private let mac: OneMac
-  init() throws { mac = try OneMac() }
-
-  private struct Opened {
+extension AssignmentsKeysTests {
+  fileprivate struct CardOpened {
     let model: AssignmentsModel
     let page: PageInWindow
     let id: Door.AssessmentId
@@ -26,7 +22,7 @@ struct AssignmentsCardKeysTests {
     }
   }
 
-  private func opened(_ kind: Door.Scoring) async throws -> Opened {
+  private func opened(_ kind: Door.Scoring) async throws -> CardOpened {
     let desk = try await PageInWindow.demoDesk(mac)
     let model = AssignmentsModel(desk, try #require(desk.classId))
     try await model.read()
@@ -44,7 +40,7 @@ struct AssignmentsCardKeysTests {
       try await TypingTurn.take(page.spoken.window)
       try await until { model.grading[card.id] != nil && model.student == one }
       try await page.shows(blocks[0].name)
-      return Opened(model: model, page: page, id: card.id, blocks: Array(blocks))
+      return CardOpened(model: model, page: page, id: card.id, blocks: Array(blocks))
     }
     throw CancellationError()
   }
