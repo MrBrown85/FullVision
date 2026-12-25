@@ -18,6 +18,8 @@ struct LeftFormTests {
     defer { page.close() }
     let desk = page.desk
     let classId = try #require(desk.classId)
+    // Its form takes the keyboard as it opens, and with it the Undo of the box another test is typing in.
+    try await TypingTurn.take(page.spoken.window)
     desk.makeAssessment()
     try await until { desk.making != nil }
     let form = try #require(desk.making)
@@ -189,10 +191,7 @@ struct LeftFormTests {
       editor?.insertText("", replacementRange: NSRange(location: 0, length: editor?.string.utf16.count ?? 0))
     }
 
-    func close() {
-      TypingTurn.end(window)
-      page.close()
-    }
+    func close() { page.close() }
   }
 
   /// The words typed in an empty title, the form told, and the keyboard still there. The app has one editor for every box,
@@ -217,6 +216,7 @@ struct LeftFormTests {
   /// New Assessment over the Dashboard, its title found.
   private func titled() async throws -> Titled {
     let page = PageInWindow(try await PageInWindow.demoDesk(mac), at: .page(.dashboard))
+    try await TypingTurn.take(page.spoken.window)
     page.desk.makeAssessment()
     try await until { page.desk.making != nil }
     var title: NSTextField?
@@ -226,8 +226,6 @@ struct LeftFormTests {
       }
       return title != nil
     }
-    let window = page.spoken.front
-    try await TypingTurn.take(window)
-    return Titled(page: page, window: window, form: try #require(page.desk.making), box: try #require(title))
+    return Titled(page: page, window: page.spoken.front, form: try #require(page.desk.making), box: try #require(title))
   }
 }
