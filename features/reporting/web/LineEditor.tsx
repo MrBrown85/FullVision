@@ -13,8 +13,10 @@ export function LineEditor(props: {
   const [text, setText] = useState(props.text);
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => box.current?.focus(), []);
+  const [begun] = useState(props.text);
   const save = () => {
-    props.onSave(text);
+    // Nothing typed saves nothing: the line may be newer on another device.
+    if (text !== begun) props.onSave(text);
     props.onClose();
   };
   const press = (event: KeyboardEvent) => {

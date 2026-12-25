@@ -1,0 +1,22 @@
+{
+  "proofs": {
+    "a scored criterion taken off here stays in the other class with its scores, as its box starts empty (P16)": {
+      "checklist": "assignments-parity P16",
+      "commit": "ceec73210",
+      "date": "2026-12-24",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 2; + Received  + 2; -   true,; -   3,; +   false,; +   2,",
+      "fault": {
+        "find": "useState<readonly RowId[]>([])",
+        "replace": "useState<readonly RowId[]>(() => changes.flatMap(({ removals }) => removals.map(({ rowId }) => rowId)))"
+      },
+      "line": 18,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/rubric-bank/web/UpdateOthers.tsx",
+      "sourceHash": "29fb424efad1a2c5",
+      "testHash": "5338e63fe80aacd1",
+      "why": "Another class would lose a criterion and its scores with nobody ticking it"
+    }
+  },
+  "test": "e2e/new-assignments-rubrics.spec.js"
+}

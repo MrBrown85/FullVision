@@ -29,7 +29,8 @@ The list the rebuilt Class Results is held to, as `gradebook-parity.md` is for t
 | B5  | Its title takes the focus. × or Escape closes it and gives the focus back to what opened it             | `e/class-results`                      | ✓   | ✓   |
 | B6  | Escape closes an open menu or dialog first, and does nothing while the teacher is elsewhere on the page | `e/class-results`                      | ✓   | ✓   |
 | B7  | The column whose results are open is marked                                                             | `u/class-results-refresh-when-changed` | ✓   | ✓   |
-| B8  | A score or a mark changes it at once, and it keeps its scroll, its focus and what is picked             | `u/class-results-refresh-when-changed` | ✓   | ✓   |
+| B8  | A score or a mark changes it at once, and it keeps what is picked                                       | `u/class-results-refresh-when-changed` | ✓   | ✓   |
+| B8a | It keeps its scroll and its focus as it changes                                                         | none                                   |     | ✓   |
 | B9  | Another class closes it. So does its assessment going away                                              | None found                             | ✓   | ✓   |
 | B10 | Help and Class Results share the side: one at a time                                                    | `e/class-results`                      | ✓   | n/a |
 | B11 | It is left out of print                                                                                 | None found                             | ✓   | n/a |

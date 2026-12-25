@@ -1,0 +1,37 @@
+{
+  "proofs": {
+    "says the same as today's panel on 200 made-up classes": {
+      "commit": "da5389576",
+      "date": "2026-12-24",
+      "failure": "expected '0 Complete, 0 Incomplete, 0 Unmarked,…' to be '0 Complete, 0 Incomplete, 0 Unmarked,…' // Object.is equality",
+      "fault": {
+        "find": "of.missing.length",
+        "replace": "of.missing.length + 1"
+      },
+      "line": 33,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "features/class-results/model/words.ts",
+      "sourceHash": "ff8367e125523375",
+      "testHash": "8fb6d4cfc43cbe37",
+      "why": "The ring on work marked complete or incomplete would say one more student is missing it than there are."
+    },
+    "takes a median on a half as in the same place, whichever way it was rounded": {
+      "commit": "da5389576",
+      "date": "2026-12-24",
+      "failure": "29% here, 28.7% there: expected 3 to be less than or equal to 1",
+      "fault": {
+        "find": "* 1000) / 10}%`",
+        "replace": "* 100)}%`"
+      },
+      "line": 27,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "features/class-results/model/spread.ts",
+      "sourceHash": "27e806402b97f7fb",
+      "testHash": "8fb6d4cfc43cbe37",
+      "why": "Marks on the score chart stand in the wrong place, up to half a percent of its width off."
+    }
+  },
+  "test": "tests/class-results-odd-classes.test.js"
+}
