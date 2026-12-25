@@ -251,7 +251,7 @@ struct WorkCardPart: View {
               .lineSpacing(3)
               .fixedSize(horizontal: false, vertical: true)
               .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
-            if hasResultsBeside { ResultsBeside(id: card.id, model: model) }
+            if hasResultsBeside { ResultsAtEnd(id: card.id, model: model) }
           }
         }
         if card.isDraft { Button(Labels.editAssessment) { model.choose("edit", on: card) } }

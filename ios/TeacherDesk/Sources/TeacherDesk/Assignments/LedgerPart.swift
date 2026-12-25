@@ -122,7 +122,7 @@ struct ResultsLink: View {
 }
 
 /// It again, over a card that is marked in levels, once the card has been read.
-struct ResultsBeside: View {
+struct ResultsAtEnd: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
 
