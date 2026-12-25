@@ -28,8 +28,8 @@ function build(tree, folder, words) {
   execFileSync('npx', words, { cwd: tree, env, stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
-async function pageAt(browser, site) {
-  const context = await browser.newContext(SCREEN);
+async function pageAt(browser, site, isDark = false) {
+  const context = await browser.newContext({ ...SCREEN, colorScheme: isDark ? 'dark' : 'light' });
   await context.route(
     url => url.hostname !== 'localhost',
     route => route.abort(),
@@ -71,8 +71,8 @@ async function takePages(browser, tree, commit, only) {
   if (!states.length) return failed;
   build(tree, 'dist-app', ['vite', 'build', '--config', 'vite.app.config.mjs']);
   const { site, close } = await serve(join(tree, 'dist-app'), 'app/index.html');
-  for (const { id, go, isSignedOut } of states) {
-    const page = await pageAt(browser, site);
+  for (const { id, go, isSignedOut, isDark } of states) {
+    const page = await pageAt(browser, site, isDark);
     try {
       if (!isSignedOut) {
         await page.goto(`${site}/login.html?demo=1`);

@@ -45,6 +45,10 @@ const handout = async page => {
 const students = async page => {
   await page.getByRole('group', { name: 'Students', exact: true }).getByRole('button', { expanded: false }).click();
 };
+const asGroups = async page => {
+  await page.getByRole('button', { name: 'Group', exact: true }).click();
+  await page.waitForTimeout(500);
+};
 const work = async page => {
   const asks = page.getByRole('group', { name: 'Do Students Send You Their Work?' });
   await asks.getByRole('button', { name: 'Yes' }).click();
@@ -128,11 +132,12 @@ export const PAGES = [
     builder: 'claude/mac-look-assignments',
     states: [
       { id: 'new-assessment--empty', name: 'Empty', mac: 'form-new-light', go: form() },
+      { id: 'new-assessment--empty-dark', name: 'Empty, in Dark Mode', mac: 'form-new-dark', isDark: true, go: form() },
       {
         id: 'new-assessment--details',
-        name: 'Title, Description and Category Filled',
+        name: 'Filled In, for Groups',
         mac: 'form-filled-light',
-        go: form(details),
+        go: form(details, asGroups),
       },
       {
         id: 'new-assessment--rubric',
@@ -194,6 +199,15 @@ export const PAGES = [
         name: 'A Group Card Open',
         mac: 'card-groups-1440',
         go: openCard('Light Refraction Lab'),
+      },
+      {
+        id: 'assignments--ways',
+        name: 'The Menu Beside + New Assessment',
+        mac: 'assignments-ways-light',
+        go: async page => {
+          await assignments(page);
+          await button(page, 'More Ways to Add').click();
+        },
       },
       { id: 'assignments--bulk', name: 'Bulk Edit', mac: 'assignments-bulk-light', go: viewed('Bulk Edit') },
       {
