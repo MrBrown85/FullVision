@@ -214,6 +214,8 @@ struct WayMenu<Way: Hashable>: View {
     }
     .menuKind(.quiet)
     .fixedSize()
+    // The words' own line, not its arrow's.
+    .alignmentGuide(.firstTextBaseline) { $0[.lastTextBaseline] }
     .accessibilityLabel("\(heading) \(name)")
   }
 }
