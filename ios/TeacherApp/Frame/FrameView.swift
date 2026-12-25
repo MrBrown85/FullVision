@@ -24,7 +24,7 @@ struct FrameView: View {
     }
     // Scrolling down shrinks the bar to the tab on screen, as the students' app and Apple's own apps do.
     .tabBarMinimizeBehavior(.onScrollDown)
-    .modifier(ObsBoxByTabs(composing: observing, shown: tab == "observe"))
+    .modifier(BoxByTabs(tab: tab, observing: observing, bulletins: bulletins))
     .onAppear { if bulletins == nil { bulletins = Bulletins(teacher: teacher) } }
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }

@@ -44,41 +44,6 @@ final class ObsComposing {
   }
 }
 
-/// The box at rest, What did you notice?: the tab bar's accessory, as Apple's own apps put a screen's main action. It
-/// sits just above the tabs, and moves in beside the one on screen when they shrink to it (Colin, Dec 25 2026;
-/// docs/decisions/2026-12-25-observe-box-by-the-tabs.md). A tap opens the card.
-struct ObsBoxByTabs: ViewModifier {
-  let composing: ObsComposing
-  /// Observe is the tab on screen.
-  let shown: Bool
-
-  func body(content: Content) -> some View {
-    if #available(iOS 26.1, *) {
-      content.tabViewBottomAccessory(isEnabled: shown && !composing.open && !composing.sweeping) {
-        ObsBox(composing: composing)
-      }
-    } else {
-      content
-    }
-  }
-}
-
-private struct ObsBox: View {
-  let composing: ObsComposing
-
-  var body: some View {
-    Button {
-      composing.write()
-    } label: {
-      Text("What did you notice?").foregroundStyle(Color.ink2).lineLimit(1)
-        .padding(.horizontal, 18)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-  }
-}
-
 /// Where an observation is written, as a text is (docs/decisions/2026-12-20-iphone-observe-composer.md): a
 /// card on the keyboard with who it is about and what is set above the words, and the kind, Starters, Tags, Speak, ⋯
 /// and send below them (teacher-mobile/tab-observe.ts, presentNewObsSheet and presentEditObsSheet).
@@ -109,8 +74,7 @@ struct ObsComposer: View {
       if composing.open {
         card.padding(.horizontal, 12).padding(.vertical, 8).transition(.opacity)
       } else if #unavailable(iOS 26.1) {
-        ObsBox(composing: composing).frame(height: 48).glassEffect(.regular.interactive(), in: .capsule)
-          .padding(.horizontal, 16).padding(.vertical, 8)
+        ObsBox(composing: composing).drawnByScreen()
       }
     }
     .animation(.snappy(duration: 0.25), value: composing.open)

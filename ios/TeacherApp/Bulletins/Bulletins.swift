@@ -87,6 +87,19 @@ struct BulletinOutcome: Decodable {
   static let notSent = BulletinOutcome(ok: false, gone: false, message: "", refused: nil)
 }
 
+/// What is open round the composer's words. The box by the tabs (BoxByTabs) opens these too.
+@MainActor @Observable
+final class BulletinComposing {
+  /// Something outside the words asks for the keyboard; the words let go of it once they have it.
+  var calling = false
+  /// The keyboard is on the words.
+  var writing = false
+  var camera = false
+  var fromPhotos = false
+  var fromFiles = false
+  var linking = false
+}
+
 /// The Bulletins tab's state: what the data layer last said, and a refused save's words on its bubble.
 @MainActor @Observable
 final class Bulletins {
@@ -95,6 +108,13 @@ final class Bulletins {
   var sheet: BulletinSheet?
   /// A sent bulletin in the composer for Edit; nil while it holds a new one.
   var editing: BulletinDraft?
+  let composer = BulletinComposing()
+  /// The composer's card is open: writing, or holding something. Otherwise the box by the tabs is there.
+  var isWriting: Bool {
+    let draft = composing
+    return composer.writing || composer.calling || composer.linking || !draft.isEmpty || draft.editing != nil
+      || draft.isReminder
+  }
   /// Moves on when the composer's box changes under it: a post leaves it empty, or a refused one comes back.
   var boxTurn = 0
   /// A refused edit, pin or delete says so under its bubble.

@@ -26,7 +26,8 @@ final class BulletinsUITests: XCTestCase {
 
   @MainActor
   private func write(_ app: XCUIApplication) throws {
-    // Written in the composer at the foot of the feed, which opens into a card with its tools once typed in.
+    // The box by the tabs opens the card, with its tools and the keyboard.
+    app.buttons["Write a Bulletin"].tap()
     type(words, into: "Words", in: app)
     XCTAssertTrue(app.buttons["Post"].waitForExistence(timeout: 5))
     app.buttons["Reminder"].tap()
