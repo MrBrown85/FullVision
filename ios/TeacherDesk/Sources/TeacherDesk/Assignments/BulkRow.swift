@@ -130,9 +130,10 @@ struct BulkRow: View {
   }
 
   private func dayFace(_ words: String) -> some View {
-    HStack(spacing: Look.space1) {
-      Text(words).font(Font(Typeface.figures(Look.textSm)))
-      Spacer(minLength: 0)
+    HStack(spacing: 0) {
+      // Never cut: without its last figures a day says nothing.
+      Text(words).font(Font(Typeface.figures(Look.textSm))).fixedSize()
+      Spacer(minLength: 2)
       Image(systemName: "calendar").foregroundStyle(Look.text2)
     }
     .lineLimit(1)
