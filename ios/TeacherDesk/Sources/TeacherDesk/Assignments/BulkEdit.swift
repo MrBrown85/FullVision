@@ -7,6 +7,7 @@ private typealias Labels = Rules.AssignmentsLabels
 struct BulkEdit: View {
   let page: AssignmentsModel
   @State private var model: BulkModel
+  @State private var turns = BulkTurns()
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   init(model page: AssignmentsModel) {
@@ -64,7 +65,7 @@ struct BulkEdit: View {
                 above: at > 0 ? table.rows[at - 1].id : nil,
                 below: at + 1 < table.rows.count ? table.rows[at + 1].id : nil
               )
-              BulkRow(row: row, table: table, widths: widths, beside: beside, model: model)
+              BulkRow(row: row, table: table, widths: widths, beside: beside, model: model, turns: turns)
               Look.dividerSubtle.frame(height: 1)
             }
             if !table.none.isEmpty { none(table) }
