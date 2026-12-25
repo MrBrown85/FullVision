@@ -154,7 +154,10 @@ public final class Stray: URLProtocol, @unchecked Sendable {
   /// Put on once and never taken off.
   public static let isStopped = URLProtocol.registerClass(Stray.self)
 
-  override public static func canInit(with request: URLRequest) -> Bool { true }
+  /// A server a test runs on this Mac itself, as LineTests does, is no stranger.
+  override public static func canInit(with request: URLRequest) -> Bool {
+    !["localhost", "127.0.0.1"].contains(request.url?.host())
+  }
   override public static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
   override public func stopLoading() {}
 
