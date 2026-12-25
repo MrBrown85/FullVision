@@ -309,8 +309,7 @@ struct QuizPicture: View {
     (image, hasFailed) = (nil, false)
     while !Task.isCancelled, image == nil {
       words = ((try? await desk.door.pictureDescription(classId, id: id)) ?? nil) ?? ""
-      let address = (try? await desk.door.pictureAddress(classId, assessmentId: assessmentId, id: id)) ?? nil
-      if let address, let found = await Self.fetch(address, desk.door) { return image = found }
+      if let found = await Self.read(id, classId, assessmentId, desk.door) { return image = found }
       if Task.isCancelled { return }
       hasFailed = true
       try? await Task.sleep(for: .seconds(30))
@@ -318,7 +317,12 @@ struct QuizPicture: View {
   }
 
   /// One held here is the door's. One on the server is at a signed address of its own.
-  private static func fetch(_ address: String, _ door: Door) async -> NSImage? {
+  static func read(
+    _ id: Door.PictureId, _ classId: Door.ClassId, _ assessmentId: Door.AssessmentId?, _ door: Door
+  ) async -> NSImage? {
+    guard let address = (try? await door.pictureAddress(classId, assessmentId: assessmentId, id: id)) ?? nil else {
+      return nil
+    }
     if let here = door.picture(address) { return NSImage(data: here) }
     return await door.fetch(address).flatMap { NSImage(data: $0) }
   }

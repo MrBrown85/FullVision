@@ -24,7 +24,7 @@ struct ResultsPanel: View {
           if let spread = shown.spread { ScoreSpread(spread: spread, results: results) }
           if let reading = shown.reading { ReadingWindows(reading: reading, results: results, isWide: isWide) }
           if let questions = results.questions {
-            QuestionResults(shown: questions, isWide: isWide) { results.open(question: $0) }
+            QuestionResults(shown: questions, isWide: isWide, work: work) { results.open(question: $0) }
           }
           lists(shown)
         }
