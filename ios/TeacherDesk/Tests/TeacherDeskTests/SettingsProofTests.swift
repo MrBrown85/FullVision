@@ -109,7 +109,7 @@ struct SettingsProofTests {
     let desk = try await mac.signedIn()
     let window = SettingsWindow(desk)
     defer { window.close() }
-    try await until { window.buttons.count == 4 && window.boxes.count == 4 }
+    try await until { window.boxes.count == 4 }
     try window.write(["wrong", "longer-1", "longer-1"])
     // Quitting would lose it, so it asks.
     try await until { desk.asksToQuit }
@@ -165,30 +165,12 @@ private final class SettingsWindow {
 
   func close() { window.close() }
 
+  private var spoken: SpokenWindow { SpokenWindow(reading: window) }
+
   /// The email's current password, then the password form's three, down the window.
   var boxes: [NSSecureTextField] {
     (window.contentView?.all(NSSecureTextField.self) ?? [])
       .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
-  }
-
-  /// Its buttons, down the window. SwiftUI draws them, so each is found by the ring it would have with the keyboard on it.
-  var buttons: [NSRect] {
-    func rings(_ view: NSView) -> [NSView] {
-      ("\(type(of: view))" == "_FocusRingView" ? [view] : []) + view.subviews.flatMap(rings)
-    }
-    return rings(window.contentView!).map { $0.convert($0.bounds, to: nil) }
-      .sorted { $0.midY > $1.midY }
-  }
-
-  func press(_ index: Int) throws {
-    let button = buttons[index]
-    for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let event = NSEvent.mouseEvent(
-        with: kind, location: NSPoint(x: button.midX, y: button.midY), modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-        eventNumber: 0, clickCount: 1, pressure: 1)
-      window.sendEvent(try #require(event))
-    }
   }
 
   /// Types in the password form's three, and leaves the keyboard in the middle one.
@@ -205,7 +187,8 @@ private final class SettingsWindow {
   /// what was typed.
   func change(_ isSo: () -> Bool) async throws {
     for _ in 0..<10 where !isSo() {
-      try press(2)
+      try await until { spoken.canPress("Change Password") }
+      try spoken.press("Change Password")
       for _ in 0..<100 where !isSo() { try await Task.sleep(for: .milliseconds(20)) }
     }
     #expect(isSo())

@@ -124,23 +124,26 @@ private struct WeightBar: View {
     let total = categories.map(\.weight).reduce(0, +)
     if total > 0 {
       VStack(alignment: .leading, spacing: Look.space2) {
-        HStack(spacing: 0) {
-          ForEach(Array(categories.enumerated()), id: \.element.id) { at, each in
-            let name = name(of: each)
-            HStack(spacing: 6) {
-              Text(name)
-              Text("\(each.weight.formatted())%")
+        // Over a bar as wide as there is room for: the shares' own widths would hold the page as wide as it once was.
+        Color.clear.frame(height: 32).overlay(alignment: .leading) {
+          HStack(spacing: 0) {
+            ForEach(Array(categories.enumerated()), id: \.element.id) { at, each in
+              let name = name(of: each)
+              HStack(spacing: 6) {
+                Text(name)
+                Text("\(each.weight.formatted())%")
+              }
+              .font(.system(size: Look.textXs, weight: .semibold))
+              .lineLimit(1)
+              .foregroundStyle(at.isMultiple(of: 2) ? Look.onFill : Look.btnTintText)
+              .frame(width: width * each.weight / total)
+              .frame(maxHeight: .infinity)
+              .background(at.isMultiple(of: 2) ? Look.activeFill : Look.btnTint)
+              .clipped()
+              .help("\(name) \(each.weight.formatted())%")
             }
-            .font(.system(size: Look.textXs, weight: .semibold))
-            .lineLimit(1)
-            .foregroundStyle(at.isMultiple(of: 2) ? Look.onFill : Look.btnTintText)
-            .frame(width: width * each.weight / total, height: 32)
-            .background(at.isMultiple(of: 2) ? Look.activeFill : Look.btnTint)
-            .clipped()
-            .help("\(name) \(each.weight.formatted())%")
           }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .clipShape(.rect(cornerRadius: 6))
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = max($0, 1) }
         .overlay(alignment: .topLeading) {

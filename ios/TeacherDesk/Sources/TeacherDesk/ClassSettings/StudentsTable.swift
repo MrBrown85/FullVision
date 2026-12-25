@@ -283,8 +283,8 @@ private struct StudentLine: View {
       } label: {
         Image(systemName: "plus")
       }
+      .menuStyle(.borderlessButton)
       .menuIndicator(.hidden)
-      .controlSize(.small)
       .fixedSize()
       .accessibilityLabel("\(Labels.addDesignation), \(row.fullName)")
     }

@@ -20,9 +20,14 @@ extension GradebookPictures {
     defer { page.close() }
     try await Task.sleep(for: .seconds(4))
     try take(page.spoken.window, "class-\(tab)")
-    guard tab == "grading" else { return }
-    try page.spoken.press(Rules.ClassSettingsLabels.edit)
+    if tab == "grading" {
+      try page.spoken.press(Rules.ClassSettingsLabels.edit)
+      try await Task.sleep(for: .seconds(2))
+      try take(page.spoken.window, "class-grading-edit")
+    }
+    // Made as narrow as it goes, everything still fits.
+    page.spoken.window.setContentSize(NSSize(width: DeskWindow.narrowest, height: 1200))
     try await Task.sleep(for: .seconds(2))
-    try take(page.spoken.window, "class-grading-edit")
+    try take(page.spoken.window, "class-\(tab)-narrow")
   }
 }
