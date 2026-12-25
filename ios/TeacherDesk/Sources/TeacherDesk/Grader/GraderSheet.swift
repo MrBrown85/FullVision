@@ -197,14 +197,14 @@ private struct GraderTop: View {
     // In a run, › on the last student says what comes next, or Finish.
     let hasWords = way == \.next && (step.piece != nil || step.isFinish)
     return Button {
-      if let keys = grader.keys { keys.click { grader.step(way) } } else { grader.step(way) }
+      grader.click(way)
     } label: {
       HStack(spacing: Look.space2) {
         if hasWords { Text(step.label).lineLimit(1).truncationMode(.tail) }
         if !step.isFinish { Image(systemName: icon) }
       }
     }
-    .buttonStyle(StepLook(hasWords: hasWords))
+    .buttonStyle(StepLook(hasWords: hasWords)).focusable(false)  // The keyboard stays in the score (Grader.click).
     .help(step.label)
     .accessibilityLabel(step.label)
     .disabled(step.studentId == nil && !step.isFinish)
