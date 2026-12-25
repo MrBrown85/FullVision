@@ -1,7 +1,7 @@
 {
   "proofs": {
     "the rebuilt Add Work > refuses pages that would make more than 30, and a grade and a status are left as they were (D11 V8)": {
-      "commit": "266fd732e",
+      "commit": "da5389576",
       "date": "2026-12-24",
       "failure": "expected { state: 'in', why: null, …(2) } to match object { state: 'refused', …(1) }",
       "fault": {

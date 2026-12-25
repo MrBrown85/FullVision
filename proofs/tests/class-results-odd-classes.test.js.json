@@ -1,7 +1,7 @@
 {
   "proofs": {
     "says the same as today's panel on 200 made-up classes": {
-      "commit": "266fd732e",
+      "commit": "da5389576",
       "date": "2026-12-24",
       "failure": "expected '0 Complete, 0 Incomplete, 0 Unmarked,…' to be '0 Complete, 0 Incomplete, 0 Unmarked,…' // Object.is equality",
       "fault": {
@@ -17,7 +17,7 @@
       "why": "The ring on work marked complete or incomplete would say one more student is missing it than there are."
     },
     "takes a median on a half as in the same place, whichever way it was rounded": {
-      "commit": "266fd732e",
+      "commit": "da5389576",
       "date": "2026-12-24",
       "failure": "29% here, 28.7% there: expected 3 to be less than or equal to 1",
       "fault": {
