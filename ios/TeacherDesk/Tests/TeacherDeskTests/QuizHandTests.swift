@@ -69,6 +69,13 @@ struct QuizHandTests {
     #expect(try await level() == off.level)
     try page.window.click(at: place, 1)
     try await until { try await level() == nil }
+    // Nor does a double click say anything of the next press, which can be VoiceOver's, however soon it comes.
+    try page.window.click(at: place, 1)
+    try await until { try await level() == off.level }
+    try page.window.click(at: place, 2)
+    try await Task.sleep(for: .milliseconds(100))
+    try page.press(off.name)
+    try await until { try await level() == nil }
   }
 
   /// The first student who never sent it, open.

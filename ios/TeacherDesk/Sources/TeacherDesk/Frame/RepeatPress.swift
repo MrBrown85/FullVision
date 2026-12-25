@@ -7,23 +7,26 @@ import AppKit
 @MainActor
 enum RepeatPress {
   private static var watching: Any?
-  private static var last: (isRepeat: Bool, at: TimeInterval) = (false, 0)
+  /// Whether what is pressed now is that second press.
+  private(set) static var isNow = false
   /// A key or a scroll since the last press can have brought another student's button to the same place.
   private static var hasMoved = false
 
   static func start() {
     guard watching == nil else { return }
-    watching = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown, .scrollWheel]) { event in
+    watching = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .keyDown, .scrollWheel]) {
+      event in
       MainActor.assumeIsolated { heard(event) }
       return event
     }
   }
 
   private static func heard(_ event: NSEvent) {
-    guard event.type == .leftMouseDown else { return (last, hasMoved) = ((false, 0), true) }
-    (last, hasMoved) = ((event.clickCount > 1 && !hasMoved, event.timestamp), false)
+    switch event.type {
+    case .leftMouseDown: (isNow, hasMoved) = (event.clickCount > 1 && !hasMoved, false)
+    // The button acts as the mouse comes up. After that it says nothing of the next press, which can be VoiceOver's.
+    case .leftMouseUp: DispatchQueue.main.async { isNow = false }
+    default: (isNow, hasMoved) = (false, true)
+    }
   }
-
-  /// Whether what is pressed now is that second press. VoiceOver presses with no mouse, so an old one says nothing.
-  static var isNow: Bool { last.isRepeat && ProcessInfo.processInfo.systemUptime - last.at < 1 }
 }
