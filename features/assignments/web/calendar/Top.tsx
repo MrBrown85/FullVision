@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { dayOf, isoOf } from '../../../../data-api/dayNumbers.ts';
 import { readLateWork } from '../../../../data-api/lateWork.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
-import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
+import { ChoiceMenu } from '../../../../ui/ChoiceMenu.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
 import { LABELS as SHARED } from '../../../../ui/labels.ts';
 import { DayBox } from '../bulk/cells.tsx';
@@ -118,24 +117,26 @@ const Named = ({ name, children }: { readonly name: string; readonly children: R
 /** Late Work, and its last day where it has one of its own. Until a Day… saves nothing until a day is given. */
 function Late({ page, piece }: { readonly page: CalendarPage; readonly piece: CalendarPiece }) {
   const { classId } = usePage();
-  const [isGiving, setGiving] = useState(false);
   const late = useDoor(() => readLateWork(classId)[piece.id] ?? null);
+  const isGiving = page.givingDay === piece.id;
   if (!late?.late) return null;
   const isDay = late.late === 'until' || isGiving;
   return (
     <Named name={LABELS.lateWork}>
-      <ActionMenu
+      <ChoiceMenu
         label={`${LABELS.lateWork}: ${late.fullWords}`}
-        actions={late.choices.map(({ id, name }) => ({
-          name,
-          onChoose: () =>
-            id === 'until' && !late.until
-              ? setGiving(true)
-              : page.history.push(lateChosen(classId, piece, id, late.until)),
-        }))}
+        choices={late.choices}
+        chosen={isGiving ? 'until' : late.late}
+        onChoose={id =>
+          id === 'until' && !late.until
+            ? page.giveDay(piece.id)
+            : page.history.push(lateChosen(classId, piece, id, late.until))
+        }
+        placement="bottom start"
+        isBoxed
       >
-        {isDay ? LABELS.until : late.words} ▾
-      </ActionMenu>
+        {isDay ? LABELS.until : late.words} <Icon name="chevronSmall" />
+      </ChoiceMenu>
       {isDay && (
         <DayBox
           key={String(isGiving)}
@@ -145,7 +146,7 @@ function Late({ page, piece }: { readonly page: CalendarPage; readonly piece: Ca
           min={isGiving ? iso(piece.d) : ''}
           isFirst={isGiving}
           onLeave={day => {
-            setGiving(false);
+            page.giveDay(null);
             if (!day) return;
             // A last day on the due date, or before it, is none.
             const isNone = day <= iso(piece.d);

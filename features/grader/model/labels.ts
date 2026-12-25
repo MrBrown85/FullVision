@@ -155,6 +155,8 @@ export const LABELS = {
   at: 'At',
   add: 'Add',
   yourComment: 'Your comment',
+  momentsFull: 'This recording has 300 comments, the most it can hold.',
+  momentLong: 'A comment can be 2,000 characters.',
   timeRefused: 'Type a time like 2:14.',
   openTab: 'Open in a New Tab',
   wantFile: 'Want the Recording Here?',

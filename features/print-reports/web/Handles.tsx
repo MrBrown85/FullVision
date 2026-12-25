@@ -31,6 +31,7 @@ export function TakeOff({ part, row }: { readonly part: PartKey; readonly row: R
 
 /** The headings today's page renames where they print. */
 const NAMED: readonly PartKey[] = [
+  'proficiency',
   'assessments',
   'teacher-narrative',
   'self-assessment',
@@ -99,10 +100,14 @@ function GoneRows({ of }: { readonly of: PartKey }) {
 /** Return or a click away saves, Escape puts the heading back, and a blank one brings the first back. */
 function Rename({ title, onEnd }: { readonly title: string; readonly onEnd: (text: string | null) => void }) {
   const isEnded = useRef(false);
+  const typed = useRef<string | null>(null);
   const end = (text: string | null) => {
     if (!isEnded.current) onEnd(text);
     isEnded.current = true;
   };
+  useAsItGoes(() => {
+    if (typed.current !== null) end(typed.current);
+  });
   return (
     <input
       className={css['rename']}
@@ -111,6 +116,9 @@ function Rename({ title, onEnd }: { readonly title: string; readonly onEnd: (tex
       autoFocus
       defaultValue={title}
       onFocus={event => event.currentTarget.select()}
+      onChange={event => {
+        typed.current = event.currentTarget.value;
+      }}
       onBlur={event => end(event.currentTarget.value)}
       onKeyDown={event => {
         event.stopPropagation();

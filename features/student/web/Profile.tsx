@@ -1,5 +1,5 @@
 import type { StudentFigures } from '../../../data-api/studentPage.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { PrivateWords } from '../../../ui/PrivateWords.tsx';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
@@ -21,7 +21,7 @@ export function Profile({ view, sent }: { readonly view: ProfileView; readonly s
   const { classId, studentId, shortName } = useWays();
   const hasAnswers = sent.answers === 'here';
   const shown = view.isNoteShown ? 'uncovered' : '';
-  const profile = useDoor(() => readProfile(classId, studentId, hasAnswers ? 'here' : '', shown));
+  const profile = useCalm(() => readProfile(classId, studentId, hasAnswers ? 'here' : '', shown));
   // A question that waits for an answer comes first.
   const said = (place: 'first' | 'last') => (
     <FeedbackSaid place={place} view={view} hasSent={sent.feedback === 'here'} />

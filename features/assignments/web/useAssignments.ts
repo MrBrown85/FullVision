@@ -23,9 +23,10 @@ function begun({ open, show }: Asks): WorkAsked {
   return open ? openCard(shown, open) : shown;
 }
 
-/** The class's list, and what the teacher has asked of it. All but the folders closed is let go when the page is left. */
-export function useAssignments(classId: ClassId, asks: Asks, student: StudentId | null) {
-  const [held, setAsked] = useState(() => begun(asks));
+/** The class's list, and what the teacher has asked of it. All but the folders closed is let go when the page is left,
+    unless it is for an assessment's form: `kept` is how it stood then. */
+export function useAssignments(classId: ClassId, asks: Asks, student: StudentId | null, kept: WorkAsked | null) {
+  const [held, setAsked] = useState(() => kept ?? begun(asks));
   // Who is picked is the class list's to say.
   const asked = pickStudent(held, student);
   const isWaiting = useDoor(isLocked);

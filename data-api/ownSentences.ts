@@ -1,6 +1,6 @@
 // My Bank: the sentences a teacher keeps to use again, on every device, and the ones offered to it from the comments of a
 // class once they are all approved. A kept sentence holds blanks where a student's own facts go.
-import { noteChoice } from './changes.ts';
+import { kept, noteChoice } from './changes.ts';
 import type { Context, Facts } from './commentEngine.ts';
 import { engine, loadCommentEngine, readEngineState } from './commentEngine.ts';
 import { readOtherNames, rowOf } from './commentFacts.ts';
@@ -125,7 +125,7 @@ const termOf = ({ report }: Reviewed): string => `term-${report}`;
 /** Notes the teacher's sentences in an approved comment, to be offered. `name`: whose comment it is. */
 export function noteForReview(of: Reviewed, name: string, rows: readonly CpRow[], about: About): void {
   const items = bank().fromRows([...rows], about.context, about.facts, studentIn(about), othersIn(about));
-  bank().noteApproved(of.classId, termOf(of), about.place.studentId, name, items);
+  changed(bank().noteApproved(of.classId, termOf(of), about.place.studentId, name, items));
 }
 export const isNoted = (of: Reviewed, studentId: StudentId): boolean =>
   bank().hasNote(of.classId, termOf(of), studentId);
@@ -146,8 +146,8 @@ export interface Review {
 
 const reviewOf = (of: Reviewed, order: readonly StudentId[]) => bank().review(of.classId, termOf(of), [...order]);
 
-export function readReview(of: Reviewed, order: readonly StudentId[]): Review {
-  const { pending, left } = reviewOf(of, order);
+const readKept = kept((classId: ClassId, report: string, order: readonly StudentId[]): Review => {
+  const { pending, left } = reviewOf({ classId, report: Number(report) }, order);
   return {
     waiting: pending.map(({ key, name, text, chips, offered }) => ({
       key,
@@ -158,7 +158,10 @@ export function readReview(of: Reviewed, order: readonly StudentId[]): Review {
     })),
     leftOut: left,
   };
-}
+});
+
+export const readReview = ({ classId, report }: Reviewed, order: readonly StudentId[]): Review =>
+  readKept(classId, String(report), order);
 
 export function answerReview(of: Reviewed, order: readonly StudentId[], key: string, answer: 'kept' | 'skipped'): void {
   const asked = reviewOf(of, order).pending.find(each => each.key === key);

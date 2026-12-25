@@ -1175,12 +1175,16 @@ describe('Return and Take Back', () => {
       const writes = host.requests.filter(({ path }) => /rpc\/(upsert|save|set|clear|return|take)_/.test(path));
       return writes.map(({ path, body }) => {
         const { p_idempotency_key, p_made_ms_ago, ...said } = body;
-        return [path.split('/').at(-1), said];
+        // The server keeps the newer of two devices' marks by it (Q16).
+        return [path.split('/').at(-1), said, typeof p_made_ms_ago];
       });
     };
     const [then, now] = [await sentBy(todays, todaysReturns), await sentBy(rebuilt, rebuiltReturns)];
     for (const call of ['return_grades', 'take_back_return']) expect(then.map(([name]) => name)).toContain(call);
     expect(undated(now)).toEqual(undated(then));
+    const marks = now.filter(([name]) => /score|status|rubric/.test(name));
+    expect(marks.length).toBeGreaterThan(10);
+    expect(marks.filter(([, , age]) => age !== 'number')).toEqual([]);
   });
 
   /** A lab in a class that holds grades, with the foot and Show as the Grader reads them. */

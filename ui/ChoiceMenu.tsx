@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Button, Header, Menu, MenuItem, MenuSection, MenuTrigger, Popover } from 'react-aria-components';
 import css from './ChoiceMenu.module.css';
 
@@ -19,7 +19,12 @@ interface Props<Id extends string> {
   /** What a screen reader calls the button and its menu, with the choice in it: "Sort: Last Name". */
   readonly label: string;
   /** `count`: how many it shows. With none, it is grey. */
-  readonly choices: readonly { readonly id: Id; readonly name: string; readonly count?: number }[];
+  readonly choices: readonly {
+    readonly id: Id;
+    readonly name: string;
+    readonly count?: number;
+    readonly icon?: ReactElement;
+  }[];
   readonly chosen: Id;
   readonly onChoose: (id: Id) => void;
   readonly placement: 'bottom start' | 'bottom end';
@@ -62,9 +67,15 @@ export function ChoiceMenu<Id extends string>(props: Props<Id>) {
           disabledKeys={props.choices.filter(({ count }) => count === 0).map(({ id }) => id)}
           onAction={choose}
         >
-          {props.choices.map(({ id, name, count }) => (
+          {props.choices.map(({ id, name, count, icon }) => (
             <MenuItem key={id} id={id} textValue={name} className={css['choice'] ?? ''}>
-              {name}
+              {icon ? (
+                <span className={css['named']}>
+                  {icon} {name}
+                </span>
+              ) : (
+                name
+              )}
               {count !== undefined && <span className={css['count']}>{count}</span>}
             </MenuItem>
           ))}

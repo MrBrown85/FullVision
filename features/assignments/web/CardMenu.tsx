@@ -36,6 +36,7 @@ export function CardMenu({ id, title }: { readonly id: AssessmentId; readonly ti
         ref={button}
         type="button"
         className={css['more']}
+        data-more={id}
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={at !== null}

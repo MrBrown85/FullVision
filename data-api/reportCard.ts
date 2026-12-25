@@ -96,13 +96,17 @@ interface ReportCategory {
 
 export type ReportWorkStatus = 'missing' | 'excused';
 
-export interface ReportWork {
+/** What a line says of a piece besides its mark. */
+export interface NamedWork {
   readonly id: AssessmentId;
   readonly title: string;
   /** YYYY-MM-DD, '' when undated. */
   readonly day: string;
-  readonly categoryId: CategoryId | null;
   readonly isThisTerm: boolean;
+}
+
+export interface ReportWork extends NamedWork {
+  readonly categoryId: CategoryId | null;
   /** False for work with no mark yet. */
   readonly isAssessed: boolean;
   readonly status: ReportWorkStatus | null;
@@ -140,6 +144,8 @@ export interface ReportCard {
   readonly loose: readonly ReportCompetency[];
   /** Oldest first, undated before it. Work not marked and not yet due is left out. */
   readonly work: readonly ReportWork[];
+  /** The DIBELS benchmarks, which only Progress in One Area and Next Steps name, beside the competencies they score. */
+  readonly benchmarks: readonly NamedWork[];
   /** The day it is read, where the class is. */
   readonly today: string;
 }
@@ -275,6 +281,13 @@ function markOf(classId: ClassId, studentId: StudentId, piece: Fields, cell: Fie
   };
 }
 
+const nameOf = (classId: ClassId, piece: Fields): NamedWork => ({
+  id: toAssessmentId(piece['id']),
+  title: textOf(piece['title']),
+  day: textOf(_assessmentDate(piece)),
+  isThisTerm: assessmentInTermWindow(classId, piece),
+});
+
 function workOf(classId: ClassId, studentId: StudentId, pieces: readonly Fields[], today: string) {
   const work = pieces.map((piece): ReportWork => {
     const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
@@ -282,11 +295,8 @@ function workOf(classId: ClassId, studentId: StudentId, pieces: readonly Fields[
     const status = cell['kind'] === 'status' ? (cell['status'] === 'EXC' ? 'excused' : 'missing') : null;
     const isUnmarked = cell['kind'] === 'none' || (cell['kind'] === 'level' && !((numberOf(cell['value']) ?? 0) > 0));
     return {
-      id: toAssessmentId(piece['id']),
-      title: textOf(piece['title']),
-      day: textOf(_assessmentDate(piece)),
+      ...nameOf(classId, piece),
       categoryId: category ? toCategoryId(category) : null,
-      isThisTerm: assessmentInTermWindow(classId, piece),
       isAssessed: !isUnmarked,
       status,
       isLate: cell['late'] === true,
@@ -320,6 +330,7 @@ function cardOf(classId: ClassId, studentId: StudentId, report: string, today: s
     categories: categoriesOf(classId, studentId, pieces),
     ...competenciesOf(classId, studentId, standings),
     work: workOf(classId, studentId, work, today),
+    benchmarks: pieces.filter(isDibelsScored).map(piece => nameOf(classId, piece)),
     today,
   };
 }

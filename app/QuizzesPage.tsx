@@ -7,6 +7,7 @@ import type { QuizView } from '../features/quizzes/model/card.ts';
 import { quizShowAt, viewAt } from '../features/quizzes/model/card.ts';
 import { QuizCard } from '../features/quizzes/web/QuizCard.tsx';
 import type { Place } from '../features/quizzes/web/useGrading.ts';
+import { useLeavesQuiz } from './leftQuiz.ts';
 import { NoClasses } from './NoClasses.tsx';
 import { QUIZZES_PAGE } from './pages.ts';
 import { Shell } from './Shell.tsx';
@@ -36,6 +37,9 @@ export function QuizzesPage() {
   const show = quizShowAt(asked.show);
   // They go on through every press here, until Show All.
   const listed = { ...(asked.changed && { changed: '1' }), ...(show && { show }) };
+  const leave = useLeavesQuiz(
+    classId && assessmentId ? { classId, assessmentId, studentId: asked.student ?? null, show: show ?? null } : null,
+  );
   return (
     <Shell isWaiting={isWaiting}>
       {!classId && <NoClasses />}
@@ -49,6 +53,7 @@ export function QuizzesPage() {
           onlyChanged={Boolean(asked.changed)}
           show={show}
           onGo={place => go({ ...listed, ...place })}
+          onBack={leave}
           onShowAll={() => go({ ...asked, changed: undefined, show: undefined })}
         />
       )}

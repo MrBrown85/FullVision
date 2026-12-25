@@ -241,6 +241,8 @@ button.number:hover {
 }
 
 .bar {
+  scroll-margin-block: 120px 24px;
+
   position: relative;
   display: grid;
   grid-row: 1;
@@ -486,6 +488,13 @@ button.number:hover {
   border: 2px solid var(--bar, var(--bar-none));
   border-radius: var(--radius-xs);
   background: var(--bar, var(--bar-none));
+}
+
+.menuSwatch {
+  composes: swatch;
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: -1px;
 }
 
 .swatch[data-open] {

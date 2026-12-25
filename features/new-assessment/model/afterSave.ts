@@ -2,6 +2,7 @@
 // copies for the classes ticked.
 import type { QuizCopied, Target } from '../../../data-api/classCopies.ts';
 import { addCopy, linkCopies, rememberTargets } from '../../../data-api/classCopies.ts';
+import { quizCopiedWords } from '../../../data-api/quizCopied.ts';
 import type { CopyPlan } from '../../../data-api/classCopies.ts';
 import { storedPiece } from '../../../data-api/assessmentFields.ts';
 import { undoTogether } from '../../../data-api/gradeMoves.ts';
@@ -11,7 +12,7 @@ import type { LinkedChange } from '../../../data-api/linkedCopies.ts';
 import { makeLinkedChanges, readLinkedChanges } from '../../../data-api/linkedCopies.ts';
 import { readToday } from '../../../data-api/newAssessment.ts';
 import { lookInClass } from '../../../data-api/rubricElsewhere.ts';
-import { addedWords, needsCheck, plansFor, quizWords, targetsOf, updatedWords } from './classes.ts';
+import { addedWords, needsCheck, plansFor, targetsOf, updatedWords } from './classes.ts';
 import type { AssessmentDraft } from './draft.ts';
 import type { Saved } from './saving.ts';
 
@@ -68,7 +69,7 @@ async function addToOthers({ classId, saved, targets }: SavedWork, id: Assessmen
   const linked = checked.length ? linkCopies(classId, assessmentIdNow(id)) : null;
   const quizzes: Promise<QuizCopied>[] = linked ? checked.map(plan => addCopy(classId, linked, plan, saved.lost)) : [];
   asks.say({ words: addedWords(checked, refused), undo: null });
-  const lost = quizWords(await Promise.all(quizzes));
+  const lost = quizCopiedWords(await Promise.all(quizzes));
   if (lost) asks.say({ words: lost, undo: null });
 }
 

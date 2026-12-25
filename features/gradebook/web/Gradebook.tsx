@@ -15,7 +15,7 @@ import { ScoresGrid } from './ScoresGrid.tsx';
 import { Toolbar } from './Toolbar.tsx';
 import { TryAgain } from './TryAgain.tsx';
 import type { OnObserve } from './useNameMenu.ts';
-import type { Newest } from './useStaysInView.ts';
+import type { BackOn, Newest } from './useStaysInView.ts';
 import type { useGradebook } from './useGradebook.ts';
 import type { useOffer } from './useOffer.ts';
 
@@ -39,6 +39,8 @@ interface Props {
   readonly newAssessment: string;
   /** The one just made there: its column is in view as the page opens. */
   readonly newest: Newest;
+  /** The cell a quiz's page was opened from, now it is closed. */
+  readonly backOn: BackOn | null;
   readonly onObserve: OnObserve;
   readonly onGrade: OnGrade;
   /** What was just done, wherever on the page: it can be taken back. */

@@ -109,18 +109,30 @@ test('a transcript made here is kept for the student it was begun for, for the t
   const model = readFileSync(resolve(__dirname, '../scripts/transcribe-model.json'), 'utf8');
   await page.route('**/shared/transcribe-worker.js', to => to.fulfill({ contentType: 'text/javascript', body: WORDS }));
   await page.route('**/models/transcribe/**', to => to.fulfill({ contentType: 'application/json', body: model }));
-  await open(page, PRIYA);
-  await press(page, 'Transcript').click();
-  await press(page, 'Make a Transcript Here').click();
-  await expect(side(page).getByRole('progressbar', { name: 'Transcript Progress' })).toBeVisible();
-  await step(page, 'Next').click();
-  await expect(nameShown(page)).not.toHaveText(PRIYA);
   const made = () =>
     page.evaluate(() => {
       const { items } = JSON.parse(localStorage.getItem('gb-student-recordings-sci8'));
       const mine = items.filter(each => each.transcript);
       return mine.map(({ aid, sid, transcript, rec }) => [aid, sid, transcript.by, rec.transcript]);
     });
+  await open(page, PRIYA);
+  await press(page, 'Transcript').click();
+  let letGo;
+  const sound = new Promise(go => (letGo = go));
+  await page.route('**/sample-audio/**', async to => (await sound, to.continue()));
+  await press(page, 'Make a Transcript Here').click();
+  await expect(side(page).getByRole('progressbar', { name: 'Transcript Progress' })).toBeVisible();
+  // Stop is quiet, and keeps nothing, though it is pressed before the sound has come.
+  await press(page, 'Stop').click();
+  letGo();
+  await expect(side(page).getByRole('progressbar')).toHaveCount(0);
+  await expect(side(page).getByRole('alert')).toHaveCount(0);
+  await page.waitForTimeout(1500);
+  expect(await made()).toEqual([]);
+  await press(page, 'Make a Transcript Here').click();
+  await expect(side(page).getByRole('progressbar', { name: 'Transcript Progress' })).toBeVisible();
+  await step(page, 'Next').click();
+  await expect(nameShown(page)).not.toHaveText(PRIYA);
   await expect.poll(made).toEqual([['sci8a5', 'st9', 'teacher', null]]);
   await step(page, 'Previous').click();
   await expect(side(page)).toContainText('Made on Your Computer · Not Checked by the Students');

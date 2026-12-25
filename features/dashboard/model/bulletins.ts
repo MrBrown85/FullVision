@@ -1,6 +1,6 @@
 // The Bulletins tile: the pinned one, then the newest, and what each says of itself.
 import type { Bulletin } from '../../../data-api/bulletins.ts';
-import { readBulletins, readDeviceDay, readReaders } from '../../../data-api/bulletins.ts';
+import { readBulletins, readBulletinsState, readDeviceDay, readReaders } from '../../../data-api/bulletins.ts';
 import { readHasBulletins, readReach } from '../../../data-api/bulletinPictures.ts';
 import type { BulletinId, ClassId } from '../../../data-api/ids.ts';
 import { LABELS } from './labels.ts';
@@ -105,7 +105,8 @@ export function readBulletinsTile(classId: ClassId, now: Date): BulletinsTile {
   const pages = paused === 1 ? 'page' : 'pages';
   const reach = [canSee ? `${canSee} can see it` : LABELS.noOneCanSee, paused && `${paused} ${pages} paused`];
   const tile = { notes: [], reach: reach.filter(Boolean).join(', '), needsLook: !canSee || paused > 0 };
-  if (!readHasBulletins(classId)) return { ...tile, state: 'none' };
+  // Until the first answer nothing is said of them, never that nothing is posted.
+  if (readBulletinsState(classId) === 'coming' || !readHasBulletins(classId)) return { ...tile, state: 'none' };
   if (!readReaders(classId).isPageOn) return { ...tile, state: 'off' };
   const notes = picked(readBulletins(classId), readDeviceDay()).map(bulletin => noteOf(bulletin, now));
   return { ...tile, notes, state: notes.length ? 'notes' : 'empty' };

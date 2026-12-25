@@ -5,6 +5,7 @@ import { useDoor } from '../../../../data-api/useDoor.ts';
 import { Box } from '../../../../ui/Box.tsx';
 import { KEY_LIST } from '../../model/listening.ts';
 import { LABELS } from '../../model/labels.ts';
+import { toEnds } from '../pane/WorkBar.tsx';
 import css from './RecordingBar.module.css';
 import type { Session } from './session.ts';
 
@@ -13,7 +14,7 @@ export function RecordingBar({ session, onKeys }: { readonly session: Session; r
   const { speed, skipsSilence, hasBoost } = useDoor(readListeningWays);
   const set = (ways: Partial<ListeningWays>) => session.listenAt(ways);
   return (
-    <div className={css['bar']} role="toolbar" tabIndex={-1} aria-label={LABELS.workTools}>
+    <div className={css['bar']} role="toolbar" tabIndex={-1} aria-label={LABELS.workTools} onKeyDown={toEnds}>
       <div role="group" aria-label={LABELS.speed} className={css['track']}>
         {SPEEDS.map(each => (
           <button key={each} type="button" aria-pressed={each === speed} onClick={() => set({ speed: each })}>

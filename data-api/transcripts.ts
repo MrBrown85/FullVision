@@ -114,6 +114,7 @@ export interface TranscriptMaking {
 
 /** One is made at a time, whoever's page is open. */
 let making: TranscriptMaking | null = null;
+let isStopped = false;
 export const readMaking = kept((): TranscriptMaking | null => making);
 
 function setMaking(next: TranscriptMaking | null): void {
@@ -157,6 +158,8 @@ async function write(cell: Cell, raw: NonNullable<ReturnType<typeof rawRecording
       return { id: part.id, name: part.name, blob, keep: part.keep, ms: part.ms };
     }),
   );
+  // Stopped while the sound came: there was nothing to cancel yet.
+  if (isStopped) throw Object.assign(new Error('stopped'), { code: 'cancelled' });
   const onProgress = (report: unknown) => setMaking({ ...at, now: stageOf(report) });
   const made: unknown = await ask('run', parts, { lang: language, by: 'teacher', onProgress });
   return { ...fieldsOf(made), by: 'teacher' as const, lang: language, lines: listOf(fieldsOf(made)['lines']) };
@@ -198,6 +201,7 @@ export async function makeTranscript(cell: Cell, language: Language): Promise<Tr
   if (making) return { result: 'busy', words: '' };
   if (!raw || !may(cell.classId, 'edit')) return { result: 'failed', words: sayWhy('failed') };
   const at = { classId: cell.classId, assessmentId: cell.assessmentId, owner: raw.owner };
+  isStopped = false;
   setMaking({ ...at, now: { stage: 'ready', loaded: 0, total: 0 } });
   try {
     return { result: 'made', words: await keepMade(at, await write(cell, raw, language)) };
@@ -211,5 +215,6 @@ export async function makeTranscript(cell: Cell, language: Language): Promise<Tr
 }
 
 export function stopTranscript(): void {
+  isStopped = true;
   ask('cancel');
 }

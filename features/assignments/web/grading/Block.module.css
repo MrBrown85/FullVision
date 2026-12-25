@@ -110,6 +110,13 @@
   padding-left: var(--space-5);
 }
 
+.extra {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--divider-subtle);
+}
+
 .split {
   padding: var(--space-3);
   border-radius: 10px;

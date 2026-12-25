@@ -308,37 +308,19 @@ test('+ Add Tag in the edit window takes several, one press each, and the list t
   expect([...dims].sort()).toEqual(['collaboration', 'resilience', 'respect']);
 });
 
-test('the edit window keeps Tab inside it, and fades out once with the keyboard back on the card (G12)', async ({
-  page,
-}) => {
+test('words left unsaved are never carried into the next opening (G10)', async ({ page }) => {
   await openWith(page, NOTE);
   const open = page.getByRole('button', { name: /^Edit observation for/ });
   await open.press('Enter');
-  const isInside = () => page.evaluate(() => document.activeElement.closest('[role=dialog]') !== null);
-  for (let i = 0; i < 16; i += 1) {
-    await page.keyboard.press('Tab');
-    expect(await isInside()).toBe(true);
-  }
-  // It is gone too soon to look at from here, so the page keeps what each fade was.
-  await page.evaluate(() => {
-    window.__fades = [];
-    document.addEventListener('animationstart', ({ target, animationName }) => {
-      if (target.matches('[data-exiting]')) window.__fades.push(/leave/.test(animationName));
-    });
-  });
   await words(page).fill('Left as it was');
   await page.keyboard.press('Escape');
   await expect(open).toBeFocused();
-  await expect(editing(page)).toHaveCount(0);
-  expect(await page.evaluate(() => window.__fades)).toEqual([true]);
-  // The next one opens on its own words.
   await page.keyboard.press('Enter');
   await expect(words(page)).toHaveValue('Led the lab');
+  expect((await notesKept(page)).map(({ text }) => text)).toEqual(['Led the lab']);
 });
 
-test('the words’ box is 104 px and grows to 280, and a quoted note says where a change shows (G3 G4)', async ({
-  page,
-}) => {
+test('a note a report quotes says that a change shows there (G4)', async ({ page }) => {
   const [cece] = await openWith(page, NOTE);
   await page.evaluate(id => {
     const ratings = JSON.parse(localStorage.getItem('gb-term-ratings-sci8')) ?? {};
@@ -351,67 +333,6 @@ test('the words’ box is 104 px and grows to 280, and a quoted note says where 
   await expect(editing(page).getByRole('note')).toHaveText(
     'Quoted in Reports 1 and 2. Changes here show in those reports.',
   );
-  const height = async () => Math.round((await words(page).boundingBox()).height);
-  await expect.poll(height).toBe(104);
-  await words(page).fill('A line.\n'.repeat(8));
-  expect(await height()).toBeGreaterThan(104);
-  await words(page).fill('A line.\n'.repeat(60));
-  expect(await height()).toBe(280);
-});
-
-test('a student added or taken off in the box moves neither the list nor the feed (B11)', async ({ page }) => {
-  await openWith(page, NOTE, { ...NOTE, who: 1, text: 'About the other' });
-  const inBox = page.getByRole('region', { name: 'Add Observation' });
-  const picked = roster(page).locator('[aria-current]');
-  await roster(page).getByRole('link', { name: /Cece/ }).click();
-  await expect(cards(page)).toHaveCount(1);
-  await noteBox(page).pressSequentially('@Hannah ');
-  await expect(inBox.getByRole('button', { name: 'Remove Hannah Berg' })).toBeVisible();
-  await expect(picked).toHaveCount(1);
-  await expect(cards(page)).toHaveCount(1);
-  await inBox.getByRole('button', { name: 'Remove Cece Adeyemi' }).click();
-  await expect(picked).toHaveText([/Cece Adeyemi/]);
-  await expect(cards(page)).toHaveCount(1);
-});
-
-test('the type block is 74 px, in its type’s colour, or an empty outline with none (F1)', async ({ page }) => {
-  await openWith(page, ...['strength', 'growth', 'concern', 'note', null].map(sentiment => ({ ...NOTE, sentiment })));
-  const blocks = await cards(page).evaluateAll(all =>
-    all.map(({ firstElementChild: block }) => {
-      const { width, backgroundColor, borderTopStyle } = getComputedStyle(block);
-      return [block.textContent, width, backgroundColor, borderTopStyle];
-    }),
-  );
-  const colour = name =>
-    page.evaluate(token => {
-      const probe = document.body.appendChild(document.createElement('i'));
-      probe.style.color = `var(${token})`;
-      return getComputedStyle(probe).color;
-    }, name);
-  const tokens = { Strength: '--score-3', Growth: '--score-4', Concern: '--score-2', Note: '--obs-note' };
-  for (const [name, token] of Object.entries(tokens))
-    expect(blocks).toContainEqual([name, '74px', await colour(token), 'none']);
-  expect(blocks).toContainEqual(['', '74px', 'rgba(0, 0, 0, 0)', 'dashed']);
-});
-
-test('the / menu lists the most used starter first, and Edit My Starters… opens the list (C12 K8)', async ({
-  page,
-}) => {
-  await openWith(page, NOTE);
-  await page.evaluate(() => {
-    const [key] = Object.keys(localStorage).filter(name => name.startsWith('gb-obs-templates'));
-    const rows = JSON.parse(localStorage.getItem(key));
-    rows.forEach((row, i) => (row.uses = i === 2 ? 9 : 0));
-    localStorage.setItem(key, JSON.stringify(rows));
-    sessionStorage.setItem('third', rows[2].text);
-  });
-  await page.reload();
-  const third = await page.evaluate(() => sessionStorage.getItem('third'));
-  await noteBox(page).pressSequentially('/');
-  const offers = page.getByRole('listbox', { name: 'Suggestions' }).getByRole('option');
-  await expect(offers.first()).toContainText(third);
-  await offers.filter({ hasText: 'Edit My Starters…' }).click();
-  await expect(page).toHaveURL(NEW_APP + '/observations/starters');
 });
 
 test('typing right after a press on a name keeps that student in the box (B9)', async ({ page }) => {

@@ -14,7 +14,7 @@ export function makeSession(cell: Cell, recording: Recording, isFirst: boolean) 
   const { owner, parts, first } = recording;
   const card = recordingCard(recording, isFirst);
   const opened = { cell, recording, isFirst, card };
-  const { moments, earlier, isMoved } = readOpened(cell, recording, isFirst);
+  const { moments, earlier, isMoved, savesNow } = readOpened(cell, recording, isFirst);
   const [stopped, seen] = [readStopped(cell, owner, isFirst), readSeenParts(cell, owner)];
   const store = makeStore({
     isPlaying: false,
@@ -26,7 +26,7 @@ export function makeSession(cell: Cell, recording: Recording, isFirst: boolean) 
     added: first ? null : partAdded(parts, seen),
   });
   const playback = makePlayback(opened, store);
-  const comments = makeComments(opened, store, playback.time);
+  const comments = makeComments(opened, store, playback.time, isMoved);
   return {
     ...opened,
     ...playback,
@@ -36,7 +36,7 @@ export function makeSession(cell: Cell, recording: Recording, isFirst: boolean) 
     /** Answers with what lets the sound go, and saves what is left to. */
     open: () => {
       const close = playback.open();
-      if (isMoved) comments.saveSoon();
+      if (savesNow) comments.saveSoon();
       if (!seen)
         keepSeenParts(
           cell,

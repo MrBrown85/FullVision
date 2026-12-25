@@ -73,12 +73,19 @@ function toLevel(entry: Readonly<Record<string, unknown>>): Level | null {
   return { level, plusMinus: mod > 0 ? 1 : mod < 0 ? -1 : 0 };
 }
 
-function levelsOf({ classId, studentId, assessmentId }: Cell): Mark['levels'] {
+/** The level stored on a row, whether or not it is one of the work's own rows. */
+export function levelOn({ classId, studentId, assessmentId }: Cell, rowId: RowId): Level | null {
+  const entry = listOf(fieldsOf(getScores(classId))[studentId])
+    .map(fieldsOf)
+    .find(each => each['assessmentId'] === assessmentId && each['tagId'] === rowId);
+  return entry ? toLevel(entry) : null;
+}
+
+function levelsOf(cell: Cell): Mark['levels'] {
+  const { classId, assessmentId } = cell;
   const levels: Record<RowId, Level> = {};
-  const entries = listOf(fieldsOf(getScores(classId))[studentId]).map(fieldsOf);
   for (const row of readAssessment(classId, assessmentId)?.rows ?? []) {
-    const entry = entries.find(e => e['assessmentId'] === assessmentId && e['tagId'] === row.id);
-    const level = entry && toLevel(entry);
+    const level = levelOn(cell, row.id);
     if (level) levels[row.id] = level;
   }
   return levels;
