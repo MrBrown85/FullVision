@@ -36,6 +36,8 @@ final class AssignmentsModel {
   let desk: Desk
   let classId: Door.ClassId
   private(set) var page: Rules.WorkPage?
+  /// What waits in each quiz.
+  private(set) var quizzes: [Door.AssessmentId: Rules.QuizCardLine] = [:]
   /// Each open card's grading, by its work.
   private(set) var grading: [Door.AssessmentId: Rules.OpenCard] = [:]
   /// What is typed in the cards, and not saved yet.
@@ -142,7 +144,10 @@ final class AssignmentsModel {
         if ask == nil, !isLinked { first = now.asked }
         ask = now.asked
         await readOpened(now)
+        let work = now.list.folders.flatMap(\.cards) + now.list.loose
+        let lines = try? await rules.readQuizLines(classId, ids: work.map(\.id))
         if page != now { page = now }
+        if let lines, quizzes != lines { quizzes = lines }
         if now.asked == first { desk.pages.keep(now, in: classId) }
       } while !waiting.isEmpty
       if let id = toPrint, let card = cards.first(where: { $0.id == id }) {

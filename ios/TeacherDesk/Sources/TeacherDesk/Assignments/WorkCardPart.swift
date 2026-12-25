@@ -159,9 +159,8 @@ struct WorkCardPart: View {
       }
       if !card.dates.isEmpty { Text(card.dates).font(.system(size: Look.textSm)).frame(minHeight: 20) }
       ForEach(card.counts, id: \.self) { ChipPart(chip: $0) }
-      if !card.isDraft {
-        QuizLine(classId: model.classId, id: card.id, show: place.show).font(
-          .system(size: Look.textSm))
+      if let quiz = place.quiz {
+        QuizLine(classId: model.classId, id: card.id, show: place.show, line: quiz).font(.system(size: Look.textSm))
       }
     }
   }
@@ -230,6 +229,7 @@ struct WorkCardPart: View {
 /// What of the page a card shows beyond its own words.
 struct CardStand: Equatable {
   let leads: Rules.CardLeads?
+  let quiz: Rules.QuizCardLine?
   let landing: Landing.How?
   let isMoved: Bool
   let mayMove: Bool
@@ -238,6 +238,7 @@ struct CardStand: Equatable {
 
   @MainActor init(_ card: Rules.WorkCard, in model: AssignmentsModel) {
     leads = model.page?.cards[card.id]
+    quiz = card.isDraft ? nil : model.quizzes[card.id]
     landing = model.landing.flatMap { $0.on == .card(card.id) ? $0.how : nil }
     isMoved = if model.landing != nil, case .work(card.id, _) = model.moved { true } else { false }
     mayMove = model.shown?.isNarrowed == false
