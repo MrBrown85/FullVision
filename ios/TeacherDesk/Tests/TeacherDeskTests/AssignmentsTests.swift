@@ -38,6 +38,20 @@ struct AssignmentsTests {
     #expect(!isUnderTheNext && page.desk.classId == next && !page.has("No Assessments Yet"))
   }
 
+  /// Each answer is itself a change to the class. A page that asks again at each change asks the real server without end.
+  @Test func aPageLeftOpenStopsAskingTheServer() async throws {
+    let page = try await signedIn(["Essay"])
+    defer { page.close() }
+    try await page.shows("Essay")
+    try await until { mac.server.count("list_team_requests") > 0 }
+    // What opening the page asks for has two seconds to come. In the two after that, next to nothing is asked.
+    try await Task.sleep(for: .seconds(2))
+    let opened = mac.server.requests.count
+    try await Task.sleep(for: .seconds(2))
+    let more = mac.server.requests.dropFirst(opened).map(\.name)
+    #expect(more.count < 3, "\(more.count) more: \(Set(more).sorted())")
+  }
+
   private func signedIn(
     _ titles: [String], modules: [String] = [], students: Int? = nil, hasOther: Bool = false
   ) async throws -> PageInWindow {
