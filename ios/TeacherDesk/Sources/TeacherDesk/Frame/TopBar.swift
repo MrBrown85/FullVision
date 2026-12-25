@@ -45,12 +45,14 @@ struct PageSwitcher: View {
   @Environment(Desk.self) private var desk
   let isNarrow: Bool
 
-  /// None is chosen while a student is open.
+  /// None is chosen while a student is open. The assessment form is a page of Assignments, and asks before it is left.
   private var page: Binding<Page?> {
     Binding {
-      if case .page(let page) = desk.place { page } else { nil }
+      if desk.making != nil { return .assignments }
+      return if case .page(let page) = desk.place { page } else { nil }
     } set: { chosen in
-      if let chosen { desk.place = .page(chosen) }
+      guard let chosen else { return }
+      if let form = desk.making { form.leave(to: .page(chosen)) } else { desk.place = .page(chosen) }
     }
   }
 

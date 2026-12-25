@@ -49,7 +49,7 @@ struct StepKeys: NSViewRepresentable {
     }
 
     private func takes(_ key: NSEvent) -> Bool {
-      guard let window, key.window === window, window.attachedSheet == nil,
+      guard let window, key.window === window, window.attachedSheet == nil, model.desk.making == nil,
         key.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]),
         let by = [123: -1, 124: 1][Int(key.keyCode)]
       else { return false }

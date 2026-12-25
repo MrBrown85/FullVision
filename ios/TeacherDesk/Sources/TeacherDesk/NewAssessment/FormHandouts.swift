@@ -14,27 +14,20 @@ struct FormHandouts: View {
   private static let takes: [UTType] = [.pdf, .html, .plainText, .epub, .image]
 
   var body: some View {
-    LabeledContent(Labels.handouts) {
-      VStack(alignment: .trailing, spacing: Look.space2) {
-        ForEach(handouts.list, id: \.key) { one in
-          HStack(spacing: Look.space2) {
-            Image(systemName: one.isLink ? "link" : "doc").accessibilityHidden(true)
-            Text(one.title).lineLimit(1)
-            Text(one.about).foregroundStyle(Look.text2).fixedSize()
-            Button("\(Shared.remove) \(one.title)", systemImage: "xmark") { model.did(.removeHandout, one.key) }
-              .labelStyle(.iconOnly).buttonStyle(.borderless)
-          }
-        }
-        if handouts.isLinkOpen { link }
-        HStack(spacing: Look.space2) {
-          Button(Labels.addFile) { isPicking = true }.disabled(handouts.isReading).help(Labels.aboutFiles)
-          Button(Labels.addALink) { model.did(.openLink) }.disabled(handouts.isLinkOpen)
-          if handouts.isReading { ProgressView().controlSize(.small) }
-        }
-        FormNote(problem: model.problem(at: "handouts"), hint: handouts.words)
+    VStack(alignment: .leading, spacing: Look.space2) {
+      FormLabel(words: Labels.handouts)
+      if !handouts.list.isEmpty {
+        VStack(spacing: Look.space1) { ForEach(handouts.list, id: \.key, content: line) }
       }
-      .frame(maxWidth: .infinity, alignment: .trailing)
+      if handouts.isLinkOpen { link }
+      HStack(spacing: Look.space2) {
+        DashedButton(words: Labels.addFile) { isPicking = true }.disabled(handouts.isReading)
+        DashedButton(words: Labels.addALink) { model.did(.openLink) }.disabled(handouts.isLinkOpen)
+        FormNote(hint: Labels.aboutFiles).padding(.leading, Look.space1)
+      }
+      FormNote(problem: model.problem(at: "handouts"), hint: handouts.words)
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .fileImporter(isPresented: $isPicking, allowedContentTypes: Self.takes, allowsMultipleSelection: true) {
       if case .success(let files) = $0 { model.read(files) }
     }
@@ -45,24 +38,66 @@ struct FormHandouts: View {
     }
   }
 
+  private func line(_ one: Rules.HandoutShown) -> some View {
+    HStack(spacing: Look.space2) {
+      Image(systemName: one.isLink ? "link" : "doc").accessibilityHidden(true)
+      Text("\(one.title) \(Text(one.about).font(.system(size: Look.textSm)).foregroundStyle(Look.text2))")
+        .frame(maxWidth: .infinity, alignment: .leading)
+      Button("\(Shared.remove) \(one.title)", systemImage: "xmark") { model.did(.removeHandout, one.key) }
+        .labelStyle(.iconOnly).buttonStyle(.borderless)
+        .frame(width: Look.space8, height: Look.space8)
+    }
+    .font(.system(size: Look.textBase))
+    .padding(EdgeInsets(top: Look.space1, leading: Look.space3, bottom: Look.space1, trailing: Look.space1))
+    .overlay { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.border) }
+  }
+
   /// Return adds the link, and Escape closes the row, not the form.
   private var link: some View {
-    HStack(spacing: Look.space2) {
-      FormText(label: Labels.address, saved: handouts.address, prompt: Labels.pasteAddress, submit: add) {
-        model.did(.linkAddress, $0)
+    HStack(alignment: .bottom, spacing: Look.space2) {
+      FormField(label: Labels.address) {
+        FormText(
+          label: Labels.address, saved: handouts.address, prompt: Labels.pasteAddress, startsIn: true, submit: add
+        ) { model.did(.linkAddress, $0) }
       }
-      FormText(label: Labels.linkName, saved: handouts.linkName, prompt: Labels.linkName, most: 200, submit: add) {
-        model.did(.linkName, $0)
+      FormField(label: Labels.linkName) {
+        FormText(label: Labels.linkName, saved: handouts.linkName, most: 200, submit: add) {
+          model.did(.linkName, $0)
+        }
       }
-      Button(Labels.addLink, action: add)
+      Button(Labels.addLink, action: add).buttonStyle(.borderedProminent)
       Button(Shared.cancel) { model.did(.closeLink) }
     }
-    .labelsHidden()
     .textFieldStyle(.roundedBorder)
     .onExitCommand { model.did(.closeLink) }
   }
 
   private func add() { model.change { try await $0.formLinkAdded() } }
+}
+
+/// Dashed, as whatever adds is.
+struct DashedButton: View {
+  let words: String
+  let press: () -> Void
+  @State private var isOver = false
+  @Environment(\.isEnabled) private var isEnabled
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
+    Button(action: press) {
+      Text(words)
+        .font(.system(size: Look.textBase, weight: .medium))
+        .foregroundStyle(isEnabled ? Look.link : Look.text3)
+        .padding(.horizontal, Look.space3)
+        .frame(height: Look.space8)
+        .background(isOver && isEnabled ? Look.overlayHover : .clear, in: shape)
+        .overlay { shape.strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [3, 2])) }
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .fixedSize()
+    .onHover { isOver = $0 }
+  }
 }
 
 extension NewAssessmentModel {

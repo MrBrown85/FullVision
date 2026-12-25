@@ -21,7 +21,7 @@ struct ChipPart: View {
     case .category: Style(across: Look.space3)
     case .needs: Style(words: Look.score2Text, fill: Look.score2Bg)
     case .outline: Style(edge: Look.border)
-    case .rubric: Style(edge: Look.border, icon: "tablecells")
+    case .rubric: Style(edge: Look.border, icon: "book.closed")
     case .core: Style(line: StrokeStyle(lineWidth: 1.5), weight: .bold)
     case .blue: Style(words: Look.link, fill: Look.activeLight)
     case .draft: Style(words: Look.text2, edge: Look.dividerMedium, line: Look.draftLine, weight: .bold)
