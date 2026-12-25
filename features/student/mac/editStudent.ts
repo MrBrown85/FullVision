@@ -30,6 +30,10 @@ export function readEditStudent(classId: ClassId, studentId: StudentId): EditStu
   return { details, pronouns, ...readCodes() };
 }
 
-/** Null when they are saved. */
-export const detailsSaved = (classId: ClassId, studentId: StudentId, typed: DetailsTyped): StudentRefusal | null =>
-  saveStudentDetails(classId, studentId, typed);
+/** Null when they are saved. `from`: what the box started with, so only what was changed in it is. */
+export const detailsSaved = (
+  classId: ClassId,
+  studentId: StudentId,
+  typed: DetailsTyped,
+  from: DetailsTyped,
+): StudentRefusal | null => saveStudentDetails(classId, studentId, typed, from);

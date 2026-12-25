@@ -113,7 +113,7 @@ extension StudentModel {
 
   // MARK: Saving
 
-  private static let typed = "student"
+  static let typed = "student"
 
   /// What is typed on the page and not saved is asked about before the page, the student or the app goes.
   func keepUnsaved(_ isUnsaved: Bool) {
@@ -123,7 +123,7 @@ extension StudentModel {
         guard let self, desk.placed != was, desk.unsaved.contains(Self.typed), case .student(let id) = was,
           page(of: id) != nil
         else { return }
-        desk.hold(at: was)
+        desk.hold(at: was, for: Self.typed)
       }
     }
   }
@@ -138,6 +138,8 @@ extension StudentModel {
   func saveLevel() async {
     guard let typed = visit.setting, let id = student?.id else { return }
     let visit = visit
+    // Saved unchanged, it only closes: a newer one may have come from another device.
+    guard !typed.isLeftAsItWas else { return visit.setting = nil }
     do {
       let problem = try await rules.levelSaved(
         classId, studentId: id, id: typed.id, level: typed.level, reason: typed.reason)

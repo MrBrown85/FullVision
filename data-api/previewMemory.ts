@@ -3,8 +3,10 @@
 // the one class, and draws the student's page with the student's own code. It has no network and saves nothing: what it
 // opens as it goes, a picture or a quiz, it asks the engine for.
 import { fieldsOf, listOf, textOf } from './check.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, StudentId } from './ids.ts';
 import './layer.ts';
+import { loadLeftOut } from './leftOut.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
 import { _bltMem, bulletinsOffered, getBulletinPage, refreshBulletins } from '../shared/data-bulletins.ts';
 import { _fbCourseHere, _fbCourseRow, _fbRead, _fbRows } from '../shared/data-feedback-live.ts';
 import { openAssessmentHandoutFile, openAssessmentHandoutPage } from '../shared/data-handout-files.ts';
@@ -67,6 +69,12 @@ export function takePreview(classId: ClassId): string {
     byClass: each(BY_CLASS, held => only(held, classId)),
     byPiece: each(BY_PIECE, held => held),
   });
+}
+
+/** The same for one student's page, with what says who a piece is not for: quiz tries come only when they are asked for. */
+export async function takePreviewOf(classId: ClassId, studentId: StudentId): Promise<string> {
+  await loadLeftOut(classId, studentId, listOf(getAssessments(classId)));
+  return takePreview(classId);
 }
 
 /** Puts it in the page's own data layer. */

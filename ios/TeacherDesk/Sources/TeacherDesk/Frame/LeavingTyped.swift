@@ -16,14 +16,15 @@ extension Desk {
     Task { try? await door.keepUnsaved(about, isKept: isKept) }
   }
 
-  /// Whether what is typed may be lost. Asks when anything is.
-  func mayLoseTyped() async -> Bool {
-    guard !unsaved.isEmpty else { return true }
+  /// Whether what is typed may be lost: `about`, or with nil anything at all. Asks when there is any.
+  func mayLoseTyped(_ about: String? = nil) async -> Bool {
+    let lost = unsaved.filter { about == nil || $0 == about }
+    guard !lost.isEmpty else { return true }
     guard askingTyped == nil else { return false }
     let goes = await withCheckedContinuation { done in
       askingTyped = TypedQuestion { done.resume(returning: $0) }
     }
-    if goes { for about in unsaved { keepUnsaved(about, isKept: false) } }
+    if goes { for about in lost { keepUnsaved(about, isKept: false) } }
     return goes
   }
 
@@ -34,14 +35,14 @@ extension Desk {
   }
 
   /// The page left at `was` had words typed on it: the window goes back there, and asks.
-  func hold(at was: Place) {
+  func hold(at was: Place, for about: String) {
     let (to, asks) = (placed, mayLeave)
     mayLeave = { _ in }
     // At once, not through `place`: that asks Add Work first, and lands later.
     closeWork()
     placed = was
     mayLeave = asks
-    Task { if await mayLoseTyped() { place = to } }
+    Task { if await mayLoseTyped(about) { place = to } }
   }
 
   /// Whether the app may quit: files waiting on Add Work, and what is typed and not saved, would be lost.
@@ -52,6 +53,27 @@ extension Desk {
   }
   /// Quitting has something to ask first.
   public var asksToQuit: Bool { work != nil || !unsaved.isEmpty || holding?.asksToQuit == true }
+}
+
+/// One report of one class.
+struct ReportPlace: Hashable {
+  let classId: Door.ClassId
+  let report: Double
+}
+
+extension Desk {
+  /// Keeps a report's unsaved comments, as the web page does for as long as FullVision is open
+  /// (features/print-reports/web/commentDrafts.ts). Signing out and quitting ask while there are any.
+  func keep(_ drafts: [Rules.CommentDraft], of classId: Door.ClassId, report: Double) {
+    let place = ReportPlace(classId: classId, report: report)
+    guard reportsKept.drafts[place] ?? [] != drafts else { return }
+    reportsKept.drafts[place] = drafts.isEmpty ? nil : drafts
+    keepUnsaved("report-comment", isKept: !reportsKept.drafts.isEmpty)
+  }
+
+  func drafts(of classId: Door.ClassId) -> [KeptDrafts] {
+    reportsKept.drafts.filter { $0.key.classId == classId }.map { KeptDrafts(report: $0.key.report, drafts: $0.value) }
+  }
 }
 
 /// A page with changes that only its own Save keeps, which asks in its own words before the app quits.

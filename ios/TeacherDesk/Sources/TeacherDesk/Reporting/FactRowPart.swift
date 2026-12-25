@@ -274,6 +274,11 @@ private struct AttendanceFields: View {
     late = saved.lates.map { "\(Int($0))" } ?? ""
   }
 
+  /// The boxes say something else than what is saved: the teacher's typing, not `show`.
+  private var isTyped: Bool {
+    absent != (saved.absences.map { "\(Int($0))" } ?? "") || late != (saved.lates.map { "\(Int($0))" } ?? "")
+  }
+
   private func field(_ label: String, _ text: Binding<String>, isLow: Bool) -> some View {
     HStack(spacing: 6) {
       Text(label).font(.system(size: Look.textSm)).fixedSize().accessibilityHidden(true)
@@ -284,7 +289,7 @@ private struct AttendanceFields: View {
         .frame(width: 52)
         .overlay { if isLow { RoundedRectangle(cornerRadius: 6).strokeBorder(Look.noticeEdge) } }
         .help("\(label) \(Labels.attendanceTip)")
-        .onChange(of: text.wrappedValue) { if hasKeyboard { save() } }
+        .onChange(of: text.wrappedValue) { if isTyped { save() } }
     }
   }
 

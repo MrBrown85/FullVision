@@ -26,6 +26,8 @@ final class StudentPreview: NSObject, Identifiable {
   @ObservationIgnored private var loaded: CheckedContinuation<Bool, Never>?
   /// Opens a link the teacher has said yes to. The view's to give.
   @ObservationIgnored var follow: (URL) -> Void = { _ in }
+  @ObservationIgnored var savePanel = SavePanel()
+  @ObservationIgnored var printPanel = PrintPanel()
 
   private static let page = "preview-page"
 
@@ -79,7 +81,7 @@ final class StudentPreview: NSObject, Identifiable {
       "refreshPreviewHere(JSON.parse(memory), classId)", ["memory": memory, "classId": classId.rawValue])
   }
 
-  private func memory() async -> String? { try? await desk.door.takePreview(classId) }
+  private func memory() async -> String? { try? await desk.door.takePreviewOf(classId, studentId: studentId) }
 
   private func call(_ script: String, _ arguments: [String: Any]) async throws -> Any? {
     try await view.callAsyncJavaScript(script, arguments: arguments, contentWorld: .page)
@@ -109,6 +111,10 @@ final class StudentPreview: NSObject, Identifiable {
       isDone = true
       return nil
     }
+    if name == "save" || name == "print" {
+      await take(name, (try? JSONDecoder().decode([String].self, from: Data(asked.utf8))) ?? [])
+      return nil
+    }
     guard let text = try? await desk.door.answerPreview(classId, name: name, asked: asked) else { return nil }
     guard var answer = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any],
       let address = answer["url"] as? String
@@ -117,6 +123,25 @@ final class StudentPreview: NSObject, Identifiable {
     (answer["url"], answer["data"]) = (nil, data.base64EncodedString())
     answer["type"] = (answer["kind"] as? String).flatMap { Self.types[$0] } ?? "image/jpeg"
     return (try? JSONSerialization.data(withJSONObject: answer)).flatMap { String(bytes: $0, encoding: .utf8) }
+  }
+
+  /// A handout's Save, `[name, base64]`, and its Print. Its pages are all there is on the page while it prints
+  /// (shared/handout-out.css).
+  private func take(_ name: String, _ asked: [String]) async {
+    if name == "save" {
+      guard asked.count == 2, let file = Data(base64Encoded: asked[1]) else { return }
+      _ = await savePanel.save(asked[0], file)
+      return
+    }
+    guard let window = view.window else { return }
+    let info = NSPrintInfo()
+    let margin = 8 / 25.4 * 72.0
+    (info.topMargin, info.bottomMargin, info.leftMargin, info.rightMargin) = (margin, margin, margin, margin)
+    let job = view.printOperation(with: info)
+    job.jobTitle = self.name
+    // WebKit prints nothing from a view with no size.
+    job.view?.frame = NSRect(origin: .zero, size: info.paperSize)
+    _ = await printPanel.run(job, window)
   }
 
   /// A handout that is a file (shared/data-handout-files.ts, RESOURCE_FILE_KINDS). Every other thing is a picture.
@@ -173,6 +198,8 @@ struct StudentPreviewSheet: View {
   @Environment(Desk.self) private var desk
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
+  @Environment(\.savePanel) private var savePanel
+  @Environment(\.printPanel) private var printPanel
 
   var body: some View {
     ZStack {
@@ -191,6 +218,7 @@ struct StudentPreviewSheet: View {
     .background(Look.surface)
     .task {
       preview.follow = { openURL($0) }
+      (preview.savePanel, preview.printPanel) = (savePanel, printPanel)
       await preview.open()
     }
     .onChange(of: desk.version) { Task { await preview.refresh() } }

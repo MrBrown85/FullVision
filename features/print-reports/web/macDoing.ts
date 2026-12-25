@@ -118,10 +118,11 @@ export function boxDoing(
       const pages = pagesToPrint(page, students, printing.paper);
       return pages && JSON.stringify(pages);
     },
-    /** The copy on screen, for the printer. */
+    /** The copy on screen, for the printer: each student's pages, which stand in a shadow of their own as they do here. */
     copyPages: () => {
       const paper = document.querySelector('[data-copy-paper]');
-      return [...(paper?.querySelectorAll('*') ?? [])].map(({ shadowRoot }) => shadowRoot?.innerHTML ?? '').join('');
+      const drawn = [...(paper?.querySelectorAll('*') ?? [])].flatMap(({ shadowRoot }) => shadowRoot?.innerHTML ?? []);
+      return JSON.stringify(drawn);
     },
     /** Those who changed stay picked, to be handed out. */
     keepPicked: () => page.pick(printing.students.map(({ id }) => id)),

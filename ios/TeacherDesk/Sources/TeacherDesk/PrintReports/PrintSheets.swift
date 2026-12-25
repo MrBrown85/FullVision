@@ -119,6 +119,7 @@ struct ReportsPrintBox: View {
   @State private var page = 0
   @State private var picture: SheetPaper?
   @Environment(\.printPanel) private var printPanel
+  @FocusState private var isOnWho: Bool
 
   private static let tall: CGFloat = 400
 
@@ -163,6 +164,8 @@ struct ReportsPrintBox: View {
       await draw()
     }
     .onChange(of: box?.who) { page = 0 }
+    // Fewer pages, as Legal has: the last of them.
+    .onChange(of: box?.pages) { _, now in if let now, now > 0, page >= Int(now) { page = Int(now) - 1 } }
     .sheet(
       isPresented: Binding {
         model.drafts != nil
@@ -229,6 +232,8 @@ struct ReportsPrintBox: View {
               model.does("setWho", $0)
             }
           ) { ForEach(box.choices, id: \.id) { Text($0.name).tag($0.id) } }
+          .focused($isOnWho)
+          .onAppear { isOnWho = true }
           Picker(
             Labels.name,
             selection: Binding {

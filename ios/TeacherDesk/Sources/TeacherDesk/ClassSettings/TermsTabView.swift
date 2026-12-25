@@ -33,6 +33,7 @@ struct TermsTabView: View {
       }
     }
     .reads(model.asked) { try await model.read() }
+    .onDisappear { model.left() }
   }
 
   @ViewBuilder private func tiles(_ tab: Rules.TermsTab) -> some View {

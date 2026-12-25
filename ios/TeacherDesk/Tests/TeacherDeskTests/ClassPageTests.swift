@@ -16,6 +16,7 @@ struct ClassPageTests {
   private func opened() async throws -> StudentPageModel {
     let desk = try await PageInWindow.demoDesk(mac)
     let model = StudentPageModel(desk, try #require(desk.classId), SettingsTalk())
+    model.came()
     try await model.read()
     if model.now?.switches.isOn == false {
       await model.change(.page, Door.PageChange(isOn: true, returns: nil))

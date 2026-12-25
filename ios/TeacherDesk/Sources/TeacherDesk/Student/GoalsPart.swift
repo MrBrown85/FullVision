@@ -11,13 +11,14 @@ struct GoalsPart: View {
   @FocusState private var isAtFirst: Bool
 
   var body: some View {
-    let hasNone = goals.own.isEmpty && goals.set.isEmpty
+    let (set, rest) = lists
+    let hasNone = goals.own.isEmpty && set.isEmpty
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack {
         PartTitle(Labels.goals, level: .h3)
         Spacer()
         // With a goal on every competency there is none to add.
-        if !goals.rest.isEmpty {
+        if !rest.isEmpty {
           Button(Labels.addGoal) {
             model.visit.isRestOpen = true
             isAtFirst = true
@@ -30,16 +31,27 @@ struct GoalsPart: View {
           own(goal)
           Look.border.frame(height: 1)
         }
-        ForEach(goals.set) { card in
-          set(card)
+        ForEach(set) { card in
+          one(card)
           Look.border.frame(height: 1)
         }
         if hasNone, model.isWhole { none(Labels.noGoals) }
-        if !goals.rest.isEmpty { rest }
+        if !rest.isEmpty { without(rest) }
         if !goals.hasCompetencies, model.isWhole { none(Labels.noCompetencies) }
       }
       .boxed()
     }
+  }
+
+  /// Those with a goal or a reflection, and the rest. One being written about stays in the list it was in: a goal that comes
+  /// from another device would move it, and take the keyboard from its box.
+  private var lists: (set: [Rules.GoalCard], rest: [Rules.GoalCard]) {
+    let set = Set(goals.set.map(\.id))
+    func isIn(_ card: Rules.GoalCard) -> Bool {
+      let writing = model.visit.typing[.goal(card.id)] ?? model.visit.typing[.reflection(card.id)]
+      return writing?.isInSet ?? set.contains(card.id)
+    }
+    return (goals.cards.filter(isIn), goals.cards.filter { !isIn($0) })
   }
 
   private func none(_ words: String) -> some View {
@@ -73,7 +85,7 @@ struct GoalsPart: View {
     .padding(Look.space4)
   }
 
-  private func set(_ card: Rules.GoalCard) -> some View {
+  private func one(_ card: Rules.GoalCard) -> some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack {
         Text(card.name).bold().fixedSize(horizontal: false, vertical: true)
@@ -98,19 +110,19 @@ struct GoalsPart: View {
     model.visit.typing[.goal(card.id)] != nil || model.visit.typing[.reflection(card.id)] != nil
   }
 
-  private var rest: some View {
+  private func without(_ rest: [Rules.GoalCard]) -> some View {
     DisclosureGroup(isExpanded: Bindable(model.visit).isRestOpen) {
       VStack(alignment: .leading, spacing: 0) {
-        ForEach(goals.rest) { card in
-          if card.id != goals.rest.first?.id { Look.dividerSubtle.frame(height: 1) }
+        ForEach(rest) { card in
+          if card.id != rest.first?.id { Look.dividerSubtle.frame(height: 1) }
           VStack(alignment: .leading, spacing: Look.space2) {
             HStack(spacing: Look.space2) {
               Text(card.name).bold().fixedSize(horizontal: false, vertical: true)
               Spacer(minLength: 0)
               LevelPill(card.level)
-              if !isWriting(card) { both(card) }
+              if !isWriting(card) { both(card, isFirst: card.id == rest.first?.id) }
             }
-            if isWriting(card) { both(card) }
+            if isWriting(card) { both(card, isFirst: card.id == rest.first?.id) }
           }
           .padding(.vertical, Look.space2)
         }
@@ -126,8 +138,8 @@ struct GoalsPart: View {
     .padding(Look.space4)
   }
 
-  @ViewBuilder private func both(_ card: Rules.GoalCard) -> some View {
-    if card.id == goals.rest.first?.id {
+  @ViewBuilder private func both(_ card: Rules.GoalCard, isFirst: Bool) -> some View {
+    if isFirst {
       GoalWordsPart(card: card, model: model).focused($isAtFirst)
     } else {
       GoalWordsPart(card: card, model: model)
@@ -140,6 +152,7 @@ struct GoalsPart: View {
 struct GoalWordsPart: View {
   let card: Rules.GoalCard
   let model: StudentModel
+  @FocusState private var isOnEdit: Bool
 
   private var box: WordsTyped.Box { .goal(card.id) }
 
@@ -164,6 +177,8 @@ struct GoalWordsPart: View {
           Whose(words: Labels.setByYou, isYou: true)
           Text(card.goalDay.isEmpty ? Labels.goal : "\(Labels.goal) · \(card.goalDay)").fixedSize()
           Button(Labels.edit, action: open).controlSize(.small)
+            .focused($isOnEdit)
+            .onAppear { isOnEdit = model.visit.left == box }
             .accessibilityLabel("\(Labels.edit) \(Labels.goal): \(card.name)")
         }
         .font(.system(size: Look.textSm))
@@ -173,13 +188,16 @@ struct GoalWordsPart: View {
     }
   }
 
-  private func open() { model.visit.typing[box] = WordsTyped(text: card.goal) }
+  private func open() {
+    model.visit.typing[box] = WordsTyped(text: card.goal, isInSet: !card.goal.isEmpty || card.hasReflection)
+  }
 }
 
 /// What the student says of themselves in one competency (`ReflectionPart`).
 struct ReflectionWordsPart: View {
   let card: Rules.GoalCard
   let model: StudentModel
+  @FocusState private var isOnEdit: Bool
 
   private var box: WordsTyped.Box { .reflection(card.id) }
 
@@ -198,6 +216,8 @@ struct ReflectionWordsPart: View {
           Whose(words: "From \(model.name)")
           Text(card.confident.isEmpty ? Labels.howConfident : "\(Labels.howConfident) · \(card.confident)").fixedSize()
           Button(Labels.edit, action: open).controlSize(.small)
+            .focused($isOnEdit)
+            .onAppear { isOnEdit = model.visit.left == box }
             .accessibilityLabel("\(Labels.edit) \(Labels.reflections): \(card.name)")
         }
         .font(.system(size: Look.textSm))
@@ -209,7 +229,10 @@ struct ReflectionWordsPart: View {
     }
   }
 
-  private func open() { model.visit.typing[box] = WordsTyped(text: card.words, confidence: card.confidence) }
+  private func open() {
+    model.visit.typing[box] = WordsTyped(
+      text: card.words, confidence: card.confidence, isInSet: !card.goal.isEmpty || card.hasReflection)
+  }
 }
 
 /// How a student rates themselves, and the four steps of a Core Competency (features/student/model/goals.ts, STEPS).
@@ -263,17 +286,27 @@ private struct WordsBox<More: View>: View {
       .focused($isIn)
       .onKeyPress(.return, phases: .down) { press in
         guard !press.modifiers.contains(.shift) else { return .ignored }
-        save(typed)
+        keep()
         return .handled
       }
-      .onExitCommand { visit.typing[box] = nil }
+      .onExitCommand(perform: leave)
       HStack(spacing: Look.space2) {
-        Button(Labels.save) { save(typed) }.buttonStyle(.borderedProminent)
-        Button(Shared.cancel) { visit.typing[box] = nil }
+        Button(Labels.save, action: keep).buttonStyle(.borderedProminent)
+        Button(Shared.cancel, action: leave)
         more
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .onAppear { isIn = true }
+  }
+
+  /// The keyboard goes back to Edit.
+  private func leave() { (visit.left, visit.typing[box]) = (box, nil) }
+
+  /// With nothing changed it only closes: a newer copy may have come from another device.
+  private func keep() {
+    guard typed.isChanged else { return leave() }
+    visit.left = box
+    save(typed)
   }
 }

@@ -10,6 +10,7 @@ struct WritingPage: View {
   let writing: Rules.WritingShown
   let model: WriteCommentsModel
   @State private var width: CGFloat = 1400
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   /// Narrower than this the two stand one over the other, in one scroll.
   private static let beside: CGFloat = 1040
@@ -71,6 +72,11 @@ struct WritingPage: View {
       StudentTop(shown: shown, model: model)
       ForEach(writing.boxes, id: \.key) { FactBox(box: $0, writing: writing, model: model) }
     }
+    // A sentence moved, put in or taken out glides, and so do the boxes it shifts.
+    .animation(
+      isStill ? nil : .easeOut(duration: Look.durationNormal),
+      value: writing.boxes.flatMap { ($0.loose + $0.facts.flatMap(\.lines)).map(\.key) }
+    )
     .coordinateSpace(.named(SentenceDrag.space))
   }
 

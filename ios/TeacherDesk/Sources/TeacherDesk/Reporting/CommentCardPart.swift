@@ -32,14 +32,19 @@ struct CommentCard: View {
     .spoken(model.isCopied ? Labels.copied : nil)
   }
 
+  /// Generate was pressed, with nothing to draft from.
+  private var isNothing: Bool { model.visit.isAsked && !writing.noMarks.isEmpty }
+
   @ViewBuilder private var generate: some View {
     let isAgain = !writing.words.isEmpty
-    let press = { _ = model.press { rules, place in try await rules.commentGenerated(place) } }
+    let press = {
+      model.visit.isAsked = true
+      _ = model.press { rules, place in try await rules.commentGenerated(place) }
+    }
     if isAgain {
-      Button(Labels.generateAgain, action: press).help(Labels.generateAgainTip).disabled(!writing.canGenerate)
+      Button(Labels.generateAgain, action: press).help(Labels.generateAgainTip)
     } else {
       Button(Labels.generate, action: press).help(Labels.generateTip).buttonStyle(.borderedProminent)
-        .disabled(!writing.canGenerate)
     }
   }
 
@@ -85,7 +90,7 @@ struct CommentCard: View {
         Button(Labels.showBoth) { model.sheet = .both }.help(writing.alikeTip)
       }
     }
-    if !writing.noMarks.isEmpty {
+    if isNothing {
       Text(writing.noMarks)
         .font(.system(size: Look.textSm))
         .fixedSize(horizontal: false, vertical: true)
@@ -115,7 +120,7 @@ struct CommentCard: View {
       } label: {
         VStack(spacing: 6) {
           Text(Labels.noComment).font(.system(size: Look.textMd, weight: .bold))
-          Text(Labels.noCommentHint).font(.system(size: Look.textSm)).multilineTextAlignment(.center)
+          if !isNothing { Text(Labels.noCommentHint).font(.system(size: Look.textSm)).multilineTextAlignment(.center) }
         }
         .padding(22)
         .frame(maxWidth: .infinity)
@@ -170,6 +175,8 @@ struct NoticeLine<Buttons: View>: View {
       Text(words).fixedSize(horizontal: false, vertical: true)
       HStack(spacing: Look.space3) { buttons }.buttonStyle(.plain).fontWeight(.bold)
     }
+    .onAppear { AccessibilityNotification.Announcement(words).post() }
+    .spoken(words)
     .font(.system(size: Look.textSm))
     .foregroundStyle(Look.noticeText)
     .padding(.horizontal, Look.space3)
@@ -202,6 +209,7 @@ struct ChangeCard: View {
   let drawn: Rules.ChangeDrawn
   let isApproved: Bool
   let model: WriteCommentsModel
+  @FocusState private var hasKeyboard: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
@@ -222,6 +230,7 @@ struct ChangeCard: View {
           model.does { try await $0.changeKept($1, change: drawn.change) }
         }
         .help(isApproved ? Labels.keepAsApprovedTip : Labels.keepAsWrittenTip)
+        .focused($hasKeyboard)
         Button(drawn.isGrade ? Labels.removeIt : Labels.useNew) {
           model.press { try await $0.changeTaken($1, change: drawn.change) }
         }
@@ -239,6 +248,7 @@ struct ChangeCard: View {
     .overlay {
       if model.visit.settling == "sentence" { RoundedRectangle(cornerRadius: 10).stroke(Look.active, lineWidth: 2) }
     }
+    .onChange(of: model.visit.settling) { _, now in if now == "sentence" { hasKeyboard = true } }
     .id("settle")
   }
 

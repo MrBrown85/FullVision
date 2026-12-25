@@ -6,6 +6,7 @@ struct UndoMessage: View {
   let words: String
   /// Nil when there is nothing to take back: a list was copied, or a file is being made.
   let undo: (() -> Void)?
+  var button = Shared.undo
 
   /// Room left under it.
   static let under: CGFloat = 24
@@ -18,7 +19,7 @@ struct UndoMessage: View {
     HStack(spacing: 12) {
       if !words.isEmpty { Text(words) }
       if let undo {
-        Button(Shared.undo, action: undo)
+        Button(button, action: undo)
           .buttonStyle(.plain)
           .font(.system(size: Look.textBase, weight: .semibold))
           .padding(.horizontal, 12)

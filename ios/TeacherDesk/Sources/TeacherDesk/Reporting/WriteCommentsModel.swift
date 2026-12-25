@@ -26,7 +26,8 @@ final class WriteCommentsModel {
   /// A sheet over the page.
   enum Sheet: Identifiable {
     case sources, review, both
-    case bank(Rules.BankPart, gap: Double)
+    /// `step`: the Required part a sentence is wanted for, '' for none.
+    case bank(Rules.BankPart, gap: Double, step: String = "")
 
     var id: String {
       switch self {
@@ -125,7 +126,7 @@ final class WriteCommentsModel {
   private func settle(_ now: Rules.WriteCommentsPage) async {
     guard now.isSettled, let id = now.shown?.student.id else { return }
     if desk.commentOn != id { desk.commentOn = id }
-    try? await desk.door.keepLastStudent(classId, studentId: id)
+    try? await desk.door.keepLastOpened(classId, studentId: id)
   }
 
   private func startVisit(_ who: String) {
@@ -301,6 +302,8 @@ final class CommentVisit {
   /// The private observations showing, by key.
   var uncovered: Set<String> = []
   var typing: CommentTyping?
+  /// Generate has been pressed.
+  var isAsked = false
   /// Where the teacher last typed, in characters. -1 for nowhere.
   var caret = -1
   /// A sentence of the comment being put in My Bank, by its place.

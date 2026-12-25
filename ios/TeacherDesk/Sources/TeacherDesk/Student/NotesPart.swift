@@ -28,7 +28,11 @@ struct NotesPart: View {
       PartTitle(Labels.observations)
       // What its shorthand offers lies over what is under it.
       VStack {
-        if let note = visit.note { NoteBoxPart(note: note, model: model) } else { ProgressView().frame(height: 150) }
+        if let note = visit.note {
+          NoteBoxPart(note: note, model: model, hint: Labels.noteHint)
+        } else {
+          ProgressView().frame(height: 150)
+        }
       }
       .zIndex(1)
       TimelinePart(timeline: tab.timeline) { id in Task { await show(id) } }
@@ -152,9 +156,10 @@ struct NotesPart: View {
 struct NoteBoxPart: View {
   let note: Observing
   let model: StudentModel
+  var hint = Rules.ObservationsLabels.whatNoticed
 
   var body: some View {
-    NoteStrip(note: note)
+    NoteStrip(note: note, hint: hint)
       .padding(.horizontal, Look.space3)
       .padding(.vertical, 10)
       .background(Look.surface, in: .rect(cornerRadius: Look.radius))

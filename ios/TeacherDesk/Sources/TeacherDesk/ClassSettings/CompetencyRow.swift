@@ -59,10 +59,12 @@ struct MapRowPart: View {
         model.press(Act.act($0 < 0 ? .up : .down, [competency.id]))
       }
       HStack(spacing: Look.space2) {
-        Text(competency.code).font(.system(size: Look.textXs, weight: .bold)).lineLimit(1)
+        // Both follow each letter typed in the card.
+        Text(model.boxes.text(in: .code(competency.id), saved: competency.code))
+          .font(.system(size: Look.textXs, weight: .bold)).lineLimit(1)
           .frame(width: 60, alignment: .leading)
         VStack(alignment: .leading, spacing: 1) {
-          Text(competency.name).fontWeight(.semibold)
+          Text(model.boxes.text(in: .name(competency.id), saved: competency.name)).fontWeight(.semibold)
           Text(competency.words).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
         .lineLimit(1)
