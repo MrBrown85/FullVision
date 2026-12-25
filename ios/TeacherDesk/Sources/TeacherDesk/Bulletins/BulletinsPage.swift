@@ -151,10 +151,7 @@ private struct BulletinsTop: View {
           .accessibilityHeading(.h1)
         Spacer(minLength: 0)
         if page.mayViewAsStudent {
-          Button(Labels.viewAsStudent) { model.preview() }
-            .buttonStyle(.bare)
-            .foregroundStyle(Look.link)
-            .pointerStyle(.link)
+          Button(Labels.viewAsStudent) { model.preview() }.buttonStyle(.tinted)
         }
       }
       if page.state == .here { whoCanRead }
