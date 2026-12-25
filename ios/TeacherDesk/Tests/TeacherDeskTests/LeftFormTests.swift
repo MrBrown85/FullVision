@@ -93,7 +93,7 @@ struct LeftFormTests {
   }
 
   /// The form answers so quickly that only its last answer is seen. Something else then puts older words in the box, as a
-  /// criterion taken away does for the next: they show, and are not written over.
+  /// level put in before it does: they show, and are not written over.
   @Test func aBoxWaitsForNoAnswerItMissed() async throws {
     let at = try await leftSlow(["Lab", "Lab 1", "Lab"])
     defer { at.close() }
@@ -134,7 +134,7 @@ struct LeftFormTests {
     return LeftSlow(form: form, window: window, box: box)
   }
 
-  @MainActor @Observable private final class SlowForm {
+  @MainActor @Observable fileprivate final class SlowForm {
     var saved = ""
     @ObservationIgnored var told: [String] = []
     /// It has answered all it was told.
