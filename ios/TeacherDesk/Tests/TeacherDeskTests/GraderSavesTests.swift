@@ -225,7 +225,8 @@ extension GraderTests {
     let listening = grader.work.listening
     try await until { listening.shown?.moments.isEmpty == false }
     let moved = try #require(listening.shown).moments
-    #expect(moved.allSatisfy(\.isEarlier))
+    let own = moved.filter { !$0.isEarlier }
+    try #require(own.isEmpty)
     let at = "'sci8', 'sci8a5', '\(grader.shown.workCell.studentId.rawValue)'"
     let stored = {
       try await page.desk.door.engine.value([String].self, "RecordingData.comments(\(at)).map(({ text }) => text)")
