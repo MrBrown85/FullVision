@@ -28,6 +28,8 @@ async function opened(page) {
   await page.goto(server.site + '/reports');
   await expect(roster(page)).toHaveCount(27);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  // Reporting adds the student to its address, and in Firefox that calls off a page asked for at the same moment.
+  await expect(page).toHaveURL(/student=/);
 }
 
 /** The tab goes behind another, or comes back. */

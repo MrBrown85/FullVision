@@ -167,6 +167,8 @@ test('every figure is the year so far, and changes when a mark does (A6 A14 C2)'
   await openWith(page, [ENGLISH]);
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
   await page.getByRole('navigation').getByRole('link', { name: 'Reporting' }).click();
+  // Left, or the term would be picked under it: a term is picked in Reporting, and the Dashboard goes back to the year as it opens.
+  await expect(cards(page)).toHaveCount(0);
   await page.evaluate(() => {
     const terms = [{ ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-10-01' }];
     window.saveCourseConfig('eng', { ...window.getCourseConfig('eng'), reportingTerms: terms });
