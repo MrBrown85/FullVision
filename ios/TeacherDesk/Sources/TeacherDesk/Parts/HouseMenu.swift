@@ -222,7 +222,9 @@ private struct MenuPress: NSViewRepresentable {
       findSource()
     }
 
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { false }
+    // A press in a window behind opens it at once, as it does in a browser, and one in the top bar never drags the window.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
 
     override func mouseDown(with event: NSEvent) { if isOn { opener?.open(byKeyboard: false) } }
     override func mouseDragged(with event: NSEvent) { opener?.drag(to: NSEvent.mouseLocation, isOver: false) }
