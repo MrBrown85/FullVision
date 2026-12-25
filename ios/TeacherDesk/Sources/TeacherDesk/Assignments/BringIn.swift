@@ -60,7 +60,7 @@ struct BringIn: View {
         }
       ) { ForEach(shown.classes) { Text($0.name).tag($0.id) } }
       .fixedSize()
-      TextField(Labels.search, text: ask(\.search, "")).textFieldStyle(.roundedBorder)
+      TextField(Labels.search, text: ask(\.search, "")).textFieldStyle(.search)
         .accessibilityLabel(Labels.searchThere)
       choice(Labels.category, shown.categories, \.category)
       choice(Labels.module, shown.modules, \.module)
@@ -113,7 +113,7 @@ struct BringIn: View {
                   (all.search, all.category, all.module) = ("", "", "")
                   self.asked = all
                 }
-                .buttonStyle(.plain).foregroundStyle(Look.link)
+                .buttonStyle(.bare).foregroundStyle(Look.link)
               }
             }
             .padding(Look.space4)
@@ -186,7 +186,7 @@ struct BringIn: View {
           (none.ticked, none.leftOut) = ([], 0)
           self.asked = none
         }
-        .buttonStyle(.plain).foregroundStyle(Look.link)
+        .buttonStyle(.bare).foregroundStyle(Look.link)
       }
       Spacer(minLength: 0)
       Button(Labels.cancel, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)

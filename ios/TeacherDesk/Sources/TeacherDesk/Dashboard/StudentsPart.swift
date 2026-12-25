@@ -51,7 +51,7 @@ struct StudentsPart: View {
             .font(.system(size: Look.textLg, weight: .medium)).monospacedDigit().foregroundStyle(Look.text3)
         }
         .padding(.trailing, 6)
-        Picker(
+        Segments(
           Labels.showAs,
           selection: Binding {
             model.shownAs
@@ -62,11 +62,10 @@ struct StudentsPart: View {
           Text(Labels.cards).tag(Door.StudentsAs.cards)
           Text(Labels.grid).tag(Door.StudentsAs.grid)
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
         TextField(Labels.searchHint, text: $kept.picks.search)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.search)
           .frame(width: 220)
           .focused($isSearching)
           .onExitCommand { kept.picks.search = "" }
@@ -83,7 +82,7 @@ struct StudentsPart: View {
     }
     .padding(EdgeInsets(top: 10, leading: Look.space5, bottom: 10, trailing: 10))
     .frame(maxWidth: .infinity, alignment: .leading)
-    .modifier(Paper())
+    .modifier(Paper(hasEdge: true))
   }
 
   /// All, or those flagged. A second press on Flagged lets go.

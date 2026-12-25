@@ -150,7 +150,7 @@ private struct PrintTools: View {
       .focused($isOnParts)
     }
     Button(model.copyId.isEmpty ? Labels.printReports : Labels.printCopy, action: print)
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
       .keyboardShortcut("p")
       .disabled(model.state == nil)
   }
@@ -298,10 +298,9 @@ private struct CanvasHead: View {
   private func choice(
     _ name: String, _ chosen: String, _ choices: [(id: String, name: String)], _ choose: @escaping (String) -> Void
   ) -> some View {
-    Picker(name, selection: Binding(get: { chosen }, set: choose)) {
+    Segments(name, selection: Binding(get: { chosen }, set: choose)) {
       ForEach(choices, id: \.id) { Text($0.name).tag($0.id) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }

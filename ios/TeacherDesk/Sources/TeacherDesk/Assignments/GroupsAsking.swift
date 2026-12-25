@@ -29,7 +29,7 @@ struct GroupsAsking: View {
           Button(shown.okAll, systemImage: "checkmark") {
             answer(nil) { [classId, assessmentId] in try await $0.everyGroupOked(classId, assessmentId: assessmentId) }
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(isBusy)
         }
       } else {
@@ -56,7 +56,7 @@ struct GroupsAsking: View {
       Spacer(minLength: 0)
       Button(Labels.sayNo, systemImage: "xmark") { answer(one, .no) }
       Button(Labels.change, systemImage: "pencil") { change(one.group.team) }
-      Button(Labels.ok, systemImage: "checkmark") { answer(one, .ok) }.buttonStyle(.borderedProminent)
+      Button(Labels.ok, systemImage: "checkmark") { answer(one, .ok) }.buttonStyle(.main)
     }
     .disabled(isBusy)
     .padding(Look.space3)

@@ -28,7 +28,7 @@ struct ChangeGroups: View {
         HStack {
           Text(Labels.changeGroups).font(.system(size: Look.textLg, weight: .bold)).accessibilityAddTraits(.isHeader)
           Spacer()
-          Picker(
+          Segments(
             Labels.way,
             selection: Binding {
               shown.way
@@ -36,7 +36,7 @@ struct ChangeGroups: View {
               change { try await $0.teamWaySet(way) }
             }
           ) { ForEach(Self.ways, id: \.0) { Text($1).tag($0) } }
-          .pickerStyle(.segmented).labelsHidden().fixedSize()
+          .labelsHidden().fixedSize()
         }
         Text(shown.about).foregroundStyle(Look.text2)
         notes(shown.notes)
@@ -44,7 +44,7 @@ struct ChangeGroups: View {
           LazyVGrid(
             columns: [GridItem(.adaptive(minimum: 210), spacing: Look.space3, alignment: .top)], spacing: Look.space3
           ) { ForEach(shown.columns, id: \.at, content: column) }
-          .animation(.easeOut(duration: isStill ? 0 : 0.2), value: shown.columns)
+          .animation(Look.motionEase(isStill ? 0 : 0.2), value: shown.columns)
         }
         foot
       } else {
@@ -72,7 +72,7 @@ struct ChangeGroups: View {
           isSaving = false
         }
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
       .disabled(isSaving)
     }
   }

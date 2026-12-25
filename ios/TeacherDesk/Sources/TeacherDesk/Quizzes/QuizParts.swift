@@ -17,7 +17,7 @@ struct QuizAct: View {
         .font(.system(size: Look.textSm, weight: .medium))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .foregroundStyle(Look.link)
     .pointerStyle(.link)
     .fixedSize()
@@ -53,7 +53,7 @@ struct QuizDone: View {
       Text(words)
       if let undo {
         Button(Shared.undo, systemImage: "arrow.uturn.backward", action: undo)
-          .buttonStyle(.plain).foregroundStyle(Look.link).fontWeight(.semibold)
+          .buttonStyle(.bare).foregroundStyle(Look.link).fontWeight(.semibold)
       }
     }
     .font(.system(size: Look.textSm))
@@ -137,7 +137,7 @@ struct QuizLevels: View {
         }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel(button.state == .suggested ? "\(button.name), \(Shared.suggested)" : button.name)
     .accessibilityAddTraits(button.state == .saved ? .isSelected : [])
   }
@@ -183,7 +183,7 @@ struct QuizPoints: View {
     } label: {
       Text(sign).font(.system(size: Look.textMd, weight: .semibold)).frame(width: 30, height: 30).contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel("\(words) for Question \(Int(number))")
   }
 }
@@ -236,7 +236,7 @@ struct QuizNote: View {
       TextField(label, text: model.boxes.binding(to: box, saved: text), prompt: Text(verbatim: ""), axis: .vertical)
         .labelsHidden()
         .lineLimit(2...8)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused(at, equals: box)
         .onChange(of: at.wrappedValue) { was, _ in if was == box { model.boxes.leave(box) } }
         .onChange(of: now) { _, to in
@@ -248,7 +248,7 @@ struct QuizNote: View {
           if !Task.isCancelled { model.boxes.leave(box) }
         }
         .onDisappear { model.boxes.leave(box) }
-      Picker(
+      Segments(
         Labels.commentSeenBy,
         selection: Binding {
           onlyMe
@@ -262,7 +262,6 @@ struct QuizNote: View {
         Text(Labels.forTheStudent).tag(false)
         Text(Labels.onlyMe).tag(true)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }

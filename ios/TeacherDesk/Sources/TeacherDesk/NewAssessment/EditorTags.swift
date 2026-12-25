@@ -27,11 +27,11 @@ struct EditorTags: View {
           .frame(height: 22)
           .background(Look.activeLight, in: .rect(cornerRadius: Look.radiusSm))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityLabel("\(Shared.remove) \(tag.name)")
       }
       TagButton(name: Labels.addCompetency, row: row, isWindow: isWindow) { act(.tag($0, on: row, true)) }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .foregroundStyle(Look.link)
     }
   }
@@ -55,7 +55,7 @@ struct TagButton: View {
       .popover(isPresented: $isOpen, arrowEdge: .bottom) {
         VStack(alignment: .leading, spacing: Look.space2) {
           TextField(Labels.competencies, text: $search, prompt: Text(Labels.findExample))
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.house)
             .focused($isIn)
             .onKeyPress(.downArrow) { step(1) }
             .onKeyPress(.upArrow) { step(-1) }
@@ -92,7 +92,7 @@ struct TagButton: View {
               )
               .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
         }
       }
       if groups.isEmpty { Text(Labels.noMatch).foregroundStyle(Look.text2) }

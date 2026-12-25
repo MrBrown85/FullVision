@@ -30,7 +30,7 @@ struct CoreSelfPart: View {
   }
 
   private var terms: some View {
-    Picker(
+    Segments(
       Labels.term,
       selection: Binding {
         core.term ?? 0
@@ -41,7 +41,6 @@ struct CoreSelfPart: View {
     ) {
       ForEach(core.terms, id: \.number) { Text($0.name).tag($0.number) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
@@ -178,7 +177,7 @@ private struct SelfBox: View {
       label("\(model.name)’s goal")
       field("\(model.name)’s goal", "What \(model.name) will work on", \.goal).lineLimit(1...4)
       HStack(spacing: Look.space2) {
-        Button(Labels.save) { save(model.visit.selfTyped?.said) }.buttonStyle(.borderedProminent)
+        Button(Labels.save) { save(model.visit.selfTyped?.said) }.buttonStyle(.main)
         Button(Shared.cancel) { model.visit.selfTyped = nil }
         if row.canClear { Button(Labels.clear) { save(nil) } }
       }
@@ -207,6 +206,6 @@ private struct SelfBox: View {
       }, prompt: Text(hint), axis: .vertical
     )
     .labelsHidden()
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
   }
 }

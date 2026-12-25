@@ -28,7 +28,7 @@ struct OwnBox: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       TextField(Labels.ownLabel, text: text, axis: .vertical)
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .lineLimit(2...6)
         .focused($hasKeyboard)
         .onSubmit(keep)
@@ -44,7 +44,7 @@ struct OwnBox: View {
         Spacer()
         Button(Shared.cancel, action: close)
         Button(isNew ? named.first { $0.id == draft?.part }?.addName ?? Labels.save : Labels.save, action: keep)
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(shown?.canKeep != true)
       }
     }

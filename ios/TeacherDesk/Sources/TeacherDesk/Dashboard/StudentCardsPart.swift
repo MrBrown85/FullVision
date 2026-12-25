@@ -19,8 +19,8 @@ struct StudentCardsPart: View {
           .opacity(isDimming && !card.flagged ? 0.35 : 1)
       }
     }
-    .animation(isStill ? nil : .easeOut(duration: 0.25), value: cards.cards.map(\.id))
-    .animation(.easeOut(duration: 0.15).delay(isDimming ? 0.12 : 0), value: isDimming)
+    .animation(isStill ? nil : Look.motionEase(0.25), value: cards.cards.map(\.id))
+    .animation(Look.easeOut(0.15).delay(isDimming ? 0.12 : 0), value: isDimming)
   }
 }
 
@@ -73,7 +73,7 @@ private struct StudentCard: View {
     .onTapGesture { page.openStudent(card.id) }
     .overlay(alignment: .leading) { if card.flagged { Look.priority.frame(width: 4).allowsHitTesting(false) } }
     .clipShape(.rect(cornerRadius: Look.radius))
-    .modifier(Paper(isPressable: true))
+    .modifier(Paper(isPressable: true, hasEdge: true))
     .shadow(color: .black.opacity(isOver ? 0.08 : 0), radius: 6, y: 3)
     .onHover { isOver = $0 }
     .accessibilityElement(children: .contain)
@@ -91,7 +91,7 @@ private struct StudentCard: View {
             .lineLimit(2)
             .multilineTextAlignment(.leading)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(card.name)
         .accessibilityAddTraits(.isLink)
         .padding(.trailing, 3)
@@ -173,7 +173,7 @@ private struct ChipStrip: View {
             .background(back, in: .rect(cornerRadius: areBars ? 2 : 3))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityLabel("\(chip.lines.first ?? ""): \(chip.lines.dropFirst().joined(separator: ". "))")
       }
     }
@@ -249,7 +249,7 @@ private struct CardFoot: View {
       } label: {
         observed.contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       Spacer(minLength: 0)
       if card.missing > 0 {
         Text("⚠︎\(Int(card.missing))").fontWeight(.semibold).foregroundStyle(Look.score1Text).fixedSize()
@@ -281,7 +281,7 @@ private struct CardFoot: View {
         .background(isOverFlag ? Look.overlayHover : .clear, in: .rect(cornerRadius: Look.radiusXs))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOverFlag = $0 }
     .help(words)
     .accessibilityLabel("\(words): \(card.name)")

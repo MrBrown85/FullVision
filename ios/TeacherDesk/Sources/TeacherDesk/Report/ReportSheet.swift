@@ -29,7 +29,7 @@ struct ReportSheet: View {
           Button(Shared.cancel, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
         }
         // Return is a new line in the box, so there ⌘Return is what sends.
-        main.buttonStyle(.borderedProminent)
+        main.buttonStyle(.main)
           .keyboardShortcut(outcome == nil ? KeyboardShortcut(.return) : .defaultAction)
       }
       .padding(.top, Look.space3)

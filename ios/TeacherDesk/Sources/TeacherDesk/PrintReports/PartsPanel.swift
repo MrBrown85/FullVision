@@ -58,7 +58,7 @@ struct PartsPanel: View {
   @ViewBuilder private var scope: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       Text(Labels.changesApplyTo).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
-      Picker(
+      Segments(
         Labels.changesApplyTo,
         selection: Binding {
           panel.isForStudent
@@ -69,7 +69,6 @@ struct PartsPanel: View {
         Text(Labels.wholeClass).tag(false)
         if !panel.studentName.isEmpty { Text(panel.studentName).tag(true) }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
     }
     if !panel.ownChanges.isEmpty {
@@ -96,7 +95,7 @@ struct PartsPanel: View {
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(.isHeader)
     .accessibilityValue(isFolded ? "collapsed" : "expanded")
     if !isFolded { inside() }
@@ -129,7 +128,7 @@ struct PartsPanel: View {
   private var feedback: some View {
     ForEach(panel.feedback, id: \.key) { card in
       HStack {
-        Button(card.name) { model.does("findPart", "feedback") }.buttonStyle(.plain).help(PrintWords.showTip)
+        Button(card.name) { model.does("findPart", "feedback") }.buttonStyle(.bare).help(PrintWords.showTip)
         Spacer()
         OnOff(name: card.name, isOn: card.isOn) { model.does("turnFeedback", card.key.rawValue, "\($0)") }
       }
@@ -203,7 +202,7 @@ private struct PartRow: View {
             }
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(!isOn ? PrintWords.addTip : opens ? "" : PrintWords.showTip)
           note
         }
@@ -383,7 +382,7 @@ private struct TypedOption: View {
         TextField(option.name, text: $text, axis: option.kind == .longWords ? .vertical : .horizontal)
           .labelsHidden()
           .lineLimit(option.kind == .longWords ? 4...10 : 1...1)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.house)
           .focused($hasKeyboard)
           .onSubmit { if option.kind != .longWords { end() } }
           .onChange(of: hasKeyboard) { was, now in if was, !now { end() } }

@@ -63,7 +63,7 @@ struct PagePanelView: View {
     part("What \(student.firstName) Sees") {
       if model.now?.switches.extras != nil { grade(student) }
       Text("Student Page")
-      Picker(
+      Segments(
         "Student Page",
         selection: Binding {
           student.isPaused
@@ -74,7 +74,6 @@ struct PagePanelView: View {
         Text(Labels.open).tag(false)
         Text(Labels.paused).tag(true)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       Hint(panel.page)
     }

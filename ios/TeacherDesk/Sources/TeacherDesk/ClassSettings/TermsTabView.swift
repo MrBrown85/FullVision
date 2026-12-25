@@ -72,7 +72,7 @@ struct TermsTabView: View {
           await model.save()
         }
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
       .disabled(!tab.canSave)
     }
   }
@@ -83,7 +83,7 @@ struct AddTerm: View {
   let change: TermsFields.Change
 
   var body: some View {
-    if tab.canAdd { Button(Labels.addTerm) { change { try await $0.addTerm($1) } }.buttonStyle(.link) }
+    if tab.canAdd { Button(Labels.addTerm) { change { try await $0.addTerm($1) } }.buttonStyle(.blueWords) }
   }
 }
 
@@ -118,7 +118,7 @@ struct TermsFields {
   private var yearPart: some View {
     HStack(spacing: Look.space3) {
       Text(Labels.thisClassRuns).fontWeight(.medium)
-      Picker(
+      Segments(
         Labels.thisClassRuns,
         selection: Binding {
           draft.part
@@ -126,7 +126,6 @@ struct TermsFields {
           change { [from] in try await $0.chooseYearPart($1, part: part, today: from.today) }
         }
       ) { ForEach(tab.parts) { Text($0.name).tag($0.id) } }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       Hint(tab.partHint)
@@ -211,7 +210,7 @@ private struct TermRow: View {
           }, prompt: Text(Labels.termName)
         )
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused($isNaming)
         .onChange(of: isNaming) { _, isIn in if !isIn { name = nil } }
         DayBox(name: Labels.startDate, day: term.starts) { type(.starts, $0) }
@@ -221,7 +220,7 @@ private struct TermRow: View {
           change { try await $0.removeTerm($1, at: row) }
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
+        .buttonStyle(.quiet)
         .help(Labels.removeTerm)
       }
       if let problem { Text(problem.says).font(.system(size: Look.textSm)).foregroundStyle(Look.score1Text) }

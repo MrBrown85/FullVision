@@ -79,7 +79,7 @@ struct QuizLevelsPart: View {
     case .assess: Button(cell.words, action: open)
     case .saved, .suggested:
       HStack(spacing: Look.space2) {
-        Button(action: open) { level(cell) }.buttonStyle(.plain)
+        Button(action: open) { level(cell) }.buttonStyle(.bare)
           .help(cell.look == .suggested ? Shared.suggested : "")
           .accessibilityLabel(cell.look == .suggested ? "\(cell.words), \(Shared.suggested)" : cell.words)
         Text(cell.evidence).monospacedDigit()

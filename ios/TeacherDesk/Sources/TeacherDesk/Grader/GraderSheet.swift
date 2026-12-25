@@ -96,7 +96,7 @@ struct GraderSheet: View {
       .contentMargins(.bottom, covered, for: .scrollContent)
       .onChange(of: grader.shown.cell) { scroll.scrollTo(Self.top, anchor: .top) }
       .onChange(of: focus) {
-        withAnimation(.easeOut(duration: Look.motionFast)) {
+        withAnimation(Look.easeOut(Look.motionFast)) {
           switch focus {
           case .card(let row): scroll.scrollTo(row)
           case .line: scroll.scrollTo(focus)

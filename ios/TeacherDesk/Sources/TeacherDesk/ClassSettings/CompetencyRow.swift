@@ -141,7 +141,7 @@ private struct CompetencyCard: View {
       HStack {
         Hint(competency.iCan.isEmpty ? Labels.noICan : Labels.shownIn)
         Spacer(minLength: 0)
-        Button(Labels.whereAppear) { model.showing = competency }.buttonStyle(.link)
+        Button(Labels.whereAppear) { model.showing = competency }.buttonStyle(.blueWords)
       }
       belongs
     }
@@ -166,7 +166,7 @@ private struct CompetencyCard: View {
             isWording = true
             model.fresh = .words(id)
           }
-          .buttonStyle(.link)
+          .buttonStyle(.blueWords)
         }
       }
       if isWording {
@@ -175,7 +175,7 @@ private struct CompetencyCard: View {
           axis: .vertical
         )
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .lineLimit(3...8)
         .focused(focus, equals: .words(id))
         .onExitCommand {
@@ -204,7 +204,7 @@ private struct CompetencyCard: View {
             model: model, box: .iCan(id, at), name: "\(Labels.iCanStatements) \(at + 1)", saved: statement, focus: focus
           )
           Button(Labels.deleteICan, systemImage: "xmark") { model.place(iCan: at, of: id, to: nil) }
-            .labelStyle(.iconOnly).buttonStyle(.borderless).help(Labels.deleteICan)
+            .labelStyle(.iconOnly).buttonStyle(.quiet).help(Labels.deleteICan)
         }
         .dropDestination(for: String.self) { carried, _ in
           guard let from = carried.first.flatMap({ $0.hasPrefix("ican ") ? Int($0.dropFirst(5)) : nil }) else {
@@ -271,7 +271,7 @@ private struct LevelsPart: View {
       HStack {
         Text(Labels.levels).fontWeight(.medium)
         Spacer(minLength: 0)
-        if typed == nil { Button(Labels.writeOwn) { typed = [:] }.buttonStyle(.link) }
+        if typed == nil { Button(Labels.writeOwn) { typed = [:] }.buttonStyle(.blueWords) }
       }
       Grid(alignment: .topLeading, horizontalSpacing: Look.space3, verticalSpacing: 6) {
         ForEach(levels, id: \.level) { level in
@@ -299,7 +299,7 @@ private struct LevelsPart: View {
             model.save(levels: typed ?? [:], of: id)
             typed = nil
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
         }
       }
     }
@@ -315,7 +315,7 @@ private struct LevelsPart: View {
       }, axis: .vertical
     )
     .labelsHidden()
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
     .lineLimit(2...6)
   }
 }

@@ -61,7 +61,7 @@ struct StackCard: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       Button(action: press) { face }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .lands(row.closed == says.assessmentId ? 1 : 0, press: press)
         .onHover { isOver = $0 }
         .accessibilityLabel(says.spoken)
@@ -128,7 +128,7 @@ private struct CardTitle: View {
 
   var body: some View {
     Button(action: go) { UnderlinedWords(words: title, lines: lines).multilineTextAlignment(.leading) }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityAddTraits(.isLink)
       .font(.system(size: Look.textSm, weight: .semibold))
       .foregroundStyle(Look.text)
@@ -186,7 +186,7 @@ struct GroupsCard: View {
         .overlay(alignment: .topTrailing) { CountBadge(count: says.count) }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .onHover { isOver = $0 }
       .accessibilityLabel(says.spoken)
       Way(says.words, go: go).frame(height: 32, alignment: .top)
@@ -249,7 +249,7 @@ struct UpcomingCard: View {
       .foregroundStyle(Look.text)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .pointerStyle(.link)
     .onHover { isOver = $0 }
     .frame(width: size.width)

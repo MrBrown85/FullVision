@@ -111,7 +111,7 @@ struct StatusSwitch: View {
             .background(isOn ? Self.fill(each) : .clear, in: .rect(cornerRadius: Look.radiusXs))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }
     }
@@ -180,7 +180,7 @@ struct OverallComment: View {
       }, prompt: Text("Add an overall comment for \(block.called)"), axis: .vertical
     )
     .lineLimit(1...6)
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
     .focused(at, equals: .box(box))
     .onSubmit(next)
     .onExitCommand { at.wrappedValue = nil }
@@ -205,7 +205,7 @@ struct BlockMarks: View {
       } label: {
         Image(systemName: isSee ? "tray.full" : "plus")
       }
-      .buttonStyle(.borderless)
+      .buttonStyle(.quiet)
       .help(name)
       .accessibilityLabel(isSee ? "\(name), \(block.called)" : name)
     }
@@ -255,7 +255,7 @@ struct BlockPeople: View {
           let cell = model.cell(id, block.studentId)
           model.act { try await $0.cardBackToGroup(cell, isSure: $1) }
         }
-        .buttonStyle(.plain).foregroundStyle(Look.link)
+        .buttonStyle(.bare).foregroundStyle(Look.link)
       }
       .font(.system(size: Look.textSm))
     }

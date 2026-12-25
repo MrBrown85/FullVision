@@ -90,7 +90,7 @@ private struct SyncDot: View {
           .padding(Look.space2)
           .contentShape(.circle)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .allowsHitTesting(saving.state == .problem)
       .help(words)
       .accessibilityLabel(words)

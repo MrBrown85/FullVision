@@ -64,7 +64,7 @@ struct MiddleRow: View {
           .frame(width: shown.height == nil ? nil : shown.sideWidth)
           .frame(height: shown.height ?? Self.sideStacked)
       }
-      .animation(isStill ? nil : .easeOut(duration: 0.2), value: [shown.inboxHeight, shown.bulletinsHeight])
+      .animation(isStill ? nil : Look.motionEase(0.2), value: [shown.inboxHeight, shown.bulletinsHeight])
     }
   }
 
@@ -143,7 +143,7 @@ private struct RecentLine: View {
       .contentShape(.rect)
       .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 1) }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .frame(height: 40)
     .pointerStyle(.link)
   }
