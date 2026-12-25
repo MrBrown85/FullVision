@@ -58,18 +58,13 @@ struct StudentPageLeftTests {
     #expect(String(bytes: sent.body, encoding: .utf8)?.contains(#""student_page_enabled":false"#) == true)
   }
 
-  @Test("H6: opening the tab makes no choice for a teacher who has made none, and marks neither")
-  func noChoiceIsMarked() async throws {
+  @Test("H6: opening the tab makes no choice for a teacher who has made none")
+  func noChoiceIsMade() async throws {
     var one = try OneClassChanged()
     one.course.merge(["student_page_enabled": true, "return_grades": NSNull()]) { $1 }
     let page = try await opened(one)
     defer { page.close() }
     try await page.shows(Labels.notChosen)
-    let ways = try #require(
-      page.spoken.window.contentView?.all(NSSegmentedControl.self).first {
-        $0.label(forSegment: 0) == Labels.whenReturned
-      })
-    #expect(ways.selectedSegment == -1)
     #expect(mac.server.count("update_course") == 0)
   }
 

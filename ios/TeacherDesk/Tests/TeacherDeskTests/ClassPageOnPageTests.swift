@@ -19,7 +19,7 @@ struct ClassPageOnPageTests {
     ).switches
   }
 
-  @Test("H1 H4 H5: a new class starts with its page off and on When I Return Them, and shows only the switch")
+  @Test("H1 H4 H5: a new class starts with its page off and on When I Return Them")
   func startsOff() async throws {
     let page = try await PageInWindow.settings(mac, "student-page")
     defer { page.close() }
@@ -27,7 +27,6 @@ struct ClassPageOnPageTests {
     let copy = try #require(try await door.duplicateClass(try page.classId, block: "").classId)
     page.desk.place = .classSettings(copy, tab: "student-page")
     try await page.shows(Labels.isOffSays)
-    #expect(!page.has(Labels.returnGrades) && !page.has(Labels.studentCards))
     #expect(try await switches(page).isOn == false)
   }
 

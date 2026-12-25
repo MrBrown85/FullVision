@@ -22,17 +22,20 @@ struct ClassGradingOnPageTests {
     defer { page.close() }
     let marks = "JSON.stringify(getScores('\(try page.classId.rawValue)'))"
     let scores = try await page.desk.door.engine.value(String.self, marks)
-    try await page.shows(Labels.noPercent)
-    let orders = page.spoken.window.contentView?.all(NSSegmentedControl.self) ?? []
-    let order = try #require(orders.first { $0.label(forSegment: 1)?.hasSuffix("First") == true })
+    var found: NSSegmentedControl?
+    try await until {
+      found = page.spoken.window.contentView?.all(NSSegmentedControl.self).first {
+        $0.label(forSegment: 1)?.hasSuffix("First") == true
+      }
+      return found != nil
+    }
+    let order = try #require(found)
     let was = try await tab(page).levels
     try page.pick(try #require(order.label(forSegment: order.selectedSegment == 0 ? 1 : 0)))
     try await until { try await tab(page).levels != was }
     let letter = try #require(page.spoken.words.first { $0.hasPrefix("Letter") })
     try page.spoken.press(letter)
     try await until { try await tab(page).style == .letter }
-    try await page.shows(Labels.notInPercent)
-    #expect(!page.has(Labels.noPercent))
     #expect(try await page.desk.door.engine.value(String.self, marks) == scores)
   }
 

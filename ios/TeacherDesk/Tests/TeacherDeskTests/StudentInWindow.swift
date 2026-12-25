@@ -71,7 +71,4 @@ extension PageInWindow {
     try spoken.press(try #require(studentTabs.first { $0.words.hasPrefix(tab) }).words)
     try await until { isOn(studentTab: tab) }
   }
-
-  /// The titles a count has opened, in their own window.
-  var openTitles: NSWindow? { spoken.window.childWindows?.first { "\(Swift.type(of: $0))".contains("Popover") } }
 }

@@ -107,13 +107,6 @@ final class GraderInWindow {
     try click(at: place(of: name, along), count, in: try #require(sheet))
   }
 
-  /// Clicks the slanted title that is in the middle of the Gradebook, as the `count`th click of a double one.
-  func clickATitle(count: Int) throws {
-    // Well up from the titles' foot, where an edge can be dragged.
-    let onTitle = NSPoint(x: grid.heads.visibleRect.midX, y: grid.shown.layout.head - 40)
-    try click(at: grid.heads.convert(onTitle, to: nil), count, in: window)
-  }
-
   func click(at: NSPoint, _ count: Int, in window: NSWindow) throws {
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       NSApplication.shared.sendEvent(try mouse(type, at: at, count, in: window))

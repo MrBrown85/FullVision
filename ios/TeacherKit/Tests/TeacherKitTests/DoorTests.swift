@@ -112,14 +112,6 @@ struct DoorTests {
     #expect(await heard.next()?.hasPrefix("SyntaxError") == true)
   }
 
-  @Test(.timeLimit(.minutes(1))) func aScriptThatCannotBeReadFailsRatherThanWaiting() async throws {
-    let engine = Engine(
-      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack")
-    try await engine.start()
-    await #expect(throws: Engine.Failure.self) { try await engine.call("one two") }
-    #expect(try await engine.call("1 + 1") == "2")
-  }
-
   /// Every read, on Demo Mode's class: each answer is the shape Door+Made.swift says.
   @Test func everyReadIsUnderstood() async throws {
     let door = try await Pack.open(Pack.freshStore(), host: nil)

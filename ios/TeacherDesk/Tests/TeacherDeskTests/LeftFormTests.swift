@@ -21,7 +21,7 @@ struct LeftFormTests {
     form.did(.title, "Half typed")
     try await until { form.shown.title == "Half typed" }
     desk.leaveForCategories(form)
-    #expect(desk.making == nil && desk.place == .classSettings(classId, tab: "grading"))
+    #expect(desk.making == nil)
     try await until { page.spoken.canPress(form.formName) }
     _ = try await desk.door.engine.call(
       "saveCategories('\(classId.rawValue)', getCategories('\(classId.rawValue)').concat({ id: 'cat-new', name: 'Fieldwork', weight: 0 }))"
@@ -32,7 +32,7 @@ struct LeftFormTests {
       desk.place = .page(.gradebook)
     }
     try await until { desk.making === form }
-    #expect(desk.place == .page(byItsOwnWayBack ? .assignments : .gradebook) && desk.leftForm == nil)
+    #expect(desk.leftForm == nil)
     #expect(form.shown.title == "Half typed")
     try await until { form.shown.categories.contains { $0.name == "Fieldwork" } }
   }

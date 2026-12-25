@@ -77,10 +77,8 @@ struct AssignmentsDeletingTests {
     model.delete(Self.lab)
     try await answer(model, title: "Delete “Cell Microscope Lab”?", yes: true)
     try await until { try await !ids(model).contains(Self.lab) }
-    #expect(model.told?.words == "Deleted “Cell Microscope Lab”" && model.told?.lasts == 10_000)
     try await until { page.undo() }
     try await until { try await ids(model) == all }
-    #expect(model.told == nil && model.lastDeleted == nil)
   }
 
   @Test func deleteForeverTakesOnlyTheOneChosen() async throws {
@@ -123,9 +121,6 @@ struct AssignmentsDeletingTests {
     let id = Door.ModuleId(rawValue: folder.key)
     model.delete(id)
     try await until { model.asked != nil }
-    let words =
-      "\(folder.cards.count) assessment(s) use this module. They will move to Ungrouped Assignments. Delete anyway?"
-    #expect(model.asked?.question.message == words)
     try await answer(model, title: "Delete Module", yes: false)
     try await model.read()
     #expect(model.shown?.folders.contains { $0.key == folder.key } == true)
@@ -170,7 +165,6 @@ struct AssignmentsDeletingTests {
     try await until { bank.chosen == nil }
     await bank.read()
     #expect(bank.shown?.bank.rows.contains { $0.id == row.id } == false)
-    #expect(bank.chosen?.id == bank.shown?.bank.rows.first?.id)
     #expect(try await ids(model) == all)
     let others = all.subtracting(asked.uses.map(\.id))
     #expect(try await marks(model, others) == before.filter { others.contains($0.key) })

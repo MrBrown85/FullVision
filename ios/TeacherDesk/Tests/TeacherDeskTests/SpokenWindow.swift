@@ -41,12 +41,6 @@ final class SpokenWindow {
       .compactMap { $0 as? String }.filter { !$0.isEmpty }
   }
 
-  /// The names of what has the keyboard.
-  var hasKeyboard: [String] {
-    parts(of: front).filter { $0.isOn("accessibilityFocused") }
-      .compactMap { Self.asked($0, "accessibilityLabel") as? String }
-  }
-
   /// Whether what folds with this name is open. Nil when nothing does.
   func isOpen(_ name: String) -> Bool? {
     parts(of: front).first {

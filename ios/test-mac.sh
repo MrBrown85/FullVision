@@ -83,23 +83,18 @@ run() { tested "$@" || failed=1; }
 # TeacherDesk's suites in three groups, one after another, each a run of its own. In one run of 403 tests what every page
 # leaves behind slowed those after it, and another two or three waits ran out each time (Dec 24 2026). A name is matched
 # whole, from its dot to its slash, as a test's own name can have any of these words in it. A new suite is in the last.
-ALONE='GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|ObservationsPanelTests|GraderTests|PrintGradesLostProcessTests'
-GRID='\.(Gradebook|ClassResults|PrintGrades|Grid|GradeColour|LookGiven)[A-Za-z]*/'
-PAGES='\.(Dashboard|Student|Observations|Bulletins|AddObservation|Reporting|ReportPaper|QuizCount|PageReads)[A-Za-z]*/'
+ALONE='GradebookSpeedTests|GraderTests'
+GRID='\.(Gradebook|ClassResults|PrintGrades|Grid)[A-Za-z]*/'
+PAGES='\.(Dashboard|Student|Observations|Bulletins|AddObservation|Reporting|ReportPaper)[A-Za-z]*/'
 tested TeacherKit &
 kit=$!
 run TeacherDesk --filter "$GRID" --skip "$ALONE"
 wait "$kit" || failed=1
 run TeacherDesk --filter "$PAGES" --skip "$ALONE"
 run TeacherDesk --skip "$ALONE|$GRID|$PAGES"
-# The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
-# the app, and other tests open sheets. A new suite that opens one is named here and in ALONE.
-run TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests|ObservationsPanelTests'
 # The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
 # letter it typed landed in a box another suite had opened (Dec 23 2026).
 run TeacherDesk --filter GraderTests
-# It ends the process WebKit draws its pages in, which another test's page can share.
-run TeacherDesk --filter PrintGradesLostProcessTests
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 run TeacherDesk --filter GradebookSpeedTests

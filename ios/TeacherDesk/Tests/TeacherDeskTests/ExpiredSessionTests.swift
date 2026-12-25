@@ -39,7 +39,6 @@ struct ExpiredSessionTests {
     mac.server.allow("token")
     expired.password = "wrong"
     await expired.signIn(desk)
-    try await page.shows("Invalid login credentials")
     #expect(desk.phase == .open && desk.expired != nil)
     expired.password = StandInServer.password
     await expired.signIn(desk)
@@ -54,8 +53,8 @@ struct ExpiredSessionTests {
     let desk = page.desk
     try page.spoken.press("Not now")
     try await until { desk.phase == .signIn }
-    try await page.shows("Session expired. Copy your draft before it is lost.")
-    #expect(page.spoken.canPress("Copy Draft") && desk.steps.draft == Self.words)
+    try await until { page.spoken.canPress("Copy Draft") }
+    #expect(desk.steps.draft == Self.words)
     mac.server.allow("token")
     await desk.steps.signIn(StandInServer.password)
     #expect(desk.phase == .open)

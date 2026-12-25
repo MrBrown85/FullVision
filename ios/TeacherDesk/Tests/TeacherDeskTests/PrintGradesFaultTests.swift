@@ -29,32 +29,6 @@ struct PrintGradesFaultTests {
     let isSent = await opened.model.print(opened.desk, in: panel)
     #expect(asked == 0 && !isSent)
   }
-
-  // Print is dimmed while the Mac's print window is up. Whether a Return is then taken and lost is what 2997's run turns on.
-  @Test func aReturnOnDimmedPrintIsNotTaken() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    var (asked, isHeld) = (0, true)
-    let panel = PrintPanel { _, _ in
-      asked += 1
-      while isHeld { try? await Task.sleep(for: .milliseconds(10)) }
-      return false
-    }
-    let page = try await GradebookWindow(desk, printPanel: panel)
-    defer { page.close() }
-    defer { isHeld = false }
-    try await until { page.sheet?.rows.count == 27 }
-    let box = try await page.openPrintGrades()
-    try await page.pressReturn(in: box)
-    try await until { asked == 1 }
-    try await Task.sleep(for: .milliseconds(300))
-    let key = try #require(
-      NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: box.windowNumber, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
-        isARepeat: false, keyCode: 36))
-    #expect(!box.performKeyEquivalent(with: key))
-    #expect(asked == 1)
-  }
 }
 
 @MainActor

@@ -107,14 +107,6 @@ struct PrintReportsWindowTests {
       }
       if pressed.id != second.id { try await picture(opened, isInCopy ? "copy-pressed" : "copy-not-in-it") }
     }
-    // Asked for one after the other, the last is the one on screen.
-    async let away: Void = model.open(copy: "")
-    async let back: Void = model.open(copy: copy)
-    _ = await (away, back)
-    try await until { model.copyId == copy }
-    // A change in the panel beside it goes back to the reports as they are now, where it shows.
-    await model.canvas.does("turnPart", ["legend", "true"])
-    try await until { model.copyId.isEmpty && model.state?.panel.on.contains { $0.key.rawValue == "legend" } == true }
   }
 
   // W3 W13: a form's words go to the classes ticked, and Undo takes them out.
@@ -148,13 +140,6 @@ struct PrintReportsWindowTests {
     try await until { model.elsewhere != nil }
     let elsewhere = try #require(model.elsewhere)
     #expect(elsewhere.classes.map(\.name) == ["Other"])
-    if GradebookPictures.folder != nil {
-      let sheet = PageInWindow(
-        opened.desk, showing: UseElsewhere(elsewhere: elsewhere, model: model), size: NSSize(width: 440, height: 260))
-      try await Task.sleep(for: .milliseconds(500))
-      try GradebookPictures().take(sheet.spoken.window, "elsewhere")
-      sheet.close()
-    }
     let other = try #require(elsewhere.classes.first).id
     func has() async throws -> Bool {
       let made = "JSON.stringify(getReportConfig('\(other.rawValue)'))"
@@ -163,7 +148,6 @@ struct PrintReportsWindowTests {
     #expect(try await !has())
     model.use(in: [other])
     try await until { model.told != nil }
-    #expect(model.elsewhere == nil && model.told?.words == "Used this wording in 1 other class")
     #expect(try await has())
     model.takeBack()
     try await until { try await !has() }

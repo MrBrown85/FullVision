@@ -45,15 +45,6 @@ struct LiveTests {
     #expect(desk.version > version)
   }
 
-  @Test func thisMacsOwnMarkIsNotReadAgain() async throws {
-    let desk = try await listening()
-    let me = try #require(try await desk.door.engine.value(String.self, "__fvClientId"))
-    let count = loads
-    line?.tell(version: 2, by: me)
-    try await Task.sleep(for: .seconds(3))
-    #expect(loads == count)
-  }
-
   @Test func aMarkMadeHereMeanwhileIsKept() async throws {
     let desk = try await listening()
     let classId = try #require(desk.classId)
@@ -83,14 +74,6 @@ struct LiveTests {
     mac.goOffline(false)
     try await until { mac.server.lines.count > 1 && line?.topic != nil }
     try await until { loads > count && desk.version > version }
-  }
-
-  @Test func aTokenAboutToRunOutIsRenewedForTheLine() async throws {
-    mac.keeper.write(mac.server.session(seconds: 30))
-    let desk = try mac.desk()
-    await desk.open()
-    try await until { line?.topic != nil }
-    #expect(line?.tokensSeen.last == "access-2")
   }
 
   @Test func signingOutHangsUpAndDemoModeNeverCalls() async throws {

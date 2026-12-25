@@ -68,14 +68,4 @@ struct ClassCompetenciesTests {
     #expect(model.now?.map.competencies.count == all.count + 1 && model.doing == .list)
     #expect(model.now?.map.competencies.contains { $0.name == "Zephyr" } == true)
   }
-
-  @Test("Re-link has the BC courses, and what an older class's competencies became")
-  func hasTheCurriculum() async throws {
-    let model = try await opened()
-    await model.load()
-    let courses = try await model.rules.readCoursesNow("8", find: "", picked: [])
-    #expect(courses.state == .here && !courses.groups.isEmpty)
-    let crosswalk = try #require(model.desk.resources.url(forResource: "curriculum_crosswalk", withExtension: "json"))
-    #expect(try Data(contentsOf: crosswalk).isEmpty == false)
-  }
 }

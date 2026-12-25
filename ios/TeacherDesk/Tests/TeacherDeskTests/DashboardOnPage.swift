@@ -10,21 +10,6 @@ extension PageInWindow {
     try await desk.door.rules.readDashboard(try #require(desk.classId))
   }
 
-  /// Counts the page's calls of one read or save, once each has ended.
-  func counting(_ call: String) async throws -> () async throws -> Int {
-    let (door, engine) = ("FullVisionDoor.\(call)", desk.door.engine)
-    _ = try await engine.call(
-      """
-      (() => {
-        const was = \(door);
-        const count = (globalThis.ended ??= {});
-        count['\(call)'] = 0;
-        \(door) = async (...asked) => { try { return await was(...asked); } finally { count['\(call)']++; } };
-      })()
-      """)
-    return { try await engine.value(Int.self, "ended['\(call)']") ?? 0 }
-  }
-
   /// The Dashboard of a class that has never been on this Mac, and that the server won't give.
   static func classNotLoaded(_ mac: OneMac, look: NSAppearance.Name = .aqua) async throws -> PageInWindow {
     let one = try OneClassChanged()

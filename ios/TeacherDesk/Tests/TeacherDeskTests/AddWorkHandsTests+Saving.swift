@@ -62,8 +62,8 @@ extension AddWorkHandsTests {
     model.act { try await $0.paperDid(.now, studentId: still[0].studentId) }
     model.act { try await $0.paperDid(.leave, studentId: still[1].studentId) }
     try await until { row(model, still[0].studentId)?.own.alreadyIn.localizedCaseInsensitiveContains("paper") == true }
+    try await until { model.page?.done?.still.contains { $0.studentId == still[1].studentId } == false }
     #expect(row(model, still[1].studentId)?.own.alreadyIn == "Nothing in")
-    #expect(model.page?.done?.still.contains { $0.studentId == still[1].studentId } == false)
   }
 
   @Test("C12: a folder held over a student is matched by its files' names, and saved for the one named")

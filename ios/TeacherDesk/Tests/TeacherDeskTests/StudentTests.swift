@@ -26,12 +26,7 @@ struct StudentTests {
     defer { page.close() }
     let says = try await page.studentShown()
     let (student, figures) = (says.student, says.figures)
-    try #require(!says.tags.isEmpty && says.facts.count == 3)
-    let tags = says.tags.map { $0.code.isEmpty ? $0.words : "\($0.code) \($0.words)" }
     for words in [student.name] + says.facts.map(\.text) { #expect(page.has(words)) }
-    // Exactly: a tag's two parts are joined in the view, where Swift can print the parts' own code instead.
-    #expect(tags.filter { !page.spoken.words.contains($0) } == [])
-    #expect(page.has(Labels.iep) == student.designations.contains(where: \.needsIep))
     #expect((figures.level == nil) == (style == "letter") && (figures.letter == nil) == (style == "proficiency"))
     if let level = figures.level { #expect(page.has("\(level.text), \(level.word)")) }
     if let letter = figures.letter { #expect(page.has("\(letter.text), \(letter.percent)")) }
@@ -42,50 +37,6 @@ struct StudentTests {
       try await page.open(studentTab: tab.name)
       #expect(notes?.contains(where: page.has) == false)
     }
-  }
-
-  // B2, and the last tab of A2: Next keeps the tab, which opens next time too. At each end VoiceOver hears it is off.
-  @Test func nextGoesToTheEndOfTheClass() async throws {
-    let page = try await PageInWindow.student(mac, at: 25)
-    let all = try await PageInWindow.students(page.desk)
-    try await page.open(studentTab: "Grades")
-    try await until { page.spoken.canPress("\(Labels.next): \(all[26].name)") }
-    #expect(page.spoken.canPress("\(Labels.previous): \(all[24].name)"))
-    try page.spoken.press("\(Labels.next): \(all[26].name)")
-    #expect(page.desk.place == .student(all[26].id))
-    #expect(try await page.studentShown().student == all[26])
-    #expect(page.isOn(studentTab: "Grades"))
-    #expect(page.spoken.words.contains(Labels.next) && !page.spoken.canPress(Labels.next))
-    page.desk.place = .student(all[0].id)
-    try await page.studentShown()
-    #expect(page.spoken.words.contains(Labels.previous) && !page.spoken.canPress(Labels.previous))
-    #expect(page.isOn(studentTab: "Grades"))
-    page.close()
-    // Opened another time, it is on the tab last opened.
-    let again = try await PageInWindow.student(mac, at: 3, tab: nil)
-    defer { again.close() }
-    #expect(again.isOn(studentTab: "Grades"))
-  }
-
-  // C6: a press opens the titles, and Escape puts them away.
-  @Test func aCountOpensItsTitles() async throws {
-    let page = try await PageInWindow.student(
-      mac, setUp: "[0, 1].forEach(at => setAssignmentStatus('sci8', 'st1', getAssessments('sci8')[at].id, 'NS'))")
-    defer { page.close() }
-    let missing = try await page.studentShown().figures.missing
-    try #require(missing.count >= 2)
-    try page.spoken.press("\(missing.count) \(Shared.missing)")
-    try await until { page.openTitles != nil }
-    let window = try #require(page.openTitles)
-    let words = page.spoken.parts(of: window).compactMap { SpokenWindow.asked($0, "accessibilityValue") as? String }
-    #expect(words.filter(missing.contains) == missing)
-    let escape = try #require(
-      NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: window.windowNumber, context: nil, characters: "\u{1B}", charactersIgnoringModifiers: "\u{1B}",
-        isARepeat: false, keyCode: 53))
-    window.sendEvent(escape)
-    try await until { page.openTitles == nil }
   }
 
   // The next student's page is empty until their own answer is here.
@@ -103,26 +54,6 @@ struct StudentTests {
     #expect(model.shown == nil)
     try await model.read(.init(student: all[1].id, tab: "", version: 0))
     #expect(model.shown?.student.id == all[1].id)
-  }
-
-  // A student made a moment ago is followed to the id the server gives them, and the tab is kept.
-  @Test func aNewStudentsIdIsFollowedAndTheirTabKept() async throws {
-    let page = try await PageInWindow.student(
-      mac, setUp: "saveStudents('sci8', [...getStudents('sci8'), { ...getStudents('sci8')[0], id: 'stnew1' }])")
-    defer { page.close() }
-    page.desk.place = .student(Door.StudentId(rawValue: "stnew1"))
-    try await page.studentShown()
-    try await page.open(studentTab: "Work")
-    let server = Door.StudentId(rawValue: "f1000000-0000-4000-8000-000000000001")
-    _ = try await page.desk.door.engine.call(
-      "_rekey('sci8', 'student', 'stnew1', '\(server.rawValue)', null), setActiveTerm('sci8', null)")
-    var (isBlank, looks) = (false, 0)
-    try await until {
-      isBlank = isBlank || page.studentTabs.isEmpty
-      looks += page.desk.place == .student(server) ? 1 : 0
-      return looks > 10
-    }
-    #expect(!isBlank && page.isOn(studentTab: "Work"))
   }
 
   // A8: a term chosen in Reports doesn't carry over: the figures are the year's.

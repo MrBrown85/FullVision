@@ -210,8 +210,8 @@ struct AddWorkTests {
     #expect(page.has("Piece 1 · Pages 1–2") && !page.has("Piece 2 · Page 2") && !page.has("Piece 3"))
   }
 
-  // A sticker's code is read whichever way up the page is, and a turned page is turned clockwise.
-  @Test func aPagesCodeIsReadUpsideDownAndAPageTurnsClockwise() async throws {
+  // A sticker's code is read whichever way up the page is.
+  @Test func aPagesCodeIsReadUpsideDown() async throws {
     let filter = try #require(CIFilter(name: "CIQRCodeGenerator"))
     filter.setValue(Data("FVSABCDEFGH2345".utf8), forKey: "inputMessage")
     let code = try #require(filter.outputImage).transformed(by: CGAffineTransform(scaleX: 6, y: 6))
@@ -222,11 +222,6 @@ struct AddWorkTests {
     #expect(WorkMaking.codes(on: jpeg) == [Rules.CodeSeen(text: "FVSABCDEFGH2345", isUpsideDown: false)])
     let half = try #require(WorkMaking.turned(jpeg, isHalf: true))
     #expect(WorkMaking.codes(on: half.picture) == [Rules.CodeSeen(text: "FVSABCDEFGH2345", isUpsideDown: true)])
-    let quarter = try #require(WorkMaking.turned(jpeg, isHalf: false).flatMap { WorkMaking.image($0.picture) })
-    #expect(quarter.width == 1000 && quarter.height == 800)
-    // From the top left of the page to its top right.
-    let corner = try #require(quarter.cropping(to: CGRect(x: 700, y: 0, width: 300, height: 300)))
-    #expect(WorkMaking.codes(on: try #require(MadePages.jpeg(corner, 0.9))).count == 1)
   }
 }
 

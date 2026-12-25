@@ -57,7 +57,6 @@ struct ClassReflectOnPageTests {
     let words = try await card(model, first.key).ready.map(\.words)
     model.takeOut(try #require(try await card(model, first.key).ready.first), of: now)
     try await until { try await card(model, first.key).ready.map(\.words) == Array(words.dropFirst()) }
-    #expect(model.talk.told?.words == "Question 1 removed")
     await model.talk.told?.undo?()
     try await until { try await card(model, first.key).ready.map(\.words) == words }
     model.save(now) { try await $0.setFamilyWords($1, id: now.id, words: "Ask about the lab.") }

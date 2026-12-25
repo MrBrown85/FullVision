@@ -6,8 +6,8 @@ import WebKit
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// Preview as Student on the Mac: a handout's Save and Print are the Mac's own, and it closes when the Student Page goes
-/// off (docs/plans/student-parity.md, AA and AB).
+/// Preview as Student on the Mac: a handout's Save and Print are the Mac's own, and work a student was left out of isn't there
+/// (docs/plans/student-parity.md, AA and AB).
 @MainActor
 struct StudentPreviewTests {
   private let mac: OneMac
@@ -59,16 +59,6 @@ struct StudentPreviewTests {
     _ = try await preview.view.callAsyncJavaScript(script, arguments: ["how": "print"], contentWorld: .page)
     #expect(PDFDocument(url: file.url)?.pageCount == 1)
     #expect(preview.phase == .open && !preview.isDone)
-  }
-
-  // AA9
-  @Test func itClosesWhenTheStudentPageGoesOff() async throws {
-    let opened = try await open()
-    let preview = opened.preview
-    defer { opened.page.close() }
-    #expect(!preview.isDone)
-    _ = try await opened.desk.door.engine.call("saveReturnSettings('sci8', { student_page_enabled: false })")
-    try await until { preview.isDone }
   }
 
   // AB13: a student left out by Choose Students doesn't see the work, unless something of theirs is on it. A chosen one

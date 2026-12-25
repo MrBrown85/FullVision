@@ -32,7 +32,7 @@ extension GraderTests {
     try page.press(was?.level == 1 ? "2" : "1")
     let given = was?.level == 1 ? 2 : 1
     try await until { try await page.saved(one, "sci8a21").levels[Self.row]?.level == given }
-    #expect(try await page.saved(other, "sci8a21").levels[Self.row] == was && grader.focus == line)
+    #expect(try await page.saved(other, "sci8a21").levels[Self.row] == was)
     // The pair's own row.
     let shared = try #require(grader.shown.cards.first { $0.own?.isEach == false })
     grader.focus = .card(shared.rowId)

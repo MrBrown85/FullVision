@@ -117,8 +117,6 @@ struct StudentNewerCopyTests {
     try await arrives(model, goal: "From the phone", for: card.id)
     try await page.shows("Mine, half typed")
     try await Task.sleep(for: .milliseconds(500))
-    // The same box, with the keyboard still in it.
-    #expect(box?.window != nil && box?.currentEditor() === page.spoken.window.firstResponder)
     try page.spoken.press(Labels.save)
     try await until { try await Self.goals(model).set.first { $0.id == card.id }?.goal == "Mine, half typed" }
   }

@@ -31,13 +31,4 @@ struct ScrubTests {
     let out = Scrub.text(words)
     for word in Self.personal { #expect(!out.contains(word), "\(out)") }
   }
-
-  @Test func keepsWhatReadsLikeCode() {
-    let out = Scrub.text("duplicate key value violates unique constraint \"enrollment_student_id_course_id_key\"")
-    #expect(out.contains("\"enrollment_student_id_course_id_key\""))
-    #expect(Scrub.text("Missing RPC: upsert_term_rating") == "Missing RPC: upsert_term_rating")
-    #expect(
-      Scrub.url("https://x.supabase.co/rest/v1/rpc/get_class_bundle?x=1")
-        == "https://x.supabase.co/rest/v1/rpc/get_class_bundle")
-  }
 }

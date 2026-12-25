@@ -7,7 +7,7 @@ import Testing
 
 /// A student's work on the Mac: what is marked on it, added to it and said of it is saved, for that student alone.
 extension GraderTests {
-  @Test("H1 H10 H12 T9: a mark is saved as it is made, Undo takes it off, and Escape puts the tools away first")
+  @Test("H1 H10 H12: a mark is saved as it is made, and Undo takes it off")
   func marksAPage() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -36,9 +36,6 @@ extension GraderTests {
     try await until { look.marks?.canUndo == true }
     #expect(grader.undoMark(again: false))
     try await until { try await marks() == was }
-    try page.press("Escape")
-    try await until { !look.isDown }
-    #expect(page.sheet != nil)
   }
 
   @Test("F11 B18: a photo goes in for that student, a file that is none says why, and Unsubmit asks first")

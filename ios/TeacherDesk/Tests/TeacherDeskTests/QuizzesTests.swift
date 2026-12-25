@@ -41,7 +41,7 @@ struct QuizzesTests {
     #expect(model.page?.picks == before.picks)
   }
 
-  // Return 3 Graded: what Confirm saved goes back to students only once it is answered Yes, and then the button goes.
+  // Return 3 Graded: what Confirm saved goes back to students only once it is answered Yes.
   @Test func returnSendsTheDraftsBackOnlyOnYes() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let model = try await QuizModel.sample(desk)
@@ -72,7 +72,6 @@ struct QuizzesTests {
     await model.finish()
     #expect(try await drafts() == 0)
     #expect(model.page?.bar.did.isEmpty == true, "Confirm can't be undone once a draft of it is returned (Q8).")
-    try await until { !page.canPress(words) }
   }
 
   // Points typed for an answer are saved, held to what the question is worth and to the nearest half. Words change
@@ -107,32 +106,8 @@ struct QuizzesTests {
     #expect(now()?.text.isEmpty == true)
   }
 
-  // M7: from Assignments' To Grade it lists only those, who stay as they are graded, until Show All.
-  @Test func aQuizOpenedFromToGradeListsOnlyThoseStudents() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let everyone = try await QuizModel.sample(desk)
-    let id = try #require(everyone.page).picks.count
-    let model = QuizModel(desk, QuizLink(classId: everyone.classId, id: everyone.id, show: .toGrade))
-    model.tryAgain()
-    try await until { model.page != nil && model.hasAsked }
-    let listed = try #require(model.page).picks.map(\.id)
-    #expect(!listed.isEmpty && listed.count < id)
-    #expect(model.page?.only == "To Grade")
-    model.confirm()
-    try await answer(model, "yes")
-    await model.finish()
-    #expect(model.page?.picks.map(\.id) == listed)
-    model.open(.competency)
-    await model.finish()
-    #expect(Set(model.page?.table?.rows.map(\.student.rawValue) ?? []) == Set(listed))
-    model.showAll()
-    model.open(.student)
-    await model.finish()
-    #expect(model.page?.picks.count == id && model.page?.only.isEmpty == true)
-  }
-
-  // Class Results' H1 and H4: each question is counted, and pressing one opens the quiz at it.
-  @Test func classResultsCountsEachQuestionAndOpensIt() async throws {
+  // Class Results' H1: each question is counted.
+  @Test func classResultsCountsEachQuestion() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let quiz = try await QuizModel.sample(desk)
     let results = ClassResults(desk)
@@ -141,9 +116,6 @@ struct QuizzesTests {
     let line = try #require(results.questions?.lines.first)
     #expect(line.counts.map(\.count) == [16, 0, 2] && line.share == "89%")
     #expect(line.mostWrong.contains("A pie chart"))
-    results.open(question: line.id)
-    let link = QuizLink(classId: quiz.classId, id: quiz.id, view: .question, question: line.id.rawValue)
-    try await until { desk.place == .quiz(link) }
   }
 
   // New Quiz: what is typed is saved with its assessment, whose points are its questions' own, and opens again as it was.

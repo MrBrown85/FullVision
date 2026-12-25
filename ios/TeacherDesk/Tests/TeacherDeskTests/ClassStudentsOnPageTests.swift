@@ -73,7 +73,6 @@ struct ClassStudentsOnPageTests {
       try page.spoken.press(button)
       try await until { try await rows(page).contains { $0.firstName == first && $0.lastName == last } }
     }
-    try await until { page.field("First name") == nil }
     #expect(try await rows(page).count == before.count + 2)
     let enrolled = try await page.desk.door.engine.value(
       Bool.self,

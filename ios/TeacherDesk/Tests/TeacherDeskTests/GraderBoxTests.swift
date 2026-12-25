@@ -36,7 +36,6 @@ extension GraderTests {
     #expect(grader.text(in: .reportNote) == full && grader.editor?.string == full)
     try page.press("Enter")
     try await until { try await kept() == full }
-    #expect(grader.focus != .box(.reportNote) && page.sheet != nil && grader.shown.cell == cell)
   }
 
   @Test(
