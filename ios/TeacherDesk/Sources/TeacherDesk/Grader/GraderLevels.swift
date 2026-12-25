@@ -63,7 +63,8 @@ struct LevelPicker: View {
     let short = level.short.isEmpty ? level.number : level.short
     return Text(isShort && !short.isEmpty ? short : whole(level))
       .font(.system(size: Look.textBase, weight: .semibold))
-      .foregroundStyle(level.isChosen ? Look.onMark : Look.text)
+      // Only the colours change over time, as on the web. The words make room for − and + at once.
+      .animation(Look.easeOut(Look.durationMicro)) { $0.foregroundStyle(level.isChosen ? Look.onMark : Look.text) }
       .lineLimit(1)
       .padding(.trailing, level.isChosen && card.signs != nil ? Self.signs - Look.space1 : 0)
       .padding(.horizontal, Look.space1)
@@ -71,8 +72,8 @@ struct LevelPicker: View {
       .background {
         RoundedRectangle(cornerRadius: Look.radiusSm).fill(level.isChosen ? Look.level(level.level) : .clear)
           .shaded(level.isChosen ? Look.shadowSm : [])
+          .animation(Look.easeOut(Look.durationMicro), value: level.isChosen)
       }
-      .animation(Look.easeOut(Look.durationMicro), value: level.isChosen)
       // What it was, beside a recording sent again.
       .overlay {
         if card.was?.outlined == level.key {

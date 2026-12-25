@@ -48,7 +48,7 @@ struct ClassResultsSignedInTests {
     let grid = try #require(page.grid)
     let box = grid.cells.box(grid.shown.layout.rows, 0)
     try page.click(grid.cells.convert(NSPoint(x: box.midX, y: box.midY), to: nil))
-    try await until { grid.model.results.openOn != nil }
+    try await until { grid.model.results.openOn != nil && grid.model.results.shown != nil }
     return figures(grid.model.results)
   }
 
@@ -58,7 +58,7 @@ struct ClassResultsSignedInTests {
     try await model.read()
     let card = try #require(model.cards.first)
     model.choose("results", on: card)
-    try await until { model.results.openOn == card.id }
+    try await until { model.results.openOn == card.id && model.results.shown != nil }
     let menu = figures(model.results)
     model.results.close()
     model.change { rules, _ in try await rules.openWork(card.id, show: nil) }
@@ -66,7 +66,7 @@ struct ClassResultsSignedInTests {
     defer { page.close() }
     try await until { page.spoken.canPress(Labels.classResults) }
     try page.spoken.press(Labels.classResults)
-    try await until { model.results.openOn == card.id }
+    try await until { model.results.openOn == card.id && model.results.shown != nil }
     return [menu, figures(model.results)]
   }
 

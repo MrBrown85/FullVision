@@ -152,13 +152,24 @@ struct ReportingPressTests {
     }
     let change = try #require(closing()?.classLine?.change)
     let now = try #require(closing()?.quote)
-    try opened.page.spoken.press(change)
-    try await opened.type("Kiwi for now.", in: try await opened.box(now))
+    func boxes() -> [NSTextField] {
+      (opened.page.spoken.window.contentView?.all(NSTextField.self) ?? []).filter(\.isEditable)
+    }
+    /// Opens the sentence's own box: with no sentence yet it is empty, as the page's other boxes are.
+    func opens() async throws -> NSTextField {
+      let others = boxes()
+      try opened.page.spoken.press(change)
+      try await until { boxes().contains { !others.contains($0) } }
+      let box = try #require(boxes().first { !others.contains($0) })
+      #expect(box.stringValue == now)
+      return box
+    }
+    try await opened.type("Kiwi for now.", in: try await opens())
     try opened.page.spoken.press(Shared.cancel)
+    try await until { !boxes().contains { $0.stringValue == "Kiwi for now." } }
     try await opened.read()
     #expect(closing()?.quote == now)
-    try opened.page.spoken.press(change)
-    try await opened.type("Kiwi for good.", in: try await opened.box(now))
+    try await opened.type("Kiwi for good.", in: try await opens())
     try opened.page.spoken.key("\r", 36)
     try await until {
       try await opened.read()

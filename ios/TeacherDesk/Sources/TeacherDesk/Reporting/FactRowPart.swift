@@ -91,7 +91,8 @@ struct FactRow: View {
   }
 
   /// Whether the comment names the habit.
-  private func habitSwitch(_ habit: Rules.HabitDrawn) -> some View {
+  @ViewBuilder private func habitSwitch(_ habit: Rules.HabitDrawn) -> some View {
+    let look = Toggle("", isOn: .constant(habit.isIn)).labelsHidden().toggleStyle(.houseSwitch)
     Toggle(
       "\(Labels.inTheComment): \(fact.name)",
       isOn: Binding {
@@ -102,8 +103,10 @@ struct FactRow: View {
     )
     .labelsHidden()
     .toggleStyle(.houseSwitch)
-    .controlSize(.small)
     .disabled(habit.isLocked)
+    // One that can't be moved yet is as clear as the rest. At nothing at all VoiceOver would lose it.
+    .opacity(habit.isLocked ? 0.01 : 1)
+    .overlay { if habit.isLocked { look.allowsHitTesting(false).focusable(false).accessibilityHidden(true) } }
     .help(Labels.inTheComment)
   }
 

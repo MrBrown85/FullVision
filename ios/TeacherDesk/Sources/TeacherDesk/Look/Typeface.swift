@@ -18,7 +18,8 @@ enum Typeface {
   private static func fromSource(_ name: String) -> URL? {
     #if DEBUG
       let file = URL(filePath: #filePath).appending(path: "../../../../../../assets/fonts/\(name).woff2")
-      return FileManager.default.fileExists(atPath: file.path) ? file.standardizedFileURL : nil
+        .standardizedFileURL
+      return FileManager.default.fileExists(atPath: file.path) ? file : nil
     #else
       return nil
     #endif

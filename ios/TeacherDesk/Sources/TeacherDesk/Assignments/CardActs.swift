@@ -11,11 +11,11 @@ extension AssignmentsModel {
     }
   }
 
-  /// Grade by Competencies is on, or the row is of a competency the rubric doesn't score.
+  /// The card shows its competencies in place of its rubric, or the row is of one the rubric doesn't score. It goes by the
+  /// card on screen: the page hears of Grade by Competencies a moment before the card does.
   private func isByCompetency(_ row: Door.RowId, _ cell: Door.Cell) -> Bool {
-    let open = grading[cell.assessmentId]
-    if open?.blocks.contains(where: { $0.extra.contains { $0.rowId == row } }) == true { return true }
-    return page?.asked.byCompetency.contains(cell.assessmentId) == true && open?.fills.isEmpty == true
+    guard let open = grading[cell.assessmentId] else { return false }
+    return open.fills.isEmpty || open.blocks.contains { $0.extra.contains { $0.rowId == row } }
   }
 
   func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {

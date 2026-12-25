@@ -34,15 +34,14 @@ struct AssignmentsCardTests {
     let blocks: [Rules.WorkBlock]
   }
 
-  /// The page with one card open, on one student.
+  /// The page with one card open, on one student. By a link, which brings the card into view: what is far down the page is
+  /// not made until it is scrolled to.
   private func opened(
     _ id: Door.AssessmentId, on student: Door.StudentId, setUp: String? = nil
   ) async throws -> Opened {
     let desk = try await PageInWindow.demoDesk(mac, setUp: setUp)
+    desk.workLink = WorkLink(classId: Self.sci8, open: id, student: student)
     let model = AssignmentsModel(desk, Self.sci8)
-    model.change { rules, _ in
-      try await rules.pickStudent(try await rules.openWork(id, show: nil), student: student)
-    }
     let page = PageInWindow(desk, showing: AssignmentsPage(model: model))
     try await TypingTurn.take(page.spoken.window)
     try await until { model.grading[id]?.blocks.count == 1 && model.student == student }
@@ -108,6 +107,34 @@ struct AssignmentsCardTests {
     #expect(try await stored("score", Self.other, Self.lab, model.desk) == was)
   }
 
+  @Test("A level pressed as Grade by Competencies is turned off is still the competency's on screen, and is saved")
+  func aPressWhileTheCardTurnsBackIsSaved() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = AssignmentsModel(desk, Self.sci8)
+    try await model.read()
+    // With no page up, the card stays as it was last read.
+    for card in model.cards where !card.isDraft {
+      model.change { try await $0.pressByCompetency(try await $0.openCard($1, id: card.id), id: card.id) }
+      try await model.read()
+      await model.readGrading(card.id)
+      let open = model.grading[card.id]
+      let block = open?.blocks.first { !$0.isLocked && !$0.isGroup && $0.rows.first?.line != nil }
+      model.change { try await $0.pressByCompetency($1, id: card.id) }
+      try await model.read()
+      try #require(model.page?.asked.byCompetency.isEmpty == true)
+      guard let open, open.kind == .levels, open.fills.isEmpty, let block else { continue }
+      let row = block.rows[0]
+      let level = try #require(row.line?.levels.first { !$0.isChosen })
+      let was = try await stored("score", block.studentId, card.id, desk)
+      model.pick(level.key, on: row.rowId, for: model.cell(card.id, block.studentId))
+      await model.finish()
+      let now = try await stored("score", block.studentId, card.id, desk)
+      #expect(now != was && now.contains { was[$0] != $1 && $1 == String(Int(level.key)) })
+      return
+    }
+    Issue.record("No card is graded by competency")
+  }
+
   @Test("Words taken from another student's comment are saved for the student whose box they are in")
   func anOfferIsSaved() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
@@ -133,13 +160,12 @@ struct AssignmentsCardTests {
     _ = try await model.rules.cardRowCommentLeft(
       model.cell(id, from.studentId), rowId: row, which: .comment, text: "Label both axes next time.")
     let offer = try #require(try await model.rules.sameAs(model.cell(id, to.studentId), rowId: row).first)
-    model.change { rules, _ in
-      try await rules.pickStudent(try await rules.openWork(id, show: nil), student: to.studentId)
-    }
-    let page = PageInWindow(desk, showing: AssignmentsPage(model: model))
+    desk.workLink = WorkLink(classId: Self.sci8, open: id, student: to.studentId)
+    let linked = AssignmentsModel(desk, Self.sci8)
+    let page = PageInWindow(desk, showing: AssignmentsPage(model: linked))
     defer { page.close() }
     try await TypingTurn.take(page.spoken.window)
-    try await until { model.grading[id]?.blocks.first?.studentId == to.studentId }
+    try await until { linked.grading[id]?.blocks.first?.studentId == to.studentId }
     let comment = try #require(to.rows[0].line?.comments.first).spoken
     try await until { page.spoken.canPress(comment) }
     try page.spoken.press(comment)

@@ -50,7 +50,7 @@ struct GradebookFrameProofTests {
     case "page", "page, without the keyboard", "page, another window typing": desk.place = .page(.dashboard)
     case "class": await desk.openClass(try #require(desk.classes.map(\.id).first { $0 != classId }))
     case "search": try await page.write("a")
-    case "show": try page.pressInBar(2)
+    case "show": try page.show(only: "To Return")
     default: page.show(.competencies)
     }
     if changed == "class" {

@@ -10,7 +10,7 @@ struct CoreSelfPart: View {
   let model: StudentModel
 
   private static let step: CGFloat = 104
-  private static let work: CGFloat = 230
+  private static let work: CGFloat = 264
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
@@ -24,7 +24,7 @@ struct CoreSelfPart: View {
         Spacer(minLength: 0)
         if !core.terms.isEmpty { terms }
       }
-      Sideways(least: 760) { table }
+      Sideways(least: 860) { table }
         .boxed()
     }
   }
@@ -88,7 +88,7 @@ struct CoreSelfPart: View {
       chosen(row, $0 + 1)
     } work: {
       HStack(spacing: Look.space2) {
-        Text(row.tagged)
+        Text(row.tagged).fixedSize()
         if !isOpen {
           let words = row.answers.isEmpty ? Labels.newSelfAssessment : Labels.edit
           Button(words) { model.visit.selfTyped = SelfTyped(core: row.id, start: row.start, said: row.start) }

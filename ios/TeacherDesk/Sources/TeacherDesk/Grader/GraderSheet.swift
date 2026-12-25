@@ -39,7 +39,7 @@ struct GraderSheet: View {
   private func page(_ width: CGFloat) -> some View {
     let shown = grader.shown
     return VStack(spacing: 0) {
-      GraderTop(grader: grader)
+      GraderTop(grader: grader, isNarrow: width + Look.space3 * 2 <= 900)
       Look.dividerStrong.frame(height: 1)
       GraderHalves(grader: grader, total: width, focus: $focus) {
         VStack(spacing: 0) {
@@ -131,6 +131,8 @@ struct GraderSheet: View {
 /// ‹ and ›, whose grade it is, the work, and Done.
 private struct GraderTop: View {
   let grader: Grader
+  /// The name needs the title's room (features/grader/web/Bar.module.css). The window is still called by the title.
+  let isNarrow: Bool
 
   private var bar: Rules.GraderBar { grader.shown.bar }
 
@@ -158,24 +160,28 @@ private struct GraderTop: View {
         if let work = grader.shown.work { WorkChips(says: work, grader: grader) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      VStack(spacing: 0) {
-        Text(bar.title).font(.system(size: Look.textMd, weight: .semibold)).help(bar.title)
-        if !bar.countsAs.isEmpty {
-          Text(bar.countsAs).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
-        }
-      }
-      .lineLimit(1)
+      if !isNarrow { title }
       HStack(spacing: Look.space2) {
         if let show = grader.shown.show { WhoToGrade(show: show, grader: grader) }
         if hasMore { more }
         Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey)
       }
-      .frame(maxWidth: .infinity, alignment: .trailing)
+      .frame(maxWidth: isNarrow ? nil : .infinity, alignment: .trailing)
     }
     .controlSize(.large)
     .padding(.horizontal, Look.space4)
     .frame(minHeight: 48)
     .background(Look.surface)
+  }
+
+  private var title: some View {
+    VStack(spacing: 0) {
+      Text(bar.title).font(.system(size: Look.textMd, weight: .semibold)).help(bar.title)
+      if !bar.countsAs.isEmpty {
+        Text(bar.countsAs).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      }
+    }
+    .lineLimit(1)
   }
 
   private func step(

@@ -53,9 +53,36 @@ struct AssignmentsGradingTests {
     try await until { try await mark(model, cell).levels[row.rowId]?.level == Int(level.level) }
     model.pick(level.key, on: row.rowId, for: cell)
     try await until { try await mark(model, cell).levels[row.rowId] == nil }
-    #expect(model.told?.words == Labels.scoreCleared)
+    try await until { model.told?.words == Labels.scoreCleared }
     model.takeBack()
     try await until { try await mark(model, cell).levels[row.rowId] != nil }
+  }
+
+  // 0 and Delete on a row take its level off, also while the card shows its competencies in place of its rubric.
+  @Test func aLevelIsClearedWithGradeByCompetenciesOn() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = AssignmentsModel(desk, try #require(desk.classId))
+    let poster = Door.AssessmentId(rawValue: "sci8a3")
+    model.change { rules, _ in
+      try await rules.pressByCompetency(try await rules.openWork(poster, show: nil), id: poster)
+    }
+    try await until {
+      try await model.read()
+      return model.page?.asked.byCompetency.contains(poster) == true
+    }
+    let card = try #require(model.cards.first { $0.id == poster })
+    await model.readGrading(card)
+    let open = try #require(model.grading[poster])
+    try #require(open.fills.isEmpty)
+    let isOn = { (row: Rules.CardRow) in row.line?.levels.contains { $0.isChosen } == true }
+    let block = try #require(open.blocks.first { !$0.isLocked && !$0.isGroup && $0.rows.contains(where: isOn) })
+    let row = try #require(block.rows.first(where: isOn)).rowId
+    model.clear(row, for: model.cell(poster, block.studentId))
+    try await until {
+      await model.readGrading(card)
+      let now = model.grading[poster]?.blocks.first { $0.studentId == block.studentId }
+      return now?.rows.first { $0.rowId == row }.map(isOn) == false
+    }
   }
 
   // It goes to whom it was typed for, though another student has been picked since.
@@ -104,6 +131,22 @@ struct AssignmentsGradingTests {
       await bulk.read()
       return line()?.factor == next
     }
+  }
+
+  // What is changed next goes to every row that is ticked, so a tick is never lost. As on the page, each press reads.
+  @Test func rowsTickedOneStraightAfterAnotherAreAllTicked() async throws {
+    let page = try await opened(.points)
+    let bulk = BulkModel(page.model)
+    await bulk.read()
+    let rows = try #require(bulk.table?.rows).prefix(3).map(\.id)
+    var reads: [Task<Void, Never>] = []
+    for id in rows {
+      bulk.tick(id, true, isRun: false)
+      reads.append(Task { await bulk.read() })
+      await Task.yield()
+    }
+    for read in reads { await read.value }
+    #expect(rows.count == 3 && bulk.table?.rows.filter(\.isTicked).map(\.id) == rows)
   }
 
   @Test func theFormMakesTheWorkThatWasFilledInAndStopsWithoutATitle() async throws {

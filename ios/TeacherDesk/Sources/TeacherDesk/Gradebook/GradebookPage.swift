@@ -42,7 +42,7 @@ struct GradebookPage: View {
     .box(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
-    .grades(Bindable(model).grading) { model.graded($0) }
+    .grades(Bindable(model).grading, starts: model.starts) { model.graded($0) }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read() }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit() }
     .onGeometryChange(for: Bool.self) {
@@ -167,7 +167,7 @@ struct GradebookPage: View {
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
-      model.room = $0
+      model.has(room: $0)
     }
   }
 }

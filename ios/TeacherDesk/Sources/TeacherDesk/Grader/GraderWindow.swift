@@ -4,17 +4,33 @@ import TeacherKit
 
 extension View {
   /// The Grader over this page, grown from what was pressed. `closed` is called once it has gone, whatever closed it.
-  func grades(_ grader: Binding<Grader?>, closed: @escaping (Grader) -> Void) -> some View {
-    background(GraderOpener(grader: grader, closed: closed))
+  /// `starts` lets the page start it before SwiftUI has drawn the page again.
+  func grades(
+    _ grader: Binding<Grader?>, starts: GraderStarts? = nil, closed: @escaping (Grader) -> Void
+  ) -> some View {
+    background(GraderOpener(grader: grader, starts: starts, closed: closed))
   }
+}
+
+/// Starts the Grader's card growing at once, from the page that is about to show it.
+@MainActor
+final class GraderStarts {
+  fileprivate weak var page: GraderOpener.Page?
+
+  func start(_ grader: Grader) { page?.begin(grader) }
 }
 
 /// Puts the Grader over the window its page is in.
 private struct GraderOpener: NSViewRepresentable {
   @Binding var grader: Grader?
+  let starts: GraderStarts?
   let closed: (Grader) -> Void
 
-  func makeNSView(context: Context) -> Page { Page() }
+  func makeNSView(context: Context) -> Page {
+    let page = Page()
+    starts?.page = page
+    return page
+  }
 
   func updateNSView(_ page: Page, context: Context) {
     let (save, print) = (context.environment.savePanel, context.environment.printPanel)
@@ -36,14 +52,24 @@ private struct GraderOpener: NSViewRepresentable {
   final class Page: NSView {
     typealias Drawn = (Grader, @escaping () -> Void) -> AnyView
     var closed: (Grader) -> Void = { _ in }
-    private var asked: (grader: Grader, draws: Drawn)?
+    private var asked: Grader?
+    private var draws: Drawn?
     private var open: GraderWindow?
+    private var isDrawn = false
+
+    /// The card grows from now, and the page comes with `shows`.
+    func begin(_ grader: Grader) {
+      guard asked == nil, let window else { return }
+      let made = GraderWindow(grader, over: window)
+      (asked, open) = (grader, made)
+      made.begin()
+    }
 
     func shows(_ grader: Grader?, _ draws: @escaping Drawn) {
-      guard grader !== asked?.grader else { return }
-      shut()
+      guard grader !== asked || (grader != nil && self.draws == nil) else { return }
+      if grader !== asked { shut() }
       guard let grader else { return }
-      asked = (grader, draws)
+      (asked, self.draws) = (grader, draws)
       // Not while SwiftUI is still drawing the page.
       DispatchQueue.main.async { [weak self] in self?.start() }
     }
@@ -54,17 +80,18 @@ private struct GraderOpener: NSViewRepresentable {
     }
 
     private func start() {
-      guard open == nil, let asked, let window else { return }
-      let made = GraderWindow(asked.grader, over: window)
+      guard !isDrawn, let asked, let draws, let window else { return }
+      isDrawn = true
+      let made = open ?? GraderWindow(asked, over: window)
       open = made
-      made.start(asked.draws(asked.grader) { [weak self] in self?.shut() })
+      made.start(draws(asked) { [weak self] in self?.shut() })
     }
 
     /// It goes at once, as the web's does, and the page under it has the keyboard again.
     func shut() {
-      guard let grader = asked?.grader else { return }
+      guard let grader = asked else { return }
       open?.leave()
-      (asked, open) = (nil, nil)
+      (asked, draws, open, isDrawn) = (nil, nil, nil, false)
       closed(grader)
     }
   }
@@ -84,10 +111,12 @@ final class GraderWindow: BoxWindow {
     super.init(over: page)
     // Quit saves what is half typed, as closing does.
     preventsApplicationTerminationWhenModal = false
+    // Tab goes to a box that opens later too.
+    autorecalculatesKeyViewLoop = true
   }
 
   /// The page behind dims and the card starts at once. The page in it takes a moment to make, so that comes after.
-  override func start(_ shown: AnyView) {
+  func begin() {
     super.start(AnyView(Color.clear))
     // Out of sight, and in its place, until the card has grown.
     host?.alphaValue = 0
@@ -95,10 +124,16 @@ final class GraderWindow: BoxWindow {
     CATransaction.flush()
     let under = NSRect(x: 0, y: top, width: room.bounds.width, height: room.bounds.height - top)
     if let card = grader.card(in: under) { grow(to: card) }
+  }
+
+  override func start(_ shown: AnyView) {
+    if host == nil { begin() }
     let drawn = shown.padding(.top, top).environment(\.graderLanded) { [weak self] in self?.landed($0) }
     DispatchQueue.main.async { [weak self] in
       self?.host?.rootView = AnyView(drawn)
       self?.room.layoutSubtreeIfNeeded()
+      // The page came after the window did, which had worked out Tab's order with nothing in it.
+      self?.recalculateKeyViewLoop()
     }
   }
 

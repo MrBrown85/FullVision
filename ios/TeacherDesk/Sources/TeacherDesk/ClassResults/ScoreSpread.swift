@@ -101,27 +101,40 @@ struct ScoreSpread: View {
     .allowsHitTesting(false)
   }
 
+  /// The levels beside the ring, or under it where their names don't fit.
   private var donut: some View {
-    HStack(spacing: Look.space8) {
-      Chart(spread.slices, id: \.key) { slice in
-        let isPicked = picked == slice.key
-        SectorMark(
-          angle: .value(slice.name, slice.count), innerRadius: .fixed(isPicked ? 49 : 52),
-          outerRadius: .fixed(isPicked ? 79 : 76), angularInset: 1.5
-        )
-        .foregroundStyle(Look.mark(slice.level))
-        .opacity(isPicked || !spread.slices.contains { $0.key == picked } ? 1 : 0.35)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Look.space8) {
+        ring
+        slices
       }
-      .frame(width: 160, height: 160)
-      .overlay {
-        VStack(spacing: 0) {
-          Text(spread.total).font(.system(size: 24, weight: .bold))
-          Text(Rules.ClassResultsLabels.scored).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
-        }
+      VStack(spacing: Look.space4) {
+        ring
+        slices
       }
-      .accessibilityHidden(true)
-      VStack(spacing: 2) { ForEach(spread.slices, id: \.key) { sliceButton($0) } }
     }
+  }
+
+  private var slices: some View { VStack(spacing: 2) { ForEach(spread.slices, id: \.key) { sliceButton($0) } } }
+
+  private var ring: some View {
+    Chart(spread.slices, id: \.key) { slice in
+      let isPicked = picked == slice.key
+      SectorMark(
+        angle: .value(slice.name, slice.count), innerRadius: .fixed(isPicked ? 49 : 52),
+        outerRadius: .fixed(isPicked ? 79 : 76), angularInset: 1.5
+      )
+      .foregroundStyle(Look.mark(slice.level))
+      .opacity(isPicked || !spread.slices.contains { $0.key == picked } ? 1 : 0.35)
+    }
+    .frame(width: 160, height: 160)
+    .overlay {
+      VStack(spacing: 0) {
+        Text(spread.total).font(.system(size: 24, weight: .bold))
+        Text(Rules.ClassResultsLabels.scored).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      }
+    }
+    .accessibilityHidden(true)
   }
 
   private func sliceButton(_ slice: Rules.SliceShown) -> some View {

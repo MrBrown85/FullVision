@@ -75,7 +75,7 @@ struct ReportingPage: View {
 /// The two tabs, and what else stands in the bar with the one that is open.
 struct ReportingBar<Tools: View>: View {
   let desk: Desk
-  /// The tabs go over the tools where one row would cut them. Print Reports' own tools make room themselves.
+  /// The tabs go over the tools where one row would cut them.
   var wraps = false
   @ViewBuilder let tools: Tools
 
@@ -93,7 +93,7 @@ struct ReportingBar<Tools: View>: View {
         row
       }
     }
-    .frame(minHeight: 26)
+    .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
     .padding(.horizontal, Look.space3)
     .padding(.vertical, 10)
     .background(Look.surface)
@@ -135,7 +135,8 @@ private struct CommentTools: View {
         } label: {
           Image(systemName: "ellipsis")
         }
-        .menuKind(.more)
+        .menuKind(.outline)
+        .controlSize(.mini)
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(Labels.more)

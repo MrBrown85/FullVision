@@ -39,7 +39,12 @@ struct CommentWords: NSViewRepresentable {
   final class Typing: NSObject, NSTextViewDelegate {
     var model: WriteCommentsModel
 
+    /// The comment's own, not the window's: Undo anywhere else, as in Print Reports over it, never changes the comment.
+    private let undoing = UndoManager()
+
     init(_ model: WriteCommentsModel) { self.model = model }
+
+    func undoManager(for view: NSTextView) -> UndoManager? { undoing }
 
     func textDidChange(_ news: Notification) {
       guard let text = news.object as? CommentTextView else { return }
@@ -150,7 +155,7 @@ final class CommentTextView: NSTextView {
     if writing.sentences.isEmpty { words.append(NSAttributedString(string: writing.words, attributes: Self.plain)) }
     let caret = selectedRange()
     textStorage?.setAttributedString(words)
-    undoManager?.removeAllActions(withTarget: textStorage as Any)
+    undoManager?.removeAllActions()
     setSelectedRange(NSRange(location: min(caret.location, words.length), length: 0))
     typingAttributes = Self.plain
     invalidateIntrinsicContentSize()

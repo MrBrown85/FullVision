@@ -58,8 +58,10 @@ struct GridCorner: View {
     }
     .padding(.horizontal, Look.space3)
     .padding(.vertical, Look.space2)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    // Never wider than the names, or it lies over the first heading.
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(Look.bg)
+    .clipped()
     .overlay(alignment: .trailing) { Look.border.frame(width: 2) }
     .overlay(alignment: .bottom) { Look.border.frame(height: 2) }
   }
@@ -88,7 +90,6 @@ struct GridCorner: View {
     }
     .labelsHidden()
     .controlSize(.small)
-    .fixedSize()
   }
 
   /// A sort button: its name, and beside or under it how the rows are sorted now.
