@@ -75,6 +75,7 @@ struct GradebookPage: View {
     @Bindable var model = model
     return Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
       Group {
+        if let classId = desk.classId { ClassMenu(classId: classId).fixedSize() }
         Segments(Labels.viewMode, selection: $model.view) {
           Text(Labels.scores).tag(Rules.View.scores)
           Text(Labels.competencies).tag(Rules.View.competencies)

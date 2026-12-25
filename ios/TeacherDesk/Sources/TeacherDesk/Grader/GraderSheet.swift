@@ -166,7 +166,7 @@ private struct GraderTop: View {
       HStack(spacing: Look.space2) {
         if let show = grader.shown.show { WhoToGrade(show: show, grader: grader) }
         if hasMore { more }
-        Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey)
+        Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey, else: .grey)
       }
       .frame(maxWidth: .infinity, alignment: .trailing)
     }
