@@ -10,13 +10,17 @@ struct FilterButton: View {
     x: Look.controlH - search, y: 0, width: search, height: Look.controlH)
 
   let model: GradebookModel
-  /// Read as the panel opens, and again at each change while it is open. Nil while it is closed.
-  @State private var lists: Rules.FilterLists?
+  @State private var isOpen = false
   @State private var isOver = false
 
   var body: some View {
     Button {
-      Task { lists = await model.filterLists() }
+      // The page has them already, unless it is still being read.
+      if model.lists != nil { return isOpen = true }
+      Task {
+        await model.readLists()
+        isOpen = model.lists != nil
+      }
     } label: {
       Image(systemName: "line.3.horizontal.decrease")
         .font(.system(size: 13, weight: .medium))
@@ -32,9 +36,9 @@ struct FilterButton: View {
     .onHover { isOver = $0 }
     .help(Rules.GradebookLabels.filter)
     .accessibilityLabel(Rules.GradebookLabels.filter)
-    .popover(item: $lists, attachmentAnchor: .rect(.rect(Self.box)), arrowEdge: .bottom) { now in
-      FilterPanel(lists: now, model: model).task(id: model.desk.version) {
-        if let new = await model.filterLists(), lists != nil { lists = new }
+    .popover(isPresented: $isOpen, attachmentAnchor: .rect(.rect(Self.box)), arrowEdge: .bottom) {
+      if let lists = model.lists {
+        FilterPanel(lists: lists, model: model).task(id: model.desk.version) { await model.readLists() }
       }
     }
   }

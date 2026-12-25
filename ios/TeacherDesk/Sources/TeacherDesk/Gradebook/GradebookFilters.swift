@@ -1,15 +1,15 @@
 import Foundation
 import TeacherKit
 
-extension Rules.FilterLists: @retroactive Identifiable {
-  /// The same whatever is in them: a change shows in the panel that is open.
-  public var id: Int { 0 }
-}
-
 /// The filters on the page, and Show while the pointer rests on it. What a filter leaves is the page rules' to say
 /// (model/filters.ts), when the sheet is read with it.
 extension GradebookModel {
-  func filterLists() async -> Rules.FilterLists? {
+  /// Reads what the panel lists, ahead of its opening and again at each change.
+  func readLists() async {
+    if let now = await filterLists(), now != lists { lists = now }
+  }
+
+  private func filterLists() async -> Rules.FilterLists? {
     guard let classId = desk.classId, let categories = try? await desk.door.readCategories(classId),
       let competencies = try? await desk.door.readCompetencies(classId),
       let modules = try? await desk.door.readModules(classId)

@@ -56,6 +56,8 @@ final class GradebookModel {
   var room: CGFloat = 0
   @ObservationIgnored private var across: CGFloat = 0
   var isShort = false
+  /// What the Filter panel lists, once it has been read.
+  var lists: Rules.FilterLists?
   /// The kind of work Show's pointer rests on: in Scores, everything else dims.
   var preview = Rules.Show.all
 
@@ -184,6 +186,7 @@ final class GradebookModel {
     // Undone another way, or changed since: there is nothing left to take back.
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
     await readUndo()
+    await readLists()
     await results.read()
     // Answers to a quiz don't come with the class. They come in later, and the page reads itself again.
     try? await desk.door.lookForQuizzes(classId)
