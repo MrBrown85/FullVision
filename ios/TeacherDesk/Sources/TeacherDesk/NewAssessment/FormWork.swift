@@ -12,7 +12,7 @@ struct FormStudentWork: View {
   @State private var lit: Door.WorkKind?
 
   private static let symbols: [Door.WorkKind: String] = [
-    .photos: "photo", .files: "doc", .writing: "square.and.pencil", .recording: "mic", .link: "link",
+    .photos: "photo", .files: "doc", .writing: "pencil", .recording: "mic", .link: "link",
   ]
 
   /// How wide the answers are beside their questions, and the student's card beside both.
@@ -159,7 +159,7 @@ struct FormStudentWork: View {
   }
 
   private static let peeked: [Door.WorkKind: String] = [
-    .recording: "mic", .photos: "camera", .files: "doc", .writing: "square.and.pencil", .link: "link",
+    .recording: "mic", .photos: "camera", .files: "doc", .writing: "pencil", .link: "link",
   ]
 
 }
