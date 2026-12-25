@@ -63,7 +63,8 @@ export function CompetencyList(props: Props) {
             {...{ folder, editor }}
             count={competencies.length}
             isNew={fresh === folder.id}
-            isOver={drag.isOver(folder.id)}
+            // Over one inside it is over it still: it stays open.
+            isOver={[folder.id, ...competencies.map(({ id }) => id)].some(drag.isOver)}
             drop={drag.into(folder.id, folder.id)}
           >
             {competencies.length ? competencies.map(each => row(each, folder.id)) : drop(folder.id, LABELS.dragHere)}

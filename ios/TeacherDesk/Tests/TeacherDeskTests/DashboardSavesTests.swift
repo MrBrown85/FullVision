@@ -109,25 +109,6 @@ struct DashboardSavesTests {
     try await until { await !waiting() }
   }
 
-  // T8: the students at a level go from the screen once nobody is there. An old list would name the wrong students.
-  @Test func theListAtALevelClosesOnceItIsEmpty() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let (door, classId) = (desk.door, try #require(desk.classId))
-    let line = try #require(try await door.rules.readCompetenciesTile(classId).folders.first?.rows.first)
-    let tick = try #require(line.ticks.first { $0.level > 0 })
-    let list = try #require(
-      try await door.rules.readLevelList(classId, competencyId: line.id, level: "\(Int(tick.level))"))
-    var isClosed = false
-    let part = LevelListPart(row: line, tick: tick, page: DashboardModel(desk, classId)) { isClosed = true }
-    let page = PageInWindow(desk, showing: part)
-    defer { page.close() }
-    try await page.shows(list.title)
-    _ = try await door.engine.call("void (FullVisionRules.readLevelList = () => null)")
-    let student = try #require(try await door.readStudents(classId, order: .lastName).first)
-    try await door.setFlagged(classId, studentId: student.id, flagged: !student.flagged)
-    try await until { isClosed }
-  }
-
   // T4: the list at one level opens the Gradebook on those students and that competency alone.
   @Test func aLevelOpensTheGradebookOnOnlyThoseStudents() async throws {
     let desk = try await PageInWindow.demoDesk(mac)

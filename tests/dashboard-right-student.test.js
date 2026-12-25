@@ -6,8 +6,10 @@ import { CID, setStyle, useDemoClass } from './helpers/demo-class.js';
 import { expect, it } from 'vitest';
 import { readEveryQuestion } from '../data-api/asking.ts';
 import { noteChoice } from '../data-api/changes.ts';
+import { keepClassChoice } from '../data-api/dashboardChoices.ts';
 import { readGradeChange } from '../data-api/glance.ts';
-import { readLevelList } from '../features/dashboard/model/competencies.ts';
+import { sendAnswer } from '../data-api/reflection.ts';
+import { readCompetenciesTile, readLevelList } from '../features/dashboard/model/competencies.ts';
 import { readDashboard } from '../features/dashboard/model/dashboard.ts';
 import { readOpenStackShown, readToGradeView, startAt } from '../features/dashboard/model/inbox.ts';
 import { shortNameOf } from '../features/dashboard/model/students.ts';
@@ -102,4 +104,96 @@ it('says the class’s grade went up only when it did (C3)', () => {
     isUp: true,
     text: expect.stringMatching(/^▲/),
   });
+});
+
+const daysAgo = back => new Date(Date.parse(courseToday(CID)) - back * 86400000).toISOString().slice(0, 10);
+
+/** The class with only these pieces, each on one competency, where every student has the one score. */
+function onlyScores(terms, pieces, config = {}) {
+  saveCourseConfig(CID, { ...getCourseConfig(CID), calcMethod: 'average', reportingTerms: terms, ...config });
+  const [section] = getSections(CID);
+  const [tag] = section.tags;
+  _cache.assessments[CID] = pieces.map(({ back }, i) => ({
+    ...{ id: `piece${i}`, title: `Piece ${i}`, type: 'summative', date: daysAgo(back), tagIds: [tag.id], weight: 1 },
+    ...(config.maxPoints && {
+      ...{ scoreMode: 'points', maxPoints: config.maxPoints, categoryId: getCategories(CID)[0].id },
+    }),
+  }));
+  if (config.maxPoints)
+    for (const { id } of students()) pieces.forEach(({ score }, i) => setPointsScore(CID, id, `piece${i}`, score));
+  else
+    _cache.scores[CID] = Object.fromEntries(
+      students().map(({ id }) => [
+        id,
+        pieces.map(({ score, back }, i) => ({
+          ...{ id: `${id}-${i}`, assessmentId: `piece${i}`, tagId: tag.id },
+          ...{ score, date: daysAgo(back), type: 'summative' },
+        })),
+      ]),
+    );
+  clearProfCache();
+  noteChoice();
+  return section.id;
+}
+
+it('gives the change in levels to one decimal, and in a Letter class in percent, whole only where the class rounds (C4)', () => {
+  const terms = [
+    { ordinal: 1, label: 'Term 1', starts_on: daysAgo(60), ends_on: daysAgo(20) },
+    { ordinal: 2, label: 'Term 2', starts_on: daysAgo(19), ends_on: daysAgo(-60) },
+  ];
+  setStyle('letter');
+  const percents = roundPercent => {
+    onlyScores(
+      terms,
+      [
+        { back: 30, score: 50 },
+        { back: 5, score: 81 },
+      ],
+      { maxPoints: 100, roundPercent },
+    );
+    return readGradeChange(CID).text;
+  };
+  expect(percents(false)).toBe('▲ 15.5%'); // 50, then the average of 50 and 81
+  expect(percents(true)).toBe('▲ 16%');
+  setStyle('proficiency');
+  onlyScores(terms, [
+    { back: 30, score: 2 },
+    { back: 5, score: 3 },
+  ]);
+  expect(readGradeChange(CID).text).toBe('▲ 0.5'); // 2, then the average of 2 and 3
+});
+
+it('has the term’s levels as they are at its end, whatever is marked after it (R10)', () => {
+  const id = onlyScores(
+    [
+      { ordinal: 1, label: 'Term 1', starts_on: daysAgo(60), ends_on: daysAgo(-20) },
+      { ordinal: 2, label: 'Term 2', starts_on: daysAgo(-21), ends_on: daysAgo(-90) },
+    ],
+    [
+      { back: 5, score: 2 },
+      { back: -40, score: 4 },
+    ],
+  );
+  const levelsOn = span => {
+    keepClassChoice('comp-span', CID, span);
+    const rows = readCompetenciesTile(CID).folders.flatMap(folder => folder.rows);
+    return [...new Set(rows.find(row => row.id === id).ticks.map(({ level }) => level))];
+  };
+  expect(levelsOn('term')).toEqual([2]);
+  expect(levelsOn('year')).toEqual([3]);
+});
+
+it('drops a question from the Inbox and the Gradebook once it is answered (J6)', async () => {
+  saveCourseConfig(CID, { ...getCourseConfig(CID), reflect_on_feedback: true });
+  noteChoice();
+  const [question] = readToGradeView(CID, '0').questions;
+  const isAskedOf = () =>
+    getQuestionsWaiting(CID, question.studentId).some(each => each.assessment_id === question.assessmentId);
+  expect(isAskedOf()).toBe(true);
+  const [{ id }] = getQuestionsWaiting(CID, question.studentId);
+  await sendAnswer(CID, id, 'It is when ice melts.');
+  expect(readToGradeView(CID, '0').questions).not.toContainEqual(question);
+  expect(isAskedOf()).toBe(false);
+  const kept = JSON.parse(localStorage.getItem('gb-student-feedback-' + CID)).reflections;
+  expect(kept[question.assessmentId][question.studentId].answer).toBe('It is when ice melts.');
 });
