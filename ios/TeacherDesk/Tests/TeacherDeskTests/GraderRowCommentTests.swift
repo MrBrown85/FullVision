@@ -37,6 +37,8 @@ extension GraderTests {
     try await until { try await page.saved(0, Self.rubric).levels == was }
     try await page.settle()
     #expect(grader.text(in: one) == "Ok")
+    try page.spoken.press(spoken)
+    try await page.settle()
 
     // The next student's are shut and empty. Back on the first, a press on the words opens them, and typing adds.
     try page.press("ArrowRight")
