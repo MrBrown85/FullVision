@@ -199,14 +199,16 @@ struct FormText: View {
 
   /// Each change is told, one that goes back to what the form has not yet said it left too.
   private func tell(_ now: String) {
-    (told, onTheWay) = (now, onTheWay + [now])
+    told = now
+    if onTheWay.last != now { onTheWay.append(now) }
     type(now)
   }
 
   /// What was typed here, back from the form after the box has been emptied again, doesn't go back in it. Nor does it while
   /// something newer is on its way back: a box left and come back to by then kept the older words, and told them again.
+  /// The same words told twice come back twice, with others between, so only the first of them is taken off.
   private func heard() {
-    if let mine = onTheWay.lastIndex(of: saved) {
+    if let mine = onTheWay.firstIndex(of: saved) {
       onTheWay.removeSubrange(...mine)
       if isIn || !onTheWay.isEmpty { return }
     }
