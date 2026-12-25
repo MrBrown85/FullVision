@@ -46,6 +46,30 @@ struct QuizHandTests {
     #expect(model.page?.student?.answers.isEmpty == false)
   }
 
+  // N8: the second press of a double click leaves the level on. One of its own takes it off.
+  @Test func aDoubleClickOnALevelCountsOnce() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await QuizModel.sample(desk)
+    let student = try #require(model.page?.student)
+    let line = try #require(student.lines.first { !$0.buttons.isEmpty })
+    let page = SpokenWindow(
+      QuizPage(desk: desk, link: QuizLink(classId: model.classId, id: model.id)).environment(desk))
+    defer { page.close() }
+    let cell = Door.Cell(classId: model.classId, studentId: student.id, assessmentId: model.id)
+    let level = { try await desk.door.readMark(cell).levels[Door.RowId(rawValue: line.id)]?.level }
+    let off = try #require(line.buttons.first { $0.state == .off })
+    try await until { page.canPress(off.name) }
+    let place = try page.middle(of: off.name)
+    try page.window.click(at: place, 1)
+    try await until { try await level() == off.level }
+    try await Task.sleep(for: .milliseconds(400))
+    try page.window.click(at: place, 2)
+    try await Task.sleep(for: .milliseconds(600))
+    #expect(try await level() == off.level)
+    try page.window.click(at: place, 1)
+    try await until { try await level() == nil }
+  }
+
   /// The first student who never sent it, open.
   private func notSent(_ model: QuizModel) async throws -> Rules.StudentShown {
     let picks = try #require(model.page).picks

@@ -107,22 +107,18 @@ final class GraderInWindow {
     try click(at: place(of: name, along), count, in: try #require(sheet))
   }
 
-  func click(at: NSPoint, _ count: Int, in window: NSWindow) throws {
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      NSApplication.shared.sendEvent(try mouse(type, at: at, count, in: window))
-    }
-  }
+  func click(at: NSPoint, _ count: Int, in window: NSWindow) throws { try window.click(at: at, count) }
 
   /// Drags from here, a step at a time. The button stays down when `lets` is false.
   func drag(from start: NSPoint, by steps: [NSSize], lets: Bool = true, isDown: Bool = false) throws {
     let sheet = try #require(sheet)
     var at = start
-    if !isDown { NSApplication.shared.sendEvent(try mouse(.leftMouseDown, at: at, 1, in: sheet)) }
+    if !isDown { NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseDown, at: at, 1)) }
     for step in steps {
       at = NSPoint(x: at.x + step.width, y: at.y + step.height)
-      NSApplication.shared.sendEvent(try mouse(.leftMouseDragged, at: at, 1, in: sheet))
+      NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseDragged, at: at, 1))
     }
-    if lets { NSApplication.shared.sendEvent(try mouse(.leftMouseUp, at: at, 1, in: sheet)) }
+    if lets { NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseUp, at: at, 1)) }
   }
 
   func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
@@ -137,14 +133,7 @@ final class GraderInWindow {
   }
   func refuses(_ count: Int, at: NSPoint = .zero, in window: NSWindow) throws -> Bool {
     let keys = try #require(sheet?.contentView?.all(GraderKeys.KeyTaker.self).first)
-    return keys.isSecondClick(try mouse(.leftMouseDown, at: at, count, in: window))
-  }
-
-  private func mouse(_ type: NSEvent.EventType, at: NSPoint, _ count: Int, in window: NSWindow) throws -> NSEvent {
-    try #require(
-      NSEvent.mouseEvent(
-        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+    return keys.isSecondClick(try window.mouse(.leftMouseDown, at: at, count))
   }
 
   /// Clicks a level, does what the first click of a double one does, and clicks a level again as its second. That one

@@ -4,6 +4,8 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
+private typealias Labels = Rules.AssignmentsLabels
+
 /// Grades given by the keyboard in an open card on the Mac's Assignments page, read back from what was saved
 /// (docs/plans/assignments-parity.md, G and H).
 extension AssignmentsKeysTests {
@@ -94,6 +96,28 @@ extension AssignmentsKeysTests {
       try await until { at.model.keyboard?.at == row(place + 1) }
       try await until { try await at.mark(place).complete == isComplete }
     }
+  }
+
+  @Test("A double click on a level or on Complete leaves it on", arguments: [Door.Scoring.levels, .complete])
+  func aDoubleClickCountsOnce(_ kind: Door.Scoring) async throws {
+    let at = try await opened(kind)
+    defer { at.page.close() }
+    let (spoken, before): (SpokenWindow, Door.Mark) = (at.page.spoken, try await at.mark(0))
+    let level = at.blocks[0].rows.first?.line?.levels.first { !$0.isChosen }
+    let name = level?.name ?? (before.complete == true ? Labels.markIncomplete : Labels.markComplete)
+    try await until { spoken.canPress(name) }
+    // Both in one place, as a hand does: the level's − and + have come up there by the second.
+    let place = try spoken.middle(of: name)
+    try spoken.window.click(at: place, 1)
+    try await until { try await at.mark(0) != before }
+    let given = try await at.mark(0)
+    try await Task.sleep(for: .milliseconds(400))
+    try spoken.window.click(at: place, 2)
+    await at.model.finish()
+    #expect(try await at.mark(0) == given)
+    // A press of its own there still counts.
+    try spoken.window.click(at: place, 1)
+    try await until { try await at.mark(0) != given }
   }
 
   @Test("G24 G28 H15: 1 to 4 give a level and go down, 0 clears, and a comment still being typed goes with Return")

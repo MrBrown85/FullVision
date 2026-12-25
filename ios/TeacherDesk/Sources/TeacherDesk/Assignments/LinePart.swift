@@ -90,7 +90,7 @@ struct LinePart: View {
       ForEach(line.levels, id: \.key) { level in
         HStack(spacing: 2) {
           Button {
-            model.pick(level.key, on: row.rowId, for: cell)
+            if !RepeatPress.isNow { model.pick(level.key, on: row.rowId, for: cell) }
           } label: {
             Text(level.number.isEmpty ? level.name : "\(level.number) \(level.name)")
               .font(.system(size: Look.textSm, weight: level.isChosen ? .bold : .medium))
@@ -123,7 +123,8 @@ struct LinePart: View {
 
   private func sign(_ sign: Rules.WorkSign, _ level: Rules.WorkLevel) -> some View {
     Button {
-      model.pick(sign: Int(sign.sign), on: row.rowId, for: cell)
+      // The second press of a double click on a level can land here, where − and + have come up.
+      if !RepeatPress.isNow { model.pick(sign: Int(sign.sign), on: row.rowId, for: cell) }
     } label: {
       Text(sign.mark)
         .font(.system(size: Look.textBase, weight: .bold))

@@ -142,6 +142,7 @@ public final class Desk {
     connection: AsyncStream<Bool> = Desk.connection()
   ) {
     BoxKeeper.start()
+    RepeatPress.start()
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     let (saves, hear) = AsyncStream.makeStream(of: (call: String, isKept: Bool).self)
     makeEngine = { store in

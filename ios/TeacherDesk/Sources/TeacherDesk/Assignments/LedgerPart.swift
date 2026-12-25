@@ -169,7 +169,7 @@ private struct LedgerRow: View {
       ForEach([true, false], id: \.self) { isComplete in
         let isOn = block.complete == isComplete
         Button {
-          model.complete(isComplete, on: cell)
+          if !RepeatPress.isNow { model.complete(isComplete, on: cell) }
         } label: {
           Label(
             isComplete ? Labels.markComplete : Labels.markIncomplete, systemImage: isComplete ? "checkmark" : "xmark"

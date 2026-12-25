@@ -112,7 +112,7 @@ struct QuizLevels: View {
     let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
     let level = Double(button.level)
     return Button {
-      pick(button.level)
+      if !RepeatPress.isNow { pick(button.level) }
     } label: {
       Text(button.name)
         .fontWeight(button.state == .off ? .medium : button.state == .saved ? .bold : .semibold)

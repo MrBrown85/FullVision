@@ -62,6 +62,12 @@ final class SpokenWindow {
     _ = found.perform(NSSelectorFromString("accessibilityPerformPress"))
   }
 
+  /// The middle of the button with this name, for `NSWindow.click`.
+  func middle(of name: String) throws -> NSPoint {
+    let box = try #require((button(name)?.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue)
+    return front.convertPoint(fromScreen: NSPoint(x: box.midX, y: box.midY))
+  }
+
   /// A key, as the app hands it to the window in front: to its buttons first, when it is held with ⌘.
   func key(_ characters: String, _ code: UInt16, _ held: NSEvent.ModifierFlags = []) throws {
     let event = try #require(
@@ -134,6 +140,21 @@ final class SpokenWindow {
 extension NSObject {
   fileprivate func isOn(_ what: String) -> Bool {
     responds(to: NSSelectorFromString("isA" + what.dropFirst())) && value(forKey: what) as? Bool == true
+  }
+}
+
+extension NSWindow {
+  func mouse(_ type: NSEvent.EventType, at: NSPoint, _ count: Int) throws -> NSEvent {
+    try #require(
+      NSEvent.mouseEvent(
+        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+  }
+
+  func click(at: NSPoint, _ count: Int) throws {
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      NSApplication.shared.sendEvent(try mouse(type, at: at, count))
+    }
   }
 }
 
