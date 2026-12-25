@@ -10,7 +10,11 @@ struct RubricWindowSheet: View {
   @Environment(\.dismiss) private var dismiss
   @State private var shown: Rules.RubricWindow?
   @State private var asked: MenuQuestion?
-  @State private var turn: Task<Void, Never>?
+  @State private var turns = FormTurns()
+  private var turn: Task<Void, Never>? {
+    get { turns.last }
+    nonmutating set { turns.last = newValue }
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
@@ -41,6 +45,7 @@ struct RubricWindowSheet: View {
     .frame(width: 1100, height: 700)
     .interactiveDismissDisabled()
     .modifier(HearsUndo())
+    .environment(\.formTurns, turns)
     .modifier(AsksFirst(asked: $asked))
     .task(id: desk.version) { shown = (try? await desk.door.rules.readRubricWindow()) ?? shown }
   }

@@ -75,28 +75,9 @@ struct LeftFormTests {
   /// The form is behind: it answers the last words once the teacher is back in the box, and the others before that.
   @Test(arguments: [["Lab", "Lab 1"], ["Lab", "Lab 1", "Lab"]])
   func aBoxComeBackToKeepsTheLastWordsTyped(_ all: [String]) async throws {
-    let form = SlowForm()
-    let window = TestWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 400, height: 120), styleMask: .titled, backing: .buffered, defer: false)
-    window.isReleasedWhenClosed = false
-    window.contentViewController = NSHostingController(rootView: SlowBox(form: form))
-    window.orderBack(nil)
-    defer {
-      TypingTurn.end(window)
-      window.close()
-    }
-    try await TypingTurn.take(window)
-    try await until { window.contentView?.all(NSTextField.self).first != nil }
-    let box = try #require(window.contentView?.all(NSTextField.self).first)
-    window.makeFirstResponder(box)
-    for words in all {
-      let editor = try #require(box.currentEditor() as? NSTextView)
-      editor.insertText(words, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
-      try await until { form.told.last == words }
-    }
-    // Leaving tells the form once more, which hasn't answered.
-    window.makeFirstResponder(nil)
-    try await until { form.told.count == all.count + 1 }
+    let at = try await leftSlow(all)
+    defer { at.close() }
+    let (form, window, box) = (at.form, at.window, at.box)
     for words in all.dropLast() {
       form.saved = words
       try await Task.sleep(for: .milliseconds(300))
@@ -111,13 +92,75 @@ struct LeftFormTests {
     #expect(form.told.last == all.last)
   }
 
+  /// The form answers so quickly that only its last answer is seen. Something else then puts older words in the box, as a
+  /// criterion taken away does for the next: they show, and are not written over.
+  @Test func aBoxWaitsForNoAnswerItMissed() async throws {
+    let at = try await leftSlow(["Lab", "Lab 1", "Lab"])
+    defer { at.close() }
+    let (form, window, box) = (at.form, at.window, at.box)
+    form.saved = "Lab"
+    form.isCaughtUp = true
+    try await Task.sleep(for: .milliseconds(300))
+    form.saved = "Lab 1"
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(box.stringValue == "Lab 1")
+    let told = form.told.count
+    window.makeFirstResponder(box)
+    window.makeFirstResponder(nil)
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(form.told.count == told)
+  }
+
+  /// Each of these typed in a box and told, and the box left, with no answer yet.
+  private func leftSlow(_ all: [String]) async throws -> LeftSlow {
+    let form = SlowForm()
+    let window = TestWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 400, height: 120), styleMask: .titled, backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentViewController = NSHostingController(rootView: SlowBox(form: form))
+    window.orderBack(nil)
+    try await TypingTurn.take(window)
+    try await until { window.contentView?.all(NSTextField.self).first != nil }
+    let box = try #require(window.contentView?.all(NSTextField.self).first)
+    window.makeFirstResponder(box)
+    for words in all {
+      let editor = try #require(box.currentEditor() as? NSTextView)
+      editor.insertText(words, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+      try await until { form.told.last == words }
+    }
+    // Leaving tells the form once more, which hasn't answered.
+    window.makeFirstResponder(nil)
+    try await until { form.told.count == all.count + 1 }
+    return LeftSlow(form: form, window: window, box: box)
+  }
+
   @MainActor @Observable private final class SlowForm {
     var saved = ""
     @ObservationIgnored var told: [String] = []
+    /// It has answered all it was told.
+    @ObservationIgnored var isCaughtUp = false
+    @ObservationIgnored let turns = FormTurns()
+    init() {
+      turns.last = Task { [weak self] in
+        while self?.isCaughtUp == false { try? await Task.sleep(for: .milliseconds(10)) }
+      }
+    }
+  }
+  @MainActor private struct LeftSlow {
+    let form: SlowForm
+    let window: TestWindow
+    let box: NSTextField
+
+    func close() {
+      TypingTurn.end(window)
+      window.close()
+    }
   }
   private struct SlowBox: View {
     let form: SlowForm
-    var body: some View { FormText(label: "Title", saved: form.saved) { form.told.append($0) } }
+    var body: some View {
+      FormText(label: "Title", saved: form.saved) { form.told.append($0) }.environment(\.formTurns, form.turns)
+    }
   }
 
   @MainActor private struct Titled {

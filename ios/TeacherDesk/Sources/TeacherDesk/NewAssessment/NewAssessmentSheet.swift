@@ -23,7 +23,7 @@ struct NewAssessmentSheet: View {
             FormDetails(model: model)
             FormScoring(model: model)
             FormCompetencies(model: model)
-            if shown.hasQuiz { QuizMakerPart(form: model) }
+            if shown.hasQuiz { QuizMakerPart(form: model).environment(\.formTurns, model.quiz.turns) }
             if let work = shown.work { FormStudentWork(work: work, model: model) }
           }
           .formStyle(.grouped)
@@ -52,6 +52,7 @@ struct NewAssessmentSheet: View {
     }
     .sheet(item: $model.window) { window in FormWindow(window: window, model: model) }
     .modifier(HearsUndo())
+    .environment(\.formTurns, model.turns)
     .talks(model.talking)
     .spoken(shown.gone.isEmpty ? nil : shown.gone)
     .spoken(shown.stopWords.isEmpty ? nil : shown.stopWords)
@@ -144,6 +145,14 @@ struct FormNote: View {
   }
 }
 
+/// What a form has been told is done in turn. This is the last of it.
+@MainActor final class FormTurns { var last: Task<Void, Never>? }
+
+extension EnvironmentValues {
+  /// The turns of the form a box is in.
+  @Entry var formTurns: FormTurns?
+}
+
 /// A box of the form. What is typed shows at once and goes to the form behind it; what the form makes of it comes back only
 /// while no one is typing here.
 struct FormText: View {
@@ -166,9 +175,13 @@ struct FormText: View {
   @State private var told = ""
   /// Told to the form, and not yet back from it.
   @State private var onTheWay: [String] = []
+  /// How many times the form has been told, and how many of those it has answered.
+  @State private var tells = 0
+  @State private var answered = 0
   @State private var chosen: TextSelection?
   @FocusState private var isIn: Bool
   @Environment(\.stopHere) private var stop
+  @Environment(\.formTurns) private var turns
 
   var body: some View {
     TextField(
@@ -183,6 +196,7 @@ struct FormText: View {
       if let most, now.count > most { typed = String(now.prefix(most)) } else if now != told { tell(now) }
     }
     .onChange(of: saved, initial: true) { heard() }
+    .onChange(of: answered) { caughtUp() }
     .onChange(of: isIn) { _, now in
       if !now, typed != saved { tell(typed) }
       if now, isUnnamed { Task { await chooseAll() } }
@@ -202,6 +216,21 @@ struct FormText: View {
     told = now
     if onTheWay.last != now { onTheWay.append(now) }
     type(now)
+    let mine = tells + 1
+    tells = mine
+    guard let turn = turns?.last else { return }
+    Task {
+      await turn.value
+      answered = mine
+    }
+  }
+
+  /// The form has answered everything typed here. An answer it gave too quickly to be seen is waited for no longer: the
+  /// same words put here by something else would have been taken for it, and left out of the box.
+  private func caughtUp() {
+    guard answered == tells else { return }
+    onTheWay = []
+    if !isIn { (told, typed) = (saved, saved) }
   }
 
   /// What was typed here, back from the form after the box has been emptied again, doesn't go back in it. Nor does it while

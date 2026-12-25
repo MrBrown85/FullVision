@@ -35,7 +35,11 @@ final class NewAssessmentModel: Identifiable {
   let isNewQuiz: Bool
   /// Goes up when the title is to have the keyboard, with its words chosen.
   private(set) var titleAsked = 0
-  @ObservationIgnored private var turn: Task<Void, Never>?
+  let turns = FormTurns()
+  private var turn: Task<Void, Never>? {
+    get { turns.last }
+    set { turns.last = newValue }
+  }
   @ObservationIgnored private var askedAt = Date.distantPast
 
   /// What it is opened for. Each part may be left out.
