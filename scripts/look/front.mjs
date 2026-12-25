@@ -16,10 +16,10 @@ const STARTED = Date.parse('2026-12-25T00:25:00-07:00');
 const NOT_REAL =
   'In the Assignments and New Assessment “before” pictures, ignore the dark words in empty boxes and the stray lines at the ends of the rounded labels: they came from how the pictures were taken, and were never in the app.';
 const SHOWS_IT = ['New Assessment', 'Assignments'];
-/** What someone measured by hand off a picture that came without measurements: { <state>: { commit, says: [] } }. */
+/** What someone read by eye off a picture with no measurements: { <state>: { commit, says: [], since? } }. */
 const byHand = ({ id, rows }) => {
-  const { commit = '', says = [] } = readJson(join(OUT, 'notes.json'))?.[id] ?? {};
-  return rows[0].after?.commit.startsWith(commit) && commit ? says : [];
+  const kept = readJson(join(OUT, 'notes.json'))?.[id];
+  return kept && rows[0].after?.commit.startsWith(kept.commit) ? kept : { says: [] };
 };
 const MEASURED = ['height', 'width', 'size', 'weight', 'colour', 'gap'];
 
@@ -47,11 +47,13 @@ function section(board, isWhole = false) {
   const measured = worst(board)
     .slice(0, 4)
     .map(({ plain }) => plain);
-  const found = measured.length ? measured : byHand(board);
+  const kept = byHand(board);
+  const found = measured.length ? measured : kept.says;
+  const since = kept.since ? `<p>Mended since this picture: ${escaped(kept.since)}</p>` : '';
   const about = after.length ? 'What still differs most' : 'What differs most';
   const list = found.length ? `<p>${about}:</p><ul>${found.map(each => `<li>${chip(each)}</li>`).join('')}</ul>` : '';
   return `<h3 id="${board.id}">${escaped(isWhole ? board.title : board.title.replace(/^.*?: /, ''))}</h3><p>${notes.join(' ')}</p>
-<a href="boards/${board.id}.png"><img loading="lazy" src="boards/${board.id}.png?${Date.now()}" alt=""></a>${list}`;
+<a href="boards/${board.id}.png"><img loading="lazy" src="boards/${board.id}.png?${Date.now()}" alt=""></a>${list}${since}`;
 }
 
 const EVERYWHERE = [
