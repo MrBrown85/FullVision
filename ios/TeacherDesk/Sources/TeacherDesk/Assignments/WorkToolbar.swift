@@ -47,7 +47,7 @@ struct WorkToolbar: View {
 
   private var searchBox: some View {
     TextField(Labels.search, text: $search)
-      .textFieldStyle(.search)
+      .textFieldStyle(.search(button: 26))
       .frame(width: 216)
       .focused($isSearching)
       .onExitCommand { search = "" }

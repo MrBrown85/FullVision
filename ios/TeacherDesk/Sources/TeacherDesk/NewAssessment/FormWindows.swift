@@ -134,7 +134,7 @@ private struct EditWording: View {
                     line.name, text: $line.text, prompt: Text(line.hint).foregroundStyle(Look.text3), axis: .vertical
                   )
                   .lineLimit(2...6)
-                  .textFieldStyle(.house).controlSize(.large)
+                  .textFieldStyle(.house(size: .lines))
                 }
               }
             }

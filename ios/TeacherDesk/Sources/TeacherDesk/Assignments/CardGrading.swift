@@ -221,7 +221,7 @@ struct OverallComment: View {
       }, prompt: Text("Add an overall comment for \(block.called)"), axis: .vertical
     )
     .lineLimit(1...6)
-    .textFieldStyle(.house)
+    .textFieldStyle(.house(size: .comment))
     .focused(at, equals: .box(box))
     .onSubmit(next)
     .onExitCommand { at.wrappedValue = nil }

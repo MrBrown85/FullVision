@@ -23,7 +23,7 @@ struct FormDetails: View {
         FormText(
           label: Labels.description, saved: shown.description, prompt: Labels.descriptionExample, lines: 2...12
         ) { model.did(.description, $0) }
-        .textFieldStyle(.house).controlSize(.large)
+        .textFieldStyle(.house(size: .lines))
       }
       if let handouts = shown.handouts { FormHandouts(handouts: handouts, model: model) }
       FitColumns(least: 170) {
