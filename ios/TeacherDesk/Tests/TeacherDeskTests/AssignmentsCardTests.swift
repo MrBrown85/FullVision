@@ -170,7 +170,8 @@ struct AssignmentsCardTests {
     try await until { page.spoken.canPress(comment) }
     try page.spoken.press(comment)
     let name = "\(offer.who): \(offer.text)"
-    try await until { page.spoken.canPress(name) }
+    // The row is drawn again when its box takes the keyboard, and a press before then goes to the old one.
+    try await until { page.isIn(comment) && page.spoken.canPress(name) }
     try page.spoken.press(name)
     try await until { try await stored("critNote", to.studentId, id, desk)[row.rawValue] == offer.text }
   }
