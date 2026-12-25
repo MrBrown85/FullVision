@@ -122,6 +122,13 @@ final class PrintReportsModel {
     }
   }
 
+  /// ⌘Z. In a comment being typed on the pages, it is the comment's.
+  func undoLast() {
+    Task {
+      if await canvas.isTypedIn() { canvas.view.undoManager?.undo() } else { await canvas.does("undoLast") }
+    }
+  }
+
   /// A part let go on another goes just above it. Moved down onto the last, it goes last. False when it can't go there.
   func move(_ key: String, onto other: Rules.PartKey) -> Bool {
     let movable = (state?.panel.on ?? []).filter(\.canMove).map(\.key)

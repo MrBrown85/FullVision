@@ -89,6 +89,12 @@ final class ReportCanvas: NSObject {
   }
 
   /// Does one thing on the pages (web/macDoing.ts).
+  /// A box on the pages has the keyboard.
+  func isTypedIn() async -> Bool {
+    guard isOpen, (view.window?.firstResponder as? NSView)?.isDescendant(of: view) == true else { return false }
+    return (try? await call("return document.activeElement?.matches('textarea, input') === true")) as? Bool == true
+  }
+
   @discardableResult
   func does(_ name: String, _ asked: [String] = []) async -> String? {
     guard isOpen else { return nil }
