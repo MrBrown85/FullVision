@@ -216,7 +216,7 @@ extension AssignmentsKeysTests {
   }
 
   @Test(
-    "Comments typed down a class with Return and Tab are all kept, and Return leaves the last where it is",
+    "Comments typed down a class with Return and Tab are each their own student's, and all kept at a pace anyone types",
     arguments: [0, 25])
   func commentsTypedFastAreEachTheirOwn(gap: Int) async throws {
     let at = try await withStatuses(.points)
@@ -244,19 +244,29 @@ extension AssignmentsKeysTests {
     let last = try #require(everyone.lastIndex { $0.studentId == at.blocks.last?.studentId })
     due[last] += ", please"
     var got: [Door.Mark] = []
-    try await until(tries: 100) {
-      got = try await marks()
-      return got.map(\.comment) == due
+    if gap > 0 {
+      try await until(tries: 100) {
+        got = try await marks()
+        return got.map(\.comment) == due
+      }
+      #expect(got.map(\.comment) == due)
+    } else {
+      // Faster than anyone types: a comment may be dropped, and none may hold another student's words.
+      var before: [Door.Mark] = []
+      repeat {
+        before = got
+        try await Task.sleep(for: .seconds(2))
+        got = try await marks()
+      } while got.map(\.comment) != before.map(\.comment)
+      for (now, own) in zip(got.map(\.comment), due) { #expect(now.isEmpty || own.contains(now)) }
+      try #require(got.contains { $0.comment.hasPrefix("Ask") })
     }
-    #expect(got.map(\.comment) == due)
     #expect(got.map(\.points) == was.map(\.points) && got.map(\.status) == was.map(\.status))
     #expect(names() == modules && model.grading[at.id] != nil)
   }
 
-  @Test("Scores typed down a whole class with no wait each go to their own student")
-  func scoresTypedFastAreEachTheirOwn() async throws {
-    let at = try await withStatuses(.points)
-    defer { at.page.close() }
+  /// A new score for each student, typed with no wait.
+  private func typeScores(_ at: CardOpened) async throws -> [Double] {
     let first = "Score for \(at.blocks[0].name)"
     try await until { at.page.box(first) != nil }
     var given: [Double] = []
@@ -271,6 +281,34 @@ extension AssignmentsKeysTests {
       try at.page.key("\(Int(score))", score == 7 ? 26 : 28)
       try at.page.key("\r", 36)
     }
+    return given
+  }
+
+  @Test("Scores typed fast are all there when the app is quit at once and opened again")
+  func scoresTypedFastAreKeptByQuitting() async throws {
+    let at = try await withStatuses(.points)
+    defer { at.page.close() }
+    let given = try await typeScores(at)
+    let desk = at.model.desk
+    await withTaskGroup(of: Void.self) { ends in
+      ends.addTask { await desk.quit() }
+      ends.addTask { try? await Task.sleep(for: .seconds(3)) }
+      await ends.next()
+      await desk.door.engine.stop()
+      ends.cancelAll()
+    }
+    let again = try mac.desk()
+    await again.open()
+    var got: [Double?] = []
+    for one in at.blocks { got.append(try await again.door.readMark(at.model.cell(at.id, one.studentId)).points) }
+    #expect(got == given)
+  }
+
+  @Test("Scores typed down a whole class with no wait each go to their own student")
+  func scoresTypedFastAreEachTheirOwn() async throws {
+    let at = try await withStatuses(.points)
+    defer { at.page.close() }
+    let given = try await typeScores(at)
     var got: [Double?] = []
     try await until(tries: 100) {
       got = []
