@@ -20,10 +20,12 @@ struct QuizKeysTests {
     let page = SpokenWindow(QuizPage(desk: desk, link: QuizLink(classId: classId, id: work.id)).environment(desk))
     defer { page.close() }
     var picks: [Rules.QuizPick] = []
-    let asked = Rules.QuizAsked(
-      view: .student, student: nil, tryPicked: 0, onlyChanged: false, show: "", held: [], steps: [])
+    func asked(_ student: Door.StudentId?) -> Rules.QuizAsked {
+      Rules.QuizAsked(
+        view: .student, student: student, tryPicked: 0, onlyChanged: false, show: "", held: [], steps: [])
+    }
     try await until {
-      picks = try await door.rules.readQuizPage(classId, assessmentId: work.id, asked: asked)?.picks ?? []
+      picks = try await door.rules.readQuizPage(classId, assessmentId: work.id, asked: asked(nil))?.picks ?? []
       return picks.count > 2
     }
     func mark(_ at: Int) async throws -> Bool? {
@@ -32,8 +34,11 @@ struct QuizKeysTests {
       return try await door.readMark(cell).complete
     }
     var unmarked: Int?
+    // C marks only one who sent it.
     for each in picks.indices.dropFirst() where unmarked == nil {
-      if try await mark(each) == nil { unmarked = each }
+      let id = Door.StudentId(rawValue: picks[each].id)
+      let shown = try await door.rules.readQuizPage(classId, assessmentId: work.id, asked: asked(id))?.student
+      if shown?.afterMark != nil, try await mark(each) == nil { unmarked = each }
     }
     let at = try #require(unmarked)
     // A name is one button with its figure.

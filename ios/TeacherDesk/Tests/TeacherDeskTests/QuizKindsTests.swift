@@ -77,6 +77,8 @@ struct QuizKindsTests {
       return maker.shown?.question != nil
     }
     form.did(.category, try #require(form.shown.categories.last).id)
+    // By competencies it would need one chosen.
+    form.score(by: "points")
     try await marksItself(maker)
     try await matchOrderAndText(maker)
     maker.set(.tries, "2")
