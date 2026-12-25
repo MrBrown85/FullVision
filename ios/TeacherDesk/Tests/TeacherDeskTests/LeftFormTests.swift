@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import TeacherKitTesting
 import Testing
 
@@ -60,7 +61,8 @@ struct LeftFormTests {
       var isDeleted = false
       while !isDeleted {
         let editor = try await typed("Water cycle", at)
-        editor.insertText("s", replacementRange: editor.selectedRange())
+        // At the end, where a teacher types: a box just given the keyboard can have its words selected.
+        editor.insertText("s", replacementRange: NSRange(location: editor.string.utf16.count, length: 0))
         try await Task.sleep(for: .milliseconds(gap))
         isDeleted = at.box.currentEditor() === editor
         if isDeleted { editor.deleteBackward(nil) }
@@ -69,6 +71,51 @@ struct LeftFormTests {
       #expect(at.box.stringValue == "Water cycle", "\(gap) ms")
       #expect(at.form.shown.title == "Water cycle", "\(gap) ms")
     }
+  }
+
+  /// The form is behind: it answers "Lab" once the box is left, and "Lab 1" once the teacher is back in it.
+  @Test func aBoxComeBackToKeepsTheLastWordsTyped() async throws {
+    let form = SlowForm()
+    let window = TestWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 400, height: 120), styleMask: .titled, backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentViewController = NSHostingController(rootView: SlowBox(form: form))
+    window.orderBack(nil)
+    defer {
+      TypingTurn.end(window)
+      window.close()
+    }
+    try await TypingTurn.take(window)
+    try await until { window.contentView?.all(NSTextField.self).first != nil }
+    let box = try #require(window.contentView?.all(NSTextField.self).first)
+    window.makeFirstResponder(box)
+    for words in ["Lab", "Lab 1"] {
+      let editor = try #require(box.currentEditor() as? NSTextView)
+      editor.insertText(words, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+      try await until { form.told.last == words }
+    }
+    // Leaving tells the form once more, which hasn't answered.
+    window.makeFirstResponder(nil)
+    try await until { form.told.count == 3 }
+    form.saved = "Lab"
+    try await Task.sleep(for: .milliseconds(300))
+    window.makeFirstResponder(box)
+    try await Task.sleep(for: .milliseconds(300))
+    form.saved = "Lab 1"
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(box.stringValue == "Lab 1")
+    window.makeFirstResponder(nil)
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(form.told.last == "Lab 1")
+  }
+
+  @MainActor @Observable private final class SlowForm {
+    var saved = ""
+    @ObservationIgnored var told: [String] = []
+  }
+  private struct SlowBox: View {
+    let form: SlowForm
+    var body: some View { FormText(label: "Title", saved: form.saved) { form.told.append($0) } }
   }
 
   @MainActor private struct Titled {

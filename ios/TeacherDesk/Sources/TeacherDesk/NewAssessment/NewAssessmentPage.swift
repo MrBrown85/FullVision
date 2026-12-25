@@ -217,11 +217,12 @@ struct FormText: View {
     type(now)
   }
 
-  /// What was typed here, back from the form after the box has been emptied again, doesn't go back in it.
+  /// What was typed here, back from the form after the box has been emptied again, doesn't go back in it. Nor does it while
+  /// something newer is on its way back: a box left and come back to by then kept the older words, and told them again.
   private func heard() {
     if let mine = onTheWay.lastIndex(of: saved) {
       onTheWay.removeSubrange(...mine)
-      if isIn { return }
+      if isIn || !onTheWay.isEmpty { return }
     }
     if !isIn || typed.isEmpty { (told, typed) = (saved, saved) }
   }
