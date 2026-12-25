@@ -8,7 +8,8 @@ import Testing
 
 /// What a teacher gives one student by hand on a quiz: stored at once, and taken off the same way
 /// (docs/plans/quizzes-parity.md, N to P).
-@MainActor @Suite(.inTime)
+/// One at a time: each clicks, and what is clicked next in the app can say what the click before was.
+@MainActor @Suite(.inTime, .serialized)
 struct QuizHandTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -101,6 +102,7 @@ struct QuizHandTests {
     await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
     try send(.leftMouseUp, 2)
     RepeatPress.isOver()
+    try await until { try await at.saved() == at.level }
     try await Task.sleep(for: .milliseconds(800))
     #expect(try await at.saved() == at.level)
   }
