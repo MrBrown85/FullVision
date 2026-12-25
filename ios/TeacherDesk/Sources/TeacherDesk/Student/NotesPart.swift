@@ -162,8 +162,7 @@ struct NoteBoxPart: View {
     NoteStrip(note: note, hint: hint)
       .padding(.horizontal, Look.space3)
       .padding(.vertical, 10)
-      .background(Look.surface, in: .rect(cornerRadius: Look.radius))
-      .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border) }
+      .modifier(Paper())
       .zIndex(1)
       .onChange(of: note.flagged) { Task { await model.tellFlagged(note) } }
       .accessibilityElement(children: .contain)

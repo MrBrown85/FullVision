@@ -130,7 +130,7 @@ struct GoalsPart: View {
           .padding(.vertical, Look.space2)
         }
       }
-      .padding(.top, Look.space2)
+      .padding(.top, Look.space3)
     } label: {
       Text(
         """
@@ -138,6 +138,7 @@ struct GoalsPart: View {
         \(Text(goals.restCount).font(.system(size: Look.textSm)).foregroundStyle(Look.text2))
         """)
     }
+    .disclosureGroupStyle(Folded())
     .padding(Look.space4)
   }
 
@@ -169,17 +170,18 @@ struct GoalWordsPart: View {
       } more: {
         if !card.goal.isEmpty {
           Button(Labels.removeGoal, role: .destructive) { Task { await model.saveGoal(card.id, "") } }
-            .foregroundStyle(Look.danger)
+            .buttonStyle(RemoveButton())
         }
       }
     } else if card.goal.isEmpty {
-      Button(Labels.newGoal, action: open).accessibilityLabel("\(Labels.newGoal): \(card.name)")
+      Button(Labels.newGoal, action: open).buttonStyle(ChipButton()).accessibilityLabel(
+        "\(Labels.newGoal): \(card.name)")
     } else {
       VStack(alignment: .leading, spacing: 6) {
         HStack(spacing: 6) {
           Whose(words: Labels.setByYou, isYou: true)
           Text(card.goalDay.isEmpty ? Labels.goal : "\(Labels.goal) · \(card.goalDay)").fixedSize()
-          Button(Labels.edit, action: open).controlSize(.small)
+          Button(Labels.edit, action: open).buttonStyle(ChipButton())
             .focused($isOnEdit)
             .onAppear { isOnEdit = model.visit.left == box }
             .accessibilityLabel("\(Labels.edit) \(Labels.goal): \(card.name)")
@@ -218,7 +220,7 @@ struct ReflectionWordsPart: View {
         HStack(spacing: 6) {
           Whose(words: "From \(model.name)")
           Text(card.confident.isEmpty ? Labels.howConfident : "\(Labels.howConfident) · \(card.confident)").fixedSize()
-          Button(Labels.edit, action: open).controlSize(.small)
+          Button(Labels.edit, action: open).buttonStyle(ChipButton())
             .focused($isOnEdit)
             .onAppear { isOnEdit = model.visit.left == box }
             .accessibilityLabel("\(Labels.edit) \(Labels.reflections): \(card.name)")
@@ -228,7 +230,8 @@ struct ReflectionWordsPart: View {
         if card.words.isEmpty { Text(Labels.noAnswer).foregroundStyle(Look.text2) } else { Bubble(words: card.words) }
       }
     } else {
-      Button(Labels.newReflection, action: open).accessibilityLabel("\(Labels.newReflection): \(card.name)")
+      Button(Labels.newReflection, action: open).buttonStyle(ChipButton()).accessibilityLabel(
+        "\(Labels.newReflection): \(card.name)")
     }
   }
 

@@ -27,7 +27,7 @@ struct SeesLearningPart: View {
             "\(count) \(count == 1 ? "competency" : "competencies") not rated yet",
             isExpanded: Bindable(model.visit).isUnratedOpen
           ) { rows(sees.unrated) }
-          .foregroundStyle(Look.text)
+          .disclosureGroupStyle(Folded(ink: Look.link))
         }
       }
     }

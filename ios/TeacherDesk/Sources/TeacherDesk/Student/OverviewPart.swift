@@ -41,15 +41,9 @@ struct OverviewPart: View {
       HStack(spacing: Look.space4) {
         PartTitle("\(model.name)’s Overview", size: Look.text2xl)
         Spacer(minLength: 0)
-        Toggle(
-          Labels.fullScreen,
-          isOn: Binding {
-            sizes.isFull
-          } set: { _ in
-            fullScreen()
-          }
-        )
-        .toggleStyle(.button)
+        Button(Labels.fullScreen, action: fullScreen)
+          .buttonStyle(.outline)
+          .accessibilityAddTraits(sizes.isFull ? [.isToggle, .isSelected] : .isToggle)
       }
       GradeNowPart(
         overview: tab.overview, picked: model.visit.competency, showMissing: showMissing, showPiece: showPiece,
