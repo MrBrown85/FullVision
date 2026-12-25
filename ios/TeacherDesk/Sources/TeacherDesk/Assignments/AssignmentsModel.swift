@@ -81,6 +81,8 @@ final class AssignmentsModel {
   /// Where the keyboard is in the open cards, and where it was as ← or → went to another student.
   @ObservationIgnored var keyboard: CardPlace?
   @ObservationIgnored var carried: CardPlace?
+  /// Scrolls the page to a student, or a row, of an open card.
+  @ObservationIgnored var follow: (CardScroll) -> Void = { _ in }
 
   /// The last piece deleted on this visit, which ⌘Z puts back, and the heading the keyboard goes to once one has gone.
   var lastDeleted: Door.ChangeId?

@@ -11,6 +11,7 @@ struct LedgerPart: View {
   let isPoints: Bool
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
   /// "Set Unmarked to Missing", and to Complete or full marks.
   @State private var sets: [String] = []
   @Environment(\.cardRoom) private var room
@@ -26,9 +27,9 @@ struct LedgerPart: View {
         line
       }
       LazyVStack(alignment: .leading, spacing: 0) {
-        ForEach(open.blocks, id: \.studentId) { block in
+        ForEach(open.blocks, id: \.[in: keys.card]) { block in
           VStack(alignment: .leading, spacing: 0) {
-            LedgerRow(block: block, open: open, id: id, isPoints: isPoints, model: model, at: at)
+            LedgerRow(block: block, open: open, id: id, isPoints: isPoints, model: model, at: at, keys: keys)
             if let sound = block.sound {
               CardPlayer(sound: sound, cell: model.cell(id, block.studentId), model: model)
                 .padding(EdgeInsets(top: 0, leading: Look.space4, bottom: Look.space3, trailing: Look.space4))
@@ -145,6 +146,7 @@ private struct LedgerRow: View {
   let isPoints: Bool
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
   @Environment(\.cardRoom) private var room
   /// What the score being typed would come to.
   @State private var typed: Door.ScoreBox?
@@ -191,8 +193,8 @@ private struct LedgerRow: View {
           Self.noStatus(model)
         }
       }
-      OverallComment(block: block, cell: cell, model: model, at: at) {
-        now.goOn(from: block, in: id, model, at)
+      OverallComment(block: block, cell: cell, model: model, at: at, keys: keys) {
+        now.goOn(from: block, in: id, model, at, keys)
       }
     }
     .padding(.horizontal, Look.space4)
@@ -201,7 +203,7 @@ private struct LedgerRow: View {
     .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusSm).inset(by: 2))
     .background {
       if !isPoints {
-        Color.clear.contentShape(.rect).focusable().focused(at, equals: focus)
+        Color.clear.contentShape(.rect).focusable().modifier(TakesKeyboard(place: focus, at: at, keys: keys))
           .onKeyPress(phases: .down) { keyed($0) }
           .accessibilityLabel(block.name)
       }
@@ -240,7 +242,7 @@ private struct LedgerRow: View {
         if at.wrappedValue == focus { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.active) }
       }
       .opacity(block.isLocked ? 0.45 : 1)
-      .focused(at, equals: .box(box))
+      .modifier(TakesKeyboard(place: .box(box), at: at, keys: keys))
       .disabled(block.isLocked)
       .onSubmit { step(1) }
       .onKeyPress(.downArrow) { step(1) }
@@ -290,6 +292,16 @@ private struct LedgerRow: View {
 
   /// C and I mark a row and go down, and L is Late.
   private func keyed(_ press: KeyPress) -> KeyPress.Result {
+    if case .row(let student, nil) = keys.bound(from: focus),
+      let next = now.blocks.first(where: { $0.studentId == student })
+    {
+      return LedgerRow(block: next, open: open, id: id, isPoints: isPoints, model: model, at: at, keys: keys)
+        .marked(press)
+    }
+    return marked(press)
+  }
+
+  private func marked(_ press: KeyPress) -> KeyPress.Result {
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     switch (press.key, press.characters.lowercased()) {
     case (.downArrow, _): return step(1)
@@ -312,7 +324,7 @@ private struct LedgerRow: View {
     guard rows.indices.contains(now + by) else { return .handled }
     let next = rows[now + by]
     let place = CardBox(cell: model.cell(id, next.studentId), what: .score(called: next.called))
-    at.wrappedValue = isPoints ? .box(place) : .row(next.studentId, nil)
+    keys.go(to: isPoints ? .box(place) : .row(next.studentId, nil), of: next.studentId, at, model)
     return .handled
   }
 }

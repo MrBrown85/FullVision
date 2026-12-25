@@ -18,7 +18,13 @@ struct CardGrading: View {
   /// Class Results has a line of its own here. It is over this otherwise.
   let hasResults: Bool
   @FocusState private var at: CardFocus?
+  @State private var keys: CardKeyboard
   @State private var width: CGFloat = 0
+
+  init(card: Rules.WorkCard, model: AssignmentsModel, hasResults: Bool) {
+    (self.card, self.model, self.hasResults) = (card, model, hasResults)
+    _keys = State(initialValue: CardKeyboard(card: card.key))
+  }
 
   private struct Asked: Equatable {
     let read: AssignmentsModel.Asked
@@ -49,9 +55,14 @@ struct CardGrading: View {
     .onChange(of: at) { was, now in
       if case .box(let left) = was { model.boxes.leave(left) }
       model.keyboard = now.map { CardPlace(id: card.id, at: $0) }
+      if let now { keys.came(to: now, model) }
     }
     .onChange(of: model.grading[card.id]?.blocks.first?.studentId) { carry() }
-    .onDisappear { if case .box(let left) = at { model.boxes.leave(left) } }
+    .background(WindowFound { keys.window = $0 })
+    .onDisappear {
+      keys.stay()
+      if case .box(let left) = at { model.boxes.leave(left) }
+    }
   }
 
   /// Another student by ← or →: the keyboard goes to the same row of theirs.
@@ -78,21 +89,22 @@ struct CardGrading: View {
       Look.dividerSubtle.frame(height: 1)
     }
     if let table = open.benchmark {
-      BenchmarkPart(table: table, id: card.id, model: model, at: $at)
+      BenchmarkPart(table: table, id: card.id, model: model, at: $at, keys: keys)
     } else if open.kind == .levels {
       // Lazy: a class of thirty has hundreds of levels to press.
       LazyVStack(alignment: .leading, spacing: 0) {
-        ForEach(open.blocks, id: \.studentId) { block in
+        ForEach(open.blocks, id: \.[in: keys.card]) { block in
           VStack(spacing: 0) {
             // A wide grey band says plainly where one student ends and the next begins.
             if block.studentId != open.blocks.first?.studentId { Look.surface2.frame(height: Look.space2) }
             BlockPart(
-              block: block, fills: open.fills, checklistsOpen: open.checklistsOpen, id: card.id, model: model, at: $at)
+              block: block, fills: open.fills, checklistsOpen: open.checklistsOpen, id: card.id, model: model, at: $at,
+              keys: keys)
           }
         }
       }
     } else {
-      LedgerPart(open: open, id: card.id, isPoints: open.kind == .points, model: model, at: $at)
+      LedgerPart(open: open, id: card.id, isPoints: open.kind == .points, model: model, at: $at, keys: keys)
     }
     if let one = open.one { OneReturnPart(one: one, id: card.id, model: model) }
   }
@@ -188,7 +200,7 @@ extension Rules.OpenCard {
   /// to the next in the class list.
   @MainActor func goOn(
     from block: Rules.WorkBlock, in id: Door.AssessmentId, _ model: AssignmentsModel,
-    _ at: FocusState<CardFocus?>.Binding
+    _ at: FocusState<CardFocus?>.Binding, _ keys: CardKeyboard
   ) {
     func first(_ block: Rules.WorkBlock) -> CardFocus {
       if kind == .points {
@@ -198,7 +210,10 @@ extension Rules.OpenCard {
       return .row(line?.studentId ?? block.studentId, block.rows.first?.rowId)
     }
     let place = blocks.firstIndex { $0.studentId == block.studentId } ?? 0
-    if blocks.indices.contains(place + 1) { return at.wrappedValue = first(blocks[place + 1]) }
+    if blocks.indices.contains(place + 1) {
+      let next = blocks[place + 1]
+      return keys.go(to: first(next), of: next.studentId, at, model)
+    }
     guard model.student != nil, model.step(1) else { return at.wrappedValue = nil }
     model.carried = CardPlace(id: id, at: first(block))
   }
@@ -210,6 +225,7 @@ struct OverallComment: View {
   let cell: Door.Cell
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
   /// Where Return goes: the next student's first row, or score.
   let next: () -> Void
 
@@ -234,7 +250,7 @@ struct OverallComment: View {
     )
     .lineLimit(1...6)
     .textFieldStyle(.house(size: .comment))
-    .focused(at, equals: .box(box))
+    .modifier(TakesKeyboard(place: .box(box), at: at, keys: keys))
     .modifier(TakesOffers(box: box, offered: offered, model: model))
     .onSubmit { if !model.takeGrey(offered) { next() } }
     .onExitCommand { at.wrappedValue = nil }
