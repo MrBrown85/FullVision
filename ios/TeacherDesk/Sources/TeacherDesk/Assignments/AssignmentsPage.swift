@@ -16,13 +16,13 @@ struct AssignmentsPage: View {
   init(desk: Desk, classId: Door.ClassId) { self.init(model: AssignmentsModel(desk, classId)) }
   init(model: AssignmentsModel) { _model = State(initialValue: model) }
 
-  private var view: Door.AssignView { model.tools?.view ?? .assess }
+  private var view: Door.AssignView { model.page?.view ?? .assess }
 
   var body: some View {
     VStack(spacing: 0) {
       OfflineLine()
       WorkToolbar(model: model, isNarrow: size.width < 1100)
-      if view == .assess, let student = model.tools?.student, !student.isEmpty {
+      if view == .assess, let student = model.page?.student, !student.isEmpty {
         (Text("\(Labels.grading) ") + Text(student).bold())
           .frame(maxWidth: .infinity)
           .padding(.vertical, 6)
@@ -34,7 +34,7 @@ struct AssignmentsPage: View {
       case .bulk: BulkEdit(model: model)
       }
     }
-    .modifier(ReadsWork(model: model))
+    .reads(model.readFor) { try await model.read() }
     .task(id: Looked(version: desk.version, isAway: desk.isOffline || desk.isLocked)) { await model.look() }
     .task(id: desk.isOffline || desk.isLocked) { await model.lookForAsking() }
     .foregroundStyle(Look.text)
@@ -90,13 +90,6 @@ struct AssignmentsPage: View {
   }
 }
 
-/// Apart from the page, which has nothing else to do at a press.
-private struct ReadsWork: ViewModifier {
-  let model: AssignmentsModel
-
-  func body(content: Content) -> some View { content.reads(model.readFor) { try await model.read() } }
-}
-
 /// Assess: every folder and card down the page.
 private struct WorkCards: View {
   let model: AssignmentsModel
@@ -136,7 +129,7 @@ private struct WorkCards: View {
         guard let next = model.nextHead else { return }
         (drawn, at, model.nextHead) = (.max, next, nil)
       }
-      .onChange(of: model.tools?.asked.show) { was, now in
+      .onChange(of: model.page?.asked.show) { was, now in
         // A choice of Show's starts at the top. All puts back the place it was left at.
         guard let was, let now else { return }
         if was == .all { wasTop = top }
