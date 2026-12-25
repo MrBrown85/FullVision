@@ -160,50 +160,6 @@ private struct ModuleName: View {
   }
 }
 
-/// Its colour opens a small set to choose from.
-private struct ModuleColour: View {
-  let folder: Rules.WorkFolder
-  let model: AssignmentsModel
-  @State private var isOpen = false
-
-  var body: some View {
-    Button {
-      isOpen.toggle()
-    } label: {
-      swatch(folder.colour, 16)
-    }
-    .buttonStyle(.bare)
-    .help(Labels.changeColour)
-    .accessibilityLabel(Labels.changeColour)
-    .popover(isPresented: $isOpen, arrowEdge: .bottom) {
-      LazyVGrid(columns: Array(repeating: GridItem(.fixed(28), spacing: Look.space2), count: 5), spacing: Look.space2) {
-        ForEach(Array((model.page?.colours ?? []).enumerated()), id: \.element) { at, colour in
-          Button {
-            isOpen = false
-            model.colour(Door.ModuleId(rawValue: folder.key), colour)
-          } label: {
-            swatch(colour, 28, round: Look.radiusSm).overlay {
-              if colour == folder.colour {
-                RoundedRectangle(cornerRadius: 11).inset(by: -3).stroke(Look.text, lineWidth: 2)
-              }
-            }
-          }
-          .buttonStyle(.bare)
-          .accessibilityLabel("Colour \(at + 1)")
-          .accessibilityAddTraits(colour == folder.colour ? .isSelected : [])
-        }
-      }
-      .padding(Look.space3)
-    }
-  }
-
-  private func swatch(_ colour: String, _ size: CGFloat, round: CGFloat = 5) -> some View {
-    RoundedRectangle(cornerRadius: round)
-      .fill(Look.given(colour).map { Color(nsColor: $0) } ?? Look.border)
-      .frame(width: size, height: size)
-  }
-}
-
 /// The arrow of something that opens: it turns down as it does.
 struct Chevron: View {
   let isOpen: Bool
