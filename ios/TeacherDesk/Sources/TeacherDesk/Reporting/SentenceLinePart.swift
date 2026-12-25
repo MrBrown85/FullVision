@@ -140,7 +140,8 @@ private struct SentenceLine: View {
 /// Return, or leaving it, keeps the change. Escape puts the sentence back.
 private struct EditSentence: View {
   @State var text: String
-  private let was: String
+  /// As it was when the box opened, however the sentence changes under it.
+  @State private var was: String
   /// Nil for Escape, and for words left as they were: newer ones may have come from another device.
   let done: (String?) -> Void
   @State private var isOver = false
@@ -148,7 +149,8 @@ private struct EditSentence: View {
 
   init(text: String, done: @escaping (String?) -> Void) {
     _text = State(initialValue: text)
-    (self.done, was) = (done, text)
+    _was = State(initialValue: text)
+    self.done = done
   }
 
   var body: some View {

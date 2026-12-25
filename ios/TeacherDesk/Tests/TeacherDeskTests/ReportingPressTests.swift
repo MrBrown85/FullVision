@@ -45,6 +45,57 @@ struct ReportingPressTests {
     try await until { try await opened.saved() == "She keeps careful notes. She reads aloud." }
   }
 
+  // F1: a sentence opened and left as it was leaves the newer one that came from another device.
+  @Test func aSentenceOnlyLookedAtLeavesTheNewerOne() async throws {
+    let opened = try await open()
+    defer { opened.page.close() }
+    let place = try #require(opened.model.place)
+    try opened.page.spoken.press(Self.mine)
+    let box = try await opened.box(Self.mine)
+    try await TypingTurn.take(opened.page.spoken.window)
+    opened.page.spoken.window.makeFirstResponder(box)
+    try await opened.model.desk.door.rules.sentenceChanged(place, at: 0, typed: "Newer from the phone.")
+    try await opened.read()
+    try await Task.sleep(for: .milliseconds(300))
+    if box.window != nil { try opened.page.spoken.key("\r", 36) }
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(try await opened.saved() == "Newer from the phone. She reads aloud.")
+  }
+
+  // J14 J17: a class line the same.
+  @Test(arguments: [false, true]) func aClassLineOnlyLookedAtLeavesTheNewerOne(_ isLate: Bool) async throws {
+    let opened = try await WritingInWindow.open(mac)
+    defer { opened.page.close() }
+    let (rules, place) = (opened.model.desk.door.rules, try #require(opened.model.place))
+    func line() -> Rules.FactDrawn? {
+      opened.model.shown?.boxes.flatMap(\.facts).first { $0.classLine?.kind == (isLate ? .late : .closing) }
+    }
+    _ = try await rules.lineSaved(place, isLate: isLate, text: "Old for the class.")
+    try await until {
+      try await opened.read()
+      return line()?.quote == "Old for the class."
+    }
+    let change = try #require(line()?.classLine?.change)
+    // The late line's Change and the closing one's have the same word: this is the one that opens these words.
+    for each in opened.page.spoken.parts(of: opened.page.spoken.window) where opened.model.shown != nil {
+      guard SpokenWindow.asked(each, "accessibilityLabel") as? String == change else { continue }
+      _ = each.perform(NSSelectorFromString("accessibilityPerformPress"))
+    }
+    let box = try await opened.box("Old for the class.")
+    _ = try await rules.lineSaved(place, isLate: isLate, text: "Newer for the class.")
+    try await until {
+      try await opened.read()
+      return line()?.quote == "Newer for the class."
+    }
+    try await Task.sleep(for: .milliseconds(300))
+    try await TypingTurn.take(opened.page.spoken.window)
+    opened.page.spoken.window.makeFirstResponder(box)
+    try opened.page.spoken.key("\r", 36)
+    try await Task.sleep(for: .milliseconds(500))
+    try await opened.read()
+    #expect(line()?.quote == "Newer for the class.")
+  }
+
   // F8: ✕ takes a sentence out at once, and Undo puts it back where it was.
   @Test func aSentenceIsTakenOutAndBack() async throws {
     let opened = try await open()
