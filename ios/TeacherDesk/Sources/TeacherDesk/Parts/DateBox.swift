@@ -52,7 +52,12 @@ struct Unbordered: NSViewRepresentable {
         if let field = field(in: one, at: here) {
           (field.isBordered, field.isBezeled, field.drawsBackground) = (false, false, false)
           field.presentsCalendarOverlay = true
-          let size = field.controlSize == .regular || field.controlSize == .large ? Look.textBase : Look.textSm
+          let size =
+            switch field.controlSize {
+            case .large: Look.textMd
+            case .regular: Look.textBase
+            default: Look.textSm
+            }
           let figures = Typeface.figures(size)
           if field.font != figures {
             field.font = figures

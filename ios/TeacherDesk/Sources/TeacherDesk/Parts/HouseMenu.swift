@@ -140,7 +140,9 @@ private struct PickerBox<Words: View>: View {
   private var isSmall: Bool { size == .small || size == .mini }
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
+    // `.controlSize(.large)` is a form's, as its other boxes are.
+    let isLarge = size == .large
+    let shape = RoundedRectangle(cornerRadius: isLarge ? 10 : Look.radiusSm)
     Hugging {
       HStack(spacing: Look.space2) {
         words.lineLimit(1).truncationMode(.tail)
@@ -148,10 +150,13 @@ private struct PickerBox<Words: View>: View {
         MenuArrow().foregroundStyle(Look.text2)
       }
     }
-    .font(.system(size: isSmall ? Look.textSm : Look.textBase, weight: .semibold))
+    .font(
+      .system(
+        size: isSmall ? Look.textSm : isLarge ? Look.textMd : Look.textBase, weight: isLarge ? .regular : .semibold)
+    )
     .foregroundStyle(Look.text)
     .padding(.horizontal, 10)
-    .frame(height: size == .mini ? 24 : isSmall ? 28 : size == .large ? 40 : Look.controlH)
+    .frame(height: size == .mini ? 24 : isSmall ? 28 : isLarge ? 40 : Look.controlH)
     .background(Look.surface, in: shape)
     .overlay { shape.strokeBorder(isOver && isEnabled ? Look.text3 : Look.border) }
     .opacity(isEnabled ? isDown ? 0.7 : 1 : 0.45)
