@@ -218,9 +218,9 @@ export function refreshBulletins(classId: ClassId): void {
 let leave = (): void => {};
 let following = 0;
 
-/** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds, and when the teacher comes back to
- * the tab. The next to follow takes its place. Answers with the ticket that ends it. */
-export function followBulletins(classId: ClassId): number {
+/** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds or as often as the page says, and when
+ * the teacher comes back to the tab. The next to follow takes its place. Answers with the ticket that ends it. */
+export function followBulletins(classId: ClassId, everyMs: number = BULLETIN_REFRESH_MS): number {
   leave();
   const ask = () => {
     if (document.visibilityState !== 'hidden') refreshBulletins(classId);
@@ -231,7 +231,7 @@ export function followBulletins(classId: ClassId): number {
     .catch(reportError); // who is paused
   // One deleted with no internet goes from the list once its delete is in the outbox, which only the saves say.
   const stop = onChange(({ saving }) => saving && tellNews(classId));
-  const timer = setInterval(ask, BULLETIN_REFRESH_MS);
+  const timer = setInterval(ask, everyMs);
   document.addEventListener('visibilitychange', ask);
   leave = () => {
     stop();
