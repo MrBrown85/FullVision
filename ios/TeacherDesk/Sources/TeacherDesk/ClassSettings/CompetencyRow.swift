@@ -178,6 +178,7 @@ private struct CompetencyCard: View {
         .textFieldStyle(.roundedBorder)
         .lineLimit(3...8)
         .focused(focus, equals: .words(id))
+        .modifier(TakesKeyboard(model: model, box: .words(id), focus: focus))
         .onExitCommand {
           model.boxes.putBack(.words(id))
           isWording = false
