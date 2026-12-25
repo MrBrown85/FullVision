@@ -13,6 +13,7 @@ final class BulkModel {
   private(set) var refused = 0
   private(set) var presses = 0
   @ObservationIgnored private var waiting: [Change] = []
+  @ObservationIgnored private var reading: Task<Void, Never>?
 
   typealias Change = @MainActor (Rules, Rules.WorkAsked, Rules.BulkWanted) async throws -> Rules.BulkWanted
 
@@ -20,7 +21,18 @@ final class BulkModel {
 
   private var rules: Rules { page.rules }
 
+  /// One at a time: a row ticked while the last tick was still being read once took that tick off again.
   func read() async {
+    let last = reading
+    let now = Task {
+      await last?.value
+      await readNow()
+    }
+    reading = now
+    await now.value
+  }
+
+  private func readNow() async {
     guard let asked = page.page?.asked else { return }
     do {
       var next: Rules.BulkWanted
