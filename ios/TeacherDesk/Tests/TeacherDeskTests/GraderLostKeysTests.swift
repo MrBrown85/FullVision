@@ -52,7 +52,7 @@ extension GraderTests {
   // open, as the teacher left it.
   @Test(
     "Back from Settings, a score begun in the Gradebook is as it was left, takes the next key, and is saved once",
-    arguments: [OtherWindow.Kind.open, .cancelled])
+    arguments: [OtherWindow.Kind.open, .closed])
   func comesBackToTheGrid(_ kind: OtherWindow.Kind) async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -82,11 +82,11 @@ extension GraderTests {
   }
 }
 
-/// Settings with its Change Name, or a window with Report a Problem, come to from the Grader and typed in.
+/// Settings with its name being changed, or a window with Report a Problem, come to from the Grader and typed in.
 @MainActor
 final class OtherWindow {
-  /// How it is as the teacher goes back: Change Name still open, or cancelled, or Report a Problem still open.
-  enum Kind: CaseIterable { case open, cancelled, report }
+  /// How it is as the teacher goes back: Settings still open, or closed, or Report a Problem still open.
+  enum Kind: CaseIterable { case open, closed, report }
 
   private let kind: Kind
   private let spoken: SpokenWindow
@@ -100,44 +100,46 @@ final class OtherWindow {
     let desk = try await OneMac().signedIn()
     let spoken = kind == .report ? SpokenWindow(DeskWindow(desk: desk)) : SpokenWindow(DeskSettings(desk: desk))
     self.spoken = spoken
+    TypingTurn.share(with: spoken.window)
     left.gives(spoken.window)
-    if kind == .report {
-      desk.isReporting = true
-    } else {
-      try await until { spoken.canPress("Change Name…") }
-      try spoken.press("Change Name…")
-    }
+    if kind == .report { desk.isReporting = true }
+    let front = { kind == .report ? spoken.window.over : spoken.window }
     let found = { () -> NSView? in
-      let page = spoken.window.over?.contentView
+      let page = front()?.contentView
       return page?.all(NSTextField.self).first(where: \.isEditable)
         ?? page?.all(NSTextView.self).first(where: \.isEditable)
     }
     try await until { found() != nil }
-    sheet = try #require(spoken.window.over)
+    sheet = try #require(front())
     box = try #require(found())
-    spoken.window.gives(sheet)
-    sheet.makeFirstResponder(box)
+    if kind == .report { spoken.window.gives(sheet) }
+    #expect(sheet.makeFirstResponder(box))
     let event = NSEvent.keyEvent(
       with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
       windowNumber: sheet.windowNumber, context: nil, characters: "Z", charactersIgnoringModifiers: "Z",
       isARepeat: false, keyCode: 6)
     NSApplication.shared.sendEvent(try #require(event))
-    try await until { self.words.contains("Z") }
+    try await until(tries: 150) { self.words.contains("Z") }
     typed = words
   }
 
+  /// Closing Settings lets go of what was typed there.
+  private var isClosed = false
+
   var words: String {
+    if isClosed { return typed }
     if let text = box as? NSTextView { return text.string }
     let field = box as? NSTextField
     return field?.currentEditor()?.string ?? field?.stringValue ?? ""
   }
 
   func goBack(to window: NSWindow) async throws {
-    guard kind == .cancelled else { return sheet.gives(window) }
-    try spoken.press("Cancel")
-    try await until { self.spoken.window.over == nil }
-    sheet.gives(spoken.window)
-    spoken.window.gives(window)
+    if kind == .closed {
+      #expect(words == typed)
+      isClosed = true
+      sheet.orderOut(nil)
+    }
+    sheet.gives(window)
   }
 
   func close() { spoken.close() }

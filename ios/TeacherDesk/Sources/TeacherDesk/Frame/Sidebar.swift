@@ -55,15 +55,32 @@ struct Sidebar: View {
     }
   }
 
+  /// Which row of a list the mouse is on, if a click is what the app is hearing.
+  private static var rowPressed: Int? {
+    guard let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type) else { return nil }
+    var view = event.window?.contentView?.hitTest(event.locationInWindow)
+    while let at = view, !(at is NSTableView) { view = at.superview }
+    guard let table = view as? NSTableView else { return nil }
+    return table.row(at: table.convert(event.locationInWindow, from: nil))
+  }
+
   @ViewBuilder private var names: some View {
     if let observations, desk.place == .page(.observations) {
+      let rows = roster.found(typed).filter { observations.isListed($0.student.id) }
       List(
-        roster.found(typed).filter { observations.isListed($0.student.id) },
+        rows,
         selection: Binding {
           Set(observations.filters.students)
         } set: {
           let held = NSApp.currentEvent?.modifierFlags ?? []
-          observations.pick($0, isAdding: held.contains(.command) || held.contains(.shift))
+          // ⇧ adds the one pressed or takes them off, as on the web, and not all those between.
+          if held.contains(.shift), let row = Self.rowPressed, rows.indices.contains(row) {
+            var picked = Set(observations.filters.students)
+            picked.formSymmetricDifference([rows[row].student.id])
+            observations.pick(picked, isAdding: true)
+          } else {
+            observations.pick($0, isAdding: held.contains(.command) || held.contains(.shift))
+          }
         }
       ) {
         StudentRow(

@@ -79,10 +79,15 @@ struct CoursePicker: View {
         }
         if now?.groups.isEmpty == true, !grade.isEmpty { Hint(Labels.noCourse) }
         ForEach(now?.groups ?? [], id: \.subject) { group in
-          if !group.subject.isEmpty {
-            Text(group.subject).fontWeight(.semibold).accessibilityAddTraits(.isHeader)
+          VStack(alignment: .leading, spacing: 6) {
+            if !group.subject.isEmpty {
+              Text(group.subject)
+                .font(.system(size: Look.textSm, weight: .semibold))
+                .foregroundStyle(Look.text2)
+                .accessibilityAddTraits(.isHeader)
+            }
+            ForEach(group.courses, id: \.key) { course($0) }
           }
-          ForEach(group.courses, id: \.key) { course($0) }
         }
       } else {
         Text(now?.state == .failed ? Labels.noCurriculum : Labels.loadingCurriculum)
@@ -98,19 +103,43 @@ struct CoursePicker: View {
   }
 
   private func course(_ course: Rules.CourseLine) -> some View {
+    let isOn = picked.contains(course.key)
+    return CourseRow(name: course.name, says: course.counts, isOn: isOn) {
+      if isOn { picked.removeAll { $0 == course.key } } else { picked.append(course.key) }
+    }
+  }
+}
+
+/// A course to tick: its own row, in blue once it is (CoursePicker.module.css).
+struct CourseRow: View {
+  let name: String
+  let says: String
+  let isOn: Bool
+  let press: () -> Void
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
     Toggle(
       isOn: Binding {
-        picked.contains(course.key)
-      } set: {
-        if $0 { picked.append(course.key) } else { picked.removeAll { $0 == course.key } }
+        isOn
+      } set: { _ in
+        press()
       }
     ) {
-      HStack(spacing: Look.space2) {
-        Text(course.name).bold()
-        Hint(course.counts)
+      HStack(spacing: Look.space3) {
+        Text(name).font(.system(size: Look.textBase, weight: .semibold))
+        Spacer(minLength: 0)
+        Hint(says)
       }
+      .padding(.leading, Look.space1)
+      .frame(maxWidth: .infinity)
+      .contentShape(.rect)
     }
     .toggleStyle(.houseTick)
+    .padding(.horizontal, 14)
+    .padding(.vertical, 10)
+    .background(isOn ? Look.activeLight : Look.surface, in: shape)
+    .overlay { shape.strokeBorder(isOn ? Look.active : Look.border) }
   }
 }
 

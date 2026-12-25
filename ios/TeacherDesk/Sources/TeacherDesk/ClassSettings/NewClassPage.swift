@@ -40,8 +40,11 @@ final class NewClassModel {
     let last = turn
     turn = Task {
       await last?.value
-      guard let draft, let next = try? await make(rules, draft) else { return }
-      set(next)
+      // Something else changed while this was worked out: it is done again, on what is there now, and neither is lost.
+      while let from = draft {
+        guard let next = try? await make(rules, from) else { return }
+        if draft == from { return set(next) }
+      }
     }
   }
   func set(_ next: Rules.NewClassDraft) {
@@ -97,30 +100,40 @@ struct NewClassPage: View {
     _model = State(initialValue: NewClassModel(desk, talk))
   }
 
+  /// How tall the open step is.
+  @State private var tall: CGFloat = 0
+
   var body: some View {
     VStack(spacing: 0) {
       OfflineLine()
       if let draft = model.draft, let now = model.now {
-        HStack(spacing: Look.space5) {
+        SettingsPath(here: Labels.classSettings, whose: Labels.newClassName)
+        HStack(spacing: Look.space4) {
           step(1, Labels.chooseCourses, draft.step)
           step(2, Labels.nameYourClass, draft.step)
           Spacer(minLength: 0)
         }
-        .padding([.horizontal, .top], Look.space4)
+        .padding(.horizontal, Look.space8)
+        .padding(.top, Look.space6)
         HStack(alignment: .top, spacing: Look.space4) {
           ScrollView {
             VStack(spacing: Look.space4) {
               if draft.step == 1 { courses(draft, now) } else { NameClass(model: model, draft: draft, now: now) }
             }
-            .padding(.bottom, Look.space4)
+            // Its card's shadow is not cut off.
+            .padding(.bottom, 3)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { tall = $0 }
           }
+          .frame(maxHeight: tall)
           // Each step opens at its top.
           .id(draft.step)
-          yourClass(draft, now).frame(width: 300)
+          yourClass(draft, now).frame(width: 280)
         }
-        .padding([.horizontal, .top], Look.space4)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .padding(.horizontal, Look.space8)
+        .padding(.top, Look.space4)
+        // Under what is there, and at the window's foot once that is long.
         foot(draft, now)
+        Spacer(minLength: 0)
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
@@ -131,13 +144,17 @@ struct NewClassPage: View {
   }
 
   private func step(_ number: Int, _ name: String, _ on: Int) -> some View {
-    HStack(spacing: Look.space2) {
+    let isOn = number == on
+    return HStack(spacing: Look.space2) {
       Text(number < on ? "✓" : "\(number)")
-        .fontWeight(.bold)
-        .foregroundStyle(number <= on ? Look.onFill : Look.text2)
-        .frame(width: 24, height: 24)
-        .background(number <= on ? Look.activeFill : Look.controlFill, in: .circle)
-      Text(name).fontWeight(number == on ? .semibold : .regular)
+        .font(.system(size: Look.textXs, weight: .bold))
+        .foregroundStyle(isOn ? Look.onFill : Look.text2)
+        .frame(width: 22, height: 22)
+        .background(isOn ? Look.activeFill : .clear, in: .circle)
+        .overlay { Circle().strokeBorder(isOn ? Look.activeFill : Look.text2) }
+      Text(name)
+        .font(.system(size: Look.textBase, weight: isOn ? .semibold : .medium))
+        .foregroundStyle(isOn ? Look.link : Look.text2)
     }
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(number == on ? .isSelected : [])
@@ -160,19 +177,9 @@ struct NewClassPage: View {
     return SettingsCard(title: Labels.whatDoYouTeach) {
       Hint(draft.grade.isEmpty ? Labels.pickGrade : Labels.tickEvery)
       ForEach(now.pairings, id: \.name) { pairing in
-        Toggle(
-          isOn: Binding {
-            pairing.isOn
-          } set: { _ in
-            model.change { try await $0.pressPairing($1, name: pairing.name) }
-          }
-        ) {
-          HStack(spacing: Look.space2) {
-            Text(pairing.name).bold()
-            Hint(pairing.says)
-          }
+        CourseRow(name: pairing.name, says: pairing.says, isOn: pairing.isOn) {
+          model.change { try await $0.pressPairing($1, name: pairing.name) }
         }
-        .toggleStyle(.houseTick)
       }
       CoursePicker(desk: model.desk, grade: grade, picked: picked, says: $says)
       Button(Labels.makeYourOwn) { model.change { try await $0.makeOwn($1) } }.buttonStyle(.blueWords)
@@ -183,33 +190,42 @@ struct NewClassPage: View {
   private func yourClass(_ draft: Rules.NewClassDraft, _ now: Rules.NewClassNow) -> some View {
     let name = now.name.trimmingCharacters(in: .whitespaces)
     return SettingsCard(title: Labels.yourClass) {
-      Text(name.isEmpty ? Labels.newClassName : name).font(.system(size: Look.textMd, weight: .semibold))
-      Hint(now.about)
-      ForEach(now.courses, id: \.key) { course in
-        HStack(alignment: .firstTextBaseline) {
-          VStack(alignment: .leading, spacing: 1) {
-            Text(course.name).bold()
-            Hint(course.says)
-          }
-          Spacer(minLength: 0)
-          if draft.step == 1 {
-            Button("\(Labels.takeOut) \(course.name)", systemImage: "xmark") {
-              guard var next = model.draft else { return }
-              next.courses.removeAll { $0 == course.key }
-              model.set(next)
+      VStack(alignment: .leading, spacing: 0) {
+        Text(name.isEmpty ? Labels.newClassName : name).font(.system(size: Look.textBase, weight: .bold))
+        Hint(now.about)
+        ForEach(now.courses, id: \.key) { course in
+          HStack(alignment: .firstTextBaseline) {
+            VStack(alignment: .leading, spacing: 1) {
+              Text(course.name).bold()
+              Hint(course.says)
             }
-            .labelStyle(.iconOnly).buttonStyle(.quiet)
+            Spacer(minLength: 0)
+            if draft.step == 1 {
+              Button("\(Labels.takeOut) \(course.name)", systemImage: "xmark") {
+                guard var next = model.draft else { return }
+                next.courses.removeAll { $0 == course.key }
+                model.set(next)
+              }
+              .labelStyle(.iconOnly).buttonStyle(.quiet)
+            }
           }
+          .padding(.vertical, Look.space2)
+          .overlay(alignment: .top) { Look.dividerSubtle.frame(height: 1) }
         }
       }
+      .frame(maxWidth: .infinity, minHeight: 126, alignment: .topLeading)
+      .padding(Look.space3)
+      // The thick frame of a small screen.
+      .padding(12)
+      .overlay { RoundedRectangle(cornerRadius: Look.radiusXl).strokeBorder(Look.bgSecondary, lineWidth: 12) }
       if !now.shares.isEmpty { Hint(now.shares) }
     }
   }
 
   private func foot(_ draft: Rules.NewClassDraft, _ now: Rules.NewClassNow) -> some View {
     HStack(spacing: Look.space2) {
-      Spacer(minLength: 0)
       Button(Labels.cancel) { Task { await model.cancel() } }
+      Spacer(minLength: 0)
       if draft.step == 1 {
         Button(Labels.next) { go(2) }.buttonStyle(.main).disabled(draft.courses.isEmpty)
       } else {
@@ -219,9 +235,12 @@ struct NewClassPage: View {
           .disabled(model.isMaking || !now.canCreate)
       }
     }
-    .padding(Look.space3)
-    .background(Look.surface)
-    .overlay(alignment: .top) { Divider() }
+    .padding(.vertical, Look.space3)
+    .padding(.horizontal, Look.space4)
+    .background(Look.surface, in: .rect(cornerRadius: Look.radius))
+    .shadow(color: .black.opacity(0.08), radius: 6, y: 4)
+    .padding(.horizontal, Look.space8)
+    .padding(.vertical, Look.space4)
   }
 
   private func go(_ step: Int) {

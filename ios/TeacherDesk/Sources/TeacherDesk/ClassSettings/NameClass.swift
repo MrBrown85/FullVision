@@ -32,6 +32,11 @@ struct NameClass: View {
     }
   }
 
+  private var grade: String {
+    let draft = model.draft ?? draft
+    return draft.typedGrade.isEmpty ? draft.grade : draft.typedGrade
+  }
+
   private var details: some View {
     SettingsCard(title: Labels.nameYourClass) {
       TextField(
@@ -64,10 +69,11 @@ struct NameClass: View {
         Text(Labels.gradeLevel).fontWeight(.medium)
         TextField(
           Labels.gradeLevel,
+          // Read as it is asked for: with the grade as last drawn, Return right behind a figure put the old one back.
           text: Binding {
-            now.grade
+            grade
           } set: { typed in
-            guard var next = model.draft, typed != now.grade else { return }
+            guard var next = model.draft, typed != grade else { return }
             next.typedGrade = typed
             if typed.isEmpty { next.grade = "" }
             model.set(next)

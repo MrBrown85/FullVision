@@ -7,6 +7,7 @@ private typealias Labels = Rules.ObservationsLabels
 struct CardFollowUps: View {
   let card: Rules.NoteCard
   let acts: NoteActs
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     let shown = card.followUps
@@ -15,7 +16,11 @@ struct CardFollowUps: View {
       HStack(spacing: 10) {
         if !shown.summary.isEmpty {
           HStack(spacing: 5) {
-            Image(systemName: isOpen ? "chevron.down" : "chevron.right").imageScale(.small).frame(width: 10)
+            Image(systemName: "chevron.down")
+              .imageScale(.small)
+              .rotationEffect(.degrees(isOpen ? 0 : -90))
+              .animation(isStill ? nil : .easeOut(duration: Look.durationNormal), value: isOpen)
+              .frame(width: 10)
             Text(shown.summary).monospacedDigit()
           }
           .font(.system(size: Look.textSm))
@@ -28,6 +33,7 @@ struct CardFollowUps: View {
       }
       if isOpen, !shown.list.isEmpty {
         FollowUpList(list: shown.list, isCovered: acts.isCovered(card)) { acts.followUp(card, $0) }
+          .modifier(Unfolds())
       }
     }
     .padding(.top, Look.space2)
@@ -80,9 +86,9 @@ private struct FollowUpList: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       ForEach(list) { one in
-        Button {
+        FollowUpLine {
           open(one.id)
-        } label: {
+        } inside: {
           HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
             Text(one.day).monospacedDigit().foregroundStyle(Look.text3).frame(minWidth: 46, alignment: .leading)
             if !one.name.isEmpty {
@@ -100,9 +106,7 @@ private struct FollowUpList: View {
           .multilineTextAlignment(.leading)
           .padding(.horizontal, 6)
           .padding(.vertical, Look.space1)
-          .contentShape(.rect)
         }
-        .buttonStyle(.bare)
       }
     }
     .padding(.leading, Look.space3)
@@ -110,5 +114,22 @@ private struct FollowUpList: View {
     .padding(.leading, Look.space1)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.followUps)
+  }
+}
+
+/// Tinted under the pointer.
+private struct FollowUpLine<Inside: View>: View {
+  let press: () -> Void
+  @ViewBuilder let inside: Inside
+  @State private var isOver = false
+
+  var body: some View {
+    Button(action: press) {
+      inside
+        .background(isOver ? Look.overlayHover : .clear, in: .rect(cornerRadius: Look.radiusXs))
+        .contentShape(.rect)
+    }
+    .buttonStyle(.bare)
+    .onHover { isOver = $0 }
   }
 }

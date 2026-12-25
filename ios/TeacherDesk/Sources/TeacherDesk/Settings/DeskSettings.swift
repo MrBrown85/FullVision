@@ -1,68 +1,61 @@
 import SwiftUI
 import TeacherKit
 
-/// The app's Settings window (⌘,): the teacher's own name, email and password, each changed in a sheet of its own. The
-/// words round them are the web's Settings page's (features/settings/web/).
+/// The app's Settings window (⌘,): the teacher's own name, email and password, a card each with its form open, as the web's
+/// Settings page has them (features/settings/web/).
 public struct DeskSettings: View {
   @Environment(\.scenePhase) private var scenePhase
   private let desk: Desk
   @State private var account: Door.Account?
-  @State private var changing: AccountChange?
-  /// The change made last, and what came of it.
-  @State private var done: AccountChange?
 
   public init(desk: Desk) { self.desk = desk }
 
   public var body: some View {
-    Form {
+    Group {
       if let account {
-        Section {
-          row(.name, account.name)
-          row(.email, account.email, waiting: account)
-          row(.password, "")
+        ScrollView {
+          cards(account).padding(
+            EdgeInsets(top: Look.space6, leading: Look.space4, bottom: Look.space10, trailing: Look.space4))
         }
-        Section { PasswordLink(steps: SignInSteps(desk, email: account.email)).id(account.email) }
-        Section {
-          Text(
-            """
-            To delete your account, write to [colin.brown04@gmail.com](mailto:colin.brown04@gmail.com). \
-            The [Privacy Policy](https://fullvision.ca/privacy.html) says what happens then.
-            """)
-        }
+        .frame(minHeight: 420, idealHeight: 700, maxHeight: .infinity)
       } else {
         Text(
           "A signed-in teacher changes their name, email and password here."
-            + (desk.isDemo ? " Demo Mode has no account, so there is nothing to change." : ""))
+            + (desk.isDemo ? " Demo Mode has no account, so there is nothing to change." : "")
+        )
+        .font(.system(size: Look.textBase))
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(Look.space6)
+        .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
-    .formStyle(.grouped)
-    .frame(width: 500)
-    .fixedSize(horizontal: false, vertical: true)
-    .deskLook()
+    .frame(width: 520)
+    .foregroundStyle(Look.text)
+    .background(Look.bg)
     .task(id: desk.version) { account = try? await desk.door.readAccount() }
-    .sheet(item: $changing) { change in
-      ChangeSheet(change: change, desk: desk) { done = change }
-    }
     .onChange(of: scenePhase) { _, now in
       if now == .active { Task { await desk.lookForNewEmail() } }
     }
   }
 
-  private func row(_ what: Rules.Changing, _ value: String, waiting: Door.Account? = nil) -> some View {
-    LabeledContent {
-      Text(value).textSelection(.enabled)
-      Button("Change…") { changing = AccountChange(what, for: account) }
-        .accessibilityLabel("Change \(what.title)…")
-    } label: {
-      Text(what.title)
-      if let waiting, !waiting.newEmail.isEmpty {
+  private func cards(_ account: Door.Account) -> some View {
+    VStack(alignment: .leading, spacing: Look.space4) {
+      ChangeForm(desk: desk, change: AccountChange(.name, for: account))
+      // A new email, once its link is opened, starts these again.
+      Group {
+        ChangeForm(desk: desk, waiting: account.newEmail, change: AccountChange(.email, for: account))
+        ChangeForm(desk: desk, change: AccountChange(.password, for: account))
+        PasswordLink(steps: SignInSteps(desk, email: account.email))
+      }
+      .id(account.email)
+      SettingsPart {
         Text(
           """
-          Waiting for you to open the link sent to \(waiting.newEmail). If \(waiting.email) gets a link too, \
-          open both. Changing your password cancels this.
-          """)
-      } else if let done, done.what == what {
-        Text(done.said?.news ?? "")
+          To delete your account, write to [colin.brown04@gmail.com](mailto:colin.brown04@gmail.com). \
+          The [Privacy Policy](https://fullvision.ca/privacy.html) says what happens then.
+          """
+        )
+        .tint(Look.link)
       }
     }
   }
@@ -73,15 +66,13 @@ private struct PasswordLink: View {
   @State var steps: SignInSteps
 
   var body: some View {
-    LabeledContent {
+    SettingsPart {
+      Text("Do you sign in with Google, or have you forgotten your password? We’ll email you a link to choose one.")
+      AccountSaid(problem: steps.problem ?? "", news: steps.problem == nil ? steps.news ?? "" : "")
       Button("Email Me a Link") { Task { await steps.sendResetLink() } }.disabled(steps.isBusy)
-    } label: {
-      Text("No Password?")
-      Text("If you sign in with Google, or have forgotten your password, we’ll email you a link to choose one.")
-      if let words = steps.problem ?? steps.news {
-        Text(words).foregroundStyle(steps.problem == nil ? Look.score3Text : Look.danger)
-      }
     }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel("No Password")
     .spoken(steps.problem ?? steps.news)
   }
 }

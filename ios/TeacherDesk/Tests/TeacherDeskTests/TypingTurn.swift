@@ -5,15 +5,20 @@ import AppKit
 @MainActor
 enum TypingTurn {
   private static weak var window: NSWindow?
+  /// Another window of the test whose turn it is.
+  private static weak var second: NSWindow?
 
   static func take(_ own: NSWindow) async throws {
     while !isFree(for: own) { try await Task.sleep(for: .milliseconds(20)) }
     window = own
   }
 
-  static func end(_ own: NSWindow) { if window === own { window = nil } }
+  /// A test that types in two windows has one turn for both.
+  static func share(with other: NSWindow) { second = other }
 
-  static func isFree(for own: NSWindow) -> Bool { window == nil || window === own }
+  static func end(_ own: NSWindow) { if window === own { (window, second) = (nil, nil) } }
+
+  static func isFree(for own: NSWindow) -> Bool { window == nil || window === own || second === own }
 }
 
 /// A test's window. It gives a text box the keyboard when no other test is typing.

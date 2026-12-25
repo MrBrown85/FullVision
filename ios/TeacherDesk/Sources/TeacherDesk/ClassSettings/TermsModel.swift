@@ -34,6 +34,12 @@ final class TermsModel {
     desk.classSettings.terms[classId]?.picked = ""
   }
 
+  /// Kept through the other tabs and classes, and asked about before the app quits.
+  private func keep(_ draft: Rules.TermsDraft?) {
+    desk.classSettings.terms[classId] = draft
+    desk.keepTerms()
+  }
+
   private var rules: Rules { desk.door.rules }
   var asked: Asked { Asked(version: desk.version, draft: draft) }
 
@@ -59,7 +65,7 @@ final class TermsModel {
       await last?.value
       guard let draft, let next = try? await make(rules, draft) else { return }
       self.draft = next
-      desk.classSettings.terms[classId] = next
+      keep(next)
       said = []
     }
   }
@@ -74,7 +80,7 @@ final class TermsModel {
   }
 
   func cancel() {
-    desk.classSettings.terms[classId] = nil
+    keep(nil)
     Task { if let from, let fresh = try? await rules.startTerms(from) { (draft, said) = (fresh, []) } }
   }
 
@@ -99,7 +105,7 @@ final class TermsModel {
     guard let answer = try? await desk.door.saveTerms(plan) else { return }
     if let again = answer.askAgain { return await askThenSave(again) }
     if answer.saved.contains(classId) {
-      desk.classSettings.terms[classId] = nil
+      keep(nil)
       if let now = try? await rules.readTermsFrom(classId), let fresh = try? await rules.startTerms(now) {
         (from, draft) = (now, fresh)
       }

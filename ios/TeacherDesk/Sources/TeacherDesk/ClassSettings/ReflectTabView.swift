@@ -31,7 +31,7 @@ struct ReflectTabView: View {
           Text(Labels.loading)
         }
       }
-      .frame(maxWidth: 1000, alignment: .leading)
+      .frame(maxWidth: 900, alignment: .leading)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.bottom, Look.space5)
     }
@@ -51,26 +51,50 @@ private struct ReflectCardPart: View {
 
   var body: some View {
     let isOn = card.isOn || model.turning.contains(card.key)
-    SettingsCard(title: card.title) {
-      Toggle(
-        card.title,
-        isOn: Binding {
-          isOn
-        } set: { isOn in
-          Task { await model.turn(card, on: isOn) }
+    let shape = RoundedRectangle(cornerRadius: Look.radiusXl)
+    VStack(alignment: .leading, spacing: Look.space4) {
+      HStack(spacing: Look.space3) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(card.title)
+            .font(.system(size: Look.textMd, weight: .semibold))
+            .foregroundStyle(isOn ? Look.text : Look.text2)
+            .accessibilityAddTraits(.isHeader)
+          if card.needsGrade { grade }
+          let about = [card.about, isOn ? "" : Labels.notSeen].filter { !$0.isEmpty }.joined(separator: " · ")
+          if !about.isEmpty { Hint(about) }
+          if card.isClosed { Hint(card.stateWords) }
         }
-      )
-      .toggleStyle(.houseSwitch).labelsHidden()
-      .disabled(!card.canTurn || model.turning.contains(card.key))
-    } inside: {
-      if card.needsGrade { grade }
-      let about = [card.about, isOn ? "" : Labels.notSeen].filter { !$0.isEmpty }.joined(separator: " · ")
-      if !about.isEmpty { Hint(about) }
-      if card.isClosed { Hint(card.stateWords) }
+        Spacer(minLength: 0)
+        Segments(
+          card.title,
+          selection: Binding {
+            isOn
+          } set: { isOn in
+            guard isOn != card.isOn else { return }
+            Task { await model.turn(card, on: isOn) }
+          }
+        ) {
+          Text(Labels.off).tag(false)
+          Text(Labels.on).tag(true)
+        }
+        .labelsHidden()
+        .fixedSize()
+        .disabled(!card.canTurn || model.turning.contains(card.key))
+      }
       if card.isOn { whileOn } else if card.isOwn || card.hasAnswers { whileOff }
       if let said = model.said[card.key] { Notice { Text(said) } }
     }
-    .opacity(isOn ? 1 : 0.85)
+    .font(.system(size: Look.textBase))
+    .padding(EdgeInsets(top: Look.space5, leading: Look.space6, bottom: Look.space6, trailing: Look.space6))
+    .frame(maxWidth: .infinity, alignment: .leading)
+    // One that is off is greyed, with an edge in place of its shadow.
+    .background {
+      if isOn {
+        Color.clear.modifier(Paper(radius: Look.radiusXl))
+      } else {
+        shape.fill(Look.bgSecondary).strokeBorder(Look.border)
+      }
+    }
   }
 
   private var grade: some View {
@@ -90,13 +114,19 @@ private struct ReflectCardPart: View {
   }
 
   @ViewBuilder private var whileOn: some View {
-    HStack(alignment: .top, spacing: Look.space6) {
+    HStack(alignment: .top, spacing: Look.space4) {
       fact(Labels.status, card.stateWords, card.untilWords)
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: Look.space1) {
         Hint(Labels.answered)
         Text(card.answered).bold()
-        ProgressView(value: card.share).frame(width: 140).accessibilityHidden(true)
+        GeometryReader { room in
+          Look.dividerSubtle.overlay(alignment: .leading) { Look.active.frame(width: room.size.width * card.share) }
+        }
+        .frame(height: 6)
+        .clipShape(.rect(cornerRadius: 3))
+        .accessibilityHidden(true)
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       fact(Labels.notAnswered, card.notAnswered, "")
     }
     Wrapping(across: Look.space2, down: Look.space2) {
@@ -117,11 +147,12 @@ private struct ReflectCardPart: View {
   }
 
   private func fact(_ name: String, _ words: String, _ more: String) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: Look.space1) {
       Hint(name)
       Text(words).bold()
       if !more.isEmpty { Text(more) }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   /// What students wrote can still be read, and a teacher's own still changed.

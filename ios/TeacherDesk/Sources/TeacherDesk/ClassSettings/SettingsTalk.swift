@@ -96,8 +96,8 @@ struct SettingsCard<Beside: View, Inside: View>: View {
   @ViewBuilder let inside: Inside
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
-      HStack(spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: Look.space4) {
+      HStack(spacing: Look.space3) {
         Text(title).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
         Spacer(minLength: 0)
         beside
@@ -105,9 +105,8 @@ struct SettingsCard<Beside: View, Inside: View>: View {
       inside
     }
     .font(.system(size: Look.textBase))
-    .padding(Look.space4)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .modifier(Paper())
+    .modifier(CardLook())
   }
 }
 
