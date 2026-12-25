@@ -200,6 +200,13 @@ export async function lookForWork(classId: ClassId): Promise<void> {
   await lookOnce(classId, false);
 }
 
+/** Asks for work sent since what is here: the data layer lets one through every 30 seconds. What has not come at all is
+ * `lookForWork`'s. */
+export async function lookForNewWork(classId: ClassId): Promise<void> {
+  const load = loads.get(classId);
+  if (load && load !== 'reading' && load !== 'failed') await refreshStudentWork(classId);
+}
+
 // Send Work and the Student Page can be turned on elsewhere, or in Class Settings.
 onChange(({ data }) => {
   if (!data || isLocked()) return;

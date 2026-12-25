@@ -97,14 +97,13 @@ export function StudentList({ writing, at, onClose }: Props) {
   );
 }
 
-export function TagList({ writing, at, onClose }: Place & { readonly writing: Omit<Noted, 'set'> }) {
-  const { groups, note, toggleTag, makeTag } = writing;
-  const lines = groups.map(({ name, tags }) => ({
+const tagLines = (groups: Noted['groups'], chosen: Noted['note']['tagIds']) =>
+  groups.map(({ name, tags }) => ({
     name,
     lines: tags.map(({ id, name: seek, colour }) => ({
       id,
       seek,
-      isChosen: note.tagIds.includes(id),
+      isChosen: chosen.includes(id),
       look: (
         <>
           <Dot colour={colour} />
@@ -113,6 +112,18 @@ export function TagList({ writing, at, onClose }: Place & { readonly writing: Om
       ),
     })),
   }));
+
+export function TagList({
+  writing,
+  at,
+  onClose,
+  staysOpen = false,
+}: Place & {
+  readonly writing: Omit<Noted, 'set'>;
+  /** For several, one press each. Without it, only Shift or Space keeps the list open. */
+  readonly staysOpen?: boolean;
+}) {
+  const { groups, note, toggleTag, makeTag } = writing;
   return (
     <PickList
       label={LABELS.tags}
@@ -120,7 +131,7 @@ export function TagList({ writing, at, onClose }: Place & { readonly writing: Om
       width={280}
       search="Search tags…"
       fold={folded}
-      groups={lines}
+      groups={tagLines(groups, note.tagIds)}
       hasTicks
       isMany
       foot={
@@ -134,7 +145,7 @@ export function TagList({ writing, at, onClose }: Place & { readonly writing: Om
       }
       onPick={({ id, isChosen }, keepsOpen) => {
         toggleTag(id);
-        if (!isChosen && !keepsOpen) onClose('note');
+        if (!isChosen && !keepsOpen && !staysOpen) onClose('note');
       }}
       onClose={closing(onClose)}
     />

@@ -1,6 +1,7 @@
 // A card's ⋯ menu: what it offers for a piece of work, in groups. The order and the words are today's
 // (teacher/assign-grader-queue.ts), but for Move Up, Move Down and Move To… (Colin, 2026-12-23, Assignments 2).
 import type { Scoring } from '../../../data-api/assessments.ts';
+import { readReceivers } from '../../../data-api/addWork.ts';
 import { readBlocks, readGivenTo, readRowLines } from '../../../data-api/blocks.ts';
 import { kept } from '../../../data-api/changes.ts';
 import { readAssignments } from '../../../data-api/classAssignments.ts';
@@ -145,7 +146,7 @@ export function menuOf(classId: ClassId, assessmentId: AssessmentId, asked: Work
       line('print', printName(scoring)),
       ...(!isDraft && readPageSwitches(classId).isOn ? [line('viewAs', LABELS.viewAsStudent)] : []),
       ...(isDraft ? [] : togetherLines(classId, assessmentId, isOne)),
-      ...(!isDraft && !isOne && scoring !== 'dibels' ? [line('addWork', LABELS.addWork)] : []),
+      ...(!isDraft && !isOne && readReceivers(classId, assessmentId)?.length ? [line('addWork', LABELS.addWork)] : []),
     ],
     rubricLines(marking, isByCompetency, !isSplit(classId, assessmentId)),
     mayFill

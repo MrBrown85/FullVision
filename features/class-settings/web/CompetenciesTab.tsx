@@ -105,7 +105,7 @@ function Bar(props: BarProps) {
   };
   return (
     <div className={parts['between']}>
-      <p className={parts['hint']}>{hasAny && LABELS.dragHint}</p>
+      <p className={parts['hint']}>{hasAny ? LABELS.dragHint : LABELS.noneHint}</p>
       <div className={parts['row']}>
         {hasAny && (
           <button type="button" className={parts['outline']} onClick={() => onDo('select')}>
@@ -136,6 +136,7 @@ function ImportExport({ of, ask, editor: { map }, onDo }: BarProps) {
   };
   const exports = {
     name: LABELS.exportCompetencies,
+    note: LABELS.exportNote,
     onChoose: () => saveFile(competencyFile(of.name, map), 'text/csv'),
   };
   return (
@@ -144,7 +145,7 @@ function ImportExport({ of, ask, editor: { map }, onDo }: BarProps) {
         label={LABELS.importExport}
         actions={[
           ...(hasAny ? [exports] : []),
-          { name: LABELS.importCompetencies, onChoose: () => file.current?.click() },
+          { name: LABELS.importCompetencies, note: LABELS.importNote, onChoose: () => file.current?.click() },
         ]}
       >
         {LABELS.importExport} <Icon name="chevron" />
