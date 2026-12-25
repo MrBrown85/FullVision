@@ -2,7 +2,7 @@
   "proofs": {
     "a score given offline on a criterion just added lands on it, with a later change of the rubric waiting too (U5)": {
       "checklist": "assignments-parity U5",
-      "commit": "f97653de7",
+      "commit": "d8d3f6205",
       "config": "playwright.saves.config.js",
       "date": "2026-12-24",
       "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 1; -     \"Added Later\",; -     \"Added Later\": 3,; -     \"Method\": 2,; +     \"Method\": 3,; - Timeout 30000ms exceeded while waiting on the predicate",
@@ -15,26 +15,44 @@
       "runner": "playwright",
       "source": "shared/rubric-rows-as-sent.ts",
       "sourceHash": "c95b6ab25e69e910",
-      "testHash": "4ee67fb7f453a0fd",
+      "testHash": "9854c4972160c3b3",
       "why": "A score given offline would land on another criterion, over its own score"
     },
     "a tick given offline on a checkbox just added lands on it, with a later change of the boxes waiting too (U6)": {
       "checklist": "assignments-parity U6",
-      "commit": "f97653de7",
+      "commit": "d8d3f6205",
       "config": "playwright.saves.config.js",
       "date": "2026-12-24",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 1; + Received  + 3; -   Array [],; +   Array [; +     \"Added\",; +   ],; - Timeout 30000ms exceeded while waiting on the predicate",
       "fault": {
         "find": "? null : pair.checks[i]",
         "replace": "? null : pair.checks[0]"
       },
       "line": 104,
-      "reason": "the test stayed green",
-      "result": "not proved",
+      "result": "proved",
       "runner": "playwright",
       "source": "shared/rubric-rows-as-sent.ts",
       "sourceHash": "c95b6ab25e69e910",
-      "testHash": "4ee67fb7f453a0fd",
+      "testHash": "9854c4972160c3b3",
       "why": "A tick given offline would land on another checkbox"
+    },
+    "removing a scored criterion takes it off the rubric with its scores (Q20 U1)": {
+      "checklist": "assignments-parity Q20",
+      "commit": "d8d3f6205",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-24",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 0; + Received  + 2; +     \"Method\",; +     \"Method\": 2,; - Timeout 15000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "if (target.closest('[role=\"alertdialog\"]')) return;",
+        "replace": ""
+      },
+      "line": 15,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/new-assessment/web/rubric/Over.tsx",
+      "sourceHash": "b20be10621bbbf9d",
+      "testHash": "9854c4972160c3b3",
+      "why": "A teacher could not remove a criterion that has scores with the mouse"
     }
   },
   "test": "e2e-saves/rubrics.spec.js"
