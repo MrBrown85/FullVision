@@ -168,6 +168,7 @@ private struct SmallPicture: View {
 
   var body: some View {
     Text(one.initials).font(.system(size: 9, weight: .bold)).foregroundStyle(Look.onFill)
+      .lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 1)
       .frame(width: 18, height: 18)
       .background(isOut ? Look.border2 : Look.colour(one.colour), in: .circle)
       .accessibilityHidden(true)
