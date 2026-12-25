@@ -9,8 +9,6 @@ struct PieceName: View {
   let count: Int
   let model: AddWorkModel
   let at: FocusState<PieceFocus?>.Binding
-  let keys: KeysOnTheWay
-  let go: (Int) -> Void
   let next: (Int) -> Void
   /// The first of its pages and buttons, which ↓ goes to.
   let first: String?
@@ -129,26 +127,24 @@ struct PieceName: View {
     let isThere = (0..<count).contains(other)
     if isTyping {
       let letters = typed
-      keys.leave()
       Task {
         _ = try? await rules.nameKeyed(.tab, at: piece.at, letters: letters, lit: 0, isPicked: false)
         await model.read()
         letGo()
-        if isThere { go(other) } else { next(place) }
+        if isThere { at.wrappedValue = .name(other) } else { next(place) }
       }
       return .handled
     }
     guard isThere else { return .ignored }
-    go(other)
+    at.wrappedValue = .name(other)
     return .handled
   }
 
   private func took(goesOn: Bool = false, _ take: @escaping (Rules) async throws -> Rules.NameTaken) {
-    keys.leave()
     Task {
       let isTaken = (try? await take(rules))?.isTaken == true
       await model.read()
-      guard isTaken || goesOn else { return keys.stay() }
+      guard isTaken || goesOn else { return }
       letGo()
       next(place)
     }

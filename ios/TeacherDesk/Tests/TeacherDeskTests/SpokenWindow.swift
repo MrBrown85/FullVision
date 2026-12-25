@@ -82,18 +82,6 @@ final class SpokenWindow {
     if held.isEmpty { front.sendEvent(event) } else { _ = front.performKeyEquivalent(with: event) }
   }
 
-  /// Keys through the app itself, as a keyboard's come, with this many milliseconds between them.
-  func typeFast(_ words: String, every gap: Int) async throws {
-    for key in words.map(String.init) {
-      let event = NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: front.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
-        isARepeat: false, keyCode: key == "\r" ? 36 : key == "\t" ? 48 : 0)
-      NSApplication.shared.sendEvent(try #require(event))
-      if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
-    }
-  }
-
   /// The account menu, at the end of the toolbar. SwiftUI writes its lines as it opens.
   func accountMenu() async throws -> NSMenu {
     var button: NSPopUpButton?

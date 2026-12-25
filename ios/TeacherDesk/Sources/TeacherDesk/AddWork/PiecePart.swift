@@ -15,9 +15,6 @@ struct Pieces: View {
   let split: Rules.SplitShown
   let model: AddWorkModel
   @FocusState private var at: PieceFocus?
-  @State private var keys = KeysOnTheWay()
-  /// The piece the keyboard is going to. Only those near the window are drawn, and it can't go to one that isn't.
-  @State private var wanted: Int?
 
   private static let shape = [GridItem(.adaptive(minimum: 340), spacing: Look.space4, alignment: .top)]
 
@@ -39,9 +36,7 @@ struct Pieces: View {
         }
         LazyVGrid(columns: Self.shape, alignment: .leading, spacing: Look.space4) {
           ForEach(split.page.pieces, id: \.at) { piece in
-            PiecePart(
-              piece: piece, split: split, looks: looks, model: model, at: $at, keys: keys, go: { go(to: $0) },
-              next: next)
+            PiecePart(piece: piece, split: split, looks: looks, model: model, at: $at, next: next)
           }
         }
         .padding(Look.space4)
@@ -49,11 +44,8 @@ struct Pieces: View {
       .onChange(of: at) { _, now in
         if case .name(let place) = now { scroll.scrollTo(Double(place)) }
       }
-      .onChange(of: wanted) { _, now in if let now { scroll.scrollTo(Double(now)) } }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background(WindowFound { keys.window = $0 })
-    .onDisappear { keys.stay() }
     .onAppear { at = split.page.pieces.first { $0.studentId == nil }.map { .name(Int($0.at)) } }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.pieces)
@@ -61,22 +53,11 @@ struct Pieces: View {
 
   private func look(_ sheet: Rules.SheetLook) -> String { sheet.thumb }
 
-  private func go(to piece: Int) {
-    wanted = piece
-    keys.go {
-      if at != .name(piece) { at = .name(piece) }
-    } isThere: {
-      at == .name(piece) && keys.hasMoved
-    }
-  }
-
   /// The next piece with no name after this one, or the first of them.
   private func next(_ from: Int) {
-    let pieces = (model.shown?.scan?.split ?? split).page.pieces
+    let pieces = split.page.pieces
     let order = pieces.dropFirst(from + 1) + pieces.prefix(from)
-    if let piece = order.first(where: { $0.studentId == nil }) { return go(to: Int(piece.at)) }
-    keys.stay()
-    at = nil
+    at = order.first { $0.studentId == nil }.map { .name(Int($0.at)) }
   }
 }
 
@@ -87,8 +68,6 @@ private struct PiecePart: View {
   let looks: [Int: Rules.SheetLook]
   let model: AddWorkModel
   let at: FocusState<PieceFocus?>.Binding
-  let keys: KeysOnTheWay
-  let go: (Int) -> Void
   let next: (Int) -> Void
   @State private var isOver = false
 
@@ -115,8 +94,7 @@ private struct PiecePart: View {
       }
       top
       PieceName(
-        piece: piece, count: split.page.pieces.count, model: model, at: at, keys: keys, go: go, next: next,
-        first: stops.first,
+        piece: piece, count: split.page.pieces.count, model: model, at: at, next: next, first: stops.first,
         see: { see(piece.first) }
       )
       // Letters being typed are for this first page. Cut again, the box starts afresh.
