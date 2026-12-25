@@ -37,7 +37,7 @@ struct UndoMessage: View {
     .padding(.bottom, Self.under)
     .offset(y: hasArrived || isStill ? 0 : 12)
     .opacity(hasArrived || isStill ? 1 : 0)
-    .onAppear { withAnimation(isStill ? nil : .easeOut(duration: Look.durationNormal)) { hasArrived = true } }
+    .onAppear { withAnimation(isStill ? nil : Look.easeOut(Look.durationNormal)) { hasArrived = true } }
     .transition(.identity)
     .accessibilityElement(children: .contain)
   }

@@ -104,7 +104,7 @@ struct NoteDetails: View {
       .popover(isPresented: isOpen(.map), arrowEdge: .bottom) { map }
     }
     if workId == nil || lineId == nil {
-      Menu("+ \(Self.link)") {
+      HouseMenu("+ \(Self.link)") {
         if workId == nil { Button(Labels.assessment) { opened = .work } }
         if lineId == nil { Button(Labels.competency) { opened = .map } }
       }
@@ -212,7 +212,7 @@ struct ContextPicker: View {
   let choose: (Rules.ObservationContext?) -> Void
 
   var body: some View {
-    Picker(
+    HousePicker(
       Labels.context,
       selection: Binding {
         chosen

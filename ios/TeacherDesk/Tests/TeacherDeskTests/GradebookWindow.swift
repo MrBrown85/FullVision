@@ -122,8 +122,8 @@ final class GradebookWindow {
     guard let content = window.contentView else { return [] }
     return rings(content).map { $0.convert($0.bounds, to: nil) }.filter { $0.minX > 250 }
   }
-  /// The Filter button, just right of the search box.
-  var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<20).contains($0.minX - bar.maxX) } }
+  /// The Filter button, just right of the search box, which keeps room for its × after the words.
+  var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<44).contains($0.minX - bar.maxX) } }
   /// The toolbar's own buttons, a line at a time: Show's, then + New Assessment.
   var buttonsInBar: [NSRect] {
     let top = grid.map { $0.convert($0.bounds, to: nil).maxY } ?? 0

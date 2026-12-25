@@ -80,7 +80,7 @@ private struct CategoryRow: View {
       .focused($isWeighing)
       .onChange(of: isWeighing) { _, isIn in if !isIn { weight = nil } }
       Text("%")
-      Picker("\(name) \(Labels.calculation)", selection: mode) {
+      HousePicker("\(name) \(Labels.calculation)", selection: mode) {
         ForEach(Array(zip(Door.CategoryMode.allCases, modes)), id: \.0) { Text($1).tag($0) }
       }
       .labelsHidden()
@@ -121,7 +121,7 @@ private struct MoveWork: View {
     Notice {
       HStack(spacing: Look.space2) {
         Text(says)
-        Picker(
+        HousePicker(
           Labels.moveTo,
           selection: Binding {
             to

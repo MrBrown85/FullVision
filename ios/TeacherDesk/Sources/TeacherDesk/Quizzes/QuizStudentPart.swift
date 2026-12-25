@@ -99,7 +99,7 @@ struct QuizStudentPart: View {
             model.pick(status: choice.id, for: student.id)
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
       }
       if !student.day.isEmpty {
         Text(Labels.on)

@@ -22,7 +22,7 @@ struct ChipPart: View {
     case .needs: Style(words: Look.score2Text, fill: Look.score2Bg)
     case .outline: Style(edge: Look.border)
     case .rubric: Style(edge: Look.border, icon: "book.closed")
-    case .core: Style(line: StrokeStyle(lineWidth: 1.5), weight: .bold)
+    case .core: Style(weight: .bold)
     case .blue: Style(words: Look.link, fill: Look.activeLight)
     case .draft: Style(words: Look.text2, edge: Look.dividerMedium, line: Look.draftLine, weight: .bold)
     case .missing: Style(words: Look.score1Text, across: 0, icon: "exclamationmark.triangle")

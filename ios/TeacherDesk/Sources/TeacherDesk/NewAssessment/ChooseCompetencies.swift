@@ -15,7 +15,7 @@ struct ChooseCompetencies: View {
   let model: NewAssessmentModel
   @State var chosen: [Door.CompetencyId]
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var search = ""
   @State private var shown: Rules.FormChoosing?
   @State private var pointed: Rules.ChoosingOne?
@@ -126,7 +126,7 @@ struct ChooseCompetencies: View {
         }
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func statements(_ one: Rules.ChoosingOne) -> some View {
@@ -191,6 +191,7 @@ private struct ChoosingLine<Statements: View>: View {
         } label: {
           Text(Labels.iCan).foregroundStyle(Look.link)
         }
+        .disclosureGroupStyle(BlueTriangle())
         .font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         .padding(EdgeInsets(top: 0, leading: 84, bottom: Look.space2, trailing: Look.space2))
       }
@@ -222,5 +223,26 @@ private struct CodeChip: View {
     }
     .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? .isSelected : [])
+  }
+}
+
+/// A small blue triangle before its name, which turns down as it opens (the web's `summary`).
+private struct BlueTriangle: DisclosureGroupStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    VStack(alignment: .leading, spacing: Look.space1) {
+      Button {
+        configuration.isExpanded.toggle()
+      } label: {
+        HStack(spacing: 6) {
+          Image(systemName: "arrowtriangle.right.fill").font(.system(size: 8))
+            .rotationEffect(.degrees(configuration.isExpanded ? 90 : 0))
+          configuration.label
+        }
+        .foregroundStyle(Look.link)
+      }
+      .buttonStyle(.bare)
+      .accessibilityValue(configuration.isExpanded ? "expanded" : "collapsed")
+      if configuration.isExpanded { configuration.content }
+    }
   }
 }

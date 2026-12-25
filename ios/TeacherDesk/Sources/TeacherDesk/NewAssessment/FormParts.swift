@@ -37,7 +37,9 @@ extension FormCard where Beside == EmptyView {
 struct FormLabel: View {
   let words: String
 
-  var body: some View { Text(words).font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2) }
+  var body: some View {
+    Text(words).font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2).frame(minHeight: 20)
+  }
 }
 
 /// Something to fill in, with its name above it. Below it, what is wrong with it and a hint (ui/Labelled.tsx).

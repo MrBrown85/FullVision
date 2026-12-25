@@ -9,12 +9,16 @@ struct DeskButton: ButtonStyle {
     /// Beside it, the next most used: pale blue.
     case tinted
     case outline
+    /// Outlined, and staying down: a choice that is on.
+    case lit
     /// It loses something: red.
     case danger
     /// Outlined, or what Return and its role make it.
     case plain
     /// A picture alone, with no edge: a grey ground under the pointer.
     case quiet
+    /// The ⋯ of a page or a card: a grey square (ui/Button.module.css `more`).
+    case more
     /// Blue words, with a line under them under the pointer.
     case link
     /// Something the page draws itself: it only dims as it is pressed.
@@ -35,6 +39,7 @@ extension ButtonStyle where Self == DeskButton {
   static var danger: DeskButton { DeskButton(kind: .danger) }
   static var house: DeskButton { DeskButton(kind: .plain) }
   static var quiet: DeskButton { DeskButton(kind: .quiet) }
+  static var more: DeskButton { DeskButton(kind: .more) }
   static var blueWords: DeskButton { DeskButton(kind: .link) }
   static var bare: DeskButton { DeskButton(kind: .bare) }
 }
@@ -73,7 +78,12 @@ struct DeskButtonFace<Label: View>: View {
     case .main: boxed(Look.space4, isOver ? Look.btnHoverBlue : Look.activeFill, Look.onFill, .semibold)
     case .danger: boxed(Look.space4, Look.danger, Look.onFill, .semibold, dark: 0.85)
     case .tinted: boxed(Look.space3, Look.btnTint, Look.btnTintText, .semibold, dark: 0.95)
-    case .outline, .plain: outlined
+    case .outline, .plain, .lit: outlined(isLit: look == .lit)
+    case .more:
+      label.labelStyle(.iconOnly).font(.system(size: Look.textMd)).foregroundStyle(Look.text)
+        .frame(width: height, height: height)
+        .background(isOver ? Look.controlFillHover : Look.controlFill, in: shape)
+        .contentShape(shape).contentShape(.focusEffect, shape)
     case .quiet:
       label
         .contentShape(.rect)
@@ -85,13 +95,16 @@ struct DeskButtonFace<Label: View>: View {
     }
   }
 
-  private var outlined: some View {
-    let ink = role == .destructive ? Look.danger : Look.text
-    let edge = isOver ? Look.text3 : Look.border
+  private func outlined(isLit: Bool) -> some View {
+    let ink = isLit ? Look.link : role == .destructive ? Look.danger : Look.text
+    let edge = isLit ? Look.active : isOver ? Look.text3 : Look.border
     return sized(Look.space3)
-      .font(.system(size: size == .small || size == .mini ? Look.textSm : Look.textBase, weight: .medium))
+      .font(
+        .system(
+          size: size == .small || size == .mini ? Look.textSm : Look.textBase, weight: isLit ? .semibold : .medium)
+      )
       .foregroundStyle(ink)
-      .background(isOver ? Look.overlayHover : .clear, in: shape)
+      .background(isLit ? Look.activeLight : isOver ? Look.overlayHover : .clear, in: shape)
       .overlay { shape.strokeBorder(edge) }
       .contentShape(shape)
       .contentShape(.focusEffect, shape)

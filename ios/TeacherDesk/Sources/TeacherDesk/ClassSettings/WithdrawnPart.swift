@@ -45,7 +45,7 @@ struct WithdrawnPart: View {
       .padding(Look.space4)
       .frame(maxWidth: .infinity, alignment: .leading)
       .modifier(Paper())
-      .sheet(item: $going) { DeleteStudent(model: model, going: $0) }
+      .box(item: $going) { DeleteStudent(model: model, going: $0) }
     }
   }
 }
@@ -54,7 +54,7 @@ struct WithdrawnPart: View {
 private struct DeleteStudent: View {
   let model: ClassStudentsModel
   let going: WithdrawnPart.Going
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {

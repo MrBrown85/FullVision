@@ -52,13 +52,13 @@ struct NewAssessmentPage: View {
     .task(id: desk.version) { model.settle() }
     .onChange(of: shown.isFilledIn, initial: true) { desk.keepUnsaved(Self.typed, isKept: $1) }
     .onChange(of: model.isDone) { if model.isDone { desk.closeForm(model) } }
-    .alert(shown.discardTitle, isPresented: $model.isAskingDiscard) {
+    .asks(shown.discardTitle, isPresented: $model.isAskingDiscard) {
       Button(Labels.discard, role: .destructive) { model.discard() }
       Button(Labels.keepEditing, role: .cancel) { model.next = nil }
     } message: {
       Text(shown.discardWords)
     }
-    .sheet(item: $model.window) { window in FormWindow(window: window, model: model) }
+    .box(item: $model.window) { window in FormWindow(window: window, model: model) }
     .talks(model.talking)
     .spoken(shown.gone.isEmpty ? nil : shown.gone)
     .spoken(shown.stopWords.isEmpty ? nil : shown.stopWords)
@@ -116,7 +116,7 @@ struct NewAssessmentPage: View {
     .font(.system(size: Look.textSm))
     .fixedSize(horizontal: false, vertical: true)
     .padding(.horizontal, Look.space4)
-    .padding(.vertical, 10)
+    .padding(.vertical, 14)
     .frame(maxWidth: Self.widest)
     .frame(maxWidth: .infinity)
     .background(Look.surface)
@@ -153,7 +153,6 @@ struct SavedMessage: View {
         UndoMessage(words: told.words, undo: told.change == nil ? nil : { saved.takeBack() }).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: saved.told)
     .spoken(saved.told?.words)
   }
 }

@@ -81,6 +81,7 @@ struct LinePart: View {
       if isListOpen, let advice = line.advice {
         Text("\(Text(advice.words).bold().foregroundStyle(Look.markWords(advice.level))) \(advice.hint)")
           .font(.system(size: Look.textXs))
+          .lineSpacing(2)
           .foregroundStyle(Look.text2)
           .fixedSize(horizontal: false, vertical: true)
       }
@@ -122,7 +123,7 @@ struct LinePart: View {
   }
 
   private func checks(_ level: Rules.WorkLevel) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 7) {
       ForEach(level.checks) { check in
         Toggle(
           check.words,
@@ -132,8 +133,8 @@ struct LinePart: View {
             model.tick(check.id, $0, on: row.rowId, for: cell)
           }
         )
-        .toggleStyle(.checkbox)
-        .tint(Look.mark(level.level))
+        .toggleStyle(.houseTick)
+        .environment(\.tickInk, Look.mark(level.level))
         .disabled(line.isLocked)
       }
     }
@@ -254,6 +255,7 @@ private struct LevelColumn: ViewModifier {
     let shape = RoundedRectangle(cornerRadius: 7)
     content
       .font(.system(size: Look.textXs))
+      .lineSpacing(2)
       .foregroundStyle(level.isChosen ? Look.text : Look.text2)
       .frame(maxWidth: .infinity, alignment: .topLeading)
       .padding(Look.space2)

@@ -38,10 +38,9 @@ struct GradebookPage: View {
         UndoMessage(words: told.words, undo: hasUndo ? { model.takeBack() } : nil).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: model.told)
     .modifier(AsksFirst(asked: Bindable(model).asked))
-    .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
-    .sheet(item: Bindable(model).observing) { note in
+    .box(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
+    .box(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
     .sheet(item: Bindable(model).grading) { grader in
@@ -146,13 +145,14 @@ struct GradebookPage: View {
 
   /// ⋯, for what is rarely wanted.
   private var more: some View {
-    Menu {
+    HouseMenu {
       Button(Rules.GradesPrintLabels.printGrades) { model.openPrint() }
       Button(Labels.export) { model.export(in: savePanel) }
     } label: {
       // As text it is as tall as the button beside it.
       Text(Image(systemName: "ellipsis"))
     }
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)
@@ -200,7 +200,7 @@ private struct FadesIn: ViewModifier {
     content
       .opacity(isIn || !isStill ? 1 : 0)
       .onChange(of: isOpen, initial: true) {
-        withAnimation(.easeOut(duration: Look.durationNormal)) { isIn = isOpen }
+        withAnimation(Look.easeOut(Look.durationMicro)) { isIn = isOpen }
       }
   }
 }
@@ -227,7 +227,7 @@ private struct ShowControl: View {
             if let count = choice.count { badge(Int(count), isAmber: choice.id == .toReturn) }
           }
         }
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .help(choice.tip)
         .focused($focused, equals: choice.id)
         .onHover { model.rest(on: $0 ? choice.id : nil) }

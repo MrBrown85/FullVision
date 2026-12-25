@@ -218,7 +218,7 @@ struct Checks: View {
             grader.tick(check, on: card.rowId, for: cell)
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .focused(focus, equals: .check(check.id))
       }
     }

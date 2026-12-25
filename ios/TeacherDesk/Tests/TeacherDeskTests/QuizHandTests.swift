@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import TeacherKitTesting
 import Testing
@@ -48,36 +49,82 @@ struct QuizHandTests {
     #expect(model.page?.student?.answers.isEmpty == false)
   }
 
-  // N8: the second press of a double click leaves the level on. One of its own takes it off.
-  @Test func aDoubleClickOnALevelCountsOnce() async throws {
+  /// The first student's page, with a level that is not on.
+  private struct Leveled {
+    let page: SpokenWindow
+    let name: String
+    let level: Int
+    let place: NSPoint
+    let saved: () async throws -> Int?
+  }
+
+  private func leveled() async throws -> Leveled {
     let desk = try await PageInWindow.demoDesk(mac)
     let model = try await QuizModel.sample(desk)
     let student = try #require(model.page?.student)
     let line = try #require(student.lines.first { !$0.buttons.isEmpty })
     let page = SpokenWindow(
       QuizPage(desk: desk, link: QuizLink(classId: model.classId, id: model.id)).environment(desk))
-    defer { page.close() }
     let cell = Door.Cell(classId: model.classId, studentId: student.id, assessmentId: model.id)
-    let level = { try await desk.door.readMark(cell).levels[Door.RowId(rawValue: line.id)]?.level }
     let off = try #require(line.buttons.first { $0.state == .off })
     try await until { page.canPress(off.name) }
-    let place = try page.middle(of: off.name)
-    try page.window.click(at: place, 1)
-    try await until { try await level() == off.level }
+    return Leveled(page: page, name: off.name, level: off.level, place: try page.middle(of: off.name)) {
+      try await desk.door.readMark(cell).levels[Door.RowId(rawValue: line.id)]?.level
+    }
+  }
+
+  // N8: the second press of a double click leaves the level on. One of its own takes it off.
+  @Test func aDoubleClickOnALevelCountsOnce() async throws {
+    let at = try await leveled()
+    defer { at.page.close() }
+    try at.page.window.click(at: at.place, 1)
+    try await until { try await at.saved() == at.level }
     try await Task.sleep(for: .milliseconds(400))
-    try page.window.click(at: place, 2)
+    try at.page.window.click(at: at.place, 2)
     // Nothing is to come of it, so it is given the time that something would take.
     try await Task.sleep(for: .milliseconds(800))
-    #expect(try await level() == off.level)
-    try page.window.click(at: place, 1)
-    try await until { try await level() == nil }
-    // Nor does a double click say anything of the next press, which can be VoiceOver's, however soon it comes.
-    try page.window.click(at: place, 1)
-    try await until { try await level() == off.level }
-    try page.window.click(at: place, 2)
+    #expect(try await at.saved() == at.level)
+    try at.page.window.click(at: at.place, 1)
+    try await until { try await at.saved() == nil }
+  }
+
+  @Test("On a Mac that stood still, the end of the first click says nothing of the second")
+  func clicksThatPiledUpCountOnce() async throws {
+    let at = try await leveled()
+    defer { at.page.close() }
+    let send = { (type: NSEvent.EventType, count: Int) in
+      NSApplication.shared.sendEvent(try at.page.window.mouse(type, at: at.place, count))
+    }
+    // All that came while it stood still comes at once, and what the first left to do is done before the second is up.
+    try send(.leftMouseDown, 1)
+    try send(.leftMouseUp, 1)
+    try send(.leftMouseDown, 2)
+    // No longer than that takes: other tests click too, and theirs would come between.
+    await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+    try send(.leftMouseUp, 2)
+    try await Task.sleep(for: .milliseconds(800))
+    #expect(try await at.saved() == at.level)
+  }
+
+  @Test("A press of VoiceOver's right after a double click counts", arguments: [true, false])
+  func aPressAfterADoubleClickCounts(isHeardComingUp: Bool) async throws {
+    let at = try await leveled()
+    defer { at.page.close() }
+    // In no window of the app's: a real one would follow the mouse, and wait for it. A second old, so that no other
+    // test's press is taken for part of it.
+    let send = { (type: NSEvent.EventType) in
+      NSApplication.shared.sendEvent(
+        try #require(
+          NSEvent.mouseEvent(
+            with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime - 1,
+            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 2, pressure: 1)))
+    }
+    try send(.leftMouseDown)
+    // A text box follows the mouse by itself, and its coming up is not heard.
+    if isHeardComingUp { try send(.leftMouseUp) }
     try await Task.sleep(for: .milliseconds(100))
-    try page.press(off.name)
-    try await until { try await level() == nil }
+    try at.page.press(at.name)
+    try await until { try await at.saved() == at.level }
   }
 
   // Confirm pressed straight after Step Up saves the step: Developing stepped up once is Developing+.

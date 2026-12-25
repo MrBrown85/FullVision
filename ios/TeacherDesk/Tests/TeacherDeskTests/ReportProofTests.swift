@@ -19,7 +19,7 @@ struct ReportProofTests {
     try await page.accountMenu().choose("Report a Problem…")
     var box: NSTextView?
     try await until {
-      box = page.window.attachedSheet?.contentView?.all(NSTextView.self).first
+      box = page.window.over?.contentView?.all(NSTextView.self).first
       return box != nil && page.front.firstResponder === box
     }
     return try #require(box)
@@ -64,7 +64,7 @@ struct ReportProofTests {
     write("Half a thought", in: try await open(page))
     #expect(page.front.preventsApplicationTerminationWhenModal)
     try page.key("\u{1b}", 53)
-    try await until { page.window.attachedSheet == nil }
+    try await until { page.window.over == nil }
 
     mac.goOffline()
     let box = try await open(page)

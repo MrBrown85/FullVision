@@ -27,16 +27,21 @@ struct CardGrading: View {
   var body: some View {
     let asked = Asked(read: model.readFor, ask: model.page?.asked, students: card.students)
     let open = model.grading[card.id]
+    let width = width > 0 ? width : model.opening.width
     VStack(alignment: .leading, spacing: 0) {
       Look.dividerSubtle.frame(height: 1)
-      if let open { content(open) }
+      if let open {
+        content(open)
+      } else {
+        ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(Look.space5)
+      }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .environment(\.cardRoom, CardRoom(width: width, in: open))
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
-      width = $0
+      (width, model.opening.width) = ($0, $0)
     }
     .task(id: asked) { await model.readGrading(card) }
     .onChange(of: at) { was, now in
@@ -63,6 +68,13 @@ struct CardGrading: View {
   }
 
   @ViewBuilder private func content(_ open: Rules.OpenCard) -> some View {
+    // A card of marks has it beside its figures.
+    if open.benchmark != nil || open.kind == .levels {
+      ResultsLink(id: card.id, model: model)
+        .padding(.horizontal, Look.space4)
+        .padding(.vertical, Look.space3)
+      Look.dividerSubtle.frame(height: 1)
+    }
     if let table = open.benchmark {
       BenchmarkPart(table: table, id: card.id, model: model, at: $at)
     } else if open.kind == .levels {
@@ -296,12 +308,12 @@ struct BlockMembers: View {
                 .foregroundStyle(Look.text2)
             } else {
               StatusSwitch(cell: cell, status: member.status, label: "Status for \(member.name)", model: model)
-              Menu {
+              HouseMenu {
                 Button(Labels.gradeSeparately) { model.gradeSeparately(cell) }
               } label: {
                 Image(systemName: "ellipsis")
               }
-              .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+              .menuKind(.more).menuIndicator(.hidden).fixedSize()
               .accessibilityLabel("More for \(member.name)")
             }
           }

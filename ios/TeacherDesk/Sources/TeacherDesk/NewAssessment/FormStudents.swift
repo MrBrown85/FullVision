@@ -27,7 +27,7 @@ struct FormStudents: View {
       }
       FormNote(problem: problem, hint: isChoosing ? "" : students.names)
       if isChoosing { chooser }
-      if let own = students.ownTeams { ownTeams(own) }
+      if let own = students.ownTeams { ownTeams(own).padding(.top, Look.space2) }
       if !isChoosing, let teams = students.teams { TeamsPart(teams: teams, model: model) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -99,7 +99,7 @@ struct FormSwitch: View {
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .accessibilityLabel(name)
   }
 }
@@ -216,22 +216,18 @@ struct TypedStep: View {
   @State private var typed = ""
 
   var body: some View {
-    HStack(spacing: Look.space1) {
+    HouseStepper(name: words, isLeast: isLeast) {
+      step(1)
+    } less: {
+      step(-1)
+    } middle: {
       TextField("", text: $typed)
         .labelsHidden()
-        .multilineTextAlignment(.trailing)
-        .frame(width: 90)
+        .frame(width: 96)
         .onSubmit { if typed != words { type(typed) } }
         .onChange(of: words, initial: true) { typed = words }
-      Stepper {
-        Text(words)
-      } onIncrement: {
-        step(1)
-      } onDecrement: {
-        if !isLeast { step(-1) }
-      }
-      .labelsHidden()
     }
+    .controlSize(.large)
   }
 }
 
@@ -257,13 +253,13 @@ private struct TeamsPart: View {
       if let count = teams.groupCount {
         HStack(spacing: Look.space3) {
           Text(Labels.groupCount)
-          Text("\(Int(count))").monospacedDigit().foregroundStyle(Look.text)
-          Stepper(Labels.groupCount) {
+          HouseStepper(name: "\(Labels.groupCount): \(Int(count))") {
             does(.more)
-          } onDecrement: {
+          } less: {
             does(.fewer)
+          } middle: {
+            Text("\(Int(count))").monospacedDigit().frame(width: 40)
           }
-          .labelsHidden()
           Text(teams.sizes)
         }
         .font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
@@ -336,15 +332,14 @@ private struct TeamsPart: View {
     return HStack(spacing: Look.space2) {
       SmallPicture(one: one)
       Text(one.name).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-      Menu {
+      HouseMenu {
         ForEach(places.filter { $0.at != team.at }, id: \.name) { place in
           Button(place.name) { does(.move, one.id.rawValue, to: place.at) }
         }
       } label: {
         Image(systemName: "ellipsis")
       }
-      .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
-      .frame(width: Look.space8, height: Look.space8)
+      .menuKind(.more).menuIndicator(.hidden).fixedSize()
       .accessibilityLabel("\(Labels.moveTo) \(one.name)")
     }
     .font(.system(size: Look.textSm))

@@ -48,8 +48,8 @@ struct AsksPassword: ViewModifier {
       // Only an answer closes it.
     }
     content
-      .sheet(isPresented: isAsking) {
-        if let expired = desk.expired { PasswordAsked(expired: expired, desk: desk).interactiveDismissDisabled() }
+      .box(isPresented: isAsking) {
+        if let expired = desk.expired { PasswordAsked(expired: expired, desk: desk).boxMustAnswer() }
       }
       .overlay(alignment: .bottom) {
         if desk.isRestored, !isOverSheet {

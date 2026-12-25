@@ -12,7 +12,7 @@ struct FormStudentWork: View {
   @State private var lit: Door.WorkKind?
 
   private static let symbols: [Door.WorkKind: String] = [
-    .photos: "photo", .files: "doc", .writing: "square.and.pencil", .recording: "mic", .link: "link",
+    .photos: "photo", .files: "doc", .writing: "pencil", .recording: "mic", .link: "link",
   ]
 
   /// How wide the answers are beside their questions, and the student's card beside both.
@@ -109,7 +109,10 @@ struct FormStudentWork: View {
   }
 
   @ViewBuilder private var close: some View {
-    DayBox(name: Labels.closeDate, day: work.close, addsOn: model.shown.due, canClear: true) { model.did(.close, $0) }
+    DayBox(name: Labels.closeDate, day: work.close, addsOn: model.shown.due, canClear: true, isField: true) {
+      model.did(.close, $0)
+    }
+    .frame(width: 180)
     let problem = model.problem(at: "close")
     FormNote(problem: problem, hint: work.closeTag)
   }
@@ -156,7 +159,7 @@ struct FormStudentWork: View {
   }
 
   private static let peeked: [Door.WorkKind: String] = [
-    .recording: "mic", .photos: "camera", .files: "doc", .writing: "square.and.pencil", .link: "link",
+    .recording: "mic", .photos: "camera", .files: "doc", .writing: "pencil", .link: "link",
   ]
 
 }

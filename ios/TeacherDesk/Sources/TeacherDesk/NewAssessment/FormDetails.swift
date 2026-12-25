@@ -37,8 +37,9 @@ struct FormDetails: View {
           label: Labels.due, day: shown.due, hint: shown.isDueEarly ? Labels.dueEarly : "", starts: shown.assigned
         ) { model.did(.due, $0) }
       }
+      .padding(.top, Look.space2)
       if let classes = shown.classes { FormClasses(classes: classes, model: model).id(NewAssessmentPage.classes) }
-      FormStudents(students: shown.students, model: model)
+      FormStudents(students: shown.students, model: model).padding(.top, Look.space1).padding(.bottom, Look.space2)
     }
     .onAppear { if !shown.isEdit, !model.isAtClasses { isInTitle = true } }
     .onChange(of: shown.stopAt) { if shown.stopAt == "title" { isInTitle = true } }
@@ -59,7 +60,7 @@ struct FormDetails: View {
   private func pick(
     _ name: String, _ choices: [Rules.FormChoice], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
-    Picker(
+    HousePicker(
       name,
       selection: Binding {
         chosen
@@ -67,6 +68,7 @@ struct FormDetails: View {
         choose($0)
       }
     ) { ForEach(choices) { Text($0.name).tag($0.id) } }
+    .labelsHidden().controlSize(.large)
     .frame(maxWidth: .infinity)
   }
 }
@@ -103,7 +105,7 @@ private struct FormKind: View {
   }
 
   private var picker: some View {
-    Picker(
+    HousePicker(
       Labels.kind,
       selection: Binding {
         kinds.chosen
@@ -116,6 +118,7 @@ private struct FormKind: View {
       Divider()
       Text(Labels.addKind).tag(Self.add)
     }
+    .labelsHidden().controlSize(.large)
     .frame(maxWidth: .infinity)
   }
 
@@ -140,7 +143,7 @@ struct FormDay: View {
 
   var body: some View {
     FormField(label: label, hint: hint) {
-      DayBox(name: label, day: day, addsOn: starts, canClear: true, leave: choose)
+      DayBox(name: label, day: day, addsOn: starts, canClear: true, isField: true, leave: choose)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
@@ -170,10 +173,12 @@ private struct FormClasses: View {
           Text(each.name).fontWeight(.semibold).frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, Look.space6)
           FormField(label: Labels.assigned) {
-            DayBox(name: Labels.assigned, day: each.assigned) { model.did(.assignedThere, "\(each.id.rawValue)|\($0)") }
+            DayBox(name: Labels.assigned, day: each.assigned, isField: true) {
+              model.did(.assignedThere, "\(each.id.rawValue)|\($0)")
+            }
           }
           FormField(label: Labels.due) {
-            DayBox(name: Labels.due, day: each.due, addsOn: each.assigned, canClear: true) {
+            DayBox(name: Labels.due, day: each.due, addsOn: each.assigned, canClear: true, isField: true) {
               model.did(.dueThere, "\(each.id.rawValue)|\($0)")
             }
           }

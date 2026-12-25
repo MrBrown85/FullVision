@@ -15,6 +15,9 @@ extension GradebookPictures {
       defer { page.close() }
       let folders = try await page.workList().folders.filter { $0.isOpen && !$0.cards.isEmpty }
       try #require(folders.count > 1)
+      try await page.shows(folders[0].cards[0].title)
+      try await Task.sleep(for: .milliseconds(500))
+      try take(page.spoken.window, "assignments-list-\(Int(width))-\(look == .aqua ? "light" : "dark")")
       try await page.shows(folders[1].cards[0].title)
       try await page.fold(folders[1].name, open: false)
       try await page.fold(folders[0].cards[0].title, open: true)
@@ -49,9 +52,28 @@ extension GradebookPictures {
     defer { page.close() }
     for view in [Door.AssignView.bulk, .calendar, .assess] {
       try await desk.door.setAssignView(view)
-      try await Task.sleep(for: .seconds(4))
+      let start = ContinuousClock.now
+      try await Task.sleep(for: .seconds(1))
+      try await until { page.spoken.window.contentView?.all(NSProgressIndicator.self).isEmpty == true }
+      print("\(view.rawValue)-\(day) shown within \(ContinuousClock.now - start)")
+      try await Task.sleep(for: .seconds(1))
       try take(page.spoken.window, "assignments-\(view.rawValue)-\(day)")
     }
+    // The arrow beside + New Assessment, pressed as the pointer does: it is the last menu in the toolbar.
+    let window = page.spoken.window
+    let menus = try #require(window.contentView).all(NSPopUpButton.self).map { $0.convert($0.bounds, to: nil) }
+    let arrow = try #require(
+      menus.filter { $0.minY > window.frame.height - 110 && $0.minY < 846 }.max { $0.midX < $1.midX })
+    let place = NSPoint(x: arrow.midX, y: arrow.midY)
+    for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      window.sendEvent(try window.mouse(kind, at: place, 1))
+    }
+    try await until { window.childWindows?.contains { $0 is MenuPanel } == true }
+    let panel = try #require(window.childWindows?.first { $0 is MenuPanel } as? MenuPanel)
+    print("+ New Assessment's arrow opens: \(panel.board.lines.map(\.title))")
+    try await Task.sleep(for: .milliseconds(500))
+    try take(window, "assignments-ways-\(day)")
+    panel.close()
     let first = try #require(try await page.workList().folders.flatMap(\.cards).first { !$0.isDraft })
     let student = try #require(try await page.block(of: first).first)
     desk.openWork(WorkLink(classId: try #require(desk.classId), open: first.id, student: student.studentId))
@@ -94,24 +116,25 @@ extension GradebookPictures {
     form.did(.title, "Density Lab")
     form.did(.competencies, two.joined(separator: ","))
     form.did(.due, "2027-02-05")
+    form.did(.category, try #require(form.shown.categories.last).id)
     form.did(.takes, true)
     form.did(.way, "group")
     form.change {
       try await $0.teamDid(.deal, student: "", to: nil)
       return try await $0.readFormShown()
     }
-    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-filled", NSSize(width: 1440, height: 2900))
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-filled", size, down: [0, 0.5, 1])
     try await takeOne(
       FormWindow(window: .competencies, model: form), desk, look, "form-competencies", NSSize(width: 720, height: 640))
     form.score(by: "points")
-    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-points", size)
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-points", size, down: [0, 1])
     form.score(by: "rubric")
     try await takeOne(
       RubricPick(model: form, from: nil), desk, look, "form-choose-rubric", NSSize(width: 960, height: 640))
     let saved = try await desk.door.rules.readFormRubrics("", picked: nil)
     let rubric = try #require(saved.chosen)
     form.use(rubric)
-    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-rubric", NSSize(width: 1440, height: 2900))
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-rubric", size, down: [0.55, 1])
   }
 
   /// How long a card scored on a rubric takes to open for a whole class. It checks no speed.
@@ -132,11 +155,22 @@ extension GradebookPictures {
   }
 
   private func takeOne(
-    _ view: some View, _ desk: Desk, _ look: NSAppearance.Name, _ name: String, _ size: NSSize
+    _ view: some View, _ desk: Desk, _ look: NSAppearance.Name, _ name: String, _ size: NSSize,
+    down places: [CGFloat] = [0]
   ) async throws {
-    let page = PageInWindow(desk, showing: view, look: look, size: size)
+    let page = PageInWindow(desk, showing: view.deskLook(), look: look, size: size)
     defer { page.close() }
     try await Task.sleep(for: .seconds(2.5))
-    try take(page.spoken.window, "\(name)-\(look == .aqua ? "light" : "dark")")
+    let day = look == .aqua ? "light" : "dark"
+    for (at, place) in places.enumerated() {
+      let scroll = page.spoken.window.contentView?.all(NSScrollView.self).first
+      if place > 0, let scroll, let inside = scroll.documentView {
+        let far = max(0, inside.frame.height - scroll.contentView.bounds.height)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: inside.isFlipped ? far * place : far * (1 - place)))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await Task.sleep(for: .milliseconds(400))
+      }
+      try take(page.spoken.window, at == 0 ? "\(name)-\(day)" : "\(name)-\(at + 1)-\(day)")
+    }
   }
 }

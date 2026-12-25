@@ -104,7 +104,7 @@ struct FindBar: View {
       .onHover { rest($0) }
       .onChange(of: isOnConcerns) { rest(isOnConcerns) }
     }
-    .toggleStyle(.button)
+    .toggleStyle(.housePress)
     .fixedSize()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.show)

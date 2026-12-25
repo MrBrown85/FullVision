@@ -474,9 +474,9 @@ test.describe('signed in', () => {
     await expect(form(page)).toContainText('A file did not go up. Check the connection and post it again.');
     await expect(form(page).getByRole('listitem')).toContainText('Form');
     await expect(button(form(page), 'Post')).toBeEnabled();
-    const all = await sent(page);
-    expect(all).not.toContain('finish_bulletin_file');
-    expect(all.at(-1)).toBe('delete_bulletin');
+    // It goes by the outbox, a moment after the words.
+    await expect.poll(async () => (await sent(page)).at(-1)).toBe('delete_bulletin');
+    expect(await sent(page)).not.toContain('finish_bulletin_file');
   });
 
   test('a refused pin goes back by itself, before the server says anything more (U9 T12)', async ({ page }) => {

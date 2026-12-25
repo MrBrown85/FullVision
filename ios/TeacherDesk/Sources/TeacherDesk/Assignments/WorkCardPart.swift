@@ -41,6 +41,7 @@ struct WorkCardPart: View {
     .modifier(LandingLine(how: landing))
     .opacity(place.isMoved ? 0.35 : 1)
     .onHover { isOver = $0 }
+    .task(id: isOver) { if isOver { await model.readEarly(card) } }
     .onGeometryChange(for: CGFloat.self) {
       $0.size.height
     } action: {
@@ -70,6 +71,7 @@ struct WorkCardPart: View {
           .font(.system(size: Look.textLg, weight: .bold))
           .foregroundStyle(card.isDraft ? Look.text2 : Look.text)
           .fixedSize(horizontal: false, vertical: true)
+          .frame(minHeight: 21)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(level)
           .overlay { head.triangle(isOpen: card.isOpen, acts: card.isOpen ? [] : acts) }
@@ -85,7 +87,7 @@ struct WorkCardPart: View {
     .padding(.vertical, Look.space3)
     .overlay(alignment: .trailing) { if !card.isOpen { closedActions } }
     .overlay(alignment: .trailing) {
-      Chevron(isOpen: card.isOpen).foregroundStyle(Look.text3).padding(.trailing, Look.space4)
+      Chevron(isOpen: place.isTurned).foregroundStyle(Look.text3).padding(.trailing, Look.space4)
     }
     .modifier(head)
     .contextMenu { CardMenu(card: card, groups: leads?.menu ?? [], model: model) }
@@ -188,12 +190,13 @@ struct WorkCardPart: View {
           .buttonStyle(.main)
           .accessibilityLabel("\(Labels.assign) \(card.title)")
       }
-      Menu {
+      HouseMenu {
         CardMenu(card: card, groups: leads?.menu ?? [], model: model)
       } label: {
         Image(systemName: "ellipsis")
       }
-      .menuStyle(.button)
+      .redLines((leads?.menu ?? []).joined().filter(\.isDanger).map(\.name))
+      .menuKind(.more)
       .menuIndicator(.hidden)
       .fixedSize()
       .accessibilityLabel("More for \(card.title)")
@@ -219,7 +222,9 @@ struct WorkCardPart: View {
           Text(card.means)
             .font(.system(size: Look.textSm))
             .foregroundStyle(Look.text2)
+            .lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: 20)
         }
         if card.isDraft { Button(Labels.editAssessment) { model.choose("edit", on: card) } }
       }
@@ -234,6 +239,8 @@ struct CardStand: Equatable {
   let leads: Rules.CardLeads?
   let quiz: Rules.QuizCardLine?
   let landing: Landing.How?
+  /// Its arrow points down: it is open, or was just pressed to be.
+  let isTurned: Bool
   let isMoved: Bool
   let mayMove: Bool
   let isCategoryOn: Bool
@@ -243,6 +250,7 @@ struct CardStand: Equatable {
     leads = model.page?.cards[card.id]
     quiz = card.isDraft ? nil : model.quizzes[card.id]
     landing = model.landing.flatMap { $0.on == .card(card.id) ? $0.how : nil }
+    isTurned = model.opening.turned[card.key] ?? card.isOpen
     isMoved = if model.landing != nil, case .work(card.id, _) = model.moved { true } else { false }
     mayMove = model.shown?.isNarrowed == false
     isCategoryOn = card.categoryId.map { model.page?.asked.categories.contains($0) == true } ?? false

@@ -6,7 +6,7 @@ import TeacherKit
 struct ReportSheet: View {
   var copy: @MainActor (String) -> Bool = Clipboard.put
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var shown: Rules.ReportTyped?
   @State private var isSending = false
   @State private var copied = ""

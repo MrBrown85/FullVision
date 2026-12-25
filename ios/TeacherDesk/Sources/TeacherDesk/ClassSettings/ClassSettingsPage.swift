@@ -124,7 +124,7 @@ struct ClassSettingsPage: View {
     let choices = ForEach(model.tabs) { Text($0.name).tag($0.id) }
     return ViewThatFits(in: .horizontal) {
       Segments(Labels.classSettings, selection: chosen) { choices }.fixedSize()
-      Picker(Labels.classSettings, selection: chosen) { choices }.pickerStyle(.menu).fixedSize()
+      HousePicker(Labels.classSettings, selection: chosen) { choices }.fixedSize()
     }
     .labelsHidden()
   }

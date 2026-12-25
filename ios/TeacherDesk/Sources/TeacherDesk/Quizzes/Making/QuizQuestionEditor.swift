@@ -63,7 +63,7 @@ struct QuizQuestionEditor: View {
         .padding(.horizontal, 6).padding(.vertical, 1)
         .background(Look.surface2, in: .rect(cornerRadius: 6))
     } else {
-      Picker(
+      HousePicker(
         Labels.questionType,
         selection: Binding {
           question.kind.rawValue
@@ -79,7 +79,7 @@ struct QuizQuestionEditor: View {
   /// Its competency, and what it is worth.
   private var foot: some View {
     Wrapping(across: Look.space4, down: Look.space2) {
-      Picker(
+      HousePicker(
         Labels.competency,
         selection: Binding {
           question.competency
@@ -98,14 +98,14 @@ struct QuizQuestionEditor: View {
       if !question.isByLevel {
         HStack(spacing: Look.space2) {
           Text(Labels.points)
-          FormText(label: Labels.points, saved: question.points) { maker.did(.points, $0) }
-            .labelsHidden().textFieldStyle(.house).multilineTextAlignment(.center).frame(width: 56)
-          Stepper(Labels.points) {
+          HouseStepper(name: Labels.points, isLeast: question.isLeastPoints) {
             maker.did(.pointsStep, "1")
-          } onDecrement: {
-            if !question.isLeastPoints { maker.did(.pointsStep, "-1") }
+          } less: {
+            maker.did(.pointsStep, "-1")
+          } middle: {
+            FormText(label: Labels.points, saved: question.points) { maker.did(.points, $0) }
+              .labelsHidden().frame(width: 48)
           }
-          .labelsHidden()
         }
       }
     }
