@@ -97,24 +97,25 @@ extension GradebookPictures {
     form.did(.title, "Density Lab")
     form.did(.competencies, two.joined(separator: ","))
     form.did(.due, "2027-02-05")
+    form.did(.category, try #require(form.shown.categories.last).id)
     form.did(.takes, true)
     form.did(.way, "group")
     form.change {
       try await $0.teamDid(.deal, student: "", to: nil)
       return try await $0.readFormShown()
     }
-    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-filled", NSSize(width: 1440, height: 2900))
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-filled", size, down: [0, 0.5, 1])
     try await takeOne(
       FormWindow(window: .competencies, model: form), desk, look, "form-competencies", NSSize(width: 720, height: 640))
     form.score(by: "points")
-    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-points", size)
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-points", size, down: [0, 1])
     form.score(by: "rubric")
     try await takeOne(
       RubricPick(model: form, from: nil), desk, look, "form-choose-rubric", NSSize(width: 960, height: 640))
     let saved = try await desk.door.rules.readFormRubrics("", picked: nil)
     let rubric = try #require(saved.chosen)
     form.use(rubric)
-    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-rubric", NSSize(width: 1440, height: 2900))
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-rubric", size, down: [0.55, 1])
   }
 
   /// How long a card scored on a rubric takes to open for a whole class. It checks no speed.
@@ -135,11 +136,22 @@ extension GradebookPictures {
   }
 
   private func takeOne(
-    _ view: some View, _ desk: Desk, _ look: NSAppearance.Name, _ name: String, _ size: NSSize
+    _ view: some View, _ desk: Desk, _ look: NSAppearance.Name, _ name: String, _ size: NSSize,
+    down places: [CGFloat] = [0]
   ) async throws {
     let page = PageInWindow(desk, showing: view.deskLook(), look: look, size: size)
     defer { page.close() }
     try await Task.sleep(for: .seconds(2.5))
-    try take(page.spoken.window, "\(name)-\(look == .aqua ? "light" : "dark")")
+    let day = look == .aqua ? "light" : "dark"
+    for (at, place) in places.enumerated() {
+      let scroll = page.spoken.window.contentView?.all(NSScrollView.self).first
+      if place > 0, let scroll, let inside = scroll.documentView {
+        let far = max(0, inside.frame.height - scroll.contentView.bounds.height)
+        scroll.contentView.scroll(to: NSPoint(x: 0, y: inside.isFlipped ? far * place : far * (1 - place)))
+        scroll.reflectScrolledClipView(scroll.contentView)
+        try await Task.sleep(for: .milliseconds(400))
+      }
+      try take(page.spoken.window, at == 0 ? "\(name)-\(day)" : "\(name)-\(at + 1)-\(day)")
+    }
   }
 }

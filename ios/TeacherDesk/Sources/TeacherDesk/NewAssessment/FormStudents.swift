@@ -27,7 +27,7 @@ struct FormStudents: View {
       }
       FormNote(problem: problem, hint: isChoosing ? "" : students.names)
       if isChoosing { chooser }
-      if let own = students.ownTeams { ownTeams(own) }
+      if let own = students.ownTeams { ownTeams(own).padding(.top, Look.space2) }
       if !isChoosing, let teams = students.teams { TeamsPart(teams: teams, model: model) }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

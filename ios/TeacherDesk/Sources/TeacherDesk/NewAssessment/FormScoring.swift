@@ -257,6 +257,13 @@ private struct FormRubric: View {
 
 /// One of the three ways to start a rubric (web/rubric/Starts.tsx).
 private struct StartCard: View {
+  /// One that is off is told by its ground and its words, not faded.
+  private struct AsDrawn: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+      configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+    }
+  }
+
   let start: Rules.RubricStartShown
   let isOpen: Bool
   let press: () -> Void
@@ -277,7 +284,7 @@ private struct StartCard: View {
       .overlay { shape.strokeBorder(isOpen ? Look.active : isOver && !start.isOff ? Look.text3 : Look.border) }
       .contentShape(.rect)
     }
-    .buttonStyle(.bare)
+    .buttonStyle(AsDrawn())
     .disabled(start.isOff)
     .onHover { isOver = $0 }
     .accessibilityLabel(start.name)

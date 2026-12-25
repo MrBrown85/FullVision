@@ -109,7 +109,10 @@ struct FormStudentWork: View {
   }
 
   @ViewBuilder private var close: some View {
-    DayBox(name: Labels.closeDate, day: work.close, addsOn: model.shown.due, canClear: true) { model.did(.close, $0) }
+    DayBox(name: Labels.closeDate, day: work.close, addsOn: model.shown.due, canClear: true, isField: true) {
+      model.did(.close, $0)
+    }
+    .frame(width: 180)
     let problem = model.problem(at: "close")
     FormNote(problem: problem, hint: work.closeTag)
   }

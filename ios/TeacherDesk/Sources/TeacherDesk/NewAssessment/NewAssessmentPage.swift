@@ -116,7 +116,7 @@ struct NewAssessmentPage: View {
     .font(.system(size: Look.textSm))
     .fixedSize(horizontal: false, vertical: true)
     .padding(.horizontal, Look.space4)
-    .padding(.vertical, 10)
+    .padding(.vertical, 14)
     .frame(maxWidth: Self.widest)
     .frame(maxWidth: .infinity)
     .background(Look.surface)
