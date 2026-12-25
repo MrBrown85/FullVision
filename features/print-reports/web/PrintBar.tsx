@@ -130,6 +130,8 @@ function Students({ page: { students, picks, pick } }: { readonly page: PrintRep
           aria-label={LABELS.selectStudents}
           selectionMode="multiple"
           selectionBehavior="toggle"
+          // Escape closes the list. Left to the list, it would untick everyone first.
+          escapeKeyBehavior="none"
           // oxlint-disable-next-line jsx-a11y/no-autofocus -- a list opens with the keyboard in it
           autoFocus
           selectedKeys={picks ?? ids}
