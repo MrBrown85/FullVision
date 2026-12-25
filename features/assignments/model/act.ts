@@ -1,7 +1,7 @@
 // What a press or a box left does in an open card's grading: the rule and the save together. Each answers with what to
 // tell the teacher, or null for nothing. What a level, a comment or a status does is what it does in the Grader.
 import type { CompetencyMark } from '../../../data-api/byCompetency.ts';
-import { giveCompetencyLevel, readCompetencyMarks } from '../../../data-api/byCompetency.ts';
+import { giveCompetencyLevel, levelsFor, readCompetencyMarks } from '../../../data-api/byCompetency.ts';
 import { readPoints } from '../../../data-api/grading.ts';
 import type { CheckId, RowId } from '../../../data-api/ids.ts';
 import type { MarkingLevel, RowComment } from '../../../data-api/marking.ts';
@@ -48,7 +48,7 @@ export function signPicked(cell: Cell, rowId: RowId, sign: -1 | 1): Told | null 
 
 /** The same three on a competency of rubric work, which goes through the criteria that feed it. */
 export function competencyPicked(cell: Cell, rowId: RowId, key: number): Told | null {
-  const picked = levelsOf(cell).find(level => level.key === key);
+  const picked = levelsFor(cell, rowId).find(level => level.key === key);
   if (!picked) return null;
   const now = competencyNow(cell, rowId);
   const clears = now?.level === picked.level && !now.isMixed;
@@ -56,9 +56,12 @@ export function competencyPicked(cell: Cell, rowId: RowId, key: number): Told | 
   return clears ? cleared(cell, saved) : refusedOf(saved);
 }
 
+export const competencyCleared = (cell: Cell, rowId: RowId): Told | null =>
+  competencyNow(cell, rowId)?.level ? cleared(cell, giveCompetencyLevel(cell, rowId, null)) : null;
+
 export function competencySigned(cell: Cell, rowId: RowId, sign: -1 | 1): Told | null {
   const now = competencyNow(cell, rowId);
-  const at = levelsOf(cell).find(({ level }) => level === now?.level);
+  const at = levelsFor(cell, rowId).find(({ level }) => level === now?.level);
   if (!now || !at || now.isMixed || !(sign === 1 ? at.takesPlus : at.takesMinus)) return null;
   const plusMinus = now.plusMinus === sign ? 0 : sign;
   return refusedOf(giveCompetencyLevel(cell, rowId, { level: at.level, plusMinus }));

@@ -111,6 +111,7 @@ export const madeCard = (more: Partial<ReportCard> = {}): ReportCard => ({
   ],
   loose: [madeCompetency('Communicating', null)],
   work: [],
+  benchmarks: [],
   today: '2026-12-22',
   ...more,
 });

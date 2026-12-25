@@ -5,6 +5,7 @@ The new web app gets a Netlify project of its own, built from this repository (`
 ## How It Is Served
 
 - `app/netlify.toml` is the project's only settings file. The headers, the page policy and the address rules are in `scripts/new-app-site.mjs`; the build writes them into `dist-app/`, and the browser tests run under them.
+- `scripts/build-new-app.sh` is what Netlify runs. After the build it adds what writes a transcript out, as today's site has: the model, its library and its runtime, about 95 MB of each deploy. Each device fetches them only when its teacher first makes a transcript.
 - Nothing runs on Netlify's servers for a page: every address is one file. The page holds no script of its own, so the policy allows only the site's own files.
 - `data-api/trial.ts` lets in only the accounts on the server's owner list (`fv_owner`). It asks at sign-in, before an account is opened for anyone new. This keeps people out of an unfinished app. It is not what guards the data: the server gives each teacher only their own classes at any address.
 - **Error reports** go where today's do, by today's file and its privacy rules (`shared/sentry-init.js`): no names, marks or student work. Sentry marks them `new-app`. A page that breaks shows Try Again and leaves the top bar and the student list working.

@@ -1,6 +1,6 @@
 // The parts that say something besides a list of grades: one competency followed, next steps, attendance, work habits,
 // the student's own words, and the note home. Every mark in them is one the report card gives.
-import type { ReportCard, ReportCompetency, ReportWork } from '../../../data-api/reportCard.ts';
+import type { NamedWork, ReportCard, ReportCompetency } from '../../../data-api/reportCard.ts';
 import type { ReportSaid } from '../../../data-api/reportSaid.ts';
 import type { SavedSetup } from '../../../data-api/reportSetup.ts';
 import { monthDay, weekdayOf } from './dates.ts';
@@ -50,11 +50,11 @@ function areaOf(card: ReportCard, said: ReportSaid, which: 'focus' | 'lowest' | 
 /** A competency's marks with the piece each is on, oldest first. */
 const marksOn = (card: ReportCard, { marks }: ReportCompetency) =>
   marks.flatMap(mark => {
-    const piece = card.work.find(({ id }) => id === mark.id);
+    const piece = [...card.work, ...card.benchmarks].find(({ id }) => id === mark.id);
     return piece ? [{ piece, mark: markText(card, mark) }] : [];
   });
 
-const pieceWords = ({ title, day }: ReportWork) => [title, monthDay(day)].filter(Boolean).join(', ');
+const pieceWords = ({ title, day }: NamedWork) => [title, monthDay(day)].filter(Boolean).join(', ');
 
 /** Null when there is nothing to go on. */
 export function nextSteps(card: ReportCard, said: ReportSaid, setup: SavedSetup): readonly Line[] | null {

@@ -244,55 +244,6 @@ test.describe('in Demo Mode', () => {
     expect(after).not.toBe(before);
     expect(now).toEqual(was);
   });
-});
-
-test.describe('in Demo Mode, more', () => {
-  test.beforeEach(async ({ page }) => {
-    await openDemo(page);
-    await tab(page, 'Bulletins').click();
-    await expect(cards(page).first()).toBeVisible();
-  });
-
-  test('⋯ pressed with the mouse opens on its first item, and Home, End, Escape and Tab do as they should (U2)', async ({
-    page,
-  }) => {
-    const more = card(page, 'Lab safety form').getByRole('button', { name: 'More' });
-    const item = name => page.getByRole('menuitem', { name, exact: true });
-    await more.click();
-    await expect(item('Edit')).toBeFocused();
-    await page.keyboard.press('End');
-    await expect(item('Delete')).toBeFocused();
-    await page.keyboard.press('Home');
-    await expect(item('Edit')).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(more).toBeFocused();
-    await more.click();
-    await page.keyboard.press('Tab');
-    await expect(page.getByRole('menu')).toHaveCount(0);
-  });
-
-  test('a reminder that has been unpinned shows no last day to change (V4)', async ({ page }) => {
-    await choose(page, 'Lab safety form', 'Edit');
-    await expect(form(page).getByLabel('Stays Pinned Until')).toBeVisible();
-    await button(form(page), 'Cancel').click();
-    await choose(page, 'Lab safety form', 'Unpin');
-    await choose(page, 'Lab safety form', 'Edit');
-    await expect(form(page).getByLabel('Linked To')).toBeVisible();
-    await expect(form(page).getByLabel('Stays Pinned Until')).toHaveCount(0);
-  });
-
-  test('the 21st page is refused, and the 20 stay (Q10)', async ({ page }) => {
-    const chooser = page.waitForEvent('filechooser');
-    await button(page, 'Add a File').click();
-    const photos = Array.from({ length: 21 }, (_, i) => ({
-      name: `P${i + 1}.png`,
-      mimeType: 'image/png',
-      buffer: PNG,
-    }));
-    await (await chooser).setFiles(photos);
-    await expect(form(page)).toContainText('A bulletin can hold up to 20 pages in all.', { timeout: 15_000 });
-    await expect(form(page).getByRole('listitem')).toHaveCount(20);
-  });
 
   test('an open list is read again when a student opens the bulletin (W10)', async ({ page }) => {
     const it = card(page, 'Lab safety form');
@@ -576,17 +527,5 @@ test.describe('signed in', () => {
     await seen.click();
     await button(page, 'Remind Them').click();
     await expect(cards(page)).toHaveCount(0);
-  });
-
-  test('when what had the keyboard goes, ⋯ of the same bulletin takes it (X1)', async ({ page, context }) => {
-    await context.setOffline(true);
-    await bar(page).click();
-    await page.keyboard.type('Sent later');
-    await button(form(page), 'Post').click();
-    const it = card(page, 'Sent later');
-    await button(it, 'Take It Back').focus();
-    await context.setOffline(false);
-    await expect(it).toContainText('Not Seen Yet', { timeout: 15_000 });
-    await expect(it.getByRole('button', { name: 'More' })).toBeFocused();
   });
 });

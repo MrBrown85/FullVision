@@ -57,12 +57,21 @@ export function noticeOf(came: QuizAnswersCame): Notice | null {
 
 const statusWords = ({ status }: QuizStudent): string => (status ? LABELS[status] : '');
 
-/** Why a student has nothing to grade: "Excused", "Writes Dec 9", "Not Sent". '' for one who sent it. */
-export function whyNone(student: QuizStudent): string {
-  if (student.isSetAside) return statusWords(student);
+/** "Writes Dec 9", "Not Sent". '' for one who sent it. */
+function unsentWords(student: QuizStudent): string {
   if (student.writesLater) return student.writesLater;
   if (student.tries.length) return '';
   return student.isReopened ? 'Reopened' : student.isAnswering ? 'Answering Now' : 'Not Sent';
+}
+
+/** A grade is saved, which one who never sent it can have too: they wrote it on paper, say. */
+const hasGrade = ({ levels, score, complete }: QuizStudent): boolean =>
+  levels.some(({ saved }) => saved) || Boolean(score?.saved) || typeof complete?.saved === 'boolean';
+
+/** Why there is no grade to show: "Excused", "Writes Dec 9", "Not Sent". '' for one who sent it, or was given one. */
+export function whyNone(student: QuizStudent): string {
+  if (student.isSetAside) return statusWords(student);
+  return hasGrade(student) ? '' : unsentWords(student);
 }
 
 export interface QuizFigure {
@@ -84,7 +93,9 @@ export function figureOf(student: QuizStudent, scoring: QuizScoring): QuizFigure
   const read = score && (score.saved ?? score.suggested);
   const words = scoring === 'points' ? (read ? `${read.score} / ${read.outOf}` : '') : total;
   if (words) return { words, isChip: false };
-  return student.state === 'waiting' ? { words: LABELS.toAssess, isChip: true } : { words: '', isChip: false };
+  return student.state === 'waiting'
+    ? { words: LABELS.toAssess, isChip: true }
+    : { words: unsentWords(student), isChip: false };
 }
 
 /** Beside the name at the top: the total, with its percent on points. */

@@ -18,6 +18,7 @@ import type { Writing } from './useNote.ts';
 export function NoteStrip(props: {
   readonly classId: ClassId;
   readonly writing: Writing;
+  readonly hint?: string | undefined;
   readonly onEditStarters: () => void;
   readonly onFlag: (student: Student) => void;
   /** After a concern, everyone offered has been flagged. */
@@ -28,7 +29,7 @@ export function NoteStrip(props: {
   return (
     <div className={css['strip']}>
       <Who writing={writing} />
-      <NoteBox writing={writing} onEditStarters={onEditStarters} />
+      <NoteBox writing={writing} hint={props.hint} onEditStarters={onEditStarters} />
       <NoteDetails
         classId={classId}
         writing={writing}

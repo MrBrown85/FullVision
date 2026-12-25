@@ -29,7 +29,7 @@ import { readWorkIn } from '../data-api/addWork.ts';
 import { readUpload, sendPages } from '../data-api/sendWork.ts';
 import { letKeptWorkGo, openKeptWork, readKeptWork } from '../data-api/keptWork.ts';
 import { PhotoQueue as DoorQueue } from '../shared/photo-queue.ts';
-import { _workAwaited as workAwaited } from '../shared/data-student-work.ts';
+import { _workAwaited as workAwaited, _workWriteLanded as countAfresh } from '../shared/data-student-work.ts';
 import { keptWork } from '../shared/work-refused-keep.ts';
 
 // Only the new app keeps refused work: every other test here is of today's, which doesn't.
@@ -921,6 +921,21 @@ describe('the rebuilt Add Work', () => {
       expect(readUpload(to(MATEO), upload, [])).toMatchObject({ state: 'refused', why: 'already_sent' });
       expect(mateoHas().id).toBe(own.id);
       expect(getSyncDotState().title).toBe("Some photos couldn't be sent");
+    });
+
+    // Colin, Dec 23 2026: refused pages stay "on this computer". They were never handed in, so nothing counts them.
+    it('never counts pages the server refused as handed in, in this app or in today’s on the same computer', async () => {
+      const { upload, own } = await refusedAsItStarts();
+      // The student takes theirs back, so nothing at all is in.
+      srv.submissions = srv.submissions.filter(({ id }) => id !== own.id);
+      await refreshStudentWork(CID, { force: true });
+      const counted = () => [mateoHas(), getCourseSubmissions(CID).submissions.map(each => each.enrollment_id)];
+      expect(counted()).toEqual([null, [NOOR]]);
+      keptWork.keep = null; // today's app, which knows nothing of keeping them
+      await refreshStudentWork(CID, { force: true });
+      countAfresh(CID);
+      expect(counted()).toEqual([null, [NOOR]]);
+      expect(await openKeptWork(upload)).toHaveLength(2);
     });
 
     it('never sends them again by itself, and lets them go only when told to', async () => {

@@ -25,6 +25,8 @@ interface Props<L extends Line> {
   readonly fold?: (text: string) => string;
   /** Said over the lines. */
   readonly note?: string | undefined;
+  /** Said when what is typed finds nothing, in place of the list's own words. */
+  readonly none?: string;
   readonly foot?: ReactNode;
   readonly hasTicks?: boolean;
   /** Several can be picked: Space, or a click with Shift, keeps the list open. */
@@ -116,7 +118,7 @@ export function PickList<L extends Line>(props: Props<L>) {
         />
       )}
       {note && <p className={css['note']}>{note}</p>}
-      {typed && !shown.length && <p className={css['note']}>Nothing matches “{typed}”.</p>}
+      {typed && !shown.length && <p className={css['note']}>{props.none ?? `Nothing matches “${typed}”.`}</p>}
       <Options {...props} id={id} groups={shown} lit={lit} own={search ? undefined : { ref: lines, onKeyDown }} />
       {foot}
     </div>

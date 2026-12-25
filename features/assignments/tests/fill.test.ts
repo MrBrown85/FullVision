@@ -6,7 +6,7 @@ import { giveRowLevel } from '../../../data-api/marking.ts';
 import { readMark, setPoints, setStatus } from '../../../data-api/marks.ts';
 import { undoChange } from '../../../data-api/undo.ts';
 import type { Told } from '../model/told.ts';
-import { askEveryone, everyoneSet, rowFilled, setUnmarked } from '../model/fill.ts';
+import { askEveryone, askUnmarked, everyoneSet, rowFilled, setUnmarked } from '../model/fill.ts';
 import { openMade } from './made.ts';
 
 let classId: ClassId;
@@ -27,6 +27,17 @@ it('Set Unmarked passes over a score and Late, and its Undo leaves what has chan
   setPoints(cell('s4'), 7);
   undo(told);
   expect(['s1', 's2', 's3', 's4'].map(id => markOf('points', id).points)).toEqual([4, null, null, 7]);
+});
+
+it('Set Unmarked asks first, in the words of what it sets (G18)', () => {
+  const [quiz, check] = [toAssessmentId('points'), toAssessmentId('done')];
+  expect(askUnmarked(classId, quiz, 'points', 'missing')).toEqual({
+    title: 'Set Unmarked to Missing',
+    message: 'Set every unmarked student to Missing?',
+    yes: 'Set to Missing',
+  });
+  expect(askUnmarked(classId, quiz, 'points', 'full').yes).toBe('Set to 10 / 10');
+  expect(askUnmarked(classId, check, 'complete', 'full').yes).toBe('Set to Complete');
 });
 
 it('Set Unmarked to Missing leaves out a student the work was never given to (Colin, 2026-12-23)', () => {

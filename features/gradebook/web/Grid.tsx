@@ -18,8 +18,8 @@ import { Menus } from './Menus.tsx';
 import { OfferMessage } from './OfferMessage.tsx';
 import { Sheet } from './Sheet.tsx';
 import type { GridSheet } from './useChosen.ts';
-import type { Newest } from './useStaysInView.ts';
-import { useShowsNew } from './useStaysInView.ts';
+import type { BackOn, Newest } from './useStaysInView.ts';
+import { useComesBack, useShowsNew } from './useStaysInView.ts';
 import { useGridKeys } from './useGridKeys.ts';
 import type { Edge } from './useGridSizes.ts';
 import { useMenus } from './useMenus.ts';
@@ -35,6 +35,7 @@ export interface ViewProps {
   /** The kind of work Show's pointer rests on: everything else dims. */
   readonly preview: Show;
   readonly newest: Newest;
+  readonly backOn: BackOn | null;
   readonly order: RowOrder;
   readonly onOrder: (order: RowOrder) => void;
   readonly studentPage: (studentId: StudentId) => string;
@@ -72,6 +73,7 @@ export function Grid({ page, view, step, frame, names, sheet, picker, head, chil
   const box = useRef<HTMLDivElement>(null);
   const keys = useGridKeys(box, sheet, { view, step, offer, onGrade });
   useShowsNew(box, sheet, page.newest, own.headingAt ? sheet.titles : 0);
+  useComesBack(page.backOn, keys.show);
   const menus = useMenus(sheet, keys, page);
   return (
     <div ref={frame} className={css['grid']} data-preview={page.preview}>

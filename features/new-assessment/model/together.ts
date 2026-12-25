@@ -45,6 +45,13 @@ export function chosenWords(students: readonly Student[], together: WorkTogether
   };
 }
 
+/** Beside what a student sees, when it is not everyone's. '' otherwise. */
+export function seenByWords(students: readonly Student[], together: WorkTogether): string {
+  const { length } = chosenOf(students, together);
+  if (!length || length === students.length) return '';
+  return `Only the ${countOf(length, 'student')} chosen ${length === 1 ? 'sees' : 'see'} it.`;
+}
+
 function shuffled<T>(list: readonly T[]): readonly T[] {
   return list
     .map(each => ({ each, at: Math.random() }))

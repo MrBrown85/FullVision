@@ -9,7 +9,7 @@ import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { copyHelpMedia, helpArticles } from './scripts/new-app-help.mjs';
-import { headersFile, headersFor, NOT_HERE, REDIRECTS, settingsFile, siteFrom } from './scripts/new-app-site.mjs';
+import { headersAt, headersFile, NOT_HERE, REDIRECTS, settingsFile, siteFrom } from './scripts/new-app-site.mjs';
 import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
 
 const ROOT = import.meta.dirname;
@@ -18,6 +18,8 @@ const OUT = resolve(ROOT, 'dist-app');
 /** The files that are asked for by address. */
 const AS_WRITTEN = [
   'shared/sentry-init.js',
+  // Ends an entrance the browser has stopped drawing, so no box stays unseen.
+  'shared/motion-safety.js',
   'vendor/sentry/bundle.min.js',
   'vendor/supabase.min.js',
   'vendor/exceljs.min.js',
@@ -87,8 +89,9 @@ const site = {
   },
   /** @param {import('vite').PreviewServer} server */
   configurePreviewServer(server) {
-    server.middlewares.use((_req, res, next) => {
-      for (const [name, value] of Object.entries(headersFor(settings()))) res.setHeader(name, value);
+    server.middlewares.use((req, res, next) => {
+      const { pathname } = new URL(req.url ?? '/', 'http://localhost');
+      for (const [name, value] of Object.entries(headersAt(settings(), pathname))) res.setHeader(name, value);
       next();
     });
   },

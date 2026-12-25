@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react';
-import { useState } from 'react';
+import {} from 'react';
 import type { ModuleId } from '../../../data-api/ids.ts';
 import { toModuleId } from '../../../data-api/ids.ts';
-import {
-  colourModule,
-  deleteModule,
-  moveModule,
-  readModuleColours,
-  renameModule,
-} from '../../../data-api/workOrder.ts';
+import { deleteModule, moveModule, renameModule } from '../../../data-api/workOrder.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { UNGROUPED } from '../model/asked.ts';
@@ -16,6 +10,7 @@ import { askDeleteModule } from '../model/deleting.ts';
 import { LABELS } from '../model/labels.ts';
 import type { WorkFolder } from '../model/list.ts';
 import css from './Assignments.module.css';
+import { ModuleColour } from './ModuleColour.tsx';
 import { usePage } from './pageContext.ts';
 import type { Moving } from './useMoving.ts';
 import { useTypedBox } from './useTypedBox.ts';
@@ -106,7 +101,7 @@ function ModuleHead(props: {
   ];
   return (
     <>
-      <Colour id={id} colour={folder.colour} />
+      <ModuleColour id={id} colour={folder.colour} />
       <ModuleName id={id} name={folder.name} isNew={props.isNew} />
       {folder.count && <span className={css['count']}>{folder.count}</span>}
       <span className={css['folderMore']}>
@@ -150,46 +145,5 @@ function ModuleName({ id, name, isNew }: { readonly id: ModuleId; readonly name:
         } else if (key === 'Enter') currentTarget.blur();
       }}
     />
-  );
-}
-
-/** Its colour opens a small set to choose from. */
-function Colour({ id, colour }: { readonly id: ModuleId; readonly colour: string }) {
-  const { classId } = usePage();
-  const [isOpen, setOpen] = useState(false);
-  return (
-    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape and leaving, from the buttons inside it
-    <span
-      className={css['colours']}
-      onBlur={({ relatedTarget, currentTarget }) => !currentTarget.contains(relatedTarget) && setOpen(false)}
-      onKeyDown={({ key }) => key === 'Escape' && setOpen(false)}
-    >
-      <button
-        type="button"
-        className={css['colour']}
-        style={{ background: colour }}
-        aria-label={LABELS.changeColour}
-        title={LABELS.changeColour}
-        aria-expanded={isOpen}
-        onClick={() => setOpen(!isOpen)}
-      />
-      {isOpen && (
-        <span className={css['swatches']} role="group" aria-label={LABELS.changeColour}>
-          {readModuleColours().map((each, at) => (
-            <button
-              key={each}
-              type="button"
-              style={{ background: each }}
-              aria-label={`Colour ${at + 1}`}
-              aria-pressed={each === colour}
-              onClick={() => {
-                colourModule(classId, id, each);
-                setOpen(false);
-              }}
-            />
-          ))}
-        </span>
-      )}
-    </span>
   );
 }

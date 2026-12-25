@@ -16,8 +16,7 @@ export function ReviewSheet(props: {
   readonly onClose: () => void;
 }) {
   const { of, order } = props;
-  useDoor(countOwn); // an answer changes what waits
-  const { waiting, leftOut } = readReview(of, order);
+  const { waiting, leftOut } = useDoor(() => readReview(of, order));
   const shown = waiting.slice(0, SHOWN);
   const list = useRef<HTMLDivElement>(null);
   const cards = shown.map(({ key }) => key).join('|');

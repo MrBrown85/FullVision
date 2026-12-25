@@ -7,7 +7,7 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { approve } from '../model/act.ts';
 import { stopsApproval } from '../model/checks.ts';
 import type { Desk } from '../model/desk.ts';
-import { readDesk, settlePronouns } from '../model/desk.ts';
+import { isNewerWaiting, readDesk, readShown, settlePronouns } from '../model/desk.ts';
 import { sheetOf } from '../model/lines.ts';
 import type { WriteCommentsPage } from '../model/page.ts';
 import type { BoxKey } from '../model/parts.ts';
@@ -40,7 +40,7 @@ export function WritingPage(props: Props) {
   const { classId, shown, page } = props;
   const { report } = page;
   const place = { classId, studentId: shown.student.id, report };
-  const desk = useDoor(() => readDesk({ classId, studentId: shown.student.id, report }));
+  const desk = useDoor(() => readShown({ classId, studentId: shown.student.id, report }));
   const isOld = Boolean(desk?.oldPronouns);
   useEffect(() => {
     if (isOld) settlePronouns({ classId, studentId: shown.student.id, report });
@@ -53,7 +53,7 @@ type Sheet = 'sources' | 'review' | BankOpened;
 function Written(props: Props & { readonly desk: Desk; readonly place: CommentPlace }) {
   const { page, shown } = props;
   // Read again here, so what this draws as typing ends has the words just typed.
-  const desk = useDoor(() => readDesk(props.place)) ?? props.desk;
+  const desk = useDoor(() => readShown(props.place)) ?? props.desk;
   const { message, ...telling } = useTelling();
   const [lit, light] = useState('');
   const [picked, setPicked] = useState<BoxKey | null>(null);
@@ -152,7 +152,7 @@ function useDoing(
     if (isUnderSheet()) return;
     event.preventDefault();
     if (document.activeElement instanceof HTMLTextAreaElement) document.activeElement.blur();
-    onApprove();
+    if (!isNewerWaiting(props.place)) onApprove();
   });
   return { isDone, onApprove, onSources: () => open('sources'), onEdit: ways.editStudent };
 }

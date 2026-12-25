@@ -24,6 +24,10 @@
   text-align: left;
 }
 
+.table th button {
+  min-height: 44px;
+}
+
 .table thead th {
   position: sticky;
   z-index: 1;
@@ -50,7 +54,7 @@
 }
 
 .level {
-  min-height: 32px;
+  min-height: 44px;
   padding: 0 var(--space-3);
   border: 1.5px solid transparent;
   border-radius: var(--radius-sm);

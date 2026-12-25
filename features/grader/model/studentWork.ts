@@ -184,7 +184,7 @@ function chipOut(
   if (status === 'excused') return { words: LABELS.excused, line: LABELS.excused };
   if (status !== 'missing' && work.load !== 'ready') return null;
   const words = status === 'missing' ? LABELS.missing : LABELS.notIn;
-  const due = daysLate(work.daysLate, 'day late', 'days late') || (work.due && `Due ${work.due}`);
+  const due = isSentByOther ? '' : daysLate(work.daysLate, 'day late', 'days late') || (work.due && `Due ${work.due}`);
   return { words, line: joined([words, due], ' · ') };
 }
 
