@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
 import css from './Segments.module.css';
+import { useSlide } from './useSlide.ts';
 
 interface Segment<Id extends string> {
   readonly id: Id;
@@ -33,13 +33,13 @@ export function Segments<Id extends string>(props: {
   readonly onRest?: (id: Id | null) => void;
 }) {
   const { kind, chosen, onRest } = props;
-  const pill = useSlide(chosen);
-  const role = kind === 'tabs' ? 'tablist' : 'group';
+  const { pill, hold } = useSlide(chosen, [props.label, ...props.segments.map(each => each.id)].join('|'));
+  const press = (id: Id) => (hold(), props.onChoose(id)); // what it opens may draw this row again
   return (
     <div
       className={css['track']}
       data-wraps={props.wraps || undefined}
-      role={role}
+      role={kind === 'tabs' ? 'tablist' : 'group'}
       aria-label={props.label}
       data-small={props.isSmall}
     >
@@ -54,7 +54,7 @@ export function Segments<Id extends string>(props: {
             className={css['segment']}
             title={tip}
             data-on={isOn || undefined}
-            onClick={() => props.onChoose(id)}
+            onClick={() => press(id)}
             {...restsOn(id, onRest)}
           >
             {isOn && <span ref={pill} className={css['pill']} />}
@@ -89,32 +89,4 @@ function Badge({ count, look, digits, hidesNone }: NonNullable<Segment<string>['
       {count}
     </span>
   );
-}
-
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-
-/** Slides the pill from where it was to where it is, when the choice changes. */
-function useSlide(chosen: string) {
-  const pill = useRef<HTMLSpanElement>(null);
-  const last = useRef<{
-    readonly chosen: string;
-    readonly left: number;
-    readonly top: number;
-    readonly width: number;
-  } | null>(null);
-  useLayoutEffect(() => {
-    const element = pill.current;
-    const button = element?.parentElement;
-    if (!element || !button) return;
-    const now = { chosen, left: button.offsetLeft, top: button.offsetTop, width: button.offsetWidth };
-    const was = last.current;
-    last.current = now;
-    if (!was || was.chosen === chosen || still.matches) return;
-    const from = `translate(${was.left - now.left}px, ${was.top - now.top}px) scaleX(${was.width / now.width})`;
-    element.animate([{ transform: from }, { transform: 'none' }], {
-      duration: 220,
-      easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
-    });
-  });
-  return pill;
 }

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffectEvent, useLayoutEffect, useMemo } from 'react';
 import type { Key } from 'react-aria-components';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { keepClassChoice } from '../../../data-api/dashboardChoices.ts';
@@ -6,6 +6,7 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { readClassChoice } from '../../../data-api/dashboardChoices.ts';
 import { Segments } from '../../../ui/Segments.tsx';
+import { useSlide } from '../../../ui/useSlide.ts';
 import type { CompetenciesTile } from '../model/competencies.ts';
 import { readCompetenciesTile } from '../model/competencies.ts';
 import { LABELS } from '../model/labels.ts';
@@ -38,14 +39,7 @@ export function Competencies({ classId, ways }: { readonly classId: ClassId; rea
           <h2 className={css['title']} id="dashboard-competencies">
             {LABELS.competencies}
           </h2>
-          <TabList className={css['pick'] ?? ''} aria-label={LABELS.competencies}>
-            <Tab id="curricular" className={css['tab'] ?? ''}>
-              {LABELS.curricular}
-            </Tab>
-            <Tab id="core" className={css['tab'] ?? ''}>
-              {LABELS.core}
-            </Tab>
-          </TabList>
+          <Pages page={tile.page} />
         </div>
         <div className={css['window']}>
           <div className={css['pages']} data-page={tile.page}>
@@ -62,6 +56,25 @@ export function Competencies({ classId, ways }: { readonly classId: ClassId; rea
       </Tabs>
     </section>
   );
+}
+
+const Pages = ({ page }: { readonly page: CompetenciesTile['page'] }) => (
+  <TabList className={css['pick'] ?? ''} aria-label={LABELS.competencies}>
+    {(['curricular', 'core'] as const).map(id => (
+      <Tab key={id} id={id} className={css['tab'] ?? ''}>
+        {id === page && <Pill page={id} />}
+        <span className={css['words']}>{LABELS[id]}</span>
+      </Tab>
+    ))}
+  </TabList>
+);
+
+/** In the lit tab. The tabs are drawn a moment after this tile is, so each pill slides on from the one that went. */
+function Pill({ page }: { readonly page: string }) {
+  const { pill, hold } = useSlide(page, 'competencies');
+  const going = useEffectEvent(hold);
+  useLayoutEffect(() => () => going(), []);
+  return <span ref={pill} className={css['pill']} />;
 }
 
 /** What is counted, where to see it, and what the numbers under it are. */
