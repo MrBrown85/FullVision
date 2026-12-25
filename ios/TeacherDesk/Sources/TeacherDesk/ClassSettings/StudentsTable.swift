@@ -249,7 +249,7 @@ private struct StudentLine: View {
   }
 
   private func step(from box: ClassStudentsModel.Box, by: Int) {
-    if let next = model.next(to: box, by: by) { keys.go(from: box, to: next, focus) }
+    if let next = model.next(to: box, by: by) { keys.go(to: next, focus) }
   }
 
   private func prompt(_ detail: Door.StudentDetail) -> Text? {
