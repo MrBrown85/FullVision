@@ -154,7 +154,7 @@ export function planted(): Line {\n  return { name: '' };\n}\n`,
   it('reads each kind of token, and its dark value where it has one', () => {
     const css = `:root { --a-1: #abc; /* --no: #000; */ --b: rgba(0, 10, 255, 0.5); --size: 0.875rem; --t: 150ms; --f: Inter; }
       @media print { } @media (prefers-color-scheme: dark) { :root { --a-1: #010203; } }`;
-    const lines = lookSwift(css)
+    const lines = lookSwift(css, '')
       .split('\n')
       .filter(line => line.includes('static let'));
     expect(lines).toEqual([

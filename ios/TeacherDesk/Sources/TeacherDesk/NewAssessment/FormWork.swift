@@ -74,7 +74,7 @@ struct FormStudentWork: View {
   private func either(_ question: String, _ isOn: Bool, _ names: (String, String), _ does: Rules.FormDoes)
     -> some View
   {
-    Picker(
+    Segments(
       question,
       selection: Binding {
         isOn
@@ -85,7 +85,7 @@ struct FormStudentWork: View {
       Text(names.0).tag(false)
       Text(names.1).tag(true)
     }
-    .pickerStyle(.segmented).labelsHidden().fixedSize()
+    .labelsHidden().fixedSize()
   }
 
   private var kinds: some View {
@@ -148,7 +148,7 @@ struct FormStudentWork: View {
       }
       .padding(Look.space4)
       .frame(maxWidth: .infinity, alignment: .leading)
-      .background { shape.fill(Look.surface).shadow(color: Look.dividerMedium, radius: 1.5, y: 1) }
+      .background { shape.fill(Look.surface).shaded(Look.shadowSm) }
       .overlay { shape.strokeBorder(Look.dividerSubtle) }
       if !peek.seenBy.isEmpty { FormNote(hint: peek.seenBy).padding(.horizontal, 2) }
     }

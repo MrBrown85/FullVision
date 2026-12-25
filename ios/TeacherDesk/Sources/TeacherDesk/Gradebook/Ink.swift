@@ -12,7 +12,7 @@ enum Ink {
     var mono = false
 
     var font: NSFont {
-      mono ? .monospacedSystemFont(ofSize: size, weight: weight) : .systemFont(ofSize: size, weight: weight)
+      mono ? .monospacedSystemFont(ofSize: size, weight: weight) : Typeface.drawn(size, weight)
     }
   }
 

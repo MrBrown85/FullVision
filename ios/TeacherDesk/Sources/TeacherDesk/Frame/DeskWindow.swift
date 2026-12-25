@@ -25,6 +25,7 @@ public struct DeskWindow: View {
     .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
     .modifier(Showing())
+    .deskLook()
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
@@ -64,6 +65,7 @@ public struct StoreShut: View {
       Button("Quit") { NSApp.terminate(nil) }
     }
     .frame(minWidth: DeskWindow.narrowest, minHeight: 600)
+    .deskLook()
   }
 }
 
@@ -132,7 +134,7 @@ struct Frame: View {
         if let form = desk.making { NewAssessmentPage(model: form).id(form.id) }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(Look.bgSecondary)
+      .background(Look.bg)
       .disabled(desk.isWaiting)
       .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
@@ -229,7 +231,7 @@ private struct NoClasses: View {
       Text("Build a class from BC curriculum courses, then add students.")
     } actions: {
       Button("Create a Class") { desk.place = .classSettings(Door.ClassId(rawValue: ""), tab: ClassSettingsList.new) }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
       if !desk.isDemo {
         Text("Or look around a sample Science 8 class with 27 students. Nothing is saved to your account.")
         Button("Open Demo Mode…") { isAskingDemo = true }

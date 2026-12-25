@@ -34,7 +34,7 @@ struct RubricEditor: View {
           focus = nil
           if isEmpty { (isNameless, focus) = (true, .name) } else { save() }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
       } content: {
         HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
           Text(Labels.wholeScores).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
@@ -62,7 +62,7 @@ struct RubricEditor: View {
       label: Labels.rubricName, saved: shown.name, prompt: isNameless ? Labels.needsName : Labels.nameRubric
     ) { act(.name($0)) }
     .labelsHidden()
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house).controlSize(.large)
     .fontWeight(.semibold)
     .focused($focus, equals: .name)
     .frame(width: 260)
@@ -72,7 +72,7 @@ struct RubricEditor: View {
   }
 
   private var style: some View {
-    Picker(
+    Segments(
       Labels.style,
       selection: Binding {
         shown.style
@@ -84,7 +84,7 @@ struct RubricEditor: View {
       Text("Advanced").tag(Door.RubricStyle.advanced)
       Text("Single-Point").tag(Door.RubricStyle.singlePoint)
     }
-    .pickerStyle(.segmented).labelsHidden().fixedSize()
+    .labelsHidden().fixedSize()
   }
 
   private var isEmpty: Bool { shown.name.trimmingCharacters(in: .whitespaces).isEmpty }

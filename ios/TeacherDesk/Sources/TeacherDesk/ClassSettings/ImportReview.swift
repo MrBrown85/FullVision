@@ -57,7 +57,7 @@ struct ImportReview: View {
       HStack {
         Text(shown.title).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
         Spacer(minLength: 0)
-        Button(Labels.differentFile) { list.isChoosing = true }.buttonStyle(.link)
+        Button(Labels.differentFile) { list.isChoosing = true }.buttonStyle(.blueWords)
       }
       if !shown.lead.isEmpty { Text(shown.lead).bold() }
       Text("\(shown.isFirst && !shown.isChecking ? "From " : "")\(Text(model.fileName).bold())\(shown.aboutFile)")
@@ -65,7 +65,7 @@ struct ImportReview: View {
       if !shown.aboutColumns.isEmpty {
         HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
           Text(shown.aboutColumns)
-          Button(Import.changeKept) { model.check() }.buttonStyle(.link)
+          Button(Import.changeKept) { model.check() }.buttonStyle(.blueWords)
         }
         .padding(.horizontal, Look.space3)
         .padding(.vertical, Look.space2)
@@ -81,7 +81,7 @@ struct ImportReview: View {
       Spacer(minLength: 0)
       Button(Labels.cancel) { list.cancel() }
       Button(foot.button) { Task { if let saved = await model.save() { done(saved) } } }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .focused($isOnSave)
         .disabled(!foot.mayGo)
     }
@@ -160,7 +160,7 @@ private struct ImportColumns: View {
         }
         if !column.problem.isEmpty { Text(column.problem).foregroundStyle(Look.danger) }
         if column.mayBeDesignations {
-          Button(Import.asDesignations) { model.read(at, as: "designations") }.buttonStyle(.link)
+          Button(Import.asDesignations) { model.read(at, as: "designations") }.buttonStyle(.blueWords)
         }
       }
       .font(.system(size: Look.textSm))
@@ -219,7 +219,7 @@ private struct ImportTroubles: View {
             model.typed[box] = $0
           }, prompt: Text(like(what))
         )
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .frame(width: 180)
         .focused(focus, equals: box)
         .onSubmit {

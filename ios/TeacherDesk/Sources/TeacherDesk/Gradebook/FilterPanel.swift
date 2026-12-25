@@ -20,7 +20,7 @@ struct FilterButton: View {
         .imageScale(.large)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Rules.GradebookLabels.filter)
     .accessibilityLabel(Rules.GradebookLabels.filter)
     .popover(item: $lists, attachmentAnchor: .rect(.rect(Self.box)), arrowEdge: .bottom) { now in

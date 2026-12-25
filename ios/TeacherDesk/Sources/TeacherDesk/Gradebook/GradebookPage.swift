@@ -94,15 +94,14 @@ struct GradebookPage: View {
     @Bindable var model = model
     return Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
       Group {
-        Picker(Labels.viewMode, selection: $model.view) {
+        Segments(Labels.viewMode, selection: $model.view) {
           Text(Labels.scores).tag(Rules.View.scores)
           Text(Labels.competencies).tag(Rules.View.competencies)
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
         TextField(Labels.search, text: $model.search)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.search)
           .frame(width: 200)
           .focused($isSearching)
           .onExitCommand { model.search = "" }
@@ -117,7 +116,7 @@ struct GradebookPage: View {
             FilterChips(chips: chips, toFilter: toFilter)
             more
             Button(Labels.newAssessment) { desk.makeAssessment() }
-              .buttonStyle(.borderedProminent)
+              .buttonStyle(.main)
               .fixedSize()
           }
         }
@@ -168,7 +167,7 @@ struct GradebookPage: View {
     } label: {
       Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3).padding(.horizontal, 6)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.clearSearch)
     .accessibilityLabel(Labels.clearSearch)
   }

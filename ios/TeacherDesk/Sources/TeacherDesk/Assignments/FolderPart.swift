@@ -172,7 +172,7 @@ private struct ModuleColour: View {
     } label: {
       swatch(folder.colour, 16)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.changeColour)
     .accessibilityLabel(Labels.changeColour)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -188,7 +188,7 @@ private struct ModuleColour: View {
               }
             }
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel("Colour \(at + 1)")
           .accessibilityAddTraits(colour == folder.colour ? .isSelected : [])
         }
@@ -213,7 +213,7 @@ struct Chevron: View {
       .imageScale(.small)
       .fontWeight(.semibold)
       .rotationEffect(.degrees(isOpen ? 0 : -90))
-      .animation(.easeOut(duration: Look.durationMicro), value: isOpen)
+      .animation(Look.easeOut(Look.durationMicro), value: isOpen)
       .accessibilityHidden(true)
   }
 }

@@ -173,7 +173,7 @@ struct RubricPick: View {
       if from == nil, model.shown.scoring.rubric != nil { Button(Labels.useNone) { model.use(nil) } }
       Button(Labels.close) { model.start = nil }
       Button(from == nil ? Labels.useRubric : Labels.copyAndUse, action: use)
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .disabled(shown?.chosen == nil)
     } content: {
       HStack(alignment: .top, spacing: Look.space3) {
@@ -220,7 +220,7 @@ struct RubricPick: View {
     if from == nil {
       TextField(Labels.findRubric, text: $search, prompt: Text(Labels.findRubric))
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .focused($isIn)
         .onAppear { isIn = true }
         .onKeyPress(.downArrow) { step(1) }
@@ -299,7 +299,7 @@ struct ListLine<Content: View>: View {
         .background(isLit || isOver ? Look.overlayHover : .clear)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOver = $0 }
   }
 }

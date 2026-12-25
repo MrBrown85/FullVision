@@ -78,7 +78,7 @@ private struct StyleCards: View {
           } label: {
             words(style, isOn)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityAddTraits(isOn ? .isSelected : [])
         }
       }
@@ -86,10 +86,9 @@ private struct StyleCards: View {
       .disabled(!now.canChange)
       HStack(spacing: Look.space3) {
         Text(Labels.rubricLevels).fontWeight(.medium)
-        Picker(Labels.rubricLevels, selection: order) {
+        Segments(Labels.rubricLevels, selection: order) {
           ForEach(Array(zip(Door.LevelOrder.allCases, now.orders)), id: \.0) { Text($1).tag($0) }
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
         .disabled(!now.canChange)

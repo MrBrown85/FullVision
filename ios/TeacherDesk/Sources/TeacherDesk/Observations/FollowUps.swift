@@ -102,7 +102,7 @@ private struct FollowUpList: View {
           .padding(.vertical, Look.space1)
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
       }
     }
     .padding(.leading, Look.space3)

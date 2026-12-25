@@ -16,14 +16,14 @@ struct FormDetails: View {
         FormText(
           label: Labels.title, saved: shown.title, prompt: Labels.titleExample, asked: model.titleAsked
         ) { model.did(.title, $0) }
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house(isWrong: !model.problem(at: "title").isEmpty)).controlSize(.large)
         .focused($isInTitle)
       }
       FormField(label: Labels.description, hint: shown.studentsSee ? Labels.studentsRead : "") {
         FormText(
           label: Labels.description, saved: shown.description, prompt: Labels.descriptionExample, lines: 2...12
         ) { model.did(.description, $0) }
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house).controlSize(.large)
       }
       if let handouts = shown.handouts { FormHandouts(handouts: handouts, model: model) }
       FitColumns(least: 170) {
@@ -86,7 +86,7 @@ private struct FormKind: View {
     if isAdding {
       FormField(label: Labels.newKind) {
         TextField(Labels.newKind, text: $typed, prompt: Text(Labels.kindExample).foregroundStyle(Look.text3))
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.house).controlSize(.large)
           .focused($isIn)
           .onSubmit { end(true) }
           .onExitCommand { end(false) }
@@ -187,7 +187,7 @@ private struct FormClasses: View {
   private var sameOrPer: some View {
     HStack(spacing: Look.space2) {
       FormLabel(words: Labels.dates)
-      Picker(
+      Segments(
         Labels.dates,
         selection: Binding {
           classes.isPerClass
@@ -198,7 +198,7 @@ private struct FormClasses: View {
         Text(Labels.sameDates).tag(false)
         Text(Labels.perClass).tag(true)
       }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
     }
   }
 }
@@ -228,7 +228,7 @@ private struct ClassChip: View {
       .overlay { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(isLit ? Look.active : Look.border) }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(hasIt)
     .allowsHitTesting(!isHere)
     .accessibilityLabel(name)

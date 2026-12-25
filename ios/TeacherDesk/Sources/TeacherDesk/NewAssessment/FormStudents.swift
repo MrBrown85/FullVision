@@ -15,7 +15,7 @@ struct FormStudents: View {
       FormLabel(words: Labels.students)
       HStack(spacing: Look.space3) {
         ChooseButton(words: students.button, isOpen: isChoosing, isWrong: !problem.isEmpty) { isChoosing.toggle() }
-        Picker(
+        Segments(
           Labels.howTogether,
           selection: Binding {
             students.way
@@ -23,7 +23,7 @@ struct FormStudents: View {
             model.did(.way, $0)
           }
         ) { ForEach(students.ways) { Text($0.name).tag($0.id) } }
-        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        .labelsHidden().fixedSize()
       }
       FormNote(problem: problem, hint: isChoosing ? "" : students.names)
       if isChoosing { chooser }
@@ -42,7 +42,7 @@ struct FormStudents: View {
     } ways: {
       Button(Labels.chooseAll) { model.did(.everyone) }
       Button(Labels.chooseNone) { model.did(.nobody) }
-      Button(Labels.done) { isChoosing = false }.buttonStyle(.borderedProminent)
+      Button(Labels.done) { isChoosing = false }.buttonStyle(.main)
     } content: {
       ScrollView {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: Look.space2)], spacing: Look.space2) {
@@ -127,7 +127,7 @@ private struct ChooseButton: View {
       .overlay { shape.strokeBorder(isWrong ? Look.score1Text : Look.border) }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .fixedSize()
     .accessibilityLabel(words)
     .accessibilityAddTraits(isOpen ? .isSelected : [])
@@ -201,7 +201,7 @@ private struct PersonChip: View {
       .overlay { shape.strokeBorder(one.isIn ? Look.active.opacity(0.35) : Look.border) }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel(one.name)
     .accessibilityAddTraits(one.isIn ? .isSelected : [])
   }
@@ -372,7 +372,7 @@ private struct WayButton: View {
 
   var body: some View {
     if isOn {
-      Button(words, action: press).buttonStyle(.borderedProminent).accessibilityAddTraits(.isSelected)
+      Button(words, action: press).buttonStyle(.main).accessibilityAddTraits(.isSelected)
     } else {
       Button(words, action: press)
     }

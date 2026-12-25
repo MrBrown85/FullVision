@@ -47,7 +47,7 @@ struct BankSheet: View {
           if let goes = shown?.goes, !goes.isEmpty { Text(goes).foregroundStyle(Look.text2) }
         }
         Spacer()
-        Button(Labels.done) { dismiss() }.buttonStyle(.borderedProminent)
+        Button(Labels.done) { dismiss() }.buttonStyle(.main)
       }
       bar
       writeOwn
@@ -82,19 +82,17 @@ struct BankSheet: View {
   }
 
   @ViewBuilder private var bar: some View {
-    Picker(Labels.part, selection: $ask.part) {
+    Segments(Labels.part, selection: $ask.part) {
       ForEach(parts, id: \.id) { Text($0.name).tag($0.id) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     HStack(spacing: Look.space3) {
       SearchField(
         label: Labels.searchSentences, hint: Labels.searchSentences, text: $ask.search, takesKeyboard: true)
-      Picker(Labels.whichSentences, selection: $ask.isAll) {
+      Segments(Labels.whichSentences, selection: $ask.isAll) {
         Text(shown?.fits ?? "").tag(false)
         Text(shown?.all ?? Labels.all).tag(true)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }
@@ -236,7 +234,7 @@ private struct BankCasePart<Line: View>: View {
       .padding(.vertical, Look.space2)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityValue(isOpen ? "expanded" : "collapsed")
     if isOpen {
       ForEach(of.lines, id: \.line.id) { drawn in

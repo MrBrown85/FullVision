@@ -82,7 +82,7 @@ struct BlockPart: View {
       at.wrappedValue = nil  // What is typed is saved first, and goes with it.
       model.giveBack(cell, block.called)
     }
-    .buttonStyle(.borderedProminent)
+    .buttonStyle(.main)
     .disabled(isWaiting)
     .accessibilityLabel("\(isWaiting ? Labels.returning : Labels.returnOne), \(block.called)")
     .frame(width: 136, height: 36, alignment: .trailing)

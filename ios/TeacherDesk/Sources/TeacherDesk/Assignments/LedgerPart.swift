@@ -58,7 +58,7 @@ struct LedgerPart: View {
   private var line: some View { Look.dividerSubtle.frame(height: 1) }
 
   private var results: some View {
-    Button(Labels.classResults) { model.results(of: id) }.buttonStyle(.plain).fontWeight(.semibold)
+    Button(Labels.classResults) { model.results(of: id) }.buttonStyle(.bare).fontWeight(.semibold)
       .foregroundStyle(Look.link)
   }
 

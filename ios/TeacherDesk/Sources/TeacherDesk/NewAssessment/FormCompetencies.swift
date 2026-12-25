@@ -64,7 +64,7 @@ private struct CoreChip: View {
       )
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOver = $0 }
     .accessibilityLabel(core.name)
     .accessibilityAddTraits(core.isOn ? .isSelected : [])

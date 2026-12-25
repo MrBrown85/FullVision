@@ -50,7 +50,7 @@ struct WorkRows: View {
       }
     }
     // A moved file goes to its new row.
-    .animation(isStill ? .easeInOut(duration: 0.1) : .easeOut(duration: 0.2), value: rows.map(\.own.files.count))
+    .animation(isStill ? .easeInOut(duration: 0.1) : Look.motionEase(0.2), value: rows.map(\.own.files.count))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.students)
   }
@@ -134,7 +134,7 @@ private struct WorkTile: View {
             .frame(maxWidth: .infinity).frame(height: 190)
             .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityLabel("\(row.shortName)’s first page")
       }
       Text(row.name).font(.system(size: Look.textBase, weight: .semibold))
@@ -276,7 +276,7 @@ private struct WorkToAdd: View {
         }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel(row.spoken)
   }
 

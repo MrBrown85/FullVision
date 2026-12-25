@@ -49,7 +49,7 @@ struct ChooseCompetencies: View {
           model.did(.competencies, chosen.map(\.rawValue).joined(separator: ","))
           dismiss()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .keyboardShortcut(.return)
       }
       .padding(EdgeInsets(top: Look.space2, leading: Look.space6, bottom: Look.space5, trailing: Look.space6))
@@ -68,7 +68,7 @@ struct ChooseCompetencies: View {
       Text(Labels.chooseCompetencies).font(.system(size: Look.textXl, weight: .semibold))
         .accessibilityAddTraits(.isHeader)
       Text(shown?.count ?? "").font(.system(size: Look.textSm)).monospacedDigit().foregroundStyle(Look.text2)
-      Picker(
+      Segments(
         Labels.choosingView,
         selection: Binding {
           shown?.view ?? .list
@@ -79,9 +79,9 @@ struct ChooseCompetencies: View {
         Text(Labels.asList).tag(Door.ChoosingView.list)
         Text(Labels.asCodes).tag(Door.ChoosingView.codes)
       }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
       TextField(Labels.findCompetency, text: $search, prompt: Text(Labels.findExample))
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .labelsHidden()
         .frame(width: 240)
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -220,7 +220,7 @@ private struct CodeChip: View {
         .overlay { shape.strokeBorder(isOn ? Look.active : Look.border) }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }

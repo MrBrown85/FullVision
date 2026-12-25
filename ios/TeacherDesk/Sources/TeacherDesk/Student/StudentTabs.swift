@@ -72,7 +72,7 @@ struct StudentTabs<Panel: View>: View {
         } label: {
           FolderTab(tab: tab, isOpen: isOpen, isNarrow: isNarrow, hasKeyboard: isOpen && hasKeyboard)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .focusable(false)
         // A tab to VoiceOver, which is a radio button on the Mac: SwiftUI says only that a button in a tab bar is a button.
         .accessibilityRepresentation {

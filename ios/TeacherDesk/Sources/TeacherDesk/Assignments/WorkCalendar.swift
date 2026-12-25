@@ -229,7 +229,7 @@ private struct CalendarFoot: View {
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isHidden ? [] : .isSelected)
   }
 

@@ -70,7 +70,7 @@ struct CardLevels: View {
       }
     }
     .background { fill(level) }
-    .animation(.easeOut(duration: Look.durationMicro), value: level.isChosen)
+    .animation(Look.easeOut(Look.durationMicro), value: level.isChosen)
     .help(level.tip)
   }
 
@@ -79,7 +79,7 @@ struct CardLevels: View {
     RoundedRectangle(cornerRadius: Self.round)
       .fill(Look.mark(level.level))
       .overlay { if level.isChosen, line.isMixed { MixedStripes().clipShape(.rect(cornerRadius: Self.round)) } }
-      .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
+      .shaded(Look.shadowSm)
       .opacity(level.isChosen ? 1 : 0)
   }
 
@@ -96,7 +96,7 @@ struct CardLevels: View {
         .contentShape(.rect)
         .opacity(each.isOff ? 0.45 : 1)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(each.isOff)
     .help(each.label)
     .accessibilityLabel(each.label)

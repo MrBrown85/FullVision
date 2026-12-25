@@ -66,7 +66,7 @@ struct CommentOffers: View {
               Image(systemName: "chevron.down").imageScale(.small)
             }
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .foregroundStyle(Look.text2)
           .popover(isPresented: $isOpen, arrowEdge: .bottom) {
             BankList(
@@ -118,7 +118,7 @@ struct CommentOffers: View {
       .background(grader.grey == words ? Look.activeLight : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(words)
     .onHover { isOver in
       if text.isEmpty, grader.focus == .box(box) { grader.grey = isOver ? words : "" }
@@ -174,7 +174,7 @@ struct BankList: View {
       if levels.allSatisfy(\.picks.isEmpty) {
         Text(Labels.bankEmpty).foregroundStyle(Look.text2)
       } else {
-        TextField(Labels.searchBank, text: $search).textFieldStyle(.roundedBorder).focused($isSearching)
+        TextField(Labels.searchBank, text: $search).textFieldStyle(.search).focused($isSearching)
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 2) {
             ForEach(levels.filter { !found($0).isEmpty }, id: \.name) { level in
@@ -190,7 +190,7 @@ struct BankList: View {
           }
         }
       }
-      if let edit { Button(Labels.editComments, action: edit).buttonStyle(.link) }
+      if let edit { Button(Labels.editComments, action: edit).buttonStyle(.blueWords) }
     }
     .padding(Look.space3)
     .frame(width: 520)
@@ -211,6 +211,6 @@ struct BankList: View {
       .padding(.vertical, Look.space1)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
   }
 }

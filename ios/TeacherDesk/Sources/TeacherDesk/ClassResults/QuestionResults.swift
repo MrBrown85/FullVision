@@ -32,7 +32,7 @@ struct QuestionResults: View {
           } label: {
             QuestionLine(line: line, isWide: isWide)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .pointerStyle(.link)
           .accessibilityLabel(line.spoken)
         }

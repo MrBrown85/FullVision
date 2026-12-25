@@ -40,7 +40,7 @@ struct ClassSettingsPage: View {
       if let details = model.details {
         VStack(alignment: .leading, spacing: Look.space3) {
           if let left = desk.leftForm {
-            Button(left.form.formName, systemImage: "chevron.left") { desk.place = left.over }.buttonStyle(.link)
+            Button(left.form.formName, systemImage: "chevron.left") { desk.place = left.over }.buttonStyle(.blueWords)
           }
           top(details)
           if details.students != nil {
@@ -121,15 +121,12 @@ struct ClassSettingsPage: View {
     } set: {
       desk.place = .classSettings(model.classId, tab: $0)
     }
-    let picker = Picker(Labels.classSettings, selection: chosen) {
-      ForEach(model.tabs) { Text($0.name).tag($0.id) }
+    let choices = ForEach(model.tabs) { Text($0.name).tag($0.id) }
+    return ViewThatFits(in: .horizontal) {
+      Segments(Labels.classSettings, selection: chosen) { choices }.fixedSize()
+      Picker(Labels.classSettings, selection: chosen) { choices }.pickerStyle(.menu).fixedSize()
     }
     .labelsHidden()
-    .fixedSize()
-    return ViewThatFits(in: .horizontal) {
-      picker.pickerStyle(.segmented)
-      picker.pickerStyle(.menu)
-    }
   }
 
   @ViewBuilder private func panel(_ details: Door.ClassDetails) -> some View {

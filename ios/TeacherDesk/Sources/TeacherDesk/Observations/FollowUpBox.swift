@@ -146,7 +146,7 @@ struct FollowUpBox: View {
     HStack(spacing: Look.space2) {
       if !isNew {
         Button(Labels.delete, systemImage: "trash", role: .destructive) { isAsking = true }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .foregroundStyle(Look.danger)
       }
       Text(Labels.followUpKeys).font(.system(size: Look.textXs)).foregroundStyle(Look.text3)

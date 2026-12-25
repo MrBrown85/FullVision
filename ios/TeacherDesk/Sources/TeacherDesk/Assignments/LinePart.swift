@@ -150,7 +150,7 @@ struct LinePart: View {
 
   private func note(_ comment: Rules.WorkComment) -> some View {
     Button(comment.text) { note() }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .multilineTextAlignment(.leading)
       .fixedSize(horizontal: false, vertical: true)
       .padding(.horizontal, Look.space2)
@@ -175,7 +175,7 @@ struct LinePart: View {
         }, prompt: Text(comment.placeholder), axis: .vertical
       )
       .lineLimit(1...6)
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused(at, equals: .box(box))
       // Return goes to the next row, and from the last to the Overall Comment.
       .onSubmit {

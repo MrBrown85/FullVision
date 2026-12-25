@@ -128,16 +128,16 @@ struct NewAssessmentPage: View {
     Button(Labels.asDraft) { model.save(.draft) }.help(Labels.draftTip)
     Button(Labels.another) { model.save(.another) }.help(Labels.anotherTip).keyboardShortcut(
       .return, modifiers: [.command, .shift])
-    Button(Labels.create) { model.save(.create) }.buttonStyle(.borderedProminent).keyboardShortcut(.return)
+    Button(Labels.create) { model.save(.create) }.buttonStyle(.main).keyboardShortcut(.return)
   }
 
   @ViewBuilder private func editWays(_ shown: Rules.FormShown) -> some View {
     // The last is the one filled in: Assign, on a draft.
     if shown.isDraft {
       Button(Labels.save) { model.save(.save) }.keyboardShortcut(.return)
-      Button(Labels.assign) { model.save(.assign) }.buttonStyle(.borderedProminent)
+      Button(Labels.assign) { model.save(.assign) }.buttonStyle(.main)
     } else {
-      Button(Labels.save) { model.save(.save) }.buttonStyle(.borderedProminent).keyboardShortcut(.return)
+      Button(Labels.save) { model.save(.save) }.buttonStyle(.main).keyboardShortcut(.return)
     }
   }
 }

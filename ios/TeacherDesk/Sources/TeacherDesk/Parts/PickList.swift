@@ -52,7 +52,8 @@ struct PickList<Foot: View>: View {
     let lines = found.flatMap(\.lines)
     VStack(alignment: .leading, spacing: 0) {
       TextField(search, text: $typed)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
+        .controlSize(.small)
         .focused($isSearching)
         .onKeyPress(keys: [.upArrow, .downArrow]) { key in
           step(key.key == .upArrow ? -1 : 1, in: lines)
@@ -124,7 +125,7 @@ struct PickList<Foot: View>: View {
       .background(isLit ? Look.activeFill : .clear, in: .rect(cornerRadius: 5))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { if $0 { lit = line.id } }
     .accessibilityAddTraits(line.isChosen ? .isSelected : [])
   }
@@ -151,7 +152,7 @@ struct PickedChip: View {
     HStack(spacing: 5) {
       if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
       if let press {
-        Button(action: press) { words }.buttonStyle(.plain)
+        Button(action: press) { words }.buttonStyle(.bare)
       } else {
         words
       }
@@ -160,7 +161,7 @@ struct PickedChip: View {
           Image(systemName: "xmark").imageScale(.small).foregroundStyle(Look.text3)
             .frame(width: 18, height: 22).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help("\(Shared.remove) \(name)")
         .accessibilityLabel("\(Shared.remove) \(name)")
       }
@@ -195,7 +196,7 @@ struct AddChip: View {
         }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .fixedSize()
     .accessibilityLabel(spoken ?? name)
   }

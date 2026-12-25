@@ -95,7 +95,7 @@ private struct OneReturnPart: View {
       Text(one.words)
       if !one.stillSees.isEmpty { Text(one.stillSees).foregroundStyle(Look.text2) }
       Spacer(minLength: 0)
-      if one.canReturn { Button(Labels.returnOne) { model.returnOne(id) }.buttonStyle(.borderedProminent) }
+      if one.canReturn { Button(Labels.returnOne) { model.returnOne(id) }.buttonStyle(.main) }
     }
     .font(.system(size: Look.textSm))
     .padding(.horizontal, Look.space4)
@@ -157,7 +157,7 @@ private struct StatusPress: ButtonStyle {
       .frame(height: 24)
       .background {
         if isOn {
-          RoundedRectangle(cornerRadius: 7).fill(Look.segThumb).shadow(color: .black.opacity(0.06), radius: 1, y: 1)
+          RoundedRectangle(cornerRadius: 7).fill(Look.segThumb).shaded(Look.shadowSm)
         } else if isOver {
           RoundedRectangle(cornerRadius: 7).fill(Look.overlayHover)
         }
@@ -209,7 +209,7 @@ struct OverallComment: View {
       }, prompt: Text("Add an overall comment for \(block.called)"), axis: .vertical
     )
     .lineLimit(1...6)
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
     .focused(at, equals: .box(box))
     .onSubmit(next)
     .onExitCommand { at.wrappedValue = nil }
@@ -259,7 +259,7 @@ struct BlockWork: View {
           .background { edge(isSee) }
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .onHover { isOver = $0 }
       .help(name)
       .accessibilityLabel(isSee ? "\(name), \(block.called)" : name)
@@ -329,7 +329,7 @@ struct BlockApart: View {
           let cell = model.cell(id, block.studentId)
           model.act { try await $0.cardBackToGroup(cell, isSure: $1) }
         }
-        .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(Look.link)
+        .buttonStyle(.bare).fontWeight(.semibold).foregroundStyle(Look.link)
       }
       .font(.system(size: Look.textSm))
       .frame(minHeight: 28)

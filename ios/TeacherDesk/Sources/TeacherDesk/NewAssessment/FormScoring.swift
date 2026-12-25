@@ -15,7 +15,7 @@ struct FormScoring: View {
 
   var body: some View {
     FormCard(title: Labels.scoring) {
-      Picker(
+      Segments(
         Labels.scoring,
         selection: Binding {
           scoring.way
@@ -23,7 +23,6 @@ struct FormScoring: View {
           model.score(by: $0)
         }
       ) { ForEach(scoring.ways) { Text($0.name).tag($0.id.rawValue) } }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       Spacer(minLength: 0)
@@ -53,7 +52,7 @@ struct FormScoring: View {
       HStack(spacing: Look.space1) {
         TextField(Labels.factor, text: $factor)
           .labelsHidden()
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.house).controlSize(.large)
           .multilineTextAlignment(.center)
           .frame(width: 56)
           .focused($isInFactor)
@@ -80,9 +79,9 @@ struct FormScoring: View {
       HStack(spacing: Look.space3) {
         FormText(label: Labels.maxPoints, saved: scoring.points) { model.did(.points, $0) }
           .labelsHidden()
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.house).controlSize(.large)
           .frame(width: 96)
-        Picker(
+        Segments(
           Labels.commonPoints,
           selection: Binding {
             scoring.common
@@ -90,7 +89,6 @@ struct FormScoring: View {
             model.did(.points, $0)
           }
         ) { ForEach(Self.common, id: \.self) { Text($0).tag($0) } }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
       }
@@ -108,7 +106,7 @@ struct FormScoring: View {
     } buttons: {
       Button(Labels.editWording) { model.window = .wording }
       Button(Labels.useRubric) { Task { await model.follow { try await $0.formWordsUsed() } } }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
     } content: {
       RubricGridPart(look: words) { model.did(.each, $0.rawValue) }
     } foot: {
@@ -279,7 +277,7 @@ private struct StartCard: View {
       .overlay { shape.strokeBorder(isOpen ? Look.active : isOver && !start.isOff ? Look.text3 : Look.border) }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(start.isOff)
     .onHover { isOver = $0 }
     .accessibilityLabel(start.name)

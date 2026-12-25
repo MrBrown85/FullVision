@@ -55,16 +55,17 @@ struct GradesPart: View {
   private func controls(_ tab: Rules.GradesTab) -> some View {
     @Bindable var choices = model.choices
     return Wrapping(across: Look.space4, down: Look.space2) {
-      Picker(selection: $choices.groupBy) {
-        Text(Labels.category).tag(Rules.GradesGrouping.category)
-        Text(Labels.unit).tag(Rules.GradesGrouping.module)
-        Text(Labels.type).tag(Rules.GradesGrouping.type)
-        Text(Labels.rubric).tag(Rules.GradesGrouping.rubric)
-        Text(Labels.date).tag(Rules.GradesGrouping.date)
-      } label: {
-        label(Labels.groupBy)
+      HStack(spacing: Look.space2) {
+        label(Labels.groupBy).accessibilityHidden(true)
+        Segments(Labels.groupBy, selection: $choices.groupBy) {
+          Text(Labels.category).tag(Rules.GradesGrouping.category)
+          Text(Labels.unit).tag(Rules.GradesGrouping.module)
+          Text(Labels.type).tag(Rules.GradesGrouping.type)
+          Text(Labels.rubric).tag(Rules.GradesGrouping.rubric)
+          Text(Labels.date).tag(Rules.GradesGrouping.date)
+        }
+        .labelsHidden()
       }
-      .pickerStyle(.segmented)
       .fixedSize()
       ShowChips(chips: pieceChips { tab.counts[$0] }, chosen: choices.filter) { choices.filter = $0 }
       // A month has no grade, and a rubric's table has none of the class's.

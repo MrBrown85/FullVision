@@ -29,11 +29,10 @@ struct CompetenciesPart: View {
       HStack(spacing: Look.space2) {
         PartTitle(Labels.competencies)
         Spacer(minLength: 0)
-        Picker(Labels.sort, selection: Bindable(model.choices).sort) {
+        Segments(Labels.sort, selection: Bindable(model.choices).sort) {
           Text("Curriculum Order").tag(Rules.CompetencySort.map)
           Text("Lowest First").tag(Rules.CompetencySort.lowest)
         }
-        .pickerStyle(.segmented)
         .fixedSize()
       }
       if tab.isEmpty {
@@ -128,7 +127,7 @@ private struct CompetencyRowPart: View {
         } label: {
           about(isOpen).background(isOver ? Look.overlayHover : .clear).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .onHover { isOver = $0 }
         .accessibilityLabel(said)
         .accessibilityValue(isOpen ? "expanded" : "collapsed")

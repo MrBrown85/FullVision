@@ -53,7 +53,7 @@ struct QuizMakerSide: View {
       .background(row.isOn ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .lands(maker.asks(.evidence(row.id))) { maker.list(.only, row.id) }
     .accessibilityLabel(row.spoken)
     .accessibilityAddTraits(row.isOn ? .isSelected : [])
@@ -116,7 +116,7 @@ private struct QuizSettingRows: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityAddTraits(open == id ? .isSelected : [])
       if open == id || isKept { content() }
     }

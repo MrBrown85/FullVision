@@ -76,7 +76,7 @@ private struct PasswordAsked: View {
       LabeledContent("Email", value: expired.email)
       SecureField("Password", text: $expired.password, prompt: Text("Current password"))
         .textContentType(.password)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused($isAtPassword)
         .accessibilityLabel("Password")
         .accessibilityHint(expired.problem)

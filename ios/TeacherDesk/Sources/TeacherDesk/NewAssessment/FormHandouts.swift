@@ -44,7 +44,7 @@ struct FormHandouts: View {
       Text("\(one.title) \(Text(one.about).font(.system(size: Look.textSm)).foregroundStyle(Look.text2))")
         .frame(maxWidth: .infinity, alignment: .leading)
       Button("\(Shared.remove) \(one.title)", systemImage: "xmark") { model.did(.removeHandout, one.key) }
-        .labelStyle(.iconOnly).buttonStyle(.borderless)
+        .labelStyle(.iconOnly).buttonStyle(.quiet)
         .frame(width: Look.space8, height: Look.space8)
     }
     .font(.system(size: Look.textBase))
@@ -65,10 +65,10 @@ struct FormHandouts: View {
           model.did(.linkName, $0)
         }
       }
-      Button(Labels.addLink, action: add).buttonStyle(.borderedProminent)
+      Button(Labels.addLink, action: add).buttonStyle(.main)
       Button(Shared.cancel) { model.did(.closeLink) }
     }
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house).controlSize(.large)
     .onExitCommand { model.did(.closeLink) }
   }
 
@@ -94,7 +94,7 @@ struct DashedButton: View {
         .overlay { shape.strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [3, 2])) }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .fixedSize()
     .onHover { isOver = $0 }
   }

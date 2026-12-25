@@ -171,7 +171,7 @@ private struct TypeStrip: View {
             .background(isOn ? Look.activeFill : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(type.tip)
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }
