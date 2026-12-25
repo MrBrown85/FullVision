@@ -52,6 +52,7 @@ extension AssignmentsKeysTests {
     let box = { (place: Int) in "Score for \(at.blocks[place].name)" }
     try await until { at.page.box(box(0)) != nil }
     let second = try await at.mark(1)
+    let had = try #require(second.points)
     at.page.type("7", in: box(0))
     try at.page.key("\r", 36)
     try await until { at.model.keyboard?.at == at.score(1) }
@@ -59,17 +60,21 @@ extension AssignmentsKeysTests {
     at.page.type("3", in: box(1))
     try at.page.key("\u{1B}", 53)
     try await until { at.model.keyboard == nil }
-    try await Task.sleep(for: .milliseconds(300))
+    await at.model.finish()
     #expect(try await at.mark(1).points == second.points)
-    at.page.type("l", in: box(1))
+    // Come to by Return, a box has its score selected. A letter pressed there must leave that score as it is.
+    at.page.type("7", in: box(0))
+    try at.page.key("\r", 36)
+    try await until { at.model.keyboard?.at == at.score(1) }
+    try at.page.key("l", 37)
     try await until { try await at.mark(1).status == .late }
-    #expect(try await at.mark(1).points == second.points)
-    at.page.type("e", in: box(1))
+    #expect(try await at.mark(1).points == had)
+    try at.page.key("e", 14)
     try await until {
       let isExcused = try await at.mark(1).status == .excused
       return isExcused && at.model.keyboard?.at == at.score(2)
     }
-    at.page.type("n", in: box(2))
+    try at.page.key("n", 45)
     try await until { try await at.mark(2).status == .missing }
   }
 
@@ -82,13 +87,12 @@ extension AssignmentsKeysTests {
       at.page.focus(at.blocks[0].name)
       return at.model.keyboard?.at == row(0)
     }
-    try at.page.key("i", 34)
-    try await until { at.model.keyboard?.at == row(1) }
-    try at.page.key("c", 8)
-    try await until { at.model.keyboard?.at == row(2) }
-    try await until {
-      let marks = (try await at.mark(0), try await at.mark(1))
-      return marks.0.complete == false && marks.1.complete == true
+    // The mark a student has already is cleared by its own key (G15), so each is given the other one.
+    for place in 0...1 {
+      let isComplete = try await at.mark(place).complete != true
+      try at.page.key(isComplete ? "c" : "i", isComplete ? 8 : 34)
+      try await until { at.model.keyboard?.at == row(place + 1) }
+      try await until { try await at.mark(place).complete == isComplete }
     }
   }
 

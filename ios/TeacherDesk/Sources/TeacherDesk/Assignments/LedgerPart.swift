@@ -122,6 +122,7 @@ private struct LedgerRow: View {
       .onSubmit { step(1) }
       .onKeyPress(.downArrow) { step(1) }
       .onKeyPress(.upArrow) { step(-1) }
+      .onKeyPress(phases: .down) { statusKeyed($0) }
       .onExitCommand {
         model.boxes.putBack(box)
         at.wrappedValue = nil
@@ -138,13 +139,23 @@ private struct LedgerRow: View {
     }
   }
 
+  /// Taken before the box has it: a box come to has its score selected, and the letter would take the score's place.
+  private func statusKeyed(_ press: KeyPress) -> KeyPress.Result {
+    guard !block.isGroup, press.modifiers.isDisjoint(with: [.command, .control, .option]),
+      let status = press.characters.lowercased().first.flatMap({ Self.statusKeys[$0] })
+    else { return .ignored }
+    give(status)
+    return .handled
+  }
+
+  /// A letter that came without its key, as by dictation, is no part of the score either.
   private func type(_ text: String) {
-    guard !block.isGroup, let letter = text.lowercased().first(where: { Self.statusKeys[$0] != nil }),
-      let status = Self.statusKeys[letter]
+    guard !block.isGroup, let status = text.lowercased().compactMap({ Self.statusKeys[$0] }).first
     else { return model.boxes.type(text, in: box, saved: block.score) }
-    // Only what was typed before the letter is a score.
-    let kept = text.filter { Self.statusKeys[Character($0.lowercased())] == nil }
-    model.boxes.type(kept, in: box, saved: block.score)
+    give(status)
+  }
+
+  private func give(_ status: Door.Status) {
     model.boxes.leave(box)
     model.setStatus(status, on: cell)
     if status != .late, block.status != status { step(1) }
@@ -200,12 +211,10 @@ private struct LedgerRow: View {
   /// To the next open row, or the one before. A box that is gone to has its score selected.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
+    model.boxes.leave(box)
     let rows = open.blocks.filter { !$0.isLocked || $0.studentId == block.studentId }
     guard let now = rows.firstIndex(where: { $0.studentId == block.studentId }) else { return .handled }
-    guard rows.indices.contains(now + by) else {
-      model.boxes.leave(box)
-      return .handled
-    }
+    guard rows.indices.contains(now + by) else { return .handled }
     let next = rows[now + by]
     let place = CardBox(cell: model.cell(id, next.studentId), what: .score(called: next.called))
     at.wrappedValue = isPoints ? .box(place) : .row(next.studentId, nil)
