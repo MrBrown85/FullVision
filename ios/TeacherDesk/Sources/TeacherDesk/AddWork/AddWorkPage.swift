@@ -230,6 +230,19 @@ struct WorkTitles: View {
   }
 }
 
+/// A button that stays pressed: solid blue while it is on, outlined while it is not.
+struct PressedToggle: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      configuration.label
+    }
+    .buttonStyle(DeskButton(kind: configuration.isOn ? .main : .outline))
+    .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.button) }
+  }
+}
+
 /// This Pile Has Two Classes, over the students. It is here only when another class has the same assessment.
 private struct TwoClassesStrip: View {
   let two: Rules.TwoClasses

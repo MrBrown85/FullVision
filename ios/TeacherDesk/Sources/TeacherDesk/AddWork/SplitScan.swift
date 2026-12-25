@@ -147,7 +147,7 @@ private struct SplitSide: View {
             model.split(.turnEvery)
           }
         )
-        .toggleStyle(.housePress)
+        .toggleStyle(PressedToggle())
         .disabled(split.isTurning)
         hint(split.turnWords)
       }
@@ -188,7 +188,7 @@ private struct SplitSide: View {
         model.split(.listOrder, isInListOrder ? 1 : 0)
       }
     )
-    .toggleStyle(.housePress)
+    .toggleStyle(PressedToggle())
   }
 
   private var tally: some View {

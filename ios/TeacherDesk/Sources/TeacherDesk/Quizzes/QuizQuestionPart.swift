@@ -89,7 +89,7 @@ private struct QuizQuestionPart: View {
     }
     if !question.right.isEmpty {
       HStack(spacing: Look.space3) {
-        QuizMeter(share: question.rightShare, ink: Look.mark3, tall: 8)
+        QuizMeter(share: question.rightShare, ink: Look.mark3, tall: 6)
         Text(question.right).fontWeight(.semibold).monospacedDigit().fixedSize()
       }
     }

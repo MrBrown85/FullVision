@@ -251,7 +251,7 @@ private struct WorkToAdd: View {
               model.act { [row] in try await $0.paperDid(.press, studentId: row.studentId) }
             }
           )
-          .toggleStyle(.housePress)
+          .toggleStyle(PressedToggle())
           .accessibilityLabel("\(Labels.onPaper), \(row.name)")
         }
       }

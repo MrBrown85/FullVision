@@ -181,7 +181,8 @@ struct BulkRow: View {
       }
       .fontWeight(.medium)
       .lineLimit(1)
-      .padding(.horizontal, 10)
+      .padding(.leading, Look.space2)
+      .padding(.trailing, 6)
       .frame(maxWidth: .infinity, minHeight: 28)
       .background(row.isTicked ? Look.surface : .clear, in: .rect(cornerRadius: Look.radiusSm))
     }
