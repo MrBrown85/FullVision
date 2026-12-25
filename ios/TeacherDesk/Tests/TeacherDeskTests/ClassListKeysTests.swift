@@ -74,6 +74,11 @@ struct ClassListKeysTests {
       }
       try #require(one.wait == 0 || got == given)
       had = got
+      // The last Return sent it down again. Only a click would stop it, so it arrives before the test puts it elsewhere.
+      if way == .up, let next = try await rows().first(where: { $0.id == students[1].id }) {
+        try await until { page.isIn("\(head), \(next.fullName)") }
+        try await Task.sleep(for: .milliseconds(200))
+      }
     }
   }
 
