@@ -3,24 +3,33 @@ import TeacherKit
 
 /// The Filter button beside the search box, and the panel it opens over the grid.
 struct FilterButton: View {
-  /// The search box to its left with the button, from the button's own corner. The panel hangs from their middle: from the
-  /// button's, it would run past the right edge of a narrow window.
-  private static let box = CGRect(x: -208, y: 0, width: 228, height: 20)
+  /// How wide the search box is, with this at its end.
+  static let search: CGFloat = 228
+  /// The panel hangs from the middle of the box: from the button's, it would run past the edge of a narrow window.
+  private static let box = CGRect(
+    x: Look.controlH - search, y: 0, width: search, height: Look.controlH)
 
   let model: GradebookModel
   /// Read as the panel opens, and again at each change while it is open. Nil while it is closed.
   @State private var lists: Rules.FilterLists?
+  @State private var isOver = false
 
   var body: some View {
     Button {
       Task { lists = await model.filterLists() }
     } label: {
-      Image(systemName: "line.3.horizontal.decrease.circle" + (model.hasFilters ? ".fill" : ""))
-        .foregroundStyle(model.hasFilters ? Look.active : Look.text2)
-        .imageScale(.large)
+      Image(systemName: "line.3.horizontal.decrease")
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(model.hasFilters ? Look.link : Look.text2)
+        .frame(width: Look.controlH, height: Look.controlH)
+        .background(
+          model.hasFilters ? Look.active.opacity(0.14) : isOver ? Look.controlFillHover : .clear,
+          in: .rect(bottomTrailingRadius: Look.radiusSm, topTrailingRadius: Look.radiusSm)
+        )
         .contentShape(.rect)
     }
     .buttonStyle(.bare)
+    .onHover { isOver = $0 }
     .help(Rules.GradebookLabels.filter)
     .accessibilityLabel(Rules.GradebookLabels.filter)
     .popover(item: $lists, attachmentAnchor: .rect(.rect(Self.box)), arrowEdge: .bottom) { now in

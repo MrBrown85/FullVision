@@ -90,6 +90,7 @@ struct GraderTests {
     try await page.open(1, Self.points)
     try page.press("6")
     try await until { page.grader?.typed != nil }
+    #expect((page.sheet as? GraderWindow)?.holdsQuit == false)
     await page.desk.finish()
     #expect(try await page.saved(1, Self.points).points == 6)
   }

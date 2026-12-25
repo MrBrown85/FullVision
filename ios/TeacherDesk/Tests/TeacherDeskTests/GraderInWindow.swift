@@ -6,7 +6,7 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// The Grader in its sheet over the Gradebook, opened on a score as a teacher opens it. Keys go in through the app, as
+/// The Grader in its window over the Gradebook, opened on a score as a teacher opens it. Keys go in through the app, as
 /// the keyboard's do.
 @MainActor
 final class GraderInWindow {
@@ -72,7 +72,8 @@ final class GraderInWindow {
     return try #require(grader)
   }
 
-  var sheet: NSWindow? { window.over }
+  /// The Grader's own window, over the page.
+  var sheet: NSWindow? { window.grader }
 
   /// Waits for all that was asked to be done and on screen.
   func settle() async throws {

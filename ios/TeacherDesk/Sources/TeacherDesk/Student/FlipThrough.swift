@@ -43,21 +43,19 @@ private struct Swiped: ViewModifier {
   }
 }
 
-/// The Grader, over the page or over its pages shown large. SwiftUI puts up only one sheet on each.
+/// The Grader, over the page or over its pages shown large.
 struct GradesOver: ViewModifier {
   let model: StudentModel
   let isOverPages: Bool
 
   func body(content: Content) -> some View {
-    content.sheet(
-      item: Binding {
+    content.grades(
+      Binding {
         (model.flipping != nil) == isOverPages ? model.grading : nil
       } set: {
         model.grading = $0
       }
-    ) { grader in
-      GraderSheet(grader: grader, room: model.room).onDisappear { Task { await model.graded(grader) } }
-    }
+    ) { grader in Task { await model.graded(grader) } }
   }
 }
 

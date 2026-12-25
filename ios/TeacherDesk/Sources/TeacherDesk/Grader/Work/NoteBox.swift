@@ -46,7 +46,8 @@ struct NoteBox: View {
   }
 }
 
-/// A note being written, at its pin. Return keeps it, and Escape drops it (features/grader/web/pane/NewNoteBox.tsx).
+/// A note being written, at its pin. Return keeps it, and so does leaving it, by Escape too. Cancel drops it
+/// (features/grader/web/pane/NewNoteBox.tsx).
 struct NewNoteBox: View {
   let look: WorkLook
   let isLeft: Bool
@@ -68,7 +69,7 @@ struct NewNoteBox: View {
           .lineLimit(3...8)
           .focused($isIn)
           .onSubmit(save)
-          .onExitCommand(perform: drop)
+          .onExitCommand(perform: keepAndLeave)
           .onChange(of: text) { was, now in text = now.fitted(in: Self.longest, over: was) }
           .accessibilityLabel(Labels.noteTool)
           .padding(Look.space2)
@@ -100,6 +101,11 @@ struct NewNoteBox: View {
 
   private func save() {
     if look.saveNote() { leave() } else { isIn = true }
+  }
+
+  private func keepAndLeave() {
+    leave()
+    look.leaveNote()
   }
 
   private func drop() {

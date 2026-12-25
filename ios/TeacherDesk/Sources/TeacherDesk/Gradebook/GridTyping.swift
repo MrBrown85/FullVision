@@ -106,7 +106,6 @@ extension GridScroll {
     if let bubble {
       addSubview(bubble)
       placeBubble()
-      bubble.fadeIn()
       NSAccessibility.post(
         element: window ?? self, notification: .announcementRequested,
         userInfo: [.announcement: bubble.said.words, .priority: NSAccessibilityPriorityLevel.high.rawValue])

@@ -126,7 +126,7 @@ private struct MemberRow: View {
   private var statuses: some View {
     QuietBar(name: member.statusName) {
       ForEach(Self.statuses, id: \.0) { status, label in
-        QuietButton(name: label, isOn: member.status == status, colour: GraderBody.colour(status)) {
+        QuietButton(name: label, isOn: member.status == status) {
           grader.pick(status, for: grader.cell(of: member.studentId))
         }
       }

@@ -32,7 +32,7 @@ final class SpokenWindow {
 
   func close() { window.close() }
 
-  /// The sheet or the question over it, or itself.
+  /// The box, the sheet or the question over it, or itself.
   var front: NSWindow { window.over ?? window }
 
   /// Every word in front, a button's and a link's included.
@@ -170,6 +170,9 @@ extension NSMenu {
 extension NSWindow {
   /// The box over this window, or the system's own sheet.
   var over: NSWindow? { box ?? attachedSheet }
+
+  /// The Grader over this window, or over the box on it.
+  var grader: NSWindow? { box is GraderWindow ? box : (box ?? attachedSheet)?.box as? GraderWindow }
 }
 
 extension NSTextField {

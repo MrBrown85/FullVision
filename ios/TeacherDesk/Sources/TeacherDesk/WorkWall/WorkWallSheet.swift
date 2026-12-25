@@ -26,19 +26,16 @@ struct WallOver: ViewModifier {
 /// The Grader over the page, or over the Work Wall.
 struct GraderOver: ViewModifier {
   let model: AssignmentsModel
-  let room: CGSize
   let isHere: Bool
 
   func body(content: Content) -> some View {
-    content.sheet(
-      item: Binding {
+    content.grades(
+      Binding {
         isHere ? model.grader : nil
       } set: {
         if isHere { model.grader = $0 }
       }
-    ) { grader in
-      GraderSheet(grader: grader, room: room).onDisappear { model.graded(grader) }
-    }
+    ) { model.graded($0) }
   }
 }
 
@@ -76,7 +73,7 @@ struct WorkWallSheet: View {
         UndoMessage(words: told.words, undo: told.change == nil ? nil : { model.takeBack() }).id(told)
       }
     }
-    .modifier(GraderOver(model: model, room: room, isHere: true))
+    .modifier(GraderOver(model: model, isHere: true))
   }
 
   private func grade(_ student: Door.StudentId, _ shown: Rules.WallShown) {

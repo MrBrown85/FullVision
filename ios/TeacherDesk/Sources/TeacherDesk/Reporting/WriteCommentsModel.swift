@@ -64,8 +64,6 @@ final class WriteCommentsModel {
   private(set) var isCopied = false
   /// What changed last is a sentence or two, which glide to their places.
   @ObservationIgnored private(set) var isGliding = false
-  /// How big the page is, for the Grader over it.
-  @ObservationIgnored var room = CGSize.zero
   @ObservationIgnored var isOpening = false
   /// The student and report the page is for.
   @ObservationIgnored private var visitFor = ""

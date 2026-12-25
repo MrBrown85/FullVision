@@ -55,6 +55,8 @@ final class Grader: Identifiable {
   private(set) var place: Rules.GraderPlace
   private(set) var shown: Rules.GraderShown
   private(set) var typed: Typed?
+  /// The levels pressed and not saved yet, in order. Each shows at once; what is stored then takes its place.
+  @ObservationIgnored private var given: [Given] = []
   /// The levels last pressed.
   var pressed: Pressed?
   /// Said over the page for a while, whoever is on the page by then.
@@ -73,6 +75,10 @@ final class Grader: Identifiable {
   var answers: [String: String] = [:]
   /// Steps asked for and not finished: a key pressed meanwhile is for the student who is coming.
   var stepping = 0
+  /// What the keys pressed so far do.
+  @ObservationIgnored var keysKnown: [GraderKeyAsked: Rules.GraderKey] = [:]
+  /// Something was saved since the page was read.
+  @ObservationIgnored var isBehind = false
   /// There is a change made here to take back. ⌘Z stops there: one from before is not on this page.
   private(set) var hasUndo = false
   /// Changes asked for here, and not on the page yet. ⌘Z pressed meanwhile is for the last of them.
@@ -93,6 +99,8 @@ final class Grader: Identifiable {
   /// The comment offered that shows whole in grey in the empty box, and all the box offers.
   var grey = ""
   @ObservationIgnored var offered: [String] = []
+  /// What was pressed to open it, on the screen: it grows from there.
+  @ObservationIgnored var from: NSRect?
   /// Keys pressed before it was on screen.
   @ObservationIgnored var early: [GridKey] = []
   /// What takes its keys, in the order pressed.
@@ -106,6 +114,8 @@ final class Grader: Identifiable {
     guard let text = window?.firstResponder as? NSTextView, !work.isWriting else { return nil }
     return work.look.scroll.map(text.isDescendant(of:)) == true ? nil : text
   }
+  /// From the page's edge to what is on it, and in a card. The work gives its edges to the level names.
+  var side: CGFloat { work.isBeside && !work.edge.isStacked ? Look.space3 : Look.space4 }
   /// How wide the grading is, inside the page's edges.
   var width: CGFloat = 928
 
@@ -122,14 +132,12 @@ final class Grader: Identifiable {
 
   static func open(_ place: Rules.GraderPlace, _ desk: Desk) async -> Grader? {
     let rules = desk.door.rules
-    guard let place = try? await rules.openOn(place, studentId: place.studentId),
-      let shown = try? await rules.readGrader(place), let since = try? await desk.door.beginUndo()
-    else { return nil }
+    guard let page = (try? await rules.openPage(place)) ?? nil else { return nil }
     Task {
       try? await desk.door.lookForHandIns(place.classId)
       try? await desk.door.lookForQuizzes(place.classId)
     }
-    return Grader(place, shown, since: since, desk)
+    return Grader(page.place, page.shown, since: page.since, desk)
   }
 
   private init(_ place: Rules.GraderPlace, _ shown: Rules.GraderShown, since: Double, _ desk: Desk) {
@@ -149,7 +157,7 @@ final class Grader: Identifiable {
 
   /// Something changed, here or on another device. It waits while a box is typed in.
   func read() async {
-    inTurn { [self] in if typed == nil { await load(place) } }
+    inTurn { [self] in if typed == nil { await readAgain() } }
     await turnsTaken()
   }
 
@@ -157,23 +165,54 @@ final class Grader: Identifiable {
   func open(on student: Door.StudentId, show: Rules.WhoShown? = nil) async {
     var from = place
     from.show = show ?? from.show
-    if let next = try? await rules.openOn(from, studentId: student) { await load(next) }
+    await load(from, on: student)
   }
 
-  func load(_ next: Rules.GraderPlace) async {
-    do {
-      guard let page = try await rules.readGrader(next) else { return isDone = true }
-      // Before the page is drawn: no Undo stays up beside a grade it can't change.
-      hasUndo = try await desk.door.canUndoSince(next.classId, since: since)
-      if let change = told?.change, try await !desk.door.canUndo(change) { told = nil }
-      // A comment is one student's own. The next keys must not go in the next one's, nor grade her.
-      if page.cell != shown.cell, isInComment { focus = .page }
-      (place, shown) = (next, page)
-      work.follow(page, at: next)
-      // Show has run out, and stays on All when another grade waits.
-      if let on = page.show?.on { place.show = on }
-    } catch {}  // The engine has stopped: the page is going.
+  /// The page as it is now, unless who is next has been asked for: that reads it, and all that was saved by then.
+  func readAgain() async { if stepping == 0 { await load(place) } else { isBehind = true } }
+
+  /// The page as it is now, or a student's.
+  func load(_ from: Rules.GraderPlace, on student: Door.StudentId? = nil) async {
+    let change = told?.change
+    do { take(try await rules.readPage(from, studentId: student, since: since, told: change), change) } catch {}
+    // An error is the engine stopping: the page is going.
   }
+
+  /// Where ‹ or › goes from the grades saved by now. The page there shows at once when it is the same piece's.
+  func read(_ way: Int) async -> Rules.GraderStep? {
+    let change = told?.change
+    guard let to = try? await rules.stepPage(place, way: way, since: since, told: change) else { return nil }
+    let isElsewhere = to.step.studentId == nil || to.step.piece != nil || to.step.isFinish
+    if isElsewhere { return to.step }
+    take(to.page, change)
+    return nil
+  }
+
+  /// Shows the page that was read. With none there is nothing there to grade any more, and the Grader closes.
+  private func take(_ read: Rules.GraderPage?, _ change: Door.ChangeId?) {
+    guard let read else { return isDone = true }
+    isBehind = false
+    let page = given.reduce(read.shown) { $1.on($0) }
+    // Before the page is drawn: no Undo stays up beside a grade it can't change.
+    hasUndo = read.hasUndo
+    if !read.toldStands, told?.change == change { told = nil }
+    // A comment is one student's own. The next keys must not go in the next one's, nor grade her.
+    if page.cell != shown.cell {
+      letGo()
+      if isInComment { focus = .page }
+    }
+    (place, shown) = (read.place, page)
+    work.follow(page, at: place)
+    // Show has run out, and stays on All when another grade waits.
+    if let on = page.show?.on { place.show = on }
+  }
+
+  /// Shows a level as pressed, and takes it off the list once it is saved or refused: the page is then read as it is.
+  func show(_ level: Given) {
+    given.append(level)
+    shown = level.on(shown)
+  }
+  func settled(_ level: Given) { given.removeAll { $0 == level } }
 
   func inTurn(_ work: @escaping @MainActor () async -> Void) {
     let last = turn
@@ -253,10 +292,13 @@ final class Grader: Identifiable {
     save()
     inTurn { [self] in
       // Read before the box lets go of its words, so it never shows the old ones between.
-      await load(place)
-      if typed?.text == typed?.was { typed = nil }
+      await readAgain()
+      if !isBehind { letGo() }
     }
   }
+
+  /// The box lets go of words that are saved.
+  func letGo() { if typed?.text == typed?.was { typed = nil } }
 
   private func save() {
     guard let typed, typed.text != typed.was else { return }
@@ -308,7 +350,10 @@ final class Grader: Identifiable {
       if typed?.text == text { typed = nil }
     }
   }
+}
 
+/// Where the keyboard goes.
+extension Grader {
   /// The words saved go back in the box, which is left.
   func putBack() {
     typed = nil

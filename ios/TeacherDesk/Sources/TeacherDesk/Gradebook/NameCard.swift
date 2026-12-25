@@ -42,6 +42,9 @@ struct NameCard: View {
   /// A level's colour, for the grade, its line, a bar and a figure.
   private static func colour(_ level: Double) -> Color { Look.level(level, none: Look.text3) }
 
+  /// The same for a small grade, in the darker words of a score (docs/decisions/2026-12-23-darker-grade-words.md).
+  private static func words(_ level: Double) -> Color { Look.markWords(level) }
+
   /// ▲ 5% Since Oct 26, green going up and red going down.
   private func moved(_ move: Door.CardMove) -> some View {
     HStack(spacing: 4) {
@@ -97,7 +100,7 @@ struct NameCard: View {
           Spacer(minLength: 0)
           Text(all[at].grade.text.isEmpty ? "—" : all[at].grade.text)
             .fontWeight(.bold)
-            .foregroundStyle(Self.colour(all[at].grade.level))
+            .foregroundStyle(Self.words(all[at].grade.level))
             .layoutPriority(1)
         }
         .padding(.vertical, 1)
@@ -140,7 +143,7 @@ struct NameCard: View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
           Text(all.words)
           Spacer(minLength: 0)
-          Text(all.grade.text).fontWeight(.bold).foregroundStyle(Self.colour(all.grade.level))
+          Text(all.grade.text).fontWeight(.bold).foregroundStyle(Self.words(all.grade.level))
         }
         .fontWeight(.semibold)
         .padding(.top, Look.space2)

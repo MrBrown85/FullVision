@@ -62,7 +62,8 @@ final class DashboardModel {
 
   func read() async throws {
     if let now = try? await desk.door.canLook(), canLook != now { canLook = now }
-    guard !desk.isLocked else { return }
+    // The Grader over it changes one score after another, and each would wait for this. `closed` reads as it closes.
+    guard !desk.isLocked, grading == nil else { return }
     // Every figure is the year so far, whatever term another page left on. Once, as the page opens: with that not done
     // nothing is read, or a term's figures would pass for the year's.
     if !isYear { try await desk.door.showYear(classId) }
@@ -152,6 +153,7 @@ final class DashboardModel {
   func closed(_ grader: Grader) async {
     graded = grader
     await grader.finish()
+    try? await read()
   }
 
   /// Opens the Grader on the student and the assessment asked about, and nobody else. A question from another class opens

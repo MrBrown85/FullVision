@@ -192,16 +192,6 @@ final class TipBubble: NSView {
 
   override var isFlipped: Bool { true }
 
-  /// It comes in softly, as Apple's own tips do, unless the Mac is set to reduce motion.
-  func fadeIn() {
-    guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-    alphaValue = 0
-    NSAnimationContext.runAnimationGroup { context in
-      context.duration = Look.durationMicro
-      animator().alphaValue = 1
-    }
-  }
-
   override func draw(_ dirty: NSRect) {
     Ink.colour(Look.text).setFill()
     NSBezierPath(roundedRect: bounds, xRadius: Look.radiusSm, yRadius: Look.radiusSm).fill()
