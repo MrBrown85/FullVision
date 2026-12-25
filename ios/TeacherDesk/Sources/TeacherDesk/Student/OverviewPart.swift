@@ -39,7 +39,7 @@ struct OverviewPart: View {
   var body: some View {
     VStack(spacing: sizes.room) {
       HStack(spacing: Look.space4) {
-        PartTitle("\(model.name)’s Overview", size: Look.text3xl)
+        PartTitle("\(model.name)’s Overview", size: Look.text2xl)
         Spacer(minLength: 0)
         Toggle(
           Labels.fullScreen,
@@ -116,16 +116,13 @@ struct GradeNowPart: View {
 
   var body: some View {
     // Missing beside the grade where there is room, or under it.
-    ViewThatFits(in: .horizontal) {
-      HStack(alignment: .top, spacing: Look.space4) {
-        grade.frame(minWidth: 620)
-        missing.frame(width: sizes.isFull ? 300 : 230)
-      }
-      .fixedSize(horizontal: false, vertical: true)
-      VStack(spacing: Look.space4) {
-        grade
-        missing
-      }
+    let parts =
+      isNarrow
+      ? AnyLayout(VStackLayout(spacing: Look.space4))
+      : AnyLayout(WeightedRow(weights: [3.4, 1], gap: Look.space4, least: [460, 200]))
+    parts {
+      grade
+      missing
     }
     if let competencies = overview.competencies {
       YourCompetenciesPart(

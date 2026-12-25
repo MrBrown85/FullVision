@@ -163,6 +163,8 @@ private struct GradeBar: View {
 struct WeightedRow: Layout {
   let weights: [Double]
   let gap: CGFloat
+  /// What each has before the rest is shared out.
+  var least: [CGFloat] = []
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     let wide = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 480, height: 0)).width
@@ -179,8 +181,8 @@ struct WeightedRow: Layout {
   }
 
   private func widths(in wide: CGFloat) -> [CGFloat] {
-    let room = max(wide - gap * CGFloat(max(weights.count - 1, 0)), 0)
+    let room = max(wide - gap * CGFloat(max(weights.count - 1, 0)) - least.reduce(0, +), 0)
     let all = max(weights.reduce(0, +), 1)
-    return weights.map { room * $0 / all }
+    return weights.indices.map { room * weights[$0] / all + (least.isEmpty ? 0 : least[$0]) }
   }
 }
