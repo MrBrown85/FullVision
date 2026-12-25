@@ -132,33 +132,18 @@ struct ReportsPrintBox: View {
 
   var body: some View {
     let box = model.state?.box
-    VStack(spacing: 0) {
-      HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
-        PartTitle(Labels.printReports)
-        Text(box?.about ?? "").foregroundStyle(Look.text2)
-        Spacer()
-      }
-      .padding(Look.space4)
-      Divider()
-      HStack(spacing: 0) {
-        pictured(box).frame(width: 380).frame(maxHeight: .infinity).background(Look.bg)
-        Divider()
-        if let box { settings(box) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
-      }
-      Divider()
-      HStack {
-        Text(box?.line ?? "").foregroundStyle(Look.text2)
-        Spacer()
-        Button(Labels.cancel) { model.closeBox() }.keyboardShortcut(.cancelAction)
-        Button(box?.print ?? Labels.print) { Task { await model.printBox(in: printPanel) } }
-          .keyboardShortcut(.defaultAction)
-          .disabled(box == nil || box?.isCounting == true || box?.pages == 0 || model.isPrinting)
-      }
-      .padding(Look.space4)
+    PrintLook(title: Labels.printReports, about: box?.about ?? "") {
+      pictured(box)
+    } settings: {
+      if let box { settings(box) } else { ProgressView().frame(maxWidth: .infinity) }
+    } said: {
+      Text(box?.line ?? "")
+    } buttons: {
+      Button(Labels.cancel) { model.closeBox() }.keyboardShortcut(.cancelAction)
+      Button(box?.print ?? Labels.print) { Task { await model.printBox(in: printPanel) } }
+        .keyboardShortcut(.defaultAction)
+        .disabled(box == nil || box?.isCounting == true || box?.pages == 0 || model.isPrinting)
     }
-    .font(.system(size: Look.textBase))
-    .foregroundStyle(Look.text)
-    .frame(width: 900, height: 640)
     .task { picture = await SheetPaper.open(model.desk.resources, page: "report-page") }
     .task(id: Pictured(page: page, box: box, paper: model.state?.paper, version: picture == nil ? 0 : 1)) {
       await draw()
@@ -194,102 +179,110 @@ struct ReportsPrintBox: View {
       """, arguments: ["html": html, "scale": scale], contentWorld: .defaultClient)
   }
 
-  private func pictured(_ box: Rules.PrintBoxShown?) -> some View {
+  @ViewBuilder private func pictured(_ box: Rules.PrintBoxShown?) -> some View {
     let pages = Int(box?.pages ?? 0)
-    return VStack(spacing: Look.space3) {
-      if let picture {
-        PaperShown(paper: picture)
-          .frame(width: Self.tall * 816 / (model.state?.paper == .legal ? 1342 : 1054), height: Self.tall)
-          .shadow(color: .black.opacity(0.2), radius: 6, y: 2)
-          .accessibilityHidden(true)
+    if let picture {
+      PaperShown(paper: picture)
+        .frame(width: Self.tall * 816 / (model.state?.paper == .legal ? 1342 : 1054), height: Self.tall)
+        .shaded(Look.shadowPanel)
+        .accessibilityHidden(true)
+    }
+    PageTurns(
+      words: pages > 0 ? "\(Labels.page) \(page + 1) of \(pages)" : "", at: page, count: pages,
+      previous: Labels.previousPage, next: Labels.nextPage
+    ) { page = $0 }
+  }
+
+  /// As the web's, a little taller than Print Grades' rows, since there are fewer.
+  private static let row: CGFloat = 40
+
+  @ViewBuilder private func settings(_ box: Rules.PrintBoxShown) -> some View {
+    if model.hasNotReturned {
+      Text(PrintWords.notReturned)
+        .fontWeight(.semibold)
+        .modifier(Warned())
+        .spoken(PrintWords.notReturned)
+    }
+    if !box.warnings.isEmpty { warnings(box.warnings) }
+    PrintPart(Labels.whatToPrint) {
+      PrintRow(Labels.reportSetup, least: Self.row) { Text(model.state?.panel.setup ?? "").bold() }
+    }
+    PrintPart(Labels.students) {
+      PrintRow(Labels.whichStudents, least: Self.row) {
+        Picker(
+          Labels.whichStudents,
+          selection: Binding {
+            box.who
+          } set: {
+            model.does("setWho", $0)
+          }
+        ) { ForEach(box.choices, id: \.id) { Text($0.name).tag($0.id) } }
+        .focused($isOnWho)
+        .onAppear { isOnWho = true }
       }
-      HStack(spacing: Look.space3) {
-        turn("chevron.left", Labels.previousPage, to: page - 1, of: pages)
-        Text(pages > 0 ? "\(Labels.page) \(page + 1) of \(pages)" : "").monospacedDigit()
-        turn("chevron.right", Labels.nextPage, to: page + 1, of: pages)
+      PrintRow(Labels.name, least: Self.row) {
+        Segments(
+          Labels.name,
+          selection: Binding {
+            box.isFirstName
+          } set: {
+            model.does("setFirstName", "\($0)")
+          }
+        ) {
+          Text(Labels.preferredName).tag(false)
+          Text(Labels.firstName).tag(true)
+        }
       }
     }
+    paper
   }
 
-  private func turn(_ icon: String, _ name: String, to: Int, of pages: Int) -> some View {
-    Button(name, systemImage: icon) { page = to }.labelStyle(.iconOnly).disabled(!(0..<pages).contains(to)).help(name)
-  }
-
-  private func settings(_ box: Rules.PrintBoxShown) -> some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Look.space4) {
-        if model.hasNotReturned {
-          Text(PrintWords.notReturned).foregroundStyle(Look.danger).spoken(PrintWords.notReturned)
-        }
-        if !box.warnings.isEmpty { warnings(box.warnings) }
-        part(Labels.whatToPrint) { LabeledContent(Labels.reportSetup) { Text(model.state?.panel.setup ?? "").bold() } }
-        part(Labels.students) {
-          Picker(
-            Labels.whichStudents,
-            selection: Binding {
-              box.who
-            } set: {
-              model.does("setWho", $0)
-            }
-          ) { ForEach(box.choices, id: \.id) { Text($0.name).tag($0.id) } }
-          .focused($isOnWho)
-          .onAppear { isOnWho = true }
-          Segments(
-            Labels.name,
-            selection: Binding {
-              box.isFirstName
-            } set: {
-              model.does("setFirstName", "\($0)")
-            }
-          ) {
-            Text(Labels.preferredName).tag(false)
-            Text(Labels.firstName).tag(true)
+  private var paper: some View {
+    PrintPart(Labels.page) {
+      PrintRow(Labels.paper, least: Self.row) {
+        Segments(
+          Labels.paper,
+          selection: Binding {
+            model.state?.paper ?? .letter
+          } set: {
+            model.does("paper", $0.rawValue)
           }
-        }
-        part(Labels.page) {
-          Segments(
-            Labels.paper,
-            selection: Binding {
-              model.state?.paper ?? .letter
-            } set: {
-              model.does("paper", $0.rawValue)
-            }
-          ) {
-            Text(Labels.letter).tag(Rules.PaperSize.letter)
-            Text(Labels.legal).tag(Rules.PaperSize.legal)
-          }
+        ) {
+          Text(Labels.letter).tag(Rules.PaperSize.letter)
+          Text(Labels.legal).tag(Rules.PaperSize.legal)
         }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(Look.space5)
-    }
-  }
-
-  private func part(_ name: String, @ViewBuilder _ rows: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
-      PartTitle(name, size: Look.textMd, level: .h3)
-      rows()
     }
   }
 
   private func warnings(_ warnings: [Rules.WarningShown]) -> some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: 0) {
       Text(Labels.beforeYouPrint).bold()
       ForEach(warnings, id: \.words) { warning in
-        Text(warning.words).fixedSize(horizontal: false, vertical: true)
+        Text(warning.words)
         if !warning.fix.isEmpty, let first = warning.first {
-          Button(warning.fix) {
+          GoButton(warning.fix) {
             model.closeBox()
             write(first)
           }
-          .controlSize(.small)
         }
       }
     }
-    .foregroundStyle(Look.noticeText)
-    .padding(Look.space3)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Look.noticeBg, in: .rect(cornerRadius: Look.radiusSm))
+    .modifier(Warned())
+  }
+
+  /// Something to know before printing.
+  private struct Warned: ViewModifier {
+    func body(content: Content) -> some View {
+      content
+        .font(.system(size: Look.textSm))
+        .foregroundStyle(Look.score2Text)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, Look.space3)
+        .padding(.vertical, Look.space2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Look.score2Bg, in: .rect(cornerRadius: Look.radiusSm))
+    }
   }
 }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 import TeacherKit
 
-/// What to print, in four parts. A choice the sheet doesn't take is dimmed, and keeps its place.
+/// What to print, in four parts (features/grades-print/web/Settings.tsx). A choice the sheet doesn't take is dimmed, and keeps its place.
 struct PrintSettings: View {
   @Binding var choices: Rules.PrintChoices
   let box: Rules.PrintBox
@@ -9,73 +9,45 @@ struct PrintSettings: View {
   private typealias Labels = Rules.GradesPrintLabels
 
   var body: some View {
-    ScrollView {
-      // On a line of its own: beside its name it is wider than the box has room for.
+    PrintPart(Labels.whatToPrint) {
       segments(Labels.sheet, box.options.sheet, $choices.sheet.word)
-        .labelsHidden()
-        .fixedSize()
-        .padding(.top, Look.space4)
-      Form {
-        whatToPrint
-        part(Labels.students) {
-          picker(Labels.showAs, box.options.students, $choices.students.word)
-          picker(Labels.sortBy, box.options.sortBy, $choices.sortBy.word)
-        }
-        part(Labels.page) {
-          segments(Labels.paper, box.options.paper, $choices.paper.word)
-          segments(Labels.textSize, box.options.size, $choices.size.word)
-        }
-        part(Labels.include) {
-          Toggle(Labels.finalGrade, isOn: $choices.finalGrade).disabled(!box.takes.finalGrade)
-          Group {
-            Toggle(Labels.classAverageRow, isOn: $choices.average)
-            Toggle(Labels.lateMarks, isOn: $choices.late)
-          }
-          .disabled(!box.takes.scores)
-        }
-      }
-      .formStyle(.columns)
-      .padding(.horizontal, Look.space6)
-      .padding(.bottom, Look.space4)
-      // Where the menus stand doesn't change with what is in them.
-      .frame(maxWidth: .infinity, alignment: .leading)
-    }
-    .scrollBounceBehavior(.basedOnSize)
-  }
-
-  private var whatToPrint: some View {
-    part(Labels.whatToPrint) {
-      Group {
-        picker(Labels.term, box.options.term, $choices.term)
-        if choices.term == "custom", box.takes.work { dates }
-        picker(Labels.assessments, box.options.work, $choices.work.word)
-        if choices.work == .pick, box.takes.work { picks }
-      }
-      .disabled(!box.takes.work)
+      picker(Labels.term, box.options.term, $choices.term).disabled(!box.takes.work)
+      if choices.term == "custom", box.takes.work { dates }
+      picker(Labels.assessments, box.options.work, $choices.work.word).disabled(!box.takes.work)
+      if choices.work == .pick, box.takes.work { picks }
       picker(Labels.scores, box.options.scoresAs, $choices.scoresAs.word).disabled(!box.takes.scores)
     }
-  }
-
-  private func part(_ name: String, @ViewBuilder _ rows: () -> some View) -> some View {
-    Section {
-      rows()
-    } header: {
-      Text(name).font(.headline).padding(.top, 6)
+    PrintPart(Labels.students) {
+      picker(Labels.showAs, box.options.students, $choices.students.word)
+      picker(Labels.sortBy, box.options.sortBy, $choices.sortBy.word)
+    }
+    PrintPart(Labels.page) {
+      segments(Labels.paper, box.options.paper, $choices.paper.word)
+      segments(Labels.textSize, box.options.size, $choices.size.word)
+    }
+    PrintPart(Labels.include) {
+      onOff(Labels.finalGrade, $choices.finalGrade).disabled(!box.takes.finalGrade)
+      onOff(Labels.classAverageRow, $choices.average).disabled(!box.takes.scores)
+      onOff(Labels.lateMarks, $choices.late).disabled(!box.takes.scores)
     }
   }
 
   private func picker(_ name: String, _ options: [Rules.PrintOption], _ chosen: Binding<String>) -> some View {
-    Picker(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } }
+    PrintRow(name) { Picker(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } } }
   }
 
   private func segments(_ name: String, _ options: [Rules.PrintOption], _ chosen: Binding<String>) -> some View {
-    Segments(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } }
+    PrintRow(name) { Segments(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } } }
+  }
+
+  private func onOff(_ name: String, _ isOn: Binding<Bool>) -> some View {
+    PrintRow(name) { Toggle(name, isOn: isOn).toggleStyle(.switch) }
   }
 
   @ViewBuilder private var dates: some View {
     DayPicker(name: Labels.from, day: $choices.from)
     DayPicker(name: Labels.to, day: $choices.to)
-    if box.hasUndated { Toggle(Labels.undated, isOn: $choices.undated) }
+    if box.hasUndated { onOff(Labels.undated, $choices.undated) }
   }
 
   private var picks: some View {
@@ -85,12 +57,14 @@ struct PrintSettings: View {
           Toggle(isOn: isPicked(pick.id)) {
             HStack {
               Text(pick.name).lineLimit(1)
-              Text(pick.day).foregroundStyle(.secondary).fixedSize()
+              Text(pick.day).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).fixedSize()
             }
           }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.horizontal, Look.space3)
+      .padding(.vertical, Look.space2)
     }
     .frame(height: 140)
     .accessibilityElement(children: .contain)
@@ -115,7 +89,7 @@ private struct DayPicker: View {
   @Binding var day: String
 
   var body: some View {
-    LabeledContent(name) {
+    PrintRow(name) {
       HStack {
         Toggle(name, isOn: isSet)
         // Beside a stepper, the Mac draws the date against the edge of its field.

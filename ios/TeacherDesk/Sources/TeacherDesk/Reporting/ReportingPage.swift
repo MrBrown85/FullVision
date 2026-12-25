@@ -40,12 +40,18 @@ struct ReportingPage: View {
     .task { await model.load() }
     .task(id: desk.version) { model.readNotes() }
     .task(id: model.page?.report) { await model.offerReview() }
+    // Once Write Comments has settled, Print Reports' empty page is made ready.
+    .task(id: desk.isPrintingReports) {
+      guard !desk.isPrintingReports, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+      desk.reportsKept.warm(desk, classId)
+    }
     .foregroundStyle(Look.text)
     .focusedSceneValue(model)
     // Another visit opens on now's report again.
     .onDisappear {
       // It opens on Write Comments again, unless something opens Print Reports.
       if desk.place != .page(.reporting) { desk.isPrintingReports = false }
+      desk.reportsKept.coolDown()
       Task {
         await model.leaveTyping()
         try? await desk.door.showReport(classId, report: nil)
