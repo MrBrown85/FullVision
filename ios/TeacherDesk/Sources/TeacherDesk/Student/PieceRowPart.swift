@@ -51,7 +51,7 @@ struct PieceRowPart: View {
       RowArrow(isOpen: isOpen)
     }
     .padding(.horizontal, Look.space4)
-    .padding(.vertical, Look.space3)
+    .padding(.vertical, Look.space4)
   }
 }
 

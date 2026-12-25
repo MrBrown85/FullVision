@@ -28,68 +28,6 @@ struct LevelPill: View {
   }
 }
 
-/// Buttons that narrow a list to one kind, each with how many there are when that is given.
-struct ShowChips<Id: Hashable>: View {
-  struct Chip: Identifiable {
-    let id: Id
-    let name: String
-    var count: Double?
-    /// The level it is for, which gives it a dot. 0 for none.
-    var level: Double = 0
-  }
-
-  var label = Labels.show
-  let chips: [Chip]
-  let chosen: Id
-  let choose: (Id) -> Void
-
-  var body: some View {
-    Wrapping(across: Look.space2, down: Look.space2) {
-      ForEach(chips) { chip in
-        Toggle(
-          isOn: Binding {
-            chip.id == chosen
-          } set: { _ in
-            choose(chip.id)
-          }
-        ) {
-          HStack(spacing: 6) {
-            if chip.level > 0 { LevelDot(level: chip.level).clipShape(.circle) }
-            Text(chip.count.map { "\(chip.name) \(Int($0))" } ?? chip.name).font(.system(size: Look.textSm))
-          }
-        }
-        .toggleStyle(.button)
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(label)
-  }
-}
-
-/// A chip for the one thing a list is narrowed to. A press shows all of it.
-struct OnlyChip: View {
-  let name: String
-  let spoken: String
-  let clear: () -> Void
-
-  var body: some View {
-    Button(action: clear) {
-      HStack(spacing: 6) {
-        Text(name).lineLimit(1)
-        Image(systemName: "xmark").imageScale(.small)
-      }
-      .font(.system(size: Look.textSm, weight: .semibold))
-      .foregroundStyle(Look.link)
-      .padding(.horizontal, 10)
-      .frame(minHeight: 26)
-      .background(Look.activeLight, in: .rect(cornerRadius: Look.radiusXs))
-      .contentShape(.rect)
-    }
-    .buttonStyle(.bare)
-    .accessibilityLabel(spoken)
-  }
-}
-
 extension Door.PieceStatus {
   var words: String {
     switch self {

@@ -65,9 +65,10 @@ struct WorkPart: View {
     return Wrapping(across: Look.space3, down: Look.space2, fillsLast: true) {
       HStack(spacing: Look.space3) {
         QuietLabel(Labels.show)
-        ShowChips(
-          chips: tab.shows.map { .init(id: $0.id, name: $0.name, count: $0.count) }, chosen: tab.picks.show
-        ) { visit.picks.show = $0 }
+        Segments(Labels.show, selection: $visit.picks.show) {
+          ForEach(tab.shows) { Text("\($0.name) \(Int($0.count))").tag($0.id) }
+        }
+        .labelsHidden()
       }
       .fixedSize()
       if !tab.categories.isEmpty {

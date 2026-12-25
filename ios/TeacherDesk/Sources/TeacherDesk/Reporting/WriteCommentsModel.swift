@@ -120,7 +120,7 @@ final class WriteCommentsModel {
     if page != now { page = now }
     if self.card != card { self.card = card }
     if self.shown != shown {
-      let (was, now) = (Set(self.shown?.sentences ?? []), shown?.sentences ?? [])
+      let (was, now) = (Set(self.shown?.sentenceKeys ?? []), shown?.sentenceKeys ?? [])
       isGliding = isSame && now.count { !was.contains($0) } <= 2
       self.shown = shown
     }
