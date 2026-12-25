@@ -72,7 +72,7 @@ struct WorkCardPart: View {
           .fixedSize(horizontal: false, vertical: true)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(level)
-          .overlay { head.triangle(isOpen: card.isOpen) }
+          .overlay { head.triangle(isOpen: card.isOpen, acts: card.isOpen ? [] : acts) }
         about
         // In a narrow window an open card's buttons have a row of their own.
         if isNarrow, card.isOpen { actions }
@@ -112,6 +112,23 @@ struct WorkCardPart: View {
       }
     }
     .animation(.easeOut(duration: Look.durationMicro), value: isShown)
+  }
+
+  /// A closed card's buttons and its ⋯, where they are not drawn.
+  private var acts: [FoldButton.Act] {
+    var acts: [FoldButton.Act] = []
+    func add(_ id: String, _ name: String) {
+      acts.append(.init(name: name) { [model, card] in model.choose(id, on: card) })
+    }
+    if let returns = leads?.returns { add("return", returns.label) }
+    if !card.asking.isEmpty, !card.isDraft {
+      acts.append(.init(name: card.asking) { [model, card] in model.over = .asking(card.id) })
+    }
+    for line in leads?.menu.flatMap(\.self) ?? [] where line.off.isEmpty {
+      if line.lines.isEmpty { add(line.id, line.name) }
+      for each in line.lines.flatMap(\.self) where each.off.isEmpty { add(each.id, "\(line.name) \(each.name)") }
+    }
+    return acts
   }
 
   private var about: some View {

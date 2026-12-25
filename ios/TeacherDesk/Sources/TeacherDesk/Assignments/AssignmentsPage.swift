@@ -268,8 +268,8 @@ struct FoldHead: ViewModifier {
   }
 
   /// The heading for VoiceOver. The pointer goes through it to the heading, or one click would fold and open again.
-  func triangle(isOpen: Bool) -> some View {
-    FoldButton(name: name, isOpen: isOpen, press: press).allowsHitTesting(false)
+  func triangle(isOpen: Bool, acts: [FoldButton.Act] = []) -> some View {
+    FoldButton(name: name, isOpen: isOpen, press: press, acts: acts).allowsHitTesting(false)
   }
 
   private func go(_ way: Int) -> KeyPress.Result {
