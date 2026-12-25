@@ -194,20 +194,8 @@ private struct GraderTop: View {
   private func step(
     _ step: Rules.GraderStep, _ icon: String, _ way: KeyPath<Rules.GraderBar, Rules.GraderStep>
   ) -> some View {
-    // In a run, › on the last student says what comes next, or Finish.
     let hasWords = way == \.next && (step.piece != nil || step.isFinish)
-    return Button {
-      grader.step(way)
-    } label: {
-      HStack(spacing: Look.space2) {
-        if hasWords { Text(step.label).lineLimit(1).truncationMode(.tail) }
-        if !step.isFinish { Image(systemName: icon) }
-      }
-    }
-    .buttonStyle(StepLook(hasWords: hasWords))
-    .help(step.label)
-    .accessibilityLabel(step.label)
-    .disabled(step.studentId == nil && !step.isFinish)
+    return StepButton(step: step, icon: icon, hasWords: hasWords) { grader.step(way) }
   }
 
   private var hasMore: Bool {
@@ -353,27 +341,6 @@ extension Grader {
       let now = place == self.place ? self.text(in: box) : was
       self.type(self.fitted(box.takes($0, over: now), from: $0), was: was, in: box, on: place)
     }
-  }
-}
-
-/// ‹ and ›, grey at the ends.
-private struct StepLook: ButtonStyle {
-  let hasWords: Bool
-  @Environment(\.isEnabled) private var isOn
-  @State private var isUnder = false
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .font(.system(size: Look.textSm, weight: .semibold))
-      .foregroundStyle(isOn ? Look.text : Look.text3)
-      .padding(.horizontal, hasWords ? Look.space3 : 0)
-      .frame(minWidth: Look.controlH, maxWidth: hasWords ? 220 : Look.controlH, minHeight: Look.controlH)
-      .fixedSize()
-      .background(isUnder && isOn ? Look.overlayPressed : Look.dividerSubtle, in: .rect(cornerRadius: 10))
-      .contentShape(.rect)
-      .opacity(isOn ? configuration.isPressed ? 0.7 : 1 : 0.45)
-      .animation(Look.easeOut(Look.durationMicro), value: configuration.isPressed)
-      .onHover { isUnder = $0 }
   }
 }
 
