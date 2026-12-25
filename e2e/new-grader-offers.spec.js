@@ -310,31 +310,6 @@ test('pointing at an offer shows it whole in grey and moves nothing, so a press 
   const [was, line, place] = [await greyIn(labBox(page)), await height(), await offer.boundingBox()];
   await offer.hover();
   await expect(labBox(page)).toHaveAttribute('placeholder', /^You followed the steps/);
-  await page.waitForTimeout(500);
-  console.log(
-    'LOOK offers',
-    JSON.stringify(
-      await labBox(page).evaluate(el => {
-        const p = el.parentElement,
-          s = getComputedStyle(p),
-          a = getComputedStyle(p, '::after');
-        const r = e => {
-          const { width, height, top } = e.getBoundingClientRect();
-          return [width, height, top];
-        };
-        return {
-          box: r(el),
-          grows: r(p),
-          rows: s.gridTemplateRows,
-          h: s.height,
-          ac: s.alignContent,
-          after: [a.height, a.maxHeight, a.width, a.content],
-          grey: p.dataset,
-          font: s.fontFamily,
-        };
-      }),
-    ),
-  );
   expect(await height()).toBeGreaterThan(line);
   expect(await offer.boundingBox()).toEqual(place);
   await page.mouse.move(5, 5);

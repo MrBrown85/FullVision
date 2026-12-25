@@ -1,7 +1,7 @@
 // Print Reports in the rebuilt Reporting page (features/print-reports/), in Demo Mode: whose report is on each page, what
 // is kept out of it, and what is saved. It names the lines of docs/plans/reporting-print-parity.md it holds.
 import { expect, test } from '@playwright/test';
-import { isBrowsersOwn, NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP, NO_WORKER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import {
   roster,
@@ -25,7 +25,7 @@ import {
 import qrcode from '../vendor/qrcode.js';
 import { ALICE, CID, id, server, workSeed } from './work-stand-in.js';
 
-test.use({ viewport: { width: 1440, height: 900 } });
+test.use({ viewport: { width: 1440, height: 900 }, ...NO_WORKER });
 
 test('prints everyone picked, each on pages of their own with the grade the class list has, and nobody else (AB1 Z2 Z19)', async ({
   page,

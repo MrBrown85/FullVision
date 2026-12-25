@@ -1,83 +1,61 @@
-import { test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
-test('a lock refused, and caught, on a page with nothing of ours', async ({ page }) => {
-  await page.route(NEW_APP + '/blank', route => route.fulfill({ contentType: 'text/html', body: 'blank' }));
-  await page.goto(NEW_APP + '/blank');
-  page.on('pageerror', error => console.log('LOOK pageerror', error.message));
-  const said = await page.evaluate(async () => {
-    const seen = [];
-    addEventListener('unhandledrejection', event => seen.push('unhandled: ' + event.reason));
-    addEventListener('error', event => seen.push('error: ' + event.message));
-    await navigator.locks.request('x', async () => {
-      try {
-        await navigator.locks.request('x', { ifAvailable: true }, async lock => {
-          if (!lock) throw new Error('refused');
+import { HANNAH, RUBRIC, cell, foot, grader, level, nameShown, openGradebook } from './new-grader.js';
+test.use({ bypassCSP: true });
+for (const basis of ['as built', 'row 56'])
+  for (const [width, height] of [
+    [400, 720],
+    [400, 500],
+    [400, 400],
+  ])
+    test(`foot ${basis} ${width} ${height}`, async ({ page }) => {
+      await openDemo(page);
+      await openGradebook(page);
+      await (await cell(page, HANNAH, RUBRIC)).dispatchEvent('click');
+      await expect(nameShown(page)).toHaveText(HANNAH);
+      await page.setViewportSize({ width, height });
+      if (basis !== 'as built')
+        await page.addStyleTag({
+          content: '@container (width < 559px) { [class*="_row_"][data-returns] { min-height: 56px !important } }',
         });
-      } catch (e) {
-        seen.push('caught: ' + e.message);
-      }
-    });
-    await new Promise(done => setTimeout(done, 500));
-    return seen;
-  });
-  console.log('LOOK lock', JSON.stringify(said));
-});
-
-const PROPS = [
-  'ariaLabelledByElements',
-  'ariaDescribedByElements',
-  'ariaControlsElements',
-  'ariaOwnsElements',
-  'ariaDetailsElements',
-  'ariaFlowToElements',
-  'ariaErrorMessageElements',
-  'ariaActiveDescendantElement',
-  'ariaActionsElements',
-];
-for (const first of ['page', 'role', 'role twice'])
-  test('a label read by the page after the tool, ' + first, async ({ page }) => {
-    page.on('crash', () => console.log('LOOK crash', first));
-    await page.setContent('<b id=n>name</b><section id=i aria-labelledby=n>x</section>');
-    const read = () =>
-      page
-        .evaluate(() => {
-          const i = document.getElementById('i');
-          return [i.ariaLabelledByElements?.length, i.ariaLabelledByElements?.length];
-        })
-        .catch(e => e.message);
-    if (first === 'page') console.log('LOOK small', first, await read());
-    await page.getByRole('region', { name: 'name' }).count();
-    if (first === 'role twice')
+      const box = () =>
+        grader(page)
+          .locator('h3')
+          .first()
+          .evaluate(h => {
+            let s = h;
+            while (s && getComputedStyle(s).overflowY !== 'auto') s = s.parentElement;
+            return (
+              s && {
+                top: s.scrollTop,
+                of: s.scrollHeight - s.clientHeight,
+                h3: h.getBoundingClientRect().top,
+                basis: getComputedStyle(s).flexBasis,
+                cls: s.className,
+              }
+            );
+          });
+      await grader(page)
+        .locator('h3')
+        .first()
+        .evaluate(h => {
+          let s = h;
+          while (getComputedStyle(s).overflowY !== 'auto') s = s.parentElement;
+          s.scrollTop = 1e6;
+        });
+      await page.waitForTimeout(400);
+      const was = await box();
+      await level(page, 'Variable Identification', 'Emerging').dispatchEvent('click');
+      await expect(foot(page)).toContainText('Saved. Not returned yet.');
+      await page.waitForTimeout(300);
       console.log(
-        'LOOK small',
-        first,
-        await page
-          .getByRole('region', { name: 'name' })
-          .count()
-          .catch(e => e.message),
+        'LOOK',
+        test.info().project.name,
+        basis,
+        width,
+        height,
+        JSON.stringify(was),
+        '->',
+        JSON.stringify(await box()),
       );
-    console.log('LOOK small', first, 'then page', await read());
-  });
-for (const prop of PROPS)
-  test('all of the Dashboard, ' + prop, async ({ page }) => {
-    await openDemo(page);
-    page.on('crash', () => console.log('LOOK crash', prop));
-    const read = () =>
-      page
-        .evaluate(prop => {
-          let n = 0;
-          for (const el of document.querySelectorAll('*')) for (const i of [1, 2]) if (el[prop]) n += i;
-          return n;
-        }, prop)
-        .catch(e => e.message);
-    console.log('LOOK dashboard', prop, await read(), await read());
-    console.log(
-      'LOOK region',
-      await page
-        .getByRole('region', { name: 'Class at a Glance' })
-        .count()
-        .catch(e => e.message),
-    );
-    console.log('LOOK dashboard again', prop, await read());
-  });
+    });

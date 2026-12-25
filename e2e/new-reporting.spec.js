@@ -216,9 +216,28 @@ test.describe('in Demo Mode', () => {
     const saved = await page.evaluate(id => JSON.parse(localStorage.getItem('gb-term-ratings-sci8'))[id], first);
     expect(saved['term-1'].narrative).toBe('She sings. She paints.');
 
+    console.log(
+      'LOOK before',
+      page.url(),
+      await report(page).evaluate(e => e.value + ' ' + e.textContent.slice(0, 200)),
+    );
     await tab(page, 'Print Reports').click();
     const pages = page.locator('[data-pages]');
     await expect(pages.locator('[data-part="teacher-narrative"]')).toHaveCount(1);
+    for (const ms of [0, 1500]) {
+      await page.waitForTimeout(ms);
+      console.log(
+        'LOOK after',
+        page.url(),
+        'first',
+        first,
+        JSON.stringify(await page.getByRole('main').innerText()).slice(0, 1500),
+      );
+      console.log(
+        'LOOK kept',
+        JSON.stringify(await page.evaluate(() => localStorage.getItem('gb-term-ratings-sci8'))).slice(0, 600),
+      );
+    }
     await expect(pages.locator('[data-part="teacher-narrative"]')).toContainText('She sings. She paints.');
     await expect(pages.getByRole('row', { name: /^Overall/ })).toHaveCount(1);
   });

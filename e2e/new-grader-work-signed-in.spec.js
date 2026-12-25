@@ -55,9 +55,6 @@ test('asks for the newest hand-ins as it opens (A8)', async ({ page }) => {
 });
 
 test('asks for the hand-ins once, however long it is open with nothing touched', async ({ page }) => {
-  const going = new Set();
-  page.on('request', r => going.add(r));
-  for (const end of ['requestfinished', 'requestfailed']) page.on(end, r => going.delete(r));
   await open(page);
   const lists = () =>
     page.evaluate(() => window.__asked.filter(each => each === 'list_course_submissions_since').length);

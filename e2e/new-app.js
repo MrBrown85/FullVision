@@ -14,10 +14,12 @@ export const NO_WORKER = { serviceWorkers: 'block' };
     Firefox: the sign-in library looks, twice a minute, at whether the sign-in needs renewing. It asks for a lock only if it
     is free, skips that look if not, and looks again at the next; every request looks for itself too. The library catches
     this, and Firefox reports it all the same: it does so on a page with nothing on it but a lock refused and caught.
-    Safari: what a page was still loading as it was left, as in webkit-sw-cancel.js. One the app throws has a stack. */
-export const isBrowsersOwn = ({ message, stack }) =>
+    Safari: a screen's file was still loading as the page was left, so shared/stale-release.ts asked for the page's own
+    address, and that was cut off too. It catches it. Only the page's address, with nothing after it, is passed over: a
+    request that saves or reads anything is not. */
+export const isBrowsersOwn = ({ message }) =>
   /^Acquiring an exclusive Navigator LockManager lock "lock:[^"]+" immediately failed$/.test(message) ||
-  (!stack && / due to access control checks\.$/.test(message));
+  /^\/localhost:\d+\/[a-z-]+ due to access control checks\.$/.test(message);
 
 /** Why High Contrast is not checked there. */
 export const NO_HIGH_CONTRAST =
