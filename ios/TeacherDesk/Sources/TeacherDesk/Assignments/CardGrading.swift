@@ -246,34 +246,24 @@ struct BlockWork: View {
   @State private var isOver = false
 
   var body: some View {
-    if block.work != .none {
-      let isSee = block.work == .see
-      let name = isSee ? Labels.seeWork : "Attach Work for \(block.called)"
+    switch block.work {
+    case .none: EmptyView()
+    case .attach: AttachWork(block: block, id: id, model: model)
+    case .see:
       Button {
         model.grade(id, from: block.studentId)
       } label: {
-        Image(systemName: isSee ? "tray" : "plus")
-          .font(.system(size: isSee ? Look.textBase : Look.textLg, weight: .semibold))
-          .foregroundStyle(isSee || isOver ? Look.link : Look.text2)
+        Image(systemName: "tray")
+          .font(.system(size: Look.textBase, weight: .semibold))
+          .foregroundStyle(Look.link)
           .frame(width: 28, height: 28)
-          .background { edge(isSee) }
+          .background { if isOver { RoundedRectangle(cornerRadius: 7).fill(Look.overlayHover) } }
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
       .onHover { isOver = $0 }
-      .help(name)
-      .accessibilityLabel(isSee ? "\(name), \(block.called)" : name)
-    }
-  }
-
-  @ViewBuilder private func edge(_ isSee: Bool) -> some View {
-    let shape = RoundedRectangle(cornerRadius: isSee ? 7 : Look.radiusSm)
-    if isSee {
-      if isOver { shape.fill(Look.overlayHover) }
-    } else if isOver {
-      shape.strokeBorder(Look.active)
-    } else {
-      shape.strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+      .help(Labels.seeWork)
+      .accessibilityLabel("\(Labels.seeWork), \(block.called)")
     }
   }
 }

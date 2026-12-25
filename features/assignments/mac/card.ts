@@ -1,6 +1,7 @@
 // An open card's grading in one answer, for the Mac: a block for each student, pair or group, with every row and word in it.
 import { hidesChecklists, readLevelWords } from '../../../data-api/grading.ts';
 import { readBlocks, readGivenTo } from '../../../data-api/blocks.ts';
+import { offersWorkLinks } from '../../../data-api/handIn.ts';
 import type { Scoring } from '../../../data-api/assessments.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
 import { readLedger } from '../../../data-api/ledger.ts';
@@ -164,6 +165,8 @@ export interface OpenCard {
   /** Fill Row's levels. None by competency, where each goes through the rubric. */
   readonly fills: readonly WorkFill[];
   readonly checklistsOpen: boolean;
+  /** A link can be attached as a student's work. */
+  readonly takesLinks: boolean;
   /** Over the rows of the whole class: "12 Marked", "5 Unmarked" and the Average. None for some of it. */
   readonly tally: readonly WorkFigure[];
   readonly figures: readonly WorkFigure[];
@@ -289,6 +292,7 @@ export function readOpenCard(
           }),
     fills: isByCompetency ? [] : levels.map(({ key, name }) => ({ key, name })),
     checklistsOpen: !hidesChecklists(),
+    takesLinks: offersWorkLinks(classId),
     ...(isLedger && isClass ? ledgerOf(classId, assessmentId, scoring === 'points') : { tally: [], figures: [] }),
     one: one ? readOneReturn(classId, assessmentId, one) : null,
     benchmark: scoring === 'dibels' ? readBenchmarkTable(classId, assessmentId, students) : null,
