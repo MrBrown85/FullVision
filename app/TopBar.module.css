@@ -70,6 +70,7 @@
 
 .tabs {
   position: absolute;
+  isolation: isolate;
   left: 50%;
   display: flex;
   gap: 2px;
@@ -80,6 +81,7 @@
 }
 
 .tab {
+  position: relative;
   padding: 5px 14px;
   border-radius: 6px;
   color: var(--text-2);
@@ -99,10 +101,19 @@
 }
 
 .tab[aria-current] {
-  background: var(--seg-thumb);
   color: var(--text);
-  box-shadow: var(--shadow-sm);
   font-weight: 600;
+}
+
+/* The lit tab's: it slides here from the last one (ui/useSlide.ts). */
+.pill {
+  composes: pill from '../ui/Segments.module.css';
+}
+
+/* Over the pill, which slides past others' names. */
+.tabName {
+  position: relative;
+  z-index: 1;
 }
 
 .sync {

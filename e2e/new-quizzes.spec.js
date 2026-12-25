@@ -257,6 +257,54 @@ test.describe('in Demo Mode', () => {
       [id, first],
     );
 
+  // Colin's rule: "The second press of a double click counts for nothing", and "a second press of its own still clears"
+  // (docs/decisions/2026-12-24-a-double-click-counts-once.md). Hannah has not sent either quiz, so nothing is saved first.
+  // A level taken off is kept as 0. A Complete taken off is not: 1 is Complete, and 0 would be Incomplete.
+  for (const { on, id, name, given, cleared } of [
+    { on: 'a level', id: PLANT, name: 'Proficient', given: [3], cleared: [0] },
+    { on: 'Complete', id: 'sci8-quiz-journal-check', name: 'Complete', given: [1], cleared: [] },
+  ]) {
+    const hannahs = async page => {
+      await openQuiz(page, id);
+      await who(page, 'Hannah').click();
+      expect(await scoresOf(page, id, 'Hannah')).toEqual([]);
+      return panel(page).getByRole('button', { name, exact: true }).first();
+    };
+
+    test(`a double click on ${on} saves it`, async ({ page }) => {
+      await (await hannahs(page)).dblclick();
+      await page.reload();
+      expect(await scoresOf(page, id, 'Hannah')).toEqual(given);
+    });
+
+    test(`a click of its own on ${on} already saved clears it`, async ({ page }) => {
+      const button = await hannahs(page);
+      await button.click();
+      await page.reload();
+      expect(await scoresOf(page, id, 'Hannah')).toEqual(given);
+      await button.click();
+      await page.reload();
+      expect((await scoresOf(page, id, 'Hannah')).filter(score => score !== null)).toEqual(cleared);
+    });
+  }
+
+  test('a double click on Late saves Late', async ({ page }) => {
+    // On Late nothing on the page moves, so the second press is on Late too. (On Excused the levels go, and the row with
+    // Excused in it moves out from under it.)
+    const statusNow = () =>
+      page.evaluate(id => {
+        const read = name => JSON.parse(localStorage.getItem(`gb-${name}-sci8`) ?? '{}');
+        const noor = read('students').find(({ firstName }) => firstName === 'Noor').id;
+        return read('statuses')[`${noor}:${id}`] ?? null;
+      }, PLANT);
+    await openQuiz(page, PLANT);
+    await who(page, 'Noor').click();
+    expect(await statusNow()).toBeNull();
+    await button(page, 'Late').dblclick();
+    await page.reload();
+    expect(await statusNow()).toBe('LATE');
+  });
+
   test('one who never sent it can be given a grade, however it is scored, and Confirm leaves it alone (N17)', async ({
     page,
   }) => {
