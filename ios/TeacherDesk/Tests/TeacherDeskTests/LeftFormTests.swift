@@ -72,8 +72,9 @@ struct LeftFormTests {
     }
   }
 
-  /// The form is behind: it answers "Lab" once the box is left, and "Lab 1" once the teacher is back in it.
-  @Test func aBoxComeBackToKeepsTheLastWordsTyped() async throws {
+  /// The form is behind: it answers the last words once the teacher is back in the box, and the others before that.
+  @Test(arguments: [["Lab", "Lab 1"], ["Lab", "Lab 1", "Lab"]])
+  func aBoxComeBackToKeepsTheLastWordsTyped(_ all: [String]) async throws {
     let form = SlowForm()
     let window = TestWindow(
       contentRect: NSRect(x: 0, y: 0, width: 400, height: 120), styleMask: .titled, backing: .buffered, defer: false)
@@ -88,24 +89,26 @@ struct LeftFormTests {
     try await until { window.contentView?.all(NSTextField.self).first != nil }
     let box = try #require(window.contentView?.all(NSTextField.self).first)
     window.makeFirstResponder(box)
-    for words in ["Lab", "Lab 1"] {
+    for words in all {
       let editor = try #require(box.currentEditor() as? NSTextView)
       editor.insertText(words, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
       try await until { form.told.last == words }
     }
     // Leaving tells the form once more, which hasn't answered.
     window.makeFirstResponder(nil)
-    try await until { form.told.count == 3 }
-    form.saved = "Lab"
-    try await Task.sleep(for: .milliseconds(300))
+    try await until { form.told.count == all.count + 1 }
+    for words in all.dropLast() {
+      form.saved = words
+      try await Task.sleep(for: .milliseconds(300))
+    }
     window.makeFirstResponder(box)
     try await Task.sleep(for: .milliseconds(300))
-    form.saved = "Lab 1"
+    form.saved = try #require(all.last)
     try await Task.sleep(for: .milliseconds(300))
-    #expect(box.stringValue == "Lab 1")
+    #expect(box.stringValue == all.last)
     window.makeFirstResponder(nil)
     try await Task.sleep(for: .milliseconds(300))
-    #expect(form.told.last == "Lab 1")
+    #expect(form.told.last == all.last)
   }
 
   @MainActor @Observable private final class SlowForm {
