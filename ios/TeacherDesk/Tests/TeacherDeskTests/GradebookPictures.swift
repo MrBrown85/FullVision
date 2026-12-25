@@ -91,7 +91,10 @@ struct GradebookPictures {
     try take(try #require(window.childWindows?.first), "headings-tip-\(look.rawValue)")
   }
 
-  func take(_ window: NSWindow, _ name: String) throws { try write(picture(of: window), name) }
+  func take(_ window: NSWindow, _ name: String) throws {
+    try write(picture(of: window), name)
+    try LookParts(window).write(to: try #require(Self.folder).appending(path: name + ".json"))
+  }
 
   /// A menu or a question, where it is over the window it came from.
   func take(_ over: NSWindow, over window: NSWindow, _ name: String) throws {
