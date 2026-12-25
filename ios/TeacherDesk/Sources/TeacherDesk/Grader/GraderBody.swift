@@ -232,7 +232,7 @@ private struct ScoreCard: View {
         .focused(focus, equals: .box(.score))
         .padding(.horizontal, Look.space3)
         .frame(width: 120, height: 56)
-        .modifier(TypedIn(isIn: isIn, radius: Look.radius))
+        .modifier(TypedIn(isIn: isIn, radius: Look.radius) { grader.pressedBeside(.score) })
         .keptClear(grader.focus == .box(.score))
         .accessibilityLabel(score.spoken)
       Text("/ \(score.outOf)").font(.system(size: Look.textXl)).foregroundStyle(Look.text2).accessibilityHidden(true)
@@ -348,7 +348,11 @@ private struct BenchmarkCards: View {
         .focused(focus, equals: at)
         .padding(.horizontal, Look.space3)
         .frame(width: 120, height: 40)
-        .modifier(TypedIn(isIn: focus.wrappedValue == at, radius: 10))
+        .modifier(
+          TypedIn(isIn: focus.wrappedValue == at, radius: 10) {
+            grader.pressedBeside(.number(benchmark.window, box.field))
+          }
+        )
         .keptClear(grader.focus == at)
         .accessibilityLabel(box.spoken)
     }
