@@ -209,6 +209,9 @@ extension GraderTests {
     try await until { grader.shown.returning?.mark == Labels.draft }
     #expect(try await seen(page, cell) == "\"—\"")
     #expect(grader.shown.returning?.stillSees == "" && grader.told == nil)
+    // The Gradebook reads again as the Grader closes.
+    try page.press("Escape")
+    try await page.isClosed()
     try await until { page.grid.shown.sheet.rows[0].marks[piece].waiting.draft }
   }
 
