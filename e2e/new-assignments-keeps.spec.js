@@ -135,14 +135,16 @@ test('C and I mark Complete and Incomplete and go down, and L sets Late (G16)', 
   await expect(on(1, 'Late')).toBeVisible();
 });
 
-test('a comment still being typed goes with the grade as it is returned (H15)', async ({ page }) => {
+test('a comment still being typed goes to the student with the grade as it is returned (H15)', async ({ page }) => {
   await pick(page, 'Maya');
   const lab = card(page, LAB);
   await lab.getByRole('textbox', { name: /^Overall comment/ }).fill('Label each ray.');
   await lab.getByRole('button', { name: 'Return', exact: true }).click();
-  await expect(lab).not.toContainText('Not returned yet.');
+  // The student's copy, as stored: what their page shows.
+  const { id: work } = (await held(page, 'assessments')).find(({ title }) => title === LAB);
+  const { id: maya } = (await held(page, 'students')).find(each => each.firstName === 'Maya');
+  const given = async () => (await held(page, 'grade-returns'))?.[work]?.[maya]?.returned_copy?.comment;
+  await expect.poll(given).toBe('Label each ray.');
   await page.reload();
-  await pick(page, 'Maya');
-  await expect(lab.getByRole('textbox', { name: /^Overall comment/ })).toHaveValue('Label each ray.');
-  await expect(lab).toContainText('Returned');
+  expect(await given()).toBe('Label each ray.');
 });
