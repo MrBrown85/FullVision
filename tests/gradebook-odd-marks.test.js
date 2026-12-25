@@ -775,8 +775,19 @@ it('Clear Score clears both of a pair after ⌘Z took Missing off, with the Over
     { does: 'cell', line: 'clear' },
   ];
   const read = cid => [both(cid), _cache.assessments[cid][0].gradedSeparately ?? []];
+  const notes = cid => ['s0', 's1'].map(sid => getScores(cid)[sid].filter(({ note }) => note).length);
+  expect(afterBoth([said], steps.slice(0, 3), notes)[1]).toEqual([2, 1]);
   // Colin, Dec 25 2026: clearing a score a group shares clears it for the whole group.
   expect(afterBoth([said], steps, read)).toEqual(Array(2).fill([[[], []], []]));
+});
+
+it('Clear Score leaves a partner whose Overall Comment is another their own grade', () => {
+  const said = work({
+    together: 2,
+    isOwn: true,
+    marks: [{ ...TWO, note: 'Good.' }, { ...TWO, note: 'Say more.' }, TWO, TWO],
+  });
+  expect(afterBoth([said], [{ does: 'cell', line: 'clear' }], both)).toEqual(Array(2).fill([[], [2, 2]]));
 });
 
 it('⌘Z gives the pair’s grade to a partner who was Missing when it was cleared, and no longer is', () => {
