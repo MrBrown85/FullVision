@@ -94,17 +94,52 @@ struct BulkRow: View {
     case "category": category
     case "assigned":
       under(row.seen) {
-        DayBox(name: Labels.dateAssigned, day: row.assigned) { model.change(row.id, .assigned, to: $0) }
+        day(Labels.dateAssigned, row.assigned) {
+          DayBox(name: Labels.dateAssigned, day: row.assigned) { model.change(row.id, .assigned, to: $0) }
+        }
       }
     case "due":
       under(row.early, isWarning: true) {
-        DayBox(name: Labels.dueDate, day: row.due, canClear: true) { model.change(row.id, .due, to: $0) }
+        if row.due.isEmpty {
+          Button {
+            model.change(row.id, .due, to: Day.of(.now))
+          } label: {
+            dayFace("yyyy-mm-dd")
+          }
+          .buttonStyle(.bare)
+          .accessibilityLabel("\(Labels.dueDate): \(Rules.ObservationsLabels.none)")
+        } else {
+          day(Labels.dueDate, row.due) {
+            DayBox(name: Labels.dueDate, day: row.due, canClear: true) { model.change(row.id, .due, to: $0) }
+          }
+        }
       }
     case "factor": under(row.share) { factor }
     case "scoring": Text(row.scoring).lineLimit(1).help(row.scoring)
     case "sends": pick(Labels.studentsSend, table.sends, row.sends) { model.change(row.id, .sends, to: $0) }
     default: late
     }
+  }
+
+  private func day(_ name: String, _ day: String, @ViewBuilder _ box: () -> some View) -> some View {
+    LiveCell(name: name, value: day) {
+      box()
+    } rest: {
+      dayFace(day)
+    }
+  }
+
+  private func dayFace(_ words: String) -> some View {
+    HStack(spacing: Look.space1) {
+      Text(words).font(Font(Typeface.figures(Look.textSm)))
+      Spacer(minLength: 0)
+      Image(systemName: "calendar").foregroundStyle(Look.text2)
+    }
+    .lineLimit(1)
+    .padding(.leading, 11)
+    .padding(.trailing, Look.space2)
+    .frame(maxWidth: .infinity, minHeight: 28)
+    .contentShape(.rect)
   }
 
   private var category: some View {
@@ -120,15 +155,34 @@ struct BulkRow: View {
   private func pick(
     _ name: String, _ offers: [Rules.BulkOffer], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
-    HousePicker(
-      name,
-      selection: Binding {
-        chosen
-      } set: {
-        if $0 != chosen { choose($0) }
+    let now = offers.first { $0.id == chosen }?.name ?? ""
+    return HouseMenu {
+      Picker(
+        name,
+        selection: Binding {
+          chosen
+        } set: {
+          if $0 != chosen { choose($0) }
+        }
+      ) { ForEach(offers) { Text($0.name).tag($0.id) } }
+      .pickerStyle(.inline).labelsHidden()
+    } label: {
+      HStack(spacing: Look.space2) {
+        Text(now)
+        Spacer(minLength: 0)
+        MenuArrow().foregroundStyle(Look.text2)
       }
-    ) { ForEach(offers) { Text($0.name).tag($0.id) } }
-    .labelsHidden()
+      .fontWeight(.medium)
+      .lineLimit(1)
+      .padding(.leading, Look.space2)
+      .padding(.trailing, 6)
+      .frame(maxWidth: .infinity, minHeight: 28)
+      .background(row.isTicked ? Look.surface : .clear, in: .rect(cornerRadius: Look.radiusSm))
+      .modifier(QuietEdge(isIn: false))
+    }
+    .menuKind(.bare).menuIndicator(.hidden)
+    .accessibilityLabel(name)
+    .accessibilityValue(now)
   }
 
   private func under(_ words: String, isWarning: Bool = false, @ViewBuilder _ box: () -> some View) -> some View {

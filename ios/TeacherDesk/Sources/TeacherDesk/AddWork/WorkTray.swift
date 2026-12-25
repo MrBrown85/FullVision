@@ -46,12 +46,13 @@ struct WorkTray: View {
     .font(.system(size: Look.textSm))
     .padding(Look.space4)
     .frame(minHeight: height, alignment: .top)
+    .background(Look.surface)
   }
 
   private var drop: some View {
     let isOver = model.over.map { $0.student == nil } ?? false
     return VStack(spacing: 6) {
-      Image(systemName: "square.and.arrow.up").font(.system(size: 16))
+      Image(systemName: "tray.and.arrow.up").font(.system(size: 16))
         .accessibilityHidden(true)
       Text(Labels.dropTitle).font(.system(size: Look.textMd, weight: .bold)).foregroundStyle(Look.text)
       Text(Labels.dropHint)

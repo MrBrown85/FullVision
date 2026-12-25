@@ -220,7 +220,7 @@ private struct CalendarDayPart: View {
         HouseMenu {
           lines
         } label: {
-          number.modifier(LitUnder(radius: Look.radiusXl))
+          numberToPress.modifier(LitUnder(radius: Look.radiusXl))
         }
         .menuKind(.bare).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel(day.spoken)
@@ -247,6 +247,12 @@ private struct CalendarDayPart: View {
   @ViewBuilder private var lines: some View {
     Button(day.isNoSchool ? Labels.schoolThisDay : Labels.noSchoolThisDay) { model.pressNoSchool(day) }
     Button(Labels.newThisDay) { model.makeNew(from: Int(day.day), to: Int(day.day)) }
+  }
+
+  /// The whole corner of the day answers, not only the digits.
+  private var numberToPress: some View {
+    number.frame(minWidth: 40, minHeight: 24, alignment: .leading).contentShape(.rect)
+      .padding(.vertical, -2)
   }
 
   private var number: some View {

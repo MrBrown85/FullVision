@@ -90,17 +90,22 @@ struct QuizStudentPart: View {
 
   private var status: some View {
     Wrapping(across: Look.space3, down: Look.space2) {
-      ForEach(student.statuses, id: \.id) { choice in
-        Toggle(
-          choice.name,
-          isOn: Binding {
-            choice.isOn
-          } set: { _ in
-            model.pick(status: choice.id, for: student.id)
-          }
-        )
-        .toggleStyle(.housePress)
+      HStack(spacing: 2) {
+        ForEach(student.statuses, id: \.id) { choice in
+          Toggle(
+            choice.name,
+            isOn: Binding {
+              choice.isOn
+            } set: { _ in
+              model.pick(status: choice.id, for: student.id)
+            }
+          )
+          .toggleStyle(QuizStatusPress())
+        }
       }
+      .padding(2)
+      .background(Look.segTrack, in: .rect(cornerRadius: Look.radiusSm))
+      .fixedSize()
       if !student.day.isEmpty {
         Text(Labels.on)
         DayBox(name: "Day \(student.first) writes it", day: student.day, first: student.firstDay) { day in
@@ -129,6 +134,26 @@ struct QuizStudentPart: View {
       .labelsHidden()
       .fixedSize()
     }
+  }
+}
+
+/// One of the statuses in their one row, raised while it is on. A second press takes it off.
+private struct QuizStatusPress: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    let isOn = configuration.isOn
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      configuration.label
+        .font(.system(size: Look.textBase, weight: isOn ? .semibold : .medium))
+        .foregroundStyle(isOn ? Look.text : Look.text2)
+        .padding(.horizontal, Look.space3)
+        .frame(height: 28)
+        .background { if isOn { RoundedRectangle(cornerRadius: 6).fill(Look.segThumb).shaded(Look.shadowSm) } }
+        .contentShape(.rect)
+    }
+    .buttonStyle(.bare)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 

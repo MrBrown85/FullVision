@@ -192,6 +192,7 @@ private struct AddWorkHead: View {
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space3)
+    .frame(minHeight: 68)
     .background(Look.surface)
   }
 }
@@ -226,6 +227,19 @@ struct WorkTitles: View {
       Text(title).font(.system(size: 17, weight: .bold)).accessibilityAddTraits(.isHeader)
       Text(about).font(.system(size: Look.textXs)).foregroundStyle(Look.text3).lineLimit(1)
     }
+  }
+}
+
+/// A button that stays pressed: solid blue while it is on, outlined while it is not.
+struct PressedToggle: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      configuration.label
+    }
+    .buttonStyle(DeskButton(kind: configuration.isOn ? .main : .outline))
+    .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.button) }
   }
 }
 

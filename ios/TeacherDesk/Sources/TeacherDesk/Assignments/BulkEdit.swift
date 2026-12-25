@@ -105,8 +105,8 @@ private struct BulkBand: ViewModifier {
 /// How wide each column is: it fits any window, and nothing scrolls sideways.
 struct BulkWidths {
   private static let shares: [String: CGFloat] = [
-    "title": 324, "module": 124, "category": 138, "assigned": 132, "due": 132, "factor": 88, "scoring": 104,
-    "sends": 124, "late": 146,
+    "title": 304, "module": 124, "category": 138, "assigned": 132, "due": 132, "factor": 88, "scoring": 104,
+    "sends": 124, "late": 166,
   ]
   /// The handle, the box and Open.
   static let handle: CGFloat = 24

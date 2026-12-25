@@ -139,7 +139,9 @@ struct CalendarBarPart: View {
     }
     .font(.system(size: Look.textXs, weight: .semibold))
     .foregroundStyle(Look.text)
-    .padding(.horizontal, Look.space2)
+    // Past the line at its start.
+    .padding(.leading, bar.isStart ? Look.space2 + 3 : Look.space2)
+    .padding(.trailing, Look.space2)
   }
 
   private func handle(_ handle: Rules.CalendarHandle) -> some View {
