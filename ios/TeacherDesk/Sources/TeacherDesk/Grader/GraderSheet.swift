@@ -10,6 +10,7 @@ struct GraderSheet: View {
   let close: () -> Void
   @Environment(Desk.self) private var desk
   @Environment(\.graderLanded) private var landed
+  @Environment(\.graderPart) private var part
   @FocusState private var focus: Grader.Focus?
   /// How much of the page a comment of several lines is over.
   @State private var typing = Typing()
@@ -41,19 +42,25 @@ struct GraderSheet: View {
     return VStack(spacing: 0) {
       GraderTop(grader: grader, isNarrow: width + Look.space3 * 2 <= 900)
       Look.dividerStrong.frame(height: 1)
-      GraderHalves(grader: grader, total: width, focus: $focus) {
-        VStack(spacing: 0) {
-          grading.overlayPreferenceValue(KeptClear.self) {
-            if !grader.work.isBeside { GraderMessage(grader: grader, clear: $0, covered: covered) }
+      if part == .bar {
+        Color.clear
+      } else {
+        GraderHalves(grader: grader, total: width, focus: $focus) {
+          VStack(spacing: 0) {
+            grading.overlayPreferenceValue(KeptClear.self) {
+              if !grader.work.isBeside { GraderMessage(grader: grader, clear: $0, covered: covered) }
+            }
+            if part == .whole {
+              Look.dividerStrong.frame(height: 1)
+              GraderFoot(grader: grader, isShort: grader.isShort, focus: $focus, covers: $covered)
+            }
           }
-          Look.dividerStrong.frame(height: 1)
-          GraderFoot(grader: grader, isShort: grader.isShort, focus: $focus, covers: $covered)
         }
       }
     }
     .focusEffectDisabled(false)
     .foregroundStyle(Look.text)
-    .background(GraderKeys(grader: grader))
+    .background(GraderKeys(grader: grader, isThere: part == .whole))
     .focusable()
     .focusEffectDisabled()
     .focused($focus, equals: .page)

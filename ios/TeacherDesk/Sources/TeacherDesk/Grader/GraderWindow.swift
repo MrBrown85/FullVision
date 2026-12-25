@@ -129,12 +129,23 @@ final class GraderWindow: BoxWindow {
 
   override func start(_ shown: AnyView) {
     if host == nil { begin() }
-    let drawn = shown.padding(.top, top).environment(\.graderLanded) { [weak self] in self?.landed($0) }
+    // With no card growing there is nothing to wait behind: it comes whole.
+    make(shown, grows == nil ? .whole : .bar)
+  }
+
+  /// Makes the page a part at a time and puts each on its way, so there are words on the card by the time it has grown.
+  private func make(_ shown: AnyView, _ part: GraderPart) {
     DispatchQueue.main.async { [weak self] in
-      self?.host?.rootView = AnyView(drawn)
-      self?.room.layoutSubtreeIfNeeded()
+      guard let self, let host else { return }
+      host.rootView = AnyView(
+        shown.padding(.top, top).environment(\.graderPart, part)
+          .environment(\.graderLanded) { [weak self] in self?.landed($0) })
+      room.layoutSubtreeIfNeeded()
+      room.displayIfNeeded()
+      CATransaction.flush()
+      if let next = GraderPart(rawValue: part.rawValue + 1) { return make(shown, next) }
       // The page came after the window did, which had worked out Tab's order with nothing in it.
-      self?.recalculateKeyViewLoop()
+      recalculateKeyViewLoop()
     }
   }
 
@@ -189,6 +200,8 @@ final class GraderWindow: BoxWindow {
     host?.alphaValue = 1
     grows?.removeFromSuperview()
     grows = nil
+    // The rest of the page may be about to be made.
+    CATransaction.flush()
   }
 
   /// What was pressed, from this window's top left: the score, or where the mouse has just been.
@@ -217,7 +230,11 @@ extension NSColor {
   }
 }
 
+/// How much of the page is there while it opens: the bar, then the grading, then the foot and the work.
+enum GraderPart: Int { case bar, grading, whole }
+
 extension EnvironmentValues {
+  @Entry var graderPart = GraderPart.whole
   /// Told where the Grader's card is.
   @Entry var graderLanded: (CGRect) -> Void = { _ in }
 }
