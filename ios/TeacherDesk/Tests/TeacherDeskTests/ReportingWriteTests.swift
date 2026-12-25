@@ -94,12 +94,11 @@ struct ReportingWriteTests {
     defer { opened.page.close() }
     await opened.model.does { _ = try await $0.basisChosen($1, basis: .ie) }.value
     try await opened.read()
-    func asked() -> Rules.RequiredDrawn? {
-      opened.model.shown?.boxes.flatMap(\.required).first { $0.at < 0 && $0.canWrite }
-    }
-    let part = try #require(asked())
+    // The bank opens on the sentences for a grade, so none is the plan's own.
+    func plan() -> Rules.RequiredDrawn? { opened.model.shown?.boxes.flatMap(\.required).first { $0.step == "iePlan" } }
+    let part = try #require(plan())
+    #expect(part.at < 0 && part.canWrite)
     let place = try #require(opened.model.place)
-    let before = try await opened.saved()
     let bank = PageInWindow(
       opened.model.desk,
       showing: BankSheet(model: opened.model, place: place, part: part.bankPart, gap: -1, step: part.step),
@@ -109,8 +108,9 @@ struct ReportingWriteTests {
     try bank.spoken.press(Labels.useIt)
     try await until {
       try await opened.read()
-      return asked()?.step != part.step
+      return plan()?.at ?? -1 >= 0
     }
-    #expect(try await opened.saved() != before)
+    let words = try #require(plan()?.text)
+    #expect(try await !words.isEmpty && opened.saved().contains(words))
   }
 }
