@@ -6,6 +6,7 @@ import Testing
 @testable import TeacherKit
 
 /// What a teacher did is kept, or the data layer is told it was not.
+@Suite(.inTime)
 struct StoreTests {
   private let url: URL
   init() throws { url = try Scratch.made().appending(path: "store.sqlite") }

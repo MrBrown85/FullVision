@@ -21,7 +21,8 @@ extension AssignmentsModel {
   }
 
   func clear(_ row: Door.RowId, for cell: Door.Cell) {
-    mark { try await $0.cardLevelCleared(cell, rowId: row) }
+    let isBy = isByCompetency(cell)
+    mark { try await $0.cardLevelCleared(cell, rowId: row, byCompetency: isBy) }
   }
 
   func tick(_ check: Door.CheckId, _ isOn: Bool, on row: Door.RowId, for cell: Door.Cell) {
@@ -37,6 +38,16 @@ extension AssignmentsModel {
   }
 
   func fill(_ cell: Door.Cell, _ level: Double?) { mark { try await $0.cardRowFilled(cell, key: level) } }
+
+  /// Return for the one student picked, which asks where a partner's draft goes too. A comment still being typed is saved
+  /// first, and goes with the grade.
+  func returnOne(_ id: Door.AssessmentId) {
+    guard let student else { return }
+    act { [classId, boxes] in
+      await boxes.finish()
+      return try await $0.cardOneReturned(classId, assessmentId: id, studentId: student, isSure: $1)
+    }
+  }
 
   /// A block's own Return. A comment still being typed is saved first, and goes with the grade.
   func giveBack(_ cell: Door.Cell, _ called: String) {

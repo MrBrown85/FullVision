@@ -9,6 +9,7 @@ struct RecordingPane: View {
   let grader: Grader
   let covered: Double
   @FocusState private var writing: Door.MomentId?
+  @State private var barHeight = 40.0
 
   private var listening: Listening { grader.work.listening }
   /// The rubric's criteria, for a comment to be about.
@@ -45,13 +46,19 @@ struct RecordingPane: View {
       }
       .frame(maxWidth: 880)
       .padding(Look.space6)
-      .padding(.top, listening.shown?.card == nil ? 0 : 40)
+      .padding(.top, listening.shown?.card == nil ? 0 : barHeight)
       .frame(maxWidth: .infinity)
     }
     .padding(.trailing, covered)
     .overlay(alignment: .top) {
       if let ways = listening.ways, listening.shown?.card != nil {
-        ListeningBar(ways: ways, listening: listening).padding(.trailing, covered).padding(.top, Look.space3)
+        ListeningBar(ways: ways, listening: listening)
+          .onGeometryChange(for: Double.self) {
+            $0.size.height
+          } action: {
+            barHeight = $0
+          }
+          .padding(.trailing, covered).padding(.top, Look.space3)
       }
     }
     .background(alignment: .topLeading) {
@@ -99,45 +106,67 @@ private struct ListeningBar: View {
   let listening: Listening
 
   var body: some View {
-    HStack(spacing: Look.space3) {
-      Picker(
-        Labels.speed,
-        selection: Binding {
-          ways.speed
-        } set: { speed in
-          listening.listen { $0.speed = speed }
-        }
-      ) {
-        ForEach(ways.speeds, id: \.speed) { Text($0.name).tag($0.speed) }
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Look.space3) {
+        speed
+        switches
+        keys
       }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      Toggle(
-        Labels.skipSilence,
-        isOn: Binding {
-          ways.skipsSilence
-        } set: { isOn in
-          listening.listen { $0.skipsSilence = isOn }
-        })
-      Toggle(
-        Labels.voiceBoost,
-        isOn: Binding {
-          ways.hasBoost
-        } set: { isOn in
-          listening.listen { $0.hasBoost = isOn }
-        })
-      Button(Labels.keys, systemImage: "keyboard") { listening.showsKeys = true }
-        .labelStyle(.iconOnly).help(Labels.keys)
+      .fixedSize()
+      VStack(spacing: Look.space2) {
+        HStack(spacing: Look.space3) {
+          speed
+          keys
+        }
+        HStack(spacing: Look.space3) { switches }
+      }
+      .fixedSize()
     }
     .toggleStyle(.switch)
     .controlSize(.small)
-    .fixedSize()
     .padding(.horizontal, Look.space3)
     .padding(.vertical, Look.space2)
     .background(.regularMaterial, in: .rect(cornerRadius: Look.radius))
     .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.dividerStrong) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.workTools)
+  }
+
+  private var speed: some View {
+    Picker(
+      Labels.speed,
+      selection: Binding {
+        ways.speed
+      } set: { speed in
+        listening.listen { $0.speed = speed }
+      }
+    ) {
+      ForEach(ways.speeds, id: \.speed) { Text($0.name).tag($0.speed) }
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
+  }
+
+  @ViewBuilder private var switches: some View {
+    Toggle(
+      Labels.skipSilence,
+      isOn: Binding {
+        ways.skipsSilence
+      } set: { isOn in
+        listening.listen { $0.skipsSilence = isOn }
+      })
+    Toggle(
+      Labels.voiceBoost,
+      isOn: Binding {
+        ways.hasBoost
+      } set: { isOn in
+        listening.listen { $0.hasBoost = isOn }
+      })
+  }
+
+  private var keys: some View {
+    Button(Labels.keys, systemImage: "keyboard") { listening.showsKeys = true }
+      .labelStyle(.iconOnly).help(Labels.keys)
   }
 }
 

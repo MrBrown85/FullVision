@@ -3,7 +3,7 @@
 import { noteChoice } from '../../../data-api/changes.ts';
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import type { MadeQuestion, MadeQuiz } from '../../../data-api/quizMade.ts';
-import { lookForMaking, mayMakeQuiz } from '../../../data-api/quizMaking.ts';
+import { lookForMaking, mayMakeQuiz, quizSetsPoints } from '../../../data-api/quizMaking.ts';
 import type { QuizFormSays } from '../../../data-api/quizOnForm.ts';
 import { giveQuizOnForm } from '../../../data-api/quizOnForm.ts';
 import type { HeldQuiz } from '../model/held.ts';
@@ -75,6 +75,8 @@ function start(): void {
 }
 
 function open(says: QuizFormSays, assessmentId: AssessmentId | null, isNew: boolean): void {
+  clearTimeout(waiting);
+  waiting = undefined;
   const held = assessmentId ? READING : NO_QUIZ;
   const own: OnForm = { held, says, assessmentId, started: null, isWanted: isNew, note: '', isPreview: false };
   now = own;
@@ -91,19 +93,30 @@ function open(says: QuizFormSays, assessmentId: AssessmentId | null, isNew: bool
   read().catch(reportError);
 }
 
+/** How long New Quiz waits for the class's scores. Past it the teacher may be well into an assessment with none. */
+const LONGEST_WAIT = 5000;
+let waiting: ReturnType<typeof setTimeout> | undefined;
+
+function stopWaiting(): void {
+  waiting ??= setTimeout(() => changeOnForm(() => ({ isWanted: false })), LONGEST_WAIT);
+}
+
 const isTypedOn = ({ held, started }: OnForm): boolean =>
   isHeldChanged(held) && JSON.stringify(held.making?.quiz) !== JSON.stringify(started);
 
 giveQuizOnForm({
   open,
-  hear: says => {
+  hear: (says, isReady) => {
     changeOnForm(() => ({ says }));
-    if (!now) return { hasCard: false, isTyped: false, total: null };
+    if (!now) return { hasCard: false, isTyped: false, total: null, isTakenOff: false };
+    if (isReady && now.isWanted) stopWaiting();
     const { opened, making } = now.held;
+    const setsPoints = says.scoring === 'points' && quizSetsPoints(says.classId, now.assessmentId);
     return {
       hasCard: making !== null || !opened,
       isTyped: isTypedOn(now),
-      total: making && says.scoring === 'points' ? String(totalPoints(making.quiz)) : null,
+      total: making && setsPoints ? String(totalPoints(making.quiz)) : null,
+      isTakenOff: Boolean(opened?.isSaved) && !making,
     };
   },
   mayBeSaved: () => {

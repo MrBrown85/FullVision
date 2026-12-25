@@ -4,7 +4,7 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// A note half typed on a student's work is kept however its box goes, but by Escape or Cancel.
+/// A note half typed on a student's work is kept however its box goes, but by Cancel.
 extension GraderTests {
   enum Leaving: String, CaseIterable {
     case done, next, tool, toolsAway, level, aReturn, anotherPage, quitting
@@ -40,24 +40,25 @@ extension GraderTests {
     #expect(grader.work.look.note == nil)
   }
 
-  @Test("H7 H8 H8a: another note begun keeps the first, and Escape, Cancel or no words keep nothing")
+  @Test("H7 H8 H8a: another note begun, and Escape, keep what is typed. Cancel or no words keep nothing")
   func dropsANoteOnlyWhenAsked() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let (grader, sheet) = try await page.withNoteTool()
     let had = try await page.notes().kept
     try await page.write("First", on: sheet, x: 0.6)
-    try await page.write("Not this", on: sheet, x: 0.3, y: 0.6)
+    try await page.write("Second", on: sheet, x: 0.3, y: 0.6)
     try await until { try await page.notes().kept == had + ["First"] }
     try page.press("Escape")
     try await until { grader.work.look.note == nil }
+    try await until { try await page.notes().kept == had + ["First", "Second"] }
     try await page.write("Nor this", on: sheet, x: 0.4, y: 0.6)
     try page.click(Labels.cancel)
     try await until { grader.work.look.note == nil }
     try await page.write("  ", on: sheet, x: 0.5, y: 0.6)
     grader.close()
     try await page.isClosed()
-    #expect(try await page.notes().kept == had + ["First"])
+    #expect(try await page.notes().kept == had + ["First", "Second"])
   }
 }
 

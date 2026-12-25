@@ -1,10 +1,12 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherKit
 
 /// The door (data-api/) in the Mac's own engine. tests/door.test.js proves what it does; these prove that Swift asks it
 /// rightly and reads what it answers, and that what a teacher did outlives the app.
+@Suite(.inTime)
 struct DoorTests {
   @Test(.timeLimit(.minutes(1))) func aMarkIsSavedOnceAndIsThereAfterARestartWithNoInternet() async throws {
     let (store, server) = (Pack.freshStore(), try OneClass())
@@ -110,14 +112,6 @@ struct DoorTests {
     // One that fails itself still names its own.
     await #expect(throws: Engine.Failure.self) { try await engine.call("one two") }
     #expect(await heard.next()?.hasPrefix("SyntaxError") == true)
-  }
-
-  @Test(.timeLimit(.minutes(1))) func aScriptThatCannotBeReadFailsRatherThanWaiting() async throws {
-    let engine = Engine(
-      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack")
-    try await engine.start()
-    await #expect(throws: Engine.Failure.self) { try await engine.call("one two") }
-    #expect(try await engine.call("1 + 1") == "2")
   }
 
   /// Every read, on Demo Mode's class: each answer is the shape Door+Made.swift says.

@@ -52,11 +52,13 @@ private struct WorkPages: NSViewRepresentable {
   }
 
   func updateNSView(_ pane: WorkScroll, context: Context) {
+    let isNext = context.coordinator.cell != nil
     let isAnother = context.coordinator.cell != shown.workCell || context.coordinator.isFirst != shown.work?.isFirst
     (context.coordinator.cell, context.coordinator.isFirst) = (shown.workCell, shown.work?.isFirst)
     if isAnother { pane.beginAgain() }
     pane.sheets.show(shown, grader, isAnother: isAnother)
-    if isAnother { pane.fadeIn() }
+    // The first comes with the Grader's card.
+    if isAnother, isNext { pane.fadeIn() }
   }
 
   func makeCoordinator() -> Last { Last() }
@@ -91,6 +93,7 @@ struct WorkSaid: View {
 struct WorkChips: View {
   let says: Rules.GraderWorkSide
   let grader: Grader
+  @State private var isTelling = false
 
   private var work: StudentWork { grader.work }
 
@@ -131,7 +134,15 @@ struct WorkChips: View {
           .help(chip.line)
           .accessibilityLabel(chip.line)
       } else {
-        Chip(words: chip.words).help(chip.line).accessibilityLabel(chip.line)
+        Button {
+          isTelling = true
+        } label: {
+          Chip(words: chip.words)
+        }
+        .buttonStyle(.plain)
+        .help(chip.line)
+        .accessibilityLabel(chip.line)
+        .popover(isPresented: $isTelling, arrowEdge: .bottom) { Text(chip.line).padding(Look.space3) }
       }
     }
   }

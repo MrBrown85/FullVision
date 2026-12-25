@@ -24,6 +24,7 @@ struct NotesOverWindow: ViewModifier {
       .sheet(item: Bindable(desk).observing) { note in
         AddObservation(note: note).onDisappear { Task { await added(note) } }
       }
+      .modifier(AsksPassword(isOverSheet: false))
       .overlay(alignment: .bottom) {
         if let deleted {
           // For good when the message goes, when another takes its place, and as the teacher signs out or quits.

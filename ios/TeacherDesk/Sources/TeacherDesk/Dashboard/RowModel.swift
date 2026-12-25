@@ -33,6 +33,8 @@ final class RowModel {
   private(set) var isAdding = false
   /// Why the last press or drop added nothing.
   private(set) var said = ""
+  /// The stack just closed: the keyboard goes back to its card.
+  private(set) var closed: Door.AssessmentId?
   /// Files are held over the Inbox.
   var isOver = false
   /// The place they are over.
@@ -105,7 +107,16 @@ final class RowModel {
   }
 
   /// Spreads a stack open, or with nil closes the one that is.
-  func open(_ stack: Door.AssessmentId?) { desk.dashboard.open(stack, in: classId) }
+  func open(_ stack: Door.AssessmentId?) {
+    if stack == nil, let was = desk.dashboard.stack(in: classId) {
+      closed = was
+      Task {
+        try? await Task.sleep(for: .milliseconds(600))
+        if closed == was { closed = nil }
+      }
+    }
+    desk.dashboard.open(stack, in: classId)
+  }
 
   /// Opens the Grader on one page of an open stack, then the rest of it.
   func grade(_ student: Door.StudentId, in stack: Door.AssessmentId) {

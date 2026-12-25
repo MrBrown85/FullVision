@@ -89,7 +89,13 @@ struct ImportGroups: View {
         .foregroundStyle(Look.text2)
       }
     }
-    group(Import.notInFile, shown.missing, note: Import.leftStay) { person($0.name, $0.number) }
+    group(Import.notInFile, shown.missing, note: Import.leftStay) { line in
+      HStack(spacing: Look.space3) {
+        person(line.name, line.number)
+        // What its tick does.
+        Text(Import.withdrawThem).foregroundStyle(Look.text2)
+      }
+    }
     if !shown.same.isEmpty { ImportGroup(title: Import.upToDate) { Text(shown.same) } }
   }
 

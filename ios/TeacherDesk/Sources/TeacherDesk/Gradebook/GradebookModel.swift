@@ -166,6 +166,7 @@ final class GradebookModel {
       classId: classId, sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)
     empty = sheet.empty
     await fit()
+    backFromQuiz()
     // Undone another way, or changed since: there is nothing left to take back.
     if let told, (try? await rules.toldStands(told)) == false { self.told = nil }
     await readUndo()

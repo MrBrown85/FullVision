@@ -60,17 +60,18 @@ struct StackCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
-      Button {
-        if says.isQuiz { row.page.openQuiz(says.assessmentId) } else { row.open(says.assessmentId) }
-      } label: {
-        face
-      }
-      .buttonStyle(.plain)
-      .onHover { isOver = $0 }
-      .accessibilityLabel(says.spoken)
+      Button(action: press) { face }
+        .buttonStyle(.plain)
+        .lands(row.closed == says.assessmentId ? 1 : 0, press: press)
+        .onHover { isOver = $0 }
+        .accessibilityLabel(says.spoken)
       foot
     }
     .frame(width: size.width)
+  }
+
+  private func press() {
+    if says.isQuiz { row.page.openQuiz(says.assessmentId) } else { row.open(says.assessmentId) }
   }
 
   private var face: some View {

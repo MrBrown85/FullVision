@@ -16,35 +16,19 @@ struct GraderCard: View {
   private var isGroups: Bool { card.own.map { $0.savesFor != nil } ?? true }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
-      heading
-      if !card.words.isEmpty {
-        if shown.kind == .singlePoint {
-          Text(Rules.GraderLabels.standard).font(.system(size: Look.textSm, weight: .semibold))
+    Group {
+      if isAcross {
+        HStack(alignment: .top, spacing: Self.gap) {
+          VStack(alignment: .leading, spacing: Look.space2) { asks }
+            .frame(width: (inside - Self.gap) / 3, alignment: .leading)
+          VStack(alignment: .leading, spacing: Look.space2) { answers }
         }
-        Text(card.words).font(.system(size: Look.textBase)).foregroundStyle(Look.text2)
-      }
-      if let own = card.own {
-        ForEach([own.label, own.allApart].filter { !$0.isEmpty }, id: \.self) { For(words: $0) }
-      }
-      if isGroups {
-        LevelPicker(card: card, cell: cell, grader: grader)
-          .keptClear(grader.pressed.flatMap { $0.cell == cell && $0.row == card.rowId ? $0 : nil })
-          .disabled(shown.isLocked)
-      }
-      if let own = card.own, !own.lines.isEmpty {
-        MemberLines(own: own, rowId: card.rowId, grader: grader, focus: focus)
-      }
-      if let was = card.was { Was(was: was) }
-      Group {
-        if grader.hasLevelWords, isGroups { words }
-        if isGroups, card.checklist != nil, grader.isOpen(card) {
-          Checks(card: card, cell: cell, grader: grader, focus: focus)
+      } else {
+        VStack(alignment: .leading, spacing: Look.space2) {
+          asks
+          answers
         }
-        if isGroups { RowComments(card: card, grader: grader, focus: focus) }
       }
-      .disabled(shown.isLocked)
-      if let own = card.own { TheirOwn(card: card, own: own, grader: grader, focus: focus) }
     }
     // The keyboard stays on it while it is locked, but 1 to 4 pick nothing.
     .modifier(OnCard(isIn: focus.wrappedValue == .card(card.rowId) && !shown.isLocked))
@@ -57,6 +41,49 @@ struct GraderCard: View {
     .id(card.rowId)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(card.name)
+  }
+
+  private static let gap = Look.space5
+  private var inside: CGFloat { grader.width - 2 * Look.space4 }
+  /// A competency, or a single-point rubric's standard: what it asks at the left and its levels at the right, where both
+  /// have room (features/grader/web/Cards.tsx, `Competency`).
+  private var isAcross: Bool {
+    (shown.kind == .singlePoint || shown.kind == .competencies) && inside >= 280 + 480 + Self.gap
+  }
+
+  @ViewBuilder private var asks: some View {
+    heading
+    if !card.words.isEmpty {
+      if shown.kind == .singlePoint {
+        Text(Rules.GraderLabels.standard).font(.system(size: Look.textSm, weight: .semibold))
+      }
+      Text(card.words).font(.system(size: Look.textBase)).foregroundStyle(Look.text2)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+  }
+
+  @ViewBuilder private var answers: some View {
+    if let own = card.own {
+      ForEach([own.label, own.allApart].filter { !$0.isEmpty }, id: \.self) { For(words: $0) }
+    }
+    if isGroups {
+      LevelPicker(card: card, cell: cell, grader: grader)
+        .keptClear(grader.pressed.flatMap { $0.cell == cell && $0.row == card.rowId ? $0 : nil })
+        .disabled(shown.isLocked)
+    }
+    if let own = card.own, !own.lines.isEmpty {
+      MemberLines(own: own, rowId: card.rowId, grader: grader, focus: focus)
+    }
+    if let was = card.was { Was(was: was) }
+    Group {
+      if grader.hasLevelWords, isGroups { words }
+      if isGroups, card.checklist != nil, grader.isOpen(card) {
+        Checks(card: card, cell: cell, grader: grader, focus: focus)
+      }
+      if isGroups { RowComments(card: card, grader: grader, focus: focus) }
+    }
+    .disabled(shown.isLocked)
+    if let own = card.own { TheirOwn(card: card, own: own, grader: grader, focus: focus) }
   }
 
   private var heading: some View {

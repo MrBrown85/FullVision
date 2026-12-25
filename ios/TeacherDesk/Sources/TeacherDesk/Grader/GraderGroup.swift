@@ -95,18 +95,20 @@ private struct MemberRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
-      HStack(spacing: Look.space3) {
-        name.frame(minWidth: 96, maxWidth: .infinity, alignment: .leading)
-        stands.font(.system(size: Look.textSm)).lineLimit(1).fixedSize()
-        QuietBar(name: member.statusName) {
-          ForEach(Self.statuses, id: \.0) { status, label in
-            QuietButton(name: label, isOn: member.status == status, colour: GraderBody.colour(status)) {
-              grader.pick(status, for: grader.cell(of: member.studentId))
-            }
-          }
+      // On a narrow rubric the statuses go under the name.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Look.space3) {
+          who
+          statuses
+          own
         }
-        .fixedSize()
-        own
+        VStack(alignment: .leading, spacing: Look.space1) {
+          HStack(spacing: Look.space3) {
+            who
+            own
+          }
+          statuses
+        }
       }
       ForEach(member.changes, id: \.self) {
         Text($0).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
@@ -114,6 +116,22 @@ private struct MemberRow: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(member.name)
+  }
+
+  @ViewBuilder private var who: some View {
+    name.frame(minWidth: 96, maxWidth: .infinity, alignment: .leading)
+    stands.font(.system(size: Look.textSm)).lineLimit(1).fixedSize()
+  }
+
+  private var statuses: some View {
+    QuietBar(name: member.statusName) {
+      ForEach(Self.statuses, id: \.0) { status, label in
+        QuietButton(name: label, isOn: member.status == status, colour: GraderBody.colour(status)) {
+          grader.pick(status, for: grader.cell(of: member.studentId))
+        }
+      }
+    }
+    .fixedSize()
   }
 
   private static let statuses: [(Door.Status, String)] = [

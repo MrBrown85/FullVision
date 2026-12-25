@@ -11,7 +11,7 @@ import Testing
 @MainActor
 final class GradebookWindow {
   let desk: Desk
-  private let window: PointedWindow
+  private let window: TestWindow
   /// The addresses its links opened.
   private(set) var opened: [URL] = []
 
@@ -21,7 +21,7 @@ final class GradebookWindow {
   ) async throws {
     self.desk = desk
     desk.place = .page(.gradebook)
-    window = PointedWindow(
+    window = TestWindow(
       contentRect: NSRect(x: -9000, y: 0, width: width, height: height), styleMask: .borderless, backing: .buffered,
       defer: false)
     window.isReleasedWhenClosed = false
@@ -56,8 +56,6 @@ final class GradebookWindow {
   var search: NSTextField? { all(NSTextField.self).first { $0.placeholderString == Rules.GradebookLabels.search } }
   /// The student list.
   var names: NSTableView? { all(NSTableView.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
-  /// The class picker, over the student list.
-  var picker: NSPopUpButton? { all(NSPopUpButton.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
   private var views: NSSegmentedControl? { all(NSSegmentedControl.self).first { $0.label(forSegment: 0) == "Scores" } }
   func show(_ view: Rules.View) {
     views?.selectedSegment = view == .scores ? 0 : 1
@@ -69,18 +67,11 @@ final class GradebookWindow {
     try await TypingTurn.take(window)
     window.makeFirstResponder(search)
   }
-  var isSearching: Bool { search?.currentEditor().map { $0 === window.firstResponder } ?? false }
 
   /// A key as the keyboard sends it, to whatever the keyboard is in.
   func press(_ typed: String, code: UInt16 = 0, shift: Bool = false, in other: NSWindow? = nil) throws {
     let window = other ?? window
     window.sendEvent(try key(typed, code, shift, in: window))
-  }
-
-  /// Return, once the button it presses can be pressed.
-  func pressReturn(in box: NSWindow, sourceLocation: SourceLocation = #_sourceLocation) async throws {
-    let key = try key("\r", 36, false, in: box)
-    try await until(sourceLocation: sourceLocation) { box.performKeyEquivalent(with: key) }
   }
 
   private func key(_ typed: String, _ code: UInt16, _ shift: Bool, in window: NSWindow) throws -> NSEvent {
@@ -131,9 +122,6 @@ final class GradebookWindow {
     guard let content = window.contentView else { return [] }
     return rings(content).map { $0.convert($0.bounds, to: nil) }.filter { $0.minX > 250 }
   }
-  private var buttons: [NSPoint] {
-    rings.map { NSPoint(x: $0.midX, y: $0.midY) }.sorted { $0.x < $1.x }
-  }
   /// The Filter button, just right of the search box.
   var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<20).contains($0.minX - bar.maxX) } }
   /// The toolbar's own buttons, a line at a time: Show's, then + New Assessment.
@@ -142,20 +130,12 @@ final class GradebookWindow {
     return rings.filter { $0.minY > top && !bar.contains($0) && $0 != filter }
       .sorted { abs($0.midY - $1.midY) > 12 ? $0.midY > $1.midY : $0.minX < $1.minX }
   }
-  var viewsAndSearch: [NSRect] { [views, search].compactMap { $0 }.map { $0.convert($0.bounds, to: nil) } }
   private var bar: NSRect { search.map { $0.convert($0.bounds, to: nil) } ?? .zero }
-  var buttonsInPage: [NSPoint] { buttons.filter { $0.y < bar.minY } }
 
   /// Clicks a button of the toolbar, by its place after the search box.
   func pressInBar(_ index: Int) throws {
     let button = try #require(buttonsInBar.dropFirst(index).first)
     try click(NSPoint(x: button.midX, y: button.midY))
-  }
-
-  /// Clicks the button inside the search box.
-  func pressInSearch() throws {
-    let inside = buttons.first { bar.contains($0) }
-    try click(try #require(inside))
   }
 
   private func rings(_ view: NSView) -> [NSView] {
@@ -164,33 +144,6 @@ final class GradebookWindow {
 }
 
 extension GradebookWindow {
-  /// Rests the pointer on a button of the toolbar, by its place after Filter, or takes it off the page.
-  func rest(on index: Int?) throws {
-    let button = buttonsInBar[index ?? 0]
-    let at = NSPoint(x: button.midX, y: button.midY)
-    let page = try #require(window.contentView?.hitTest(at))
-    window.pointer = index == nil ? .zero : at
-    for area in page.trackingAreas {
-      let crosses = NSEvent.enterExitEvent(
-        with: index == nil ? .mouseExited : .mouseEntered, location: window.pointer, modifierFlags: [],
-        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-        eventNumber: 0, trackingNumber: Int(bitPattern: ObjectIdentifier(area)), userData: nil)
-      if index == nil {
-        page.mouseExited(with: try #require(crosses))
-      } else {
-        page.mouseEntered(with: try #require(crosses))
-      }
-    }
-  }
-
-  /// The chips on screen: between Show and + New Assessment.
-  var chips: [NSRect] { buttonsInBar.dropFirst(sheet?.shows.count ?? 0).dropLast() }
-
-  func resize(to width: CGFloat) {
-    window.setContentSize(NSSize(width: width, height: 800))
-    window.layoutIfNeeded()
-  }
-
   /// The window and the panel, on the screen: where a popover goes depends on where the screen ends.
   func onScreen() -> NSRect {
     window.setFrameOrigin(NSScreen.main?.visibleFrame.origin ?? .zero)
@@ -209,17 +162,6 @@ extension GradebookWindow {
     writer.perform(willShow, with: button?.cell, with: menu)
     return menu
   }
-
-  /// The Print Grades box, opened from ⋯.
-  func openPrintGrades(sourceLocation: SourceLocation = #_sourceLocation) async throws -> NSWindow {
-    let menu = try #require(openMore())
-    try await until(sourceLocation: sourceLocation) { menu.items.count > 1 }
-    menu.performActionForItem(at: 1)
-    try await until(sourceLocation: sourceLocation) { printedPage != nil }
-    return try #require(printBox)
-  }
-  var printBox: NSWindow? { window.attachedSheet }
-  var printedPage: PageView? { all(PageView.self, in: printBox?.contentView).first }
 
   /// The Filter panel, while it is open.
   var panel: FilterPanelOpen? {
@@ -250,15 +192,7 @@ extension GradebookWindow {
     return corner.convert(NSPoint(x: x < 0 ? wide + x : x, y: corner.isFlipped ? high - fromFoot : fromFoot), to: nil)
   }
 
-  func sortByStudent() throws -> NSPoint { try inCorner(40, 24) }
   func sortByOverall() throws -> NSPoint { try inCorner(-34, 17) }
-  func newestFirst() throws -> NSPoint { try inCorner(50, -20) }
-}
-
-/// A window that is told where the pointer is: SwiftUI asks its window, and the Mac's own pointer is elsewhere.
-final class PointedWindow: TestWindow {
-  var pointer = NSPoint.zero
-  override var mouseLocationOutsideOfEventStream: NSPoint { pointer }
 }
 
 /// The class the stand-in server knows, changed for one test.
@@ -266,7 +200,6 @@ final class PointedWindow: TestWindow {
 struct OneClassChanged {
   var course: [String: Any]
   var book: [String: Any]
-  var map: [String: Any]
   private var bundle: [String: Any]
 
   init() throws {
@@ -275,7 +208,6 @@ struct OneClassChanged {
     bundle = try #require(answers["get_class_bundle"] as? [String: Any])
     book = try #require(bundle["gradebook"] as? [String: Any])
     course = try #require(book["course"] as? [String: Any])
-    map = try #require(bundle["learning_map"] as? [String: Any])
   }
 
   func list(_ name: String) -> [[String: Any]] { book[name] as? [[String: Any]] ?? [] }
@@ -284,7 +216,7 @@ struct OneClassChanged {
   func serve(_ mac: OneMac, others: [[String: Any]] = []) {
     var (served, book) = (bundle, book)
     book["course"] = course
-    (served["gradebook"], served["learning_map"]) = (book, map)
+    served["gradebook"] = book
     mac.server.answer("get_class_bundle", served)
     mac.server.answer("list_teacher_courses", [course] + others)
   }

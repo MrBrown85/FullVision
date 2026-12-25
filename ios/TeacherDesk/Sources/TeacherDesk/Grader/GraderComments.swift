@@ -19,10 +19,10 @@ struct RowComments: View {
         .buttonStyle(OnLockedCard())
       }
     } else if !card.comments.isEmpty {
-      // Work On at the left and Went Beyond at the right, as on paper.
-      HStack(alignment: .top, spacing: Look.space3) {
-        ForEach(card.comments, id: \.which) { box($0) }
-      }
+      // Work On at the left and Went Beyond at the right, as on paper. Beside a student's work, one under the other.
+      let across = AnyLayout(HStackLayout(alignment: .top, spacing: Look.space3))
+      let down = AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space3))
+      (grader.work.isBeside ? down : across) { ForEach(card.comments, id: \.which) { box($0) } }
     }
     if let own = card.ownLine {
       Text("\(Text(own.label).bold()) \(own.text)").modifier(Quoted(edge: Look.dividerStrong))

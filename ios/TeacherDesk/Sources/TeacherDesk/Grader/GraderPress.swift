@@ -16,6 +16,11 @@ extension Grader {
       return true
     }
     if held.isEmpty, !key.shift, await offers(key) { return true }
+    if key.name == "Enter", focus == .box(.reportNote) {
+      // One line: Return saves it. Held with ⌘ and nothing to return, it does no more.
+      if held.isEmpty { focus = .page }
+      return true
+    }
     if held.isEmpty, !key.shift, pressEdge(key) { return true }
     if await hears(key, code, hasOther: !held.isDisjoint(with: [.command, .control, .option])) { return true }
     if await marks(key, hasCommand: hasCommand, isHeld: held.contains(.option)) { return true }

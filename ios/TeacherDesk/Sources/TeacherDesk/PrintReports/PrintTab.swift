@@ -30,11 +30,11 @@ struct PrintTab: View {
         PrintTools(model: model, reports: reports, report: report, isNarrow: isNarrow) { print() }
       }
       HStack(spacing: 0) {
-        if !model.isHidden, !isNarrow || model.isPanelOpen, let state = model.state {
-          PartsPanel(panel: state.panel, model: model).frame(width: 300)
-          Divider()
+        if !isNarrow { panel }
+        // On a narrow window it opens over the pages.
+        canvas.overlay(alignment: .leading) {
+          if isNarrow, model.isPanelOpen { panel.shadow(radius: 12).onExitCommand { model.isPanelOpen = false } }
         }
-        canvas
       }
     }
     .onGeometryChange(for: Bool.self) {
@@ -52,8 +52,16 @@ struct PrintTab: View {
     }
     .modifier(PrintOver(model: model, write: write, print: print))
     .focusedSceneValue(model)
-    .onCommand(Selector(("undo:"))) { model.does("undoLast") }
+    .modifier(HearsUndo())
+    .modifier(TakesUndo(last: model.state?.told?.key) { model.undoLast() })
     .spoken(model.state?.said)
+  }
+
+  @ViewBuilder private var panel: some View {
+    if !model.isHidden, let state = model.state {
+      PartsPanel(panel: state.panel, model: model).frame(width: 300)
+      Divider()
+    }
   }
 
   private func print() { Task { await model.print(in: printPanel) } }
@@ -63,15 +71,14 @@ struct PrintTab: View {
       if let state = model.state { CanvasHead(state: state, model: model, isNarrow: isNarrow) }
       ZStack {
         CanvasShown(canvas: model.canvas)
-          .opacity(isEmpty ? 0 : 1)
-          .accessibilityHidden(isEmpty)
+          .opacity(isCovered ? 0 : 1)
+          .accessibilityHidden(isCovered)
         if model.hasFailed {
           NothingToShow(title: Shared.classFailed, hint: Shared.classFailedWhy) { Task { await model.open() } }
         } else if let state = model.state {
-          if model.copyId.isEmpty, let empty = state.empty {
-            NothingToShow(
-              title: empty.title, hint: empty.hint,
-              tryAgain: empty.canTryAgain ? { Task { try? await desk.door.trySavingAgain() } } : nil)
+          // Every other empty page says so itself, and a form's words can be changed over it.
+          if isCovered, let empty = state.empty {
+            NothingToShow(title: empty.title, hint: empty.hint) { Task { try? await desk.door.trySavingAgain() } }
           }
         } else {
           ProgressView()
@@ -81,7 +88,7 @@ struct PrintTab: View {
     }
   }
 
-  private var isEmpty: Bool { model.copyId.isEmpty && model.state?.empty != nil }
+  private var isCovered: Bool { model.copyId.isEmpty && model.state?.empty?.canTryAgain == true }
 }
 
 /// What stands in Reporting's bar on this tab: whose reports, which report, and Print.
@@ -91,8 +98,25 @@ private struct PrintTools: View {
   let report: Double
   let isNarrow: Bool
   let print: () -> Void
+  @FocusState private var isOnParts: Bool
 
   var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Look.space2) {
+        chosen
+        Spacer(minLength: 0)
+        buttons
+      }
+      VStack(alignment: .leading, spacing: Look.space2) {
+        HStack(spacing: Look.space2) { chosen }
+        HStack(spacing: Look.space2) { buttons }
+      }
+    }
+    // Escape has closed the panel.
+    .onChange(of: model.isPanelOpen) { _, isOpen in if !isOpen { isOnParts = true } }
+  }
+
+  @ViewBuilder private var chosen: some View {
     if isNarrow, let state = model.state, state.view == .one { StepButtons(state: state, model: model) }
     if let state = model.state { StudentPicker(state: state, model: model) }
     ReportPicker(desk: model.desk, classId: model.classId, reports: reports, report: report)
@@ -111,7 +135,9 @@ private struct PrintTools: View {
       .labelsHidden()
       .fixedSize()
     }
-    Spacer(minLength: 0)
+  }
+
+  @ViewBuilder private var buttons: some View {
     if isNarrow {
       Toggle(
         Labels.parts,
@@ -122,6 +148,7 @@ private struct PrintTools: View {
         }
       )
       .toggleStyle(.button)
+      .focused($isOnParts)
     }
     Button(model.copyId.isEmpty ? Labels.printReports : Labels.printCopy, action: print)
       .buttonStyle(.borderedProminent)

@@ -18,6 +18,8 @@ final class WorkScroll: NSScrollView {
   /// A page opened from Side by Side goes to the top once it is wide.
   var opens: Door.PageId?
   private var spot: Spot?
+  /// How big the pane was when the work was last put in it: its middle then is the spot the teacher was looking at.
+  private var laidIn = NSSize.zero
   private var gliding: Timer?
   /// The work has been put at its top, in the middle, for the student it is of.
   private var hasBegun = false
@@ -57,17 +59,17 @@ final class WorkScroll: NSScrollView {
   /// The next student's work fades in where it is.
   func fadeIn() {
     guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-    alphaValue = 0
-    NSAnimationContext.runAnimationGroup {
-      $0.duration = Look.motionFast
-      animator().alphaValue = 1
-    }
+    // It is there whatever becomes of the fade: the first student's had none to run, and stayed out of sight.
+    let fade = CABasicAnimation(keyPath: "opacity")
+    (fade.fromValue, fade.toValue, fade.duration) = (0, 1, Look.motionFast)
+    layer?.add(fade, forKey: "fade")
   }
 
   /// Lays the work out as the rules now say.
   func arrange(glides: Bool) {
     guard let laid = look.laid else { return }
     let to = sheets.plan(laid)
+    defer { laidIn = contentView.bounds.size }
     guard hasBegun else {
       sheets.apply(to)
       hasBegun = true
@@ -136,7 +138,8 @@ final class WorkScroll: NSScrollView {
     if gliding != nil, window == nil, spot?.at == nil, spot != nil { return }
     let bounds = contentView.bounds
     let pointed = window.map { contentView.convert($0, from: nil) }
-    let looked = pointed ?? NSPoint(x: bounds.midX, y: bounds.midY)
+    let was = laidIn == .zero ? bounds.size : laidIn
+    let looked = pointed ?? NSPoint(x: bounds.minX + was.width / 2, y: bounds.minY + was.height / 2)
     guard let part = sheets.part(nearest: looked) else { return spot = nil }
     let frame = part.frame
     spot = Spot(

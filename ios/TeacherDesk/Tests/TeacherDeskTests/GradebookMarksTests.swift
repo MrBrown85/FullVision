@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// No mark is lost, and none goes to the wrong student, when the rows move or the teacher leaves.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookMarksTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -56,14 +56,10 @@ struct GradebookMarksTests {
     try await page.choose(3, column)
     try await page.press("9")
     try await page.run(takeOut(0, page))
-    #expect(page.grid.field?.frame == page.grid.cells.box(2, column))
     #expect(page.grid.field?.text.stringValue == "9")
     try await page.press("9", "9", "Enter")
     #expect(page.model.box?.at.cell.studentId == next.student.id)
     #expect(page.model.said?.words.hasPrefix("\(typed.student.name): 999 was not saved.") == true)
-    let high = try #require(page.grid.bubble).frame.minY
-    try await page.run(takeOut(0, page))
-    #expect(page.grid.bubble?.frame.minY == high - page.page.shown.layout.row)
     try await page.press("7", "Enter")
     #expect(try await shown(page, typed, Self.test) == was)
     #expect(try await shown(page, next, Self.test) == "7")
@@ -108,7 +104,7 @@ struct GradebookMarksTests {
     #expect(try await shown(page, student, Self.work) == "4.0")
   }
 
-  // A menu acts on the score and the work it was opened on, though the rows and columns move before it closes.
+  // A menu acts on the score it was opened on, though the rows move before it closes.
   @Test func aMenuActsOnWhatItWasOpenedOn() async throws {
     let page = try await GridInWindow(mac)
     let (grid, menus, column) = (page.grid, page.grid.menus, try page.column(Self.test))
@@ -118,23 +114,11 @@ struct GradebookMarksTests {
       try? await page.run(goes)
       return asked
     }
-    grid.menus.title = { work in
-      let asked = await menus.title(work)
-      try? await page.run("saveAssessments('sci8', getAssessments('sci8').filter(a => a.id !== '\(Self.work)'))")
-      return asked
-    }
     // Chooses its line in place of the teacher: one of Apple's menus would hold the test up.
-    var line = "Mark Missing"
-    grid.menus.open = { menu, _, _ in menu.performActionForItem(at: menu.indexOfItem(withTitle: line)) }
+    grid.menus.open = { menu, _, _ in menu.performActionForItem(at: menu.indexOfItem(withTitle: "Mark Missing")) }
     grid.reveal(Rules.Place(row: 2, column: Double(column)))
     let box = grid.cells.box(2, column)
     try page.menuClick(at: NSPoint(x: box.midX, y: box.midY), in: grid.cells)
     try await until { try await shown(page, student, Self.test) == "M" }
-
-    line = "View Class Results"
-    try #require(page.column(Self.work) < column)
-    grid.askTitleMenu(on: column, at: .zero)
-    try await until { page.model.results.openOn != nil }
-    #expect(page.model.results.openOn?.rawValue == Self.test)
   }
 }

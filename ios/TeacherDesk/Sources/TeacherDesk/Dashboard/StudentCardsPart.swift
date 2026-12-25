@@ -19,7 +19,7 @@ struct StudentCardsPart: View {
           .opacity(isDimming && !card.flagged ? 0.35 : 1)
       }
     }
-    .animation(isStill ? nil : .easeOut(duration: 0.25), value: page.desk.dashboard.picks.sort)
+    .animation(isStill ? nil : .easeOut(duration: 0.25), value: cards.cards.map(\.id))
     .animation(.easeOut(duration: 0.15).delay(isDimming ? 0.12 : 0), value: isDimming)
   }
 }

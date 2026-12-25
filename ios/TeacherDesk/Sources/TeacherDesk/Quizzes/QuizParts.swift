@@ -95,6 +95,8 @@ struct QuizSign: View {
 struct QuizLevels: View {
   let label: String
   let buttons: [Rules.QuizLevelButton]
+  /// The level suggested was stepped, which a dot marks.
+  var isStepped = false
   let pick: (Int) -> Void
 
   var body: some View {
@@ -110,7 +112,7 @@ struct QuizLevels: View {
     let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
     let level = Double(button.level)
     return Button {
-      pick(button.level)
+      if !RepeatPress.isNow { pick(button.level) }
     } label: {
       Text(button.name)
         .fontWeight(button.state == .off ? .medium : button.state == .saved ? .bold : .semibold)
@@ -128,6 +130,9 @@ struct QuizLevels: View {
           case .suggested:
             shape.fill(Look.surface)
               .overlay { shape.strokeBorder(Look.markWords(level), style: .init(lineWidth: 1.5, dash: [4, 3])) }
+              .overlay(alignment: .topTrailing) {
+                if isStepped { Circle().fill(Look.markWords(level)).frame(width: 7, height: 7).padding(4) }
+              }
           }
         }
         .contentShape(.rect)

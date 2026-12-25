@@ -13,31 +13,45 @@ struct Transport: View {
   @State private var resumed = ""
 
   var body: some View {
-    HStack(spacing: Look.space3) {
-      round(Labels.back10, "gobackward.10") { listening.jump(-1) }
-      round(
-        listening.isPlaying ? Labels.pause : Labels.play, listening.isPlaying ? "pause.fill" : "play.fill",
-        isMain: true, listening.toggle)
-      round(Labels.forward10, "goforward.10") { listening.jump(1) }
-      Text("\(clock) / \(card.total)").font(.system(size: Look.textBase).monospacedDigit()).fixedSize()
-      if listening.resumed != nil { Text("Resumed at \(resumed)").foregroundStyle(Look.text2).fixedSize() }
-      if listening.isLooping {
-        Button(Labels.loopOn, systemImage: "repeat", action: listening.endLoop).fixedSize()
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Look.space3) {
+        controls
+        Spacer(minLength: 0)
+        comment
       }
-      Spacer(minLength: 0)
-      if !shown.isFirst {
-        Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
-          .disabled(shown.isFull)
-          .fixedSize()
-          .popover(isPresented: isAsking, arrowEdge: .bottom) {
-            CriterionPick(rows: rows, last: shown.lastRow, at: listening.asking ?? 0, listening: listening)
-          }
+      VStack(alignment: .leading, spacing: Look.space2) {
+        HStack(spacing: Look.space3) { controls }
+        comment
       }
     }
     .font(.system(size: Look.textSm))
     // A whole second at a time.
     .task(id: Int(listening.at / 1000)) { clock = await words(listening.at) }
     .task(id: listening.resumed) { if let at = listening.resumed { resumed = await words(at) } }
+  }
+
+  @ViewBuilder private var controls: some View {
+    round(Labels.back10, "gobackward.10") { listening.jump(-1) }
+    round(
+      listening.isPlaying ? Labels.pause : Labels.play, listening.isPlaying ? "pause.fill" : "play.fill",
+      isMain: true, listening.toggle)
+    round(Labels.forward10, "goforward.10") { listening.jump(1) }
+    Text("\(clock) / \(card.total)").font(.system(size: Look.textBase).monospacedDigit()).fixedSize()
+    if listening.resumed != nil { Text("Resumed at \(resumed)").foregroundStyle(Look.text2).fixedSize() }
+    if listening.isLooping {
+      Button(Labels.loopOn, systemImage: "repeat", action: listening.endLoop).fixedSize()
+    }
+  }
+
+  @ViewBuilder private var comment: some View {
+    if !shown.isFirst {
+      Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
+        .disabled(shown.isFull)
+        .fixedSize()
+        .popover(isPresented: isAsking, arrowEdge: .bottom) {
+          CriterionPick(rows: rows, last: shown.lastRow, at: listening.asking ?? 0, listening: listening)
+        }
+    }
   }
 
   private func words(_ at: Double) async -> String { await listening.clock(at) }
@@ -152,7 +166,7 @@ struct MomentList: View {
 
   private func line(_ moment: Rules.MomentLine) -> some View {
     let name = grader.shown.cards.first { $0.rowId == moment.rowId }?.name ?? ""
-    return MomentRow(moment: moment, name: name, shown: shown, listening: grader.work.listening, writing: writing)
+    return MomentRow(moment: moment, name: name, shown: shown, grader: grader, writing: writing)
   }
 }
 
@@ -160,8 +174,10 @@ private struct MomentRow: View {
   let moment: Rules.MomentLine
   let name: String
   let shown: Rules.ListeningShown
-  let listening: Listening
+  let grader: Grader
   let writing: FocusState<Door.MomentId?>.Binding
+
+  private var listening: Listening { grader.work.listening }
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
@@ -179,7 +195,8 @@ private struct MomentRow: View {
         text: Binding {
           listening.text(of: moment)
         } set: {
-          listening.type(String($0.prefix(Int(shown.longest))), in: moment.id)
+          let words = $0.fitted(in: Int(shown.longest), over: listening.text(of: moment))
+          listening.type(grader.fitted(words, from: $0), in: moment.id)
         }, axis: .vertical
       )
       .textFieldStyle(.plain)
@@ -228,6 +245,7 @@ private struct AddAtTime: View {
           .frame(maxWidth: 200)
         }
         TextField(Labels.yourComment, text: $text).focused($isTyping).onSubmit(add)
+          .onChange(of: text) { was, now in text = now.fitted(in: Int(shown.longest), over: was) }
         Button(Labels.add, action: add).disabled(shown.isFull)
       }
       .textFieldStyle(.roundedBorder)
@@ -242,7 +260,7 @@ private struct AddAtTime: View {
       guard let time = try? await grader.rules.readTime(at) else { return }
       isRefused = time < 0
       if isRefused { return }
-      grader.work.listening.add(at: time, on: row, String(text.prefix(Int(shown.longest))))
+      grader.work.listening.add(at: time, on: row, text)
       text = ""
     }
   }

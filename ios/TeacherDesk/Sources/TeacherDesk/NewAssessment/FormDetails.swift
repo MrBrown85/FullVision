@@ -182,6 +182,8 @@ struct PressChip: View {
   let isOn: Bool
   var isOff = false
   var colour: Color?
+  /// Its words while it is not pressed.
+  var ink: Color?
   let press: () -> Void
 
   var body: some View {
@@ -192,7 +194,7 @@ struct PressChip: View {
         Text(name).lineLimit(1)
       }
       .font(.system(size: Look.textSm, weight: .semibold))
-      .foregroundStyle(isOn ? Look.onFill : Look.text)
+      .foregroundStyle(isOn ? Look.onFill : ink ?? Look.text)
       .padding(.horizontal, Look.space3)
       .frame(height: 26)
       .background(isOn ? fill : Look.controlFill, in: .capsule)

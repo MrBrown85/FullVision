@@ -51,11 +51,6 @@ struct BuilderCard: View {
     } isTargeted: {
       isOver = $0
     }
-    .onKeyPress(keys: [.upArrow, .downArrow]) { key in
-      guard key.modifiers.contains(.option) else { return .ignored }
-      press(key.key == .upArrow ? .up : .down)
-      return .handled
-    }
   }
 
   private func press(_ act: Rules.BuilderPress, to: Int = 0, kind: Door.OwnKind? = nil) {

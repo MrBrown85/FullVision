@@ -15,6 +15,10 @@ final class QuizMaker {
   private(set) var refused = ""
   /// A picture is being made smaller.
   private(set) var isBusy = false
+  /// What Save stopped at.
+  private(set) var stop: QuizStop?
+  var landing: Landing?
+  @ObservationIgnored var landed = 0
   @ObservationIgnored private var turn: Task<Void, Never>?
 
   init(_ form: NewAssessmentModel) { (self.form, talking) = (form, Talking(form.desk)) }
@@ -23,7 +27,22 @@ final class QuizMaker {
 
   func read() async {
     let now = (try? await rules.readQuizMaker()) ?? nil
-    if !Task.isCancelled, shown != now { shown = now }
+    if !Task.isCancelled { show(now) }
+  }
+
+  private func show(_ now: Rules.MakerShown?) {
+    guard shown != now else { return }
+    if let shown, let now, let place = Self.landing(from: shown, to: now) { land(on: place) }
+    shown = now
+  }
+
+  /// Save stopped. The question it stopped at is open: the part that is wrong gets the keyboard once it is drawn.
+  func stopped() async {
+    await read()
+    let words = shown?.question?.problems.first?.words ?? shown?.passage?.firstProblem ?? ""
+    guard !words.isEmpty else { return }
+    try? await Task.sleep(for: .milliseconds(100))
+    stop = QuizStop(words)
   }
 
   /// Does it in its turn. The form hears of it after: the quiz can set what the assessment is worth.
@@ -31,11 +50,13 @@ final class QuizMaker {
     let last = turn
     turn = Task {
       await last?.value
-      let now = (try? await change(rules)) ?? nil
-      if shown != now { shown = now }
+      show((try? await change(rules)) ?? nil)
       form.settle()
     }
   }
+
+  /// Every change asked for so far has been made.
+  func finish() async { await turn?.value }
 
   func did(_ does: Rules.QuestionDoes, _ text: String = "", at: String = "") {
     change { try await $0.quizQuestionDid(does, text: text, at: at) }
@@ -91,7 +112,10 @@ final class QuizMaker {
   func take(_ data: Data) {
     guard !isBusy else { return }
     (isBusy, refused) = (true, "")
-    Task {
+    let last = turn
+    // In its turn: Save waits for it, and so does opening another question, which would have had it.
+    turn = Task {
+      await last?.value
       defer { isBusy = false }
       guard let limits = try? await rules.quizPictureLimits() else { return }
       let made = await Task.detached { QuizPictureFile.made(data, limits) }.value
@@ -100,10 +124,15 @@ final class QuizMaker {
         let file = Door.PickedFile(
           file: form.desk.door.hold(picture, type: "image/jpeg"), bytes: Double(picture.count), name: "",
           type: "image/jpeg", pages: [], problem: "")
-        change { try await $0.quizPictureChosen(file) }
-      case .failure(let why): refused = (try? await rules.quizPictureRefused(why.rawValue)) ?? ""
+        do { show(try await rules.quizPictureChosen(file)) } catch { await refuse(.unreadable) }
+        form.settle()
+      case .failure(let why): await refuse(why)
       }
     }
+  }
+
+  private func refuse(_ why: QuizPictureFile.Refused) async {
+    refused = (try? await rules.quizPictureRefused(why.rawValue)) ?? ""
   }
 
   func take(_ file: URL) {

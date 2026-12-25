@@ -69,6 +69,9 @@ final class AssignmentsModel {
   /// The class list as it is searched, and the name just pressed there.
   @ObservationIgnored var order: [Door.StudentId] = []
   @ObservationIgnored var justPicked: Door.StudentId?
+  /// Where the keyboard is in the open cards, and where it was as ← or → went to another student.
+  @ObservationIgnored var keyboard: CardPlace?
+  @ObservationIgnored var carried: CardPlace?
 
   /// The last piece deleted on this visit, which ⌘Z puts back, and the heading the keyboard goes to once one has gone.
   var lastDeleted: Door.ChangeId?
@@ -149,8 +152,14 @@ final class AssignmentsModel {
   func look() async {
     guard !desk.isLocked, !desk.isOffline else { return }
     try? await desk.door.askForSentWork(classId)
-    try? await desk.door.lookForAsking(classId)
     try? await desk.door.lookForQuizzes(classId)  // for the line on a quiz's card
+  }
+
+  /// Once as the page opens, as on the web: nothing paces this one, and its answer is itself a change, so asked at each
+  /// change it would ask the server without end.
+  func lookForAsking() async {
+    guard !desk.isLocked, !desk.isOffline else { return }
+    try? await desk.door.lookForAsking(classId)
   }
 
   /// A message goes once its change no longer stands.

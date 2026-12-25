@@ -35,11 +35,14 @@ extension AssignmentsModel {
     return nil
   }
 
-  /// ⌘Z, until the page is left.
-  func undoDelete() {
+  /// ⌘Z does what the message's Undo does while it is up. After that it puts back the last piece deleted, until the page
+  /// is left.
+  var hasUndo: Bool { told?.change != nil || lastDeleted != nil }
+
+  func undo() {
+    if told?.change != nil { return takeBack() }
     guard let change = lastDeleted else { return }
     lastDeleted = nil
-    if told?.change == change { return takeBack() }
     inTurn { [desk] in _ = try? await desk.door.undoChange(change) }
   }
 }

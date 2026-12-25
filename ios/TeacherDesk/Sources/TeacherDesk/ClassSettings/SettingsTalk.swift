@@ -11,6 +11,8 @@ struct SettingsKept {
   var checked: [Door.ClassId: Door.StudentId] = [:]
   /// What to say on the next class that opens: how a class just made or restored went.
   var says = ""
+  /// A class is being made or copied: the list says so.
+  var isMaking = false
 }
 
 /// Class Settings' one question and one message at a time, whichever tab has something to say.

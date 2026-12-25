@@ -202,7 +202,7 @@ private struct PinShown: View {
   }
 }
 
-/// The card of a comment being written: Return keeps it, Shift and Return start a line, and Escape drops it
+/// The card of a comment being written: Return and Escape keep it, Shift and Return start a line, and × drops it
 /// (features/grader/web/pane/PinEditor.tsx).
 private struct PinEditor: View {
   let pins: WritingPins
@@ -227,9 +227,9 @@ private struct PinEditor: View {
         .lineLimit(3...12)
         .focused($isIn)
         .onSubmit { pins.keep(text) }
-        .onExitCommand(perform: pins.drop)
-        .onChange(of: text) {
-          if text.utf16.count > Self.longest { text = String(text.prefix(Self.longest)) }
+        .onExitCommand { pins.keep(text) }
+        .onChange(of: text) { was, now in
+          text = now.fitted(in: Self.longest, over: was)
           pins.type(text)
         }
         .accessibilityLabel("\(Labels.comment) \(Int(pin.number))")

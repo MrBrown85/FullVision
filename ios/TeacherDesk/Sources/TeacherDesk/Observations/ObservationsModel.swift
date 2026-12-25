@@ -59,6 +59,16 @@ final class ObservationsModel {
   }
   var cards: [Rules.NoteCard] { shown?.feed.days.flatMap(\.cards) ?? [] }
 
+  /// The feed follows an eighth of a second after typing stops: each key is asked for by itself, and the next one ends it.
+  func readSoon() async throws {
+    if shown != nil, filters.search != searched, !filters.search.isEmpty {
+      try await Task.sleep(for: .milliseconds(125))
+    }
+    searched = filters.search
+    try await read()
+  }
+  @ObservationIgnored private var searched = ""
+
   /// Throws when it can't be read, which the page says (Parts/PageReads.swift). What was on screen stays under that.
   func read() async throws {
     let rules = desk.door.rules

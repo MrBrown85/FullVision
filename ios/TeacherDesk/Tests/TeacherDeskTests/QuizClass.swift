@@ -5,53 +5,12 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// Quiz answers waiting to be graded, which don't come with the class: a page that counts them asks for them.
-@MainActor
-struct QuizCountTests {
-  private let mac: OneMac
-  private let one: QuizClass
-
-  init() throws {
-    mac = try OneMac()
-    one = try QuizClass(mac)
-  }
-
-  // Once the class is here, and again while the page stays open: two minutes on, at the next change.
-  @Test func theGradebookCountsQuizAnswers() async throws {
-    let desk = try await mac.signedIn()
-    let next = try #require(desk.classes.map(\.id).first { $0 != desk.classId })
-    await desk.openClass(next)
-    let page = try await GradebookWindow(desk)
-    defer { page.close() }
-    try await until { page.sheet?.waiting == 1 }
-    #expect(page.sheet?.waiting == 1)
-    let reads = mac.server.count("list_quiz_tries")
-    #expect(reads == 1)
-
-    one.sent(by: 2)
-    try await one.level(1, desk)
-    try await until { page.sheet?.rows.last?.marks.first?.shown.level == 1 }
-    try await Task.sleep(for: .milliseconds(600))
-    #expect(mac.server.count("list_quiz_tries") == reads)  // read less than two minutes ago
-    _ = try await desk.door.engine.call("(now => void (Date.now = () => now() + 130000))(Date.now)")
-    try await one.level(2, desk)
-    try await until { page.sheet?.waiting == 2 }
-    #expect(page.sheet?.waiting == 2)
-    #expect(mac.server.count("list_quiz_tries") == reads + 1)
-  }
-}
-
-extension Rules.Sheet {
-  /// The count on To Grade.
-  fileprivate var waiting: Double? { shows.first { $0.id == .toGrade }?.count }
-}
-
 /// Two classes of five students whose one piece of work is a quiz, with nothing scored. One student has sent it.
 @MainActor
-private struct QuizClass {
+struct QuizClass {
   private let mac: OneMac
   private let students: [String]
-  private let work: String
+  let work: String
   private let criterion: String
 
   init(_ mac: OneMac) throws {
@@ -102,15 +61,5 @@ private struct QuizClass {
       return ["enrollment_id": student, "sent": 1, "in_progress": false, "reopened": false, "tries": [attempt]]
     }
     mac.server.answer("list_quiz_tries", ["students": sent])
-  }
-
-  /// A change on the page: a level for the last student in the list, who has not sent it.
-  func level(_ level: Int, _ desk: Desk) async throws {
-    let (classId, id) = (try #require(desk.classId), Door.AssessmentId(rawValue: work))
-    let student = try #require(try await desk.door.readStudents(classId, order: .lastName).last)
-    let row = try #require(try await desk.door.readAssessments(classId).first?.rows.first)
-    let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: id)
-    let isSaved = try await desk.door.setLevel(cell, rowId: row.id, level: Door.Level(level: level, plusMinus: 0)).saved
-    #expect(isSaved)
   }
 }

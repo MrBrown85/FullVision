@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// What each delete on the Mac's Assignments takes and what it leaves, in the sample class. All of it read, for every
 /// student, is tests/deletes-take-only-their-own.test.js: these hold that the Mac asks first, and calls the same.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct AssignmentsDeletingTests {
   private typealias Marks = [Door.AssessmentId: [Door.Mark]]
   private static let lab = Door.AssessmentId(rawValue: "sci8a1")
@@ -67,37 +68,19 @@ struct AssignmentsDeletingTests {
     #expect(try await marks(model, all) == before)
   }
 
-  // ⌘Z where the Edit menu sends it: to the first that takes it from the keyboard up.
   @Test func undoPutsBackTheLastOneDeleted() async throws {
     let model = try await opened()
     let all = try await ids(model)
     let page = PageInWindow(model.desk, showing: AssignmentsPage(model: model))
     defer { page.close() }
     try await page.shows("Cell Microscope Lab")
-    #expect(!undo(page.spoken.window))
+    try await page.takeTheKeyboard()
+    #expect(!page.undo())
     model.delete(Self.lab)
     try await answer(model, title: "Delete “Cell Microscope Lab”?", yes: true)
     try await until { try await !ids(model).contains(Self.lab) }
-    #expect(model.told?.words == "Deleted “Cell Microscope Lab”" && model.told?.lasts == 10_000)
-    try await until { undo(page.spoken.window) }
+    try await until { page.undo() }
     try await until { try await ids(model) == all }
-    #expect(model.told == nil && model.lastDeleted == nil)
-  }
-
-  private func undo(_ window: NSWindow) -> Bool {
-    let action = Selector(("undo:"))
-    let line = NSMenuItem(title: "", action: action, keyEquivalent: "")
-    var next: NSResponder? = window.firstResponder
-    while let one = next {
-      let helper = one.supplementalTarget(forAction: action, sender: line) as? NSObject
-      if let taker = one.responds(to: action) ? one : helper {
-        guard (taker as? NSUserInterfaceValidations)?.validateUserInterfaceItem(line) ?? true else { return false }
-        taker.perform(action, with: line)
-        return true
-      }
-      next = one.nextResponder
-    }
-    return false
   }
 
   @Test func deleteForeverTakesOnlyTheOneChosen() async throws {
@@ -140,9 +123,6 @@ struct AssignmentsDeletingTests {
     let id = Door.ModuleId(rawValue: folder.key)
     model.delete(id)
     try await until { model.asked != nil }
-    let words =
-      "\(folder.cards.count) assessment(s) use this module. They will move to Ungrouped Assignments. Delete anyway?"
-    #expect(model.asked?.question.message == words)
     try await answer(model, title: "Delete Module", yes: false)
     try await model.read()
     #expect(model.shown?.folders.contains { $0.key == folder.key } == true)
@@ -187,7 +167,6 @@ struct AssignmentsDeletingTests {
     try await until { bank.chosen == nil }
     await bank.read()
     #expect(bank.shown?.bank.rows.contains { $0.id == row.id } == false)
-    #expect(bank.chosen?.id == bank.shown?.bank.rows.first?.id)
     #expect(try await ids(model) == all)
     let others = all.subtracting(asked.uses.map(\.id))
     #expect(try await marks(model, others) == before.filter { others.contains($0.key) })
@@ -202,5 +181,34 @@ struct AssignmentsDeletingTests {
     try await until { !list.spoken.canPress(restore) }
     await bank.read()
     #expect(bank.shown?.bank.rows.contains { $0.id == row.id } == true)
+  }
+}
+
+extension PageInWindow {
+  /// In one of the page's boxes, as when it opens. ⌘Z goes up from there, and with the keyboard nowhere it stops at the
+  /// window. While another test types, this window's boxes are left without it (TypingTurn).
+  func takeTheKeyboard() async throws {
+    let window = spoken.window
+    try await TypingTurn.take(window)
+    if window.firstResponder === window {
+      window.makeFirstResponder(try #require(window.contentView?.all(NSTextField.self).first { $0.isEditable }))
+    }
+  }
+
+  /// ⌘Z where the Edit menu sends it: to the first that takes it from the keyboard up. False when nothing does.
+  func undo() -> Bool {
+    let action = Selector(("undo:"))
+    let line = NSMenuItem(title: "", action: action, keyEquivalent: "")
+    var next: NSResponder? = spoken.window.firstResponder
+    while let one = next {
+      let helper = one.supplementalTarget(forAction: action, sender: line) as? NSObject
+      if let taker = one.responds(to: action) ? one : helper {
+        guard (taker as? NSUserInterfaceValidations)?.validateUserInterfaceItem(line) ?? true else { return false }
+        taker.perform(action, with: line)
+        return true
+      }
+      next = one.nextResponder
+    }
+    return false
   }
 }

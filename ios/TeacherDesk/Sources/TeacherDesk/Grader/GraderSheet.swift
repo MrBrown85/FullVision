@@ -14,6 +14,7 @@ struct GraderSheet: View {
   @Environment(\.dismiss) private var dismiss
   @FocusState private var focus: Grader.Focus?
   /// How much of the page a comment of several lines is over.
+  @State private var typing = Typing()
   @State private var covered: CGFloat = 0
 
   private static let top = "top"
@@ -49,7 +50,8 @@ struct GraderSheet: View {
     .focused($focus, equals: .page)
     .onChange(of: focus) { grader.went(to: focus) }
     .onChange(of: grader.focus) { focus = grader.focus }
-    .onCommand(Selector(("undo:")), perform: grader.canUndo ? { grader.keys?.undo() } : nil)
+    .background(WindowFound { typing.watch($0) })
+    .onCommand(Selector(("undo:")), perform: grader.canUndo || typing.isIn ? { grader.keys?.undo() } : nil)
     .onCommand(Selector(("redo:"))) { grader.keys?.undo(again: true) }
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { dismiss() }
@@ -57,6 +59,13 @@ struct GraderSheet: View {
     .sheet(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
     .sheet(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
     .sheet(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
+    .sheet(
+      isPresented: Binding {
+        grader.editingRubric != nil
+      } set: {
+        if !$0 { grader.editingRubric = nil }
+      }
+    ) { if let talking = grader.editingRubric { RubricFromGrader(talking: talking) } }
     .spoken(grader.told?.words)
     .spoken(shown.bar.name)
     .accessibilityElement(children: .contain)
@@ -167,23 +176,26 @@ private struct GraderTop: View {
 
   private var hasMore: Bool {
     let shown = grader.shown
-    return shown.offersLevelWords || shown.print != nil || shown.unsubmit != nil || grader.work.isBeside
+    return shown.offersLevelWords || shown.print != nil || shown.unsubmit != nil || canFloat
   }
+
+  /// With the work above the rubric there is no edge between them, and nothing to float.
+  private var canFloat: Bool { grader.work.isBeside && !grader.work.edge.isStacked }
 
   private var more: some View {
     Menu {
       if grader.shown.offersLevelWords {
         Toggle(
-          Labels.levelWords,
+          Labels.levelWords, systemImage: "text.below.rectangle",
           isOn: Binding {
             grader.hasLevelWords
           } set: {
             grader.showLevelWords($0)
           })
       }
-      if grader.work.isBeside {
+      if canFloat {
         Toggle(
-          Labels.rubricOver,
+          Labels.rubricOver, systemImage: "rectangle.righthalf.inset.filled",
           isOn: Binding {
             grader.work.edge.isOver
           } set: { _ in
@@ -191,12 +203,12 @@ private struct GraderTop: View {
           })
       }
       if let print = grader.shown.print {
-        Button(print.label) { grader.print() }
+        Button(print.label, systemImage: "printer") { grader.print() }
       }
-      if let asks = grader.shown.unsubmit {
+      if grader.shown.unsubmit != nil {
         Divider()
         Button(Labels.unsubmit, systemImage: "trash", role: .destructive) { [cell = grader.shown.workCell] in
-          grader.unsubmit(cell, asks)
+          grader.unsubmit(cell)
         }
       }
     } label: {
@@ -293,8 +305,8 @@ extension Grader {
       was
     } set: {
       self.grey = ""
-      // A criterion's comment holds as many letters as a kept one.
-      self.type(box.isRow ? Self.cut($0, over: was) : $0, was: was, in: box, on: place)
+      let now = place == self.place ? self.text(in: box) : was
+      self.type(self.fitted(box.takes($0, over: now), from: $0), was: was, in: box, on: place)
     }
   }
 }

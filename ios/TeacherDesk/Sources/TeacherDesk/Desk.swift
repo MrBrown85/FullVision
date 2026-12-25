@@ -36,7 +36,11 @@ public final class Desk {
     get { placed }
     set { if work == nil, !newValue.isAddWork { placed = newValue } else { go(to: newValue) } }
   }
-  var placed = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
+  var placed = Place.page(.dashboard) { didSet { left(oldValue) } }
+  /// Whose page was open last: the one selected in the list beside Bulletins.
+  private(set) var lastStudent: LastStudent?
+  /// What the page round a quiz keeps for it (Quizzes/QuizLink.swift).
+  var besideQuiz = BesideQuiz()
   /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
   @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
   /// What is typed on a page and not saved, by name, and the question it asks (Frame/LeavingTyped.swift).
@@ -44,6 +48,11 @@ public final class Desk {
   /// The page on screen, when it has a question of its own before the app quits.
   @ObservationIgnored weak var holding: (any HoldsQuitting)?
   var askingTyped: TypedQuestion?
+  /// The note on screen, which the end of the session asks about (SignIn/ExpiredSession.swift).
+  @ObservationIgnored weak var writing: Observing?
+  var expired: ExpiredSession?
+  /// They have just signed in again.
+  var isRestored = false
   /// Add Work for the Class, while it is open.
   var work: AddWorkModel?
   /// The last one closing.
@@ -67,6 +76,8 @@ public final class Desk {
   var isAskingReset = false
   /// How the Student page's tabs are, for every student.
   let studentChoices = StudentChoices()
+  /// What Print Reports keeps while another page or class is open.
+  let reportsKept = ReportsKept()
   /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
   var isPrintingReports = false
   var commentOn: Door.StudentId?
@@ -131,6 +142,7 @@ public final class Desk {
     connection: AsyncStream<Bool> = Desk.connection()
   ) {
     BoxKeeper.start()
+    RepeatPress.start()
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
     let (saves, hear) = AsyncStream.makeStream(of: (call: String, isKept: Bool).self)
     makeEngine = { store in
@@ -161,15 +173,6 @@ public final class Desk {
     Task { [weak self] in
       await first.value
       for await online in connection { self?.connected(online) }
-    }
-  }
-
-  public nonisolated static func connection() -> AsyncStream<Bool> {
-    AsyncStream { feed in
-      let monitor = NWPathMonitor()
-      monitor.pathUpdateHandler = { feed.yield($0.status == .satisfied) }
-      feed.onTermination = { _ in monitor.cancel() }
-      monitor.start(queue: .main)
     }
   }
 
@@ -257,9 +260,9 @@ public final class Desk {
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
     (making, leftForm, newest, commentOn, isPrintingReports) = (nil, nil, nil, nil, false)
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
-    (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
+    (observing, noteAsked, bulletinAsked, lastStudent) = (nil, nil, nil, nil)
     answerTyped(false)
-    unsaved = []
+    (unsaved, reportsKept.drafts, expired) = ([], [:], nil)
     classSettings = SettingsKept()
     finish = {}
     stopIconCount()
@@ -274,15 +277,6 @@ public final class Desk {
     _ = try? await engine.call("document.dispatchEvent(new Event('visibilitychange'))")
   }
 
-  /// The app is quitting: the score still in its box is saved, and a grade on its way back goes now, as the web does when
-  /// its page goes.
-  public func quit() async {
-    await finish()
-    try? await door.sendHeld()
-    try? await door.deleteForGood()
-    try? await door.takeBackNow()
-  }
-
   func keepList(open: Bool) async {
     isListOpen = open
     try? await door.setRosterOpen(open)
@@ -294,7 +288,7 @@ public final class Desk {
   /// The class picked last is the one that opens, the one on screen among them.
   func openClass(_ id: Door.ClassId) async {
     guard id != picked ?? classId, await mayLeaveWork() else { return }
-    if case .student = place, await !mayLoseTyped() { return }
+    if case .student = place, await !mayLoseTyped(StudentModel.typed) { return }
     (picked, hasArrived) = (id, false)
     _ = try? await door.openClass(id)
     guard picked == id else { return }  // Another was picked since, and shows when it is ready.
@@ -315,13 +309,6 @@ public final class Desk {
     }
     if classId != now { classId = now }
     (picked, hasArrived) = (nil, false)
-  }
-
-  func resetDemo() async {
-    closeWork()
-    place = .page(.dashboard)
-    try? await door.resetDemo()
-    await changed()
   }
 
   /// Reads what the data layer holds now. Reads overlap, since each change asks for one, and an older one can come
@@ -348,6 +335,26 @@ public final class Desk {
   }
 }
 
+extension Desk {
+  private func left(_ was: Place) {
+    if case .student(let id) = placed, let classId { lastStudent = LastStudent(classId: classId, id: id) }
+    mayLeave(was)
+  }
+
+  func resetDemo() async {
+    closeWork()
+    place = .page(.dashboard)
+    try? await door.resetDemo()
+    await changed()
+  }
+}
+
+/// A student whose page has been open, in the class it was open in.
+struct LastStudent: Equatable {
+  let classId: Door.ClassId
+  let id: Door.StudentId
+}
+
 /// Where the teacher is.
 enum Place: Hashable {
   case page(Page)
@@ -370,4 +377,15 @@ enum Page: String, CaseIterable, Identifiable {
   var name: String { rawValue.capitalized }
   /// Its address in today's FullVision.
   var path: String { self == .reporting ? "/reports" : "/" + rawValue }
+}
+
+extension Desk {
+  public nonisolated static func connection() -> AsyncStream<Bool> {
+    AsyncStream { feed in
+      let monitor = NWPathMonitor()
+      monitor.pathUpdateHandler = { feed.yield($0.status == .satisfied) }
+      feed.onTermination = { _ in monitor.cancel() }
+      monitor.start(queue: .main)
+    }
+  }
 }

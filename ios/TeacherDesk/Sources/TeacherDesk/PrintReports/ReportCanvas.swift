@@ -2,6 +2,12 @@ import SwiftUI
 import TeacherKit
 import WebKit
 
+/// The comments changed on one report's pages and not saved.
+struct KeptDrafts: Encodable {
+  let report: Double
+  let drafts: [Rules.CommentDraft]
+}
+
 /// The pages of Print Reports, and all that is done on them: the web's own (features/print-reports/web/OnMac.tsx), in a
 /// web view given what the engine holds of the class (data-api/previewMemory.ts). It has no network. What it saves the
 /// engine saves, and what it hasn't got the engine reads.
@@ -36,7 +42,8 @@ final class ReportCanvas: NSObject {
     view.navigationDelegate = self
   }
 
-  func open(_ asked: Rules.ReportsAsked) async {
+  /// `typed`: the comments changed on these pages before and not saved, by report.
+  func open(_ asked: Rules.ReportsAsked, typed: [KeptDrafts]) async {
     guard let page = desk.resources.url(forResource: Self.page, withExtension: "html"),
       let file = desk.resources.url(forResource: Self.page, withExtension: "js"),
       let script = try? String(contentsOf: file, encoding: .utf8), await load(page),
@@ -47,8 +54,8 @@ final class ReportCanvas: NSObject {
       try await call("for (const key in copies) localStorage.setItem(key, copies[key])", ["copies": copies])
       _ = try await view.evaluateJavaScript(script + "\n;0")
       try await call(
-        "openReports(JSON.parse(memory), classId, JSON.parse(asked))",
-        ["memory": memory, "classId": classId.rawValue, "asked": text(asked)])
+        "openReports(JSON.parse(memory), classId, JSON.parse(asked), JSON.parse(typed))",
+        ["memory": memory, "classId": classId.rawValue, "asked": text(asked), "typed": text(typed)])
       isOpen = true
     } catch { lost() }
   }
@@ -71,7 +78,23 @@ final class ReportCanvas: NSObject {
     _ = try? await call("showCopy(copy ? JSON.parse(copy) : null)", ["copy": copy])
   }
 
+  /// The pages are going. What is being typed on them is saved first, and has gone to the engine once this answers.
+  func leave() async {
+    guard isOpen else { return }
+    _ = try? await call("leaveReports()")
+    for _ in 0..<100 {
+      guard let sent = try? await call("return sentSoFar()") as? Int, sent != saved else { return }
+      try? await Task.sleep(for: .milliseconds(20))
+    }
+  }
+
   /// Does one thing on the pages (web/macDoing.ts).
+  /// A box on the pages has the keyboard.
+  func isTypedIn() async -> Bool {
+    guard isOpen, (view.window?.firstResponder as? NSView)?.isDescendant(of: view) == true else { return false }
+    return (try? await call("return document.activeElement?.matches('textarea, input') === true")) as? Bool == true
+  }
+
   @discardableResult
   func does(_ name: String, _ asked: [String] = []) async -> String? {
     guard isOpen else { return nil }
@@ -84,7 +107,7 @@ final class ReportCanvas: NSObject {
     try await view.callAsyncJavaScript(script, arguments: arguments, contentWorld: .page)
   }
 
-  private func text(_ asked: Rules.ReportsAsked) -> String {
+  private func text(_ asked: some Encodable) -> String {
     (try? JSONEncoder().encode(asked)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "{}"
   }
 

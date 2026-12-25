@@ -10,7 +10,7 @@ import Testing
 private typealias Labels = Rules.BulletinsLabels
 
 /// Writing and changing a bulletin on the Mac, and who has seen it (docs/plans/observations-bulletins-parity.md P to W).
-@MainActor
+@MainActor @Suite(.inTime)
 struct BulletinsWriteTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

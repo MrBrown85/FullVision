@@ -12,13 +12,16 @@ final class WorkEdge {
   private(set) var laid: Rules.EdgeLaid?
   /// Where a drag has it.
   private(set) var dragged: Double?
-  @ObservationIgnored private(set) var total = 0.0
+  private(set) var total = 0.0
   @ObservationIgnored private let rules: Rules
   /// The work fits what a smaller rubric has given it.
   @ObservationIgnored var hasGoneSmall: () -> Void = {}
 
   init(_ rules: Rules) { self.rules = rules }
 
+  /// Narrower than this, the work is over the rubric and there is no edge between them.
+  static let stacked = 876.0
+  var isStacked: Bool { total > 0 && total <= Self.stacked }
   var isOver: Bool { laid?.isOver ?? false }
   var width: Double { dragged ?? laid?.width ?? 560 }
 
@@ -67,6 +70,8 @@ struct EdgeHandle: View {
   let edge: WorkEdge
   let focus: FocusState<Grader.Focus?>.Binding
   @State private var from: Double?
+  /// The drag has moved it.
+  @State private var isBegun = false
   @State private var isUnder = false
 
   static let width: CGFloat = 12
@@ -92,11 +97,14 @@ struct EdgeHandle: View {
               guard abs(drag.translation.width) >= 4 else { return }
               from = edge.width
             }
+            // Escape ended it, though the button is still down.
+            if let from, isBegun, edge.dragged == nil { return }
             if let from { edge.drag(to: from - drag.translation.width) }
+            isBegun = from != nil
           }
           .onEnded { _ in
             if from == nil { edge.swapSize() } else { edge.drop() }
-            from = nil
+            (from, isBegun) = (nil, false)
           }
       )
       .focusable()

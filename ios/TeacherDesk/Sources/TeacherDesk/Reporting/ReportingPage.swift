@@ -26,7 +26,7 @@ struct ReportingPage: View {
           ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
         }
       } else {
-        ReportingBar(desk: desk) { CommentTools(model: model) }
+        ReportingBar(desk: desk, wraps: true) { CommentTools(model: model) }
         comments
       }
     }
@@ -44,6 +44,8 @@ struct ReportingPage: View {
     .focusedSceneValue(model)
     // Another visit opens on now's report again.
     .onDisappear {
+      // It opens on Write Comments again, unless something opens Print Reports.
+      if desk.place != .page(.reporting) { desk.isPrintingReports = false }
       Task {
         await model.leaveTyping()
         try? await desk.door.showReport(classId, report: nil)
@@ -72,25 +74,47 @@ struct ReportingPage: View {
 /// The two tabs, and what else stands in the bar with the one that is open.
 struct ReportingBar<Tools: View>: View {
   let desk: Desk
+  /// The tabs go over the tools where one row would cut them. Print Reports' own tools make room themselves.
+  var wraps = false
   @ViewBuilder let tools: Tools
 
   var body: some View {
-    HStack(alignment: .center, spacing: Look.space2) {
-      Picker(Labels.tabs, selection: Bindable(desk).isPrintingReports) {
-        Text(Labels.writeComments).tag(false)
-        Text(Labels.printReports).tag(true)
+    Group {
+      if wraps {
+        ViewThatFits(in: .horizontal) {
+          row
+          VStack(alignment: .leading, spacing: Look.space2) {
+            tabs
+            HStack(spacing: Look.space2) { tools }
+          }
+        }
+      } else {
+        row
       }
-      .pickerStyle(.segmented)
-      .labelsHidden()
-      .fixedSize()
-      .help(desk.isPrintingReports ? Labels.printReportsTip : Labels.writeCommentsTip)
-      tools
     }
     .frame(minHeight: 26)
     .padding(.horizontal, Look.space3)
     .padding(.vertical, 10)
     .background(Look.surface)
     .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
+  }
+
+  private var row: some View {
+    HStack(spacing: Look.space2) {
+      tabs
+      tools
+    }
+  }
+
+  private var tabs: some View {
+    Picker(Labels.tabs, selection: Bindable(desk).isPrintingReports) {
+      Text(Labels.writeComments).tag(false)
+      Text(Labels.printReports).tag(true)
+    }
+    .pickerStyle(.segmented)
+    .labelsHidden()
+    .fixedSize()
+    .background(SegmentTips(tips: [Labels.writeCommentsTip, Labels.printReportsTip]))
   }
 }
 
@@ -199,7 +223,7 @@ private struct CommentsOver: ViewModifier {
     case .sources: SourcesSheet(model: model, place: place)
     case .both: BothSheet(model: model, place: place)
     case .review: ReviewSheet(model: model, report: place.report)
-    case .bank(let part, let gap): BankSheet(model: model, place: place, part: part, gap: gap)
+    case .bank(let part, let gap, let step): BankSheet(model: model, place: place, part: part, gap: gap, step: step)
     }
   }
 }

@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// Class Settings' Grading on the Mac: what asks before it moves a grade, and that nothing of the course % is saved
 /// until Save (docs/plans/class-settings-parity.md S and U).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassGradingTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

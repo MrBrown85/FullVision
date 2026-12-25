@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 private typealias Labels = Rules.StudentLabels
 
 /// What is half typed on the Student page is asked about before the page, the student or the app goes.
-@MainActor
+@MainActor @Suite(.inTime)
 struct LeavingTypedTests {
   @Test func wordsHalfTypedAreAskedAboutHoweverTheyWouldBeLost() async throws {
     let page = try await PageInWindow.student(try OneMac())

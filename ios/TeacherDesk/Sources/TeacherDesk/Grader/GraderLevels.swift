@@ -50,6 +50,12 @@ struct LevelPicker: View {
     .padding(.horizontal, Look.space1)
     .frame(maxWidth: .infinity, minHeight: 34)
     .background { if level.isChosen { RoundedRectangle(cornerRadius: Look.radiusSm).fill(Look.level(level.level)) } }
+    // What it was, beside a recording sent again.
+    .overlay {
+      if card.was?.outlined == level.key {
+        RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.text3, lineWidth: 2)
+      }
+    }
     .contentShape(.rect)
   }
 

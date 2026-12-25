@@ -41,7 +41,7 @@ struct WorkCalendar: View {
       model.focus = nil
     }
     .onExitCommand { model.letGo() }
-    .onCommand(Selector(("undo:")), perform: model.made.isEmpty ? nil : { model.undo() })
+    .modifier(TakesUndo(last: model.made.last?.change, undo: model.made.isEmpty ? nil : { model.undo() }))
   }
 }
 
@@ -83,7 +83,6 @@ private struct CalendarTop: View {
 private struct CalendarFieldsPart: View {
   let fields: Rules.CalendarFields
   let model: CalendarModel
-  @State private var isGiving = false
 
   var body: some View {
     HStack(spacing: Look.space3) {
@@ -122,7 +121,7 @@ private struct CalendarFieldsPart: View {
               choice.id == fields.late
             } set: { _ in
               if choice.id == "until", fields.until.isEmpty {
-                isGiving = true
+                model.givesUntil = fields.id
               } else {
                 model.choose("late:\(choice.id)", on: fields.id)
               }
@@ -130,9 +129,9 @@ private struct CalendarFieldsPart: View {
         }
       }
       .fixedSize()
-      if isGiving {
+      if model.givesUntil == fields.id {
         GiveDay(name: Labels.lastDay, first: fields.due) {
-          isGiving = false
+          model.givesUntil = nil
           if let day = $0 { model.type(day, in: .until, of: fields.id) }
         }
       } else if fields.late == "until" {

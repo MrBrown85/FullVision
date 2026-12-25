@@ -10,29 +10,32 @@ struct PrintList: View {
 
   var body: some View {
     let students = Dictionary((model.state?.students ?? []).map { ($0.id, $0) }) { first, _ in first }
-    List(
-      rows,
-      selection: Binding<Door.StudentId?> {
-        model.state?.shown
-      } set: {
-        if let id = $0 { model.does("pickOnly", id.rawValue) }
-      }
-    ) { row in
-      HStack(spacing: Look.space2) {
-        StudentPicture(student: row.student)
-        Text(row.student.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1)
-        Spacer(minLength: Look.space1)
-        if let printed = students[row.student.id], !printed.badge.isEmpty {
-          Text(printed.badge)
-            .font(.system(size: Look.textXs, weight: .semibold))
-            .foregroundStyle(printed.isOver ? Look.score2Text : Look.text2)
-            .help(printed.badgeWhy)
-        } else {
-          ForEach(model.grades[row.student.id] ?? row.badges, id: \.text) { LevelBadge(badge: $0) }
+    ScrollViewReader { scroll in
+      List(
+        rows,
+        selection: Binding<Door.StudentId?> {
+          model.state?.shown
+        } set: {
+          if let id = $0 { model.does("pickOnly", id.rawValue) }
         }
+      ) { row in
+        HStack(spacing: Look.space2) {
+          StudentPicture(student: row.student)
+          Text(row.student.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1)
+          Spacer(minLength: Look.space1)
+          if let printed = students[row.student.id], !printed.badge.isEmpty {
+            Text(printed.badge)
+              .font(.system(size: Look.textXs, weight: .semibold))
+              .foregroundStyle(printed.isOver ? Look.score2Text : Look.text2)
+              .help(printed.badgeWhy)
+          } else {
+            ForEach(model.grades[row.student.id] ?? row.badges, id: \.text) { LevelBadge(badge: $0) }
+          }
+        }
+        .padding(.vertical, 2)
       }
-      .padding(.vertical, 2)
+      .onChange(of: model.state?.shown) { if let shown = $1 { scroll.scrollTo(shown) } }
+      .onChange(of: isSearched ? rows.map(\.student.id) : nil, initial: true) { model.find($1) }
     }
-    .onChange(of: isSearched ? rows.map(\.student.id) : nil, initial: true) { model.find($1) }
   }
 }

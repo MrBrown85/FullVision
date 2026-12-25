@@ -99,9 +99,13 @@ final class NewAssessmentModel: Identifiable {
       try? await rules.findFormCopies()
       settle()
     }
+    // The teacher's own words for a level don't wait for the files: a row made from a competency takes them.
+    Task {
+      try? await door.loadWording()
+      settle()
+    }
     try? await door.lookForHandouts(classId)
     try? await door.lookForHandIns(classId)
-    try? await door.loadWording()
     try? await door.loadCoreWords()
     settle()
   }
@@ -118,6 +122,8 @@ final class NewAssessmentModel: Identifiable {
   func follow(isInWindow: Bool = false, _ start: @escaping @MainActor (Rules) async throws -> String) async
     -> String
   {
+    // The quiz's changes too: one made just before Save was left out of what was saved.
+    await quiz.finish()
     await turn?.value
     let end = await (isInWindow ? windowTalking : talking).follow(start)
     settle()
@@ -146,7 +152,7 @@ final class NewAssessmentModel: Identifiable {
         await openBlank()
         askTitle()
       }
-      guard end == "another" || end.hasPrefix("saved ") else { return }
+      guard end == "another" || end.hasPrefix("saved ") else { return await quiz.stopped() }
       if end != "another" {
         let id = Door.AssessmentId(rawValue: String(end.dropFirst(6)))
         if !shown.isEdit { desk.newest = (try? await desk.door.assessmentIdNow(id)) ?? id }

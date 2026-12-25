@@ -145,7 +145,7 @@ struct GraderKeys: NSViewRepresentable {
     private func takes(_ event: NSEvent) -> Bool {
       // A key that is part of a letter being composed is the keyboard's.
       guard event.window === window, editor?.hasMarkedText() != true else { return false }
-      if grader.work.isWriting { return false }
+      if grader.work.isWriting { return startsALine(event) }
       if event.keyCode == 49, holdsSpace(event) { return true }
       if event.modifierFlags.contains(.command), !event.isReturn {
         // One held with ⌘ is the menu bar's. But the Edit menu's Undo doesn't know of the keys still waiting, and is grey
@@ -157,6 +157,15 @@ struct GraderKeys: NSViewRepresentable {
       }
       if grader.early.isEmpty, waiting.isEmpty, isReady, editor != nil, event.isLetter { return false }
       next(.key(event))
+      return true
+    }
+
+    /// In a note or a comment on the work Return keeps it, and Shift and Return start a line. SwiftUI keeps both to itself.
+    private func startsALine(_ event: NSEvent) -> Bool {
+      guard event.isReturn, event.modifierFlags.intersection([.shift, .command, .control, .option]) == .shift,
+        let box = window?.firstResponder as? NSTextView
+      else { return false }
+      box.insertNewlineIgnoringFieldEditor(nil)
       return true
     }
 

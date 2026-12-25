@@ -8,6 +8,8 @@ private typealias Labels = Rules.ReportingLabels
 struct BankSheet: View {
   let model: WriteCommentsModel
   let place: Rules.CommentPlace
+  /// The Required part a sentence is wanted for, '' for none.
+  let step: String
   @State private var ask: Rules.BankAsk
   /// How many sentences come before the next one put in. -1 for each's usual place.
   @State private var gap: Double
@@ -16,6 +18,8 @@ struct BankSheet: View {
   @State private var own: Rules.OwnDraft?
   /// One of the teacher's own just kept, whose case opens on it.
   @State private var kept = ""
+  /// The sentence whose Use has the keyboard.
+  @FocusState private var onUse: String?
   @State private var parts: [Rules.BankPartNamed] = []
   @State private var height = 420.0
   @State private var from: Double?
@@ -29,8 +33,8 @@ struct BankSheet: View {
     let gap: Double
   }
 
-  init(model: WriteCommentsModel, place: Rules.CommentPlace, part: Rules.BankPart, gap: Double) {
-    (self.model, self.place) = (model, place)
+  init(model: WriteCommentsModel, place: Rules.CommentPlace, part: Rules.BankPart, gap: Double, step: String = "") {
+    (self.model, self.place, self.step) = (model, place, step)
     _ask = State(initialValue: Rules.BankAsk(part: part, isAll: false, search: ""))
     _gap = State(initialValue: gap)
   }
@@ -53,6 +57,7 @@ struct BankSheet: View {
             Task {
               try? await Task.sleep(for: .milliseconds(200))
               scroll.scrollTo(id, anchor: .center)
+              onUse = id
             }
           }
       }
@@ -151,7 +156,7 @@ struct BankSheet: View {
         WordChip(Labels.inTheComment, .own)
         Button(Labels.remove) { takeOut(line) }.help(shown?.takeOutTip ?? "").accessibilityLabel(Labels.takeOut)
       } else {
-        Button(Labels.useIt) { put(line) }.help(drawn.putTip)
+        Button(Labels.useIt) { put(line) }.help(drawn.putTip).focused($onUse, equals: line.id)
       }
       if line.isYours {
         Button(Labels.deleteOwn, systemImage: "xmark") {
@@ -167,7 +172,7 @@ struct BankSheet: View {
 
   private func put(_ line: Rules.BankSentenceShown) {
     let (part, at) = (ask.part, gap)
-    model.press { try await $0.bankPut($1, part: part, line: line, gap: at) }
+    model.press { try await $0.bankPut($1, part: part, line: line, gap: at, step: step) }
     if gap >= 0 { gap += 1 }
   }
 

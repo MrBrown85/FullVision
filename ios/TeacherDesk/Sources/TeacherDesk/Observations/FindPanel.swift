@@ -65,7 +65,12 @@ struct FindPanel: View {
           Section(group.name) { ForEach(group.tags, id: \.id) { box(.tag($0.id), $0.name, dot: $0.colour) } }
         }
         Section(Labels.type) { ForEach(lists.types, id: \.id) { box(.type($0.id), $0.name, dot: $0.colour) } }
-        Section(Labels.date) { ForEach(lists.dates, id: \.id) { box(.date($0.id), $0.name) } }
+        // One choice, and VoiceOver says so.
+        Section(Labels.date) {
+          ForEach(lists.dates, id: \.id) { date in
+            box(.date(date.id), date.name).accessibilityRepresentation { one(.date(date.id), date.name) }
+          }
+        }
         Section(Labels.context) { ForEach(lists.contexts, id: \.id) { box(.context($0.id), $0.name) } }
       }
     }
@@ -79,6 +84,19 @@ struct FindPanel: View {
       if let chosen { tick(chosen) }
       return .handled
     }
+  }
+
+  private func one(_ choice: Choice, _ name: String) -> some View {
+    Picker(
+      name,
+      selection: Binding {
+        isOn(choice)
+      } set: { _ in
+        tick(choice)
+      }
+    ) { Text(name).tag(true) }
+    .pickerStyle(.radioGroup)
+    .labelsHidden()
   }
 
   private func box(_ choice: Choice, _ name: String, dot: String = "") -> some View {

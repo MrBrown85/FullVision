@@ -37,23 +37,13 @@ private struct AddWorkBody: View {
   @Environment(Desk.self) private var desk
 
   var body: some View {
-    VStack(spacing: 0) {
-      if let scan = shown.scan {
-        SplitScan(scan: scan, model: model)
-      } else {
-        AddWorkHead(shown: shown, model: model)
-        Divider()
-        if let done = shown.page.done {
-          WorkDone(done: done, model: model)
-        } else if let nobody = shown.page.nobody {
-          NothingToShow(
-            title: nobody.title, hint: nobody.hint, tryAgain: nobody.canTryAgain ? { model.lookAgain() } : nil
-          )
-          .frame(maxHeight: .infinity)
-        } else {
-          stage
-        }
-      }
+    ZStack {
+      // It stays under Split the Scan, so both lists are where they were when that closes.
+      under
+        .opacity(shown.scan == nil ? 1 : 0)
+        .disabled(shown.scan != nil)
+        .accessibilityHidden(shown.scan != nil)
+      if let scan = shown.scan { SplitScan(scan: scan, model: model) }
     }
     .talks(model.talking)
     .sheet(item: $model.viewed) { PagesView(viewed: $0, model: model) }
@@ -75,6 +65,23 @@ private struct AddWorkBody: View {
     }
     .onExitCommand {
       if shown.scan == nil { desk.backFromWork() } else { Task { _ = await model.leaveScan() } }
+    }
+  }
+
+  private var under: some View {
+    VStack(spacing: 0) {
+      AddWorkHead(shown: shown, model: model)
+      Divider()
+      if let done = shown.page.done {
+        WorkDone(done: done, model: model)
+      } else if let nobody = shown.page.nobody {
+        NothingToShow(
+          title: nobody.title, hint: nobody.hint, tryAgain: nobody.canTryAgain ? { model.lookAgain() } : nil
+        )
+        .frame(maxHeight: .infinity)
+      } else {
+        stage
+      }
     }
   }
 

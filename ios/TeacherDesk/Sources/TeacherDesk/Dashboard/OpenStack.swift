@@ -10,8 +10,6 @@ struct OpenStack: View {
   let opened: Rules.OpenStackShown
   let height: CGFloat
   let row: RowModel
-  /// The page with the keyboard: the first one as it opens.
-  @FocusState private var page: Door.StudentId?
 
   /// How tall a page is in the room there is.
   private var tall: CGFloat { max(80, min(173, height - 204)) }
@@ -33,15 +31,16 @@ struct OpenStack: View {
       }
       HStack(alignment: .top, spacing: 14) {
         ForEach(opened.pages, id: \.studentId) { says in
-          WorkPage(says: says, assessmentId: self.says.assessmentId, tall: tall, row: row)
-            .focused($page, equals: says.studentId)
+          // The first has the keyboard as the stack opens.
+          WorkPage(
+            says: says, assessmentId: self.says.assessmentId, tall: tall,
+            asked: says.studentId == opened.pages.first?.studentId ? 1 : 0, row: row)
         }
         if !opened.notIn.isEmpty { notIn }
       }
     }
     .padding(EdgeInsets(top: Look.space3, leading: Look.space4, bottom: Look.space4, trailing: Look.space4))
     .background(Look.bg, in: .rect(cornerRadius: Look.radius))
-    .onAppear { page = opened.pages.first?.studentId }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(says.title)
   }
@@ -95,8 +94,11 @@ private struct WorkPage: View {
   let says: Rules.PageShown
   let assessmentId: Door.AssessmentId
   let tall: CGFloat
+  let asked: Int
   let row: RowModel
   @State private var isOver = false
+  /// Only a page in view asks for its picture.
+  @State private var isSeen = false
 
   var body: some View {
     let wide = tall * 0.767
@@ -104,7 +106,7 @@ private struct WorkPage: View {
       row.grade(says.studentId, in: assessmentId)
     } label: {
       VStack(alignment: .leading, spacing: 5) {
-        WorkFace(assessmentId: assessmentId, sheet: says.sheet, name: says.name, pictures: row.pictures)
+        WorkFace(assessmentId: assessmentId, sheet: says.sheet, name: says.name, isSeen: isSeen, pictures: row.pictures)
           .frame(width: wide, height: tall)
           .modifier(SheetEdge(isOver: isOver))
           .overlay(alignment: .topTrailing) { if !says.pages.isEmpty { pages } }
@@ -116,6 +118,8 @@ private struct WorkPage: View {
       .contentShape([.interaction, .focusEffect], .rect(cornerRadius: Look.radiusXs))
     }
     .buttonStyle(.plain)
+    .lands(asked) { row.grade(says.studentId, in: assessmentId) }
+    .onScrollVisibilityChange(threshold: 0.01) { isSeen = $0 }
     .onHover { isOver = $0 }
     .help(says.name)
     .accessibilityLabel(says.spoken)

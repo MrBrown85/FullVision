@@ -54,6 +54,7 @@ struct QuizMakerSide: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .lands(maker.asks(.evidence(row.id))) { maker.list(.only, row.id) }
     .accessibilityLabel(row.spoken)
     .accessibilityAddTraits(row.isOn ? .isSelected : [])
   }

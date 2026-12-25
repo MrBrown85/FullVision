@@ -32,6 +32,7 @@ private struct SentenceLine: View {
   let model: WriteCommentsModel
   let onClassLine: (() -> Void)?
   @State private var open: Open?
+  @FocusState private var hasKeyboard: Bool
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 9)
@@ -64,9 +65,12 @@ private struct SentenceLine: View {
       }
     }
     .padding(.bottom, 6)
-    .onHover { isOver in
-      if isOver { model.visit.lit = line.key } else if model.visit.lit == line.key { model.visit.lit = "" }
-    }
+    .onHover(perform: light)
+  }
+
+  /// In its box and in the comment, while the pointer or the keyboard is on it.
+  private func light(_ isOn: Bool) {
+    if isOn { model.visit.lit = line.key } else if model.visit.lit == line.key { model.visit.lit = "" }
   }
 
   @ViewBuilder private var words: some View {
@@ -88,6 +92,8 @@ private struct SentenceLine: View {
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .focused($hasKeyboard)
+      .onChange(of: hasKeyboard) { light(hasKeyboard) }
       .pointerStyle(.horizontalText)
       .help(line.isClassLine ? Labels.changeForClass : Labels.clickToEdit)
     }
@@ -134,13 +140,16 @@ private struct SentenceLine: View {
 /// Return, or leaving it, keeps the change. Escape puts the sentence back.
 private struct EditSentence: View {
   @State var text: String
-  /// Nil for Escape.
+  /// As it was when the box opened, however the sentence changes under it.
+  @State private var was: String
+  /// Nil for Escape, and for words left as they were: newer ones may have come from another device.
   let done: (String?) -> Void
   @State private var isOver = false
   @FocusState private var hasKeyboard: Bool
 
   init(text: String, done: @escaping (String?) -> Void) {
     _text = State(initialValue: text)
+    _was = State(initialValue: text)
     self.done = done
   }
 
@@ -164,7 +173,7 @@ private struct EditSentence: View {
   private func end(_ typed: String?) {
     guard !isOver else { return }
     isOver = true
-    done(typed)
+    done(typed == was ? nil : typed)
   }
 }
 

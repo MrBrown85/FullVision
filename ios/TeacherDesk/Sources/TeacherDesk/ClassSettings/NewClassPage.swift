@@ -40,8 +40,11 @@ final class NewClassModel {
     let last = turn
     turn = Task {
       await last?.value
-      guard let draft, let next = try? await make(rules, draft) else { return }
-      set(next)
+      // Something else changed while this was worked out: it is done again, on what is there now, and neither is lost.
+      while let from = draft {
+        guard let next = try? await make(rules, from) else { return }
+        if draft == from { return set(next) }
+      }
     }
   }
   func set(_ next: Rules.NewClassDraft) {
@@ -63,20 +66,26 @@ final class NewClassModel {
   }
   private func leave() async {
     try? await rules.forgetNewClass()
-    if let open = desk.classId { desk.place = .classSettings(open, tab: "details") }
+    if let open = desk.classId {
+      desk.place = .classSettings(open, tab: "details")
+    } else {
+      desk.place = .page(.dashboard)
+    }
   }
 
   func create() async {
     await settled()
     guard let draft, !isMaking else { return }
-    isMaking = true
-    defer { isMaking = false }
+    (isMaking, desk.classSettings.isMaking) = (true, true)
+    defer { (isMaking, desk.classSettings.isMaking) = (false, false) }
     guard let made = try? await rules.createNewClass(draft) else { return talk.say(Labels.notMade) }
     let says = (try? await rules.newClassSaid(made)) ?? ""
     guard let id = made.classId else { return talk.say(says) }
     try? await rules.forgetNewClass()
     desk.classSettings.says = says
-    desk.place = .classSettings(id, tab: "details")
+    // A new class is the open one, and starts where its students are added.
+    await desk.openClass(id)
+    desk.place = .classSettings(id, tab: "students")
   }
 }
 
@@ -108,6 +117,8 @@ struct NewClassPage: View {
             }
             .padding(.bottom, Look.space4)
           }
+          // Each step opens at its top.
+          .id(draft.step)
           yourClass(draft, now).frame(width: 300)
         }
         .padding([.horizontal, .top], Look.space4)

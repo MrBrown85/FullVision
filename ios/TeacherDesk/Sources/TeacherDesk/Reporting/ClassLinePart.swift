@@ -13,32 +13,34 @@ struct ClassLineRow: View {
   var body: some View {
     Look.dividerSubtle.frame(height: 1)
     HStack(spacing: 10) {
-      FactName(name: fact.name, quote: isEditing ? "" : fact.quote)
-      if !isEditing {
+      FactName(name: fact.name, quote: isTyping ? "" : fact.quote)
+      if !isTyping {
         if line.canSay {
           TintedButton(Labels.sayThis) { model.does { try await $0.lineSaid($1, kind: line.kind) } }
         }
         if !line.change.isEmpty { Button(line.change) { isEditing = true }.controlSize(.small) }
       }
       if let menu = line.menu {
-        ClassLineMenu(kind: line.kind == .support ? .support : .language, menu: menu, model: model)
+        ClassLineMenu(kind: line.kind == .support ? .support : .language, menu: menu, model: model, isOpen: $isEditing)
       }
     }
     .padding(.vertical, 3)
     .frame(minHeight: 34)
-    if isEditing, !line.change.isEmpty {
+    if isTyping {
+      if !line.shared.isEmpty {
+        Text("\(Text(Labels.sharedStep).bold()) \(line.shared) \(Text(line.sharedBy).foregroundStyle(Look.text2))")
+          .font(.system(size: Look.textSm))
+      }
       LineEditor(label: line.label, text: fact.quote) { text in
         model.does { try await $0.lineSaved($1, isLate: line.kind == .late, text: text) }
       } close: {
         isEditing = false
       }
-      if !line.shared.isEmpty {
-        Text("\(Text(Labels.sharedStep).bold()) \(line.shared) \(Text(line.sharedBy).foregroundStyle(Look.text2))")
-          .font(.system(size: Look.textSm))
-          .padding(.bottom, Look.space2)
-      }
     }
   }
+
+  /// Its box is open. A support line or language goal has its menu open instead, and keeps its words in view.
+  private var isTyping: Bool { isEditing && !line.change.isEmpty }
 }
 
 /// A line of the class's, to type. Return saves it, and Escape closes it as it was.
@@ -47,10 +49,13 @@ private struct LineEditor: View {
   @State var text: String
   let save: (String) -> Void
   let close: () -> Void
+  /// As it was when the box opened, however the line changes under it.
+  @State private var was: String
   @FocusState private var hasKeyboard: Bool
 
   init(label: String, text: String, save: @escaping (String) -> Void, close: @escaping () -> Void) {
     (self.label, self.save, self.close) = (label, save, close)
+    _was = State(initialValue: text)
     _text = State(initialValue: text)
   }
 
@@ -65,8 +70,9 @@ private struct LineEditor: View {
     .onAppear { hasKeyboard = true }
   }
 
+  /// With nothing changed it only closes: a newer line may have come from another device.
   private func end() {
-    save(text)
+    if text != was { save(text) }
     close()
   }
 }
@@ -77,11 +83,15 @@ private struct ClassLineMenu: View {
   let kind: Door.LineKind
   let menu: Rules.LineMenuDrawn
   let model: WriteCommentsModel
-  @State private var isOpen = false
+  @Binding var isOpen: Bool
   @State private var isWriting = false
+  /// The line of the menu with the keyboard.
+  @FocusState private var on: String?
+  @FocusState private var isOnButton: Bool
 
   var body: some View {
     Button("\(menu.name) ▾") { isOpen = true }
+      .focused($isOnButton)
       .controlSize(.small)
       .help(menu.tip)
       .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -89,8 +99,31 @@ private struct ClassLineMenu: View {
           .frame(width: 440)
           .frame(maxHeight: 440)
           .fixedSize(horizontal: false, vertical: true)
-          .onDisappear { isWriting = false }
+          .onAppear { on = rows.first }
+          .onKeyPress(keys: [.upArrow, .downArrow, .home, .end], action: move)
+          .onDisappear { (isWriting, isOnButton) = (false, true) }
       }
+  }
+
+  /// Every line, in the order drawn: the ones to pick, then the ones to tick, which start with "tick ".
+  private var rows: [String] {
+    let ticked = menu.choices.filter(\.isOn).map(\.id)
+    return (ticked.isEmpty ? [] : ticked + ["none"]) + menu.choices.map { "tick \($0.id)" }
+  }
+
+  /// The arrows go round, and Home and End go to the ends.
+  private func move(_ press: KeyPress) -> KeyPress.Result {
+    guard !isWriting, !rows.isEmpty else { return .ignored }
+    let at = on.flatMap(rows.firstIndex) ?? -1
+    let to =
+      switch press.key {
+      case .home: 0
+      case .end: rows.count - 1
+      case .upArrow: at <= 0 ? rows.count - 1 : at - 1
+      default: (at + 1) % rows.count
+      }
+    on = rows[to]
+    return .handled
   }
 
   private var choices: some View {
@@ -113,6 +146,12 @@ private struct ClassLineMenu: View {
           }
         )
         .toggleStyle(.checkbox)
+        .focusable()
+        .focused($on, equals: "tick \(choice.id)")
+        .onKeyPress(keys: [.space, .return]) { _ in
+          model.does { try await $0.lineTicked($1, kind: kind, line: choice.id, isOn: !choice.isOn) }
+          return .handled
+        }
         .fixedSize(horizontal: false, vertical: true)
       }
       if isWriting {
@@ -130,10 +169,11 @@ private struct ClassLineMenu: View {
   }
 
   private func pick(_ id: String, _ text: String, _ about: String, isUsed: Bool) -> some View {
-    Button {
+    let choose = {
       model.does { try await $0.linePicked($1, kind: kind, line: id) }
       isOpen = false
-    } label: {
+    }
+    return Button(action: choose) {
       HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
         Image(systemName: "checkmark").opacity(isUsed ? 1 : 0).accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 1) {
@@ -146,6 +186,12 @@ private struct ClassLineMenu: View {
       .contentShape(.rect)
     }
     .buttonStyle(.plain)
+    .focusable()
+    .focused($on, equals: id)
+    .onKeyPress(keys: [.space, .return]) { _ in
+      choose()
+      return .handled
+    }
     .accessibilityAddTraits(isUsed ? .isSelected : [])
   }
 }

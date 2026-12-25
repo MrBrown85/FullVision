@@ -223,9 +223,11 @@ private struct LevelListPart: View {
     .frame(minHeight: 60, maxHeight: 420)
     .task(id: page.desk.version) {
       let level = "\(Int(tick.level))"
-      let now = try? await page.desk.door.rules.readLevelList(page.classId, competencyId: row.id, level: level)
-      guard let now, !Task.isCancelled else { return }
-      if now == nil { close() } else { list = now }
+      do {
+        let now = try await page.desk.door.rules.readLevelList(page.classId, competencyId: row.id, level: level)
+        guard !Task.isCancelled else { return }
+        if let now { list = now } else { close() }
+      } catch {}  // The engine has stopped: the page is going.
     }
   }
 

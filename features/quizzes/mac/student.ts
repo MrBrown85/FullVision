@@ -1,6 +1,7 @@
 // One student's grade and answers, as the Mac shows them By Student.
 import { classToday } from '../../../data-api/quizGrading.ts';
-import type { AttemptId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, AttemptId, ClassId, StudentId } from '../../../data-api/ids.ts';
+import { readMark } from '../../../data-api/marks.ts';
 import type { QuizPlan } from '../../../data-api/quizConfirm.ts';
 import { LAST_STEP, stepOf, stepRead } from '../../../data-api/quizConfirm.ts';
 import type { AnswerResult, QuizAnswer } from '../../../data-api/quizMarks.ts';
@@ -126,10 +127,14 @@ export interface StudentShown {
   readonly answers: readonly QuizAnswerShown[];
   /** Why there are none. */
   readonly why: string;
+  /** The Overall Comment, the Grader's own. */
+  readonly comment: string;
+  readonly commentHint: string;
 }
 
 interface Of {
   readonly classId: ClassId;
+  readonly assessmentId: AssessmentId;
   readonly quiz: Quiz;
   readonly plan: QuizPlan;
   readonly students: readonly QuizStudent[];
@@ -278,6 +283,8 @@ export function studentShown(of: Of, student: QuizStudent): StudentShown {
   const { id, name, first, tries, isSetAside } = student;
   const { previous, next } = besides(students, student);
   const isGraded = tries.length > 0 && !isSetAside;
+  // One who never sent it can be given a grade too.
+  const canGrade = !isSetAside;
   const { answers, ...several } = triesIn(of, student);
   return {
     id,
@@ -289,8 +296,8 @@ export function studentShown(of: Of, student: QuizStudent): StudentShown {
     previous: previous?.id ?? null,
     next: next?.id ?? null,
     afterMark: isGraded && student.complete ? afterMark(students, student).id : null,
-    lines: isGraded ? [...student.levels.map(each => levelLine(of, student, each)), ...completeLine(student)] : [],
-    score: isGraded ? scoreOf(student) : null,
+    lines: canGrade ? [...student.levels.map(each => levelLine(of, student, each)), ...completeLine(student)] : [],
+    score: canGrade ? scoreOf(student) : null,
     update: isGraded ? ownUpdateWords(plan, student, quiz.scoring) : '',
     statuses: statusesOf(quiz, student),
     day: laterOn(student) ? student.laterDay : '',
@@ -298,5 +305,7 @@ export function studentShown(of: Of, student: QuizStudent): StudentShown {
     ...several,
     answers: answers.map(each => answerShown(of, student, each)),
     why: whyNoAnswers(student),
+    comment: readMark({ classId: of.classId, assessmentId: of.assessmentId, studentId: id }).comment,
+    commentHint: `Add an overall comment for ${first}`,
   };
 }

@@ -7,6 +7,8 @@ private typealias Labels = Rules.ObservationsLabels
 /// It is the box at the top of Observations, the inside of Add Observation, and any page's own box.
 struct NoteStrip: View {
   let note: Observing
+  /// What the empty box says.
+  var hint = Labels.whatNoticed
   /// Escape, with nothing offered. A box that is part of a page has nothing to close.
   var close: () -> Void = {}
   @Environment(Desk.self) private var desk
@@ -25,6 +27,8 @@ struct NoteStrip: View {
       NoteAfter(note: note)
     }
     .task(id: desk.version) { await note.read() }
+    .onAppear { desk.writing = note }
+    .onDisappear { if desk.writing === note { desk.writing = nil } }
     .onChange(of: note.turns) { text.window?.makeFirstResponder(text) }
     .spoken(note.problem)
     .spoken(note.toFlag.isEmpty ? nil : Labels.concernAdded)
@@ -58,7 +62,7 @@ struct NoteStrip: View {
     text.takesKeyboard = !note.staysOpen
     return NoteField(note: note, text: text, close: close)
       .frame(height: Self.fieldHeight)
-      .modifier(WordsEdge(isEmpty: note.draft.text.isEmpty, asks: Labels.whatNoticed, isWrong: note.isBlank))
+      .modifier(WordsEdge(isEmpty: note.draft.text.isEmpty, asks: hint, isWrong: note.isBlank))
       .overlay(alignment: .topLeading) {
         if let offers = note.offers { OffersShown(offers: offers, note: note).offset(y: Self.fieldHeight + 4) }
       }

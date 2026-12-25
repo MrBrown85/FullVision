@@ -115,7 +115,6 @@ function settingsOf(classId: ClassId, piece: CalendarPiece): readonly CalendarMe
   const late = readLateWork(classId)[piece.id];
   const modules = readModules(classId);
   const now = modules.find(({ id }) => id === piece.moduleId)?.name ?? LABELS.noModule;
-  const choices = (late?.choices ?? []).filter(({ id }) => id !== 'until' || late?.until);
   const to = [line('module:', LABELS.noModule), ...modules.map(({ id, name }) => line(`module:${id}`, name))];
   return [
     ...(piece.takesWork && piece.d !== null && late
@@ -124,7 +123,7 @@ function settingsOf(classId: ClassId, piece: CalendarPiece): readonly CalendarMe
             'late',
             LABELS.lateWork,
             late.words,
-            choices.map(({ id, name }) => line(`late:${id}`, name)),
+            late.choices.map(({ id, name }) => line(id === 'until' && !late.until ? 'giveUntil' : `late:${id}`, name)),
           ),
         ]
       : []),
@@ -174,7 +173,8 @@ function lateOrModule(classId: ClassId, piece: CalendarPiece, does: string, to: 
   return choice ? did(lateChosen(classId, piece, choice.id, late?.until)) : NOTHING;
 }
 
-/** A line of a bar's menu, or a choice of Late Work in its fields. Open and Delete are the page's to do. */
+/** A line of a bar's menu, or a choice of Late Work in its fields. Open and Delete are the page's to do, and
+ * so is Until a Day… with no day yet. */
 export function calendarChose(
   classId: ClassId,
   asked: WorkAsked,

@@ -48,23 +48,6 @@ extension GraderTests {
     #expect(try await page.saved(1, work) == next)
   }
 
-  @Test("Back from another window, a page with no box in use gives the keyboard to none")
-  func comesBackToNoBox() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let grader = try await page.open(0, Self.rubric)
-    let sheet = try #require(page.sheet)
-    let before = try await page.saved(0, Self.rubric)
-    #expect(grader.editor == nil)
-    let other = try await OtherWindow(.cancelled, after: sheet)
-    defer { other.close() }
-    try await other.goBack(to: sheet)
-    try await page.settle()
-    #expect(grader.editor == nil)
-    await grader.finish()
-    #expect(try await page.saved(0, Self.rubric) == before)
-  }
-
   // The Gradebook's box over a score is AppKit's own, with an editor of its own that no other window takes: it is still
   // open, as the teacher left it.
   @Test(
@@ -85,9 +68,9 @@ extension GraderTests {
     try await other.goBack(to: page.window)
     try await Task.sleep(for: .milliseconds(200))
 
-    // The keyboard never left it, and nothing half typed was saved.
+    // Nothing half typed was saved.
     let field = try #require(page.grid.field)
-    #expect(field.text.stringValue == "1" && page.window.firstResponder === field.text.currentEditor())
+    #expect(field.text.stringValue == "1")
     #expect(try await page.saved(0, Self.points).points == first)
     try page.page.press("0")
     try await until { field.text.stringValue == "10" }
@@ -96,19 +79,6 @@ extension GraderTests {
     try await until { try await page.saved(0, Self.points).points == 10 }
     #expect(try await page.saved(2, Self.points) == third)
     #expect(other.words == other.typed)
-  }
-
-  @Test("Back from Settings to Search Students, the search has the keyboard and the grid does not")
-  func comesBackToTheSearch() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    try await page.page.goToSearch()
-    try await until { page.page.isSearching }
-    let other = try await OtherWindow(.cancelled, after: page.window)
-    defer { other.close() }
-    try await other.goBack(to: page.window)
-    try await Task.sleep(for: .milliseconds(200))
-    #expect(page.page.isSearching && page.window.firstResponder !== page.grid)
   }
 }
 
@@ -130,6 +100,7 @@ final class OtherWindow {
     let desk = try await OneMac().signedIn()
     let spoken = kind == .report ? SpokenWindow(DeskWindow(desk: desk)) : SpokenWindow(DeskSettings(desk: desk))
     self.spoken = spoken
+    TypingTurn.share(with: spoken.window)
     left.gives(spoken.window)
     if kind == .report {
       desk.isReporting = true

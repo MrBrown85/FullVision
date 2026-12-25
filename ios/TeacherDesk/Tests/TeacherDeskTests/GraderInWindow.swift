@@ -107,20 +107,21 @@ final class GraderInWindow {
     try click(at: place(of: name, along), count, in: try #require(sheet))
   }
 
-  /// Clicks the slanted title that is in the middle of the Gradebook, as the `count`th click of a double one.
-  func clickATitle(count: Int) throws {
-    // Well up from the titles' foot, where an edge can be dragged.
-    let onTitle = NSPoint(x: grid.heads.visibleRect.midX, y: grid.shown.layout.head - 40)
-    try click(at: grid.heads.convert(onTitle, to: nil), count, in: window)
-  }
+  func click(at: NSPoint, _ count: Int, in window: NSWindow) throws { try window.click(at: at, count) }
 
-  func click(at: NSPoint, _ count: Int, in window: NSWindow) throws {
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      NSApplication.shared.sendEvent(try mouse(type, at: at, count, in: window))
+  /// Drags from here, a step at a time. The button stays down when `lets` is false.
+  func drag(from start: NSPoint, by steps: [NSSize], lets: Bool = true, isDown: Bool = false) throws {
+    let sheet = try #require(sheet)
+    var at = start
+    if !isDown { NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseDown, at: at, 1)) }
+    for step in steps {
+      at = NSPoint(x: at.x + step.width, y: at.y + step.height)
+      NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseDragged, at: at, 1))
     }
+    if lets { NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseUp, at: at, 1)) }
   }
 
-  private func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
+  func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
     let box = try #require(spoken.places[name])
     return try #require(sheet).convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
   }
@@ -132,14 +133,7 @@ final class GraderInWindow {
   }
   func refuses(_ count: Int, at: NSPoint = .zero, in window: NSWindow) throws -> Bool {
     let keys = try #require(sheet?.contentView?.all(GraderKeys.KeyTaker.self).first)
-    return keys.isSecondClick(try mouse(.leftMouseDown, at: at, count, in: window))
-  }
-
-  private func mouse(_ type: NSEvent.EventType, at: NSPoint, _ count: Int, in window: NSWindow) throws -> NSEvent {
-    try #require(
-      NSEvent.mouseEvent(
-        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+    return keys.isSecondClick(try window.mouse(.leftMouseDown, at: at, count))
   }
 
   /// Clicks a level, does what the first click of a double one does, and clicks a level again as its second. That one
@@ -224,6 +218,17 @@ final class GraderInWindow {
   func run(_ script: String) async throws { _ = try await desk.door.engine.call(script) }
 
   func isClosed() async throws { try await until { sheet == nil && grader == nil } }
+
+  /// A criterion's comment as it is stored, and the boxes ticked.
+  func storedComment(_ cell: Door.Cell, _ row: Door.RowId) async throws -> String {
+    let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
+    return try await desk.door.engine.value(
+      String.self, "getRubricCriterionComment(\(at), { id: '\(row.rawValue)' }) ?? ''") ?? ""
+  }
+  func storedTicks(_ cell: Door.Cell) async throws -> [String] {
+    let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
+    return try await desk.door.engine.value([String].self, "Array.from(getRubricCheckIds(\(at)) ?? [])") ?? []
+  }
 
   func saved(_ row: Int, _ work: String) async throws -> Door.Mark {
     try await desk.door.readMark(at(row, work).cell)

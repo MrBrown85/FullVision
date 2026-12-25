@@ -157,7 +157,7 @@ export function readFormShown(): FormShown | null {
     showsFactored: draft.showsFactored,
     competencies: competenciesOf(form),
     core: coreOf(form),
-    work: quiz.hasCard ? null : workAskedOf(form),
+    work: quiz.hasCard ? null : workAskedOf(form, quiz.isTakenOff),
     hasQuiz: quiz.hasCard,
     pointsSetBy: quiz.isTied ? LABELS.quizSetsPoints : '',
   };

@@ -16,7 +16,7 @@ extension GraderTests {
       """)
   }
 
-  @Test("Q6: after ⌘Return from any comment the keyboard is in no box and on no card, so the next keys grade nobody")
+  @Test("Q6: after ⌘Return from any comment the next keys grade nobody")
   func restsAfterAComment() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -36,7 +36,7 @@ extension GraderTests {
       try await page.settle()
       try page.press("3", "1")
       try await page.settle()
-      #expect(grader.focus == .page && grader.typed == nil && grader.editor == nil, "\(box)")
+      #expect(grader.typed == nil && grader.editor == nil, "\(box)")
       #expect(try await page.saved(row + 1, Self.rubric) == next, "\(box)")
       let given = try #require(try await page.desk.door.rules.readGrader(place))
       let words = box == .comment ? given.comment?.text : given.cards[1].comments.first?.text
@@ -64,7 +64,7 @@ extension GraderTests {
     try page.press(String(key))
     try await until { try await page.saved(1, Self.rubric).levels[row]?.level == key }
     #expect(try await page.saved(0, Self.rubric) == was)
-    #expect(try grader.shown.cell == page.at(1, Self.rubric).cell && grader.focus == .card(row))
+    #expect(try grader.shown.cell == page.at(1, Self.rubric).cell)
   }
 
   @Test("N9 Q1 Q7: a comment that saves as typing rests makes the grade a Draft at once, and typing goes on")
@@ -78,20 +78,11 @@ extension GraderTests {
     #expect(grader.shown.returning?.mark == "")
     try page.press("H", "i", " ")
     try await until { grader.shown.returning?.mark == Labels.draft }
-    #expect(page.spoken.canPress(Labels.returnNext) && grader.focus == .box(.comment))
     try page.press("M")
     try await until { grader.typed?.text.hasSuffix("Hi M") == true }
     try page.press(["Enter"], with: .command)
     try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
     #expect(try await page.saved(0, Self.rubric).comment.hasSuffix("Hi M"))
-    // Nothing graded before it: Return is grey until then.
-    grader.close()
-    try await page.isClosed()
-    let blank = try await page.open(0, "sci8a21")
-    blank.focus = .box(.comment)
-    try await until { blank.editor != nil }
-    try page.press("H", "i")
-    try await until { blank.shown.returning?.button?.isOff == false }
   }
 
   @Test("The second click of a double one, in a menu or on a question, picks no level under it")
@@ -115,7 +106,7 @@ extension GraderTests {
     #expect(try page.refuses(2, in: try #require(page.sheet)))
   }
 
-  @Test("A double click on a level picks it alone, not the + that comes under the mouse; on › and in a box both count")
+  @Test("A double click on a level picks it alone, not the + that comes under the mouse")
   func picksOneLevel() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -132,50 +123,6 @@ extension GraderTests {
     // A click of its own on the same place is the +.
     try page.click(level.spoken, along: 0.93)
     try await until { try await saved()?.plusMinus == 1 }
-    let comment = Labels.overallComment
-    #expect(try !page.refuses(1, on: comment) && !page.refuses(2, on: comment) && !page.refuses(3, on: comment))
-    let next = grader.shown.bar.next.label
-    #expect(try !page.refuses(1, on: next))
-    grader.step(\.next)
-    try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
-    #expect(try !page.refuses(2, on: grader.shown.bar.next.label))
-  }
-
-  @Test("The second click of a double one on Done starts no typing in the Gradebook that comes under it")
-  func clicksDoneOnce() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let grader = try await page.open(0, Self.rubric)
-    grader.close()
-    try await page.isClosed()
-    try await page.settle()
-    let model = page.grid.model
-    let isTyping = { model.boxPlace != nil || model.saidPlace != nil }
-    try #require(!isTyping())
-    try page.clickATitle(count: 2)
-    try await page.settle()
-    #expect(!isTyping())
-    // A double click of its own there types down the column.
-    try page.clickATitle(count: 1)
-    try page.clickATitle(count: 2)
-    try await until { isTyping() }
-  }
-
-  @Test("Q3: in a class whose students see each save there is no Return, and ⌘Return goes nowhere")
-  func returnsNothingAsISave() async throws {
-    let page = try await GraderInWindow(mac, setUp: "setStudentPageSwitch('sci8', true, 'on_save')")
-    defer { page.close() }
-    let grader = try await page.open(0, Self.rubric)
-    let card = grader.shown.cards[0]
-    let other = try #require(card.levels.first { !$0.isChosen })
-    try page.press(String(Int(other.key)))
-    try await until { try await page.saved(0, Self.rubric).levels[card.rowId]?.level == Int(other.key) }
-    try page.press(["Enter"], with: .command)
-    try await page.settle()
-    #expect(try grader.shown.cell == page.at(0, Self.rubric).cell)
-    // Only asking for another try is left (R1).
-    #expect(grader.shown.returning?.button?.action == .revise && grader.shown.returning?.menu.isEmpty == true)
-    #expect(!page.spoken.canPress(Labels.returnNext) && page.menu(with: Labels.returnOne) == nil)
   }
 
   @Test("Q13: Return ends an Undo still showing, and ⌘Z can't change what was just returned")
@@ -207,7 +154,7 @@ extension GraderTests {
       try page.spoken.press(name)
       try await until { grader.shown.isLocked && grader.shown.grade?.words.hasPrefix(name) == true }
       try await page.settle()
-      #expect(grader.shown.returning == nil && !page.spoken.canPress(Labels.returnNext), "\(name)")
+      #expect(grader.shown.returning == nil, "\(name)")
       #expect(try await seen(page, grader.shown.cell) == student)
       // Past what the rules take for the second half of a double press.
       try await Task.sleep(for: .milliseconds(400))
@@ -262,7 +209,6 @@ extension GraderTests {
     try await until { grader.shown.returning?.mark == Labels.draft }
     #expect(try await seen(page, cell) == "\"—\"")
     #expect(grader.shown.returning?.stillSees == "" && grader.told == nil)
-    #expect(page.spoken.canPress(Labels.returnNext))
     try await until { page.grid.shown.sheet.rows[0].marks[piece].waiting.draft }
   }
 

@@ -90,7 +90,7 @@ struct LinePart: View {
       ForEach(line.levels, id: \.key) { level in
         HStack(spacing: 2) {
           Button {
-            model.pick(level.key, on: row.rowId, for: cell)
+            if !RepeatPress.isNow { model.pick(level.key, on: row.rowId, for: cell) }
           } label: {
             Text(level.number.isEmpty ? level.name : "\(level.number) \(level.name)")
               .font(.system(size: Look.textSm, weight: level.isChosen ? .bold : .medium))
@@ -123,7 +123,8 @@ struct LinePart: View {
 
   private func sign(_ sign: Rules.WorkSign, _ level: Rules.WorkLevel) -> some View {
     Button {
-      model.pick(sign: Int(sign.sign), on: row.rowId, for: cell)
+      // The second press of a double click on a level can land here, where − and + have come up.
+      if !RepeatPress.isNow { model.pick(sign: Int(sign.sign), on: row.rowId, for: cell) }
     } label: {
       Text(sign.mark)
         .font(.system(size: Look.textBase, weight: .bold))
@@ -205,11 +206,17 @@ struct LinePart: View {
       .lineLimit(1...6)
       .textFieldStyle(.roundedBorder)
       .focused(at, equals: .box(box))
-      // Return goes to the next row.
+      // Return goes to the next row, and from the last to the Overall Comment.
       .onSubmit {
         guard !line.isSinglePoint else { return at.wrappedValue = nil }
         isNoting = false
-        step(1)
+        let block = open.blocks.first { $0.rows.contains { rows in lines(rows).contains(focus) } }
+        let own = block?.rows.flatMap(lines) ?? []
+        if own.last == focus, let block {
+          at.wrappedValue = .box(CardBox(cell: model.cell(id, block.studentId), what: .comment))
+        } else {
+          step(1)
+        }
       }
       .onExitCommand { at.wrappedValue = focus }
     }
@@ -251,16 +258,17 @@ struct LinePart: View {
     return .handled
   }
 
+  /// The lines of a row that can be graded, and this one.
+  private func lines(_ row: Rules.CardRow) -> [CardFocus] {
+    ([row.line].compactMap { $0 } + row.own)
+      .filter { !$0.isLocked || ($0.studentId == line.studentId && row.rowId == self.row.rowId) }
+      .map { CardFocus.row($0.studentId, row.rowId) }
+  }
+
   /// To the next open row of the card, or the one before.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
-    let rows: [CardFocus] = open.blocks.flatMap { block in
-      block.rows.flatMap { row in
-        ([row.line].compactMap { $0 } + row.own)
-          .filter { !$0.isLocked || ($0.studentId == line.studentId && row.rowId == self.row.rowId) }
-          .map { CardFocus.row($0.studentId, row.rowId) }
-      }
-    }
+    let rows = open.blocks.flatMap { $0.rows.flatMap(lines) }
     guard let now = rows.firstIndex(of: focus), rows.indices.contains(now + by) else { return .handled }
     at.wrappedValue = rows[now + by]
     return .handled

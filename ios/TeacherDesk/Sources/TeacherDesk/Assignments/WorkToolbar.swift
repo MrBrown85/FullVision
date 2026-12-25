@@ -27,7 +27,7 @@ struct WorkToolbar: View {
         if view == .assess, let show = page?.list.show { WorkShowControl(show: show, model: model) }
         HStack(spacing: Look.space2) {
           FilterChips(chips: chips) { isOnFilter = true }
-          if model.student != nil {
+          if view == .assess, model.student != nil {
             Button(Labels.showAllStudents) { model.change { try await $0.pickStudent($1, student: nil) } }.fixedSize()
           }
           more

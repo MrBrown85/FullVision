@@ -217,7 +217,7 @@ extension GradebookPictures {
     defer { page.close() }
     let grader = try await page.open(0, GraderTests.rubric)
     let card = try await page.chosen(3, with: grader)
-    try await page.scroll({ page.levels(3) }, to: .top)
+    try await page.scrollToTop { page.levels(3) }
     grader.pick(try #require(card.levels.first { $0.isChosen }).key, on: card.rowId, for: grader.shown.cell)
     try await until { page.message != nil }
     try await Task.sleep(for: .milliseconds(400))

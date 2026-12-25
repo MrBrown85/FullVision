@@ -19,7 +19,10 @@ struct QuizQuestionEditor: View {
         Text("Question \(Int(question.number))").bold()
         kind
         Spacer(minLength: 0)
-        if !hasPicture { QuizAct(words: Labels.addPicture, symbol: "photo") { isAddingPicture = true } }
+        if !hasPicture {
+          QuizAct(words: Labels.addPicture, symbol: "photo") { isAddingPicture = true }
+            .lands(maker.asks(.addPicture)) { isAddingPicture = true }
+        }
         QuizRowMenu(row: row, maker: maker)
       }
       QuizField(label: Labels.question, problem: question.problem(.prompt)) {
@@ -31,6 +34,7 @@ struct QuizQuestionEditor: View {
         QuizPictureEdit(question: question, assessmentId: assessmentId, maker: maker) {
           isAddingPicture = false
           if question.picture != nil { maker.did(.pictureRemove) }
+          maker.land(on: .addPicture)
         }
       }
       QuizKindEdit(question: question, maker: maker)

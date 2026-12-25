@@ -41,12 +41,6 @@ final class SpokenWindow {
       .compactMap { $0 as? String }.filter { !$0.isEmpty }
   }
 
-  /// The names of what has the keyboard.
-  var hasKeyboard: [String] {
-    parts(of: front).filter { $0.isOn("accessibilityFocused") }
-      .compactMap { Self.asked($0, "accessibilityLabel") as? String }
-  }
-
   /// Whether what folds with this name is open. Nil when nothing does.
   func isOpen(_ name: String) -> Bool? {
     parts(of: front).first {
@@ -66,6 +60,12 @@ final class SpokenWindow {
       return
     }
     _ = found.perform(NSSelectorFromString("accessibilityPerformPress"))
+  }
+
+  /// The middle of the button with this name, for `NSWindow.click`.
+  func middle(of name: String) throws -> NSPoint {
+    let box = try #require((button(name)?.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue)
+    return front.convertPoint(fromScreen: NSPoint(x: box.midX, y: box.midY))
   }
 
   /// A key, as the app hands it to the window in front: to its buttons first, when it is held with ⌘.
@@ -140,6 +140,23 @@ final class SpokenWindow {
 extension NSObject {
   fileprivate func isOn(_ what: String) -> Bool {
     responds(to: NSSelectorFromString("isA" + what.dropFirst())) && value(forKey: what) as? Bool == true
+  }
+}
+
+extension NSWindow {
+  func mouse(_ type: NSEvent.EventType, at: NSPoint, _ count: Int, ago: TimeInterval = 0) throws -> NSEvent {
+    try #require(
+      NSEvent.mouseEvent(
+        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime - ago,
+        windowNumber: windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+  }
+
+  func click(at: NSPoint, _ count: Int) throws {
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      NSApplication.shared.sendEvent(try mouse(type, at: at, count))
+    }
+    // Every test's window is in this one app, and another test's press can be waiting to come next.
+    RepeatPress.isOver()
   }
 }
 

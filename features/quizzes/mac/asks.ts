@@ -3,6 +3,8 @@
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { QuizStep } from '../../../data-api/quizConfirm.ts';
 import { confirmQuiz, readQuizPlan, stepKeys, updateQuiz } from '../../../data-api/quizConfirm.ts';
+import { readGivenTo } from '../../../data-api/blocks.ts';
+import { returnGrades } from '../../../data-api/returns.ts';
 import { reopenFor, showAnswers } from '../../../data-api/quizGrading.ts';
 import type { ForEveryone, QuestionAt, RowAt } from '../../../data-api/quizQuestions.ts';
 import { countAsRight, readQuizQuestions, setForEveryone } from '../../../data-api/quizQuestions.ts';
@@ -10,7 +12,7 @@ import { readQuiz } from '../../../data-api/quizzes.ts';
 import { startTalk, yesOrCancel } from '../../../data-api/talk.ts';
 import { countAsk, dropAsk, fullPointsAsk, reopenAsk, showAnswersAsk, updateAsk, updatedWords } from '../model/asks.ts';
 import { act } from './acts.ts';
-import { readQuizTitle } from './page.ts';
+import { readQuizTitle, toGiveBack } from './page.ts';
 
 interface Ask {
   readonly title: string;
@@ -45,6 +47,13 @@ export function quizUpdating(classId: ClassId, assessmentId: AssessmentId): stri
     return refused || says;
   });
 }
+
+export const quizReturning = (classId: ClassId, assessmentId: AssessmentId): string =>
+  asking(toGiveBack(classId, assessmentId, readQuizPlan(classId, assessmentId, [])?.holds === true), () =>
+    act({ classId, assessmentId }, () => {
+      returnGrades(classId, assessmentId, readGivenTo(classId, assessmentId));
+    }),
+  );
 
 export const quizShowing = (classId: ClassId, assessmentId: AssessmentId): string =>
   asking(showAnswersAsk, () => act({ classId, assessmentId }, () => showAnswers(classId, assessmentId)));
