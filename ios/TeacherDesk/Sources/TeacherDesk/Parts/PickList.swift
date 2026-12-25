@@ -52,7 +52,8 @@ struct PickList<Foot: View>: View {
     let lines = found.flatMap(\.lines)
     VStack(alignment: .leading, spacing: 0) {
       TextField(search, text: $typed)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
+        .controlSize(.small)
         .focused($isSearching)
         .onKeyPress(keys: [.upArrow, .downArrow]) { key in
           step(key.key == .upArrow ? -1 : 1, in: lines)
@@ -124,7 +125,7 @@ struct PickList<Foot: View>: View {
       .background(isLit ? Look.activeFill : .clear, in: .rect(cornerRadius: 5))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { if $0 { lit = line.id } }
     .accessibilityAddTraits(line.isChosen ? .isSelected : [])
   }
@@ -146,21 +147,30 @@ struct PickedChip: View {
   /// Opens the list it was picked from.
   var press: (() -> Void)?
   let remove: (() -> Void)?
+  @State private var isOverRemove = false
+
+  init(
+    name: String, dot: Color? = nil, isLink: Bool = false, press: (() -> Void)? = nil, remove: (() -> Void)?
+  ) { (self.name, self.dot, self.isLink, self.press, self.remove) = (name, dot, isLink, press, remove) }
 
   var body: some View {
     HStack(spacing: 5) {
       if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
       if let press {
-        Button(action: press) { words }.buttonStyle(.plain)
+        Button(action: press) { words }.buttonStyle(.bare)
       } else {
         words
       }
       if let remove {
         Button(action: remove) {
-          Image(systemName: "xmark").imageScale(.small).foregroundStyle(Look.text3)
-            .frame(width: 18, height: 22).contentShape(.rect)
+          Image(systemName: "xmark").font(.system(size: 10, weight: .medium))
+            .foregroundStyle(isOverRemove ? Look.text : isLink ? Look.link : Look.text3)
+            .frame(width: 22, height: 22)
+            .background(isOverRemove ? Look.overlayPressed : .clear, in: .rect(cornerRadius: Look.radiusXs))
+            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
+        .onHover { isOverRemove = $0 }
         .help("\(Shared.remove) \(name)")
         .accessibilityLabel("\(Shared.remove) \(name)")
       }
@@ -168,7 +178,7 @@ struct PickedChip: View {
     .font(.system(size: Look.textSm))
     .foregroundStyle(isLink ? Look.link : Look.text)
     .padding(.leading, 9)
-    .padding(.trailing, remove == nil ? 9 : 3)
+    .padding(.trailing, remove == nil ? 9 : 2)
     .frame(height: 26)
     .background(isLink ? Look.activeLight : Look.overlayHover, in: .rect(cornerRadius: Look.radiusXs))
   }
@@ -181,6 +191,11 @@ struct AddChip: View {
   let name: String
   var spoken: String?
   let press: () -> Void
+  @State private var isOver = false
+
+  init(name: String, spoken: String? = nil, press: @escaping () -> Void) {
+    (self.name, self.spoken, self.press) = (name, spoken, press)
+  }
 
   var body: some View {
     Button(action: press) {
@@ -189,13 +204,15 @@ struct AddChip: View {
         .foregroundStyle(Look.link)
         .padding(.horizontal, 9)
         .frame(height: 26)
+        .background(isOver ? Look.overlayHover : .clear, in: .rect(cornerRadius: Look.radiusXs))
         .overlay {
           RoundedRectangle(cornerRadius: Look.radiusXs)
             .strokeBorder(Look.border2, style: StrokeStyle(lineWidth: 1, dash: [3]))
         }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
+    .onHover { isOver = $0 }
     .fixedSize()
     .accessibilityLabel(spoken ?? name)
   }

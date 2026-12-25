@@ -42,7 +42,7 @@ struct RubricGridPart: View {
               each(row.id)
             }
           )
-          .toggleStyle(.checkbox)
+          .toggleStyle(.houseTick)
           .accessibilityLabel("\(Labels.gradeEach): \(row.name)")
         }
       }
@@ -123,7 +123,7 @@ struct RubricPick: View {
         Button(Labels.close) { model.start = nil }
         if from == nil, model.shown.scoring.rubric != nil { Button(Labels.useNone) { model.use(nil) } }
         Button(from == nil ? Labels.useRubric : Labels.copyAndUse, action: use)
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(shown?.chosen == nil)
       }
       HStack(alignment: .top, spacing: Look.space3) {
@@ -166,7 +166,7 @@ struct RubricPick: View {
     if from == nil {
       TextField(Labels.findRubric, text: $search, prompt: Text(Labels.findRubric))
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .focused($isIn)
         .onAppear { isIn = true }
         .onKeyPress(.downArrow) { step(1) }
@@ -174,7 +174,7 @@ struct RubricPick: View {
         .onSubmit(use)
         .onExitCommand { model.start = nil }
     } else {
-      Picker(Labels.from, selection: $fromClass) { ForEach(classes) { Text($0.name).tag(Optional($0.id)) } }
+      HousePicker(Labels.from, selection: $fromClass) { ForEach(classes) { Text($0.name).tag(Optional($0.id)) } }
         .onChange(of: fromClass) { picked = nil }
     }
   }
@@ -199,7 +199,7 @@ struct RubricPick: View {
             .background(isChosen ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityAddTraits(isChosen ? .isSelected : [])
         }
       }

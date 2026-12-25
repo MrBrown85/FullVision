@@ -70,117 +70,27 @@ private struct GraderOpener: NSViewRepresentable {
   }
 }
 
-/// The Grader's own window: clear, as big as the one under it, which it dims. A sheet would come down from the top and hold
-/// the whole app still for a quarter of a second, once as it opens and once as it closes.
-final class GraderWindow: NSWindow {
+/// The Grader's own window, whose card grows from what was pressed.
+final class GraderWindow: BoxWindow {
   private let grader: Grader
-  /// The page's window, and the one that has the title bar: the page can be in a sheet itself.
-  private weak var page: NSWindow?
-  private weak var root: NSWindow?
-  private let room = Room()
-  private let dim = NSView()
-  private var host: NSView?
   /// Where the Grader's card is, from the top left.
   private(set) var card = CGRect.zero
-  private var watching: [any NSObjectProtocol] = []
-
-  override var canBecomeKey: Bool { true }
 
   init(_ grader: Grader, over page: NSWindow) {
     self.grader = grader
-    self.page = page
-    var root = page
-    while let under = root.sheetParent { root = under }
-    self.root = root
-    super.init(contentRect: root.frame, styleMask: .borderless, backing: .buffered, defer: false)
-    (isOpaque, backgroundColor, hasShadow, isReleasedWhenClosed) = (false, .clear, false, false)
-    (animationBehavior, appearance) = (.none, root.appearance)
-    collectionBehavior = .fullScreenAuxiliary
-    setAccessibilitySubrole(.dialog)
-    setAccessibilityModal(true)
-    contentView = room
-    dim.wantsLayer = true
-    dim.layer?.backgroundColor = NSColor(Look.behindBox).cgColor
-    dim.layer?.cornerCurve = .continuous
-    round()
-    add(dim)
+    super.init(over: page)
   }
 
-  /// As round as the window under it, which has no way to say how round that is.
-  private func round() {
-    dim.layer?.cornerRadius = root?.styleMask.contains(.fullScreen) == true ? 0 : Self.corner
-  }
-
-  private static var corner: CGFloat { if #available(macOS 26, *) { 26 } else { 10 } }
-
-  /// How far down the page starts, under the title bar.
-  private var top: CGFloat { root.map { $0.frame.height - $0.contentLayoutRect.maxY } ?? 0 }
-
-  private func add(_ view: NSView) {
-    view.frame = room.bounds
-    view.autoresizingMask = [.width, .height]
-    room.addSubview(view)
-  }
-
-  func start(_ shown: AnyView) {
-    guard let page, let root else { return }
-    let host = NSHostingView(
-      rootView: shown.padding(.top, top).environment(\.graderLanded) { [weak self] in self?.landed($0) })
-    host.sizingOptions = []
-    self.host = host
+  override func start(_ shown: AnyView) {
+    let drawn = shown.padding(.top, top).environment(\.graderLanded) { [weak self] in self?.landed($0) }
+    super.start(AnyView(drawn))
     // Out of sight, and in its place, until it is known where that is.
-    host.alphaValue = 0
-    add(host)
-    // All of it is laid out first, so it is ready as its card lands.
-    room.layoutSubtreeIfNeeded()
-    page.addChildWindow(self, ordered: .above)
-    makeKey()
-    let centre = NotificationCenter.default
-    watching = [
-      centre.addObserver(forName: NSWindow.didResizeNotification, object: root, queue: nil) { [weak self] _ in
-        MainActor.assumeIsolated { self?.follow() }
-      },
-      // The keyboard is the Grader's, whatever gives it back to the page: a key must never reach the scores.
-      centre.addObserver(forName: NSWindow.didBecomeKeyNotification, object: page, queue: nil) { [weak self] _ in
-        MainActor.assumeIsolated { self?.keepKeyboard() }
-      },
-      centre.addObserver(forName: NSWindow.didBecomeKeyNotification, object: root, queue: nil) { [weak self] _ in
-        MainActor.assumeIsolated { self?.keepKeyboard() }
-      },
-    ]
-    hidesUnder(true)
+    if card == .zero { host?.alphaValue = 0 }
   }
 
-  private func follow() {
-    guard let root else { return }
-    round()
-    setFrame(root.frame, display: true)
-  }
-
-  /// Something can still open over the whole window, as Report a Problem does. That has the keyboard until it closes.
-  private func keepKeyboard() {
-    if root?.attachedSheet == nil || root?.attachedSheet === page, page?.attachedSheet == nil { makeKey() }
-  }
-
-  /// VoiceOver finds nothing under it.
-  private func hidesUnder(_ isHidden: Bool) {
-    for one in [page, root] { one?.contentView?.setAccessibilityHidden(isHidden) }
-  }
-
-  // MARK: The Window menu's lines, and Close
-
+  /// Escape is one of the Grader's own keys (GraderKeys.swift): it can close less than the Grader.
+  override func cancel() {}
   override func performClose(_ sender: Any?) { if attachedSheet == nil { grader.close() } }
-  override func performMiniaturize(_ sender: Any?) { root?.performMiniaturize(sender) }
-  override func performZoom(_ sender: Any?) { root?.performZoom(sender) }
-  override func toggleFullScreen(_ sender: Any?) { root?.toggleFullScreen(sender) }
-  override func validateMenuItem(_ item: NSMenuItem) -> Bool {
-    switch item.action {
-    case #selector(performClose): attachedSheet == nil
-    case #selector(performMiniaturize), #selector(performZoom), #selector(toggleFullScreen):
-      root?.validateMenuItem(item) ?? false
-    default: super.validateMenuItem(item)
-    }
-  }
 
   /// The card has its place. The first time, it grows to it from what was pressed (features/grader/web/motion.ts): the page
   /// is there and takes presses at once, held out of sight while its card grows.
@@ -228,20 +138,6 @@ final class GraderWindow: NSWindow {
     guard card != .zero, !card.contains(at) else { return false }
     if at.y < top { root?.performDrag(with: event) } else { grader.close() }
     return true
-  }
-
-  func leave() {
-    for one in watching { NotificationCenter.default.removeObserver(one) }
-    watching = []
-    hidesUnder(false)
-    page?.removeChildWindow(self)
-    orderOut(nil)
-    contentView = nil
-    page?.makeKey()
-  }
-
-  private final class Room: NSView {
-    override var isFlipped: Bool { true }
   }
 }
 

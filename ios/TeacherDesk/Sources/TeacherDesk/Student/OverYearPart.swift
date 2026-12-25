@@ -154,7 +154,7 @@ private struct YearDay: View {
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .frame(width: max(right - left, 1), height: size.height)
     .offset(x: left)
     .onHover { isOver in

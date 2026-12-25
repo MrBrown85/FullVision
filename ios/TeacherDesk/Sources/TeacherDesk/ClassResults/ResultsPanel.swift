@@ -98,19 +98,19 @@ struct ResultsPanel: View {
         Spacer(minLength: 0)
         Button(Labels.close, systemImage: "xmark") { results.close() }
           .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
+          .buttonStyle(.quiet)
           .help(Labels.close)
       }
       Wrapping(across: Look.space2, down: Look.space2) {
         Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(page?.canGradeFromResults != true)
         Button(Labels.edit) { desk.editAssessment(work.assessmentId) }
         if !shown.prints.isEmpty {
           Button(shown.prints) { desk.openWork(WorkLink(classId: work.classId, print: work.assessmentId)) }
         }
       }
-      .buttonStyle(.bordered).controlSize(.large)
+      .buttonStyle(.outline).controlSize(.large)
     }
   }
 }
@@ -188,7 +188,7 @@ struct WayMenu<Way: Hashable>: View {
   let choose: (Way) -> Void
 
   var body: some View {
-    Menu {
+    HouseMenu {
       Picker(
         heading,
         selection: Binding {
@@ -204,8 +204,7 @@ struct WayMenu<Way: Hashable>: View {
     } label: {
       Text(name).font(.system(size: Look.textMd, weight: .semibold))
     }
-    .menuStyle(.button)
-    .buttonStyle(.borderless)
+    .menuKind(.quiet)
     .fixedSize()
     .accessibilityLabel("\(heading) \(name)")
   }

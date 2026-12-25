@@ -37,7 +37,7 @@ struct FormStudentWork: View {
               model.did(.workKind, kind.id.rawValue)
             }
           ) { Label(kind.name, systemImage: Self.symbols[kind.id] ?? "doc") }
-          .toggleStyle(.checkbox)
+          .toggleStyle(.houseTick)
           .disabled(!kind.canChange)
           .onHover { lit = $0 ? kind.id : lit == kind.id ? nil : lit }
         }
@@ -56,7 +56,7 @@ struct FormStudentWork: View {
     -> some View
   {
     LabeledContent(question) {
-      Picker(
+      Segments(
         question,
         selection: Binding {
           isOn
@@ -67,7 +67,7 @@ struct FormStudentWork: View {
         Text(names.0).tag(false)
         Text(names.1).tag(true)
       }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
     }
   }
 

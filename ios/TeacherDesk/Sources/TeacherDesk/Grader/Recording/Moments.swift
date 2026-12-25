@@ -73,7 +73,7 @@ struct Transport: View {
         .background(isMain ? Look.activeFill : Look.controlFill, in: .circle)
         .contentShape(.circle)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(name)
     .accessibilityLabel(name)
   }
@@ -110,7 +110,7 @@ private struct CriterionPick: View {
             .background(place == lit ? Look.activeFill : .clear, in: .rect(cornerRadius: 6))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .onHover { if $0 { lit = place } }
       }
     }
@@ -182,7 +182,7 @@ private struct MomentRow: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
       Button(moment.time) { listening.go(to: moment.at, plays: true) }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
         .monospacedDigit()
         .disabled(shown.card == nil)
         .accessibilityLabel("Play from \(moment.time)")
@@ -212,7 +212,7 @@ private struct MomentRow: View {
       if !shown.isFirst {
         Button("Delete the comment at \(moment.time)", systemImage: "trash") { listening.remove(moment.id) }
           .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
+          .buttonStyle(.quiet)
           .help(Labels.delete)
       }
     }
@@ -237,7 +237,7 @@ private struct AddAtTime: View {
         Text(Labels.at)
         TextField(Labels.at, text: $at).frame(width: 64).focused($isTyping).onSubmit(add)
         if !grader.shown.cards.isEmpty {
-          Picker(Labels.criterion, selection: $row) {
+          HousePicker(Labels.criterion, selection: $row) {
             Text(Labels.noCriterion).tag(Door.RowId?.none)
             ForEach(grader.shown.cards, id: \.rowId) { Text($0.name).tag(Optional($0.rowId)) }
           }
@@ -248,7 +248,7 @@ private struct AddAtTime: View {
           .onChange(of: text) { was, now in text = now.fitted(in: Int(shown.longest), over: was) }
         Button(Labels.add, action: add).disabled(shown.isFull)
       }
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       if isRefused { Text(Labels.timeRefused).foregroundStyle(Look.danger).spoken(Labels.timeRefused) }
     }
     .font(.system(size: Look.textSm))

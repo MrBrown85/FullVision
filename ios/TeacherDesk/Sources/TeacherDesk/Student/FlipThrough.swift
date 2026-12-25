@@ -141,7 +141,7 @@ struct FlipThrough: View {
     } label: {
       Image(systemName: sign).font(.system(size: Look.textXl)).frame(width: 36, height: 36).contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(to == nil)
     .opacity(to == nil ? 0.35 : 1)
     .help(name)
@@ -196,7 +196,7 @@ struct FlipThrough: View {
               }
               .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel("Page \(page + 1)")
           .accessibilityAddTraits(page == at.page ? .isSelected : [])
         }

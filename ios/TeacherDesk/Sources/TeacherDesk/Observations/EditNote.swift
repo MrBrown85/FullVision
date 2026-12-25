@@ -98,7 +98,7 @@ struct EditNote: View {
   @Bindable var edit: NoteEdit
   let acts: NoteActs
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   private var card: Rules.NoteCard { edit.open.card }
 
@@ -149,7 +149,7 @@ struct EditNote: View {
     .accessibilityLabel("\(Labels.editFor) \(card.name)")
     .task(id: desk.version) { await edit.read() }
     .onChange(of: edit.isDone) { if edit.isDone { dismiss() } }
-    .sheet(item: $edit.following) { one in FollowUpBox(one: one) { acts.saved(one, $0) } }
+    .box(item: $edit.following) { one in FollowUpBox(one: one) { acts.saved(one, $0) } }
     .modifier(AsksToDelete(acts: acts, isInWindow: true))
   }
 
@@ -173,7 +173,7 @@ struct EditNote: View {
       Button(Labels.delete, systemImage: "trash", role: .destructive) {
         acts.remove(edit.copy, followUps: card.followUps.list.count)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.danger)
       Text(Labels.editKeys).font(.system(size: Look.textXs)).foregroundStyle(Look.text3)
         .padding(.leading, Look.space2)
@@ -194,7 +194,7 @@ struct ShowWords: View {
   var body: some View {
     let does = isCovered ? Shared.show : Shared.hide
     Button(does, action: press)
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .font(.system(size: Look.textSm, weight: .semibold))
       .foregroundStyle(Look.link)
       .accessibilityLabel("\(does) Note About \(name)")

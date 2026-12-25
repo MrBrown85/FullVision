@@ -16,7 +16,7 @@ struct FormScoring: View {
   var body: some View {
     Section(Labels.scoring) {
       VStack(alignment: .leading, spacing: Look.space2) {
-        Picker(
+        Segments(
           Labels.scoring,
           selection: Binding {
             scoring.way
@@ -24,7 +24,6 @@ struct FormScoring: View {
             model.score(by: $0)
           }
         ) { ForEach(scoring.ways) { Text($0.name).tag($0.id.rawValue) } }
-        .pickerStyle(.segmented)
         .labelsHidden()
         FormNote(hint: scoring.isAsLast ? Labels.asLast : "")
         FormNote(hint: scoring.about)
@@ -42,7 +41,9 @@ struct FormScoring: View {
               model.shown.showsFactored
             } set: {
               model.did(.showsFactored, $0)
-            })
+            }
+          )
+          .toggleStyle(.houseSwitch)
           FormNote(hint: model.shown.factoredHint)
         }
       }
@@ -51,24 +52,21 @@ struct FormScoring: View {
 
   private var factorRow: some View {
     LabeledContent(Labels.factor) {
-      HStack(spacing: Look.space1) {
+      HouseStepper(name: Labels.factor) {
+        isInFactor = false
+        model.did(.factorStep, "1")
+      } less: {
+        isInFactor = false
+        model.did(.factorStep, "-1")
+      } middle: {
         TextField(Labels.factor, text: $factor)
           .labelsHidden()
-          .multilineTextAlignment(.trailing)
-          .frame(width: 56)
+          .frame(width: 48)
           .focused($isInFactor)
           .onChange(of: factor) { if factor != scoring.factor { model.did(.factor, factor) } }
           .onChange(of: scoring.factor, initial: true) { if !isInFactor { factor = scoring.factor } }
           .onChange(of: isInFactor) { _, now in if !now { model.did(.factorLeft) } }
           .onChange(of: model.shown.scoring) { if !isInFactor { factor = scoring.factor } }
-        Stepper(Labels.factor) {
-          isInFactor = false
-          model.did(.factorStep, "1")
-        } onDecrement: {
-          isInFactor = false
-          model.did(.factorStep, "-1")
-        }
-        .labelsHidden()
       }
     }
     .help(scoring.factorTip)
@@ -78,7 +76,7 @@ struct FormScoring: View {
     VStack(alignment: .leading, spacing: Look.space1) {
       HStack(spacing: Look.space3) {
         FormText(label: Labels.maxPoints, saved: scoring.points) { model.did(.points, $0) }.frame(maxWidth: 240)
-        Picker(
+        Segments(
           Labels.commonPoints,
           selection: Binding {
             scoring.common
@@ -86,7 +84,6 @@ struct FormScoring: View {
             model.did(.points, $0)
           }
         ) { ForEach(Self.common, id: \.self) { Text($0).tag($0) } }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
       }
@@ -188,7 +185,7 @@ private struct FormRubric: View {
           }
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .disabled(start.isOff)
         .accessibilityAddTraits(isOpen ? .isSelected : [])
       }
@@ -215,7 +212,7 @@ private struct FormRubric: View {
     HStack(spacing: Look.space1) {
       Text("\(Labels.lastUsed) \(Text(last.name).bold())").foregroundStyle(Look.text2)
       Button(Labels.useAgain) { model.use(Door.RubricId(rawValue: last.id)) }
-        .buttonStyle(.plain).foregroundStyle(Look.link)
+        .buttonStyle(.bare).foregroundStyle(Look.link)
     }
     .font(.callout)
   }

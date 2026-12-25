@@ -7,7 +7,7 @@ private typealias Labels = Rules.ReportingLabels
 private struct DoneSheet<Inside: View>: View {
   let title: String
   @ViewBuilder let inside: Inside
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -120,7 +120,7 @@ struct ReviewSheet: View {
   @State private var isEnded = false
   /// The suggestion whose Keep has the keyboard, or "done".
   @FocusState private var on: String?
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
@@ -142,7 +142,7 @@ struct ReviewSheet: View {
           Text(shown.tally).foregroundStyle(Look.text2)
           Spacer()
           Button(Labels.later) { end(isDone: false) }.help(Labels.laterTip)
-          Button(Labels.done) { end(isDone: true) }.buttonStyle(.borderedProminent).help(Labels.doneTip)
+          Button(Labels.done) { end(isDone: true) }.buttonStyle(.main).help(Labels.doneTip)
             .focused($on, equals: "done")
         }
       }
@@ -169,7 +169,7 @@ struct ReviewSheet: View {
         Text(one.offered).foregroundStyle(Look.text2)
         Spacer()
         Button(Labels.skip) { answer(one.key, isKept: false) }
-        Button(Labels.keep) { answer(one.key, isKept: true) }.buttonStyle(.borderedProminent)
+        Button(Labels.keep) { answer(one.key, isKept: true) }.buttonStyle(.main)
           .focused($on, equals: one.key)
       }
     }

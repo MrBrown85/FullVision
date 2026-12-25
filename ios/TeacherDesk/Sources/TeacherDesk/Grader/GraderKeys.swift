@@ -141,7 +141,7 @@ struct GraderKeys: NSViewRepresentable {
           grader.countsTwice = hit is NSText || hit is NSTextField
         }
         // Settings keeps its own double clicks.
-        let isHere = on === window || on.sheetParent === window
+        let isHere = on === window || (on as? BoxWindow)?.page === window || on.sheetParent === window
         isSecond = !isFirst && (isHere ? !grader.countsTwice : on !== firstClicked)
       }
       return isSecond

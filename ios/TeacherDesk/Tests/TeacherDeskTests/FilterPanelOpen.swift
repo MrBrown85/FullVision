@@ -19,15 +19,19 @@ struct FilterPanelOpen {
 
   /// Clear Filters, which SwiftUI draws: found by the ring it would have with the keyboard on it.
   var clear: NSRect? {
-    func rings(_ view: NSView) -> [NSView] {
-      ("\(type(of: view))" == "_FocusRingView" ? [view] : []) + view.subviews.flatMap(rings)
-    }
-    return window.contentView.flatMap { rings($0).first }.map { $0.convert($0.bounds, to: nil) }
+    let inList = Set(list.map(rings) ?? [])
+    return window.contentView.flatMap { rings($0).first { !inList.contains($0) } }
+      .map { $0.convert($0.bounds, to: nil) }
   }
 
   /// The checkbox on a line, once the line is in view: SwiftUI fills in no others.
-  private func box(_ line: Int) -> NSButton? {
-    all(NSButton.self, in: list?.view(atColumn: 0, row: line, makeIfNecessary: false)).first
+  private func box(_ line: Int) -> NSView? {
+    list?.view(atColumn: 0, row: line, makeIfNecessary: false).flatMap { rings($0).first }
+  }
+
+  /// Each thing SwiftUI draws to be pressed has a ring round it, for the keyboard.
+  private func rings(_ view: NSView) -> [NSView] {
+    ("\(type(of: view))" == "_FocusRingView" ? [view] : []) + view.subviews.flatMap(rings)
   }
 
   func press(_ line: Int) async throws {

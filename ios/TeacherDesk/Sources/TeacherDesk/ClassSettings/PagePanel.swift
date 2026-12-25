@@ -63,7 +63,7 @@ struct PagePanelView: View {
     part("What \(student.firstName) Sees") {
       if model.now?.switches.extras != nil { grade(student) }
       Text("Student Page")
-      Picker(
+      Segments(
         "Student Page",
         selection: Binding {
           student.isPaused
@@ -74,7 +74,6 @@ struct PagePanelView: View {
         Text(Labels.open).tag(false)
         Text(Labels.paused).tag(true)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       Hint(panel.page)
     }
@@ -82,7 +81,7 @@ struct PagePanelView: View {
 
   @ViewBuilder private func grade(_ student: Door.PageStudent) -> some View {
     Text(Labels.overallGrade)
-    Picker(
+    HousePicker(
       Labels.overallGrade,
       selection: Binding {
         student.grade
@@ -104,7 +103,7 @@ struct PagePanelView: View {
 struct ShowCards: View {
   let faces: [Rules.CardFaceNow]
   @State private var at = 0
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(spacing: Look.space4) {

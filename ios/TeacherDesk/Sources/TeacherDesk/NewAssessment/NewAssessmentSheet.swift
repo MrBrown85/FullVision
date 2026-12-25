@@ -8,7 +8,7 @@ private typealias Labels = Rules.NewAssessmentLabels
 struct NewAssessmentSheet: View {
   @Bindable var model: NewAssessmentModel
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   static let classes = "classes"
 
@@ -44,13 +44,13 @@ struct NewAssessmentSheet: View {
     .task { await model.look() }
     .task(id: desk.version) { model.settle() }
     .onChange(of: model.isDone) { dismiss() }
-    .alert(shown.discardTitle, isPresented: $model.isAskingDiscard) {
+    .asks(shown.discardTitle, isPresented: $model.isAskingDiscard) {
       Button(Labels.discard, role: .destructive) { model.discard() }
       Button(Labels.keepEditing, role: .cancel) {}
     } message: {
       Text(shown.discardWords)
     }
-    .sheet(item: $model.window) { window in FormWindow(window: window, model: model) }
+    .box(item: $model.window) { window in FormWindow(window: window, model: model) }
     .talks(model.talking)
     .spoken(shown.gone.isEmpty ? nil : shown.gone)
     .spoken(shown.stopWords.isEmpty ? nil : shown.stopWords)
@@ -104,12 +104,12 @@ struct NewAssessmentSheet: View {
   @ViewBuilder private var newWays: some View {
     Button(Labels.asDraft) { model.save(.draft) }.help(Labels.draftTip)
     Button(Labels.another) { model.save(.another) }.keyboardShortcut(.return, modifiers: [.command, .shift])
-    Button(Labels.create) { model.save(.create) }.buttonStyle(.borderedProminent).keyboardShortcut(.return)
+    Button(Labels.create) { model.save(.create) }.buttonStyle(.main).keyboardShortcut(.return)
   }
 
   @ViewBuilder private func editWays(_ shown: Rules.FormShown) -> some View {
     if shown.isDraft { Button(Labels.assign) { model.save(.assign) } }
-    Button(Labels.save) { model.save(.save) }.buttonStyle(.borderedProminent).keyboardShortcut(.return)
+    Button(Labels.save) { model.save(.save) }.buttonStyle(.main).keyboardShortcut(.return)
   }
 }
 

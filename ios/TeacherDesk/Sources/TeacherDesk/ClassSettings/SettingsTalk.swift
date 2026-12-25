@@ -65,7 +65,7 @@ struct SettingsTalks: ViewModifier {
       if !$0 { talk.asked = nil }
     }
     content
-      .alert(talk.asked?.asks.title ?? "", isPresented: isAsking, presenting: talk.asked) { asked in
+      .asks(talk.asked?.asks.title ?? "", isPresented: isAsking, presenting: talk.asked) { asked in
         Button(asked.asks.yes, role: asked.isDanger ? .destructive : nil) { Task { await asked.yes() } }
         if let no = asked.no { Button(no, role: .cancel) { asked.said?() } }
       } message: {

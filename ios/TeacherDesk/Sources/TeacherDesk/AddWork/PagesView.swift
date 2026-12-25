@@ -7,7 +7,7 @@ private typealias Labels = Rules.AddWorkLabels
 struct PagesView: View {
   let viewed: AddWorkModel.Viewed
   let model: AddWorkModel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var at: Int
   @FocusState private var isIn: Bool
 
@@ -70,7 +70,7 @@ struct TakeOff: View {
     } label: {
       Image(systemName: "xmark").imageScale(.small).frame(width: 18, height: 22).contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .foregroundStyle(Look.text2)
     .help(Labels.takeOff)
     .accessibilityLabel("\(Labels.takeOff): \(name)")
@@ -92,7 +92,7 @@ struct SeeFile: View {
         .clipShape(.rect(cornerRadius: Look.radiusXs))
         .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.seeFull)
     .accessibilityLabel("\(Labels.seeFull): \(name)")
   }

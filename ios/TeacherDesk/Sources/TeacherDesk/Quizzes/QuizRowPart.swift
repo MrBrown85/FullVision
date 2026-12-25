@@ -45,7 +45,7 @@ struct QuizRowPart: View {
     .onDisappear { model.desk.besideQuiz.lit.subtract(students) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(row.words)
-    .sheet(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
+    .box(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
   }
 
   /// Who gave it, in the class list too while it is pointed at.
@@ -86,7 +86,7 @@ struct QuizRowPart: View {
       .frame(minWidth: 40, minHeight: 34, alignment: .trailing)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help((row.names + [row.allNames].filter { !$0.isEmpty }).joined(separator: "\n"))
     .accessibilityLabel(row.countSpoken)
     .accessibilityAddTraits(isOpen ? .isSelected : [])
@@ -141,7 +141,7 @@ struct QuizName: View {
 
   var body: some View {
     Button(name) { model.open(student) }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.link)
       .pointerStyle(.link)
       .fixedSize()
@@ -252,7 +252,7 @@ private struct QuizObserve: View {
   let place: Door.RowAt
   let model: QuizModel
   @State private var text: String
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   init(row: Rules.QuizRowShown, place: Door.RowAt, model: QuizModel) {
     (self.row, self.place, self.model) = (row, place, model)
@@ -266,7 +266,7 @@ private struct QuizObserve: View {
       VStack(alignment: .leading, spacing: Look.space1) {
         Text(Labels.observation).font(.system(size: Look.textSm, weight: .medium))
         TextField(Labels.observation, text: $text, axis: .vertical)
-          .labelsHidden().lineLimit(3...8).textFieldStyle(.roundedBorder)
+          .labelsHidden().lineLimit(3...8).textFieldStyle(.house)
       }
       HStack(spacing: Look.space2) {
         Spacer(minLength: 0)
@@ -275,7 +275,7 @@ private struct QuizObserve: View {
           model.act { [place, text] in try await $0.quizObserved(place, text: text) }
           dismiss()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .keyboardShortcut(.return)
         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       }

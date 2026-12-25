@@ -92,7 +92,7 @@ struct WorkCardPart: View {
           } label: {
             ChipPart(chip: chip)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel(chip.spoken)
           .accessibilityAddTraits(model.page?.asked.categories.contains(id) == true ? .isSelected : [])
         } else {
@@ -101,7 +101,7 @@ struct WorkCardPart: View {
       }
       ForEach(card.copies, id: \.classId) { copy in
         Button("⇄ \(Labels.alsoIn) \(copy.shortName)") { model.open(copy) }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .font(.system(size: Look.textXs, weight: .semibold))
           .foregroundStyle(Look.link)
           .frame(minHeight: 20)
@@ -133,20 +133,21 @@ struct WorkCardPart: View {
       if !card.asking.isEmpty, !card.isDraft { Button(card.asking) { model.over = .asking(card.id) } }
       if card.isDraft {
         Button(Labels.assign) { model.choose("assign", on: card) }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .accessibilityLabel("\(Labels.assign) \(card.title)")
       }
-      Menu {
+      HouseMenu {
         CardMenu(card: card, groups: leads?.menu ?? [], model: model)
       } label: {
         Image(systemName: "ellipsis")
       }
-      .menuStyle(.button)
+      .redLines((leads?.menu ?? []).joined().filter(\.isDanger).map(\.name))
+      .menuKind(.more)
       .menuIndicator(.hidden)
       .fixedSize()
       .accessibilityLabel("More for \(card.title)")
     }
-    .buttonStyle(.bordered)
+    .buttonStyle(.outline)
     .controlSize(.small)
     .fixedSize()
     .focused($isInActions)

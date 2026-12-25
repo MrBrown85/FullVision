@@ -68,7 +68,7 @@ struct FormCompetencies: View {
         .frame(height: 24)
         .background(Look.activeLight, in: .rect(cornerRadius: Look.radiusSm))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .help(one.tip)
       .accessibilityLabel("\(Shared.remove) \(one.name)")
     }
@@ -87,7 +87,7 @@ private struct ChooseCompetencies: View {
   let model: NewAssessmentModel
   @State var chosen: [Door.CompetencyId]
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var search = ""
   @State private var shown: Rules.FormChoosing?
   @State private var pointed: Rules.ChoosingOne?
@@ -116,7 +116,7 @@ private struct ChooseCompetencies: View {
           model.did(.competencies, chosen.map(\.rawValue).joined(separator: ","))
           dismiss()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .keyboardShortcut(.return)
       }
       .padding(Look.space4)
@@ -134,7 +134,7 @@ private struct ChooseCompetencies: View {
       Text(Labels.chooseCompetencies).font(.system(size: Look.textLg, weight: .bold)).accessibilityAddTraits(.isHeader)
       Text(shown?.count ?? "").foregroundStyle(Look.text2)
       Spacer(minLength: 0)
-      Picker(
+      Segments(
         Labels.choosingView,
         selection: Binding {
           shown?.view ?? .list
@@ -145,9 +145,9 @@ private struct ChooseCompetencies: View {
         Text(Labels.asList).tag(Door.ChoosingView.list)
         Text(Labels.asCodes).tag(Door.ChoosingView.codes)
       }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
       TextField(Labels.findCompetency, text: $search, prompt: Text(Labels.findExample))
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .labelsHidden()
         .frame(width: 220)
         .focused($isSearching)
@@ -186,7 +186,7 @@ private struct ChooseCompetencies: View {
         ForEach(folder.ones, content: line)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func line(_ one: Rules.ChoosingOne) -> some View {
@@ -237,7 +237,7 @@ private struct ChooseCompetencies: View {
 private struct PastWork: View {
   let model: NewAssessmentModel
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var search = ""
   @State private var shown: Rules.FormPast?
   @State private var at = 0
@@ -258,7 +258,7 @@ private struct PastWork: View {
       Text(Labels.startPast).font(.system(size: Look.textLg, weight: .bold)).accessibilityAddTraits(.isHeader)
       TextField(Labels.findPast, text: $search, prompt: Text(Labels.findPast))
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .focused($isIn)
         .onKeyPress(.downArrow) { step(1) }
         .onKeyPress(.upArrow) { step(-1) }
@@ -305,7 +305,7 @@ private struct PastWork: View {
             .background(first + offset == at ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .id(first + offset)
         }
       }
@@ -333,7 +333,7 @@ private struct PastWork: View {
 private struct EditWording: View {
   let model: NewAssessmentModel
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var written: [Rules.FormWording] = []
 
   var body: some View {
@@ -353,7 +353,7 @@ private struct EditWording: View {
                   )
                   .labelsHidden()
                   .lineLimit(2...6)
-                  .textFieldStyle(.roundedBorder)
+                  .textFieldStyle(.house)
                 }
               }
             }
@@ -371,7 +371,7 @@ private struct EditWording: View {
           }
           dismiss()
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .keyboardShortcut(.return)
       }
     }

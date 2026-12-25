@@ -178,7 +178,7 @@ private struct PiecePart: View {
         Button(isTurning ? "Turning page \(no)" : "Turn page \(no)", systemImage: "rotate.right") {
           model.split(.turn, sheet.no)
         }
-        .labelStyle(.iconOnly).buttonStyle(.borderless).help(Labels.turn).disabled(isTurning)
+        .labelStyle(.iconOnly).buttonStyle(.quiet).help(Labels.turn).disabled(isTurning)
         .modifier(stop("turn\(no)") { if !isTurning { model.split(.turn, sheet.no) } })
         PageMenu(no: sheet.no, piece: piece, isTurning: split.isTurningEvery, model: model) { see(sheet.no) }
       }
@@ -275,7 +275,7 @@ private struct SheetOut: View {
         Text(Labels.blankOut).font(.system(size: Look.text2xs)).foregroundStyle(Look.text2)
       }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.keepPage)
     .accessibilityLabel("Page \(Int(no)), blank, left out. Keep it.")
   }
@@ -291,7 +291,7 @@ private struct PageMenu: View {
   @State private var moves: [Rules.PieceMove] = []
 
   var body: some View {
-    Menu {
+    HouseMenu {
       Button(Labels.seeFull, action: see)
       if !isTurning {
         ForEach(moves, id: \.at) { move in Button(move.name) { model.split(.move, no, to: move.at) } }
@@ -299,7 +299,7 @@ private struct PageMenu: View {
     } label: {
       Image(systemName: "ellipsis")
     }
-    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+    .menuKind(.quiet).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("Page \(Int(no)): See Full Size or Move")
     .task(id: model.shown?.scan?.split?.page) {
       moves = (try? await model.desk.door.rules.movesOff(piece.at)) ?? []

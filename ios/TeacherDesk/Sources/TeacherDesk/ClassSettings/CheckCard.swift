@@ -16,7 +16,7 @@ struct CheckCard: View {
 
   @ViewBuilder private func grade(_ check: Rules.CheckNow) -> some View {
     Hint(Labels.aboutCheck)
-    Picker(
+    HousePicker(
       Labels.student,
       selection: Binding {
         check.chosen

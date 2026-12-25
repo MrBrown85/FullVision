@@ -107,7 +107,7 @@ private struct QuizChoicesEdit: View {
         Image(systemName: symbol(choice.isRight)).foregroundStyle(choice.isRight ? Look.mark3 : Look.text3)
           .imageScale(.large)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityLabel("Right answer: \(choice.text.isEmpty ? "Choice \(letter)" : choice.text)")
       .accessibilityAddTraits(choice.isRight ? .isSelected : [])
       Text(letter).foregroundStyle(Look.text2).frame(width: 14)
@@ -351,6 +351,6 @@ private struct QuizOrderEdit: View {
   }
 
   private func mover(_ symbol: String, _ label: String, isOff: Bool, press: @escaping () -> Void) -> some View {
-    Button(label, systemImage: symbol, action: press).labelStyle(.iconOnly).buttonStyle(.borderless).disabled(isOff)
+    Button(label, systemImage: symbol, action: press).labelStyle(.iconOnly).buttonStyle(.quiet).disabled(isOff)
   }
 }

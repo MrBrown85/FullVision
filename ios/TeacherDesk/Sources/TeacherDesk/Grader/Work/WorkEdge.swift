@@ -7,7 +7,7 @@ import TeacherKit
 @MainActor @Observable
 final class WorkEdge {
   /// Glides to its other size or place, as on the web.
-  static let glide = Look.easeOut(0.18)
+  static let glide = Look.motionEase(0.18)
 
   private(set) var laid: Rules.EdgeLaid?
   /// Where a drag has it.

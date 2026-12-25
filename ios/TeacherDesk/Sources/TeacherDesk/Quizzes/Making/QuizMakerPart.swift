@@ -56,11 +56,13 @@ struct QuizMakerPart: View {
         systemImage: shown.preview == nil ? "eye" : "arrow.uturn.backward"
       ) { maker.list(.preview) }
       if shown.mayTakeOff {
-        Menu {
+        HouseMenu {
           Button(Labels.removeQuiz, role: .destructive) { maker.takeOff() }
         } label: {
           Image(systemName: "ellipsis")
         }
+        .redLines(Labels.removeQuiz)
+        .menuKind(.more)
         .menuIndicator(.hidden).fixedSize().accessibilityLabel("More for this quiz")
       }
     }
@@ -106,7 +108,7 @@ struct QuizMadeList: View {
       if !shown.undo.isEmpty { QuizDone(words: shown.undo) { maker.list(.undo) }.spoken(shown.undo) }
       add
     }
-    .animation(isStill ? nil : .easeInOut(duration: 0.22), value: shown.rows.map(\.key))
+    .animation(isStill ? nil : Look.motionEase(0.22), value: shown.rows.map(\.key))
   }
 
   private func line(_ row: Rules.MakerRow) -> some View {
@@ -130,7 +132,7 @@ struct QuizMadeList: View {
         .frame(minHeight: 36)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .lands(maker.asks(.row(row.key))) { maker.list(.open, row.key) }
       QuizRowMenu(row: row, maker: maker)
     }
@@ -171,7 +173,7 @@ struct QuizRowMenu: View {
   let maker: QuizMaker
 
   var body: some View {
-    Menu {
+    HouseMenu {
       if row.isPassage {
         Button(Labels.moveUp) { maker.list(.passageUp, row.key) }.disabled(!row.canUp)
         Button(Labels.moveDown) { maker.list(.passageDown, row.key) }.disabled(!row.canDown)
@@ -185,7 +187,8 @@ struct QuizRowMenu: View {
     } label: {
       Image(systemName: "ellipsis").frame(width: 24, height: 24)
     }
-    .menuStyle(.borderlessButton)
+    .redLines(Labels.removePassage, Shared.remove)
+    .menuKind(.quiet)
     .menuIndicator(.hidden)
     .fixedSize()
     .accessibilityLabel(row.isPassage ? "More for Passage: \(row.words)" : "More for Question \(Int(row.number))")
@@ -228,7 +231,7 @@ private struct QuizPassageEditor: View {
             }
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
         }
         QuizAdd(words: Labels.addUnder) { maker.list(.addUnder, passage.id) }.disabled(!passage.canAdd)
       }
@@ -270,7 +273,7 @@ struct QuizField<Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       if !label.isEmpty { Text(label).font(.system(size: Look.textSm, weight: .medium)).accessibilityHidden(true) }
-      content.labelsHidden().textFieldStyle(.roundedBorder)
+      content.labelsHidden().textFieldStyle(.house)
         .environment(\.stopHere, !problem.isEmpty && stop?.words == problem ? stop : nil)
       FormNote(problem: problem)
     }
@@ -284,7 +287,7 @@ struct QuizAdd: View {
   let press: () -> Void
 
   var body: some View {
-    Button("+ \(words)", action: press).buttonStyle(.plain).foregroundStyle(Look.link).fontWeight(.medium)
+    Button("+ \(words)", action: press).buttonStyle(.bare).foregroundStyle(Look.link).fontWeight(.medium)
       .pointerStyle(.link)
   }
 }
@@ -296,7 +299,7 @@ struct QuizTakeAway: View {
   let press: () -> Void
 
   var body: some View {
-    Button(label, systemImage: "xmark", action: press).labelStyle(.iconOnly).buttonStyle(.borderless).disabled(isOff)
+    Button(label, systemImage: "xmark", action: press).labelStyle(.iconOnly).buttonStyle(.quiet).disabled(isOff)
       .help(label)
   }
 }
@@ -312,7 +315,7 @@ struct QuizChoose: View {
   var body: some View {
     HStack(spacing: Look.space3) {
       if !isAlone { Text(label) }
-      Picker(
+      Segments(
         label,
         selection: Binding {
           chosen
@@ -320,7 +323,6 @@ struct QuizChoose: View {
           choose($0)
         }
       ) { ForEach(choices, id: \.id) { Text($0.name).tag($0.id) } }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }
@@ -340,7 +342,7 @@ struct QuizSwitch: View {
         set($0)
       }
     ) { Text(label).frame(maxWidth: .infinity, alignment: .leading) }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
   }
 }

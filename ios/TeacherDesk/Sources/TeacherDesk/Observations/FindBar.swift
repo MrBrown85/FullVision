@@ -30,7 +30,7 @@ struct FindBar: View {
 
   private var search: some View {
     TextField(Labels.search, text: Bindable(model).search)
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.search)
       .frame(width: 280)
       .focused($isSearching)
       .onExitCommand { model.search = "" }
@@ -43,7 +43,7 @@ struct FindBar: View {
           } label: {
             Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3).padding(.horizontal, 6)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(Labels.clearSearch)
           .accessibilityLabel(Labels.clearSearch)
         }
@@ -61,7 +61,7 @@ struct FindBar: View {
         .frame(minHeight: 24)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.filter)
     .accessibilityLabel(Labels.filter)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) { FindPanel(model: model) }
@@ -104,7 +104,7 @@ struct FindBar: View {
       .onHover { rest($0) }
       .onChange(of: isOnConcerns) { rest(isOnConcerns) }
     }
-    .toggleStyle(.button)
+    .toggleStyle(.housePress)
     .fixedSize()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.show)

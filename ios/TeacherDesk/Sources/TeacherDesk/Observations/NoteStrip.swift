@@ -32,21 +32,35 @@ struct NoteStrip: View {
     .onChange(of: note.turns) { text.window?.makeFirstResponder(text) }
     .spoken(note.problem)
     .spoken(note.toFlag.isEmpty ? nil : Labels.concernAdded)
-    .sheet(isPresented: Bindable(note).isEditingStarters) {
+    .box(isPresented: Bindable(note).isEditingStarters) {
       if let classId = desk.classId { StartersSheet(classId: classId) }
     }
-    .alert(Labels.saveAsStarter, isPresented: isMaking) {
-      TextField(
-        Labels.starter,
-        text: Binding {
-          starter?.text ?? ""
-        } set: {
-          starter?.text = $0
-        })
-      Button(Labels.saveStarter) { if let starter { note.keep(starter) } }
-      Button(Shared.cancel, role: .cancel) {}
-    } message: {
-      Text("\(Labels.leaveOutNames) \(Labels.savesStarter)")
+    .box(isPresented: isMaking) {
+      VStack(alignment: .leading, spacing: Look.space3) {
+        Text(Labels.saveAsStarter).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
+        Text("\(Labels.leaveOutNames) \(Labels.savesStarter)").foregroundStyle(Look.text2)
+          .fixedSize(horizontal: false, vertical: true)
+        TextField(
+          Labels.starter,
+          text: Binding {
+            starter?.text ?? ""
+          } set: {
+            starter?.text = $0
+          })
+        HStack(spacing: Look.space2) {
+          Spacer(minLength: 0)
+          Button(Shared.cancel) { starter = nil }.keyboardShortcut(.cancelAction)
+          Button(Labels.saveStarter) {
+            if let starter { note.keep(starter) }
+            starter = nil
+          }
+          .keyboardShortcut(.defaultAction)
+        }
+        .padding(.top, Look.space2)
+      }
+      .padding(.vertical, Look.space6)
+      .padding(.horizontal, 28)
+      .frame(width: 380)
     }
   }
 
@@ -153,7 +167,7 @@ struct TypeChips: View {
             choose($0 ? type.id : nil)
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .tint(colour(type.id))
       }
     }
@@ -203,7 +217,7 @@ private struct OffersShown: View {
           .background(isLit ? Look.activeFill : .clear, in: .rect(cornerRadius: 5))
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityAddTraits(isLit ? .isSelected : [])
       }
     }

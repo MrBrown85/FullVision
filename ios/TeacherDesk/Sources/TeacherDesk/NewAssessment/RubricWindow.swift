@@ -7,7 +7,7 @@ struct RubricWindowSheet: View {
   /// Saves what is in it. Answers whether it was saved.
   let save: () async -> Bool
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var shown: Rules.RubricWindow?
   @State private var asked: MenuQuestion?
   @State private var turn: Task<Void, Never>?
@@ -39,7 +39,7 @@ struct RubricWindowSheet: View {
     }
     .padding(Look.space5)
     .frame(width: 1100, height: 700)
-    .interactiveDismissDisabled()
+    .boxMustAnswer()
     .modifier(AsksFirst(asked: $asked))
     .task(id: desk.version) { shown = (try? await desk.door.rules.readRubricWindow()) ?? shown }
   }

@@ -45,7 +45,7 @@ struct GridCorner: View {
             Task { try? await model.desk.door.setNewestFirst(newest) }
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .help(Labels.newestFirstTip)
         if model.view == .competencies, sheet.hasRubrics { rubrics(sheet.rubrics) }
         Spacer(minLength: 0)
@@ -74,7 +74,7 @@ struct GridCorner: View {
   }
 
   private func rubrics(_ chosen: Door.RubricColumns) -> some View {
-    Picker(
+    HousePicker(
       Labels.rubricColumns,
       selection: Binding {
         chosen
@@ -108,7 +108,7 @@ struct GridCorner: View {
       .lineLimit(1)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(tip)
   }
 }

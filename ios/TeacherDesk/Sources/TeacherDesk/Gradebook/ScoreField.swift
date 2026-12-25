@@ -169,7 +169,7 @@ final class TipBubble: NSView {
     words = NSAttributedString(
       string: said.words,
       attributes: [
-        .font: NSFont.systemFont(ofSize: Look.textSm), .foregroundColor: Ink.colour(Look.surface),
+        .font: Typeface.drawn(Look.textSm), .foregroundColor: Ink.colour(Look.surface),
         .paragraphStyle: lines, .baselineOffset: 1,
       ])
     let room = NSSize(width: 260 - 2 * Look.space3, height: .greatestFiniteMagnitude)

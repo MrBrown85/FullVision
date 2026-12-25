@@ -152,13 +152,13 @@ extension GradebookPictures {
     try await until { grader.shown.show?.choices.first?.count == 2 && grader.shown.returning?.mark.isEmpty == false }
     try await page.settle()
     grader.give(.returnAll, on: grader.place)
-    try await until { sheet.attachedSheet?.isVisible == true }
-    let question = try #require(sheet.attachedSheet)
+    try await until { sheet.over?.isVisible == true }
+    let question = try #require(sheet.over)
     question.beKey()
     try await Task.sleep(for: .milliseconds(600))
     try take(question, over: sheet, "grader-question-\(name)")
     grader.asked = nil
-    try await until { sheet.attachedSheet == nil }
+    try await until { sheet.over == nil }
     for (line, file) in [(Rules.GraderLabels.toReturn, "show"), (Rules.GraderLabels.returnOne, "more")] {
       let button = try #require(page.menuButton(with: line))
       nonisolated(unsafe) let menu = try #require(button.menu)

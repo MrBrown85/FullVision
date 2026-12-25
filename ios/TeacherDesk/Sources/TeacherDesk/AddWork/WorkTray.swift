@@ -179,7 +179,7 @@ private struct FindStudent: View {
     VStack(alignment: .leading, spacing: Look.space1) {
       TextField(Labels.find, text: $typed, prompt: Text(Labels.typeName))
         .labelsHidden().accessibilityLabel(Labels.find)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .focused($isIn)
         .onSubmit(press)
         .onKeyPress(.space) {
@@ -202,7 +202,7 @@ private struct FindStudent: View {
                   .background(lit == index ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
                   .contentShape(.rect)
               }
-              .buttonStyle(.plain)
+              .buttonStyle(.bare)
               .accessibilityAddTraits(lit == index ? .isSelected : [])
               .id(index)
             }

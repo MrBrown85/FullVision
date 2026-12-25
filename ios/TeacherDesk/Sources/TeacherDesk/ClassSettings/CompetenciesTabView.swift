@@ -41,7 +41,7 @@ struct CompetenciesTabView: View {
     .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { chosen in
       if case .success(let file) = chosen { Task { await model.take(file) } }
     }
-    .sheet(item: $model.showing) { WhereAppear(model: model, competency: $0) }
+    .box(item: $model.showing) { WhereAppear(model: model, competency: $0) }
   }
   @State private var isMine = true
 
@@ -72,7 +72,7 @@ struct CompetenciesTabView: View {
           model.doing = .select
         }
       }
-      Menu(Labels.importExport) {
+      HouseMenu(Labels.importExport) {
         if hasAny {
           Button(Labels.exportCompetencies) {
             Task { if let file = await model.file() { await savePanel.save(file.name, Data(file.text.utf8)) } }
@@ -82,7 +82,7 @@ struct CompetenciesTabView: View {
       }
       .fixedSize()
       Button(Labels.addFolder) { model.addFolder() }
-      Button(Labels.addCompetency) { model.add() }.buttonStyle(.borderedProminent)
+      Button(Labels.addCompetency) { model.add() }.buttonStyle(.main)
     }
   }
 }
@@ -197,7 +197,7 @@ private struct FolderBox: View {
       } label: {
         Circle().fill(Look.colour(folder.colour)).frame(width: 14, height: 14)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityLabel("\(Labels.colour): \(folder.name)")
       SavedField(model: model, box: .folder(folder.id), name: Labels.folderName, saved: folder.name, focus: focus)
         .fontWeight(.semibold)
@@ -213,7 +213,7 @@ private struct FolderBox: View {
             model.press(CompetenciesModel.act(.folderCounts, folder: folder.id, isOne: $0))
           }
         )
-        .toggleStyle(.switch)
+        .toggleStyle(.houseSwitch)
         .controlSize(.mini)
         .accessibilityLabel("\(folder.name) \(Labels.countsAsOne)")
       }
@@ -221,7 +221,7 @@ private struct FolderBox: View {
         model.press(CompetenciesModel.act(.dropFolder, folder: folder.id))
       }
       .labelStyle(.iconOnly)
-      .buttonStyle(.borderless)
+      .buttonStyle(.quiet)
       .help(Labels.deleteFolder)
     }
   }
@@ -239,7 +239,7 @@ struct SavedField: View {
   var body: some View {
     TextField(name, text: model.boxes.binding(to: box, saved: saved), prompt: Text(prompt.isEmpty ? name : prompt))
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused(focus, equals: box)
       .onSubmit { model.boxes.leave(box) }
       .onExitCommand {
@@ -269,7 +269,7 @@ struct Swatches: View {
             .padding(3)
             .overlay { Circle().strokeBorder(isOn ? Look.text : .clear, lineWidth: 2) }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityLabel("\(Labels.colour) \(at + 1)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }

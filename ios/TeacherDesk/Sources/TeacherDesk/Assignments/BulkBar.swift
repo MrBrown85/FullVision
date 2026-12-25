@@ -28,7 +28,7 @@ struct BulkFilters: View {
     _ name: String, _ offers: [Rules.BulkOffer], _ path: WritableKeyPath<Rules.BulkWanted, String>
   ) -> some View {
     if !offers.isEmpty {
-      Picker(
+      HousePicker(
         name,
         selection: Binding {
           wanted[keyPath: path]
@@ -49,7 +49,7 @@ struct BulkFilters: View {
         model.set(path, $0)
       }
     )
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 }
 
@@ -62,11 +62,11 @@ struct BulkBar: View {
   var body: some View {
     Wrapping(across: Look.space2, down: Look.space2) {
       Text(table.selected).bold().spoken(table.selected)
-      if table.mayAssign { Button(Labels.assign) { model.press(isAssign: true) }.buttonStyle(.borderedProminent) }
+      if table.mayAssign { Button(Labels.assign) { model.press(isAssign: true) }.buttonStyle(.main) }
       set(Labels.setCategory, table.rowCategories, .category)
       set(Labels.setModule, table.rowModules, .module)
       if !table.lateChoices.isEmpty {
-        Menu(Labels.lateMenu) {
+        HouseMenu(Labels.lateMenu) {
           ForEach(table.lateChoices) { choice in
             Button(choice.name) {
               if choice.id == "until" { giving = .until } else { model.change(nil, .late, to: choice.id) }
@@ -75,7 +75,7 @@ struct BulkBar: View {
         }
         .fixedSize()
       }
-      Menu(Labels.datesMenu) {
+      HouseMenu(Labels.datesMenu) {
         Button(Labels.setDue) { giving = .due }
         Divider()
         ForEach(table.moves) { move in Button(move.name) { model.change(nil, .move, to: move.id) } }
@@ -94,7 +94,7 @@ struct BulkBar: View {
       }
       set(Labels.setFactor, table.factors, .factor)
       set(Labels.studentsSend, table.sends, .sends)
-      Button(Labels.clear) { model.clearTicks() }.buttonStyle(.plain).foregroundStyle(Look.link)
+      Button(Labels.clear) { model.clearTicks() }.buttonStyle(.bare).foregroundStyle(Look.link)
     }
     .padding(Look.space2)
     .background(Look.activeLight, in: .rect(cornerRadius: Look.radius))
@@ -104,7 +104,7 @@ struct BulkBar: View {
 
   @ViewBuilder private func set(_ name: String, _ offers: [Rules.BulkOffer], _ field: Rules.BulkBox) -> some View {
     if !offers.isEmpty {
-      Menu(name) {
+      HouseMenu(name) {
         ForEach(offers) { offer in Button(offer.name) { model.change(nil, field, to: offer.id) } }
       }
       .fixedSize()

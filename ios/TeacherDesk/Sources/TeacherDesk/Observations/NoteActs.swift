@@ -127,8 +127,8 @@ extension View {
   func noteWindows(_ acts: NoteActs) -> some View {
     @Bindable var acts = acts
     return
-      sheet(item: $acts.editing) { EditNote(edit: $0, acts: acts) }
-      .sheet(item: $acts.following) { one in FollowUpBox(one: one) { acts.saved(one, $0) } }
+      box(item: $acts.editing) { EditNote(edit: $0, acts: acts) }
+      .box(item: $acts.following) { one in FollowUpBox(one: one) { acts.saved(one, $0) } }
       .modifier(AsksToDelete(acts: acts, isInWindow: false))
   }
 }
@@ -144,7 +144,7 @@ struct AsksToDelete: ViewModifier {
     } set: {
       if !$0 { acts.asked = nil }
     }
-    content.alert(acts.asked?.words.title ?? "", isPresented: isAsking, presenting: acts.asked) { asked in
+    content.asks(acts.asked?.words.title ?? "", isPresented: isAsking, presenting: acts.asked) { asked in
       Button(Labels.delete, role: .destructive) { Task { await acts.delete(asked.copy) } }
       Button(Shared.cancel, role: .cancel) {}
     } message: {

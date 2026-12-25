@@ -25,6 +25,7 @@ public struct DeskWindow: View {
     .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
     .modifier(Showing())
+    .deskLook()
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
@@ -64,6 +65,7 @@ public struct StoreShut: View {
       Button("Quit") { NSApp.terminate(nil) }
     }
     .frame(minWidth: DeskWindow.narrowest, minHeight: 600)
+    .deskLook()
   }
 }
 
@@ -84,13 +86,13 @@ private struct AccountQuestions: ViewModifier {
       if !$0 { desk.leaving = nil }
     }
     content
-      .alert("Restore Account", isPresented: isRestoring, presenting: desk.restoring) { _ in
+      .asks("Restore Account", isPresented: isRestoring, presenting: desk.restoring) { _ in
         Button("Restore") { Task { await desk.answerRestore(true) } }
         Button("Continue Deletion", role: .destructive) { Task { await desk.answerRestore(false) } }
       } message: {
         Text("Your account is scheduled for deletion on \($0). Restore it now?")
       }
-      .alert(
+      .asks(
         desk.leaving?.isDemo == true ? "Unsent Changes" : "Unsaved Changes", isPresented: isLeaving,
         presenting: desk.leaving
       ) { leaving in
@@ -127,20 +129,20 @@ struct Frame: View {
     } detail: {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Look.bgSecondary)
+        .background(Look.bg)
         .disabled(desk.isWaiting)
         .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
     .overlay(alignment: .bottom) { MakingLine() }
     .overlay(alignment: .bottomTrailing) { UpdatedCard() }
-    .sheet(isPresented: Bindable(desk).isReporting) {
+    .box(isPresented: Bindable(desk).isReporting) {
       if desk.phase == .open { desk.reportTyped = "" }  // Closed by the teacher, not by the session ending.
     } content: {
       ReportSheet()
     }
     .modifier(NotesOverWindow())
-    .sheet(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).interactiveDismissDisabled() }
+    .box(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).boxMustAnswer() }
     .talks(desk.saved.talking)
     .overlay(alignment: .bottom) { SavedMessage() }
     .onGeometryChange(for: Bool.self) {
@@ -148,7 +150,7 @@ struct Frame: View {
     } action: {
       isNarrow = $0
     }
-    .alert("Reset Demo Data", isPresented: Bindable(desk).isAskingReset) {
+    .asks("Reset Demo Data", isPresented: Bindable(desk).isAskingReset) {
       Button("Reset", role: .destructive) { Task { await desk.resetDemo() } }
       Button("Cancel", role: .cancel) {}
     } message: {
@@ -222,7 +224,7 @@ private struct NoClasses: View {
       Text("Build a class from BC curriculum courses, then add students.")
     } actions: {
       Button("Create a Class") { desk.place = .classSettings(Door.ClassId(rawValue: ""), tab: ClassSettingsList.new) }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
       if !desk.isDemo {
         Text("Or look around a sample Science 8 class with 27 students. Nothing is saved to your account.")
         Button("Open Demo Mode…") { isAskingDemo = true }
@@ -230,7 +232,7 @@ private struct NoClasses: View {
       Link("Getting Started Guide", destination: Today.at("/help/create-a-class"))
     }
     .safeAreaInset(edge: .top, spacing: 0) { OfflineLine() }
-    .alert("Open Demo Mode", isPresented: $isAskingDemo) {
+    .asks("Open Demo Mode", isPresented: $isAskingDemo) {
       Button("Open Demo Mode") {
         Task {
           await desk.leave()

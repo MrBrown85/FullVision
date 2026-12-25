@@ -83,7 +83,7 @@ struct FolderPart<Card: View>: View {
   }
 
   private var more: some View {
-    Menu {
+    HouseMenu {
       if isMovable, place > 0 { Button(Labels.moveUp) { move(-1) } }
       if isMovable, place < count - 1 { Button(Labels.moveDown) { move(1) } }
       Button(Labels.deleteModule, systemImage: "trash", role: .destructive) {
@@ -92,8 +92,8 @@ struct FolderPart<Card: View>: View {
     } label: {
       Image(systemName: "ellipsis")
     }
-    .menuStyle(.button)
-    .buttonStyle(.borderless)
+    .redLines(Labels.deleteModule)
+    .menuKind(.quiet)
     .menuIndicator(.hidden)
     .fixedSize()
     .accessibilityLabel("More for \(folder.name)")
@@ -151,7 +151,7 @@ private struct ModuleColour: View {
     } label: {
       swatch(folder.colour, 16)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.changeColour)
     .accessibilityLabel(Labels.changeColour)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -165,7 +165,7 @@ private struct ModuleColour: View {
               if colour == folder.colour { Image(systemName: "checkmark").foregroundStyle(Look.onFill) }
             }
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel("Colour \(at + 1)")
         }
       }

@@ -97,7 +97,7 @@ private struct EditorLevel: View {
   }
 
   private var menu: some View {
-    Menu {
+    HouseMenu {
       if head.steps.isEmpty {
         Text("Counts as \(head.called). Add or rename a level to choose.")
       } else {
@@ -119,7 +119,7 @@ private struct EditorLevel: View {
     } label: {
       Image(systemName: "chevron.down")
     }
-    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+    .menuKind(.quiet).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("\(head.called) Options")
   }
 }
@@ -145,7 +145,7 @@ private struct EditorRowHead: View {
         type: { act(.row(.rowName, row.id, $0)) }
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .bold()
       .focused(focus, equals: .row(row.id))
       EditorTags(tags: row.tags, row: row.id.rawValue, isWindow: isWindow, act: act)
@@ -158,7 +158,7 @@ private struct EditorRowHead: View {
             act(.row(.each, row.id))
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .help(isWindow ? Labels.aboutEach : "")
         .accessibilityLabel("\(Labels.gradeEach): \(row.name)")
       }
@@ -172,7 +172,7 @@ private struct EditorRowHead: View {
         .popover(isPresented: $isSetting, arrowEdge: .bottom) { settings }
         if commenting != row.id.rawValue { Button(Labels.addComments) { commenting = row.id.rawValue } }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.link)
     }
     .padding(Look.space2)
@@ -201,13 +201,13 @@ private struct EditorRowHead: View {
   }
 
   private func line(_ name: String, press: @escaping () -> Void) -> some View {
-    Button(name, action: press).buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+    Button(name, action: press).buttonStyle(.bare).frame(maxWidth: .infinity, alignment: .leading)
   }
 
   private func number(_ name: String, _ value: String, type: @escaping (String) -> Void) -> some View {
     LabeledContent(name) {
       FormText(label: name, saved: value, type: type)
-        .labelsHidden().textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing).frame(width: 64)
+        .labelsHidden().textFieldStyle(.house).multilineTextAlignment(.trailing).frame(width: 64)
     }
   }
 }
@@ -227,7 +227,7 @@ private struct EditorCellPart: View {
         act(.row(.words, row.id, level: cell.key, $0))
       }
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused(focus, equals: .words(row.id, cell.key))
       if shown.isAdvanced {
         ForEach(cell.boxes) { box in
@@ -237,11 +237,11 @@ private struct EditorCellPart: View {
               act(.row(.box, row.id, "\(box.id.rawValue)|\($0)"))
             }
             .labelsHidden()
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.house)
           }
         }
         Button(Labels.addBox) { act(.row(.addBox, row.id, level: cell.key)) }
-          .buttonStyle(.plain).foregroundStyle(Look.link)
+          .buttonStyle(.bare).foregroundStyle(Look.link)
       }
       EditorComments(
         comments: cell.comments, isOpen: commenting == row.id.rawValue, hasRoom: row.hasRoom, label: Labels.giveComment
@@ -282,7 +282,7 @@ private struct EditorComments: View {
             )
             .focused($at, equals: at)
             .labelsHidden()
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.house)
             if at < comments.count { uses(comments[at]) }
           }
         }
@@ -296,7 +296,7 @@ private struct EditorComments: View {
             .padding(6)
             .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(comment.text)
         }
       }

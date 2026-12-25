@@ -29,8 +29,8 @@ struct AddObservationTests {
 
   /// The note, once its sheet is up and it has the keyboard.
   private func field(on window: NSWindow) async throws -> NoteText {
-    try await until { window.attachedSheet?.firstResponder is NoteText }
-    return try #require(window.attachedSheet?.firstResponder as? NoteText)
+    try await until { window.over?.firstResponder is NoteText }
+    return try #require(window.over?.firstResponder as? NoteText)
   }
 
   private func type(_ words: String, in text: NoteText) {
@@ -57,13 +57,13 @@ struct AddObservationTests {
     var text = try await field(on: window)
     type("Shoved a classmate !concern ", in: text)
     try await until { text.string == "Shoved a classmate " }
-    try page.press("\u{1B}", code: 53, in: window.attachedSheet)
-    try await until { window.attachedSheet == nil }
+    try page.press("\u{1B}", code: 53, in: window.over)
+    try await until { window.over == nil }
 
     grid.menus.cellChose(.observe, at)
     text = try await field(on: window)
     #expect(text.string == "Shoved a classmate ")
-    try page.press("\r", code: 36, in: window.attachedSheet)
+    try page.press("\r", code: 36, in: window.over)
     let (door, classId) = (page.desk.door, at.cell.classId)
     func saved() async throws -> [Door.Observation] {
       try await door.readObservationsOn(classId, assessmentId: Self.quiz).filter { $0.text == "Shoved a classmate" }
@@ -89,10 +89,10 @@ struct AddObservationTests {
     // ↓ and ↑ go round the list, and Return picks from it.
     try await Task.sleep(for: .milliseconds(300))
     for (key, code) in [("\u{F701}", UInt16(125)), ("\u{F700}", 126), ("\r", 36)] {
-      try page.press(key, code: code, in: window.attachedSheet)
+      try page.press(key, code: code, in: window.over)
     }
     try await until { text.string == "Helped set up " }
-    try page.press("\r", code: 36, shift: true, in: window.attachedSheet)
+    try page.press("\r", code: 36, shift: true, in: window.over)
     type("and stayed", in: text)
     await page.desk.quit()
     page.close()

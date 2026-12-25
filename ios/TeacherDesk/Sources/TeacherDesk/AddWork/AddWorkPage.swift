@@ -46,9 +46,9 @@ private struct AddWorkBody: View {
       if let scan = shown.scan { SplitScan(scan: scan, model: model) }
     }
     .talks(model.talking)
-    .sheet(item: $model.viewed) { PagesView(viewed: $0, model: model) }
+    .box(item: $model.viewed) { PagesView(viewed: $0, model: model) }
     .grades($model.grader) { grader in Task { await grader.finish() } }
-    .alert(
+    .asks(
       model.leaving?.title ?? "",
       isPresented: Binding {
         model.leaving != nil
@@ -166,9 +166,9 @@ private struct AddWorkHead: View {
       Spacer(minLength: Look.space2)
       if let done = page.done {
         ForEach(done.grade, id: \.classId) { grade in Button(grade.words) { model.grade(grade) } }
-        Button(Labels.done) { desk.backFromWork() }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+        Button(Labels.done) { desk.backFromWork() }.buttonStyle(.main).keyboardShortcut(.defaultAction)
       } else {
-        Picker(
+        Segments(
           Labels.layout,
           selection: Binding {
             shown.layout
@@ -179,11 +179,11 @@ private struct AddWorkHead: View {
           Text(Labels.column).tag(Rules.Layout.column)
           Text(Labels.grid).tag(Rules.Layout.grid)
         }
-        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        .labelsHidden().fixedSize()
         Button(Labels.cancel) { desk.backFromWork() }.disabled(shown.isRunning)
         if page.nobody == nil {
           Button(page.button.words) { model.add() }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.main)
             .disabled(page.button.isOff || shown.isRunning)
             .spoken(page.button.isOff ? page.button.words : nil)
         }
@@ -227,11 +227,11 @@ private struct TwoClassesStrip: View {
           model.act { [other] in try await $0.secondClassPressed(isOn ? other : nil) }
         }
       )
-      .toggleStyle(.switch).controlSize(.small)
+      .toggleStyle(.houseSwitch).controlSize(.small)
       .disabled(shown.isRunning || shown.isTwoReading)
       .fixedSize()
       if !two.isOn, two.others.count > 1 {
-        Picker(
+        HousePicker(
           Labels.otherClass,
           selection: Binding {
             other

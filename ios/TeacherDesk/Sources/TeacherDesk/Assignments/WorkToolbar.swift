@@ -45,7 +45,7 @@ struct WorkToolbar: View {
 
   private var searchBox: some View {
     TextField(Labels.search, text: $search)
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.search)
       .frame(width: 220)
       .focused($isSearching)
       .onExitCommand { search = "" }
@@ -57,7 +57,7 @@ struct WorkToolbar: View {
             isSearching = true
           }
           .labelStyle(.iconOnly)
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .foregroundStyle(Look.text3)
           .padding(.trailing, 6)
         }
@@ -89,7 +89,7 @@ struct WorkToolbar: View {
   }
 
   private var more: some View {
-    Menu {
+    HouseMenu {
       if view == .assess, page?.list.mayExpand == true {
         Button(Labels.expandAll, systemImage: "rectangle.expand.vertical") { model.expand(true) }
       }
@@ -103,6 +103,7 @@ struct WorkToolbar: View {
     } label: {
       Text(Image(systemName: "ellipsis"))
     }
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)
@@ -120,18 +121,23 @@ private struct MakeWork: View {
     if let list, list.mayMake {
       Group {
         if list.mayMakeQuiz || hasOthers {
-          Menu("+ \(Labels.makeAssessment)") {
-            if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
-            if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
-          } primaryAction: {
-            make()
+          HStack(spacing: 0) {
+            Button("+ \(Labels.makeAssessment)", action: make)
+            Look.onFill.opacity(0.35).frame(width: 1, height: Look.controlH)
+            HouseMenu {
+              if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
+              if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
+            } label: {
+              Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+            }
+            .menuKind(.main).menuIndicator(.hidden).accessibilityLabel(Labels.makeAssessment)
           }
-          .menuStyle(.button)
+          .background(Look.activeFill, in: .rect(cornerRadius: Look.radiusSm))
         } else {
           Button("+ \(Labels.makeAssessment)", action: make)
         }
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
       .fixedSize()
     }
   }
@@ -144,7 +150,7 @@ private struct SectionSwitch: View {
   @Environment(Desk.self) private var desk
 
   var body: some View {
-    Picker(
+    Segments(
       Labels.sections,
       selection: Binding {
         chosen
@@ -154,7 +160,6 @@ private struct SectionSwitch: View {
     ) {
       ForEach(sections) { Text($0.shortName).tag($0.id).help($0.name) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
@@ -172,14 +177,20 @@ private struct ViewSwitch: View {
     } set: { next in
       if next != view { Task { try? await desk.door.setAssignView(next) } }
     }
-    let choices = Picker(Labels.view, selection: chosen) {
+    let choices = Group {
       Text(Labels.assess).tag(Door.AssignView.assess)
       Text(Labels.calendar).tag(Door.AssignView.calendar)
       Text(Labels.bulkEdit).tag(Door.AssignView.bulk)
     }
+    Group {
+      if isNarrow {
+        HousePicker(Labels.view, selection: chosen) { choices }
+      } else {
+        Segments(Labels.view, selection: chosen) { choices }
+      }
+    }
     .labelsHidden()
     .fixedSize()
-    if isNarrow { choices.pickerStyle(.menu) } else { choices.pickerStyle(.segmented) }
   }
 }
 
@@ -206,7 +217,7 @@ private struct WorkShowControl: View {
             if let count = choice.count, count > 0 { badge(Int(count), isAmber: choice.id == .toReturn) }
           }
         }
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .help(choice.tip)
         .focused($focused, equals: choice.id)
         .onHover { over = $0 ? choice.id : over == choice.id ? nil : over }
@@ -249,7 +260,7 @@ private struct WorkFilter: View {
         .imageScale(.large)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.filter)
     .accessibilityLabel(Labels.filterLabel)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) { panel }
@@ -293,6 +304,6 @@ private struct WorkFilter: View {
         press()
       }, label: name
     )
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 }

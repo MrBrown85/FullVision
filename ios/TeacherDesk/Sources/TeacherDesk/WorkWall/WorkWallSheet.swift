@@ -11,7 +11,7 @@ struct WallOver: ViewModifier {
   func body(content: Content) -> some View {
     content
       .task(id: model.wall?.readFor) { await model.wall?.read() }
-      .sheet(
+      .box(
         isPresented: Binding {
           model.wall?.shown != nil
         } set: { isOpen in
@@ -89,7 +89,7 @@ struct WorkWallSheet: View {
       )
       .frame(maxWidth: .infinity, alignment: .leading)
       if let by = shown.by {
-        Picker(
+        HousePicker(
           by.label,
           selection: Binding {
             wall.asked.by
@@ -169,7 +169,7 @@ private struct WallHead: View {
 
   private var ways: some View {
     HStack(spacing: Look.space3) {
-      Picker(
+      Segments(
         Labels.sort,
         selection: Binding {
           shown.sort
@@ -179,7 +179,6 @@ private struct WallHead: View {
       ) {
         ForEach(shown.sorts) { Text($0.name).tag($0.id) }
       }
-      .pickerStyle(.segmented)
       .fixedSize()
       Button(Labels.addWork) { wall.addWork() }.focused($isOnAdd)
       Button {
@@ -187,7 +186,7 @@ private struct WallHead: View {
       } label: {
         Label(Labels.gradeInOrder, systemImage: "play.fill")
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
       .disabled(shown.wall.order.isEmpty)
     }
     .fixedSize()

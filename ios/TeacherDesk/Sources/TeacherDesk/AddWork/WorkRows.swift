@@ -50,7 +50,7 @@ struct WorkRows: View {
       }
     }
     // A moved file goes to its new row.
-    .animation(isStill ? .easeInOut(duration: 0.1) : .easeOut(duration: 0.2), value: rows.map(\.own.files.count))
+    .animation(isStill ? .easeInOut(duration: 0.1) : Look.motionEase(0.2), value: rows.map(\.own.files.count))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.students)
   }
@@ -134,7 +134,7 @@ private struct WorkTile: View {
             .frame(maxWidth: .infinity).frame(height: 190)
             .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityLabel("\(row.shortName)’s first page")
       }
       Text(row.name).font(.system(size: Look.textBase, weight: .semibold))
@@ -185,7 +185,7 @@ private struct WorkChoices: View {
               model.act { try await $0.workChosen(row.studentId, forId: spot.forId, choice: choice.id) }
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(.housePress)
         }
       }
       .controlSize(.small)
@@ -232,7 +232,7 @@ private struct WorkToAdd: View {
               model.act { [row] in try await $0.paperDid(.press, studentId: row.studentId) }
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(.housePress)
           .accessibilityLabel("\(Labels.onPaper), \(row.name)")
         }
       }
@@ -276,7 +276,7 @@ private struct WorkToAdd: View {
         }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel(row.spoken)
   }
 
@@ -343,20 +343,20 @@ private struct PlacedFile: View {
   private var ways: some View {
     Wrapping(across: Look.space2, down: Look.space1) {
       if row.forChoices.count > 1 { forWhich }
-      Menu(Labels.moveTo) {
+      HouseMenu(Labels.moveTo) {
         ForEach(shown.page.rows.filter { $0.studentId != row.studentId }, id: \.key) { other in
           Button(other.className.isEmpty ? other.name : "\(other.name) · \(other.className)") {
             model.act { [file] in try await $0.fileDid(.move, fileId: file.id, to: other.studentId.rawValue) }
           }
         }
       }
-      .menuStyle(.button).buttonStyle(.borderless).controlSize(.small).fixedSize()
+      .menuKind(.quiet).controlSize(.small).fixedSize()
       .accessibilityLabel("\(Labels.moveTo) \(file.name)")
     }
   }
 
   private var forWhich: some View {
-    Picker(
+    HousePicker(
       Labels.for,
       selection: Binding {
         spot.assessmentId

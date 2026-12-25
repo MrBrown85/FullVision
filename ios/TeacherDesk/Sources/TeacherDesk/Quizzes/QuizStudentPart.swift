@@ -101,7 +101,7 @@ struct QuizStudentPart: View {
             model.act(on: student.id) { try await $0.quizStatusPicked($1, id: choice.id) }
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
       }
       if !student.day.isEmpty {
         Text(Labels.on)
@@ -120,7 +120,7 @@ struct QuizStudentPart: View {
   private var tries: some View {
     Wrapping(across: Look.space3, down: Look.space2) {
       Text(student.tries)
-      Picker(
+      Segments(
         Labels.tryShown,
         selection: Binding {
           student.tryChoices.first(where: \.isOn)?.id ?? ""
@@ -128,7 +128,6 @@ struct QuizStudentPart: View {
           model.go { $0.tryPicked = Double(id) ?? 0 }
         }
       ) { ForEach(student.tryChoices, id: \.id) { Text($0.name).tag($0.id) } }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }

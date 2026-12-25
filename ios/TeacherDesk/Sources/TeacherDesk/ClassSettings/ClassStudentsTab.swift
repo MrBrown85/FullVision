@@ -48,7 +48,7 @@ struct ClassStudentsTab: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack(spacing: Look.space3) {
         TextField(Labels.findStudent, text: $model.find)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.search)
           .frame(width: 240)
           .focused($isSearching)
           .onExitCommand { model.find = "" }
@@ -60,7 +60,7 @@ struct ClassStudentsTab: View {
         Spacer(minLength: 0)
         if model.shown?.canChange == true {
           Button(Labels.importRoster) { if list.read == nil { list.isOpen = true } else { list.isChoosing = true } }
-          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.borderedProminent).focused($isOnAdd)
+          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.main).focused($isOnAdd)
         }
       }
       if model.isAdding {
@@ -177,7 +177,7 @@ private struct StudentsTable: View {
           }
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityAddTraits(model.order == sort ? .isSelected : [])
       } else {
         Text(column.head)
@@ -227,6 +227,7 @@ private struct StudentLine: View {
           }
         )
         .labelsHidden()
+        .toggleStyle(.houseTick)
         .accessibilityLabel("\(Labels.englishLearner), \(row.fullName)")
         .frame(width: StudentsTable.ell)
         HStack(spacing: Look.space1) {
@@ -234,13 +235,13 @@ private struct StudentLine: View {
             Text(Rules.ClassSettingsImportLabels.isNew)
               .font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.link)
           }
-          Menu {
+          HouseMenu {
             Button(Labels.openStudentPage) { model.open(row) }
             Button(Labels.withdraw) { model.askToWithdraw(row) }
           } label: {
             Image(systemName: "ellipsis")
           }
-          .menuStyle(.borderlessButton)
+          .menuKind(.quiet)
           .menuIndicator(.hidden)
           .fixedSize()
           .accessibilityLabel("\(Labels.moreFor) \(row.fullName)")
@@ -261,7 +262,7 @@ private struct StudentLine: View {
     let isWrong = !model.boxes.problem(in: box, saved: saved).isEmpty || model.refusedNow == box
     return TextField(column.head, text: model.boxes.binding(to: box, saved: saved), prompt: prompt(column.id))
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .textInputSuggestions {
         if column.id == .pronouns { ForEach(model.pronouns, id: \.self) { Text($0).textInputCompletion($0) } }
       }
@@ -317,13 +318,13 @@ private struct StudentLine: View {
           .frame(height: 22)
           .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help("\(each.code) — \(each.name)")
         .accessibilityLabel("\(Labels.remove) \(each.code) \(each.name)")
       }
       if cell?.needsIep == true { Chip(words: Labels.iep, ink: Look.link, fill: Look.activeLight) }
       if cell?.isModified == true { Chip(words: Labels.modified, ink: Look.noticeText, fill: Look.noticeBg) }
-      Menu {
+      HouseMenu {
         ForEach(cell?.others ?? [], id: \.code) { each in
           Button("\(each.code) \(each.name)") { model.give(each.code, true, to: row) }
         }
@@ -349,7 +350,7 @@ private struct WithdrawsStudents: ViewModifier {
       if !$0 { model.leaving = nil }
     }
     content
-      .alert(model.leaving?.asks.title ?? "", isPresented: isAsking, presenting: model.leaving) { leaving in
+      .asks(model.leaving?.asks.title ?? "", isPresented: isAsking, presenting: model.leaving) { leaving in
         Button(leaving.asks.yes) { model.withdraw(leaving.row) }
         Button(Labels.cancel, role: .cancel) {}
       } message: {

@@ -21,7 +21,7 @@ struct EditButtons: View {
   @ViewBuilder private var buttons: some View {
     if model.draft != nil {
       Button(Labels.cancel) { model.cancel() }
-      Button(Labels.save) { model.save() }.buttonStyle(.borderedProminent).disabled(!now.canSave)
+      Button(Labels.save) { model.save() }.buttonStyle(.main).disabled(!now.canSave)
     } else if now.canChange {
       Button(Labels.edit) { model.edit() }
         .focused($isOnEdit)
@@ -50,7 +50,7 @@ struct TypedOverNotice: View {
         Text(Labels.whatYouTyped).bold()
         ForEach(lines, id: \.self) { Text("• \($0)") }
       }
-      Button(done, action: onDone).buttonStyle(.link)
+      Button(done, action: onDone).buttonStyle(.blueWords)
     }
   }
 }
@@ -138,7 +138,7 @@ private struct TypeBox: View {
         }
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .frame(width: 84)
       .focused($isFocused)
       .onExitCommand { model.pick(nil) }

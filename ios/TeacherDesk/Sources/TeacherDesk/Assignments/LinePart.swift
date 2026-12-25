@@ -79,7 +79,7 @@ struct LinePart: View {
     -> some View
   {
     Button(name, action: press)
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(isOn ? Look.link : Look.text2)
       .help(tip)
       .accessibilityLabel(spoken)
@@ -100,7 +100,7 @@ struct LinePart: View {
               .frame(maxWidth: .infinity, minHeight: 26)
               .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityAddTraits(level.isChosen ? .isSelected : [])
           if level.isChosen { ForEach(line.signs, id: \.sign) { sign($0, level) } }
         }
@@ -134,7 +134,7 @@ struct LinePart: View {
         .contentShape(.rect)
         .opacity(sign.isOff ? 0.4 : 1)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(sign.isOff)
     .help(sign.label)
     .accessibilityLabel(sign.label)
@@ -165,7 +165,7 @@ struct LinePart: View {
             model.tick(check.id, $0, on: row.rowId, for: cell)
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .disabled(line.isLocked)
       }
     }
@@ -181,7 +181,7 @@ struct LinePart: View {
 
   private func note(_ comment: Rules.WorkComment) -> some View {
     Button(comment.text) { note() }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.text2)
       .multilineTextAlignment(.leading)
       .fixedSize(horizontal: false, vertical: true)
@@ -204,7 +204,7 @@ struct LinePart: View {
         }, prompt: Text(comment.placeholder), axis: .vertical
       )
       .lineLimit(1...6)
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused(at, equals: .box(box))
       // Return goes to the next row, and from the last to the Overall Comment.
       .onSubmit {
