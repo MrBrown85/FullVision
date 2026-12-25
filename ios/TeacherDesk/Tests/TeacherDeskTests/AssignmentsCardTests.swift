@@ -149,7 +149,7 @@ struct AssignmentsCardTests {
     try await until { try await stored("critNote", to.studentId, id, desk)[row.rawValue] == offer.text }
   }
 
-  @Test("A link and a photo attached from a card go in as that student's work, and a bad address goes nowhere")
+  @Test("A link and a photo attached from a card go in as that student's work")
   func workIsAttached() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let model = AssignmentsModel(desk, Self.sci8)
