@@ -4,10 +4,12 @@ import TeacherKit
 private typealias Labels = Rules.AssignmentsLabels
 
 /// One student's, pair's or group's block on work marked with levels: a row for each criterion or competency
-/// (web/grading/BlockOf.tsx).
+/// (web/grading/BlockOf.tsx). It is given only what it shows of the card, so SwiftUI's own comparison leaves alone the
+/// students nothing has changed for. A comparison of its own once kept where the keyboard is, and an open comment, from it.
 struct BlockPart: View {
   let block: Rules.WorkBlock
-  let open: Rules.OpenCard
+  let fills: [Rules.WorkFill]
+  let checklistsOpen: Bool
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
@@ -33,7 +35,7 @@ struct BlockPart: View {
       }
       HStack(alignment: .top, spacing: Look.space3) {
         OverallComment(block: block, cell: cell, model: model, at: at) {
-          (model.grading[id] ?? open).goOn(from: block, in: id, model, at)
+          model.grading[id]?.goOn(from: block, in: id, model, at)
         }
         if block.returns != .off { returning }
       }
@@ -61,14 +63,14 @@ struct BlockPart: View {
         BlockWork(block: block, id: id, model: model)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !open.fills.isEmpty, !block.isWaiting { fill }
+      if !fills.isEmpty, !block.isWaiting { fill }
     }
   }
 
   /// Gives every row of the block one level, or clears them.
   private var fill: some View {
     HouseMenu {
-      ForEach(open.fills, id: \.key) { level in Button(level.name) { model.fill(cell, level.key) } }
+      ForEach(fills, id: \.key) { level in Button(level.name) { model.fill(cell, level.key) } }
       Divider()
       Button(Labels.clear) { model.fill(cell, nil) }
     } label: {
@@ -134,15 +136,7 @@ struct BlockPart: View {
   }
 
   private func linePart(_ row: Rules.CardRow, _ line: Rules.CardLine) -> some View {
-    LinePart(row: row, line: line, open: open, id: id, model: model, at: at).equatable()
-  }
-}
-
-/// A level given to one student draws only their block again.
-extension BlockPart: @MainActor Equatable {
-  static func == (was: BlockPart, now: BlockPart) -> Bool {
-    was.block == now.block && was.id == now.id && was.model === now.model && was.open.fills == now.open.fills
-      && was.open.checklistsOpen == now.open.checklistsOpen
+    LinePart(row: row, line: line, checklistsOpen: checklistsOpen, id: id, model: model, at: at)
   }
 }
 

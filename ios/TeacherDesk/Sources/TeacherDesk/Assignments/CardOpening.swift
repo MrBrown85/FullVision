@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import TeacherKit
 
-/// A folder or card between the press and its opening: its arrow turns at the press, and what a card needs is read while
-/// the pointer is still coming down on it, so it opens with everyone in it.
+/// A folder or card between the press and its opening: its arrow turns at the press, and so does a folder
+/// open. What a card needs is read while the pointer is still coming down on it, so it opens with everyone in it.
 @MainActor @Observable
 final class CardOpening {
   /// What was pressed and is not drawn yet, by its key, and whether it is to be open.

@@ -59,8 +59,10 @@ final class NewAssessmentModel: Identifiable {
       isQuiz: asked.isQuiz)
     guard let shown = (try? await desk.door.rules.formOpened(form)) ?? nil else { return nil }
     let model = NewAssessmentModel(shown, asked, desk)
-    // A new one opens on a blank rubric, with the keyboard still in the title.
+    // A new one opens on a blank rubric, with the keyboard still in the title. The rubric is there before the form is
+    // shown: it came a moment after, and moved all that is under it.
     if !shown.isEdit, !asked.isQuiz, shown.scoring.rubric == nil { await model.openBlank() }
+    await model.turn?.value
     return model
   }
 

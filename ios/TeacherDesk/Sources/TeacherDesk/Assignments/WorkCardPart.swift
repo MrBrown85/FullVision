@@ -284,9 +284,16 @@ struct CardStand: Equatable {
 }
 
 /// A press on one card draws only it again. What a press does is found by its key, so an older press still finds its card.
-extension WorkCardPart: @MainActor Equatable {
-  static func == (was: WorkCardPart, now: WorkCardPart) -> Bool {
-    was.card == now.card && was.place == now.place && was.isLoose == now.isLoose && was.level == now.level
+/// The comparison is not the card's own: SwiftUI would use that inside the card too, where it leaves out what the card
+/// keeps for itself.
+struct CardIfChanged: View, @MainActor Equatable {
+  let part: WorkCardPart
+
+  var body: some View { part }
+
+  static func == (one: CardIfChanged, other: CardIfChanged) -> Bool {
+    let (was, now) = (one.part, other.part)
+    return was.card == now.card && was.place == now.place && was.isLoose == now.isLoose && was.level == now.level
       && was.head.hasKeyboard == now.head.hasKeyboard && was.model === now.model
   }
 }

@@ -191,7 +191,7 @@ private struct WorkCards: View {
         FolderPart(
           folder: folder, model: model, place: index, count: list.folders.count - 1,
           head: head(folder.key, folder.name) { model.press(folder) }
-        ) { if drawn.contains($0.key) { card($0, .h3, isLoose: folder.isUngrouped) } }
+        ) { if self.drawn == .max || drawn.contains($0.key) { card($0, .h3, isLoose: folder.isUngrouped) } }
       }
     }
     ForEach(list.loose, id: \.key) {
@@ -204,10 +204,11 @@ private struct WorkCards: View {
   }
 
   private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel, isLoose: Bool) -> some View {
-    WorkCardPart(
-      card: card, level: level, model: model, isLoose: isLoose,
-      head: head(card.key, card.title) { model.press(card) },
-      place: CardStand(card, in: model)
+    CardIfChanged(
+      part: WorkCardPart(
+        card: card, level: level, model: model, isLoose: isLoose,
+        head: head(card.key, card.title) { model.press(card) },
+        place: CardStand(card, in: model))
     )
     .equatable()
     .opacity(isFaded(card) ? 0.35 : 1)

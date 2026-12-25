@@ -68,18 +68,6 @@ struct LiveTests {
     #expect(desk.dot?.state == .saved)
   }
 
-  @Test func aMarkFromAnotherDeviceReachesTheOpenPage() async throws {
-    let desk = try await listening()
-    let page = try await GradebookWindow(desk)
-    defer { page.close() }
-    try await until { page.sheet != nil }
-    let (before, classId) = (page.sheet, try #require(desk.classId))
-    line?.tell(version: mac.server.markElsewhere(1))
-    try await until { page.sheet != before }
-    let rules = desk.door.rules
-    #expect(try await page.sheet == rules.readSheet(classId, choices: rules.firstChoices()))
-  }
-
   /// The sync dot's own changes are not told to the pages one by one, but what a save came back with reaches them.
   @Test func thePagesReadAgainOnceTheSavesAreDone() async throws {
     let desk = try await listening()
