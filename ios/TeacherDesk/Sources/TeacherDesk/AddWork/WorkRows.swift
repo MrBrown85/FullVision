@@ -22,9 +22,14 @@ struct WorkRows: View {
           columns: [GridItem(.adaptive(minimum: 260), spacing: Look.space4, alignment: .top)], alignment: .leading,
           spacing: Look.space4
         ) {
-          ForEach(rows, id: \.key) { row in
-            if !row.heading.isEmpty { heading(row.heading).gridCellColumns(4) }
-            WorkTile(row: row, shown: shown, model: model)
+          ForEach(Self.classes(rows), id: \.first?.key) { rows in
+            Section {
+              ForEach(rows, id: \.key) { WorkTile(row: $0, shown: shown, model: model) }
+            } header: {
+              if let name = rows.first?.heading, !name.isEmpty {
+                heading(name).frame(maxWidth: .infinity, alignment: .leading)
+              }
+            }
           }
         }
         .padding(Look.space4)
@@ -61,6 +66,14 @@ struct WorkRows: View {
     .animation(Look.easeOut(isStill ? 0.15 : 0.2), value: rows.map { $0.own.files.map(\.id) })
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.students)
+  }
+
+  /// The students of each class together: a class starts where a row has its name.
+  private static func classes(_ rows: [Rules.WorkRow]) -> [[Rules.WorkRow]] {
+    rows.reduce(into: []) { classes, row in
+      if classes.isEmpty || !row.heading.isEmpty { classes.append([]) }
+      classes[classes.count - 1].append(row)
+    }
   }
 
   private func heading(_ name: String) -> some View {
