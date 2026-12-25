@@ -178,7 +178,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 
 | #   | What it does                                                                                                       | Today's proof                          | Web | Mac |
 | --- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | --- | --- |
-| J1  | ⌘Z or Ctrl+Z undoes the last of 50 edits in this class: a score, a clear, a bulk mark or a deleted assessment      | `u/gradebook`, `e/pin-gb-edits-reload` | ✓   |     |
+| J1  | ⌘Z or Ctrl+Z undoes the last of 50 edits in this class: a score, a clear, a bulk mark or a deleted assessment      | `u/gradebook`, `e/pin-gb-edits-reload` | ✓   | ✓   |
 | J2  | It still works after leaving the page and coming back, until the app reloads                                       | None found                             | ✓   | ✓   |
 | J3  | It never undoes an edit whose own score has changed since. Another competency's change does not stop it            | `u/gradebook`                          | ✓   | ✓   |
 | J4  | It never undoes another class's edit                                                                               | `u/gradebook`                          | ✓   | ✓   |
