@@ -159,7 +159,12 @@ test('while a returned grade is regraded, the comment uses the note it was retur
   await expect(await said()).toContainText(after);
 });
 
-test('a note for the report is saved as typed, up to 300 characters (G28)', async ({ page, database }) => {
+// Two limits, both 300: the box's own (`maxLength`, features/grader/web/ReportNote.tsx) and the save's, which cuts what is
+// longer and says nothing (REPORT_NOTE_MAX, shared/data-report-notes.ts). The box has to stop first.
+test('the note for the report’s box stops at 300 characters, and all it holds is saved (G28)', async ({
+  page,
+  database,
+}) => {
   const holds = { enrollment_id: await database.student('Ben'), assessment_id: await database.work('Delete Me Quiz') };
   const text = `Planned ${fresh()} `.padEnd(300, 'steps ').slice(0, 299) + 's';
   await openGrader(page, 'Ben Cedar', 'Delete Me Quiz');
@@ -167,6 +172,7 @@ test('a note for the report is saved as typed, up to 300 characters (G28)', asyn
   if (!(await line.isVisible())) await grader(page).getByText('Note for the Report').first().click();
   await line.press('ControlOrMeta+A');
   await line.pressSequentially(`${text} and more`);
+  await expect(line).toHaveValue(text);
   await line.press('Enter');
   await expect.poll(async () => (await database.rows('score', holds))[0].report_note).toBe(text);
 });
