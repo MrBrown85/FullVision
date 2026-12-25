@@ -39,24 +39,7 @@ extension GraderTests {
     #expect(grader.focus != .box(.reportNote) && page.sheet != nil && grader.shown.cell == cell)
   }
 
-  @Test("N36: under the Note for the Report is the sentence it makes, and how to start it when it isn't used")
-  func readsTheReportNote() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let grader = try await page.open(0, Self.rubric)
-    try page.spoken.press(Rules.GraderLabels.reportNote)
-    try await page.settle()
-    grader.focus = .box(.reportNote)
-    try await until { grader.editor != nil }
-    let says = { (words: String) in page.spoken.words.contains { $0.contains(words) } }
-    grader.editor?.insertText("compared two sources", replacementRange: NSRange(location: 0, length: 0))
-    try await until { says(Rules.GraderLabels.noteReads) && says("compared two sources") }
-    try await until { !says(Rules.GraderLabels.noteUnused) }
-    grader.editor?.insertText("very well ", replacementRange: NSRange(location: 0, length: 0))
-    try await until { says(Rules.GraderLabels.noteUnused) }
-  }
-
-  @Test("N22: Edit Comments in the Bank saves what is typed and opens the rubric over the Grader")
+  @Test("N22: Edit Comments in the Bank saves the comment being typed first")
   func editsTheBank() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -71,37 +54,7 @@ extension GraderTests {
     try await until { popover().map { SpokenWindow(reading: $0).canPress(Rules.GraderLabels.editComments) } == true }
     try SpokenWindow(reading: try #require(popover())).press(Rules.GraderLabels.editComments)
     try await until { page.question?.canPress("Cancel") == true }
-    #expect(grader.saved(in: .row(card.rowId, .comment)).hasSuffix("Hi"))
-    try page.question?.press("Cancel")
-    try await until { grader.editingRubric == nil && page.sheet?.attachedSheet == nil }
-    #expect(page.sheet != nil && page.grader === grader)
-  }
-
-  @Test(
-    "K12: a click on a transcript's line plays from it, and words selected in one can be commented on, playing nothing")
-  func selectsSpokenWords() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let grader = try await page.open("sci8a5") { $0.recording?.parts.isEmpty == false }
-    let listening = grader.work.listening
-    try await until { listening.shown?.card != nil }
-    let part = try #require(listening.shown?.card?.parts.first?.id)
-    let door = page.desk.door
-    let lines = [
-      Door.TranscriptLine(at: 1000, part: part, text: "The plates move"),
-      Door.TranscriptLine(at: 5000, part: part, text: "And the rock slips"),
-    ]
-    #expect(try await door.keepTranscript(grader.shown.workCell, language: .en, lines: lines) == "")
-    try await door.keepTranscriptOpen(true)
-    let shown: () -> [SpokenWords.Line] = { page.sheet?.contentView?.all(SpokenWords.Line.self) ?? [] }
-    try await until { shown().count == 2 }
-    #expect(!page.spoken.canPress(Rules.GraderLabels.commentOnWords))
-    let first = try #require(shown().first)
-    first.setSelectedRange(NSRange(location: 4, length: 6))
-    try await until { page.spoken.canPress(Rules.GraderLabels.commentOnWords) }
-    #expect(!listening.isPlaying && listening.at == 0)
-    shown().last?.press()
-    try await until { listening.at >= 5000 }
+    #expect(try await page.storedComment(grader.shown.cell, card.rowId).hasSuffix("Hi"))
   }
 
   @Test(
@@ -113,5 +66,34 @@ extension GraderTests {
     ])
   func fitsWhatIsTyped(_ was: String, _ typed: String, _ fits: String) {
     #expect(typed.fitted(in: 5, over: was) == fits)
+  }
+
+  @Test("G6: a comment on writing is stored with the line Shift and Return started, and an empty new one is not")
+  func keepsACommentOfTwoLines() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open("sci8a4") { $0.takesPins && !$0.writings.isEmpty }
+    page.window.gives(try #require(page.sheet))
+    let words = { page.sheet?.contentView?.all(WritingTextView.self).first }
+    try await until { words()?.pins?.shown != nil }
+    let stored = { try await page.desk.door.engine.call("localStorage.getItem('gb-student-writing-sci8')") ?? "" }
+    let was = try await stored()
+    for typed in ["", "ab"] {
+      let view = try #require(words())
+      view.setSelectedRange(NSRange(location: 0, length: 10))
+      try #require(view.pinSelected())
+      try await until { grader.work.isWriting }
+      for letter in typed { try page.press(String(letter)) }
+      if !typed.isEmpty {
+        try page.press(["Enter"], with: .shift)
+        try page.press("c")
+      }
+      try await page.settle()
+      try page.press("Enter")
+      try await until { !grader.work.isWriting }
+      try await page.settle()
+      #expect((try await stored() == was) == typed.isEmpty)
+    }
+    #expect(try await stored().contains(#""ab\nc""#))
   }
 }

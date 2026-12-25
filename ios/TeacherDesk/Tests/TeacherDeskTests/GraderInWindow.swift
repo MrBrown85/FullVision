@@ -237,6 +237,17 @@ final class GraderInWindow {
 
   func isClosed() async throws { try await until { sheet == nil && grader == nil } }
 
+  /// A criterion's comment as it is stored, and the boxes ticked.
+  func storedComment(_ cell: Door.Cell, _ row: Door.RowId) async throws -> String {
+    let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
+    return try await desk.door.engine.value(
+      String.self, "getRubricCriterionComment(\(at), '\(row.rawValue)') ?? ''") ?? ""
+  }
+  func storedTicks(_ cell: Door.Cell) async throws -> [String] {
+    let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
+    return try await desk.door.engine.value([String].self, "Array.from(getRubricCheckIds(\(at)) ?? [])") ?? []
+  }
+
   func saved(_ row: Int, _ work: String) async throws -> Door.Mark {
     try await desk.door.readMark(at(row, work).cell)
   }

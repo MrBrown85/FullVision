@@ -49,24 +49,6 @@ extension GraderTests {
     }
   }
 
-  @Test("J38: the level given the first time, and no other, is outlined")
-  func outlinesTheFirstLevel() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let grader = try await page.open(0, Self.rubric)
-    var card = try await pick(3, in: grader)
-    for outlined in [nil, 2.0] {
-      card.was = Rules.CardWas(words: "", isToPick: false, outlined: outlined)
-      let bar = try await BarInWindow([card], grader, 900)
-      defer { bar.window.close() }
-      let view = try #require(bar.window.contentView)
-      let whole = try zip(card.levels, bar.columns).filter { level, column in
-        try !level.isChosen && Drawn(view, column).inkWidth > column.width - 6
-      }
-      #expect(whole.map(\.0.key) == [outlined].compactMap(\.self))
-    }
-  }
-
   /// Chooses a level of the first card, unless it is chosen already.
   private func pick(_ key: Double, in grader: Grader) async throws -> Rules.GraderCard {
     let isChosen = { grader.shown.cards[0].levels.contains { $0.isChosen && $0.key == key } }

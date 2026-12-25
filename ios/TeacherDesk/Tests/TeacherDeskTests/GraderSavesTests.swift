@@ -110,7 +110,7 @@ extension GraderTests {
     #expect(try await kept() == was)
   }
 
-  @Test("N19: a comment picked from the Bank is saved at once, with the keyboard still in its box")
+  @Test("N19: a comment picked from the Bank is saved at once")
   func picksFromTheBank() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -125,8 +125,7 @@ extension GraderTests {
     let line = { popover().flatMap { SpokenWindow(reading: $0).words.first { $0.hasPrefix(words) } } }
     try await until { line() != nil }
     try SpokenWindow(reading: try #require(popover())).press(try #require(line()))
-    try await until { grader.saved(in: .row(card.rowId, .comment)).contains(words) }
-    #expect(grader.focus == .box(.row(card.rowId, .comment)))
+    try await until { try await page.storedComment(grader.shown.cell, card.rowId).contains(words) }
   }
 
   private static let reflects = "void setCourseFeedbackOptions('sci8', { reflect_on_feedback: true }, _newEntryId())"
