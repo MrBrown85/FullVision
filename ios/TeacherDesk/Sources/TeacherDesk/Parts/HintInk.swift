@@ -11,7 +11,6 @@ struct HintInk: NSViewRepresentable {
   final class Behind: NSView {
     private weak var field: NSTextField?
     private var watch: NSKeyValueObservation?
-    private var left: NSObjectProtocol?
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
@@ -39,13 +38,10 @@ struct HintInk: NSViewRepresentable {
           watch = found.observe(\.placeholderString) { field, _ in
             MainActor.assumeIsolated { [weak self] in self?.ink(field) }
           }
-          left.map(NotificationCenter.default.removeObserver)
-          left = NotificationCenter.default.addObserver(
-            forName: NSControl.textDidEndEditingNotification, object: found, queue: nil
-          ) { [weak self] _ in
-            // Once the box has let go of the keyboard.
-            DispatchQueue.main.async { if let self, let field = self.field { self.ink(field) } }
-          }
+          let center = NotificationCenter.default
+          center.removeObserver(self, name: NSControl.textDidEndEditingNotification, object: nil)
+          center.addObserver(
+            self, selector: #selector(left), name: NSControl.textDidEndEditingNotification, object: found)
           return ink(found)
         }
         above = one.superview
@@ -61,7 +57,10 @@ struct HintInk: NSViewRepresentable {
       if field.placeholderAttributedString != wanted { field.placeholderAttributedString = wanted }
     }
 
-    deinit { left.map(NotificationCenter.default.removeObserver) }
+    @objc private func left(_ notice: Notification) {
+      // Once the box has let go of the keyboard.
+      DispatchQueue.main.async { [weak self] in if let self, let field = self.field { self.ink(field) } }
+    }
 
     private func field(in view: NSView, at place: NSRect) -> NSTextField? {
       if let field = view as? NSTextField, field.isEditable {
