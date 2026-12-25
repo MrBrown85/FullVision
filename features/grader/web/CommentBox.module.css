@@ -27,6 +27,8 @@
   position: relative;
   z-index: 1;
   align-content: end;
+  /* Said, or Firefox keeps the row to the box's own height. */
+  grid-template-rows: max-content;
   height: 36px;
   max-height: none;
 }

@@ -3,7 +3,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import qrcode from '../vendor/qrcode.js';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
+import { madePdf } from './made-pdf.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
@@ -20,18 +22,14 @@ async function choose(page, opener, files) {
   await opener.click();
   await (await chooser).setFiles(files);
 }
-async function twoPages(browser) {
-  const paper = await browser.newPage();
-  await paper.setContent('<style>@page wide { size: 11in 5in }</style><p>One</p><p style="page: wide">Two</p>');
-  const pdf = await paper.pdf({ preferCSSPageSize: true });
-  await paper.close();
-  return pdf;
-}
 /** Chrome saves each picture of a page when the browser is idle, or after a second if it never is. From here on it never
- * is, and is six times slower, so a two-page PDF takes over five seconds. A test waits for the reading to end instead. */
+ * is, and is six times slower, so a two-page PDF takes over five seconds. A test waits for the reading to end instead.
+ * Only Chrome can be slowed; the others are kept busy at their own speed. */
 async function neverIdle(page) {
-  const chrome = await page.context().newCDPSession(page);
-  await chrome.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  if (page.context().browser().browserType().name() === 'chromium') {
+    const chrome = await page.context().newCDPSession(page);
+    await chrome.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+  }
   await page.evaluate(() => {
     setInterval(() => {
       const until = performance.now() + 15;
@@ -40,18 +38,18 @@ async function neverIdle(page) {
   });
 }
 /** A scan of this many pages. */
-async function pages(browser, count) {
-  const paper = await browser.newPage();
-  const page = (_, at) =>
-    `<div style="break-after: page"><h1>Name ${at + 1}</h1>${'<p>Some work.</p>'.repeat(20)}</div>`;
-  await paper.setContent(
-    Array.from({ length: count }, page)
-      .join('')
-      .replace(/break-after: page(?!.*break-after)/s, ''),
-  );
-  const pdf = await paper.pdf();
-  await paper.close();
-  return pdf;
+const scan = count =>
+  madePdf(Array.from({ length: count }, (_, at) => ({ words: [`Name ${at + 1}`, ...Array(20).fill('Some work.')] })));
+/** A sheet with a sticker for each code on it. */
+function stickers(codes) {
+  const squares = codes.flatMap((code, at) => {
+    const qr = qrcode(1, 'Q');
+    qr.addData(`FVS${code}`, 'Alphanumeric');
+    qr.make();
+    const all = [...Array(qr.getModuleCount()).keys()];
+    return all.flatMap(y => all.filter(x => qr.isDark(y, x)).map(x => [60 + x * 3, 60 + at * 120 + y * 3, 3]));
+  });
+  return { squares };
 }
 /** Drags a page of the scan onto another piece. */
 async function dragPage(page, no, onto) {
@@ -181,9 +179,8 @@ test.describe('in Demo Mode', () => {
     await expect(page).toHaveURL(/add-work/);
   });
 
-  test('a PDF is added whole and in order, however busy the computer is (E11)', async ({ page, browser }) => {
-    const pdf = await twoPages(browser); // a tall page, then a wide one
-    await page.bringToFront();
+  test('a PDF is added whole and in order, however busy the computer is (E11)', async ({ page }) => {
+    const pdf = madePdf([{ words: ['One'] }, { wide: 792, tall: 360, words: ['Two'] }]); // a tall page, then a wide one
     const who = rows(page).filter({ hasText: 'Nothing in' }).first();
     const id = await who.getAttribute('data-student');
     const them = page.locator(`[data-student="${id}"]`);
@@ -327,16 +324,11 @@ test.describe('in Demo Mode', () => {
     expect(await page.evaluate(() => window._autoUpdate.held.size)).toBe(0);
   });
 
-  test('a scan is cut, named by typing, and its pieces go to their students (I2 J2 L7 M2 O1 O2)', async ({
-    page,
-    browser,
-  }) => {
+  test('a scan is cut, named by typing, and its pieces go to their students (I2 J2 L7 M2 O1 O2)', async ({ page }) => {
     // Every piece in view, to drag a page between two.
     await page.setViewportSize({ width: 1280, height: 1400 });
     const [first, second] = await page.getByRole('rowheader').allTextContents();
-    const pdf = await pages(browser, 6);
-    // The page the scan was made on was in front.
-    await page.bringToFront();
+    const pdf = scan(6);
     await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
     await expect(page.getByRole('heading', { name: 'Split the Scan' })).toBeVisible();
     await page.locator('[data-piece]').first().waitFor(); // the scan is read
@@ -381,7 +373,7 @@ test.describe('in Demo Mode', () => {
     await expect(button(page, 'Choose Files…')).toBeFocused();
   });
 
-  test('a sticker names its piece and says so, and two on one page name no one (N3 N8)', async ({ page, browser }) => {
+  test('a sticker names its piece and says so, and two on one page name no one (N3 N8)', async ({ page }) => {
     const [who, other] = await page.evaluate(async () => {
       const { labels } = (await window.issueScanLabels('sci8')).data;
       return window
@@ -392,28 +384,7 @@ test.describe('in Demo Mode', () => {
           code: labels.find(each => each.enrollment_id === id).code,
         }));
     });
-    const paper = await browser.newPage();
-    await paper.addScriptTag({ path: 'vendor/qrcode.js' });
-    await paper.evaluate(
-      sheets => {
-        const sticker = code => {
-          const qr = window.qrcode(1, 'Q');
-          qr.addData(`FVS${code}`, 'Alphanumeric');
-          qr.make();
-          return `<div style="margin: 24px">${qr.createSvgTag({ cellSize: 3, margin: 12 })}</div>`;
-        };
-        document.body.innerHTML = sheets
-          .map(
-            (codes, at) =>
-              `<div style="${at ? 'break-before: page' : ''}">${codes.map(sticker).join('')}<p>Work</p></div>`,
-          )
-          .join('');
-      },
-      [[who.code], [who.code, other.code]],
-    );
-    const pdf = await paper.pdf();
-    await paper.close();
-    await page.bringToFront();
+    const pdf = madePdf([stickers([who.code]), stickers([who.code, other.code])]);
     await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
     const pieces = page.locator('[data-piece]');
     await pieces.first().waitFor(); // the scan is read

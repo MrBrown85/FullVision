@@ -56,6 +56,15 @@
   color: var(--on-fill);
 }
 
+.menu[data-bright-danger] .line[data-danger] {
+  color: var(--priority);
+}
+
+.menu[data-bright-danger] .line[data-danger][data-focused] {
+  background: var(--priority);
+  color: var(--on-fill);
+}
+
 .line[data-disabled] {
   color: var(--text-3);
   cursor: default;
