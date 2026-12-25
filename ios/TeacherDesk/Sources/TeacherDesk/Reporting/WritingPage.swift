@@ -72,11 +72,8 @@ struct WritingPage: View {
       StudentTop(shown: shown, model: model)
       ForEach(writing.boxes, id: \.key) { FactBox(box: $0, writing: writing, model: model) }
     }
-    // A sentence moved, put in or taken out glides, and so do the boxes it shifts.
-    .animation(
-      isStill ? nil : .easeOut(duration: Look.durationNormal),
-      value: writing.boxes.flatMap { ($0.loose + $0.facts.flatMap(\.lines)).map(\.key) }
-    )
+    // A sentence moved, put in or taken out glides, and so do the boxes it shifts. A whole comment written is just there.
+    .animation(isStill || !model.isGliding ? nil : SentenceDrag.glide, value: writing.sentences)
     .coordinateSpace(.named(SentenceDrag.space))
   }
 
@@ -111,7 +108,7 @@ private struct StudentTop: View {
   var body: some View {
     @Bindable var visit = model.visit
     HStack(spacing: 14) {
-      StudentPicture(student: shown.student)
+      StudentPicture(student: shown.student, isSquare: true)
       VStack(alignment: .leading, spacing: 2) {
         PartTitle(shown.student.name, level: .h1)
         HStack(spacing: 0) {
@@ -177,20 +174,9 @@ extension Rules.BoxKey {
     case .yours: Look.partYours
     }
   }
+}
 
-  var icon: String {
-    switch self {
-    case .grade: "chart.bar.fill"
-    case .best: "star"
-    case .strength: "checkmark"
-    case .habits: "clock"
-    case .attendance: "calendar"
-    case .voice: "bubble.left"
-    case .observations: "eye"
-    case .missing: "doc"
-    case .next: "arrow.right"
-    case .class: "flag"
-    case .yours: "pencil"
-    }
-  }
+extension Rules.WritingShown {
+  /// The sentences in the boxes, in their order.
+  var sentences: [String] { boxes.flatMap { ($0.loose + $0.facts.flatMap(\.lines)).map(\.key) } }
 }

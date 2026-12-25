@@ -188,9 +188,13 @@ private struct Ready: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      ProgressView(value: ready.ready, total: max(ready.all, 1))
-        .tint(ready.isAll ? Look.score3 : Look.activeFill)
-        .frame(width: 64)
+      Look.segTrack
+        .overlay(alignment: .leading) {
+          (ready.isAll ? Look.score3 : Look.activeFill).frame(width: 64 * ready.ready / max(ready.all, 1))
+        }
+        .frame(width: 64, height: 6)
+        .clipShape(.rect(cornerRadius: 3))
+        .accessibilityElement()
         .accessibilityLabel(Labels.studentsReady)
         .accessibilityValue(ready.words)
       Text(ready.words)

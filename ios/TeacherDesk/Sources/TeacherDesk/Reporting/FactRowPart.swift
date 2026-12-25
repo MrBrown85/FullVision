@@ -105,7 +105,7 @@ struct FactRow: View {
   @ViewBuilder private var say: some View {
     if fact.isWanting {
       WordChip(Labels.noSentenceYet)
-      Button(Labels.writeOne, action: write).help(fact.writeTip)
+      Button(Labels.writeOne, action: write).buttonStyle(.grey).help(fact.writeTip)
     } else if let asked = fact.say {
       TintedButton(fact.sayName) { model.press { try await $0.factSaid($1, asked: asked) } }
     }
@@ -114,6 +114,7 @@ struct FactRow: View {
   /// The work labelled Missing, and the work handed in late.
   @ViewBuilder private var owed: some View {
     Button(showsOwed ? Labels.hideThem : fact.seeOwed) { showsOwed.toggle() }
+      .buttonStyle(.grey)
       .padding(.bottom, Look.space2)
     if showsOwed {
       ForEach(fact.owed) { piece in
@@ -122,7 +123,7 @@ struct FactRow: View {
           Text(piece.title).fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
           if !piece.isMissing { WordChip(Labels.late) }
-          Button(Labels.openPiece) { model.grade(piece.id.rawValue) }.help(Labels.openPieceTip)
+          Button(Labels.openPiece) { model.grade(piece.id.rawValue) }.buttonStyle(.grey).help(Labels.openPieceTip)
         }
         .font(.system(size: Look.textBase))
         .padding(.leading, Look.space4)
@@ -145,6 +146,36 @@ struct FactName: View {
     .fixedSize(horizontal: false, vertical: true)
     .frame(maxWidth: .infinity, alignment: .leading)
   }
+}
+
+/// What stands in a line of the boxes: small and grey (features/reporting/web/SentenceLine.module.css, `button`).
+struct GreyButton: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    Face(isPressed: configuration.isPressed) { configuration.label }
+  }
+
+  private struct Face<Words: View>: View {
+    let isPressed: Bool
+    @ViewBuilder let words: Words
+    @State private var isOver = false
+
+    var body: some View {
+      words
+        .font(.system(size: Look.textSm, weight: .semibold))
+        .lineLimit(1)
+        .padding(.horizontal, 7)
+        .frame(minWidth: 26, minHeight: 26)
+        .background(isOver ? Look.controlFillHover : Look.controlFill, in: .rect(cornerRadius: 7))
+        .contentShape(.rect)
+        .opacity(isPressed ? 0.7 : 1)
+        .animation(Look.easeOut(Look.durationMicro), value: isPressed)
+        .onHover { isOver = $0 }
+    }
+  }
+}
+
+extension ButtonStyle where Self == GreyButton {
+  static var grey: GreyButton { GreyButton() }
 }
 
 /// Say This, Name This One and Quote This.

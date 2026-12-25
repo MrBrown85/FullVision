@@ -19,7 +19,9 @@ struct FactBox: View {
     }
     .modifier(Paper())
     .overlay {
-      if isPicked { RoundedRectangle(cornerRadius: Look.radius).stroke(box.key.colour.opacity(0.55), lineWidth: 2) }
+      RoundedRectangle(cornerRadius: Look.radius).stroke(box.key.colour.opacity(isPicked ? 0.55 : 0), lineWidth: 2)
+        .allowsHitTesting(false)
+        .animation(Look.easeOut(Look.durationMicro), value: isPicked)
     }
     .simultaneousGesture(TapGesture().onEnded { model.pick(box.key) })
     .accessibilityElement(children: .contain)
@@ -84,30 +86,28 @@ private struct BoxHead: View {
   let box: Rules.BoxDrawn
   let toggle: () -> Void
   @State private var isOver = false
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     Button(action: toggle) {
       HStack(spacing: 10) {
-        Image(systemName: box.key.icon)
-          .font(.system(size: 11, weight: .bold))
+        Drawing(box.key)
           .foregroundStyle(Look.onFill)
           .frame(width: 22, height: 22)
           .background(box.key.colour, in: .rect(cornerRadius: 6))
-          .accessibilityHidden(true)
         Text(box.name).font(.system(size: Look.textMd, weight: .semibold)).fixedSize()
-        if box.key == .observations { WordChip(Labels.onlyYou, tip: Labels.onlyYouTip) }
         Spacer(minLength: 0)
+        if box.key == .observations { WordChip(Labels.onlyYou, tip: Labels.onlyYouTip) }
         if !box.head.isEmpty {
           Text(box.head).font(.system(size: Look.textBase, weight: .semibold)).lineLimit(1).truncationMode(.tail)
             .frame(maxWidth: 260, alignment: .trailing)
         }
         if !box.said.isEmpty { WordChip(box.said, .own) }
-        Image(systemName: "chevron.down")
-          .font(.system(size: 11, weight: .bold))
+        Drawing.opens
           .rotationEffect(.degrees(box.isOpen ? 180 : 0))
+          .animation(isStill ? nil : Look.motionEase(0.2), value: box.isOpen)
           .frame(width: 28, height: 28)
           .background(Look.controlFill, in: .circle)
-          .accessibilityHidden(true)
       }
       .padding(.horizontal, Look.space4)
       .padding(.vertical, Look.space2)

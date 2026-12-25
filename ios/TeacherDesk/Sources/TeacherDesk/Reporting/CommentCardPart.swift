@@ -11,14 +11,18 @@ struct CommentCard: View {
   let model: WriteCommentsModel
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
-      HStack(spacing: Look.space3) {
-        PartTitle(Labels.teacherComment, size: Look.textMd)
-        Spacer(minLength: 0)
-        if model.card?.earlier.isEmpty != false { generate }
+    VStack(alignment: .leading, spacing: Look.space4) {
+      Wrapping(across: Look.space3, down: Look.space2, fillsLast: true) {
+        Text(Labels.teacherComment)
+          .font(.system(size: Look.textLg, weight: .semibold))
+          .fixedSize()
+          .frame(minHeight: Look.controlH)
+          .accessibilityAddTraits(.isHeader)
+          .accessibilityHeading(.h2)
+        beside.frame(maxWidth: .infinity, alignment: .trailing)
       }
       if let card = model.card {
-        if !card.tabs.isEmpty || !card.approved.isEmpty { top(card) }
+        if !card.approved.isEmpty { approved(card.approved) }
         if card.earlier.isEmpty { thisReport } else { earlier(card) }
       }
       if let at = model.visit.owning, let place = model.place {
@@ -26,10 +30,32 @@ struct CommentCard: View {
       }
     }
     .font(.system(size: Look.textBase))
-    .padding(Look.space4)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .modifier(Paper())
+    .modifier(CardLook())
     .spoken(model.isCopied ? Labels.copied : nil)
+  }
+
+  /// At the end of the heading's line: which report's comment, and Generate.
+  private var beside: some View {
+    HStack(spacing: Look.space2) {
+      if let card = model.card, !card.tabs.isEmpty {
+        Segments(Labels.report, selection: tab(card)) { ForEach(card.tabs) { Text($0.name).tag($0.id) } }
+          .controlSize(.small)
+          .labelsHidden()
+      }
+      if model.card?.earlier.isEmpty != false { generate }
+    }
+    .fixedSize()
+  }
+
+  private func approved(_ words: String) -> some View {
+    Text(words)
+      .font(.system(size: Look.textXs, weight: .semibold))
+      .foregroundStyle(Look.score3Text)
+      .padding(.horizontal, Look.space2)
+      .padding(.vertical, 2)
+      .background(Look.score3Bg, in: .rect(cornerRadius: 6))
+      .help(Labels.approvedTip)
   }
 
   /// Generate was pressed, with nothing to draft from.
@@ -42,20 +68,13 @@ struct CommentCard: View {
       _ = model.press { rules, place in try await rules.commentGenerated(place) }
     }
     if isAgain {
-      Button(Labels.generateAgain, action: press).help(Labels.generateAgainTip)
+      Button(action: press) {
+        Drawing.again
+        Text(Labels.generateAgain)
+      }
+      .help(Labels.generateAgainTip)
     } else {
       Button(Labels.generate, action: press).help(Labels.generateTip).buttonStyle(.main)
-    }
-  }
-
-  private func top(_ card: Rules.CommentOnCard) -> some View {
-    Wrapping(across: 10, down: Look.space1) {
-      if !card.tabs.isEmpty {
-        Segments(Labels.report, selection: tab(card)) { ForEach(card.tabs) { Text($0.name).tag($0.id) } }
-          .labelsHidden()
-          .fixedSize()
-      }
-      if !card.approved.isEmpty { WordChip(card.approved, .done, tip: Labels.approvedTip) }
     }
   }
 
@@ -154,10 +173,23 @@ struct CommentCard: View {
     HStack(spacing: Look.space2) {
       Text(writing.length)
       Spacer(minLength: 0)
-      Button(Labels.commentBank) { model.openBank() }.help(Labels.commentBankTip)
-      Button(
-        model.isCopied ? Labels.copied : Labels.copy, systemImage: model.isCopied ? "checkmark" : "doc.on.doc"
-      ) { model.copy() }
+      Button {
+        model.openBank()
+      } label: {
+        Drawing.book
+        Text(Labels.commentBank)
+      }
+      .help(Labels.commentBankTip)
+      Button {
+        model.copy()
+      } label: {
+        Drawing.copy
+        // As wide with either word.
+        ZStack {
+          Text(Labels.copied).hidden().accessibilityHidden(true)
+          Text(model.isCopied ? Labels.copied : Labels.copy)
+        }
+      }
       .keyboardShortcut("c", modifiers: [.command, .shift])
       .help(Labels.copyTip)
     }
