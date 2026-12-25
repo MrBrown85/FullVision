@@ -176,24 +176,51 @@ private struct ModuleColour: View {
     .help(Labels.changeColour)
     .accessibilityLabel(Labels.changeColour)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) {
-      LazyVGrid(columns: Array(repeating: GridItem(.fixed(28), spacing: Look.space2), count: 5), spacing: Look.space2) {
-        ForEach(Array((model.page?.colours ?? []).enumerated()), id: \.element) { at, colour in
-          Button {
-            isOpen = false
-            model.colour(Door.ModuleId(rawValue: folder.key), colour)
-          } label: {
-            swatch(colour, 28, round: Look.radiusSm).overlay {
-              if colour == folder.colour {
-                RoundedRectangle(cornerRadius: 11).inset(by: -3).stroke(Look.text, lineWidth: 2)
-              }
-            }
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("Colour \(at + 1)")
-          .accessibilityAddTraits(colour == folder.colour ? .isSelected : [])
-        }
+      VStack(alignment: .leading, spacing: Look.space3) {
+        offered
+        custom
       }
       .padding(Look.space3)
+    }
+  }
+
+  /// Under the ten, any other.
+  private var custom: some View {
+    Button {
+      isOpen = false
+      ColourPanel.shared.open(at: Look.given(folder.colour)) { [weak model, folder] in
+        model?.colour(Door.ModuleId(rawValue: folder.key), $0)
+      }
+    } label: {
+      HStack(spacing: Look.space2) {
+        Text(Labels.customColour)
+        swatch(folder.colour, 20)
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .font(.system(size: Look.textSm))
+    .help(Labels.pickColour)
+    .accessibilityLabel(Labels.pickColour)
+  }
+
+  private var offered: some View {
+    LazyVGrid(columns: Array(repeating: GridItem(.fixed(28), spacing: Look.space2), count: 5), spacing: Look.space2) {
+      ForEach(Array((model.page?.colours ?? []).enumerated()), id: \.element) { at, colour in
+        Button {
+          isOpen = false
+          model.colour(Door.ModuleId(rawValue: folder.key), colour)
+        } label: {
+          swatch(colour, 28, round: Look.radiusSm).overlay {
+            if colour == folder.colour {
+              RoundedRectangle(cornerRadius: 11).inset(by: -3).stroke(Look.text, lineWidth: 2)
+            }
+          }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Colour \(at + 1)")
+        .accessibilityAddTraits(colour == folder.colour ? .isSelected : [])
+      }
     }
   }
 
