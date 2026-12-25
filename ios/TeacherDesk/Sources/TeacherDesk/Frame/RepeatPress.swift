@@ -33,10 +33,12 @@ enum RepeatPress {
     case .leftMouseUp:
       // The button acts as the mouse comes up. After that it says nothing of the next press, which can be VoiceOver's.
       hasComeUp = true
-      DispatchQueue.main.async { [press = presses] in if press == presses { isRepeat = false } }
+      DispatchQueue.main.async { [press = presses] in if press == presses { isOver() } }
     default: if event.windowNumber == window { (isRepeat, hasMoved) = (false, true) }
     }
   }
+
+  static func isOver() { isRepeat = false }
 
   /// Whether what is pressed now is that second press. A text box, or a control of AppKit's, follows the mouse by itself,
   /// and its coming up is never heard here. So half a second after such a press, with the mouse up, it is over.

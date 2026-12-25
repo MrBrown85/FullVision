@@ -144,10 +144,10 @@ extension NSObject {
 }
 
 extension NSWindow {
-  func mouse(_ type: NSEvent.EventType, at: NSPoint, _ count: Int) throws -> NSEvent {
+  func mouse(_ type: NSEvent.EventType, at: NSPoint, _ count: Int, ago: TimeInterval = 0) throws -> NSEvent {
     try #require(
       NSEvent.mouseEvent(
-        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime - ago,
         windowNumber: windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
   }
 
@@ -155,6 +155,8 @@ extension NSWindow {
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
       NSApplication.shared.sendEvent(try mouse(type, at: at, count))
     }
+    // Every test's window is in this one app, and another test's press can be waiting to come next.
+    RepeatPress.isOver()
   }
 }
 

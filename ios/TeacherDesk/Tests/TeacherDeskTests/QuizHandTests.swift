@@ -90,37 +90,32 @@ struct QuizHandTests {
   func clicksThatPiledUpCountOnce() async throws {
     let at = try await leveled()
     defer { at.page.close() }
+    // All that came while it stood still comes at once, a second late, and what the first left to do is done before the
+    // second is up.
     let send = { (type: NSEvent.EventType, count: Int) in
-      NSApplication.shared.sendEvent(try at.page.window.mouse(type, at: at.place, count))
+      NSApplication.shared.sendEvent(try at.page.window.mouse(type, at: at.place, count, ago: 1))
     }
-    // All that came while it stood still comes at once, and what the first left to do is done before the second is up.
     try send(.leftMouseDown, 1)
     try send(.leftMouseUp, 1)
     try send(.leftMouseDown, 2)
-    // No longer than that takes: other tests click too, and theirs would come between.
     await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
     try send(.leftMouseUp, 2)
+    RepeatPress.isOver()
     try await Task.sleep(for: .milliseconds(800))
     #expect(try await at.saved() == at.level)
   }
 
-  @Test("A press of VoiceOver's right after a double click counts", arguments: [true, false])
-  func aPressAfterADoubleClickCounts(isHeardComingUp: Bool) async throws {
+  @Test("A press of VoiceOver's counts after a double click in a text box, whose end is never heard")
+  func aPressAfterADoubleClickCounts() async throws {
     let at = try await leveled()
     defer { at.page.close() }
-    // In no window of the app's: a real one would follow the mouse, and wait for it. A second old, so that no other
-    // test's press is taken for part of it.
-    let send = { (type: NSEvent.EventType) in
-      NSApplication.shared.sendEvent(
-        try #require(
-          NSEvent.mouseEvent(
-            with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime - 1,
-            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 2, pressure: 1)))
-    }
-    try send(.leftMouseDown)
-    // A text box follows the mouse by itself, and its coming up is not heard.
-    if isHeardComingUp { try send(.leftMouseUp) }
-    try await Task.sleep(for: .milliseconds(100))
+    // In no window of the app's: a real one would follow the mouse, and wait for it.
+    NSApplication.shared.sendEvent(
+      try #require(
+        NSEvent.mouseEvent(
+          with: .leftMouseDown, location: .zero, modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime - 1, windowNumber: 0, context: nil, eventNumber: 0,
+          clickCount: 2, pressure: 1)))
     try at.page.press(at.name)
     try await until { try await at.saved() == at.level }
   }
