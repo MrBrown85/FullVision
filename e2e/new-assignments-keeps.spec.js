@@ -140,10 +140,16 @@ test('a comment still being typed goes to the student with the grade as it is re
   const lab = card(page, LAB);
   await lab.getByRole('textbox', { name: /^Overall comment/ }).fill('Label each ray.');
   await lab.getByRole('button', { name: 'Return', exact: true }).click();
-  // The student's copy, as stored: what their page shows.
   const { id: work } = (await held(page, 'assessments')).find(({ title }) => title === LAB);
   const { id: maya } = (await held(page, 'students')).find(each => each.firstName === 'Maya');
-  const given = async () => (await held(page, 'grade-returns'))?.[work]?.[maya]?.returned_copy?.comment;
+  // What she is given, as stored (shared/grade-state.ts): the grade as it stands once it is returned, and while a draft
+  // waits only the copy returned before it.
+  const given = async () => {
+    const row = (await held(page, 'grade-returns'))?.[work]?.[maya];
+    if (!row?.returned_at) return 'nothing returned';
+    if (row.is_draft) return row.returned_copy?.comment ?? 'no comment';
+    return (await held(page, 'scores'))[maya].find(({ assessmentId }) => assessmentId === work)?.note;
+  };
   await expect.poll(given).toBe('Label each ray.');
   await page.reload();
   expect(await given()).toBe('Label each ray.');
