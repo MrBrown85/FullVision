@@ -100,11 +100,14 @@ struct NewClassPage: View {
     _model = State(initialValue: NewClassModel(desk, talk))
   }
 
+  /// How tall the open step is.
+  @State private var tall: CGFloat = 0
+
   var body: some View {
     VStack(spacing: 0) {
       OfflineLine()
       if let draft = model.draft, let now = model.now {
-        SettingsPath(here: Labels.newClassName)
+        SettingsPath(here: Labels.classSettings, whose: Labels.newClassName)
         HStack(spacing: Look.space4) {
           step(1, Labels.chooseCourses, draft.step)
           step(2, Labels.nameYourClass, draft.step)
@@ -117,16 +120,20 @@ struct NewClassPage: View {
             VStack(spacing: Look.space4) {
               if draft.step == 1 { courses(draft, now) } else { NameClass(model: model, draft: draft, now: now) }
             }
-            .padding(.bottom, Look.space4)
+            // Its card's shadow is not cut off.
+            .padding(.bottom, 3)
+            .onGeometryChange(for: CGFloat.self, of: \.size.height) { tall = $0 }
           }
+          .frame(maxHeight: tall)
           // Each step opens at its top.
           .id(draft.step)
           yourClass(draft, now).frame(width: 280)
         }
         .padding(.horizontal, Look.space8)
         .padding(.top, Look.space4)
-        .frame(maxHeight: .infinity, alignment: .top)
+        // Under what is there, and at the window's foot once that is long.
         foot(draft, now)
+        Spacer(minLength: 0)
       } else {
         ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
       }
