@@ -10,20 +10,25 @@ struct ClassDetailsTab: View {
   @FocusState private var focus: Door.TypedDetail?
 
   var body: some View {
-    Form {
-      Section(Labels.classDetails) {
+    SettingsCard(title: Labels.classDetails) {
+      LazyVGrid(
+        columns: [GridItem(.adaptive(minimum: 280), spacing: Look.space6, alignment: .topLeading)],
+        alignment: .leading, spacing: Look.space4
+      ) {
         box(Labels.className, .name)
         box(Labels.gradeLevel, .grade, example: Labels.gradeLevelExample)
-        Picker(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
-          .pickerStyle(.segmented)
+        VStack(alignment: .leading, spacing: Look.space2) {
+          name(Labels.block)
+          Picker(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
+            .pickerStyle(.segmented).labelsHidden().fixedSize()
+        }
         box(Labels.otherBlock, .block, example: Labels.otherBlockExample)
-        box(Labels.description, .description, example: Labels.descriptionExample, lines: 2)
-        box(Labels.lateWork, .lateWork, example: Labels.lateWorkExample, hint: Labels.lateWorkHint, lines: 2)
       }
+      box(Labels.description, .description, example: Labels.descriptionExample, lines: 2)
+      box(Labels.lateWork, .lateWork, example: Labels.lateWorkExample, hint: Labels.lateWorkHint, lines: 2)
     }
-    .formStyle(.grouped)
-    .scrollDisabled(true)
-    .frame(maxWidth: 760)
+    .frame(maxWidth: 900)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .disabled(!model.mayChange)
     .onChange(of: focus) { left, _ in if let left { model.boxes.leave(left) } }
     .modifier(AsksAboutGrades(model: model))
@@ -39,16 +44,26 @@ struct ClassDetailsTab: View {
     }
   }
 
+  private func name(_ words: String) -> some View {
+    Text(words).font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2).accessibilityHidden(true)
+  }
+
   private func box(
     _ label: String, _ detail: Door.TypedDetail, example: String = "", hint: String = "", lines: Int = 1
   ) -> some View {
     let saved = model.saved(detail)
     let problem = model.boxes.problem(in: detail, saved: saved)
-    return VStack(alignment: .leading, spacing: Look.space1) {
+    return VStack(alignment: .leading, spacing: 5) {
+      name(label)
       TextField(
         label, text: model.boxes.binding(to: detail, saved: saved),
         prompt: Text(example).foregroundStyle(Look.text3), axis: lines > 1 ? .vertical : .horizontal
       )
+      .labelsHidden()
+      .textFieldStyle(.roundedBorder)
+      .controlSize(.large)
+      .font(.system(size: Look.textMd))
+      .accessibilityLabel(label)
       .lineLimit(lines > 1 ? lines...6 : 1...1)
       .focused($focus, equals: detail)
       .onSubmit { model.boxes.leave(detail) }
@@ -57,9 +72,9 @@ struct ClassDetailsTab: View {
         focus = nil
       }
       if !problem.isEmpty {
-        Text(problem).font(.callout).foregroundStyle(Look.danger)
+        Text(problem).font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.score1Text)
       } else if !hint.isEmpty {
-        Text(hint).font(.callout).foregroundStyle(Look.text2)
+        Hint(hint)
       }
     }
     .spoken(problem.isEmpty ? nil : problem)

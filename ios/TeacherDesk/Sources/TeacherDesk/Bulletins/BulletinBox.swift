@@ -11,13 +11,14 @@ struct BulletinBox: View {
   @State private var isChoosing = false
   @State private var isOver = false
   @FocusState private var isOnBar: Bool
+  @State private var isOverBar = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       if let box = model.box, let words = model.words {
         Group {
           if box.isOpen {
-            BulletinForm(model: model, box: box, words: words) { isChoosing = true }
+            BulletinForm(model: model, box: box, words: words) { isChoosing = true }.modifier(Unfolds(fades: true))
           } else {
             bar(box)
           }
@@ -47,14 +48,15 @@ struct BulletinBox: View {
       } label: {
         Text("\(Labels.writeTo) \(box.className)…")
           .font(.system(size: Look.textMd))
-          .foregroundStyle(Look.text2)
+          .foregroundStyle(isOverBar ? Look.text : Look.text2)
           .lineLimit(1)
           .padding(.horizontal, Look.space3)
-          .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+          .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
           .background(Look.segTrack, in: .rect(cornerRadius: 8))
           .contentShape(.rect)
       }
       .buttonStyle(.plain)
+      .onHover { isOverBar = $0 }
       .focused($isOnBar)
       .onChange(of: model.deletes) { toButton { isOnBar = true } }
       Button(Labels.addFile) {
