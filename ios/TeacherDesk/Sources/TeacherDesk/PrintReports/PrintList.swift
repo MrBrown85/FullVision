@@ -21,7 +21,7 @@ struct PrintList: View {
       ) { row in
         HStack(spacing: Look.space2) {
           StudentPicture(student: row.student)
-          Text(row.student.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1)
+          StudentLineName(row.student.name)
           Spacer(minLength: Look.space1)
           if let printed = students[row.student.id], !printed.badge.isEmpty {
             Text(printed.badge)
@@ -35,7 +35,7 @@ struct PrintList: View {
             ForEach(model.grades[row.student.id] ?? row.badges, id: \.text) { LevelBadge(badge: $0) }
           }
         }
-        .padding(.vertical, 2)
+        .studentLine(isChosen: model.state?.shown == row.student.id, hasEdge: model.state?.shown == row.student.id)
       }
       .onChange(of: model.state?.shown) { if let shown = $1 { scroll.scrollTo(shown) } }
       .onChange(of: isSearched ? rows.map(\.student.id) : nil, initial: true) { model.find($1) }
