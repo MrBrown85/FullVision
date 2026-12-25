@@ -34,15 +34,14 @@ struct AssignmentsCardTests {
     let blocks: [Rules.WorkBlock]
   }
 
-  /// The page with one card open, on one student.
+  /// The page with one card open, on one student. By a link, which brings the card into view: what is far down the page is
+  /// not made until it is scrolled to.
   private func opened(
     _ id: Door.AssessmentId, on student: Door.StudentId, setUp: String? = nil
   ) async throws -> Opened {
     let desk = try await PageInWindow.demoDesk(mac, setUp: setUp)
+    desk.workLink = WorkLink(classId: Self.sci8, open: id, student: student)
     let model = AssignmentsModel(desk, Self.sci8)
-    model.change { rules, _ in
-      try await rules.pickStudent(try await rules.openWork(id, show: nil), student: student)
-    }
     let page = PageInWindow(desk, showing: AssignmentsPage(model: model))
     try await TypingTurn.take(page.spoken.window)
     try await until { model.grading[id]?.blocks.count == 1 && model.student == student }
@@ -160,13 +159,12 @@ struct AssignmentsCardTests {
     _ = try await model.rules.cardRowCommentLeft(
       model.cell(id, from.studentId), rowId: row, which: .comment, text: "Label both axes next time.")
     let offer = try #require(try await model.rules.sameAs(model.cell(id, to.studentId), rowId: row).first)
-    model.change { rules, _ in
-      try await rules.pickStudent(try await rules.openWork(id, show: nil), student: to.studentId)
-    }
-    let page = PageInWindow(desk, showing: AssignmentsPage(model: model))
+    desk.workLink = WorkLink(classId: Self.sci8, open: id, student: to.studentId)
+    let linked = AssignmentsModel(desk, Self.sci8)
+    let page = PageInWindow(desk, showing: AssignmentsPage(model: linked))
     defer { page.close() }
     try await TypingTurn.take(page.spoken.window)
-    try await until { model.grading[id]?.blocks.first?.studentId == to.studentId }
+    try await until { linked.grading[id]?.blocks.first?.studentId == to.studentId }
     let comment = try #require(to.rows[0].line?.comments.first).spoken
     try await until { page.spoken.canPress(comment) }
     try page.spoken.press(comment)
