@@ -40,6 +40,7 @@
     "typecheck:ratchet": "node scripts/typecheck-ratchet.mjs",
     "debt": "node scripts/debt-counts.mjs",
     "mutate": "node scripts/mutate.mjs",
+    "prove": "node scripts/prove.mjs",
     "build:teacher-contract": "node scripts/build-teacher-contract.mjs"
   },
   "devDependencies": {

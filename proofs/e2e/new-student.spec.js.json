@@ -1,0 +1,38 @@
+{
+  "proofs": {
+    "an archived class’s student has that class’s marks, and changes save to it alone (A1)": {
+      "checklist": "student-parity A1",
+      "commit": "da5389576",
+      "date": "2026-12-24",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 1; + Received  + 1; -   false,; +   true,",
+      "fault": {
+        "find": "setSectionOverride(classId, student,",
+        "replace": "setSectionOverride('sci8', student, competency, set?.level ?? 0, set?.reason.trim() ?? ''); setSectionOverride(classId, student,"
+      },
+      "line": 80,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "data-api/setLevel.ts",
+      "sourceHash": "28032b5dee69a208",
+      "testHash": "0b70c516832faadb",
+      "why": "A level a teacher sets for a student in one class would be saved in another of the student's classes too."
+    },
+    "says so when the student isn’t in the class (A5)": {
+      "commit": "fbc44f638",
+      "date": "2026-12-24",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toHaveText(expected) failed; Locator: getByRole('main').getByRole('heading', { level: 1 }); Expected: \"Student not found\"; Error: element(s) not found",
+      "fault": {
+        "find": "if (state === 'notFound') return <NoStudent />;",
+        "replace": "if (state === 'notFound') return null;"
+      },
+      "line": 58,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "app/StudentPage.tsx",
+      "sourceHash": "fa53521d56c9208c",
+      "testHash": "0b70c516832faadb"
+    }
+  },
+  "test": "e2e/new-student.spec.js"
+}

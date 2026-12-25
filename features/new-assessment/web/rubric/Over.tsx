@@ -11,6 +11,8 @@ export function Over({ label, children }: { readonly label: string; readonly chi
   const opener = useRef<Element | null>(null);
   const pressed = useEffectEvent(({ target }: PointerEvent) => {
     if (!(target instanceof Element) || box.current?.contains(target)) return;
+    // A question asked from in here is over the page, and would go unanswered with this closed.
+    if (target.closest('[role="alertdialog"]')) return;
     if (!target.closest('[aria-expanded="true"]')) setOpen(null);
   });
   useEffect(() => {

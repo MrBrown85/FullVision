@@ -187,6 +187,83 @@ test('with every part on, nothing a teacher or student said in private is on pap
   expect(words).not.toMatch(/2012|March4|PositivePersonal|Beginning|example\.org/);
 });
 
+// What each is comes from docs/plans/reporting-print-parity.md (Y15, S25, S29, U7, U10): a report has its own term's.
+test('each report prints its own term’s observations, comment, attendance, habits, focus area and student’s words, and no other’s', async ({
+  page,
+}) => {
+  test.slow();
+  await openDemo(page);
+  const later = await page.evaluate(() => {
+    const read = part => JSON.parse(localStorage.getItem(`gb-${part}-sci8`));
+    const keep = (part, value) => localStorage.setItem(`gb-${part}-sci8`, JSON.stringify(value));
+    const [fall, winter] = read('courseconfig').reportingTerms;
+    const seen = (text, day) => ({ id: text, text, dims: [], sentiment: 'strength', created: day, date: day });
+    keep('quick-obs', {
+      ...read('quick-obs'),
+      st1: [
+        seen('Fall begins', fall.starts_on),
+        seen('Fall ends', fall.ends_on),
+        seen('Winter begins', winter.starts_on),
+        seen('Before the year', '2020-10-01'),
+      ],
+    });
+    const habits = rating =>
+      Object.fromEntries(['completes', 'ready', 'others', 'part', 'feedback', 'devices'].map(key => [key, rating]));
+    const ratings = read('term-ratings');
+    ratings.st1 = {
+      'term-1': { narrative: 'Fall comment.', habits: habits(1), absences: 31, lates: 12, focusSectionId: 'QP4' },
+      'term-2': { narrative: 'Winter comment.', habits: habits(4), absences: 74, lates: 45, focusSectionId: 'PA5' },
+    };
+    keep('term-ratings', ratings);
+    const all = read('scores');
+    for (const score of all.st1) score.reportNote = 'Only for the comment';
+    keep('scores', all);
+    const isLater = ({ id, date, rubricId }) =>
+      rubricId && date > fall.ends_on && all.st1.some(({ assessmentId }) => assessmentId === id);
+    return read('assessments').find(isLater).title;
+  });
+  const parts = ['header', 'term-attendance', 'progress', 'teacher-narrative', 'self-assessment', 'learner-dimensions'];
+  const options = { 'learner-dimensions': { desc: false, scale: false }, progress: { list: false } };
+  const feedback = { rubrics: true, comments: true, observations: true };
+  const one = { v: 1, setup: '', parts, options, feedback };
+  await page.evaluate(text => localStorage.setItem('gb-report-config-sci8', text), JSON.stringify({ one }));
+  await visit(page);
+  await pick(page, 'Cece Adeyemi');
+
+  /** The words on the paper of one report. */
+  const print = async name => {
+    await page.getByLabel('Report', { exact: true }).and(page.locator('select')).selectOption({ label: name });
+    await expect(part(page, 'header')).toContainText(name);
+    await bar(page).click();
+    await box(page)
+      .getByRole('button', { name: /^Print \d/ })
+      .click();
+    await isPrinting(page);
+    const words = (await paper(page)).join(' ');
+    await printed(page);
+    return words;
+  };
+  const own = {
+    'Term 1': [
+      ...['Fall begins', 'Fall ends', 'Fall comment.', 'Classes Absent 31', 'Times Late 12', 'Rarely'],
+      ...['Progress: Hypotheses', 'I set goals but I forget to check on them.'],
+    ],
+    'Term 2': [
+      ...['Winter begins', 'Winter comment.', 'Classes Absent 43', 'Times Late 33', 'Consistently'],
+      ...['Progress: Drawing Conclusions', later],
+    ],
+  };
+  const never = ['Before the year', 'Only for the comment'];
+  for (const [name, other] of [
+    ['Term 1', 'Term 2'],
+    ['Term 2', 'Term 1'],
+  ]) {
+    const words = await print(name);
+    for (const said of own[name]) expect.soft(words, name).toContain(close(said));
+    for (const said of [...own[other], ...never]) expect.soft(words, name).not.toContain(close(said));
+  }
+});
+
 test('a grade not returned yet is left out, and is asked about before it is returned (Z13 Z14 Z15)', async ({
   page,
 }) => {

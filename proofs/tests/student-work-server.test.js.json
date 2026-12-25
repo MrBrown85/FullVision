@@ -1,0 +1,21 @@
+{
+  "proofs": {
+    "the rebuilt Add Work > refuses pages that would make more than 30, and a grade and a status are left as they were (D11 V8)": {
+      "commit": "da5389576",
+      "date": "2026-12-24",
+      "failure": "expected { state: 'in', why: null, …(2) } to match object { state: 'refused', …(1) }",
+      "fault": {
+        "find": "if (have + pages.length > STUDENT_WORK_MAX_PAGES) {",
+        "replace": "if (have + pages.length > STUDENT_WORK_MAX_PAGES + 9) {"
+      },
+      "line": 1992,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/data-student-work.ts",
+      "sourceHash": "c2e91a40a136feb6",
+      "testHash": "45bd171881a5a493",
+      "why": "A teacher could add pages past the 30 a piece of work may have."
+    }
+  },
+  "test": "tests/student-work-server.test.js"
+}

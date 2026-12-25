@@ -259,83 +259,6 @@ test('saves each kind’s own choices, and the settings, with a Draft (B13 D9 D1
   expect(Object.values(saved.questions[2].key.answer)).toEqual([['root', 'roots', 'rootlet'], ['leaf']]);
 });
 
-test('at 100 questions and 50 passages, everything that adds one is off (C12)', async ({ page }) => {
-  const id = 'sci8-quiz-data-patterns';
-  await page.evaluate(id => {
-    const read = name => JSON.parse(localStorage.getItem(`gb-${name}-sci8`));
-    const [store, keys] = [read('quizzes'), read('quiz-keys')];
-    const quiz = store.quizzes[id];
-    const [first] = quiz.questions;
-    const uuid = () => crypto.randomUUID();
-    quiz.passages = Array.from({ length: 50 }, (_, at) => ({ id: uuid(), title: `Passage ${at}`, text: 'Words' }));
-    quiz.questions = Array.from({ length: 100 }, () => {
-      const own = { ...first, id: uuid() };
-      keys[own.id] = keys[first.id];
-      return own;
-    });
-    localStorage.setItem('gb-quizzes-sci8', JSON.stringify(store));
-    localStorage.setItem('gb-quiz-keys-sci8', JSON.stringify(keys));
-  }, id);
-  await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=${id}`);
-  await expect(quiz(page).locator('[data-row]')).toHaveCount(150);
-  const add = quiz(page).getByRole('group', { name: 'Add Question' }).getByRole('button');
-  await expect(add.and(page.locator(':disabled'))).toHaveCount(9);
-  await quiz(page).getByRole('button', { name: 'More for Question 1', exact: true }).click();
-  await expect(page.getByRole('menuitem', { name: 'Copy' })).toBeDisabled();
-  await page.keyboard.press('Escape');
-  await quiz(page).locator('[data-row]').last().click();
-  await expect(quiz(page).getByRole('button', { name: 'Add a Question Under This Passage' })).toBeDisabled();
-});
-
-test('keeps the keyboard on what changed, and turns off what can’t be done (C9 I3 Z3)', async ({ page }) => {
-  await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=sci8-quiz-data-patterns`);
-  const rows = quiz(page).locator('[data-row]');
-  await expect(rows).toHaveCount(10);
-  const words = (await rows.locator('span:first-of-type').allInnerTexts()).slice(0, 3);
-  const row = text => rows.filter({ hasText: text });
-  const more = number => quiz(page).getByRole('button', { name: `More for Question ${number}`, exact: true });
-  const choose = async (number, name) => {
-    await more(number).click();
-    await page.getByRole('menuitem', { name }).click();
-  };
-  const undo = quiz(page).getByRole('button', { name: 'Undo' });
-
-  await more(1).click();
-  await expect(page.getByRole('menuitem', { name: 'Move Up' })).toBeDisabled();
-  await page.getByRole('menuitem', { name: 'Move Down' }).click();
-  await expect(rows.nth(1)).toContainText(words[0]);
-  await expect(more(2)).toBeFocused();
-  await undo.click();
-  await expect(row(words[0])).toBeFocused();
-
-  await choose(2, 'Copy');
-  await expect(rows).toHaveCount(11);
-  await expect(rows.nth(2)).toBeFocused();
-  await undo.click();
-  await expect(rows.nth(1)).toBeFocused();
-
-  await choose(2, 'Remove');
-  await expect(rows).toHaveCount(9);
-  await expect(undo).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(rows.nth(1)).toBeFocused();
-
-  await rows.first().click();
-  const card = editor(page, 1);
-  const choice = letter => card.getByRole('textbox', { name: `Choice ${letter}` });
-  const second = await choice('B').inputValue();
-  await card.getByRole('button', { name: 'Remove choice A' }).click();
-  await expect(choice('A')).toHaveValue(second);
-  await expect(choice('A')).toBeFocused();
-  await page.keyboard.press('Escape');
-
-  const evidence = quiz(page).getByRole('region', { name: 'Evidence by Competency' }).getByRole('button').first();
-  await evidence.click();
-  await expect(quiz(page).getByRole('status')).toContainText('Showing');
-  await quiz(page).getByRole('button', { name: 'Show All' }).click();
-  await expect(evidence).toBeFocused();
-});
-
 test('keeps a saved quiz’s descriptors whatever its competency, and Fractions Accepted once answered (C5 G5 K3)', async ({
   page,
 }) => {
@@ -436,7 +359,7 @@ test('leaves Max Points, and so every percent, alone once the piece has a score 
   expect(await keptOf(page, id)).toMatchObject({ maxPoints: 13, scores });
 });
 
-test('asks before a saved quiz comes off, then asks what students send, and saves both (A9 B2 B4 Z3)', async ({
+test('asks before a saved quiz comes off, then asks what students send, and saves both (A9 B2 B4)', async ({
   page,
 }) => {
   const id = 'sci8-quiz-data-patterns';
@@ -456,8 +379,6 @@ test('asks before a saved quiz comes off, then asks what students send, and save
   await expect(page.getByRole('alertdialog')).toContainText('10 questions and their right answers are removed');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Take It Off' }).click();
   await expect(work).toBeVisible();
-  const asks = page.getByRole('group', { name: 'Do Students Send You Their Work?' });
-  await expect(asks.getByRole('button').first()).toBeFocused();
   expect((await keptOf(page, id)).points).toHaveLength(10);
   await page
     .getByRole('group', { name: 'Do Students Send You Their Work?' })

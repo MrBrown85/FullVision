@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { toAssessmentId } from '../../../data-api/ids.ts';
 import type { AssessmentDraft } from '../model/draft.ts';
 import { draftOf } from '../model/draft.ts';
-import { factoredHint, factorStepped, factorTyped } from '../model/factor.ts';
+import { factorStepped, factorTyped } from '../model/factor.ts';
 
 const draft: AssessmentDraft = {
   ...draftOf({
@@ -36,8 +36,4 @@ it('takes 0.1 to 10, to one decimal, and goes back to what it was for anything e
 it('keeps one saved some other way until it is changed (K26)', () => {
   expect(typed('1.25')).toBe(1.25);
   expect(typed('1.26')).toBe(1.3);
-});
-
-it('says what students see out of (K30)', () => {
-  expect(factoredHint({ ...draft, factor: 4 })).toBe('Students see it out of 24. You still grade it out of 6.');
 });

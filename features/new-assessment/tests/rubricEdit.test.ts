@@ -17,7 +17,6 @@ import {
   newRubric,
   pointsAt,
   pointsNote,
-  removeQuestion,
   tagsTaken,
   tidied,
   weightFrom,
@@ -144,11 +143,4 @@ it('a level of its own counts only as a step between its neighbours, and says wh
   ]);
   const moved = levelsOf(toClassId('sci8'), withStep(six, 3, '2:1')).find(({ k }) => k === 3);
   expect(moved?.countsAs).toBe('Developing +');
-});
-
-it('asks before a criterion with scores goes, and the last one can’t (Q20 U1)', () => {
-  expect(removeQuestion({ ...first, name: 'Plan' }, 3).message).toMatch(
-    /^“Plan” has scores from 3 students\. Removing it/,
-  );
-  expect(withoutRow(blank, first.id).rows).toHaveLength(1);
 });

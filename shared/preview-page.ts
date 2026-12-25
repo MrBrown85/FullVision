@@ -2,9 +2,12 @@
 /* preview-page.ts: Preview as Student for the new FullVision (data-api/preview.ts), fetched the first time it is opened. It
    is the preview the desktop app has (teacher/preview-student.ts), which draws the student's page with the student's own
    code (s/), so the two can't differ. The files are in teacher/entry.js's order, and the styles in teacher/app.html's. */
+import './motion-safety.js'; // the picture arrows ask it
 import './student-view.ts';
 import './website-ask.ts';
 import './handout-viewer.ts';
+import './handout-pdf.ts';
+import './handout-out.ts';
 import '../s/rubric-whole.ts';
 import '../s/work-marks.ts';
 import '../s/page-work.ts';
@@ -29,6 +32,7 @@ import '../s/quiz-view.ts';
 import '../s/quiz-later.ts';
 import '../s/quiz-fix.ts';
 import '../s/quiz-fix-demo.ts';
+import './writing-html.ts'; // a Word file, shown before it is sent
 import '../teacher/preview-send.ts';
 import '../s/send-note.ts';
 import '../s/send-writing.ts';
