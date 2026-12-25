@@ -1,7 +1,7 @@
 // Pressing the new app as people do: twice at once, and anywhere, in Demo Mode. It holds saves: a level or a mark given
 // with a double click is saved, and no press, wherever it lands, takes the page down with what was being done on it.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { HANNAH, RUBRIC, level, nameShown, openGrader, openGradebook, saved, sign } from './new-grader.js';
 
@@ -54,10 +54,6 @@ function anywhere(seed) {
   };
 }
 const PRESSES = 60;
-/** The sign-in library's look, twice a minute, at whether the sign-in needs renewing. It asks for a lock only if it is free,
-    skips that look if not, and looks again at the next; every request looks for itself too. The library catches this, and
-    Firefox reports it all the same: it does so on a page with nothing on it but a lock refused and caught. */
-const SKIPPED_LOOK = /^Acquiring an exclusive Navigator LockManager lock "lock:[^"]+" immediately failed$/;
 
 for (const path of [
   'dashboard',
@@ -71,8 +67,7 @@ for (const path of [
   test(`${PRESSES} presses anywhere on ${path} never take it down`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
-    const real = () => errors.filter(message => !SKIPPED_LOOK.test(message));
+    page.on('pageerror', error => isBrowsersOwn(error) || errors.push(error.message));
     page.on('dialog', dialog => dialog.dismiss());
     // It prints nothing, picks no file and leaves for no other site.
     await page.addInitScript(() => (window.print = () => {}));
@@ -94,6 +89,6 @@ for (const path of [
       else await page.keyboard.press('Escape');
       if (!page.url().startsWith(`${NEW_APP}/${path.split('?')[0]}`)) await go();
       const isDown = await page.getByText('This Page Didn’t Open').count();
-      expect(real().concat(isDown ? 'The page went down.' : []), done.slice(-4).join('; ')).toEqual([]);
+      expect(errors.concat(isDown ? 'The page went down.' : []), done.slice(-4).join('; ')).toEqual([]);
     }
   });

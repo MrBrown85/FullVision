@@ -6,6 +6,19 @@ export const NEW_APP = `http://localhost:${NEW_APP_PORT}`;
     set it otherwise. */
 export const tabKey = browserName => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 
+/** For a spec that answers for a server with `route`: in Playwright's Safari `route` hears nothing a page asks for once the
+    app's worker has it. `test.use(NO_WORKER)`. */
+export const NO_WORKER = { serviceWorkers: 'block' };
+
+/** An error the browser reports, though nothing of the app's went wrong. For a spec that fails on any other.
+    Firefox: the sign-in library looks, twice a minute, at whether the sign-in needs renewing. It asks for a lock only if it
+    is free, skips that look if not, and looks again at the next; every request looks for itself too. The library catches
+    this, and Firefox reports it all the same: it does so on a page with nothing on it but a lock refused and caught.
+    Safari: what a page was still loading as it was left, as in webkit-sw-cancel.js. One the app throws has a stack. */
+export const isBrowsersOwn = ({ message, stack }) =>
+  /^Acquiring an exclusive Navigator LockManager lock "lock:[^"]+" immediately failed$/.test(message) ||
+  (!stack && / due to access control checks\.$/.test(message));
+
 /** Why High Contrast is not checked there. */
 export const NO_HIGH_CONTRAST =
   'Safari has no High Contrast. Playwright’s only says it does, and draws the usual colours.';

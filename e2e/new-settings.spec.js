@@ -186,7 +186,8 @@ test('Sign Out leaves no printed report and no waiting photo on this device (B3)
           asked.onsuccess = () => {
             asked.result.onversionchange = () => asked.result.close();
             const store = asked.result.transaction('blobs', 'readwrite').objectStore('blobs');
-            if (put) store.put(new Blob(['a photo']), 'waiting');
+            // Words stand in for it: the private windows tests run in keep no picture in Safari.
+            if (put) store.put('a photo', 'waiting');
             const count = store.count();
             count.onsuccess = () => resolve(count.result);
             count.onerror = reject;

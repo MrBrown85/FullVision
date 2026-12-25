@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
+import './e2e/firefox-labels.js';
 import { NEW_APP_PORT } from './e2e/new-app.js';
 import { runsNewAppAlone } from './scripts/new-app-only.mjs';
 
@@ -38,11 +39,6 @@ function webkitSpecs(project) {
 const newAppSpecs = readdirSync(resolve('e2e')).filter(
   f => f.endsWith('.spec.js') && readFileSync(resolve('e2e', f), 'utf8').includes("from './new-app"),
 );
-
-/* Playwright's Firefox (159) goes down when Playwright and the page's own code both read an element's
-   ariaLabelledByElements, whatever the page: getByRole reads it, then so does the accessibility checker, or evaluateAll.
-   Seen on a page of one labelled <section>, Dec 25 2026. The app never reads it. Without it, both follow aria-labelledby. */
-const FIREFOX = { 'accessibility.ARIAElementReflection.enabled': false };
 
 export default defineConfig({
   testDir: './e2e',
@@ -122,7 +118,7 @@ export default defineConfig({
       ? ['webkit', 'firefox'].map(browserName => ({
           name: browserName + '-new-app',
           testMatch: newAppSpecs,
-          use: { browserName, ...(browserName === 'firefox' && { launchOptions: { firefoxUserPrefs: FIREFOX } }) },
+          use: { browserName },
         }))
       : []),
   ],

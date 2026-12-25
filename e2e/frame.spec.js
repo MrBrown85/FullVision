@@ -2,14 +2,13 @@
 // (playwright.config.js). Every student's grade here is the door's.
 import { expect, test } from '@playwright/test';
 import { OTHER_PAGES, PAGES, WITHOUT_LIST } from '../app/pages.ts';
-import { NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP } from './new-app.js';
 
 const rows = page => page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem');
 
 test.beforeEach(async ({ page }) => {
   const failures = [];
-  // Firefox reports this one though Supabase's code catches it: another tab, or this one, is checking the sign-in.
-  page.on('pageerror', e => /LockManager lock .* immediately failed/.test(e.message) || failures.push(e.message));
+  page.on('pageerror', e => isBrowsersOwn(e) || failures.push(e.message));
   page.failures = failures;
   await page.goto(NEW_APP + '/login.html?demo=1');
   await expect(rows(page)).toHaveCount(27);

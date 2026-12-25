@@ -1,10 +1,12 @@
 // A student's work beside the grading in a signed-in class, where it comes from a server (e2e/work-stand-in.js) and can
 // be late, or not come. Every name and picture is made up.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, NO_WORKER } from './new-app.js';
 import { grader, grid, openGrader, status, step } from './new-grader.js';
 import { FONTS, useFont } from './wide-font.js';
 import { ALICE, server, workSeed } from './work-stand-in.js';
+
+test.use(NO_WORKER);
 
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
 const pictures = page => side(page).getByRole('img');
@@ -284,8 +286,7 @@ test.describe('in the wide font too', () => {
         expect(arrow.x + arrow.width, at).toBeLessThanOrEqual(inside.x + inside.width);
       }
     await chip.click();
-    // Not its picture, which the test above has: Playwright's WebKit sometimes sends this one to the internet, past the stand-in.
-    await expect(side(page).getByRole('figure', { name: 'Page 1 of 1' })).toBeVisible();
+    await expect(pictures(page)).toHaveCount(1);
   });
 });
 
