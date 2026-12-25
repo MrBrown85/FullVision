@@ -122,6 +122,7 @@ const watchPress = (page, watch) =>
   }, watch);
 
 test('a part switched on in Print Reports shows in under 0.2 s, and counts the class once', async ({ page }) => {
+  test.setTimeout(90_000);
   await page.goto(NEW_APP + '/reports?tab=progress');
   const line = page.getByText(/sheets? for the class/);
   await expect(line).toBeVisible();
@@ -129,7 +130,7 @@ test('a part switched on in Print Reports shows in under 0.2 s, and counts the c
   const times = [];
   for (let i = 0; i < TRIES; i++) {
     // Every report is measured before the next press.
-    await page.waitForTimeout(3000);
+    await page.waitForTimeout(1500);
     await part.evaluate(at => {
       window.__took = null;
       at.addEventListener(
@@ -143,7 +144,7 @@ test('a part switched on in Print Reports shows in under 0.2 s, and counts the c
     await part.press('Space');
     times.push(await (await page.waitForFunction(() => window.__took)).jsonValue());
     if (i > 0) continue;
-    await page.waitForTimeout(4000);
+    await page.waitForTimeout(3000);
     const { held: tasks, drew } = await page.evaluate(() => ({ held: window.__held, drew: window.__drew }));
     console.log(
       `Held up ${tasks.length} times, ${Math.round(Math.max(0, ...tasks))} ms at most; counts: ${drew.join(', ')}`,

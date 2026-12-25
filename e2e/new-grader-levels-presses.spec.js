@@ -31,6 +31,11 @@ const markOf = async (page, who = HANNAH) => {
   return [scores[0] ?? 0, signs[0] ?? 0];
 };
 const press = (page, [x, y], isTouch) => (isTouch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+/** Each press is a first one, as two a moment apart are: the clock is stopped, and the browser goes by its own. */
+const eachIsFirst = page =>
+  page.evaluate(() =>
+    document.addEventListener('click', event => Object.defineProperty(event, 'detail', { value: 1 }), true),
+  );
 /** A place on a level: the middle, or 3 px in from an edge. */
 async function placeOn(page, name, where) {
   const button = level(page, INQUIRY, name);
@@ -88,6 +93,7 @@ for (const [by, isTouch, near, saysSo] of [
     }) => {
       await page.clock.install({ time: new Date('2026-12-22T12:00:00-08:00') });
       await openAt(page, 400, 'page');
+      await eachIsFirst(page);
       if (!saysSo)
         await page.evaluate(() =>
           document.addEventListener('click', event => Object.defineProperty(event, 'pointerType', { value: '' }), true),
@@ -114,11 +120,38 @@ for (const [by, isTouch, near, saysSo] of [
 test.describe('by finger, at 400 px', () => {
   test.use({ hasTouch: true });
 
-  test('a second tap up to 10 px off clears any level, and one on the middle of its − or + is a − or + (L27 L28)', async ({
-    page,
-  }) => {
+  test('a quick tap on the middle of its − or + after one on the level is a − or + (L28)', async ({ page }) => {
     test.setTimeout(120_000);
     await openAt(page, 400, 'page');
+    const wrong = [];
+    for (const from of ['', ...NAMES])
+      for (const to of NAMES.filter(name => name !== from)) {
+        const tapThen = async second => {
+          await startFrom(page, from);
+          const at = await placeOn(page, to, 'middle');
+          await press(page, at, true);
+          await press(page, await second(at), true);
+          return markOf(page);
+        };
+        for (const [label, mod] of [
+          ['Low', to === 'Emerging' ? 0 : -1],
+          ['High', to === 'Extending' ? 0 : 1],
+        ]) {
+          const mark = await tapThen(async () => {
+            const { x, y, width, height } = await sign(page, INQUIRY, `${label} ${to}`).boundingBox();
+            return [x + width / 2, y + height / 2];
+          });
+          const wanted = [NAMES.indexOf(to) + 1, mod];
+          if (String(mark) !== String(wanted)) wrong.push(`${from || 'none'} to ${to}, then ${label}: ${mark}`);
+        }
+      }
+    expect(wrong).toEqual([]);
+  });
+
+  test('a second tap up to 10 px off, a moment later, clears any level (L27)', async ({ page }) => {
+    test.setTimeout(120_000);
+    await openAt(page, 400, 'page');
+    await eachIsFirst(page);
     const wrong = [];
     for (const from of ['', ...NAMES])
       for (const to of NAMES.filter(name => name !== from)) {
@@ -132,17 +165,6 @@ test.describe('by finger, at 400 px', () => {
         for (const off of [-10, -6, 6, 10]) {
           const mark = await tapThen(([x, y]) => [x + off, y]);
           if (mark.some(Boolean)) wrong.push(`${from || 'none'} to ${to}, ${off} px off: ${mark}`);
-        }
-        for (const [label, mod] of [
-          ['Low', to === 'Emerging' ? 0 : -1],
-          ['High', to === 'Extending' ? 0 : 1],
-        ]) {
-          const mark = await tapThen(async () => {
-            const { x, y, width, height } = await sign(page, INQUIRY, `${label} ${to}`).boundingBox();
-            return [x + width / 2, y + height / 2];
-          });
-          const wanted = [NAMES.indexOf(to) + 1, mod];
-          if (String(mark) !== String(wanted)) wrong.push(`${from || 'none'} to ${to}, then ${label}: ${mark}`);
         }
       }
     expect(wrong).toEqual([]);
