@@ -60,10 +60,18 @@ interface WorkAdvice {
   readonly hint: string;
 }
 
+/** A line only one student sees. '' for its words while there is none, and it can be added. */
 interface AloneWords {
   readonly studentId: StudentId;
+  /** On the button that adds it. */
+  readonly called: string;
+  readonly tip: string;
+  /** "Hannah Only:", before its words. */
   readonly first: string;
   readonly text: string;
+  readonly which: RowComment;
+  readonly spoken: string;
+  readonly placeholder: string;
 }
 
 export interface CardLine {
@@ -123,6 +131,8 @@ export interface WorkBlock {
   /** "Draft", or "Returned Nov 3". '' for neither. */
   readonly mark: string;
   readonly isDraft: boolean;
+  /** "Excused · Extending (4.0)": what they had, while Missing or Excused stands over it. */
+  readonly under: string;
   /** "Printed Oct 30", or Changed Since Printed. '' for not printed. */
   readonly printed: string;
   readonly isChanged: boolean;
@@ -142,6 +152,8 @@ export interface WorkBlock {
   /** The group's rubric hasn't loaded, so none of its rows can be graded. */
   readonly isWaiting: boolean;
   readonly rows: readonly CardRow[];
+  /** Competencies on the work that its rubric doesn't score, each scored by itself. */
+  readonly extra: readonly CardRow[];
 }
 
 interface WorkFigure {
@@ -189,7 +201,16 @@ function lineOf(name: string, line: Line, showsWords: boolean): CardLine {
     comments,
     isSinglePoint,
     showsWords: showsWords && ticked === null && !isSinglePoint && levels.some(({ words }) => words !== ''),
-    alone: alone.flatMap(({ studentId, first, comment: { text } }) => (text ? [{ studentId, first, text }] : [])),
+    alone: alone.map(({ studentId, called, tip, first, comment }) => ({
+      studentId,
+      called,
+      tip,
+      first,
+      text: comment.text,
+      which: comment.which,
+      spoken: comment.spoken,
+      placeholder: comment.placeholder,
+    })),
   };
 }
 
@@ -216,7 +237,7 @@ function printedOf(classId: ClassId, assessmentId: AssessmentId, studentId: Stud
 }
 
 function blockOf(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, shown: BlockShown): WorkBlock {
-  const { score, rows, work, returns, ...rest } = shown;
+  const { score, rows, extra, work, returns, ...rest } = shown;
   const showsWords = readLevelWords() === 'show';
   return {
     ...rest,
@@ -231,6 +252,7 @@ function blockOf(classId: ClassId, assessmentId: AssessmentId, studentId: Studen
     factored: score?.factored ?? '',
     isWaiting: rows === 'waiting',
     rows: rows === 'waiting' ? [] : rows.map(row => rowOf(row, showsWords)),
+    extra: extra.map(row => rowOf(row, showsWords)),
   };
 }
 

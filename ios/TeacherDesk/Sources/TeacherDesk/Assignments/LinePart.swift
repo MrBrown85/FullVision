@@ -13,6 +13,8 @@ struct LinePart: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  /// On a competency the work's rubric doesn't score.
+  var isExtra = false
   @Environment(\.isNarrowPage) private var isNarrow
   /// The checklist is not as the teacher has them by default.
   @State private var isFlipped = false
@@ -36,7 +38,7 @@ struct LinePart: View {
         ForEach(line.comments, id: \.which) { comment in
           if line.isSinglePoint || isNoting { box(comment) } else if !comment.text.isEmpty { note(comment) }
         }
-        ForEach(line.alone, id: \.studentId) { Text("\(Text($0.first).bold()) \($0.text)") }
+        AlonePart(line: line, rowId: row.rowId, id: id, isNoting: isNoting, model: model, at: at, back: focus)
       }
       .font(.system(size: Look.textSm))
     }
@@ -90,7 +92,7 @@ struct LinePart: View {
       ForEach(line.levels, id: \.key) { level in
         HStack(spacing: 2) {
           Button {
-            model.pick(level.key, on: row.rowId, for: cell)
+            model.pick(level.key, on: row.rowId, for: cell, isExtra: isExtra)
           } label: {
             Text(level.number.isEmpty ? level.name : "\(level.number) \(level.name)")
               .font(.system(size: Look.textSm, weight: level.isChosen ? .bold : .medium))
@@ -123,7 +125,7 @@ struct LinePart: View {
 
   private func sign(_ sign: Rules.WorkSign, _ level: Rules.WorkLevel) -> some View {
     Button {
-      model.pick(sign: Int(sign.sign), on: row.rowId, for: cell)
+      model.pick(sign: Int(sign.sign), on: row.rowId, for: cell, isExtra: isExtra)
     } label: {
       Text(sign.mark)
         .font(.system(size: Look.textBase, weight: .bold))
@@ -161,7 +163,7 @@ struct LinePart: View {
           isOn: Binding {
             check.isTicked
           } set: {
-            model.tick(check.id, $0, on: row.rowId, for: cell)
+            model.tick(check.id, $0, on: row.rowId, for: cell, isExtra: isExtra)
           }
         )
         .toggleStyle(.checkbox)
@@ -209,8 +211,8 @@ struct LinePart: View {
       .onSubmit {
         guard !line.isSinglePoint else { return at.wrappedValue = nil }
         isNoting = false
-        let block = open.blocks.first { $0.rows.contains { rows in lines(rows).contains(focus) } }
-        let own = block?.rows.flatMap(lines) ?? []
+        let block = open.blocks.first { ($0.rows + $0.extra).contains { rows in lines(rows).contains(focus) } }
+        let own = block.map { $0.rows + $0.extra }?.flatMap(lines) ?? []
         if own.last == focus, let block {
           at.wrappedValue = .box(CardBox(cell: model.cell(id, block.studentId), what: .comment))
         } else {
@@ -239,12 +241,12 @@ struct LinePart: View {
     } else if line.isLocked {
       return .ignored
     } else if let level = line.levels.first(where: { String(Int($0.key)) == key }) {
-      if !level.isChosen { model.pick(level.key, on: row.rowId, for: cell) }
+      if !level.isChosen { model.pick(level.key, on: row.rowId, for: cell, isExtra: isExtra) }
       return step(1)
     } else if key == "+" || key == "=" {
-      model.pick(sign: 1, on: row.rowId, for: cell)
+      model.pick(sign: 1, on: row.rowId, for: cell, isExtra: isExtra)
     } else if key == "-" || key == "_" {
-      model.pick(sign: -1, on: row.rowId, for: cell)
+      model.pick(sign: -1, on: row.rowId, for: cell, isExtra: isExtra)
     } else {
       return key == "0" || key == "\u{7F}" ? clear() : .ignored
     }
@@ -253,7 +255,7 @@ struct LinePart: View {
 
   private func clear() -> KeyPress.Result {
     guard !line.isLocked else { return .ignored }
-    model.clear(row.rowId, for: cell)
+    model.clear(row.rowId, for: cell, isExtra: isExtra)
     return .handled
   }
 
@@ -267,7 +269,7 @@ struct LinePart: View {
   /// To the next open row of the card, or the one before.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
-    let rows = open.blocks.flatMap { $0.rows.flatMap(lines) }
+    let rows = open.blocks.flatMap { ($0.rows + $0.extra).flatMap(lines) }
     guard let now = rows.firstIndex(of: focus), rows.indices.contains(now + by) else { return .handled }
     at.wrappedValue = rows[now + by]
     return .handled

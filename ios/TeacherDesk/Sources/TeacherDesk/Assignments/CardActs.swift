@@ -10,18 +10,20 @@ extension AssignmentsModel {
     page?.asked.byCompetency.contains(cell.assessmentId) == true && grading[cell.assessmentId]?.fills.isEmpty == true
   }
 
-  func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell) {
-    let isBy = isByCompetency(cell)
+  /// `isExtra`: a competency the work's rubric doesn't score.
+  func pick(_ level: Double, on row: Door.RowId, for cell: Door.Cell, isExtra: Bool = false) {
+    let isBy = isExtra || isByCompetency(cell)
     mark { try await $0.cardLevelPicked(cell, rowId: row, key: level, byCompetency: isBy) }
   }
 
-  func pick(sign: Int, on row: Door.RowId, for cell: Door.Cell) {
-    let isBy = isByCompetency(cell)
+  func pick(sign: Int, on row: Door.RowId, for cell: Door.Cell, isExtra: Bool = false) {
+    let isBy = isExtra || isByCompetency(cell)
     mark { try await $0.cardSignPicked(cell, rowId: row, sign: sign, byCompetency: isBy) }
   }
 
-  func clear(_ row: Door.RowId, for cell: Door.Cell) {
-    mark { try await $0.cardLevelCleared(cell, rowId: row) }
+  func clear(_ row: Door.RowId, for cell: Door.Cell, isExtra: Bool = false) {
+    let isBy = isExtra || isByCompetency(cell)
+    mark { try await $0.cardLevelCleared(cell, rowId: row, byCompetency: isBy) }
   }
 
   func tick(_ check: Door.CheckId, _ isOn: Bool, on row: Door.RowId, for cell: Door.Cell) {

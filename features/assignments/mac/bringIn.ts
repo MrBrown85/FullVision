@@ -1,8 +1,10 @@
 // Add From Another Class for the Mac.
+import type { QuizCopied } from '../../../data-api/classCopies.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import { readLastFrom, readOtherClasses } from '../../../data-api/otherClasses.ts';
 import { checkPlans } from '../../../data-api/planCheck.ts';
+import { quizCopiedWords } from '../../../data-api/quizCopied.ts';
 import { startTalk } from '../../../data-api/talk.ts';
 import type { BringAsked } from '../model/bringIn.ts';
 import { askedOf, bringIn, readBringIn, tickAllBrought, tickBrought } from '../model/bringIn.ts';
@@ -103,10 +105,18 @@ export function bringTicked(
   return id ? tickBrought(asked, rows, id, isOn, isRun) : tickAllBrought(asked, rows, isOn);
 }
 
-/** Adds them, once each has the category it needs, and says how many. */
+/** Adds them, once each has the category it needs, and says how many. Then what of their quizzes did not come across, if
+ * anything: that is known only once each has been tried. */
 export const workBrought = (classId: ClassId, asked: BringAsked): string =>
   startTalk(async talk => {
-    const words = await bringIn(classId, asked, plans => checkPlans(talk, plans));
-    if (words) talk.tell(words, null);
+    let hear: (quizzes: readonly QuizCopied[]) => void = () => {};
+    const tried = new Promise<readonly QuizCopied[]>(done => {
+      hear = done;
+    });
+    const words = await bringIn(classId, asked, plans => checkPlans(talk, plans), hear);
+    if (!words) return '';
+    talk.tell(words, null);
+    const lost = quizCopiedWords(await tried);
+    if (lost) talk.tell(`${words} ${lost}`, null);
     return '';
   });

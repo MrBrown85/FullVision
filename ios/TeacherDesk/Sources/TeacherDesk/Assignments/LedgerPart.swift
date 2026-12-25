@@ -82,6 +82,7 @@ private struct LedgerRow: View {
       HStack(spacing: Look.space3) {
         if isPoints { score } else { marks }
         if !block.isGroup { StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model) }
+        if !block.under.isEmpty { Text(block.under).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) }
       }
       OverallComment(block: block, cell: cell, model: model, at: at) { open.goOn(from: block, in: id, model, at) }
     }
