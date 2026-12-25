@@ -3,6 +3,7 @@
 // closes itself when the class's Student Page goes off or another class is opened.
 import { onChange } from './changes.ts';
 import { listOf } from './check.ts';
+import { loadCommentEngine } from './commentEngine.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toClassId, toStudentId } from './ids.ts';
 import './layer.ts';
@@ -20,6 +21,8 @@ export async function openPreview(
   at: 'bulletins' | { readonly work: AssessmentId } | null = null,
 ): Promise<boolean> {
   if (!getReturnSettings(classId).student_page) return false;
+  // A student's Next Step is in the comment bank's words. It is large, so the page is drawn again when it comes.
+  loadCommentEngine().catch(reportError);
   const [{ PreviewStudent, StudentView, openPreviewAt }] = await Promise.all([
     import('../shared/preview-page.ts'),
     loadLeftOut(classId, studentId, listOf(getAssessments(classId))),
