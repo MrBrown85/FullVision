@@ -50,7 +50,8 @@ struct WritingPage: View {
         }
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    // As wide as the window gives, not as wide as the two beside each other want, or it could never go to one.
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
