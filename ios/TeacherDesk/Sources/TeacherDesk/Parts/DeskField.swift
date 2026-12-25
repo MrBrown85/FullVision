@@ -10,7 +10,7 @@ struct DeskField: TextFieldStyle {
 
   // The name SwiftUI gives it.
   func _body(configuration: TextField<Self._Label>) -> some View {
-    configuration.textFieldStyle(.plain).modifier(FieldEdge(isWrong: isWrong, own: size))
+    configuration.textFieldStyle(.plain).modifier(OneLineStays()).modifier(FieldEdge(isWrong: isWrong, own: size))
   }
 }
 
@@ -82,6 +82,13 @@ struct FieldEdge: ViewModifier {
   }
 }
 
+/// A box told to have one line has its words 2 points higher until it is typed in. It has one line without being told.
+private struct OneLineStays: ViewModifier {
+  func body(content: Content) -> some View {
+    content.transformEnvironment(\.lineLimit) { if $0 == 1 { $0 = nil } }
+  }
+}
+
 extension View {
   /// The soft blue ring outside a box that has the keyboard.
   fileprivate func ringed(_ shape: RoundedRectangle, _ isOn: Bool) -> some View {
@@ -102,7 +109,7 @@ struct SearchLook: TextFieldStyle {
 
   // The name SwiftUI gives it.
   func _body(configuration: TextField<Self._Label>) -> some View {
-    configuration.textFieldStyle(.plain).modifier(SearchEdge(atEnd: atEnd))
+    configuration.textFieldStyle(.plain).modifier(OneLineStays()).modifier(SearchEdge(atEnd: atEnd))
   }
 }
 
