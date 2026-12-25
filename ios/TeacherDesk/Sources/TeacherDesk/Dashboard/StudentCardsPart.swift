@@ -10,17 +10,27 @@ struct StudentCardsPart: View {
   let isDimming: Bool
   let page: DashboardModel
   @Environment(\.accessibilityReduceMotion) private var isStill
+  /// How many are drawn. They are under the row that fills the window, so the first ones come with the page and the rest a
+  /// row at a time just after: all thirty at once held the page back.
+  @State private var drawn = 8
 
   var body: some View {
     // They slide to their new places after a sort, or are there at once with Reduce Motion.
     CardsLayout(columns: columns) {
-      ForEach(cards.cards) { card in
+      ForEach(cards.cards.prefix(drawn)) { card in
         StudentCard(card: card, areBars: cards.areBars, page: page)
           .opacity(isDimming && !card.flagged ? 0.35 : 1)
       }
     }
     .animation(isStill ? nil : .easeOut(duration: 0.25), value: cards.cards.map(\.id))
     .animation(.easeOut(duration: 0.15).delay(isDimming ? 0.12 : 0), value: isDimming)
+    .task(id: cards.cards.isEmpty) {
+      while !Task.isCancelled, drawn < cards.cards.count {
+        try? await Task.sleep(for: .milliseconds(8))
+        drawn += columns
+      }
+      if !Task.isCancelled, !cards.cards.isEmpty { drawn = .max }
+    }
   }
 }
 
