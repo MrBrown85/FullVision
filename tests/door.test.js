@@ -1659,16 +1659,13 @@ it('starts the same data files as the iPhone app, in the same order', () => {
   expect(started).toEqual(packedFiles().filter(f => !SCREENS.includes(f)));
 });
 
-// These words go on printed rubrics, into a rubric made from a competency, and into a quiz question marked by level.
-it("a competency's levels are said in its own words once they are asked for", async () => {
+// These words go on printed rubrics, into a rubric made from a competency, and into a quiz question marked by level. They are
+// there before anything asks for them, so none of those can be saved with the general ones.
+it("a competency's levels are said in its own words from the start", async () => {
   const { FullVisionDoor: door } = await run({ host: fakeHost() });
   const classId = await door.openDemo();
   const { id } = door
     .readCompetencies(classId)
     .folders[0].competencies.find(({ name }) => name === 'Sustained Inquiry');
-  const proficient = () => door.readLevelWords(classId, id).find(({ level }) => level === 3).words;
-  const general = proficient();
-  await door.loadLevelWords();
-  expect(proficient()).toMatch(/curiosity/);
-  expect(proficient()).not.toBe(general);
+  expect(door.readLevelWords(classId, id).find(({ level }) => level === 3).words).toMatch(/curiosity/);
 });
