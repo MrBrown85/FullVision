@@ -17,8 +17,8 @@ struct ClassResultsSignedInTests {
 
   /// One piece out of 10 in each class. Worked by hand: 10, 8 and 4 come to 22, so 7.3 of 10, and the middle one is 8.
   /// 5, 5, 6, 9 and 1 come to 26, so 5.2 of 10, and the middle one is 5.
-  private static let ones = ["Class Average 7.3/10 · 73%", "Median 8", "Lowest 4", "Highest 10"]
-  private static let others = ["Class Average 5.2/10 · 52%", "Median 5", "Lowest 1", "Highest 9"]
+  private static let ones = ["Class Average 7.3/10 · 73%", "Median 8/10", "Lowest 4/10", "Highest 10/10"]
+  private static let others = ["Class Average 5.2/10 · 52%", "Median 5/10", "Lowest 1/10", "Highest 9/10"]
 
   private func serve() throws {
     var one = try OneClassChanged()
@@ -78,14 +78,15 @@ struct ClassResultsSignedInTests {
     let page = try await GradebookWindow(desk)
     defer { page.close() }
     try await until { page.sheet?.rows.count == 5 }
-    #expect(try await fromTheAverage(page) == Self.ones)
-    #expect(try await fromTheCard(desk) == [Self.ones, Self.ones])
+    // Read first, so that a failure says what was shown.
+    let ones = [try await fromTheAverage(page)] + (try await fromTheCard(desk))
+    #expect(ones == [Self.ones, Self.ones, Self.ones])
 
     await desk.openClass(Door.ClassId(rawValue: Self.second))
     desk.place = .page(.gradebook)
     try await until { page.sheet?.pieces.first?.assessment.id.rawValue.contains("-8000-000000007") == true }
     #expect(page.grid?.model.results.openOn == nil)
-    #expect(try await fromTheAverage(page) == Self.others)
-    #expect(try await fromTheCard(desk) == [Self.others, Self.others])
+    let others = [try await fromTheAverage(page)] + (try await fromTheCard(desk))
+    #expect(others == [Self.others, Self.others, Self.others])
   }
 }
