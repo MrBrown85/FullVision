@@ -37,7 +37,7 @@ struct AddStudentForm: View {
         Text(said).foregroundStyle(Look.text2).spoken(said)
         Spacer(minLength: 0)
         Button(Labels.cancel, action: close)
-        Button(Labels.saveAndAdd) { save(another: true) }
+        Button(Labels.saveAndAdd) { save(another: true) }.buttonStyle(.tinted)
         Button(Labels.save) { save(another: false) }.buttonStyle(.main)
       }
     }
@@ -68,7 +68,7 @@ struct AddStudentForm: View {
         }
         .overlay { if isWrong { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.danger) } }
         .focused($focus, equals: box.id)
-        .onSubmit { save(another: true) }
+        .onSubmit { save(another: true) }.buttonStyle(.tinted)
       if isWrong {
         Text(problem).font(.system(size: Look.textSm)).foregroundStyle(Look.danger).spoken(problem)
       }

@@ -19,7 +19,7 @@ struct PagePanelView: View {
           Button(Labels.close) { model.opened = nil }.keyboardShortcut(.cancelAction)
         }
         Hint(panel.lastOpened)
-        Button("Preview as \(student.firstName)") { model.openPreview(of: student.id) }
+        Button("Preview as \(student.firstName)") { model.openPreview(of: student.id) }.buttonStyle(.tinted)
         if model.now?.mayChange == true { sees(student) }
         part("What \(student.firstName) Has Done") { facts(panel.done) }
         part(Labels.card) {

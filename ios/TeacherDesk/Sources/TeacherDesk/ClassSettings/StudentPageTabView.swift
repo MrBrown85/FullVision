@@ -123,7 +123,7 @@ struct StudentPageTabView: View {
         }
       ) { ForEach(now.students) { Text($0.name).tag($0.id) } }
       .labelsHidden()
-      Button(Labels.openPreview) { model.openPreview(of: chosen) }
+      Button(Labels.openPreview) { model.openPreview(of: chosen) }.buttonStyle(.tinted)
     }
   }
 }

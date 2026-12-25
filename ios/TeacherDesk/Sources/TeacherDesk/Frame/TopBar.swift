@@ -130,7 +130,7 @@ private struct DemoMenu: View {
     } label: {
       HStack(spacing: 6) {
         Text("Demo Mode")
-        Image(systemName: "chevron.down").imageScale(.small)
+        Drawing.chevron
       }
       .font(.system(size: Look.textBase, weight: .semibold))
       .foregroundStyle(Look.demoPillText)

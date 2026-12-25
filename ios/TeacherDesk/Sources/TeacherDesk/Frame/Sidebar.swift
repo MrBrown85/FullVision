@@ -303,7 +303,7 @@ private struct OrderMenu: View {
       HStack(spacing: Look.space1) {
         Image(systemName: "arrow.up.arrow.down")
         Text("Sort: \(name(order))")
-        Image(systemName: "chevron.down").imageScale(.small)
+        Drawing.chevronSmall
       }
       .modifier(DarkUnderPointer())
     }
@@ -346,7 +346,7 @@ private struct ShowMenu: View {
       HStack(spacing: Look.space1) {
         Image(systemName: "eye")
         if hasPercent { Text(show == .percent ? "%" : name(show)) }
-        Image(systemName: "chevron.down").imageScale(.small)
+        Drawing.chevronSmall
       }
       .modifier(DarkUnderPointer())
     }

@@ -72,7 +72,7 @@ struct BlockPart: View {
       Divider()
       Button(Labels.clear) { model.fill(cell, nil) }
     } label: {
-      Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+      Drawing.chevron
         .frame(width: 32, height: 20)
         .onSurface(Look.radiusSm, edge: Look.border)
         .contentShape(.rect)

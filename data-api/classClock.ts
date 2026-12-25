@@ -2,13 +2,14 @@
 import { fieldsOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import './layer.ts';
+import { clockWords } from './clockWords.ts';
 import { COURSES } from '../shared/data.ts';
 
 function clockIn(timeZone: string) {
   return {
     day: new Intl.DateTimeFormat('sv-SE', { timeZone }), // which writes a day as 2026-10-16
     /** "9:05 p.m." */
-    time: new Intl.DateTimeFormat('en-CA', { timeZone, hour: 'numeric', minute: '2-digit' }),
+    time: (at: Date) => clockWords(at, timeZone),
     /** "9:05 PM" */
     plainTime: new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }),
   };

@@ -133,7 +133,7 @@ private struct MakeWork: View {
                 Button(Labels.addFromClass, systemImage: "arrow.right.to.line") { model.over = .bringIn }
               }
             } label: {
-              Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+              Drawing.chevron
             }
             .menuKind(.main).menuIndicator(.hidden).accessibilityLabel(Labels.waysToAdd)
           }

@@ -133,7 +133,7 @@ private struct MenuFace<Face: View, Source: View>: View {
 
 /// The small arrow beside a menu's name.
 struct MenuArrow: View {
-  var body: some View { Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)) }
+  var body: some View { Drawing.chevron }
 }
 
 private struct PickerBox<Words: View>: View {

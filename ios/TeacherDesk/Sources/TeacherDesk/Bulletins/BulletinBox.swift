@@ -63,7 +63,8 @@ struct BulletinBox: View {
         model.open()
         isChoosing = true
       }
-      Button(Labels.addLink) { model.open(atLink: true) }
+      .buttonStyle(.tinted)
+      Button(Labels.addLink) { model.open(atLink: true) }.buttonStyle(.tinted)
     }
     .padding(.horizontal, Look.space3)
     .padding(.vertical, 10)
@@ -194,8 +195,11 @@ private struct BulletinForm: View {
 
   private var buttons: some View {
     HStack(spacing: Look.space2) {
-      Button(Labels.addFile, action: chooseFiles)
-      if !words.hasLink { Button(Labels.addLink) { model.open(atLink: true) } }
+      Group {
+        Button(Labels.addFile, action: chooseFiles)
+        if !words.hasLink { Button(Labels.addLink) { model.open(atLink: true) } }
+      }
+      .buttonStyle(.tinted)
       Spacer(minLength: 0)
       Button(Labels.cancel, role: .cancel) { model.cancel() }
       Button(box.isEditing ? Labels.save : box.isBusy ? Labels.posting : Labels.post) { model.send() }
