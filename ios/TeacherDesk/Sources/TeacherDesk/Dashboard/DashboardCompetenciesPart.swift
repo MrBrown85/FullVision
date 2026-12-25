@@ -52,6 +52,10 @@ struct DashboardCompetenciesPart: View {
     .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
+    .onKeyPress(keys: [.home, .end]) {
+      keep(.compPage, ($0.key == .home ? Rules.CompetenciesTile.Page.curricular : .core).rawValue)
+      return .handled
+    }
     return ViewThatFits(in: .horizontal) {
       HStack(spacing: Look.space2) {
         title

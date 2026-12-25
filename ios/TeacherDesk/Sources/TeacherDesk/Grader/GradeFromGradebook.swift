@@ -24,6 +24,7 @@ extension GradebookModel {
       defer { early = nil }
       guard let rows = shown?.sheet.rows else { return }
       let quizFor = fromResults ? nil : at.cell.studentId
+      desk.besideQuiz.column = at.rowId
       if await desk.opensQuiz(at.cell.classId, at.cell.assessmentId, on: quizFor) { return }
       let place = Rules.GraderPlace(
         classId: at.cell.classId, assessmentId: at.cell.assessmentId, studentId: at.cell.studentId,
@@ -43,6 +44,13 @@ extension GradebookModel {
     let at = ScoreAt(cell: cell, rowId: columns?.first?.row?.rowId)
     if !fromResults { go(to: .score(at)) }
     grade(at, fromResults: fromResults)
+  }
+
+  /// Back from a quiz's page: the score of the student it ended on is chosen, where they are on the page.
+  func backFromQuiz() {
+    guard let back = desk.besideQuiz.back else { return }
+    desk.besideQuiz.back = nil
+    if shown?.place(of: .score(back)) != nil { go(to: .score(back)) }
   }
 
   /// A key pressed after the score was, and before the Grader is up, is for the Grader: typed in the grid it would be

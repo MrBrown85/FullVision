@@ -146,7 +146,7 @@ final class NewAssessmentModel: Identifiable {
         await openBlank()
         askTitle()
       }
-      guard end == "another" || end.hasPrefix("saved ") else { return }
+      guard end == "another" || end.hasPrefix("saved ") else { return await quiz.stopped() }
       if end != "another" {
         let id = Door.AssessmentId(rawValue: String(end.dropFirst(6)))
         if !shown.isEdit { desk.newest = (try? await desk.door.assessmentIdNow(id)) ?? id }

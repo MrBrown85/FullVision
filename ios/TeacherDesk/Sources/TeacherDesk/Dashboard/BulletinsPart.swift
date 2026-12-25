@@ -55,7 +55,7 @@ struct BulletinsPart: View {
       if row.notes.more > 0 {
         Text("+ \(Int(row.notes.more)) More").font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize()
       }
-      if isNotes ? tile.needsLook : across > 560 || tile.needsLook {
+      if isNotes ? tile.needsLook : across > 560 {
         Text(tile.reach).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(1)
       }
       Spacer(minLength: 0)

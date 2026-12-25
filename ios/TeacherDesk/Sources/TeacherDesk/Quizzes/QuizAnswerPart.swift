@@ -107,7 +107,7 @@ struct QuizAnswerPart: View {
         words: hasNote ? Labels.removeComment : Labels.addComment, symbol: hasNote ? "xmark" : "text.bubble",
         spoken: about, press: note
       )
-      .opacity(isOver || hasNote ? 1 : 0.35)
+      .opacity(isOver || hasNote ? 1 : 0)
       Group {
         if answer.ownPoints != nil {
           QuizAct(
@@ -121,7 +121,7 @@ struct QuizAnswerPart: View {
           }
         }
       }
-      .opacity(isOver || isEditing ? 1 : 0.35)
+      .opacity(isOver || isEditing ? 1 : 0)
     }
   }
 

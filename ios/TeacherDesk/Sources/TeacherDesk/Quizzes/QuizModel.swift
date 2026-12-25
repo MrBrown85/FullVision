@@ -9,6 +9,8 @@ enum QuizBox: Hashable {
   case answer(Door.AnswerAt, Rules.QuizBox)
   case row(Door.RowAt, Rules.QuizBox)
   case score(Door.StudentId)
+  /// The Overall Comment.
+  case comment(Door.StudentId)
   case note(Door.AnswerAt, onlyMe: Bool)
   case rowNote(Door.RowAt, onlyMe: Bool)
 }
@@ -184,6 +186,7 @@ final class QuizModel {
     ask(clears: true) { [classId] in try await $0.quizConfirming(classId, assessmentId: $1, steps: steps) }
   }
   func update() { ask { [classId] in try await $0.quizUpdating(classId, assessmentId: $1) } }
+  func giveBack() { ask { [classId] in try await $0.quizReturning(classId, assessmentId: $1) } }
   func showAnswers() { ask { [classId] in try await $0.quizShowing(classId, assessmentId: $1) } }
   func reopen(_ student: Door.StudentId) {
     ask { [classId] in try await $0.quizReopening(classId, assessmentId: $1, studentId: student) }
@@ -253,6 +256,9 @@ final class QuizModel {
       case .score(let student):
         try await rules.quizScoreTyped(
           Door.Cell(classId: classId, studentId: student, assessmentId: id), typed: typed)
+      case .comment(let student):
+        try await rules.quizCommented(
+          Door.Cell(classId: classId, studentId: student, assessmentId: id), text: typed)
       case .note(let at, let onlyMe): try await rules.quizAnswerNoted(at, text: typed, onlyMe: onlyMe)
       case .rowNote(let at, let onlyMe): try await rules.quizRowNoted(at, text: typed, onlyMe: onlyMe)
       }

@@ -13,19 +13,6 @@ struct QuizzesTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
 
-  /// The sample class's quiz by competencies, with written answers.
-  private func open(_ desk: Desk) async throws -> QuizModel {
-    let classId = try #require(desk.classId)
-    let asked = Rules.RowAsked(
-      windowHeight: 800, top: 180, width: 1150, isStacked: false, seen: "", open: nil, isAdding: false, isOver: false)
-    let inbox = try #require(try await desk.door.rules.readMiddleRow(classId, asked: asked).inbox)
-    let quiz = try #require(inbox.view.stacks.first { $0.title == "Plant Growth Quick Check" })
-    let model = QuizModel(desk, QuizLink(classId: classId, id: quiz.assessmentId))
-    model.tryAgain()
-    try await until { model.page != nil && model.hasAsked }
-    return model
-  }
-
   /// Presses `button` on what the page asks.
   private func answer(_ model: QuizModel, _ button: String) async throws {
     try await until { model.talking.asked != nil }
@@ -36,7 +23,7 @@ struct QuizzesTests {
 
   // Confirm saves the suggested grades only once it is answered Yes, and its Undo takes them all back.
   @Test func confirmSavesOnlyOnYesAndUndoTakesItBack() async throws {
-    let model = try await open(try await PageInWindow.demoDesk(mac))
+    let model = try await QuizModel.sample(PageInWindow.demoDesk(mac))
     let before = try #require(model.page)
     try #require(!before.bar.confirm.isEmpty, "The sample quiz has nothing to confirm.")
     model.confirm()
@@ -54,10 +41,44 @@ struct QuizzesTests {
     #expect(model.page?.picks == before.picks)
   }
 
+  // Return 3 Graded: what Confirm saved goes back to students only once it is answered Yes, and then the button goes.
+  @Test func returnSendsTheDraftsBackOnlyOnYes() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await QuizModel.sample(desk)
+    model.confirm()
+    try await answer(model, "yes")
+    await model.finish()
+    let words = try #require(model.page?.bar.giveBack)
+    try #require(words.hasPrefix("Return "), "Confirm left no draft to return.")
+    func drafts() async throws -> Int {
+      let ids = try await desk.door.readStudents(model.classId, order: .lastName).map(\.id)
+      return try await desk.door.readToReturn(model.classId, assessmentId: model.id, studentIds: ids)?.students.count
+        ?? 0
+    }
+    let waiting = try await drafts()
+    #expect(waiting > 0 && words == "Return \(waiting) Graded")
+
+    let page = SpokenWindow(
+      QuizPage(desk: desk, link: QuizLink(classId: model.classId, id: model.id)).environment(desk))
+    defer { page.close() }
+    try await until { page.canPress(words) }
+    try page.press(words)
+    try await until { page.canPress("Cancel") }
+    try page.press("Cancel")
+    try await until { !page.canPress("Cancel") }
+    #expect(try await drafts() == waiting)
+    model.giveBack()
+    try await answer(model, "yes")
+    await model.finish()
+    #expect(try await drafts() == 0)
+    #expect(model.page?.bar.did.isEmpty == true, "Confirm can't be undone once a draft of it is returned (Q8).")
+    try await until { !page.canPress(words) }
+  }
+
   // Points typed for an answer are saved, held to what the question is worth and to the nearest half. Words change
   // nothing, and an emptied box takes them away (O4).
   @Test func typedPointsAreHeldToWhatTheQuestionIsWorth() async throws {
-    let model = try await open(try await PageInWindow.demoDesk(mac))
+    let model = try await QuizModel.sample(PageInWindow.demoDesk(mac))
     let picks = try #require(model.page?.picks)
     var found: Rules.QuizAnswerShown?
     for pick in picks where found == nil {
@@ -89,7 +110,7 @@ struct QuizzesTests {
   // M7: from Assignments' To Grade it lists only those, who stay as they are graded, until Show All.
   @Test func aQuizOpenedFromToGradeListsOnlyThoseStudents() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
-    let everyone = try await open(desk)
+    let everyone = try await QuizModel.sample(desk)
     let id = try #require(everyone.page).picks.count
     let model = QuizModel(desk, QuizLink(classId: everyone.classId, id: everyone.id, show: .toGrade))
     model.tryAgain()
@@ -113,7 +134,7 @@ struct QuizzesTests {
   // Class Results' H1 and H4: each question is counted, and pressing one opens the quiz at it.
   @Test func classResultsCountsEachQuestionAndOpensIt() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
-    let quiz = try await open(desk)
+    let quiz = try await QuizModel.sample(desk)
     let results = ClassResults(desk)
     await results.open(Rules.Work(classId: quiz.classId, assessmentId: quiz.id, shown: []))
     try await until { results.questions != nil }

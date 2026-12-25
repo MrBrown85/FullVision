@@ -82,11 +82,12 @@ function peekOf({ classId, draft }: AssessmentForm): WorkPeek {
   };
 }
 
-/** Null in a class that takes no work, and for a quiz, which asks for its answers another way. */
-export function workAskedOf(form: AssessmentForm): WorkAskedShown | null {
+/** Null in a class that takes no work, and for a quiz, which asks for its answers another way. `isQuizOff`: it has been
+    taken off, and goes when the work is saved. */
+export function workAskedOf(form: AssessmentForm, isQuizOff: boolean): WorkAskedShown | null {
   const { classId, draft, editing } = form;
   const offer = readWorkOffer(classId);
-  if (!offer.isOffered || (editing && hasQuiz(classId, editing.id))) return null;
+  if (!offer.isOffered || (editing && !isQuizOff && hasQuiz(classId, editing.id))) return null;
   const { work, due, together } = draft;
   const isRecording = work.takes && work.kinds.includes('recording');
   const isTerm = work.late === 'term';

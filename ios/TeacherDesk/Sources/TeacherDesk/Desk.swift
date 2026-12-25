@@ -39,6 +39,8 @@ public final class Desk {
   var placed = Place.page(.dashboard) { didSet { left(oldValue) } }
   /// Whose page was open last: the one selected in the list beside Bulletins.
   private(set) var lastStudent: LastStudent?
+  /// What the page round a quiz keeps for it (Quizzes/QuizLink.swift).
+  var besideQuiz = BesideQuiz()
   /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
   @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
   /// What is typed on a page and not saved, by name, and the question it asks (Frame/LeavingTyped.swift).
@@ -170,15 +172,6 @@ public final class Desk {
     Task { [weak self] in
       await first.value
       for await online in connection { self?.connected(online) }
-    }
-  }
-
-  public nonisolated static func connection() -> AsyncStream<Bool> {
-    AsyncStream { feed in
-      let monitor = NWPathMonitor()
-      monitor.pathUpdateHandler = { feed.yield($0.status == .satisfied) }
-      feed.onTermination = { _ in monitor.cancel() }
-      monitor.start(queue: .main)
     }
   }
 
@@ -383,4 +376,15 @@ enum Page: String, CaseIterable, Identifiable {
   var name: String { rawValue.capitalized }
   /// Its address in today's FullVision.
   var path: String { self == .reporting ? "/reports" : "/" + rawValue }
+}
+
+extension Desk {
+  public nonisolated static func connection() -> AsyncStream<Bool> {
+    AsyncStream { feed in
+      let monitor = NWPathMonitor()
+      monitor.pathUpdateHandler = { feed.yield($0.status == .satisfied) }
+      feed.onTermination = { _ in monitor.cancel() }
+      monitor.start(queue: .main)
+    }
+  }
 }
