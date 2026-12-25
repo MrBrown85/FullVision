@@ -65,8 +65,7 @@ struct BulletinsPage: View {
     }
     .spoken(model.box?.canUndo == true ? Shared.undo : nil)
     .modifier(BulletinQuestions(model: model))
-    .box(item: $model.picture) { PictureSheet(picture: $0) }
-    .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
+    .modifier(BulletinBoxes(model: model, size: size))
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {
@@ -99,6 +98,18 @@ struct BulletinsPage: View {
         }
       }
     }
+  }
+}
+
+/// Whether one is open is read here, and not by the page: that drew every bulletin again as a box opened.
+private struct BulletinBoxes: ViewModifier {
+  @Bindable var model: BulletinsModel
+  let size: CGSize
+
+  func body(content: Content) -> some View {
+    content
+      .box(item: $model.picture) { PictureSheet(picture: $0) }
+      .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
   }
 }
 
