@@ -168,6 +168,7 @@ struct WorkCardPart: View {
 
   private var actions: some View {
     HStack(spacing: Look.space2) {
+      if card.isOpen, !card.listening.isEmpty { ListenToAll(card: card, model: model) }
       if card.isOpen, card.mayGradeWork {
         Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
           model.gradeWaiting(card)

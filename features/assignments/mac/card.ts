@@ -20,6 +20,8 @@ import { readOneReturn } from '../model/returning.ts';
 import type { LineComment } from '../model/rowComments.ts';
 import type { BenchmarkTable } from './benchmark.ts';
 import { readBenchmarkTable } from './benchmark.ts';
+import type { CardSound } from './recording.ts';
+import { readCardSound } from './recording.ts';
 
 interface WorkCheck {
   readonly id: CheckId;
@@ -160,6 +162,8 @@ export interface WorkBlock {
   readonly rows: readonly CardRow[];
   /** Competencies on the work that its rubric doesn't score. */
   readonly extra: readonly CardRow[];
+  /** What they recorded. Null for none, and on a class's list of scores, whose rows stay short. */
+  readonly sound: CardSound | null;
 }
 
 interface WorkFigure {
@@ -237,7 +241,13 @@ function printedOf(classId: ClassId, assessmentId: AssessmentId, studentId: Stud
   return { printed: mark?.stands === 'printed' ? `Printed ${mark.day}` : '', isChanged };
 }
 
-function blockOf(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId, shown: BlockShown): WorkBlock {
+function blockOf(
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  studentId: StudentId,
+  shown: BlockShown,
+  hasSound: boolean,
+): WorkBlock {
   const { score, rows, extra, work, returns, ...rest } = shown;
   const showsWords = readLevelWords() === 'show';
   return {
@@ -254,6 +264,7 @@ function blockOf(classId: ClassId, assessmentId: AssessmentId, studentId: Studen
     isWaiting: rows === 'waiting',
     rows: rows === 'waiting' ? [] : rows.map(row => rowOf(row, showsWords)),
     extra: extra.map(row => rowOf(row, false)),
+    sound: hasSound ? readCardSound(classId, studentId, assessmentId) : null,
   };
 }
 
@@ -304,7 +315,8 @@ export function readOpenCard(
             const block = readBlock(classId, assessmentId, studentId, isByCompetency ? 'yes' : '');
             if (!block) return [];
             // With one student picked, the row under the card has it.
-            return blockOf(classId, assessmentId, studentId, one ? { ...block, returns: null } : block);
+            const shownHere = one ? { ...block, returns: null } : block;
+            return blockOf(classId, assessmentId, studentId, shownHere, !isLedger || one !== null);
           }),
     fills: isByCompetency ? [] : levels.map(({ key, name }) => ({ key, name })),
     checklistsOpen: !hidesChecklists(),

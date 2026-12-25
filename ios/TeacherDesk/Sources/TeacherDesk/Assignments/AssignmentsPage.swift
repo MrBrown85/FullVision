@@ -44,6 +44,7 @@ struct AssignmentsPage: View {
       }
     }
     .animation(.easeOut(duration: Look.durationNormal), value: model.told)
+    .modifier(DeckOver(model: model))
     .spoken(model.told?.words)
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .talks(model.talking)
@@ -77,6 +78,7 @@ struct AssignmentsPage: View {
     .onAppear { desk.finish = { [weak model] in await model?.finish() } }
     .onDisappear {
       ColourPanel.shared.close()
+      model.deck.close()
       desk.isListAway = false
       if desk.place != .page(.assignments) { CalendarModel.forgetMonth() }
       Task { await model.finish() }

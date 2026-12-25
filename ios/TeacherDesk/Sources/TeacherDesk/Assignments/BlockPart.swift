@@ -20,6 +20,7 @@ struct BlockPart: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       heading
       BlockMembers(block: block, id: id, model: model)
+      if let sound = block.sound { CardPlayer(sound: sound, cell: cell, model: model) }
       if block.isWaiting {
         Text(Labels.groupWaits).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
           .fixedSize(horizontal: false, vertical: true)

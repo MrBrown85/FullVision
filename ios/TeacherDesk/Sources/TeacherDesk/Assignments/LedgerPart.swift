@@ -29,6 +29,10 @@ struct LedgerPart: View {
         ForEach(open.blocks, id: \.studentId) { block in
           VStack(alignment: .leading, spacing: 0) {
             LedgerRow(block: block, open: open, id: id, isPoints: isPoints, model: model, at: at)
+            if let sound = block.sound {
+              CardPlayer(sound: sound, cell: model.cell(id, block.studentId), model: model)
+                .padding(EdgeInsets(top: 0, leading: Look.space4, bottom: Look.space3, trailing: Look.space4))
+            }
             if !block.members.isEmpty || !block.separateFrom.isEmpty {
               VStack(alignment: .leading, spacing: Look.space2) {
                 BlockMembers(block: block, id: id, model: model)

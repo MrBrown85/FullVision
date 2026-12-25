@@ -210,6 +210,8 @@ extension AssignmentsModel {
 
   /// ← and →. The keyboard stays on the same row, or in the score's box.
   func stepByKey(_ by: Int) -> Bool {
+    // On a recording they go back and on in it.
+    guard !deck.hasKeyboard else { return false }
     let was = keyboard
     guard step(by) else { return false }
     carried = was

@@ -44,6 +44,8 @@ final class AssignmentsModel {
   /// What is typed in the cards, and not saved yet.
   let boxes = TypedBoxes<CardBox>()
   let offers = CardOffers()
+  /// The recording that plays.
+  let deck: CardDeck
   /// The choice of Show's the pointer rests on: what it would hide fades.
   var preview: Rules.WorkShow?
   /// Said over the page for a while.
@@ -94,6 +96,7 @@ final class AssignmentsModel {
     (self.desk, self.classId) = (desk, classId)
     results = ClassResults(desk)
     talking = Talking(desk)
+    deck = CardDeck(desk)
     let link = desk.workLink.flatMap { $0.classId == classId ? $0 : nil }
     desk.workLink = nil
     linked = link?.open
