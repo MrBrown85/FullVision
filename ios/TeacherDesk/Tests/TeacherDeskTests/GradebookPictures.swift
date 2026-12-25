@@ -99,8 +99,10 @@ struct GradebookPictures {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: screen)
     let (at, size) = (over.frame.origin, try #require(over.contentView).bounds.size)
-    try picture(of: over).draw(
-      in: NSRect(x: at.x - window.frame.minX, y: at.y - window.frame.minY, width: size.width, height: size.height))
+    let place = NSRect(
+      x: at.x - window.frame.minX, y: at.y - window.frame.minY, width: size.width, height: size.height)
+    try picture(of: over)
+      .draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
     NSGraphicsContext.restoreGraphicsState()
     try write(screen, name)
   }
@@ -119,6 +121,7 @@ struct GradebookPictures {
     window.layoutIfNeeded()
     window.displayIfNeeded()
     CATransaction.flush()
+    if PictureInTheDark.isDark { return try PictureInTheDark.take(window) }
     let take = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
     // This window alone, without its shadow.
     let whole = unsafeBitCast(take, to: Take.self)(.null, 1 << 3, UInt32(window.windowNumber), 1)?.takeRetainedValue()
