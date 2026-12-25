@@ -18,7 +18,7 @@ final class RowModel {
 
   /// What it is read for. Any of it changing reads it again.
   struct Asked: Hashable {
-    let version: Int
+    var version: Int
     let room: Room?
     let open: Door.AssessmentId?
     let isAdding: Bool
@@ -64,18 +64,21 @@ final class RowModel {
   func read(_ asked: Asked) async {
     guard !desk.isLocked, let room = asked.room else { return }
     if seen == nil { await startLook() }
-    let now = try? await rules.readMiddleRow(
-      classId,
-      asked: Rules.RowAsked(
-        windowHeight: room.windowHeight, top: room.top, width: room.width, isStacked: room.isStacked,
-        seen: seen ?? "", open: asked.open, isAdding: asked.isAdding, isOver: asked.isOver))
-    guard let now, !Task.isCancelled else { return }
+    guard let now = await answer(asked, in: room), !Task.isCancelled else { return }
     if shown != now { shown = now }
     // Opened afresh, nobody is adding work.
     if !asked.isAdding, !asked.isOver { desk.dashboard.keep(in: classId) { $0.row = now } }
     page.has(.row)
     pictures.askAgain()
     await lookForGroups()
+  }
+
+  private func answer(_ asked: Asked, in room: Room) async -> Rules.MiddleRow? {
+    try? await rules.readMiddleRow(
+      classId,
+      asked: Rules.RowAsked(
+        windowHeight: room.windowHeight, top: room.top, width: room.width, isStacked: room.isStacked,
+        seen: seen ?? "", open: asked.open, isAdding: asked.isAdding, isOver: asked.isOver))
   }
 
   /// A first look starts the time: nothing is new until then.
@@ -107,7 +110,16 @@ final class RowModel {
   }
 
   private func keep(_ kind: Door.ClassChoiceKind, _ choice: String) {
-    Task { [door, classId] in try? await door.keepClassChoice(kind, classId: classId, choice: choice) }
+    Task {
+      try? await door.keepClassChoice(kind, classId: classId, choice: choice)
+      // Before the rest of the page reads itself again for the change, which it all does behind one another.
+      let asked = asked
+      guard !desk.isLocked, let room = asked.room, let now = await answer(asked, in: room) else { return }
+      // The change itself moves the version on.
+      var latest = self.asked
+      latest.version = asked.version
+      if latest == asked, shown != now { shown = now }
+    }
   }
 
   /// Spreads a stack open, or with nil closes the one that is.
