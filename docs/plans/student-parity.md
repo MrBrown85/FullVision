@@ -52,21 +52,21 @@ The page students open themselves, the grader, the Work Wall, the Observations p
 
 ## The Tabs
 
-| #   | What it does                                                                                                                                                         | Today's proof                          | Web | Mac |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- |
-| D1  | Overview, Competencies, Grades, Work, Observations and Learner Profile are folder tabs on the panel they open. Each has its name and one figure, with no second line | `e/student-tabs`, `u/student-overview` | ✓   | ✓   |
-| D2  | ← and → move between tabs and wrap round; Home and End go to the first and last. The new tab opens at once and keeps the keyboard                                    | `e/student-tabs` (→ and End)           | ✓   | ✓   |
-| D3  | Opening a tab puts it in the address, so a reload or a shared link opens it                                                                                          | `e/student-tabs`                       | ✓   |     |
-| D4  | Overview says "0 Missing", or "2 Missing" as an orange badge                                                                                                         | `u/student-overview`                   | ✓   | ✓   |
-| D5  | Competencies says "19 of 27 Proficient", counting Proficient and Extending. A Letter class says "19 of 27 Scored"; with nothing scored it says "Not Scored"          | `e/student-tabs` (not "Not Scored")    | ✓   | ✓   |
-| D6  | Grades says how many assessments the year has so far: "38 Pieces"                                                                                                    | `e/student-tabs`                       | ✓   | ✓   |
-| D7  | Work says "3 Pieces", or "1 to Grade" as a blue badge                                                                                                                | `u/work-wall`                          | ✓   | ✓   |
-| D8  | Work shows only when the class takes work or some work is in for it                                                                                                  | `u/work-wall`                          | ✓   | ✓   |
-| D9  | If Work goes away while it is open, the page goes to Overview                                                                                                        | None found                             | ✓   | ✓   |
-| D10 | Observations says "5 Notes", and counts an add, a delete and an Undo at once                                                                                         | `e/student-evidence-sweep`             |     | ✓   |
-| D11 | Learner Profile says "2 Goals", counting the student's own and the competency goals                                                                                  | `e/student-tabs`                       | ✓   | ✓   |
-| D12 | With Reflect on Feedback on, it says "3 Reflections" once there are any, and "1 to Answer" as a blue badge while a question waits                                    | `u/reflect-teacher-places`             | ✓   |     |
-| D13 | Under 900 px the tabs scroll sideways; on an iPad held upright nothing is cut off                                                                                    | `e/ipad-portrait`                      | ✓   |     |
+| #   | What it does                                                                                                                                                            | Today's proof                          | Web | Mac |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- |
+| D1  | Overview, Competencies, Grades, Work, Observations and Learner Profile are folder tabs on the panel they open. Each has its name and one figure, with no second line    | `e/student-tabs`, `u/student-overview` | ✓   | ✓   |
+| D2  | ← and → move between tabs and wrap round; Home and End go to the first and last. The new tab opens at once and keeps the keyboard. On a Mac it is built and has no test | `e/student-tabs` (→ and End)           | ✓   |     |
+| D3  | Opening a tab puts it in the address, so a reload or a shared link opens it                                                                                             | `e/student-tabs`                       | ✓   |     |
+| D4  | Overview says "0 Missing", or "2 Missing" as an orange badge                                                                                                            | `u/student-overview`                   | ✓   | ✓   |
+| D5  | Competencies says "19 of 27 Proficient", counting Proficient and Extending. A Letter class says "19 of 27 Scored"; with nothing scored it says "Not Scored"             | `e/student-tabs` (not "Not Scored")    | ✓   | ✓   |
+| D6  | Grades says how many assessments the year has so far: "38 Pieces"                                                                                                       | `e/student-tabs`                       | ✓   | ✓   |
+| D7  | Work says "3 Pieces", or "1 to Grade" as a blue badge                                                                                                                   | `u/work-wall`                          | ✓   | ✓   |
+| D8  | Work shows only when the class takes work or some work is in for it. On a Mac it is built and has no test                                                               | `u/work-wall`                          | ✓   |     |
+| D9  | If Work goes away while it is open, the page goes to Overview. On a Mac it is built and has no test                                                                     | None found                             | ✓   |     |
+| D10 | Observations says "5 Notes", and counts an add, a delete and an Undo at once                                                                                            | `e/student-evidence-sweep`             |     | ✓   |
+| D11 | Learner Profile says "2 Goals", counting the student's own and the competency goals                                                                                     | `e/student-tabs`                       | ✓   | ✓   |
+| D12 | With Reflect on Feedback on, it says "3 Reflections" once there are any, and "1 to Answer" as a blue badge while a question waits                                       | `u/reflect-teacher-places`             | ✓   |     |
+| D13 | Under 900 px the tabs scroll sideways; on an iPad held upright nothing is cut off                                                                                       | `e/ipad-portrait`                      | ✓   |     |
 
 Work and Learner Profile show no figure until it has been read, and "Not Loaded" if the server refuses; today's page says 0. Learner Profile also has no figure when a student has answered a questionnaire but their answers haven't come, or when no goals are found and the class has no questionnaires. Today's page counts what it has.
 

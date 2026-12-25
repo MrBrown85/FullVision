@@ -12,7 +12,7 @@ extension GraderTests {
     defer { page.close() }
     let grader = try await page.open(0, Self.points)
     try page.press("5")
-    try await until { grader.typed != nil }
+    try await until { grader.typed != nil && page.spoken.canPress(Rules.GraderLabels.missing) }
     try page.spoken.press(Rules.GraderLabels.missing)
     try await until { try await page.saved(0, Self.points).status == .missing }
     try await page.settle()
@@ -52,6 +52,7 @@ extension GraderTests {
     try page.press("1")
     // Past what the rules take for the second half of a double press.
     try await Task.sleep(for: .milliseconds(400))
+    try await until { page.spoken.canPress(Rules.GraderLabels.missing) }
     try page.spoken.press(Rules.GraderLabels.missing)
     try await until { !grader.shown.isLocked }
     let now = try await page.saved(0, Self.rubric)

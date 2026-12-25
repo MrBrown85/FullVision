@@ -91,7 +91,9 @@ extension GraderTests {
       #expect(try await page.desk.door.readMark(before).points == 1, "\(focus)")
     }
     try page.spoken.press(Rules.GraderLabels.late)
-    try await until { grader.shown.statuses.contains(where: \.isOn) }
+    try await until {
+      grader.shown.statuses.contains(where: \.isOn) && page.spoken.canPress(Rules.GraderLabels.excused)
+    }
     try page.spoken.press(Rules.GraderLabels.excused)
     try await until { grader.shown.isLocked }
     try page.edit("undo")

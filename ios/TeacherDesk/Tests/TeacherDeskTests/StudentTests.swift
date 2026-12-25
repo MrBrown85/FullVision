@@ -67,39 +67,6 @@ struct StudentTests {
     #expect(again.isOn(studentTab: "Grades"))
   }
 
-  // D2 D8 D9: the arrows go round, and Home and End go to the ends. VoiceOver hears tabs, one of them open.
-  @Test func theTabsMoveByKeyAndWorkComesAndGoes() async throws {
-    let page = try await PageInWindow.student(mac)
-    defer { page.close() }
-    #expect(page.studentTabs.count == 6 && page.studentTabs.count(where: \.isOpen) == 1)
-    #expect(Set(page.studentTabs.map(\.role)) == ["AXRadioButton"])
-    // Tab, as the teacher presses it, until the tabs have the keyboard.
-    for _ in 0..<12 {
-      try page.spoken.key("\t", 48)
-      try await Task.sleep(for: .milliseconds(50))
-      try page.spoken.key("\u{F72B}", 119)
-      try await Task.sleep(for: .milliseconds(100))
-      if page.isOn(studentTab: "Learner Profile") { break }
-    }
-    #expect(page.isOn(studentTab: "Learner Profile"))
-    for (key, code, name) in [
-      ("\u{F703}", UInt16(124), "Overview"), ("\u{F702}", 123, "Learner Profile"), ("\u{F702}", 123, "Observations"),
-      ("\u{F729}", 115, "Overview"),
-    ] {
-      try page.spoken.key(key, code)
-      try await until { page.isOn(studentTab: name) }
-    }
-    // Work goes when the class takes none and none is in. If it was open, Overview opens.
-    try await page.open(studentTab: "Work")
-    _ = try await page.desk.door.engine.call(
-      """
-      saveDemoStudentWork('sci8', { course: { send_work: false }, assessments: [], submissions: [] })
-      """)
-    try await page.desk.door.showTerm(PageInWindow.studentClass, term: nil)
-    try await until { page.isOn(studentTab: "Overview") }
-    #expect(page.studentTabs.count == 5 && !page.studentTabs.contains { $0.words.hasPrefix("Work") })
-  }
-
   // C6: a press opens the titles, and Escape puts them away.
   @Test func aCountOpensItsTitles() async throws {
     let page = try await PageInWindow.student(

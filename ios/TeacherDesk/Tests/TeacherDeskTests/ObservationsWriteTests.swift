@@ -80,10 +80,11 @@ struct ObservationsWriteTests {
     model.acts.toggle(card)
     try await page.shows("A secret.")
     model.acts.edit(try #require(model.cards.first { $0.key == card.key }))
-    try await soon { model.acts.editing != nil }
+    // What is read is the edit window from when it is there until it has gone. Saved sooner, on a busy Mac it was not
+    // there yet, which looked like gone, and then it was read in place of the page (Dec 24 2026).
+    try await soon { window.attachedSheet != nil && model.acts.editing != nil }
     model.acts.editing?.now.text = "Put another way."
     model.acts.editing?.save()
-    // What is read is the window until it has gone.
     try await soon { window.attachedSheet == nil }
     try await page.shows("Put another way.")
     #expect(page.has("Another's.") && !page.has("A secret."))
