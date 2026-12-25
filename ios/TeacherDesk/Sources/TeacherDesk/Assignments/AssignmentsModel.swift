@@ -165,8 +165,14 @@ final class AssignmentsModel {
   func look() async {
     guard !desk.isLocked, !desk.isOffline else { return }
     try? await desk.door.askForSentWork(classId)
-    try? await desk.door.lookForAsking(classId)
     try? await desk.door.lookForQuizzes(classId)  // for the line on a quiz's card
+  }
+
+  /// Once as the page opens, as on the web: nothing paces this one, and its answer is itself a change, so asked at each
+  /// change it would ask the server without end.
+  func lookForAsking() async {
+    guard !desk.isLocked, !desk.isOffline else { return }
+    try? await desk.door.lookForAsking(classId)
   }
 
   /// A message goes once its change no longer stands.

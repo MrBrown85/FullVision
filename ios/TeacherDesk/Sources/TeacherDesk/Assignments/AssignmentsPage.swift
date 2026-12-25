@@ -36,6 +36,7 @@ struct AssignmentsPage: View {
     }
     .reads(model.readFor) { try await model.read() }
     .task(id: Looked(version: desk.version, isAway: desk.isOffline || desk.isLocked)) { await model.look() }
+    .task(id: desk.isOffline || desk.isLocked) { await model.lookForAsking() }
     .foregroundStyle(Look.text)
     .background(Look.bg)
     .overlay(alignment: .bottom) {
