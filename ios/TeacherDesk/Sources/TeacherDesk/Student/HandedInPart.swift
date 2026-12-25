@@ -24,6 +24,8 @@ struct PageThumb: View {
     .accessibilityAddTraits(.isImage)
     .onAppear { pictures.show(page) }
     .onDisappear { pictures.hide(page) }
+    // The next student's is another picture.
+    .id(page)
   }
 }
 

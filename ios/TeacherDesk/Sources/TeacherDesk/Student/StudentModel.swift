@@ -57,6 +57,8 @@ final class StudentModel {
 
   /// Nil until this student's own answer is here, so nothing of the last one shows as theirs.
   func page(of student: Door.StudentId) -> Rules.StudentPageRead? { answeredFor == student ? answer : nil }
+  /// The page as it last was, whoever's it is.
+  var last: Rules.StudentPageRead? { answer }
 
   /// What the page says of the student on screen.
   var onScreen: Rules.StudentPageRead? {

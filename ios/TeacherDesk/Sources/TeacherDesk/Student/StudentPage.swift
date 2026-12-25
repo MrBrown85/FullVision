@@ -11,6 +11,8 @@ struct StudentPage: View {
   @State private var model: StudentModel
   @State private var fullScreen = FullScreenOverview()
   @State private var isNarrow = false
+  /// The student asked for is a while coming: the last one's page goes.
+  @State private var isLate = false
 
   init(desk: Desk, classId: Door.ClassId, studentId: Door.StudentId) {
     (self.desk, self.studentId) = (desk, studentId)
@@ -18,7 +20,9 @@ struct StudentPage: View {
   }
 
   var body: some View {
-    let page = model.page(of: studentId)
+    let own = model.page(of: studentId)
+    // The last student's stays, under their own name, until the next one's is here: then it changes once.
+    let page = own ?? (isLate ? nil : model.last)
     let asked = StudentModel.Asked(student: studentId, tab: model.tab, version: desk.version)
     VStack(spacing: 0) {
       OfflineLine()
@@ -45,14 +49,18 @@ struct StudentPage: View {
                   StudentTabPart(shown: shown, model: model, scroll: scroll) {
                     fullScreen.open(model, over: NSApp.keyWindow)
                   }
-                  .id(ObjectIdentifier(model.visit))
+                  // Every tab starts afresh for the next student. The Overview holds nothing of its own, so it only changes.
+                  .id(shown.tab == .overview ? ObjectIdentifier(model) : ObjectIdentifier(model.visit))
                 }
               }
               .padding([.horizontal, .top], Look.space3)
               .padding(.bottom, Look.space5)
+              .id(Self.top)
             }
           }
+          .onChange(of: ObjectIdentifier(model.visit)) { scroll.scrollTo(Self.top, anchor: .top) }
         }
+        .allowsHitTesting(own != nil)
       }
     }
     .environment(\.isNarrowPage, isNarrow)
@@ -66,6 +74,10 @@ struct StudentPage: View {
       try await model.read(asked)
       if !Task.isCancelled { await model.look() }
     }
+    .task(id: own == nil ? studentId : nil) {
+      isLate = false
+      if own == nil, (try? await Task.sleep(for: .milliseconds(300))) != nil { isLate = true }
+    }
     .modifier(StudentOver(model: model, fullScreen: fullScreen))
     .foregroundStyle(Look.text)
     .navigationTitle("FullVision — \(page?.shown?.student.name ?? Labels.student)")
@@ -77,6 +89,8 @@ struct StudentPage: View {
     }
     .spoken(page?.notice.map(StudentNotice.words))
   }
+
+  private static let top = "student-top"
 
   private func notice(_ title: String?, _ words: String, @ViewBuilder _ way: () -> some View) -> some View {
     ContentUnavailableView {
