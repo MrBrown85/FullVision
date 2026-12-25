@@ -52,7 +52,8 @@ struct PrintTab: View {
     }
     .modifier(PrintOver(model: model, write: write, print: print))
     .focusedSceneValue(model)
-    .onCommand(Selector(("undo:"))) { model.does("undoLast") }
+    .modifier(HearsUndo())
+    .modifier(TakesUndo(last: model.state?.told?.key) { model.undoLast() })
     .spoken(model.state?.said)
   }
 

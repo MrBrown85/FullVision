@@ -211,7 +211,10 @@ extension Grader {
   /// Takes back the last change made here, and shows whose it was. Or does again what the last Undo took back. A box
   /// being typed in has its own, and the comment's always.
   func undo(again isRedo: Bool = false) {
-    if isTyped || isInComment, let box = editor?.undoManager { return isRedo ? box.redo() : box.undo() }
+    // With no editor of the grades', it is a note on the work that is typed in.
+    if isTyped || isInComment || editor == nil, let box = typedIn?.undoManager {
+      return isRedo ? box.redo() : box.undo()
+    }
     change { [self] in
       let (door, classId) = (desk.door, place.classId)
       await show(

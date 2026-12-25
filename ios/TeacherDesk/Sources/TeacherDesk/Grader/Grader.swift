@@ -103,9 +103,11 @@ final class Grader: Identifiable {
   @ObservationIgnored var countsTwice = false
   /// The box being typed in, as AppKit has it. A note or a comment on the work has its own keys.
   var editor: NSTextView? {
-    guard let text = window?.firstResponder as? NSTextView, !work.isWriting else { return nil }
+    guard let text = typedIn, !work.isWriting else { return nil }
     return work.look.scroll.map(text.isDescendant(of:)) == true ? nil : text
   }
+  /// Any box being typed in, a note on the work too.
+  var typedIn: NSTextView? { window?.firstResponder as? NSTextView }
   /// How wide the grading is, inside the page's edges.
   var width: CGFloat = 928
 
