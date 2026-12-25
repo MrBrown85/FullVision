@@ -10,10 +10,10 @@ import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { BulletinsTile as Tile } from '../model/bulletins.ts';
 import { readBulletinsTile } from '../model/bulletins.ts';
 import { isSpanCovered } from '../model/competencies.ts';
-import type { GradeAsk, ToGradeView } from '../model/inbox.ts';
+import type { GradeAsk } from '../model/inbox.ts';
+import type { Room } from '../model/middleRow.ts';
+import { bulletinsShape, fitTiles } from '../model/middleRow.ts';
 import { returnNow, returnQuestion } from '../model/returning.ts';
-import type { BulletinsShape, InboxShape } from '../model/rowFit.ts';
-import { fitRow, fitStacks, NOTES_FROM } from '../model/rowFit.ts';
 import { BulletinsTile } from './BulletinsTile.tsx';
 import type { Choosers } from './CaughtUp.tsx';
 import { Competencies } from './Competencies.tsx';
@@ -26,7 +26,6 @@ import { Recent } from './Recent.tsx';
 import { useCounted } from './useCounted.ts';
 import type { InboxState, OnAddWork } from './useInbox.ts';
 import { useInbox } from './useInbox.ts';
-import type { Room } from './useRoom.ts';
 import { useRoom } from './useRoom.ts';
 import { useWhenFree } from './useWhenFree.ts';
 
@@ -43,46 +42,10 @@ interface Props extends RowActs {
   readonly ways: Ways;
 }
 
-const shapeOf = ({ state }: Tile, across: number): BulletinsShape => {
-  if (state === 'none') return 'none';
-  if (state !== 'notes') return 'strip';
-  return across < NOTES_FROM ? 'rows' : 'notes';
-};
-
-/** Heights where the tiles are one under another. */
-const STACKED = { inbox: 450, line: 64, bulletins: 300 };
-
 /** As often as today's asks. */
 const BULLETINS_EVERY_MS = 30_000;
 
 const NO_ROOM: Room = { windowHeight: 0, top: 0, across: 0, isStacked: false };
-
-function inboxShape(view: ToGradeView, state: InboxState, bulletins: BulletinsShape): InboxShape {
-  if (state.mode === 'rollcall' || state.open || state.isAdding) return 'fill';
-  if (view.stacks.length + view.piles.length + view.groups.length) return 'stacks';
-  return view.isQuiet && bulletins !== 'none' && !state.over ? 'quiet' : 'fill';
-}
-
-/** The heights, and what of the stacks fits. */
-function useFit(room: Room, bulletins: BulletinsShape, view: ToGradeView, state: InboxState) {
-  const inbox = inboxShape(view, state, bulletins);
-  const stacks = {
-    across: room.across,
-    units: view.stacks.length + view.piles.length + view.groups.length,
-    upcoming: view.upcoming.length,
-    questions: view.questions.length,
-    hasReturn: view.piles.length > 0,
-  };
-  const isLine = inbox === 'quiet';
-  const wide = fitRow({ ...room, bulletins, inbox, stacks });
-  const share = isLine ? STACKED.line : STACKED.inbox;
-  const fit = room.isStacked
-    ? { height: undefined, inboxHeight: share, bulletinsHeight: STACKED.bulletins, stacks: null }
-    : wide;
-  // With a stack spread open there is still a size for the others.
-  const sized = fit.stacks ?? fitStacks({ ...stacks, share: fit.inboxHeight });
-  return { ...fit, isLine, stacks: stacks.units ? sized : null };
-}
 
 function useActs({ classId, ways, onGrade }: Props, state: InboxState) {
   const { box, ask } = useQuestion();
@@ -104,6 +67,11 @@ function useActs({ classId, ways, onGrade }: Props, state: InboxState) {
   return { acts, box };
 }
 
+/** What the Inbox is on, for its size. */
+const onOf = ({ mode, open, isAdding, over }: InboxState) => {
+  return { mode, isOpen: open !== null, isAdding, isOver: over !== null };
+};
+
 /** Something in the row is open, the grader is over it, or a file is held over the Inbox: the row must not change shape. */
 const isInUse = (row: HTMLElement | null, { open, isAdding, over }: InboxState): boolean =>
   Boolean(open || isAdding || over) ||
@@ -114,8 +82,8 @@ const isInUse = (row: HTMLElement | null, { open, isAdding, over }: InboxState):
 function useBulletins(classId: ClassId, slot: RefObject<HTMLElement | null>, isRowInUse: () => boolean): Tile {
   // Before the page is painted: what is on this device is then in the first thing the teacher sees.
   useLayoutEffect(() => {
-    followBulletins(classId, BULLETINS_EVERY_MS);
-    return leaveBulletins;
+    const ticket = followBulletins(classId, BULLETINS_EVERY_MS);
+    return () => leaveBulletins(ticket);
   }, [classId]);
   const answer = useDoor(() => readBulletinsState(classId));
   const now = useCounted(() => readBulletinsTile(classId, new Date()), classId, answer);
@@ -136,12 +104,13 @@ export function MiddleRow(props: Props) {
   const slot = useRef<HTMLDivElement>(null);
   const bulletins = useBulletins(classId, slot, () => isInUse(row.current, state));
   const { acts, box } = useActs(props, state);
-  const shape = shapeOf(bulletins, room.across);
-  const fit = useFit(room, shape, view, state);
+  const shape = bulletinsShape(bulletins, room.across);
+  const fit = fitTiles(room, shape, view, { hasInbox, ...onOf(state) });
+  const size = { height: fit.height ?? undefined };
   const height = fit.inboxHeight;
   const tile = { classId, ways, height };
   return (
-    <div ref={row} className={css['row']} data-narrow={!isWide || undefined} style={{ height: fit.height }}>
+    <div ref={row} className={css['row']} data-narrow={!isWide || undefined} style={size}>
       <div className={css['left']} data-glides={state.isGliding || undefined}>
         <div className={css['slot']} style={{ height }}>
           {hasInbox ? (

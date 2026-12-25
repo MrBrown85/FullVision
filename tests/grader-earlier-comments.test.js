@@ -5,7 +5,8 @@
 import './setup.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { readRecording } from '../data-api/recordings.ts';
-import { makeComments, readOpened } from '../features/grader/web/audio/comments.ts';
+import { readOpened } from '../features/grader/model/earlier.ts';
+import { makeComments } from '../features/grader/web/audio/comments.ts';
 import { makeStore } from '../features/grader/web/audio/store.ts';
 import { COURSES } from '../shared/data.ts';
 import * as SubmissionVersions from '../shared/data-revisions.ts';

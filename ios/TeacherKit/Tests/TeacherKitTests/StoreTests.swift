@@ -40,6 +40,30 @@ struct StoreTests {
     #expect(again.get("new") == "1")
   }
 
+  /// Held by another, the file takes nothing. The data layer hears no, as it does of a full disk, and nothing looks kept.
+  @Test func aWriteThatFailsIsNotKept() throws {
+    let store = try #require(Store(url: url, locksWithScreen: false))
+    #expect(store.set("mark", "3"))
+    var other: OpaquePointer?
+    sqlite3_open_v2(url.path, &other, SQLITE_OPEN_READWRITE, nil)
+    defer { sqlite3_close(other) }
+    sqlite3_exec(other, "BEGIN IMMEDIATE", nil, nil, nil)
+    #expect(!store.set("mark", "4") && !store.set("new", "1"))
+    #expect(store.get("mark") == "3" && store.get("new") == nil && store.count == 1)
+    sqlite3_exec(other, "ROLLBACK", nil, nil, nil)
+    #expect(store.set("mark", "4") && store.get("mark") == "4")
+  }
+
+  /// One that can't be begun, as on a full disk, is no store: work kept in it would not be there the next time.
+  @Test func aStoreThatCannotBeBegunDoesNotOpen() throws {
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data().write(to: url)
+    try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
+    #expect(Store(url: url, locksWithScreen: false) == nil)
+    try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+    #expect(Store(url: url, locksWithScreen: false)?.set("mark", "3") == true)
+  }
+
   /// Read as anyone with the Mac account's files could: SQLite leaves deleted rows in its files.
   @Test func noNameCanBeReadInTheFilesAfterSigningOut() throws {
     let name = "Zebediah Quill"
@@ -55,6 +79,7 @@ struct StoreTests {
     for index in 0..<50 { store?.remove("class\(index)") }
     let photo = try #require(store?.put(Data(String(repeating: name, count: 1000).utf8), type: "image/jpeg"))
     #expect(store?.keep(#"[{"meta":{"id":"1","student":"\#(name)"},"photo":"\#(photo)"}]"#) == "")
+    #expect(store?.keep(copy: "report", String(repeating: name, count: 1000)) == true)
     #expect(try isInTheFiles())
 
     store?.wipe()

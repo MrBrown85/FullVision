@@ -551,7 +551,7 @@ describe('A comment on a row', () => {
     const row = door.readAssessments(at.cid).find(({ id }) => id === 'sci8a18').rows[0].id;
     const comment = (which, text) => rules.rowCommentLeft(cell, row, which, text);
     const now = () => {
-      const { comments } = rules.readGraderOnMac({ ...cell, order: [], byGroup: false }).cards[0];
+      const { comments } = rules.readGrader({ ...cell, order: [], byGroup: false }).cards[0];
       return [door.readMark(cell).levels[row]?.level ?? 0, ...comments.map(({ text }) => text)];
     };
     const [level, , beyond] = now();
@@ -703,7 +703,7 @@ describe('Undo with something else changed since', () => {
       door.undoLast(at.classId);
       ctx.Grader.setCriterionComment(at.classId, 'st1', 'made-lab', row, `Add dates ${i}.`);
       expect(door.redoLast(at.classId)).toBe(null);
-      const card = rules.readGraderOnMac({ ...at, order: [], byGroup: false }).cards[i];
+      const card = rules.readGrader({ ...at, order: [], byGroup: false }).cards[i];
       expect(card.comments[0].text).toBe(`Add dates ${i}.`);
     }
     rules.commentLeft(at, 'Better.');
@@ -726,7 +726,7 @@ describe('Undo with something else changed since', () => {
     door.undoChange(change);
     const now = () => ({ level: door.readMark(at).levels[ROW_1]?.level, comment: door.readMark(at).comment });
     const row = () => {
-      const { comments, ownLine } = rules.readGraderOnMac({ ...at, order: [], byGroup: false }).cards[0];
+      const { comments, ownLine } = rules.readGrader({ ...at, order: [], byGroup: false }).cards[0];
       return [comments[0].text, ownLine.text];
     };
     const words = ['Add dates.', 'You led this.'];
@@ -757,7 +757,7 @@ describe('Undo with something else changed since', () => {
     rules.scoreLeft(quiz, '7');
     ctx.Grader.setPoints(at.classId, 'st1', 'sci8q1', 7, 8);
     expect(door.undoLast(at.classId)).toBe(null);
-    expect(rules.readGraderOnMac({ ...quiz, order: [], byGroup: false }).score).toMatchObject({
+    expect(rules.readGrader({ ...quiz, order: [], byGroup: false }).score).toMatchObject({
       text: '7',
       outOf: '8',
     });
@@ -846,7 +846,7 @@ describe('What the Grader reads back', () => {
   async function open(style, studentId) {
     const at = await openIn(style);
     const page = (assessmentId, sid = studentId) =>
-      at.ctx.FullVisionRules.readGraderOnMac({
+      at.ctx.FullVisionRules.readGrader({
         classId: at.cid,
         assessmentId,
         studentId: sid,
@@ -951,17 +951,17 @@ describe('What the Grader reads back', () => {
         [sam, liam],
       )[0];
       for (const row of rows.slice(0, 2)) {
-        const { cell } = rules.readGraderOnMac(place);
+        const { cell } = rules.readGrader(place);
         (isRebuilt ? rebuilt(at) : todays(at)).level(isRebuilt ? cell.studentId : source, piece, row, 1);
       }
       expect(levels(sam).slice(0, 2)).toEqual([1, 1]);
       expect(levels(liam)).toEqual(own);
-      expect(rules.readGraderOnMac(place)).toMatchObject({ bar: { name: 'Pair 1' }, endsOn: sam });
+      expect(rules.readGrader(place)).toMatchObject({ bar: { name: 'Pair 1' }, endsOn: sam });
       given.push(plain([levels(sam), levels(liam)]));
       if (!isRebuilt) continue;
       door.undoLast(cid);
       door.undoLast(cid);
-      expect(plain(rules.readGraderOnMac(place))).toMatchObject({ cell: { studentId: sam }, endsOn: sam });
+      expect(plain(rules.readGrader(place))).toMatchObject({ cell: { studentId: sam }, endsOn: sam });
     }
     expect(given[1]).toEqual(given[0]);
   });
@@ -1195,7 +1195,7 @@ describe('Return and Take Back', () => {
     const place = (studentId, assessmentId = 'r-lab') =>
       Object.assign({ classId: at.cid, studentId, assessmentId }, { order: [], byGroup: false, opened: null });
     for (let n = 1; n <= students; n++) rules.levelPicked(place(`st${n}`), row.id, 3);
-    const foot = sid => rules.readGraderOnMac(place(sid)).returning;
+    const foot = sid => rules.readGrader(place(sid)).returning;
     const level = sid => door.readMark(place(sid)).levels[row.id]?.level ?? null;
     return { ...at, door, rules, row: row.id, place, foot, level };
   }
@@ -1308,7 +1308,7 @@ describe('Return and Take Back', () => {
 
   it('keeps a comment begun before a Return apart from what is added after it (Q13)', async () => {
     const { cid, door, rules, row, place, foot } = await openLab();
-    const onRow = () => rules.readGraderOnMac(place('st1')).cards[0].comments[0].text;
+    const onRow = () => rules.readGrader(place('st1')).cards[0].comments[0].text;
     const cases = [
       [text => rules.commentLeft(place('st1'), text), () => door.readMark(place('st1')).comment],
       [text => rules.rowCommentLeft(place('st1'), row, 'comment', text), onRow],
@@ -1335,19 +1335,19 @@ describe('Return and Take Back', () => {
         ctx.getAssessments(cid).map(each => (each.id === 'r-team' ? { ...each, ...more } : each)),
       );
     const page = rules.openOn(place('st2', 'r-team'), 'st2');
-    rules.levelPicked(rules.readGraderOnMac(page).cell, row, 3);
+    rules.levelPicked(rules.readGrader(page).cell, row, 3);
     change({ gradedSeparately: ['st2', 'st3'] });
     rules.levelPicked(place('st2', 'r-team'), row, 1); // their own, a Draft
     const drafts = () => ctx.GradeState.draftsIn(cid, 'r-team', PAIR);
     expect(drafts()).toEqual(['st1', 'st2']);
     rules.returnChose(page, 'return');
     expect(drafts()).toEqual(['st2']);
-    expect(rules.readGraderOnMac(page)).toMatchObject({ cell: { studentId: 'st1' }, returning: { mark: '' } });
+    expect(rules.readGrader(page)).toMatchObject({ cell: { studentId: 'st1' }, returning: { mark: '' } });
     rules.returnChose(page, 'takeBack');
     door.takeBackNow();
     expect(drafts()).toEqual(['st1', 'st2']);
     change({ groups: [] });
-    expect(rules.readGraderOnMac(page)).toBe(null);
+    expect(rules.readGrader(page)).toBe(null);
     rules.returnChose(page, 'return'); // the page is closing: nobody's
     expect(drafts()).toEqual(['st1', 'st2']);
   });
@@ -1382,7 +1382,7 @@ describe('Return and Take Back', () => {
     const [first, second] = [waiting[0], ctx.getStudents(cid).find(({ id }) => !waiting.includes(id)).id];
     ctx.Grader.setOverallComment(cid, first, quiz, 'See me.');
     const drafts = () => ctx.GradeState.draftsIn(cid, quiz, [first, second]);
-    expect(rules.readGraderOnMac(place(first, quiz)).show.returnAll).toBe(null);
+    expect(rules.readGrader(place(first, quiz)).show.returnAll).toBe(null);
     ctx.Grader.setOverallComment(cid, second, quiz, 'See me too.');
     const { question } = rules.returnChose(place(second, quiz), 'returnAll');
     expect(question.message).toMatch(/Not returned: \w+, with an answer still to assess\./);
@@ -1402,7 +1402,7 @@ describe('The lines that decide a grade', () => {
     const at = await openIn(style);
     const { ctx, cid } = at;
     const page = (studentId, assessmentId) =>
-      ctx.FullVisionRules.readGraderOnMac({ classId: cid, assessmentId, studentId, order: [], byGroup: false });
+      ctx.FullVisionRules.readGrader({ classId: cid, assessmentId, studentId, order: [], byGroup: false });
     return {
       ...at,
       page,

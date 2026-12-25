@@ -3,6 +3,7 @@ import type { Action } from '../../../ui/ActionMenu.tsx';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { useDragTo } from '../../../ui/useDragTo.ts';
 import type { Column, MoveTo } from '../model/change.ts';
+import { movesFrom } from '../model/change.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ChangeGroups.module.css';
 import { useGlide } from './useGlide.ts';
@@ -81,15 +82,4 @@ function Member(props: {
       {!isHeld && <ActionMenu label={`Move ${name} To…`} actions={props.actions} />}
     </div>
   );
-}
-
-/** Each other group, New Group, and Not in a Group. */
-function movesFrom(columns: readonly Column[], at: Column['at']): readonly { readonly name: string; to: MoveTo }[] {
-  const others = columns.filter(column => column.at !== at).map(({ name, at: to }) => ({ name, to }));
-  const isNone = ({ to }: { readonly to: MoveTo }) => to === 'none';
-  return [
-    ...others.filter(other => !isNone(other)),
-    { name: LABELS.newGroup, to: 'new' },
-    ...others.filter(other => isNone(other)),
-  ];
 }

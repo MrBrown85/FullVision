@@ -8,7 +8,8 @@ import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import type { Box } from '../model/box.ts';
 import { boxShown, ended, losesWork } from '../model/box.ts';
 import { LABELS } from '../model/labels.ts';
-import { addFiles, post, saveEdit, setBox, useBox } from './boxes.ts';
+import { post, saveEdit, setBox } from '../model/boxes.ts';
+import { addFiles, useBox } from './boxes.ts';
 import css from './Composer.module.css';
 import { ComposerForm } from './ComposerForm.tsx';
 

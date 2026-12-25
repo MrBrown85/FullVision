@@ -4,8 +4,9 @@ import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { Option, PartKey } from '../model/partList.ts';
 import { PARTS, wordedKey } from '../model/partList.ts';
-import { choose, chosen, linesOf, nameOf, optionsOf, setLines } from '../model/setup.ts';
+import { chosen, linesOf, optionsOf } from '../model/setup.ts';
 import css from './Panel.module.css';
+import { panelActs } from './panelActs.ts';
 import { useAsItGoes } from './useAsItGoes.ts';
 import type { PrintReportsPage } from './usePrintReports.ts';
 
@@ -22,10 +23,10 @@ export function PartOptions(props: {
   readonly onWords: () => void;
 }) {
   const { page, of } = props;
-  const { setup, change, kind } = page;
+  const { setup, kind } = page;
   const options = optionsOf(setup, of, kind, page.scope);
-  const set = (option: string, value: OptionValue) =>
-    change(choose(setup, of, option, value), `Changed ${nameOf(of, kind)}`, true);
+  const acts = panelActs(page, () => {});
+  const set = (option: string, value: OptionValue) => acts.choose(of, option, value);
   const switches = options.filter(({ choices, kind: typed }) => !choices && !typed);
   return (
     <div className={css['options']}>
@@ -120,7 +121,7 @@ function Lines({ page, of }: { readonly page: PrintReportsPage; readonly of: Par
   const { lines } = PARTS[of];
   if (!lines) return null;
   const now = linesOf(page.setup, of);
-  const set = (to: number) => page.change(setLines(page.setup, of, to), `Changed ${nameOf(of, page.kind)}`, true);
+  const set = (to: number) => panelActs(page, () => {}).setLines(of, to);
   return (
     <div className={css['choice']}>
       <span>{lines.name}</span>

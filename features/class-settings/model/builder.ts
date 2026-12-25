@@ -1,4 +1,5 @@
 // The reflection builder: the draft, what stops a save, and how questions move. A heading carries the questions under it.
+import { isSame } from '../../../data-api/same.ts';
 import { fieldsOf, listOf, textOf } from '../../../data-api/check.ts';
 import type { OwnReflection, Reflection } from '../../../data-api/reflections.ts';
 import type { OwnKind, ReflectQuestion } from '../../../data-api/reflectQuestions.ts';
@@ -32,15 +33,20 @@ export const MOST = {
   column: 40,
 } as const;
 
+interface SavedCard {
+  readonly id: string;
+  readonly kind: string;
+}
+
 export interface DraftCard extends ReflectQuestion {
   /** Its own, for as long as the draft is open. */
   readonly key: string;
   readonly hasSubtitle: boolean;
   /** What it was when it was saved, so a kind changed back is that question again. */
-  readonly saved: { readonly id: string; readonly kind: string } | null;
+  readonly saved: SavedCard | null;
 }
 
-export interface Draft {
+export interface ReflectDraft {
   /** '' for a new one. */
   readonly id: string;
   readonly title: string;
@@ -75,7 +81,7 @@ const draftCard = (question: ReflectQuestion): DraftCard => ({
   saved: question.id ? { id: question.id, kind: question.kind } : null,
 });
 
-export function startDraft(reflection: Reflection | null): Draft {
+export function startDraft(reflection: Reflection | null): ReflectDraft {
   if (!reflection) {
     const first = blankCard('choice');
     const blank = { id: '', title: '', about: '', closes: '', wasClosing: '', wasOn: false, hasAnswers: false };
@@ -109,7 +115,7 @@ export const toQuestion = (card: DraftCard): ReflectQuestion => ({
   high: card.high.trim(),
 });
 
-export const toOwn = (draft: Draft, isOn: boolean): OwnReflection => ({
+export const toOwn = (draft: ReflectDraft, isOn: boolean): OwnReflection => ({
   id: draft.id,
   title: draft.title.trim(),
   about: draft.about.trim(),
@@ -119,10 +125,12 @@ export const toOwn = (draft: Draft, isOn: boolean): OwnReflection => ({
 });
 
 /** Whether anything a save would keep is different. */
-export const isDraftChanged = (now: Draft, was: Draft): boolean => {
-  const kept = (draft: Draft) =>
-    JSON.stringify({ ...toOwn(draft, false), questions: toOwn(draft, false).questions.map(bare) });
-  return kept(now) !== kept(was);
+export const isDraftChanged = (now: ReflectDraft, was: ReflectDraft): boolean => {
+  const kept = (draft: ReflectDraft) => {
+    const own = toOwn(draft, false);
+    return { ...own, questions: own.questions.map(bare) };
+  };
+  return !isSame(kept(now), kept(was));
 };
 const bare = (question: ReflectQuestion) => ({ ...question, key: undefined, saved: undefined, hasSubtitle: undefined });
 
@@ -148,7 +156,7 @@ export interface Problems {
   readonly cards: ReadonlyMap<string, string>;
 }
 /** What stops a save, or null. A closing date gone by is refused only when it is new. */
-export function draftProblems(draft: Draft, today: string): Problems | null {
+export function draftProblems(draft: ReflectDraft, today: string): Problems | null {
   const { title, closes, wasClosing, cards } = draft;
   const found = {
     title: title.trim() ? '' : REFLECT_LABELS.needsTitle,
@@ -160,14 +168,14 @@ export function draftProblems(draft: Draft, today: string): Problems | null {
 }
 
 /** As it is kept on this device until it is saved or thrown away. */
-export const keptDraft = (draft: Draft): string =>
+export const keptDraft = (draft: ReflectDraft): string =>
   JSON.stringify({
     ...draft,
     cards: draft.cards.map(card => ({ ...toRow(card), saved: card.saved, hasSubtitle: card.hasSubtitle })),
   });
 
 /** Null when there is none, or none that can be read. */
-export function draftFrom(kept: string): Draft | null {
+export function draftFrom(kept: string): ReflectDraft | null {
   if (!kept) return null;
   let draft: Readonly<Record<string, unknown>> = {};
   try {

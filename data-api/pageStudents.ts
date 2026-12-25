@@ -23,12 +23,17 @@ import { Questionnaires } from '../shared/questionnaires.ts';
 /** A student's own overall grade setting, over the class's. */
 export type OwnGrade = 'class' | 'show' | 'hide';
 
-export interface Question {
+export interface WaitingQuestion {
   readonly words: string;
   /** The piece it is about, or ''. */
   readonly piece: string;
   /** The moment it was sent. */
   readonly sent: string;
+}
+
+interface AnsweredCount {
+  readonly answered: number;
+  readonly of: number;
 }
 
 export interface PageStudent {
@@ -44,9 +49,9 @@ export interface PageStudent {
   /** Pieces sent, a revision counted once, and how many of them late. */
   readonly sent: number;
   readonly late: number;
-  readonly questions: readonly Question[];
+  readonly questions: readonly WaitingQuestion[];
   /** Of the reflections students see now. Null until they have been read. */
-  readonly reflections: { readonly answered: number; readonly of: number } | null;
+  readonly reflections: AnsweredCount | null;
 }
 
 /** Each student's newest version of each piece they sent. */
@@ -60,7 +65,7 @@ function newestSent(classId: ClassId): readonly Readonly<Record<string, unknown>
   return [...newest.values()];
 }
 
-function questionsOf(classId: ClassId, studentId: StudentId): readonly Question[] {
+function questionsOf(classId: ClassId, studentId: StudentId): readonly WaitingQuestion[] {
   const pieces = listOf(getAssessments(classId)).map(fieldsOf);
   return listOf(getQuestionsWaiting(classId, studentId))
     .map(fieldsOf)
@@ -125,10 +130,10 @@ export async function askForOptions(classId: ClassId): Promise<void> {
   noteChoice();
 }
 
-export type StudentChange = { readonly grade: OwnGrade } | { readonly isPaused: boolean };
+export type SeenChange = { readonly grade: OwnGrade } | { readonly isPaused: boolean };
 
 /** Shows at once. One the server refuses goes back, and only the sync dot says so. */
-export function changeStudents(classId: ClassId, ids: readonly StudentId[], change: StudentChange): void {
+export function changeStudents(classId: ClassId, ids: readonly StudentId[], change: SeenChange): void {
   if (!ids.length || !may(classId, 'manage')) return;
   const asked = 'grade' in change ? { show_overall_grade: change.grade } : { paused: change.isPaused };
   setStudentPageOptions(classId, [...ids], asked, crypto.randomUUID()).then(noteChoice, noteChoice);

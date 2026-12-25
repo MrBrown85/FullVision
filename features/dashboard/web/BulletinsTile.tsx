@@ -5,8 +5,9 @@ import type { ClassId } from '../../../data-api/ids.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { BulletinNote, BulletinsTile as Tile } from '../model/bulletins.ts';
 import { LABELS } from '../model/labels.ts';
+import { fitNotes } from '../model/middleRow.ts';
 import type { BulletinsShape } from '../model/rowFit.ts';
-import { noteColumns, noteHeights } from '../model/rowFit.ts';
+import { noteHeights } from '../model/rowFit.ts';
 import css from './BulletinsTile.module.css';
 import type { Ways } from './Dashboard.tsx';
 
@@ -23,14 +24,13 @@ export function BulletinsTile(props: Props) {
   const { tile, shape, room, ways } = props;
   if (shape === 'strip') return <Strip {...props} />;
   const isNotes = shape === 'notes';
-  const columns = room.isStacked ? (room.across < 860 ? 2 : 3) : noteColumns(room.across);
-  const shown = isNotes ? tile.notes.slice(0, columns) : tile.notes.slice(0, Math.floor((room.height - 74) / 40));
-  const more = tile.notes.length - shown.length;
+  const { columns, shown: count, more } = fitNotes(tile, shape, room, room.height);
+  const shown = tile.notes.slice(0, count);
   return (
     <section className={css['tile']} data-shape={shape} aria-labelledby="dashboard-bulletins">
       <div className={css['head']}>
         <h2 id="dashboard-bulletins">{LABELS.bulletins}</h2>
-        {isNotes && !room.isStacked && more > 0 && <span className={css['more']}>+ {more} More</span>}
+        {more > 0 && <span className={css['more']}>+ {more} More</span>}
         {(!isNotes || tile.needsLook) && <span className={css['reach']}>{tile.reach}</span>}
         <span className={css['ways']}>
           {!isNotes && <a href={ways.bulletins({ write: '1' })}>{LABELS.writeBulletin}</a>}

@@ -1,28 +1,14 @@
 import type { MomentId, RowId } from '../../../../data-api/ids.ts';
 import { toMomentId } from '../../../../data-api/ids.ts';
-import type { Cell } from '../../../../data-api/marks.ts';
-import type { Moment, Recording } from '../../../../data-api/recordings.ts';
-import { keepEarlier, MOST_MOMENTS, readEarlier, readMoments, saveMoments } from '../../../../data-api/recordings.ts';
-import { levelMarked, momentAdded, momentGone, momentsKept, momentWritten, whereNow } from '../../model/moments.ts';
+import type { Moment } from '../../../../data-api/recordings.ts';
+import { MOST_MOMENTS, saveMoments } from '../../../../data-api/recordings.ts';
+import { levelMarked, momentAdded, momentGone, momentsKept, momentWritten } from '../../model/moments.ts';
 import type { Opened, Store } from './store.ts';
 
 /** Saved this long after the last key. */
 const SAVES_AFTER = 600;
 
 const newId = () => toMomentId(crypto.randomUUID());
-
-/** The comments as the page opens them: the first sending's go to where they fall in the one sent again, once. */
-export function readOpened(cell: Cell, { owner, first, parts }: Recording, isFirst: boolean) {
-  const kept = readMoments(cell.classId, owner, cell.assessmentId);
-  if (!first) return { moments: kept, earlier: [], isMoved: false, savesNow: false };
-  const { moments: original, areMoved } = readEarlier(cell, owner, first.sentAt);
-  const earlier = original.map(({ id }) => id);
-  if (isFirst) return { moments: original, earlier, isMoved: false, savesNow: false };
-  if (areMoved) return { moments: kept, earlier, isMoved: false, savesNow: false };
-  const savesNow = keepEarlier(cell, owner, first.sentAt, original);
-  const moments = original.map(moment => ({ ...moment, at: whereNow(moment.at, first.parts, parts) }));
-  return { moments, earlier, isMoved: moments.length > 0, savesNow };
-}
 
 /** Saves the comments a moment after the last change, and again with the next one when they were refused. */
 function makeSaver({ cell, recording: { owner } }: Opened, now: () => readonly Moment[]) {

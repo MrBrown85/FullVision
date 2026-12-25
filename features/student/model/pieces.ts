@@ -13,6 +13,9 @@ export const PIECE_FILTERS: readonly { readonly id: PieceFilter; readonly name: 
   { id: 'missing', name: LABELS.missing },
 ];
 
+/** missing: it costs the grade. quiet: it says why there is no score. */
+type ScoreLook = 'missing' | 'quiet';
+
 export interface PieceScore {
   /** "81%", "3+", "0%", "Not assessed yet". */
   readonly main: string;
@@ -20,8 +23,7 @@ export interface PieceScore {
   readonly under: string;
   /** Its colour, 0 for none. */
   readonly level: number;
-  /** missing: it costs the grade. quiet: it says why there is no score. */
-  readonly look: 'missing' | 'quiet' | null;
+  readonly look: ScoreLook | null;
 }
 
 const isAssessed = ({ status, isScored }: StudentPiece) => status !== 'missing' && status !== 'excused' && isScored;

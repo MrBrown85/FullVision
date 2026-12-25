@@ -113,7 +113,7 @@ export const returnedInto = ({ words, written, why }: Returned, today: string, i
 export const returnedWords = ({ written, why }: Returned, today: string): string =>
   `Your bulletin from ${writtenAt(written, today)} wasn’t posted.${why && ` ${why}`}`;
 
-interface FileInBox {
+export interface FileInBox {
   /** Of a new one. */
   readonly key: string;
   /** Of one it already has. */

@@ -12,6 +12,11 @@ import { readStudents } from '../../../data-api/students.ts';
 import { LABELS } from './labels.ts';
 import { counted, shortDay } from './words.ts';
 
+interface NamePart {
+  readonly text: string;
+  readonly isLoud: boolean;
+}
+
 interface Who {
   readonly name: string;
   readonly initials: string;
@@ -19,7 +24,7 @@ interface Who {
   /** "she/her · Grade 8 · Science 8 · Block A". */
   readonly about: string;
   /** How to say the name, with the loud parts marked. None when not said. */
-  readonly sayName: readonly { readonly text: string; readonly isLoud: boolean }[];
+  readonly sayName: readonly NamePart[];
   /** "Answered About Me Oct 4 · Goal Check-In Nov 2". */
   readonly answered: string;
 }
@@ -31,16 +36,27 @@ interface NoteToYou {
   readonly text: string;
 }
 
+interface AboutAnswer {
+  readonly question: string;
+  readonly answer: string;
+}
+
 export interface InWords {
   /** off: About Me isn't on. waiting: not answered. blank: answered with nothing in it. unknown: it may not have come. */
   readonly state: 'off' | 'waiting' | 'blank' | 'answered' | 'unknown';
   readonly day: string;
-  readonly answers: readonly { readonly question: string; readonly answer: string }[];
+  readonly answers: readonly AboutAnswer[];
+}
+
+interface TagSeen {
+  readonly name: string;
+  readonly times: string;
+  readonly isSeen: boolean;
 }
 
 interface LearnsGroup {
   readonly name: string;
-  readonly tags: readonly { readonly name: string; readonly times: string; readonly isSeen: boolean }[];
+  readonly tags: readonly TagSeen[];
 }
 
 export interface ShownReflection extends Reflection {

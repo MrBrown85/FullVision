@@ -63,6 +63,15 @@ class PhoneBlob {
   }
 }
 g.Blob = PhoneBlob;
+g.File = class File extends PhoneBlob {
+  constructor(parts, name, options) {
+    super(parts, options);
+    // Asked for, it is the app's own name for it, as any Blob's is. As a word it is what the teacher called it.
+    const own = () => super.name();
+    own.toString = () => String(name);
+    this.name = own;
+  }
+};
 
 /** A file the app already keeps, as the data layer takes a picture. */
 function file(name, size, type) {

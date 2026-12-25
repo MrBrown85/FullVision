@@ -23,12 +23,12 @@ import { lineOf, suggestedFor } from './suggestions.ts';
 const DOOR = { ...DRAFT_DOOR, readAssessments, readMap };
 export type BoxDoor = typeof DOOR;
 
-interface TypeNamed {
+export interface TypeNamed {
   readonly id: ObservationType;
   readonly name: string;
 }
 
-interface ContextNamed {
+export interface ContextNamed {
   readonly id: ObservationContext;
   readonly name: string;
 }

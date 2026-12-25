@@ -11,12 +11,11 @@
    entry carries serverId once the server has the issue.
    docs/DECISIONS.md "Report forms" 9; docs/report-forms-plan.md Phase 2. */
 import { ClassCopies } from '../shared/class-copies.ts';
+import { inPages as _tx, keepIn } from './report-issue-pages.ts';
 
 export const ReportIssues = (function () {
   'use strict';
 
-  var DB_NAME = 'fv-report-issues';
-  var STORE = 'issues';
   var MAX_PER_CLASS = 12;
 
   /* djb2, hex. Enough to tell "this student's sheets changed". The text of
@@ -35,45 +34,6 @@ export const ReportIssues = (function () {
     if (_hashes.size > 500) _hashes.clear();
     _hashes.set(str, (h >>> 0).toString(16));
     return _hashes.get(str) as string; // just set
-  }
-
-  function _db(): Promise<IDBDatabase> {
-    return new Promise(function (resolve, reject) {
-      if (typeof indexedDB === 'undefined') return reject(new Error('no indexedDB'));
-      var req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = function () {
-        var db = req.result;
-        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
-      };
-      req.onsuccess = function () {
-        resolve(req.result);
-      };
-      req.onerror = function () {
-        reject(req.error || new Error('indexedDB open failed'));
-      };
-    });
-  }
-
-  function _tx(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest | boolean): Promise<unknown> {
-    return _db().then(function (db) {
-      return new Promise(function (resolve, reject) {
-        var tx = db.transaction(STORE, mode);
-        var store = tx.objectStore(STORE);
-        var out = fn(store);
-        tx.oncomplete = function () {
-          db.close();
-          // A request (store.get) resolves to its result, which is undefined
-          // for a key the device doesn't hold. Checking the result instead
-          // resolved the request itself there, and load() took it for a
-          // copy and never asked the server (found by the real tests, Dec 5).
-          resolve(out && typeof out === 'object' && 'readyState' in out ? out.result : out);
-        };
-        tx.onerror = function () {
-          db.close();
-          reject(tx.error || new Error('indexedDB transaction failed'));
-        };
-      });
-    });
   }
 
   function _readIndex(cid: string): import('../types/strict/L2-23').RiEntry[] {
@@ -392,6 +352,7 @@ export const ReportIssues = (function () {
     load: load,
     remove: remove,
     label: label,
+    keepIn: keepIn,
   };
 })();
 

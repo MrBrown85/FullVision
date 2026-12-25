@@ -27,11 +27,16 @@ interface TimelineGap {
   readonly full: string;
 }
 
+interface TimelineTick {
+  readonly at: number;
+  readonly name: string;
+}
+
 export interface Timeline {
   /** "Sep 12 to today". */
   readonly range: string;
   readonly marks: readonly TimelineMark[];
-  readonly ticks: readonly { readonly at: number; readonly name: string }[];
+  readonly ticks: readonly TimelineTick[];
   readonly gaps: readonly TimelineGap[];
   readonly today: number;
   /** "Notes on Sep 12 and Oct 3." '' for too many days to list. */

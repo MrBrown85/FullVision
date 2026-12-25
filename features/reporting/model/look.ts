@@ -1,4 +1,4 @@
-// Who needs a look, and the one most pressing reason, for the student list. It is worked out a student at a time, so a big
+// CommentWho needs a look, and the one most pressing reason, for the student list. It is worked out a student at a time, so a big
 // class doesn't hold the page up.
 import { kept } from '../../../data-api/changes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';

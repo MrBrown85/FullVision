@@ -30,10 +30,16 @@ public final class Store: @unchecked Sendable {
     self.url = url
     self.locksWithScreen = locksWithScreen
     guard open() else { return nil }
-    guard [SQLITE_CORRUPT, SQLITE_NOTADB].contains(load() & 0xff) else { return }
-    putAside()
-    guard open() else { return nil }
-    for (key, value) in values { write(key, value) }
+    let answer = load() & 0xff
+    if [SQLITE_CORRUPT, SQLITE_NOTADB].contains(answer) {
+      putAside()
+      guard open() else { return nil }
+      for (key, value) in values { write(key, value) }
+    }
+    #if os(macOS)
+      // One that can't be read, or can't be begun on a full disk, would look empty, and hide what waits in it to be sent.
+      guard query("SELECT 1 FROM kept LIMIT 1", row: { _ in }) & 0xff == SQLITE_DONE else { return nil }
+    #endif
   }
 
   private func open() -> Bool {
@@ -83,11 +89,23 @@ public final class Store: @unchecked Sendable {
   /// Whether anything is kept under a key that starts so.
   public func has(_ start: String) -> Bool { lock.withLock { order.contains { $0.hasPrefix(start) } } }
 
-  /// False, and nothing changed, when the disk is full: the data layer hears of it as a web page does of full storage.
+  /// Everything kept under a key that starts so.
+  public func all(startingWith start: String) -> [String: String] {
+    lock.withLock { values.filter { $0.key.hasPrefix(start) } }
+  }
+
+  /// False, and nothing changed, when it could not be kept: the data layer hears of it as a web page does of full storage,
+  /// and the sync dot says so. A phone's store can't be written behind its lock, and what is in memory is still sent from
+  /// there, so on a phone only a full disk is a no.
   @discardableResult
   public func set(_ key: String, _ value: String) -> Bool {
     lock.withLock {
-      guard write(key, value) & 0xff != SQLITE_FULL else { return false }
+      let answer = write(key, value) & 0xff
+      #if os(macOS)
+        guard answer == SQLITE_DONE else { return false }
+      #else
+        guard answer != SQLITE_FULL else { return false }
+      #endif
       if values.updateValue(value, forKey: key) == nil { order.append(key) }
       tell(key)
       return true
@@ -120,7 +138,7 @@ public final class Store: @unchecked Sendable {
     lock.withLock {
       values = [:]
       order = []
-      exec("DELETE FROM kept")
+      exec("DELETE FROM kept; DELETE FROM copies")
       for file in Self.files(aside) { try? FileManager.default.removeItem(at: file) }
       tell(nil)
     }

@@ -9,6 +9,13 @@ export const LABELS = {
   reportTip: 'The report you are working on. Each report keeps its own comments and attendance.',
   studentsReady: 'Students Ready',
   ready: 'Ready',
+  // The student list.
+  showStudents: 'Show Students',
+  needsLook: 'Needs a Look',
+  changedSince: 'Approved, Something Changed',
+  changedTip:
+    'Approved, but a sentence no longer matches the gradebook or your class settings. Open the student to see what changed.',
+
   noStudents: 'No students',
   notFound: 'Student Not Found',
   notFoundHint: 'This student isn’t in this class. Choose a student from the list.',

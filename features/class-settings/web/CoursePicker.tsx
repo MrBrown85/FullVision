@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { BcCourse } from '../../../data-api/curriculum.ts';
-import { readCourse, readCourses } from '../../../data-api/curriculum.ts';
+import { readCourses } from '../../../data-api/curriculum.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { courseCounts, findCourses } from '../model/courses.ts';
@@ -78,9 +78,3 @@ const Course = (props: {
     <span>{courseCounts(props.course)}</span>
   </label>
 );
-
-/** "2 courses selected · 41 competencies" */
-export function picksSaid(picked: readonly string[]): string {
-  const count = picked.reduce((sum, key) => sum + (readCourse(key)?.competencies ?? 0), 0);
-  return `${picked.length} ${picked.length === 1 ? 'course' : 'courses'} selected · ${count} competencies`;
-}

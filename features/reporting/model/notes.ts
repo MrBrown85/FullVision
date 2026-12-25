@@ -76,10 +76,15 @@ export function twinOf({ place, words }: Desk): Twin | null {
   };
 }
 
+interface SentenceBeside {
+  readonly text: string;
+  readonly isShared: boolean;
+}
+
 export interface SideBySide {
   readonly name: string;
   readonly grade: string;
-  readonly sentences: readonly { readonly text: string; readonly isShared: boolean }[];
+  readonly sentences: readonly SentenceBeside[];
 }
 
 /** The two comments, each with its grade and the sentences they share. */

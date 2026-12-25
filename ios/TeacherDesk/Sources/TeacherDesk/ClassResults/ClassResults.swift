@@ -11,6 +11,8 @@ final class ClassResults {
   /// What the panel says. It stays while the panel slides away.
   private(set) var shown: Rules.ResultsShown?
   private(set) var work: Rules.Work?
+  /// How the class did on each question. Nil on work with no quiz, or until its answers are here.
+  private(set) var questions: Rules.QuestionResultsShown?
   /// Goes up each time it opens: the panel starts from its title, with nothing picked.
   private(set) var opening = 0
 
@@ -36,10 +38,28 @@ final class ClassResults {
     let look = isSame ? look : nil
     if !isSame { copies = [] }
     guard let now = await answer(work, look, nil) else { return }
-    (self.work, self.look, picked, shown) = (work, look, nil, now)
+    let questions = await answers(work)
+    // All at once: the panel's title has to be there as it opens, to take the keyboard.
+    (self.work, self.look, picked, shown, self.questions) = (work, look, nil, now, questions)
     openOn = work.assessmentId
     opening += 1
     Task { await findCopies(work) }
+    // A quiz's answers don't come with the class.
+    Task {
+      _ = try? await desk.door.loadQuizAnswers(work.classId, assessmentId: work.assessmentId)
+      await read()
+    }
+  }
+
+  private func answers(_ work: Rules.Work) async -> Rules.QuestionResultsShown? {
+    (try? await desk.door.rules.readQuestionsShown(work.classId, assessmentId: work.assessmentId)) ?? nil
+  }
+
+  /// Opens the quiz By Question, at this one.
+  func open(question: Door.QuestionId) {
+    guard let work else { return }
+    desk.openQuiz(
+      QuizLink(classId: work.classId, id: work.assessmentId, view: .question, question: question.rawValue))
   }
 
   /// Other classes load after the rest is on screen. Offline, they are left out.
@@ -60,8 +80,9 @@ final class ClassResults {
   func read() async {
     guard let work, openOn != nil else { return }
     let asked = (openOn, look, picked, copies)
-    let now = await answer(work, look, picked)
+    let (now, questions) = (await answer(work, look, picked), await answers(work))
     guard !Task.isCancelled, asked == (openOn, look, picked, copies) else { return }
+    if self.questions != questions { self.questions = questions }
     if let now { shown = now } else { openOn = nil }
   }
 

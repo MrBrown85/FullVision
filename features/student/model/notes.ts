@@ -10,14 +10,15 @@ import {
   readToday,
 } from '../../../data-api/classObservations.ts';
 import type { ClassId, ObservationId, StudentId } from '../../../data-api/ids.ts';
-import type { ObservationContext, ObservationType } from '../../../data-api/observations.ts';
+import type { ObservationContext } from '../../../data-api/observations.ts';
 import { readMap } from '../../../data-api/observations.ts';
 import { LABELS } from './labels.ts';
 import type { Timeline } from './timeline.ts';
 import { timelineOf } from './timeline.ts';
 import { monthName, monthOf, NOTE_TYPES, typeName } from './words.ts';
 
-export type NoteFilter = 'all' | ObservationType;
+/** All, or an `ObservationType`. */
+export type NoteFilter = 'all' | 'strength' | 'growth' | 'concern' | 'note';
 
 export interface NoteAsks {
   readonly type: NoteFilter;
@@ -27,15 +28,32 @@ export interface NoteAsks {
 }
 export const ALL_NOTES: NoteAsks = { type: 'all', line: '', search: '' };
 
+export interface SeenLine {
+  readonly id: string;
+  readonly name: string;
+  readonly count: number;
+}
+
+export interface NoteTypeCount {
+  readonly id: NoteFilter;
+  readonly name: string;
+  readonly count: number;
+}
+
+interface NoteMonth {
+  readonly name: string;
+  readonly notes: readonly ClassObservation[];
+}
+
 export interface NotesTab {
   readonly timeline: Timeline | null;
   /** Each competency, with how many of the notes are on it. */
-  readonly seen: readonly { readonly id: string; readonly name: string; readonly count: number }[];
+  readonly seen: readonly SeenLine[];
   /** "3 competencies have no observation yet. Watch for them next class." */
   readonly unseen: string;
-  readonly types: readonly { readonly id: NoteFilter; readonly name: string; readonly count: number }[];
+  readonly types: readonly NoteTypeCount[];
   /** The newest first. */
-  readonly months: readonly { readonly name: string; readonly notes: readonly ClassObservation[] }[];
+  readonly months: readonly NoteMonth[];
   /** In place of the notes. '' when there are some, or while they may only not have come. */
   readonly empty: string;
   /** A filter, not the search, hides them all: offer Show All Notes. */

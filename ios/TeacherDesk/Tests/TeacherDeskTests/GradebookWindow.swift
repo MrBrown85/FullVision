@@ -54,6 +54,8 @@ final class GradebookWindow {
   var grid: GridScroll? { all(GridScroll.self).first }
   var sheet: Rules.Sheet? { grid?.shown.sheet }
   var search: NSTextField? { all(NSTextField.self).first { $0.placeholderString == Rules.GradebookLabels.search } }
+  /// The student list.
+  var names: NSTableView? { all(NSTableView.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
   /// The class picker, over the student list.
   var picker: NSPopUpButton? { all(NSPopUpButton.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
   private var views: NSSegmentedControl? { all(NSSegmentedControl.self).first { $0.label(forSegment: 0) == "Scores" } }
@@ -106,6 +108,21 @@ final class GradebookWindow {
         windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
       window.sendEvent(try #require(event))
     }
+  }
+
+  /// A press on a row of the student list. The mouse has come up before it goes down: a list waits for that inside the press.
+  func press(row: Int) throws {
+    let list = try #require(names)
+    let at = list.convert(list.rect(ofRow: row), to: nil)
+    let events = try [NSEvent.EventType.leftMouseUp, .leftMouseDown].map { kind in
+      try #require(
+        NSEvent.mouseEvent(
+          with: kind, location: NSPoint(x: at.midX, y: at.midY), modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+          eventNumber: 0, clickCount: 1, pressure: 1))
+    }
+    NSApplication.shared.postEvent(events[0], atStart: true)
+    window.sendEvent(events[1])
   }
 
   /// Every button right of the student list. SwiftUI draws them, so each is found by the ring it would have with the

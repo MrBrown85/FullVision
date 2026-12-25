@@ -126,6 +126,8 @@ public final class Account: EngineHost {
 
   // MARK: - EngineHost
 
+  public nonisolated var connection: URLSession { auth.server }
+
   public nonisolated func sessionJSON() -> String? { current.get()?.json }
 
   public nonisolated func send(_ json: String, file: Data?) async -> (status: Int, text: String) {

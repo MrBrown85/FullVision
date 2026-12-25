@@ -22,9 +22,22 @@ struct GraderBody: View {
         if !shown.statuses.isEmpty { statuses }
       }
       if !shown.note.isEmpty { GraderNote(words: shown.note) }
+      if let revision = shown.revision { RevisionCard(revision: revision) }
+      // In a group, each member's own.
+      ForEach(shown.reflections) { ReflectionCard(said: $0, grader: grader, focus: focus) }
+      if !shown.separateFrom.isEmpty { SeparateFrom(words: shown.separateFrom, grader: grader) }
       if shown.notHere.isEmpty { grading } else { GraderNote(words: shown.notHere) }
+      if let group = shown.group { GroupMembers(group: group, grader: grader) }
+      if let note = shown.reportNote { ReportNoteLine(note: note, grader: grader, focus: focus).id(shown.cell) }
+      // Under the cards, so it moves none of them as it comes and goes.
+      if !shown.workFailed.isEmpty { WorkSaid(words: shown.workFailed, again: grader.work.tryAgain) }
     }
     .padding(Look.space4)
+    .onGeometryChange(for: CGFloat.self) {
+      $0.size.width - 2 * Look.space4
+    } action: {
+      grader.width = $0
+    }
     .modifier(FadesToNext(cell: shown.cell))
   }
 
@@ -49,14 +62,14 @@ struct GraderBody: View {
   private var statuses: some View {
     QuietBar(name: Labels.status) { [cell = shown.cell] in
       ForEach(shown.statuses, id: \.status) { each in
-        QuietButton(name: each.label, isOn: each.isOn, colour: colour(each.status)) {
+        QuietButton(name: each.label, isOn: each.isOn, colour: Self.colour(each.status)) {
           grader.pick(each.status, for: cell)
         }
       }
     }
   }
 
-  private func colour(_ status: Door.Status) -> Color {
+  static func colour(_ status: Door.Status) -> Color {
     switch status {
     case .missing: Look.score1Dark
     case .excused: Look.accentPurple
@@ -75,11 +88,19 @@ struct GraderBody: View {
   }
 }
 
-/// Missing or Excused: the grading is grey, and takes nothing.
+/// Missing or Excused: the grading is pale all over, with its words still easy to read, and takes nothing.
 struct Locks: ViewModifier {
+  static let pale = 0.65
   let isLocked: Bool
 
-  func body(content: Content) -> some View { content.disabled(isLocked).opacity(isLocked ? 0.45 : 1) }
+  func body(content: Content) -> some View { content.disabled(isLocked).opacity(isLocked ? Self.pale : 1) }
+}
+
+/// A plain button that is no paler than its card when it is off.
+struct OnLockedCard: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.opacity(configuration.isPressed ? 0.75 : 1)
+  }
 }
 
 /// The next student fades in where they are.
@@ -127,7 +148,7 @@ struct OnCard: ViewModifier {
 }
 
 /// A few choices in one quiet group, as the levels are: only the one that is on has weight and colour.
-private struct QuietBar<Buttons: View>: View {
+struct QuietBar<Buttons: View>: View {
   let name: String
   @ViewBuilder let buttons: () -> Buttons
 
@@ -140,7 +161,7 @@ private struct QuietBar<Buttons: View>: View {
   }
 }
 
-private struct QuietButton: View {
+struct QuietButton: View {
   let name: String
   var icon: String?
   let isOn: Bool
@@ -159,7 +180,7 @@ private struct QuietButton: View {
         .background { if isOn { RoundedRectangle(cornerRadius: 6).fill(colour) } }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(OnLockedCard())
     .accessibilityLabel(name)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
@@ -205,6 +226,7 @@ private struct ScoreCard: View {
         .frame(width: 120, height: 56)
         .background(isIn ? Look.surface : Look.controlFill, in: .rect(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(isIn ? Look.active : .clear, lineWidth: 2) }
+        .keptClear(grader.focus == .box(.score))
         .accessibilityLabel(score.spoken)
       Text("/ \(score.outOf)").font(.system(size: 30, weight: .light)).accessibilityHidden(true)
       if !score.percent.isEmpty { Chip(words: score.percent) }
@@ -273,6 +295,7 @@ private struct BenchmarkCards: View {
           RoundedRectangle(cornerRadius: Look.radius)
             .strokeBorder(focus.wrappedValue == at ? Look.active : .clear, lineWidth: 2)
         }
+        .keptClear(grader.focus == at)
         .accessibilityLabel(box.spoken)
     }
   }

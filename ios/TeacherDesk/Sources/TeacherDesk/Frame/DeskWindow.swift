@@ -22,7 +22,9 @@ public struct DeskWindow: View {
     }
     .frame(minWidth: Self.narrowest, minHeight: 600)
     .modifier(AccountQuestions())
+    .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
+    .modifier(Showing())
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
@@ -43,6 +45,25 @@ private struct DidNotOpen: View {
       Button("Try Again") { Task { await desk.open() } }
       Button(desk.isDemo ? "Leave Demo Mode" : "Sign Out") { Task { await desk.leave() } }.disabled(desk.isLeaving)
     }
+  }
+}
+
+/// The whole window while the work kept on this Mac can't be opened.
+public struct StoreShut: View {
+  private let tryAgain: () -> Void
+
+  public init(tryAgain: @escaping () -> Void) { self.tryAgain = tryAgain }
+
+  public var body: some View {
+    ContentUnavailableView {
+      Text("FullVision couldn’t open its saved work on this Mac.")
+    } description: {
+      Text("Free up some disk space, then try again.")
+    } actions: {
+      Button("Try Again", action: tryAgain)
+      Button("Quit") { NSApp.terminate(nil) }
+    }
+    .frame(minWidth: DeskWindow.narrowest, minHeight: 600)
   }
 }
 
@@ -93,12 +114,21 @@ struct Frame: View {
 
   var body: some View {
     NavigationSplitView(columnVisibility: $columns) {
-      Sidebar().navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
+      Group {
+        if case .classSettings(let classId, let tab) = desk.place, desk.classId != nil {
+          ClassSettingsList(classId: classId, tab: tab)
+        } else {
+          Sidebar()
+        }
+      }
+      .toolbar(removing: desk.place == .starters ? .sidebarToggle : nil)
+      // Last: anything put on after it takes the list's width away, on every page.
+      .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {
       PageShown()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Look.bgSecondary)
-        .disabled(desk.isLocked || desk.isLeaving)
+        .disabled(desk.isWaiting)
         .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
@@ -109,6 +139,10 @@ struct Frame: View {
     } content: {
       ReportSheet()
     }
+    .modifier(NotesOverWindow())
+    .sheet(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).interactiveDismissDisabled() }
+    .talks(desk.saved.talking)
+    .overlay(alignment: .bottom) { SavedMessage() }
     .onGeometryChange(for: Bool.self) {
       $0.size.width < PageSwitcher.room
     } action: {
@@ -121,8 +155,10 @@ struct Frame: View {
       Text("All classes are deleted and the sample Science 8 class is restored. This cannot be undone.")
     }
     .onChange(of: columns) { _, now in
-      Task { await desk.keepList(open: now != .detailOnly) }
+      if !desk.isListAway { Task { await desk.keepList(open: now != .detailOnly) } }
     }
+    // Away while a page has the whole window, and then as the teacher had it.
+    .onChange(of: desk.isListAway) { _, isAway in columns = isAway || !desk.isListOpen ? .detailOnly : .all }
   }
 }
 
@@ -133,9 +169,21 @@ private struct PageShown: View {
     if let classId = desk.classId {
       switch desk.place {
       case .page(let page):
-        shown(page, classId).id(classId).navigationTitle("FullVision — \(page.name)")
+        shown(page, classId).id(PageKey(classId: classId, visit: page == .assignments ? desk.workVisit : 0))
+          .navigationTitle("FullVision — \(page.name)")
       case .student(let id):
         StudentPage(desk: desk, classId: classId, studentId: id).id(classId)
+      case .classSettings(let id, let tab):
+        ClassSettingsPage(desk: desk, classId: id, tab: tab).id(id)
+          .navigationTitle("FullVision — \(Rules.ClassSettingsLabels.classSettings)")
+      case .starters:
+        MyStarters(desk: desk, classId: classId).id(classId)
+          .navigationTitle("FullVision — \(Rules.ObservationsLabels.myStarters)")
+      case .addWork(let assessmentId):
+        AddWorkPage(assessmentId: assessmentId)
+          .navigationTitle("FullVision — \(Rules.DashboardLabels.addWork)")
+      case .quiz(let link):
+        QuizPage(desk: desk, link: link).id(link).navigationTitle("FullVision — \(Rules.QuizzesLabels.quiz)")
       }
     } else {
       NoClasses()
@@ -152,6 +200,12 @@ private struct PageShown: View {
     case .reporting: ReportingPage(desk: desk, classId: classId)
     }
   }
+}
+
+/// Another class, or another link to the page on screen, starts it afresh.
+private struct PageKey: Hashable {
+  let classId: Door.ClassId
+  let visit: Int
 }
 
 /// Every page, for a teacher with no classes.

@@ -1,6 +1,6 @@
 // A recording's card in the Grader: its parts, who speaks and for how long, what is new in it, and for a group of any size,
 // the part playing and Who Spoke. Nobody is ranked: people come in the group's own order.
-import type { PartId, StudentId } from '../../../data-api/ids.ts';
+import type { SoundPartId, StudentId } from '../../../data-api/ids.ts';
 import type { FirstSending, Recording, RecordingPart, RecordingPerson } from '../../../data-api/recordings.ts';
 import { clock } from '../../../data-api/recordings.ts';
 import { LABELS } from './labels.ts';
@@ -8,8 +8,8 @@ import type { PartStands } from './moments.ts';
 import { lengthOf, standsNow, startOf } from './moments.ts';
 
 /** A part on the strip over the waveform. */
-interface StripPart {
-  readonly id: PartId;
+interface SoundStripPart {
+  readonly id: SoundPartId;
   /** Of the whole length, from 0 to 1: how wide it is. */
   readonly share: number;
   /** "1 · What Plates Are · 0:11 · Redone", less where there is little room. */
@@ -44,7 +44,7 @@ export interface TalkTime {
 
 /** One of All 11 Parts. */
 interface ListedPart {
-  readonly id: PartId;
+  readonly id: SoundPartId;
   readonly number: number;
   readonly name: string;
   readonly who: string;
@@ -55,27 +55,39 @@ interface ListedPart {
   readonly speakers: readonly StudentId[];
 }
 
-/** First Time and Sent Again. */
+/** First Time, or Sent Again. */
+interface Sending {
+  readonly isFirst: boolean;
+  readonly name: string;
+}
+
 interface SentAgain {
-  readonly versions: readonly { readonly isFirst: boolean; readonly name: string }[];
+  readonly versions: readonly Sending[];
   /** "Play What Changed · 1:50", and the part it starts at. */
   readonly changed: string;
-  readonly from: PartId | null;
+  readonly from: SoundPartId | null;
   /** "Your Comments From Dec 1". */
   readonly earlier: string;
+}
+
+/** A time under the waveform. */
+interface TimeTick {
+  /** Of the whole length, from 0 to 1. */
+  readonly at: number;
+  readonly words: string;
 }
 
 export interface RecordingCard {
   readonly parts: readonly RecordingPart[];
   readonly length: number;
   readonly total: string;
-  readonly strip: readonly StripPart[];
+  readonly strip: readonly SoundStripPart[];
   readonly bars: readonly Bar[];
   readonly people: readonly TalkTime[];
   /** Over 6 parts or 2 people: the list of parts, in place of the strip. */
   readonly list: readonly ListedPart[] | null;
   /** Times to write under the waveform. */
-  readonly ticks: readonly { readonly at: number; readonly words: string }[];
+  readonly ticks: readonly TimeTick[];
   readonly again: SentAgain | null;
 }
 
@@ -226,7 +238,7 @@ export function recordingCard(recording: Recording, isFirst = false): RecordingC
 }
 
 /** The first part added since the teacher first opened it. `seen` is null before that. */
-export function partAdded(parts: readonly RecordingPart[], seen: readonly PartId[] | null) {
+export function partAdded(parts: readonly RecordingPart[], seen: readonly SoundPartId[] | null) {
   const place = seen ? parts.findIndex(({ id }) => !seen.includes(id)) : -1;
   const part = parts[place];
   if (!part) return null;

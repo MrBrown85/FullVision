@@ -1,12 +1,12 @@
-import type { NoteFilter, TypeCount } from '../model/panels.ts';
+import type { CommentNoteFilter, TypeCount } from '../model/panels.ts';
 import css from './TypeStrip.module.css';
 
 /** How many of each type. On the box a press opens the panel on it, and in the panel it is the one shown. */
 export function TypeStrip(props: {
   readonly label: string;
   readonly counts: readonly TypeCount[];
-  readonly chosen?: NoteFilter;
-  readonly onChoose: (filter: NoteFilter, opener: HTMLElement) => void;
+  readonly chosen?: CommentNoteFilter;
+  readonly onChoose: (filter: CommentNoteFilter, opener: HTMLElement) => void;
 }) {
   const { chosen } = props;
   return (

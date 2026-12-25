@@ -12,6 +12,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { parseAst } from 'vite';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -41,7 +42,9 @@ const capital = word => word[0].toUpperCase() + word.slice(1);
 const caseName = text => text.replace(/[^A-Za-z0-9]+(.)/g, (_, letter) => letter.toUpperCase());
 /** A word Swift keeps for itself is a name in backticks. */
 const swiftName = name =>
-  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for'].includes(name) ? `\`${name}\`` : name;
+  ['return', 'default', 'case', 'in', 'is', 'as', 'do', 'for', 'private', 'class', 'switch'].includes(name)
+    ? `\`${name}\``
+    : name;
 /** A door type is `Door.Student` in Swift, and a page rule's `Rules.Sheet`. */
 const homeOf = path => (path.startsWith('data-api/') ? 'Door' : 'Rules');
 
@@ -50,9 +53,23 @@ function labelsSwift() {
   const pages = readdirSync(resolve(ROOT, 'features'))
     .filter(page => existsSync(resolve(ROOT, 'features', page, 'model/labels.ts')))
     .sort()
-    .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`]);
-  return [...pages, ['Shared', 'ui/labels.ts']].flatMap(([name, file]) => {
-    const labels = declared(file).words.get('LABELS') ?? [];
+    .map(page => [capital(caseName(page)), `features/${page}/model/labels.ts`, 'LABELS']);
+  // A page with many words keeps some in a file of their own: importLabels.ts, `IMPORT_LABELS`.
+  const parts = pages.flatMap(([name, file]) =>
+    readdirSync(resolve(ROOT, posix.dirname(file)))
+      .filter(each => /^[a-z]+Labels\.ts$/.test(each))
+      .sort()
+      .map(each => {
+        const part = each.replace('Labels.ts', '');
+        return [name + capital(part), `${posix.dirname(file)}/${each}`, `${part.toUpperCase()}_LABELS`];
+      }),
+  );
+  // Print Reports keeps its hints and messages apart from its labels: `Rules.PrintReportsWordsLabels`.
+  const hints = pages
+    .map(([name, file]) => [`${name}Words`, file, 'WORDS'])
+    .filter(([, file]) => declared(file).words.has('WORDS'));
+  return [...pages, ...parts, ...hints, ['Shared', 'ui/labels.ts', 'LABELS']].flatMap(([name, file, words]) => {
+    const labels = declared(file).words.get(words) ?? [];
     const lines = labels.map(
       ({ key, value }) => `    public static let ${swiftName(key.name)} = ${JSON.stringify(value.value)}`,
     );
@@ -172,7 +189,11 @@ export class Swift {
     const list = type.type === 'TSIndexedAccessType' && type.objectType.exprName?.name;
     if (!list) return null;
     const file = this.where('lists', list, from);
-    return file ? file.lists.get(list).map(e => e.value) : this.stop(`No list called ${list}`);
+    if (!file) return this.stop(`No list called ${list}`);
+    // `[...OWN, 'more']` has another list's words in it.
+    const values = each =>
+      each.type === 'SpreadElement' ? file.lists.get(each.argument.name).flatMap(values) : each.value;
+    return file.lists.get(list).flatMap(values);
   }
 
   /** The names of an interface's fields. */
@@ -228,7 +249,8 @@ export class Swift {
     const name = file.types.has(given) ? given : [...from.imports].find(([local]) => local === given)[1].name;
     const node = file.types.get(name) ?? this.where('types', name, file).types.get(name);
     const had = this.made.get(name);
-    if (had && had.path !== file.path)
+    // A page can't import another's type, so two may write the same one: Swift has it once.
+    if (had && had.path !== file.path && !this.isSame(had, node, name, file))
       this.stop(`Two types are called ${name}, in ${had.path} and ${file.path}: Swift needs one name each`);
     if (this.isRules && homeOf(file.path) === 'Door') this.borrowed.add(name);
     if (had) return had.swift;
@@ -245,6 +267,10 @@ export class Swift {
     // Another name for a plain value.
     this.made.set(name, { path: file.path, swift: this.type(shape, name, file) });
     return this.made.get(name).swift;
+  }
+
+  isSame(had, node, name, file) {
+    return node.type === 'TSInterfaceDeclaration' && isDeepStrictEqual(had.fields, this.fields(node, name, file));
   }
 
   borrow(name) {
@@ -408,9 +434,8 @@ export function madeSwift() {
   const doorCalls = swift.calls([DOOR, ...pagesOwn('door')]);
   swift.isRules = true;
   const ruleCalls = swift.calls(pagesOwn('rules'));
-  // Another name for a plain value is written as that value, so the door has no type of that name.
   const borrowed = [...swift.borrowed]
-    .filter(name => swift.made.get(name).kind)
+    .filter(name => swift.made.get(name)?.kind) // one that is only another name for a number has no type of its own
     .sort()
     .map(name => `  public typealias ${name} = Door.${name}`);
   const door = [

@@ -40,7 +40,7 @@ struct GradebookKey: View {
     case .none: Text("—").fontWeight(.bold).foregroundStyle(Look.text3)
     case .draft:
       RoundedRectangle(cornerRadius: 4)
-        .strokeBorder(Look.mark3, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+        .strokeBorder(Look.mark3Words, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
         .frame(width: 22, height: 14)
     case .toGrade:
       Image(systemName: "tray")

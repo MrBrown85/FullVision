@@ -129,8 +129,9 @@ struct GradebookHeadingsProofTests {
     grid.heads.go(to: .title(at))
     try await page.press("Enter")
     #expect(opened == Array(repeating: page.page.shown.column(of: .title(at)), count: 2))
-    let work = try #require(page.model.shown?.work(under: opened[0]))
-    #expect(work.page.absoluteString == "https://fullvision.ca/assignments?course=sci8&open=sci8q12")
+    page.model.openWork(under: opened[0])
+    #expect(page.desk.workLink?.open?.rawValue == "sci8q12")
+    try await until { page.desk.place == .page(.assignments) }
   }
 
   // H4: a code's tip has its wording, its group and its I Can statements, on hover, by key and on a click.

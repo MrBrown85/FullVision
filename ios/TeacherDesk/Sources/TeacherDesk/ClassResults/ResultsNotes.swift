@@ -48,11 +48,8 @@ struct ObservationsSeen: View {
   var body: some View {
     ResultsSection(title: Rules.ClassResultsLabels.observations, count: "\(Int(seen.count))") {
     } aside: {
-      Link(
-        Rules.ClassResultsLabels.seeAll,
-        destination: Today.at("/observations", [URLQueryItem(name: "course", value: desk.classId?.rawValue)])
-      )
-      .buttonStyle(TextButton())
+      Button(Rules.ClassResultsLabels.seeAll) { desk.place = .page(.observations) }
+        .buttonStyle(TextButton())
     } content: {
       ForEach(seen.newest) { one in
         HStack(alignment: .top, spacing: 10) {

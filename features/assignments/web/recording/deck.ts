@@ -1,11 +1,11 @@
-import type { AssessmentId, ClassId, PartId, StudentId } from '../../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, SoundPartId, StudentId } from '../../../../data-api/ids.ts';
 import type { RecordingPlayer } from '../../../../data-api/recordingPlayer.ts';
 import { openPlayer } from '../../../../data-api/recordingPlayer.ts';
 import { readListeningWays } from '../../../../data-api/recordings.ts';
 
 /** One recording of the page. A group's is the same one (`id`), whichever of them it is read for. */
 export interface Reel {
-  readonly id: PartId;
+  readonly id: SoundPartId;
   readonly assessmentId: AssessmentId;
   readonly studentId: StudentId;
 }
@@ -32,7 +32,7 @@ function makeBell() {
 /** What is on, and where each recording was left. */
 function makeStore() {
   const [changes, times] = [makeBell(), makeBell()];
-  const places = new Map<PartId, number>();
+  const places = new Map<SoundPartId, number>();
   let now: DeckNow = { reel: null, isPlaying: false, all: null, failed: '' };
   return {
     listen: changes.listen,

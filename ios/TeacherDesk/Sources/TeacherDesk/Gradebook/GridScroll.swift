@@ -85,6 +85,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       cards.changed(name(in:))
       tips.close()
       averages.close()
+      showNewest()
     }
     var marked = marks
     (marked.preview, marked.openOn) = (over.preview, over.openOn)
@@ -96,6 +97,15 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       chose(marks.place)
     }
     lay(over)
+  }
+
+  /// An assessment just made is brought into view once, wherever the sort puts it.
+  private func showNewest() {
+    guard let made = model.desk.newest,
+      let column = shown.layout.columns.firstIndex(where: { shown.sheet.pieces[$0.piece].assessment.id == made })
+    else { return }
+    model.desk.newest = nil
+    reveal(row: nil, column: column)
   }
 
   /// Puts every part where the layout says.
@@ -228,16 +238,10 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
 
   /// ⌘Z takes back the last change to this class's scores. In the box it is the box's own undo. Under the Grader it does
   /// nothing: AppKit asks this window too, once the sheet over it has no use for the key.
-  @objc func undo(_ sender: Any?) {
-    if model.grading != nil { return }
-    if let field { field.text.currentEditor()?.undoManager?.undo() } else { model.undo() }
-  }
+  @objc func undo(_ sender: Any?) { inLine(.undo) }
 
   /// ⌘⇧Z does again what the last ⌘Z took back. In the box it is the box's own redo.
-  @objc func redo(_ sender: Any?) {
-    if model.grading != nil { return }
-    if let field { field.text.currentEditor()?.undoManager?.redo() } else { model.redo() }
-  }
+  @objc func redo(_ sender: Any?) { inLine(.redo) }
 
   /// Redo is always on outside the box: the door does not say whether there is anything to do again.
   func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
@@ -245,8 +249,9 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     let isUndo = [#selector(undo(_:)), #selector(redo(_:))].contains(item.action)
     if isUndo, model.grading != nil { return false }
     switch item.action {
-    case #selector(undo(_:)): return field == nil ? model.hasUndo : boxs?.canUndo == true
-    case #selector(redo(_:)): return field == nil || boxs?.canRedo == true
+    // While a key is being answered neither the box nor the scores are as it will leave them.
+    case #selector(undo(_:)): return isBusy || (field == nil ? model.canUndo : boxs?.canUndo == true)
+    case #selector(redo(_:)): return isBusy || field == nil || boxs?.canRedo == true
     default: return true
     }
   }
@@ -289,7 +294,7 @@ extension GridScroll {
 
   /// The page answers in its own time. Once it has, the grid shows what changed and the next key has its turn.
   func answer() {
-    model.inTurn { [weak self, model] in
+    model.inTurn(changes: false) { [weak self, model] in
       if let shown = model.shown { self?.show(shown, over: model.over) }
       self?.settle()
     }

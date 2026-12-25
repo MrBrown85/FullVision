@@ -9,7 +9,7 @@ const inOrder = (moments: Moments): Moments => [...moments].sort((a, b) => a.at 
 
 /** One a criterion's level left when it was picked, which has no words. With words it is a comment like any other. */
 const markId = (rowId: RowId): MomentId => toMomentId(`mk-${rowId}`);
-const isMark = ({ id, text }: Moment): boolean => id.startsWith('mk-') && !text.trim();
+export const isMark = ({ id, text }: Moment): boolean => id.startsWith('mk-') && !text.trim();
 
 export const momentAdded = (moments: Moments, moment: Moment): Moments =>
   inOrder([...moments, { ...moment, at: Math.max(0, Math.round(moment.at)) }]);

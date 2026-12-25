@@ -15,6 +15,8 @@ public final class Desk {
   private(set) var classId: Door.ClassId?
   private(set) var classes: [Door.ClassChoice] = []
   private(set) var saving: Door.Saving?
+  /// The saves that failed before they were queued, by name, until the same goes through or the dot is pressed.
+  private var lost: Set<String> = []
   /// There is no internet.
   private(set) var isOffline = false
   /// The server takes nothing more from this copy of the app: changes wait on this Mac for a newer one.
@@ -29,10 +31,58 @@ public final class Desk {
   private(set) var version = 0
   /// The teacher's name. Nil in Demo Mode.
   private(set) var teacherName: String?
-  /// The page on screen, or the student opened from the list.
-  var place = Place.page(.dashboard)
+  /// The page on screen, or the student opened from the list. Add Work asks before it is left (AddWork/LeavingWork.swift).
+  var place: Place {
+    get { placed }
+    set { if work == nil, !newValue.isAddWork { placed = newValue } else { go(to: newValue) } }
+  }
+  var placed = Place.page(.dashboard) { didSet { mayLeave(oldValue) } }
+  /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
+  @ObservationIgnored var mayLeave: @MainActor (Place) -> Void = { _ in }
+  /// What is typed on a page and not saved, by name, and the question it asks (Frame/LeavingTyped.swift).
+  var unsaved: Set<String> = []
+  /// The page on screen, when it has a question of its own before the app quits.
+  @ObservationIgnored weak var holding: (any HoldsQuitting)?
+  var askingTyped: TypedQuestion?
+  /// Add Work for the Class, while it is open.
+  var work: AddWorkModel?
+  /// The last one closing.
+  @ObservationIgnored var closingWork: Task<Void, Never>?
+  /// What the Gradebook opens narrowed to, for the class it was asked for. The page takes it as it opens.
+  @ObservationIgnored var narrowing: (classId: Door.ClassId, filters: Rules.Filters)?
+  /// What the Dashboard keeps while the class changes, or another page is on screen (Dashboard/DashboardKept.swift).
+  private(set) var dashboard = DashboardKept()
+  /// The files dropped for Add Work, until that page takes them.
+  @ObservationIgnored var filesForWork: [URL] = []
+  /// What Assignments opens on, for the class it was asked for, and how often it has been asked to.
+  @ObservationIgnored var workLink: WorkLink?
+  var workVisit = 0
+  /// What Class Settings keeps while the teacher is on another tab, class or page.
+  @ObservationIgnored var classSettings = SettingsKept()
+  /// Assignments shows its calendar or Bulk Edit, which take the student list's room.
+  var isListAway = false
+  /// What a save of the assessment form left to do in other classes, and what it says, over whichever page is open.
+  @ObservationIgnored lazy var saved = SavedWords(self)
   /// Reset Demo Data has been chosen, and has to be answered.
   var isAskingReset = false
+  /// How the Student page's tabs are, for every student.
+  let studentChoices = StudentChoices()
+  /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
+  var isPrintingReports = false
+  var commentOn: Door.StudentId?
+  /// New Assessment is open, over whichever page.
+  var making: NewAssessmentModel?
+  /// The form left for a moment, to add grading categories in Class Settings, and the page it was over.
+  var leftForm: (form: NewAssessmentModel, over: Place)?
+  /// Add Observation is open over whichever page, from the Class menu.
+  var observing: Observing?
+  /// Goes up to give the box on Observations the keyboard.
+  var noteTurns = 0
+  /// What Observations and Bulletins are asked for as they open. Each page takes its own.
+  var noteAsked: NoteAsked?
+  var bulletinAsked: BulletinAsked?
+  /// The assessment just made, until the Gradebook has shown its column.
+  @ObservationIgnored var newest: Door.AssessmentId?
   /// Report a Problem is open.
   var isReporting = false
   /// What is typed in it, kept while a teacher whose session ended signs in again.
@@ -68,6 +118,10 @@ public final class Desk {
   @ObservationIgnored var lastTeacher: String?
   /// The reads of what the data layer holds, to tell one that comes back out of date.
   @ObservationIgnored private var reads = ReadOrder()
+  /// The class picked, until it is ready to show. The one before it stays on screen.
+  private var picked: Door.ClassId?
+  /// It is ready, and shows with the next read of what the data layer holds.
+  @ObservationIgnored private var hasArrived = false
 
   /// Demo Mode keeps its sample class in `demo`, apart from the teacher's own classes and unsent changes in `store`.
   /// `resources` holds door-pack.js and print-page.html, which the app's build makes (scripts/build-door-pack.mjs).
@@ -76,11 +130,13 @@ public final class Desk {
     account: Account, store: Store, demo: Store, resources: Bundle = .main,
     connection: AsyncStream<Bool> = Desk.connection()
   ) {
+    BoxKeeper.start()
     let (changes, tell) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+    let (saves, hear) = AsyncStream.makeStream(of: (call: String, isKept: Bool).self)
     makeEngine = { store in
       Engine(
         store: store, host: account, resources: resources, pack: "door-pack", changed: { _, _ in tell.yield() },
-        failed: CrashReports.engineError)
+        failed: CrashReports.engineError, saved: { hear.yield(($0, $1)) })
     }
     self.account = account
     self.resources = resources
@@ -91,6 +147,9 @@ public final class Desk {
     account.onNews = { [weak self] news in Task { await self?.heard(news) } }
     Task { [weak self] in
       for await _ in changes { await self?.changed() }
+    }
+    Task { [weak self] in
+      for await save in saves { self?.heard(of: save.call, isKept: save.isKept) }
     }
     let first = Task { [weak self] in
       for await online in connection {
@@ -174,11 +233,34 @@ public final class Desk {
     if error as? Engine.Failure != .stopped { phase = .failed }
   }
 
+  func heard(of save: String, isKept: Bool) {
+    if isKept { if lost.contains(save) { lost.remove(save) } } else { lost.insert(save) }
+  }
+
+  /// What the sync dot shows: where the saves are, and one that never reached the queue, which the data layer can't know.
+  var dot: (state: Door.Saving.State, words: String)? {
+    guard let saving else { return nil }
+    if saving.state == .problem || lost.isEmpty { return (saving.state, saving.words) }
+    return (.problem, "Some changes couldn’t be saved")
+  }
+
+  func trySavingAgain() {
+    lost = []
+    Task { try? await door.trySavingAgain() }
+  }
+
   /// Nothing of a class stays on screen.
   func empty() {
+    (lost, picked, hasArrived) = ([], nil, false)
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
+    (making, leftForm, newest, commentOn, isPrintingReports) = (nil, nil, nil, nil, false)
+    (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
+    (observing, noteAsked, bulletinAsked) = (nil, nil, nil)
+    answerTyped(false)
+    unsaved = []
+    classSettings = SettingsKept()
     finish = {}
     stopIconCount()
   }
@@ -196,6 +278,8 @@ public final class Desk {
   /// its page goes.
   public func quit() async {
     await finish()
+    try? await door.sendHeld()
+    try? await door.deleteForGood()
     try? await door.takeBackNow()
   }
 
@@ -204,14 +288,37 @@ public final class Desk {
     try? await door.setRosterOpen(open)
   }
 
+  /// What is on screen takes no press and no key: another class is on its way, or the teacher is signing out.
+  var isWaiting: Bool { picked != nil || isLocked || isLeaving }
+
+  /// The class picked last is the one that opens, the one on screen among them.
   func openClass(_ id: Door.ClassId) async {
-    guard id != classId else { return }
-    if case .student = place { place = .page(.dashboard) }
+    guard id != picked ?? classId, await mayLeaveWork() else { return }
+    if case .student = place, await !mayLoseTyped() { return }
+    (picked, hasArrived) = (id, false)
     _ = try? await door.openClass(id)
-    await changed()
+    guard picked == id else { return }  // Another was picked since, and shows when it is ready.
+    hasArrived = true
+    // A newer read takes the place of this one, and may have to be waited for.
+    while picked == id { await changed() }
+  }
+
+  /// The class on screen and the page it is on change at once, and only then can anything be done again.
+  private func take(_ now: Door.ClassId?) {
+    guard picked == nil || hasArrived else { return }
+    if picked != nil, classId != now {
+      switch place {
+      case .student, .addWork, .quiz: place = .page(.dashboard)
+      case .page, .classSettings, .starters: break
+      }
+      commentOn = nil
+    }
+    if classId != now { classId = now }
+    (picked, hasArrived) = (nil, false)
   }
 
   func resetDemo() async {
+    closeWork()
     place = .page(.dashboard)
     try? await door.resetDemo()
     await changed()
@@ -229,7 +336,7 @@ public final class Desk {
     let locked = try? await door.isLocked()
     let name = try? await door.readTeacherName()
     guard reads.take(read) else { return }
-    if classId != now { classId = now }
+    take(now)
     if let choices, classes != choices { classes = choices }
     if let state, saving != state { saving = state }
     if let offline, isOffline != offline { isOffline = offline }
@@ -245,6 +352,14 @@ public final class Desk {
 enum Place: Hashable {
   case page(Page)
   case student(Door.StudentId)
+  /// A class's own settings, which needn't be the open class's.
+  case classSettings(Door.ClassId, tab: String)
+  case starters
+  /// Add Work for the Class, on one assessment.
+  case addWork(Door.AssessmentId)
+  case quiz(QuizLink)
+
+  var isAddWork: Bool { if case .addWork = self { true } else { false } }
 }
 
 /// The six pages, in the page switcher's order.

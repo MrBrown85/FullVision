@@ -21,7 +21,7 @@ import {
 } from '../features/class-settings/model/percentDraft.ts';
 import { askPercent } from '../features/class-settings/model/percentWords.ts';
 import { editScale, presetScale, STEPS } from '../features/class-settings/model/scale.ts';
-import { copyOf, PARTS_AT_FIRST, planCopy } from '../features/class-settings/model/copySetup.ts';
+import { copyOf, partsAtFirst, planCopy } from '../features/class-settings/model/copySetup.ts';
 import { copySetup, movesOfCopy } from '../data-api/copySetup.ts';
 import { askThenSave, madeUpClass, seedClass } from './helpers/class-with-grades.js';
 
@@ -107,7 +107,7 @@ it(
   LONG,
   async () => {
     let moved = 0;
-    const parts = [...PARTS_AT_FIRST.filter(part => part !== 'gradingSystem'), 'reportingTerms'];
+    const parts = [...partsAtFirst().filter(part => part !== 'gradingSystem'), 'reportingTerms'];
     const same = fc.asyncProperty(madeUpClass, madeUpClass, fc.boolean(), async (made, other, isNew) => {
       const from = `from${sources++}`; // a new class each time: nothing kept from the last one
       seedClass(from, other);

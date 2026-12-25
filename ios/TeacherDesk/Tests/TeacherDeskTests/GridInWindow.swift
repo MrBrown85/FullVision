@@ -57,16 +57,28 @@ final class GridInWindow {
   /// Presses keys one after another, each once the last has been answered. They go wherever the keyboard is.
   func press(_ keys: String..., shift: Bool = false) async throws {
     for key in keys {
-      var (typed, code) = Self.codes[key] ?? (key, 0)
-      if shift, key == "Tab" { typed = "\u{19}" }
-      let event = try #require(
-        NSEvent.keyEvent(
-          with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [], timestamp: 0,
-          windowNumber: window.windowNumber, context: nil, characters: typed,
-          charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
-      window.sendEvent(event)
+      try send(key, shift: shift)
       try await settle()
     }
+  }
+
+  private func send(_ key: String, shift: Bool = false) throws {
+    var (typed, code) = Self.codes[key] ?? (key, 0)
+    if shift, key == "Tab" { typed = "\u{19}" }
+    let event = try #require(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [], timestamp: 0,
+        windowNumber: window.windowNumber, context: nil, characters: typed,
+        charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+    window.sendEvent(event)
+  }
+
+  /// Presses keys and then ⌘Z with no wait between. The Edit menu gives ⌘Z only where Undo is on.
+  func pressThenUndo(_ keys: [String]) async throws {
+    for key in keys { try send(key) }
+    let undo = NSMenuItem(title: "", action: #selector(GridScroll.undo(_:)), keyEquivalent: "")
+    if grid.validateUserInterfaceItem(undo) { grid.undo(undo) }
+    try await settle()
   }
 
   /// Two come one straight after the other, however busy the Mac is.
@@ -145,6 +157,8 @@ struct Drawn: Equatable {
   private let dots: [[SIMD4<Int>]]
   /// Light or dark, as the part was drawn: a house colour is looked up the same way.
   private let appearance: NSAppearance
+  /// How many pixels there are to a point.
+  private let scale: Int
 
   nonisolated static func == (one: Drawn, other: Drawn) -> Bool { one.dots == other.dots }
 
@@ -158,6 +172,7 @@ struct Drawn: Equatable {
     let screen = try #require(blank?.retagging(with: .sRGB))
     screen.size = box.size
     part.cacheDisplay(in: box, to: screen)
+    scale = max(1, Int((CGFloat(screen.pixelsWide) / box.width).rounded()))
     let made = try #require(screen.converting(to: .sRGB, renderingIntent: .relativeColorimetric))
     dots = (0..<made.pixelsHigh).map { y in
       (0..<made.pixelsWide).map { x in
@@ -173,14 +188,14 @@ struct Drawn: Equatable {
   }
 
   /// How many pixels are one of the house colours.
-  func count(_ look: Color) throws -> Int { try count(NSColor(look)) }
+  func count(_ look: Color, within most: Int = 12) throws -> Int { try count(NSColor(look), within: most) }
 
-  func count(_ look: NSColor) throws -> Int {
+  func count(_ look: NSColor, within most: Int = 12) throws -> Int {
     var colour: NSColor?
     appearance.performAsCurrentDrawingAppearance { colour = look.usingColorSpace(.sRGB) }
     let wanted = try #require(colour)
     let parts = [wanted.redComponent, wanted.greenComponent, wanted.blueComponent].map { Int($0 * 255) }
-    return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), 12) }
+    return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), most) }
   }
 
   /// How many colours there are that are none of these, paler or darker. Greys are of no colour.
@@ -197,6 +212,14 @@ struct Drawn: Equatable {
       guard let own = hue(NSColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: 1)) else { return false }
       return !hues.contains { min(abs($0 - own), 1 - abs($0 - own)) < 0.04 }
     }
+  }
+
+  /// How wide the words are, in points: from the first ink to the last. Its left edge is clear of them.
+  var inkWidth: CGFloat {
+    let rows = dots.dropFirst(dots.count / 4).dropLast(dots.count / 4)
+    guard let paper = rows.first?.dropFirst(2 * scale).first else { return 0 }
+    let inked = (rows.first?.indices ?? 0..<0).filter { x in rows.contains { !Self.isNear($0[x], paper, 60) } }
+    return CGFloat((inked.last ?? 0) - (inked.first ?? 0)) / CGFloat(scale)
   }
 
   /// How many lines of words there are: runs of rows with ink on them, inside the cell's own lines.

@@ -111,7 +111,9 @@ export async function pack(files) {
         resolveId: id => (id === ENTRY ? ENTRY : null),
         load: id => (id === ENTRY ? files.map(f => `import ${JSON.stringify(resolve(ROOT, f))};`).join('\n') : null),
         buildEnd() {
-          sources = [...this.getModuleIds()].filter(id => id.startsWith(ROOT + '/')).sort();
+          // A style sheet taken as text is asked for as `reports.css?inline`.
+          const files = [...this.getModuleIds()].map(id => id.replace(/\?.*$/, ''));
+          sources = [...new Set(files)].filter(id => id.startsWith(ROOT + '/')).sort();
         },
       },
     ],

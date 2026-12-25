@@ -7,6 +7,8 @@ import type { NewStarter, Starter, TagGroup } from '../../../data-api/observatio
 import { readTags } from '../../../data-api/observations.ts';
 import type { MyStarter } from '../../../data-api/starters.ts';
 import { readMyStarters, readSuggestedStarters } from '../../../data-api/starters.ts';
+import type { ContextNamed, TypeNamed } from './box.ts';
+import { CONTEXTS, TYPES } from './kinds.ts';
 
 export interface StartersPage {
   /** In the teacher's own order. */
@@ -21,6 +23,8 @@ export interface StartersPage {
   readonly canAdd: boolean;
   /** What one can be tagged with: no class's own tags, because it is used in every class. */
   readonly tagGroups: readonly TagGroup[];
+  readonly types: readonly TypeNamed[];
+  readonly contexts: readonly ContextNamed[];
 }
 
 const KNOWN: readonly ClassState[] = ['here', 'offline'];
@@ -39,6 +43,8 @@ export const readStartersPage = kept((classId: ClassId): StartersPage => {
     isChecking: isNone && state === 'unchecked',
     canAdd: isKnown || (!isNone && !isLost && state !== 'coming'),
     tagGroups: readTags(classId).filter(({ tags }) => !tags.some(({ id }) => id.startsWith('tag:'))),
+    types: TYPES.map(({ id, name }) => ({ id, name })),
+    contexts: CONTEXTS,
   };
 });
 

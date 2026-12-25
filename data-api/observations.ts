@@ -174,7 +174,7 @@ export function addObservation(classId: ClassId, observation: NewObservation): A
   return isKept === false ? 'no room' : 'added';
 }
 
-export type Changed = 'changed' | Exclude<Added, 'added'>;
+export type Changed = 'changed' | 'not allowed' | 'not found' | 'no words' | 'no room';
 
 /** Changes one student's copy: its words, type, context and tags. One from a reflection keeps its context, which is what
  * keeps it out of every report. */
@@ -182,8 +182,9 @@ export function changeObservation(
   classId: ClassId,
   studentId: StudentId,
   id: ObservationId,
-  { text, type, context, tagIds }: NewStarter,
+  words: NewStarter,
 ): Changed {
+  const { text, type, context, tagIds } = words;
   if (!may(classId, 'edit')) return 'not allowed';
   if (!text.trim()) return 'no words';
   const now = observationIdNow(id);

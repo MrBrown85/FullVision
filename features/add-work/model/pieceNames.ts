@@ -78,3 +78,15 @@ export function tabTakes(students: readonly PageStudent[], typed: string): Took 
   const [only, ...others] = students.filter(student => fitOf(student, letters) !== null);
   return only && !others.length ? { studentId: only.studentId, said: '' } : LEAVE;
 }
+
+/** Who the letters could be on one piece, those on another piece last. */
+export function offersOn(
+  pieces: readonly { readonly at: number; readonly studentId: StudentId | null }[],
+  students: readonly PageStudent[],
+  at: number,
+  letters: string,
+): readonly NameOffer[] {
+  const others = pieces.filter(piece => piece.at !== at);
+  const used = new Map(others.flatMap(piece => (piece.studentId ? [[piece.studentId, piece.at] as const] : [])));
+  return namesFor(students, letters, used);
+}

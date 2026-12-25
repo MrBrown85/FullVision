@@ -96,7 +96,7 @@ These come with the Quizzes page, whose rules they use. Until then the rebuilt p
 
 | #   | What it does                                                                         | Today's proof                                  | Web | Mac |
 | --- | ------------------------------------------------------------------------------------ | ---------------------------------------------- | --- | --- |
-| H1  | Results by Question: Right, Partly Right and Not Right for each, and the share right | `u/class-results-quiz`, `e/class-results-quiz` | ✓   |     |
+| H1  | Results by Question: Right, Partly Right and Not Right for each, and the share right | `u/class-results-quiz`, `e/class-results-quiz` | ✓   | ✓   |
 | H2  | The wrong answer picked most, and how many are still to assess                       | `u/class-results-quiz`                         | ✓   |     |
 | H3  | Questions by level, dropped, with full points, under a passage or with a picture     | `u/class-results-quiz`                         | ✓   |     |
-| H4  | A question opens the quiz on it                                                      | `e/class-results-quiz`                         | ✓   |     |
+| H4  | A question opens the quiz on it                                                      | `e/class-results-quiz`                         | ✓   | ✓   |

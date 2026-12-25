@@ -219,8 +219,8 @@ export interface GradeAsk {
   readonly assessmentId: AssessmentId;
   readonly studentId: StudentId;
   readonly studentIds: readonly StudentId[];
-  /** Every stack to grade after it, this one first: the last goes round to those above. */
-  readonly run?: readonly GradingStart[];
+  /** Every stack to grade after it, this one first: the last goes round to those above. Null for a student in none. */
+  readonly run: readonly GradingStart[] | null;
 }
 
 /** A quiz's stack opens its results, and is in no run. */
@@ -240,7 +240,7 @@ function runFrom(classId: ClassId, assessmentId: AssessmentId): readonly Grading
  * sent. */
 export function startAt(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): GradeAsk {
   const stack = readInbox(classId).stacks.find(each => each.assessmentId === assessmentId);
-  if (!stack) return { assessmentId, studentId, studentIds: [studentId] };
+  if (!stack) return { assessmentId, studentId, studentIds: [studentId], run: null };
   return { assessmentId, studentId, studentIds: stack.studentIds, run: runFrom(classId, assessmentId) };
 }
 
@@ -277,7 +277,8 @@ const shortDate = (day: string): string => dueDay(day).split(', ')[1] ?? '';
 export const readChips = kept((classId: ClassId): readonly WorkTarget[] =>
   readTargets(classId)
     .filter(({ notIn }) => notIn)
-    .slice(0, 2),
+    .slice(0, 2)
+    .map(chip => ({ ...chip, spoken: `${chip.title}, ${chip.notIn}. See Who.` })),
 );
 
 /** The next one due of those taking work, else the one assigned last. */
@@ -327,6 +328,18 @@ export function firstWaiting(classId: ClassId): GradeAsk | { readonly quiz: Asse
   const [studentId] = first?.studentIds ?? [];
   if (first && studentId) return startAt(classId, first.assessmentId, studentId);
   return stacks[0] ? { quiz: stacks[0].assessmentId } : null;
+}
+
+/** The same as one shape, which crosses to the Mac: a student's work, or a quiz to open, or neither. */
+interface FirstWaiting {
+  readonly ask: GradeAsk | null;
+  readonly quiz: AssessmentId | null;
+}
+
+export function readFirstWaiting(classId: ClassId): FirstWaiting {
+  const first = firstWaiting(classId);
+  if (!first) return { ask: null, quiz: null };
+  return 'quiz' in first ? { ask: null, quiz: first.quiz } : { ask: first, quiz: null };
 }
 
 /** How many of the cards show. A pile to return is taller by its button, and there is room for one row of those: a second

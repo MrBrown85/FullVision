@@ -92,10 +92,11 @@ final class SpokenWindow {
     return menu
   }
 
+  /// A tab is a radio button to VoiceOver.
   private func button(_ name: String) -> NSObject? {
     parts(of: front).first {
       let names = [Self.asked($0, "accessibilityLabel"), Self.asked($0, "accessibilityTitle")]
-      return ["AXButton", "AXLink", "AXCheckBox", "AXDisclosureTriangle"].contains(
+      return ["AXButton", "AXLink", "AXCheckBox", "AXRadioButton", "AXDisclosureTriangle"].contains(
         Self.asked($0, "accessibilityRole") as? String)
         && names.contains { $0 as? String == name }
     }
@@ -103,20 +104,34 @@ final class SpokenWindow {
 
   /// Where everything with words is, on the screen.
   var places: [String: NSRect] {
-    let named = parts(of: front).compactMap { part -> (String, NSRect)? in
-      guard let name = Self.asked(part, "accessibilityLabel") as? String, !name.isEmpty else { return nil }
-      return (name, (part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+    // Plain words can be a value with no name. What has the name itself comes first.
+    let parts = parts(of: front)
+    let named = ["accessibilityLabel", "accessibilityValue"].flatMap { kind in
+      parts.compactMap { part -> (String, NSRect)? in
+        if kind == "accessibilityValue", Self.asked(part, "accessibilityRole") as? String != "AXStaticText" {
+          return nil
+        }
+        guard let name = Self.asked(part, kind) as? String, !name.isEmpty else { return nil }
+        return (name, (part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue ?? .zero)
+      }
     }
     return Dictionary(named) { first, _ in first }
   }
 
-  private func parts(of one: NSObject) -> [NSObject] {
+  /// Every place with this name, from the top of the screen down.
+  func places(of name: String) -> [NSRect] {
+    parts(of: front).filter { Self.asked($0, "accessibilityLabel") as? String == name }
+      .compactMap { ($0.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue }
+      .sorted { $0.maxY > $1.maxY }
+  }
+
+  func parts(of one: NSObject) -> [NSObject] {
     let inside = Self.asked(one, "accessibilityChildren") as? [NSObject] ?? []
     return [one] + inside.flatMap(parts)
   }
 
   /// SwiftUI's parts answer these, but don't say they are `NSAccessibilityProtocol`.
-  private static func asked(_ part: NSObject, _ what: String) -> Any? {
+  static func asked(_ part: NSObject, _ what: String) -> Any? {
     let what = NSSelectorFromString(what)
     return part.responds(to: what) ? part.perform(what)?.takeUnretainedValue() : nil
   }

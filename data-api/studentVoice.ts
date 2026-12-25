@@ -9,7 +9,7 @@ import { CORE_COMPETENCIES } from '../shared/constants.ts';
 import { Questionnaires } from '../shared/questionnaires.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 
-interface Answer {
+interface QuestionAnswered {
   readonly question: string;
   /** '' when it was left blank. */
   readonly answer: string;
@@ -22,7 +22,7 @@ export interface AboutMe {
   readonly sayName: string;
   /** For the teacher alone. '' for none. */
   readonly note: string;
-  readonly answers: readonly Answer[];
+  readonly answers: readonly QuestionAnswered[];
   /** What they want to get better at. '' for none. */
   readonly goal: string;
 }
@@ -50,7 +50,7 @@ interface StepChosen {
 interface ReflectionPart {
   readonly heading: string;
   readonly under: string;
-  readonly answers: readonly Answer[];
+  readonly answers: readonly QuestionAnswered[];
   readonly steps: readonly StepChosen[];
 }
 
@@ -99,7 +99,7 @@ function wordsOf(item: Fields): string {
 }
 
 /** Every answer in the order today's page has them, but the name, the goal and the note, which have their own places. */
-function aboutAnswers(about: Fields): readonly Answer[] {
+function aboutAnswers(about: Fields): readonly QuestionAnswered[] {
   const named = ['learns', 'goodAt', 'hard', 'outside', 'languages'].map(part => fieldsOf(about[part]));
   const rest = listOf(about['rest'])
     .map(fieldsOf)

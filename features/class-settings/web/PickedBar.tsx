@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { PageStudent, StudentChange } from '../../../data-api/pageStudents.ts';
+import type { PageStudent, SeenChange } from '../../../data-api/pageStudents.ts';
 import { PAGE_LABELS } from '../model/pageLabels.ts';
 import { changer } from './changer.ts';
 import parts from './Parts.module.css';
@@ -47,8 +47,8 @@ export function PickedBar(props: Props) {
 }
 
 /** What they see on their page, and whether it opens. */
-function Sees(props: { readonly change: (to: StudentChange) => void }) {
-  const button = (name: string, full: string, about: string, to: StudentChange) => (
+function Sees(props: { readonly change: (to: SeenChange) => void }) {
+  const button = (name: string, full: string, about: string, to: SeenChange) => (
     <button type="button" className={parts['outline']} aria-label={full} title={about} onClick={() => props.change(to)}>
       {name}
     </button>

@@ -7,7 +7,7 @@ import { Nothing } from '../../../ui/Nothing.tsx';
 import hidden from '../../../ui/Hidden.module.css';
 import { fitLine } from '../model/fit.ts';
 import { LABELS, WORDS } from '../model/labels.ts';
-import type { View } from '../model/zoom.ts';
+import type { ReportsView } from '../model/zoom.ts';
 import { partsOff, nameOf as partName } from '../model/setup.ts';
 import { CanvasHead } from './CanvasHead.tsx';
 import { CommentEditor, CommentQuestion } from './CommentOnPage.tsx';
@@ -35,7 +35,7 @@ interface Props {
   readonly isHidden: boolean;
   readonly onHide: () => void;
   readonly onStep: (by: 1 | -1) => void;
-  readonly onView: (view: View) => void;
+  readonly onView: (view: ReportsView) => void;
 }
 
 /** Print Reports: the class's reports as they will print, with the panel of parts beside them. */
@@ -113,7 +113,7 @@ function Canvas(
     readonly children: ReactNode;
   },
 ) {
-  const { page, copy, pane, tools } = props;
+  const { page, copy, pane } = props;
   const { view, shown } = page;
   const one = shown && page.filled.get(shown.id);
   const zoom = useZoom(pane, view, copy?.paper ?? page.paper, one?.sides.length ?? 2);
@@ -129,42 +129,61 @@ function Canvas(
         isHidden={props.isHidden}
         onHide={props.onHide}
       />
-      <Pane at={pane}>
-        {copy ? (
-          <CopyShown copy={copy} student={view === 'one' ? (shown?.id ?? null) : null} {...zoom} />
-        ) : !page.picked.length || !page.filled.size || !page.hasGrades ? (
-          <NoPages page={page} />
-        ) : view === 'all' ? (
-          <Everyone page={page} scale={zoom.scale} isWholeClass={zoom.zoom === 'class'} />
-        ) : (
-          one && (
-            <OnPageContext value={tools.onPage}>
-              {page.scope && <ForOne page={page} />}
-              {tools.hasTip && <Tip onClose={tools.closeTip} />}
-              <OneStudent page={page} of={one} {...zoom} Frame={PartOnPage} />
-              <Strip page={page} tools={tools} />
-            </OnPageContext>
-          )
-        )}
+      <CanvasPages {...props} zoom={zoom}>
         {props.children}
-      </Pane>
+      </CanvasPages>
     </div>
+  );
+}
+
+/** What is under that line: the pages, or why there are none. */
+export function CanvasPages(props: {
+  readonly page: PrintReportsPage;
+  readonly copy: Copy | null;
+  readonly pane: RefObject<HTMLDivElement | null>;
+  readonly tools: PageTools;
+  readonly zoom: ReturnType<typeof useZoom>;
+  readonly children: ReactNode;
+}) {
+  const { page, copy, pane, tools, zoom } = props;
+  const { view, shown } = page;
+  const one = shown && page.filled.get(shown.id);
+  return (
+    <Pane at={pane}>
+      {copy ? (
+        <CopyShown copy={copy} student={view === 'one' ? (shown?.id ?? null) : null} {...zoom} />
+      ) : !page.picked.length || !page.filled.size || !page.hasGrades ? (
+        <NoPages page={page} />
+      ) : view === 'all' ? (
+        <Everyone page={page} scale={zoom.scale} isWholeClass={zoom.zoom === 'class'} />
+      ) : (
+        one && (
+          <OnPageContext value={tools.onPage}>
+            {page.scope && <ForOne page={page} />}
+            {tools.hasTip && <Tip onClose={tools.closeTip} />}
+            <OneStudent page={page} of={one} {...zoom} Frame={PartOnPage} />
+            <Strip page={page} tools={tools} />
+          </OnPageContext>
+        )
+      )}
+      {props.children}
+    </Pane>
   );
 }
 
 const paperOf = (copy: Copy | null) => (copy ? (copy.paper === 'legal' ? WORDS.loadLegal : WORDS.loadLetter) : '');
 
-const lineOf = ({ students, filled, view, shown }: PrintReportsPage) => {
+export const lineOf = ({ students, filled, view, shown }: PrintReportsPage) => {
   const nameOf = (id: StudentId) => students.find(each => each.id === id)?.name ?? '';
   const fits = [...filled.values()].map(({ fit }) => fit);
   return fitLine(fits, students.length, view === 'one' ? shown : null, nameOf);
 };
 
-const goNext = ({ editing, edit }: Comments, next: StudentId | null) =>
+export const goNext = ({ editing, edit }: Comments, next: StudentId | null) =>
   editing?.isFromWrite && next ? () => edit(next, true) : null;
 
 /** The next student with no comment by last name, round to the top. Null when nobody else is without one. */
-const useNextWithout = (page: PrintReportsPage) => (after: StudentId | null) => {
+export const useNextWithout = (page: PrintReportsPage) => (after: StudentId | null) => {
   const at = page.students.findIndex(({ id }) => id === after);
   const order = [...page.students.slice(at + 1), ...page.students.slice(0, Math.max(0, at))];
   return order.find(({ id }) => page.filled.get(id)?.fit.hasNoComment)?.id ?? null;

@@ -4,6 +4,8 @@ import type { AssessmentId, ClassId, PictureId } from './ids.ts';
 import { toPictureId } from './ids.ts';
 import { fieldsOf, textOf } from './check.ts';
 import './layer.ts';
+import type { PickedFile } from './pickedFiles.ts';
+import { fileFrom } from './pickedFiles.ts';
 import '../shared/data-quiz-pictures.ts';
 import { QuizPictures } from '../shared/data-quiz-pictures-send.ts';
 import { QuizPictureShrink } from '../shared/quiz-picture-shrink.ts';
@@ -24,6 +26,20 @@ export async function choosePicture(file: File): Promise<ChosenPicture> {
   const { WORDS } = QuizPictureShrink;
   return { id: null, refused: WORDS[textOf(reason)] ?? WORDS['unreadable'] ?? '' };
 }
+
+/** One the Mac app has made smaller itself, to the same limits (`PICTURE_LIMITS`). */
+export const keepPicture = (file: PickedFile): PictureId =>
+  toPictureId(QuizPictures.hold(fileFrom(file), textOf(file.type)));
+
+/** The longest side in pixels, the most bytes, and the qualities to try in turn. */
+export const PICTURE_LIMITS = {
+  side: QuizPictureShrink.LONG_SIDE,
+  bytes: QuizPictureShrink.MAX_BYTES,
+  qualities: QuizPictureShrink.QUALITY,
+};
+
+/** Why the Mac app couldn't take a picture, in words for the teacher. */
+export const pictureRefused = (why: string): string => QuizPictureShrink.WORDS[why] ?? '';
 
 /** The address to show it from. Null when it can't be read now: asked again, it may be. */
 export const pictureAddress = async (

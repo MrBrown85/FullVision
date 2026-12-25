@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { keepDraft } from '../../../data-api/reflections.ts';
 import type { OwnKind } from '../../../data-api/reflectQuestions.ts';
-import type { Draft, DraftCard } from '../model/builder.ts';
+import type { ReflectDraft, DraftCard } from '../model/builder.ts';
 import { blankCard, cardSaid, copyCard, keptDraft, movedSaid } from '../model/builder.ts';
 import type { Say } from './TabProps.ts';
 
@@ -52,14 +52,14 @@ function useUndo(undo: () => boolean): () => void {
 }
 
 /** The draft, kept on this device as it changes, and the way back through what was done to it. */
-function useSteps(classId: ClassId, start: Draft) {
+function useSteps(classId: ClassId, start: ReflectDraft) {
   const [draft, setDraft] = useState(start);
   const [past, setPast] = useState<readonly Step[]>([]);
   const [heard, setHeard] = useState('');
   useEffect(() => {
     keepDraft(classId, keptDraft(draft));
   }, [classId, draft]);
-  const change = (part: Partial<Draft>) => setDraft(was => ({ ...was, ...part }));
+  const change = (part: Partial<ReflectDraft>) => setDraft(was => ({ ...was, ...part }));
   const step = (label: string, cards: readonly DraftCard[], open: string) => {
     setPast(was => [...was.slice(1 - STEPS), { cards: draft.cards, open: draft.open, label }]);
     change({ cards, open });
@@ -78,7 +78,7 @@ function useSteps(classId: ClassId, start: Draft) {
 }
 
 /** The draft being built, and everything that is done to its questions. */
-export function useDraft(classId: ClassId, start: Draft, say: Say) {
+export function useDraft(classId: ClassId, start: ReflectDraft, say: Say) {
   const { draft, heard, setHeard, change, step, undoLast } = useSteps(classId, start);
   const goTo = useAim();
   const addAt = (at: number, kind: OwnKind, cards = draft.cards) => {

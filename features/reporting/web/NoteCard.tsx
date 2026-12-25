@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { coverOf } from '../../../data-api/classObservations.ts';
 import { PrivateWords } from '../../../ui/PrivateWords.tsx';
+import { noteDay } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import { typeName } from '../model/panels.ts';
 import css from './NoteCard.module.css';
@@ -26,11 +27,7 @@ export function NoteCard(props: {
   const { key, isCovered, text } = coverOf(note, isShown ? new Set([keyOf(note)]) : NOBODY);
   const isPrivate = isShown || isCovered;
   const isCut = useIsCut(words, isWhole);
-  const day = new Date(`${note.day}T12:00:00Z`).toLocaleDateString('en-CA', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+  const day = noteDay(note.day);
   return (
     <article className={css['card']} tabIndex={-1} data-note={key} aria-label={`${typeName(note.type)} ${day}`.trim()}>
       <Head note={note} day={day} onOpen={onOpen} />

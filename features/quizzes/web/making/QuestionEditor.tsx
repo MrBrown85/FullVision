@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { MadeQuestion, QuestionKind } from '../../../../data-api/quizMade.ts';
+import type { MadeQuestion, QuizQuestionKind } from '../../../../data-api/quizMade.ts';
 import { isMadeByLevel, madePoints, takesExplanation } from '../../../../data-api/quizMadeSave.ts';
 import type { QuizCompetency } from '../../../../data-api/quizMaking.ts';
 import { takesByLevel } from '../../../../data-api/quizMaking.ts';
@@ -26,7 +26,7 @@ import { ShortEdit } from './ShortEdit.tsx';
 import { TextEdit } from './TextEdit.tsx';
 import type { Made } from './useMaking.ts';
 
-const EDITORS: Readonly<Record<QuestionKind, (props: EditorOf) => React.ReactNode>> = {
+const EDITORS: Readonly<Record<QuizQuestionKind, (props: EditorOf) => React.ReactNode>> = {
   choice: ChoiceEdit,
   true_false: TrueFalseEdit,
   number: NumberEdit,

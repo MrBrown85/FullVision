@@ -51,7 +51,8 @@ function timeWords({ posted, state }: Bulletin, now: Date): { readonly short: st
     return { short: LABELS.justNow, full: LABELS.justNow };
   const time = clock.format(at);
   const back = Math.round((Date.parse(isoDay.format(now)) - Date.parse(isoDay.format(at))) / DAY);
-  if (back === 0) return { short: time.replace(/\s*[ap]\.m\.$/i, ''), full: time };
+  // Chrome writes "p.m." and Safari's engine, which the Mac app runs on, "PM".
+  if (back === 0) return { short: time.replace(/\s*[ap]\.?m\.?$/i, ''), full: time };
   const day = back === 1 ? 'Yesterday' : (back > 1 && back < 7 ? weekday : shortDay).format(at);
   return { short: day, full: `${day} ${time}` };
 }

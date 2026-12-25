@@ -2,8 +2,8 @@ import type { KeyboardEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { keepOwn } from '../../../data-api/ownSentences.ts';
 import { Picker } from '../../../ui/Picker.tsx';
-import type { PartId } from '../model/bank.ts';
-import { partName } from '../model/bank.ts';
+import type { BankPart } from '../model/bank.ts';
+import { addToPart } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { OwnDraft } from '../model/own.ts';
 import { beginOwn, isBound, ownCases, ownParts, readOwn, whyRefused } from '../model/own.ts';
@@ -15,7 +15,7 @@ export function OwnBox(props: {
   readonly at?: number;
   readonly begun?: OwnDraft;
   /** `id`: the sentence as the bank now has it. */
-  readonly onKept?: (id: string, part: PartId) => void;
+  readonly onKept?: (id: string, part: BankPart) => void;
   readonly onClose: () => void;
 }) {
   const { at = -1, begun, onKept, onClose } = props;
@@ -53,7 +53,7 @@ export function OwnBox(props: {
           {LABELS.cancel}
         </button>
         <button type="button" className={css['keep']} disabled={!canKeep} onClick={keep}>
-          {begun ? `Add to ${partName(draft.part)}` : LABELS.save}
+          {begun ? addToPart(draft.part) : LABELS.save}
         </button>
       </div>
     </div>

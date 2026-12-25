@@ -4,7 +4,7 @@ import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, MomentId, PartId, RowId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, MomentId, SoundPartId, RowId, StudentId } from './ids.ts';
 import { toMomentId, toPartId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
@@ -22,7 +22,7 @@ import { RecordingOver } from '../shared/recording-over.ts';
 import type { Cell } from './marks.ts';
 
 export interface RecordingPart {
-  readonly id: PartId;
+  readonly id: SoundPartId;
   /** '' for one its students didn't name. */
   readonly name: string;
   /** How long it plays: what they cut out is not in it. In milliseconds, as every time here is. */
@@ -314,7 +314,7 @@ export function keepStopped(cell: Cell, owner: StudentId, isFirst: boolean, at: 
 }
 
 /** The parts there were when it was first opened, and any played from the banner since. Null before it is opened. */
-export function readSeenParts(cell: Cell, owner: StudentId): readonly PartId[] | null {
+export function readSeenParts(cell: Cell, owner: StudentId): readonly SoundPartId[] | null {
   try {
     const seen: unknown = JSON.parse(textOf(getViewPref(`fv-rec-seen-${keyOf(cell, owner)}`)) || 'null');
     return Array.isArray(seen) ? seen.map(toPartId) : null;
@@ -323,7 +323,7 @@ export function readSeenParts(cell: Cell, owner: StudentId): readonly PartId[] |
   }
 }
 
-export function keepSeenParts(cell: Cell, owner: StudentId, parts: readonly PartId[]): void {
+export function keepSeenParts(cell: Cell, owner: StudentId, parts: readonly SoundPartId[]): void {
   _safeLSSet(`fv-rec-seen-${keyOf(cell, owner)}`, JSON.stringify(parts));
 }
 

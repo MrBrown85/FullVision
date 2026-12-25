@@ -13,6 +13,7 @@ export const LABELS = {
   aboutFiles:
     'A PDF can have up to 20 pages. A web page, text file or EPUB can be up to 20 MB; choose a web page together with its pictures.',
   readingFile: 'Reading the file…',
+  quizSetsPoints: 'The quiz sets this: it is the total of its questions’ points.',
   readingFiles: 'Reading the files…',
   stillReading: 'The file is still being read. Save once it is in the list.',
   address: 'Web Address',

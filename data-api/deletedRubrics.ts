@@ -50,7 +50,8 @@ export async function restoreRubric(classId: ClassId, id: RubricId): Promise<boo
 }
 
 /** Deletes one in the list for good. */
-export async function deleteRubricForever(classId: ClassId, { id, deletedAt }: DeletedRubric): Promise<void> {
+export async function deleteRubricForever(classId: ClassId, rubric: DeletedRubric): Promise<void> {
+  const { id, deletedAt } = rubric;
   if (!may(classId, 'edit')) return;
   const answer = DeletedRubrics.forever(classId, { id, deletedAt });
   noteChoice();

@@ -5,6 +5,7 @@ import type { Review, Reviewed, Suggested } from '../../../data-api/ownSentences
 import { answerReview, countOwn, endReview, readReview } from '../../../data-api/ownSentences.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { Box, Foot } from '../../../ui/Box.tsx';
+import { allApproved, blanksOf, fromComment, leftOutHead, leftOutWhy, tallyOf } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import { SHOWN } from '../model/review.ts';
 import css from './ReviewSheet.module.css';
@@ -31,7 +32,7 @@ export function ReviewSheet(props: {
   const course = readCourseName(of.classId);
   return (
     <Box title={LABELS.suggested} wide={720} onClose={() => end('later')}>
-      <p className={css['dim']}>{`${course} · all ${order.length} comments approved`}</p>
+      <p className={css['dim']}>{allApproved(course, order.length)}</p>
       <p className={css['dim']}>{LABELS.suggestedWhat}</p>
       <div ref={list} className={css['list']}>
         {shown.map(each => (
@@ -41,7 +42,7 @@ export function ReviewSheet(props: {
       <LeftOut sentences={leftOut} />
       <Foot>
         <span className={css['tally']} role="status">
-          {tallyOf(shown.length, waiting.length)}
+          {tallyOf(shown.length, waiting.length, countOwn())}
         </span>
         <button type="button" className={css['quiet']} title={LABELS.laterTip} onClick={() => end('later')}>
           {LABELS.later}
@@ -64,11 +65,11 @@ function Suggestion(props: { readonly of: Suggested; readonly onAnswer: (answer:
   const { from, text, blanks, offered } = props.of;
   return (
     <article className={css['card']}>
-      <p className={css['dim']}>{`From ${from}’s comment`}</p>
+      <p className={css['dim']}>{fromComment(from)}</p>
       <p>{text}</p>
       {blanks.length > 0 && (
         <p className={css['dim']}>
-          {LABELS.forOthers} {blanks.map(blank => `${blank.from} → ${blank.to}`).join(' · ')}
+          {LABELS.forOthers} {blanksOf(blanks)}
         </p>
       )}
       <div className={css['answer']}>
@@ -84,19 +85,13 @@ function Suggestion(props: { readonly of: Suggested; readonly onAnswer: (answer:
   );
 }
 
-function tallyOf(shown: number, waiting: number): string {
-  const own = countOwn();
-  const bank = `your bank has ${own} ${own === 1 ? 'sentence' : 'sentences'}`;
-  return waiting ? `${shown} of ${waiting} shown · ${bank}` : bank;
-}
-
 function LeftOut({ sentences }: { readonly sentences: Review['leftOut'] }) {
   if (!sentences.length) return null;
   return (
     <section className={css['dim']}>
-      <h3>{`Left out (${sentences.length})`}</h3>
+      <h3>{leftOutHead(sentences.length)}</h3>
       {sentences.map(({ text, reason }, i) => (
-        <p key={i}>{`“${text}” · ${reason}`}</p>
+        <p key={i}>{leftOutWhy(text, reason)}</p>
       ))}
     </section>
   );

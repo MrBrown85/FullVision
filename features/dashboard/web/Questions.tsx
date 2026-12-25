@@ -1,9 +1,8 @@
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { StudentQuestion } from '../../../data-api/asking.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
-import { colourOf } from '../../../data-api/students.ts';
 import { LABELS } from '../model/labels.ts';
-import { moreQuestions } from '../model/questions.ts';
+import { askedLine, moreQuestions } from '../model/questions.ts';
 import css from './Questions.module.css';
 
 /** Opens the grader on the student and the assessment asked about, and nobody else. */
@@ -33,8 +32,8 @@ export function QuestionLines(props: {
           onClick={event => onAnswer(question, event.currentTarget)}
         >
           <span className={css['asked']}>
-            <b>{question.student}</b> asked on {question.title}
-            {question.classId !== classId && ` · ${question.className}`}: “{question.words}”
+            <b>{question.student}</b>
+            {askedLine(question, classId).asked}
           </span>
           <span className={css['answer']}>{LABELS.answer}</span>
         </button>
@@ -61,13 +60,11 @@ export function QuestionsCard(props: { readonly questions: readonly StudentQuest
       <ul>
         {questions.map(question => (
           <li key={keyOf(question)}>
-            <StudentPicture initials={question.initials} colour={colourOf(question.studentId)} />
+            <StudentPicture initials={question.initials} colour={askedLine(question, question.classId).colour} />
             <div>
               <p>
                 <b>{question.student}</b>{' '}
-                <span className={css['hint']}>
-                  {[question.title, question.className, question.day].filter(Boolean).join(' · ')}
-                </span>
+                <span className={css['hint']}>{askedLine(question, question.classId).about}</span>
               </p>
               <blockquote>{question.words}</blockquote>
               <button

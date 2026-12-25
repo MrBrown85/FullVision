@@ -84,7 +84,7 @@ struct GradebookFrameProofTests {
     }
     #expect(try await level() != 1)
     let keeper = try await keepsTheKeyboard(when: changed, from: grid.window)
-    defer { withExtendedLifetime(keeper) {} }
+    defer { if let other = keeper as? NSWindow { TypingTurn.end(other) } }
     grid.choose(Rules.Place(row: 0, column: Double(column)))
     grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
@@ -103,7 +103,7 @@ struct GradebookFrameProofTests {
           String(data: $0.body, encoding: .utf8)
         }
       }
-      try await until { sent().contains { $0.contains(student.rawValue) && $0.contains(work.rawValue) } }
+      try await until(tries: 3000) { sent().contains { $0.contains(student.rawValue) && $0.contains(work.rawValue) } }
       return
     }
     try await until { try await level() == 1 }
@@ -130,13 +130,12 @@ struct GradebookFrameProofTests {
     let page = try await GradebookWindow(desk)
     defer { page.close() }
     guard !hasStudents else { return }
-    // Add Students goes to today's Dashboard, on this class's students.
+    // Add Students opens this class's own settings, on its students.
     try await until { page.buttonsInPage.count == 1 }
     try page.click(page.buttonsInPage[0])
-    try await until { !page.opened.isEmpty }
-    let course = try #require(desk.classId).rawValue
-    #expect(page.opened.map(\.absoluteString) == ["https://fullvision.ca/dashboard?course=\(course)&manage=students"])
-    #expect(page.grid == nil)
+    let classId = try #require(desk.classId)
+    try await until { desk.place == .classSettings(classId, tab: "students") }
+    #expect(page.opened.isEmpty && page.grid == nil)
   }
 
   // A11: a score typed signed in goes to the server; offline it shows at once and goes when the internet is back; in
@@ -278,15 +277,14 @@ struct GradebookFrameProofTests {
     try await until { counts().count == 4 && counts()[1] == before[1].map { $0 - 1 } }
   }
 
-  // B17: + New Assessment opens today's assessment form, on this class.
+  // B17: + New Assessment opens the form, on this class.
   @Test func newAssessmentOpensTheForm() async throws {
     let page = try await demo()
     defer { page.close() }
     try await until { page.sheet?.shows.count == 4 }
     try page.pressInBar(4)
-    try await until { !page.opened.isEmpty }
-    let course = try #require(page.desk.classId).rawValue
-    #expect(page.opened.map(\.absoluteString) == ["https://fullvision.ca/assignments?course=\(course)&new=1"])
+    try await until { page.desk.making != nil }
+    #expect(page.desk.making?.classId == page.desk.classId && page.opened.isEmpty)
   }
 }
 

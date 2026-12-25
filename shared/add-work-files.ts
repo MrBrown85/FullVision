@@ -65,6 +65,7 @@ export const AddWorkFiles = (function () {
   function wordRefusal(res: { reason: string }) {
     return WORD[res && res.reason] || "That file couldn't be read as a Word file. Try another file.";
   }
+  const ONE_WORD = 'Add one Word file at a time.';
   var WORDISH = /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i;
   function isWord(file: File) {
     if (window.WordWriting) return window.WordWriting.isWordish(file);
@@ -173,7 +174,7 @@ export const AddWorkFiles = (function () {
         return isWord(f);
       }).length > 1
     ) {
-      return Promise.resolve({ pages: [], said: 'Add one Word file at a time.', writing: null });
+      return Promise.resolve({ pages: [], said: ONE_WORD, writing: null });
     }
     return files
       .reduce(function (p, file) {
@@ -204,7 +205,15 @@ export const AddWorkFiles = (function () {
       });
   }
 
-  return { prepare: prepare, hand: hand, refusal: refusal, answer: answer };
+  return {
+    prepare: prepare,
+    hand: hand,
+    refusal: refusal,
+    answer: answer,
+    // For an app, which reads the files itself (data-api/madeFiles.ts).
+    wordRefusal: wordRefusal,
+    ONE_WORD: ONE_WORD,
+  };
 })();
 
 window.AddWorkFiles = AddWorkFiles; // bridge until the classic files that read it import it

@@ -5,6 +5,7 @@ import { sayClassLine } from '../model/act.ts';
 import type { ClassLineKind } from '../model/classLines.ts';
 import { hasLine, languageMenu, saveForClass, supportMenu } from '../model/classLines.ts';
 import { menuTip } from '../model/lineWords.ts';
+import { lineForClass, lineIn } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Fact } from '../model/facts.ts';
 import { mayUseLine } from '../model/moreBoxes.ts';
@@ -35,7 +36,7 @@ export function ClassLineFact({ fact, kind }: { readonly fact: Fact; readonly ki
         )}
         {isTyped && !isEditing && (
           <button type="button" className={css['button']} onClick={edit}>
-            {fact.quote ? LABELS.change : `+ ${fact.name} for the Class`}
+            {fact.quote ? LABELS.change : lineForClass(fact.name)}
           </button>
         )}
         {!isTyped && <MenuFor kind={kind} isOpen={isEditing} onOpen={setIsEditing} />}
@@ -76,7 +77,7 @@ function Editor(props: { readonly fact: Fact; readonly kind: 'closing' | 'late';
         </p>
       )}
       <LineEditor
-        label={`${fact.name} for ${readCourseName(classId)}`}
+        label={lineIn(fact.name, readCourseName(classId))}
         text={fact.quote}
         onSave={text => saveForClass(desk, kind, text)}
         onClose={props.onClose}

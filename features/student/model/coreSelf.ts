@@ -3,7 +3,7 @@
 import { kept } from '../../../data-api/changes.ts';
 import { dayOfMoment } from '../../../data-api/classClock.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import type { CoreSelf, CoreSelves, SelfAssessment } from '../../../data-api/selfAssessments.ts';
+import type { CoreSelf, CoreSelves, CoreTerm, SelfAssessment, SelfSaid } from '../../../data-api/selfAssessments.ts';
 import { readCoreSelves } from '../../../data-api/selfAssessments.ts';
 import { LABELS } from './labels.ts';
 import { counted, shortDay } from './words.ts';
@@ -14,13 +14,13 @@ interface CoreAnswer extends SelfAssessment {
   readonly day: string;
 }
 
-export interface CoreRow {
+export interface CoreSelfRow {
   readonly id: string;
   readonly name: string;
   readonly group: string;
   readonly answers: readonly CoreAnswer[];
   /** What the boxes start with. */
-  readonly start: Pick<SelfAssessment, 'step' | 'words' | 'goal'>;
+  readonly start: SelfSaid;
   /** The teacher entered something, which Clear takes off. */
   readonly canClear: boolean;
   /** "3 assessments", or "None tagged yet". */
@@ -29,10 +29,10 @@ export interface CoreRow {
 
 export interface CoreSelfShown {
   readonly term: number | null;
-  readonly terms: CoreSelves['terms'];
+  readonly terms: readonly CoreTerm[];
   /** "Term 2: 3 of 6 answered." '' in a class with no terms. */
   readonly status: string;
-  readonly rows: readonly CoreRow[];
+  readonly rows: readonly CoreSelfRow[];
 }
 
 const BLANK = { step: 0, words: '', goal: '' };
@@ -46,7 +46,7 @@ function statusOf({ term, cores }: CoreSelves, isKnown: boolean): string {
   return `${term.name}: not answered yet.${term.ends && ` Due with reports on ${shortDay(term.ends)}.`}`;
 }
 
-function rowOf(classId: ClassId, { id, name, group, entered, sent, tagged }: CoreSelf): CoreRow {
+function rowOf(classId: ClassId, { id, name, group, entered, sent, tagged }: CoreSelf): CoreSelfRow {
   const answer = (by: CoreAnswer['by'], said: SelfAssessment | null): readonly CoreAnswer[] =>
     said ? [{ ...said, by, day: shortDay(dayOfMoment(classId, said.at)) }] : [];
   return {

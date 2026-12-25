@@ -58,5 +58,5 @@ it('orders the students for the Grader, a group waiting being one piece of work,
     'Not In: 1 student',
   ]);
   expect(byLevel.order.slice(0, 3)).toEqual(['eli', 'fay', 'ana']);
-  expect(readWall(...at, 'name', '3', '').groups.map(({ name }) => name)).toEqual(['Proficient']);
+  expect(readWall(...at, 'name', 'level3', '').groups.map(({ name }) => name)).toEqual(['Proficient']);
 });

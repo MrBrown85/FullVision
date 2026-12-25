@@ -1,19 +1,30 @@
 // Who has seen a bulletin, and who gave which reaction. For the teacher alone.
 import { fieldsOf } from './check.ts';
-import type { BulletinId, ClassId } from './ids.ts';
+import type { BulletinId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import { BULLETIN_REACTIONS } from '../shared/bulletin-reactions.ts';
 import { getBulletinSeen } from '../shared/data-bulletins.ts';
 import type { Student } from './students.ts';
 import { readStudents } from './students.ts';
 
-type Person = Pick<Student, 'id' | 'name' | 'initials' | 'colour'>;
+interface Person {
+  readonly id: StudentId;
+  readonly name: string;
+  readonly initials: string;
+  readonly colour: string;
+}
+
+interface ReactionGiven {
+  readonly emoji: string;
+  readonly name: string;
+  readonly by: readonly Person[];
+}
 
 export interface WhoHasSeen {
   readonly notSeen: readonly Person[];
   readonly seen: readonly Person[];
   /** Each one given. */
-  readonly reactions: readonly { readonly emoji: string; readonly name: string; readonly by: readonly Person[] }[];
+  readonly reactions: readonly ReactionGiven[];
   readonly paused: number;
   readonly withoutCard: number;
 }

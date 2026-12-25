@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react';
+import { fileNameFrom } from '../../../data-api/fileName.ts';
 import type { AssessmentId, ChangeId, ClassId } from '../../../data-api/ids.ts';
 import type { PrintedWork } from '../../../data-api/printable.ts';
 import { keepRubricPrinting, readKeptRubricPrinting, readPrintable } from '../../../data-api/printable.ts';
@@ -9,7 +10,7 @@ import type { Sheet } from '../../../data-api/rubricSheets.ts';
 import { readBlankRubric, readBlankSheet, readSheets } from '../../../data-api/rubricSheets.ts';
 import { loadLevelWords } from '../../../data-api/rubricShown.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
-import { fileNameFrom, print as printPage, PrintBox } from '../../../ui/PrintBox.tsx';
+import { print as printPage, PrintBox } from '../../../ui/PrintBox.tsx';
 import type { PrintAsked, RubricChoices } from '../model/choices.ts';
 import { chosenStudents, firstChoices, mayBePrinted, SIZES } from '../model/choices.ts';
 import { LABELS } from '../model/labels.ts';

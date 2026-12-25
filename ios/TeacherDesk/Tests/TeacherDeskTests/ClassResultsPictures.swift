@@ -40,7 +40,10 @@ struct ClassResultsPictures {
       try await Task.sleep(for: .milliseconds(300))
       try GradebookPictures().take(window, "\(name)-\(Int(width))-\(look.rawValue)")
     }
-    for (name, id) in [("levels", "sci8a4"), ("points", "sci8q12"), ("done", "sci8q4"), ("written", "sci8q1")] {
+    for (name, id) in [
+      ("levels", "sci8a4"), ("points", "sci8q12"), ("done", "sci8q4"), ("written", "sci8q1"),
+      ("quiz", "sci8-quiz-plant-growth"),
+    ] {
       let column = try page.column(id)
       if width == 460, let card = await page.model.averageCard(column) {
         let view = NSHostingView(rootView: AverageCard(card: card))

@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { changeSentence, dismissPronouns, keepSentence, moveSentence, removeSentence } from '../model/act.ts';
 import { beginTyping } from '../model/desk.ts';
 import { readChecked } from '../model/checks.ts';
+import { whyChanged } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { Line } from '../model/lines.ts';
 import { ChangeCard } from './ChangeCard.tsx';
@@ -108,15 +109,9 @@ function Buttons(props: {
 function Settle({ line }: { readonly line: Line }) {
   const { desk } = useWriting();
   const { change } = line;
-  const why =
-    change?.kind === 'name'
-      ? LABELS.nameChanged
-      : change?.kind === 'grade'
-        ? LABELS.anotherGrade
-        : LABELS.noLongerMatches;
   return (
     <>
-      {change && <ChangeCard change={change} all={readChecked(desk.place).changes} note={why} />}
+      {change && <ChangeCard change={change} all={readChecked(desk.place).changes} note={whyChanged(change)} />}
       {line.hasOldPronouns && (
         <p className={css['pronouns']} title={LABELS.pronounsChangedTip}>
           {LABELS.pronounsChanged} ·{' '}

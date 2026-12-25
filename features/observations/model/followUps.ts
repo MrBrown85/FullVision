@@ -3,12 +3,17 @@ import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import type { FollowUp, FollowUpKind, FollowUpWords } from '../../../data-api/followUps.ts';
 import type { FollowUpId } from '../../../data-api/ids.ts';
 
+export interface FollowUpNamed {
+  readonly id: FollowUpKind;
+  readonly name: string;
+}
+
 export const FOLLOW_UPS = [
   { id: 'called_home', name: 'Called Home' },
   { id: 'spoke_with_student', name: 'Spoke With Student' },
   { id: 'still_happening', name: 'Still Happening' },
   { id: 'resolved', name: 'Resolved' },
-] as const satisfies readonly { readonly id: FollowUpKind; readonly name: string }[];
+] as const satisfies readonly FollowUpNamed[];
 
 interface FollowUpShown {
   readonly id: FollowUpId;
@@ -67,8 +72,13 @@ export function followUpsShown(
 /** One needs a choice, or words. */
 export const saysSomething = ({ kind, text }: FollowUpWords): boolean => kind !== null || text.trim() !== '';
 
+interface DeleteAsked {
+  readonly title: string;
+  readonly message: string;
+}
+
 /** What to ask before a note with follow-ups is deleted. Null when it has none, and nothing is asked. */
-export function deleteQuestion(count: number): { readonly title: string; readonly message: string } | null {
+export function deleteQuestion(count: number): DeleteAsked | null {
   if (!count) return null;
   const isOne = count === 1;
   return {

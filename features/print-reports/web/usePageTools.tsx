@@ -8,6 +8,7 @@ import { nameOf } from '../model/setup.ts';
 import type { OnPage } from './onPage.ts';
 import { ChooseWork } from './ChooseWork.tsx';
 import type { Comments } from './useComments.ts';
+import type { Elsewhere } from './useForms.tsx';
 import { useForms } from './useForms.tsx';
 import { addPart, partOf, usePageActs } from './usePageActs.ts';
 import type { PrintReportsPage } from './usePrintReports.ts';
@@ -31,6 +32,7 @@ export interface PageTools {
   readonly hasTip: boolean;
   readonly closeTip: () => void;
   readonly choose: () => void;
+  readonly closeChoosing: () => void;
   readonly editWords: (key: PartKey) => void;
   readonly add: (key: PartKey) => void;
   readonly find: (key: PartKey | 'feedback') => void;
@@ -41,19 +43,25 @@ export interface PageTools {
 const foundIn = (pane: Pane, key: PartKey | 'feedback') =>
   pane.current?.querySelectorAll(key === 'feedback' ? '[data-kind="feedback"]' : partOf(key)) ?? [];
 
+function light(pane: Pane, key: PartKey | 'feedback' | null): void {
+  for (const at of pane.current?.querySelectorAll('[data-lit]') ?? []) at.removeAttribute('data-lit');
+  if (key) for (const at of foundIn(pane, key)) at.setAttribute('data-lit', '');
+}
+
 /** Everything a teacher can do to the report on the page itself. */
 export function usePageTools(
   page: PrintReportsPage,
   comments: Comments,
   pane: Pane,
   say: (words: string) => void,
+  elsewhere: Elsewhere | null = null,
 ): PageTools {
   const { shown, view } = page;
   const soon = useSoon(pane);
   const wording = useWording(page, soon);
   const typing = useTyping(wording, soon);
   const drag = useRowDrag(pane, wording);
-  const forms = useForms(page);
+  const forms = useForms(page, elsewhere);
   const { menu, openMenu } = useRowMenu(wording, typing, forms, soon);
   const [isChoosing, setIsChoosing] = useState(false);
   const acts = usePageActs(page, soon, say, () => setIsChoosing(true));
@@ -66,7 +74,9 @@ export function usePageTools(
       <>
         {menu}
         {forms.box}
-        {isChoosing && shown && <ChooseWork page={page} student={shown} onClose={() => setIsChoosing(false)} />}
+        {isChoosing && shown && !elsewhere && (
+          <ChooseWork page={page} student={shown} onClose={() => setIsChoosing(false)} />
+        )}
         {words.inBox && <WordsBox page={page} of={words.inBox} wording={wording} onClose={words.close} />}
       </>
     ),
@@ -74,6 +84,7 @@ export function usePageTools(
     hasTip: words.hasTip && onPage !== null,
     closeTip: words.closeTip,
     choose: () => setIsChoosing(true),
+    closeChoosing: () => setIsChoosing(false),
     editWords: words.edit,
     add: key => addPart(page, key, soon, say),
     find: key => {
@@ -83,10 +94,7 @@ export function usePageTools(
       found[0]?.scrollIntoView({ block: 'center' });
       flash(found);
     },
-    light: key => {
-      for (const at of pane.current?.querySelectorAll('[data-lit]') ?? []) at.removeAttribute('data-lit');
-      if (key) for (const at of foundIn(pane, key)) at.setAttribute('data-lit', '');
-    },
+    light: key => light(pane, key),
   };
 }
 

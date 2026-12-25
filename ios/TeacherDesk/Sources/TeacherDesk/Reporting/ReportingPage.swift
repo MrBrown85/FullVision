@@ -1,9 +1,219 @@
 import SwiftUI
 import TeacherKit
 
+private typealias Labels = Rules.ReportingLabels
+
+/// Reporting: Write Comments, and Print Reports (app/ReportingPage.tsx).
 struct ReportingPage: View {
   let desk: Desk
   let classId: Door.ClassId
+  @State private var model: WriteCommentsModel
 
-  var body: some View { NotBuilt(page: .reporting, classId: classId) }
+  init(desk: Desk, classId: Door.ClassId) {
+    (self.desk, self.classId) = (desk, classId)
+    _model = State(initialValue: WriteCommentsModel(desk, classId))
+  }
+
+  var body: some View {
+    VStack(spacing: 0) {
+      OfflineLine()
+      if desk.isPrintingReports {
+        if let page = model.page {
+          PrintTab(desk: desk, classId: classId, reports: page.reports, report: page.report) { student in
+            (desk.commentOn, desk.isPrintingReports) = (student, false)
+          }
+        } else {
+          ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+      } else {
+        ReportingBar(desk: desk) { CommentTools(model: model) }
+        comments
+      }
+    }
+    .modifier(CommentsOver(model: model))
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
+    } action: {
+      model.room = $0
+    }
+    .reads(model.asked) { [asked = model.asked] in try await model.read(asked) }
+    .task { await model.load() }
+    .task(id: desk.version) { model.readNotes() }
+    .task(id: model.page?.report) { await model.offerReview() }
+    .foregroundStyle(Look.text)
+    .focusedSceneValue(model)
+    // Another visit opens on now's report again.
+    .onDisappear {
+      Task {
+        await model.leaveTyping()
+        try? await desk.door.showReport(classId, report: nil)
+      }
+    }
+  }
+
+  @ViewBuilder private var comments: some View {
+    if let page = model.page {
+      if let shown = page.shown, let writing = model.shown {
+        WritingPage(shown: shown, writing: writing, model: model).id(ObjectIdentifier(model.visit))
+      } else {
+        let empty = page.shown == nil ? page.empty : model.waits ?? page.empty
+        NothingToShow(
+          title: empty.title, hint: empty.hint,
+          tryAgain: empty.canTryAgain ? { Task { try? await desk.door.trySavingAgain() } } : nil
+        )
+        .frame(maxHeight: .infinity)
+      }
+    } else {
+      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+  }
+}
+
+/// The two tabs, and what else stands in the bar with the one that is open.
+struct ReportingBar<Tools: View>: View {
+  let desk: Desk
+  @ViewBuilder let tools: Tools
+
+  var body: some View {
+    HStack(alignment: .center, spacing: Look.space2) {
+      Picker(Labels.tabs, selection: Bindable(desk).isPrintingReports) {
+        Text(Labels.writeComments).tag(false)
+        Text(Labels.printReports).tag(true)
+      }
+      .pickerStyle(.segmented)
+      .labelsHidden()
+      .fixedSize()
+      .help(desk.isPrintingReports ? Labels.printReportsTip : Labels.writeCommentsTip)
+      tools
+    }
+    .frame(minHeight: 26)
+    .padding(.horizontal, Look.space3)
+    .padding(.vertical, 10)
+    .background(Look.surface)
+    .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
+  }
+}
+
+/// The report worked on, how many are ready, and Approve and Next.
+private struct CommentTools: View {
+  let model: WriteCommentsModel
+
+  var body: some View {
+    if let page = model.page {
+      Wrapping(across: Look.space2, down: Look.space2) {
+        ReportPicker(desk: model.desk, classId: model.classId, reports: page.reports, report: page.report)
+      }
+      Spacer(minLength: 0)
+      if let ready = page.ready { Ready(ready: ready) }
+      if model.shown != nil {
+        Menu {
+          Button(Labels.editStudent, systemImage: "pencil") { model.edit() }
+          Button(Labels.sources, systemImage: "info.circle") { model.sheet = .sources }
+        } label: {
+          Image(systemName: "ellipsis")
+        }
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(Labels.more)
+        approve
+      }
+    }
+  }
+
+  private var approve: some View {
+    Button {
+      model.approve()
+    } label: {
+      Text(model.isDone ? Labels.toPrint : Labels.approve).frame(minWidth: 144)
+    }
+    .buttonStyle(.borderedProminent)
+    .keyboardShortcut(model.canApproveByKey ? KeyboardShortcut(.return, modifiers: .command) : nil)
+    .help(model.isDone ? Labels.toPrintTip : Labels.approveTip)
+  }
+}
+
+struct ReportPicker: View {
+  let desk: Desk
+  let classId: Door.ClassId
+  let reports: [Door.Report]
+  let report: Double
+
+  var body: some View {
+    Picker(
+      Labels.report,
+      selection: Binding {
+        report
+      } set: { report in
+        Task { try? await desk.door.showReport(classId, report: report) }
+      }
+    ) {
+      ForEach(reports, id: \.number) { Text($0.name).tag($0.number) }
+    }
+    .labelsHidden()
+    .fixedSize()
+    .help(Labels.reportTip)
+  }
+}
+
+private struct Ready: View {
+  let ready: Rules.ReadyCount
+
+  var body: some View {
+    HStack(spacing: 10) {
+      ProgressView(value: ready.ready, total: max(ready.all, 1))
+        .tint(ready.isAll ? Look.score3 : Look.activeFill)
+        .frame(width: 64)
+        .accessibilityLabel(Labels.studentsReady)
+        .accessibilityValue(ready.words)
+      Text(ready.words)
+        .font(.system(size: Look.textSm, weight: .semibold))
+        .monospacedDigit()
+        .foregroundStyle(ready.isAll ? Look.score3Text : Look.text)
+        .accessibilityHidden(true)
+    }
+    .fixedSize()
+  }
+}
+
+/// What opens over the page, and what it says of something just done.
+private struct CommentsOver: ViewModifier {
+  let model: WriteCommentsModel
+
+  func body(content: Content) -> some View {
+    @Bindable var model = model
+    content
+      .overlay(alignment: .bottom) { if model.sheet == nil { CommentMessage(model: model) } }
+      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
+      .sheet(item: $model.sheet) { sheet in
+        if let place = model.place { shown(sheet, place).environment(model.desk) }
+      }
+      .sheet(item: $model.grading) { grader in
+        GraderSheet(grader: grader, room: model.room).onDisappear { Task { await model.graded(grader) } }
+      }
+      .sheet(item: $model.editing) { EditStudentSheet(edited: $0, classId: model.classId) }
+      .spoken(model.told?.words)
+  }
+
+  @ViewBuilder private func shown(_ sheet: WriteCommentsModel.Sheet, _ place: Rules.CommentPlace) -> some View {
+    switch sheet {
+    case .sources: SourcesSheet(model: model, place: place)
+    case .both: BothSheet(model: model, place: place)
+    case .review: ReviewSheet(model: model, report: place.report)
+    case .bank(let part, let gap): BankSheet(model: model, place: place, part: part, gap: gap)
+    }
+  }
+}
+
+/// What a press did, for six seconds. It is in the Comment Bank while that is over the page.
+struct CommentMessage: View {
+  let model: WriteCommentsModel
+
+  var body: some View {
+    if let told = model.told {
+      UndoMessage(words: told.words, undo: told.undo == nil ? nil : { model.takeBack() })
+        .task(id: told.id) {
+          if (try? await Task.sleep(for: .seconds(6))) != nil { model.forget(told) }
+        }
+    }
+  }
 }

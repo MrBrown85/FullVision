@@ -75,7 +75,13 @@ export function PrintBox(props: {
 
 /** Every page of everyone picked, for the printer: the screen never shows it, and paper shows only those who print. A copy
  * is kept from it, and it is what tells whose report has changed. */
-const Paper = ({ page, printing }: { readonly page: PrintReportsPage; readonly printing: Printing }) => (
+export const Paper = ({
+  page,
+  printing,
+}: {
+  readonly page: PrintReportsPage;
+  readonly printing: Pick<Printing, 'paper' | 'students'>;
+}) => (
   <div className={css['paper']} ref={printing.paper} data-paper-reports>
     {page.inOrder.map(({ id }) => {
       const of = page.filled.get(id);

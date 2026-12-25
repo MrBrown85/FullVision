@@ -3,7 +3,7 @@ import { besideCard } from '../../../ui/besideCard.ts';
 import { HoverCard } from '../../../ui/HoverCard.tsx';
 import { useResting } from '../../../ui/useResting.ts';
 import { LABELS } from '../model/labels.ts';
-import type { WorkCard as Card } from '../model/work.ts';
+import type { HandInCard as Card } from '../model/work.ts';
 import { RubricCard } from './RubricCard.tsx';
 import { Thumb, WritingThumb } from './Thumb.tsx';
 import { useWays } from './ways.ts';

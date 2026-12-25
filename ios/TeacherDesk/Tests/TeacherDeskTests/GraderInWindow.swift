@@ -23,12 +23,15 @@ final class GraderInWindow {
   var grader: Grader? { grid.model.grading }
 
   /// Demo Mode's Gradebook. `setUp` is run in the data layer first, to give the sample class what it lacks.
-  init(_ mac: OneMac, setUp: String = "0", width: CGFloat = 1440, height: CGFloat = 800) async throws {
+  init(
+    _ mac: OneMac, setUp: String = "0", width: CGFloat = 1440, height: CGFloat = 800,
+    printPanel: PrintPanel = PrintPanel()
+  ) async throws {
     let desk = try mac.desk()
     await desk.open()
     if desk.phase == .signIn { await desk.startDemo() }
     _ = try await desk.door.engine.call(setUp)
-    page = try await GradebookWindow(desk, width: width, height: height)
+    page = try await GradebookWindow(desk, width: width, height: height, printPanel: printPanel)
     let page = page
     try await until { page.sheet?.rows.isEmpty == false }
     window = try #require(page.search?.window)
@@ -88,32 +91,91 @@ final class GraderInWindow {
   func press(_ keys: String...) throws { try press(keys) }
 
   /// The same, or keys that a finger is resting on.
-  func press(_ keys: [String], isHeld: Bool = false) throws {
+  func press(_ keys: [String], isHeld: Bool = false, with held: NSEvent.ModifierFlags = []) throws {
     for key in keys {
       let (typed, code) = Self.codes[key] ?? (key, 0)
       let event = NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        with: .keyDown, location: .zero, modifierFlags: held, timestamp: ProcessInfo.processInfo.systemUptime,
         windowNumber: try #require(sheet).windowNumber, context: nil, characters: typed,
         charactersIgnoringModifiers: typed, isARepeat: isHeld, keyCode: code)
       NSApplication.shared.sendEvent(try #require(event))
     }
   }
 
-  /// Clicks what has this name, as the `count`th click of a double one.
-  func click(_ name: String, count: Int = 1) throws {
-    let sheet = try #require(sheet)
-    let box = try #require(spoken.places[name])
-    let at = sheet.convertPoint(fromScreen: NSPoint(x: box.midX, y: box.midY))
+  /// Clicks what has this name, as the `count`th click of a double one, and this far along it.
+  func click(_ name: String, count: Int = 1, along: CGFloat = 0.5) throws {
+    try click(at: place(of: name, along), count, in: try #require(sheet))
+  }
+
+  /// Clicks the slanted title that is in the middle of the Gradebook, as the `count`th click of a double one.
+  func clickATitle(count: Int) throws {
+    // Well up from the titles' foot, where an edge can be dragged.
+    let onTitle = NSPoint(x: grid.heads.visibleRect.midX, y: grid.shown.layout.head - 40)
+    try click(at: grid.heads.convert(onTitle, to: nil), count, in: window)
+  }
+
+  func click(at: NSPoint, _ count: Int, in window: NSWindow) throws {
     for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let event = NSEvent.mouseEvent(
-        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: sheet.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)
-      NSApplication.shared.sendEvent(try #require(event))
+      NSApplication.shared.sendEvent(try mouse(type, at: at, count, in: window))
     }
+  }
+
+  private func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
+    let box = try #require(spoken.places[name])
+    return try #require(sheet).convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
+  }
+
+  /// Whether the Grader refuses this press, as the second of a double click. For what AppKit draws: it would wait for a
+  /// real mouse to come up.
+  func refuses(_ count: Int, on name: String) throws -> Bool {
+    try refuses(count, at: place(of: name), in: try #require(sheet))
+  }
+  func refuses(_ count: Int, at: NSPoint = .zero, in window: NSWindow) throws -> Bool {
+    let keys = try #require(sheet?.contentView?.all(GraderKeys.KeyTaker.self).first)
+    return keys.isSecondClick(try mouse(.leftMouseDown, at: at, count, in: window))
+  }
+
+  private func mouse(_ type: NSEvent.EventType, at: NSPoint, _ count: Int, in window: NSWindow) throws -> NSEvent {
+    try #require(
+      NSEvent.mouseEvent(
+        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1))
+  }
+
+  /// Clicks a level, does what the first click of a double one does, and clicks a level again as its second. That one
+  /// must pick nothing.
+  func second(after first: () throws -> Void, once isDone: () throws -> Bool) async throws {
+    let mark = { try await self.desk.door.readMark(try #require(self.grader).shown.cell) }
+    let level = { try #require(self.grader?.shown.cards.first?.levels.first { !$0.isChosen }).spoken }
+    let before = try await mark()
+    try click(level())
+    try await until { try await mark() != before }
+    try await settle()
+    try first()
+    try await until { try isDone() }
+    try await settle()
+    let was = try await mark()
+    try click(level(), count: 2)
+    try await settle()
+    try #require(try await mark() == was)
   }
 
   /// The Grader as VoiceOver reads it and presses it.
   var spoken: SpokenWindow { SpokenWindow(reading: window) }
+
+  /// The question over the Grader.
+  var question: SpokenWindow? { sheet?.attachedSheet.map { SpokenWindow(reading: $0) } }
+
+  /// The Grader's menu with this line in it. SwiftUI writes a menu's lines as it is about to show.
+  func menu(with line: String) -> NSMenu? { menuButton(with: line)?.menu }
+  func menuButton(with line: String) -> NSPopUpButton? {
+    let willShow = NSSelectorFromString("popUpButtonCell:willShowMenu:")
+    for button in sheet?.contentView?.all(NSPopUpButton.self) ?? [] {
+      _ = button.menu?.delegate?.perform(willShow, with: button.cell, with: button.menu)
+      if button.menu?.lines.contains(line) == true { return button }
+    }
+    return nil
+  }
 
   /// Undo or Redo in the Edit menu. It goes where AppKit sends it: to the first that takes it from the keyboard up, in
   /// the Grader and then in the window under it. False when it is grey.

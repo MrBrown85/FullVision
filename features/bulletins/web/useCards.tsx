@@ -1,15 +1,14 @@
 import type { RefObject } from 'react';
 import { useEffect, useState } from 'react';
 import type { Answer } from '../../../data-api/bulletinPosts.ts';
-import { pinBulletin, readEditable, removeBulletin, takeBack } from '../../../data-api/bulletinPosts.ts';
+import { pinBulletin, removeBulletin, takeBack } from '../../../data-api/bulletinPosts.ts';
 import type { Bulletin } from '../../../data-api/bulletins.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
-import { editingOf } from '../model/box.ts';
 import { deleteMessage } from '../model/card.ts';
 import type { BulletinFeed } from '../model/feed.ts';
 import { LABELS } from '../model/labels.ts';
-import { readBox, setBox } from './boxes.ts';
+import { editInBox } from '../model/boxes.ts';
 import type { CardActions } from './CardMenu.tsx';
 import type { ComposerWays } from './Composer.tsx';
 
@@ -24,10 +23,8 @@ export function useCards(classId: ClassId, composer: RefObject<ComposerWays | nu
     tell(id, (await does()).why);
   };
   const edit = ({ id }: Bulletin) => {
-    const editable = readEditable(classId, id);
-    if (!editable || readBox(classId).isBusy) return;
+    if (!editInBox(classId, id)) return;
     tell(id, '');
-    setBox(classId, box => editingOf(box, id, editable));
     // The menu gives the keyboard back to its button first.
     setTimeout(() => composer.current?.open(), 0);
   };

@@ -2,6 +2,7 @@ import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { PieceShown, SheetShown } from '../model/split.ts';
+import { pageMoves } from '../model/split.ts';
 import { holdPage } from './DropPage.tsx';
 import { SCAN_PAGE } from './drops.ts';
 import { Picture } from './Picture.tsx';
@@ -98,12 +99,9 @@ function SheetOf(props: Props & { readonly piece: PieceShown; readonly sheet: Sh
 function movesOf({ piece, sheet, split, acts }: Props & { readonly piece: PieceShown; readonly sheet: SheetShown }) {
   const see = { name: LABELS.seeFull, onChoose: () => acts.onSee(piece, sheet.no) };
   if (split.turning.isTurningEvery) return [see];
-  const others = split.page.pieces.filter(({ at, isFull }) => at !== piece.at && !isFull);
-  const moves = others.map(({ at, makeIt, pages }) => {
-    // Two pieces with one name are told apart by their numbers.
-    const isOne = others.filter(other => other.makeIt === makeIt).length === 1;
-    const name = isOne ? makeIt : `Make It Page ${pages.length + 1} of Piece ${at + 1}`;
-    return { name, onChoose: () => split.movePage(sheet.no, at) };
-  });
+  const moves = pageMoves(split.page.pieces, piece.at).map(({ at, name }) => ({
+    name,
+    onChoose: () => split.movePage(sheet.no, at),
+  }));
   return [see, ...moves];
 }

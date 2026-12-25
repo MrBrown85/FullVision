@@ -101,10 +101,12 @@ struct GradebookMenuProofTests {
     let work = try #require(page.model.shown?.work(under: try page.column("sci8q12")))
     let lines = (await page.model.titleMenu(work)).groups.joined().map(\.name)
     #expect(lines.contains("Edit Assessment Details") && lines.contains("Print Scores"))
-    for (action, asks) in [(Rules.TitleAction.edit, "edit"), (.print, "print")] {
-      let opened = try #require(await page.model.choose(action, on: work))
-      #expect(opened.path() == "/assignments" && opened.query() == "course=sci8&\(asks)=sci8q12")
-    }
+    await page.model.choose(.edit, on: work)
+    let title = page.sheet.pieces[try page.column("sci8q12")].assessment.title
+    try await until { page.desk.making?.shown.isEdit == true && page.desk.making?.shown.title == title }
+    page.desk.making = nil
+    await page.model.choose(.print, on: work)
+    try await until { page.desk.place == .page(.assignments) && page.desk.workLink?.print == work.assessmentId }
   }
 
   // G9: the marks can be taken back after the app is opened again, but not from a cell changed since.
@@ -208,7 +210,10 @@ struct GradebookMenuProofTests {
     let mixed = try #require(page.sheet.rows[0].scores[column].level)
     #expect(mixed.mixed && mixed.text == "2")
     page.grid.reveal(place(0, column))
-    // A draft has no fill to stripe.
+    // A draft has no fill to stripe, and its dashes are its words' colour.
+    #expect(page.mark(0, column).waiting.draft)
+    let draft = try page.drawn(0, column)
+    #expect(try draft.count(Look.markWords(2)) > draft.count(Look.mark2) * 2)
     try await page.run("Grader.returnGrades('sci8', 'sci8a1', ['st1'])")
     #expect(!page.mark(0, column).waiting.draft)
     let striped = try page.drawn(0, column).count(Look.mark2)
