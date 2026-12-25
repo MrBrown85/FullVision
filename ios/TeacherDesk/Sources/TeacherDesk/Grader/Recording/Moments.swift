@@ -13,16 +13,19 @@ struct Transport: View {
   @State private var resumed = ""
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Look.space3) {
-        controls
-        Spacer(minLength: 0)
-        comment
+    VStack(alignment: .leading, spacing: Look.space2) {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Look.space3) {
+          controls
+          Spacer(minLength: 0)
+          comment
+        }
+        VStack(alignment: .leading, spacing: Look.space2) {
+          HStack(spacing: Look.space3) { controls }
+          comment
+        }
       }
-      VStack(alignment: .leading, spacing: Look.space2) {
-        HStack(spacing: Look.space3) { controls }
-        comment
-      }
+      if !shown.isFirst, shown.isFull { MomentLimit(words: Labels.momentsFull) }
     }
     .font(.system(size: Look.textSm))
     // A whole second at a time.
@@ -208,6 +211,7 @@ private struct MomentRow: View {
       .padding(.horizontal, Look.space2)
       .padding(.vertical, 6)
       .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+      if listening.text(of: moment).utf16.count >= Int(shown.longest) { MomentLimit(words: Labels.momentLong) }
       if !moment.place.isEmpty { Chip(words: moment.place) }
       if !shown.isFirst {
         Button("Delete the comment at \(moment.time)", systemImage: "trash") { listening.remove(moment.id) }
@@ -249,6 +253,9 @@ private struct AddAtTime: View {
         Button(Labels.add, action: add).disabled(shown.isFull)
       }
       .textFieldStyle(.roundedBorder)
+      if shown.isFull || text.utf16.count >= Int(shown.longest) {
+        MomentLimit(words: shown.isFull ? Labels.momentsFull : Labels.momentLong)
+      }
       if isRefused { Text(Labels.timeRefused).foregroundStyle(Look.danger).spoken(Labels.timeRefused) }
     }
     .font(.system(size: Look.textSm))
@@ -263,6 +270,18 @@ private struct AddAtTime: View {
       grader.work.listening.add(at: time, on: row, text)
       text = ""
     }
+  }
+}
+
+/// Why no more goes in.
+private struct MomentLimit: View {
+  let words: String
+
+  var body: some View {
+    Text(words).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize(
+      horizontal: false, vertical: true
+    )
+    .spoken(words)
   }
 }
 
