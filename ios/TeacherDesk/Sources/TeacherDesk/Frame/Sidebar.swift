@@ -37,10 +37,10 @@ struct Sidebar: View {
   @State private var roster = Roster()
   @State private var typed = ""
   /// Write Comments, while it is on screen: a name there opens that student's, and says where it stands.
-  private var comments: WriteCommentsModel? { desk.reportsKept.comments }
+  @FocusedValue(WriteCommentsModel.self) private var comments
   private var notes: [Door.StudentId: Rules.CommentNote]? { isOnComments ? comments?.notes : nil }
   /// Print Reports, while it is on screen: a name there picks that student's report.
-  private var printing: PrintReportsModel? { desk.isPrintingReports ? desk.reportsKept.printing : nil }
+  @FocusedValue(PrintReportsModel.self) private var printing
 
   private var isOnComments: Bool { desk.place == .page(.reporting) && !desk.isPrintingReports }
 
