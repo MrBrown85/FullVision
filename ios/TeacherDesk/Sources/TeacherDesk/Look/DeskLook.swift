@@ -9,9 +9,11 @@ extension View {
 
   /// The Mac's own typeface, buttons and boxes to type in, and the cards as they were. The Dashboard has it, set once at
   /// its top, because Colin likes that page as it is (2026-12-25). What opens over the page has the house look.
-  func macLook() -> some View {
+  func macLook() -> some View { systemLook().environment(\.keepsMacLook, true) }
+
+  /// For what macOS draws itself, as it does the window's top bar.
+  func systemLook() -> some View {
     font(nil as Font?).buttonStyle(.automatic).textFieldStyle(.automatic).datePickerStyle(.automatic)
-      .environment(\.keepsMacLook, true)
   }
 }
 

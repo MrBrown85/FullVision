@@ -12,7 +12,7 @@ final class CardPanel {
 
   /// Shows a card no wider than `width`, where `origin` puts one of its size.
   func show(_ card: some View, within width: CGFloat, over window: NSWindow, at origin: (NSSize) -> NSPoint) {
-    let host = NSHostingController(rootView: card)
+    let host = NSHostingController(rootView: card.deskLook())
     let size = host.sizeThatFits(in: NSSize(width: width, height: .greatestFiniteMagnitude))
     let panel = self.panel ?? Self.made()
     self.panel = panel

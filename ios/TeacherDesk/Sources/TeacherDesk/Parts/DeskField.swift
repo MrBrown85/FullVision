@@ -2,39 +2,63 @@ import SwiftUI
 import TeacherKit
 
 /// A box to type in: white, with an edge, and a blue ring while it is typed in (ui/TextBox.module.css, ui/Field.tsx).
-/// `controlSize(.large)` is the size of a form's boxes, 40 high.
+/// `controlSize(.large)` is the size of a form's boxes, 40 high. `FieldSize` is for a page whose web box is another.
 struct DeskField: TextFieldStyle {
   var isWrong = false
+  var size: FieldSize?
 
   // The name SwiftUI gives it.
   func _body(configuration: TextField<Self._Label>) -> some View {
-    configuration.textFieldStyle(.plain).modifier(FieldEdge(isWrong: isWrong))
+    configuration.textFieldStyle(.plain).modifier(FieldEdge(isWrong: isWrong, own: size))
   }
 }
 
 extension TextFieldStyle where Self == DeskField {
   static var house: DeskField { DeskField() }
   /// What is in it can't be saved as it is.
-  static func house(isWrong: Bool) -> DeskField { DeskField(isWrong: isWrong) }
+  static func house(isWrong: Bool = false, size: FieldSize? = nil) -> DeskField {
+    DeskField(isWrong: isWrong, size: size)
+  }
+}
+
+/// How big a box to type in is.
+struct FieldSize {
+  var height = Look.controlH
+  var corner = Look.radiusSm
+  var words = Look.textBase
+  /// Beside the words, and over and under them.
+  var side: CGFloat = 10
+  var above: CGFloat = 6
+
+  static let small = FieldSize(height: 28, corner: 6, words: Look.textSm, side: Look.space2, above: 3)
+  static let regular = FieldSize()
+  static let large = FieldSize(height: 40, corner: 10, words: Look.textMd, side: 14)
+  /// The comment under a student's scores (Assignments).
+  static let comment = FieldSize(height: 36, corner: 10, words: Look.textMd, side: Look.space3)
+  /// Several lines in a form (New Assessment's Description).
+  static let lines = FieldSize(height: 40, corner: 10, words: Look.textMd, side: 14, above: 12)
 }
 
 /// The edge, for a box of another kind too.
 struct FieldEdge: ViewModifier {
   var isWrong = false
+  /// The page's own size. Else it goes by `controlSize`.
+  var own: FieldSize?
 
-  @Environment(\.controlSize) private var size
+  @Environment(\.controlSize) private var control
   @Environment(\.isEnabled) private var isEnabled
   @FocusState private var isTyping: Bool
 
   func body(content: Content) -> some View {
-    let shape = RoundedRectangle(cornerRadius: isLarge ? 10 : isSmall ? 6 : Look.radiusSm)
+    let size = size
+    let shape = RoundedRectangle(cornerRadius: size.corner)
     content
       .focused($isTyping)
-      .font(.system(size: isLarge ? Look.textMd : isSmall ? Look.textSm : Look.textBase))
+      .font(.system(size: size.words))
       .foregroundStyle(Look.text)
-      .padding(.horizontal, isLarge ? 14 : isSmall ? Look.space2 : 10)
-      .padding(.vertical, isSmall ? 3 : 6)
-      .frame(minHeight: isLarge ? 40 : isSmall ? 28 : Look.controlH)
+      .padding(.horizontal, size.side)
+      .padding(.vertical, size.above)
+      .frame(minHeight: size.height)
       .background {
         shape.fill(isEnabled ? Look.surface : Look.bgSecondary)
           .onTapGesture { isTyping = true }
@@ -46,8 +70,14 @@ struct FieldEdge: ViewModifier {
       .animation(Look.easeOut(0.2), value: isTyping)
   }
 
-  private var isLarge: Bool { size == .large || size == .extraLarge }
-  private var isSmall: Bool { size == .small || size == .mini }
+  private var size: FieldSize {
+    if let own { return own }
+    return switch control {
+    case .large, .extraLarge: .large
+    case .small, .mini: .small
+    default: .regular
+    }
+  }
 }
 
 extension View {
@@ -65,22 +95,23 @@ extension View {
 /// The look of a box to search in: grey, with a magnifier, and white with the blue ring while it is typed in
 /// (ui/SearchBox.module.css). A page whose box needs more than `SearchField` gives its own this.
 struct SearchLook: TextFieldStyle {
-  /// The room at its end for what is there: its ×, and a Filter button.
-  var end = Look.space6
+  /// Room at the end for the × and a button of the page's own.
+  var atEnd = Look.space6
 
   // The name SwiftUI gives it.
   func _body(configuration: TextField<Self._Label>) -> some View {
-    configuration.textFieldStyle(.plain).modifier(SearchEdge(end: end))
+    configuration.textFieldStyle(.plain).modifier(SearchEdge(atEnd: atEnd))
   }
 }
 
 extension TextFieldStyle where Self == SearchLook {
   static var search: SearchLook { SearchLook() }
-  static func search(end: CGFloat) -> SearchLook { SearchLook(end: end) }
+  /// With a page's own button in its end, that wide, after the ×: Filter.
+  static func search(button width: CGFloat) -> SearchLook { SearchLook(atEnd: Look.space6 + width) }
 }
 
 private struct SearchEdge: ViewModifier {
-  let end: CGFloat
+  let atEnd: CGFloat
   @FocusState private var isTyping: Bool
 
   func body(content: Content) -> some View {
@@ -90,7 +121,7 @@ private struct SearchEdge: ViewModifier {
       .font(.system(size: Look.textBase))
       .foregroundStyle(Look.text)
       .padding(.leading, 28)
-      .padding(.trailing, end)
+      .padding(.trailing, atEnd)
       .frame(height: Look.controlH)
       .overlay(alignment: .leading) {
         Image(systemName: "magnifyingglass")
@@ -118,11 +149,13 @@ struct SearchField: View {
   let hint: String
   @Binding var text: String
   var takesKeyboard = false
+  /// Room after the × for a button the page lays over the end.
+  var button: CGFloat = 0
   @FocusState private var hasKeyboard: Bool
 
   var body: some View {
     TextField(hint, text: $text)
-      .textFieldStyle(.search)
+      .textFieldStyle(.search(button: button))
       .focused($hasKeyboard)
       .accessibilityLabel(label)
       .overlay(alignment: .trailing) {
@@ -131,6 +164,7 @@ struct SearchField: View {
             text = ""
             hasKeyboard = true
           }
+          .padding(.trailing, button)
         }
       }
       .onExitCommand { if text.isEmpty { hasKeyboard = false } else { text = "" } }

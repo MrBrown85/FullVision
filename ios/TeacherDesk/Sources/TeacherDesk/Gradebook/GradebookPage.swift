@@ -82,7 +82,7 @@ struct GradebookPage: View {
         .labelsHidden()
         .fixedSize()
         TextField(Labels.search, text: $model.search)
-          .textFieldStyle(.search(end: Look.controlH + Look.space6))
+          .textFieldStyle(.search(button: Look.controlH))
           .frame(width: FilterButton.search)
           .focused($isSearching)
           .onExitCommand { model.search = "" }

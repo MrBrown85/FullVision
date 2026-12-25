@@ -123,17 +123,21 @@ struct Frame: View {
           Sidebar()
         }
       }
+      .deskLook()
       .toolbar(removing: desk.place == .starters ? .sidebarToggle : nil)
       // Last: anything put on after it takes the list's width away, on every page.
       .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {
       PageShown()
+        .deskLook()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Look.bg)
+        .background(ground)
         .disabled(desk.isWaiting)
         .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
+    // Outside this the house's buttons reach the top bar, inside the ones the system draws there.
+    .systemLook()
     .overlay(alignment: .bottom) { MakingLine() }
     .overlay(alignment: .bottomTrailing) { UpdatedCard() }
     .box(isPresented: Bindable(desk).isReporting) {
@@ -161,6 +165,11 @@ struct Frame: View {
     }
     // Away while a page has the whole window, and then as the teacher had it.
     .onChange(of: desk.isListAway) { _, isAway in columns = isAway || !desk.isListOpen ? .detailOnly : .all }
+  }
+
+  /// Behind the page, and behind its loading. The Dashboard keeps its own, as it does the rest of its look (`macLook`).
+  private var ground: Color {
+    desk.classId != nil && desk.place == .page(.dashboard) ? Look.bgSecondary : Look.bg
   }
 }
 
