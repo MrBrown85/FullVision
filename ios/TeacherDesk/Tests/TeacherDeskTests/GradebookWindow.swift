@@ -214,11 +214,16 @@ struct OneClassChanged {
 
   /// Serves it, beside any `others` the teacher has.
   func serve(_ mac: OneMac, others: [[String: Any]] = []) {
+    mac.server.answer("get_class_bundle", bundled())
+    mac.server.answer("list_teacher_courses", [course] + others)
+  }
+
+  /// All of it, as `get_class_bundle` gives it.
+  func bundled() -> [String: Any] {
     var (served, book) = (bundle, book)
     book["course"] = course
     served["gradebook"] = book
-    mac.server.answer("get_class_bundle", served)
-    mac.server.answer("list_teacher_courses", [course] + others)
+    return served
   }
 
   /// The changed class, read by a Mac of its own.

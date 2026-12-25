@@ -76,6 +76,8 @@ public final class StandInServer: @unchecked Sendable {
     }
   }
   public func answer(_ name: String, _ value: Any) { lock.withLock { answers[name] = value } }
+  /// What is asked of one class, where the others have the answer above.
+  public func answer(_ name: String, of classId: String, _ value: Any) { answer("\(name) \(classId)", value) }
   public func refuse(_ name: String, _ status: Int, _ body: String) {
     lock.withLock { refusals[name] = (status, body) }
   }
@@ -140,7 +142,12 @@ public final class StandInServer: @unchecked Sendable {
     if request.name == "user", let body {
       return (200, (try? JSONSerialization.data(withJSONObject: change(body))) ?? Data())
     }
-    let value: Any = request.name == "token" ? signedIn(3600) : lock.withLock { answers[request.name] ?? NSNull() }
+    let value: Any =
+      request.name == "token"
+      ? signedIn(3600)
+      : lock.withLock {
+        answers["\(request.name) \(body?["p_course_id"] as? String ?? "")"] ?? answers[request.name] ?? NSNull()
+      }
     return (200, (try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed)) ?? Data())
   }
 }
