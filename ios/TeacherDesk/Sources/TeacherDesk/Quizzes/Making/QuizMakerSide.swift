@@ -125,7 +125,7 @@ private struct QuizSettingRows: View {
             Text(value).font(.system(size: Look.textSm)).multilineTextAlignment(.leading)
           }
           Spacer(minLength: 0)
-          Image(systemName: "chevron.down").imageScale(.small)
+          Drawing.chevron
         }
         .frame(minHeight: 48)
         .contentShape(.rect)

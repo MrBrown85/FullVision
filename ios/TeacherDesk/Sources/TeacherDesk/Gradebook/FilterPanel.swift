@@ -72,10 +72,13 @@ private struct FilterPanel: View {
       HStack {
         Spacer()
         Button(Labels.clearFilters) { model.clearFilters() }.disabled(!model.hasFilters)
+          .buttonStyle(.blueWords).font(.system(size: Look.textXs, weight: .semibold))
       }
-      .padding(Look.space2)
+      .padding(.vertical, Look.space3).padding(.horizontal, Look.space5)
     }
     .frame(width: 300)
+    .deskLook()
+    .foregroundStyle(Look.text)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.filter)
   }
@@ -83,12 +86,14 @@ private struct FilterPanel: View {
   private var list: some View {
     List(selection: $chosen) {
       if !lists.categories.isEmpty {
-        Section(Labels.category) {
+        Section {
           ForEach(lists.categories) { box(.category($0.id), $0.name, dot: $0.pill.words) }
+        } header: {
+          heading(Labels.category)
         }
       }
       if !folders.isEmpty || !loose.isEmpty {
-        Section(Labels.competencies) {
+        Section {
           ForEach(folders) { folder in
             DisclosureGroup {
               ForEach(folder.competencies) { box(.competency($0.id), $0.name) }
@@ -97,11 +102,15 @@ private struct FilterPanel: View {
             }
           }
           ForEach(loose) { box(.competency($0.id), $0.name) }
+        } header: {
+          heading(Labels.competencies)
         }
       }
       if !lists.modules.isEmpty {
-        Section(Labels.modules) {
+        Section {
           ForEach(lists.modules) { box(.module($0.id), $0.name, dot: $0.colour) }
+        } header: {
+          heading(Labels.modules)
         }
       }
     }
@@ -118,6 +127,10 @@ private struct FilterPanel: View {
     }
   }
 
+  private func heading(_ name: String) -> some View {
+    Text(name).font(.system(size: Look.textXs, weight: .bold)).foregroundStyle(Look.text)
+  }
+
   /// How many lines there are with every folder open, the headings among them: the panel stays as tall as one opens.
   private var lines: Int {
     let inFolders = folders.reduce(0) { $0 + 1 + $1.competencies.count }
@@ -130,7 +143,7 @@ private struct FilterPanel: View {
     Toggle(sources: ticks(choice), isOn: \.self) {
       HStack(spacing: Look.space2) {
         if let colour = Look.given(dot) { Circle().fill(Color(nsColor: colour)).frame(width: 8, height: 8) }
-        Text(name).lineLimit(1)
+        Text(name).font(.system(size: Look.textSm)).foregroundStyle(Look.text).lineLimit(1)
       }
     }
     .toggleStyle(.houseTick)

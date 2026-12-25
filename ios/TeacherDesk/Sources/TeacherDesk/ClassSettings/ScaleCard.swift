@@ -25,6 +25,7 @@ struct EditButtons: View {
       Button(Labels.save) { model.save() }.buttonStyle(.main).disabled(!now.canSave)
     } else if now.canChange {
       Button(Labels.edit) { model.edit() }
+        .buttonStyle(.tinted)
         .focused($isOnEdit)
         .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(isLit ? Look.active : .clear, lineWidth: 2) }
         .task(id: pointed) {

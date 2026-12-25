@@ -39,6 +39,7 @@ struct HouseStepper<Middle: View>: View {
     .clipShape(shape)
     .overlay { shape.strokeBorder(Look.border).allowsHitTesting(false) }
     .fixedSize(horizontal: true, vertical: true)
+    .compositingGroup()
     .opacity(isEnabled ? 1 : 0.45)
     .onKeyPress(.upArrow) {
       more()

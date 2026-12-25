@@ -78,7 +78,7 @@ private struct DeskToggleFace: View {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-      configuration.label
+      configuration.label.compositingGroup()
         .opacity(isEnabled ? configuration.isPressed ? 0.7 : 1 : 0.5)
         .animation(Look.easeOut(Look.durationMicro), value: configuration.isPressed)
     }

@@ -60,6 +60,7 @@ struct ClassStudentsTab: View {
         Spacer(minLength: 0)
         if model.shown?.canChange == true {
           Button(Labels.importRoster) { if list.read == nil { list.isOpen = true } else { list.isChoosing = true } }
+            .buttonStyle(.tinted)
           Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.main).focused($isOnAdd)
         }
       }

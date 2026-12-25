@@ -164,6 +164,7 @@ struct CommentCard: View {
             model.visit.owning = at
           }
         }
+        .buttonStyle(.tinted)
         .help(Labels.addToMyBankTip)
       }
     }

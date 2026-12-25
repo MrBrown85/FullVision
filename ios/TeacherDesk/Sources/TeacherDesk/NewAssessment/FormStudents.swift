@@ -117,7 +117,7 @@ private struct ChooseButton: View {
       HStack(spacing: Look.space2) {
         Text(words)
         Spacer(minLength: 0)
-        Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(Look.text3)
+        Drawing.chevron.foregroundStyle(Look.text3)
       }
       .padding(.leading, 14)
       .padding(.trailing, 10)

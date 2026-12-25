@@ -96,7 +96,7 @@ function whenOf(note: ReturnType<typeof fieldsOf>, clock: ClassClock) {
   const isGiven = !Number.isNaN(Date.parse(noon));
   if (Number.isNaN(at.getTime())) return isGiven ? { written: noon, day: given, time: '' } : null;
   const isObservedEarlier = isGiven && given !== _localDayOf(written);
-  return { written, day: isObservedEarlier ? given : clock.day.format(at), time: clock.time.format(at) };
+  return { written, day: isObservedEarlier ? given : clock.day.format(at), time: clock.time(at) };
 }
 
 /** The title saved with the note, or else the work's own. */

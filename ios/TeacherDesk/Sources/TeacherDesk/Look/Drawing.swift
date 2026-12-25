@@ -19,10 +19,13 @@ struct Drawing: View {
   @MainActor private static var read: [String: NSImage] = [:]
 
   var body: some View {
-    Image(nsImage: image).renderingMode(.template).frame(width: size, height: size).accessibilityHidden(true)
+    picture.frame(width: size, height: size).accessibilityHidden(true)
   }
 
-  private var image: NSImage {
+  /// For among words.
+  @MainActor var picture: Image { Image(nsImage: image).renderingMode(.template) }
+
+  @MainActor private var image: NSImage {
     let key = "\(size) \(on) \(line) \(shape)"
     if let image = Self.read[key] { return image }
     let svg = """

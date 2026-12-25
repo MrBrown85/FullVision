@@ -97,7 +97,7 @@ struct CommentOffers: View {
           } label: {
             HStack(spacing: 2) {
               Text(Labels.bank)
-              Image(systemName: "chevron.down").imageScale(.small)
+              Drawing.chevron
             }
           }
           .buttonStyle(.bare)
