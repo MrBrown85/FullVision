@@ -169,4 +169,75 @@ extension GraderTests {
     #expect(!page.spoken.canPress(other.shown.reflections.first?.keeps ?? ""))
     #expect(try await notes() == 1)
   }
+
+  @Test("B19: Unsubmit says that comments pinned to writing go for good; Keep It leaves them, and yes takes them alone")
+  func unsubmitsWriting() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    // The one student whose writing has comments pinned to it.
+    let rows = page.grid.shown.sheet.rows.map(\.student.id.rawValue)
+    let grader = try await page.open(try #require(rows.firstIndex(of: "st8")), "sci8a4")
+    let cell = grader.shown.workCell
+    let pinned = {
+      try await page.desk.door.engine.value(
+        Int.self,
+        """
+        (JSON.parse(localStorage.getItem('gb-student-writing-sci8'))['demo-sub-st8-sci8a4']?.comments ?? []).length
+        """) ?? -1
+    }
+    let (had, mark) = (try await pinned(), try await page.desk.door.readMark(cell))
+    try #require(had > 0 && !mark.levels.isEmpty)
+    for isSure in [false, true] {
+      try #require(page.menu(with: Labels.unsubmit)).choose(Labels.unsubmit)
+      try await until { page.question?.canPress(Labels.keepIt) == true }
+      // data-api/handIn.ts: what is lost is said before it is.
+      #expect(page.question?.words.contains { $0.contains("Your comments on the writing are deleted") } == true)
+      try page.question?.press(isSure ? Labels.unsubmit : Labels.keepIt)
+      try await until { page.question == nil }
+      try await page.settle()
+      if !isSure { #expect(try await pinned() == had && grader.shown.work?.writings.isEmpty == false) }
+    }
+    try await until { grader.shown.work?.writings.isEmpty == true }
+    #expect(try await page.desk.door.readMark(cell) == mark)
+    let left = try await pinned()
+    #expect(left <= 0)
+  }
+
+  /// Its second part has been done again since the comments were made.
+  private static let sentAgain = """
+    (() => {
+      const key = 'gb-student-recordings-sci8', kept = JSON.parse(localStorage.getItem(key));
+      const item = kept.items.find(({ aid, rec }) => aid === 'sci8a5' && rec?.parts?.length === 2);
+      item.rec.first = { parts: [item.rec.parts[0], { ...item.rec.parts[1], id: 'made-old' }] };
+      localStorage.setItem(key, JSON.stringify(kept));
+      const versions = getSubmissionVersions;
+      getSubmissionVersions = (cid, sid, aid) => sid === item.sid && aid === 'sci8a5'
+        ? [{ id: 'one', sent_at: '2026-12-01T10:00:00Z' }, { id: 'two', sent_at: '2026-12-05T10:00:00Z' }]
+        : versions(cid, sid, aid);
+    })()
+    """
+
+  @Test("J37: a level picked with nothing playing saves the first sending's comments with the recording sent again")
+  func savesMovedCommentsWithALevel() async throws {
+    let page = try await GraderInWindow(mac, setUp: Self.sentAgain)
+    defer { page.close() }
+    let grader = try await page.open("sci8a5") { $0.recording?.parts.isEmpty == false }
+    let listening = grader.work.listening
+    try await until { listening.shown?.moments.isEmpty == false }
+    let moved = try #require(listening.shown).moments
+    #expect(moved.allSatisfy(\.isEarlier))
+    let at = "'sci8', 'sci8a5', '\(grader.shown.workCell.studentId.rawValue)'"
+    let stored = {
+      try await page.desk.door.engine.value([String].self, "RecordingData.comments(\(at)).map(({ text }) => text)")
+        ?? []
+    }
+    // Demo Mode saves them as it opens, as the server does not. They are taken out, to be as they are signed in.
+    try await until { try await stored().count == moved.count }
+    try await Task.sleep(for: .seconds(1))
+    try await page.run("void RecordingData.saveComments(\(at), [])")
+    #expect(try await stored().isEmpty && !listening.isPlaying)
+    let card = try #require(grader.shown.cards.first)
+    grader.pick(try #require(card.levels.first { !$0.isChosen }).key, on: card.rowId, for: grader.shown.cell)
+    try await until { try await stored() == moved.map(\.text) }
+  }
 }

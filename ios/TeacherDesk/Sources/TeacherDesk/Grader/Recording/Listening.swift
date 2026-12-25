@@ -262,10 +262,15 @@ final class Listening {
   }
   func remove(_ moment: Door.MomentId) { change { try await $0.momentRemoved(moment) } }
 
-  /// A level was picked: the criterion is marked with that moment, while it plays.
-  func hears(levelOn row: Door.RowId) {
-    guard isPlaying else { return }
-    change { [at] in try await $0.levelHeard(row, at: at, newId: Self.newId()) }
+  /// A level was picked, so comments moved from the first sending are saved. One given while it plays marks its criterion
+  /// with that moment.
+  func hears(levelOn row: Door.RowId, isGiven: Bool) {
+    guard shown != nil else { return }
+    let marks = isGiven && isPlaying
+    change { [at] in
+      try await $0.recordingGraded()
+      if marks { try await $0.levelHeard(row, at: at, newId: Self.newId()) }
+    }
   }
 
   // MARK: The transcript

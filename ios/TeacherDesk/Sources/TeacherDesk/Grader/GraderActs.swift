@@ -32,7 +32,7 @@ extension Grader {
     let isGiven = card(row)?.levels.contains { $0.key == level && $0.isChosen } == false
     act(cell) { [work] in
       let told = try await $0.levelPicked($1, rowId: row, key: level)
-      if isGiven, told == nil { await work.listening.hears(levelOn: row) }
+      if told == nil { await work.listening.hears(levelOn: row, isGiven: isGiven) }
       return told
     }
   }
@@ -143,13 +143,18 @@ extension Grader {
   }
 
   /// Unsubmit asks first, and then puts back the work it asked about.
-  func unsubmit(_ cell: Door.Cell, _ asks: Door.UnsubmitAsk) {
-    let words = MenuQuestion.Words(
-      title: asks.title, message: asks.message, yes: Rules.GraderLabels.unsubmit, isDanger: asks.isDanger,
-      no: Rules.GraderLabels.keepIt)
-    asked = MenuQuestion(question: words) { [self] in
-      try? await desk.door.unsubmit(cell)
-      await read()
+  func unsubmit(_ cell: Door.Cell) {
+    leave()
+    inTurn { [self] in
+      // It reads the comments pinned to the writing first: they go for good.
+      guard let asks = (try? await rules.unsubmitAsked(cell)) ?? nil else { return }
+      let words = MenuQuestion.Words(
+        title: asks.title, message: asks.message, yes: Rules.GraderLabels.unsubmit, isDanger: asks.isDanger,
+        no: Rules.GraderLabels.keepIt)
+      asked = MenuQuestion(question: words) { [self] in
+        try? await desk.door.unsubmit(cell)
+        await read()
+      }
     }
   }
 

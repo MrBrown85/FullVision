@@ -241,7 +241,7 @@ final class GraderInWindow {
   func storedComment(_ cell: Door.Cell, _ row: Door.RowId) async throws -> String {
     let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
     return try await desk.door.engine.value(
-      String.self, "getRubricCriterionComment(\(at), '\(row.rawValue)') ?? ''") ?? ""
+      String.self, "getRubricCriterionComment(\(at), { id: '\(row.rawValue)' }) ?? ''") ?? ""
   }
   func storedTicks(_ cell: Door.Cell) async throws -> [String] {
     let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"

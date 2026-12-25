@@ -203,10 +203,10 @@ private struct GraderTop: View {
       if let print = grader.shown.print {
         Button(print.label, systemImage: "printer") { grader.print() }
       }
-      if let asks = grader.shown.unsubmit {
+      if grader.shown.unsubmit != nil {
         Divider()
         Button(Labels.unsubmit, systemImage: "trash", role: .destructive) { [cell = grader.shown.workCell] in
-          grader.unsubmit(cell, asks)
+          grader.unsubmit(cell)
         }
       }
     } label: {

@@ -83,6 +83,12 @@ extension GraderTests {
       view.setSelectedRange(NSRange(location: 0, length: 10))
       try #require(view.pinSelected())
       try await until { grader.work.isWriting }
+      let boxes = page.sheet?.contentView?.all(NSTextField.self).filter(\.isEditable).map(\.placeholderString) ?? []
+      let pins = view.pins
+      try #require(
+        grader.work.isWriting,
+        "\(pins?.isWriting ?? false) \(pins?.cards.count ?? -1) \(boxes) \(String(describing: grader.work.look.laid?.cards)) \(String(describing: page.sheet?.firstResponder))"
+      )
       for letter in typed { try page.press(String(letter)) }
       if !typed.isEmpty {
         try page.press(["Enter"], with: .shift)

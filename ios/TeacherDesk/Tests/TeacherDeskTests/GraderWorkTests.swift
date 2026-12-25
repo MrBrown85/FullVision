@@ -64,7 +64,8 @@ extension GraderTests {
     #expect(await GraderFiles.add([photo], for: cell, door, page.desk.resources) == "")
     await grader.read()
     #expect(grader.shown.work?.pages.count == 1)
-    grader.unsubmit(cell, try #require(grader.shown.unsubmit))
+    try #require(grader.shown.unsubmit != nil)
+    grader.unsubmit(cell)
     try await until { page.question?.canPress(Labels.unsubmit) == true }
     #expect(grader.shown.work?.pages.count == 1)
     try #require(page.question).press(Labels.unsubmit)
