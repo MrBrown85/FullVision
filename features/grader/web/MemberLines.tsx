@@ -2,6 +2,7 @@ import type { RowId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
+import { isRepeatPress } from '../../../ui/isRepeatPress.ts';
 import { plusMinusPicked } from '../model/act.ts';
 import type { GraderCard } from '../model/cards.ts';
 import { LABELS } from '../model/labels.ts';
@@ -87,7 +88,7 @@ function Levels({
         aria-label={`${name}, ${isChosen ? spoken : level}`}
         aria-pressed={isChosen}
         aria-disabled={isLocked}
-        onClick={() => grading.pickLevel(cell, card, key)}
+        onClick={event => !isRepeatPress(event) && grading.pickLevel(cell, card, key)}
       />
       {isChosen && <Signs signs={card.signs} onSign={sign => tell(plusMinusPicked(cell, rowId, sign))} />}
     </span>
@@ -109,7 +110,7 @@ const Signs = (props: { readonly signs: GraderCard['signs']; readonly onSign: (s
       aria-label={label}
       aria-pressed={isOn}
       aria-disabled={isOff}
-      onClick={() => onSign(sign)}
+      onClick={event => !isRepeatPress(event) && onSign(sign)}
     >
       {words}
     </button>

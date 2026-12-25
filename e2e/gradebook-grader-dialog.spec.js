@@ -115,5 +115,10 @@ test('a click anywhere on a chosen rubric level clears it', async ({ page }) => 
   await expect(dialog.locator('.grdl-level.is-on .lvl-code')).toHaveText('Proficient');
   await slowClick(page, dialog.locator('.grdl-level.is-on'));
   await expect(dialog.locator('.grdl-level.is-on')).toHaveCount(0);
+  // A double click gives the level: its second press counts for nothing.
+  await dialog.locator('[data-action="graderLevel"][data-level="2"]').dblclick();
+  await expect(dialog.locator('.grdl-level.is-on')).toHaveAttribute('data-level', '2');
+  await slowClick(page, dialog.locator('.grdl-level.is-on'));
+  await expect(dialog.locator('.grdl-level.is-on')).toHaveCount(0);
   await expect(dialog.locator('.grader-grade')).toHaveText('Not Graded');
 });

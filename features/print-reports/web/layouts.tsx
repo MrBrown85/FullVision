@@ -21,6 +21,8 @@ export interface Layouts {
   readonly laid: ReadonlyMap<StudentId, Laid>;
   /** Every student asked for is measured as their report now stands. */
   readonly isWhole: boolean;
+  /** The class is being read again, and these are from before it: they stay on screen, and nothing prints from them. */
+  readonly isHeld: boolean;
   /** Why there is nothing, when there is nothing. */
   readonly state: ReportCardState;
 }
@@ -35,8 +37,13 @@ export interface Asked {
 /** How long to measure before giving the page a turn, in milliseconds. */
 const TURN = 12;
 
+const NONE_YET: Layouts = { laid: new Map(), isWhole: false, isHeld: false, state: 'coming' };
+
 export class ClassLayouts {
-  private now: Layouts = { laid: new Map(), isWhole: false, state: 'coming' };
+  private now = NONE_YET;
+  /** Measured so far, which the page is told of when `isBehind` ends. */
+  private laid = new Map<StudentId, Laid>();
+  private isBehind = false;
   private readonly listeners = new Set<() => void>();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private stage: { readonly host: HTMLElement; readonly root: Root } | null = null;
@@ -54,7 +61,11 @@ export class ClassLayouts {
     clearTimeout(this.timer);
     const whose = `${asked.classId}|${asked.report}`;
     // Nobody's sheets from another class or report are ever shown for this one's.
-    if (whose !== this.asked) this.tell({ laid: new Map(), isWhole: false, state: 'coming' });
+    if (whose !== this.asked) {
+      this.laid = new Map();
+      this.isBehind = false;
+      this.tell(NONE_YET);
+    }
     this.asked = whose;
     this.timer = setTimeout(() => this.go(asked, 0), 0);
   };
@@ -85,14 +96,19 @@ export class ClassLayouts {
   private go(asked: Asked, from: number, turn = TURN): void {
     const ends = performance.now() + turn;
     const { classId, report, students } = asked;
-    const laid = new Map(this.now.laid);
+    const { laid } = this;
     let state: ReportCardState = this.now.state;
     let at = from;
-    let isNew = false;
+    let isNew = this.isBehind;
+    let isHeld = from > 0 && this.now.isHeld;
     for (; at < students.length && (at === from || performance.now() < ends); at++) {
       const id = students[at];
       if (!id) continue;
       const read = readShownReport(classId, id, report);
+      if (read.state === 'coming' && turn === TURN && laid.has(id)) {
+        isHeld = true;
+        continue;
+      }
       state = read.state;
       if (!read.report) isNew = laid.delete(id) || isNew;
       else if (laid.get(id)?.report !== read.report) {
@@ -102,7 +118,11 @@ export class ClassLayouts {
     }
     const isWhole = at >= students.length;
     for (const id of isWhole ? laid.keys() : []) if (!students.includes(id)) isNew = laid.delete(id) || isNew;
-    if (isNew || isWhole !== this.now.isWhole || state !== this.now.state) this.tell({ laid, isWhole, state });
+    // The page is drawn again for the first, which is on screen, and once more when all are done: not for each between.
+    this.isBehind = isNew && from > 0 && !isWhole;
+    const { now } = this;
+    const isOther = isWhole !== now.isWhole || isHeld !== now.isHeld || state !== now.state;
+    if (!this.isBehind && (isNew || isOther)) this.tell({ laid: new Map(laid), isWhole, isHeld, state });
     if (!isWhole) this.timer = setTimeout(() => this.go(asked, at), 0);
   }
 

@@ -103,3 +103,53 @@ test('a typed mark is in its cell in under 0.1 s', async ({ page }) => {
   }
   held('Typed mark shown', times, 100);
 });
+
+/** Watches what a press costs: the longest the page was held up, how often it drew the words under `watch` again, and how
+    far anything moved that the press did not ask to. */
+const watchPress = (page, watch) =>
+  page.evaluate(words => {
+    window.__held = [];
+    window.__drew = [];
+    new PerformanceObserver(list => window.__held.push(...list.getEntries().map(({ duration }) => duration))).observe({
+      type: 'longtask',
+    });
+    const look = () => {
+      const now = document.body.innerText.match(new RegExp(words))?.[0] ?? '';
+      if (window.__drew.at(-1) !== now) window.__drew.push(now);
+    };
+    look();
+    new MutationObserver(look).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }, watch);
+
+test('a part switched on in Print Reports shows in under 0.2 s, and counts the class once', async ({ page }) => {
+  await page.goto(NEW_APP + '/reports?tab=progress');
+  const line = page.getByText(/sheets? for the class/);
+  await expect(line).toBeVisible();
+  const part = page.getByRole('switch', { name: 'Rubrics', exact: true });
+  const times = [];
+  for (let i = 0; i < TRIES; i++) {
+    // Every report is measured before the next press.
+    await page.waitForTimeout(3000);
+    await part.evaluate(at => {
+      window.__took = null;
+      at.addEventListener(
+        'click',
+        ({ timeStamp }) =>
+          requestAnimationFrame(() => setTimeout(() => (window.__took = performance.now() - timeStamp))),
+        { once: true },
+      );
+    });
+    if (i === 0) await watchPress(page, '\\d+ sheets? for the class');
+    await part.press('Space');
+    times.push(await (await page.waitForFunction(() => window.__took)).jsonValue());
+    if (i > 0) continue;
+    await page.waitForTimeout(4000);
+    const { held: tasks, drew } = await page.evaluate(() => ({ held: window.__held, drew: window.__drew }));
+    console.log(
+      `Held up ${tasks.length} times, ${Math.round(Math.max(0, ...tasks))} ms at most; counts: ${drew.join(', ')}`,
+    );
+    // As it was, with the one on screen done, and with everyone done.
+    expect(drew.length).toBeLessThanOrEqual(3);
+  }
+  held('Part switched on', times, 200);
+});

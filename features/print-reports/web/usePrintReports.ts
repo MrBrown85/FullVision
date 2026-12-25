@@ -169,6 +169,7 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
     ...inUse,
     classId,
     ...read,
+    hasGrades: read.hasGrades || now.isHeld,
     picks,
     pick,
     picked,

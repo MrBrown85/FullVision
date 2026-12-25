@@ -1,4 +1,5 @@
-// A second press on a level in the rebuilt Grader clears it, though its − and + have come up by the pointer. In Demo Mode.
+// Two presses on a level in the rebuilt Grader, where its − and + come up by the pointer. In Demo Mode. A double click
+// counts once (docs/decisions/2026-12-24-a-double-click-counts-once.md); a second press of its own clears the level.
 // Each test names the lines of docs/plans/grader-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
@@ -52,9 +53,7 @@ async function openAt(page, width, font) {
 
 for (const width of [400, 1024, 1440])
   for (const where of ['middle', 'left', 'right'])
-    test(`a second press in the same place clears the level, at its ${where}, ${width} px wide (L27)`, async ({
-      page,
-    }) => {
+    test(`a double click gives the level with no − or +, at its ${where}, ${width} px wide (L27)`, async ({ page }) => {
       // Stopped, so two presses are never a second apart, however busy the computer.
       await page.clock.install({ time: new Date('2026-12-22T12:00:00-08:00') });
       await openAt(page, width, 'page');
@@ -69,7 +68,8 @@ for (const width of [400, 1024, 1440])
             // As the browser counts it: two clicks apart are each a first one.
             await page.mouse.dblclick(...at);
             const [score, sign] = await markOf(page);
-            if (score || sign) wrong.push(`${font}: ${from || 'none'} to ${to}: ${score}, ${sign}`);
+            if (score !== NAMES.indexOf(to) + 1 || sign)
+              wrong.push(`${font}: ${from || 'none'} to ${to}: ${score}, ${sign}`);
           }
       }
       expect(wrong).toEqual([]);

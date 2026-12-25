@@ -46,12 +46,10 @@ export function usePickedAgain(studentId: StudentId) {
     onPointerDown: ({ clientX, clientY, pointerType }: Required<Down>) => {
       down.current = { clientX, clientY, pointerType };
     },
-    pick: (click: MouseEvent, key: number) => {
-      picked.current = { press: pressOf(click), key, studentId };
-    },
-    clear: () => {
-      picked.current = null;
-      down.current = null;
+    /** Asked at each press on a level. One that was chosen is cleared by it, and has no − or + after. */
+    note: (click: MouseEvent, key: number, wasChosen: boolean) => {
+      const press = pressOf(click);
+      picked.current = wasChosen ? null : { press, key, studentId };
     },
     /** Asked once for each press on − or +. */
     takeAgain: (click: MouseEvent, key: number): boolean => {

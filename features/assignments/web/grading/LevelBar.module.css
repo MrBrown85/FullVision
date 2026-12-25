@@ -15,6 +15,9 @@
   align-items: center;
   min-width: 0;
   border-radius: 7px;
+  transition:
+    background-color var(--duration-micro) var(--ease-out),
+    color var(--duration-micro) var(--ease-out);
 }
 
 .level + .level:not([data-level]) {
@@ -71,6 +74,10 @@
 .name[data-short]::after {
   font-size: var(--text-base);
   content: attr(data-name);
+}
+
+.level:not([data-level]) > .pick:active:not(:disabled) {
+  background: var(--overlay-pressed);
 }
 
 /* On a phone even a short name with its − and + needs more than its quarter. */
