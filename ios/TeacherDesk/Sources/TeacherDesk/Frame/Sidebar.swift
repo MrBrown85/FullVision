@@ -272,7 +272,7 @@ private struct OrderMenu: View {
         Image(systemName: "chevron.down").imageScale(.small)
       }
     }
-    .fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
   }
 
   private func name(_ order: Door.RosterOrder) -> String {
@@ -309,7 +309,7 @@ private struct ShowMenu: View {
         Image(systemName: "chevron.down").imageScale(.small)
       }
     }
-    .fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .help("Grades beside each name: \(name(show))")
     .accessibilityLabel("Grades beside each name: \(name(show))")
   }

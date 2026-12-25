@@ -125,6 +125,7 @@ struct Frame: View {
           Sidebar()
         }
       }
+      .deskLook()
       .toolbar(removing: desk.place == .starters ? .sidebarToggle : nil)
       // Last: anything put on after it takes the list's width away, on every page.
       .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
@@ -135,12 +136,15 @@ struct Frame: View {
           .accessibilityHidden(desk.making != nil)
         if let form = desk.making { NewAssessmentPage(model: form).id(form.id) }
       }
+      .deskLook()
       .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .background(Look.bg)
+      .background(ground)
       .disabled(desk.isWaiting)
       .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
+    // Outside this the house's buttons reach the top bar, inside the ones the system draws there.
+    .systemLook()
     .overlay(alignment: .bottom) { MakingLine() }
     .overlay(alignment: .bottomTrailing) { UpdatedCard() }
     .box(isPresented: Bindable(desk).isReporting) {
@@ -177,6 +181,11 @@ struct Frame: View {
 
   /// A page, or the assessment form, has the whole window.
   private var hasNoList: Bool { desk.isListAway || desk.making != nil }
+
+  /// Behind the page, and behind its loading. The Dashboard keeps its own, as it does the rest of its look (`macLook`).
+  private var ground: Color {
+    desk.classId != nil && desk.making == nil && desk.place == .page(.dashboard) ? Look.bgSecondary : Look.bg
+  }
 }
 
 private struct PageShown: View {

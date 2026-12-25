@@ -68,7 +68,7 @@ struct FormDetails: View {
         choose($0)
       }
     ) { ForEach(choices) { Text($0.name).tag($0.id) } }
-    .labelsHidden().controlSize(.large)
+    .labelsHidden().controlSize(.large).buttonSizing(.flexible)
     .frame(maxWidth: .infinity)
   }
 }
@@ -118,7 +118,7 @@ private struct FormKind: View {
       Divider()
       Text(Labels.addKind).tag(Self.add)
     }
-    .labelsHidden().controlSize(.large)
+    .labelsHidden().controlSize(.large).buttonSizing(.flexible)
     .frame(maxWidth: .infinity)
   }
 
