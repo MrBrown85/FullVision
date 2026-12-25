@@ -137,6 +137,9 @@ extension Look {
   static let partNext = colour(0x0F7B83, 1, dark: 0x0F7B83, 1)
   static let partClass = colour(0x5B5B60, 1, dark: 0x5B5B60, 1)
   static let partYours = colour(0x44546A, 1, dark: 0x44546A, 1)
+  static let shadowSm: [Shade] = [.init(down: 1, blur: 1.5, 0.08, dark: 0.3), .init(down: 1, blur: 1, 0.04, dark: 0.2)]
+  static let shadowMd: [Shade] = [.init(down: 4, blur: 6, 0.08, dark: 0.3), .init(down: 2, blur: 2, 0.04, dark: 0.2)]
+  static let shadowLg: [Shade] = [.init(down: 8, blur: 16, 0.12, dark: 0.4), .init(down: 4, blur: 4, 0.04, dark: 0.2)]
   static let text2xs: CGFloat = 12
   static let textXs: CGFloat = 12
   static let textSm: CGFloat = 13
@@ -160,10 +163,13 @@ extension Look {
   static let space8: CGFloat = 32
   static let space10: CGFloat = 40
   static let space12: CGFloat = 48
+  static func easeOut(_ seconds: Double) -> Animation { .timingCurve(0.25, 0.1, 0.25, 1, duration: seconds) }
   static let durationMicro: Double = 0.15
   static let durationFast: Double = 0.25
   static let durationNormal: Double = 0.35
   static let motionFast: Double = 0.15
   static let motionBase: Double = 0.22
   static let motionPanel: Double = 0.24
+  static func motionEase(_ seconds: Double) -> Animation { .timingCurve(0.2, 0.7, 0.2, 1, duration: seconds) }
+  static func motionEaseIn(_ seconds: Double) -> Animation { .timingCurve(0.4, 0, 1, 1, duration: seconds) }
 }
