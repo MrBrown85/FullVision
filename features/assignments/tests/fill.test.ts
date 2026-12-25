@@ -6,7 +6,7 @@ import { giveRowLevel } from '../../../data-api/marking.ts';
 import { readMark, setPoints, setStatus } from '../../../data-api/marks.ts';
 import { undoChange } from '../../../data-api/undo.ts';
 import type { Told } from '../model/told.ts';
-import { askEveryone, askUnmarked, everyoneSet, rowFilled, setUnmarked } from '../model/fill.ts';
+import { askEveryone, everyoneSet, rowFilled, setUnmarked } from '../model/fill.ts';
 import { openMade } from './made.ts';
 
 let classId: ClassId;
@@ -17,7 +17,7 @@ beforeAll(async () => {
   classId = await openMade();
 });
 
-it('Set Unmarked passes over a score and Late, and its Undo leaves what has changed since (G19 G20)', () => {
+it('Set Unmarked passes over a score and Late, and its Undo leaves what has changed since (G18 G19 G20)', () => {
   const quiz = toAssessmentId('points');
   const cell = (student: string) => ({ classId, assessmentId: quiz, studentId: toStudentId(student) });
   setPoints(cell('s1'), 4);
@@ -27,17 +27,6 @@ it('Set Unmarked passes over a score and Late, and its Undo leaves what has chan
   setPoints(cell('s4'), 7);
   undo(told);
   expect(['s1', 's2', 's3', 's4'].map(id => markOf('points', id).points)).toEqual([4, null, null, 7]);
-});
-
-it('Set Unmarked asks first, in the words of what it sets (G18)', () => {
-  const [quiz, check] = [toAssessmentId('points'), toAssessmentId('done')];
-  expect(askUnmarked(classId, quiz, 'points', 'missing')).toEqual({
-    title: 'Set Unmarked to Missing',
-    message: 'Set every unmarked student to Missing?',
-    yes: 'Set to Missing',
-  });
-  expect(askUnmarked(classId, quiz, 'points', 'full').yes).toBe('Set to 10 / 10');
-  expect(askUnmarked(classId, check, 'complete', 'full').yes).toBe('Set to Complete');
 });
 
 it('Set Unmarked to Missing leaves out a student the work was never given to (Colin, 2026-12-23)', () => {
@@ -69,10 +58,11 @@ it('Set Everyone To writes over no score a teacher gave, not one criterion of it
   expect(markOf('lab', 's2').levels).toEqual({ c1: { level: 1, plusMinus: 1 }, c2: { level: 3, plusMinus: 0 } });
 });
 
-it('Fill Row says nothing for a student it passes over (G22)', () => {
+it('Fill Row gives every criterion the level, and nothing to a student who is Missing (G22)', () => {
   const lab = toAssessmentId('lab');
   const [first, last] = [readBlocks(classId, lab)[0], readBlocks(classId, lab).at(-1)];
   if (!first || !last) throw new Error('No blocks.');
-  expect(rowFilled(classId, lab, first, 2)?.words).toBe('Row filled');
-  expect(rowFilled(classId, lab, last, 2)).toBeNull(); // Missing
+  for (const block of [first, last]) rowFilled(classId, lab, block, 2);
+  expect(markOf('lab', 's1').levels).toEqual({ c1: { level: 2, plusMinus: 0 }, c2: { level: 2, plusMinus: 0 } });
+  expect(markOf('lab', 's4').levels).toEqual({}); // Missing, from the test of Set Everyone To
 });

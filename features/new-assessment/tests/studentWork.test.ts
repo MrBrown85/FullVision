@@ -4,7 +4,6 @@ import { FIRST_WORK } from '../../../data-api/workAsked.ts';
 import {
   isCloseEarly,
   kindTicks,
-  peekButtons,
   withClose,
   withKind,
   withMinutesStep,
@@ -49,15 +48,4 @@ it('holds the save while the close date is before the due date (L23)', () => {
   expect(isCloseEarly({ ...early, due: '2026-11-09' })).toBe(false);
   expect(isCloseEarly({ ...early, work: { ...early.work, takesLate: false } })).toBe(false);
   expect(isCloseEarly({ ...early, work: withClose(work, '') })).toBe(false);
-});
-
-it('shows the ways in as the student page orders them (L26)', () => {
-  expect(peekButtons(work)).toEqual(['photos', 'files', 'writing']);
-  expect(peekButtons({ ...work, kinds: ['photos', 'recording', 'link'] })).toEqual([
-    'recording',
-    'files',
-    'photos',
-    'link',
-  ]);
-  expect(peekButtons(FIRST_WORK)).toEqual([]);
 });

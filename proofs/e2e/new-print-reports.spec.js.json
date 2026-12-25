@@ -1,0 +1,22 @@
+{
+  "proofs": {
+    "each report prints its own term’s observations, comment, attendance, habits, focus area and student’s words, and no other’s": {
+      "checklist": "reporting-print-parity Y15",
+      "commit": "05a122d9d",
+      "date": "2026-12-24",
+      "failure": "expect(received).not.toContain(expected) // indexOf; Expected substring: not \"Winterbegins\"; Received string:        \"Science8·BlockA·Term1CeceAdeyemiTermJun5–Sep3,2026StudentNo.STU-201ClassesAbsent31TimesLate12ThisTermAttendanceFocusareaStartoftermProficientNowProficient(Samethisterm)BestDiseaseRes",
+      "fault": {
+        "find": "day < term.starts || day > term.ends",
+        "replace": "false"
+      },
+      "line": 301,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "data-api/reportFeedback.ts",
+      "sourceHash": "167db036e1c70258",
+      "testHash": "a7390f16ae0e2b58",
+      "why": "A family would read an observation from another term on this report"
+    }
+  },
+  "test": "e2e/new-print-reports.spec.js"
+}

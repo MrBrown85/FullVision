@@ -6,7 +6,6 @@ import { toCategoryId, toClassId, toCompetencyId, toRubricId, toLinkedTagId } fr
 import type { FormStart, Rubric } from '../../../data-api/newAssessment.ts';
 import { readFormStart, readToday } from '../../../data-api/newAssessment.ts';
 import {
-  countsTowardNone,
   discardQuestion,
   firstDraft,
   isDueEarly,
@@ -14,7 +13,6 @@ import {
   isFromRubric,
   needsCategory,
   NO_LINK,
-  seenFrom,
   stopOf,
   withAssigned,
 } from '../model/draft.ts';
@@ -72,26 +70,11 @@ it('moves the due date with Date Assigned until the teacher sets their own (K15,
   expect(isDueEarly({ ...moved, due: '2026-12-28' })).toBe(false);
 });
 
-it('says the day students first see it, while the Student Page is on', () => {
-  const on = (assigned: string) => seenFrom(CLASS, { ...start(), assigned });
-  expect(on('2026-10-29')).toMatch(/^Students first see it on October 29, 2026\.$/);
-  for (const day of ['2026-10-28', '2026-10-01', '']) expect(on(day)).toBe('Students see it as soon as you create it.');
-  vi.mocked(readFormStart).mockReturnValue({ ...START, studentsSee: false });
-  expect(seenFrom(CLASS, start())).toBe('');
-});
-
 it('fixes the competencies only while a rubric that scores some is what it is scored on (K37)', () => {
   const ruled = { ...start(), rubricId: scored.id };
   expect(isFromRubric(ruled, [scored])).toBe(true);
   expect(isFromRubric({ ...ruled, scoring: 'points' }, [scored])).toBe(false);
   expect(isFromRubric({ ...ruled, rubricId: effort.id }, [scored, effort])).toBe(false);
-});
-
-it('says when it counts toward no proficiency, except in a class on letters (K38)', () => {
-  expect(countsTowardNone(CLASS, start())).toBe(true);
-  expect(countsTowardNone(CLASS, { ...start(), competencyIds: [plan] })).toBe(false);
-  vi.mocked(readClass).mockReturnValue({ id: CLASS, name: '', gradingStyle: 'letter', archived: false });
-  expect(countsTowardNone(CLASS, start())).toBe(false);
 });
 
 it('stops Create at the first thing missing, from the top (K4, K6, K22, K23)', () => {

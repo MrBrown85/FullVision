@@ -477,10 +477,11 @@ export const DashBulletins = (function () {
       document.addEventListener('fv:bulletins-changed', _onChanged as EventListener);
       document.addEventListener('click', _onClick);
       _listening = true;
-      // Every 30 seconds while the page is showing; the data layer throttles it.
+      // Every 30 seconds while the page is showing; the data layer throttles it. It ends once Class Settings has the
+      // page (the class can be deleted there), and the next draw of the Dashboard starts it again.
       _timer = window.setInterval(function () {
-        if (!_cid || document.visibilityState === 'hidden') return;
-        _ask(_cid);
+        if (!document.querySelector('.dash-row')) return destroy();
+        if (_cid && document.visibilityState !== 'hidden') _ask(_cid);
       }, REFRESH_MS);
     }
     _cid = cid;
@@ -498,7 +499,6 @@ export const DashBulletins = (function () {
     return _lastHtml;
   }
 
-  /** The Dashboard is going: let go of the listeners. */
   function destroy() {
     if (_listening) {
       document.removeEventListener('fv:bulletins-changed', _onChanged as EventListener);
