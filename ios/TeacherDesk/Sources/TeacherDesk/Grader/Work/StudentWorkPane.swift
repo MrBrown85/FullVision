@@ -52,11 +52,13 @@ private struct WorkPages: NSViewRepresentable {
   }
 
   func updateNSView(_ pane: WorkScroll, context: Context) {
+    let isNext = context.coordinator.cell != nil
     let isAnother = context.coordinator.cell != shown.workCell || context.coordinator.isFirst != shown.work?.isFirst
     (context.coordinator.cell, context.coordinator.isFirst) = (shown.workCell, shown.work?.isFirst)
     if isAnother { pane.beginAgain() }
     pane.sheets.show(shown, grader, isAnother: isAnother)
-    if isAnother { pane.fadeIn() }
+    // The first comes with the Grader's card.
+    if isAnother, isNext { pane.fadeIn() }
   }
 
   func makeCoordinator() -> Last { Last() }
