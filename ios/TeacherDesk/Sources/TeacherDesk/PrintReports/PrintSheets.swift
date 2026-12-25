@@ -13,42 +13,53 @@ struct ChooseWork: View {
     let wanted = typed.trimmingCharacters(in: .whitespaces)
     let work = shown?.work ?? []
     let found = work.filter { wanted.isEmpty || "\($0.name) \($0.about)".localizedCaseInsensitiveContains(wanted) }
-    VStack(alignment: .leading, spacing: Look.space3) {
-      PartTitle(Labels.chooseAssessments)
-      Text(shown?.listed ?? "").foregroundStyle(Look.text2)
-      HStack(spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: Look.space2) {
+      BoxTitle(Labels.chooseAssessments)
+      Text(shown?.listed ?? "").font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+      HStack(spacing: Look.space3) {
         SearchField(
           label: Labels.searchAssessments, hint: Labels.searchAssessments, text: $typed, takesKeyboard: true)
-        Button(Labels.everything) { model.does("turnAllWork", "true") }
-        Button(Labels.turnAllOff) { model.does("turnAllWork", "false") }
+        Text("Turn On Only:").foregroundStyle(Look.text2).fixedSize()
+        GoButton(Labels.everything) { model.does("turnAllWork", "true") }.fixedSize()
+        GoButton(Labels.turnAllOff) { model.does("turnAllWork", "false") }.fixedSize()
       }
-      if found.isEmpty { Text(work.isEmpty ? PrintWords.noAssessments : PrintWords.noMatch) }
+      .font(.system(size: Look.textSm))
+      .padding(.vertical, Look.space3)
+      if found.isEmpty {
+        Text(work.isEmpty ? PrintWords.noAssessments : PrintWords.noMatch)
+          .foregroundStyle(Look.text2)
+          .frame(maxWidth: .infinity)
+          .padding(.vertical, Look.space6)
+      }
       ScrollView {
         LazyVStack(spacing: 0) { ForEach(found, id: \.id, content: row) }
       }
       Text(PrintWords.missingAlways).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       HStack {
         Spacer()
-        Button(Labels.done) { model.does("closeWork") }.keyboardShortcut(.defaultAction)
+        Button(Labels.done) { model.does("closeWork") }.buttonStyle(.main).keyboardShortcut(.defaultAction)
       }
     }
     .font(.system(size: Look.textBase))
     .foregroundStyle(Look.text)
-    .padding(Look.space5)
-    .frame(width: 560, height: 620)
+    .padding(.horizontal, Look.space6)
+    .padding(.top, Look.space4)
+    .padding(.bottom, Look.space5)
+    .frame(width: 520, height: 658)
     .overlay(alignment: .bottom) { PrintMessage(model: model) }
     .onExitCommand { model.does("closeWork") }
   }
 
   private func row(_ piece: Rules.WorkShownToChoose) -> some View {
     HStack(spacing: Look.space3) {
-      VStack(alignment: .leading, spacing: 1) {
-        Text(piece.name).fontWeight(.semibold)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(piece.name).fontWeight(.medium).foregroundStyle(piece.isListed ? Look.text : Look.text2)
         Text(piece.about).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       }
-      .opacity(piece.isListed ? 1 : 0.55)
       Spacer(minLength: 0)
-      Text(piece.result).foregroundStyle(piece.isMissing ? Look.noticeText : Look.text)
+      Text(piece.result)
+        .font(.system(size: Look.textSm, weight: piece.isMissing ? .semibold : .regular))
+        .foregroundStyle(piece.isMissing ? Look.score1Text : Look.text2)
       Toggle(
         piece.name,
         isOn: Binding {
@@ -62,8 +73,9 @@ struct ChooseWork: View {
       .controlSize(.small)
       .disabled(piece.isHeld)
     }
-    .padding(.vertical, 6)
-    .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }
+    .padding(.horizontal, Look.space1)
+    .padding(.vertical, 10)
+    .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 1) }
   }
 }
 
@@ -75,8 +87,8 @@ struct UseElsewhere: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      PartTitle(Labels.useElsewhere)
-      Text(elsewhere.about).foregroundStyle(Look.text2)
+      BoxTitle(Labels.useElsewhere)
+      Text(elsewhere.about).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       ForEach(elsewhere.classes, id: \.id) { one in
         Toggle(
           isOn: Binding {
@@ -88,7 +100,7 @@ struct UseElsewhere: View {
           VStack(alignment: .leading, spacing: 1) {
             Text(one.name)
             if one.isOwn {
-              Text(elsewhere.replaces).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+              Text(elsewhere.replaces).font(.system(size: Look.textSm)).foregroundStyle(Look.score2Text)
             }
           }
         }
@@ -100,6 +112,7 @@ struct UseElsewhere: View {
         Button(elsewhere.useIn.indices.contains(ticked.count) ? elsewhere.useIn[ticked.count] : "") {
           model.use(in: elsewhere.classes.map(\.id).filter(ticked.contains))
         }
+        .buttonStyle(.main)
         .keyboardShortcut(.defaultAction)
         .disabled(ticked.isEmpty)
       }

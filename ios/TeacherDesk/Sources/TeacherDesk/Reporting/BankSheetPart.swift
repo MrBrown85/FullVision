@@ -40,9 +40,9 @@ struct BankSheet: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
+    VStack(alignment: .leading, spacing: Look.space2) {
       HStack {
-        PartTitle(model.shown?.bankTitle ?? Labels.commentBank)
+        BoxTitle(model.shown?.bankTitle ?? Labels.commentBank)
         Spacer()
         Button(Labels.done) { dismiss() }.buttonStyle(.main)
       }
@@ -66,7 +66,9 @@ struct BankSheet: View {
     }
     .font(.system(size: Look.textBase))
     .foregroundStyle(Look.text)
-    .padding(Look.space6)
+    .padding(.horizontal, Look.space6)
+    .padding(.top, Look.space4)
+    .padding(.bottom, Look.space5)
     .frame(width: 820)
     .overlay(alignment: .bottom) { CommentMessage(model: model) }
     .onExitCommand { dismiss() }

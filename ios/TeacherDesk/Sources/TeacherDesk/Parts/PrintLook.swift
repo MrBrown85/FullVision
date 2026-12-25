@@ -140,3 +140,18 @@ struct PrintRow<Choice: View>: View {
     .opacity(isEnabled ? 1 : 0.45)
   }
 }
+
+/// The name at the top of a wide box (ui/Box.module.css).
+struct BoxTitle: View {
+  let words: String
+
+  init(_ words: String) { self.words = words }
+
+  var body: some View {
+    Text(words)
+      .font(.system(size: Look.textXl, weight: .semibold))
+      .fixedSize(horizontal: false, vertical: true)
+      .accessibilityAddTraits(.isHeader)
+      .accessibilityHeading(.h2)
+  }
+}
