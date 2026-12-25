@@ -187,7 +187,7 @@ extension GraderTests {
     for student in 0..<was.count - 1 {
       if let mark = was[student], !mark.locked { due[student] = try give(given, page, student, mark) }
       if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
-      try page.clickNextStudent()
+      try page.click(Rules.GraderLabels.nextStudent)
       let next = try page.at(student + 1, work).cell
       try await until { grader.shown.cell == next && grader.keys?.isIdle == true && grader.keys?.drawn == next }
     }
@@ -236,15 +236,6 @@ extension GraderInWindow {
     grid.choose(place)
     guard case .score(let at)? = shown.chosen(at: place) else { throw CancellationError() }
     return at
-  }
-
-  /// The arrows are AppKit's: pressed, they wait in a loop of their own for the mouse to come up. So that is already
-  /// on its way.
-  fileprivate func clickNextStudent() throws {
-    let (at, sheet) = (try place(of: Rules.GraderLabels.nextStudent), try #require(sheet))
-    NSApplication.shared.postEvent(try sheet.mouse(.leftMouseUp, at: at, 1), atStart: true)
-    NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseDown, at: at, 1))
-    RepeatPress.isOver()
   }
 
   func place(_ row: Int, _ work: String) throws -> Rules.Place? {
