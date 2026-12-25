@@ -27,6 +27,9 @@ struct LinePart: View {
   private var isListOpen: Bool { !line.checklist.isEmpty && open.checklistsOpen != isFlipped }
 
   var body: some View {
+    // Read here, not in the ForEach below: SwiftUI can compare what a ForEach holds by this row's own ==, which leaves
+    // this out, and then keep the comment as it was.
+    let isWriting = isWriting
     let row =
       room.isNarrowRow
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space1))
