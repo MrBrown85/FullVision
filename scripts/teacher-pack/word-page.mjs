@@ -1,8 +1,9 @@
 // What the Mac's web view runs to read a Word file (scripts/build-door-pack.mjs): the web's own reader, which needs a
 // browser's parser. mammoth and fflate are packed before it.
+// writing-rule.ts reads the model as it loads.
+import '../../shared/writing-model.ts';
 import '../../shared/writing-rule.ts';
 import '../../shared/writing-marks-rule.ts';
-import '../../shared/writing-model.ts';
 import '../../shared/writing-paste-lines.ts';
 import '../../shared/writing-paste.ts';
 import '../../shared/word-equations.ts';
