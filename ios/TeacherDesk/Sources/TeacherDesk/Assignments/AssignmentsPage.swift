@@ -290,7 +290,8 @@ struct FoldHead: ViewModifier {
         isByMouse = true
         press()
       }
-      .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusSm))
+      // Its ring stays inside the heading, clear of the line under it.
+      .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusSm).inset(by: 3))
       .focusable()
       .focused(at, equals: key)
       .onKeyPress(phases: .down) { _ in
