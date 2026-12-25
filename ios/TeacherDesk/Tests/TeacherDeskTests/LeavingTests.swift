@@ -21,6 +21,8 @@ struct LeavingTests {
     let (grid, sheet) = (try #require(page.grid), try #require(page.sheet))
     let column = try #require(
       sheet.pieces.firstIndex { $0.assessment.scoring == .levels && !$0.assessment.onRubric })
+    // While another test types, no box here is given the keyboard, and one without it isn't closed by a lock.
+    try await TypingTurn.take(try #require(grid.window))
     grid.choose(Rules.Place(row: 0, column: Double(column)))
     grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }

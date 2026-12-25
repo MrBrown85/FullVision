@@ -134,9 +134,11 @@ struct AddWorkKeepingTests {
     try await until { own(model)?.files.count == pages }
     model.add()
     // Sending is over: with no internet it is waited for a while, and the page can't be left before.
+    // The pages first: before they are here, it may not have begun.
     try await until {
+      guard waiting == pages else { return false }
       await model.read()
-      return waiting == pages && !model.isRunning
+      return !model.isRunning
     }
   }
 
@@ -235,8 +237,8 @@ struct AddWorkKeepingTests {
     try await until { own(model)?.files.count == 1 }
     let id = try #require(own(model)?.files.first?.id)
     model.act { try await $0.fileDid(.takeOff, fileId: id, to: "") }
-    try await until { waiting == 0 }
-    #expect(uploads.isEmpty && own(model)?.files.isEmpty == true)
+    try await until { waiting == 0 && own(model)?.files.isEmpty == true }
+    #expect(uploads.isEmpty)
   }
 
   @Test("U8: added again to what the student sent, they go up once and leave this Mac")
