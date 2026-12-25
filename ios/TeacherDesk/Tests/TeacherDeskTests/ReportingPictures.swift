@@ -11,7 +11,7 @@ extension GradebookPictures {
   private func comments(_ look: NSAppearance.Name, width: CGFloat = 1440) async throws -> (PageInWindow, OneMac) {
     let mac = try OneMac()
     let desk = try await PageInWindow.demoDesk(mac)
-    return (PageInWindow(desk, at: .page(.reporting), look: look, size: NSSize(width: width, height: 1000)), mac)
+    return (PageInWindow(desk, at: .page(.reporting), look: look, size: NSSize(width: width, height: 900)), mac)
   }
 
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
@@ -22,12 +22,8 @@ extension GradebookPictures {
     try await page.shows(Rules.ReportingLabels.teacherComment)
     try await Task.sleep(for: .seconds(2))
     try take(page.spoken.window, "comments-\(name)")
-    for box in ["Grade", "Best Piece", "Strength", "Observations", "Next Step", "For the Class"] {
-      let title = page.spoken.words.first { $0.hasPrefix("\(box),") }
-      if let title { try? page.spoken.press(title) }
-      try await Task.sleep(for: .milliseconds(300))
-    }
-    try await Task.sleep(for: .seconds(2))
+    try page.spoken.open("Observations")
+    try await Task.sleep(for: .seconds(1))
     try take(page.spoken.window, "comments-open-\(name)")
   }
 
@@ -59,25 +55,6 @@ extension GradebookPictures {
     sources.close()
   }
 
-  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
-  func takesPrintReports(_ look: NSAppearance.Name) async throws {
-    let mac = try OneMac()
-    let desk = try await PageInWindow.demoDesk(mac)
-    let sci8 = Door.ClassId(rawValue: "sci8")
-    let (reports, report) = (try await desk.door.readReports(sci8), try await desk.door.readReportShown(sci8))
-    let name = look == .aqua ? "light" : "dark"
-    let page = PageInWindow(
-      desk, showing: PrintTab(desk: desk, classId: sci8, reports: reports, report: report) { _ in }, look: look,
-      size: NSSize(width: 1200, height: 900))
-    defer { page.close() }
-    try await page.shows("double-sided")
-    try take(page.spoken.window, "print-\(name)")
-    let web = try #require(webView(in: page.spoken.window.contentView))
-    let pages = try await web.takeSnapshot(configuration: nil)
-    let data = try #require(pages.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
-    try write(data, "print-pages-\(name)")
-  }
-
   @Test(.enabled(if: folder != nil)) func takesThePrintBox() async throws {
     let desk = try await PageInWindow.demoDesk(try OneMac())
     let sci8 = Door.ClassId(rawValue: "sci8")
@@ -106,7 +83,7 @@ extension GradebookPictures {
     work.close()
   }
 
-  private func webView(in view: NSView?) -> WKWebView? {
+  func webView(in view: NSView?) -> WKWebView? {
     guard let view else { return nil }
     return view as? WKWebView ?? view.subviews.lazy.compactMap { webView(in: $0) }.first
   }
