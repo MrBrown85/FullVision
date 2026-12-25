@@ -41,6 +41,16 @@ console.log(
   ),
 );
 await go('/login.html?demo=1');
+await new Promise(r => setTimeout(r, 8000));
+console.log(
+  'STOCK open',
+  JSON.stringify(
+    await ask('POST', S + '/execute/sync', {
+      script: 'return [location.href, document.body.innerText.slice(0, 300), document.querySelectorAll("*").length]',
+      args: [],
+    }),
+  ),
+);
 for (const path of ['/dashboard', '/class-settings', '/class-settings?tab=students', '/reports', '/assignments/new'])
   for (let i = 0; i < 3; i++) {
     try {
