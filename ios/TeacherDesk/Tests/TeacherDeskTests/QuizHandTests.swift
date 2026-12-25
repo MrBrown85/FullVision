@@ -107,15 +107,18 @@ struct QuizHandTests {
   func aPressAfterADoubleClickCounts(isHeardComingUp: Bool) async throws {
     let at = try await leveled()
     defer { at.page.close() }
-    let nothing = NSPoint(x: 2, y: 2)
-    if isHeardComingUp {
-      try at.page.window.click(at: nothing, 2)
-      try await Task.sleep(for: .milliseconds(100))
-    } else {
-      // As in a text box, which follows the mouse by itself.
-      NSApplication.shared.sendEvent(try at.page.window.mouse(.leftMouseDown, at: nothing, 2))
-      try await Task.sleep(for: .milliseconds(700))
+    // In no window of the app's: a real one would follow the mouse, and wait for it.
+    let send = { (type: NSEvent.EventType) in
+      NSApplication.shared.sendEvent(
+        try #require(
+          NSEvent.mouseEvent(
+            with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: 0, context: nil, eventNumber: 0, clickCount: 2, pressure: 1)))
     }
+    try send(.leftMouseDown)
+    // A text box follows the mouse by itself, and its coming up is not heard.
+    if isHeardComingUp { try send(.leftMouseUp) }
+    try await Task.sleep(for: .milliseconds(isHeardComingUp ? 100 : 700))
     try at.page.press(at.name)
     try await until { try await at.saved() == at.level }
   }
