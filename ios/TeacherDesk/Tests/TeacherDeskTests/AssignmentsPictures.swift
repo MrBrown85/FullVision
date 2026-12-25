@@ -51,6 +51,18 @@ extension GradebookPictures {
       try await desk.door.setAssignView(view)
       try await Task.sleep(for: .seconds(4))
       try take(page.spoken.window, "assignments-\(view.rawValue)-\(day)")
+      if view == .bulk {
+        // The first three, as they stand on the screen.
+        let boxes = page.spoken.places.filter { $0.key.hasPrefix("Select ") && $0.key != "Select All" }
+        for box in boxes.sorted(by: { $0.value.maxY > $1.value.maxY }).prefix(3) { try page.spoken.press(box.key) }
+        try await Task.sleep(for: .seconds(2))
+        try take(page.spoken.window, "assignments-bulk-chosen-\(day)")
+      }
+      if view == .calendar, let more = page.spoken.words.first(where: { $0.hasPrefix("+ ") && $0.hasSuffix(" More") }) {
+        try page.spoken.press(more)
+        try await Task.sleep(for: .seconds(1))
+        try take(page.spoken.window, "assignments-calendar-more-\(day)")
+      }
     }
     let first = try #require(try await page.workList().folders.flatMap(\.cards).first { !$0.isDraft })
     let student = try #require(try await page.block(of: first).first)
