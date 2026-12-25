@@ -37,6 +37,8 @@ struct PrintTab: View {
         }
       }
     }
+    // As wide as the window gives, not as its tools want.
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
     .onGeometryChange(for: Bool.self) {
       $0.size.width <= 900
     } action: {
