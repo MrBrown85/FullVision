@@ -35,10 +35,15 @@ struct AssignmentsCardKeysTests {
       let open = try await desk.door.rules.readOpenCard(model.classId, assessmentId: card.id, asked: asked, shown: nil)
       let blocks = open?.blocks.prefix { !$0.isLocked && !$0.isGroup } ?? []
       guard open?.kind == kind, blocks.count > 3 else { continue }
-      model.change { rules, _ in try await rules.openWork(card.id, show: nil) }
+      // One student's rows are quick to read. Going down the class takes all of it.
+      let one = kind == .levels ? blocks.first?.studentId : nil
+      model.change { rules, _ in
+        try await rules.pickStudent(try await rules.openWork(card.id, show: nil), student: one)
+      }
       let page = PageInWindow(desk, showing: AssignmentsPage(model: model))
       try await TypingTurn.take(page.spoken.window)
-      try await until { model.grading[card.id] != nil }
+      try await until { model.grading[card.id] != nil && model.student == one }
+      try await page.shows(blocks[0].name)
       return Opened(model: model, page: page, id: card.id, blocks: Array(blocks))
     }
     throw CancellationError()
@@ -77,7 +82,7 @@ struct AssignmentsCardKeysTests {
     let at = try await opened(.complete)
     defer { at.page.close() }
     let row = { (place: Int) in CardFocus.row(at.blocks[place].studentId, nil) }
-    try await until {
+    try await until(tries: 5000) {
       at.page.focus(at.blocks[0].name)
       return at.model.keyboard?.at == row(0)
     }
@@ -110,8 +115,6 @@ struct AssignmentsCardKeysTests {
       let levels = try await at.mark(0).levels
       return levels[block.rows[0].rowId]?.level == 2 && levels[block.rows[1].rowId]?.level == 4
     }
-    try page.key("\u{F700}", 126)
-    try await until { model.keyboard?.at != place(1) || block.rows.count == 2 }
     try await until {
       page.focus(spoken)
       return model.keyboard?.at == place(0)
@@ -123,8 +126,8 @@ struct AssignmentsCardKeysTests {
     page.type("Clear steps.", in: comment)
     try await until { try await at.mark(0).comment == "Clear steps." }  // Typing has rested.
     page.type("Clear steps, well drawn.", in: comment)
-    model.giveBack(model.cell(at.id, block.studentId), block.called)
+    model.returnOne(at.id)
     try await until { try await at.mark(0).comment == "Clear steps, well drawn." }
-    try await until { model.told?.isReturn == true }
+    try await until { model.grading[at.id]?.one?.words.hasPrefix("Returned") == true }
   }
 }

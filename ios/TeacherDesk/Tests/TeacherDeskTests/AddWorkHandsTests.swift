@@ -127,7 +127,8 @@ struct AddWorkHandsTests {
     try await until { at.model.shown?.scan?.split?.page.pieces.count == 3 }
     func piece(_ no: Int) -> Rules.PieceShown? { at.model.shown?.scan?.split?.page.pieces[no] }
     func name(_ no: Int) -> String { "Who is on piece \(no + 1)" }
-    try await Task.sleep(for: .seconds(2))
+    // A box has its name once the page has been read as VoiceOver reads it.
+    try await at.page.shows(name(0))
     try await until { at.page.box(name(0)) != nil }
     at.page.type(at.one.name, in: name(0))
     try await Task.sleep(for: .milliseconds(400))
