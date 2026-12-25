@@ -161,3 +161,17 @@ export const readLastStudent = (classId: ClassId): string =>
 export function keepLastStudent(classId: ClassId, studentId: StudentId): void {
   lastIn.set(classId, studentId);
 }
+
+/** Reporting's two tabs, by the names today's FullVision has for them in the address. */
+type ReportingTab = 'questionnaire' | 'progress';
+
+/** Kept while FullVision is open, as the last student is. One for every class: a class picked on Print Reports opens
+    there. */
+let lastTab: ReportingTab = 'questionnaire';
+
+/** The tab Reporting was last on. An address that names none opens it. */
+export const readLastTab = (): ReportingTab => lastTab;
+
+export function keepLastTab(tab: ReportingTab): void {
+  lastTab = tab;
+}

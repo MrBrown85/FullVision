@@ -16,7 +16,7 @@ it('shows a student no right answer in the preview (O)', () => {
     made('choice', { choices: [{ id: 'KEY-A', text: 'Red' }], right: ['KEY-A'], explanation: 'KEY-WHY' }),
     made('true_false', { isTrue: true }),
     made('short', { short: { ...base.short, answers: ['KEY-SHORT'] } }),
-    made('number', { number: { ...base.number, answer: '4242', within: '0.4242' } }),
+    made('number', { number: { ...base.number, answer: 'KEY-NUMBER', within: 'KEY-WITHIN' } }),
     made('blanks', {
       blanks: { ...base.blanks, sentence: 'The [KEY-BLANK] sat.', blanks: [{ id: 'b', also: 'KEY-ALSO' }] },
     }),
@@ -30,7 +30,7 @@ it('shows a student no right answer in the preview (O)', () => {
   const shown = JSON.stringify(previewOf({ ...newQuiz(base), questions }, classId));
   expect(shown).toContain('Red');
   expect(shown).toContain('The ________ sat.');
-  expect(shown).not.toMatch(/KEY|4242|isTrue|right/);
+  expect(shown).not.toMatch(/KEY|isTrue|right/);
 });
 
 it('keeps an answered question’s kind, and its fractions on, so no answer turns wrong (Q)', () => {

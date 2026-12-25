@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { GraderCard } from '../model/cards.ts';
+import { isRepeatPress } from '../../../ui/isRepeatPress.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './LevelPick.module.css';
 import { usePickedAgain } from './usePickedAgain.ts';
@@ -16,8 +17,7 @@ export function LevelPick(props: {
   const { studentId, card } = props;
   const { levels, signs, barLabel } = card;
   const again = usePickedAgain(studentId);
-  const press = (key: number, sign: -1 | 1) => (event: MouseEvent) =>
-    again.takeAgain(event, key) ? props.onPick(key) : props.onSign(sign);
+  const press = signPress(again, props);
   return (
     <div role="group" aria-label={barLabel} className={css['bar']} onPointerDown={again.onPointerDown}>
       {levels.map(({ key, name, short, number, level, isChosen, spoken, tip }) => (
@@ -37,8 +37,8 @@ export function LevelPick(props: {
             aria-disabled={props.isLocked}
             title={tip}
             onClick={event => {
-              if (isChosen) again.clear();
-              else again.pick(event, key);
+              if (isRepeatPress(event)) return;
+              again.note(event, key, isChosen);
               props.onPick(key);
             }}
           >
@@ -53,6 +53,21 @@ export function LevelPick(props: {
     </div>
   );
 }
+
+interface Presses {
+  readonly onPick: (key: number) => void;
+  readonly onSign: (sign: -1 | 1) => void;
+}
+
+/** A press on − or +, unless it is one more on the level they came up in. */
+const signPress =
+  (again: ReturnType<typeof usePickedAgain>, { onPick, onSign }: Presses) =>
+  (key: number, sign: -1 | 1) =>
+  (event: MouseEvent) => {
+    if (isRepeatPress(event)) return;
+    if (again.takeAgain(event, key)) onPick(key);
+    else onSign(sign);
+  };
 
 const Signs = (props: {
   readonly signs: NonNullable<GraderCard['signs']>;
