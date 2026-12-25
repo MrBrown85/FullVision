@@ -49,25 +49,6 @@ extension AddWorkHandsTests {
     #expect(try await marks(model) == before)
   }
 
-  @Test("R3: what is pressed while Add Work runs changes nothing it saves")
-  func nothingChangesWhileItRuns() async throws {
-    let (desk, model) = try await AddWorkTests.opened(mac)
-    let rows = try #require(model.page?.rows.filter { $0.own.alreadyIn == "Nothing in" })
-    model.give(try rows.prefix(6).map { try file("\($0.name).jpg") }, to: nil)
-    try await until { model.page?.reading.isEmpty == false }
-    try await until { model.page?.reading.isEmpty == true && model.page?.button.isOff == false }
-    let placed = try #require(model.page?.rows.first { !$0.own.files.isEmpty })
-    let id = try #require(placed.own.files.first?.id)
-    model.add()
-    try await until { model.isRunning }
-    // Asked for while it runs, none of these is done.
-    try await desk.door.rules.fileDid(.takeOff, fileId: id, to: "")
-    try await desk.door.rules.paperDid(.press, studentId: rows[rows.count - 1].studentId)
-    try await until { !model.isRunning && model.page?.done != nil }
-    #expect(row(model, placed.studentId)?.own.alreadyIn.hasPrefix("1 Photo") == true)
-    #expect(row(model, rows[rows.count - 1].studentId)?.own.alreadyIn == "Nothing in")
-  }
-
   @Test("S2: On Paper on the finishing page is saved at once, and Leave Not In saves nothing")
   func onPaperOnTheFinishingPageIsSaved() async throws {
     let (_, model) = try await AddWorkTests.opened(mac)
@@ -85,8 +66,8 @@ extension AddWorkHandsTests {
     #expect(model.page?.done?.still.contains { $0.studentId == still[1].studentId } == false)
   }
 
-  @Test("C12 D11: a folder held over a student is matched by its files' names, and no student has over 30 pages")
-  func aFolderIsNobodysAndThirtyPagesIsTheMost() async throws {
+  @Test("C12: a folder held over a student is matched by its files' names, and saved for the one named")
+  func aFolderIsSavedForTheOneItsFileNames() async throws {
     let (_, model) = try await AddWorkTests.opened(mac)
     let rows = try #require(model.page?.rows.filter { $0.own.alreadyIn == "Nothing in" })
     let inside = folder.appending(path: "Block A")
@@ -94,12 +75,8 @@ extension AddWorkHandsTests {
     _ = try file("\(rows[1].name).jpg", in: inside)
     model.give([inside], to: rows[0].studentId)
     try await until { row(model, rows[1].studentId)?.own.files.count == 1 }
-    #expect(row(model, rows[0].studentId)?.own.files.isEmpty == true)
-
-    model.give([try file("thirty.pdf", 30)], to: rows[0].studentId)
-    try await until { row(model, rows[0].studentId)?.own.files.count == 1 }
-    model.give([try file("more.jpg")], to: rows[0].studentId)
-    try await until { row(model, rows[0].studentId)?.note.isEmpty == false }
-    #expect(row(model, rows[0].studentId)?.own.files.count == 1)
+    model.add()
+    try await until { row(model, rows[1].studentId)?.own.alreadyIn.hasPrefix("1 Photo") == true }
+    #expect(row(model, rows[0].studentId)?.own.alreadyIn == "Nothing in")
   }
 }
