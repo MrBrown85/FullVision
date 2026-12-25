@@ -107,9 +107,12 @@ final class SpokenWindow {
   }
 
   /// Where everything with words is, on the screen.
-  var places: [String: NSRect] {
+  var places: [String: NSRect] { places(in: front) }
+
+  /// The same in one window, whatever is over it.
+  func places(in one: NSWindow) -> [String: NSRect] {
     // Plain words can be a value with no name. What has the name itself comes first.
-    let parts = parts(of: front)
+    let parts = parts(of: one)
     let named = ["accessibilityLabel", "accessibilityValue"].flatMap { kind in
       parts.compactMap { part -> (String, NSRect)? in
         if kind == "accessibilityValue", Self.asked(part, "accessibilityRole") as? String != "AXStaticText" {
