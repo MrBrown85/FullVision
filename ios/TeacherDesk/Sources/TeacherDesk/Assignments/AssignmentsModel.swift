@@ -225,7 +225,7 @@ final class AssignmentsModel {
     if let now, grading[card.id] != now { grading[card.id] = now }
   }
 
-  private func readGrading(_ id: Door.AssessmentId) async {
+  func readGrading(_ id: Door.AssessmentId) async {
     if let card = cards.first(where: { $0.id == id }) { await readGrading(card) }
   }
 

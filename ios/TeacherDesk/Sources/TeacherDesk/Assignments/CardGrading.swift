@@ -27,7 +27,7 @@ struct CardGrading: View {
   var body: some View {
     let asked = Asked(read: model.readFor, ask: model.page?.asked, students: card.students)
     let open = model.grading[card.id]
-    let width = width > 0 ? width : model.opening.width
+    let room = width > 0 ? width : model.opening.width
     VStack(alignment: .leading, spacing: 0) {
       Look.dividerSubtle.frame(height: 1)
       if let open {
@@ -37,7 +37,7 @@ struct CardGrading: View {
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
-    .environment(\.cardRoom, CardRoom(width: width, in: open))
+    .environment(\.cardRoom, CardRoom(width: room, in: open))
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {

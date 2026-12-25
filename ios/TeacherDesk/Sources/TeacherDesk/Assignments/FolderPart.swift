@@ -55,7 +55,7 @@ struct FolderPart<Card: View>: View {
   private var heading: some View {
     HStack(spacing: Look.space2) {
       if isMovable { Grip(moved: .module(Door.ModuleId(rawValue: folder.key)), model: model) }
-      Chevron(isOpen: model.opening.turned[folder.key] ?? folder.isOpen).padding(.horizontal, Look.space2)
+      TurningChevron(key: folder.key, isOpen: folder.isOpen, opening: model.opening).padding(.horizontal, Look.space2)
       if folder.isUngrouped {
         name(Text(folder.name).font(.system(size: Look.textMd, weight: .bold)).accessibilityHidden(true))
       } else {
@@ -157,19 +157,5 @@ private struct ModuleName: View {
     if name.isEmpty || name == folder.name { return typed = folder.name }
     typed = name
     model.rename(id, to: name)
-  }
-}
-
-/// The arrow of something that opens: it turns down as it does.
-struct Chevron: View {
-  let isOpen: Bool
-
-  var body: some View {
-    Image(systemName: "chevron.down")
-      .imageScale(.small)
-      .fontWeight(.semibold)
-      .rotationEffect(.degrees(isOpen ? 0 : -90))
-      .animation(Look.easeOut(Look.durationMicro), value: isOpen)
-      .accessibilityHidden(true)
   }
 }
