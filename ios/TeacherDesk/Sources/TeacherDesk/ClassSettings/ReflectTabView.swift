@@ -182,21 +182,30 @@ private struct ClosingDate: View {
   let model: ReflectModel
   let card: Rules.ReflectLine
   let done: () -> Void
-  @State private var day = Date.now
+  /// None until one is pressed.
+  @State private var day: Date?
   @State private var problem = ""
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       HStack(spacing: Look.space2) {
         Text(Labels.closes)
-        DatePicker(Labels.closes, selection: $day, displayedComponents: .date).labelsHidden()
-        Button(Labels.saveClosing) { save(Day.of(day)) }.buttonStyle(.main)
+        if let day = Binding($day) {
+          DatePicker(Labels.closes, selection: day, displayedComponents: .date).labelsHidden()
+        } else {
+          EmptyDay(name: Labels.closes) {
+            day = Day.date($0)
+          } face: {
+            Text(Rules.ObservationsLabels.none)
+          }
+        }
+        Button(Labels.saveClosing) { save(day.map(Day.of) ?? "") }.buttonStyle(.main)
         if !card.closes.isEmpty { Button(Labels.noClosing) { save("") } }
         Button(Rules.ClassSettingsLabels.cancel, action: done)
       }
       if !problem.isEmpty { Text(problem).foregroundStyle(Look.danger) }
     }
-    .onAppear { day = Day.date(card.closes) ?? .now }
+    .onAppear { day = Day.date(card.closes) }
   }
 
   private func save(_ day: String) {

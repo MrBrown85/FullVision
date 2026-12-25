@@ -74,7 +74,7 @@ struct PageStudentsCard: View {
       .labelsHidden()
       .fixedSize()
       if on == .day {
-        DayBox(name: Labels.day, day: now.until.chosen ?? now.until.day) {
+        DayBox(name: Labels.day, day: now.until.chosen ?? "", addsOn: now.until.day) {
           isPicking = false
           model.stop(on: $0)
         }
