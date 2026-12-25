@@ -54,6 +54,7 @@ struct AloneOverview: View {
             tab: tab, model: model, studentId: studentId,
             scroll: { place, at in withAnimation { scroll.scrollTo(place, anchor: at) } }, fullScreen: leave)
         }
+        .font(.system(size: Look.textMd))
         .padding(Look.space8)
         .frame(maxWidth: 1600)
         .frame(maxWidth: .infinity)

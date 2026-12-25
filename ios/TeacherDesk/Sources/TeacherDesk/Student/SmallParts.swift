@@ -48,8 +48,8 @@ struct Folded: DisclosureGroupStyle {
       } label: {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
           Image(systemName: configuration.isExpanded ? "arrowtriangle.down.fill" : "arrowtriangle.right.fill")
-            .font(.system(size: 9))
-            .frame(width: 10)
+            .font(.system(size: 11))
+            .frame(width: 12)
             .accessibilityHidden(true)
           configuration.label
         }

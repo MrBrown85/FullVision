@@ -24,6 +24,8 @@ struct StudentTabPart: View {
       case .profile: profile
       }
     }
+    // What says no size of its own is the web's, not the Mac's 13.
+    .font(.system(size: Look.textMd))
     .task(id: shown.figures.work) { await askForFirstPictures() }
   }
 
