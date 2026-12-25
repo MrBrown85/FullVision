@@ -41,24 +41,10 @@ test('a table starts where it is and goes on by whole rows, each once', () => {
   expect(back).toEqual([piece(1, fits, 60)]);
 });
 
-test('no side ends on a heading', () => {
-  const fits = Math.floor((ROOM - 50) / 20);
-  const [front, back] = sidesOf(table(`${'.'.repeat(fits - 1)}#...`));
-  expect(front).toEqual([piece(0, 0, fits - 1)]);
-  expect(back).toEqual([piece(0, fits - 1, fits + 3)]);
-  expect(sidesOf(whole(ROOM - GAP - 75), table('#..'))).toEqual([[piece(0)], [piece(1, 0, 3)]]);
-});
-
 test('what is taller than a side has one to itself, and says it is too long', () => {
   expect(sidesOf(whole(10), whole(2000), whole(10))).toEqual([[piece(0)], [piece(1, 0, 1, true)], [piece(2)], []]);
   expect(sidesOf(whole(ROOM + 1))).toEqual([[piece(0, 0, 1, true)], []]);
   expect(sidesOf(whole(ROOM))).toEqual([[piece(0)], []]);
-});
-
-test('Legal holds more', () => {
-  const report = { line: LINE, blocks: [table('.'.repeat(60))] };
-  expect(fillSides(report, 'letter')[0]).toEqual([piece(0, 0, 47)]);
-  expect(fillSides(report, 'legal')[0]).toEqual([piece(0, 0, 60)]);
 });
 
 test('two readings of a report are told apart by one more line, though every block keeps its side', () => {

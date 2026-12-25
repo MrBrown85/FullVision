@@ -11,7 +11,7 @@ const made = (more: Partial<Revision> = {}): Revision => ({
   day: 'Nov 9',
   daysEarly: 1,
   firstDay: 'Oct 30',
-  rows: [{ rowId: ROW, name: 'Ideas', before: 'Developing +', after: '', isToPick: true }],
+  rows: [{ rowId: ROW, name: 'Ideas', before: 'Developing +', beforeKey: 2, after: '', isToPick: true }],
   result: null,
   ...more,
 });
@@ -31,13 +31,13 @@ it('says when it came against Revise By, what was asked, and the note (R11)', ()
 });
 
 it('says what each criterion was, and which to pick again (R12)', () => {
-  expect(wasOn(made(), ROW)).toEqual({ words: 'Was Developing + on the Oct 30 version', isToPick: true });
+  expect(wasOn(made(), ROW)).toMatchObject({ words: 'Was Developing + on the Oct 30 version', isToPick: true });
   expect(wasOn(made({ firstDay: '' }), ROW)?.words).toBe('Was Developing + on the first version');
   expect(wasOn(null, ROW)).toBe(null);
 });
 
 it('compares the two once the new one is graded (R14)', () => {
-  const same = { rowId: ROW, name: 'Ideas', before: 'Proficient', after: 'Proficient', isToPick: false };
+  const same = { rowId: ROW, name: 'Ideas', before: 'Proficient', beforeKey: 3, after: 'Proficient', isToPick: false };
   const result = { before: '2.5', after: '', isDraft: true };
   expect(revisionOf(made({ stands: 'grading', rows: [same], result }), 'Leo')).toMatchObject({
     rows: [{ name: 'Ideas', before: 'No change', after: 'Proficient' }],

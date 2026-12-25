@@ -1,16 +1,15 @@
 import { useState } from 'react';
 import type { AssessmentId } from '../../../../data-api/ids.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
-import type { BulkAsked, BulkRow } from '../../model/bulk.ts';
-import { NOTHING_BULK, readBulk } from '../../model/bulk.ts';
+import type { BulkRow } from '../../model/bulk.ts';
+import { readBulk } from '../../model/bulk.ts';
 import type { BulkChange, BulkField } from '../../model/bulkAct.ts';
 import { askBulk, changeBulk } from '../../model/bulkAct.ts';
 import { usePage } from '../pageContext.ts';
 
 /** Bulk Edit's list, what was asked of it, and the ways to change it. */
 export function useBulk() {
-  const { classId, asked, ask, tell } = usePage();
-  const [bulk, setBulk] = useState<BulkAsked>(NOTHING_BULK);
+  const { classId, asked, ask, tell, bulk, setBulk } = usePage();
   const list = useDoor(() => readBulk(classId, asked, bulk));
   /** Goes up at each No, so a box shows again what is saved. */
   const [refused, setRefused] = useState(0);

@@ -5,8 +5,10 @@ import { createRoot } from 'react-dom/client';
 import './base.css';
 import { openSignedIn } from '../data-api/account.ts';
 import { countEveryClass } from '../data-api/iconCount.ts';
-import { startDemo } from '../data-api/signIn.ts';
+import { countUnsentAtStart, startDemo } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
+import { watchOpener } from './backToOpener.ts';
+import { DemoAddress } from './DemoAddress.tsx';
 import { moveInApp } from './inAppLinks.ts';
 import { parseAsks, signInLink } from './links.ts';
 import { Opening } from './Opening.tsx';
@@ -35,7 +37,21 @@ async function start(): Promise<void> {
   await countEveryClass();
 }
 
+/** A link straight into Demo Mode, as today's sign-in page has. It wipes this device, so no other address does it, and it
+    asks first where changes wait to be sent. */
+async function openDemoLink(): Promise<void> {
+  if (await countUnsentAtStart()) return show(<DemoAddress />);
+  startDemo(false);
+  location.replace('/dashboard');
+}
+
+const failed = (error: unknown): void => {
+  reportError(error);
+  show(<Opening hasFailed />);
+};
+
 document.addEventListener('click', moveInApp);
+watchOpener(router);
 
 // Back can show a page as it was left, from the browser's memory: a signed-out teacher's class, or a button still saying
 // Opening Google…. It is opened afresh instead.
@@ -44,14 +60,9 @@ window.addEventListener('pageshow', event => {
 });
 
 if (!isTrial() && location.pathname === SIGN_IN_PAGE && signInLink(parseAsks(location.search)).demo === '1') {
-  // A link straight into Demo Mode, as today's sign-in page has. It wipes this device, so no other address does it.
-  startDemo(false);
-  location.replace('/dashboard');
+  openDemoLink().catch(failed);
 } else {
-  start().catch((error: unknown) => {
-    reportError(error);
-    show(<Opening hasFailed />);
-  });
+  start().catch(failed);
 }
 
 // Keeps a copy of FullVision on this device, so it opens with no internet (app/worker.ts). Not while the page is opening:

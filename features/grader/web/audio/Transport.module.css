@@ -68,6 +68,12 @@
   opacity: 0.45;
 }
 
+/* A line of its own. */
+.limit {
+  flex-basis: 100%;
+  font-size: var(--text-xs);
+}
+
 /* Under Comment, at the right. */
 .criteria {
   position: absolute;

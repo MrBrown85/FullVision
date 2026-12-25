@@ -3,7 +3,7 @@ import type { Key } from 'react-aria-components';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { keepClassChoice } from '../../../data-api/dashboardChoices.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import { useDoor, useRest } from '../../../data-api/useDoor.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
 import { readClassChoice } from '../../../data-api/dashboardChoices.ts';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { CompetenciesTile } from '../model/competencies.ts';
@@ -13,11 +13,12 @@ import css from './Competencies.module.css';
 import { CurricularRows } from './CurricularRows.tsx';
 import type { Ways } from './Dashboard.tsx';
 import { NotCovered, ScrollList } from './ScrollList.tsx';
+import { useCalmRest } from './useWhenFree.ts';
 
 /** Read again a moment after the scores stop changing, and at once for a page or a span picked. */
 function useTile(classId: ClassId): CompetenciesTile {
   'use no memo';
-  const rest = useRest();
+  const rest = useCalmRest();
   const [page, span] = [
     useDoor(() => readClassChoice('comp-page', classId)),
     useDoor(() => readClassChoice('comp-span', classId)),

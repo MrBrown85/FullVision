@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { AssessmentId, CompetencyId } from '../../../data-api/ids.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { LABELS } from '../model/labels.ts';
 import { readOverview } from '../model/overview.ts';
 import { GradeNow } from './GradeNow.tsx';
@@ -21,7 +21,7 @@ function reveal(element: Element | null | undefined, block: ScrollLogicalPositio
 export function Overview({ view }: { readonly view: OverviewView }) {
   const ways = useWays();
   const { classId, studentId, shortName, isWhole } = ways;
-  const overview = useDoor(() => readOverview(classId, studentId, isWhole ? 'whole' : ''));
+  const overview = useCalm(() => readOverview(classId, studentId, isWhole ? 'whole' : ''));
   const work = useRef<HTMLElement>(null);
   const { flashing, flash } = useFlash();
   const { part, isFull, leave, toggle } = useFullScreen();

@@ -1,6 +1,7 @@
 // Print Grades in the rebuilt Gradebook (features/grades-print/), in Demo Mode. It names the lines of
 // docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
+import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
 
 test.use({ viewport: { width: 1366, height: 657 } });
@@ -31,7 +32,7 @@ test('prints as many pages as it says, and opens the way the class was last prin
   const comesOut = async (pages, paper) => {
     if (browserName === 'chromium') expect(await pdfPages(page)).toEqual(Array(pages).fill(paper));
   };
-  await page.goto(`${NEW_APP}/login.html?demo=1`);
+  await openDemo(page);
   await page.goto(`${NEW_APP}/gradebook`);
   const [letter, legal] = ['612 792', '612 1008'];
 
@@ -68,7 +69,7 @@ test('prints what the filters leave, names the file, and puts the page’s title
       window.dispatchEvent(new Event('afterprint'));
     };
   });
-  await page.goto(`${NEW_APP}/login.html?demo=1`);
+  await openDemo(page);
   await page.goto(`${NEW_APP}/gradebook`);
   await page.getByRole('button', { name: 'Filter', exact: true }).click();
   const filter = page.getByRole('group', { name: 'Filter', exact: true });

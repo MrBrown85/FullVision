@@ -95,6 +95,10 @@
   font-weight: 600;
 }
 
+.limit {
+  font-size: var(--text-xs);
+}
+
 .refused {
   color: var(--danger);
   font-size: var(--text-xs);

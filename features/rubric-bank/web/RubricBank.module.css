@@ -289,3 +289,18 @@
   color: var(--danger);
   font-weight: 600;
 }
+
+/* No room beside the rubric: the list is over it, and the two fill the window. */
+@media (max-width: 760px) {
+  .body {
+    flex-direction: column;
+    height: calc(100vh - 120px);
+  }
+
+  .side {
+    flex: 0 0 40%;
+    border-right: 0;
+    border-bottom: 1px solid var(--divider-medium);
+    border-radius: 0;
+  }
+}

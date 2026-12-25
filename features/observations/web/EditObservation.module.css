@@ -5,6 +5,17 @@
   animation: appear var(--duration-normal) ease-out;
 }
 
+.behind[data-exiting] {
+  animation: leave var(--duration-normal) ease-out forwards;
+  pointer-events: none;
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
 @keyframes appear {
   from {
     opacity: 0;

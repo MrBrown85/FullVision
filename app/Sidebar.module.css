@@ -52,11 +52,11 @@
   background: var(--overlay-hover);
 }
 
-.row[aria-current] {
+.row:is([aria-current], [data-picked]) {
   background: var(--active-light);
 }
 
-.row[aria-current] .name {
+.row:is([aria-current], [data-picked]) .name {
   color: var(--link);
   font-weight: 600;
 }

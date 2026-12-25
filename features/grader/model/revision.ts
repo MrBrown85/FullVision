@@ -61,13 +61,16 @@ export interface CardWas {
   readonly words: string;
   /** It is still to be graded again. */
   readonly isToPick: boolean;
+  /** The level it was, to outline while a recording sent again is open. Null for none. */
+  readonly outlined: number | null;
 }
 
-export function wasOn(revision: Revision | null, rowId: RowId): CardWas | null {
+export function wasOn(revision: Revision | null, rowId: RowId, isOutlined = false): CardWas | null {
   const row = revision?.rows.find(each => each.rowId === rowId);
   if (!revision || !row?.before) return null;
   const which = revision.firstDay ? `${revision.firstDay} version` : 'first version';
-  return { words: `Was ${row.before} on the ${which}`, isToPick: row.isToPick };
+  const outlined = isOutlined ? row.beforeKey : null;
+  return { words: `Was ${row.before} on the ${which}`, isToPick: row.isToPick, outlined };
 }
 
 /** The foot's words while nothing is in: "Returned for Revision · Revise by Tue, Nov 10". */

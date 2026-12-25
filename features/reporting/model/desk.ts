@@ -1,7 +1,7 @@
 // One student's comment for one report, as Write Comments works on it: its sentences, the facts they rest on, and how a
 // change to them is saved. The sentences are kept here while the page is open, and read back from what is saved when it
 // opens, or when another device has saved something newer.
-import { dataVersion, kept } from '../../../data-api/changes.ts';
+import { dataVersion, kept, noteChoice } from '../../../data-api/changes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
 import type { Context, Facts, Pronouns } from '../../../data-api/commentEngine.ts';
 import { commentBank } from '../../../data-api/commentEngine.ts';
@@ -12,7 +12,7 @@ import {
   readFacts,
   readFactsState,
 } from '../../../data-api/commentFacts.ts';
-import type { CommentPlace, CommentRecord, SavedComment } from '../../../data-api/commentSaved.ts';
+import type { CommentChange, CommentPlace, CommentRecord, SavedComment } from '../../../data-api/commentSaved.ts';
 import { readSavedComment, saveCommentChange } from '../../../data-api/commentSaved.ts';
 import { withDeadline } from '../../../data-api/commentShown.ts';
 import type { Answer } from '../../../data-api/commentVoice.ts';
@@ -105,6 +105,40 @@ const readKept = kept((classId: ClassId, studentId: StudentId, report: string, _
 export const readDesk = ({ classId, studentId, report }: CommentPlace): Desk | null =>
   readKept(classId, studentId, String(report), readToday(classId));
 
+/** The comment being typed in, as the page last drew it, and the words saved from here. */
+let typing: { readonly key: string; words: string; desk: Desk } | null = null;
+
+/** Typing begins in the comment or one of its sentences. A newer comment from another device then waits until what this
+    answers with is called. */
+export function beginTyping(desk: Desk): () => void {
+  const mine = { key: keyOf(desk.place), words: desk.saved.words, desk };
+  typing = mine;
+  return () => {
+    if (typing !== mine) return;
+    typing = null;
+    noteChoice();
+  };
+}
+
+/** `readDesk` for the page to draw. */
+export function readShown(place: CommentPlace): Desk | null {
+  const desk = readDesk(place);
+  if (!desk || typing?.key !== keyOf(place)) return desk;
+  if (desk.saved.words !== typing.words) return typing.desk;
+  typing.desk = desk;
+  return desk;
+}
+
+/** A newer comment from another device waits, so what is on screen is not what would be approved. */
+export const isNewerWaiting = (place: CommentPlace): boolean =>
+  typing?.key === keyOf(place) && readSavedComment(place).words !== typing.words;
+
+/** Saves a change made here to the comment's words. */
+export function saveOwn(place: CommentPlace, change: CommentChange): void {
+  saveCommentChange(place, change);
+  if (typing?.key === keyOf(place)) typing.words = readSavedComment(place).words;
+}
+
 /** What the record keeps of what the teacher settled, from one save to the next. */
 function settled(record: CommentRecord | null): CommentRecord {
   const { habit_choice, habit_note, grade_kept } = record ?? {};
@@ -144,7 +178,8 @@ export function recordOf(desk: Desk, rows: readonly Row[], approvedAt = ''): Com
   const isMoved = before?.pronouns?.subj && !isSamePronouns(before.pronouns, facts.pronouns);
   // Until it is approved again, a comment written with other pronouns keeps the record that says so.
   if (!approvedAt && isMoved) return { v: 1, sentences: [], ...before, name, ...own };
-  if (!approvedAt && !rows.some(row => row.sentence)) return { v: 1, ...before, sentences: [], name, ...own };
+  const isRecorded = rows.some(({ sentence, isEdited, step }) => sentence || (isEdited && step));
+  if (!approvedAt && !isRecorded) return { v: 1, ...before, sentences: [], name, ...own };
   const at = approvedAt || before?.approved_at;
   const full = asOfReport(place.classId, place.report, () =>
     commentBank().draftMeta(linesOf(rows), facts, {
@@ -164,7 +199,7 @@ export function commit(desk: Desk, rows: readonly Row[], doing: Doing = {}, reco
   const { rows: now } = compose(rows);
   keep(desk, now, doing);
   const words = inParagraphs(now, desk.words);
-  saveCommentChange(desk.place, { words, record: { ...recordOf(desk, now), ...record } });
+  saveOwn(desk.place, { words, record: { ...recordOf(desk, now), ...record } });
 }
 
 /** Keeps rows whose words are saved apart, as typing is. */
@@ -188,7 +223,7 @@ export function settlePronouns(place: CommentPlace): void {
   const was = contextFor(place, factsThen(facts, oldPronouns, null), saved);
   const { rows: now } = compose(saidNow(rows, context, was));
   keep(desk, now);
-  saveCommentChange(place, { words: inParagraphs(now, desk.words), record });
+  saveOwn(place, { words: inParagraphs(now, desk.words), record });
 }
 
 /** What Undo goes back to: the words and what they were built from. The approval isn't put back. */
@@ -198,7 +233,7 @@ export function backTo(desk: Desk): () => void {
     const now = readDesk(place);
     if (!now) return;
     keep(now, rows, { seed, isOrdered });
-    saveCommentChange(place, { words, ...(saved.record && { record: saved.record }) });
+    saveOwn(place, { words, ...(saved.record && { record: saved.record }) });
   };
 }
 

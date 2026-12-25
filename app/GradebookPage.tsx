@@ -2,7 +2,7 @@ import { useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
 import { classIdNow } from '../data-api/classes.ts';
 import type { AssessmentId, ClassId } from '../data-api/ids.ts';
-import { openClassId } from '../data-api/open.ts';
+import { openClass, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { Ways } from '../features/class-results/web/ClassResults.tsx';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
@@ -15,6 +15,7 @@ import type { ShownWork } from '../features/grades-print/model/choices.ts';
 import { PrintGrades } from '../features/grades-print/web/PrintGrades.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
 import { useNewest } from './justMade.ts';
+import { useBackFromQuiz } from './leftQuiz.ts';
 import { NEW_ASSESSMENT_PAGE, STARTERS_PAGE, editAt, printAt, quizAt, settingsAt, studentAt } from './pages.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
@@ -48,6 +49,7 @@ const waysFrom = (classId: ClassId): Ways => ({
   editPage: edit => editAt(classId, edit),
   printPage: print => printAt(classId, print),
   observationsPage: '/observations',
+  openGradebook: other => void openClass(other).catch(reportError),
   questionPage: (quiz, question) => quizAt(classId, quiz, { question }),
 });
 
@@ -66,6 +68,7 @@ function ClassGradebook({ classId, link }: { readonly classId: ClassId; readonly
   const grading = useQuizFirst(classId, useGrading(classId, telling));
   const [printing, setPrinting] = useState<{ readonly shown: ShownWork } | null>(null);
   const newest = useNewest();
+  const back = useBackFromQuiz(classId);
   const help = useHelp();
   const hasSide = help.at === null;
   const { panel, ...results } = useClassResults({
@@ -90,6 +93,7 @@ function ClassGradebook({ classId, link }: { readonly classId: ClassId; readonly
         studentPage={id => studentAt(classId, id)}
         newAssessment={`${NEW_ASSESSMENT_PAGE}?course=${classId}`}
         newest={newest}
+        backOn={back}
         onObserve={(student, assessment, onClosed) => observe({ students: [student], assessment }, onClosed)}
         onGrade={grading.grade}
         offer={offer}

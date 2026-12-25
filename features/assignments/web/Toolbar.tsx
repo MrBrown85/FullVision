@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { AssignView } from '../../../data-api/assignView.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
 import { readPicker } from '../../../data-api/classes.ts';
@@ -26,6 +26,7 @@ import {
 } from '../model/asked.ts';
 import { LABELS } from '../model/labels.ts';
 import type { WorkList } from '../model/list.ts';
+import { ICONS } from './icons.tsx';
 import { usePage } from './pageContext.ts';
 import css from './Toolbar.module.css';
 import { ViewSwitch } from './ViewSwitch.tsx';
@@ -90,8 +91,26 @@ function Sections() {
   );
 }
 
+/** What is typed shows at once, and the list follows once typing has rested this long, in milliseconds. */
+const RESTS = 200;
+
+function useSearching() {
+  const { asked, change } = usePage();
+  const [typed, setTyped] = useState<string | null>(null);
+  useEffect(() => {
+    if (typed === null) return undefined;
+    const timer = setTimeout(() => {
+      change(was => searchFor(was, typed));
+      setTyped(null);
+    }, RESTS);
+    return () => clearTimeout(timer);
+  }, [typed, change]);
+  return { text: typed ?? asked.search, onType: setTyped };
+}
+
 function Search({ button }: { readonly button: { current: HTMLButtonElement | null } }) {
   const { classId, asked, change } = usePage();
+  const { text, onType } = useSearching();
   const categories = useDoor(() => readCategories(classId));
   return (
     <SearchFilter
@@ -99,8 +118,8 @@ function Search({ button }: { readonly button: { current: HTMLButtonElement | nu
         label: LABELS.searchLabel,
         placeholder: LABELS.search,
         clearLabel: LABELS.clearSearch,
-        text: asked.search,
-        onType: text => change(was => searchFor(was, text)),
+        text,
+        onType,
       }}
       filterLabel={LABELS.filter}
       isOn={hasFilters(asked)}
@@ -197,13 +216,13 @@ function More(props: Parameters<typeof Toolbar>[0]) {
   const isAssess = view === 'assess';
   const actions: readonly Action[] = [
     ...(isAssess && list.mayExpand
-      ? [{ name: LABELS.expandAll, onChoose: () => change(was => openOnly(was, cards)) }]
+      ? [{ name: LABELS.expandAll, icon: ICONS.expand, onChoose: () => change(was => openOnly(was, cards)) }]
       : []),
     ...(isAssess && list.mayCollapse
-      ? [{ name: LABELS.collapseAll, onChoose: () => change(was => openOnly(was, [])) }]
+      ? [{ name: LABELS.collapseAll, icon: ICONS.collapse, onChoose: () => change(was => openOnly(was, [])) }]
       : []),
-    { name: LABELS.rubrics, onChoose: props.onRubrics },
-    ...(isDeletedShown ? [{ name: LABELS.recentlyDeleted, onChoose: props.onDeleted }] : []),
+    { name: LABELS.rubrics, icon: 'rubric', onChoose: props.onRubrics },
+    ...(isDeletedShown ? [{ name: LABELS.recentlyDeleted, icon: 'trash' as const, onChoose: props.onDeleted }] : []),
   ];
   return <ActionMenu label={LABELS.more} actions={actions} />;
 }
@@ -213,8 +232,8 @@ function MakeNew(props: { readonly mayMakeQuiz: boolean; readonly onAddFrom: () 
   const { classId, ways } = usePage();
   const hasOthers = useDoor(() => readOtherClasses(classId).length > 0);
   const actions: readonly Action[] = [
-    ...(props.mayMakeQuiz ? [{ name: LABELS.quiz, onChoose: () => ways.go(ways.quizPage) }] : []),
-    ...(hasOthers ? [{ name: LABELS.addFromClass, onChoose: props.onAddFrom }] : []),
+    ...(props.mayMakeQuiz ? [{ name: LABELS.quiz, icon: ICONS.quiz, onChoose: () => ways.go(ways.quizPage) }] : []),
+    ...(hasOthers ? [{ name: LABELS.addFromClass, icon: ICONS.bringIn, onChoose: props.onAddFrom }] : []),
   ];
   return (
     <>

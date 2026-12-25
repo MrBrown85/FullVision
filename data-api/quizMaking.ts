@@ -5,6 +5,7 @@
 // the quiz is next opened.
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
+import { readStudentsHavePage } from './classAssignments.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, CompetencyId, QuestionId } from './ids.ts';
@@ -16,6 +17,7 @@ import { getAllTags, getSections } from '../shared/data-learning-map.ts';
 import { quizFixesClosed } from '../shared/data-quiz-fix.ts';
 import { getQuizTries, loadQuizTries } from '../shared/data-quiz-tries.ts';
 import {
+  _quizProbe,
   getQuiz,
   loadQuiz,
   probeQuizzes,
@@ -43,9 +45,16 @@ export const mayMakeQuiz = kept(
   (classId: ClassId): boolean => may(classId, 'edit') && Boolean(quizzesOffered(classId)),
 );
 
+/** Whether the class's page has New Quiz: until its server says it keeps none, or can't be reached. */
+export const offersNewQuiz = kept(
+  (classId: ClassId): boolean =>
+    readStudentsHavePage(classId) && !['missing', 'failed'].includes(textOf(_quizProbe[classId]?.state)),
+);
+
 /** Asks the server whether it keeps quizzes, and for the scores a quiz can't go over. */
 export async function lookForMaking(classId: ClassId): Promise<void> {
-  if (await probeQuizzes(classId)) await quizLoadFacts(classId);
+  // The scores may take a while. Until they are here quizBar says so, and nothing else waits for them.
+  if (await probeQuizzes(classId)) quizLoadFacts(classId).then(noteChoice, noteChoice);
   noteChoice();
 }
 
@@ -76,11 +85,20 @@ export const readQuizCompetencies = kept(
 /** Why a quiz can't be put on an assessment. unknown: the class's scores aren't all here yet. */
 export type QuizBar = 'none' | 'scores' | 'work' | 'unknown';
 
+const isScored = (classId: ClassId, assessmentId: AssessmentId): boolean =>
+  listOf(getStudents(classId)).some(student =>
+    hasScoreOrFeedback(classId, textOf(fieldsOf(student)['id']), assessmentId),
+  );
+
+/** Whether a quiz on Points sets the piece's Max Points: only while it is known to have no scores, as a new Max Points
+    changes every percent. */
+export const quizSetsPoints = (classId: ClassId, assessmentId: AssessmentId | null): boolean =>
+  quizFactsKnown(classId) && !(assessmentId && isScored(classId, assessmentId));
+
 export function quizBar(classId: ClassId, assessmentId: AssessmentId | null): QuizBar {
   if (!quizFactsKnown(classId)) return 'unknown';
   if (!assessmentId) return 'none';
-  const ids = listOf(getStudents(classId)).map(student => textOf(fieldsOf(student)['id']));
-  if (ids.some(id => hasScoreOrFeedback(classId, id, assessmentId))) return 'scores';
+  if (isScored(classId, assessmentId)) return 'scores';
   const work = listOf(fieldsOf(getCourseSubmissions(classId))['submissions']);
   return work.some(each => fieldsOf(each)['assessment_id'] === assessmentId) ? 'work' : 'none';
 }
@@ -108,6 +126,7 @@ export interface OpenedQuiz {
 }
 
 const NOT_SENT = 'These questions are kept on this computer and are not saved yet.';
+const REFUSED = 'Your last change to this quiz was not saved.';
 
 const savedAtOf = (reply: Fields): string | null => textOf(fieldsOf(reply['quiz'])['updated_at']) || null;
 const madeOf = (reply: Fields): MadeQuiz | null =>
@@ -137,25 +156,37 @@ function openedFrom(classId: ClassId, assessmentId: AssessmentId, reply: Fields 
       ...base,
       quiz: message ? theirs : null,
       savedAt: theirsAt,
-      said: textOf(message) || NOT_SENT,
+      said: message ? `${REFUSED} ${message}` : NOT_SENT,
       isStale: false,
     };
   }
+  const refused = stale ? message : `${REFUSED} ${message}`;
+  return { ...base, ...keptFrom(payload), said: message ? refused : waiting ? NOT_SENT : '', isStale: stale };
+}
+
+function keptFrom(payload: unknown) {
   const kept_ = fieldsOf(payload);
   return {
-    ...base,
     quiz: madeFrom(kept_, kept_['questions'], kept_['passages']),
     savedAt: textOf(kept_['updated_at']) || null,
-    said: textOf(message) || (waiting ? NOT_SENT : ''),
-    isStale: stale === true,
   };
 }
 
-/** Reads a saved quiz to change it. Null when it can't be read, as offline: saving the assessment then leaves its quiz
-    alone. */
+/** The questions kept on this device, when the server can't be read. It has a quiz if they were made from a saved one. */
+function openedUnread(classId: ClassId, assessmentId: AssessmentId): OpenedQuiz | null {
+  const unsent = quizzesOffered(classId) ? quizUnsent(classId, assessmentId, undefined) : null;
+  if (!unsent?.payload) return null;
+  const { quiz, savedAt } = keptFrom(unsent.payload);
+  const said = unsent.message ? `${REFUSED} ${unsent.message}` : NOT_SENT;
+  const server = { answered: [], sent: 0, shownOn: '', theirs: null, theirsAt: savedAt };
+  return { ...server, quiz, savedAt, isSaved: savedAt !== null, said, isStale: false };
+}
+
+/** Reads a saved quiz to change it. When it can't be read, the questions kept here. Null with none kept: saving the
+    assessment then leaves its quiz alone. */
 export async function openQuiz(classId: ClassId, assessmentId: AssessmentId): Promise<OpenedQuiz | null> {
   const reply: unknown = await loadQuiz(classId, assessmentId);
-  if (!reply) return null;
+  if (!reply) return openedUnread(classId, assessmentId);
   const isAnswered = listOf(fieldsOf(reply)['questions']).some(each => fieldsOf(each)['answered']);
   if (isAnswered) await loadQuizTries(classId, assessmentId);
   return openedFrom(classId, assessmentId, fieldsOf(reply));

@@ -105,17 +105,27 @@ function Waits({ grading }: { readonly grading: Grading }) {
     const doing = (work: () => ReturnType<typeof giveQuizStatus>) => () => void act(work).catch(reportError);
     return [
       tries.length
-        ? { name: `Show ${first}’s Answers`, onChoose: () => go({ view: 'student', student: studentId }) }
-        : { name: `Mark ${first} Missing`, onChoose: doing(() => giveQuizStatus(cell, 'missing')) },
-      { name: `Excuse ${first}`, onChoose: doing(() => giveQuizStatus(cell, 'excused')) },
-      { name: `Take ${first}’s Day Off`, onChoose: doing(() => giveLaterDay(cell, false)) },
+        ? {
+            name: `Show ${first}’s Answers`,
+            icon: 'eye' as const,
+            onChoose: () => go({ view: 'student', student: studentId }),
+          }
+        : {
+            name: `Mark ${first} Missing`,
+            icon: 'missing' as const,
+            onChoose: doing(() => giveQuizStatus(cell, 'missing')),
+          },
+      { name: `Excuse ${first}`, icon: 'excused', onChoose: doing(() => giveQuizStatus(cell, 'excused')) },
+      { name: `Take ${first}’s Day Off`, icon: 'undo', onChoose: doing(() => giveLaterDay(cell, false)) },
     ];
   };
   return (
-    <ActionMenu label={words} actions={who.flatMap(waysFor)}>
-      <Icon name="late" />
-      <span className={css['waits']}>{words}</span>
-      <Icon name="chevron" />
-    </ActionMenu>
+    <span className={css['waiting']}>
+      <ActionMenu label={words} actions={who.flatMap(waysFor)}>
+        <Icon name="late" />
+        <span className={css['waits']}>{words}</span>
+        <Icon name="chevron" />
+      </ActionMenu>
+    </span>
   );
 }

@@ -371,6 +371,46 @@ test('a teacher with no classes can make one, or open Demo Mode (A4)', async ({ 
   await expect(card(page, 'To Grade')).toBeVisible();
 });
 
+// 'No room' is a window hardly larger than the question: there it stays where it is, and can still be answered.
+for (const [size, width, height, isMoved] of [
+  ['an ordinary window', 1280, 720, true],
+  ['a short window', 1280, 330, true],
+  ['a window shorter than the question', 1280, 220, true],
+  ['a window with no room beside it', 380, 260, false],
+])
+  test(`a question’s buttons can be pressed, and a second press doesn’t answer it, in ${size}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockAuth(page);
+    await page.goto(NEW_APP + '/dashboard');
+    const opener = page.locator('main').getByRole('button', { name: 'Open Demo Mode' });
+    const question = page.getByRole('alertdialog');
+    const yes = question.getByRole('button', { name: 'Open Demo Mode' });
+    const placeOf = async at => {
+      const { x, y, width: w, height: h } = await at.boundingBox();
+      return { x: x + w / 2, y: y + h / 2 };
+    };
+    // Opened by a key, to see where Yes stands. Then what opens it is put there, under the pointer.
+    await opener.press('Enter');
+    await yes.scrollIntoViewIfNeeded();
+    const there = await placeOf(yes);
+    await question.getByRole('button', { name: 'Cancel' }).press('Enter');
+    await opener.evaluate((button, { x, y }) => {
+      Object.assign(button.style, { position: 'fixed', left: `${x - 40}px`, top: `${y - 10}px`, zIndex: 9 });
+    }, there);
+    await page.mouse.click(there.x, there.y);
+    await expect(question).toBeVisible();
+    if (isMoved) {
+      await page.mouse.click(there.x, there.y);
+      await expect(question).toBeVisible();
+      await expect(page).toHaveURL(NEW_APP + '/dashboard');
+    }
+    const box = await question.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    await yes.click({ timeout: 5000 });
+    await expect(page).not.toHaveURL(NEW_APP + '/dashboard');
+  });
+
 for (const scheme of ['light', 'dark'])
   test(`every word can be read and fits, ${scheme} (A19 A20)`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });

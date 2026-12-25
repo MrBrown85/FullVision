@@ -162,12 +162,29 @@ export const readStudentDetails = kept((classId: ClassId, studentId: StudentId):
   };
 });
 
-/** Null when they are saved. */
+/** What was typed, over what is there now: a detail left as it was `from` the start is not written over a newer one. */
+function typedOver(typed: StudentDetails, from: StudentDetails, now: StudentDetails): StudentDetails {
+  const newest = (detail: StudentDetail) => (typed[detail] === from[detail] ? now : typed)[detail];
+  return {
+    lastName: newest('lastName'),
+    firstName: newest('firstName'),
+    preferred: newest('preferred'),
+    pronouns: newest('pronouns'),
+    number: newest('number'),
+    born: newest('born'),
+    codes: typed.codes.join() === from.codes.join() ? now.codes : typed.codes,
+  };
+}
+
+/** Null when they are saved. `from`: what the box started with, so only what was changed in it is saved. */
 export function saveStudentDetails(
   classId: ClassId,
   studentId: StudentId,
-  { codes, ...details }: StudentDetails,
+  typed: StudentDetails,
+  from?: StudentDetails,
 ): StudentRefusal | null {
+  const now = from && readStudentDetails(classId, studentIdNow(studentId));
+  const { codes, ...details } = from && now ? typedOver(typed, from, now) : typed;
   return change(classId, studentId, ({ designation: _old, ...was }) => {
     const [firstName, lastName] = [details.firstName.trim(), details.lastName.trim()];
     if (!firstName) return 'blank first name';

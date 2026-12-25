@@ -191,18 +191,90 @@ test.describe('in Demo Mode', () => {
       .analyze();
     expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
   });
+
+  test('the class list has its grades, and a click opens the student (M2)', async ({ page }) => {
+    const roster = page.getByRole('complementary', { name: 'Student roster' });
+    const here = await roster.getByRole('listitem').allInnerTexts();
+    expect(here[0]).toMatch(/Cece Adeyemi\s+[A-Z]{3}/);
+    await tab(page, 'Dashboard').click();
+    await expect(page).toHaveURL(/dashboard/);
+    expect(await roster.getByRole('listitem').allInnerTexts()).toEqual(here);
+    await tab(page, 'Bulletins').click();
+    await roster.getByRole('link', { name: /Hannah Berg/ }).click();
+    await expect(page).toHaveURL(/\/student\?.*id=/);
+    await expect(page.getByRole('heading', { name: /Hannah Berg/ }).first()).toBeVisible();
+  });
+
+  test('View as Student opens as the one selected in the list, or else the first, and shows nobody else (N4 N5 W8)', async ({
+    page,
+  }) => {
+    const roster = page.getByRole('complementary', { name: 'Student roster' });
+    const view = button(page, 'View as Student');
+    const preview = page.getByRole('dialog', { name: /Previewing as/ });
+    await expect(roster.locator('[aria-current]')).toHaveCount(0);
+    await view.click();
+    await expect(preview).toHaveAccessibleName(/Cece/);
+    await expect(preview).toContainText('Read the Cell Theory'); // at Bulletins
+    const says = await preview.innerHTML();
+    expect(says).not.toMatch(/Seen by|Not Seen|Darius|Caleb/);
+    await page.keyboard.press('Escape');
+    await expect(view).toBeFocused();
+
+    await roster.getByRole('link', { name: /Hannah Berg/ }).click();
+    await expect(page).toHaveURL(/\/student/);
+    await tab(page, 'Bulletins').click();
+    await expect(roster.locator('[aria-current]')).toHaveText([/Hannah Berg/]);
+    await view.click();
+    await expect(preview).toHaveAccessibleName(/Hannah/);
+  });
+
+  test('an edit keeps who has seen it and their reactions (V8)', async ({ page }) => {
+    const kept = () =>
+      page.evaluate(() => {
+        const { seen, reactions, bulletins } = JSON.parse(localStorage.getItem('gb-bulletins-sci8'));
+        return { seen, reactions, words: bulletins.map(({ body }) => body).join() };
+      });
+    const { words: before, ...was } = await kept();
+    expect(Object.values(was.seen).flat().length).toBeGreaterThan(0);
+    await choose(page, 'Read the Cell Theory', 'Edit');
+    await words(page).fill('Read it twice');
+    await button(form(page), 'Save').click();
+    await expect(card(page, 'Read it twice')).toContainText('❤️ 2 · 👍 14');
+    const { words: after, ...now } = await kept();
+    expect(after).not.toBe(before);
+    expect(now).toEqual(was);
+  });
+
+  test('an open list is read again when a student opens the bulletin (W10)', async ({ page }) => {
+    const it = card(page, 'Lab safety form');
+    await it.getByRole('button', { name: /^Seen by/ }).click();
+    await expect(it).toContainText('25 of 27 have seen it');
+    await page.evaluate(() => {
+      const store = JSON.parse(localStorage.getItem('gb-bulletins-sci8'));
+      const { id } = store.bulletins.find(({ body }) => /Lab safety form/.test(body));
+      const all = JSON.parse(localStorage.getItem('gb-students-sci8')).map(student => student.id);
+      store.seen[id] = all;
+      localStorage.setItem('gb-bulletins-sci8', JSON.stringify(store));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(it).toContainText('Everyone who can see it has seen it');
+  });
 });
 
 test.describe('signed in', () => {
-  const [CID, SID, OLD] = [1, 2, 3].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+  const [CID, SID, OLD, OTHER] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
 
   /** The server's own list, and what it answers to each write: `says` can refuse one. */
   test.beforeEach(async ({ page }) => {
     await mockAuth(page);
     await page.addInitScript(
-      ([cid, course, student, old]) => {
+      ([cid, course, student, old, other]) => {
         if (!localStorage.getItem('gb-courses')) {
-          localStorage.setItem('gb-courses', JSON.stringify({ [cid]: { ...course, id: cid } }));
+          localStorage.setItem(
+            'gb-courses',
+            JSON.stringify({ [cid]: { ...course, id: cid }, [other]: { ...course, id: other, name: 'Math 9' } }),
+          );
+          localStorage.setItem('gb-students-' + other, JSON.stringify([]));
           localStorage.setItem('gb-config', JSON.stringify({ activeCourse: cid }));
           localStorage.setItem('gb-students-' + cid, JSON.stringify([student]));
         }
@@ -219,9 +291,11 @@ test.describe('signed in', () => {
         const { rpc } = window._supabase;
         window._supabase.rpc = async (name, params) => {
           if (!/bulletin/.test(name)) return rpc(name, params);
+          if (name === 'list_bulletins' && window.__silent) return new Promise(() => {});
           if (name === 'list_bulletins')
             return { data: { bulletins: list, can_see: 1, no_card: 0, paused: 0, page_on: true, more: false } };
           window.__sent.push(name);
+          (window.__params ??= []).push(params);
           if (window.__says[name]) return { data: null, error: window.__says[name] };
           if (name !== 'post_bulletin') return { data: { bulletin: { ...list[0], ...params.p_patch } } };
           const bulletin = {
@@ -234,7 +308,7 @@ test.describe('signed in', () => {
           return { data: { bulletin } };
         };
       },
-      [CID, TEST_COURSE, { ...TEST_STUDENTS[0], id: SID }, OLD],
+      [CID, TEST_COURSE, { ...TEST_STUDENTS[0], id: SID }, OLD, OTHER],
     );
     await page.goto(NEW_APP + '/bulletins');
     await expect(card(page, 'From before')).toBeVisible();
@@ -324,5 +398,134 @@ test.describe('signed in', () => {
     await expect(form(page)).toContainText('Words can be up to 2,000 characters.');
     await expect(words(page)).toHaveValue('Changed');
     await expect(card(page, 'From before')).toBeVisible();
+  });
+
+  test('goes to the class that is open, and no other (P9)', async ({ page }) => {
+    await bar(page).click();
+    await page.keyboard.type('For the first class');
+    await page.getByLabel('Select course').selectOption({ label: 'Math 9' });
+    await expect(bar(page)).toContainText('Math 9');
+    await bar(page).click();
+    await expect(words(page)).toHaveValue('');
+    await page.keyboard.type('For Math 9');
+    await button(form(page), 'Post').click();
+    await expect(card(page, 'For Math 9')).toBeVisible();
+    await expect.poll(() => sent(page)).toEqual(['post_bulletin']);
+    const went = await page.evaluate(() =>
+      window.__params.map(({ p_course_id, p_bulletin }) => [p_course_id, p_bulletin.body]),
+    );
+    expect(went).toEqual([[OTHER, 'For Math 9']]);
+  });
+
+  /** The server's own file store: each page sent waits for `__up`, which says whether it goes up. */
+  async function withStore(page) {
+    await page.evaluate(() => {
+      const { rpc } = window._supabase;
+      window._supabase.rpc = async (name, params) => {
+        const answer = await rpc(name, params);
+        if (name === 'finish_bulletin_file') return { data: { status: 'ready', bulletin: window.__made } };
+        if (name !== 'post_bulletin' || !params.p_files) return answer;
+        const files = params.p_files.map((file, i) => ({
+          ...{ id: crypto.randomUUID(), kind: file.kind, title: file.title, page_count: file.pages, position: i + 1 },
+          ...{ status: 'uploading', paths: [`page-${i + 1}.jpg`] },
+        }));
+        Object.assign(answer.data.bulletin, { files, visible: false });
+        window.__made = { ...answer.data.bulletin, visible: true };
+        return answer;
+      };
+      window._supabase.storage = {
+        from: () => ({
+          upload: path =>
+            new Promise(resolve => {
+              window.__sent.push(path);
+              window.__up = error => resolve({ error });
+            }),
+          createSignedUrl: async () => ({ error: {} }),
+        }),
+      };
+    });
+    const chooser = page.waitForEvent('filechooser');
+    await button(page, 'Add a File').click();
+    await (await chooser).setFiles([{ name: 'Form.png', mimeType: 'image/png', buffer: PNG }]);
+    await expect(form(page).getByRole('listitem')).toContainText('Form');
+    await button(form(page), 'Post').click();
+    await expect.poll(() => sent(page)).toEqual(['post_bulletin', 'page-1.jpg']);
+  }
+
+  test('with a file the box waits until every page is up, and only then is it finished for students (R2)', async ({
+    page,
+  }) => {
+    await withStore(page);
+    await expect(button(form(page), 'Posting…')).toBeDisabled();
+    await page.evaluate(() => window.__up(null));
+    await expect(form(page)).toHaveCount(0);
+    expect(await sent(page)).toEqual(['post_bulletin', 'page-1.jpg', 'finish_bulletin_file']);
+  });
+
+  test('a page that never goes up is tried again, then nothing is posted and the draft stays (R6)', async ({
+    page,
+  }) => {
+    await withStore(page);
+    for (const tries of [2, 3]) {
+      await page.evaluate(() => window.__up({ message: 'network' }));
+      await expect.poll(async () => (await sent(page)).filter(name => name === 'page-1.jpg').length).toBe(tries);
+    }
+    await page.evaluate(() => window.__up({ message: 'network' }));
+    await expect(form(page)).toContainText('A file did not go up. Check the connection and post it again.');
+    await expect(form(page).getByRole('listitem')).toContainText('Form');
+    await expect(button(form(page), 'Post')).toBeEnabled();
+    const all = await sent(page);
+    expect(all).not.toContain('finish_bulletin_file');
+    expect(all.at(-1)).toBe('delete_bulletin');
+  });
+
+  test('a refused pin goes back by itself, before the server says anything more (U9 T12)', async ({ page }) => {
+    await page.evaluate(refusal => {
+      window.__silent = true;
+      window.__says.edit_bulletin = refusal;
+    }, REFUSED);
+    await choose(page, 'From before', 'Pin');
+    await expect(card(page, 'From before')).toContainText('Words can be up to 2,000 characters.');
+    await expect(page.getByRole('heading', { name: 'Pinned' })).toHaveCount(0);
+    // Said on that bulletin until something else is done to it.
+    await card(page, 'From before').getByRole('button', { name: /Seen/ }).click();
+    await expect(page.getByText('Words can be up to 2,000 characters.')).toHaveCount(0);
+  });
+
+  test('Pin and Delete show at once with no internet and go later (U9)', async ({ page, context }) => {
+    await context.setOffline(true);
+    await choose(page, 'From before', 'Pin');
+    await expect(page.getByRole('heading', { name: 'Pinned' })).toBeVisible();
+    await choose(page, 'From before', 'Delete');
+    await button(page.getByRole('alertdialog'), 'Delete').click();
+    await expect(cards(page)).toHaveCount(0);
+    expect(await sent(page)).toEqual([]);
+    await context.setOffline(false);
+    await expect.poll(() => sent(page), { timeout: 15_000 }).toEqual(['edit_bulletin', 'delete_bulletin']);
+    const [pin] = await page.evaluate(() => window.__params);
+    expect(pin).toMatchObject({ p_bulletin_id: OLD, p_patch: { pinned: true } });
+  });
+
+  test('says when who has seen it could not be read, and one deleted elsewhere goes when Remind is pressed (W11 W12)', async ({
+    page,
+  }) => {
+    const seen = card(page, 'From before').getByRole('button', { name: /Seen/ });
+    await page.evaluate(() => (window.__says.list_bulletin_seen = { message: 'no answer' }));
+    await seen.click();
+    await expect(card(page, 'From before')).toContainText('Who has seen it could not be read. Try again in a moment.');
+    await seen.click();
+    await page.evaluate(sid => {
+      const { rpc } = window._supabase;
+      window.__silent = true;
+      window._supabase.rpc = async (name, params) => {
+        if (name === 'list_bulletin_seen') return { data: { not_seen: [sid], seen: [], paused: [], no_card: [] } };
+        if (name === 'show_bulletin_again')
+          return { data: null, error: { code: 'P0002', message: 'bulletin not found' } };
+        return rpc(name, params);
+      };
+    }, SID);
+    await seen.click();
+    await button(page, 'Remind Them').click();
+    await expect(cards(page)).toHaveCount(0);
   });
 });

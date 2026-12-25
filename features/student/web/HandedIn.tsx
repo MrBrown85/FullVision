@@ -1,6 +1,6 @@
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import { readHandedIn } from '../../../data-api/studentHandIns.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './HandedIn.module.css';
 import { Thumb, WritingThumb } from './Thumb.tsx';
@@ -10,7 +10,7 @@ import { useWays } from './ways.ts';
  * or linked. Nothing when nothing is in. */
 export function HandedIn({ id, title }: { readonly id: AssessmentId; readonly title: string }) {
   const { classId, studentId, grade } = useWays();
-  const work = useDoor(() => readHandedIn(classId, studentId, id));
+  const work = useCalm(() => readHandedIn(classId, studentId, id));
   if (!work) return null;
   const { pages, writing, links } = work;
   const cell = { classId, studentId, assessmentId: id };

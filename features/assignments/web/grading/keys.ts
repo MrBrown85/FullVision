@@ -16,6 +16,15 @@ export function stepRow(from: HTMLElement, by: -1 | 1): boolean {
   return true;
 }
 
+/** From a criterion's comment: the next criterion of the same block, then its Overall Comment. */
+export function afterComment(from: HTMLElement): void {
+  const block = from.closest('section');
+  const rows = [...(block?.querySelectorAll<HTMLElement>(ROWS) ?? [])];
+  const row = from.closest<HTMLElement>(ROWS);
+  const next = row && rows.slice(rows.indexOf(row) + 1).find(each => each.dataset['row'] !== 'locked');
+  (next ?? block?.querySelector<HTMLElement>('[data-overall]'))?.focus();
+}
+
 /** A key pressed on a row itself, not in a box or on a button's own keys, and with nothing held. */
 export const isRowKey = (event: KeyboardEvent<HTMLElement>): boolean =>
   !event.metaKey &&

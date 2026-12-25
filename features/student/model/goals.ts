@@ -5,7 +5,7 @@ import { dayOfMoment } from '../../../data-api/classClock.ts';
 import { readClassDetails } from '../../../data-api/classDetails.ts';
 import { readCompetencyStandings } from '../../../data-api/competencyLevels.ts';
 import type { CompetencyGoal, Goal } from '../../../data-api/goals.ts';
-import { readGoals, setGoal, setReflection } from '../../../data-api/goals.ts';
+import { readGoals, setGoal, setReflection, takeOffGoal } from '../../../data-api/goals.ts';
 import type { ClassId, CompetencyId, StudentId } from '../../../data-api/ids.ts';
 import { readVoice } from '../../../data-api/studentVoice.ts';
 import type { LevelShown } from './competencies.ts';
@@ -43,8 +43,13 @@ export interface GoalCard {
   readonly hasReflection: boolean;
 }
 
+/** set: those with a goal or a reflection. rest: those with none yet. */
+export type GoalList = 'set' | 'rest';
+
 export interface GoalsShown {
   readonly own: readonly OwnGoal[];
+  /** Every competency, in the class's order: those in `set` and in `rest`. */
+  readonly cards: readonly GoalCard[];
   /** Each competency with a goal or a reflection. */
   readonly set: readonly GoalCard[];
   readonly rest: readonly GoalCard[];
@@ -103,6 +108,7 @@ export const readGoalsShown = kept((classId: ClassId, studentId: StudentId): Goa
   const rest = cards.filter(card => !isSet(card));
   return {
     own: ownOf(classId, studentId),
+    cards,
     set: cards.filter(isSet),
     rest,
     restCount: `${counted(rest.length, 'competency', 'competencies')} with none yet`,
@@ -111,11 +117,21 @@ export const readGoalsShown = kept((classId: ClassId, studentId: StudentId): Goa
   };
 });
 
+/** The two lists, with each competency being written about left in the one it was in: a goal that comes from another
+ * device would move it to the other, and the words being typed would be lost. */
+export function listsOf(
+  { cards, set }: Pick<GoalsShown, 'cards' | 'set'>,
+  writing: ReadonlyMap<CompetencyId, GoalList>,
+): Pick<GoalsShown, 'set' | 'rest'> {
+  const isIn = (card: GoalCard) => (writing.get(card.id) ?? (set.includes(card) ? 'set' : 'rest')) === 'set';
+  return { set: cards.filter(isIn), rest: cards.filter(card => !isIn(card)) };
+}
+
 const goalNow = (classId: ClassId, studentId: StudentId, id: CompetencyId): Goal | null =>
   readGoals(classId, studentId).find(each => each.id === id)?.goal ?? null;
 
 /** Saves the goal, or takes it off when it is blank. `undo` puts back a goal just taken off, with its date, unless there is
- * another by then. */
+ * another by then. It is taken off for good by `sendHeld` (data-api/heldSave.ts), when the message that offers Undo goes. */
 export function saveGoal(
   classId: ClassId,
   studentId: StudentId,
@@ -125,11 +141,9 @@ export function saveGoal(
   const was = goalNow(classId, studentId, id);
   const text = typed.trim();
   if (text === (was?.text.trim() ?? '')) return { isSaved: true, undo: null };
-  const isSaved = setGoal(classId, studentId, id, text ? { text, at: '' } : null);
-  const back = () => {
-    if (!goalNow(classId, studentId, id)) setGoal(classId, studentId, id, was);
-  };
-  return { isSaved, undo: isSaved && was && !text ? back : null };
+  if (text) return { isSaved: setGoal(classId, studentId, id, { text, at: '' }), undo: null };
+  const undo = takeOffGoal(classId, studentId, id);
+  return { isSaved: undo !== null, undo };
 }
 
 /** Saves what the student says of a competency. With nothing said and nothing there before, there is nothing to save. */

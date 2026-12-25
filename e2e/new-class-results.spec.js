@@ -227,7 +227,7 @@ test('Escape closes a menu before it, and nothing from elsewhere on the page (B6
   await expect(panel(page)).toHaveCount(0);
 });
 
-test('a score changes it at once, and it keeps its place and its pick (B8)', async ({ page }) => {
+test('a score changes it at once, and it keeps its pick (B8)', async ({ page }) => {
   await open(page, POINTS);
   await button(page, '7 students scored 8').click();
   await expect(heading(page, 'Scored 8 · 7')).toBeVisible();
@@ -238,9 +238,16 @@ test('a score changes it at once, and it keeps its place and its pick (B8)', asy
   await page.keyboard.press('Enter');
   await expect(heading(page, 'Scored 8 · 8')).toBeVisible();
   await expect(button(page, '8 students scored 8')).toHaveAttribute('aria-pressed', 'true');
+  // Changed under it, as from another device: Tyler's 8 goes.
+  await page.evaluate(title => {
+    const { id } = window.getAssessments('sci8').find(work => work.title === title);
+    const tyler = window.getStudents('sci8').find(({ lastName }) => lastName === 'Rowe');
+    window.Grader.setPoints('sci8', tyler.id, id, null);
+  }, POINTS);
+  await expect(button(page, '7 students scored 8')).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the same work in other classes, and another class closes it (B9 C8)', async ({ page }) => {
+test('the same work in other classes, and another class opens its Gradebook (B9 C8)', async ({ page }) => {
   await withMore(page);
   await open(page, LEVELS);
   await expect(panel(page)).toContainText(/Other Classes\s*This Class\s*3\.0/);
@@ -258,6 +265,14 @@ test('the same work in other classes, and another class closes it (B9 C8)', asyn
   await button(page, 'Science 8 Block B').click();
   await expect(page.getByLabel('Select course')).toHaveValue('sci8b');
   await expect(panel(page)).toHaveCount(0);
+  // From Assignments too.
+  await page.goto(`${NEW_APP}/assignments?course=sci8b`);
+  await page.getByRole('button', { name: LEVELS, exact: true }).hover();
+  await page.getByRole('button', { name: `More for ${LEVELS}` }).click();
+  await page.getByRole('menuitem', { name: 'Class Results' }).click();
+  await button(page, 'Science 8').click();
+  await expect(page).toHaveURL(/\/gradebook/);
+  await expect(page.getByLabel('Select course')).toHaveValue('sci8');
 });
 
 test('a reading benchmark: its latest window, each window, and who moved (A6 C3 G1 G2 G3 G4)', async ({ page }) => {
@@ -442,6 +457,13 @@ test('Score Spread as Bars, a Donut or Dots (E1 E2 E3)', async ({ page }) => {
 });
 
 test('the lists: weakest first, and what is said of the work (F1 F2 F4 F5 F6)', async ({ page }) => {
+  await page.evaluate(() => {
+    const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
+    const raj = students.find(({ lastName }) => lastName === 'Venkatesh');
+    raj.designations = ['Q'];
+    localStorage.setItem('gb-students-sci8', JSON.stringify(students));
+  });
+  await page.goto(NEW_APP + '/gradebook');
   await open(page, POINTS);
   const names = () => panel(page).getByRole('link').allTextContents();
   await expect(heading(page, 'Missing · 1')).toBeVisible();
@@ -451,6 +473,11 @@ test('the lists: weakest first, and what is said of the work (F1 F2 F4 F5 F6)', 
   await button(page, 'Show All 12').click();
   expect((await names()).length).toBe(before + 6);
   await expect(panel(page).getByRole('link', { name: 'Tyler Rowe' })).toHaveAttribute('href', /\/student\?id=/);
+  const line = panel(page)
+    .locator('div')
+    .filter({ has: page.getByRole('link', { name: 'Raj Venkatesh' }) })
+    .last();
+  await expect(line.getByText('Q', { exact: true })).toHaveAttribute('title', /Learning Disability/);
 
   await button(page, 'Show the 25 Without Comments').click();
   await expect(button(page, 'Hide the 25 Without Comments')).toHaveAttribute('aria-expanded', 'true');

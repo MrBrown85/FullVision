@@ -15,7 +15,7 @@ test('› goes on into the next stack with a grade half typed saved where it was
   page,
 }) => {
   await openDemo(page);
-  await page.getByRole('link', { name: /to grade, / }).click();
+  await page.getByRole('link', { name: /^\d+ to grade, / }).click();
   const title = grader(page).locator('header').getByRole('heading');
   const forward = grader(page).locator('header [data-way="on"]');
   const back = grader(page).locator('header [data-way="back"]');

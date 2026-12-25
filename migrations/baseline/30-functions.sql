@@ -14099,7 +14099,11 @@ begin
 
     update assessment set
         collab_mode   = p_mode,
-        collab_config = case when p_mode = 'none' then null else p_config end,
+        collab_config = case when p_mode <> 'none' then p_config
+                             -- 2026122402: who the work is not for is kept on individual work too
+                             when jsonb_typeof(p_config->'excludedStudents') = 'array'
+                                  and p_config->'excludedStudents' <> '[]'::jsonb
+                             then jsonb_build_object('excludedStudents', p_config->'excludedStudents') end,
         updated_at    = now()
     where id = p_id;
     if not found then raise exception 'assessment not found' using errcode = 'P0002'; end if;
@@ -18587,6 +18591,31 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit._left_out(p_assessment public.assessment, p_enrollment_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    select case
+        when jsonb_typeof(p_assessment.collab_config->'excludedStudents') is distinct from 'array' then false
+        when not exists (select 1 from jsonb_array_elements_text(p_assessment.collab_config->'excludedStudents') x
+                          where lower(x) = p_enrollment_id::text) then false
+        -- Named, but something of theirs is on it already: a grade they have been given, a Missing, work they
+        -- sent, or a revision they were asked for.
+        else not exists (select 1 from grade_return g
+                          where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment.id and g.returned_at is not null)
+         and not exists (select 1 from score s
+                          where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment.id and s.status = 'NS')
+         and not exists (select 1 from submission w
+                          where w.enrollment_id = p_enrollment_id and w.assessment_id = p_assessment.id and w.state = 'sent')
+         and not exists (select 1 from quiz_attempt t
+                          where t.enrollment_id = p_enrollment_id and t.assessment_id = p_assessment.id and t.sent_at is not null)
+         and not exists (select 1 from revision_request r
+                          where r.enrollment_id = p_enrollment_id and r.assessment_id = p_assessment.id and r.state <> 'cancelled')
+        end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit._listed(p_assessment public.assessment, p_today date)
  RETURNS boolean
  LANGUAGE sql
@@ -18597,6 +18626,15 @@ AS $function$
        and (p_assessment.date_assigned is null or p_assessment.date_assigned <= p_today)
        -- 2026121711: not in Recently Deleted
        and p_assessment.deleted_at is null
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._listed(p_assessment public.assessment, p_today date, p_enrollment_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    select _listed(p_assessment, p_today) and not _left_out(p_assessment, p_enrollment_id);
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit._log(p_route text, p_outcome text, p_ip_hash text, p_code_id uuid DEFAULT NULL::uuid, p_course_id uuid DEFAULT NULL::uuid)
@@ -18932,7 +18970,7 @@ AS $function$
      cross join lateral (select case when z.after_due = 'term'
                                      then public._term_last_day(c.reporting_terms, u.due) end as ends) t
      where a.id = p_assessment_id and a.course_id = p_course_id and a.score_mode <> 'dibels'
-       and a.collab_mode = 'none' and student_submit._listed(a, d.today);
+       and a.collab_mode = 'none' and student_submit._listed(a, d.today, p_enrollment_id);
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit._rec_attach_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid, p_request_id uuid)
@@ -19013,7 +19051,7 @@ begin
         return jsonb_build_object('error', 'not_found');
     end if;
     select * into _a from assessment where id = p_assessment_id and course_id = _c.id;
-    _w := case when _a.id is not null then _work_window(_a.id) end;
+    _w := case when _a.id is not null then _work_window(_a.id, p_enrollment_id) end;
     if _a.id is null or not (_w->>'listed')::boolean then
         return jsonb_build_object('error', 'not_found');
     end if;
@@ -19399,7 +19437,7 @@ begin
         return jsonb_build_object('ok', false, 'error', 'send_off');
     end if;
     select * into _a from assessment where id = p_assessment_id and course_id = _course.id;
-    _w := _work_window(_a.id);
+    _w := _work_window(_a.id, p_enrollment_id);
     if _a.id is null or not (_w->>'listed')::boolean then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -19583,7 +19621,7 @@ AS $function$
                            from assessment a
                           cross join lateral _returned_grade(e.id, a.id) as g(r)
                           where a.course_id = c.id
-                            and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date)
+                            and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date, e.id)
                             and a.score_mode <> 'dibels'
                             and (coalesce(g.r->>'status', '') = 'NS'
                                  or (coalesce(g.r->>'status', '') <> 'EXC' and g.r->>'returned_at' is null)))
@@ -19702,7 +19740,8 @@ begin
         perform _grade_return_lock_first((_in->>'course_id')::uuid);
     end if;
     _piece := _team_piece((_in->>'course_id')::uuid, p_assessment_id);
-    if _piece is null then
+    -- 2026122402: or the student is left out of it
+    if _piece is null or (select _left_out(a, p_enrollment_id) from assessment a where a.id = p_assessment_id) then
         return jsonb_build_object('error', 'not_found');
     end if;
     return _in || jsonb_build_object('piece', _piece);
@@ -19934,6 +19973,16 @@ AS $function$
      cross join lateral (select case when a.after_due = 'term'
                                      then public._term_last_day(c.reporting_terms, a.due_date) end as ends) t
      where a.id = p_assessment_id;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit._work_window(p_assessment_id uuid, p_enrollment_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+    select _work_window(a.id) || case when _left_out(a, p_enrollment_id) then '{"listed": false}'::jsonb else '{}'::jsonb end
+      from assessment a where a.id = p_assessment_id;
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit._write_limit(p_card_id uuid, p_kind text, p_per_hour integer)
@@ -20252,7 +20301,7 @@ begin
                                -- The linked piece only when the student's page lists it (not a draft, assigned).
                                'assessment_id', (select a.id from public.assessment a
                                                   where a.id = b.assessment_id and a.course_id = b.course_id
-                                                    and student_submit._listed(a, _today)),
+                                                    and student_submit._listed(a, _today, p_enrollment_id)),
                                'reactions_on', b.reactions_on,
                                'posted_at', b.posted_at, 'edited_at', b.edited_at,
                                'files', coalesce((select jsonb_agg(jsonb_build_object(
@@ -20438,7 +20487,7 @@ begin
                              and tb.assessment_id is null
                              and _course.reflect_on_feedback) rf on true
                      where a.course_id = _course.id
-                       and student_submit._listed(a, _today)
+                       and student_submit._listed(a, _today, p_enrollment_id)
                        and (mk.j is not null or rv.j is not null or rf.j is not null)) x), '[]'::jsonb),
         'last_plan', (select jsonb_build_object('assessment_id', f.assessment_id, 'plan', f.plan, 'sent_at', f.plan_at)
                         from feedback_reflection f
@@ -20781,7 +20830,7 @@ begin
                -- E4: a piece not on the student's page (student_submit._listed): no link for its pages
                and exists (select 1 from assessment a join course c on c.id = a.course_id
                              where a.id = p_assessment_id
-                               and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date))), '[]'::jsonb));
+                               and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date, p_enrollment_id))), '[]'::jsonb));
 end;
 $function$;
 
@@ -20819,7 +20868,7 @@ begin
                from submission s left join submission_file f on f.submission_id = s.id
               where s.assessment_id = a.id and s.state = 'sent' and s.enrollment_id = any (m.ids)) w
          where a.course_id = _course.id and m.ids is not null
-           and student_submit._listed(a, _today)), '[]'::jsonb));
+           and student_submit._listed(a, _today, p_enrollment_id)), '[]'::jsonb));
 end;
 $function$;
 
@@ -20842,7 +20891,7 @@ begin
       join course c on c.id = a.course_id
      where r.id = p_resource_id and r.kind in ('html', 'txt', 'epub') and r.status = 'ready'
        and r.course_id = (_in->>'course_id')::uuid and a.course_id = r.course_id
-       and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date);
+       and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date, p_enrollment_id);
     if not found then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -20872,7 +20921,7 @@ begin
       join course c on c.id = a.course_id
      where r.id = p_resource_id and r.kind = 'pdf' and r.status = 'ready'
        and r.course_id = (_in->>'course_id')::uuid and a.course_id = r.course_id
-       and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date);
+       and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date, p_enrollment_id);
     if not found then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -20903,7 +20952,7 @@ begin
       join course c on c.id = a.course_id
      where r.id = p_resource_id and r.kind = 'pdf' and r.status = 'ready'
        and r.course_id = (_in->>'course_id')::uuid and a.course_id = r.course_id
-       and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date);
+       and student_submit._listed(a, (now() at time zone public._fv_timezone(c.timezone))::date, p_enrollment_id);
     if not found then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -21113,7 +21162,7 @@ begin
     -- E4: a piece not on the student's page (student_submit._listed): nothing of it is served
     select * into _a from assessment
      where id = p_assessment_id and course_id = _course.id
-       and student_submit._listed(assessment, (now() at time zone public._fv_timezone(_course.timezone))::date);
+       and student_submit._listed(assessment, (now() at time zone public._fv_timezone(_course.timezone))::date, p_enrollment_id);
     if _a.id is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -21259,7 +21308,7 @@ begin
               from rubric r
              where r.course_id = _course.id
                and exists (select 1 from assessment a where a.rubric_id = r.id
-                              and student_submit._listed(a, _today))), '[]'::jsonb),
+                              and student_submit._listed(a, _today, p_enrollment_id))), '[]'::jsonb),
         'assessments', coalesce((
             select jsonb_agg(
                        jsonb_build_object(
@@ -21313,7 +21362,7 @@ begin
               from assessment a
               left join category k on k.id = a.category_id and k.course_id = _course.id
              where a.course_id = _course.id
-               and student_submit._listed(a, _today)), '[]'::jsonb))
+               and student_submit._listed(a, _today, p_enrollment_id)), '[]'::jsonb))
         -- E9: Show My Learning on: the class's own settings, categories, folders and learning map
         -- (get_class_bundle's shapes; no tag source_text). Off: nothing is added.
         || case when _course.show_my_learning then jsonb_build_object(
@@ -21342,7 +21391,7 @@ begin
                                  join section s on s.id = t.section_id
                                 where s.course_id = _course.id and s.removed_at is null
                                   and exists (select 1 from assessment a where a.rubric_id = r.id
-                                                 and student_submit._listed(a, _today))
+                                                 and student_submit._listed(a, _today, p_enrollment_id))
                                 group by rt.rubric_id) w), '{}'::jsonb),
                    -- E9: every category of the class, as the bundle sends them
                    'categories', coalesce((
@@ -23583,6 +23632,7 @@ begin
        -- a DIBELS benchmark is a reading record: nothing is returned, so nothing is seen (2026110905)
        and a.score_mode <> 'dibels'
        and a.deleted_at is null   -- 2026121711: not in Recently Deleted
+       and not student_submit._left_out(a, p_enrollment_id)   -- 2026122402
        and exists (select 1 from enrollment e where e.id = p_enrollment_id)
      order by a.id
     on conflict (enrollment_id, assessment_id) do update set seen_at = excluded.seen_at;
@@ -23668,6 +23718,10 @@ begin
         return jsonb_build_object('ok', false, 'error', 'send_off');
     end if;
     select * into _a from assessment where id = _sub.assessment_id;
+    -- 2026122402: left out since the send began
+    if _left_out(_a, p_enrollment_id) then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
     if _a.students_send = 'nothing' then
         return jsonb_build_object('ok', false, 'error', 'not_taking_work');
     end if;
@@ -24329,7 +24383,7 @@ begin
                                       'pages', (select count(*) from submission_file f where f.submission_id = u.id)) end)
                      order by a.date_assigned nulls first, a.display_order, a.created_at, a.id)
               from assessment a
-             cross join lateral (select _work_window(a.id) as j) w
+             cross join lateral (select _work_window(a.id, p_enrollment_id) as j) w
               left join lateral (select x.* from submission x
                                   where x.assessment_id = a.id and x.enrollment_id = p_enrollment_id and x.state = 'sent'
                                   order by x.version desc limit 1) s on true
@@ -24367,7 +24421,7 @@ begin
     select * into _course from course where id = (_in->>'course_id')::uuid;
     select * into _a from assessment
      where id = p_assessment_id and course_id = _course.id
-       and student_submit._listed(assessment, (now() at time zone public._fv_timezone(_course.timezone))::date);
+       and student_submit._listed(assessment, (now() at time zone public._fv_timezone(_course.timezone))::date, p_enrollment_id);
     if _a.id is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -24432,7 +24486,7 @@ begin
         return jsonb_build_object('ok', false, 'error', 'send_off');
     end if;
     select * into _a from assessment where id = p_assessment_id and course_id = _course.id;
-    if _a.id is null or not (_work_window(_a.id)->>'listed')::boolean then
+    if _a.id is null or not (_work_window(_a.id, p_enrollment_id)->>'listed')::boolean then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     if _a.students_send = 'nothing' then

@@ -65,7 +65,9 @@ class Reader {
     const sentence = was.class_line ? null : sentenceNamed(was.id, this.#context);
     if (sentence) return this.#take(this.#fromRecord(was, sentence, isFirst));
     if (was.class_line && was.step && !was.edited) return classRow(was.step, text);
-    return was.earlier ? earlierRow(text) : this.#own(text);
+    if (was.earlier) return earlierRow(text);
+    // One written for a Required part is still that part.
+    return was.edited && was.step && this.#teachers.has(text) ? typedRow(text, { step: was.step }) : this.#own(text);
   }
 
   #fromRecord(was: RecordedSentence, sentence: BankSentence, isFirst: boolean): Row {

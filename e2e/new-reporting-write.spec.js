@@ -152,6 +152,7 @@ test('Approve and Next saves the approval and goes on; a changed mark is shown, 
   await expect(rows(page).nth(0).getByRole('img', { name: 'Approved, Something Changed' })).toBeVisible();
   await rows(page).nth(0).getByRole('link').click();
   await expect(card(page)).toContainText('Approved text is never changed for you.');
+  await expect(card(page)).toContainText(/The grade is now 1\.0\./);
   expect(await saved(page, 'st1')).toMatchObject({ narrative: before.narrative, approvedAt: before.approvedAt });
   await button(page, 'Use the New Sentence').first().click();
   await expect(rows(page).nth(0)).toContainText(/Needs Approval|Out of Date|Next Step/);
@@ -387,4 +388,53 @@ test('the Strength box names the skill his comment praises (G14)', async ({ page
   await expect(box(page, 'Strength')).toContainText('1 in the Comment');
   await expect(box(page, 'Strength')).toContainText('Hypotheses · 2.0');
   await expect(comment(page)).toContainText('hypotheses');
+});
+
+test('a missing IE part is filled from the bank, and stays filled after a reload (N11 N40)', async ({ page }) => {
+  await start(page, { rating: { reportingBasis: 'ie', narrative: 'She sings.' }, isLetter: true });
+  const plan = page.getByRole('button', { name: '+ Plan Sentence' });
+  if (!(await plan.isVisible())) await open(page, 'Next Step');
+  await plan.click();
+  await button(page, 'Browse Sentences…').click();
+  const sheet = page.getByRole('dialog', { name: 'Comment Bank for Cece' });
+  await sheet.getByRole('tab', { name: 'Next Step', exact: true }).click();
+  await sheet.getByRole('button', { name: /^All · / }).click();
+  await sheet.getByRole('button', { name: 'Use', exact: true }).first().click();
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  await expect(plan).toHaveCount(0);
+  await page.reload();
+  await toTerm2(page);
+  await expect(page.getByRole('button', { name: '+ Meeting Sentence' })).toBeVisible();
+  await expect(plan).toHaveCount(0);
+});
+
+test('Generate with no marked work says so, and leaves what is typed alone (K18 K38)', async ({ page }) => {
+  await start(page, { rating: { narrative: 'She sings.' } });
+  await page.evaluate(() => {
+    const scores = JSON.parse(localStorage.getItem('gb-scores-sci8'));
+    localStorage.setItem('gb-scores-sci8', JSON.stringify({ ...scores, st1: [] }));
+  });
+  await page.reload();
+  await toTerm2(page);
+  const none = page.getByText('No marked work for Cece yet, so there is nothing to draft from.');
+  await expect(comment(page)).toHaveText('She sings.');
+  await expect(none).toHaveCount(0);
+  await button(page, 'Generate Again').click();
+  await expect(none).toBeVisible();
+  await expect(comment(page)).toHaveText('She sings.');
+  expect((await saved(page, 'st1')).narrative).toBe('She sings.');
+});
+
+test('Use puts the class’s closing sentence back in the comment (L42)', async ({ page }) => {
+  await start(page, { rating: { narrative: 'She sings.' } });
+  await open(page, 'For the Class');
+  await button(page, '+ Closing Sentence for the Class').click();
+  await page.keyboard.type('Come by.');
+  await page.keyboard.press('Enter');
+  await button(page, 'Comment Bank').click();
+  const sheet = page.getByRole('dialog', { name: 'Comment Bank for Cece' });
+  await sheet.getByRole('tab', { name: 'Closing', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Use', exact: true }).click();
+  await expect(sheet).toContainText('In the Comment');
+  await expect.poll(async () => (await saved(page, 'st1')).narrative).toBe('She sings. Come by.');
 });

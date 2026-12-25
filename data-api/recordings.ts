@@ -8,7 +8,9 @@ import type { AssessmentId, ClassId, MomentId, PartId, RowId, StudentId } from '
 import { toMomentId, toPartId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
 import { _safeLSSet } from '../shared/data-local-copies.ts';
+import { RecordingDataLive } from '../shared/data-recordings-live.ts';
 import { RecordingData } from '../shared/data-recordings.ts';
 import { getSubmissionVersions } from '../shared/data-revisions.ts';
 import { getStudentWorkGroup } from '../shared/data-student-work.ts';
@@ -262,6 +264,8 @@ export async function saveMoments(cell: Cell, owner: StudentId, moments: readonl
   const { classId, assessmentId } = cell;
   if (!may(classId, 'edit')) return false;
   const list = moments.map(({ id, at, rowId, text }) => ({ id, at, crit: rowId, text }));
+  const again = inDemoMode() ? null : RecordingDataLive.firstComments(classId, assessmentId, owner);
+  if (again) savedHere.add(again.id);
   const isTaken = await RecordingData.saveComments(classId, assessmentId, owner, list).then(
     () => true,
     () => false,
@@ -323,21 +327,42 @@ export function keepSeenParts(cell: Cell, owner: StudentId, parts: readonly Part
   _safeLSSet(`fv-rec-seen-${keyOf(cell, owner)}`, JSON.stringify(parts));
 }
 
-/** The comments made on the first sending, as they were, once they are moved to where they fall in the one sent again. */
+/** The comments made on the first sending, as they were. */
 export interface EarlierMoments {
-  readonly sentAt: string;
   readonly moments: readonly Moment[];
+  /** They are in the one sent again already, each where it falls there. */
+  readonly areMoved: boolean;
 }
 
-export function readEarlier(cell: Cell, owner: StudentId): EarlierMoments | null {
+/** The recordings whose comments were saved since the page loaded: the server says so of the rest. */
+const savedHere = new Set<string>();
+
+/** `sentAt`: when it was sent again. Signed in, the server has both sendings' comments. Demo Mode has one list, so what it
+    was is kept on this device as they are moved. */
+export function readEarlier(cell: Cell, owner: StudentId, sentAt: string): EarlierMoments {
+  const { classId, assessmentId } = cell;
+  const now = readMoments(classId, owner, assessmentId);
+  if (!inDemoMode()) {
+    const first = RecordingDataLive.firstComments(classId, assessmentId, owner);
+    return {
+      moments: (first?.comments ?? now).map(momentOf),
+      areMoved: !first || first.areSaved || now.length > 0 || savedHere.has(first.id),
+    };
+  }
   const { nowAt, original } = stored(`fv-rec-earlier-${keyOf(cell, owner)}`);
-  return nowAt ? { sentAt: textOf(nowAt), moments: listOf(original).map(momentOf) } : null;
+  return nowAt === sentAt
+    ? { moments: listOf(original).map(momentOf), areMoved: true }
+    : { moments: now, areMoved: false };
 }
 
-export function keepEarlier(cell: Cell, owner: StudentId, { sentAt: nowAt, moments }: EarlierMoments): void {
+/** Answers whether they are to be saved where they fall now at once. Signed in they wait for the teacher's first change or
+    level: once a new recording has a comment, its student can't take it back. */
+export function keepEarlier(cell: Cell, owner: StudentId, nowAt: string, moments: readonly Moment[]): boolean {
+  if (!inDemoMode()) return false;
   const original = moments.map(({ id, at, rowId, text }) => ({ id, at, crit: rowId, text }));
   const ids = moments.map(({ id }) => id);
   _safeLSSet(`fv-rec-earlier-${keyOf(cell, owner)}`, JSON.stringify({ nowAt, original, ids }));
+  return moments.length > 0;
 }
 
 /** By assessment, for work that takes a recording: how many minutes of listening are still to grade. */

@@ -10,13 +10,18 @@ import type { Leads } from '../features/assignments/web/Assignments.tsx';
 import { Assignments } from '../features/assignments/web/Assignments.tsx';
 import { forgetMonth } from '../features/assignments/web/calendar/useCalendar.ts';
 import type { OpenGrader, Ways } from '../features/assignments/web/pageContext.ts';
+import { backToOpener, isLeavingForForm, keepPlace, openedFromMenu, placeKept, useFormLinks } from './formPlace.ts';
 import { useClassResults } from '../features/class-results/web/useClassResults.tsx';
 import { blanksWords } from '../features/gradebook/model/titleMenu.ts';
 import { checkCopies } from '../features/new-assessment/web/AfterSave.tsx';
 import { QuizLine } from '../features/quizzes/web/QuizLine.tsx';
 import { useAddObservation } from '../features/observations/web/useAddObservation.tsx';
+import { OfferedComment } from './OfferedComment.tsx';
+import { useEditRubric } from './useEditRubric.tsx';
 import { addWorkAt, editAt, NEW_ASSESSMENT_PAGE, printAt, quizAt, STARTERS_PAGE, studentAt } from './pages.ts';
+import { useBackFromQuiz } from './leftQuiz.ts';
 import { useWorkGroups } from '../features/work-groups/web/useWorkGroups.tsx';
+import { useFound } from './printList.ts';
 import { useGrading } from './useGrading.tsx';
 import { useHelp } from './useHelp.tsx';
 import { useLinkedClass } from './useLinkedClass.ts';
@@ -29,6 +34,9 @@ import { useQuizFirst } from './useQuizFirst.ts';
 import { useRubricBank } from './useRubricBank.tsx';
 import { useTitle } from './useTitle.ts';
 import { useWorkWall } from './useWorkWall.tsx';
+
+/** How long a changed rubric's Undo is up, in milliseconds. */
+const SAVED_LASTS = 10_000;
 
 /** Show, by the words an address has for it. */
 const SHOWS = {
@@ -44,7 +52,13 @@ export function AssignmentsPage() {
   const classId = useDoor(openClassId);
   useTitle('FullVision — Assignments');
   // The calendar keeps its month from class to class, until the page is left.
-  useEffect(() => forgetMonth, []);
+  useEffect(
+    () => () => {
+      if (!isLeavingForForm()) forgetMonth();
+    },
+    [],
+  );
+  useFormLinks();
   useLinkedClass(course);
   // A link to the work's form, as today's pages write it.
   if (edit) return <Navigate to={NEW_ASSESSMENT_PAGE} search={{ edit, course }} replace />;
@@ -73,7 +87,10 @@ function ClassAssignments(props: {
   /** The work whose print box the link opens. */
   readonly print: AssessmentId | null;
 }) {
-  const { classId, open, show, over } = props;
+  const { classId, over } = props;
+  const back = useBackFromQuiz(classId);
+  const open = props.open ?? back?.assessmentId ?? null;
+  const show = props.show ?? Object.values(SHOWS).find(each => each === back?.show) ?? null;
   const { student, setStudent } = useOneStudent(classId, props.student);
   const { leads, beside } = useLeads(classId, {
     print: props.print,
@@ -87,8 +104,12 @@ function ClassAssignments(props: {
         asks={{ open, show }}
         student={student}
         onStudent={setStudent}
+        found={useFound()}
         hasList={use(ListOpen)}
         leads={leads}
+        kept={placeKept(classId)}
+        onLeave={kept => keepPlace(classId, kept)}
+        onBack={backToOpener}
       />
       {beside}
     </>
@@ -185,6 +206,7 @@ function useLeads(classId: ClassId, linked: Linked) {
       .catch(reportError);
   };
   const bank = useRubricBank(classId, { go, openWork: id => openOther(classId, id) });
+  const editing = useEditRubric(classId, ({ words, change }) => telling.tell({ words, lasts: SAVED_LASTS, change }));
   const beside = (
     <>
       {results.beside}
@@ -192,6 +214,7 @@ function useLeads(classId: ClassId, linked: Linked) {
       {grading.box}
       {printing.box}
       {bank.box}
+      {editing.box}
     </>
   );
   const quizLine: Leads['quizLine'] = (id, show) => (
@@ -201,18 +224,22 @@ function useLeads(classId: ClassId, linked: Linked) {
       pageOf={onlyChanged => quizAt(classId, id, { onlyChanged, show: quizShow(show) })}
     />
   );
+  const commentBox: Leads['commentBox'] = asked => (
+    <OfferedComment {...asked} onEditRubric={() => editing.open(asked.cell.assessmentId)} />
+  );
   const print: Leads['print'] = (id, onPrinted) => printing.print(forWork(id), onPrinted);
   const { openResults } = results;
-  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, print, check, ...whole };
+  const leads = { ways, openGrader, openResults, openClass: openOther, quizLine, commentBox, print, check, ...whole };
   return { leads: { ...leads, openRubrics: bank.open }, beside };
 }
 
 /** Where Class Results leads. */
-const resultWays = (classId: ClassId, { editPage }: Ways) => ({
+const resultWays = (classId: ClassId, { editPage, go }: Ways) => ({
   studentPage: (id: StudentId) => studentAt(classId, id),
   editPage,
   printPage: (print: AssessmentId) => printAt(classId, print),
   observationsPage: '/observations',
+  openGradebook: (course: ClassId) => go(`/gradebook?${new URLSearchParams({ course }).toString()}`),
   questionPage: (quiz: AssessmentId, question: QuestionId) => quizAt(classId, quiz, { question }),
 });
 
@@ -224,7 +251,11 @@ function waysFrom(classId: ClassId, go: (href: string) => void): Ways {
     // Its form, at the classes to copy it to.
     copyPage: edit => `${editAt(classId, edit)}&copy=1`,
     addWorkPage: assessment => addWorkAt(classId, assessment),
-    go: href => (href.startsWith('/') ? go(href) : location.assign(href)),
+    go: href => {
+      openedFromMenu(href);
+      if (href.startsWith('/')) go(href);
+      else location.assign(href);
+    },
   };
 }
 

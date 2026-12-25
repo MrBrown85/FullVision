@@ -1,7 +1,7 @@
 // The classes an assessment goes to beside this one: its dates in each, what to check before it is added, and the same
 // change in classes that have it already. The words are today's (teacher/assessment-copy.ts).
 import { may } from '../../../data-api/access.ts';
-import type { CopyPlan, QuizCopied, Target } from '../../../data-api/classCopies.ts';
+import type { CopyPlan, Target } from '../../../data-api/classCopies.ts';
 import { planCopy, readTargets, takesWork } from '../../../data-api/classCopies.ts';
 import type { Fields } from '../../../data-api/check.ts';
 import type { CategoryId, ClassId } from '../../../data-api/ids.ts';
@@ -11,6 +11,7 @@ import { readOtherClasses } from '../../../data-api/otherClasses.ts';
 import type { AssessmentDraft } from './draft.ts';
 import { MOVES_GRADES } from './questions.ts';
 import { isWhole } from './ready.ts';
+import { LABELS } from './labels.ts';
 
 export interface ClassDates {
   readonly assigned: string;
@@ -93,15 +94,19 @@ export const mustPickCategory = ({ categories, categoryId }: CopyPlan): boolean 
 
 /** What a teacher should know before it is added. */
 export function planNotes(plan: CopyPlan): readonly string[] {
-  const { dropped, className, rubricCopied } = plan;
+  const { dropped, className, rubricCopied, moduleLost } = plan;
   const which = dropped.length === 1 ? 'This competency isn’t' : 'These competencies aren’t';
   return [
     ...(dropped.length ? [`${which} in ${className} and will be left off: ${dropped.join(', ')}.`] : []),
     ...(rubricCopied ? [`The rubric “${rubricCopied}” will be copied into ${className}.`] : []),
+    ...(moduleLost ? [`${className} has no module named “${moduleLost}”, so it goes in No Module.`] : []),
+    ...(plan.losesTeams ? [LABELS.losesTeams] : []),
   ];
 }
 
-export const needsCheck = (plan: CopyPlan): boolean => mustPickCategory(plan) || planNotes(plan).length > 0;
+/** A lost module, or pairs and groups, are said in the window but don't open it, as today. */
+export const needsCheck = (plan: CopyPlan): boolean =>
+  mustPickCategory(plan) || plan.dropped.length > 0 || Boolean(plan.rubricCopied);
 
 export const addWords = (plans: readonly CopyPlan[]): string =>
   `Add to ${plans.length === 1 ? (plans[0]?.className ?? '') : `${plans.length} Classes`}`;
@@ -111,21 +116,6 @@ export const withCategory = (plan: CopyPlan, categoryId: CategoryId | null): Cop
 export const addedWords = (plans: readonly CopyPlan[], refused: string): string =>
   [plans.length ? `Added to ${listed(plans.map(({ className }) => className))}.` : '', refused]
     .filter(Boolean)
-    .join(' ');
-
-/** What did not come across with the quiz. '' for nothing. */
-export const quizWords = (quizzes: readonly QuizCopied[]): string =>
-  quizzes
-    .flatMap(quiz => {
-      if (!quiz) return [];
-      const { className, unmatched, isRefused } = quiz;
-      if (isRefused) return `The quiz did not come along because ${className} can’t take quizzes right now.`;
-      if (unmatched === 1)
-        return `1 quiz question is set to Counts Toward No Competency in ${className}, because its competency isn’t there.`;
-      return unmatched
-        ? `${unmatched} quiz questions are set to Counts Toward No Competency in ${className}, because their competencies aren’t there.`
-        : [];
-    })
     .join(' ');
 
 export const updateQuestion = (changes: readonly LinkedChange[]): string =>

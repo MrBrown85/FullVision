@@ -2,9 +2,10 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { Sent } from '../../../data-api/sendWork.ts';
 import { readUpload } from '../../../data-api/sendWork.ts';
+import { picked } from '../model/choices.ts';
 import { fileReadFor, NO_FILES } from '../model/pile.ts';
 import type { Adding } from '../model/run.ts';
-import { answered, goingIds, lookedAgain, NOT_RUN, refusedIn, runNamed } from '../model/run.ts';
+import { answered, broughtBack, goingIds, lookedAgain, NOT_RUN, refusedIn, runNamed } from '../model/run.ts';
 import { spotsOf } from '../model/spots.ts';
 import { noticed } from '../model/where.ts';
 import { writesOf } from '../model/writes.ts';
@@ -34,6 +35,13 @@ it('lets files go once they are in, and never sends them twice (R7 R9)', () => {
   expect(writesOf(PLACES, { pile, run }, 'all').students).toEqual([]);
 });
 
+it('leaves a file placed since the press on its student (R7)', () => {
+  const going = after(sent({ state: 'going', upload: 'u1' }));
+  vi.mocked(readUpload).mockReturnValue(sent({}));
+  const since = { ...going, pile: fileReadFor(going.pile, file('b'), maple) };
+  expect(lookedAgain(since).pile.files).toMatchObject([{ id: 'b', studentId: maple }]);
+});
+
 it('holds files while the server hasn’t answered, then keeps them with the reason when it refuses', () => {
   const going = after(sent({ state: 'going', upload: 'u1' }));
   expect([...goingIds(going.run)]).toEqual(['a']);
@@ -59,4 +67,19 @@ it('gives the files of a student who has left the class back to wait for another
 it('follows a new student to the id the server gives', () => {
   const { run } = after(sent({ state: 'going', upload: 'u1' }));
   expect(runNamed(run, 'maple', 'server').tries[0]?.cell.studentId).toBe('server');
+});
+
+it('brings back work refused after the page was left, on the same student, to be chosen about again (U8)', () => {
+  inNow.set(maple, work());
+  vi.mocked(readUpload).mockReturnValue(sent({ state: 'refused', why: 'already_sent', upload: 'u1' }));
+  const student = STUDENTS.find(({ studentId }) => studentId === maple);
+  if (!student) throw new Error('No such student.');
+  const { classId, assessmentId } = student;
+  const cell = { classId, assessmentId, studentId: maple };
+  const back = broughtBack({ pile: NO_FILES, run: NOT_RUN }, cell, 'Maple', file('b', { pages: 3 }), 'u1');
+  expect(back.pile.files).toMatchObject([{ id: 'b', studentId: maple, kept: 'u1' }]);
+  expect(spot(back)).toMatchObject({ refused: { why: 'already_sent' }, mustChoose: true, isReady: false });
+  // Added again, this device keeps it under the new upload, and the old one can go.
+  const chosen = { ...back, pile: picked(back.pile, { studentId: maple, forId: null }, work(), 'add') };
+  expect(after(sent({ state: 'going', upload: 'u2' }), chosen).pile.files).toMatchObject([{ kept: 'u2' }]);
 });

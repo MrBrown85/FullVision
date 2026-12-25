@@ -122,6 +122,81 @@ test('a block’s Return can be undone before it goes, and a card’s asks and n
   await expect(card(page, LAB).getByText('To Return')).toHaveCount(0);
 });
 
+test('one student’s rubric work says it isn’t returned, returns in a click, and says what they still see (H20 H21)', async ({
+  page,
+}) => {
+  const LAB = 'Light Refraction Lab';
+  await page
+    .getByRole('complementary', { name: 'Student roster' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Maya' })
+    .click();
+  const lab = card(page, LAB);
+  await expect(lab).toContainText('Saved. Not returned yet.');
+  await lab.getByRole('button', { name: 'Return', exact: true }).click();
+  await expect(lab).not.toContainText('Not returned yet.');
+  await page.reload();
+  await page
+    .getByRole('complementary', { name: 'Student roster' })
+    .getByRole('listitem')
+    .filter({ hasText: 'Maya' })
+    .click();
+  await expect(lab).toContainText('Returned');
+  const row = lab.locator('[data-row]').first();
+  await row
+    .getByRole('button', { pressed: false })
+    .filter({ hasText: /ing$|Proficient/ })
+    .first()
+    .click();
+  await expect(lab).toContainText('Saved. Not returned yet.');
+  await expect(lab).toContainText('Maya still sees the grade you returned');
+});
+
+test('one student’s Return on pair or group rubric work asks, naming the partner, and gives both (H22)', async ({
+  page,
+}) => {
+  const lab = card(page, 'Light Refraction Lab');
+  const pick = name =>
+    page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem').filter({ hasText: name }).click();
+  await pick('Aiden');
+  const row = lab.locator('[data-row]').first();
+  await row.getByRole('button', { name: 'Developing', exact: true }).click();
+  await expect(lab).toContainText('Saved. Not returned yet.');
+  await lab.getByRole('button', { name: 'Return', exact: true }).click();
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText(/Aiden.*Olivia/);
+  await ask.getByRole('button', { name: 'Cancel' }).click();
+  await expect(lab).toContainText('Saved. Not returned yet.');
+  await lab.getByRole('button', { name: 'Return', exact: true }).click();
+  await ask.getByRole('button', { name: 'Return 2 Graded' }).click();
+  await expect(lab).not.toContainText('Not returned yet.');
+  await pick('Olivia');
+  await expect(lab).toContainText('Returned');
+  await expect(lab).not.toContainText('Not returned yet.');
+});
+
+test('⌘Z takes a fill back while its message is up (G20)', async ({ page }) => {
+  await opener(page, RUBRIC).click();
+  const scores = async () => JSON.stringify((await held(page, 'scores')) ?? {});
+  const before = await scores();
+  const block = card(page, RUBRIC).locator('section').first();
+  const fill = async () => {
+    await block.getByRole('button', { name: 'Set this student’s levels' }).click();
+    await page.getByRole('menuitem', { name: 'Emerging' }).click();
+    await expect(message(page)).toContainText('Row filled');
+  };
+  await fill();
+  expect(await scores()).not.toBe(before);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(message(page)).toHaveCount(0);
+  const levels = text =>
+    Object.values(JSON.parse(text))
+      .flat()
+      .map(({ assessmentId, tagId, score }) => [assessmentId, tagId, score].join())
+      .sort();
+  await expect.poll(async () => levels(await scores())).toEqual(levels(before));
+});
+
 test('Show keeps only its work, what is graded stays listed, and one student is every card’s (C13 C18 C20 G2 G3)', async ({
   page,
 }) => {
@@ -189,4 +264,93 @@ test('a card moves by its grip and by its menu, and a module is made and named (
     .toEqual(expect.arrayContaining([from, to]));
   const order = await titles.evaluateAll(list => list.map(each => each.getAttribute('aria-label')));
   expect(order.indexOf(from)).toBe(order.indexOf(to) + 1);
+});
+
+test('two loose cards held together make a module, and a module’s grip changes their order (F16 F17)', async ({
+  page,
+}) => {
+  const modules = async () => (await held(page, 'modules')).map(({ name }) => name);
+  const before = await modules();
+  const loose = page.locator('[data-folder]').last().getByRole('article');
+  const names = await loose.evaluateAll(list => list.slice(0, 2).map(each => each.getAttribute('aria-label')));
+  const drag = async (grip, to, hold) => {
+    await to.scrollIntoViewIfNeeded();
+    const [a, b] = [await grip.boundingBox(), await to.boundingBox()];
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + 200, b.y + b.height / 2, { steps: 10 });
+    if (hold) await page.waitForTimeout(500); // held over it, which is what makes the module
+    await page.mouse.up();
+  };
+  await drag(card(page, names[0]).getByTitle('Drag to reorder'), card(page, names[1]), true);
+  await expect.poll(async () => (await modules()).length).toBe(before.length + 1);
+  await expect(page.getByRole('textbox', { name: 'Module name' }).last()).toBeFocused();
+  const made = (await held(page, 'modules')).at(-1).id;
+  const inIt = (await held(page, 'assessments')).filter(({ moduleId }) => moduleId === made).map(({ title }) => title);
+  expect(inIt.sort()).toEqual([...names].sort());
+  await page.keyboard.press('Enter');
+
+  const folders = page.locator('[data-folder]');
+  const shown = () => folders.evaluateAll(list => list.map(each => each.dataset.folder));
+  const [first, second] = await shown();
+  // Closed, both are in view.
+  for (const at of [0, 1]) await folders.nth(at).locator('[aria-expanded="true"]').first().click();
+  await folders.nth(0).scrollIntoViewIfNeeded();
+  const at = await folders.nth(0).getByTitle('Drag to reorder').first().boundingBox();
+  const over = await folders.nth(1).boundingBox();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 40, over.y + over.height * 0.8, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => (await shown()).slice(0, 2)).toEqual([second, first]);
+  await page.reload();
+  await expect.poll(async () => (await shown()).slice(0, 2)).toEqual([second, first]);
+});
+
+test('the + on a student’s work takes files and a link as that student’s work, and nobody else’s (G38)', async ({
+  page,
+}) => {
+  const LAB = 'Cell Microscope Lab';
+  const { id } = (await held(page, 'assessments')).find(({ title }) => title === LAB);
+  const sent = async () =>
+    (await held(page, 'student-work')).submissions
+      .filter(each => each.assessment_id === id && each.state === 'sent')
+      .map(({ enrollment_id: who, sent_by: by, files, links }) => [
+        who,
+        by,
+        files.length,
+        (links ?? []).map(l => l.url),
+      ]);
+  const before = await sent();
+  await opener(page, LAB).click();
+  const plus = card(page, LAB).getByRole('button', { name: /^Attach Work for / });
+  const [first, second] = await plus.evaluateAll(all => all.slice(0, 2).map(each => each.getAttribute('aria-label')));
+  const student = async label => {
+    const name = label.replace('Attach Work for ', '');
+    return (await held(page, 'students')).find(({ firstName, preferred }) => (preferred || firstName) === name).id;
+  };
+  const [one, two] = [await student(first), await student(second)];
+  const choose = async (label, line) => {
+    await card(page, LAB).getByRole('button', { name: label, exact: true }).click();
+    await page.getByRole('menuitem', { name: line }).click();
+  };
+  const picker = page.waitForEvent('filechooser');
+  await choose(first, 'Image or PDF…');
+  await (await picker).setFiles(['assets/sample-work/cell-lab-cece-1.jpg', 'assets/sample-work/cell-lab-cece-1.jpg']);
+  await expect(card(page, LAB).getByRole('button', { name: first, exact: true })).toHaveCount(0);
+  await choose(second, 'Link…');
+  const form = page.getByRole('form', { name: /^Attach a Link for / });
+  await form.getByLabel('Web Address').fill('not an address');
+  await form.getByRole('button', { name: 'Add Link' }).click();
+  await expect(form.getByRole('status')).not.toBeEmpty();
+  await form.getByLabel('Web Address').fill('https://www.example.com/cells');
+  await form.getByRole('button', { name: 'Add Link' }).click();
+  await expect(form).toHaveCount(0);
+  await page.reload();
+  // The two added, as stored: each under its own student, by the teacher, and all that was there still there.
+  expect(await sent()).toEqual([
+    ...before,
+    [one, 'teacher', 2, []],
+    [two, 'teacher', 0, ['https://www.example.com/cells']],
+  ]);
 });

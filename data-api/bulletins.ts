@@ -1,6 +1,6 @@
 // A class's bulletins, who can read them, and asking the server for news of both. Only reads: nothing here reaches a
 // student. Writing them is in bulletinPosts.ts.
-import { kept, noteChoice } from './changes.ts';
+import { kept, noteChoice, onChange } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, BulletinFileId, BulletinId, ClassId } from './ids.ts';
 import { toAssessmentId, toBulletinFileId, toBulletinId, toClassId } from './ids.ts';
@@ -217,9 +217,9 @@ export function refreshBulletins(classId: ClassId): void {
 
 let leave = (): void => {};
 
-/** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds, and when the teacher comes back to
- * the tab. Another class takes its place, and `leaveBulletins` ends it. */
-export function followBulletins(classId: ClassId): void {
+/** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds or as often as the page says,
+ * and when the teacher comes back to the tab. Another class takes its place, and `leaveBulletins` ends it. */
+export function followBulletins(classId: ClassId, everyMs: number = BULLETIN_REFRESH_MS): void {
   leave();
   const ask = () => {
     if (document.visibilityState !== 'hidden') refreshBulletins(classId);
@@ -228,9 +228,12 @@ export function followBulletins(classId: ClassId): void {
   Promise.resolve(loadStudentPageOptions(classId))
     .then(() => tellNews(classId))
     .catch(reportError); // who is paused
-  const timer = setInterval(ask, BULLETIN_REFRESH_MS);
+  // One deleted with no internet goes from the list once its delete is in the outbox, which only the saves say.
+  const stop = onChange(({ saving }) => saving && tellNews(classId));
+  const timer = setInterval(ask, everyMs);
   document.addEventListener('visibilitychange', ask);
   leave = () => {
+    stop();
     clearInterval(timer);
     document.removeEventListener('visibilitychange', ask);
   };

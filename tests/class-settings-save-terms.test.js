@@ -4,6 +4,8 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { noteChoice } from '../data-api/changes.ts';
+import { readPercentSetup, savePercent } from '../data-api/percentSetup.ts';
 import { movesOfTerms, planTerms, saveTerms } from '../data-api/saveTerms.ts';
 import { askTerms, termsSavedSays } from '../features/class-settings/model/askTerms.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
@@ -233,7 +235,8 @@ it('doesn’t save a class that came in after the question was worked out', asyn
   expect(termsOf(TWO)).toEqual(OLD);
 });
 
-it('saves nothing anywhere when the class itself isn’t saved, and names every one', async () => {
+// Today's page says the reason once, with no class: the same terms are refused for them all.
+it('saves nothing anywhere when the terms are refused, says why once, and names each other class', async () => {
   const wrong = [{ ...TYPED[0], ends: '2026-01-01' }];
   const answer = saveTerms(await planFor(wrong, [TWO, THREE]));
   expect(answer.saved).toEqual([]);
@@ -243,15 +246,47 @@ it('saves nothing anywhere when the class itself isn’t saved, and names every 
     [THREE, 'not tried'],
   ]);
   expect(termsSavedSays(answer)).toEqual([
-    'Not saved in Math 8. The terms have a problem.',
+    'Terms not saved: Fall ends before it starts.',
     'Not saved in Math 9.',
     'Not saved in Math 10.',
   ]);
   expect(patches()).toEqual([]);
+  expect(ALL.map(id => getCourseConfig(id).reportingTerms)).toEqual([OLD, OLD, OLD]);
 });
 
 it('keeps them on this device with no internet, as today', async () => {
   setOnline(false);
   expect((await saveToAll()).saved).toEqual(ALL);
   expect(ALL.map(termsOf)).toEqual([SENT, SENT, SENT]);
+});
+
+it.each([
+  ['the list', 'C1', true],
+  ['no list when another device changed it first', 'Theirs', false],
+])('Save on Grading sends the moved work, then %s, then the % and the markers (U30)', async (_, name, isTaken) => {
+  const [labs, tests, lab] = [11, 12, 10].map(n => `c0000000-0000-4000-8000-0000000000${n}`);
+  _cache.categories[ONE] = [labs, tests].map((id, at) => ({ id, name: `C${at}`, weight: 50, displayOrder: at }));
+  _cache.assessments[ONE] = [{ id: lab, title: 'Lab', categoryId: labs, scoreMode: 'points', maxPoints: 10 }];
+  for (const part of ['categories', 'assessments']) _rememberServerState(part, ONE, _cache[part][ONE]);
+  const theirs = [
+    { id: labs, name: 'C0', weight: 50, display_order: 0 },
+    { id: tests, name, weight: 50, display_order: 1 },
+  ];
+  server.on('list_categories', () => ({ data: theirs, error: null }));
+  noteChoice();
+  const { categories, scale } = readPercentSetup(ONE);
+  const change = { moves: [{ id: lab, categoryId: tests }], isWhole: false, scale };
+  const saving = savePercent(ONE, { ...change, categories: [{ ...categories[1], weight: 100 }] });
+  await vi.advanceTimersByTimeAsync(10_000);
+  await saving;
+  await vi.advanceTimersByTimeAsync(10_000);
+  const sent = server.calls.map(call => call.name).filter(call => !/^(get|list)_/.test(call));
+  expect(sent.slice(0, 2)).toEqual(['update_assessment', isTaken ? 'save_categories' : sent.at(-1)]);
+  expect(sent.includes('save_categories')).toBe(isTaken);
+  expect(server.calls.find(call => call.name === 'update_assessment').params.p_patch).toMatchObject({
+    category_id: tests,
+  });
+  expect(sent).toHaveLength(isTaken ? 3 : 2);
+  expect(getCourseConfig(ONE).roundPercent).toBe(false);
+  delete _cache.categories[ONE];
 });

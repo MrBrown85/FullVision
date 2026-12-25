@@ -1,4 +1,4 @@
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { CompetenciesTab, CompetencyRow } from '../model/competencies.ts';
 import { readCompetenciesTab, SORTS } from '../model/competencies.ts';
@@ -16,7 +16,7 @@ const SCALE = [1, 2, 3, 4];
 export function Competencies({ view }: { readonly view: CompetencyView }) {
   const { classId, studentId, isWhole, settingsPage } = useWays();
   const { sort, open } = view;
-  const tab = useDoor(() => readCompetenciesTab(classId, studentId, sort, isWhole ? 'whole' : ''));
+  const tab = useCalm(() => readCompetenciesTab(classId, studentId, sort, isWhole ? 'whole' : ''));
   return (
     <div className={css['tab']}>
       <div className={css['head']}>

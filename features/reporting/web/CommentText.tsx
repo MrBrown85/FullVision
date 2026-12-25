@@ -4,6 +4,7 @@ import { keepUnsaved } from '../../../data-api/saving.ts';
 import { useWritingKept } from '../../../data-api/useDoor.ts';
 import { dropTyped, endTyping, saveTyped } from '../model/act.ts';
 import type { Desk } from '../model/desk.ts';
+import { beginTyping } from '../model/desk.ts';
 import { LABELS } from '../model/labels.ts';
 import { gapsIn } from '../model/lines.ts';
 import css from './CommentText.module.css';
@@ -15,19 +16,19 @@ import { useWriting } from './writing.ts';
 const REST = 600;
 
 /** The comment, to read as its sentences or to type in. A press opens it at that place. `onCaret`: where the teacher last
-    was, in characters. */
-export function CommentText({ onCaret }: { readonly onCaret: (at: number) => void }) {
+    was, in characters. `isNothing`: there is nothing to draft from, so nothing asks for Generate. */
+export function CommentText(props: { readonly onCaret: (at: number) => void; readonly isNothing: boolean }) {
   const { desk } = useWriting();
   const [from, setFrom] = useState<number | null>(null);
-  if (from !== null) return <Typing from={from} onCaret={onCaret} onDone={() => setFrom(null)} />;
-  return desk.words ? <Reading onType={setFrom} /> : <Empty onType={() => setFrom(0)} />;
+  if (from !== null) return <Typing from={from} onCaret={props.onCaret} onDone={() => setFrom(null)} />;
+  return desk.words ? <Reading onType={setFrom} /> : <Empty isNothing={props.isNothing} onType={() => setFrom(0)} />;
 }
 
-function Empty({ onType }: { readonly onType: () => void }) {
+function Empty({ isNothing, onType }: { readonly isNothing: boolean; readonly onType: () => void }) {
   return (
     <button type="button" className={css['empty']} onClick={onType}>
       <strong>{LABELS.noComment}</strong>
-      <span>{LABELS.noCommentHint}</span>
+      {!isNothing && <span>{LABELS.noCommentHint}</span>}
     </button>
   );
 }
@@ -87,6 +88,7 @@ function Reading({ onType }: { readonly onType: (at: number) => void }) {
 function Typing(props: { readonly from: number; readonly onCaret: (at: number) => void; readonly onDone: () => void }) {
   const { tell, desk } = useWriting();
   const [begun] = useState(desk);
+  useEffect(() => beginTyping(begun), [begun]);
   const [text, setText] = useState(begun.words);
   const box = useTypingBox(props.from, text);
   useWritingKept('comment', text);

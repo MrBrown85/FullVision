@@ -76,7 +76,7 @@ function groupsBy(classId: ClassId, by: PieceGrouping, pieces: readonly Fields[]
         of: (piece: Fields) => textOf(getAssessmentCategoryId(piece)),
       };
     case 'module':
-      return { groups: rows(getModules(classId), 'Untitled Module'), none: 'No Module', of: moduleOf };
+      return { groups: rows(getModules(classId), 'Untitled Unit'), none: 'No Unit', of: moduleOf };
     case 'type':
       return {
         groups: typesIn(pieces).map(id => ({ id, name: textOf(assessmentTypeLabel(id)) })),
