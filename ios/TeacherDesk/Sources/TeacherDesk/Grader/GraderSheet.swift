@@ -16,20 +16,13 @@ struct GraderSheet: View {
 
   private static let top = "top"
 
-  /// Graded in a box or two. With no work beside them the page is only as tall as they are, which is the same for everyone
-  /// until some are in groups. Whoever is open: a piece shows work for all of the class or for nobody.
-  private var isShort: Bool {
-    let shown = grader.shown
-    return !grader.work.wasBeside && !shown.hasGroups && [.points, .complete, .dibels].contains(shown.kind)
-  }
-
   var body: some View {
     GeometryReader { room in
       // It fills the window with the work beside the grading, once any has shown.
-      let width = grader.work.wasBeside ? room.size.width : min(960, room.size.width)
+      let width = grader.width(in: room.size.width)
       page(width)
         // Otherwise one height for every student, so Return stays where it was pressed.
-        .frame(width: width, height: isShort ? nil : room.size.height)
+        .frame(width: width, height: grader.isShort ? nil : room.size.height)
         .clipShape(.rect(cornerRadius: Look.radiusXl))
         .onSurface(Look.radiusXl, Look.shadowLg, fill: Look.bg)
         .onGeometryChange(for: CGRect.self) {
@@ -53,7 +46,7 @@ struct GraderSheet: View {
             if !grader.work.isBeside { GraderMessage(grader: grader, clear: $0, covered: covered) }
           }
           Look.dividerStrong.frame(height: 1)
-          GraderFoot(grader: grader, isShort: isShort, focus: $focus, covers: $covered)
+          GraderFoot(grader: grader, isShort: grader.isShort, focus: $focus, covers: $covered)
         }
       }
     }
@@ -104,7 +97,7 @@ struct GraderSheet: View {
   }
 
   @ViewBuilder private var grading: some View {
-    if isShort {
+    if grader.isShort {
       ViewThatFits(in: .vertical) {
         GraderBody(grader: grader, focus: $focus)
         scrolled
@@ -366,5 +359,24 @@ private struct StepLook: ButtonStyle {
       .opacity(isOn ? configuration.isPressed ? 0.7 : 1 : 0.45)
       .animation(Look.easeOut(Look.durationMicro), value: configuration.isPressed)
       .onHover { isUnder = $0 }
+  }
+}
+
+extension Grader {
+  /// Graded in a box or two. With no work beside them the page is only as tall as they are, which is the same for everyone
+  /// until some are in groups. Whoever is open: a piece shows work for all of the class or for nobody.
+  fileprivate var isShort: Bool {
+    !work.wasBeside && !shown.hasGroups && [.points, .complete, .dibels].contains(shown.kind)
+  }
+
+  /// It fills the window with the work beside the grading, once any has shown.
+  fileprivate func width(in room: CGFloat) -> CGFloat { work.wasBeside ? room : min(960, room) }
+
+  /// Where the card will be on a page of this size. Nil when only what is in it can say.
+  func card(in page: CGRect) -> CGRect? {
+    guard !isShort else { return nil }
+    let room = page.insetBy(dx: Look.space3, dy: Look.space3)
+    let width = width(in: room.width)
+    return CGRect(x: room.midX - width / 2, y: room.minY, width: width, height: room.height)
   }
 }

@@ -75,6 +75,9 @@ final class GraderWindow: BoxWindow {
   private let grader: Grader
   /// Where the Grader's card is, from the top left.
   private(set) var card = CGRect.zero
+  /// An empty card, which grows while the page is made and stands for it until it is there.
+  private var grows: NSView?
+  private var isGrowing = false
 
   init(_ grader: Grader, over page: NSWindow) {
     self.grader = grader
@@ -83,46 +86,76 @@ final class GraderWindow: BoxWindow {
     preventsApplicationTerminationWhenModal = false
   }
 
+  /// The page behind dims and the card starts at once. The page in it takes a moment to make, so that comes after.
   override func start(_ shown: AnyView) {
+    super.start(AnyView(Color.clear))
+    // Out of sight, and in its place, until the card has grown.
+    host?.alphaValue = 0
+    // Core Animation drops what is added before a window has first been drawn.
+    CATransaction.flush()
+    let under = NSRect(x: 0, y: top, width: room.bounds.width, height: room.bounds.height - top)
+    if let card = grader.card(in: under) { grow(to: card) }
     let drawn = shown.padding(.top, top).environment(\.graderLanded) { [weak self] in self?.landed($0) }
-    super.start(AnyView(drawn))
-    // Out of sight, and in its place, until it is known where that is.
-    if card == .zero { host?.alphaValue = 0 }
+    DispatchQueue.main.async { [weak self] in
+      self?.host?.rootView = AnyView(drawn)
+      self?.room.layoutSubtreeIfNeeded()
+    }
+  }
+
+  /// A key pressed before the page is there is the Grader's, and it takes it once it is (GraderKeys.swift).
+  override func keyDown(with event: NSEvent) {
+    if card == .zero, let key = GridKey(event) { grader.early.append(key) } else { super.keyDown(with: event) }
   }
 
   /// Escape is one of the Grader's own keys (GraderKeys.swift): it can close less than the Grader.
   override func cancel() {}
   override func performClose(_ sender: Any?) { if attachedSheet == nil { grader.close() } }
 
-  /// The card has its place. The first time, it grows to it from what was pressed (features/grader/web/motion.ts): the page
-  /// is there and takes presses at once, held out of sight while its card grows.
+  /// The card has its place: the page is there, and takes presses at once.
   private func landed(_ card: CGRect) {
     let isFirst = self.card == .zero
     self.card = card
-    guard isFirst, let host else { return }
-    host.alphaValue = 1
+    guard isFirst else { return }
+    if grows == nil { grow(to: card) }
+    if !isGrowing { shows() }
+  }
+
+  /// Grows a card to its place from what was pressed (features/grader/web/motion.ts).
+  private func grow(to card: CGRect) {
     guard let from = pressed, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-    host.wantsLayer = true
     let grows = NSView(frame: from)
     grows.wantsLayer = true
     grows.layer?.backgroundColor = Ink.colour(Look.bg).resolved(in: effectiveAppearance)
     grows.layer?.cornerRadius = Look.radiusXl
     room.addSubview(grows, positioned: .below, relativeTo: host)
-    guard let layer = grows.layer, let over = host.layer else { return }
+    guard let layer = grows.layer else { return }
     let was = (layer.position, layer.bounds)
     grows.frame = card
+    (self.grows, isGrowing) = (grows, true)
     let easing = CAMediaTimingFunction(controlPoints: 0.2, 0.7, 0.2, 1)  // --motion-ease
-    func move(_ layer: CALayer, _ key: String, _ from: Any, _ to: Any) {
+    func move(_ key: String, _ from: Any, _ to: Any) {
       let move = CABasicAnimation(keyPath: key)
       (move.fromValue, move.toValue, move.duration, move.timingFunction) = (from, to, Look.motionBase, easing)
       layer.add(move, forKey: key)
     }
     CATransaction.begin()
-    CATransaction.setCompletionBlock { MainActor.assumeIsolated { grows.removeFromSuperview() } }
-    move(layer, "position", was.0, layer.position)
-    move(layer, "bounds", was.1, layer.bounds)
-    move(over, "opacity", 0, 0)
+    CATransaction.setCompletionBlock { [weak self] in
+      MainActor.assumeIsolated {
+        self?.isGrowing = false
+        if self?.card != .zero { self?.shows() }
+      }
+    }
+    move("position", was.0, layer.position)
+    move("bounds", was.1, layer.bounds)
     CATransaction.commit()
+    // On its way before the page is made, which holds up everything else.
+    CATransaction.flush()
+  }
+
+  private func shows() {
+    host?.alphaValue = 1
+    grows?.removeFromSuperview()
+    grows = nil
   }
 
   /// What was pressed, from this window's top left: the score, or where the mouse has just been.
