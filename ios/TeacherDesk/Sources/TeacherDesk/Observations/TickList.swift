@@ -9,7 +9,7 @@ struct TickList<Top: View, Rows: View>: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      ListHeading(name)
+      FindHeading(name)
       top
       ScrollView {
         VStack(alignment: .leading, spacing: 2) { rows }.onGeometryChange(for: CGFloat.self, of: \.size.height) {
@@ -30,7 +30,7 @@ extension TickList where Top == EmptyView {
 }
 
 /// A heading in a list, over the rows it is for.
-struct ListHeading: View {
+struct FindHeading: View {
   let words: String
   init(_ words: String) { self.words = words }
 

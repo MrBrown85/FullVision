@@ -32,7 +32,7 @@ struct FindPanel: View {
             .accessibilityLabel(Labels.searchTags)
         } rows: {
           ForEach(lists?.tags ?? [], id: \.name) { group in
-            ListHeading(group.name)
+            FindHeading(group.name)
             ForEach(group.tags, id: \.id) { tick(.tag($0.id), $0.name, dot: $0.colour) }
           }
         }
@@ -50,7 +50,7 @@ struct FindPanel: View {
             .font(.system(size: Look.textSm))
             .padding(EdgeInsets(top: 0, leading: 38, bottom: 2, trailing: Look.space3))
           }
-          ListHeading(Labels.context)
+          FindHeading(Labels.context)
           ForEach(lists?.contexts ?? [], id: \.id) { tick(.context($0.id), $0.name) }
         }
         .overlay(alignment: .leading) { Look.dividerMedium.frame(width: 1) }
