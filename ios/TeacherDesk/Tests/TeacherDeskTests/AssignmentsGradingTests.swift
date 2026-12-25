@@ -53,7 +53,7 @@ struct AssignmentsGradingTests {
     try await until { try await mark(model, cell).levels[row.rowId]?.level == Int(level.level) }
     model.pick(level.key, on: row.rowId, for: cell)
     try await until { try await mark(model, cell).levels[row.rowId] == nil }
-    #expect(model.told?.words == Labels.scoreCleared)
+    try await until { model.told?.words == Labels.scoreCleared }
     model.takeBack()
     try await until { try await mark(model, cell).levels[row.rowId] != nil }
   }
