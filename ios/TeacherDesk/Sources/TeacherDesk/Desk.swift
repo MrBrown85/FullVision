@@ -115,6 +115,10 @@ public final class Desk {
   var isLeaving = false
   /// Saves the score still in its box, and waits for all that was asked before. The Gradebook's to say how.
   @ObservationIgnored var finish: @MainActor () async -> Void = {}
+  /// The app is quitting: only what saves is done now. What the pages read again would keep it waiting.
+  @ObservationIgnored var isQuitting = false
+  /// When something was last kept on this Mac.
+  @ObservationIgnored var lastKept = ContinuousClock.now
   /// The day the account just signed in to will be deleted: Restore or Continue Deletion has to be answered.
   var restoring: String?
   /// The sign-in screen: what is typed, and what it says.
@@ -316,6 +320,7 @@ public final class Desk {
   /// back last: on a busy Mac a read taken before the class had opened once came back after it, and closed it.
   /// Without `hasNews` only the saves have moved on, which is the sync dot's: the pages read once, when they have settled.
   private func changed(_ hasNews: Bool = true) async {
+    guard !isQuitting else { return }
     let read = reads.start()
     if hasNews { hasUntold = true }
     let now = try? await door.readFrame()
@@ -323,13 +328,18 @@ public final class Desk {
     if now?.isSameButSaves(as: frame) != true { hasUntold = true }
     frame = now
     take(now?.classId)
+    show(now)
+    if hasUntold { tellPages() } else { tellPagesLater() }
+  }
+
+  /// Only what differs, so that nothing on screen is drawn again for the same.
+  private func show(_ now: Door.Frame?) {
     if let choices = now?.classes, classes != choices { classes = choices }
     if let state = now?.saving, saving != state { saving = state }
     if let offline = now?.isOffline, isOffline != offline { isOffline = offline }
     if let tooOld = now?.isTooOld, isTooOld != tooOld { isTooOld = tooOld }
     if let locked = now?.isLocked, isLocked != locked { isLocked = locked }
     if teacherName != now?.teacherName { teacherName = now?.teacherName }
-    if hasUntold { tellPages() } else { tellPagesLater() }
   }
 
   private func tellPages() {
