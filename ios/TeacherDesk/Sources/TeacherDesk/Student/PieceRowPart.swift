@@ -48,10 +48,7 @@ struct PieceRowPart: View {
       }
       Spacer(minLength: 0)
       PieceScoreShown(score: piece.score)
-      Image(systemName: "chevron.right")
-        .imageScale(.small)
-        .foregroundStyle(Look.text3)
-        .rotationEffect(.degrees(isOpen ? 90 : 0))
+      RowArrow(isOpen: isOpen)
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space3)

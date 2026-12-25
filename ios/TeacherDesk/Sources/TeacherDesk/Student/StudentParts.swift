@@ -240,6 +240,37 @@ struct PartTitle: View {
   }
 }
 
+/// What turns as its row opens.
+struct RowArrow: View {
+  let isOpen: Bool
+  var sign = "›"
+  var size = Look.textMd
+
+  var body: some View {
+    Text(sign)
+      .font(.system(size: size))
+      .foregroundStyle(Look.text3)
+      .rotationEffect(.degrees(isOpen ? 90 : 0))
+      .animation(Look.easeOut(Look.durationMicro), value: isOpen)
+      .accessibilityHidden(true)
+  }
+}
+
+/// A name beside what is chosen under it. VoiceOver has it from the choice.
+struct QuietLabel: View {
+  let words: String
+
+  init(_ words: String) { self.words = words }
+
+  var body: some View {
+    Text(words)
+      .font(.system(size: Look.textSm, weight: .semibold))
+      .foregroundStyle(Look.text2)
+      .fixedSize()
+      .accessibilityHidden(true)
+  }
+}
+
 /// The line at the foot of a tab.
 struct PartFoot: View {
   let words: String

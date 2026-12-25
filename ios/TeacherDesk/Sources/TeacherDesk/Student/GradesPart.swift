@@ -14,7 +14,7 @@ struct GradesPart: View {
     let tab = shown.tab
     VStack(alignment: .leading, spacing: Look.space4) {
       HStack {
-        PartTitle(Labels.grades)
+        PartTitle(Labels.grades, size: Look.text2xl)
         Spacer()
         GoButton(Labels.openInGradebook, model.openGradebook).font(.system(size: Look.textSm))
       }
@@ -54,9 +54,9 @@ struct GradesPart: View {
 
   private func controls(_ tab: Rules.GradesTab) -> some View {
     @Bindable var choices = model.choices
-    return Wrapping(across: Look.space4, down: Look.space2) {
+    return Wrapping(across: Look.space4, down: Look.space2, fillsLast: choices.groupBy.hasAverage) {
       HStack(spacing: Look.space2) {
-        label(Labels.groupBy).accessibilityHidden(true)
+        QuietLabel(Labels.groupBy)
         Segments(Labels.groupBy, selection: $choices.groupBy) {
           Text(Labels.category).tag(Rules.GradesGrouping.category)
           Text(Labels.unit).tag(Rules.GradesGrouping.module)
@@ -68,9 +68,12 @@ struct GradesPart: View {
       }
       .fixedSize()
       ShowChips(chips: pieceChips { tab.counts[$0] }, chosen: choices.filter) { choices.filter = $0 }
-      // A month has no grade, and a rubric's table has none of the class's.
-      if choices.groupBy != .rubric, choices.groupBy != .date {
-        Toggle(Labels.showClassAverage, isOn: $choices.withClass).toggleStyle(.checkbox).frame(minHeight: 24)
+      if choices.groupBy.hasAverage {
+        Toggle(Labels.showClassAverage, isOn: $choices.withClass)
+          .toggleStyle(.checkbox)
+          .font(.system(size: Look.textSm))
+          .frame(minHeight: 24)
+          .frame(maxWidth: .infinity, alignment: .trailing)
       }
     }
   }
@@ -116,6 +119,11 @@ struct GradesPart: View {
   }
 }
 
+extension Rules.GradesGrouping {
+  /// A month has no grade, and a rubric's table has none of the class's.
+  fileprivate var hasAverage: Bool { self != .rubric && self != .date }
+}
+
 /// A part for each category, as wide as its weight.
 private struct GradeBar: View {
   let parts: [Rules.GradePart]
@@ -124,11 +132,21 @@ private struct GradeBar: View {
   var body: some View {
     WeightedRow(weights: parts.map(\.weight), gap: Look.space4) {
       ForEach(parts) { part in
-        VStack(alignment: .leading, spacing: 2) {
-          FilledTrack(fill: part.fill, level: part.level, height: 16).padding(.bottom, Look.space1)
-          Text("\(part.name) \(Text(part.text).bold())")
-            .font(.system(size: Look.textBase))
-            .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 0) {
+          FilledTrack(fill: part.fill, level: part.level, height: 16).padding(.bottom, 6)
+          // Its figure at the right of its bar, or under its name on a narrow one.
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: Look.space2) {
+              Text(part.name)
+              Spacer(minLength: 0)
+              Text(part.text).bold()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+              Text(part.name).fixedSize(horizontal: false, vertical: true)
+              Text(part.text).bold()
+            }
+          }
+          .font(.system(size: Look.textBase))
           Text(part.share).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
             .fixedSize(horizontal: false, vertical: true)
         }

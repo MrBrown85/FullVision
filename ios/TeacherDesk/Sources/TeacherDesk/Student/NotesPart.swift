@@ -25,7 +25,7 @@ struct NotesPart: View {
   var body: some View {
     let tab = read.shown
     VStack(alignment: .leading, spacing: Look.space4) {
-      PartTitle(Labels.observations)
+      PartTitle(Labels.observations, size: Look.text2xl)
       // What its shorthand offers lies over what is under it.
       VStack {
         if let note = visit.note {

@@ -105,7 +105,6 @@ private struct StudentOver: ViewModifier {
             }
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
       .modifier(GradesOver(model: model, isOverPages: false))
       .sheet(item: $model.editing) { edited in
         EditStudentSheet(edited: edited, classId: model.classId).onDisappear { model.edited(edited) }
@@ -168,10 +167,7 @@ private struct StudentBar: View {
           if shown.figures.hasStudentPage { Button(Labels.viewAsStudent, action: model.preview) }
           Button(Labels.editStudent, action: model.edit)
         }
-        .buttonStyle(.bare)
-        .font(.system(size: Look.textSm, weight: .semibold))
-        .foregroundStyle(Look.link)
-        .frame(minHeight: 26)
+        .buttonStyle(.outline)
       }
     }
     .font(.system(size: Look.textBase))
@@ -179,7 +175,7 @@ private struct StudentBar: View {
     .padding(.horizontal, Look.space3)
     .padding(.vertical, 10)
     .background(Look.surface)
-    .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
+    .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 1) }
   }
 
   /// At the end of the class it isn't `disabled`, which would drop the keyboard's place: it looks it, and VoiceOver
