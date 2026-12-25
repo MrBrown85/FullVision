@@ -74,6 +74,8 @@ struct BulkRow: View {
         }
         .accessibilityHidden(false)
         .accessibilityLabel("Move \(name) (Up or Down arrow)")
+    } else {
+      Color.clear  // Its room stays, so the row keeps under its headings.
     }
   }
 
