@@ -1,8 +1,8 @@
 import FullVisionKit
 import SwiftUI
 
-/// One assessment on the list: its name, its category and what waits on it. A tap grades it; a quiz says where it is
-/// graded. A swipe has Add Work and More; pressed and held, it opens all it can do.
+/// One assessment on the list: its name, what it is, when it is due and how its grading stands. A tap grades it; a quiz
+/// says where it is graded. A swipe has Add Work and More; pressed and held, it opens all it can do.
 struct PieceRow: View {
   let row: GradeList.Row
   /// On To Grade, where the number alone says it.
@@ -69,35 +69,16 @@ struct PieceRow: View {
     }
   }
 
-  /// The title, then its category's tag with the row's one count at the far edge, so the counts line up down the list.
-  /// Where the two don't fit side by side, as in the largest text, the count goes under the tag.
+  /// The title, what it is, then when it is due and how its grading stands: the Mac's Assignments card, on a phone.
   private var words: some View {
-    VStack(alignment: .leading, spacing: 5) {
+    VStack(alignment: .leading, spacing: 8) {
       Text(row.title).font(.headline).foregroundStyle(Color.ink)
-      if row.tag != nil || (!toGrade && !said.isEmpty) {
-        ViewThatFits(in: .horizontal) {
-          HStack(alignment: .firstTextBaseline, spacing: 8) {
-            tag.lineLimit(1).fixedSize()
-            Spacer(minLength: 0)
-            if !toGrade { count.lineLimit(1).fixedSize() }
-          }
-          VStack(alignment: .leading, spacing: 5) {
-            tag
-            if !toGrade { count }
-          }
-        }
+      if !row.chips.isEmpty {
+        Flow(spacing: 6) { ForEach(row.chips, id: \.self) { WorkChip(chip: $0) } }
       }
+      WorkStanding(row: row, toGrade: toGrade)
     }
-  }
-
-  @ViewBuilder private var tag: some View {
-    if let tag = row.tag {
-      Text(tag.name)
-        .font(.caption.weight(.semibold))
-        .foregroundStyle(tag.text.map { Color(hex: $0) } ?? Color.ink2)
-        .padding(.horizontal, 7).padding(.vertical, 3)
-        .background(tag.fill.map { Color(hex: $0) } ?? Color.page, in: .rect(cornerRadius: 5))
-    }
+    .padding(.vertical, 4)
   }
 
   /// How many wait, in a box of its own, so a pile of 18 is told from one of 1 without reading.
@@ -109,21 +90,7 @@ struct PieceRow: View {
       .padding(.horizontal, 8).padding(.vertical, 5)
       .frame(minWidth: 40)
       .background(Color.said, in: .rect(cornerRadius: 9))
-      .accessibilityLabel(said)
-  }
-
-  private var count: some View {
-    Text(said)
-      .font(.footnote.weight(row.waiting > 0 ? .semibold : .regular))
-      .foregroundStyle(row.waiting > 0 ? Color.action : Color.ink2)
-      .contentTransition(.numericText())
-  }
-
-  /// One thing only: what waits to grade, else who is not in (always in ⋯ too), else how the grading stands.
-  private var said: String {
-    if row.waiting > 0 { return "\(row.waiting) to Grade" }
-    if row.notIn > 0 { return "\(row.notIn) Not In" }
-    return row.graded.isEmpty ? row.competencies : row.graded
+      .accessibilityLabel(row.toGrade)
   }
 
   private func runNext() {

@@ -48,7 +48,7 @@ final class ObserveUITests: XCTestCase {
     tap(app.navigationBars["Sweep"].buttons.firstMatch)
 
     app.swipeUp()
-    tap(box())
+    openTheBox()
     tap(app.buttons["Choose Students"])
     tap(app.buttons["Done"])
   }
@@ -67,8 +67,8 @@ final class ObserveUITests: XCTestCase {
 
   @MainActor
   private func addWithAStarterAndATag() throws {
-    // Written in the composer at the foot of the feed, which opens into a card once the box has the cursor.
-    tap(box())
+    // The box by the tabs opens the card, with the keyboard on its words.
+    openTheBox()
     tap(app.buttons["Choose Students"])
     tap(app.buttons["Cece Adeyemi"].firstMatch)
     tap(app.buttons["Done"])
@@ -119,6 +119,13 @@ final class ObserveUITests: XCTestCase {
     XCTAssertTrue(app.alerts["Delete Hannah Berg’s Observation?"].waitForExistence(timeout: 10))
     tap(app.alerts.buttons["Delete"])
     XCTAssertTrue(app.buttons["Undo"].waitForExistence(timeout: 30))
+  }
+
+  @MainActor
+  private func openTheBox() {
+    tap(app.buttons["What did you notice?"])
+    XCTAssertTrue(box().waitForExistence(timeout: 10))
+    XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
   }
 
   /// The composer's words box: a text field, or a text view once it has grown.

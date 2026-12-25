@@ -154,7 +154,24 @@ jobs:
           for result in ios/build/Logs/Test/*.xcresult; do
             xcrun xcresulttool get test-results summary --path "$result" --compact |
               jq -r '.testFailures[]? | "\(.testIdentifierString): \(.failureText)"'
+            # Which line it was, for an assertion that says nothing of itself.
+            xcrun xcresulttool get test-results tests --path "$result" --compact |
+              jq -r '.. | objects | select(.nodeType? == "Failure Message") | .name'
+            xcrun xcresulttool export attachments --path "$result" --output-path ios/build/failed || true
           done
+          node scripts/ios-crashes.mjs
+
+      # The screen as each failed. The tests run in Demo Mode, so no student is in them.
+      - &screens
+        name: Keep the failed tests' screens
+        if: failure()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: failed-${{ github.job }}-${{ strategy.job-index }}
+          path: ios/build/failed
+          retention-days: 5
+          overwrite: true
 
       # To keep the shares even, and to see which test ran twice.
       - &times
@@ -183,6 +200,7 @@ jobs:
           -only-testing:TeacherAppTests -only-testing:TeacherAppUITests/FrameUITests
 
       - *failures
+      - *screens
       - *times
 
   # After a merge and every night: every screen test. The first two shares name theirs, by how long they take; the last
@@ -214,6 +232,7 @@ jobs:
         run: bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" teachers ${{ matrix.tests }}
 
       - *failures
+      - *screens
       - *times
 
   iphone-app:

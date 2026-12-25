@@ -3,7 +3,7 @@ import SwiftUI
 
 /// One bulletin as the shared bubble, the teacher's own, with who has seen it and the menu under it
 /// (teacher-mobile/bulletins-bubbles.ts).
-struct BulletinRow: View {
+struct BulletinRow: View, Equatable {
   enum Action {
     case seen(BulletinItem)
     case edit(BulletinItem)
@@ -15,6 +15,12 @@ struct BulletinRow: View {
   let item: BulletinItem
   let note: String?
   let act: (Action) -> Void
+
+  /// The feed is drawn again at every read, with nothing new in most of them. A row drawn again while its menu is open
+  /// draws the menu again too, and a tap on it then is lost.
+  nonisolated static func == (old: BulletinRow, new: BulletinRow) -> Bool {
+    old.model === new.model && old.item == new.item && old.note == new.note
+  }
 
   var body: some View {
     // The teacher's own, so blue on the right as in Messages; who has seen it sits under it, where Messages says Read.

@@ -18,6 +18,7 @@ struct GradeView: View {
       if let list { content(list) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
     }
     .background(Color.page)
+    .toolbar { filter }
     .task(id: [teacher.version, mode?.hashValue ?? 0, opened == nil ? 0 : 1]) { if opened == nil { await read() } }
     .task(id: teacher.classID) {
       let _: Bool? = await teacher.grade("loadQuizzes")
@@ -76,38 +77,29 @@ struct GradeView: View {
     .safeAreaBar(edge: .top) { bar(list) }
   }
 
-  /// The lists that have something in them, and the filter where it works. With one list and no filter, nothing.
+  /// The lists that have something in them. With one list, nothing.
   @ViewBuilder private func bar(_ list: GradeList) -> some View {
-    let filters = list.any && ["all", "recent"].contains(list.mode)
-    if list.segments.count > 1 || filters {
-      HStack(spacing: 10) {
-        if list.segments.count > 1 {
-          Switcher(
-            name: "Assessments", chosen: Binding(get: { list.mode }, set: { mode = $0 }),
-            choices: list.segments.map { ($0.title, $0.value) }, floats: true)
-        } else {
-          Spacer()
-        }
-        if filters { filter(list.filters) }
-      }
+    if list.segments.count > 1 {
+      Switcher(
+        name: "Assessments", chosen: Binding(get: { list.mode }, set: { mode = $0 }),
+        choices: list.segments.map { ($0.title, $0.value) }, floats: true
+      )
       .padding(.horizontal, 16).padding(.vertical, 4)
     }
   }
 
-  private func filter(_ on: Int) -> some View {
-    Button {
-      filtering = true
-    } label: {
-      Image(systemName: "line.3.horizontal.decrease").font(.body.weight(.semibold))
-        .frame(width: 46, height: 46)
-        .foregroundStyle(on > 0 ? .white : Color.ink)
-        .contentShape(.rect)
+  /// Beside the sync dot, on the lists it works on, so it takes no line of its own (Colin, Dec 25).
+  @ToolbarContentBuilder private var filter: some ToolbarContent {
+    if let list, list.any, ["all", "recent"].contains(list.mode) {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button {
+          filtering = true
+        } label: {
+          Label("Filter", systemImage: "line.3.horizontal.decrease" + (list.filters > 0 ? ".circle.fill" : ""))
+        }
+        .accessibilityLabel(list.filters > 0 ? "Filter, \(list.filters) On" : "Filter")
+      }
     }
-    .buttonStyle(.plain)
-    .glassEffect(
-      on > 0 ? .regular.tint(Color.action).interactive() : .regular.interactive(), in: .rect(cornerRadius: 10)
-    )
-    .accessibilityLabel(on > 0 ? "Filter, \(on) On" : "Filter")
   }
 
   private func returns(_ list: GradeList) -> some View {

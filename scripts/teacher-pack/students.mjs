@@ -193,7 +193,17 @@ const titleCase = text =>
   );
 const obDay = ob => ob.date || (ob.created || '').slice(0, 10);
 
+/* How old the class's answers may be before a Profile opened again asks for newer ones, as the Mac's does. */
+const FRESH = 15_000;
+
+/* What the student has said. The class's answers are asked for here, as the phone page's Profile does, and the screens
+   read again when they arrive. With no internet nothing is asked: a failed read would empty the answers already here. */
 const voiceOf = (cid, sid) => {
+  const again = () => g.FullVisionHost && g.FullVisionHost.changed('', '');
+  if (g.navigator.onLine !== false) {
+    if (StudentVoice.loaded(cid)) StudentVoice.refreshIfStale(cid, FRESH, again);
+    else StudentVoice.load(cid, again).catch(() => {});
+  }
   const loaded = StudentVoice.loaded(cid);
   const entries = loaded ? StudentVoice.entries(cid, sid) : [];
   return { entries, voice: loaded ? StudentVoice.profile(entries) : null, loaded };
