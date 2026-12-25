@@ -26,18 +26,20 @@ final class MenuPanel: NSPanel {
 
   /// Under what opened it, 4 below, or above it where there is no room. Beside the line that opened it, if it is inside
   /// another menu.
-  func place(at box: NSRect, beside: Bool, on screen: NSScreen?) {
+  func place(at box: NSRect, beside: Bool, on screen: NSScreen?, over page: NSRect) {
     let (edge, gap) = (Self.edge, Look.space1)
     let room = screen?.visibleFrame ?? .infinite
+    // Not past the page's right edge, as in a browser, unless the page is hardly wider than the menu.
+    let right = page.maxX > box.minX ? min(room.maxX, page.maxX) : room.maxX
     let own = NSSize(width: size.width - 2 * edge, height: size.height - 2 * edge)
     var left = beside ? box.maxX + gap : box.minX
     var top = beside ? box.maxY + gap : box.minY - gap
     var height = own.height
     if beside {
-      if left + own.width > room.maxX { left = box.minX - gap - own.width }
+      if left + own.width > right { left = box.minX - gap - own.width }
       if top - height < room.minY { top = min(room.maxY, room.minY + height) }
     } else {
-      if left + own.width > room.maxX { left = box.maxX - own.width }
+      if left + own.width > right { left = box.maxX - own.width }
       let (below, above) = (top - room.minY, room.maxY - box.maxY - gap)
       if height > below, above > below {
         height = min(height, above)

@@ -75,7 +75,8 @@ final class MenuBoard {
     if litFirst { lit = (lines.first { $0.isOn && $0.canPress } ?? lines.first(where: \.canPress))?.id }
     let panel = MenuPanel(self, look: parent.effectiveAppearance)
     self.panel = panel
-    panel.place(at: under, beside: from != nil, on: parent.screen ?? .main)
+    let page = from == nil ? parent.frame : parent.parent?.frame ?? parent.frame
+    panel.place(at: under, beside: from != nil, on: parent.screen ?? .main, over: page)
     parent.addChildWindow(panel, ordered: .above)
     if from == nil { listen(parent) }
   }

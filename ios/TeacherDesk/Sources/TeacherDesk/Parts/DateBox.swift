@@ -30,7 +30,7 @@ extension DatePickerStyle where Self == DateBox {
 }
 
 /// Takes the border off the system's date field it is behind.
-private struct Unbordered: NSViewRepresentable {
+struct Unbordered: NSViewRepresentable {
   func makeNSView(context: Context) -> Behind { Behind() }
   func updateNSView(_ view: Behind, context: Context) { view.find() }
 
@@ -40,6 +40,13 @@ private struct Unbordered: NSViewRepresentable {
       find()
       // The field may come into the window after this.
       DispatchQueue.main.async { [weak self] in self?.find() }
+    }
+
+    /// SwiftUI has given the field its own figures again, and with them another size.
+    override func setFrameSize(_ size: NSSize) {
+      let was = frame.size
+      super.setFrameSize(size)
+      if size != was { DispatchQueue.main.async { [weak self] in self?.find() } }
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -52,7 +59,12 @@ private struct Unbordered: NSViewRepresentable {
         if let field = field(in: one, at: here) {
           (field.isBordered, field.isBezeled, field.drawsBackground) = (false, false, false)
           field.presentsCalendarOverlay = true
-          let size = field.controlSize == .regular || field.controlSize == .large ? Look.textBase : Look.textSm
+          let size =
+            switch field.controlSize {
+            case .large: Look.textMd
+            case .regular: Look.textBase
+            default: Look.textSm
+            }
           let figures = Typeface.figures(size)
           if field.font != figures {
             field.font = figures

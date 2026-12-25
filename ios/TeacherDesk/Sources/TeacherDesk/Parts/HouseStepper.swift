@@ -10,9 +10,12 @@ struct HouseStepper<Middle: View>: View {
   @ViewBuilder let middle: Middle
 
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.controlSize) private var size
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
+    // `.controlSize(.large)` is a form's: 40 high, as its other boxes.
+    let isLarge = size == .large
+    let shape = RoundedRectangle(cornerRadius: isLarge ? 10 : Look.radiusSm)
     HStack(spacing: 0) {
       StepPress(sign: "minus", does: less).disabled(isLeast)
         .accessibilityRepresentation {
@@ -23,7 +26,7 @@ struct HouseStepper<Middle: View>: View {
         middle
           .textFieldStyle(.plain)
           .multilineTextAlignment(.center)
-          .font(.system(size: Look.textBase))
+          .font(.system(size: isLarge ? Look.textMd : Look.textBase))
           .foregroundStyle(Look.text)
           .padding(.horizontal, Look.space1)
           .frame(maxHeight: .infinity)
@@ -32,7 +35,7 @@ struct HouseStepper<Middle: View>: View {
       Look.border.frame(width: 1)
       StepPress(sign: "plus", does: more).accessibilityHidden(true)
     }
-    .frame(height: Look.controlH)
+    .frame(height: isLarge ? 40 : Look.controlH)
     .clipShape(shape)
     .overlay { shape.strokeBorder(Look.border).allowsHitTesting(false) }
     .fixedSize(horizontal: true, vertical: true)
@@ -59,13 +62,14 @@ private struct StepPress: View {
   let does: () -> Void
   @State private var isOver = false
   @Environment(\.isEnabled) private var isEnabled
+  @Environment(\.controlSize) private var size
 
   var body: some View {
     Button(action: does) {
       Image(systemName: sign)
         .font(.system(size: 11, weight: .medium))
         .foregroundStyle(isEnabled ? Look.text : Look.text3)
-        .frame(width: 32)
+        .frame(width: size == .large ? 36 : 32)
         .frame(maxHeight: .infinity)
         .background(isOver && isEnabled ? Look.surface2 : Look.bg)
         .contentShape(.rect)
