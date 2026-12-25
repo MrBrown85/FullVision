@@ -89,18 +89,23 @@ export const PAGES = [
     builder: 'claude/mac-look-assignments',
     states: [
       { id: 'new-assessment--empty', name: 'Empty', mac: 'form-new-light', go: form() },
-      { id: 'new-assessment--details', name: 'Title, Description and Category Filled', mac: '', go: form(details) },
+      {
+        id: 'new-assessment--details',
+        name: 'Title, Description and Category Filled',
+        mac: 'form-filled-light',
+        go: form(details),
+      },
       { id: 'new-assessment--rubric', name: 'A Rubric Chosen', mac: '', go: form(details, rubric, toCard('Scoring')) },
       {
         id: 'new-assessment--points',
         name: 'Points',
-        mac: '',
+        mac: 'form-points-light',
         go: form(details, scoredBy('Points'), toCard('Scoring')),
       },
       {
         id: 'new-assessment--competencies',
         name: 'Choose Competencies Open',
-        mac: '',
+        mac: 'form-competencies-light',
         go: form(details, page => button(page, '+ Choose Competencies').click()),
       },
       { id: 'new-assessment--handout', name: 'A Handout Added', mac: '', go: form(details, handout) },

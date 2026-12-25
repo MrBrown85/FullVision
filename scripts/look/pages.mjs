@@ -1,4 +1,4 @@
-// The index of every board, and the named-values table: plain pages that open from the disk.
+// The builders' index of every board, and the named-values table: plain pages that open from the disk.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { escaped } from './board.mjs';
@@ -28,15 +28,17 @@ const table = (heads, rows) =>
   `<table><tr>${heads.map(each => `<th>${each}</th>`).join('')}</tr>${rows
     .map(row => `<tr>${row.map(each => `<td>${chip(each)}</td>`).join('')}</tr>`)
     .join('\n')}</table>`;
-const page = (title, body) =>
+export const page = (title, body) =>
   `<!doctype html><html lang="en"><meta charset="utf-8"><title>${title}</title><style>${STYLE}</style>${body}</html>\n`;
 
 function differences({ rows, isPart }) {
   return rows
-    .map(({ name, hasWeb, hasMac, table: found }) => {
-      const head = isPart ? `<b>${escaped(name)}.</b> ` : '';
-      if (!hasMac) return isPart ? '' : '<p>No Mac picture yet.</p>';
-      if (!found) return `<p>${head}${hasWeb ? 'The Mac’s picture came with no measurements.' : 'No web picture.'}</p>`;
+    .map(({ name, web, before, after, table: found }) => {
+      const last = after ?? before;
+      const from = last ? `<code>web ${web.slice(0, 9)}, ${last.branch} ${last.commit.slice(0, 9)}</code> ` : '';
+      const head = `${isPart ? `<b>${escaped(name)}.</b> ` : ''}${from}`;
+      if (!last) return isPart ? '' : '<p>No Mac picture yet.</p>';
+      if (!found) return `<p>${head}${web ? 'The Mac’s picture came with no measurements.' : 'No web picture.'}</p>`;
       if (!found.length) return `<p>${head}Nothing differs by number.</p>`;
       const list = found.map(({ what, web, mac }) => [what, web, mac]);
       const heads = ['What', 'Web', 'Mac'];
@@ -49,7 +51,7 @@ function differences({ rows, isPart }) {
     .join('');
 }
 
-export function writeIndex() {
+export function writeBoards() {
   const folder = join(OUT, 'boards');
   const facts = namesIn(folder, '.json').map(each => readJson(join(folder, each)));
   const groups = [...PAGES.map(({ page: name }) => name), 'Shared Parts'];
@@ -68,10 +70,10 @@ export function writeIndex() {
   });
   const links = groups.map(name => `<a href="#${link(name)}">${name}</a>`).join('');
   writeFileSync(
-    join(OUT, 'index.html'),
+    join(OUT, 'builders.html'),
     page(
-      'The Web App and the Mac App, Side by Side',
-      `<h1>The Web App and the Mac App, Side by Side</h1><pre>${escaped(HOW)}</pre>
+      'Every Board, for the Builders',
+      `<h1>Every Board, for the Builders</h1><pre>${escaped(HOW)}</pre>
 <p><a href="values.html"><b>Named values: colours, sizes, shadows and motion</b></a></p><nav>${links}</nav>
 <p>To judge by, not a test. It can’t see motion, what a page does under the pointer, or how it feels. Text never matches
 dot for dot: the web’s is Inter and the Mac’s is San Francisco.</p>
@@ -96,7 +98,7 @@ export function writeValues(web, mac) {
   const faults = motion.filter(each => each.faults.length);
   const alone = hand.filter(each => each.is === 'the Mac’s alone');
   const body = `<h1>Named Values</h1><p>Web ${web.slice(0, 9)}, Mac ${mac.slice(0, 9)}. Light, on a Retina screen.
-<a href="index.html">The boards</a></p>
+<a href="builders.html">The boards</a></p>
 <h2>The Same Thing in Both Apps: ${differ.length} of ${same.length} Differ</h2>${table(heads, differ.map(row))}
 <details><summary>${same.length - differ.length} are the same</summary>${table(heads, same.filter(each => each.isSame).map(row))}</details>
 <h2>How Much Moves or Answers the Pointer</h2>

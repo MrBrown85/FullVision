@@ -46,37 +46,80 @@ function beside(part, all) {
 export function compare(web, mac, webPicture, macPicture) {
   const [here, there] = [named(web.parts), named(mac.parts)];
   const found = [];
-  const say = (what, one, other, by) => found.push({ what, web: String(one), mac: String(other), by });
+  // `plain` is the same for someone who doesn't read code.
+  const say = (kind, what, one, other, by, plain = '') =>
+    found.push({ kind, what, web: String(one), mac: String(other), by, plain });
   const scales = [webPicture.width / web.width, macPicture.width / mac.width];
   for (const [at, part] of here) {
     const other = there.get(at);
     const what = `${part.name} (${part.role})`;
     if (!other) {
-      if (!part.isFrame && part.isSeen && part.role !== 'heading') say(what, 'there', 'not there by this name', 40);
+      if (!part.isFrame && part.isSeen && part.role !== 'heading')
+        say('missing', what, 'there', 'not there by this name', 40);
       continue;
     }
     if (Math.abs(part.h - other.h) > MOST.height && part.role !== 'heading')
-      say(`${what}, height`, `${part.h}px`, `${other.h}px`, Math.abs(part.h - other.h));
+      say(
+        'height',
+        `${what}, height`,
+        `${part.h}px`,
+        `${other.h}px`,
+        Math.abs(part.h - other.h),
+        `“${part.name}” is ${part.h} high in the React app and ${other.h} on the Mac.`,
+      );
     if (Math.abs(part.w - other.w) > MOST.width && part.role !== 'heading')
-      say(`${what}, width`, `${part.w}px`, `${other.w}px`, Math.abs(part.w - other.w) / 4);
+      say(
+        'width',
+        `${what}, width`,
+        `${part.w}px`,
+        `${other.w}px`,
+        Math.abs(part.w - other.w) / 4,
+        `“${part.name}” is ${part.w} wide in the React app and ${other.w} on the Mac.`,
+      );
     if (other.size && Math.abs(part.size - other.size) >= 1)
-      say(`${what}, size of its words`, `${part.size}px`, `${other.size}px`, Math.abs(part.size - other.size) * 8);
+      say(
+        'size',
+        `${what}, size of its words`,
+        `${part.size}px`,
+        `${other.size}px`,
+        Math.abs(part.size - other.size) * 8,
+      );
     if (other.weight && part.weight !== other.weight)
-      say(`${what}, weight of its words`, part.weight, other.weight, Math.abs(part.weight - other.weight) / 10);
+      say(
+        'weight',
+        `${what}, weight of its words`,
+        part.weight,
+        other.weight,
+        Math.abs(part.weight - other.weight) / 10,
+      );
     if (part.isSeen && KIN[part.role] !== 'words') {
       const fills = [fillIn(webPicture, part, scales[0]), fillIn(macPicture, other, scales[1])];
       if (fills[0] && fills[1] && far(...fills) > MOST.colour)
-        say(`${what}, its fill`, hex(fills[0]), hex(fills[1]), Math.min(40, far(...fills) / 2));
+        say(
+          'colour',
+          `${what}, its fill`,
+          hex(fills[0]),
+          hex(fills[1]),
+          Math.min(40, far(...fills) / 2),
+          `“${part.name}” is ${hex(fills[0])} in the React app and ${hex(fills[1])} on the Mac.`,
+        );
     }
     const [next, nextThere] = [beside(part, here), beside(other, there)];
     if (next && nextThere && next[0] === nextThere[0]) {
       const gaps = [next[1].x - part.x - part.w, nextThere[1].x - other.x - other.w].map(n => Math.round(n * 10) / 10);
       if (Math.abs(gaps[0] - gaps[1]) > MOST.gap && gaps[0] < 60)
-        say(`${part.name} to ${next[1].name}, the gap`, `${gaps[0]}px`, `${gaps[1]}px`, Math.abs(gaps[0] - gaps[1]));
+        say(
+          'gap',
+          `${part.name} to ${next[1].name}, the gap`,
+          `${gaps[0]}px`,
+          `${gaps[1]}px`,
+          Math.abs(gaps[0] - gaps[1]),
+          `The space between “${part.name}” and “${next[1].name}” is ${gaps[0]} in the React app and ${gaps[1]} on the Mac.`,
+        );
     }
   }
   for (const [at, other] of there)
     if (!here.has(at) && KIN[other.role] !== 'words')
-      say(`${other.name} (${other.role})`, 'not there by this name', 'there', 40);
+      say('extra', `${other.name} (${other.role})`, 'not there by this name', 'there', 40);
   return found.sort((a, b) => b.by - a.by);
 }
