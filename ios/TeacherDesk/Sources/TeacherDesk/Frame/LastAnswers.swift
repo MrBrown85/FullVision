@@ -4,7 +4,7 @@ import TeacherKit
 /// One class for each kind of answer, and nothing once the engine is another: a teacher who signs in after another, or a
 /// Demo Mode started again, starts with none.
 @MainActor
-final class PagesKept {
+final class LastAnswers {
   private var answers: [ObjectIdentifier: (classId: Door.ClassId, answer: Any)] = [:]
 
   func last<Answer>(_ kind: Answer.Type, in classId: Door.ClassId) -> Answer? {

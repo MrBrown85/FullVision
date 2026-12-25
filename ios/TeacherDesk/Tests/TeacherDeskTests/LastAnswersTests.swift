@@ -8,7 +8,7 @@ import Testing
 /// What a page last showed is on its next visit's screen before that visit's own answer: never another class's, another
 /// teacher's, or a private note's words.
 @MainActor @Suite(.inTime)
-struct PagesKeptTests {
+struct LastAnswersTests {
   private let mac: OneMac
 
   init() throws { mac = try OneMac() }

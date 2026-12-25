@@ -75,8 +75,8 @@ public final class Desk {
   var isAskingReset = false
   /// How the Student page's tabs are, for every student.
   let studentChoices = StudentChoices()
-  /// What other pages last showed (Frame/PagesKept.swift).
-  let pages = PagesKept()
+  /// What other pages last showed (Frame/LastAnswers.swift).
+  let pages = LastAnswers()
   /// What Print Reports keeps while another page or class is open.
   let reportsKept = ReportsKept()
   /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
