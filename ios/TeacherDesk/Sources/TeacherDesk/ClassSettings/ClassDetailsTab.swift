@@ -25,7 +25,13 @@ struct ClassDetailsTab: View {
     .scrollDisabled(true)
     .frame(maxWidth: 760)
     .disabled(!model.mayChange)
-    .onChange(of: focus) { left, _ in if let left { model.boxes.leave(left) } }
+    // Every box but the one typed in: a quick move through two tells only of the last.
+    .onChange(of: focus) {
+      for box in [Door.TypedDetail.name, .grade, .block, .description, .lateWork] where box != focus {
+        model.boxes.leave(box)
+      }
+    }
+    .onDisappear { Task { await model.boxes.finish() } }
     .modifier(AsksAboutGrades(model: model))
     .onChange(of: model.boxes.refused) { if let box = model.boxes.refused { focus = box } }
   }
