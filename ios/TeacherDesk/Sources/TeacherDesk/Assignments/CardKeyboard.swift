@@ -27,7 +27,8 @@ final class CardKeyboard {
   private var early: [NSEvent] = []
   private var (isSending, isTaken) = (false, false)
   private var clicks: Any?
-  fileprivate var drawn: Set<CardFocus> = []
+  /// How many times each is drawn: a row that changes its shape is there twice for a moment.
+  private var drawn: [CardFocus: Int] = [:]
 
   init(card: String) { self.card = card }
 
@@ -42,7 +43,7 @@ final class CardKeyboard {
         MainActor.assumeIsolated { self?.stay() }
         return event
       }
-    if drawn.contains(place) { at.wrappedValue = place } else { model.follow(.student(card, student)) }
+    if drawn[place, default: 0] > 0 { at.wrappedValue = place } else { model.follow(.student(card, student)) }
   }
 
   /// It is there. The page keeps it whole in view, unless the pointer pressed it: that must not move under it.
@@ -72,6 +73,10 @@ final class CardKeyboard {
       }
       try? await Task.sleep(for: .milliseconds(isTaken ? 1 : 10))
     }
+  }
+
+  fileprivate func isDrawn(_ place: CardFocus, _ isDrawn: Bool = true) {
+    drawn[place, default: 0] += isDrawn ? 1 : -1
   }
 
   fileprivate func isWanted(at place: CardFocus) -> Bool { goal == place && !isSaidThere }
@@ -129,9 +134,14 @@ struct TakesKeyboard: ViewModifier {
       // With a little of what is next, so that is drawn before it is gone to.
       .background { Color.clear.padding(-Look.space6).id(CardScroll.place(keys.card, place)) }
       .onAppear {
-        keys.drawn.insert(place)
+        keys.isDrawn(place)
         if keys.isWanted(at: place) { at.wrappedValue = place }
       }
-      .onDisappear { keys.drawn.remove(place) }
+      .onDisappear { keys.isDrawn(place, false) }
+      // The server has named the work, and its boxes go by that now.
+      .onChange(of: place) { was, now in
+        keys.isDrawn(was, false)
+        keys.isDrawn(now)
+      }
   }
 }
