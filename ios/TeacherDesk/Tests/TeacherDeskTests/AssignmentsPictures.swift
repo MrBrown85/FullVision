@@ -53,8 +53,14 @@ extension GradebookPictures {
     for view in [Door.AssignView.bulk, .calendar, .assess] {
       try await desk.door.setAssignView(view)
       let start = ContinuousClock.now
-      try await Task.sleep(for: .seconds(1))
-      try await until { page.spoken.window.contentView?.all(NSProgressIndicator.self).isEmpty == true }
+      // What only that view has.
+      try await until {
+        switch view {
+        case .bulk: page.spoken.places.keys.contains { $0.hasPrefix("Select ") && $0 != "Select All" }
+        case .calendar: page.spoken.words.contains("Wednesday")
+        default: try await page.workList().folders.contains { !$0.cards.isEmpty }
+        }
+      }
       print("\(view.rawValue)-\(day) shown within \(ContinuousClock.now - start)")
       try await Task.sleep(for: .seconds(1))
       try take(page.spoken.window, "assignments-\(view.rawValue)-\(day)")

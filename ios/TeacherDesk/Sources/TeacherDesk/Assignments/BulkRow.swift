@@ -150,7 +150,7 @@ struct BulkRow: View {
           return true
         }
         .multilineTextAlignment(.center)
-        .frame(width: 34)
+        .frame(minWidth: 18, maxWidth: 34)
         step("+", Labels.raiseFactor, by: 1)
       }
       .modifier(QuietEdge(isIn: false))
