@@ -12,6 +12,29 @@
   animation: drop var(--motion-fast) var(--motion-ease);
 }
 
+/* A comment's box, pressed open in its row, grows down. */
+.opened {
+  animation: grow var(--duration-fast) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opened {
+    animation-name: appear;
+  }
+}
+
+@keyframes grow {
+  from {
+    max-height: 0;
+    overflow: clip;
+  }
+
+  to {
+    max-height: 240px;
+    overflow: clip;
+  }
+}
+
 @keyframes appear {
   from {
     opacity: 0;
