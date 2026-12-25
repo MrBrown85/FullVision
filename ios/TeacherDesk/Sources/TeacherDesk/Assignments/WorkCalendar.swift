@@ -41,7 +41,7 @@ struct WorkCalendar: View {
       model.focus = nil
     }
     .onExitCommand { model.letGo() }
-    .onCommand(Selector(("undo:")), perform: model.made.isEmpty ? nil : { model.undo() })
+    .modifier(TakesUndo(last: model.made.last?.change, undo: model.made.isEmpty ? nil : { model.undo() }))
   }
 }
 
