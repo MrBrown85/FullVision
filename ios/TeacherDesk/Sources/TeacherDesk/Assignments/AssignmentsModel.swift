@@ -82,6 +82,9 @@ final class AssignmentsModel {
   @ObservationIgnored private var waiting: [Change] = []
   /// What the teacher has asked of the page on this visit.
   @ObservationIgnored private(set) var ask: Rules.WorkAsked?
+  /// What every visit starts on, unless a link led here.
+  @ObservationIgnored private var first: Rules.WorkAsked?
+  @ObservationIgnored private var isLinked = false
   @ObservationIgnored private var last: Task<Void, any Error>?
   @ObservationIgnored private var turn: Task<Void, Never>?
   @ObservationIgnored private var forgetting: Task<Void, Never>?
@@ -103,6 +106,8 @@ final class AssignmentsModel {
       wall = WorkWall(desk, classId, id, isAfterAddWork: opened == .afterAddWork)
     }
     toPrint = link?.print
+    isLinked = link != nil
+    if !isLinked { page = desk.pages.last(Rules.WorkPage.self, in: classId) }
   }
 
   var shown: Rules.WorkList? { page?.list }
@@ -134,8 +139,10 @@ final class AssignmentsModel {
         var next = ask ?? Rules.WorkAsked.nothing
         while !waiting.isEmpty { next = try await waiting.removeFirst()(rules, next) }
         let now = try await rules.readWorkPage(classId, asked: next)
+        if ask == nil, !isLinked { first = now.asked }
         ask = now.asked
         if page != now { page = now }
+        if now.asked == first { desk.pages.keep(now, in: classId) }
       } while !waiting.isEmpty
       if let id = toPrint, let card = cards.first(where: { $0.id == id }) {
         toPrint = nil

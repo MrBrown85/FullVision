@@ -15,7 +15,7 @@ public final class Desk {
   private(set) var classes: [Door.ClassChoice] = []
   private(set) var saving: Door.Saving?
   /// The saves that failed before they were queued, by name, until the same goes through or the dot is pressed.
-  private var lost: Set<String> = []
+  var lost: Set<String> = []
   /// There is no internet.
   private(set) var isOffline = false
   /// The server takes nothing more from this copy of the app: changes wait on this Mac for a newer one.
@@ -75,6 +75,8 @@ public final class Desk {
   var isAskingReset = false
   /// How the Student page's tabs are, for every student.
   let studentChoices = StudentChoices()
+  /// What other pages last showed (Frame/PagesKept.swift).
+  let pages = PagesKept()
   /// What Print Reports keeps while another page or class is open.
   let reportsKept = ReportsKept()
   /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
@@ -208,6 +210,7 @@ public final class Desk {
   /// to them is written. `wiping` is emptied too.
   @discardableResult
   func restart(wiping: Store? = nil) async throws -> Door {
+    pages.empty()
     let (old, fresh) = (engine, makeEngine(store))
     engine = fresh
     door = Door(fresh)
@@ -244,22 +247,6 @@ public final class Desk {
     if error as? Engine.Failure != .stopped { phase = .failed }
   }
 
-  func heard(of save: String, isKept: Bool) {
-    if isKept { if lost.contains(save) { lost.remove(save) } } else { lost.insert(save) }
-  }
-
-  /// What the sync dot shows: where the saves are, and one that never reached the queue, which the data layer can't know.
-  var dot: (state: Door.Saving.State, words: String)? {
-    guard let saving else { return nil }
-    if saving.state == .problem || lost.isEmpty { return (saving.state, saving.words) }
-    return (.problem, "Some changes couldn’t be saved")
-  }
-
-  func trySavingAgain() {
-    lost = []
-    Task { try? await door.trySavingAgain() }
-  }
-
   /// Nothing of a class stays on screen.
   func empty() {
     (lost, picked, hasArrived, frame) = ([], nil, false, nil)
@@ -272,6 +259,7 @@ public final class Desk {
     answerTyped(false)
     (unsaved, reportsKept.drafts, expired) = ([], [:], nil)
     classSettings = SettingsKept()
+    pages.empty()
     finish = {}
     stopIconCount()
   }
@@ -366,6 +354,7 @@ extension Desk {
     closeWork()
     place = .page(.dashboard)
     try? await door.resetDemo()
+    pages.empty()
     await changed()
   }
 }
