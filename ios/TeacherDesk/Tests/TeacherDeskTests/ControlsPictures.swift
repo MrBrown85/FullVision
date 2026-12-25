@@ -9,7 +9,7 @@ import Testing
 /// name: `button-main--resting-hover.png`. They are made only when `FV_PICTURES` names a folder.
 @MainActor @Suite(.inTime)
 struct ControlsPictures {
-  static let looks = [NSAppearance.Name.aqua, .darkAqua]
+  nonisolated static let looks = [NSAppearance.Name.aqua, .darkAqua]
   let all = GradebookPictures()
 
   @Test(.enabled(if: GradebookPictures.folder != nil), arguments: looks)
