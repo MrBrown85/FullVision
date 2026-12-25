@@ -76,13 +76,27 @@ function partBoards(only, branch) {
 }
 const TOUCHED = ['hover', 'pressed', 'focused', 'disabled'];
 const order = id => TOUCHED.findIndex(each => id.endsWith(each)) + 1;
-const stateName = id =>
-  id
-    .split('--')
-    .at(-1)
-    .split('-')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+const PART = { 'button-main': 'Main Button', 'button-outline': 'Outlined Button', 'button-tinted': 'Tinted Button' };
+const TOUCH = {
+  hover: 'Under the Pointer',
+  pressed: 'Pressed',
+  focused: 'Chosen by Keyboard',
+  disabled: 'Can’t Be Used',
+};
+const capital = word => word.charAt(0).toUpperCase() + word.slice(1);
+/** A story's own name in plain words: Storybook writes ACountOfNone as acount-of-none. */
+const stateName = id => {
+  const words = (PART[id] ?? id.split('--').at(-1))
+    .replace(/(^|-)a(count|filter|hint|line|list|number|short|title)/g, '$1a-$2')
+    .split('-');
+  const touch = TOUCH[words.at(-1)];
+  if (touch) words.pop();
+  const rest = words
+    .filter(word => word !== 'resting')
+    .map(capital)
     .join(' ');
+  return [rest, touch].filter(Boolean).join(', ') || 'At Rest';
+};
 
 const picture = (side, one, missing) => {
   if (!one) return `<div class="none">${escaped(missing)}</div>`;
