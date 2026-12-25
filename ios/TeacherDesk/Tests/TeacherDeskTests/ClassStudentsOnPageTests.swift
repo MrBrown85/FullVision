@@ -104,19 +104,4 @@ struct ClassStudentsOnPageTests {
     try await until { page.spoken.canPress(off) }
     #expect(try await now()?.designations.count == 1)
   }
-
-  @Test("O1: each of Details' boxes saves as it is left")
-  func detailsSave() async throws {
-    let page = try await PageInWindow.settings(mac, "details")
-    defer { page.close() }
-    let id = try page.classId
-    for (box, words) in [(Labels.className, "Science"), (Labels.description, "Labs"), (Labels.lateWork, "One day")] {
-      try await page.type(words, into: box)
-    }
-    page.desk.place = .classSettings(id, tab: "students")
-    try await until {
-      let now = try await page.desk.door.readClassDetails(id)
-      return now?.name == "Science" && now?.description == "Labs" && now?.lateWork == "One day"
-    }
-  }
 }

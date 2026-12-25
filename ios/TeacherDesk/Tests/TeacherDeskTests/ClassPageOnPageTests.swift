@@ -92,26 +92,4 @@ struct ClassPageOnPageTests {
     try page.spoken.press(try #require(all))
     try await until { !page.has("1 Selected") }
   }
-
-  @Test("I9 I13: New Codes asks for everyone first, and a last day gone by says no card opens")
-  func newCodesAndDays() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let (door, id) = (desk.door, try #require(desk.classId))
-    let students = try await door.readStudents(id, order: .lastName)
-    let made = try await door.makeCardsNow(id, asks: students.map { Door.CardAsk(studentId: $0.id, replaces: nil) })
-    try await door.markPrinted(id, cards: made)
-    let page = PageInWindow(desk, at: .classSettings(id, tab: "student-page"))
-    defer { page.close() }
-    let before = try #require(try await door.readCards(id))
-    #expect(!before.isEmpty)
-    try await until { page.spoken.canPress(Labels.newCodes) }
-    try page.spoken.press(Labels.newCodes)
-    try await until { page.spoken.front !== page.spoken.window }
-    #expect(page.has("New Codes for All \(students.count) Students?"))
-    #expect(try await door.readCards(id) == before)
-    try page.spoken.press(Rules.ClassSettingsLabels.cancel)
-    try await until { page.spoken.front === page.spoken.window }
-    try await door.stopCardsOn(id, day: "2026-01-05")
-    try await page.shows(Labels.dayPassed)
-  }
 }

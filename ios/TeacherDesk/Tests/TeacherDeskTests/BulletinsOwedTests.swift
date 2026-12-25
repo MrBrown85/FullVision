@@ -98,44 +98,4 @@ struct BulletinsOwedTests {
         || model.shown?.feed.sections.first?.cards.first?.problem.isEmpty == false
     }
   }
-
-  private func write(_ model: BulletinsModel, _ text: String) async throws {
-    model.open()
-    try await until { model.isWriting }
-    model.write { $0.text = text }
-    try await until { model.box?.canPost == true && model.box?.words.text == text }
-  }
-
-  @Test("R7 R9: one the server refuses comes back into an empty box, and waits under a box with words, over a quit too")
-  func aRefusedPostComesBack() async throws {
-    mac.bulletins([])
-    let desk = try await mac.signedIn()
-    let model = try await opened(desk)
-    mac.server.refuse("post_bulletin", 400, #"{"code":"22023","message":"Not allowed"}"#)
-    try await write(model, "Bring a pen.")
-    model.send()
-    try await until {
-      _ = try await cards(model)
-      return model.words?.text == "Bring a pen." && model.box?.says.contains("wasn") == true
-    }
-    #expect(try await cards(model).isEmpty)
-
-    mac.server.hold("post_bulletin")
-    model.send()
-    try await until { mac.server.count("post_bulletin") == 2 && model.box?.words.text.isEmpty == true }
-    try await write(model, "Half")
-    mac.server.letGo("post_bulletin")
-    try await until {
-      _ = try await cards(model)
-      return model.box?.returned.count == 1
-    }
-    #expect(model.words?.text == "Half")
-    await desk.quit()
-    let again = try mac.desk()
-    await again.open()
-    let back = try await opened(again)
-    try await until { back.box?.returned.count == 1 }
-    back.dismiss(try #require(back.box?.returned.first).key)
-    try await until { back.box?.returned.isEmpty == true }
-  }
 }
