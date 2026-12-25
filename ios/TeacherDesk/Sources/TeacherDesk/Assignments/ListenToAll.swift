@@ -15,7 +15,8 @@ struct ListenToAll: View {
   }
 
   var body: some View {
-    Group {
+    // Not a Group: with nothing in it, that is never drawn, and never reads what there is to hear.
+    ZStack {
       if !reels.isEmpty {
         Button(Labels.listenToAll, systemImage: "play.fill") { model.deck.listen(to: reels) }
           .buttonStyle(.main)
