@@ -132,10 +132,11 @@ final class GradebookWindow {
   }
   private var bar: NSRect { search.map { $0.convert($0.bounds, to: nil) } ?? .zero }
 
-  /// Clicks a button of the toolbar, by its place after the search box.
-  func pressInBar(_ index: Int) throws {
-    let button = try #require(buttonsInBar.dropFirst(index).first)
-    try click(NSPoint(x: button.midX, y: button.midY))
+  /// Presses one of Show's choices. Its count is read after its name.
+  func show(only name: String) throws {
+    let bar = SpokenWindow(reading: window)
+    let names = bar.words.filter { $0 == name || $0.hasPrefix("\(name),") }
+    try bar.press(try #require(names.first { bar.canPress($0) }))
   }
 
   private func rings(_ view: NSView) -> [NSView] {

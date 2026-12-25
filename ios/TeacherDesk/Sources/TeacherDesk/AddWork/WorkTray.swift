@@ -126,9 +126,12 @@ private struct WaitingFiles: View {
     HStack(alignment: .top, spacing: Look.space3) {
       if !file.isRefused { SeeFile(id: file.id, name: file.name, model: model, isLarge: true) }
       VStack(alignment: .leading, spacing: Look.space1) {
-        let name = Text(file.name).font(.system(size: Look.textBase, weight: .semibold)).foregroundStyle(Look.text)
-        Text(file.pages.isEmpty ? "\(name)" : "\(name) · \(file.pages)").foregroundStyle(Look.text3)
-          .lineLimit(1).help(file.name)
+        HStack(alignment: .firstTextBaseline, spacing: Look.space1) {
+          Text(file.name).font(.system(size: Look.textBase, weight: .semibold))
+          if !file.pages.isEmpty { Text("· \(file.pages)").foregroundStyle(Look.text3).fixedSize() }
+        }
+        .lineLimit(1).help(file.name)
+        .accessibilityElement(children: .combine)
         if !file.why.isEmpty { Text(file.why).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) }
         if !file.note.isEmpty {
           Text(file.note).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.danger)

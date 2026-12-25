@@ -12,6 +12,7 @@ struct GraderSheet: View {
   @Environment(\.graderLanded) private var landed
   @FocusState private var focus: Grader.Focus?
   /// How much of the page a comment of several lines is over.
+  @State private var typing = Typing()
   @State private var covered: CGFloat = 0
 
   private static let top = "top"
@@ -58,7 +59,8 @@ struct GraderSheet: View {
     .focused($focus, equals: .page)
     .onChange(of: focus) { grader.went(to: focus) }
     .onChange(of: grader.focus) { focus = grader.focus }
-    .onCommand(Selector(("undo:")), perform: grader.canUndo ? { grader.keys?.undo() } : nil)
+    .background(WindowFound { typing.watch($0) })
+    .onCommand(Selector(("undo:")), perform: grader.canUndo || typing.isIn ? { grader.keys?.undo() } : nil)
     .onCommand(Selector(("redo:"))) { grader.keys?.undo(again: true) }
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { close() }
@@ -363,6 +365,9 @@ private struct StepLook: ButtonStyle {
 }
 
 extension Grader {
+  /// From the page's edge to what is on it, and in a card. The work gives its edges to the level names.
+  var side: CGFloat { work.isBeside && !work.edge.isStacked ? Look.space3 : Look.space4 }
+
   /// Graded in a box or two. With no work beside them the page is only as tall as they are, which is the same for everyone
   /// until some are in groups. Whoever is open: a piece shows work for all of the class or for nobody.
   fileprivate var isShort: Bool {

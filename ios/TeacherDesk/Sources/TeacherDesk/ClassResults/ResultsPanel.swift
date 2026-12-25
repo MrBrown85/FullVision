@@ -16,7 +16,7 @@ struct ResultsPanel: View {
 
   var body: some View {
     ScrollView {
-      if let shown = results.shown, let work = results.work {
+      if !results.isComing, let shown = results.shown, let work = results.work {
         VStack(alignment: .leading, spacing: 22) {
           top(shown, work)
           ResultsBand(shown: shown, isWide: isWide)
@@ -46,7 +46,15 @@ struct ResultsPanel: View {
       results.close()
       return .handled
     }
-    .task(id: results.opening) { isOnTitle = results.openOn != nil }
+    // The title takes the keyboard once it is there.
+    .task(id: Here(opening: results.opening, isEmpty: results.isComing || results.shown == nil)) {
+      isOnTitle = results.openOn != nil && !results.isComing && results.shown != nil
+    }
+  }
+
+  private struct Here: Equatable {
+    let opening: Int
+    let isEmpty: Bool
   }
 
   /// Whom to follow up with on the left, and what has been written on the right (web/Lists.tsx, BenchmarkResults.tsx).

@@ -103,9 +103,13 @@ final class NewAssessmentModel: Identifiable {
       try? await rules.findFormCopies()
       settle()
     }
+    // The teacher's own words for a level don't wait for the files: a row made from a competency takes them.
+    Task {
+      try? await door.loadWording()
+      settle()
+    }
     try? await door.lookForHandouts(classId)
     try? await door.lookForHandIns(classId)
-    try? await door.loadWording()
     try? await door.loadCoreWords()
     settle()
   }
