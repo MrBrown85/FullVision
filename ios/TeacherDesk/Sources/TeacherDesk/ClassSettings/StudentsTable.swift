@@ -10,6 +10,7 @@ struct StudentsTable: View {
   let shown: Rules.StudentsTab
   let focus: FocusState<ClassStudentsModel.Box?>.Binding
   @Binding var hasMore: Bool
+  @State private var keys = ClassListKeyboard()
 
   static let given: CGFloat = 160
   static let ell: CGFloat = 48
@@ -35,30 +36,33 @@ struct StudentsTable: View {
   var body: some View {
     GeometryReader { room in
       let width = max(least, room.size.width)
-      ScrollView([.horizontal, .vertical]) {
-        LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
-          Section {
-            ForEach(Array(model.rows.enumerated()), id: \.element.key) { at, row in
-              StudentLine(
-                model: model, row: row, canChange: shown.canChange, isEven: at % 2 == 1, focus: focus)
+      ScrollViewReader { list in
+        ScrollView([.horizontal, .vertical]) {
+          LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
+            Section {
+              ForEach(Array(model.rows.enumerated()), id: \.element.key) { at, row in
+                StudentLine(
+                  model: model, row: row, canChange: shown.canChange, isEven: at % 2 == 1, focus: focus, keys: keys)
+              }
+              if !shown.says.isEmpty {
+                Text(shown.says)
+                  .foregroundStyle(Look.text2)
+                  .padding(Look.space6)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+              }
+            } header: {
+              headings
             }
-            if !shown.says.isEmpty {
-              Text(shown.says)
-                .foregroundStyle(Look.text2)
-                .padding(Look.space6)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-          } header: {
-            headings
           }
+          .frame(width: width, alignment: .leading)
+          .frame(minHeight: room.size.height, alignment: .top)
         }
-        .frame(width: width, alignment: .leading)
-        .frame(minHeight: room.size.height, alignment: .top)
-      }
-      .onScrollGeometryChange(for: Bool.self) {
-        $0.contentOffset.x + $0.containerSize.width < $0.contentSize.width - 1
-      } action: {
-        hasMore = $1
+        .onScrollGeometryChange(for: Bool.self) {
+          $0.contentOffset.x + $0.containerSize.width < $0.contentSize.width - 1
+        } action: {
+          hasMore = $1
+        }
+        .onAppear { keys.list = list }
       }
       .overlay(alignment: .trailing) {
         LinearGradient(colors: [Look.surface.opacity(0), Look.surface], startPoint: .leading, endPoint: .trailing)
@@ -73,6 +77,9 @@ struct StudentsTable: View {
     .overlay { RoundedRectangle(cornerRadius: Look.radiusXl).strokeBorder(Look.dividerSubtle) }
     .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
     .padding(.bottom, Look.space4)
+    .background(WindowFound { keys.window = $0 })
+    .onChange(of: focus.wrappedValue) { if let now = $1 { keys.came(to: now) } }
+    .onDisappear { keys.stay() }
   }
 
   private var headings: some View {
@@ -145,6 +152,7 @@ private struct StudentLine: View {
   let canChange: Bool
   let isEven: Bool
   let focus: FocusState<ClassStudentsModel.Box?>.Binding
+  let keys: ClassListKeyboard
   @State private var isOver = false
 
   /// Every second row is a little darker, and one pointed at or typed in is tinted.
@@ -218,13 +226,14 @@ private struct StudentLine: View {
       .textFieldStyle(.plain)
       .font(.system(size: Look.textSm, weight: column.isName ? .semibold : .regular))
       .modifier(Suggests(words: column.id == .pronouns ? model.pronouns : nil))
-      .focused(focus, equals: box)
+      .modifier(TakesListKeyboard(box: box, focus: focus, keys: keys))
       // Return goes on to the next student, and so do ↓ and ↑, but not in a date.
       .onSubmit {
         model.boxes.leave(box)
         step(from: box, by: 1)
       }
       .onKeyPress(keys: [.upArrow, .downArrow]) { press in
+        if keys.holds(press) { return .handled }
         // While pronouns are typed the arrows are for what is suggested.
         let isTyped = model.boxes.text(in: box, saved: saved) != saved
         guard column.id != .born, !(column.id == .pronouns && isTyped) else { return .ignored }
@@ -240,7 +249,7 @@ private struct StudentLine: View {
   }
 
   private func step(from box: ClassStudentsModel.Box, by: Int) {
-    if let next = model.next(to: box, by: by) { focus.wrappedValue = next }
+    if let next = model.next(to: box, by: by) { keys.go(to: next, focus) }
   }
 
   private func prompt(_ detail: Door.StudentDetail) -> Text? {
