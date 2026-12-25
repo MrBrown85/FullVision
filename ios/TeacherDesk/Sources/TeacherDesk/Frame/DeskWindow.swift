@@ -25,6 +25,7 @@ public struct DeskWindow: View {
     .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
     .modifier(Showing())
+    .deskLook()
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
@@ -64,6 +65,7 @@ public struct StoreShut: View {
       Button("Quit") { NSApp.terminate(nil) }
     }
     .frame(minWidth: DeskWindow.narrowest, minHeight: 600)
+    .deskLook()
   }
 }
 
