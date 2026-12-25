@@ -62,6 +62,9 @@ export async function keep(page, id, commit, clip) {
   writeFileSync(join(OUT, 'web', `${id}.json`), JSON.stringify(said, null, 1));
 }
 
+/** `grader`, or `grader--points`: a page's, so no part has to be drawn. */
+const isPage = asks => PAGES.some(({ states }) => states.some(({ id }) => id === asks || id.startsWith(`${asks}--`)));
+
 async function takePages(browser, tree, commit, only) {
   const states = PAGES.flatMap(each => each.states).filter(({ id }) => isAsked(only, id));
   const failed = [];
@@ -95,6 +98,7 @@ export async function takeWeb(commit, only) {
   const browser = await chromium.launch();
   try {
     const failed = await takePages(browser, tree, commit, only);
+    if (only && only.split(',').every(asks => isPage(asks))) return failed;
     build(tree, 'storybook-static', ['storybook', 'build', '--quiet', '-o', 'storybook-static']);
     const { site, close } = await serve(join(tree, 'storybook-static'), 'index.html');
     const page = await pageAt(browser, site);

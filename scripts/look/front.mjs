@@ -7,7 +7,9 @@ import { page } from './pages.mjs';
 import { namesIn, OUT, readJson } from './place.mjs';
 import { PAGES } from './states.mjs';
 
-const FIRST = ['New Assessment', 'Grader', 'Dashboard', 'Shared Parts'];
+/** Colin's order (Dec 25 2026). He likes the Mac's Dashboard as it is, so it is last and shows no difference. */
+const FIRST = ['New Assessment', 'Assignments', 'Reporting', 'Grader', 'Shared Parts'];
+const KEPT = 'Dashboard';
 /** The night the look was changed: a Mac picture from before it is an older app. */
 const STARTED = Date.parse('2026-12-25T00:25:00-07:00');
 const MEASURED = ['height', 'width', 'size', 'weight', 'colour', 'gap'];
@@ -53,9 +55,8 @@ export function writeFront() {
   const folder = join(OUT, 'boards');
   const facts = namesIn(folder, '.json').map(each => readJson(join(folder, each)));
   const places = new Map(PAGES.flatMap(({ states }) => states.map(({ id }) => id)).map((id, at) => [id, at]));
-  const isDone = name => facts.some(each => each.page === name && each.rows.some(({ after }) => after));
-  // The pages with new pictures first.
-  const names = [...new Set([...FIRST, ...PAGES.map(({ page: name }) => name)])].sort((a, b) => isDone(b) - isDone(a));
+  const others = PAGES.map(({ page: name }) => name).filter(name => name !== KEPT);
+  const names = [...new Set([...FIRST, ...others]), KEPT];
   const own = name =>
     facts
       .filter(each => each.page === name)
@@ -63,7 +64,7 @@ export function writeFront() {
       .filter(each => each.rows.some(row => row.before || row.after))
       .sort((a, b) => (places.get(a.id) ?? 0) - (places.get(b.id) ?? 0) || a.id.localeCompare(b.id));
   const link = name => name.toLowerCase().replaceAll(' ', '-');
-  const pages = facts.filter(each => !each.isPart);
+  const pages = facts.filter(each => !each.isPart && each.page !== KEPT);
   const old = pages.filter(({ rows }) => rows[0].before?.at < STARTED);
   const done = pages.filter(({ rows }) => rows[0].after);
   const none = pages.filter(({ rows }) => !rows[0].before && !rows[0].after);
@@ -73,6 +74,7 @@ export function writeFront() {
 as it was on Dec 23 or 24, and each says so.</summary>${titles(old)}</details>`
     : '<p>Every Mac picture is from tonight.</p>';
   const body = names.map(name => {
+    if (name === KEPT) return `<h2 id="${link(name)}">${name}</h2><p>You like this one as it is, so it stays.</p>`;
     const boards = own(name).map(section).join('\n');
     return `<h2 id="${link(name)}">${name}</h2>${boards || '<p>There is no picture of these on the Mac yet.</p>'}`;
   });

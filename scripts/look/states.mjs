@@ -1,6 +1,11 @@
 // The pages and states the boards show, in the index's order. Each has the web's way there from Demo Mode, and the name
 // the Mac's picture tests give the same state (ios/TeacherDesk/Tests/TeacherDeskTests/*Pictures.swift). `mac: ''` is a
 // state they don't take yet, and a name no test makes shows as a grey box until one does.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from './place.mjs';
+import { REPORTING } from './reporting.mjs';
+
 const NOOR = 'Noor Al-Rashid';
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const at = address => page => page.goto(page.site + address);
@@ -77,12 +82,46 @@ const viewed = name => async page => {
     .first()
     .click();
 };
+const chosenInBulk = async page => {
+  await viewed('Bulk Edit')(page);
+  for (const nth of [1, 2, 3])
+    await page
+      .getByRole('checkbox', { name: /^Select / })
+      .nth(nth)
+      .click();
+  await page
+    .getByRole('group', { name: 'Change the ticked assessments' })
+    .evaluate(el => el.scrollIntoView({ block: 'center' }));
+};
+const moreOnADay = async page => {
+  await viewed('Calendar')(page);
+  await page
+    .getByRole('button', { name: /^\+ ?\d+ More/ })
+    .first()
+    .click();
+};
+/** Three pages dropped on Add Work, as from the desktop, with names that fit nobody. */
+const pagesWaiting = async page => {
+  await page.goto(`${page.site}/add-work?class=sci8&assessment=sci8a1`);
+  const row = page.locator('[data-student]').first();
+  await row.waitFor();
+  const photo = readFileSync(join(ROOT, 'assets/sample-work/cell-lab-cece-1.jpg')).toString('base64');
+  await row.evaluate((el, data) => {
+    const bytes = Uint8Array.from(atob(data), each => each.charCodeAt(0));
+    const dataTransfer = new DataTransfer();
+    for (const name of ['Scan 1.jpg', 'Scan 2.jpg', 'Scan 3.jpg'])
+      dataTransfer.items.add(new File([bytes], name, { type: 'image/jpeg' }));
+    for (const what of ['dragover', 'drop'])
+      document.body.dispatchEvent(new DragEvent(what, { bubbles: true, cancelable: true, dataTransfer }));
+  }, photo);
+  await page.getByRole('region', { name: 'Waiting for a Student' }).locator('[data-file]').nth(2).waitFor();
+};
 const tabs = (of, address, list) =>
   list.map(([id, name, mac]) => ({ id: `${of}--${id}`, name, mac, go: at(address + id) }));
 
 const PLANT = '/quizzes?course=sci8&open=sci8-quiz-plant-growth';
 
-/** `page` heads a group in the index. */
+/** `page` heads a group in the index. `builder` is the branch that changes the Mac's: a page's, or one state's own. */
 export const PAGES = [
   {
     page: 'New Assessment',
@@ -157,7 +196,32 @@ export const PAGES = [
         go: openCard('Light Refraction Lab'),
       },
       { id: 'assignments--bulk', name: 'Bulk Edit', mac: 'assignments-bulk-light', go: viewed('Bulk Edit') },
+      {
+        id: 'assignments--bulk-chosen',
+        name: 'Bulk Edit With Work Chosen',
+        mac: 'assignments-bulk-chosen-light',
+        go: chosenInBulk,
+      },
       { id: 'assignments--calendar', name: 'Calendar', mac: 'assignments-calendar-light', go: viewed('Calendar') },
+      {
+        id: 'assignments--calendar-more',
+        name: 'Calendar With a Week’s “More” Open',
+        mac: 'assignments-calendar-more-light',
+        go: moreOnADay,
+      },
+      {
+        id: 'assignments--work-wall',
+        name: 'Work Wall',
+        mac: 'wall-graded-1440-light',
+        go: at('/assignments?course=sci8&open=sci8a1&wall=1'),
+      },
+      {
+        builder: 'claude/mac-look-add-work',
+        id: 'assignments--add-work',
+        name: 'Add Work With Pages Waiting',
+        mac: 'addwork-column-light',
+        go: pagesWaiting,
+      },
     ],
   },
   {
@@ -332,27 +396,7 @@ export const PAGES = [
       { id: 'settings--page', name: 'The Page', mac: 'settings-demo-NSAppearanceNameAqua', go: at('/settings') },
     ],
   },
-  {
-    page: 'Reporting',
-    builder: '',
-    states: [
-      {
-        id: 'reporting--comments',
-        name: 'Write Comments',
-        mac: 'comments-light',
-        go: at('/reports?course=sci8&tab=questionnaire&student=st1'),
-      },
-      {
-        id: 'reporting--print',
-        name: 'Print Reports',
-        mac: 'print-light',
-        go: async page => {
-          await page.goto(`${page.site}/reports?course=sci8&tab=progress`);
-          await page.getByText('for the class, double-sided').waitFor();
-        },
-      },
-    ],
-  },
+  REPORTING,
   {
     page: 'Sign In',
     builder: '',

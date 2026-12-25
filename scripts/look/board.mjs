@@ -140,8 +140,8 @@ export async function makeBoards(only, branch) {
   const pages = PAGES.flatMap(({ page, builder, states }) =>
     states
       .filter(({ id }) => isAsked(only, id))
-      .map(({ id, name, mac }) => {
-        return { id, title: `${page}: ${name}`, page, rows: [pair(id, name, mac, branch ?? builder)] };
+      .map(({ id, name, mac, builder: own }) => {
+        return { id, title: `${page}: ${name}`, page, rows: [pair(id, name, mac, branch ?? own ?? builder)] };
       }),
   );
   const boards = [...pages, ...partBoards(only, branch).map(each => ({ ...each, isPart: true }))];
