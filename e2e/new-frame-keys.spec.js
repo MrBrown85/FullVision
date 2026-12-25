@@ -1,7 +1,7 @@
 // What every page of the rebuilt app gets from its frame: the way past the bar and the list, the sync dot's words, and
 // the message with Undo, which waits for whoever is on it. In Demo Mode.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, tabKey } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { chooseCell } from './new-grader.js';
 
@@ -16,7 +16,10 @@ const undo = page => message(page).getByRole('button', { name: 'Undo' });
 const score = page => page.getByRole('gridcell', { name: /^Cece Adeyemi, Data Reading Quiz/ });
 
 for (const path of ['/dashboard', '/gradebook'])
-  test(`Skip to main content is the first stop on ${path}, and goes past the bar and the list`, async ({ page }) => {
+  test(`Skip to main content is the first stop on ${path}, and goes past the bar and the list`, async ({
+    page,
+    browserName,
+  }) => {
     await openDemo(page);
     await page.goto(NEW_APP + path);
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible();
@@ -25,14 +28,14 @@ for (const path of ['/dashboard', '/gradebook'])
     const was = await at();
     const skip = page.getByRole('link', { name: 'Skip to main content' });
     await expect(skip).not.toBeInViewport();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(browserName));
     await expect(skip).toBeFocused();
     await expect(skip).toBeInViewport({ ratio: 1 });
     await page.keyboard.press('Enter');
     await expect(main(page)).toBeFocused();
     await expect(skip).not.toBeInViewport();
     expect(await at()).toEqual(was);
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(browserName));
     await expect(main(page)).not.toHaveAttribute('tabindex');
   });
 

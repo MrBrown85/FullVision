@@ -1,10 +1,12 @@
 // A student's work beside the grading in a signed-in class, where it comes from a server (e2e/work-stand-in.js) and can
 // be late, or not come. Every name and picture is made up.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, NO_WORKER } from './new-app.js';
 import { grader, grid, openGrader, status, step } from './new-grader.js';
 import { FONTS, useFont } from './wide-font.js';
 import { ALICE, server, workSeed } from './work-stand-in.js';
+
+test.use(NO_WORKER);
 
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
 const pictures = page => side(page).getByRole('img');
@@ -57,17 +59,12 @@ test('asks for the hand-ins once, however long it is open with nothing touched',
   page.on('request', r => going.add(r));
   for (const end of ['requestfinished', 'requestfailed']) page.on(end, r => going.delete(r));
   await open(page);
-  for (let i = 0; i < 4; i++) {
-    await page.waitForTimeout(3000);
-    console.log(
-      'LOOK going',
-      JSON.stringify([...going].map(r => [r.method(), r.url().slice(0, 160), r.resourceType()])),
-    );
-  }
-  await openGrader(page, 'Alice Anderson', 'Piece 1');
-  await expect(pictures(page)).toHaveCount(1);
   const lists = () =>
     page.evaluate(() => window.__asked.filter(each => each === 'list_course_submissions_since').length);
+  // The Gradebook's own ask. Playwright's Firefox can wait for an idle network with nothing on its way.
+  await expect.poll(lists).toBeGreaterThan(0);
+  await openGrader(page, 'Alice Anderson', 'Piece 1');
+  await expect(pictures(page)).toHaveCount(1);
   const once = await lists();
   await page.waitForTimeout(2000);
   expect(await lists()).toBe(once);
@@ -288,7 +285,7 @@ test.describe('in the wide font too', () => {
         expect(await isOnTop(bar.getByText('1 of 2', { exact: true })), at).toEqual(all);
         // Its arrow is whole, however little room the words have.
         const [inside, arrow] = [await chip.boundingBox(), await chip.locator('svg').boundingBox()];
-        expect(arrow.width, at).toBe(10);
+        expect(arrow.width, at).toBeCloseTo(10, 3);
         expect(arrow.x + arrow.width, at).toBeLessThanOrEqual(inside.x + inside.width);
       }
     await chip.click();

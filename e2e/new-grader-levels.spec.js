@@ -317,26 +317,20 @@ test('a rubric’s own six levels are numbered, say what they count as, and take
   await expect(levels).toHaveCount(6);
   const { scores, signs } = await saved(page, NOOR, RUBRIC);
   expect([scores[0], signs[0]]).toEqual([3, 1]);
-  // On a phone's width too, nothing runs out of its button.
+  // On a phone's width too, nothing runs out of its button. By where each part is: Firefox's scrollWidth has the button's
+  // padding in it as well.
   await page.setViewportSize({ width: 400, height: 900 });
   for (const font of FONTS) {
     await useFont(page, font);
-    const out = () => levels.evaluateAll(all => all.filter(each => each.scrollWidth > each.clientWidth + 1).length);
-    console.log(
-      'LOOK levels',
-      font,
-      JSON.stringify(
-        await levels.evaluateAll(all =>
-          all.map(each => [
-            each.scrollWidth,
-            each.clientWidth,
-            each.offsetWidth,
-            getComputedStyle(each).overflow,
-            [...each.children].map(c => [c.textContent, c.offsetWidth, c.scrollWidth, c.offsetLeft - each.offsetLeft]),
-          ]),
-        ),
-      ),
-    );
+    const out = () =>
+      levels.evaluateAll(all => {
+        const isOut = each => {
+          const { left, right } = each.getBoundingClientRect();
+          const parts = [...each.children].map(part => part.getBoundingClientRect());
+          return parts.some(part => part.left < left - 1 || part.right > right + 1);
+        };
+        return all.filter(isOut).length;
+      });
     await expect.poll(out, font).toBe(0);
   }
 });

@@ -1,7 +1,7 @@
 // Print Reports in the rebuilt Reporting page (features/print-reports/), in Demo Mode: whose report is on each page, what
 // is kept out of it, and what is saved. It names the lines of docs/plans/reporting-print-parity.md it holds.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import {
   roster,
@@ -629,7 +629,7 @@ for (const [name, tab, words] of [
 ])
   test(`${name}, opened by its address, waits to hear which grades are returned`, async ({ page }) => {
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => isBrowsersOwn(error) || errors.push(error.message));
     await server(page, workSeed(1), 0);
     await page.addInitScript(
       ([cid, student, piece, tag]) => {

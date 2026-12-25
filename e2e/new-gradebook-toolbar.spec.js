@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, tabKey } from './new-app.js';
 import { chooseCell } from './new-grader.js';
 import { FONTS, useFont } from './wide-font.js';
 
@@ -314,8 +314,7 @@ test('resting on a Show option dims what it would hide, in Scores only (B15)', a
   await page.mouse.move(700, 880);
   // The keyboard rests on one too, and a pressed one is the list itself.
   await show(page, /^All/).focus();
-  // Safari's Tab stops at buttons only with Option held, unless the teacher has set it otherwise.
-  await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+  await page.keyboard.press(tabKey(browserName));
   await expect(graded).toHaveCSS('opacity', dimmed);
   await page.keyboard.press('Enter');
   await expect(graded).toHaveCSS('opacity', '1');

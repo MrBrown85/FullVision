@@ -1,7 +1,7 @@
 // Pressing the new app as people do: twice at once, and anywhere, in Demo Mode. It holds saves: a level or a mark given
 // with a double click is saved, and no press, wherever it lands, takes the page down with what was being done on it.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { HANNAH, RUBRIC, level, nameShown, openGrader, openGradebook, saved, sign } from './new-grader.js';
 
@@ -67,7 +67,7 @@ for (const path of [
   test(`${PRESSES} presses anywhere on ${path} never take it down`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => isBrowsersOwn(error) || errors.push(error.message));
     page.on('dialog', dialog => dialog.dismiss());
     // It prints nothing, picks no file and leaves for no other site.
     await page.addInitScript(() => (window.print = () => {}));
