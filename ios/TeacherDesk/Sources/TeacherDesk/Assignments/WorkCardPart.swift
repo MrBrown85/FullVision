@@ -168,19 +168,22 @@ struct WorkCardPart: View {
 
   private var actions: some View {
     HStack(spacing: Look.space2) {
-      if card.isOpen, card.mayGradeWork {
-        Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
-          model.gradeWaiting(card)
+      Group {
+        if card.isOpen, card.mayGradeWork {
+          Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
+            model.gradeWaiting(card)
+          }
+        }
+        if let returns = leads?.returns {
+          Button(returns.label, systemImage: "paperplane") { model.choose("return", on: card) }
+            .help(returns.tip)
+            .accessibilityLabel("\(returns.label), \(card.title)")
+        }
+        if !card.asking.isEmpty, !card.isDraft {
+          Button(card.asking, systemImage: "person.2") { model.over = .asking(card.id) }
         }
       }
-      if let returns = leads?.returns {
-        Button(returns.label, systemImage: "paperplane") { model.choose("return", on: card) }
-          .help(returns.tip)
-          .accessibilityLabel("\(returns.label), \(card.title)")
-      }
-      if !card.asking.isEmpty, !card.isDraft {
-        Button(card.asking, systemImage: "person.2") { model.over = .asking(card.id) }
-      }
+      .buttonStyle(.tinted)
       if card.isDraft {
         Button(Labels.assign) { model.choose("assign", on: card) }
           .buttonStyle(.main)
