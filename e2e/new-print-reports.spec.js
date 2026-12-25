@@ -211,8 +211,8 @@ test('each report prints its own term’s observations, comment, attendance, hab
       Object.fromEntries(['completes', 'ready', 'others', 'part', 'feedback', 'devices'].map(key => [key, rating]));
     const ratings = read('term-ratings');
     ratings.st1 = {
-      'term-1': { narrative: 'Fall comment.', habits: habits(1), absences: 31, lates: 12, focusSectionId: 'QP1' },
-      'term-2': { narrative: 'Winter comment.', habits: habits(4), absences: 74, lates: 45, focusSectionId: 'PC1' },
+      'term-1': { narrative: 'Fall comment.', habits: habits(1), absences: 31, lates: 12, focusSectionId: 'QP4' },
+      'term-2': { narrative: 'Winter comment.', habits: habits(4), absences: 74, lates: 45, focusSectionId: 'PA5' },
     };
     keep('term-ratings', ratings);
     const all = read('scores');
@@ -246,11 +246,11 @@ test('each report prints its own term’s observations, comment, attendance, hab
   const own = {
     'Term 1': [
       ...['Fall begins', 'Fall ends', 'Fall comment.', 'Classes Absent 31', 'Times Late 12', 'Rarely'],
-      ...['Progress: Sustained Inquiry', 'I set goals but I forget to check on them.'],
+      ...['Progress: Hypotheses', 'I set goals but I forget to check on them.'],
     ],
     'Term 2': [
       ...['Winter begins', 'Winter comment.', 'Classes Absent 43', 'Times Late 33', 'Consistently'],
-      ...['Progress: Investigation Plans', later],
+      ...['Progress: Drawing Conclusions', later],
     ],
   };
   const never = ['Before the year', 'Only for the comment'];
