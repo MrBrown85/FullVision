@@ -264,6 +264,8 @@ export async function saveMoments(cell: Cell, owner: StudentId, moments: readonl
   const { classId, assessmentId } = cell;
   if (!may(classId, 'edit')) return false;
   const list = moments.map(({ id, at, rowId, text }) => ({ id, at, crit: rowId, text }));
+  const again = inDemoMode() ? null : RecordingDataLive.firstComments(classId, assessmentId, owner);
+  if (again) savedHere.add(again.id);
   const isTaken = await RecordingData.saveComments(classId, assessmentId, owner, list).then(
     () => true,
     () => false,
@@ -332,8 +334,8 @@ export interface EarlierMoments {
   readonly areMoved: boolean;
 }
 
-/** Signed in, those moved since the page loaded: the server says so of the rest. */
-const movedHere = new Set<string>();
+/** The recordings whose comments were saved since the page loaded: the server says so of the rest. */
+const savedHere = new Set<string>();
 
 /** `sentAt`: when it was sent again. Signed in, the server has both sendings' comments. Demo Mode has one list, so what it
     was is kept on this device as they are moved. */
@@ -344,7 +346,7 @@ export function readEarlier(cell: Cell, owner: StudentId, sentAt: string): Earli
     const first = RecordingDataLive.firstComments(classId, assessmentId, owner);
     return {
       moments: (first?.comments ?? now).map(momentOf),
-      areMoved: !first || first.areSaved || now.length > 0 || movedHere.has(`${keyOf(cell, owner)}|${sentAt}`),
+      areMoved: !first || first.areSaved || now.length > 0 || savedHere.has(first.id),
     };
   }
   const { nowAt, original } = stored(`fv-rec-earlier-${keyOf(cell, owner)}`);
@@ -353,14 +355,14 @@ export function readEarlier(cell: Cell, owner: StudentId, sentAt: string): Earli
     : { moments: now, areMoved: false };
 }
 
-export function keepEarlier(cell: Cell, owner: StudentId, nowAt: string, moments: readonly Moment[]): void {
-  if (!inDemoMode()) {
-    movedHere.add(`${keyOf(cell, owner)}|${nowAt}`);
-    return;
-  }
+/** Answers whether they are to be saved where they fall now at once. Signed in they wait for the teacher's first change or
+    level: once a new recording has a comment, its student can't take it back. */
+export function keepEarlier(cell: Cell, owner: StudentId, nowAt: string, moments: readonly Moment[]): boolean {
+  if (!inDemoMode()) return false;
   const original = moments.map(({ id, at, rowId, text }) => ({ id, at, crit: rowId, text }));
   const ids = moments.map(({ id }) => id);
   _safeLSSet(`fv-rec-earlier-${keyOf(cell, owner)}`, JSON.stringify({ nowAt, original, ids }));
+  return moments.length > 0;
 }
 
 /** By assessment, for work that takes a recording: how many minutes of listening are still to grade. */

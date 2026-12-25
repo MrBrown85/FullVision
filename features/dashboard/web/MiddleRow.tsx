@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
-import { useEffect, useRef } from 'react';
-import { followBulletins, leaveBulletins } from '../../../data-api/bulletins.ts';
+import { useLayoutEffect, useRef } from 'react';
+import { followBulletins, leaveBulletins, readBulletinsState } from '../../../data-api/bulletins.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import { takesSentWork } from '../../../data-api/recentWork.ts';
 import { markOnPaper } from '../../../data-api/rollCall.ts';
@@ -80,11 +80,13 @@ const isInUse = (row: HTMLElement | null, { open, isAdding, over }: InboxState):
 
 /** They come into the row once it is not in use, and change on screen once the keyboard is not on them. */
 function useBulletins(classId: ClassId, slot: RefObject<HTMLElement | null>, isRowInUse: () => boolean): Tile {
-  useEffect(() => {
+  // Before the page is painted: what is on this device is then in the first thing the teacher sees.
+  useLayoutEffect(() => {
     const ticket = followBulletins(classId, BULLETINS_EVERY_MS);
     return () => leaveBulletins(ticket);
   }, [classId]);
-  const now = useCounted(() => readBulletinsTile(classId, new Date()), classId);
+  const answer = useDoor(() => readBulletinsState(classId));
+  const now = useCounted(() => readBulletinsTile(classId, new Date()), classId, answer);
   return useWhenFree(now, shown =>
     shown.state === 'none' ? isRowInUse() : slot.current?.contains(document.activeElement) === true,
   );
@@ -109,7 +111,7 @@ export function MiddleRow(props: Props) {
   const tile = { classId, ways, height };
   return (
     <div ref={row} className={css['row']} data-narrow={!isWide || undefined} style={size}>
-      <div className={css['left']}>
+      <div className={css['left']} data-glides={state.isGliding || undefined}>
         <div className={css['slot']} style={{ height }}>
           {hasInbox ? (
             <Inbox

@@ -12,6 +12,8 @@ import { answeredAs, firstProblem, needsLastDay, passageProblems, problemsOf, qu
 
 interface MadeUndo {
   readonly words: string;
+  /** The question or passage it was done to. */
+  readonly key: string;
   readonly before: MadeQuiz;
   readonly changed: Making['changed'];
 }
@@ -74,6 +76,7 @@ export function closed(making: Making, on: MadeOn, assessmentId: AssessmentId | 
     ...shut,
     changed: { ...changed, [open]: isKey ? 'Key Changed' : 'Points Changed' },
     undo: {
+      key: open,
       words: `Question ${at + 1} ${isKey ? 'key' : 'points'} changed.${says}`,
       before: { ...quiz, questions },
       changed,
@@ -108,7 +111,8 @@ export function added(making: Making, kind: QuizQuestionKind, on: MadeOn, passag
   return { ...opened(withQuestions(making, replacedAt(questions, at, 0, question)), question.key), only: null };
 }
 
-const undoing = (making: Making, words: string): MadeUndo => ({
+const undoing = (making: Making, key: string, words: string): MadeUndo => ({
+  key,
   words,
   before: making.quiz,
   changed: making.changed,
@@ -119,7 +123,7 @@ export function copied(making: Making, key: string): Making {
   const question = making.quiz.questions[at];
   if (!question || isFull(making.quiz)) return making;
   const questions = replacedAt(making.quiz.questions, at + 1, 0, copyOf(question));
-  return { ...withQuestions(making, questions), undo: undoing(making, `Question ${at + 1} copied.`) };
+  return { ...withQuestions(making, questions), undo: undoing(making, key, `Question ${at + 1} copied.`) };
 }
 
 export function removed(making: Making, key: string): Making {
@@ -127,7 +131,7 @@ export function removed(making: Making, key: string): Making {
   if (at < 0) return making;
   const open = making.open === key ? null : making.open;
   const questions = replacedAt(making.quiz.questions, at, 1);
-  return { ...withQuestions(making, questions), open, undo: undoing(making, `Question ${at + 1} removed.`) };
+  return { ...withQuestions(making, questions), open, undo: undoing(making, key, `Question ${at + 1} removed.`) };
 }
 
 /** The list as it reads: a question under no passage by itself, a passage's together. */
@@ -174,7 +178,7 @@ export function moved(making: Making, key: string, by: 1 | -1): Making {
   if (!order) return making;
   const next = withQuestions(making, order);
   const words = `Question ${placeOf(making, key) + 1} moved ${WAYS[by]} to ${placeOf(next, key) + 1}.`;
-  return { ...next, undo: undoing(making, words) };
+  return { ...next, undo: undoing(making, key, words) };
 }
 
 export const undone = (making: Making): Making =>
@@ -210,7 +214,7 @@ export function passageRemoved(making: Making, id: string): Making {
       passages: passages.filter(each => each.id !== id),
       questions: questions.map(each => (each.passageId === id ? { ...each, passageId: null } : each)),
     },
-    undo: undoing(making, 'Passage removed. Its questions stay.'),
+    undo: undoing(making, id, 'Passage removed. Its questions stay.'),
   };
 }
 
@@ -230,7 +234,7 @@ export const canMovePassage = ({ quiz }: Making, id: string, by: 1 | -1): boolea
 export function passageMoved(making: Making, id: string, by: 1 | -1): Making {
   const order = passageOrder(making.quiz, id, by);
   if (!order) return making;
-  return { ...withQuestions(making, order), undo: undoing(making, `Passage moved ${WAYS[by]}.`) };
+  return { ...withQuestions(making, order), undo: undoing(making, id, `Passage moved ${WAYS[by]}.`) };
 }
 
 /* ── Saving ───────────────────────────────────────────────────── */

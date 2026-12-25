@@ -34,6 +34,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Closed: Story = {};
 export const Open: Story = { play: open };
+export const Icons: Story = {
+  play: open,
+  args: {
+    label: 'View: Rubric',
+    chosen: 'rubric',
+    choices: [
+      { id: 'rubric', name: 'Rubric', icon: <Icon name="rubric" /> },
+      { id: 'results', name: 'Results', icon: <Icon name="results" /> },
+    ],
+  },
+};
 export const Large: Story = {
   args: {
     label: 'Results by Rubric',

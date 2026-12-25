@@ -52,6 +52,18 @@ it('saves a self-assessment under the term it was written for, and no other (X7)
   expect(at(2)).toEqual(now);
 });
 
+it('takes off what the teacher entered on a self-assessment, and leaves what the student sent and the other terms (X8)', () => {
+  const at = term => readCoreSelves(CID, ANA, String(term)).cores[0];
+  const core = at(1).id;
+  const said = { step: 4, words: 'I led the lab', goal: 'Lead again' };
+  const { sent } = at(1);
+  for (const term of [1, 2]) setSelfAssessment(CID, ANA, { term, core }, said);
+  setSelfAssessment(CID, ANA, { term: 1, core }, null);
+  noteChoice();
+  expect([at(1).entered, at(1).sent]).toEqual([null, sent]);
+  expect(at(2).entered).toMatchObject(said);
+});
+
 it('sets the level that was picked on that competency alone, and the grade follows (P5 P6)', () => {
   const [one, two] = competencies();
   const other = getSectionProficiency(CID, ANA, two);

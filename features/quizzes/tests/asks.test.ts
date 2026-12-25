@@ -1,7 +1,15 @@
 import { expect, it } from 'vitest';
 import { toCompetencyId, toStudentId } from '../../../data-api/ids.ts';
 import type { QuizMove } from '../../../data-api/quizConfirm.ts';
-import { confirmedWords, ownUpdateWords, updateAsk, updatedWords, updateWords, waitWords } from '../model/asks.ts';
+import {
+  confirmedWords,
+  ownUpdateWords,
+  reopenAsk,
+  updateAsk,
+  updatedWords,
+  updateWords,
+  waitWords,
+} from '../model/asks.ts';
 import { made, madePlan } from './made.ts';
 
 const move = (first: string, more: Partial<QuizMove> = {}): QuizMove => ({
@@ -47,4 +55,13 @@ it('offers one student’s update where Use It isn’t enough, and names who the
   const score = move('Kim', { to: '8', toFigure: '8 / 10' });
   expect(ownUpdateWords(madePlan({ moves: [score] }), kim, 'points')).toBe('Update to 8 / 10');
   expect(waitWords(['Kim', 'Lee', 'Max'])).toBe('Answers Wait for Kim, Lee and Max');
+});
+
+it('warns before a reopen that the student has seen which were right (P10 P13)', () => {
+  const kim = made('Kim');
+  const plain = 'Kim Lee gets one more try, even after the quiz closes. It stays open until they send it.';
+  expect(reopenAsk(kim).message).toBe(plain);
+  expect(reopenAsk({ ...kim, hasSeenMarks: true }).message).toBe(
+    `${plain} Their work was returned showing which were right, so they have seen that.`,
+  );
 });

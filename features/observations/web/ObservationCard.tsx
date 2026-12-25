@@ -17,7 +17,8 @@ export interface FilterBy {
 interface Props {
   readonly card: NoteCard;
   readonly onToggle: () => void;
-  readonly by: FilterBy;
+  /** Null where the card's type and tags filter nothing. */
+  readonly by: FilterBy | null;
   readonly isFollowUpsOpen: boolean;
   /** A link led to it. */
   readonly isRevealed: boolean;
@@ -69,6 +70,13 @@ export function ObservationCard({ card, onToggle, by, on, isFollowUpsOpen, isRev
 function Type({ card, by }: Pick<Props, 'card' | 'by'>) {
   const { type } = card;
   if (!type) return <span className={css['type']} />;
+  if (!by) {
+    return (
+      <span className={css['type']} data-type={type}>
+        {card.typeName}
+      </span>
+    );
+  }
   const filterBy = `${LABELS.filterBy} ${card.typeName}`;
   return (
     <button
@@ -138,18 +146,29 @@ function About({ card, by }: Pick<Props, 'card' | 'by'>) {
         </span>
       )}
       {tags.map(tag => (
-        <button
-          key={tag.id}
-          type="button"
-          className={css['tag']}
-          title={LABELS.filterByTag}
-          onClick={event => by.tag(tag.id, event.currentTarget)}
-        >
-          <Dot colour={tag.colour} />
-          {tag.name}
-        </button>
+        <Tag key={tag.id} tag={tag} by={by} />
       ))}
       {quoted && <span className={css['quoted']}>{quoted}</span>}
     </div>
+  );
+}
+
+function Tag({ tag, by }: { readonly tag: NoteCard['tags'][number]; readonly by: FilterBy | null }) {
+  const words = (
+    <>
+      <Dot colour={tag.colour} />
+      {tag.name}
+    </>
+  );
+  if (!by) return <span className={css['tag']}>{words}</span>;
+  return (
+    <button
+      type="button"
+      className={css['tag']}
+      title={LABELS.filterByTag}
+      onClick={event => by.tag(tag.id, event.currentTarget)}
+    >
+      {words}
+    </button>
   );
 }

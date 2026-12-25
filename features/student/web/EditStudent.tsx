@@ -25,36 +25,44 @@ interface Props {
 export function EditStudent(props: Props) {
   const { classId, studentId, shortName, isOpen, onOpen } = props;
   const say = useSaid();
-  /** What was typed when it was last put away, for Undo. */
-  const [kept, setKept] = useState<StudentDetails | null>(null);
-  const start = isOpen ? (kept ?? readStudentDetails(classId, studentId)) : null;
+  /** What was typed when it was last put away, and what that box started with, for Undo. */
+  const [kept, setKept] = useState<Started | null>(null);
+  const now = isOpen ? readStudentDetails(classId, studentId) : null;
+  const start = isOpen ? (kept ?? (now && { typed: now, from: now })) : null;
   if (!start) return null;
   const close = () => {
     setKept(null);
     onOpen(false);
   };
-  const putAway = (typed: StudentDetails, isChanged: boolean) => {
+  const putAway = (last: Started, isChanged: boolean) => {
     close();
     if (!isChanged) return;
     say(`Changes to ${shortName} not saved`, () => {
-      setKept(typed);
+      setKept(last);
       onOpen(true);
     });
   };
   return <Form {...props} start={start} isBack={kept !== null} onPutAway={putAway} onDone={close} />;
 }
 
+/** What is typed, and what the box started with: a newer copy may have come since. */
+interface Started {
+  readonly typed: StudentDetails;
+  readonly from: StudentDetails;
+}
+
 function Form(
   props: Props & {
-    readonly start: StudentDetails;
+    readonly start: Started;
     /** It was brought back by Undo, with changes in it. */
     readonly isBack: boolean;
-    readonly onPutAway: (typed: StudentDetails, isChanged: boolean) => void;
+    readonly onPutAway: (last: Started, isChanged: boolean) => void;
     readonly onDone: () => void;
   },
 ) {
-  const { classId, studentId, start, onDone } = props;
-  const [typed, setTyped] = useState(start);
+  const { classId, studentId, onDone } = props;
+  const [start] = useState(props.start);
+  const [typed, setTyped] = useState(start.typed);
   const [problem, setProblem] = useState<StudentRefusal | null>(null);
   const change = (more: Partial<StudentDetails>) => {
     setTyped({ ...typed, ...more });
@@ -62,7 +70,7 @@ function Form(
   };
   const save = (event: FormEvent) => {
     event.preventDefault();
-    const wrong = saveStudentDetails(classId, studentId, typed);
+    const wrong = saveStudentDetails(classId, studentId, typed, start.from);
     setProblem(wrong);
     if (!wrong) onDone();
   };
@@ -71,7 +79,7 @@ function Form(
       title={LABELS.editStudent}
       wide={860}
       head={<span className={css['who']}>{props.name}</span>}
-      onClose={() => props.onPutAway(typed, props.isBack || typed !== start)}
+      onClose={() => props.onPutAway({ typed, from: start.from }, props.isBack || typed !== start.typed)}
     >
       <form noValidate onSubmit={save}>
         <Details typed={typed} change={change} isFirstBlank={problem === 'blank first name'} />

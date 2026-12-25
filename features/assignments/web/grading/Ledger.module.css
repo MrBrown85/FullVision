@@ -80,6 +80,10 @@
   outline-offset: -2px;
 }
 
+.recorded {
+  padding: 0 var(--space-4);
+}
+
 .under {
   display: flex;
   flex-wrap: wrap;

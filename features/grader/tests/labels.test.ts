@@ -44,6 +44,8 @@ const SAID = [
   'bankEmpty',
   'bankFull',
   'tooLong',
+  'momentsFull',
+  'momentLong',
 ];
 
 it('writes every label in Title Case, and what it says in plain sentences', () => {

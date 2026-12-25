@@ -45,10 +45,13 @@ export function LevelByHand(props: {
 function useSetting(id: CompetencyId, set: ByHand['set'], onClose: () => void) {
   const { classId, studentId } = useWays();
   const say = useSaid();
-  const [level, setLevel] = useState<LevelNumber | null>(set?.level ?? null);
-  const [reason, setReason] = useState(set?.reason ?? '');
+  // As it was when the panel opened: a newer one may have come since.
+  const [was] = useState(set);
+  const [level, setLevel] = useState<LevelNumber | null>(was?.level ?? null);
+  const [reason, setReason] = useState(was?.reason ?? '');
   const [problem, setProblem] = useState<LevelProblem | null>(null);
   const save = () => {
+    if (was && level === was.level && reason === was.reason) return onClose();
     const wrong = saveLevel(classId, studentId, id, { level, reason });
     setProblem(wrong);
     if (!wrong) onClose();

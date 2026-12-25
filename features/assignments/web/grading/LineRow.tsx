@@ -6,6 +6,7 @@ import type { Cell } from '../../../../data-api/marks.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
 import {
   boxTicked,
+  competencyCleared,
   competencyPicked,
   competencySigned,
   levelCleared,
@@ -13,11 +14,13 @@ import {
   signPicked,
 } from '../../model/act.ts';
 import { LABELS } from '../../model/labels.ts';
-import type { Line, LineComment } from '../../model/lines.ts';
+import type { Line } from '../../model/lines.ts';
+import type { LineComment } from '../../model/rowComments.ts';
 import { usePage } from '../pageContext.ts';
-import { isRowKey, stepRow } from './keys.ts';
+import { afterComment, isRowKey, stepRow } from './keys.ts';
 import { LevelBar } from './LevelBar.tsx';
 import css from './LineRow.module.css';
+import { Alone } from './Alone.tsx';
 import { RowComment } from './RowComment.tsx';
 import { useStacked } from './useStacked.ts';
 
@@ -65,11 +68,7 @@ export function LineRow(props: Props) {
         {hasWords && <Words line={line} />}
         {boxes.isOpen && <Checklist line={line} onTick={row.onTick} />}
         <Comments row={row} rowId={props.rowId} comments={line.comments} />
-        {line.own && (
-          <p className={css['own']}>
-            <b>{line.own.label}</b> {line.own.text}
-          </p>
-        )}
+        <Alone cell={row.cell} rowId={props.rowId} lines={line.alone} isOpen={boxes.isSingle || notes.isOpen} />
       </div>
     </div>
   );
@@ -114,14 +113,21 @@ function useLine({ assessmentId, rowId, line, byCompetency }: Props) {
     toggle: () => setNoting(!isNoting),
     next: (from: HTMLElement) => {
       setNoting(false);
-      stepRow(from, 1);
+      afterComment(from);
     },
   };
   const onKey = (event: KeyboardEvent<HTMLElement>) => {
     row.current = event.currentTarget;
     if (
       isRowKey(event) &&
-      keyDoes(event, { line, onPick, onSign, boxes, notes, clear: () => tell(levelCleared(cell, rowId)) })
+      keyDoes(event, {
+        line,
+        onPick,
+        onSign,
+        boxes,
+        notes,
+        clear: () => tell((byCompetency ? competencyCleared : levelCleared)(cell, rowId)),
+      })
     )
       event.preventDefault();
   };
@@ -172,7 +178,7 @@ function Tools(props: {
   readonly notes: Row['notes'];
 }) {
   const { name, line, boxes, notes } = props;
-  const hasNote = line.comments.some(({ text }) => text);
+  const hasNote = [...line.comments, ...line.alone.map(({ comment }) => comment)].some(({ text }) => text);
   const hasBoxes = line.ticked !== null;
   if (!hasBoxes && (boxes.isSingle || !line.comments.length)) return null;
   return (

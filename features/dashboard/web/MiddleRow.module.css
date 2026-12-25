@@ -26,8 +26,9 @@
   min-height: 0;
 }
 
-/* It glides to a new height as work comes and goes. */
-.slot {
+/* It glides to a new height when the teacher opens or shuts Add Work. What comes by itself is there at once: the tile's
+   contents have their new size already, and a slow computer would show them cut for as long as it glides. */
+.left[data-glides] > .slot {
   transition: height calc(200ms * var(--move)) var(--ease-out);
 }
 

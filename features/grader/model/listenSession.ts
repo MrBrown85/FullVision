@@ -175,8 +175,8 @@ export function listenOpened(cell: Cell, isFirst: boolean, door: ListenDoor = DO
     isDue: false,
   };
   if (open && keyFor(open) === keyFor(made)) return shownOf(open);
-  const { moments, earlier, isMoved } = readOpened(cell, recording, isFirst);
-  open = { ...made, moments, earlier, isDue: isMoved };
+  const { moments, earlier, savesNow } = readOpened(cell, recording, isFirst);
+  open = { ...made, moments, earlier, isDue: savesNow };
   const ids = parts.map(({ id }) => id);
   if (!seen) door.keepSeenParts(cell, owner, ids);
   return shownOf(open);
@@ -190,7 +190,10 @@ export const listeningShown = (): ListeningShown | null => open && shownOf(open)
 /** The first sending's comments are only to read. */
 function change(does: (moments: readonly Moment[]) => readonly Moment[]): void {
   if (!open || open.isFirst) return;
-  open.moments = does(open.moments);
+  const next = does(open.moments);
+  // One too many would have the whole list refused: a level picked as it plays leaves no mark then.
+  if (next.length > Math.max(MOST_MOMENTS, open.moments.length)) return;
+  open.moments = next;
   open.isDue = true;
 }
 

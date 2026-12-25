@@ -30,7 +30,11 @@ const qa = (page, sel) => [...page.root().querySelectorAll(sel)];
 describe('the migration', () => {
   const MIG = read('migrations/2026120206_student_page_row_owner.sql');
   const UNDO = read('migrations/local-test/student-page-row-owner-undo.sql');
-  const BASE = read('migrations/baseline/30-functions.sql');
+  // 2026122402 (left_out_students) asks who a piece is not for, in page's three lists; the rest is as this file left it.
+  const BASE = read('migrations/baseline/30-functions.sql').replaceAll(
+    '_listed(a, _today, p_enrollment_id)',
+    '_listed(a, _today)',
+  );
   const fn = (sql, name) => {
     const at = sql.indexOf('CREATE OR REPLACE FUNCTION ' + name + '(');
     expect(at, name).toBeGreaterThan(-1);

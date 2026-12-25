@@ -1,5 +1,5 @@
 import type { Cell } from '../../../data-api/marks.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { LABELS } from '../model/labels.ts';
 import type { RubricCard as Card } from '../model/rubricCard.ts';
 import { readRubricCard } from '../model/rubricCard.ts';
@@ -7,7 +7,7 @@ import css from './RubricCard.module.css';
 
 /** How a piece was scored: each criterion with the student's level filled in, and the comments. */
 export function RubricCard({ classId, studentId, assessmentId }: Cell) {
-  const card = useDoor(() => readRubricCard(classId, studentId, assessmentId));
+  const card = useCalm(() => readRubricCard(classId, studentId, assessmentId));
   if (!card) return null;
   return (
     <div className={css['card']}>

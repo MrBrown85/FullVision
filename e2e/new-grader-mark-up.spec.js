@@ -23,6 +23,14 @@ const kept = page =>
     return [types(markup?.[file]?.marks), types(markup?.[file]?.given)];
   });
 
+/** The colour of each mark kept on the page. */
+const colours = page =>
+  page.evaluate(() => {
+    const { markup } = JSON.parse(localStorage.getItem('gb-student-feedback-sci8'));
+    const { page: file } = document.querySelector('[role=dialog] [data-page]').dataset;
+    return markup[file].marks.marks.map(({ color }) => color);
+  });
+
 /** Turns the students' page and Send Work on: the class holds its grades. */
 function holds() {
   const read = key => JSON.parse(localStorage.getItem(key));
@@ -73,7 +81,18 @@ test('marks land under the pointer and are kept as made; Undo, the Eraser and a 
   await page.keyboard.press('ControlOrMeta+Shift+z');
   await expect(drawn(page, 'pen')).toHaveCount(lines + 1);
 
-  // A note, dropped by Escape, then kept by Return.
+  // The Highlight, in each colour; and with the Hand a drag draws nothing.
+  await tool(page, 'Highlight').click();
+  for (const [i, colour] of ['Red', 'Green', 'Blue'].entries()) {
+    await tool(page, colour).click();
+    await drag(page, [0.1, 0.45 + i / 20], [0.3, 0.45 + i / 20]);
+  }
+  await tool(page, 'Hand').click();
+  await drag(page, [0.5, 0.4], [0.6, 0.4]);
+  await expect.poll(async () => (await kept(page))[0]).toEqual([...had, 'pen', ...Array(3).fill('highlight')]);
+  expect((await colours(page)).slice(-3)).toEqual(['red', 'green', 'blue']);
+
+  // A note with no words, left by Escape, then one kept by Return.
   await tool(page, 'Note').click();
   await drag(page, [0.7, 0.3]);
   const box2 = sheet(page).getByRole('textbox', { name: 'Note' });
@@ -150,6 +169,7 @@ const LEAVING = [
   ['a press beside the Grader', page => page.mouse.click(4, 450)],
   ['a reload', page => page.reload()],
   ['the next student', page => step(page, 'Next').click(), 'stays'],
+  ['Escape', page => page.keyboard.press('Escape'), 'stays'],
   ['another tool', page => tool(page, 'Tick').click(), 'stays'],
   ['the tools put away', page => markUp(page).click(), 'stays'],
   ['Return', page => returnOne(page), 'stays'],
@@ -175,9 +195,7 @@ for (const [way, leave, stays] of LEAVING)
     if (way === 'Return') await expect.poll(async () => (await notes(page)).given).toContain('Label both axes');
   });
 
-test('a second note begun keeps the first, and Cancel, Escape or no words keep nothing (H7 H8 H8a)', async ({
-  page,
-}) => {
+test('a second note begun keeps the first, and Cancel or no words keep nothing (H7 H8 H8a)', async ({ page }) => {
   await open(page);
   const { kept: had } = await notes(page);
   await markUp(page).click();
@@ -188,9 +206,6 @@ test('a second note begun keeps the first, and Cancel, Escape or no words keep n
   await expect.poll(async () => (await notes(page)).kept).toEqual([...had, 'First']);
   await page.keyboard.type('Not this');
   await sheet(page).getByRole('button', { name: 'Cancel' }).click();
-  await drag(page, [0.3, 0.6]);
-  await page.keyboard.type('Nor this');
-  await page.keyboard.press('Escape');
   await drag(page, [0.3, 0.6]);
   await page.keyboard.type('   ');
   await grader(page).getByRole('button', { name: 'Done' }).click();

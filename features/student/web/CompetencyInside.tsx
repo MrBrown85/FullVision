@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { askForWording } from '../../../data-api/competencyScores.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import type { CompetencyRow } from '../model/competencies.ts';
 import type { CompetencyInside as Inside } from '../model/evidence.ts';
@@ -15,7 +15,7 @@ import { useWays } from './ways.ts';
 /** An open competency: what the student can do, the scores and observations behind the level, and the facts of it. */
 export function CompetencyInside({ row, view }: { readonly row: CompetencyRow; readonly view: CompetencyView }) {
   const { classId, studentId } = useWays();
-  const inside = useDoor(() => readCompetencyInside(classId, studentId, row.id, row.word, ...view.uncovered));
+  const inside = useCalm(() => readCompetencyInside(classId, studentId, row.id, row.word, ...view.uncovered));
   const { awaitsWording } = inside;
   // Tried again each time one is opened: without the internet it doesn't come.
   useEffect(() => {

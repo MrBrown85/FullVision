@@ -1,0 +1,22 @@
+.comment {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--divider-subtle);
+}
+
+.comment > label {
+  font-weight: 600;
+}
+
+.box {
+  composes: edge from '../../../ui/TextBox.module.css';
+  width: 100%;
+  padding: 7px var(--space-3);
+  border-radius: 10px;
+  resize: vertical;
+}
+
+.box::placeholder {
+  color: var(--text-2);
+}

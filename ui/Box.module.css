@@ -18,7 +18,10 @@
 .box {
   width: 90%;
   max-width: 380px;
+  /* In a short window it scrolls, so its buttons can be reached. */
+  max-height: calc(100vh - var(--space-4));
   padding: var(--space-6) 28px;
+  overflow: auto;
 }
 
 .wide {

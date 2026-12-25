@@ -1,5 +1,5 @@
 import { STEPS, stepName } from '../model/goals.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { readGoalsShown } from '../model/goals.ts';
 import { LABELS } from '../model/labels.ts';
 import type { ShownReflection } from '../model/profile.ts';
@@ -43,7 +43,7 @@ export function Reflections(props: {
 /** Says where the competency reflections are, when those are all there is. */
 function None() {
   const { classId, studentId, shortName } = useWays();
-  const { reflected } = useDoor(() => readGoalsShown(classId, studentId));
+  const { reflected } = useCalm(() => readGoalsShown(classId, studentId));
   if (!reflected) return <p>No reflections from {shortName} yet.</p>;
   const where = reflected === 1 ? '1 competency reflection is' : `${reflected} competency reflections are`;
   return (

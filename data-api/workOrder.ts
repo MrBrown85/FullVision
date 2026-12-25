@@ -52,8 +52,16 @@ export function renameModule(classId: ClassId, id: ModuleId, typed: string): voi
   if (name && rowsOf(classId).some(row => row.id === now && row.name !== name)) change(classId, now, { name });
 }
 
+/** "#rrggbb", from what was typed: with or without its #, or the short "#abc". Null for anything else. */
+export function hexColour(typed: string): string | null {
+  const hex = typed.trim().replace(/^#/, '').toLowerCase();
+  if (/^[0-9a-f]{3}$/.test(hex)) return `#${hex.replaceAll(/./g, '$&$&')}`;
+  return /^[0-9a-f]{6}$/.test(hex) ? `#${hex}` : null;
+}
+
+/** One of the ten, or any other as "#rrggbb". */
 export function colourModule(classId: ClassId, id: ModuleId, colour: string): void {
-  const chosen = MODULE_COLOURS.find(each => textOf(cssColor(each)) === colour);
+  const chosen = MODULE_COLOURS.find(each => textOf(cssColor(each)) === colour) ?? hexColour(colour);
   if (chosen) change(classId, id, { color: chosen });
 }
 

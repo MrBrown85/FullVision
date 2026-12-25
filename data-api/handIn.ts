@@ -1,13 +1,20 @@
 // Work the teacher puts in for a student, or takes back out: files, paper, and Unsubmit.
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
 import { levelOrderFor, PROF_LABELS } from '../shared/constants.ts';
 import { getStudents } from '../shared/data-roster.ts';
-import { getStudentSubmission, getStudentWorkGroup } from '../shared/data-student-work.ts';
+import {
+  addStudentWorkLink,
+  getStudentSubmission,
+  getStudentWorkGroup,
+  studentWorkLinksOffered,
+} from '../shared/data-student-work.ts';
+import { displayNameFirst } from '../shared/data-utilities.ts';
+import { getWritingComments } from '../shared/data-writing-comments.ts';
 import { GraderWork } from '../shared/grader.ts';
 import type { Cell, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save } from './marks.ts';
@@ -33,6 +40,29 @@ export async function addFiles({ classId, studentId, assessmentId }: Cell, files
   } catch {
     return FAILED;
   }
+}
+
+/** Whether a link can be added as a student's work. Only Demo Mode can keep one: the server has no place for it yet. */
+export const offersWorkLinks = (classId: ClassId): boolean => Boolean(studentWorkLinksOffered(classId));
+
+const LINK_PROBLEMS: Readonly<Record<string, string>> = {
+  empty: 'Paste a web address first.',
+  not_web: 'That isn’t a web address. Copy it from the browser’s address bar.',
+  too_long: 'That address is too long to add.',
+  on_paper: 'This was handed in on paper.',
+  not_found: 'This student is no longer in this class.',
+};
+
+/** Adds a web address as a student's work, under its name or, with none, the address. '' once it is in, or why it isn't. */
+export async function addWorkLink(cell: Cell, address: string, name: string): Promise<string> {
+  const { classId, studentId, assessmentId } = cell;
+  if (!may(classId, 'edit')) return LINK_PROBLEMS['not_found'] ?? '';
+  const answer = fieldsOf(await addStudentWorkLink(classId, studentId, assessmentId, address, name));
+  noteChoice();
+  const result = textOf(answer['result']);
+  if (result === 'sent') return '';
+  const problem = LINK_PROBLEMS[result === 'invalid' ? textOf(answer['reason']) : result];
+  return problem ?? 'Links can be added in Demo Mode only for now.';
 }
 
 /** A level Set To offers. */
@@ -93,6 +123,30 @@ export const readUnsubmit = kept(
     return { title: textOf(ask['title']), message: textOf(ask['message']), isDanger: Boolean(ask['danger']) };
   },
 );
+
+const PRONOUNS = { she: ['her', 'she', 'Her'], he: ['him', 'he', 'His'], they: ['them', 'they', 'Their'] } as const;
+const STAY = 'grade and your comments stay.';
+
+/** The question, with what becomes of typed writing: it goes back as the student's draft, but the comments pinned to it go
+    for good. Those are read first, and when they can't be it speaks as if there were some. Null where there is no more to
+    put back. */
+export async function askUnsubmit({ classId, studentId, assessmentId }: Cell): Promise<UnsubmitAsk | null> {
+  const asked = readUnsubmit(classId, studentId, assessmentId);
+  const sent = fieldsOf(ownSent(classId, studentId, assessmentId));
+  if (!asked || !sent['writing']) return asked;
+  const pins = fieldsOf(await getWritingComments(classId, sent))['comments'];
+  const hasPins = !Array.isArray(pins) || pins.length > 0;
+  const student = fieldsOf(listOf(getStudents(classId)).find(each => fieldsOf(each)['id'] === studentId));
+  const said = /^(she|he|they)\b/.exec(textOf(student['pronouns']).trim().toLowerCase())?.[1];
+  const [to, who, whose] = PRONOUNS[oneOf(said, ['she', 'he', 'they']) ?? 'they'];
+  const work = textOf(pieceOf(classId, assessmentId)?.title) || 'this work';
+  // Photos, links or a file with it: they go too, as the question already says.
+  const message = asked.isDanger
+    ? asked.message
+    : `${displayNameFirst(student)}’s writing on ${work} goes back to ${to} as a draft, and ${who} can send it again. ${whose} ${STAY}`;
+  const ends = `grade and Overall Comment stay. Your comments on the writing are deleted and can’t come back.`;
+  return { ...asked, message: hasPins ? message.replace(STAY, ends) : message, isDanger: asked.isDanger || hasPins };
+}
 
 /** Puts the work back to not handed in. The grade and its comments stay. */
 export async function unsubmit(cell: Cell): Promise<void> {

@@ -114,3 +114,14 @@ export const holdsName = (text: string, name: string): boolean => nameIn(name).t
 
 export const renamed = (text: string, was: string, now: string): string =>
   text.replace(nameIn(was), (_, before: string) => before + now);
+
+/** Rows whose words no longer say the old name are about the student as they are now, so a sentence the comment gives the
+    name to gets the new one. */
+export function underNewName(
+  rows: readonly Row[],
+  { facts, saved, context: { _who: who } }: { facts: Facts; saved: { record: CommentRecord | null }; context: Context },
+): readonly Row[] {
+  const was = nameThen(facts, saved.record);
+  if (!was || !who) return rows;
+  return rows.map(row => (row.spoken && !holdsName(row.text, was) ? { ...row, spoken: { ...row.spoken, who } } : row));
+}
