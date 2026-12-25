@@ -24,7 +24,12 @@ struct LevelWordsTests {
     let row = try #require(all.first { $0.name == "Sustained Inquiry" })
     try #require(row.badge.level > 0)
     try await page.open(studentTab: "Competencies")
-    try page.spoken.press(try #require(page.spoken.words.first { $0.hasPrefix(row.name) }))
+    var name: String?
+    try await until {
+      name = page.spoken.words.first { $0.hasPrefix(row.name) && $0.contains(" scores") }
+      return name != nil
+    }
+    try page.spoken.press(try #require(name))
     try await until { page.spoken.words.contains { $0.contains("curiosity") } }
     #expect(!page.spoken.words.contains { $0.contains(Self.general) })
   }
