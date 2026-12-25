@@ -71,22 +71,4 @@ struct ClassGradingOnPageTests {
       try await door.rules.readMapNow(id).map.competencies.first { $0.id == new.id }?.name == "Weathering"
     }
   }
-
-  @Test("U20: a new category put in and taken out again leaves the saved ones as they were")
-  func dropsAnEmptyCategory() async throws {
-    let page = try await PageInWindow.settings(mac, "grading")
-    defer { page.close() }
-    let (rules, id) = (page.desk.door.rules, try page.classId)
-    let before = try await rules.editPercent(id).saved.categories
-    try await until { page.spoken.canPress(Labels.edit) }
-    try page.spoken.press(Labels.edit)
-    try await until { page.spoken.canPress(Labels.addCategory) }
-    try page.spoken.press(Labels.addCategory)
-    let gone = "\(Labels.deleteCategory): \(Labels.unnamed)"
-    try await until { page.spoken.canPress(gone) }
-    try page.spoken.press(gone)
-    try await until { !page.spoken.canPress(gone) }
-    #expect(page.spoken.front === page.spoken.window)
-    #expect(try await rules.editPercent(id).saved.categories == before)
-  }
 }

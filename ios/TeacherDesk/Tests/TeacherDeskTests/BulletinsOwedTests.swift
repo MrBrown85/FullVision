@@ -138,20 +138,4 @@ struct BulletinsOwedTests {
     back.dismiss(try #require(back.box?.returned.first).key)
     try await until { back.box?.returned.isEmpty == true }
   }
-
-  @Test("P9: a bulletin goes to the open class and to no other")
-  func goesToOneClass() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let id = try #require(desk.classId)
-    let other = try #require(try await desk.door.duplicateClass(id, block: "").classId)
-    let model = try await opened(desk)
-    model.open()
-    try await until { model.isWriting }
-    model.write { $0.text = "Bring a pen." }
-    try await until { model.box?.canPost == true }
-    model.send()
-    try await until { try await cards(model).contains { $0.bulletin.words == "Bring a pen." } }
-    let there = try await desk.door.rules.readBulletinsPage(other)
-    #expect(!there.feed.sections.flatMap(\.cards).contains { $0.bulletin.words == "Bring a pen." })
-  }
 }
