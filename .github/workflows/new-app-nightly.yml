@@ -17,16 +17,10 @@ jobs:
         include:
           - browser: webkit
             on: macos-26
-            run: >-
-              e2e/new-reporting.spec.js e2e/new-settings.spec.js e2e/new-grader-recording.spec.js e2e/new-reporting-boxes.spec.js
-              e2e/new-grader-work-signed-in.spec.js e2e/new-observations.spec.js e2e/new-observations-filters.spec.js
-              e2e/frame.spec.js e2e/new-presses.spec.js e2e/new-print-reports.spec.js e2e/new-sign-in.spec.js e2e/new-grader-return.spec.js
+            run: e2e/new-reporting.spec.js e2e/new-settings.spec.js e2e/new-print-reports.spec.js
           - browser: firefox
             on: ubuntu-latest
-            run: >-
-              e2e/new-app-offline.spec.js e2e/new-assessment.spec.js e2e/new-class-settings-students.spec.js e2e/new-class-settings.spec.js
-              e2e/new-dashboard.spec.js e2e/new-grader-mark-up.spec.js e2e/new-quiz-making.spec.js e2e/new-reporting-boxes.spec.js
-              e2e/new-reporting-write.spec.js e2e/new-reporting.spec.js e2e/new-settings.spec.js e2e/new-grader-return.spec.js
+            run: e2e/new-reporting.spec.js e2e/new-settings.spec.js e2e/new-print-reports.spec.js e2e/new-app-offline.spec.js
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

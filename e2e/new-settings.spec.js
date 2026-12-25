@@ -54,7 +54,10 @@ async function openSettings(page) {
     },
     [OLD, PASSWORD],
   );
-  await page.goto(NEW_APP + '/dashboard');
+  // The sign-in page may go there itself first.
+  await page.goto(NEW_APP + '/dashboard').catch(error => {
+    if (!/interrupted by another navigation to "[^"]*\/dashboard"/.test(error.message)) throw error;
+  });
   await button(page, 'Account menu').click();
   await page.getByRole('menuitem', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeFocused();
@@ -237,6 +240,9 @@ test('a teacher with no classes and no password is sent a link to choose one', a
   await expect(button(page, 'Open Demo Mode')).toBeVisible();
   // With a change waiting, the question is asked by the page that opens next.
   test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
+  // The page that asks is opened with no internet, from what the app's worker keeps: it has to have the page first.
+  const worker = () => page.evaluate(() => navigator.serviceWorker.controller?.state);
+  await expect.poll(worker, { timeout: 15_000 }).toBe('activated');
   await context.setOffline(true);
   await button(page, 'Account menu').click();
   await page.getByRole('menuitem', { name: 'Report a Problem' }).click();
