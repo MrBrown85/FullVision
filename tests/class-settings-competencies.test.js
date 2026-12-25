@@ -19,7 +19,7 @@ import {
   reviewFile,
   tickAdd,
 } from '../features/class-settings/model/relink.ts';
-import { reviewSaid } from '../features/class-settings/model/relinkWords.ts';
+import { canApply, reviewSaid } from '../features/class-settings/model/relinkWords.ts';
 import { askThenSave, madeUpClass, seedClass } from './helpers/class-with-grades.js';
 
 const RUNS = Number(process.env.FC_RUNS) || 80;
@@ -140,6 +140,38 @@ describe('Re-link', () => {
     expect([after.changed, after.filled, after.add]).toEqual([[], [], []]);
     expect(order('sci').slice(0, 3)).toEqual(all.slice(0, 3).map(each => each.id));
     expect(order('sci')).toHaveLength(all.length + 1);
+  });
+
+  it('a course linked later is a subject of its own, and a new link alone can be applied (AA22, AA24)', () => {
+    fill('later', ['SCI8']);
+    const mine = readClassMap('later').competencies.length;
+    let review = reviewCourses('later', ['SCI8', 'ELA8']);
+    expect(review.add.length).toBeGreaterThan(0);
+    // A class built from today's bank starts with them unticked.
+    for (const { incoming } of review.add)
+      review = tickAdd(
+        review,
+        review.add.find(each => each.incoming === incoming),
+      );
+    saveMap('later', changesOf(review));
+    const now = readClassMap('later');
+    expect(now.courses).toEqual(['SCI8', 'ELA8']);
+    expect(now.subjects.filter(({ isGone }) => !isGone)).toHaveLength(2);
+    const [, own] = now.subjects;
+    expect(now.competencies.slice(mine).every(({ subject }) => subject === own.id)).toBe(true);
+    expect(now.competencies.slice(0, mine).some(({ subject }) => subject === own.id)).toBe(false);
+
+    const same = reviewCourses('later', ['SCI8', 'ELA8']);
+    expect([reviewSaid(same), canApply(same)]).toEqual(['No changes.', false]);
+    saveMap('later', [{ kind: 'courses', courses: ['SCI8'] }]);
+    const link = reviewCourses('later', ['SCI8', 'ELA8']);
+    expect(link.add).toEqual([]);
+    expect([reviewSaid(link), canApply(link)]).toEqual([
+      'No competency changes. Apply saves the new curriculum link.',
+      true,
+    ]);
+    saveMap('later', changesOf(link));
+    expect(readClassMap('later').courses).toEqual(['SCI8', 'ELA8']);
   });
 
   it('pairs an older class with what the Ministry has now, one for several (AA17)', () => {

@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { readStudents, setFlagged } from '../../../data-api/students.ts';
-import { useDoor, useRest } from '../../../data-api/useDoor.ts';
+import { useDoor } from '../../../data-api/useDoor.ts';
 import { StudentPicture } from '../../../ui/StudentPicture.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { ColumnChip as Chip, PupilCard as Card } from '../model/students.ts';
@@ -10,11 +10,12 @@ import { NoMatches } from './NoMatches.tsx';
 import css from './StudentCards.module.css';
 import type { StudentsProps } from './Students.tsx';
 import { useSlide } from './useSlide.ts';
+import { useCalmRest } from './useWhenFree.ts';
 
 /** Read again a moment after the scores stop changing, and at once for a flag. */
 function useCards(classId: ClassId, { search, show, sort }: StudentsProps['picks']) {
   'use no memo';
-  const rest = useRest();
+  const rest = useCalmRest();
   const students = useDoor(() => readStudents(classId, 'lastName'));
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- `rest` and `students` say when to read again
   return useMemo(() => readStudentCards(classId, search, show, sort), [rest, students, classId, search, show, sort]);

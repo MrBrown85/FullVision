@@ -94,15 +94,15 @@ export interface RollCover {
   readonly hint: string;
 }
 
-/** What files held over Roll Call are told: the assessment they would go to, or that nothing takes work. Null when only the
- * one shown takes none: there are no words for that yet, and it is refused by the pointer alone. */
+/** What files held over Roll Call are told: the assessment they would go to, that the one shown takes
+ * none while others do, or that nothing takes work. */
 export function coverFor(
   now: Pick<RollAssessment, 'id' | 'title'> | null,
   taking: readonly Pick<Taking, 'assessmentId'>[],
-): RollCover | null {
+): RollCover {
   if (now && taking.some(({ assessmentId }) => assessmentId === now.id))
     return { title: `Drop to Add to ${now.title}`, hint: LABELS.filesHint };
-  return taking.length ? null : { title: LABELS.nowhere, hint: '' };
+  return { title: taking.length ? LABELS.notTaking : LABELS.nowhere, hint: '' };
 }
 
 /** Where a press on a name starts grading: through everyone whose work is in or graded, or for adding a scan, everyone

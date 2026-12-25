@@ -44,8 +44,8 @@ it('says files have nowhere to go only when nothing takes work (N5 N6)', () => {
     title: id,
   }));
   if (!lab || !quiz) throw new Error('Two assessments.');
-  expect(coverFor(lab, [quiz, lab])?.title).toBe('Drop to Add to lab');
-  expect(coverFor(lab, [])?.title).toBe('No assessment is taking work, so these files have nowhere to go.');
+  expect(coverFor(lab, [quiz, lab]).title).toBe('Drop to Add to lab');
+  expect(coverFor(lab, []).title).toBe('No assessment is taking work, so these files have nowhere to go.');
   // Only the one shown takes none.
-  expect(coverFor(lab, [quiz])).toBe(null);
+  expect(coverFor(lab, [quiz]).title).toBe('This assessment isn’t taking work. Pick one that is.');
 });

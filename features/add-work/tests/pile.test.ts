@@ -2,7 +2,16 @@
 import { expect, it, vi } from 'vitest';
 import { toStudentId } from '../../../data-api/ids.ts';
 import type { Pile } from '../model/pile.ts';
-import { fileMoved, fileRead, fileReadFor, filesGiven, filesOff, NO_FILES, studentNamed } from '../model/pile.ts';
+import {
+  fileMoved,
+  fileRead,
+  fileReadFor,
+  filesGiven,
+  filesOff,
+  NO_FILES,
+  pieceMatched,
+  studentNamed,
+} from '../model/pile.ts';
 import { ash, certain, file, maple, match } from './made.ts';
 
 vi.mock('../../../data-api/addWork.ts', () => ({ MOST_PAGES: 30 }));
@@ -73,4 +82,10 @@ it('follows a new student to the id the server gives', () => {
   expect(at(named)).toEqual(['big server', 'c waits']);
   expect(named.files[1]?.match?.studentIds).toEqual(['server']);
   expect(words(named)).toEqual([`server: ${FULL}`]);
+});
+
+it('keeps a piece of the scan that doesn’t fit its student with the waiting files (O4)', () => {
+  const pile = pieceMatched(full, file('piece', { pages: 2 }), maple, 3);
+  expect(at(pile)).toEqual(['big maple', 'piece waits']);
+  expect(pile.files[1]).toMatchObject({ pages: 2, note: FULL });
 });
