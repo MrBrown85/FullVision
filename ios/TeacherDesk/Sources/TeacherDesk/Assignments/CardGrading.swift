@@ -15,6 +15,8 @@ enum CardFocus: Hashable {
 struct CardGrading: View {
   let card: Rules.WorkCard
   let model: AssignmentsModel
+  /// Class Results has a line of its own here. It is over this otherwise.
+  let hasResults: Bool
   @FocusState private var at: CardFocus?
   @State private var width: CGFloat = 0
 
@@ -69,7 +71,7 @@ struct CardGrading: View {
 
   @ViewBuilder private func content(_ open: Rules.OpenCard) -> some View {
     // A card of marks has it beside its figures.
-    if open.benchmark != nil || open.kind == .levels {
+    if hasResults, open.benchmark != nil || open.kind == .levels {
       ResultsLink(id: card.id, model: model)
         .padding(.horizontal, Look.space4)
         .padding(.vertical, Look.space3)

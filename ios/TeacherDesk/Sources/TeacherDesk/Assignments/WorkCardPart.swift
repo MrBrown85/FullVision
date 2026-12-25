@@ -77,10 +77,16 @@ struct WorkCardPart: View {
           .overlay { head.triangle(isOpen: card.isOpen, acts: card.isOpen ? [] : acts) }
         about
         // In a narrow window an open card's buttons have a row of their own.
-        if isNarrow, card.isOpen { actions }
+        if isNarrow, card.isOpen, hasButtons { buttons }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !isNarrow, card.isOpen { actions }
+      if card.isOpen {
+        HStack(spacing: Look.space2) {
+          if !isNarrow { buttons }
+          more
+        }
+        .buttonStyle(.outline).fixedSize()
+      }
     }
     .padding(.leading, Look.space4)
     .padding(.trailing, Look.space10)
@@ -171,6 +177,20 @@ struct WorkCardPart: View {
 
   private var actions: some View {
     HStack(spacing: Look.space2) {
+      buttons
+      more
+    }
+    .buttonStyle(.outline)
+    .fixedSize()
+    .focused($isInActions)
+  }
+
+  private var hasButtons: Bool {
+    card.isDraft || card.mayGradeWork || leads?.returns != nil || !card.asking.isEmpty
+  }
+
+  private var buttons: some View {
+    HStack(spacing: Look.space2) {
       Group {
         if card.isOpen, card.mayGradeWork {
           Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
@@ -192,21 +212,25 @@ struct WorkCardPart: View {
           .buttonStyle(.main)
           .accessibilityLabel("\(Labels.assign) \(card.title)")
       }
-      HouseMenu {
-        CardMenu(card: card, groups: leads?.menu ?? [], model: model)
-      } label: {
-        Image(systemName: "ellipsis")
-      }
-      .redLines((leads?.menu ?? []).joined().filter(\.isDanger).map(\.name))
-      .menuKind(.more)
-      .menuIndicator(.hidden)
-      .fixedSize()
-      .accessibilityLabel("More for \(card.title)")
     }
-    .buttonStyle(.outline)
     .fixedSize()
-    .focused($isInActions)
   }
+
+  private var more: some View {
+    HouseMenu {
+      CardMenu(card: card, groups: leads?.menu ?? [], model: model)
+    } label: {
+      Image(systemName: "ellipsis")
+    }
+    .redLines((leads?.menu ?? []).joined().filter(\.isDanger).map(\.name))
+    .menuKind(.more)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .accessibilityLabel("More for \(card.title)")
+  }
+
+  /// Class Results ends the line of what the work counts for, where there is room.
+  private var hasResultsBeside: Bool { !isNarrow && !card.isDraft && !card.means.isEmpty }
 
   @ViewBuilder private var inside: some View {
     if !card.body.isEmpty || !card.means.isEmpty || card.isDraft {
@@ -221,18 +245,21 @@ struct WorkCardPart: View {
             .frame(maxWidth: 560, alignment: .leading)
         }
         if !card.means.isEmpty {
-          Text(card.means)
-            .font(.system(size: Look.textSm))
-            .foregroundStyle(Look.text2)
-            .lineSpacing(3)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(minHeight: 20)
+          HStack(alignment: .firstTextBaseline, spacing: Look.space4) {
+            Text(card.means)
+              .font(.system(size: Look.textSm))
+              .foregroundStyle(Look.text2)
+              .lineSpacing(3)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+            if hasResultsBeside { ResultsBeside(id: card.id, model: model) }
+          }
         }
         if card.isDraft { Button(Labels.editAssessment) { model.choose("edit", on: card) } }
       }
       .padding([.horizontal, .bottom], Look.space4)
     }
-    if !card.isDraft { CardGrading(card: card, model: model) }
+    if !card.isDraft { CardGrading(card: card, model: model, hasResults: !hasResultsBeside) }
   }
 }
 
