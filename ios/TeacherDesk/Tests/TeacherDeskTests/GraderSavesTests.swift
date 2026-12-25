@@ -83,7 +83,10 @@ extension GraderTests {
         "JSON.stringify(RecordingData.comments('sci8', 'sci8a5', '\(student)'))")
     }
     let was = try await kept()
-    let boxes = try #require(page.sheet?.contentView).all(NSTextField.self).filter { $0.isEditable && $0.isBezeled }
+    // The time and the comment, on the line with Add.
+    let add = try page.place(of: Labels.add)
+    let boxes = try #require(page.sheet?.contentView).all(NSTextField.self)
+      .filter { $0.isEditable && abs($0.convert($0.bounds, to: nil).midY - add.y) < 12 }
     try #require(boxes.count == 2)
     let type = { (words: String, box: NSTextField) in
       page.sheet?.makeFirstResponder(box)
