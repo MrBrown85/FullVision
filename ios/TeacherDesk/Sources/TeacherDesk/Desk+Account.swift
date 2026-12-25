@@ -147,14 +147,3 @@ extension Desk {
     phase = .signIn
   }
 }
-
-extension Desk {
-  /// The app is quitting: the score still in its box is saved, and a grade on its way back goes now, as the web does when
-  /// its page goes.
-  public func quit() async {
-    await finish()
-    try? await door.sendHeld()
-    try? await door.deleteForGood()
-    try? await door.takeBackNow()
-  }
-}
