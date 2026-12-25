@@ -119,7 +119,7 @@ struct ControlsPictures {
   func takesCards(_ look: NSAppearance.Name) async throws {
     try await take("card--with-atitle", look) { Card(title: "Class Details") { Text("Room 204") }.frame(width: 360) }
     try await take("paper--plain", look) { Text("Room 204").padding(Look.space4).modifier(Paper()) }
-    try await take("paper--edge", look) { Text("Room 204").padding(Look.space4).modifier(Paper(hasEdge: true)) }
+    try await take("paper--mac-look", look) { Text("Room 204").padding(Look.space4).modifier(Paper()).macLook() }
     let words = "3 blank cells marked Missing for Mateo Cruz"
     try await take("undo-message--with-undo", look, after: .milliseconds(700)) { UndoMessage(words: words) {} }
     try await take("undo-message--words-only", look, after: .milliseconds(700)) {
