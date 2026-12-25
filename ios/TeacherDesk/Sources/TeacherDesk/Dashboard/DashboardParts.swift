@@ -158,3 +158,19 @@ struct RestingTip: View {
       .background(Look.text, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
+
+/// The page is on its way. A quick one never shows it (app/Opening.module.css).
+struct OpeningPart: View {
+  @State private var isSlow = false
+
+  var body: some View {
+    ProgressView()
+      .opacity(isSlow ? 1 : 0)
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .animation(Look.easeOut(0.2), value: isSlow)
+      .task {
+        try? await Task.sleep(for: .milliseconds(400))
+        isSlow = true
+      }
+  }
+}

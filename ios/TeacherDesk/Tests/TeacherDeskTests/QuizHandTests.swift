@@ -41,6 +41,8 @@ struct QuizHandTests {
     try await until { try await desk.door.readMark(cell).status == .excused }
     try await model.read()
     #expect(model.page?.student?.answers.isEmpty == true && model.page?.student?.canReopen == false)
+    // Pressed again, not a double click, which counts once.
+    try await Task.sleep(for: .milliseconds(400))
     try page.press(excused)
     try await until { try await desk.door.readMark(cell).status == nil }
     try await model.read()
@@ -123,6 +125,37 @@ struct QuizHandTests {
     try await Task.sleep(for: .milliseconds(100))
     try at.page.press(at.name)
     try await until { try await at.saved() == at.level }
+  }
+
+  // Confirm pressed straight after Step Up saves the step: Developing stepped up once is Developing+.
+  @Test func confirmStraightAfterAStepSavesTheStep() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await QuizModel.sample(desk)
+    let student = try #require(model.page?.student)
+    let line = try #require(
+      student.lines.first { line in
+        line.canStep && line.buttons.contains { $0.level == 2 && $0.state == .suggested }
+      }, "No level is suggested as Developing.")
+    model.step(line, of: student.id, to: line.step + 1)
+    model.confirm()
+    try await until { model.talking.asked != nil }
+    model.talking.answer(try #require(model.talking.asked), Door.TalkAnswer(button: "yes", on: [], picked: [:]))
+    await model.finish()
+    let cell = Door.Cell(classId: model.classId, studentId: student.id, assessmentId: model.id)
+    let saved = try await desk.door.readMark(cell).levels[Door.RowId(rawValue: line.id)]
+    #expect(saved?.level == 2 && saved?.plusMinus == 1)
+  }
+
+  // A double click on Excused leaves the student excused.
+  @Test func aDoubleClickOnExcusedLeavesItOn() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = try await QuizModel.sample(desk)
+    let student = try #require(model.page?.student)
+    model.pick(status: "excused", for: student.id)
+    model.pick(status: "excused", for: student.id)
+    await model.finish()
+    let cell = Door.Cell(classId: model.classId, studentId: student.id, assessmentId: model.id)
+    #expect(try await desk.door.readMark(cell).status == .excused)
   }
 
   /// The first student who never sent it, open.

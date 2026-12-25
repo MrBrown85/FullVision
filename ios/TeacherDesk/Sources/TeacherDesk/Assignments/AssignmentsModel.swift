@@ -36,6 +36,8 @@ final class AssignmentsModel {
   let desk: Desk
   let classId: Door.ClassId
   private(set) var page: Rules.WorkPage?
+  /// What waits in each quiz.
+  private(set) var quizzes: [Door.AssessmentId: Rules.QuizCardLine] = [:]
   /// Each open card's grading, by its work.
   private(set) var grading: [Door.AssessmentId: Rules.OpenCard] = [:]
   /// What is typed in the cards, and not saved yet.
@@ -79,10 +81,14 @@ final class AssignmentsModel {
   var nextHead: String?
 
   private var presses = 0
+  @ObservationIgnored private var quizzesAsked: QuizzesAsked?
   /// What was pressed and not yet done to what the page is asked.
   @ObservationIgnored private var waiting: [Change] = []
   /// What the teacher has asked of the page on this visit.
   @ObservationIgnored private(set) var ask: Rules.WorkAsked?
+  /// What every visit starts on, unless a link led here.
+  @ObservationIgnored private var first: Rules.WorkAsked?
+  @ObservationIgnored private var isLinked = false
   @ObservationIgnored private var last: Task<Void, any Error>?
   @ObservationIgnored private var turn: Task<Void, Never>?
   @ObservationIgnored private var forgetting: Task<Void, Never>?
@@ -104,6 +110,8 @@ final class AssignmentsModel {
       wall = WorkWall(desk, classId, id, isAfterAddWork: opened == .afterAddWork)
     }
     toPrint = link?.print
+    isLinked = link != nil
+    if !isLinked { page = desk.pages.last(Rules.WorkPage.self, in: classId) }
   }
 
   var shown: Rules.WorkList? { page?.list }
@@ -135,6 +143,7 @@ final class AssignmentsModel {
         var next = ask ?? Rules.WorkAsked.nothing
         while !waiting.isEmpty { next = try await waiting.removeFirst()(rules, next) }
         let now = try await rules.readWorkPage(classId, asked: next)
+        if ask == nil, !isLinked { first = now.asked }
         ask = now.asked
         // A card stays shut until it has its students, but not for long.
         let slow = Task {
@@ -142,8 +151,10 @@ final class AssignmentsModel {
           if !Task.isCancelled { show(now) }
         }
         await readOpened(now)
+        await readQuizzes(now)
         slow.cancel()
         show(now)
+        if now.asked == first { desk.pages.keep(now, in: classId) }
       } while !waiting.isEmpty
       if let id = toPrint, let card = cards.first(where: { $0.id == id }) {
         toPrint = nil
@@ -154,6 +165,19 @@ final class AssignmentsModel {
     last = read
     try await read.value
     await results.read()
+  }
+
+  /// The line on each quiz's card, asked for once at each change to the class: a card pressed open has nothing new to say.
+  private func readQuizzes(_ now: Rules.WorkPage) async {
+    let asked = QuizzesAsked(version: desk.version, ids: (now.list.folders.flatMap(\.cards) + now.list.loose).map(\.id))
+    guard asked != quizzesAsked, let lines = try? await rules.readQuizLines(classId, ids: asked.ids) else { return }
+    quizzesAsked = asked
+    if quizzes != lines { quizzes = lines }
+  }
+
+  private struct QuizzesAsked: Equatable {
+    let version: Int
+    let ids: [Door.AssessmentId]
   }
 
   private func show(_ now: Rules.WorkPage) {

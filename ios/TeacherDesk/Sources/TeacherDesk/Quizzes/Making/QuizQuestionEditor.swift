@@ -15,15 +15,17 @@ struct QuizQuestionEditor: View {
   var body: some View {
     let hasPicture = question.picture != nil || isAddingPicture
     QuizOpenCard(label: "Question \(Int(question.number))", maker: maker) {
-      HStack(spacing: Look.space3) {
-        Text("Question \(Int(question.number))").bold()
+      HStack(spacing: Look.space4) {
+        Text("Question \(Int(question.number))").fontWeight(.semibold)
         kind
         Spacer(minLength: 0)
-        if !hasPicture {
-          QuizAct(words: Labels.addPicture, symbol: "photo") { isAddingPicture = true }
-            .lands(maker.asks(.addPicture)) { isAddingPicture = true }
+        HStack(spacing: Look.space2) {
+          if !hasPicture {
+            QuizAct(words: Labels.addPicture, symbol: "photo") { isAddingPicture = true }
+              .lands(maker.asks(.addPicture)) { isAddingPicture = true }
+          }
+          QuizRowMenu(row: row, maker: maker)
         }
-        QuizRowMenu(row: row, maker: maker)
       }
       QuizField(label: Labels.question, problem: question.problem(.prompt)) {
         FormText(
@@ -45,9 +47,10 @@ struct QuizQuestionEditor: View {
           ) { maker.did(.explanation, $0) }
         }
       }
-      foot
       FormNote(problem: question.problem(.competency))
       FormNote(problem: question.problem(.points))
+    } foot: {
+      foot
     }
   }
 
@@ -55,7 +58,10 @@ struct QuizQuestionEditor: View {
   @ViewBuilder private var kind: some View {
     if question.isLocked {
       Text(question.kindName)
-      Label(Labels.locked, systemImage: "lock").font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      Label(Labels.locked, systemImage: "lock").labelStyle(.titleAndIcon)
+        .font(.system(size: Look.textXs, weight: .semibold))
+        .padding(.horizontal, 6).padding(.vertical, 1)
+        .background(Look.surface2, in: .rect(cornerRadius: 6))
     } else {
       HousePicker(
         Labels.questionType,
@@ -86,11 +92,11 @@ struct QuizQuestionEditor: View {
       if question.mayBeByLevel {
         QuizChoose(
           label: Labels.assessedBy, choices: [("", Labels.points), ("on", Labels.level)],
-          chosen: question.isByLevel ? "on" : ""
+          chosen: question.isByLevel ? "on" : "", isShort: true
         ) { maker.did(.byLevel, $0) }
       }
       if !question.isByLevel {
-        HStack(spacing: Look.space1) {
+        HStack(spacing: Look.space2) {
           Text(Labels.points)
           HouseStepper(name: Labels.points, isLeast: question.isLeastPoints) {
             maker.did(.pointsStep, "1")
@@ -124,7 +130,10 @@ private struct QuizPictureEdit: View {
       if let picture = question.picture {
         QuizPicture(
           classId: maker.form.classId, assessmentId: assessmentId, id: picture.id, description: picture.description)
-        QuizField(label: Labels.description, problem: picture.isNeeded ? Labels.descriptionNeeded : "") {
+        QuizField(
+          label: Labels.description, isGroup: true, problem: picture.isNeeded ? Labels.descriptionNeeded : "",
+          isWanted: true
+        ) {
           FormText(
             label: Labels.description, saved: picture.description, lines: 2...5, most: Int(question.most.description),
             startsIn: picture.description.isEmpty
@@ -134,9 +143,11 @@ private struct QuizPictureEdit: View {
       } else {
         Text(Labels.dropPicture)
       }
-      HStack(spacing: Look.space2) {
-        Button(question.picture == nil ? Labels.choosePicture : Labels.replacePicture) { isPicking = true }
-          .disabled(maker.isBusy)
+      HStack(spacing: Look.space3) {
+        Button(question.picture == nil ? Labels.choosePicture : Labels.replacePicture, systemImage: "photo") {
+          isPicking = true
+        }
+        .disabled(maker.isBusy)
         Button(
           question.picture == nil ? Labels.cancelPicture : Labels.removePicture, systemImage: "xmark", action: cancel)
         if maker.isBusy { ProgressView().controlSize(.small) }
@@ -146,7 +157,8 @@ private struct QuizPictureEdit: View {
     .padding(Look.space3)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background {
-      RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border2, style: .init(lineWidth: 1, dash: [5, 4]))
+      RoundedRectangle(cornerRadius: QuizCorner.box)
+        .strokeBorder(Look.border, style: .init(lineWidth: 1.5, dash: [4.5, 3]))
     }
     .contentShape(.rect)
     .focusable()

@@ -13,22 +13,20 @@ struct QuizStudentPart: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      head.padding(.horizontal, Look.space5).padding(.vertical, Look.space3)
-      Divider()
+      head.padding(.vertical, Look.space3).quizRuled().padding(.horizontal, Look.space5)
       ScrollViewReader { scroll in
         ScrollView {
-          VStack(alignment: .leading, spacing: Look.space4) {
+          VStack(alignment: .leading, spacing: 0) {
             if !student.lines.isEmpty || student.score != nil {
-              QuizGradePart(student: student, model: model, at: $at)
-              Divider()
+              QuizGradePart(student: student, model: model, at: $at).padding(.vertical, Look.space4).quizRuled()
             }
-            status
-            QuizOverall(student: student, model: model, at: $at)
-            if !student.tryChoices.isEmpty { tries }
-            VStack(alignment: .leading, spacing: Look.space4) {
+            status.padding(.vertical, Look.space3).quizRuled()
+            QuizOverall(student: student, model: model, at: $at).padding(.vertical, Look.space3).quizRuled()
+            if !student.tryChoices.isEmpty { tries.padding(.top, Look.space4) }
+            VStack(alignment: .leading, spacing: 0) {
               ForEach(student.answers) { answer in
                 QuizAnswerPart(answer: answer, student: student, model: model, at: $at) { next(after: answer) }
-                  .padding(Look.space1)
+                  .padding(.top, Look.space1)
                   .overlay {
                     RoundedRectangle(cornerRadius: Look.radiusSm)
                       .strokeBorder(Look.active, lineWidth: ringed == answer.id ? 2 : 0)
@@ -36,10 +34,10 @@ struct QuizStudentPart: View {
                   .id(answer.id)
               }
             }
-            if !student.why.isEmpty { Text(student.why) }
+            .padding(.vertical, Look.space3)
+            if !student.why.isEmpty { Text(student.why).padding(.top, Look.space4) }
           }
           .padding(.horizontal, Look.space5)
-          .padding(.top, Look.space4)
           .padding(.bottom, Look.space8)
           .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -98,7 +96,7 @@ struct QuizStudentPart: View {
           isOn: Binding {
             choice.isOn
           } set: { _ in
-            model.act(on: student.id) { try await $0.quizStatusPicked($1, id: choice.id) }
+            model.pick(status: choice.id, for: student.id)
           }
         )
         .toggleStyle(.housePress)
@@ -177,8 +175,8 @@ private struct QuizGradePart: View {
       ForEach(student.lines) { line in
         ViewThatFits(in: .horizontal) {
           HStack(spacing: Look.space4) {
-            name(line.name).frame(width: 190, alignment: .leading)
-            level(line).frame(width: 420, alignment: .leading)
+            name(line.name).frame(width: 200, alignment: .leading)
+            level(line).frame(width: 440, alignment: .leading)
             evidence(line)
             Spacer(minLength: 0)
           }
@@ -226,11 +224,11 @@ private struct QuizGradePart: View {
     HStack(spacing: Look.space3) {
       if !line.evidence.isEmpty { Text(line.evidence).monospacedDigit() }
       if line.canStep {
-        QuizAct(words: Labels.stepDown, symbol: "minus", spoken: line.spoken) {
+        QuizAct(words: Labels.stepDown, symbol: "arrow.down", spoken: line.spoken) {
           model.step(line, of: student.id, to: line.step - 1)
         }
         .disabled(line.step <= 0)
-        QuizAct(words: Labels.stepUp, symbol: "plus", spoken: line.spoken) {
+        QuizAct(words: Labels.stepUp, symbol: "arrow.up", spoken: line.spoken) {
           model.step(line, of: student.id, to: line.step + 1)
         }
         .disabled(line.step >= line.lastStep)
@@ -256,7 +254,7 @@ private struct QuizGradePart: View {
   private func points(_ score: Rules.QuizScoreShown) -> some View {
     let box = QuizBox.score(student.id)
     return HStack(spacing: Look.space3) {
-      name(Labels.score).frame(width: 190, alignment: .leading)
+      name(Labels.score).frame(width: 200, alignment: .leading)
       TextField(score.spoken, text: model.boxes.binding(to: box, saved: score.text), prompt: Text(verbatim: ""))
         .modifier(QuizNumber(isDashed: !score.isSaved, wide: 64))
         .focused(at, equals: box)

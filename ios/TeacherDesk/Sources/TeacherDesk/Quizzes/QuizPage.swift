@@ -36,7 +36,7 @@ struct QuizPage: View {
       }
       if let page = model.page {
         QuizBar(page: page, model: model)
-        Divider()
+        Look.dividerSubtle.frame(height: 1)
         shown(page)
       }
       if model.page == nil { Spacer(minLength: 0) }
@@ -48,8 +48,16 @@ struct QuizPage: View {
     .task(id: [desk.isLocked, scenePhase != .background]) { await model.look(isActive: scenePhase != .background) }
     .talks(model.talking)
     .spoken(model.said.isEmpty ? nil : model.said)
-    .onAppear { desk.finish = { [weak model] in await model?.finish() } }
-    .onDisappear { [model] in Task { await model.finish() } }
+    .onAppear {
+      desk.finish = { [weak model] in await model?.finish() }
+      desk.isListAway = true  // A quiz has the whole window, as on the web.
+    }
+    .onDisappear { [model] in
+      Task { await model.finish() }
+      // Another quiz can have taken this one's place.
+      if case .quiz = desk.place { return }
+      desk.isListAway = false
+    }
     .modifier(HearsUndo())
     .environment(\.isNarrowPage, isNarrow)
     .onGeometryChange(for: Bool.self) {
@@ -92,7 +100,7 @@ struct QuizPage: View {
   ) -> some View {
     HStack(spacing: 0) {
       QuizPicks(page: page, label: label, open: open, model: model).frame(width: isNarrow ? 200 : 260)
-      Divider()
+      Look.dividerSubtle.frame(width: 1)
       beside().frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
     }
     .frame(minHeight: 0, maxHeight: .infinity)
@@ -212,7 +220,7 @@ private struct QuizPicks: View {
         }
       }
       .padding(.horizontal, Look.space3)
-      .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
       .contentShape(.rect)
     }
     .buttonStyle(RowPress(isOn: isOpen))

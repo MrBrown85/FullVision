@@ -14,10 +14,8 @@ struct Sidebar: View {
     init() {}
 
     init(_ door: Door, _ classId: Door.ClassId) async throws {
-      order = try await door.readRosterOrder(classId)
-      show = try await door.readRosterShow(classId)
-      shows = try await door.readRosterShows(classId)
-      rows = try await door.readRosterRows(classId)
+      let list = try await door.readList(classId)
+      (rows, order, show, shows) = (list.rows, list.order, list.show, list.shows)
     }
 
     func found(_ typed: String) -> [Door.RosterRow] {
@@ -173,7 +171,6 @@ private struct StudentRow: View {
   /// Beside Observations, how long since they were last observed, in place of the grade.
   var isBesideNotes = false
   var observed: Rules.LastObserved?
-  @Environment(Desk.self) private var desk
 
   var body: some View {
     HStack(spacing: Look.space2) {
@@ -206,8 +203,6 @@ private struct StudentRow: View {
       }
     }
     .padding(.vertical, 2)
-    .background(
-      desk.besideQuiz.lit.contains(row.student.id) ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
 
