@@ -13,7 +13,7 @@ struct StudentsTable: View {
 
   static let given: CGFloat = 176
   static let ell: CGFloat = 48
-  static let more: CGFloat = 60
+  static let more: CGFloat = 44
   static let gap: CGFloat = 12
 
   static func width(_ detail: Door.StudentDetail) -> CGFloat {
@@ -159,7 +159,13 @@ private struct StudentLine: View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: StudentsTable.gap) {
         HStack(spacing: StudentsTable.gap) {
-          ForEach(model.columns.filter(\.isName)) { box($0).frame(width: StudentsTable.width($0.id)) }
+          ForEach(model.columns.filter(\.isName)) { column in
+            HStack(spacing: Look.space2) {
+              if column.id == .lastName, model.isNew(row) { New() }
+              box(column)
+            }
+            .frame(width: StudentsTable.width(column.id))
+          }
         }
         .modifier(Stays(fill: fill))
         ForEach(model.columns.filter { !$0.isName }) { box($0).frame(width: StudentsTable.width($0.id)) }
@@ -175,11 +181,7 @@ private struct StudentLine: View {
         .labelsHidden()
         .accessibilityLabel("\(Labels.englishLearner), \(row.fullName)")
         .frame(width: StudentsTable.ell)
-        HStack(spacing: Look.space1) {
-          if model.isNew(row) {
-            Text(Rules.ClassSettingsImportLabels.isNew)
-              .font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.link)
-          }
+        Group {
           Menu {
             Button(Labels.openStudentPage) { model.open(row) }
             Button(Labels.withdraw) { model.askToWithdraw(row) }
@@ -286,6 +288,19 @@ private struct StudentLine: View {
       .fixedSize()
       .accessibilityLabel("\(Labels.addDesignation), \(row.fullName)")
     }
+  }
+}
+
+/// Just added by an import.
+private struct New: View {
+  var body: some View {
+    Text(Rules.ClassSettingsImportLabels.isNew)
+      .font(.system(size: Look.textXs, weight: .semibold))
+      .foregroundStyle(Look.link)
+      .padding(.horizontal, 7)
+      .padding(.vertical, 1)
+      .background(Look.activeLight, in: .rect(cornerRadius: 8))
+      .fixedSize()
   }
 }
 

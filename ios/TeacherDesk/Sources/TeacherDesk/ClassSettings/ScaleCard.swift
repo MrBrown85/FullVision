@@ -10,6 +10,7 @@ struct EditButtons: View {
   /// Goes up when a locked marker is pressed: Edit shows where the lock is.
   var pointed = 0
   @State private var isLit = false
+  @Environment(\.accessibilityReduceMotion) private var isStill
   @FocusState private var isOnEdit: Bool
 
   var body: some View {
@@ -28,9 +29,13 @@ struct EditButtons: View {
         .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(isLit ? Look.active : .clear, lineWidth: 2) }
         .task(id: pointed) {
           guard pointed > 0 else { return }
-          isLit = true
-          try? await Task.sleep(for: .milliseconds(900))
-          isLit = false
+          // Twice, 420 ms each (web/ScaleCard.tsx). Under Reduce Motion once, and still.
+          for _ in 0..<(isStill ? 1 : 2) {
+            withAnimation(isStill ? nil : .easeInOut(duration: 0.21)) { isLit = true }
+            try? await Task.sleep(for: .milliseconds(isStill ? 900 : 210))
+            withAnimation(isStill ? nil : .easeInOut(duration: 0.21)) { isLit = false }
+            try? await Task.sleep(for: .milliseconds(isStill ? 0 : 210))
+          }
         }
     }
   }

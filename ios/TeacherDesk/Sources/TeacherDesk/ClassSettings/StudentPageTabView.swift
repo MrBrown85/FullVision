@@ -31,11 +31,17 @@ struct StudentPageTabView: View {
           }
         }
         if let panel = model.now?.panel, model.now?.switches.isOn == true {
-          PagePanelView(model: model, panel: panel, print: print).frame(width: 340)
+          PagePanelView(model: model, panel: panel, print: print).frame(width: 400)
             .transition(isStill ? .opacity : .move(edge: .trailing).combined(with: .opacity))
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: isOpen)
+      // --motion-panel in, 200 ms out (ui/SidePanel.module.css).
+      .animation(
+        isStill
+          ? .easeOut(duration: Look.motionFast)
+          : isOpen
+            ? .timingCurve(0.2, 0.7, 0.2, 1, duration: Look.motionPanel) : .timingCurve(0.4, 0, 1, 1, duration: 0.2),
+        value: isOpen)
     }
     .onGeometryChange(for: CGSize.self, of: \.size) { room = $0 }
     .reads(model.asked) { try await model.read() }

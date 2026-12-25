@@ -12,9 +12,12 @@ struct PagePanelView: View {
   var body: some View {
     let student = panel.student
     ScrollView {
-      SettingsCard(title: student.name) {
-        Button(Labels.close) { model.opened = nil }.keyboardShortcut(.cancelAction)
-      } inside: {
+      VStack(alignment: .leading, spacing: Look.space3) {
+        HStack(alignment: .top) {
+          Text(student.name).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
+          Spacer(minLength: Look.space2)
+          Button(Labels.close) { model.opened = nil }.keyboardShortcut(.cancelAction)
+        }
         Hint(panel.lastOpened)
         Button("Preview as \(student.firstName)") { model.openPreview(of: student.id) }
         if model.now?.mayChange == true { sees(student) }
@@ -31,7 +34,12 @@ struct PagePanelView: View {
           }
         }
       }
+      .font(.system(size: Look.textBase))
+      .padding(Look.space6)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .background(Look.surface)
+    .overlay(alignment: .leading) { Look.dividerMedium.frame(width: 1) }
   }
 
   private func replace(_ name: String, _ about: String, _ isShown: Bool) -> some View {
