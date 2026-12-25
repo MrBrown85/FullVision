@@ -61,12 +61,12 @@ struct SettingsTabs: View {
   @FocusState private var isIn: Bool
 
   var body: some View {
-    HStack(spacing: Look.space1) {
+    Wrapping(across: Look.space1, down: 0) {
       ForEach(tabs) { tab in
         SettingsTab(name: tab.name, isOn: tab.id == chosen, hasKeyboard: isIn && tab.id == chosen) { choose(tab.id) }
       }
-      Spacer(minLength: 0)
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
     .background(alignment: .bottom) { Look.border.frame(height: 1) }
     .focusable()
     .focusEffectDisabled()

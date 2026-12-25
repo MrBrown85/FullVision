@@ -12,6 +12,7 @@ struct ClassStudentsTab: View {
   @FocusState private var isOnAdd: Bool
   /// Columns of the table are out of sight to the right.
   @State private var hasMore = false
+  @State private var width: CGFloat = 0
 
   init(model: ClassStudentsModel) {
     self.model = model
@@ -44,8 +45,14 @@ struct ClassStudentsTab: View {
     }
   }
 
-  private var table: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
+  /// Over the table. The buttons go under the search where there is no room beside it.
+  private var top: some View {
+    let isNarrow = width < 640
+    let layout =
+      isNarrow
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space2))
+      : AnyLayout(HStackLayout(spacing: Look.space3))
+    return layout {
       HStack(spacing: Look.space3) {
         TextField(Labels.findStudent, text: $model.find)
           .textFieldStyle(.search)
@@ -57,12 +64,22 @@ struct ClassStudentsTab: View {
         if let note = model.shown?.note, !note.isEmpty {
           Text(note).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
-        Spacer(minLength: 0)
-        if model.shown?.canChange == true {
+      }
+      if !isNarrow { Spacer(minLength: 0) }
+      if model.shown?.canChange == true {
+        HStack(spacing: Look.space3) {
           Button(Labels.importRoster) { if list.read == nil { list.isOpen = true } else { list.isChoosing = true } }
           Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.main).focused($isOnAdd)
         }
       }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+  }
+
+  private var table: some View {
+    VStack(alignment: .leading, spacing: Look.space3) {
+      top
       if model.isAdding {
         AddStudentForm(model: model) {
           model.isAdding = false

@@ -134,8 +134,8 @@ struct TermsFields {
 
   private func datesFrom(_ dates: Rules.DatesFrom) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
-      HStack(spacing: Look.space2) {
-        Text(Labels.datesFrom).fontWeight(.medium)
+      Wrapping(across: Look.space2, down: Look.space2) {
+        Text(Labels.datesFrom).fontWeight(.medium).frame(height: Look.controlH)
         HousePicker(
           Labels.datesFrom,
           selection: Binding {

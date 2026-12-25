@@ -70,13 +70,26 @@ struct PageSwitcher: View {
     }
   }
 
+  /// What the menu says on a page that is none of the six.
+  private var elsewhere: String {
+    switch desk.place {
+    case .student: Rules.GradebookLabels.student
+    case .classSettings: Rules.ClassSettingsLabels.classSettings
+    case .starters: Page.observations.name
+    default: Page.assignments.name
+    }
+  }
+
   var body: some View {
-    let choices = ForEach(Page.allCases) { Text($0.name).tag(Optional($0)) }
+    let pages = ForEach(Page.allCases) { Text($0.name).tag(Optional($0)) }
     Group {
       if isNarrow {
-        HousePicker("Page", selection: page) { choices }
+        HousePicker("Page", selection: page) {
+          if page.wrappedValue == nil { Text(elsewhere).tag(Page?.none) }
+          pages
+        }
       } else {
-        Segments("Page", selection: page) { choices }
+        Segments("Page", selection: page) { pages }
       }
     }
     .labelsHidden()
