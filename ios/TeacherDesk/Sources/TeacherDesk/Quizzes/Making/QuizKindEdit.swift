@@ -204,16 +204,10 @@ private struct QuizBlanksEdit: View {
 
   var body: some View {
     QuizField(label: Labels.sentence, problem: question.problem(.sentence)) {
-      TextField(Labels.sentence, text: $typed, selection: $chosen, prompt: Text(verbatim: ""), axis: .vertical)
+      TextField(Labels.sentence, text: heardAtOnce, selection: $chosen, prompt: Text(verbatim: ""), axis: .vertical)
         .lineLimit(2...6)
         .focused($isIn)
-        .onChange(of: typed) { _, now in
-          if now.count > Int(question.most.sentence) {
-            typed = String(now.prefix(Int(question.most.sentence)))
-          } else if now != question.sentence {
-            maker.did(.sentence, now)
-          }
-        }
+        .onChange(of: typed) { typed = fitted(typed) }
         .onChange(of: question.sentence, initial: true) { if !isIn || typed.isEmpty { typed = question.sentence } }
       QuizAdd(words: Labels.makeBlank, press: makeBlank)
     }
@@ -236,6 +230,19 @@ private struct QuizBlanksEdit: View {
     QuizSpelling(spelling: question.spelling, maker: maker)
     QuizSwitch(label: Labels.wordBank, isOn: question.hasBank) { maker.did(.hasBank, $0) }
   }
+
+  /// Each letter goes to the form as it comes (FormText).
+  private var heardAtOnce: Binding<String> {
+    Binding {
+      typed
+    } set: { now in
+      guard now != typed else { return }
+      typed = now
+      maker.did(.sentence, fitted(now))
+    }
+  }
+
+  private func fitted(_ words: String) -> String { String(words.prefix(Int(question.most.sentence))) }
 
   /// What is chosen, counted in the engine's own places. With nothing chosen it is the cursor.
   private var place: Range<Int> {

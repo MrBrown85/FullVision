@@ -49,15 +49,25 @@ struct FormScoring: View {
     }
   }
 
+  /// Each letter goes to the form as it comes (FormText).
+  private var heardAtOnce: Binding<String> {
+    Binding {
+      factor
+    } set: { now in
+      guard now != factor else { return }
+      factor = now
+      model.did(.factor, now)
+    }
+  }
+
   private var factorRow: some View {
     LabeledContent(Labels.factor) {
       HStack(spacing: Look.space1) {
-        TextField(Labels.factor, text: $factor)
+        TextField(Labels.factor, text: heardAtOnce)
           .labelsHidden()
           .multilineTextAlignment(.trailing)
           .frame(width: 56)
           .focused($isInFactor)
-          .onChange(of: factor) { if factor != scoring.factor { model.did(.factor, factor) } }
           .onChange(of: scoring.factor, initial: true) { if !isInFactor { factor = scoring.factor } }
           .onChange(of: isInFactor) { _, now in if !now { model.did(.factorLeft) } }
           .onChange(of: model.shown.scoring) { if !isInFactor { factor = scoring.factor } }

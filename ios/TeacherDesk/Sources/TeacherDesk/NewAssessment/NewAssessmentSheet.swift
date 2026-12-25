@@ -185,20 +185,18 @@ struct FormText: View {
 
   var body: some View {
     TextField(
-      label, text: $typed, selection: $chosen, prompt: Text(prompt).foregroundStyle(Look.text3),
+      label, text: heardAtOnce, selection: $chosen, prompt: Text(prompt).foregroundStyle(Look.text3),
       axis: lines == nil ? .horizontal : .vertical
     )
     .lineLimit(lines ?? 1...1)
     .fixedSize(horizontal: false, vertical: lines != nil)
     .focused($isIn)
     .onSubmit(submit)
-    .onChange(of: typed) { _, now in
-      if let most, now.count > most { typed = String(now.prefix(most)) } else if now != told { tell(now) }
-    }
+    .onChange(of: typed) { typed = fitted(typed) }
     .onChange(of: saved, initial: true) { heard() }
     .onChange(of: answered) { caughtUp() }
     .onChange(of: isIn) { _, now in
-      if !now, typed != saved { tell(typed) }
+      if !now, typed != saved { tell(fitted(typed)) }
       if now, isUnnamed { Task { await chooseAll() } }
     }
     .onAppear { if startsIn { Task { isIn = true } } }
@@ -210,6 +208,19 @@ struct FormText: View {
       Task { isIn = true }  // A box given the keyboard has its words selected.
     }
   }
+
+  /// Each letter is told as it comes. SwiftUI leaves out changes it sees too many of at once, and with them the last letters
+  /// of a word typed while the app was busy: the box had them and the form didn't.
+  private var heardAtOnce: Binding<String> {
+    Binding {
+      typed
+    } set: { now in
+      typed = now
+      if fitted(now) != told { tell(fitted(now)) }
+    }
+  }
+
+  private func fitted(_ words: String) -> String { most.map { String(words.prefix($0)) } ?? words }
 
   /// Each change is told, one that goes back to what the form has not yet said it left too.
   private func tell(_ now: String) {

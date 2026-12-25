@@ -72,6 +72,39 @@ struct LeftFormTests {
       #expect(at.box.stringValue == "Water cycle", "\(gap) ms")
       #expect(at.form.shown.title == "Water cycle", "\(gap) ms")
     }
+    try await everyLetterOfABurstIsSaved(at)
+  }
+
+  /// Letters as they come from an app that was busy: many at once. The last of them stayed in the box only.
+  private func everyLetterOfABurstIsSaved(_ at: Titled) async throws {
+    let boxes = at.window.contentView?.all(NSTextField.self) ?? []
+    let title = try #require(boxes.firstIndex(of: at.box))
+    func burst(_ words: String, in box: NSTextField, every gap: Int) async throws {
+      at.window.makeFirstResponder(box)
+      try await Task.sleep(for: .milliseconds(100))
+      let editor = try #require(box.currentEditor() as? NSTextView)
+      editor.insertText("", replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+      for letter in words {
+        editor.insertText(String(letter), replacementRange: editor.selectedRange())
+        if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) } else { await Task.yield() }
+      }
+    }
+    for gap in [0, 1, 4, 12] {
+      for (box, isTitle) in [(at.box, true), (boxes[title + 1], false)] {
+        let words = "Test Work \(gap)"
+        try await burst(words, in: box, every: gap)
+        try await Task.sleep(for: .milliseconds(700))
+        #expect(box.stringValue == words)
+        #expect((isTitle ? at.form.shown.title : at.form.shown.description) == words, "\(gap) ms, title: \(isTitle)")
+      }
+    }
+    // Create, as soon as the last letter is in.
+    try await burst("Straight After", in: at.box, every: 1)
+    try await QuizMakingTests.save(at.form, .create, isFirst: true)
+    let kept = try await at.page.desk.door.engine.call(
+      "JSON.stringify(getAssessments('\(at.form.classId.rawValue)').map(one => one.title).filter(one => one.startsWith('S')))"
+    )
+    #expect((kept as? String)?.contains("Straight After") == true, "\(String(describing: kept))")
   }
 
   /// The form is behind: it answers the last words once the teacher is back in the box, and the others before that.
