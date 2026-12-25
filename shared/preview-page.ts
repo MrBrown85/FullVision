@@ -5,6 +5,7 @@
 import './student-view.ts';
 import './website-ask.ts';
 import './handout-viewer.ts';
+import './handout-pdf.ts';
 import './handout-out.ts';
 import '../s/rubric-whole.ts';
 import '../s/work-marks.ts';
