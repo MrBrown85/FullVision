@@ -216,7 +216,8 @@ extension AssignmentsKeysTests {
   }
 
   @Test(
-    "Comments typed down a class with Return and Tab are all kept, and past the last go nowhere", arguments: [0, 25])
+    "Comments typed down a class with Return and Tab are all kept, and Return leaves the last where it is",
+    arguments: [0, 25])
   func commentsTypedFastAreEachTheirOwn(gap: Int) async throws {
     let at = try await withStatuses(.points)
     defer { at.page.close() }
@@ -238,15 +239,18 @@ extension AssignmentsKeysTests {
     try await until { page.box(first) != nil }
     page.type("Ask \(at.blocks[0].called) for more", in: first)
     for one in at.blocks.dropFirst() { try await press("\r\tAsk \(one.called) for more", at: gap, in: page) }
-    try await press("\r\tAsk nobody for more\r\t7\r", at: gap, in: page)
+    try await press("\r", at: 100, in: page)
+    try await press(", please", at: gap, in: page)
+    let last = try #require(everyone.lastIndex { $0.studentId == at.blocks.last?.studentId })
+    due[last] += ", please"
     var got: [Door.Mark] = []
     try await until(tries: 100) {
       got = try await marks()
-      return got.map(\.comment) == due && model.keyboard == nil
+      return got.map(\.comment) == due
     }
     #expect(got.map(\.comment) == due)
     #expect(got.map(\.points) == was.map(\.points) && got.map(\.status) == was.map(\.status))
-    #expect(names() == modules && model.grading[at.id] != nil && model.keyboard == nil)
+    #expect(names() == modules && model.grading[at.id] != nil)
   }
 
   @Test("Scores typed down a whole class with no wait each go to their own student")
@@ -267,9 +271,6 @@ extension AssignmentsKeysTests {
       try at.page.key("\(Int(score))", score == 7 ? 26 : 28)
       try at.page.key("\r", 36)
     }
-    // Past the last student, it is nobody's.
-    try at.page.key("5", 23)
-    try at.page.key("\r", 36)
     var got: [Double?] = []
     try await until(tries: 100) {
       got = []
@@ -294,8 +295,6 @@ extension AssignmentsKeysTests {
       if place == last { try at.page.key("l", 37) }
       try at.page.key(given[place] ? "c" : "i", given[place] ? 8 : 34)
     }
-    // Past the last student, it is nobody's.
-    try at.page.key(given[last] ? "i" : "c", given[last] ? 34 : 8)
     var got: [Bool?] = []
     try await until(tries: 100) {
       got = []
@@ -344,8 +343,6 @@ extension AssignmentsKeysTests {
       try await until { model.keyboard?.at == place(index + 1) }
       try #require(model.keyboard?.at == place(index + 1), "The keyboard stopped at row \(index) of \(rows.count)")
     }
-    // Past the last student, it is nobody's.
-    try page.key(given.last == 4 ? "1" : "4", given.last == 4 ? 18 : 21)
     await model.finish()
     for (index, row) in rows.enumerated() {
       let mark = try await model.desk.door.readMark(model.cell(at.id, row.line.studentId))
