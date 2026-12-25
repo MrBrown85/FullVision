@@ -75,6 +75,19 @@ struct LeftFormTests {
   /// The form is behind: it answers the last words once the teacher is back in the box, and the others before that.
   @Test(arguments: [["Lab", "Lab 1"], ["Lab", "Lab 1", "Lab"]])
   func aBoxComeBackToKeepsTheLastWordsTyped(_ all: [String]) async throws {
+    let last = try #require(all.last)
+    for _ in 0..<20 {
+      guard let (shows, told) = try await comeBack(to: all, last) else { continue }
+      #expect(shows == last)
+      #expect(told == last)
+      return
+    }
+    throw KeyboardGone()
+  }
+
+  /// What the box says after the last answer, and what the form was last told. Nil if another test's form had taken the
+  /// keyboard by then: a box nobody is in takes the last answer whatever it did before.
+  private func comeBack(to all: [String], _ last: String) async throws -> (shows: String, told: String?)? {
     let at = try await leftSlow(all)
     defer { at.close() }
     let (form, window, box) = (at.form, at.window, at.box)
@@ -84,12 +97,13 @@ struct LeftFormTests {
     }
     window.makeFirstResponder(box)
     try await Task.sleep(for: .milliseconds(300))
-    form.saved = try #require(all.last)
+    form.saved = last
     try await Task.sleep(for: .milliseconds(300))
-    #expect(box.stringValue == all.last)
+    guard box.currentEditor() != nil else { return nil }
+    let shows = box.stringValue
     window.makeFirstResponder(nil)
     try await Task.sleep(for: .milliseconds(300))
-    #expect(form.told.last == all.last)
+    return (shows, form.told.last)
   }
 
   /// The form answers so quickly that only its last answer is seen. Something else then puts older words in the box, as a
