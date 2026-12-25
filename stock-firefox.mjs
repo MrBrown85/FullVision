@@ -6,7 +6,11 @@ const D = 'http://127.0.0.1:4444',
 spawn('geckodriver', ['--port', '4444'], { stdio: 'ignore' });
 await new Promise(r => setTimeout(r, 2000));
 const ask = async (method, path, body) => {
-  const res = await fetch(D + path, { method, body: body && JSON.stringify(body) });
+  const res = await fetch(D + path, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: body && JSON.stringify(body),
+  });
   const { value } = await res.json();
   if (value?.error) throw new Error(value.error + ': ' + value.message);
   return value;
@@ -27,6 +31,15 @@ const go = async url => {
   await new Promise(r => setTimeout(r, 4000));
 };
 const axe = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
+const twice = `const d = document.createElement('div'); d.innerHTML = '<b id=n>name</b><i aria-labelledby=n>x</i>'; document.body.append(d);
+  const i = d.querySelector('i'); const a = i.ariaLabelledByElements, b = i.ariaLabelledByElements; d.remove(); return [String(a && a.length), a === b];`;
+await go('/health.html').catch(() => {});
+console.log(
+  'STOCK twice',
+  JSON.stringify(
+    await ask('POST', S + '/execute/sync', { script: twice, args: [] }).catch(e => 'WENT DOWN ' + e.message),
+  ),
+);
 await go('/login.html?demo=1');
 for (const path of ['/dashboard', '/class-settings', '/class-settings?tab=students', '/reports', '/assignments/new'])
   for (let i = 0; i < 3; i++) {

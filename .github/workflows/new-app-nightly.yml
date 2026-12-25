@@ -34,24 +34,7 @@ jobs:
         env:
           FV_NEW_APP: '1'
         run: |
-          npx playwright test --project=firefox-new-app --workers=1 --retries=0 e2e/new-look.spec.js \
-            e2e/new-grader-offers.spec.js:300 e2e/new-grader-levels.spec.js:306 e2e/new-dashboard.spec.js:222 \
-            e2e/new-grader-work-signed-in.spec.js:55 e2e/new-reporting-boxes.spec.js:333 2>&1 | grep -E 'LOOK|✓|✘' || true
-      - name: The page going down, and where in Firefox
-        env:
-          FV_NEW_APP: '1'
-        run: |
-          mkdir -p look && sudo mkdir -p /cores && sudo chmod 777 /cores
-          echo '/cores/core.%p' | sudo tee /proc/sys/kernel/core_pattern
-          ulimit -c unlimited
-          npx playwright test --project=firefox-new-app --workers=1 --retries=0 \
-            e2e/new-class-settings-students.spec.js:98 e2e/new-dashboard.spec.js:75 2>&1 | grep -E '✓|✘' || true
-          ls -la /cores
-          FF=$(ls -d ~/.cache/ms-playwright/firefox-*/firefox)
-          ls "$FF" | head -40; nm -C "$FF/libxul.so" 2>/dev/null | wc -l
-          for c in /cores/*; do
-            timeout 400 gdb -batch -ex 'set print thread-events off' -ex 'x/14i $pc-48' -ex 'info registers' -ex 'bt 60' "$FF/firefox" "$c" 2>&1 | grep -v 'New LWP' | tee "look/$(basename "$c").txt" | tail -110
-          done
+          npx playwright test --project=firefox-new-app --workers=1 --retries=0 e2e/new-look.spec.js 2>&1 | grep -E 'LOOK|✓|✘' || true
       - name: The same in the Firefox teachers have
         run: |
           firefox --version; geckodriver --version | head -1
@@ -59,8 +42,3 @@ jobs:
           (npx vite preview --config vite.app.config.mjs --outDir dist-app --port 9347 --strictPort > /dev/null 2>&1 &)
           sleep 5
           timeout 600 node stock-firefox.mjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: look
-          path: look/

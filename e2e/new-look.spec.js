@@ -22,3 +22,19 @@ test('a lock refused, and caught, on a page with nothing of ours', async ({ page
   });
   console.log('LOOK lock', JSON.stringify(said));
 });
+
+for (const how of ['once', 'twice', 'after a change'])
+  test('the elements a label names, asked ' + how, async ({ page }) => {
+    page.on('crash', () => console.log('LOOK crash', how));
+    await page.setContent('<b id=n>name</b><i id=i aria-labelledby=n>x</i>');
+    const got = await page
+      .evaluate(how => {
+        const i = document.getElementById('i');
+        const a = i.ariaLabelledByElements;
+        if (how === 'once') return String(a?.length);
+        if (how !== 'twice') i.setAttribute('aria-labelledby', 'i');
+        return [a?.length, i.ariaLabelledByElements === a];
+      }, how)
+      .catch(e => e.message);
+    console.log('LOOK label', how, JSON.stringify(got));
+  });
