@@ -130,7 +130,7 @@ private struct MakeWork: View {
             HouseMenu {
               if list.mayMakeQuiz { Button(Labels.quiz, systemImage: "questionmark.circle") { model.desk.makeQuiz() } }
               if hasOthers {
-                Button(Labels.addFromClass, systemImage: "square.and.arrow.down") { model.over = .bringIn }
+                Button(Labels.addFromClass, systemImage: "arrow.right.to.line") { model.over = .bringIn }
               }
             } label: {
               Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
