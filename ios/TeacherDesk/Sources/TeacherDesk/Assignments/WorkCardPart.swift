@@ -96,7 +96,7 @@ struct WorkCardPart: View {
   /// A closed card has no buttons until the pointer or the keyboard is on it: they come up over its right end, and move
   /// nothing. The rest of a class's cards draw none.
   private var closedActions: some View {
-    let isShown = isOver || isInActions || head.at.wrappedValue == card.key
+    let isShown = isOver || isInActions || place.hasKeyboard
     let ground = card.isDraft ? Look.bg : Look.surface
     return ZStack {
       if isShown {
@@ -241,12 +241,15 @@ struct CardStand: Equatable {
   let landing: Landing.How?
   /// Its arrow points down: it is open, or was just pressed to be.
   let isTurned: Bool
+  /// The keyboard is on its heading.
+  let hasKeyboard: Bool
   let isMoved: Bool
   let mayMove: Bool
   let isCategoryOn: Bool
   let show: Rules.WorkShow
 
-  @MainActor init(_ card: Rules.WorkCard, in model: AssignmentsModel) {
+  @MainActor init(_ card: Rules.WorkCard, in model: AssignmentsModel, hasKeyboard: Bool) {
+    self.hasKeyboard = hasKeyboard
     leads = model.page?.cards[card.id]
     quiz = card.isDraft ? nil : model.quizzes[card.id]
     landing = model.landing.flatMap { $0.on == .card(card.id) ? $0.how : nil }
@@ -262,7 +265,7 @@ struct CardStand: Equatable {
 extension WorkCardPart: @MainActor Equatable {
   static func == (was: WorkCardPart, now: WorkCardPart) -> Bool {
     was.card == now.card && was.place == now.place && was.isLoose == now.isLoose && was.level == now.level
-      && was.head.heads == now.head.heads && was.model === now.model
+      && was.model === now.model
   }
 }
 

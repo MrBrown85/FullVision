@@ -169,13 +169,19 @@ private struct WorkCards: View {
     return Set(heads.prefix(max(drawn, linked + Self.screenful)))
   }
 
-  private func head(
-    _ key: String, _ name: String, among heads: [String], _ press: @escaping () -> Void
-  ) -> FoldHead {
-    FoldHead(key: key, name: name, heads: heads, at: $at) {
+  private func head(_ key: String, _ name: String, _ press: @escaping () -> Void) -> FoldHead {
+    FoldHead(key: key, name: name, at: $at, go: go) {
       at = key
       press()
     }
+  }
+
+  /// To the heading before or after, as the page is now.
+  private func go(_ way: Int, from key: String) -> KeyPress.Result {
+    let heads = heads
+    guard let now = heads.firstIndex(of: key), heads.indices.contains(now + way) else { return .ignored }
+    at = heads[now + way]
+    return .handled
   }
 
   @ViewBuilder private func work(_ list: Rules.WorkList) -> some View {
@@ -190,12 +196,12 @@ private struct WorkCards: View {
       if drawn.contains(folder.key) {
         FolderPart(
           folder: folder, model: model, place: index, count: list.folders.count - 1,
-          head: head(folder.key, folder.name, among: heads) { model.press(folder) }
-        ) { if drawn.contains($0.key) { card($0, .h3, isLoose: folder.isUngrouped, among: heads) } }
+          head: head(folder.key, folder.name) { model.press(folder) }
+        ) { if drawn.contains($0.key) { card($0, .h3, isLoose: folder.isUngrouped) } }
       }
     }
     ForEach(list.loose, id: \.key) {
-      if drawn.contains($0.key) { card($0, .h2, isLoose: true, among: heads) }
+      if drawn.contains($0.key) { card($0, .h2, isLoose: true) }
     }
     // Away while anything hides work: a module made then would hold no card on the page.
     if heads.last.map(drawn.contains) != false, !list.isNarrowed, list.mayMake, !list.hasNone, list.empty == nil {
@@ -203,12 +209,11 @@ private struct WorkCards: View {
     }
   }
 
-  private func card(
-    _ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel, isLoose: Bool, among heads: [String]
-  ) -> some View {
+  private func card(_ card: Rules.WorkCard, _ level: AccessibilityHeadingLevel, isLoose: Bool) -> some View {
     WorkCardPart(
       card: card, level: level, model: model, isLoose: isLoose,
-      head: head(card.key, card.title, among: heads) { model.press(card) }, place: CardStand(card, in: model)
+      head: head(card.key, card.title) { model.press(card) },
+      place: CardStand(card, in: model, hasKeyboard: at == card.key)
     )
     .equatable()
     .opacity(isFaded(card) ? 0.35 : 1)
@@ -276,8 +281,8 @@ private struct WorkOver: View {
 struct FoldHead: ViewModifier {
   let key: String
   let name: String
-  let heads: [String]
   let at: FocusState<String?>.Binding
+  let go: (_ way: Int, _ from: String) -> KeyPress.Result
   let press: () -> Void
 
   func body(content: Content) -> some View {
@@ -291,7 +296,7 @@ struct FoldHead: ViewModifier {
         press()
         return .handled
       }
-      .onKeyPress(keys: [.upArrow, .downArrow]) { key in go(key.key == .upArrow ? -1 : 1) }
+      .onKeyPress(keys: [.upArrow, .downArrow]) { key in go(key.key == .upArrow ? -1 : 1, self.key) }
       .id(key)
       .accessibilityElement(children: .contain)
       .accessibilityLabel(name)
@@ -300,12 +305,6 @@ struct FoldHead: ViewModifier {
   /// The heading for VoiceOver. The pointer goes through it to the heading, or one click would fold and open again.
   func triangle(isOpen: Bool, acts: [FoldButton.Act] = []) -> some View {
     FoldButton(name: name, isOpen: isOpen, press: press, acts: acts).allowsHitTesting(false)
-  }
-
-  private func go(_ way: Int) -> KeyPress.Result {
-    guard let now = heads.firstIndex(of: key), heads.indices.contains(now + way) else { return .ignored }
-    at.wrappedValue = heads[now + way]
-    return .handled
   }
 }
 
