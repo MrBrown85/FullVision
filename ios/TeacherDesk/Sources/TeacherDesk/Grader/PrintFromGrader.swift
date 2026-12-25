@@ -35,7 +35,7 @@ extension Grader {
     }
   }
 
-  /// It was sent to the printer, and the scored students on it are marked printed.
+  /// What Print or the rubric's editor over it says as it is done.
   func printed(_ told: Rules.WorkTold?) {
     guard let told else { return }
     tell(Rules.GraderTold.of(words: told.words, lasts: told.lasts, change: told.change))

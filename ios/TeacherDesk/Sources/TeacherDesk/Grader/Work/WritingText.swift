@@ -182,7 +182,7 @@ struct WritingText: NSViewRepresentable {
 
 final class WritingTextView: NSTextView {
   private var words: WrittenWords?
-  private var pins: WritingPins?
+  private(set) var pins: WritingPins?
   private var cards: [Rules.PinCard] = []
   private var picked: Rules.Passage?
   private var (takesPins, isPicking) = (false, false)

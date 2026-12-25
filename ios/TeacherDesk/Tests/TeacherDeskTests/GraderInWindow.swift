@@ -120,7 +120,19 @@ final class GraderInWindow {
     }
   }
 
-  private func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
+  /// Drags from here, a step at a time. The button stays down when `lets` is false.
+  func drag(from start: NSPoint, by steps: [NSSize], lets: Bool = true, isDown: Bool = false) throws {
+    let sheet = try #require(sheet)
+    var at = start
+    if !isDown { NSApplication.shared.sendEvent(try mouse(.leftMouseDown, at: at, 1, in: sheet)) }
+    for step in steps {
+      at = NSPoint(x: at.x + step.width, y: at.y + step.height)
+      NSApplication.shared.sendEvent(try mouse(.leftMouseDragged, at: at, 1, in: sheet))
+    }
+    if lets { NSApplication.shared.sendEvent(try mouse(.leftMouseUp, at: at, 1, in: sheet)) }
+  }
+
+  func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
     let box = try #require(spoken.places[name])
     return try #require(sheet).convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
   }
@@ -224,6 +236,17 @@ final class GraderInWindow {
   func run(_ script: String) async throws { _ = try await desk.door.engine.call(script) }
 
   func isClosed() async throws { try await until { sheet == nil && grader == nil } }
+
+  /// A criterion's comment as it is stored, and the boxes ticked.
+  func storedComment(_ cell: Door.Cell, _ row: Door.RowId) async throws -> String {
+    let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
+    return try await desk.door.engine.value(
+      String.self, "getRubricCriterionComment(\(at), { id: '\(row.rawValue)' }) ?? ''") ?? ""
+  }
+  func storedTicks(_ cell: Door.Cell) async throws -> [String] {
+    let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
+    return try await desk.door.engine.value([String].self, "Array.from(getRubricCheckIds(\(at)) ?? [])") ?? []
+  }
 
   func saved(_ row: Int, _ work: String) async throws -> Door.Mark {
     try await desk.door.readMark(at(row, work).cell)

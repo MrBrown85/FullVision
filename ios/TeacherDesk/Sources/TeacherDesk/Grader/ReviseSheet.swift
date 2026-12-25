@@ -43,8 +43,8 @@ struct ReviseSheet: View {
       Form {
         TextField(Labels.whatToFix, text: $whatToFix, prompt: Text(Labels.optional), axis: .vertical)
           .lineLimit(3...8)
-          .onChange(of: whatToFix) {
-            if whatToFix.utf16.count > Self.longest { whatToFix = String(whatToFix.prefix(Self.longest)) }
+          .onChange(of: whatToFix) { was, now in
+            whatToFix = now.fitted(in: Self.longest, over: was)
           }
         LabeledContent(Labels.reviseBy) {
           HStack {

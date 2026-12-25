@@ -1,3 +1,5 @@
+export { unsubmitAsked } from './unsubmit.ts';
+export { noteReadOf } from './note.ts';
 export {
   boxTicked,
   cellNow,
@@ -36,6 +38,7 @@ export {
   readKeyList,
   readListeningBar,
   readTime,
+  recordingGraded,
   speedStepped,
 } from '../model/listenSession.ts';
 export {

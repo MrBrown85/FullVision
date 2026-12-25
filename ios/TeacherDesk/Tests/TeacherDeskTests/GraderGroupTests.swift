@@ -79,4 +79,21 @@ extension GraderTests {
     grader.takeBack(try #require(grader.told?.change))
     try await until { try await page.saved(other, "sci8a21").levels[row]?.level == 2 }
   }
+
+  @Test("P19: on a row graded for each, a tick is stored for the member chosen and for nobody else")
+  func ticksForOneMember() async throws {
+    let page = try await GraderInWindow(mac, setUp: Self.eachStudent)
+    defer { page.close() }
+    let grader = try await page.open(try pair(page).one, "sci8a21")
+    let lines = try #require(grader.card(Self.row)?.own).lines
+    let (first, second) = (try #require(lines.first), try #require(lines.last))
+    try page.spoken.press(second.spoken)
+    let shown = { grader.card(Self.row)?.own?.lines.first { $0.isShown } }
+    try await until { shown()?.studentId == second.studentId }
+    try await page.settle()
+    let check = try #require(shown()?.card.levels.flatMap(\.checks).first)
+    try page.spoken.press(check.words)
+    try await until { try await page.storedTicks(grader.cell(of: second.studentId)) == [check.id.rawValue] }
+    #expect(try await page.storedTicks(grader.cell(of: first.studentId)).isEmpty)
+  }
 }

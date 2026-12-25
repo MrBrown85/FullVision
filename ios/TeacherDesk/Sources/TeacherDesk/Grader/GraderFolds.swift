@@ -3,6 +3,11 @@ import TeacherKit
 
 /// What opens and folds under a criterion: its checklist, and the box for its comment.
 extension Grader {
+  /// Each level's words show under it.
+  var hasLevelWords: Bool {
+    shown.levelWords == .always || (shown.levelWords == .whenWide && width >= shown.levelWordsWidth)
+  }
+
   func isOpen(_ card: Rules.GraderCard) -> Bool { shown.checklistsOpen != flipped.contains(card.rowId) }
   func fold(_ card: Rules.GraderCard) { flipped.formSymmetricDifference([card.rowId]) }
 
