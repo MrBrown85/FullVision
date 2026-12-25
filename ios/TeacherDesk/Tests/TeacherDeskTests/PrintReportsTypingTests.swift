@@ -109,8 +109,8 @@ struct PrintReportsTypingTests {
     }
   }
 
-  // P11 X5: a name in the class list, and Everyone.
-  @Test(arguments: ["a name", "Everyone"]) func leavingTheStudentAsksFirst(_ way: String) async throws {
+  // P11 X8 X11: a name in the class list, or Everyone, goes there at once and keeps the words, unsaved.
+  @Test(arguments: ["a name", "Everyone"]) func leavingTheStudentKeepsTheirWords(_ way: String) async throws {
     let desk = try await PageInWindow.demoDesk(mac, setUp: Self.setUp)
     let model = PrintReportsModel(desk, Self.sci8, report: try await desk.door.readReportShown(Self.sci8))
     let rows = try await Sidebar.Roster(desk.door, Self.sci8).found("")
@@ -135,13 +135,15 @@ struct PrintReportsTypingTests {
       let table = try #require(page.spoken.window.contentView?.all(NSTableView.self).first)
       table.selectRowIndexes([5], byExtendingSelection: false)
     }
+    try await until { way == "Everyone" ? model.state?.view == .all : model.state?.shown == rows[5].student.id }
+    #expect(model.state?.drafts.map(\.words) == [Self.new] && desk.asksToQuit)
+    #expect(try await !isSaved(desk))
+    // Print stops, and goes back to them.
+    #expect(await model.canvas.does("mayPrint") == "false")
     try await until { try await pages.has("Save your changes to") }
     #expect(model.state?.shown == first && model.state?.view == .one)
-    #expect(model.state?.drafts.map(\.words) == [Self.new])
-    // Discard goes on to where the teacher was going.
     try await pages.press(Labels.discard)
-    try await until { way == "Everyone" ? model.state?.view == .all : model.state?.shown == rows[5].student.id }
-    #expect(model.state?.drafts.isEmpty == true && !desk.asksToQuit)
+    try await until { model.state?.drafts.isEmpty == true && !desk.asksToQuit }
     #expect(try await !isSaved(desk))
   }
 

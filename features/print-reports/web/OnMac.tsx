@@ -186,12 +186,12 @@ function pagesDoing(page: PrintReportsPage, comments: Comments, say: (words: str
       const to = by === '1' ? page.next : page.previous;
       if (to) comments.before(() => page.show(to));
     },
-    /** A name in the class list picks that student. */
-    pickOnly: withStudent(id => comments.before(() => page.pick([id]))),
+    /** A name in the class list picks that student. Words typed over a comment stay with theirs, unsaved. */
+    pickOnly: withStudent(id => page.pick([id])),
     tick: withStudent(id => page.pick(ticked(ids, page.picks, id))),
     pickAll: () => page.pick(null),
     pickNobody: () => page.pick([]),
-    view: next => comments.before(() => page.setView(next === 'all' ? 'all' : 'one')),
+    view: next => page.setView(next === 'all' ? 'all' : 'one'),
     paper: size => page.setPaper(size === 'legal' ? 'legal' : 'letter'),
     undo: () => page.told?.undo(),
     forget: () => page.forget(),
