@@ -22,10 +22,10 @@ struct PagesView: View {
   }
 
   var body: some View {
-    VStack(spacing: Look.space3) {
+    VStack(spacing: 0) {
       HStack(spacing: Look.space3) {
-        Text(viewed.title).bold().lineLimit(1)
-        Text(place).foregroundStyle(Look.text2).spoken(place)
+        Text(viewed.title).font(.system(size: Look.textBase, weight: .semibold)).lineLimit(1)
+        Text(place).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).spoken(place)
         Spacer(minLength: 0)
         if viewed.pages.count > 1 {
           Button(Labels.previousPage, systemImage: "chevron.left") { step(-1) }.disabled(at == 0)
@@ -34,14 +34,17 @@ struct PagesView: View {
         Button(Labels.close) { dismiss() }.keyboardShortcut(.cancelAction).labelStyle(.titleOnly)
       }
       .labelStyle(.iconOnly)
+      .padding(.horizontal, Look.space4)
+      .padding(.vertical, Look.space3)
       SheetPicture(address: viewed.pages[at].look.photo, model: model)
-        .background(Look.bg)
+        .padding(.horizontal, Look.space4)
         .accessibilityHidden(false)
         .accessibilityLabel(viewed.pages[at].name)
-      Text(Labels.viewKeys).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      Text(Labels.viewKeys).font(.system(size: Look.textXs)).foregroundStyle(Look.text3)
+        .padding(.top, Look.space2).padding(.bottom, Look.space3)
     }
-    .padding(Look.space4)
-    .frame(minWidth: 620, idealWidth: 860, minHeight: 560, idealHeight: 900)
+    .background(Look.surface)
+    .frame(minWidth: 620, idealWidth: 1000, minHeight: 560, idealHeight: 900)
     .focusable().focusEffectDisabled().focused($isIn)
     .onAppear { isIn = true }
     .onKeyPress(.leftArrow) { step(-1) }
@@ -63,15 +66,19 @@ struct TakeOff: View {
   let id: String
   let name: String
   let model: AddWorkModel
+  @State private var isOver = false
 
   var body: some View {
     Button {
       model.act { [id] in try await $0.fileDid(.takeOff, fileId: id, to: "") }
     } label: {
-      Image(systemName: "xmark").imageScale(.small).frame(width: 18, height: 22).contentShape(.rect)
+      Image(systemName: "xmark").font(.system(size: 10, weight: .semibold)).frame(width: 24, height: 24)
+        .foregroundStyle(isOver ? Look.text : Look.text3)
+        .background(isOver ? Look.overlayHover : .clear, in: .circle)
+        .contentShape(.circle)
     }
     .buttonStyle(.bare)
-    .foregroundStyle(Look.text2)
+    .onHover { isOver = $0 }
     .help(Labels.takeOff)
     .accessibilityLabel("\(Labels.takeOff): \(name)")
   }
@@ -82,15 +89,18 @@ struct SeeFile: View {
   let id: String
   let name: String
   let model: AddWorkModel
+  /// While it waits for a student.
+  var isLarge = false
 
   var body: some View {
     Button {
       model.see(id, named: name)
     } label: {
-      SheetPicture(address: model.looks(of: id).first?.thumb, model: model).frame(width: 34, height: 44)
-        .background(Look.bg)
-        .clipShape(.rect(cornerRadius: Look.radiusXs))
-        .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) }
+      SheetPicture(address: model.looks(of: id).first?.thumb, model: model).frame(
+        width: isLarge ? 56 : 26, height: isLarge ? 74 : 34
+      )
+      .clipShape(.rect(cornerRadius: Look.radiusXs))
+      .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) }
     }
     .buttonStyle(.bare)
     .help(Labels.seeFull)

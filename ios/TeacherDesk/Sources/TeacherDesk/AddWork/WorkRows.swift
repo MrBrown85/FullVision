@@ -10,15 +10,17 @@ struct WorkRows: View {
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   /// Student, Work to Add and Already In, by their shares of the room.
-  static let shares: [CGFloat] = [0.9, 2.3, 1.7]
+  static let shares: [CGFloat] = [0.9, 2.4, 1.5]
+  /// A file set on another student goes there from where it was (web/useGlide.ts).
+  @Namespace private var files
 
   var body: some View {
     let rows = shown.page.rows
     Group {
       if shown.layout == .grid {
         LazyVGrid(
-          columns: [GridItem(.adaptive(minimum: 280), spacing: Look.space3, alignment: .top)], alignment: .leading,
-          spacing: Look.space3
+          columns: [GridItem(.adaptive(minimum: 260), spacing: Look.space4, alignment: .top)], alignment: .leading,
+          spacing: Look.space4
         ) {
           ForEach(rows, id: \.key) { row in
             if !row.heading.isEmpty { heading(row.heading).gridCellColumns(4) }
@@ -30,9 +32,14 @@ struct WorkRows: View {
         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
           Section {
             ForEach(rows, id: \.key) { row in
-              if !row.heading.isEmpty { heading(row.heading).padding(.horizontal, Look.space4) }
+              if !row.heading.isEmpty {
+                heading(row.heading)
+                  .padding(.horizontal, Look.space4).padding(.top, Look.space3).padding(.bottom, Look.space2)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .background(Look.bg)
+              }
               WorkLine(row: row, shown: shown, model: model)
-              Divider()
+              Look.dividerSubtle.frame(height: 0.5)
             }
           } header: {
             Shares(Self.shares) {
@@ -40,23 +47,24 @@ struct WorkRows: View {
               Text(Labels.workToAdd)
               Text(Labels.alreadyIn)
             }
-            .font(.system(size: Look.textXs, weight: .semibold))
-            .foregroundStyle(Look.text2)
+            .font(.system(size: Look.textXs, weight: .bold))
+            .foregroundStyle(Look.text3)
             .padding(.horizontal, Look.space4)
             .padding(.vertical, Look.space2)
-            .background(Look.surface2)
+            .background(Look.surface)
+            .overlay(alignment: .bottom) { Look.dividerHeavy.frame(height: 0.5) }
           }
         }
       }
     }
-    // A moved file goes to its new row.
-    .animation(isStill ? .easeInOut(duration: 0.1) : Look.motionEase(0.2), value: rows.map(\.own.files.count))
+    .environment(\.filesGlide, isStill ? nil : files)
+    .animation(Look.easeOut(isStill ? 0.15 : 0.2), value: rows.map { $0.own.files.map(\.id) })
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.students)
   }
 
   private func heading(_ name: String) -> some View {
-    Text(name).font(.system(size: Look.textMd, weight: .bold)).padding(.top, Look.space3)
+    Text(name).font(.system(size: Look.textMd, weight: .bold))
       .accessibilityAddTraits(.isHeader)
   }
 }
@@ -132,7 +140,8 @@ private struct WorkTile: View {
         } label: {
           SheetPicture(address: model.looks(of: first.id).first?.photo, model: model)
             .frame(maxWidth: .infinity).frame(height: 190)
-            .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
+            .clipShape(.rect(cornerRadius: Look.radiusXs))
+            .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) }
         }
         .buttonStyle(.bare)
         .accessibilityLabel("\(row.shortName)’s first page")
@@ -145,7 +154,7 @@ private struct WorkTile: View {
     .frame(maxWidth: .infinity, alignment: .topLeading)
     .background {
       RoundedRectangle(cornerRadius: Look.radiusXl).fill(isOver ? Look.activeLight : Look.surface)
-        .strokeBorder(isOver ? Look.active : Look.dividerMedium)
+        .strokeBorder(Look.dividerMedium)
     }
     .onDrop(of: WorkDrop.types, delegate: WorkDrop(row: row, model: model))
     .accessibilityElement(children: .contain)
@@ -160,7 +169,7 @@ private struct AlreadyIn: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       if !row.own.alreadyIn.isEmpty {
-        Text(row.own.alreadyIn).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+        Text(row.own.alreadyIn).font(.system(size: Look.textSm)).foregroundStyle(Look.text3)
       }
       WorkChoices(spot: row.own, row: row, model: model)
     }
@@ -175,22 +184,19 @@ private struct WorkChoices: View {
 
   var body: some View {
     if !spot.choices.isEmpty {
-      Wrapping(across: Look.space1, down: Look.space1) {
-        ForEach(spot.choices, id: \.id) { choice in
-          Toggle(
-            choice.name,
-            isOn: Binding {
-              spot.chosen == choice.id
-            } set: { _ in
-              model.act { try await $0.workChosen(row.studentId, forId: spot.forId, choice: choice.id) }
-            }
-          )
-          .toggleStyle(.button)
-        }
+      Segments(
+        spot.choicesFor,
+        selection: Binding<Rules.Choice?> {
+          spot.chosen
+        } set: { choice in
+          guard let choice else { return }
+          model.act { try await $0.workChosen(row.studentId, forId: spot.forId, choice: choice) }
+        }, wraps: true
+      ) {
+        ForEach(spot.choices, id: \.id) { Text($0.name).tag(Optional($0.id)) }
       }
+      .labelsHidden()
       .controlSize(.small)
-      .accessibilityElement(children: .contain)
-      .accessibilityLabel(spot.choicesFor)
       if !spot.warning.isEmpty {
         Text(spot.warning).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.danger)
       }
@@ -205,6 +211,7 @@ private struct WorkToAdd: View {
   let model: AddWorkModel
   let hasPicture: Bool
   @State private var isChoosing = false
+  @State private var isOver = false
 
   private var held: String? {
     guard let over = model.over, over.student == row.studentId else { return nil }
@@ -217,7 +224,7 @@ private struct WorkToAdd: View {
       if hasPicture { files(row.own) }
       Wrapping(across: Look.space2, down: Look.space2) {
         if !hasPicture { files(row.own) }
-        if row.isReading { Text(Labels.reading).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) }
+        if row.isReading { Text(Labels.reading).font(.system(size: Look.textXs)).foregroundStyle(Look.text3) }
         if row.paper == .set, held == nil {
           Text(Labels.paperSet).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).frame(minHeight: 32)
         } else {
@@ -232,25 +239,25 @@ private struct WorkToAdd: View {
               model.act { [row] in try await $0.paperDid(.press, studentId: row.studentId) }
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(PressedToggle())
           .accessibilityLabel("\(Labels.onPaper), \(row.name)")
         }
       }
       SpotSaid(spot: row.own, row: row, model: model)
       if !row.note.isEmpty { note(row.note) }
       ForEach(row.late, id: \.assessmentId) { spot in
-        Divider()
+        Look.dividerMedium.frame(height: 0.5)
         if hasPicture { files(spot) }
         Wrapping(across: Look.space2, down: Look.space2) {
           if !hasPicture { files(spot) }
           if !spot.alreadyIn.isEmpty {
-            Text(spot.alreadyIn).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+            Text(spot.alreadyIn).font(.system(size: Look.textXs)).foregroundStyle(Look.text3)
           }
           WorkChoices(spot: spot, row: row, model: model)
         }
         SpotSaid(spot: spot, row: row, model: model)
       }
-      if !row.late.isEmpty { Text(Labels.lateHint).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) }
+      if !row.late.isEmpty { Text(Labels.lateHint).font(.system(size: Look.textXs)).foregroundStyle(Look.text3) }
     }
     .fileImporter(
       isPresented: $isChoosing, allowedContentTypes: WorkDrop.chosen, allowsMultipleSelection: true
@@ -266,17 +273,20 @@ private struct WorkToAdd: View {
     } label: {
       Text(held ?? row.choose)
         .font(.system(size: Look.textSm, weight: held == nil ? .regular : .bold))
-        .foregroundStyle(held == nil ? Look.text2 : Look.link)
-        .padding(.horizontal, Look.space3)
-        .frame(minWidth: isFirst ? 260 : 0, minHeight: isFirst ? 36 : 30)
+        .foregroundStyle(held != nil ? Look.link : isOver ? Look.text : Look.text3)
+        .padding(.horizontal, isFirst ? 10 : Look.space3)
+        .frame(minWidth: isFirst ? 160 : 0, maxWidth: isFirst ? .infinity : nil, minHeight: isFirst ? 38 : 32)
         .background {
           let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
           shape.fill(held == nil ? Look.bg : Look.activeLight)
-            .strokeBorder(held == nil ? Look.border : Look.active, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            .strokeBorder(
+              held != nil ? Look.active : isOver ? Look.text3 : Look.border,
+              style: StrokeStyle(lineWidth: 2, dash: [6, 5]))
         }
         .contentShape(.rect)
     }
     .buttonStyle(.bare)
+    .onHover { isOver = $0 }
     .accessibilityLabel(row.spoken)
   }
 
@@ -287,7 +297,7 @@ private struct WorkToAdd: View {
   }
 
   private func note(_ words: String) -> some View {
-    Text(words).font(.system(size: Look.textSm)).foregroundStyle(Look.danger)
+    Text(words).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.danger)
       .fixedSize(horizontal: false, vertical: true).spoken(words)
   }
 }
@@ -299,9 +309,9 @@ private struct SpotSaid: View {
   let model: AddWorkModel
 
   var body: some View {
-    if spot.isAdding { Text(Labels.adding).font(.system(size: Look.textSm)).foregroundStyle(Look.text2) }
+    if spot.isAdding { Text(Labels.adding).font(.system(size: Look.textSm)).foregroundStyle(Look.text3) }
     if !spot.said.isEmpty {
-      Text(spot.said).font(.system(size: Look.textSm)).foregroundStyle(Look.danger)
+      Text(spot.said).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.danger)
         .fixedSize(horizontal: false, vertical: true).spoken(spot.said)
     }
     if let again = spot.tryAgain {
@@ -309,64 +319,5 @@ private struct SpotSaid: View {
         .disabled(again.isOff)
         .accessibilityLabel("\(Labels.tryAgain), \(row.name)")
     }
-  }
-}
-
-/// A file on a student, to drag to another, move by a menu, set For another assessment or take off.
-private struct PlacedFile: View {
-  let file: Rules.FileShown
-  let spot: Rules.SpotShown
-  let row: Rules.WorkRow
-  let shown: Rules.AddWorkShown
-  let model: AddWorkModel
-  let hasPicture: Bool
-
-  var body: some View {
-    HStack(alignment: .top, spacing: Look.space2) {
-      if !hasPicture { SeeFile(id: file.id, name: file.name, model: model) }
-      VStack(alignment: .leading, spacing: 1) {
-        Text(file.name).font(.system(size: Look.textSm, weight: .semibold)).lineLimit(1).help(file.name)
-        Text(file.pages).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
-        // In a card there is no room for these beside the name.
-        if hasPicture { ways }
-      }
-      .frame(maxWidth: hasPicture ? .infinity : 150, alignment: .leading)
-      .fixedSize(horizontal: !hasPicture, vertical: true)
-      if !hasPicture { ways }
-      TakeOff(id: file.id, name: file.name, model: model)
-    }
-    .padding(Look.space1)
-    .background { RoundedRectangle(cornerRadius: Look.radiusSm).fill(Look.surface).strokeBorder(Look.border) }
-    .onDrag { WorkDrop.hold(file.id, from: row.studentId, in: model) }
-  }
-
-  private var ways: some View {
-    Wrapping(across: Look.space2, down: Look.space1) {
-      if row.forChoices.count > 1 { forWhich }
-      Menu(Labels.moveTo) {
-        ForEach(shown.page.rows.filter { $0.studentId != row.studentId }, id: \.key) { other in
-          Button(other.className.isEmpty ? other.name : "\(other.name) · \(other.className)") {
-            model.act { [file] in try await $0.fileDid(.move, fileId: file.id, to: other.studentId.rawValue) }
-          }
-        }
-      }
-      .menuStyle(.button).buttonStyle(.borderless).controlSize(.small).fixedSize()
-      .accessibilityLabel("\(Labels.moveTo) \(file.name)")
-    }
-  }
-
-  private var forWhich: some View {
-    Picker(
-      Labels.for,
-      selection: Binding {
-        spot.assessmentId
-      } set: { to in
-        model.act { [file] in try await $0.fileDid(.setFor, fileId: file.id, to: to.rawValue) }
-      }
-    ) { ForEach(row.forChoices, id: \.id) { Text($0.name).tag($0.id) } }
-    .controlSize(.small)
-    .frame(maxWidth: 190)
-    .fixedSize()
-    .accessibilityLabel("Which assessment \(file.name) is for")
   }
 }

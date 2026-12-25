@@ -7,15 +7,16 @@ struct WorkMark: View {
   let level: Double
   let isToGrade: Bool
   let isDraft: Bool
+  var isSmall = false
 
   var body: some View {
     if !mark.isEmpty {
       let ink = isToGrade ? Look.link : level == 0 ? Look.text2 : Look.markWords(level)
       let fill = isToGrade ? Look.activeLight : level == 0 ? Look.surface2 : Look.markSoft(level)
       Text(mark)
-        .font(.system(size: Look.textSm, weight: .bold))
+        .font(.system(size: isSmall ? Look.textXs : Look.textSm, weight: .bold))
         .foregroundStyle(ink)
-        .padding(.horizontal, Look.space2)
+        .padding(.horizontal, isSmall ? 6 : Look.space2)
         .padding(.vertical, 2)
         .background(fill, in: .rect(cornerRadius: 6))
         .overlay {

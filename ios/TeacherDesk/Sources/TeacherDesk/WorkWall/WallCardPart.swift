@@ -27,13 +27,13 @@ struct WallCardPart: View {
           .background(Look.bg)
           .overlay(alignment: .bottomTrailing) { pages }
         Look.dividerMedium.frame(height: 1)
-        HStack(spacing: Look.space2) {
+        HStack(spacing: 6) {
           Text(card.name).font(.system(size: Look.textBase, weight: .semibold)).lineLimit(1).truncationMode(.tail)
             .frame(maxWidth: .infinity, alignment: .leading)
             .help(card.name)
-          WorkMark(mark: card.mark, level: card.level, isToGrade: card.isToGrade, isDraft: card.isDraft)
+          WorkMark(mark: card.mark, level: card.level, isToGrade: card.isToGrade, isDraft: card.isDraft, isSmall: true)
         }
-        .padding(.horizontal, Look.space3)
+        .padding(.horizontal, 10)
         .frame(minHeight: 40)
       }
       .background(Look.surface)
