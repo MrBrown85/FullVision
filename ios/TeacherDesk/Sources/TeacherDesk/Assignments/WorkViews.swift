@@ -39,7 +39,7 @@ extension AssignmentsModel {
       guard views.pressed == next else { return }
       views.ready = next
       // With the view, not after it: the new page was laid out twice, beside the student list and then without it.
-      desk.isListAway = next != .assess
+      if desk.place == .page(.assignments) { desk.isListAway = next != .assess }
       do {
         try await desk.door.setAssignView(next)
       } catch {
