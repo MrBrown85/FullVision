@@ -26,14 +26,17 @@ struct PrintTab: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      ReportingBar(desk: desk) {
+      ReportingBar(desk: desk, wraps: isNarrow) {
         PrintTools(model: model, reports: reports, report: report, isNarrow: isNarrow) { print() }
       }
       HStack(spacing: 0) {
         if !isNarrow { panel }
         // On a narrow window it opens over the pages.
         canvas.overlay(alignment: .leading) {
-          if isNarrow, model.isPanelOpen { panel.shadow(radius: 12).onExitCommand { model.isPanelOpen = false } }
+          if isNarrow, model.isPanelOpen {
+            // The shadow is the panel's as a whole, not of each thing in it.
+            panel.background { Look.surface.shadow(radius: 12) }.onExitCommand { model.isPanelOpen = false }
+          }
         }
       }
     }
@@ -61,8 +64,10 @@ struct PrintTab: View {
 
   @ViewBuilder private var panel: some View {
     if !model.isHidden, let state = model.state {
-      PartsPanel(panel: state.panel, model: model).frame(width: 272)
-      Look.dividerMedium.frame(width: 1)
+      HStack(spacing: 0) {
+        PartsPanel(panel: state.panel, model: model).frame(width: 272)
+        Look.dividerMedium.frame(width: 1)
+      }
     }
   }
 
