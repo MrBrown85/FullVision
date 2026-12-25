@@ -311,10 +311,11 @@ final class Grader: Identifiable {
     }
   }
 
-  /// The words saved go back in the box, which is left.
+  /// The words saved go back in the box, which is left: those saved by now, on another device too.
   func putBack() {
     typed = nil
     goBack()
+    inTurn { await self.load(self.place) }
   }
 
   /// Out of a box to the card the keyboard was on before it, so 1 to 4 grade it at once.
