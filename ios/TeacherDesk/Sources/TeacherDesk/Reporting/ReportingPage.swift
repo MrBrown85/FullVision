@@ -135,7 +135,8 @@ private struct CommentTools: View {
         } label: {
           Image(systemName: "ellipsis")
         }
-        .menuKind(.more)
+        .menuKind(.outline)
+        .controlSize(.mini)
         .menuIndicator(.hidden)
         .fixedSize()
         .accessibilityLabel(Labels.more)
