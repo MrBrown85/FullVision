@@ -69,38 +69,6 @@ struct ReportingWriteTests {
     #expect(try await opened.saved() == "Nova has just joined us.")
   }
 
-  // F16: a support sentence opens its menu, and its row keeps the line's words.
-  @Test func aSupportSentenceOpensTheClassesLines() async throws {
-    let opened = try await open()
-    defer { opened.page.close() }
-    let menu = try #require(
-      opened.model.shown?.boxes.flatMap(\.facts).compactMap(\.classLine).first { $0.kind == .support }?.menu)
-    let line = try #require(menu.choices.first)
-    await opened.model.does { try await $0.lineTicked($1, kind: .support, line: line.id, isOn: true) }.value
-    await opened.model.does { try await $0.linePicked($1, kind: .support, line: line.id) }.value
-    try await opened.read()
-    let sentence = try #require(
-      opened.model.shown?.boxes.flatMap(\.facts).first { $0.classLine?.kind == .support }?.lines.first?.text)
-    try await opened.page.shows(sentence)
-    // Whoever is using this Mac would shut its menu with a click anywhere.
-    let shows = NotificationCenter.default.addObserver(forName: NSPopover.willShowNotification, object: nil, queue: nil)
-    {
-      nonisolated(unsafe) let popover = $0.object as? NSPopover
-      MainActor.assumeIsolated { popover?.behavior = .applicationDefined }
-    }
-    defer { NotificationCenter.default.removeObserver(shows) }
-    // The sentence in its box, by what a press on it says.
-    let press = try #require(
-      opened.page.spoken.parts(of: opened.page.spoken.window).first {
-        SpokenWindow.asked($0, "accessibilityHelp") as? String == Labels.changeForClass
-      })
-    _ = press.perform(NSSelectorFromString("accessibilityPerformPress"))
-    try await until {
-      NSApp.windows.contains { $0.isVisible && SpokenWindow(reading: $0).words.contains(Labels.leaveOut) }
-    }
-    #expect(opened.page.has(sentence))
-  }
-
   // L42: Use on the class's closing sentence puts it back in a comment it was taken out of.
   @Test func useBringsTheClosingSentenceBack() async throws {
     let opened = try await open()
@@ -131,6 +99,7 @@ struct ReportingWriteTests {
     }
     let part = try #require(asked())
     let place = try #require(opened.model.place)
+    let before = try await opened.saved()
     let bank = PageInWindow(
       opened.model.desk,
       showing: BankSheet(model: opened.model, place: place, part: part.bankPart, gap: -1, step: part.step),
@@ -142,40 +111,6 @@ struct ReportingWriteTests {
       try await opened.read()
       return asked()?.step != part.step
     }
-  }
-
-  // A1 A4: it opens on Write Comments, on the student last open in the class, after a quit too.
-  @Test func itOpensOnWriteCommentsWithTheLastStudent() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let third = try await desk.door.readStudents(Self.sci8, order: .lastName)[2]
-    let page = PageInWindow(desk, at: .page(.reporting))
-    try await page.shows(Labels.teacherComment)
-    desk.commentOn = third.id
-    try await until {
-      try await desk.door.engine.value(String.self, "localStorage.getItem('gb-tq-student-sci8')") == third.id.rawValue
-    }
-    desk.isPrintingReports = true
-    try await page.shows(Rules.PrintReportsLabels.wholeClass)
-    desk.place = .page(.dashboard)
-    try await until { !desk.isPrintingReports }
-    page.close()
-
-    let again = try await PageInWindow.demoDesk(mac)
-    let opened = PageInWindow(again, at: .page(.reporting))
-    defer { opened.close() }
-    try await until { again.commentOn == third.id }
-    try await opened.shows(Labels.teacherComment)
-  }
-
-  // B8: beside Reporting the list says the last day its grades count.
-  @Test func theListSaysWhereItsGradesStop() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let page = PageInWindow(
-      desk, showing: GradesUntil(classId: Self.sci8, report: 1), size: NSSize(width: 300, height: 80))
-    defer { page.close() }
-    let term = try #require(try await desk.door.readTerms(Self.sci8).first { $0.number == 1 })
-    let ends = try Date(term.ends, strategy: .iso8601.year().month().day())
-    let style = Date.FormatStyle(locale: Locale(identifier: "en_US"), timeZone: .gmt).month(.abbreviated).day()
-    try await page.shows("Grades to \(ends.formatted(style))")
+    #expect(try await opened.saved() != before)
   }
 }

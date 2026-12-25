@@ -47,9 +47,9 @@ struct PrintReportsSavesTests {
     defer { opened.close() }
     await model.canvas.does("paper", ["legal"])
     try await until { try await opened.saved("localStorage.getItem('gb-report-paper-sci8')").contains("legal") }
-    #expect(try await !opened.saved().contains(#""rubrics":true"#))
-    await model.canvas.does("turnFeedback", ["rubrics", "true"])
-    try await until { try await opened.saved().contains(#""rubrics":true"#) }
+    #expect(try await !opened.saved().contains(#""observations":true"#))
+    await model.canvas.does("turnFeedback", ["observations", "true"])
+    try await until { try await opened.saved().contains(#""observations":true"#) }
     let student = try #require(model.state?.shown).rawValue
     await model.canvas.does("forStudent", ["true"])
     try await until { model.state?.panel.isForStudent == true }

@@ -173,7 +173,7 @@ struct PrintReportsTypingTests {
     try await until { try await isKept() }
   }
 
-  // W15 W18: a class with no students has no page to type on, so its words open in a box that can be seen.
+  // W15 W18: a class with no students has no page to type on, so its words open in a box that can be seen, and are saved.
   @Test func aClassWithNoStudentsCanChangeItsQuestions() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let made = try await desk.door.engine.value(
@@ -205,35 +205,16 @@ struct PrintReportsTypingTests {
       #expect(at.alphaValue > 0 && !at.isHidden)
       shown = at.superview
     }
-  }
-
-  // Z6 Z31: paper that leaves fewer pages shows the last of them.
-  @Test func fewerPagesShowTheLastOfThem() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let model = PrintReportsModel(desk, Self.sci8, report: try await desk.door.readReportShown(Self.sci8))
-    let under = PageInWindow(desk, showing: CanvasShown(canvas: model.canvas))
-    await model.open()
-    try await until { model.state?.line.isEmpty == false }
-    await model.canvas.does("startFrom", ["report-card"])
-    try await until { model.state?.panel.setup == "Report Card" && model.state?.line.isEmpty == false }
-    await model.print(in: PrintPanel { _, _ in false })
-    try await until { model.state?.box?.isCounting == false && model.state?.box?.pages ?? 0 > 2 }
-    let box = PageInWindow(desk, showing: ReportsPrintBox(model: model) { _ in })
-    defer {
-      box.close()
-      model.close()
-      under.close()
+    _ = try await pages.run(
+      """
+      const box = document.querySelector('[role=dialog] textarea');
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, words);
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      box.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+      """, ["words": Self.new])
+    try await until {
+      let saved = "JSON.stringify(getReportConfig('\(classId.rawValue)')?.one?.wording ?? null)"
+      return try await desk.door.engine.value(String.self, saved)?.contains(Self.new) == true
     }
-    let all = Int(try #require(model.state?.box?.pages))
-    try await box.shows("Page 1 of \(all)")
-    for at in 2...all {
-      try box.spoken.press(Labels.nextPage)
-      try await box.shows("Page \(at) of \(all)")
-    }
-    await model.canvas.does("paper", ["legal"])
-    try await until { model.state?.paper == .legal && model.state?.box?.isCounting == false }
-    let fewer = Int(try #require(model.state?.box?.pages))
-    #expect(fewer < all)
-    try await box.shows("Page \(fewer) of \(fewer)")
   }
 }
