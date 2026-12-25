@@ -217,9 +217,7 @@ private struct StudentLine: View {
       .labelsHidden()
       .textFieldStyle(.plain)
       .font(.system(size: Look.textSm, weight: column.isName ? .semibold : .regular))
-      .textInputSuggestions {
-        if column.id == .pronouns { ForEach(model.pronouns, id: \.self) { Text($0).textInputCompletion($0) } }
-      }
+      .modifier(Suggests(words: column.id == .pronouns ? model.pronouns : nil))
       .focused(focus, equals: box)
       // Return goes on to the next student, and so do ↓ and ↑, but not in a date.
       .onSubmit {
@@ -288,6 +286,20 @@ private struct StudentLine: View {
       .menuIndicator(.hidden)
       .fixedSize()
       .accessibilityLabel("\(Labels.addDesignation), \(row.fullName)")
+    }
+  }
+}
+
+/// What a box suggests as it is typed in. Only where there is something to: macOS makes a window for each box that
+/// suggests, and a class has a hundred that don't.
+private struct Suggests: ViewModifier {
+  let words: [String]?
+
+  func body(content: Content) -> some View {
+    if let words {
+      content.textInputSuggestions { ForEach(words, id: \.self) { Text($0).textInputCompletion($0) } }
+    } else {
+      content
     }
   }
 }

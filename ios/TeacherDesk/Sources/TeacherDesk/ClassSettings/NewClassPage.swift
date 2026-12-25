@@ -102,7 +102,8 @@ struct NewClassPage: View {
 
   /// How tall the open step is.
   @State private var tall: CGFloat = 0
-  @State private var width: CGFloat = 0
+  /// Wide until it is known, as it nearly always is.
+  @State private var width = CGFloat.infinity
   /// The class as it is made goes under the step.
   private var isNarrow: Bool { width < 850 }
 

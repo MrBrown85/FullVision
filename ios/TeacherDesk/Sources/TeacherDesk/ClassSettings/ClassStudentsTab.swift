@@ -12,7 +12,8 @@ struct ClassStudentsTab: View {
   @FocusState private var isOnAdd: Bool
   /// Columns of the table are out of sight to the right.
   @State private var hasMore = false
-  @State private var width: CGFloat = 0
+  /// Wide until it is known, as it nearly always is.
+  @State private var width = CGFloat.infinity
 
   init(model: ClassStudentsModel) {
     self.model = model

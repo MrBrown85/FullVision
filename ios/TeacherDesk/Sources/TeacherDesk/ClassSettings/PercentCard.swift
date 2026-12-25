@@ -116,7 +116,6 @@ private struct WeightBar: View {
   let model: GradingModel
   let categories: [Door.WeightedCategory]
   let isEditing: Bool
-  @State private var width: CGFloat = 1
   @FocusState private var focus: Int?
   private let space = "weight-bar"
 
@@ -124,8 +123,8 @@ private struct WeightBar: View {
     let total = categories.map(\.weight).reduce(0, +)
     if total > 0 {
       VStack(alignment: .leading, spacing: Look.space2) {
-        // Over a bar as wide as there is room for: the shares' own widths would hold the page as wide as it once was.
-        Color.clear.frame(height: 32).overlay(alignment: .leading) {
+        // As wide as there is room for: the shares' own widths would hold the page as wide as it once was.
+        GeometryReader { room in
           HStack(spacing: 0) {
             ForEach(Array(categories.enumerated()), id: \.element.id) { at, each in
               let name = name(of: each)
@@ -136,7 +135,7 @@ private struct WeightBar: View {
               .font(.system(size: Look.textXs, weight: .semibold))
               .lineLimit(1)
               .foregroundStyle(at.isMultiple(of: 2) ? Look.onFill : Look.btnTintText)
-              .frame(width: width * each.weight / total)
+              .frame(width: room.size.width * each.weight / total)
               .frame(maxHeight: .infinity)
               .background(at.isMultiple(of: 2) ? Look.activeFill : Look.btnTint)
               .clipped()
@@ -144,10 +143,14 @@ private struct WeightBar: View {
             }
           }
         }
+        .frame(height: 32)
         .clipShape(.rect(cornerRadius: 6))
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = max($0, 1) }
-        .overlay(alignment: .topLeading) {
-          if isEditing { ForEach(Array(categories.indices.dropLast()), id: \.self) { line($0, total) } }
+        .overlay {
+          if isEditing {
+            GeometryReader { room in
+              ForEach(Array(categories.indices.dropLast()), id: \.self) { line($0, total, max(room.size.width, 1)) }
+            }
+          }
         }
         .coordinateSpace(.named(space))
         if isEditing, categories.count > 1 { Hint(Labels.dragLine) }
@@ -160,7 +163,7 @@ private struct WeightBar: View {
     return name.isEmpty ? Labels.unnamed : name
   }
 
-  private func line(_ at: Int, _ total: Double) -> some View {
+  private func line(_ at: Int, _ total: Double, _ width: CGFloat) -> some View {
     let (one, other) = (categories[at], categories[at + 1])
     let before = categories[..<at].map(\.weight).reduce(0, +)
     return RoundedRectangle(cornerRadius: 3)
