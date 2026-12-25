@@ -159,6 +159,7 @@ jobs:
               jq -r '.. | objects | select(.nodeType? == "Failure Message") | .name'
             xcrun xcresulttool export attachments --path "$result" --output-path ios/build/failed --only-failures || true
           done
+          node scripts/ios-crashes.mjs
 
       # The screen as each failed. The tests run in Demo Mode, so no student is in them.
       - &screens
