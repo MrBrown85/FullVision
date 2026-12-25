@@ -217,6 +217,9 @@ test.describe('in Demo Mode', () => {
     expect(saved['term-1'].narrative).toBe('She sings. She paints.');
 
     await tab(page, 'Print Reports').click();
+    // Laid out, the page goes to the longest report, once: a classmate's with no comment has lines to write on (P2).
+    await expect(page.getByText('for the class, double-sided')).toBeVisible({ timeout: 30_000 });
+    await rows(page).first().getByRole('link').click();
     const pages = page.locator('[data-pages]');
     await expect(pages.locator('[data-part="teacher-narrative"]')).toHaveCount(1);
     await expect(pages.locator('[data-part="teacher-narrative"]')).toContainText('She sings. She paints.');

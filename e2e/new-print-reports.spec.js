@@ -1,7 +1,7 @@
 // Print Reports in the rebuilt Reporting page (features/print-reports/), in Demo Mode: whose report is on each page, what
 // is kept out of it, and what is saved. It names the lines of docs/plans/reporting-print-parity.md it holds.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP, NO_WORKER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import {
   roster,
@@ -25,7 +25,7 @@ import {
 import qrcode from '../vendor/qrcode.js';
 import { ALICE, CID, id, server, workSeed } from './work-stand-in.js';
 
-test.use({ viewport: { width: 1440, height: 900 } });
+test.use({ viewport: { width: 1440, height: 900 }, ...NO_WORKER });
 
 test('prints everyone picked, each on pages of their own with the grade the class list has, and nobody else (AB1 Z2 Z19)', async ({
   page,
@@ -629,7 +629,7 @@ for (const [name, tab, words] of [
 ])
   test(`${name}, opened by its address, waits to hear which grades are returned`, async ({ page }) => {
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => isBrowsersOwn(error) || errors.push(error.message));
     await server(page, workSeed(1), 0);
     await page.addInitScript(
       ([cid, student, piece, tag]) => {
@@ -654,8 +654,11 @@ for (const [name, tab, words] of [
       expect(errors).toEqual([]);
     };
     // A class opened before is drawn from its saved copy, before the server has said.
+    // Its inbox's picture is waited for: Safari reports one cut off as the page is left as an error.
+    const picture = page.waitForResponse(/\/storage\/sign\/.*(?<!thumb)\.jpg$/).then(answer => answer.finished());
     await page.goto(`${NEW_APP}/dashboard`);
     await expect.poll(() => page.evaluate(cid => window._savedCopyUsable?.(cid), CID)).toBe(true);
+    await picture;
     await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'yes'));
     await page.goto(`${NEW_APP}/reports?course=${CID}&tab=${tab}`);
     await waits();

@@ -309,7 +309,7 @@ test.describe('signed in', () => {
     const page = await context.newPage();
     await openSignedIn(page, LATE);
     await expect(days(page)).toHaveText('Friday, Oct 16');
-    await expect(cards(page)).toContainText('9:00 p.m.');
+    await expect(cards(page)).toContainText(/9:00\s(p\.m\.|PM)/); // Safari's way of writing it is the second
     await context.close();
   });
 

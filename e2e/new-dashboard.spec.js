@@ -167,6 +167,8 @@ test('every figure is the year so far, and changes when a mark does (A6 A14 C2)'
   await openWith(page, [ENGLISH]);
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
   await page.getByRole('navigation').getByRole('link', { name: 'Reporting' }).click();
+  // Left, or the term would be picked under it: a term is picked in Reporting, and the Dashboard goes back to the year as it opens.
+  await expect(cards(page)).toHaveCount(0);
   await page.evaluate(() => {
     const terms = [{ ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-10-01' }];
     window.saveCourseConfig('eng', { ...window.getCourseConfig('eng'), reportingTerms: terms });
@@ -254,9 +256,16 @@ test('while a class is on its way its list does nothing to the one before, and a
   expect(await kept()).toBe(was);
   await press(list.getByText('Adams'));
   await list.getByLabel('Search students').focus();
+  // Where Tab goes round and round, as in Firefox and Safari, it can come back to the search box and the class list, which
+  // stay in use. Nothing else there takes the keyboard.
+  const usable = ['Search students', 'Select course'];
   for (let i = 0; i < 6; i += 1) {
     await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => !!document.activeElement.closest('aside'))).toBe(false);
+    const at = await page.evaluate(() => {
+      const { activeElement } = document;
+      return activeElement.closest('aside') && (activeElement.getAttribute('aria-label') ?? activeElement.outerHTML);
+    });
+    expect([null, ...usable]).toContain(at);
   }
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page).toHaveURL(NEW_APP + '/dashboard');

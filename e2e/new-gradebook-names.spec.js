@@ -127,6 +127,7 @@ test('marks the blank cells on screen Missing, and takes them back three ways (D
 
 test('the message has its Undo button’s edge in dark, none in light, and is the same size in both', async ({
   page,
+  browserName,
 }) => {
   await name(page, 'Mateo Cruz').click();
   await item(page, 'Mark Missing').hover();
@@ -142,6 +143,7 @@ test('the message has its Undo button’s edge in dark, none in light, and is th
   const edge = await undo.evaluate(button => getComputedStyle(button).borderTopColor);
   await expect(message(page)).toHaveCSS('outline-color', edge);
   expect(await boxes()).toEqual(light);
+  if (browserName === 'webkit') return; // NO_HIGH_CONTRAST (new-app.js)
   // The system draws its own colours: still the one line, with no border under it.
   for (const colorScheme of ['dark', 'light']) {
     await page.emulateMedia({ colorScheme, forcedColors: 'active' });

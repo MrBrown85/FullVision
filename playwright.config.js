@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
+import './e2e/firefox-labels.js';
 import { NEW_APP_PORT } from './e2e/new-app.js';
 import { runsNewAppAlone } from './scripts/new-app-only.mjs';
 

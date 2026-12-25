@@ -1,64 +1,6 @@
 [
   {
     "kind": "Not Built Yet",
-    "part": "Menu Line: Grade This Assessment",
-    "what": "is there",
-    "why": "Grade This Assessment waits for the grader (F1)."
-  },
-  {
-    "kind": "Not Built Yet",
-    "part": "Menu Line: Print Rubrics",
-    "what": "is there",
-    "why": "Print Rubrics (G7)."
-  },
-  {
-    "kind": "Not Built Yet",
-    "part": "Menu Line: Delete Assessment",
-    "what": "is there",
-    "why": "Delete Assessment (G11): it deletes data, so it waits for Colin’s review."
-  },
-  {
-    "kind": "Not Built Yet",
-    "part": "Menu",
-    "what": "height",
-    "view": "Scores",
-    "state": "Menu on a Title",
-    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
-  },
-  {
-    "kind": "Not Built Yet",
-    "part": "Menu Line: *",
-    "what": "top",
-    "view": "Scores",
-    "state": "Menu on a Title",
-    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
-  },
-  {
-    "kind": "Not Built Yet",
-    "part": "Menu Line: *",
-    "what": "words top",
-    "view": "Scores",
-    "state": "Menu on a Title",
-    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
-  },
-  {
-    "kind": "Not Built Yet",
-    "part": "Menu Line: *",
-    "what": "icon top",
-    "view": "Scores",
-    "state": "Menu on a Title",
-    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
-  },
-  {
-    "kind": "Not Built Yet",
-    "part": "Picture of the Grid",
-    "view": "Scores",
-    "state": "Menu on a Title",
-    "atMost": 8000,
-    "why": "Follows from the three title-menu lines not built yet: the menu is shorter and its lines sit higher."
-  },
-  {
-    "kind": "Not Built Yet",
     "part": "Titles Edge",
     "what": "is there",
     "view": "Competencies",
@@ -245,5 +187,227 @@
     "state": "Menu on a Score",
     "atMost": 20000,
     "why": "A right-click on a score in Competencies opens the menu Scores has, and lights the score as Scores does; today’s only selects it (Colin, Dec 22 2026, decision 7)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "what": "words colour",
+    "old": "rgb(211, 47, 47)",
+    "new": "rgb(153, 27, 27)",
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "what": "words colour",
+    "old": "rgb(150, 112, 47)",
+    "new": "rgb(122, 90, 30)",
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "what": "words colour",
+    "old": "rgb(78, 130, 84)",
+    "new": "rgb(54, 92, 58)",
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "what": "words colour",
+    "old": "rgb(62, 125, 145)",
+    "new": "rgb(42, 88, 104)",
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "what": "words colour",
+    "old": "rgb(255, 69, 58)",
+    "new": "rgb(255, 105, 97)",
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "what": "words colour",
+    "old": "rgb(221, 168, 84)",
+    "new": "rgb(229, 188, 114)",
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "what": "words colour",
+    "old": "rgb(107, 174, 112)",
+    "new": "rgb(130, 196, 135)",
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "what": "words colour",
+    "old": "rgb(90, 160, 174)",
+    "new": "rgb(120, 184, 198)",
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md)."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "window": "1680 light",
+    "atMost": 12100,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Scrolled to Missing Work",
+    "window": "1680 light",
+    "atMost": 14100,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "window": "1440 light",
+    "atMost": 9800,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Scrolled to Missing Work",
+    "window": "1440 light",
+    "atMost": 12700,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "window": "1280 light",
+    "atMost": 7500,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Scrolled to Missing Work",
+    "window": "1280 light",
+    "atMost": 11200,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "window": "1680 dark",
+    "atMost": 3200,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Scrolled to Missing Work",
+    "window": "1680 dark",
+    "atMost": 3500,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "window": "1440 dark",
+    "atMost": 2600,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Scrolled to Missing Work",
+    "window": "1440 dark",
+    "atMost": 3200,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "window": "1280 dark",
+    "atMost": 2100,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Scores",
+    "state": "Scrolled to Missing Work",
+    "window": "1280 dark",
+    "atMost": 2800,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "window": "1680 light",
+    "atMost": 2300,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "window": "1680 dark",
+    "atMost": 1000,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "window": "1440 light",
+    "atMost": 2300,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "window": "1440 dark",
+    "atMost": 1000,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "window": "1280 light",
+    "atMost": 2300,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "window": "1280 dark",
+    "atMost": 1000,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md): only the letters differ."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "state": "Filter Panel Open",
+    "atMost": 3700,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md), beside the taller Clear Filters above."
+  },
+  {
+    "kind": "Better Than Today’s",
+    "part": "Picture of the Grid",
+    "view": "Competencies",
+    "state": "Menu on a Score",
+    "atMost": 20200,
+    "why": "Grades are in their level’s darker words, lighter in dark mode (Colin, Dec 23 2026, docs/decisions/2026-12-23-darker-grade-words.md), beside the menu Scores has, above."
   }
 ]
