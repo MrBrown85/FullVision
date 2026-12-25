@@ -1,12 +1,13 @@
 import { Link, useLocation } from '@tanstack/react-router';
 import type { MouseEvent, Ref } from 'react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { isDemo } from '../data-api/open.ts';
 import { isOffline, isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { LABELS } from '../ui/labels.ts';
+import { useSlide } from '../ui/useSlide.ts';
 import { AccountMenu } from './AccountMenu.tsx';
 import { DemoMenu } from './DemoMenu.tsx';
 import { PAGES, tabOf, todayAt } from './pages.ts';
@@ -65,6 +66,10 @@ export function TopBar(props: {
 function PageTabs() {
   const lit = useLocation({ select: ({ pathname }) => tabOf(pathname) });
   const row = useRef<HTMLDivElement>(null);
+  const { pill, hold } = useSlide(lit ?? '', 'pages');
+  // A page with a bar of its own takes this one away: its tabs slide on from here.
+  const going = useEffectEvent(hold);
+  useLayoutEffect(() => () => going(), []);
   // Where the tabs don't fit they scroll, and the lit one is kept in sight.
   useEffect(() => {
     if (!row.current) return undefined;
@@ -78,7 +83,8 @@ function PageTabs() {
     <div ref={row} className={css['tabs']}>
       {PAGES.map(({ path, name }) => (
         <Link key={path} to={path} className={css['tab']} aria-current={path === lit ? 'page' : undefined}>
-          {name}
+          {path === lit && <span ref={pill} className={css['pill']} />}
+          <span className={css['tabName']}>{name}</span>
         </Link>
       ))}
     </div>

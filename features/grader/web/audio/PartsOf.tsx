@@ -1,5 +1,6 @@
 import type { RecordingCard, TalkTime } from '../../model/recording.ts';
 import { LABELS } from '../../model/labels.ts';
+import { useSlide } from '../../../../ui/useSlide.ts';
 import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
 import css from './PartsOf.module.css';
@@ -112,6 +113,7 @@ const Talker = ({ person, isSpeaking }: { readonly person: TalkTime; readonly is
 /** First Time and Sent Again, and playing only what changed. */
 export function Again({ session, card, showFirst }: Props & { readonly showFirst: (isFirst: boolean) => void }) {
   const { again } = card;
+  const { pill, hold } = useSlide(String(session.isFirst), 'which time');
   if (!again) return null;
   const { versions, changed, from } = again;
   return (
@@ -122,9 +124,10 @@ export function Again({ session, card, showFirst }: Props & { readonly showFirst
             key={name}
             type="button"
             aria-pressed={isFirst === session.isFirst}
-            onClick={() => showFirst(isFirst)}
+            onClick={() => (hold(), showFirst(isFirst))} // the pane is drawn again for the other
           >
-            {name}
+            {isFirst === session.isFirst && <span ref={pill} className={css['pill']} />}
+            <span className={css['time']}>{name}</span>
           </button>
         ))}
       </div>

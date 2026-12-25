@@ -3,6 +3,7 @@ import type { WorkFit } from '../../../../data-api/workView.ts';
 import { ChoiceMenu } from '../../../../ui/ChoiceMenu.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
 import { LABELS } from '../../model/labels.ts';
+import { useSlide } from '../../../../ui/useSlide.ts';
 import { FIT_NAMES, fitNow, fitsFor, zoomChoices, zoomOn, zoomStep } from '../../model/view.ts';
 import type { DrawnName } from '../Drawn.tsx';
 import { Drawn } from '../Drawn.tsx';
@@ -64,24 +65,29 @@ export function WorkBar(props: WorkBarProps) {
   );
 }
 
-const Fits = ({ look, pages, onZoom }: WorkBarProps) => (
-  <div role="group" aria-label={LABELS.fit} className={css['track']}>
-    {fitsFor(pages).map(each => (
-      <button
-        key={each}
-        type="button"
-        className={css['fit']}
-        aria-pressed={each === fitNow(look.view.fit, pages)}
-        aria-label={FIT_NAMES[each]}
-        title={FIT_NAMES[each]}
-        onClick={() => onZoom(each)}
-      >
-        <Drawn name={FIT_ICONS[each]} />
-        <span>{FIT_NAMES[each]}</span>
-      </button>
-    ))}
-  </div>
-);
+function Fits({ look, pages, onZoom }: WorkBarProps) {
+  const now = fitNow(look.view.fit, pages);
+  const { pill } = useSlide(now, 'fit');
+  return (
+    <div role="group" aria-label={LABELS.fit} className={css['track']}>
+      {fitsFor(pages).map(each => (
+        <button
+          key={each}
+          type="button"
+          className={css['fit']}
+          aria-pressed={each === now}
+          aria-label={FIT_NAMES[each]}
+          title={FIT_NAMES[each]}
+          onClick={() => onZoom(each)}
+        >
+          {each === now && <span ref={pill} className={css['pill']} />}
+          <Drawn name={FIT_ICONS[each]} />
+          <span className={css['words']}>{FIT_NAMES[each]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Zoom({ look, pages, onStep, onZoom }: WorkBarProps) {
   const { zoom, fit } = look.view;
