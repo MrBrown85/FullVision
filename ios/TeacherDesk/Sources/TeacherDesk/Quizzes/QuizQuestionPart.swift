@@ -54,7 +54,7 @@ private struct QuizQuestionPart: View {
           on: question.next.isEmpty ? nil : { model.open(question: question.next) })
       }
       .padding(.vertical, Look.space3)
-      .ruled()
+      .quizRuled()
       VStack(alignment: .leading, spacing: Look.space3) {
         about
         forEveryone

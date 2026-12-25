@@ -13,15 +13,15 @@ struct QuizStudentPart: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      head.padding(.vertical, Look.space3).ruled().padding(.horizontal, Look.space5)
+      head.padding(.vertical, Look.space3).quizRuled().padding(.horizontal, Look.space5)
       ScrollViewReader { scroll in
         ScrollView {
           VStack(alignment: .leading, spacing: 0) {
             if !student.lines.isEmpty || student.score != nil {
-              QuizGradePart(student: student, model: model, at: $at).padding(.vertical, Look.space4).ruled()
+              QuizGradePart(student: student, model: model, at: $at).padding(.vertical, Look.space4).quizRuled()
             }
-            status.padding(.vertical, Look.space3).ruled()
-            QuizOverall(student: student, model: model, at: $at).padding(.vertical, Look.space3).ruled()
+            status.padding(.vertical, Look.space3).quizRuled()
+            QuizOverall(student: student, model: model, at: $at).padding(.vertical, Look.space3).quizRuled()
             if !student.tryChoices.isEmpty { tries.padding(.top, Look.space4) }
             VStack(alignment: .leading, spacing: 0) {
               ForEach(student.answers) { answer in

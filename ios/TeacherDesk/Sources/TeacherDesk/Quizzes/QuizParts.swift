@@ -338,7 +338,7 @@ struct QuizPicture: View {
 
 extension View {
   /// The thin line under one part of the quiz's page.
-  func ruled() -> some View {
+  func quizRuled() -> some View {
     frame(maxWidth: .infinity, alignment: .leading)
       .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }
   }
