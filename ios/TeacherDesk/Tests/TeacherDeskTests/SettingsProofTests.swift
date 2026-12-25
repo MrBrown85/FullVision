@@ -110,12 +110,12 @@ struct SettingsProofTests {
     let window = SettingsWindow(desk)
     defer { window.close() }
     try await until { window.boxes.count == 4 }
-    try window.write(["wrong", "longer-1", "longer-1"])
+    try await window.write(["wrong", "longer-1", "longer-1"])
     // Quitting would lose it, so it asks.
     try await until { desk.asksToQuit }
     try await window.change { mac.server.count("token") == 2 }
     #expect(mac.server.count("user") == 0)
-    try window.write([StandInServer.password, "longer-1", "longer-1"])
+    try await window.write([StandInServer.password, "longer-1", "longer-1"])
     try await window.change { !desk.asksToQuit }
     let sent = try #require(mac.server.requests.last { $0.name == "user" })
     #expect(
@@ -163,7 +163,10 @@ private final class SettingsWindow {
     window.orderBack(nil)
   }
 
-  func close() { window.close() }
+  func close() {
+    TypingTurn.end(window)
+    window.close()
+  }
 
   private var spoken: SpokenWindow { SpokenWindow(reading: window) }
 
@@ -174,7 +177,8 @@ private final class SettingsWindow {
   }
 
   /// Types in the password form's three, and leaves the keyboard in the middle one.
-  func write(_ words: [String]) throws {
+  func write(_ words: [String]) async throws {
+    try await TypingTurn.take(window)
     for (box, text) in [0, 2, 1].map({ (boxes[$0 + 1], words[$0]) }) {
       window.makeFirstResponder(box)
       let editor = try #require(box.currentEditor() as? NSTextView)
