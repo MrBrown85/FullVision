@@ -25,6 +25,7 @@ public struct DeskWindow: View {
     .modifier(AsksTyped(desk: desk))
     .modifier(IconRefused())
     .modifier(Showing())
+    .progressViewStyle(LateSpinner())
     .environment(desk)
     .task { await desk.open() }
     .onChange(of: scenePhase) { _, now in
