@@ -5,6 +5,7 @@ import { giveRowPoints } from '../../../data-api/quizQuestions.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { NO_NOTE } from '../model/answers.ts';
 import { LABELS } from '../model/labels.ts';
+import { answerLevelAfter } from '../model/presses.ts';
 import { fixedPoints } from '../model/questions.ts';
 import css from './AnswerRow.module.css';
 import { Levels } from './Levels.tsx';
@@ -70,7 +71,9 @@ function Level(props: Of) {
         on={student.level}
         isSaved
         onPick={to =>
-          void grading.act(() => giveAnswerLevel(answerAt(props), to === student.level ? null : to)).catch(reportError)
+          void grading
+            .act(() => giveAnswerLevel(answerAt(props), answerLevelAfter(student.level, to)))
+            .catch(reportError)
         }
       />
       {said && <p>{said}</p>}
