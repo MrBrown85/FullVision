@@ -126,6 +126,9 @@ struct Frame: View {
           Sidebar()
         }
       }
+      .scrollContentBackground(.hidden)
+      .background { Look.surface.ignoresSafeArea() }
+      .overlay(alignment: .trailing) { Look.dividerSubtle.frame(width: 1).ignoresSafeArea() }
       .deskLook()
       .toolbar(removing: desk.place.hasNoList ? .sidebarToggle : nil)
       // Last: anything put on after it takes the list's width away, on every page.
