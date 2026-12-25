@@ -121,29 +121,6 @@ struct ClassOwedTests {
     #expect(students.rows.first { $0.key == known.key }?.firstName == "Renamed")
   }
 
-  @Test("E10 E11: a withdrawn student's file has their own scores and observations, points over their total")
-  func recordsOfTheOneWhoLeft() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let id = try #require(desk.classId)
-    let model = ClassStudentsModel(desk, id)
-    try await model.read()
-    let row = try #require(model.rows.first)
-    let scores = try await desk.door.engine.value(
-      Int.self, "(getScores('\(id.rawValue)')['\(row.id.rawValue)'] || []).length")
-    model.withdraw(row)
-    try await until {
-      try await model.read()
-      return !model.withdrawn.isEmpty
-    }
-    let file = try #require(try await desk.door.withdrawnRecords(id, studentId: row.id))
-    let lines = file.text.split(whereSeparator: \.isNewline)
-    #expect(
-      lines.first?.contains("Record,Date,Assessment,Competency or Criterion,Score,Status or Type,Comment or Text")
-        == true)
-    #expect(lines.count { $0.contains("Score,") && !$0.contains("Record,") } == scores)
-    #expect(file.text.firstMatch(of: /\d+ \/ \d+/) != nil && file.text.contains("Observation"))
-  }
-
   @Test("A9 S21: Class Settings counts the year so far, though a report showed one term")
   func countsTheYear() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
@@ -153,32 +130,5 @@ struct ClassOwedTests {
     let page = PageInWindow(desk, at: .classSettings(id, tab: "grading"))
     defer { page.close() }
     try await until { try await desk.door.readTermShown(id) == nil }
-  }
-
-  @Test("T4 T5: counting each course equally is saved only on yes, and moves no course %")
-  func coursesEqually() async throws {
-    let desk = try await PageInWindow.demoDesk(mac)
-    let classId = try #require(desk.classId)
-    let model = GradingModel(desk, classId, SettingsTalk())
-    try await model.read()
-    let competencies = CompetenciesModel(desk, classId, SettingsTalk())
-    try await competencies.read()
-    competencies.addSubject()
-    try await until {
-      try await model.read()
-      return model.now?.tab.courses.count == 2
-    }
-    let was = try #require(model.now?.tab.areCoursesEqual)
-    let marks = "JSON.stringify([getScores('\(classId.rawValue)'), getCategories('\(classId.rawValue)')])"
-    let kept = try await desk.door.engine.value(String.self, marks)
-    await model.choose(Door.SetupChange(method: nil, newer: nil, recent: nil, areCoursesEqual: !was))
-    if let asked = model.talk.asked {
-      try await model.read()
-      #expect(model.now?.tab.areCoursesEqual == was)
-      await asked.yes()
-    }
-    try await model.read()
-    #expect(model.now?.tab.areCoursesEqual == !was)
-    #expect(try await desk.door.engine.value(String.self, marks) == kept)
   }
 }

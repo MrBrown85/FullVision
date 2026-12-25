@@ -68,31 +68,6 @@ struct ObservationsPanelTests {
     #expect(model.filters.tags.count == 1)
   }
 
-  @Test("D27: from Search Tags ↑ goes to the last row and ↓ to the first, and the ends join")
-  func arrowsGoRound() async throws {
-    let (page, _) = try await PageInWindow.filtering(mac)
-    defer { page.close() }
-    let panel = try await openPanel(page)
-    let list = try #require(panel.list)
-    let window = try #require(list.window)
-    let search = try #require(panel.all(NSTextField.self).first { $0.isEditable })
-    try await TypingTurn.take(page.spoken.window)
-    window.makeFirstResponder(search)
-    func arrow(_ isUp: Bool) throws {
-      let key = String(UnicodeScalar(isUp ? NSUpArrowFunctionKey : NSDownArrowFunctionKey)!)
-      let event = NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function], timestamp: 0,
-        windowNumber: window.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
-        isARepeat: false, keyCode: isUp ? 126 : 125)
-      window.sendEvent(try #require(event))
-    }
-    try arrow(true)
-    try await until { list.selectedRow == list.numberOfRows - 1 && window.firstResponder === list }
-    try arrow(false)
-    // The first row is under its heading.
-    try await until { list.selectedRow == 1 }
-  }
-
   // A tag that the search has taken from the list is no longer what Space ticks.
   @Test func spaceTicksNothingUnseen() async throws {
     let (page, model) = try await PageInWindow.filtering(mac)

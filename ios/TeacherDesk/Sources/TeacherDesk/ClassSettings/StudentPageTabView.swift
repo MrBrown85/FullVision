@@ -42,6 +42,8 @@ struct StudentPageTabView: View {
     .task { await model.watch() }
     .onAppear { model.came() }
     .onDisappear { model.left() }
+    // Turned off, here or on another device, there is no page to preview.
+    .onChange(of: model.now?.switches.isOn) { if model.now?.switches.isOn == false { model.preview = nil } }
     .sheet(item: $model.preview) { StudentPreviewSheet(preview: $0, room: room) }
     .sheet(isPresented: $model.isStickering) { StickerSheets(desk: model.desk, classId: model.classId) }
     .sheet(isPresented: $model.isShowing) { if let held = model.held { ShowCards(faces: held.faces) } }

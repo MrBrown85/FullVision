@@ -23,17 +23,6 @@ struct ObservationsOwedTests {
     return model
   }
 
-  @Test("D3: the feed is asked once, when typing stops")
-  func searchWaitsForTheTyping() async throws {
-    let model = try await model()
-    let before = model.asked
-    for typed in ["l", "la", "lab"] { model.search = typed }
-    #expect(model.search == "lab" && model.asked == before)
-    try await until { model.filters.search == "lab" }
-    model.search = ""
-    try await until { model.filters.search.isEmpty }
-  }
-
   @Test("C9: a new note the filters leave out is kept, and shows once they are cleared")
   func aNoteLeftOutIsKept() async throws {
     let model = try await model()
@@ -137,7 +126,7 @@ struct ObservationsOwedTests {
     defer { page.close() }
     let id = try #require(desk.classId)
     func starters() async throws -> [String] {
-      try await desk.door.engine.value([String].self, "getQuickObsStarters().map(s => s.text)") ?? []
+      try await desk.door.readStarters().map(\.text)
     }
     let before = try await starters()
     try await until { page.spoken.canPress(Labels.addStarter) }

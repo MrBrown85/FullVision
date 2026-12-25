@@ -170,8 +170,8 @@ final class StudentPageModel {
     _ press: Rules.CardsPress, _ ids: [Door.StudentId] = [], isShown: Bool = false,
     print: @escaping @MainActor ([Rules.CardFaceNow]) async -> Void
   ) async {
-    await looked()
     let mine = visit
+    await looked()
     guard doing == .nothing, let cards,
       let plan = try? await rules.planCards(classId, cards: cards, press: press, ids: ids, isShown: isShown),
       mine == visit
@@ -184,8 +184,9 @@ final class StudentPageModel {
   }
 
   private func send(_ asks: [Door.CardAsk], isShown: Bool) async -> [Rules.CardFaceNow]? {
+    guard let mine = visit else { return nil }
     await looked()
-    guard doing == .nothing, let before = cards, !asks.isEmpty, let mine = visit else { return nil }
+    guard mine == visit, doing == .nothing, let before = cards, !asks.isEmpty else { return nil }
     turn += 1
     drop()
     (doing, problem) = (.making, "")

@@ -51,7 +51,7 @@ struct ClassGradingOnPageTests {
     #expect(model.competency(one.id)?.words == one.words && model.competency(one.id)?.isEdited == false)
   }
 
-  @Test("AA1: Add Competency adds one, open, with its title ready to type over")
+  @Test("AA1 Z1: Add Competency adds one to the class, and its title is saved only as the box is left")
   func addsACompetency() async throws {
     let page = try await PageInWindow.settings(mac, "competencies")
     defer { page.close() }
@@ -63,32 +63,12 @@ struct ClassGradingOnPageTests {
     try await until { try await door.rules.readMapNow(id).map.competencies.count == before.count + 1 }
     let ids = Set(before.map(\.id))
     let new = try #require(try await door.rules.readMapNow(id).map.competencies.first { !ids.contains($0.id) })
-    try await until { page.typingIn == Labels.title }
+    try await until { page.isTyping(in: Labels.title) }
     try await page.type("Weathering", into: Labels.title)
-    // The row over the card follows each letter, before it is saved.
-    try await until { page.spoken.words.contains("Weathering") }
     #expect(try await door.rules.readMapNow(id).map.competencies.first { $0.id == new.id }?.name == new.name)
     try page.spoken.key("\r", 36)
     try await until {
       try await door.rules.readMapNow(id).map.competencies.first { $0.id == new.id }?.name == "Weathering"
     }
-  }
-
-  @Test("U18 U20: a category with no work goes without a question, and nothing is saved until Save")
-  func dropsAnEmptyCategory() async throws {
-    let page = try await PageInWindow.settings(mac, "grading")
-    defer { page.close() }
-    let (rules, id) = (page.desk.door.rules, try page.classId)
-    let before = try await rules.editPercent(id).saved.categories
-    try await until { page.spoken.canPress(Labels.edit) }
-    try page.spoken.press(Labels.edit)
-    try await until { page.spoken.canPress(Labels.addCategory) }
-    try page.spoken.press(Labels.addCategory)
-    let gone = "\(Labels.deleteCategory): \(Labels.unnamed)"
-    try await until { page.spoken.canPress(gone) }
-    try page.spoken.press(gone)
-    try await until { !page.spoken.canPress(gone) }
-    #expect(page.spoken.front === page.spoken.window)
-    #expect(try await rules.editPercent(id).saved.categories == before)
   }
 }

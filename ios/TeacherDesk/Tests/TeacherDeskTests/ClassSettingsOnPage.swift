@@ -23,7 +23,21 @@ extension PageInWindow {
 
   /// A text box, by its name.
   func field(_ name: String) -> NSTextField? {
-    all(NSTextField.self).first { $0.isEditable && ($0.accessibilityLabel() == name || $0.placeholderString == name) }
+    let boxes = all(NSTextField.self).filter(\.isEditable)
+    if let box = boxes.first(where: { $0.accessibilityLabel() == name || $0.placeholderString == name }) { return box }
+    // SwiftUI keeps the name on a part of its own, in the same place.
+    let places = spoken.places(of: name)
+    return boxes.first { box in places.contains { $0.contains(center(of: box)) } }
+  }
+
+  private func center(of box: NSTextField) -> NSPoint {
+    let place = box.window?.convertToScreen(box.convert(box.bounds, to: nil)) ?? .zero
+    return NSPoint(x: place.midX, y: place.midY)
+  }
+
+  /// Whether the keyboard is in the box of this name.
+  func isTyping(in name: String) -> Bool {
+    field(name)?.currentEditor().map { $0 === spoken.front.firstResponder } == true
   }
 
   /// Types in place of what is in a box. No other test types until this page is closed.
@@ -38,12 +52,6 @@ extension PageInWindow {
     window.makeFirstResponder(box)
     let editor = try #require(box?.currentEditor() as? NSTextView)
     editor.insertText(words, replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
-  }
-
-  /// The box with the keyboard, by its name.
-  var typingIn: String? {
-    all(NSTextField.self).first { $0.currentEditor().map { $0 === spoken.front.firstResponder } == true }?
-      .accessibilityLabel()
   }
 
   /// Picks one part of a row of choices.

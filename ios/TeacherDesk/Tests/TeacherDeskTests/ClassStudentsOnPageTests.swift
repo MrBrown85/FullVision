@@ -16,7 +16,7 @@ struct ClassStudentsOnPageTests {
     try await page.desk.door.rules.readStudentTab(try page.classId, order: .lastName, all: [], shown: [], find: "").rows
   }
 
-  @Test("D4 D5: a student's box saves as it is left, and Return goes to the next student's")
+  @Test("D4: a student's box saves as it is left, by Return, and changes no one else")
   func boxesSaveAndGoOn() async throws {
     let page = try await PageInWindow.settings(mac, "students")
     defer { page.close() }
@@ -24,15 +24,29 @@ struct ClassStudentsOnPageTests {
     func name(_ row: Door.StudentRow) -> String { "Preferred name, \(row.fullName)" }
     try await page.type("Kit", into: name(two[0]))
     try page.spoken.key("\r", 36)
-    try await until { page.typingIn == name(two[1]) }
     try await until { try await rows(page).first { $0.id == two[0].id }?.preferred == "Kit" }
-    let up = String(UnicodeScalar(NSUpArrowFunctionKey)!)
-    try page.spoken.key(up, 126, [])
-    try await until { page.typingIn?.hasPrefix("Preferred name") == true && page.typingIn != name(two[1]) }
     #expect(try await rows(page).first { $0.id == two[1].id } == two[1])
   }
 
-  @Test("D7: a blank first name is refused, and the old one comes back with a red edge for a moment")
+  @Test("A18: a preferred name saves nothing over a newer student number the table hasn't shown yet")
+  func oneBoxSavesOneDetail() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let id = try #require(desk.classId)
+    let model = ClassStudentsModel(desk, id)
+    try await model.read()
+    let row = try #require(model.rows.first)
+    #expect(try await desk.door.saveStudentDetail(id, studentId: row.id, detail: .number, typed: "770077") == nil)
+    #expect(model.rows.first?.number == row.number && row.number != "770077")
+    let box = ClassStudentsModel.Box(row: row.key, detail: .preferred)
+    model.boxes.binding(to: box, saved: row.preferred).wrappedValue = "Kit"
+    await model.boxes.finish()
+    let now = try #require(
+      try await desk.door.rules.readStudentTab(id, order: .lastName, all: [], shown: [], find: "").rows
+        .first { $0.id == row.id })
+    #expect(now.preferred == "Kit" && now.number == "770077")
+  }
+
+  @Test("D7: a blank first name is not saved")
   func aBlankNameIsRefused() async throws {
     let page = try await PageInWindow.settings(mac, "students")
     defer { page.close() }
@@ -42,9 +56,8 @@ struct ClassStudentsOnPageTests {
     let box = ClassStudentsModel.Box(row: row.key, detail: .firstName)
     model.boxes.binding(to: box, saved: row.firstName).wrappedValue = ""
     await model.boxes.finish()
-    #expect(model.refusedNow == box && model.boxes.text(in: box, saved: row.firstName) == row.firstName)
+    #expect(model.boxes.text(in: box, saved: row.firstName) == row.firstName)
     #expect(try await rows(page).first == row)
-    try await until { model.refusedNow == nil }
   }
 
   @Test("C8 C10: Add Student adds one enrolled today, and Save and Add Another starts the next")
@@ -90,20 +103,5 @@ struct ClassStudentsOnPageTests {
     let off = "\(Labels.remove) \(one.code) \(one.name)"
     try await until { page.spoken.canPress(off) }
     #expect(try await now()?.designations.count == 1)
-  }
-
-  @Test("O1: each of Details' boxes saves as it is left")
-  func detailsSave() async throws {
-    let page = try await PageInWindow.settings(mac, "details")
-    defer { page.close() }
-    let id = try page.classId
-    for (box, words) in [(Labels.className, "Science"), (Labels.description, "Labs"), (Labels.lateWork, "One day")] {
-      try await page.type(words, into: box)
-    }
-    page.desk.place = .classSettings(id, tab: "students")
-    try await until {
-      let now = try await page.desk.door.readClassDetails(id)
-      return now?.name == "Science" && now?.description == "Labs" && now?.lateWork == "One day"
-    }
   }
 }

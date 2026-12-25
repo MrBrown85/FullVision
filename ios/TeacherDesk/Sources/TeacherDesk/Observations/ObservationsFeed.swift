@@ -47,7 +47,7 @@ struct ObservationsFeed: View {
     }
     .foregroundStyle(Look.text)
     .background(Look.bg)
-    .reads(model.asked) { try await model.read() }
+    .reads(model.asked) { try await model.readSoon() }
     .task { await model.openNote() }
     .onChange(of: model.desk.noteAsked, initial: true) { model.answer() }
     .onChange(of: model.desk.noteTurns) { model.note?.takeKeyboard() }

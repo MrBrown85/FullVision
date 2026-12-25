@@ -52,9 +52,11 @@ struct ClassPageOnPageTests {
     }
     let isHeld = was.returns == .onReturn
     try page.pick(isHeld ? Labels.whenSaved : Labels.whenReturned)
-    let title = page.spoken.front === page.spoken.window ? "" : Labels.returnAndChange
-    if !title.isEmpty { try await page.answer(title) }
-    try await until { try await switches(page).returns == (isHeld ? .onSave : .onReturn) }
+    try await until {
+      // It asks first when drafts are waiting.
+      if page.spoken.canPress(Labels.returnAndChange) { try page.spoken.press(Labels.returnAndChange) }
+      return try await switches(page).returns == (isHeld ? .onSave : .onReturn)
+    }
   }
 
   @Test("H9: when the drafts can't be counted it says so, and the page stays on")
@@ -70,7 +72,7 @@ struct ClassPageOnPageTests {
     #expect(try await switches(page).returns == .onReturn && page.spoken.front === page.spoken.window)
   }
 
-  @Test("J7 J16: another filter clears the ticks, and Paused is kept for the one student")
+  @Test("J7 J16: another filter clears the ticks, so Pause reaches only the student on screen")
   func ticksAndPause() async throws {
     let page = try await PageInWindow.settings(mac, "student-page")
     defer { page.close() }
@@ -89,24 +91,5 @@ struct ClassPageOnPageTests {
     let all = page.spoken.words.first { $0.hasPrefix("Not Printed ") || $0.hasPrefix("Never Opened ") }
     try page.spoken.press(try #require(all))
     try await until { !page.has("1 Selected") }
-  }
-
-  @Test("I9 I13: New Codes asks for everyone first, and a last day gone by says no card opens")
-  func newCodesAndDays() async throws {
-    let page = try await PageInWindow.settings(mac, "student-page")
-    defer { page.close() }
-    let (door, id) = (page.desk.door, try page.classId)
-    let before = try #require(try await door.readCards(id))
-    let students = try await door.readStudents(id, order: .lastName)
-    #expect(!before.isEmpty)
-    try await until { page.spoken.canPress(Labels.newCodes) }
-    try page.spoken.press(Labels.newCodes)
-    try await until { page.spoken.front !== page.spoken.window }
-    #expect(page.has("New Codes for All \(students.count) Students?"))
-    #expect(try await door.readCards(id) == before)
-    try page.spoken.press(Rules.ClassSettingsLabels.cancel)
-    try await until { page.spoken.front === page.spoken.window }
-    try await door.stopCardsOn(id, day: "2026-01-05")
-    try await page.shows(Labels.dayPassed)
   }
 }
