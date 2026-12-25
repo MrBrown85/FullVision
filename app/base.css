@@ -45,6 +45,18 @@ button {
   cursor: pointer;
 }
 
+/* What is pressed dims while it is held, whatever its fill, and comes back as it is let go. A part with a press of its own
+   (ui/Button.module.css, ui/Segments.module.css, the level bars) adds to it. */
+:where(button, [role='menuitem'], [role='option'], [role='tab'], summary) {
+  transition: opacity var(--duration-micro) var(--ease-out);
+}
+
+:where(button, [role='menuitem'], [role='option'], [role='tab'], summary):active:where(
+    :not(:disabled, [aria-disabled='true'])
+  ) {
+  opacity: 0.7;
+}
+
 a {
   color: inherit;
   text-decoration: none;

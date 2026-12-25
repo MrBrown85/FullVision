@@ -8,7 +8,7 @@ import { loadCommentEngine } from '../data-api/commentEngine.ts';
 import { loadOwn } from '../data-api/ownSentences.ts';
 import { readReportRoster } from '../data-api/reportRoster.ts';
 import { openClassId } from '../data-api/open.ts';
-import { keepLastStudent, showReport } from '../data-api/reportComments.ts';
+import { keepLastStudent, keepLastTab, readLastTab, showReport } from '../data-api/reportComments.ts';
 import type { Student } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { emptyOf, NO_STUDENTS } from '../features/reporting/model/empty.ts';
@@ -60,7 +60,9 @@ interface Linked {
 }
 
 function OfClass({ classId, link }: { readonly classId: ClassId; readonly link: Linked }) {
-  const tab = link.tab ?? 'questionnaire';
+  // An address with no tab is the bar's own link: back where the teacher was.
+  const tab = link.tab ?? readLastTab();
+  useEffect(() => keepLastTab(tab), [tab]);
   const navigate = useNavigate();
   const go = (href: string) => void navigate({ href, replace: true }).catch(reportError);
   const onTab = (next: typeof tab) => go(reportingAt(classId, next));

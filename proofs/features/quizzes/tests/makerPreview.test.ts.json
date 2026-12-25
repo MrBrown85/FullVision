@@ -1,20 +1,20 @@
 {
   "proofs": {
     "shows a student no right answer in the preview (O)": {
-      "commit": "248bc97f1",
+      "commit": "58a407f98",
       "date": "2026-12-24",
-      "failure": "expected '[{\"number\":1,\"passageTitle\":\"\",\"passa…' not to match /KEY|4242|isTrue|right/",
+      "failure": "expected '[{\"key\":\"5e11c648-db60-472b-adb3-e30d…' not to match /KEY|isTrue|right/",
       "fault": {
-        "find": "!number.needsUnit ? number.unit",
-        "replace": "!number.needsUnit ? number.answer"
+        "find": "hint: kind === 'choice' && isMultiple ? LABELS.pickAll : ''",
+        "replace": "hint: number.answer"
       },
-      "line": 80,
+      "line": 71,
       "result": "proved",
       "runner": "vitest",
       "source": "features/quizzes/mac/makerPreview.ts",
       "sourceHash": "037606c0c5760b7b",
-      "testHash": "7cf4ac2d85b8113b",
-      "why": "a student previewing a quiz would see the right answer"
+      "testHash": "20e1fcce0b3ee24f",
+      "why": "A student's preview would show the right answer"
     }
   },
   "test": "features/quizzes/tests/makerPreview.test.ts"
