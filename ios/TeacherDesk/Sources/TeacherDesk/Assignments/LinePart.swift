@@ -31,16 +31,8 @@ struct LinePart: View {
       : AnyLayout(HStackLayout(alignment: .top, spacing: Look.space3))
     row {
       side.frame(width: isNarrow ? nil : 190, alignment: .leading)
-      VStack(alignment: .leading, spacing: Look.space1) {
-        levels
-        if line.showsWords { columns(says) }
-        if isListOpen { columns(checks) }
-        ForEach(line.comments, id: \.which) { comment in
-          if line.isSinglePoint || isNoting { box(comment) } else if !comment.text.isEmpty { note(comment) }
-        }
-        AlonePart(line: line, rowId: row.rowId, id: id, isNoting: isNoting, model: model, at: at, back: focus)
-      }
-      .font(.system(size: Look.textSm))
+      marks
+        .font(.system(size: Look.textSm))
     }
     .padding(.vertical, 2)
     .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusSm))
@@ -51,6 +43,19 @@ struct LinePart: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(line.spoken)
+  }
+
+  /// Its levels, and what goes under them.
+  private var marks: some View {
+    VStack(alignment: .leading, spacing: Look.space1) {
+      levels
+      if line.showsWords { columns(says) }
+      if isListOpen { columns(checks) }
+      ForEach(line.comments, id: \.which) { comment in
+        if line.isSinglePoint || isNoting { box(comment) } else if !comment.text.isEmpty { note(comment) }
+      }
+      AlonePart(line: line, rowId: row.rowId, id: id, isNoting: isNoting, model: model, at: at, back: focus)
+    }
   }
 
   private func says(_ level: Rules.WorkLevel) -> some View {
