@@ -44,7 +44,6 @@ export {
 export { askDeleteOnly, askDiscard, askPercent, movingSaid } from '../model/percentWords.ts';
 export {
   addedSays,
-  designationCell,
   readStudentTab,
   refusalsAfter,
   refusalSays,
@@ -70,7 +69,8 @@ export {
 } from '../model/termsDraft.ts';
 export { alsoSaved, readTermsFrom, readTermsTab } from '../model/termsTab.ts';
 export { readWhereNow } from '../model/whereAppear.ts';
-export { askWithdraw, withdrawnOn, withdrawnSays } from '../model/withdrawn.ts';
+export { askWithdraw, withdrawnSays } from '../model/withdrawn.ts';
+export { designationCells, withdrawnDays } from './students.ts';
 export { heldSaid } from '../model/cards.ts';
 export { afterMaking, askDrafts, cardFaces, planCards, planSeen, readStudentPageTab } from './studentPage.ts';
 export { askForStickerPages, askStickerRenewed, renewSticker, stickerSheetsSaid } from './stickers.ts';
