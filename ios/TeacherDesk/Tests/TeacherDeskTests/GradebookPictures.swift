@@ -99,8 +99,10 @@ struct GradebookPictures {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: screen)
     let (at, size) = (over.frame.origin, try #require(over.contentView).bounds.size)
-    try picture(of: over).draw(
-      in: NSRect(x: at.x - window.frame.minX, y: at.y - window.frame.minY, width: size.width, height: size.height))
+    let place = NSRect(
+      x: at.x - window.frame.minX, y: at.y - window.frame.minY, width: size.width, height: size.height)
+    try picture(of: over)
+      .draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
     NSGraphicsContext.restoreGraphicsState()
     try write(screen, name)
   }
@@ -111,18 +113,25 @@ struct GradebookPictures {
     try #require(screen.representation(using: .png, properties: [:])).write(to: folder.appending(path: name + ".png"))
   }
 
+  /// What the screen shows. The view drawn by itself (`cacheDisplay`) has dark hints in its empty boxes, stray lines at
+  /// the ends of its pills and no glass.
   private func picture(of window: NSWindow) throws -> NSBitmapImageRep {
+    typealias Take = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
     let view = try #require(window.contentView)
     window.layoutIfNeeded()
-    let screen = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-    // A popover's own background is not the view's to draw.
-    window.effectiveAppearance.performAsCurrentDrawingAppearance {
-      NSGraphicsContext.saveGraphicsState()
-      NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: screen)
-      Ink.fill(view.bounds, .windowBackgroundColor)
-      NSGraphicsContext.restoreGraphicsState()
-    }
-    view.cacheDisplay(in: view.bounds, to: screen)
+    window.displayIfNeeded()
+    CATransaction.flush()
+    if PictureInTheDark.isDark { return try PictureInTheDark.take(window) }
+    let take = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
+    // This window alone, without its shadow.
+    let whole = unsafeBitCast(take, to: Take.self)(.null, 1 << 3, UInt32(window.windowNumber), 1)?.takeRetainedValue()
+    let image = try #require(whole)
+    let (scale, box) = (CGFloat(image.width) / window.frame.width, view.convert(view.bounds, to: nil))
+    let place = CGRect(
+      x: box.minX * scale, y: (window.frame.height - box.maxY) * scale, width: box.width * scale,
+      height: box.height * scale)
+    let screen = NSBitmapImageRep(cgImage: try #require(image.cropping(to: place)))
+    screen.size = view.bounds.size
     return screen
   }
 }
