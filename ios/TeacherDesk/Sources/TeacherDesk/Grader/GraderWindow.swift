@@ -138,16 +138,13 @@ final class GraderWindow: BoxWindow {
       (move.fromValue, move.toValue, move.duration, move.timingFunction) = (from, to, Look.motionBase, easing)
       layer.add(move, forKey: key)
     }
-    CATransaction.begin()
-    CATransaction.setCompletionBlock { [weak self] in
-      MainActor.assumeIsolated {
-        self?.isGrowing = false
-        if self?.card != .zero { self?.shows() }
-      }
-    }
     move("position", was.0, layer.position)
     move("bounds", was.1, layer.bounds)
-    CATransaction.commit()
+    // By the clock: the page must come whether or not the screen is drawing.
+    DispatchQueue.main.asyncAfter(deadline: .now() + Look.motionBase) { [weak self] in
+      self?.isGrowing = false
+      if self?.card != .zero { self?.shows() }
+    }
     // On its way before the page is made, which holds up everything else.
     CATransaction.flush()
   }
