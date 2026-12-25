@@ -60,12 +60,6 @@ final class TypedBoxes<Key: Hashable> {
     inTurn { [self] in if let left = typed[box], left.text == left.was { typed[box] = nil } }
   }
 
-  /// Saves every box but the one the keyboard is in now. Return pressed right behind the last letter can move the keyboard
-  /// on before the box has said what was typed, and the box it left is then not the one that is known to be left.
-  func leaveAll(but here: Key?) {
-    for box in typed.keys.filter({ $0 != here }) { leave(box) }
-  }
-
   private func keep(_ box: Key) {
     guard let left = typed[box], left.text != left.was else { return }
     typed[box]?.was = left.text

@@ -106,8 +106,9 @@ private struct LedgerRow: View {
     return HStack(spacing: Look.space1) {
       TextField(
         "Score for \(block.name)",
+        // Read as it is asked for: with the text as last drawn, Return right behind a figure put the old score back.
         text: Binding {
-          text
+          model.boxes.text(in: box, saved: block.score)
         } set: {
           type($0)
         }
