@@ -48,7 +48,7 @@ private struct LevelPanel: View {
       HStack(spacing: Look.space2) {
         if byHand.set != nil {
           Button(Labels.clearOverride, role: .destructive) { Task { await model.clearLevel(inside.id) } }
-            .foregroundStyle(Look.danger)
+            .buttonStyle(RemoveButton())
         }
         Spacer()
         Button(Shared.cancel, action: close)
@@ -58,6 +58,7 @@ private struct LevelPanel: View {
     .font(.system(size: Look.textSm))
     .padding(Look.space4)
     .boxed(fill: Look.surface)
+    .shaded(Look.shadowSm)
     .onExitCommand(perform: close)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.overrideProficiency)
@@ -90,7 +91,7 @@ private struct LevelPanel: View {
         Text("\(choice.level) \(choice.name)")
           .fontWeight(isOn ? .semibold : .medium)
           .foregroundStyle(isOn ? Look.onMark : Look.text2)
-          .frame(width: 118, height: 28)
+          .frame(width: 118, height: Look.controlH)
           .background(isOn ? Look.mark(Double(choice.level)) : .clear, in: .rect(cornerRadius: Look.radiusXs))
           .overlay { if !isOn { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) } }
           .contentShape(.rect)
@@ -126,10 +127,9 @@ private struct LevelPanel: View {
         }, prompt: Text(Labels.reasonHint), axis: .vertical
       )
       .labelsHidden()
-      .textFieldStyle(.house)
+      .textFieldStyle(.house(isWrong: isMissing))
       .lineLimit(3...8)
       .focused($isInReason)
-      .overlay { if isMissing { RoundedRectangle(cornerRadius: 6).strokeBorder(Look.danger) } }
       if isMissing { Text(Labels.reasonRequired).foregroundStyle(Look.danger) }
     }
   }

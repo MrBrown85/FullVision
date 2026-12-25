@@ -92,7 +92,7 @@ struct CoreSelfPart: View {
         if !isOpen {
           let words = row.answers.isEmpty ? Labels.newSelfAssessment : Labels.edit
           Button(words) { model.visit.selfTyped = SelfTyped(core: row.id, start: row.start, said: row.start) }
-            .controlSize(.small)
+            .buttonStyle(ChipButton())
             .accessibilityLabel("\(words): \(row.name)")
         }
       }
@@ -169,7 +169,7 @@ private struct SelfBox: View {
               model.visit.selfTyped?.said.step = Double(at + 1)
             }
           )
-          .toggleStyle(.housePress)
+          .toggleStyle(StepPill())
         }
       }
       label("In \(model.name)’s words")
@@ -207,5 +207,26 @@ private struct SelfBox: View {
     )
     .labelsHidden()
     .textFieldStyle(.house)
+  }
+}
+
+/// One of the four steps, to pick.
+private struct StepPill: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    let isOn = configuration.isOn
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      configuration.label
+        .font(.system(size: Look.textSm, weight: isOn ? .semibold : .regular))
+        .foregroundStyle(isOn ? Look.link : Look.text)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .background(isOn ? Look.activeLight : Look.surface, in: .capsule)
+        .overlay { Capsule().strokeBorder(isOn ? Look.active : Look.border) }
+        .contentShape(.capsule)
+    }
+    .buttonStyle(.bare)
+    .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
   }
 }

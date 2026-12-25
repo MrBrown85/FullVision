@@ -21,6 +21,7 @@ struct YourWorkPart: View {
             let bars = tab.overview.competencies?.groups.flatMap(\.bars)
             let name = bars?.first { $0.id == id }?.name ?? Labels.competency
             OnlyChip(name: name, spoken: "Only \(name): show all work") { visit.competency = nil }
+              .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.active) }
           }
         }
         .fixedSize()

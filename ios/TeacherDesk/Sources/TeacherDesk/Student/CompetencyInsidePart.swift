@@ -15,7 +15,7 @@ struct CompetencyInsidePart: View {
     let columns =
       isNarrow
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space4))
-      : AnyLayout(HStackLayout(alignment: .top, spacing: Look.space4))
+      : AnyLayout(WeightedRow(weights: [1.6, 1], gap: Look.space4))
     VStack(alignment: .leading, spacing: Look.space4) {
       columns {
         VStack(alignment: .leading, spacing: Look.space3) {
@@ -27,7 +27,6 @@ struct CompetencyInsidePart: View {
           facts
           if !inside.byType.isEmpty { whereItShows }
         }
-        .frame(maxWidth: isNarrow ? .infinity : 400)
       }
       Look.border.frame(height: 1)
       LevelByHandPart(inside: inside, model: model)
