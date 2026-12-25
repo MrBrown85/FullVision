@@ -1,0 +1,38 @@
+{
+  "proofs": {
+    "an archived class’s student has that class’s marks, and changes save to it alone (A1)": {
+      "checklist": "student-parity A1",
+      "commit": "266fd732e",
+      "date": "2026-12-24",
+      "failure": "expect(received).toEqual(expected) // deep equality",
+      "fault": {
+        "find": "setSectionOverride(classId, student,",
+        "replace": "setSectionOverride('sci8', student, competency, set?.level ?? 0, set?.reason.trim() ?? ''); setSectionOverride(classId, student,"
+      },
+      "line": 80,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "data-api/setLevel.ts",
+      "sourceHash": "28032b5dee69a208",
+      "testHash": "0b70c516832faadb",
+      "why": "A level a teacher sets for a student in one class would be saved in another of the student's classes too."
+    },
+    "says so when the student isn’t in the class (A5)": {
+      "commit": "266fd732e",
+      "date": "2026-12-24",
+      "failure": "[WebServer] ✗ Build failed in 24.32s\n[WebServer] error during build:\n[WebServer]   Build failed with 1 error:\n[WebServer]   \n[WebServer]   [UNRESOLVED_IMPORT] Could not resolve './accezz.ts' in data-api/setLevel.ts\n[WebServer]      ╭─[ data-api/setLevel.ts:1:21 ]",
+      "fault": {
+        "find": "from './access.ts'",
+        "replace": "from './accezz.ts'"
+      },
+      "line": 3,
+      "reason": "the test never ran: the code did not load",
+      "result": "not proved",
+      "runner": "playwright",
+      "source": "data-api/setLevel.ts",
+      "sourceHash": "28032b5dee69a208",
+      "testHash": "0b70c516832faadb"
+    }
+  },
+  "test": "e2e/new-student.spec.js"
+}

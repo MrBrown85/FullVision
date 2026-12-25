@@ -121,7 +121,9 @@ function playwrightFailure({ status, error }) {
   // The expect, with what it looked for and what it got.
   const lines = text.split('\n');
   const at = lines.findIndex(line => EXPECT.test(line));
-  const facts = lines.slice(at + 1).filter(line => /^(?:Locator|Expected|Received|Error)\b[^:]*:/.test(line));
+  const facts = lines
+    .slice(at + 1)
+    .filter(line => /^(?:(?:Locator|Expected|Received|Error)\b[^:]*:|[-+] +\S)/.test(line));
   return { kind: 'assertion', says: short([lines[at].replace(/^Error: /, ''), ...facts].join('; ')) };
 }
 
