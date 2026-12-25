@@ -187,6 +187,9 @@ extension CellsPart {
     return described.cells[row][column]
   }
 
+  /// An average, or with the name's column what says Class Average.
+  func spokenAverage(_ column: Int) -> GridElement? { described.cells[shown.layout.rows][column + 1] }
+
   /// The cell the keyboard is on.
   private var chosen: GridElement? {
     if let average = marks.average { return described.cells[shown.layout.rows][average + 1] }

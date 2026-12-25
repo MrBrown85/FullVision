@@ -16,12 +16,12 @@ final class FootPart: GridPart {
   }
 
   /// What is under it is not what a screen reader is on.
-  override func accessibilityHitTest(_ point: NSPoint) -> Any? {
-    guard let grid, let window else { return nil }
+  override func accessibilityHitTest(_ point: NSPoint) -> Any? { MainActor.assumeIsolated { spoken(at: point) } }
+
+  private func spoken(at point: NSPoint) -> GridElement? {
+    guard let window else { return nil }
     let at = convert(window.convertPoint(fromScreen: point), from: nil)
-    return shown.layout.column(at: at.x).flatMap {
-      grid.cells.accessibilityCell(forColumn: $0 + 1, row: shown.layout.rows)
-    }
+    return shown.layout.column(at: at.x).flatMap { grid?.cells.spokenAverage($0) }
   }
 }
 
@@ -36,7 +36,7 @@ final class FootName: GridPart {
   }
 
   override func accessibilityHitTest(_ point: NSPoint) -> Any? {
-    grid?.cells.accessibilityCell(forColumn: 0, row: shown.layout.rows)
+    MainActor.assumeIsolated { grid?.cells.spokenAverage(GridLayout.name) }
   }
 }
 
