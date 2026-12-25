@@ -6,13 +6,8 @@ import parts from './Parts.module.css';
 import css from './QuestionView.module.css';
 
 /** A question as students see it. It can't be answered here. */
-export function QuestionView(props: {
-  readonly question: ReflectQuestion;
-  readonly number: number;
-  /** Without what kind it is, as a student has it. */
-  readonly isPlain?: boolean;
-}) {
-  const { question, number, isPlain } = props;
+export function QuestionView(props: { readonly question: ReflectQuestion; readonly number: number }) {
+  const { question, number } = props;
   const { kind, words, subtitle, isRequired } = question;
   const isHeading = kind === 'section';
   return (
@@ -22,7 +17,7 @@ export function QuestionView(props: {
           {isHeading ? words || REFLECT_LABELS.untitledHeading : `${number}. ${words || `Question ${number}`}`}
           {isRequired && !isHeading && <span aria-label={REFLECT_LABELS.required}> *</span>}
         </strong>
-        {!isHeading && !isPlain && <span className={parts['hint']}>{kindOf(question)}</span>}
+        {!isHeading && <span className={parts['hint']}>{kindOf(question)}</span>}
       </span>
       {subtitle && <span className={parts['hint']}>{subtitle}</span>}
       <AnswerBox question={question} />
@@ -106,8 +101,7 @@ const Likert = ({ statements, columns }: ReflectQuestion) => (
 );
 
 /** Every question of a reflection, numbered. */
-export function QuestionViews(props: { readonly questions: readonly ReflectQuestion[]; readonly isPlain?: boolean }) {
-  const { questions, isPlain = false } = props;
+export function QuestionViews({ questions }: { readonly questions: readonly ReflectQuestion[] }) {
   return (
     <ol className={css['list']}>
       {questions.map((question, at) => (
@@ -115,7 +109,6 @@ export function QuestionViews(props: { readonly questions: readonly ReflectQuest
           <QuestionView
             question={question}
             number={questions.slice(0, at + 1).filter(({ kind }) => kind !== 'section').length}
-            isPlain={isPlain}
           />
         </li>
       ))}

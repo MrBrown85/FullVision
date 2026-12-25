@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffectEvent, useLayoutEffect, useState } from 'react';
 import type { ClassId } from '../../../data-api/ids.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { setFlagged } from '../../../data-api/students.ts';
@@ -26,7 +26,8 @@ export function OpenNote(props: {
   const [flagged, setFlaggedNow] = useState<readonly Student[]>([]);
   const writing = useNote(classId, about, () => {});
   const press = useEffectEvent(writing.press);
-  useEffect(() => {
+  // Before anything more can be typed: words typed on an older draft would drop the student.
+  useLayoutEffect(() => {
     if (pressed) press(pressed);
   }, [pressed]);
   const flag = (student: Student) => {

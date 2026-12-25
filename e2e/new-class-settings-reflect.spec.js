@@ -44,6 +44,33 @@ test('a report’s reflection turns on with its Goal Check-In, and its words cha
   await expect(first).toHaveValue('What are you proud of?');
 });
 
+test('Preview as a Student is answered as a student would, and sends and saves nothing (M14)', async ({ page }) => {
+  const kept = () => page.evaluate(() => localStorage.getItem('gb-questionnaires-sci8'));
+  await button(page, 'New Reflection').click();
+  await box(page, 'Title').fill('Project Check');
+  await box(page, 'Question 1').fill('Which part went well?');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Planning');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Building');
+  await page
+    .getByRole('switch', { name: 'Required' })
+    .or(page.getByRole('checkbox', { name: 'Required' }))
+    .first()
+    .click();
+  const before = await kept();
+  await button(page, 'Preview as a Student').click();
+  const preview = page.getByRole('dialog', { name: 'Project Check' });
+  await preview.getByRole('button', { name: 'Submit Reflection' }).click();
+  await expect(preview.getByRole('alert')).toHaveText('Answer the questions marked with a star first.');
+  await preview.getByLabel('Building').check();
+  await preview.getByRole('button', { name: 'Submit Reflection' }).click();
+  await expect(preview).toContainText('This is a preview. Nothing was sent.');
+  expect(await kept()).toBe(before);
+  await preview.getByRole('button', { name: 'Close' }).click();
+  await expect(box(page, 'Title')).toHaveValue('Project Check');
+});
+
 test('See Answers counts the class, says who, and follows one student (N1, N2, N4, N11)', async ({ page }) => {
   await page.getByRole('article').last().getByRole('button', { name: 'See Answers' }).click();
   // Not the copy for the printer.

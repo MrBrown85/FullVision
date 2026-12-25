@@ -4,6 +4,9 @@
 import { givePreview, holdPreview } from '../../data-api/previewMemory.ts';
 import { getReturnSettings } from '../../shared/data-draft-returned.ts';
 // The student page looks for these on the window, and does nothing on Save or Print without them.
+import '../../shared/comment-engine.ts'; // a skill's Next Step is in the comment bank's words
+import '../../shared/motion-safety.js'; // the picture arrows ask it
+import '../../shared/writing-html.ts'; // a Word file, shown before it is sent
 import '../../shared/handout-pdf.ts';
 import '../../shared/handout-out.ts';
 import { openPreviewAt, PreviewStudent } from '../../shared/preview-page.ts';

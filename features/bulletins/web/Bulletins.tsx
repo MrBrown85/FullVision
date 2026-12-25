@@ -14,7 +14,7 @@ import css from './Bulletins.module.css';
 import type { ComposerWays } from './Composer.tsx';
 import { Composer } from './Composer.tsx';
 import { Returned } from './Returned.tsx';
-import { useBulletins, useGlide } from './useBulletins.ts';
+import { useBulletins, useGlide, useKeyboardKept } from './useBulletins.ts';
 import type { BulletinsAsked } from './useCards.tsx';
 import { useArrival, useCards } from './useCards.tsx';
 
@@ -41,6 +41,7 @@ export function Bulletins(props: {
   const composer = useRef<ComposerWays>(null);
   const cards = useCards(classId, composer);
   const arrived = useArrival(asks, feed, cards.openSeen);
+  useKeyboardKept(column);
   useGlide(column, state === 'here', feed);
   useEffect(() => letGoOfPictures, [classId]);
   const write = useEffectEvent(() => composer.current?.open());

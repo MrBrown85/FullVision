@@ -1207,6 +1207,8 @@ export async function mockPersistentAuthFlow(
       Storage.prototype.setItem = function (key, value) {
         originalSetItem.call(this, key, value);
         if (this !== localStorage || typeof key !== 'string' || key.indexOf('gb-') !== 0) return;
+        // Demo Mode sends an account nothing. Kept here, each of its saves would also write the whole of this again.
+        if (localStorage.getItem('gb-demo-mode') === '1') return;
         const record = loadCurrentUserRecord();
         if (!record) return;
         if (!record.appState) record.appState = {};

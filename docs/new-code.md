@@ -17,7 +17,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 | `features/<page>/model/` | Page rules. No screen code, no React, no browser                         | `data-api/`                          |
 | `features/<page>/web/`   | The page's React screens                                                 | its own `model/`, `data-api/`, `ui/` |
 | `features/<page>/mac/`   | What the Mac app asks by name (`docs/data-api.md`): lists, no code       | its own page, `data-api/`            |
-| `features/<page>/tests/` | A test for each page rule, by the same name                              | its own page, `data-api/`, `ui/`     |
+| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what          | its own page, `data-api/`, `ui/`     |
 | `ui/`                    | Shared React parts                                                       | nothing else                         |
 | `app/`                   | The frame that puts the pages together (`main.tsx`)                      | `features/`, `data-api/`, `ui/`      |
 
@@ -38,7 +38,7 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 - **Shared parts.** A page in `app/` or `features/` uses `ui/` for these, never its own: a menu (`ActionMenu`, `ChoiceMenu`, `PointMenu`), a `<dialog>` or dialog role (`Box`, `useQuestion`), a `<select>` (`Picker`), an email or password box (`Field`), a search input (`SearchBox`).
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
 - **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
-- **Tests.** Every file in `model/` has one. No test reads source as text.
+- **Tests.** No test reads source as text.
 - **Catalogue.** Every part in `ui/` has a story beside it (`ui/Box.stories.tsx`), showing each of its states. `npx storybook dev -p 6006` shows them, dark when the system is set to dark.
 - **Unused code.** No unused file, export or package.
 - **Switching a rule off** is for one line, with a reason: `// oxlint-disable-next-line rule-name -- why`.
@@ -47,6 +47,7 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 ## What No Tool Checks
 
 - One main thing in a file, named for what it does.
+- A test is written only for a grade, a save, or who can see what. A file of page rules with none of those needs no test (Colin, 2026-12-24).
 - Every bug fix starts with a test that fails.
 - A comment says why, not what.
 - A page uses the `ui/` part for a button, a plain text box or a React Aria `Dialog` too, when one fits.

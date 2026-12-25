@@ -832,6 +832,56 @@ describe('the rebuilt Add Work', () => {
     expect(modes().slice(1)).not.toContain('replace');
   });
 
+  it('refuses pages that would make more than 30, and a grade and a status are left as they were (D11 V8)', async () => {
+    await openClass();
+    const has = () => getStudentSubmission(CID, NOOR, CAUSES);
+    const more = await sendPages(to(NOOR), shrunk(29), 'add', seen(NOOR));
+    expect(more).toMatchObject({ state: 'refused', why: 'too_many_pages' });
+    expect(has().files).toHaveLength(2);
+    setAssignmentStatus(CID, MATEO, CAUSES, 'NS');
+    saveScoreComment(CID, NOOR, CAUSES, 'Clear causes.');
+    const marks = JSON.stringify([getScores(CID), getAssignmentStatuses(CID)]);
+    expect(await sendPages(to(MATEO), shrunk(1), 'new', '')).toMatchObject({ state: 'in' });
+    await quiet();
+    expect(await sendPages(to(NOOR), shrunk(1), 'add', seen(NOOR))).toMatchObject({ state: 'in' });
+    await quiet();
+    expect(getAssignmentStatus(CID, MATEO, CAUSES)).toBe('NS');
+    expect(JSON.stringify([getScores(CID), getAssignmentStatuses(CID)])).toBe(marks);
+    expect(getStudentSubmission(CID, MATEO, CAUSES).late).toBeFalsy();
+  });
+
+  it('pages wait on this device through a reload, and are nobody’s until all are up (U2 U3 U4)', async () => {
+    _WORK_START_WAIT_MS = 0;
+    await openClass();
+    setOnline(false);
+    const { upload } = await sendPages(to(MATEO), shrunk(2), 'new', '');
+    expect(getStudentSubmission(CID, MATEO, CAUSES).files).toHaveLength(2);
+    // The page is opened again, with only what this device kept: the upload, its start, and its pages.
+    const kept = Array.from({ length: localStorage.length }, (_, at) =>
+      localStorage.getItem(localStorage.key(at)),
+    ).join();
+    expect(kept).toContain(`"batch":"${upload}"`);
+    expect(kept).toContain('start_work_upload');
+    expect(store.count()).toBe(2);
+    _workServer = {};
+    _workRead = {};
+    expect(readUpload(to(MATEO), upload, []).state).toBe('going');
+    setOnline(true);
+    const theirs = () => srv.submissions.filter(each => each.enrollment_id === MATEO);
+    // One page goes up and the other doesn't.
+    const { from } = fake.storage;
+    const upload2 = async () => ({ error: { message: 'Failed to fetch' } });
+    fake.storage.from = bucket => ({ ...from(bucket), upload: uploads.length < 2 ? from(bucket).upload : upload2 });
+    await quiet();
+    await window.PhotoQueue.send({ force: true });
+    expect([uploads.length, store.count(), callsTo('finish_work_upload'), theirs()]).toEqual([2, 2, [], []]);
+    fake.storage.from = from;
+    await window.PhotoQueue.send({ force: true });
+    await settle();
+    expect(theirs()).toMatchObject([{ files: [{ page: 1 }, { page: 2 }] }]);
+    expect([uploads.length, store.count()]).toEqual([4, 0]);
+  });
+
   describe('work refused once the teacher has left the page', () => {
     const LAB = { classId: CID, assessmentId: CAUSES };
     beforeEach(() => {

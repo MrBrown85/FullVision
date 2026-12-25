@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { useState } from 'react';
-import { readDesignations, readPronouns } from '../../../data-api/classStudents.ts';
+import type { GivenCode } from '../../../data-api/classStudents.ts';
+import { readCodes, readPronouns } from '../../../data-api/classStudents.ts';
 import type { NewStudent } from '../../../data-api/enrolment.ts';
 import { addStudent } from '../../../data-api/enrolment.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
@@ -103,8 +104,9 @@ const Words = ({ typed, turn, problem, change }: New) => (
 function Codes({ typed, change }: New) {
   const give = (code: string, has: boolean) =>
     change({ codes: has ? [...typed.codes, code] : typed.codes.filter(each => each !== code) });
-  const tick = (code: string, name: string) => (
-    <label key={code} className={css['code']}>
+  const { designations, supports } = readCodes();
+  const tick = ({ code, name, about }: GivenCode) => (
+    <label key={code} className={css['code']} title={about}>
       <input
         type="checkbox"
         checked={typed.codes.includes(code)}
@@ -117,11 +119,11 @@ function Codes({ typed, change }: New) {
     <>
       <fieldset className={css['codes']}>
         <legend className={parts['label']}>{LABELS.designations}</legend>
-        {readDesignations().map(({ code, name }) => tick(code, name))}
+        {designations.map(tick)}
       </fieldset>
       <fieldset className={css['codes']}>
         <legend className={parts['label']}>{LABELS.languageSupport}</legend>
-        {tick('ELL', LABELS.englishLearner)}
+        {supports.map(tick)}
       </fieldset>
     </>
   );

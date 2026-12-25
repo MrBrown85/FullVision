@@ -36,12 +36,7 @@ public final class Desk {
     get { placed }
     set { if work == nil, !newValue.isAddWork { placed = newValue } else { go(to: newValue) } }
   }
-  var placed = Place.page(.dashboard) {
-    didSet {
-      if case .student(let id) = placed, let classId { lastStudent = LastStudent(classId: classId, id: id) }
-      mayLeave(oldValue)
-    }
-  }
+  var placed = Place.page(.dashboard) { didSet { left(oldValue) } }
   /// Whose page was open last: the one selected in the list beside Bulletins.
   private(set) var lastStudent: LastStudent?
   /// Told where the window was as it goes elsewhere: a page with changes not saved puts it back, and asks.
@@ -134,6 +129,8 @@ public final class Desk {
   @ObservationIgnored private var reads = ReadOrder()
   /// The class picked, until it is ready to show. The one before it stays on screen.
   private var picked: Door.ClassId?
+  /// It is ready, and shows with the next read of what the data layer holds.
+  @ObservationIgnored private var hasArrived = false
 
   /// Demo Mode keeps its sample class in `demo`, apart from the teacher's own classes and unsent changes in `store`.
   /// `resources` holds door-pack.js and print-page.html, which the app's build makes (scripts/build-door-pack.mjs).
@@ -263,7 +260,7 @@ public final class Desk {
 
   /// Nothing of a class stays on screen.
   func empty() {
-    (lost, picked) = ([], nil)
+    (lost, picked, hasArrived) = ([], nil, false)
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
@@ -307,25 +304,26 @@ public final class Desk {
   func openClass(_ id: Door.ClassId) async {
     guard id != picked ?? classId, await mayLeaveWork() else { return }
     if case .student = place, await !mayLoseTyped(StudentModel.typed) { return }
-    picked = id
+    (picked, hasArrived) = (id, false)
     _ = try? await door.openClass(id)
     guard picked == id else { return }  // Another was picked since, and shows when it is ready.
-    picked = nil
-    if id != classId {
+    hasArrived = true
+    // A newer read takes the place of this one, and may have to be waited for.
+    while picked == id { await changed() }
+  }
+
+  /// The class on screen and the page it is on change at once, and only then can anything be done again.
+  private func take(_ now: Door.ClassId?) {
+    guard picked == nil || hasArrived else { return }
+    if picked != nil, classId != now {
       switch place {
       case .student, .addWork, .quiz: place = .page(.dashboard)
       case .page, .classSettings, .starters: break
       }
       commentOn = nil
     }
-    await changed()
-  }
-
-  func resetDemo() async {
-    closeWork()
-    place = .page(.dashboard)
-    try? await door.resetDemo()
-    await changed()
+    if classId != now { classId = now }
+    (picked, hasArrived) = (nil, false)
   }
 
   /// Reads what the data layer holds now. Reads overlap, since each change asks for one, and an older one can come
@@ -340,7 +338,7 @@ public final class Desk {
     let locked = try? await door.isLocked()
     let name = try? await door.readTeacherName()
     guard reads.take(read) else { return }
-    if classId != now, picked == nil { classId = now }
+    take(now)
     if let choices, classes != choices { classes = choices }
     if let state, saving != state { saving = state }
     if let offline, isOffline != offline { isOffline = offline }
@@ -349,6 +347,20 @@ public final class Desk {
     if teacherName != name { teacherName = name }
     version += 1
     countIcon()
+  }
+}
+
+extension Desk {
+  private func left(_ was: Place) {
+    if case .student(let id) = placed, let classId { lastStudent = LastStudent(classId: classId, id: id) }
+    mayLeave(was)
+  }
+
+  func resetDemo() async {
+    closeWork()
+    place = .page(.dashboard)
+    try? await door.resetDemo()
+    await changed()
   }
 }
 

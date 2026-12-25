@@ -54,6 +54,10 @@ export interface CopyPlan {
   readonly rubricId: RubricId | null;
   /** The name of a rubric that has to be copied there. '' for none. */
   readonly rubricCopied: string;
+  /** The name of its module, when there is none by that name there. '' otherwise. */
+  readonly moduleLost: string;
+  /** Pair or group work: the copy has no pairs or groups. */
+  readonly losesTeams: boolean;
 }
 
 const rememberedAt = (classId: ClassId): string => `gb-copy-targets-${classId}`;
@@ -82,6 +86,7 @@ export function planCopy(from: ClassId, piece: Fields, to: Target): CopyPlan {
   const categories = readCategories(classId);
   const { ids, dropped } = matchTags(from, classId, listOf(piece['tagIds']).map(toLinkedTagId));
   const rubric = readRubrics(from).find(({ id }) => id === piece['rubricId']);
+  const module = readModules(from).find(({ id }) => id === piece['moduleId'])?.name ?? '';
   const there = rubric ? sameNamed(readRubrics(classId), rubric.name) : null;
   return {
     to,
@@ -94,6 +99,8 @@ export function planCopy(from: ClassId, piece: Fields, to: Target): CopyPlan {
     dropped,
     rubricId: there?.id ?? null,
     rubricCopied: rubric && !there ? rubric.name : '',
+    moduleLost: sameNamed(readModules(classId), module) ? '' : module,
+    losesTeams: piece['collaboration'] === 'pair' || piece['collaboration'] === 'group',
   };
 }
 
