@@ -58,7 +58,7 @@ struct ClassSettingsList: View {
     .task(id: desk.version) {
       if let now = try? await desk.door.rules.readClassRows(), !Task.isCancelled, rows != now { rows = now }
     }
-    .sheet(isPresented: $isRestoring) { RestoreClass(desk: desk) }
+    .box(isPresented: $isRestoring) { RestoreClass(desk: desk) }
   }
 
   private func row(_ row: Rules.ClassRow) -> some View {

@@ -92,7 +92,7 @@ struct MyStarters: View {
     .onAppear { if desk.place == .starters { desk.isListAway = true } }
     .onDisappear { desk.isListAway = false }
     .foregroundStyle(Look.text)
-    .confirmationDialog(Labels.deleteStarter, isPresented: isDeleting, presenting: deleting) { starter in
+    .asks(Labels.deleteStarter, isPresented: isDeleting, presenting: deleting) { starter in
       Button(Labels.deleteStarter, role: .destructive) { model.remove(starter) }
       Button(Shared.cancel, role: .cancel) {}
     } message: { _ in
@@ -328,7 +328,7 @@ private struct StarterForm: View {
 struct StartersSheet: View {
   let classId: Door.ClassId
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(spacing: 0) {

@@ -39,8 +39,8 @@ struct BankPane: View {
       .font(.system(size: Look.textSm))
       .padding(Look.space4)
       .onChange(of: model.chosen) { (isNaming, isEveryUse) = (false, false) }
-      .sheet(item: $losing) { losing in DeleteRubricBox(classId: model.classId, id: losing.id) { model.delete($0) } }
-      .sheet(isPresented: $isCopying) { CopyRubricBox(model: model, rubricId: chosen.id, name: rubric.name) }
+      .box(item: $losing) { losing in DeleteRubricBox(classId: model.classId, id: losing.id) { model.delete($0) } }
+      .box(isPresented: $isCopying) { CopyRubricBox(model: model, rubricId: chosen.id, name: rubric.name) }
     } else if model.shown?.isEmpty == true {
       VStack(spacing: Look.space3) {
         Text(Labels.noneHere).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
@@ -295,7 +295,7 @@ private struct CopyRubricBox: View {
   let model: RubricBankModel
   let rubricId: Door.RubricId
   let name: String
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var choices: [Rules.CopyChoice]?
   @State private var ticked: [Door.ClassId] = []
 

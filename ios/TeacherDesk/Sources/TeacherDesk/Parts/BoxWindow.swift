@@ -17,6 +17,11 @@ class BoxWindow: NSWindow {
   override var canBecomeKey: Bool { true }
 
   init(over page: NSWindow) {
+    // What opens from a popover is over the page: the popover goes as it loses the keyboard.
+    var page = page
+    while !(page is BoxWindow), page.sheetParent == nil, !page.styleMask.contains(.titled), let under = page.parent {
+      page = under
+    }
     self.page = page
     var root = page
     while let under = root.sheetParent ?? (root as? BoxWindow)?.page { root = under }
@@ -158,4 +163,7 @@ class BoxWindow: NSWindow {
 extension NSWindow {
   /// The box over this window.
   var box: BoxWindow? { childWindows?.lazy.compactMap { $0 as? BoxWindow }.first }
+
+  /// The last box over this window, or itself: what a system panel opens over.
+  var front: NSWindow { box?.front ?? self }
 }

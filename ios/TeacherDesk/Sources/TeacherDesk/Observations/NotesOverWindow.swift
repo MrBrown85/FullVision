@@ -21,7 +21,7 @@ struct NotesOverWindow: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .sheet(item: Bindable(desk).observing) { note in
+      .box(item: Bindable(desk).observing) { note in
         AddObservation(note: note).onDisappear { Task { await added(note) } }
       }
       .modifier(AsksPassword(isOverSheet: false))

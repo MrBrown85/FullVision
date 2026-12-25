@@ -108,12 +108,12 @@ final class OtherWindow {
       try spoken.press("Change Name…")
     }
     let found = { () -> NSView? in
-      let page = spoken.window.attachedSheet?.contentView
+      let page = spoken.window.over?.contentView
       return page?.all(NSTextField.self).first(where: \.isEditable)
         ?? page?.all(NSTextView.self).first(where: \.isEditable)
     }
     try await until { found() != nil }
-    sheet = try #require(spoken.window.attachedSheet)
+    sheet = try #require(spoken.window.over)
     box = try #require(found())
     spoken.window.gives(sheet)
     sheet.makeFirstResponder(box)
@@ -135,7 +135,7 @@ final class OtherWindow {
   func goBack(to window: NSWindow) async throws {
     guard kind == .cancelled else { return sheet.gives(window) }
     try spoken.press("Cancel")
-    try await until { self.spoken.window.attachedSheet == nil }
+    try await until { self.spoken.window.over == nil }
     sheet.gives(spoken.window)
     spoken.window.gives(window)
   }

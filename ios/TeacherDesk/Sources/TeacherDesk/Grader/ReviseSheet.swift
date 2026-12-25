@@ -26,7 +26,7 @@ extension Grader {
 struct ReviseSheet: View {
   let revising: Grader.Revising
   let grader: Grader
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var whatToFix = ""
   @State private var hasDay = false
   @State private var day = Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
@@ -70,7 +70,7 @@ struct ReviseSheet: View {
     }
     .padding(Look.space5)
     .frame(width: 520)
-    .interactiveDismissDisabled(isSending)
+    .boxMustAnswer(isSending)
     .spoken(said)
     .onAppear { whatToFix = revising.whatToFix }
   }

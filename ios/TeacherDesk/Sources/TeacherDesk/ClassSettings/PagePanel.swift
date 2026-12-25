@@ -103,7 +103,7 @@ struct PagePanelView: View {
 struct ShowCards: View {
   let faces: [Rules.CardFaceNow]
   @State private var at = 0
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(spacing: Look.space4) {

@@ -38,7 +38,7 @@ struct EditStudentSheet: View {
   @Bindable var edited: StudentEdited
   let classId: Door.ClassId
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @FocusState private var isInFirst: Bool
 
   private static let day = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()

@@ -207,13 +207,13 @@ private struct CommentsOver: ViewModifier {
     content
       .overlay(alignment: .bottom) { if model.sheet == nil { CommentMessage(model: model) } }
       .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
-      .sheet(item: $model.sheet) { sheet in
+      .box(item: $model.sheet) { sheet in
         if let place = model.place { shown(sheet, place).environment(model.desk) }
       }
       .sheet(item: $model.grading) { grader in
         GraderSheet(grader: grader, room: model.room).onDisappear { Task { await model.graded(grader) } }
       }
-      .sheet(item: $model.editing) { EditStudentSheet(edited: $0, classId: model.classId) }
+      .box(item: $model.editing) { EditStudentSheet(edited: $0, classId: model.classId) }
       .spoken(model.told?.words)
   }
 

@@ -18,7 +18,7 @@ struct StickerSheets: View {
   /// The student whose code is new, whose sheet can be printed alone.
   @State private var renewed: Door.StudentId?
   @State private var count = ""
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @Environment(\.printPanel) private var printPanel
 
   var body: some View {

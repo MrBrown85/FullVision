@@ -44,7 +44,7 @@ final class Talking {
 extension View {
   /// Puts what `talking` asks over the page.
   func talks(_ talking: Talking) -> some View {
-    sheet(item: Bindable(talking).asked) { TalkSheet(asked: $0, talking: talking).interactiveDismissDisabled() }
+    box(item: Bindable(talking).asked) { TalkSheet(asked: $0, talking: talking).boxMustAnswer() }
   }
 }
 

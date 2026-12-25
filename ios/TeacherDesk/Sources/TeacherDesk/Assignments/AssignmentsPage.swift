@@ -47,12 +47,12 @@ struct AssignmentsPage: View {
     .spoken(model.told?.words)
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .talks(model.talking)
-    .sheet(item: Bindable(model).previewing) { StudentPreviewSheet(preview: $0, room: size) }
-    .sheet(item: Bindable(model).over) { over in WorkOver(over: over, model: model) }
+    .box(item: Bindable(model).previewing) { StudentPreviewSheet(preview: $0, room: size) }
+    .box(item: Bindable(model).over) { over in WorkOver(over: over, model: model) }
     // Over the Work Wall when that is open, and over the page when it isn't.
     .modifier(GraderOver(model: model, room: size, isHere: model.wall?.shown == nil))
     .modifier(WallOver(model: model, room: size))
-    .sheet(item: Bindable(model).observing) { note in
+    .box(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
     .environment(\.isNarrowPage, size.width < 900)

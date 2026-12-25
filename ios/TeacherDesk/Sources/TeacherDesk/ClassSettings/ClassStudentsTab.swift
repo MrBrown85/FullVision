@@ -350,7 +350,7 @@ private struct WithdrawsStudents: ViewModifier {
       if !$0 { model.leaving = nil }
     }
     content
-      .alert(model.leaving?.asks.title ?? "", isPresented: isAsking, presenting: model.leaving) { leaving in
+      .asks(model.leaving?.asks.title ?? "", isPresented: isAsking, presenting: model.leaving) { leaving in
         Button(leaving.asks.yes) { model.withdraw(leaving.row) }
         Button(Labels.cancel, role: .cancel) {}
       } message: {

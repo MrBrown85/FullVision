@@ -120,11 +120,8 @@ private struct BoxOpener: NSViewRepresentable {
       made.focusFirst()
     }
 
-    private func shutByHand() {
-      guard id != nil else { return }
-      shut()
-      close()
-    }
+    /// It closes when what opened it says so, which an answer that is still being saved puts off.
+    private func shutByHand() { if id != nil { shut() } }
 
     func close() {
       guard id != nil else { return }
@@ -147,6 +144,8 @@ extension EnvironmentValues {
     var own = self
     (own.controlSize, own.isEnabled, own.multilineTextAlignment) = (.regular, true, .leading)
     (own.lineLimit, own.labelsVisibility, own.keepsMacLook) = (nil, .automatic, false)
+    // The page's window gives the keyboard to this one.
+    (own.controlActiveState, own.appearsActive) = (.key, true)
     return own
   }
 }

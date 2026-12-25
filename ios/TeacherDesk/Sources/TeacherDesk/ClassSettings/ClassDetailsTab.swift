@@ -75,7 +75,7 @@ private struct AsksAboutGrades: ViewModifier {
     } set: {
       if !$0 { model.askingGrade = nil }
     }
-    content.alert(model.askingGrade?.asks.title ?? "", isPresented: isAsking, presenting: model.askingGrade) { asking in
+    content.asks(model.askingGrade?.asks.title ?? "", isPresented: isAsking, presenting: model.askingGrade) { asking in
       Button(asking.asks.yes) { model.changeGrade(to: asking.typed) }
       Button(Labels.cancel, role: .cancel) {}
     } message: {

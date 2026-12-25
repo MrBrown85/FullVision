@@ -54,10 +54,10 @@ struct GraderSheet: View {
     .task(id: desk.version) { await grader.read() }
     .onChange(of: grader.isDone) { dismiss() }
     .modifier(AsksFirst(asked: asked))
-    .sheet(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
-    .sheet(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
-    .sheet(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
-    .sheet(
+    .box(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
+    .box(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
+    .box(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
+    .box(
       isPresented: Binding {
         grader.editingRubric != nil
       } set: {

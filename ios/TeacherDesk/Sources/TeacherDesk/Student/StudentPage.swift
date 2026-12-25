@@ -107,10 +107,10 @@ private struct StudentOver: ViewModifier {
       }
       .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
       .modifier(GradesOver(model: model, isOverPages: false))
-      .sheet(item: $model.editing) { edited in
+      .box(item: $model.editing) { edited in
         EditStudentSheet(edited: edited, classId: model.classId).onDisappear { model.edited(edited) }
       }
-      .sheet(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: model.room) }
+      .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: model.room) }
       .spoken(model.told?.words)
       .onDisappear { fullScreen.close() }
   }

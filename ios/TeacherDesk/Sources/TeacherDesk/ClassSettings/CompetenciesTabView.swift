@@ -41,7 +41,7 @@ struct CompetenciesTabView: View {
     .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { chosen in
       if case .success(let file) = chosen { Task { await model.take(file) } }
     }
-    .sheet(item: $model.showing) { WhereAppear(model: model, competency: $0) }
+    .box(item: $model.showing) { WhereAppear(model: model, competency: $0) }
   }
   @State private var isMine = true
 

@@ -71,7 +71,7 @@ struct FollowUpBox: View {
   @Bindable var one: FollowingUp
   /// It was saved, with this choice.
   let saved: (Door.FollowUpKind?) -> Void
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var isAsking = false
   /// Goes up to give the words the keyboard.
   @State private var turns = 0
@@ -114,7 +114,7 @@ struct FollowUpBox: View {
     .foregroundStyle(Look.text)
     .onAppear { isOnFirst = isNew }
     .onChange(of: one.isDone) { if one.isDone { dismiss() } }
-    .alert(Labels.deleteFollowUp, isPresented: $isAsking) {
+    .asks(Labels.deleteFollowUp, isPresented: $isAsking) {
       Button(Labels.delete, role: .destructive) { one.delete() }
       Button(Shared.cancel, role: .cancel) {}
     } message: {

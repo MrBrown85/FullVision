@@ -91,3 +91,33 @@ extension ControlsPictures {
     }
   }
 }
+
+/// The boxes, over a page as big as the smallest window.
+extension ControlsPictures {
+  @Test(.enabled(if: GradebookPictures.folder != nil), arguments: looks)
+  func takesBoxes(_ look: NSAppearance.Name) async throws {
+    let words = "What you typed isn’t saved yet. If you leave now, it will be lost."
+    try await takeBox("box--danger", look) { page in
+      page.asks("Unsaved Changes", isPresented: .constant(true)) {
+        Button("Leave Anyway", role: .destructive) {}
+        Button("Cancel", role: .cancel) {}
+      } message: {
+        Text(words)
+      }
+    }
+    try await takeBox("box--plain", look) { page in
+      page.asks("Sign Out", isPresented: .constant(true)) {
+        Button("Sign Out") {}
+        Button("Cancel", role: .cancel) {}
+      } message: {
+        Text("Everything is saved.")
+      }
+    }
+  }
+
+  private func takeBox(
+    _ name: String, _ look: NSAppearance.Name, @ViewBuilder _ page: (Color) -> some View
+  ) async throws {
+    try await take(name, look, after: .milliseconds(700), opens: true) { page(Look.bg).frame(width: 760, height: 480) }
+  }
+}

@@ -40,8 +40,8 @@ struct GradebookPage: View {
     }
     .animation(.easeOut(duration: Look.durationNormal), value: model.told)
     .modifier(AsksFirst(asked: Bindable(model).asked))
-    .sheet(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
-    .sheet(item: Bindable(model).observing) { note in
+    .box(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
+    .box(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
     .sheet(item: Bindable(model).grading) { grader in

@@ -11,7 +11,7 @@ struct WallOver: ViewModifier {
   func body(content: Content) -> some View {
     content
       .task(id: model.wall?.readFor) { await model.wall?.read() }
-      .sheet(
+      .box(
         isPresented: Binding {
           model.wall?.shown != nil
         } set: { isOpen in

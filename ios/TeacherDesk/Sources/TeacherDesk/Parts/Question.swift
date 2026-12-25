@@ -71,6 +71,12 @@ private struct QuestionCard<Words: View, Answers: View>: View {
   var no: (() -> Void)?
   var yes: (() -> Void)?
   var danger: (() -> Void)?
+  /// A second press of a double click is no answer, but one that couldn't be saved can be given again.
+  private var last = Date.distantPast
+  func takes() -> Bool {
+    defer { last = .now }
+    return Date.now.timeIntervalSince(last) > 1
+  }
 
   /// Return never does what loses something, while there is another answer.
   func enter() { (yes ?? no ?? danger)?() }
@@ -89,6 +95,7 @@ private struct AnswerStyle: PrimitiveButtonStyle {
     let isNo = configuration.role == .cancel
     let isDanger = configuration.role == .destructive
     let press = {
+      guard keys.takes() else { return }
       configuration.trigger()
       shut()
     }

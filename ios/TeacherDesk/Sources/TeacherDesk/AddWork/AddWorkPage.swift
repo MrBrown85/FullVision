@@ -46,11 +46,11 @@ private struct AddWorkBody: View {
       if let scan = shown.scan { SplitScan(scan: scan, model: model) }
     }
     .talks(model.talking)
-    .sheet(item: $model.viewed) { PagesView(viewed: $0, model: model) }
+    .box(item: $model.viewed) { PagesView(viewed: $0, model: model) }
     .sheet(item: $model.grader) { grader in
       GraderSheet(grader: grader, room: room).onDisappear { Task { await grader.finish() } }
     }
-    .alert(
+    .asks(
       model.leaving?.title ?? "",
       isPresented: Binding {
         model.leaving != nil

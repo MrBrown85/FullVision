@@ -67,7 +67,7 @@ struct BuilderView: View {
       if let keys { NSEvent.removeMonitor(keys) }
       keys = nil
     }
-    .sheet(isPresented: $isPreviewing) { BuilderPreview(model: model) }
+    .box(isPresented: $isPreviewing) { BuilderPreview(model: model) }
   }
 
   @ViewBuilder private func problem(_ words: String?) -> some View {
@@ -173,7 +173,7 @@ extension BuilderModel {
 private struct BuilderPreview: View {
   let model: BuilderModel
   @State private var questions: [Door.ReflectQuestion] = []
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {

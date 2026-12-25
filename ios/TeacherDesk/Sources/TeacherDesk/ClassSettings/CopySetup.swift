@@ -132,7 +132,7 @@ final class CopySetupModel {
 
 struct CopySetupSheet: View {
   @State var model: CopySetupModel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {

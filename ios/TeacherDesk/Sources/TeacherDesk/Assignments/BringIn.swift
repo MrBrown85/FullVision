@@ -8,7 +8,7 @@ struct BringIn: View {
   let classId: Door.ClassId
   let add: (Rules.BringAsked) -> Void
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var asked: Rules.BringAsked?
   @State private var shown: Rules.BringShown?
   /// The classes that have loaded.

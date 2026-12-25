@@ -38,7 +38,7 @@ struct WorkPart: View {
         }
       }
       .spoken(tab.count)
-      .sheet(item: Bindable(model).flipping) { at in
+      .box(item: Bindable(model).flipping) { at in
         FlipThrough(cards: withPages, start: at, model: model, studentId: studentId) { model.flipping = nil }
       }
     } else {
