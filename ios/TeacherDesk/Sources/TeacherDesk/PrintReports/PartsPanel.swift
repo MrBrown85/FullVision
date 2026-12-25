@@ -57,7 +57,7 @@ struct PartsPanel: View {
   }
 
   private var setup: some View {
-    Menu {
+    HouseMenu {
       ForEach(panel.setups, id: \.id) { one in
         Button {
           model.does("startFrom", one.id)
@@ -78,8 +78,7 @@ struct PartsPanel: View {
       .overlay { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.border) }
       .contentShape(.rect)
     }
-    .menuStyle(.button)
-    .buttonStyle(.bare)
+    .menuKind(.bare)
     .menuIndicator(.hidden)
     .accessibilityLabel("\(Labels.setup) \(panel.setup)")
   }

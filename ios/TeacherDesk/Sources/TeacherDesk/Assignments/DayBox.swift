@@ -34,7 +34,6 @@ struct DayBox: View {
       HStack(spacing: 2) {
         // Not held to `first`: AppKit would make a day before it into that day, and it would be saved.
         DatePicker(name, selection: $typed, displayedComponents: .date)
-          .datePickerStyle(.stepperField)
           .labelsHidden()
           .focused($isIn)
           .onSubmit(end)

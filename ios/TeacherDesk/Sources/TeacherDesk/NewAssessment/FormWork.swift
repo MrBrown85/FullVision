@@ -37,7 +37,7 @@ struct FormStudentWork: View {
               model.did(.workKind, kind.id.rawValue)
             }
           ) { Label(kind.name, systemImage: Self.symbols[kind.id] ?? "doc") }
-          .toggleStyle(.checkbox)
+          .toggleStyle(.houseTick)
           .disabled(!kind.canChange)
           .onHover { lit = $0 ? kind.id : lit == kind.id ? nil : lit }
         }

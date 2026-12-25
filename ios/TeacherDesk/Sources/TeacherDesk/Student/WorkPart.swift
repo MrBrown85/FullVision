@@ -39,7 +39,7 @@ struct WorkPart: View {
         }
       }
       .spoken(tab.count)
-      .sheet(item: Bindable(model).flipping) { at in
+      .box(item: Bindable(model).flipping) { at in
         FlipThrough(cards: withPages, start: at, model: model, studentId: studentId) { model.flipping = nil }
       }
     } else {
@@ -72,7 +72,7 @@ struct WorkPart: View {
       }
       .fixedSize()
       if !tab.categories.isEmpty {
-        Picker(Labels.category, selection: $visit.picks.category) {
+        HousePicker(Labels.category, selection: $visit.picks.category) {
           Text(Labels.allCategories).tag("")
           ForEach(tab.categories) { Text($0.name).tag($0.id) }
         }

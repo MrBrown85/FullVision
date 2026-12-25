@@ -11,7 +11,9 @@ extension GradebookPictures {
   private func comments(_ look: NSAppearance.Name, width: CGFloat = 1440) async throws -> (PageInWindow, OneMac) {
     let mac = try OneMac()
     let desk = try await PageInWindow.demoDesk(mac)
-    return (PageInWindow(desk, at: .page(.reporting), look: look, size: NSSize(width: width, height: 900)), mac)
+    let page = PageInWindow(desk, at: .page(.reporting), look: look, size: NSSize(width: width, height: 900))
+    page.spoken.window.beKey()
+    return (page, mac)
   }
 
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
@@ -26,6 +28,8 @@ extension GradebookPictures {
     try page.spoken.press(
       try #require(page.spoken.words.first { $0.hasPrefix("Observations") && $0 != "Observations" }))
     try await Task.sleep(for: .seconds(1))
+    scrollToEnd(of: page.spoken.window, inside: 300)
+    try await Task.sleep(for: .milliseconds(500))
     try take(page.spoken.window, "comments-open-\(name)")
   }
 
@@ -47,11 +51,13 @@ extension GradebookPictures {
     let bank = PageInWindow(
       desk, showing: BankSheet(model: model, place: place, part: .strengths, gap: 1),
       size: NSSize(width: 820, height: 760))
+    bank.spoken.window.beKey()
     try await Task.sleep(for: .seconds(3))
     try take(bank.spoken.window, "comments-bank")
     bank.close()
     let sources = PageInWindow(
       desk, showing: SourcesSheet(model: model, place: place), size: NSSize(width: 720, height: 600))
+    sources.spoken.window.beKey()
     try await Task.sleep(for: .seconds(1))
     try take(sources.spoken.window, "comments-sources")
     sources.close()
@@ -69,6 +75,7 @@ extension GradebookPictures {
     try await until { (model.state?.box?.pages ?? 0) > 0 }
     let box = PageInWindow(
       desk, showing: ReportsPrintBox(model: model) { _ in }.deskLook(), size: NSSize(width: 960, height: 720))
+    box.spoken.window.beKey()
     try await Task.sleep(for: .seconds(3))
     // The camera doesn't see what WebKit draws here, so its own picture goes over it.
     let paper = try #require(webView(in: box.spoken.window.contentView))
@@ -80,6 +87,7 @@ extension GradebookPictures {
     await model.canvas.does("chooseWork")
     try await until { model.state?.choosing != nil }
     let work = PageInWindow(desk, showing: ChooseWork(model: model), size: NSSize(width: 560, height: 620))
+    work.spoken.window.beKey()
     try await Task.sleep(for: .seconds(1))
     try take(work.spoken.window, "print-choose")
     work.close()

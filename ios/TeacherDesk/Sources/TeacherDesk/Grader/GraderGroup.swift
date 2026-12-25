@@ -75,7 +75,7 @@ struct GroupMembers: View {
         MemberRow(member: member, grader: grader)
       }
       if !group.changeOne.isEmpty {
-        Menu(Labels.changeOne) {
+        HouseMenu(Labels.changeOne) {
           ForEach(group.members.filter { group.changeOne.contains($0.studentId) }, id: \.studentId) { member in
             Button(member.name) { grader.separate(member.studentId, opens: true) }
           }
@@ -173,10 +173,9 @@ struct MoreMenu<Lines: View>: View {
   @ViewBuilder let lines: () -> Lines
 
   var body: some View {
-    Menu(content: lines) { Text(Image(systemName: "ellipsis")) }
+    HouseMenu(content: lines) { Text(Image(systemName: "ellipsis")) }
+      .menuKind(.quiet)
       .menuIndicator(.hidden)
-      .menuStyle(.button)
-      .buttonStyle(.borderless)
       .fixedSize()
       .help(Labels.more)
       .accessibilityLabel("\(Labels.more): \(name)")

@@ -33,7 +33,7 @@ struct PrintSettings: View {
   }
 
   private func picker(_ name: String, _ options: [Rules.PrintOption], _ chosen: Binding<String>) -> some View {
-    PrintRow(name) { Picker(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } } }
+    PrintRow(name) { HousePicker(name, selection: chosen) { ForEach(options) { Text($0.name).tag($0.id) } } }
   }
 
   private func segments(_ name: String, _ options: [Rules.PrintOption], _ chosen: Binding<String>) -> some View {
@@ -41,7 +41,7 @@ struct PrintSettings: View {
   }
 
   private func onOff(_ name: String, _ isOn: Binding<Bool>) -> some View {
-    PrintRow(name) { Toggle(name, isOn: isOn).toggleStyle(.switch) }
+    PrintRow(name) { Toggle(name, isOn: isOn).toggleStyle(.houseSwitch) }
   }
 
   @ViewBuilder private var dates: some View {
@@ -67,6 +67,7 @@ struct PrintSettings: View {
       .padding(.vertical, Look.space2)
     }
     .frame(height: 140)
+    .toggleStyle(.houseTick)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.pickAssessments)
   }
@@ -92,10 +93,10 @@ private struct DayPicker: View {
     PrintRow(name) {
       HStack {
         Toggle(name, isOn: isSet)
-        // Beside a stepper, the Mac draws the date against the edge of its field.
-        DatePicker(name, selection: date, displayedComponents: .date).datePickerStyle(.field).disabled(day.isEmpty)
+        DatePicker(name, selection: date, displayedComponents: .date).disabled(day.isEmpty)
       }
       .labelsHidden()
+      .toggleStyle(.houseTick)
     }
   }
 

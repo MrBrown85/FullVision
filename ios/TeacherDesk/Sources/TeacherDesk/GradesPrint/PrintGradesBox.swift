@@ -5,7 +5,7 @@ import TeacherKit
 struct PrintGradesBox: View {
   @Environment(Desk.self) private var desk
   @Environment(\.printPanel) private var printPanel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @Bindable var model: PrintGradesModel
 
   private typealias Labels = Rules.GradesPrintLabels

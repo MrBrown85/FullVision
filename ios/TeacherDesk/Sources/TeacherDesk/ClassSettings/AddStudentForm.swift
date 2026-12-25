@@ -104,7 +104,7 @@ struct AddStudentForm: View {
         typed.codes.toggle(code)
       }
     ) { name }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func tick(_ code: String, _ name: LocalizedStringKey) -> some View { tick(code, Text(name)) }

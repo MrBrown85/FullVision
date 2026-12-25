@@ -70,20 +70,20 @@ struct ObservationsWriteTests {
     try await soon { page.spoken.canPress(opens) }
     try page.spoken.press(opens)
     let window = page.spoken.window
-    try await soon { window.attachedSheet != nil && page.has(Shared.hidden) }
+    try await soon { window.over != nil && page.has(Shared.hidden) }
     #expect(!page.has("secret"))
     model.acts.editing?.now.text = "Changed, then left."
     try page.spoken.press(Shared.cancel)
-    try await soon { window.attachedSheet == nil }
+    try await soon { window.over == nil }
     model.acts.toggle(card)
     try await page.shows("A secret.")
     model.acts.edit(try #require(model.cards.first { $0.key == card.key }))
     // What is read is the edit window from when it is there until it has gone. Saved sooner, on a busy Mac it was not
     // there yet, which looked like gone, and then it was read in place of the page (Dec 24 2026).
-    try await soon { window.attachedSheet != nil && model.acts.editing != nil }
+    try await soon { window.over != nil && model.acts.editing != nil }
     model.acts.editing?.now.text = "Put another way."
     model.acts.editing?.save()
-    try await soon { window.attachedSheet == nil }
+    try await soon { window.over == nil }
     try await page.shows("Put another way.")
     #expect(page.has("Another's.") && !page.has("A secret."))
     try await until { mac.server.count("update_observation") == 1 }

@@ -120,7 +120,7 @@ private struct PrintTools: View {
     if let state = model.state { StudentPicker(state: state, model: model) }
     ReportPicker(desk: model.desk, classId: model.classId, reports: reports, report: report)
     if !model.copies.isEmpty {
-      Picker(
+      HousePicker(
         Labels.copy,
         selection: Binding {
           model.copyId
@@ -146,7 +146,7 @@ private struct PrintTools: View {
           (model.isPanelOpen, model.isHidden) = ($0, false)
         }
       )
-      .toggleStyle(.button)
+      .toggleStyle(.housePress)
       .focused($isOnParts)
     }
     Button(action: print) {
@@ -174,21 +174,21 @@ private struct PrintOver: ViewModifier {
           if let after = model.after { AfterPrint(after: after, model: model) }
         }
       }
-      .sheet(
+      .box(
         isPresented: Binding {
           choosing != nil
         } set: {
           if !$0 { model.does("closeWork") }
         }
       ) { ChooseWork(model: model) }
-      .sheet(
+      .box(
         isPresented: Binding {
           model.elsewhere != nil
         } set: {
           if !$0 { model.closeElsewhere() }
         }
       ) { if let elsewhere = model.elsewhere { UseElsewhere(elsewhere: elsewhere, model: model) } }
-      .sheet(
+      .box(
         isPresented: Binding {
           model.isBoxOpen
         } set: {
@@ -204,7 +204,7 @@ struct PrintMessage: View {
 
   var body: some View {
     if let words = model.told?.words ?? model.state?.told?.words {
-      UndoMessage(words: words) { model.takeBack() }
+      UndoMessage(words: words) { model.takeBack() }.modifier(MidWindow())
         .spoken(words)
         .task(id: model.told?.id.uuidString ?? "\(model.state?.told?.key ?? 0)") {
           if (try? await Task.sleep(for: .seconds(10))) != nil { model.forget() }

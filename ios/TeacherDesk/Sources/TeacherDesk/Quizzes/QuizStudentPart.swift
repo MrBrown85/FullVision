@@ -101,7 +101,7 @@ struct QuizStudentPart: View {
             model.act(on: student.id) { try await $0.quizStatusPicked($1, id: choice.id) }
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
       }
       if !student.day.isEmpty {
         Text(Labels.on)

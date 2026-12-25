@@ -46,11 +46,11 @@ private struct AddWorkBody: View {
       if let scan = shown.scan { SplitScan(scan: scan, model: model) }
     }
     .talks(model.talking)
-    .sheet(item: $model.viewed) { PagesView(viewed: $0, model: model) }
+    .box(item: $model.viewed) { PagesView(viewed: $0, model: model) }
     .sheet(item: $model.grader) { grader in
       GraderSheet(grader: grader, room: room).onDisappear { Task { await grader.finish() } }
     }
-    .alert(
+    .asks(
       model.leaving?.title ?? "",
       isPresented: Binding {
         model.leaving != nil
@@ -229,11 +229,11 @@ private struct TwoClassesStrip: View {
           model.act { [other] in try await $0.secondClassPressed(isOn ? other : nil) }
         }
       )
-      .toggleStyle(.switch).controlSize(.small)
+      .toggleStyle(.houseSwitch).controlSize(.small)
       .disabled(shown.isRunning || shown.isTwoReading)
       .fixedSize()
       if !two.isOn, two.others.count > 1 {
-        Picker(
+        HousePicker(
           Labels.otherClass,
           selection: Binding {
             other

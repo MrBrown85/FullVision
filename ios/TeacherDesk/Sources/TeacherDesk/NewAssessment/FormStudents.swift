@@ -54,7 +54,10 @@ struct FormStudents: View {
   /// Students make their own pairs or groups.
   @ViewBuilder private func ownTeams(_ own: Rules.OwnTeams) -> some View {
     Toggle(own.name, isOn: on(own.isOn, .ownGroups))
-    if own.isOn { Toggle(Labels.ownPermission, isOn: on(own.needsPermission, .ownPermission)) }
+      .toggleStyle(.houseSwitch)
+    if own.isOn {
+      Toggle(Labels.ownPermission, isOn: on(own.needsPermission, .ownPermission)).toggleStyle(.houseSwitch)
+    }
     if own.isOn, !own.most.isEmpty {
       LabeledContent(Labels.ownMost) {
         TypedStep(words: own.most, isLeast: own.isLeast) {
@@ -84,21 +87,16 @@ struct TypedStep: View {
   @State private var typed = ""
 
   var body: some View {
-    HStack(spacing: Look.space1) {
+    HouseStepper(name: words, isLeast: isLeast) {
+      step(1)
+    } less: {
+      step(-1)
+    } middle: {
       TextField("", text: $typed)
         .labelsHidden()
-        .multilineTextAlignment(.trailing)
-        .frame(width: 90)
+        .frame(width: 96)
         .onSubmit { if typed != words { type(typed) } }
         .onChange(of: words, initial: true) { typed = words }
-      Stepper {
-        Text(words)
-      } onIncrement: {
-        step(1)
-      } onDecrement: {
-        if !isLeast { step(-1) }
-      }
-      .labelsHidden()
     }
   }
 }
@@ -126,13 +124,14 @@ private struct TeamsPart: View {
       }
       if let count = teams.groupCount {
         HStack(spacing: Look.space2) {
-          Text("\(Labels.groupCount): \(Int(count))")
-          Stepper(Labels.groupCount) {
+          Text(Labels.groupCount)
+          HouseStepper(name: "\(Labels.groupCount): \(Int(count))") {
             does(.more)
-          } onDecrement: {
+          } less: {
             does(.fewer)
+          } middle: {
+            Text("\(Int(count))").frame(width: 40)
           }
-          .labelsHidden()
           Text(teams.sizes).foregroundStyle(Look.text2)
         }
       }
@@ -170,14 +169,14 @@ private struct TeamsPart: View {
         HStack(spacing: Look.space1) {
           Text(one.name).lineLimit(1)
           Spacer(minLength: 0)
-          Menu {
+          HouseMenu {
             ForEach(places.filter { $0.at != team.at }, id: \.name) { place in
               Button(place.name) { does(.move, one.id.rawValue, to: place.at) }
             }
           } label: {
             Image(systemName: "ellipsis")
           }
-          .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+          .menuKind(.quiet).menuIndicator(.hidden).fixedSize()
           .accessibilityLabel("\(Labels.moveTo) \(one.name)")
         }
         .contentShape(.rect)

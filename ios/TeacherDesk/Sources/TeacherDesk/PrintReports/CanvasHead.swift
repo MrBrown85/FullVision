@@ -72,7 +72,7 @@ struct CanvasHead: View {
   private var zoom: some View {
     HStack(spacing: 0) {
       step("−", Labels.zoomOut, state.zoomOut)
-      Menu {
+      HouseMenu {
         ForEach(state.zooms, id: \.id) { zoom in
           Toggle(
             zoom.name,
@@ -92,8 +92,7 @@ struct CanvasHead: View {
         .foregroundStyle(Look.text2)
         .contentShape(.rect)
       }
-      .menuStyle(.button)
-      .buttonStyle(.bare)
+      .menuKind(.bare)
       .menuIndicator(.hidden)
       .fixedSize()
       .accessibilityLabel("\(Labels.zoom): \(state.zoomName)")

@@ -98,7 +98,7 @@ struct SoundPartTitle: View {
         Text(list[here].who).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(1)
       }
       Spacer(minLength: 0)
-      Menu("All \(list.count) Parts") {
+      HouseMenu("All \(list.count) Parts") {
         ForEach(Array(list.enumerated()), id: \.element.id) { place, part in
           Button {
             listening.play(part.id)

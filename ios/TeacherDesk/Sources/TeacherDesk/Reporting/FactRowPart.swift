@@ -101,7 +101,7 @@ struct FactRow: View {
       }
     )
     .labelsHidden()
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
     .disabled(habit.isLocked)
     .help(Labels.inTheComment)

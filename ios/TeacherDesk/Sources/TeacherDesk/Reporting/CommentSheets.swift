@@ -7,7 +7,7 @@ private typealias Labels = Rules.ReportingLabels
 private struct DoneSheet<Inside: View>: View {
   let title: String
   @ViewBuilder let inside: Inside
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -135,7 +135,7 @@ struct ReviewSheet: View {
   @State private var isEnded = false
   /// The suggestion whose Keep has the keyboard, or "done".
   @FocusState private var on: String?
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {

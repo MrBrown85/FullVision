@@ -47,14 +47,14 @@ struct BlockPart: View {
 
   /// Gives every row of the block one level, or clears them.
   private var fill: some View {
-    Menu {
+    HouseMenu {
       ForEach(open.fills, id: \.key) { level in Button(level.name) { model.fill(cell, level.key) } }
       Divider()
       Button(Labels.clear) { model.fill(cell, nil) }
     } label: {
       Image(systemName: "arrow.down.to.line")
     }
-    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+    .menuKind(.quiet).menuIndicator(.hidden).fixedSize()
     .help(Labels.fillRow)
     .accessibilityLabel(Labels.fillRow)
   }

@@ -18,7 +18,7 @@ struct ClassActionsMenu: View {
     HStack(spacing: Look.space2) {
       if isMaking { Hint(Labels.makingCopy) }
       if let menu {
-        Menu(Labels.classActions, systemImage: "ellipsis") {
+        HouseMenu(Labels.classActions, systemImage: "ellipsis") {
           ForEach(menu.actions) { action in
             if action.startsGroup { Divider() }
             Button(action.name, systemImage: icon(action.icon), role: action.isDanger ? .destructive : nil) {
@@ -30,6 +30,7 @@ struct ClassActionsMenu: View {
             Text(menu.note)
           }
         }
+        .menuKind(.more)
         .labelStyle(.iconOnly)
         .menuIndicator(.hidden)
         .fixedSize()
@@ -41,7 +42,7 @@ struct ClassActionsMenu: View {
       let now = try? await desk.door.rules.readClassMenu(classId)
       if !Task.isCancelled { menu = now ?? nil }
     }
-    .sheet(item: $asked) { asked in DuplicateClass(asked: asked) { block in Task { await duplicate(block) } } }
+    .box(item: $asked) { asked in DuplicateClass(asked: asked) { block in Task { await duplicate(block) } } }
   }
 
   private func icon(_ icon: Rules.ActionIcon) -> String {
@@ -98,7 +99,7 @@ private struct DuplicateClass: View {
   let asked: Rules.DuplicateBox
   let yes: (String) -> Void
   @State private var block = ""
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
@@ -157,7 +158,7 @@ struct RestoreClass: View {
   @State private var problem = ""
   @State private var isChoosing = false
   @State private var isBusy = false
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {

@@ -56,11 +56,13 @@ struct QuizMakerPart: View {
         systemImage: shown.preview == nil ? "eye" : "arrow.uturn.backward"
       ) { maker.list(.preview) }
       if shown.mayTakeOff {
-        Menu {
+        HouseMenu {
           Button(Labels.removeQuiz, role: .destructive) { maker.takeOff() }
         } label: {
           Image(systemName: "ellipsis")
         }
+        .redLines(Labels.removeQuiz)
+        .menuKind(.more)
         .menuIndicator(.hidden).fixedSize().accessibilityLabel("More for this quiz")
       }
     }
@@ -171,7 +173,7 @@ struct QuizRowMenu: View {
   let maker: QuizMaker
 
   var body: some View {
-    Menu {
+    HouseMenu {
       if row.isPassage {
         Button(Labels.moveUp) { maker.list(.passageUp, row.key) }.disabled(!row.canUp)
         Button(Labels.moveDown) { maker.list(.passageDown, row.key) }.disabled(!row.canDown)
@@ -185,7 +187,8 @@ struct QuizRowMenu: View {
     } label: {
       Image(systemName: "ellipsis").frame(width: 24, height: 24)
     }
-    .menuStyle(.borderlessButton)
+    .redLines(Labels.removePassage, Shared.remove)
+    .menuKind(.quiet)
     .menuIndicator(.hidden)
     .fixedSize()
     .accessibilityLabel(row.isPassage ? "More for Passage: \(row.words)" : "More for Question \(Int(row.number))")
@@ -339,7 +342,7 @@ struct QuizSwitch: View {
         set($0)
       }
     ) { Text(label).frame(maxWidth: .infinity, alignment: .leading) }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
   }
 }

@@ -165,7 +165,7 @@ struct LinePart: View {
             model.tick(check.id, $0, on: row.rowId, for: cell)
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .disabled(line.isLocked)
       }
     }

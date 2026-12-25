@@ -145,7 +145,7 @@ private struct ClassLineMenu: View {
             model.does { try await $0.lineTicked($1, kind: kind, line: choice.id, isOn: isOn) }
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .focusable()
         .focused($on, equals: "tick \(choice.id)")
         .onKeyPress(keys: [.space, .return]) { _ in

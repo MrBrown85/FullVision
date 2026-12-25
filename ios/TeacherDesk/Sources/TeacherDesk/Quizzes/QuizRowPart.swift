@@ -45,7 +45,7 @@ struct QuizRowPart: View {
     .onDisappear { model.desk.besideQuiz.lit.subtract(students) }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(row.words)
-    .sheet(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
+    .box(isPresented: $isObserving) { QuizObserve(row: row, place: place, model: model) }
   }
 
   /// Who gave it, in the class list too while it is pointed at.
@@ -252,7 +252,7 @@ private struct QuizObserve: View {
   let place: Door.RowAt
   let model: QuizModel
   @State private var text: String
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   init(row: Rules.QuizRowShown, place: Door.RowAt, model: QuizModel) {
     (self.row, self.place, self.model) = (row, place, model)

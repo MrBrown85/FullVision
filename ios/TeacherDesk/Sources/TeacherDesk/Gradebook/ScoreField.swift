@@ -30,7 +30,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     super.init(frame: .zero)
     let hasPercent = open.box.hasPercent
     text.stringValue = open.unsaved ?? open.box.text
-    text.font = hasPercent ? Self.line.font : .systemFont(ofSize: Look.textSm, weight: .semibold)
+    text.font = hasPercent ? Self.line.font : Typeface.drawn(Look.textSm, .semibold)
     text.textColor = Ink.colour(Look.text)
     text.alignment = .center
     (text.isBordered, text.drawsBackground, text.focusRingType) = (false, false, .none)

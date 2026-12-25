@@ -107,7 +107,7 @@ private struct Segment: View {
       .padding(.horizontal, isSmall ? 10 : Look.space3)
       .frame(height: isSmall ? 24 : Look.controlH - 4)
       .contentShape(.rect)
-      .animation(.easeInOut(duration: Look.durationMicro), value: isOver)
+      .animation(Look.easeOut(Look.durationMicro), value: isOver)
     }
     .buttonStyle(SegmentPress())
     .focusable(false)

@@ -63,7 +63,7 @@ struct PercentCard: View {
         Text(now.uncategorized)
         Spacer(minLength: 0)
         if isEditing {
-          Picker(Labels.moveTo, selection: $loose) {
+          HousePicker(Labels.moveTo, selection: $loose) {
             Text(Labels.chooseCategory).tag(Door.CategoryId?.none)
             ForEach(now.toChoose) { Text($0.name).tag(Door.CategoryId?.some($0.id)) }
           }
@@ -93,7 +93,7 @@ struct PercentCard: View {
   private func shownAs(_ isEditing: Bool) -> some View {
     SettingsChoice(name: Labels.showPercentAs, hint: Labels.aboutWhole) {
       if isEditing {
-        Picker(
+        HousePicker(
           Labels.showPercentAs,
           selection: Binding {
             now.isWhole

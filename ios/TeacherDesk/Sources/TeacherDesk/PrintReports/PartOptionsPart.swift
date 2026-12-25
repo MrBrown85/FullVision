@@ -75,6 +75,7 @@ struct PartOptions: View {
       }, wraps: true
     ) { ForEach(option.choices, id: \.id) { Text($0.name).tag($0.id) } }
     .labelsHidden()
+    .controlSize(.mini)
   }
 
   private func stepper(_ lines: Rules.LinesShown) -> some View {
@@ -156,6 +157,7 @@ private struct TypedOption: View {
             }
           )
           .labelsHidden()
+          .toggleStyle(.houseTick)
           if let day = try? Self.day.parse(option.value) {
             DatePicker(
               option.name, selection: Binding(get: { day }, set: { save($0.formatted(Self.day)) }),

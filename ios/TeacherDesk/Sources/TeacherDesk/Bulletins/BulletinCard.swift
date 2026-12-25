@@ -174,12 +174,13 @@ private struct BulletinMenu: View {
   let model: BulletinsModel
 
   var body: some View {
-    Menu {
+    HouseMenu {
       BulletinMenuLines(card: card, model: model)
     } label: {
       Image(systemName: "ellipsis")
     }
-    .menuStyle(.borderlessButton)
+    .redLines(Labels.delete)
+    .menuKind(.quiet)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)

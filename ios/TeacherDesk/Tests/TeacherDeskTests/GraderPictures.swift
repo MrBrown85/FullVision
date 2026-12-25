@@ -85,13 +85,13 @@ extension GradebookPictures {
     page.window.beKey()
     try await Task.sleep(for: .seconds(1))
     try #require(grid).model.gradeFromTop(Door.AssessmentId(rawValue: GraderTests.rubric))
-    try await until { page.window.attachedSheet?.isVisible == true && grid?.model.grading?.focus != nil }
-    let sheet = try #require(page.window.attachedSheet)
+    try await until { page.window.over?.isVisible == true && grid?.model.grading?.focus != nil }
+    let sheet = try #require(page.window.over)
     sheet.beKey()
     try await Task.sleep(for: .seconds(2))
     try write(try onScreen([sheet, page.window]), "window-grader-1440-\(name)")
     try #require(grid?.model.grading).close()
-    try await until { page.window.attachedSheet == nil && grid?.model.grading == nil }
+    try await until { page.window.over == nil && grid?.model.grading == nil }
     try await Task.sleep(for: .seconds(2))
     try write(try onScreen([page.window]), "window-gradebook-1440-\(name)")
   }
@@ -152,13 +152,13 @@ extension GradebookPictures {
     try await until { grader.shown.show?.choices.first?.count == 2 && grader.shown.returning?.mark.isEmpty == false }
     try await page.settle()
     grader.give(.returnAll, on: grader.place)
-    try await until { sheet.attachedSheet?.isVisible == true }
-    let question = try #require(sheet.attachedSheet)
+    try await until { sheet.over?.isVisible == true }
+    let question = try #require(sheet.over)
     question.beKey()
     try await Task.sleep(for: .milliseconds(600))
     try take(question, over: sheet, "grader-question-\(name)")
     grader.asked = nil
-    try await until { sheet.attachedSheet == nil }
+    try await until { sheet.over == nil }
     for (line, file) in [(Rules.GraderLabels.toReturn, "show"), (Rules.GraderLabels.returnOne, "more")] {
       let button = try #require(page.menuButton(with: line))
       nonisolated(unsafe) let menu = try #require(button.menu)
@@ -239,7 +239,7 @@ extension GradebookPictures {
 
 extension NSWindow {
   /// Draws as it does when the teacher is in it, though no window of a test's ever is: buttons that are on are blue.
-  fileprivate func beKey() {
+  func beKey() {
     let yes: @convention(block) (NSWindow) -> Bool = { _ in true }
     for state in [#selector(getter: isKeyWindow), #selector(getter: isMainWindow), Selector(("hasKeyAppearance"))] {
       class_replaceMethod(type(of: self), state, imp_implementationWithBlock(yes), "B@:")

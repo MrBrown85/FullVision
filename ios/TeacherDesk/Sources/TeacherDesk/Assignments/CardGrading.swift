@@ -237,12 +237,12 @@ struct BlockPeople: View {
           Text(Labels.gradedSeparately).foregroundStyle(Look.text2)
         } else {
           StatusSwitch(cell: cell, status: member.status, label: "Status for \(member.name)", model: model)
-          Menu {
+          HouseMenu {
             Button(Labels.gradeSeparately) { model.gradeSeparately(cell) }
           } label: {
             Image(systemName: "ellipsis")
           }
-          .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+          .menuKind(.quiet).menuIndicator(.hidden).fixedSize()
           .accessibilityLabel("More for \(member.name)")
         }
       }

@@ -33,7 +33,7 @@ struct BulletinsPage: View {
             .frame(maxWidth: 680 + 2 * Look.space5)
             .frame(maxWidth: .infinity)
             // Those it opened with don't glide in.
-            .animation(model.isSettled ? .easeOut(duration: Look.durationNormal) : nil, value: shown.feed)
+            .animation(model.isSettled ? Look.motionEase(0.2) : nil, value: shown.feed)
           }
         }
         .onChange(of: model.arrived) {
@@ -65,8 +65,8 @@ struct BulletinsPage: View {
     }
     .spoken(model.box?.canUndo == true ? Shared.undo : nil)
     .modifier(BulletinQuestions(model: model))
-    .sheet(item: $model.picture) { PictureSheet(picture: $0) }
-    .sheet(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
+    .box(item: $model.picture) { PictureSheet(picture: $0) }
+    .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {
@@ -108,7 +108,7 @@ private struct BulletinQuestions: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .alert(
+      .asks(
         Labels.deleteTitle,
         isPresented: Binding {
           model.deleting != nil
@@ -121,7 +121,7 @@ private struct BulletinQuestions: ViewModifier {
       } message: {
         Text($0.deletes)
       }
-      .alert(
+      .asks(
         Labels.putBackAsk,
         isPresented: Binding {
           model.puttingBack != nil

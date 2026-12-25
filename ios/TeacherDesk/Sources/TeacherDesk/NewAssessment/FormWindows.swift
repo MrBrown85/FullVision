@@ -87,7 +87,7 @@ private struct ChooseCompetencies: View {
   let model: NewAssessmentModel
   @State var chosen: [Door.CompetencyId]
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var search = ""
   @State private var shown: Rules.FormChoosing?
   @State private var pointed: Rules.ChoosingOne?
@@ -186,7 +186,7 @@ private struct ChooseCompetencies: View {
         ForEach(folder.ones, content: line)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func line(_ one: Rules.ChoosingOne) -> some View {
@@ -237,7 +237,7 @@ private struct ChooseCompetencies: View {
 private struct PastWork: View {
   let model: NewAssessmentModel
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var search = ""
   @State private var shown: Rules.FormPast?
   @State private var at = 0
@@ -333,7 +333,7 @@ private struct PastWork: View {
 private struct EditWording: View {
   let model: NewAssessmentModel
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var written: [Rules.FormWording] = []
 
   var body: some View {

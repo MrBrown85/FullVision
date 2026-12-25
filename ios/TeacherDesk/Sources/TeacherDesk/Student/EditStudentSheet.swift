@@ -38,7 +38,7 @@ struct EditStudentSheet: View {
   @Bindable var edited: StudentEdited
   let classId: Door.ClassId
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @FocusState private var isInFirst: Bool
 
   private static let day = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
@@ -114,7 +114,7 @@ struct EditStudentSheet: View {
       field(Labels.preferredName, $edited.typed.preferred)
       VStack(alignment: .leading, spacing: Look.space1) {
         label(Labels.pronouns)
-        Picker(Labels.pronouns, selection: $edited.typed.pronouns) {
+        HousePicker(Labels.pronouns, selection: $edited.typed.pronouns) {
           Text(Labels.notSet).tag("")
           ForEach(edited.choices.pronouns, id: \.self) { Text($0).tag($0) }
         }
@@ -140,7 +140,7 @@ struct EditStudentSheet: View {
           edited.typed.born = isSet ? Date.now.formatted(Self.day) : ""
         }
       ) { label(Labels.dateOfBirth) }
-      .toggleStyle(.checkbox)
+      .toggleStyle(.houseTick)
       if let day {
         DatePicker(
           Labels.dateOfBirth,

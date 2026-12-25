@@ -79,7 +79,7 @@ struct SelectCompetencies: View {
         Button(Labels.selectAll) { model.ticked = Set(all.map(\.id)) }.buttonStyle(.blueWords)
         Spacer(minLength: 0)
         if !now.map.folders.isEmpty {
-          Menu(Labels.moveToFolder) {
+          HouseMenu(Labels.moveToFolder) {
             ForEach(now.map.folders) { folder in Button(folder.name) { move(chosen, folder.id) } }
             Button(Labels.ungrouped) { move(chosen, nil) }
           }
@@ -107,7 +107,7 @@ struct SelectCompetencies: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .padding(.horizontal, Look.space3)
         .padding(.vertical, Look.space2)
         .background(

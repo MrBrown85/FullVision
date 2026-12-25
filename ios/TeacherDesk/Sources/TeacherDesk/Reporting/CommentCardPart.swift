@@ -169,6 +169,13 @@ struct CommentCard: View {
     }
   }
 
+  private func copyFace(_ word: String) -> some View {
+    HStack(spacing: 6) {
+      Drawing.copy
+      Text(word)
+    }
+  }
+
   private var foot: some View {
     HStack(spacing: Look.space2) {
       Text(writing.length)
@@ -183,11 +190,10 @@ struct CommentCard: View {
       Button {
         model.copy()
       } label: {
-        Drawing.copy
-        // As wide with either word.
+        // As wide with either word, and the picture stays by it.
         ZStack {
-          Text(Labels.copied).hidden().accessibilityHidden(true)
-          Text(model.isCopied ? Labels.copied : Labels.copy)
+          copyFace(Labels.copied).hidden().accessibilityHidden(true)
+          copyFace(model.isCopied ? Labels.copied : Labels.copy)
         }
       }
       .keyboardShortcut("c", modifiers: [.command, .shift])

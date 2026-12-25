@@ -19,6 +19,7 @@ extension GradebookPictures {
     let page = PageInWindow(try await PageInWindow.demoDesk(try OneMac()), at: .page(.reporting))
     defer { page.close() }
     let window = page.spoken.window
+    window.beKey()
     try await page.shows(Rules.ReportingLabels.teacherComment)
     try await Task.sleep(for: .seconds(2))
     try page.spoken.open("For the Class")
@@ -38,9 +39,20 @@ extension GradebookPictures {
       try await Task.sleep(for: .milliseconds(1500))
     }
     try take(window, "comments-list-light")
+  }
+
+  @Test(.enabled(if: folder != nil)) func takesTheCommentGenerated() async throws {
+    let page = PageInWindow(try await PageInWindow.demoDesk(try OneMac()), at: .page(.reporting))
+    defer { page.close() }
+    page.spoken.window.beKey()
+    try await page.shows(Rules.ReportingLabels.teacherComment)
+    // The second student, as the web's.
+    try await until { page.desk.reportsKept.comments?.notes?.count == 27 }
+    page.desk.commentOn = try await page.desk.door.readRosterRows(Door.ClassId(rawValue: "sci8"))[1].student.id
+    try await Task.sleep(for: .seconds(2))
     try page.spoken.open("Generate")
     try await Task.sleep(for: .seconds(2))
-    try take(window, "comments-generated-light")
+    try take(page.spoken.window, "comments-generated-light")
   }
 
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
@@ -51,6 +63,7 @@ extension GradebookPictures {
     let page = PageInWindow(desk, at: .page(.reporting), look: look)
     defer { page.close() }
     let window = page.spoken.window
+    window.beKey()
     try await page.shows("double-sided")
     try await Task.sleep(for: .seconds(2))
     try await takeWithPages(window, "print-\(name)")
@@ -88,7 +101,7 @@ extension GradebookPictures {
   }
 
   /// The page's part that is at least so wide, and beside the class list.
-  private func scrollToEnd(of window: NSWindow, inside width: CGFloat) {
+  func scrollToEnd(of window: NSWindow, inside width: CGFloat) {
     let parts = window.contentView?.all(NSScrollView.self) ?? []
     let part = parts.filter { $0.convert($0.bounds, to: nil).minX > 200 && $0.bounds.width >= width - 1 }
       .min { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }

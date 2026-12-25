@@ -38,6 +38,15 @@ enum Typeface {
     let names: [NSFont.Weight: String] = [.medium: "-Medium", .semibold: "-SemiBold", .bold: "-Bold"]
     return NSFont(name: "InterVariable" + (names[weight] ?? ""), size: size) ?? system
   }
+
+  /// Its figures all as wide as each other, for a date being typed.
+  static func figures(_ size: CGFloat) -> NSFont {
+    let even: [NSFontDescriptor.FeatureKey: Int] = [
+      .typeIdentifier: kNumberSpacingType, .selectorIdentifier: kMonospacedNumbersSelector,
+    ]
+    let font = drawn(size)
+    return NSFont(descriptor: font.fontDescriptor.addingAttributes([.featureSettings: [even]]), size: size) ?? font
+  }
 }
 
 /// What a page writes in `.font(…)`, in SwiftUI's own words: `.font(.system(size: Look.textSm, weight: .semibold))`. It is

@@ -29,7 +29,7 @@ struct OnOff: View {
   let turn: (Bool) -> Void
 
   var body: some View {
-    Toggle(name, isOn: Binding(get: { isOn }, set: turn)).labelsHidden().toggleStyle(.switch).controlSize(.mini)
+    Toggle(name, isOn: Binding(get: { isOn }, set: turn)).labelsHidden().toggleStyle(.houseSwitch).controlSize(.mini)
   }
 }
 

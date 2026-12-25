@@ -87,7 +87,7 @@ struct OwnBox: View {
   @ViewBuilder private func under(_ shown: Rules.OwnShown) -> some View {
     if !shown.refused.isEmpty { Text(shown.refused) }
     HStack(spacing: Look.space3) {
-      Picker(
+      HousePicker(
         Labels.belongsUnder,
         selection: Binding {
           draft?.part.rawValue ?? ""
@@ -97,7 +97,7 @@ struct OwnBox: View {
           draft?.caseId = ""
         }
       ) { ForEach(parts, id: \.id) { Text($0.name).tag($0.id) } }
-      Picker(
+      HousePicker(
         Labels.usedFor,
         selection: Binding {
           draft?.caseId ?? ""
