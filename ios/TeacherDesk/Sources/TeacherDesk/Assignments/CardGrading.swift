@@ -45,7 +45,7 @@ struct CardGrading: View {
       if let now { keys.came(to: now, model) }
     }
     .onChange(of: model.grading[card.id]?.blocks.first?.studentId) { carry() }
-    .background(WindowFound { keys.window = $0 })
+    .background { NobodysKeys(keys: keys) { model.nextHead = card.key } }
     .onDisappear {
       keys.stay()
       if case .box(let left) = at { model.boxes.leave(left) }
@@ -59,11 +59,13 @@ struct CardGrading: View {
     switch was.at {
     case .row(_, let row?):
       let line = block.rows.first { $0.rowId == row }.flatMap { $0.line ?? $0.own.first }
-      at = line.map { .row($0.studentId, row) }
-    case .row(_, nil): at = .row(block.studentId, nil)
+      guard let line else { return keys.goNowhere() }
+      keys.go(to: .row(line.studentId, row), of: block.studentId, $at, model)
+    case .row(_, nil): keys.go(to: .row(block.studentId, nil), of: block.studentId, $at, model)
     case .box(let box):
-      guard case .score = box.what else { return }
-      at = .box(CardBox(cell: model.cell(card.id, block.studentId), what: .score(called: block.called)))
+      guard case .score = box.what, !block.isLocked else { return keys.goNowhere() }
+      let score = CardBox(cell: model.cell(card.id, block.studentId), what: .score(called: block.called))
+      keys.go(to: .box(score), of: block.studentId, $at, model)
     }
   }
 
@@ -149,30 +151,6 @@ struct StatusSwitch: View {
     case .excused: Look.accentPurple
     case .late: Look.markLate
     }
-  }
-}
-
-extension Rules.OpenCard {
-  /// From a block's Overall Comment to the next student's first row or score: down the card, or with one student picked
-  /// to the next in the class list.
-  @MainActor func goOn(
-    from block: Rules.WorkBlock, in id: Door.AssessmentId, _ model: AssignmentsModel,
-    _ at: FocusState<CardFocus?>.Binding, _ keys: CardKeyboard
-  ) {
-    func first(_ block: Rules.WorkBlock) -> CardFocus {
-      if kind == .points {
-        return .box(CardBox(cell: model.cell(id, block.studentId), what: .score(called: block.called)))
-      }
-      let line = block.rows.first.flatMap { $0.line ?? $0.own.first }
-      return .row(line?.studentId ?? block.studentId, block.rows.first?.rowId)
-    }
-    let place = blocks.firstIndex { $0.studentId == block.studentId } ?? 0
-    if blocks.indices.contains(place + 1) {
-      let next = blocks[place + 1]
-      return keys.go(to: first(next), of: next.studentId, at, model)
-    }
-    guard model.student != nil, model.step(1) else { return at.wrappedValue = nil }
-    model.carried = CardPlace(id: id, at: first(block))
   }
 }
 

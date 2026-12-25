@@ -86,7 +86,7 @@ private struct LedgerRow: View {
         if !block.isGroup { StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model) }
       }
       OverallComment(block: block, cell: cell, model: model, at: at, keys: keys) {
-        open.goOn(from: block, in: id, model, at, keys)
+        CardWay(open: open, id: id, model: model, at: at, keys: keys).goOn(from: block)
       }
     }
     .padding(.vertical, 2)
@@ -124,7 +124,7 @@ private struct LedgerRow: View {
       .frame(width: 64)
       .modifier(TakesKeyboard(place: .box(box), at: at, keys: keys))
       .disabled(block.isLocked)
-      .onSubmit { step(1) }
+      .onSubmit { step(1, isGiven: true) }
       .onKeyPress(.downArrow) { step(1) }
       .onKeyPress(.upArrow) { step(-1) }
       .onKeyPress(phases: .down) { statusKeyed($0) }
@@ -163,7 +163,7 @@ private struct LedgerRow: View {
   private func give(_ status: Door.Status) {
     model.boxes.leave(box)
     model.setStatus(status, on: cell)
-    if status != .late, block.status != status { step(1) }
+    if status != .late, block.status != status { step(1, isGiven: true) }
   }
 
   // MARK: Complete/Incomplete
@@ -217,7 +217,7 @@ private struct LedgerRow: View {
     case (_, "l") where !block.isGroup: model.setStatus(.late, on: cell)
     case (_, "c") where !block.isLocked, (_, "i") where !block.isLocked:
       model.complete(press.characters.lowercased() == "c", on: cell)
-      return step(1)
+      return step(1, isGiven: true)
     default: return .ignored
     }
     return .handled
@@ -225,14 +225,9 @@ private struct LedgerRow: View {
 
   /// To the next open row, or the one before. A box that is gone to has its score selected.
   @discardableResult
-  private func step(_ by: Int) -> KeyPress.Result {
+  private func step(_ by: Int, isGiven: Bool = false) -> KeyPress.Result {
     model.boxes.leave(box)
-    let rows = open.blocks.filter { !$0.isLocked || $0.studentId == block.studentId }
-    guard let now = rows.firstIndex(where: { $0.studentId == block.studentId }) else { return .handled }
-    guard rows.indices.contains(now + by) else { return .handled }
-    let next = rows[now + by]
-    let place = CardBox(cell: model.cell(id, next.studentId), what: .score(called: next.called))
-    keys.go(to: isPoints ? .box(place) : .row(next.studentId, nil), of: next.studentId, at, model)
+    CardWay(open: open, id: id, model: model, at: at, keys: keys).step(by, from: focus, isGiven: isGiven)
     return .handled
   }
 }

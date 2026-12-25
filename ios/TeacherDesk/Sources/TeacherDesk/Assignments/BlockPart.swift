@@ -25,7 +25,7 @@ struct BlockPart: View {
       ForEach(block.rows, id: \.rowId, content: row)
       HStack(alignment: .top, spacing: Look.space2) {
         OverallComment(block: block, cell: cell, model: model, at: at, keys: keys) {
-          open.goOn(from: block, in: id, model, at, keys)
+          CardWay(open: open, id: id, model: model, at: at, keys: keys).goOn(from: block)
         }
         if block.returns != .off { returning }
       }
