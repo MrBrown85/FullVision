@@ -31,6 +31,8 @@ struct GraderKeys: NSViewRepresentable {
     private(set) var drawn: Door.Cell?
     private var waiting: [Waiting] = []
     private var isAsking = false
+    /// Every key pressed has done what it does.
+    var isIdle: Bool { waiting.isEmpty && !isAsking }
     /// How often the first key waiting has been tried. Not how long it has waited: the app itself can stand still for seconds
     /// on a busy Mac, and a key pressed then is no less the box's.
     private var tries = 0

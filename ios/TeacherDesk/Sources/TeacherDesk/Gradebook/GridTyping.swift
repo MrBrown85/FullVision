@@ -63,6 +63,7 @@ extension GridScroll {
         send(key)
       }
     }
+    if !isBusy, let field, field.isInLine { field.takeKeyboard() }
   }
 
   func inLine(_ undo: GridKey) {
@@ -89,9 +90,12 @@ extension GridScroll {
         let made = ScoreField(open, over: box ?? .zero, percentOf: model.percent) { [weak self] text, isTyped, key in
           self?.boxEnded(text, isTyped, key)
         }
+        // It is open again on a score that wasn't saved. The keys waiting were for the next student.
+        if open.unsaved != nil { waiting = [] }
         cells.addSubview(made)
         field = made
-        made.takeKeyboard()
+        // With keys still waiting for it, one pressed now would get in before them: `settle` gives it the keyboard.
+        if isBusy { made.isInLine = true } else { made.takeKeyboard() }
       } else if hadKeyboard {
         window?.makeFirstResponder(self)
       }

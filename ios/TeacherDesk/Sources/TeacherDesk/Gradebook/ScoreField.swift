@@ -14,6 +14,8 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   /// The text, whether anyone typed it, and the key that ended it ("" for a click somewhere else).
   private let onEnd: (String, Bool, GridKey) -> Void
   private var isDone = false
+  /// It has the keyboard once the keys pressed before it opened are in it.
+  var isInLine = false
   /// Nothing has been typed over the score it opened on, which is selected.
   private var isUntouched: Bool
   private var asks = 0
@@ -78,6 +80,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
 
   /// Takes the keyboard as it opens, with the score selected when it opened on one.
   func takeKeyboard() {
+    isInLine = false
     guard let window, window.makeFirstResponder(text), !isUntouched else { return }
     text.currentEditor()?.selectedRange = NSRange(location: text.stringValue.utf16.count, length: 0)
   }
