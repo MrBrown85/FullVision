@@ -544,7 +544,7 @@ export function _clearGroupCopy(cid: string, aid: string, sid: string) {
   try {
     if (getScoreComment(cid, sid, aid)) saveScoreComment(cid, sid, aid, '');
     var scores = getScores(cid) as import('../types/strict/L2-19').GroupScores;
-    if (own || _groupGradeKey(scores, sid, aid) !== '[]') {
+    if (own || (scores[sid] || []).some(e => e && e.assessmentId === aid)) {
       _replaceGroupEntries(cid, scores, a, sid, [], own);
       saveScores(cid, scores);
     }

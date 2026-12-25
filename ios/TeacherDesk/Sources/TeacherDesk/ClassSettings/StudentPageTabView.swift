@@ -22,7 +22,11 @@ struct StudentPageTabView: View {
             VStack(spacing: Look.space4) {
               pageSwitch(now)
               if now.switches.isOn {
-                on(now) { withAnimation(isStill ? nil : .default) { scroll.scrollTo(Self.list, anchor: .top) } }
+                on(now) {
+                  withAnimation(isStill ? nil : Look.motionEase(Look.motionBase)) {
+                    scroll.scrollTo(Self.list, anchor: .top)
+                  }
+                }
               } else if !now.students.isEmpty {
                 SettingsCard(title: Labels.stickers) { StickerRow(model: model) }
               }
@@ -35,7 +39,7 @@ struct StudentPageTabView: View {
             .transition(isStill ? .opacity : .move(edge: .trailing).combined(with: .opacity))
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: isOpen)
+      .animation(isOpen ? Look.motionEase(Look.motionPanel) : Look.motionEaseIn(0.2), value: isOpen)
     }
     .onGeometryChange(for: CGSize.self, of: \.size) { room = $0 }
     .reads(model.asked) { try await model.read() }

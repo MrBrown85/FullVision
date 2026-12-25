@@ -48,7 +48,6 @@ struct NotesOverWindow: ViewModifier {
           }
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: deleted)
       .spoken(deleted == nil ? nil : Labels.deleted)
       .task(id: desk.version) {
         if let now = try? await desk.door.readDeletedObservation(), !Task.isCancelled {

@@ -37,7 +37,6 @@ struct GradebookPage: View {
         UndoMessage(words: told.words, undo: hasUndo ? { model.takeBack() } : nil).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: model.told)
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .box(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
     .box(item: Bindable(model).observing) { note in

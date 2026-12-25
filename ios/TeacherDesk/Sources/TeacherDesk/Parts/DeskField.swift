@@ -43,7 +43,7 @@ struct FieldEdge: ViewModifier {
       .overlay { shape.strokeBorder(isWrong ? Look.danger : isTyping ? Look.active : Look.border) }
       .ringed(shape, isTyping)
       .opacity(isEnabled ? 1 : 0.6)
-      .animation(.easeInOut(duration: 0.2), value: isTyping)
+      .animation(Look.easeOut(0.2), value: isTyping)
   }
 
   private var isLarge: Bool { size == .large || size == .extraLarge }
@@ -107,7 +107,7 @@ private struct SearchEdge: ViewModifier {
       }
       .overlay { shape.strokeBorder(isTyping ? Look.active : .clear).allowsHitTesting(false) }
       .ringed(shape, isTyping)
-      .animation(.easeInOut(duration: 0.2), value: isTyping)
+      .animation(Look.easeOut(0.2), value: isTyping)
   }
 }
 

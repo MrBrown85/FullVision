@@ -33,7 +33,7 @@ struct BulletinsPage: View {
             .frame(maxWidth: 680 + 2 * Look.space5)
             .frame(maxWidth: .infinity)
             // Those it opened with don't glide in.
-            .animation(model.isSettled ? .easeOut(duration: Look.durationNormal) : nil, value: shown.feed)
+            .animation(model.isSettled ? Look.motionEase(0.2) : nil, value: shown.feed)
           }
         }
         .onChange(of: model.arrived) {

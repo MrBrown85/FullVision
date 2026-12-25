@@ -79,6 +79,8 @@ final class GraderWindow: BoxWindow {
   init(_ grader: Grader, over page: NSWindow) {
     self.grader = grader
     super.init(over: page)
+    // Quit saves what is half typed, as closing does.
+    preventsApplicationTerminationWhenModal = false
   }
 
   override func start(_ shown: AnyView) {

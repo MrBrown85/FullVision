@@ -124,7 +124,6 @@ struct SavedMessage: View {
         UndoMessage(words: told.words, undo: told.change == nil ? nil : { saved.takeBack() }).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: saved.told)
     .spoken(saved.told?.words)
   }
 }
