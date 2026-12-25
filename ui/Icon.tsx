@@ -257,7 +257,12 @@ const DRAWINGS = {
     size: 14,
     on: 16,
     line: 1.5,
-    shape: <path d="M4.5 5.5v-4h7v4M4.5 11.5h-3v-6h13v6h-3 M4.5 9.5h7v5h-7z" />,
+    shape: (
+      <>
+        <path d="M4.5 6V2h7v4M4.5 9.5h7V14h-7z" />
+        <rect x="1.5" y="6" width="13" height="5.5" rx="1" />
+      </>
+    ),
   },
   results: { size: 14, on: 16, line: 1.5, shape: <path d="M3 13.5V11M6.5 13.5V8M10 13.5V5.5M13.5 13.5v-11" /> },
   revise: {
@@ -315,7 +320,7 @@ const DRAWINGS = {
     size: 14,
     on: 16,
     line: 1.5,
-    shape: <path d="M2 4h12M6 4V2h4v2M3.5 4l.7 10h7.6l.7-10 M6.5 7v4.5M9.5 7v4.5" />,
+    shape: <path d="M2 4h12M5.5 4V2.5h5V4M3.5 4l.8 9.5h7.4l.8-9.5" />,
   },
   tray: {
     size: 13,
