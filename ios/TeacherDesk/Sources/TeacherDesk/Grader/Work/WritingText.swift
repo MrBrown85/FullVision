@@ -374,7 +374,7 @@ final class WritingTextView: NSTextView {
 
   private func made() -> NSButton {
     let made = NSButton(title: Rules.GraderLabels.comment, target: self, action: #selector(pinPressed))
-    made.image = NSImage(systemSymbolName: "text.bubble", accessibilityDescription: nil)
+    made.image = NSImage(systemSymbolName: "bubble.left", accessibilityDescription: nil)
     (made.imagePosition, made.bezelStyle) = (.imageLeading, .rounded)
     made.setAccessibilityLabel(Rules.GraderLabels.commentOnWords)
     addSubview(made)

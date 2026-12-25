@@ -108,7 +108,7 @@ struct GraderCard: View {
       }
       if card.isCommentClosed, let comment = card.comments.first {
         Folds(
-          icon: "text.bubble", words: comment.label, name: comment.spoken, isOpen: grader.isCommenting(card),
+          icon: "bubble.left", words: comment.label, name: comment.spoken, isOpen: grader.isCommenting(card),
           isMarked: hasComment
         ) { grader.comment(on: card) }
         .disabled(shown.isLocked)
