@@ -88,9 +88,9 @@ ${pages.length} have an after picture. Click a picture to see it large. Every na
 ${oldest}
 <details><summary>${none.length} have no Mac picture at all</summary>${titles(none)}</details>
 <nav>${names.map(name => `<a href="#${link(name)}">${name}</a>`).join('')}</nav>
-<h2>Before Tonight, on Every Page</h2><ul>${EVERYWHERE.map(each => `<li>${each}</li>`).join('')}</ul>
+<h2>Before Tonight, on Most Pages</h2><ul>${EVERYWHERE.map(each => `<li>${each}</li>`).join('')}</ul>
 <p>Pictures can’t show what moves, what happens under the pointer, or how it feels. On the Mac’s pictures the list of
-students on the left is blank: the picture can’t catch it, but the app shows it.</p>
+students on the left is blank, with a black edge: the picture can’t catch it, but the app shows it.</p>
 ${body.join('\n')}
 <p><a href="builders.html">For the builders: every board and every measurement</a></p>`,
     ),
