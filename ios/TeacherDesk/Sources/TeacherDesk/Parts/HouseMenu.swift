@@ -117,6 +117,8 @@ private struct MenuFace<Face: View, Source: View>: View {
     .accessibilityHidden(true)
     .background { source }
     .overlay { MenuPress(opener: opener, red: red, isEnabled: isEnabled) }
+    // The press is the menu's alone: a heading it is on, which folds at a click, hears it too without this.
+    .onTapGesture {}
     .contentShape(.focusEffect, .rect(cornerRadius: kind == .outline || isPicker ? Look.radiusSm : 6))
     .focusable(isEnabled, interactions: .activate)
     .onKeyPress(keys: [.space, .return, .downArrow, .upArrow]) { _ in
