@@ -118,7 +118,7 @@ struct WorkBar: View {
 
   /// Comment, for writing, and Mark Up, for pages.
   @ViewBuilder private func markers(hasWords: Bool) -> some View {
-    if side.takesPins { marker(Labels.comment, "text.bubble", look.isPicking, hasWords, comment) }
+    if side.takesPins { marker(Labels.comment, "bubble.left", look.isPicking, hasWords, comment) }
     if side.markUp != nil { marker(Labels.markUp, "pencil.tip", look.isDown, hasWords, look.toggleTools) }
   }
 

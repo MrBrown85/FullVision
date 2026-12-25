@@ -244,7 +244,7 @@ private struct GraderTop: View {
       Text(Image(systemName: "ellipsis"))
     }
     .redLines(Labels.unsubmit)
-    .menuKind(.more)
+    .menuKind(.outline)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)

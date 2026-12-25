@@ -48,7 +48,7 @@ struct Transport: View {
 
   @ViewBuilder private var comment: some View {
     if !shown.isFirst {
-      Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
+      Button("\(Labels.comment) at \(clock)", systemImage: "bubble.left") { listening.ask(hasRows: !rows.isEmpty) }
         .buttonStyle(.tinted)
         .disabled(shown.isFull)
         .fixedSize()

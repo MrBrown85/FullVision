@@ -130,7 +130,7 @@ private struct TranscriptWords: View {
         if let now, now != lit { lit = now }
       }
       if listening.shown?.isFirst == false {
-        Button(Labels.commentOnWords, systemImage: "text.bubble") {
+        Button(Labels.commentOnWords, systemImage: "bubble.left") {
           guard let picked, shown.starts.indices.contains(Int(picked)) else { return }
           let at = shown.starts[Int(picked)]
           listening.go(to: at, plays: false)

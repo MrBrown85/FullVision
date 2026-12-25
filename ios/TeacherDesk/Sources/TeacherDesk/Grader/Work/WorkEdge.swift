@@ -74,20 +74,22 @@ struct EdgeHandle: View {
   @State private var isBegun = false
   @State private var isUnder = false
 
-  static let width: CGFloat = 12
+  static let width: CGFloat = 20
 
   var body: some View {
-    Capsule()
-      .fill(isUnder || from != nil ? Look.active : Look.border2)
-      .frame(width: 5, height: 44)
-      .frame(width: Self.width)
-      .frame(maxHeight: .infinity)
-      .contentShape(.rect)
+    Image(systemName: "chevron.right")
+      .font(.system(size: 9, weight: .bold))
+      .foregroundStyle(isUnder || from != nil ? Look.text : Look.text2)
+      .scaleEffect(x: edge.laid?.isSmall == true ? -1 : 1)
+      .frame(width: Self.width, height: 48)
+      .onSurface(10, Look.shadowSm)
       .overlay {
-        if focus.wrappedValue == .edge {
-          Capsule().strokeBorder(Look.active, lineWidth: 2).frame(width: 11, height: 50)
-        }
+        RoundedRectangle(cornerRadius: 10)
+          .strokeBorder(
+            focus.wrappedValue == .edge ? Look.active : Look.dividerStrong,
+            lineWidth: focus.wrappedValue == .edge ? 2 : 1)
       }
+      .contentShape(.rect)
       .onHover { isUnder = $0 }
       .pointerStyle(.columnResize)
       .gesture(
