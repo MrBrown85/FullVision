@@ -47,12 +47,23 @@ struct LeftFormTests {
     page.desk.makeAssessment()
     try await until { page.desk.making != nil }
     let form = try #require(page.desk.making)
-    try await page.type("Water cycle", into: Rules.NewAssessmentLabels.title)
-    let box = try #require(page.field(Rules.NewAssessmentLabels.title))
-    let undos = try #require(box.currentEditor()?.undoManager)
+    var title: NSTextField?
+    try await until {
+      title = page.spoken.front.contentView?.all(NSTextField.self).first {
+        ($0.placeholderAttributedString?.string ?? $0.placeholderString) == Rules.NewAssessmentLabels.titleExample
+      }
+      return title != nil
+    }
+    let box = try #require(title)
+    let window = page.spoken.front
+    try await TypingTurn.take(window)
+    window.makeFirstResponder(box)
+    let editor = try #require(box.currentEditor() as? NSTextView)
+    let undos = try #require(editor.undoManager)
+    editor.insertText("Water cycle", replacementRange: editor.selectedRange())
     try await until { form.shown.title == "Water cycle" }
     undos.undo()
-    try #require(box.stringValue.isEmpty)
+    #expect(box.stringValue.isEmpty)
     try await until { form.shown.title.isEmpty }
     undos.redo()
     #expect(box.stringValue == "Water cycle")
