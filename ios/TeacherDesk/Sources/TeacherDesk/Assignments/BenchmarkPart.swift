@@ -8,6 +8,7 @@ struct BenchmarkPart: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
 
   private static let heads = [
     "Words Correct", "Errors", "Accuracy", "ORF Level", "Correct", "Incorrect", "Adjusted", "Maze Level",
@@ -85,7 +86,7 @@ struct BenchmarkPart: View {
       .labelsHidden()
       .textFieldStyle(.roundedBorder)
       .frame(width: 56)
-      .focused(at, equals: .box(box))
+      .modifier(TakesKeyboard(place: .box(box), at: at, keys: keys))
       .disabled(row.isLocked)
       .onSubmit { model.boxes.leave(box) }
       .onExitCommand { model.boxes.putBack(box) }

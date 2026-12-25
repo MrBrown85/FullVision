@@ -11,6 +11,7 @@ struct BlockPart: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
 
   private var cell: Door.Cell { model.cell(id, block.studentId) }
 
@@ -23,7 +24,9 @@ struct BlockPart: View {
       }
       ForEach(block.rows, id: \.rowId, content: row)
       HStack(alignment: .top, spacing: Look.space2) {
-        OverallComment(block: block, cell: cell, model: model, at: at) { open.goOn(from: block, in: id, model, at) }
+        OverallComment(block: block, cell: cell, model: model, at: at, keys: keys) {
+          open.goOn(from: block, in: id, model, at, keys)
+        }
         if block.returns != .off { returning }
       }
     }
@@ -92,6 +95,6 @@ struct BlockPart: View {
   }
 
   private func linePart(_ row: Rules.CardRow, _ line: Rules.CardLine) -> some View {
-    LinePart(row: row, line: line, open: open, id: id, model: model, at: at)
+    LinePart(row: row, line: line, open: open, id: id, model: model, at: at, keys: keys)
   }
 }
