@@ -67,7 +67,7 @@ struct BuilderView: View {
       if let keys { NSEvent.removeMonitor(keys) }
       keys = nil
     }
-    .sheet(isPresented: $isPreviewing) { BuilderPreview(model: model) }
+    .sheet(isPresented: $isPreviewing) { TryReflection(model: model) }
   }
 
   @ViewBuilder private func problem(_ words: String?) -> some View {
@@ -167,32 +167,5 @@ extension BuilderModel {
     guard let from = draft.cards.firstIndex(where: { $0.key == keys.first }) else { return false }
     Task { await press(.drop, from, to: at) }
     return true
-  }
-}
-
-/// The draft as students would see it. Nothing is sent.
-private struct BuilderPreview: View {
-  let model: BuilderModel
-  @State private var questions: [Door.ReflectQuestion] = []
-  @Environment(\.dismiss) private var dismiss
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Look.space4) {
-      HStack {
-        Text(model.draft.title.isEmpty ? Labels.previewAs : model.draft.title)
-          .font(.system(size: Look.textXl, weight: .bold))
-        Spacer(minLength: 0)
-        Button(Rules.ClassSettingsPageLabels.close) { dismiss() }.keyboardShortcut(.cancelAction)
-      }
-      ScrollView {
-        VStack(alignment: .leading, spacing: Look.space4) {
-          if !model.draft.about.isEmpty { Text(model.draft.about) }
-          QuestionList(questions: questions.map(QuestionLook.init))
-        }
-      }
-    }
-    .padding(Look.space5)
-    .frame(width: 520, height: 640)
-    .task { questions = (try? await model.desk.door.rules.previewedQuestions(model.draft)) ?? [] }
   }
 }

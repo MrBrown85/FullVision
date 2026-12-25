@@ -3,6 +3,7 @@ export { blockChoices, blockChosen, longestBlock, otherBlock } from '../model/bl
 export { readClassList } from '../model/classList.ts';
 export { askGradeLevel } from '../model/details.ts';
 export { askSetup, methodRule } from '../model/grading.ts';
+export { previewMissing, previewMoved, previewPressed, previewPut } from './preview.ts';
 export {
   moveLoose,
   putGripBack,
