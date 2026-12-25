@@ -13,39 +13,96 @@ struct LedgerPart: View {
   let at: FocusState<CardFocus?>.Binding
   /// "Set Unmarked to Missing", and to Complete or full marks.
   @State private var sets: [String] = []
+  @Environment(\.cardRoom) private var room
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
-      if !open.tally.isEmpty { tally }
-      LazyVStack(alignment: .leading, spacing: Look.space1) {
+    VStack(alignment: .leading, spacing: 0) {
+      if !open.tally.isEmpty {
+        tally
+        line
+      }
+      if !isPoints, !room.isNarrowLedger {
+        headings
+        line
+      }
+      LazyVStack(alignment: .leading, spacing: 0) {
         ForEach(open.blocks, id: \.studentId) { block in
-          LedgerRow(block: block, open: open, id: id, isPoints: isPoints, model: model, at: at)
-          BlockPeople(block: block, id: id, model: model).padding(.leading, Look.space6)
+          VStack(alignment: .leading, spacing: 0) {
+            LedgerRow(block: block, open: open, id: id, isPoints: isPoints, model: model, at: at)
+            if !block.members.isEmpty || !block.separateFrom.isEmpty {
+              VStack(alignment: .leading, spacing: Look.space2) {
+                BlockMembers(block: block, id: id, model: model)
+                BlockApart(block: block, id: id, model: model)
+              }
+              .padding(EdgeInsets(top: 0, leading: Look.space4, bottom: Look.space3, trailing: Look.space4))
+            }
+            line
+          }
         }
       }
-      if !open.figures.isEmpty { HStack(spacing: Look.space4) { figures(open.figures) } }
+      if !open.figures.isEmpty {
+        Wrapping(across: Look.space4, down: Look.space2, fillsLast: false) {
+          results
+          ForEach(open.figures, id: \.name) { Text("\($0.name) \(Text($0.value).bold())") }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Look.space4)
+        .padding(.vertical, Look.space3)
+        .background(Look.overlayHover)
+      }
     }
     .font(.system(size: Look.textSm))
     .task { sets = (try? await model.rules.cardUnmarkedNames(model.classId, assessmentId: id)) ?? [] }
   }
 
+  private var line: some View { Look.dividerSubtle.frame(height: 1) }
+
+  private var results: some View {
+    Button(Labels.classResults) { model.results(of: id) }.buttonStyle(.plain).fontWeight(.semibold)
+      .foregroundStyle(Look.link)
+  }
+
+  /// Each over its column, which is as wide as what is in it.
+  private var headings: some View {
+    HStack(spacing: Look.space3) {
+      Text(Labels.student).frame(width: LedgerRow.name, alignment: .leading)
+      CompleteSwitch(block: nil) { _ in }.hidden().overlay(alignment: .leading) { Text(Labels.mark) }
+      LedgerRow.noStatus(model).overlay(alignment: .leading) { Text(Labels.status) }
+      Text(Labels.overallComment).frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .frame(height: 16)
+    .font(.system(size: Look.textXs, weight: .bold))
+    .foregroundStyle(Look.text2)
+    .padding(.horizontal, Look.space4)
+    .padding(.vertical, Look.space2)
+    .accessibilityHidden(true)
+  }
+
   private var tally: some View {
-    Wrapping(across: Look.space4, down: Look.space2) {
-      figures(open.tally)
-      Button(Labels.classResults) { model.results(of: id) }.buttonStyle(.plain).foregroundStyle(Look.link)
+    HStack(spacing: Look.space4) {
+      Wrapping(across: Look.space4, down: Look.space2) {
+        ForEach(open.tally, id: \.name) { each in
+          // The Average is said before its figure, as the figures under the rows are.
+          if each.name == Labels.average {
+            Text("\(each.name) \(Text(each.value).bold())")
+          } else {
+            Text("\(Text(each.value).bold()) \(each.name)")
+          }
+        }
+        if !isPoints { results }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
       ForEach(Array(sets.enumerated()), id: \.offset) { index, name in
         Button(name) {
           model.act { [classId = model.classId, id] in
             try await $0.cardUnmarkedSet(classId, assessmentId: id, to: index == 0 ? .missing : .full, isSure: $1)
           }
         }
-        .controlSize(.small)
+        .buttonStyle(SmallPill(isOn: index > 0, height: 28, round: 14))
       }
     }
-  }
-
-  private func figures(_ figures: [Rules.WorkFigure]) -> some View {
-    ForEach(figures, id: \.name) { Text("\(Text($0.value).bold()) \($0.name)") }
+    .padding(.horizontal, Look.space4)
+    .padding(.vertical, Look.space3)
   }
 }
 
@@ -57,35 +114,60 @@ private struct LedgerRow: View {
   let isPoints: Bool
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
-  @Environment(\.isNarrowPage) private var isNarrow
+  @Environment(\.cardRoom) private var room
   /// What the score being typed would come to.
   @State private var typed: Door.ScoreBox?
 
+  static let name: CGFloat = 240
   private static let statusKeys: [Character: Door.Status] = ["l": .late, "e": .excused, "n": .missing]
 
   private var cell: Door.Cell { model.cell(id, block.studentId) }
   private var box: CardBox { CardBox(cell: cell, what: .score(called: block.called)) }
   private var focus: CardFocus { isPoints ? .box(box) : .row(block.studentId, nil) }
 
+  /// A group has no status of its own, and keeps the room of one.
+  static func noStatus(_ model: AssignmentsModel) -> some View {
+    StatusSwitch(
+      cell: model.cell(Door.AssessmentId(rawValue: ""), Door.StudentId(rawValue: "")), status: nil, label: "",
+      model: model
+    )
+    .hidden()
+  }
+
   var body: some View {
     // In a narrow window the comment has a line of its own, and so has the name.
+    let isNarrow = room.isNarrowLedger
     let row =
       isNarrow
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space1))
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space2))
       : AnyLayout(HStackLayout(spacing: Look.space3))
     row {
       HStack(spacing: Look.space2) {
-        Text(block.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1).help(block.name)
-        BlockMarks(block: block, id: id, model: model)
+        Text(block.name).font(.system(size: Look.textLg, weight: .bold)).lineLimit(1).help(block.name)
+        BlockMarks(block: block)
+        BlockWork(block: block, id: id, model: model)
       }
-      .frame(width: isNarrow ? nil : 250, alignment: .leading)
+      .frame(width: isNarrow ? nil : Self.name, alignment: .leading)
       HStack(spacing: Look.space3) {
-        if isPoints { score } else { marks }
-        if !block.isGroup { StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model) }
+        if isPoints {
+          score.frame(width: isNarrow ? nil : Self.name)
+        } else {
+          CompleteSwitch(block: block) { model.complete($0, on: cell) }
+        }
+        if !block.isGroup {
+          StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model)
+        } else if !isNarrow {
+          Self.noStatus(model)
+        }
       }
-      OverallComment(block: block, cell: cell, model: model, at: at) { open.goOn(from: block, in: id, model, at) }
+      OverallComment(block: block, cell: cell, model: model, at: at) {
+        now.goOn(from: block, in: id, model, at)
+      }
     }
-    .padding(.vertical, 2)
+    .padding(.horizontal, Look.space4)
+    .padding(.vertical, Look.space2)
+    .frame(minHeight: 48)
+    .contentShape(.focusEffect, .rect(cornerRadius: Look.radiusSm).inset(by: 2))
     .background {
       if !isPoints {
         Color.clear.contentShape(.rect).focusable().focused(at, equals: focus)
@@ -97,13 +179,15 @@ private struct LedgerRow: View {
     .accessibilityLabel(block.name)
   }
 
+  private var now: Rules.OpenCard { model.grading[id] ?? open }
+
   // MARK: Points
 
   /// The percent follows as the score is typed. L, E and N set a status.
   private var score: some View {
     let text = model.boxes.text(in: box, saved: block.score)
     let now = model.boxes.isTyped(box) ? typed : nil
-    return HStack(spacing: Look.space1) {
+    return HStack(spacing: Look.space2) {
       TextField(
         "Score for \(block.name)",
         // Read as it is asked for: with the text as last drawn, Return right behind a figure put the old score back.
@@ -115,9 +199,16 @@ private struct LedgerRow: View {
       )
       .labelsHidden()
       .accessibilityLabel("Score for \(block.name)")
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.plain)
+      .font(.system(size: Look.textSm, weight: .bold))
       .multilineTextAlignment(.trailing)
-      .frame(width: 64)
+      .padding(.horizontal, Look.space3)
+      .frame(width: 60, height: 30)
+      .background(at.wrappedValue == focus ? Look.surface : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+      .overlay {
+        if at.wrappedValue == focus { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.active) }
+      }
+      .opacity(block.isLocked ? 0.45 : 1)
       .focused(at, equals: .box(box))
       .disabled(block.isLocked)
       .onSubmit { step(1) }
@@ -128,11 +219,13 @@ private struct LedgerRow: View {
         model.boxes.putBack(box)
         at.wrappedValue = nil
       }
-      Text("/ \(block.outOf)").foregroundStyle(Look.text2)
+      Text("/ \(block.outOf)").font(.system(size: Look.textBase))
       Text(now?.factored ?? block.factored).foregroundStyle(Look.text2)
-      Text(now?.percent ?? block.percent).fontWeight(.semibold).monospacedDigit().frame(width: 52, alignment: .trailing)
+      Spacer(minLength: 0)
+      Text(now?.percent ?? block.percent).font(.system(size: Look.textBase, weight: .semibold)).monospacedDigit()
+        .fixedSize().frame(minWidth: 44, alignment: .leading)
     }
-    .fixedSize()
+    .lineLimit(1)
     .task(id: text) {
       guard model.boxes.isTyped(box) else { return typed = nil }
       let now = try? await model.rules.cardScoreTyped(cell, text: text)
@@ -164,36 +257,6 @@ private struct LedgerRow: View {
 
   // MARK: Complete/Incomplete
 
-  private var marks: some View {
-    HStack(spacing: 2) {
-      ForEach([true, false], id: \.self) { isComplete in
-        let isOn = block.complete == isComplete
-        Button {
-          if !RepeatPress.isNow { model.complete(isComplete, on: cell) }
-        } label: {
-          Label(
-            isComplete ? Labels.markComplete : Labels.markIncomplete, systemImage: isComplete ? "checkmark" : "xmark"
-          )
-          .font(.system(size: Look.textSm, weight: isOn ? .bold : .medium))
-          .foregroundStyle(isOn ? Look.onMark : Look.text)
-          .padding(.horizontal, Look.space2)
-          .frame(minHeight: 24)
-          .background(isOn ? isComplete ? Look.mark3 : Look.mark1 : .clear, in: .rect(cornerRadius: Look.radiusXs))
-          .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-      }
-    }
-    .padding(2)
-    .background(Look.segTrack, in: .rect(cornerRadius: Look.radiusSm))
-    .disabled(block.isLocked)
-    .opacity(block.isLocked ? 0.5 : 1)
-    .fixedSize()
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Labels.mark)
-  }
-
   /// C and I mark a row and go down, and L is Late.
   private func keyed(_ press: KeyPress) -> KeyPress.Result {
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
@@ -213,12 +276,60 @@ private struct LedgerRow: View {
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
     model.boxes.leave(box)
-    let rows = open.blocks.filter { !$0.isLocked || $0.studentId == block.studentId }
+    let rows = self.now.blocks.filter { !$0.isLocked || $0.studentId == block.studentId }
     guard let now = rows.firstIndex(where: { $0.studentId == block.studentId }) else { return .handled }
     guard rows.indices.contains(now + by) else { return .handled }
     let next = rows[now + by]
     let place = CardBox(cell: model.cell(id, next.studentId), what: .score(called: next.called))
     at.wrappedValue = isPoints ? .box(place) : .row(next.studentId, nil)
     return .handled
+  }
+}
+
+/// Complete and Incomplete, one at a time.
+private struct CompleteSwitch: View {
+  /// None for a heading's room.
+  let block: Rules.WorkBlock?
+  let pick: (Bool) -> Void
+
+  var body: some View {
+    HStack(spacing: Look.space2) {
+      ForEach([true, false], id: \.self) { isComplete in
+        let isOn = block?.complete == isComplete
+        Button {
+          if !RepeatPress.isNow { pick(isComplete) }
+        } label: {
+          HStack(spacing: 6) {
+            Text(isComplete ? "✓" : "×").accessibilityHidden(true)
+            Text(isComplete ? Labels.markComplete : Labels.markIncomplete)
+          }
+        }
+        .buttonStyle(MarkPress(isOn: isOn, fill: isComplete ? Look.score3 : Look.score1))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+      }
+    }
+    .disabled(block?.isLocked == true)
+    .fixedSize()
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Labels.mark)
+  }
+}
+
+private struct MarkPress: ButtonStyle {
+  let isOn: Bool
+  let fill: Color
+  @State private var isOver = false
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: Look.textSm, weight: isOn ? .bold : .medium))
+      .foregroundStyle(isOn ? Look.onMark : Look.text)
+      .padding(.horizontal, Look.space3)
+      .frame(height: 30)
+      .background(isOn ? fill : isOver ? Look.controlFillHover : Look.controlFill, in: .capsule)
+      .opacity(isEnabled ? configuration.isPressed ? 0.7 : 1 : 0.35)
+      .contentShape(.capsule)
+      .onHover { isOver = $0 }
   }
 }

@@ -126,11 +126,16 @@ struct Frame: View {
       // Last: anything put on after it takes the list's width away, on every page.
       .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {
-      PageShown()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Look.bgSecondary)
-        .disabled(desk.isWaiting)
-        .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
+      ZStack {
+        // It waits under the form, as it was left.
+        PageShown().opacity(desk.making == nil ? 1 : 0).disabled(desk.making != nil)
+          .accessibilityHidden(desk.making != nil)
+        if let form = desk.making { NewAssessmentPage(model: form).id(form.id) }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .background(Look.bgSecondary)
+      .disabled(desk.isWaiting)
+      .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
     .overlay(alignment: .bottom) { MakingLine() }
@@ -141,7 +146,6 @@ struct Frame: View {
       ReportSheet()
     }
     .modifier(NotesOverWindow())
-    .sheet(item: Bindable(desk).making) { NewAssessmentSheet(model: $0).interactiveDismissDisabled() }
     .talks(desk.saved.talking)
     .overlay(alignment: .bottom) { SavedMessage() }
     .onGeometryChange(for: Bool.self) {
@@ -156,11 +160,14 @@ struct Frame: View {
       Text("All classes are deleted and the sample Science 8 class is restored. This cannot be undone.")
     }
     .onChange(of: columns) { _, now in
-      if !desk.isListAway { Task { await desk.keepList(open: now != .detailOnly) } }
+      if !hasNoList { Task { await desk.keepList(open: now != .detailOnly) } }
     }
     // Away while a page has the whole window, and then as the teacher had it.
-    .onChange(of: desk.isListAway) { _, isAway in columns = isAway || !desk.isListOpen ? .detailOnly : .all }
+    .onChange(of: hasNoList) { _, isAway in columns = isAway || !desk.isListOpen ? .detailOnly : .all }
   }
+
+  /// A page, or the assessment form, has the whole window.
+  private var hasNoList: Bool { desk.isListAway || desk.making != nil }
 }
 
 private struct PageShown: View {

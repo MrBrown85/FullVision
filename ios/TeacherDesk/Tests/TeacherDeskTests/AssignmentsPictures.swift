@@ -68,11 +68,9 @@ extension GradebookPictures {
     let model = AssignmentsModel(desk, classId)
     try await model.read()
     let card = try #require(model.cards.first { $0.title.contains("Light Refraction") })
-    let new = try #require(await NewAssessmentModel.open(classId, NewAssessmentModel.Asked(), desk))
-    try await takeOne(NewAssessmentSheet(model: new), desk, look, "form-new", NSSize(width: 860, height: 1500))
     let edit = try #require(await NewAssessmentModel.open(classId, NewAssessmentModel.Asked(edit: card.id), desk))
     edit.did(.takes, true)
-    try await takeOne(NewAssessmentSheet(model: edit), desk, look, "form-edit", NSSize(width: 860, height: 1500))
+    try await takeOne(NewAssessmentPage(model: edit), desk, look, "form-edit", NSSize(width: 1440, height: 2050))
     try await takeOne(RubricBank(model: model), desk, look, "bank", NSSize(width: 1120, height: 700))
     let asked = Rules.BankAsked(isAll: false, search: "", open: [classId])
     let bank = try await desk.door.rules.readBankShown(classId, asked: asked, hasLoaded: false).bank
@@ -80,6 +78,40 @@ extension GradebookPictures {
     try await takeOne(RubricWindowSheet { false }, desk, look, "editor", NSSize(width: 1100, height: 700))
     let print = PrintRubricsBox(work: PrintWork(classId: classId, assessmentId: card.id)) { _ in }
     try await takeOne(print, desk, look, "print-rubrics", NSSize(width: 860, height: 640))
+  }
+
+  /// The assessment form at the size of the web's picture: as it opens, filled in for groups who send work, scored on
+  /// points, and its window of competencies.
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesTheAssessmentForm(_ look: NSAppearance.Name) async throws {
+    let desk = try await PageInWindow.demoDesk(try OneMac())
+    let classId = try #require(desk.classId)
+    let size = NSSize(width: 1440, height: 2048)
+    let form = try #require(await NewAssessmentModel.open(classId, NewAssessmentModel.Asked(), desk))
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-new", size)
+    let choosing = try await desk.door.rules.readFormChoosing("", ticked: [])
+    let two = try #require(choosing).folders.flatMap(\.ones).prefix(2).map(\.id.rawValue)
+    form.did(.title, "Density Lab")
+    form.did(.competencies, two.joined(separator: ","))
+    form.did(.due, "2027-02-05")
+    form.did(.takes, true)
+    form.did(.way, "group")
+    form.change {
+      try await $0.teamDid(.deal, student: "", to: nil)
+      return try await $0.readFormShown()
+    }
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-filled", NSSize(width: 1440, height: 2900))
+    try await takeOne(
+      FormWindow(window: .competencies, model: form), desk, look, "form-competencies", NSSize(width: 720, height: 640))
+    form.score(by: "points")
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-points", size)
+    form.score(by: "rubric")
+    try await takeOne(
+      RubricPick(model: form, from: nil), desk, look, "form-choose-rubric", NSSize(width: 960, height: 640))
+    let saved = try await desk.door.rules.readFormRubrics("", picked: nil)
+    let rubric = try #require(saved.chosen)
+    form.use(rubric)
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-rubric", NSSize(width: 1440, height: 2900))
   }
 
   /// How long a card scored on a rubric takes to open for a whole class. It checks no speed.
