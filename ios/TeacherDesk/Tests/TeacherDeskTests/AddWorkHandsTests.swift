@@ -148,13 +148,21 @@ struct AddWorkHandsTests {
     try await until { at.page.isIn(name(1)) }
     #expect(piece(2)?.studentId == nil && piece(0)?.studentId == at.one.studentId)
     // ↓ goes to the piece's first page, → to its turn, and ↑ from the first back to the name.
-    try at.page.key("\u{F701}", 125)
+    // Each key is pressed once the last has moved the keyboard, as a hand does.
+    func press(_ letters: String, _ code: UInt16) async throws {
+      try at.page.key(letters, code)
+      try await Task.sleep(for: .milliseconds(250))
+    }
+    let sheets = { at.model.shown?.scan?.split?.looks.map(\.thumb) }
+    let unturned = sheets()
+    try await press("\u{F701}", 125)
     try await until { !at.page.isIn(name(1)) }
-    try at.page.key("\u{F703}", 124)
-    try at.page.key(" ", 49)
-    try await until { at.model.shown?.scan?.split?.turning.isEmpty == false }
-    try at.page.key("\u{F700}", 126)
-    try at.page.key("\u{F700}", 126)
+    try await press("\u{F703}", 124)
+    try await press(" ", 49)
+    try await until { sheets() != unturned }
+    #expect(at.model.viewed == nil)
+    try await press("\u{F700}", 126)
+    try await press("\u{F700}", 126)
     try await until { at.page.isIn(name(1)) }
     // With no list open, Escape leaves the scan, which asks: names have been given.
     try at.page.key("\u{1B}", 53)
