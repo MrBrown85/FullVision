@@ -29,6 +29,23 @@ private struct CardsLayout: Layout {
   private static let gap = Look.space3
   let columns: Int
 
+  /// Where the cards go at the width last asked about, so placing them does not measure every card again. SwiftUI makes it
+  /// again when a card changes.
+  struct Cache {
+    var width: CGFloat?
+    var columns = 0
+    var boxes: [CGRect] = []
+  }
+
+  func makeCache(subviews: Subviews) -> Cache { Cache() }
+
+  private func boxes(_ cards: Subviews, across width: CGFloat, _ cache: inout Cache) -> [CGRect] {
+    if cache.width != width || cache.columns != columns {
+      cache = Cache(width: width, columns: columns, boxes: boxes(cards, across: width))
+    }
+    return cache.boxes
+  }
+
   private func boxes(_ cards: Subviews, across width: CGFloat) -> [CGRect] {
     let each = max(0, (width - Self.gap * CGFloat(columns - 1)) / CGFloat(columns))
     var top: CGFloat = 0
@@ -40,13 +57,13 @@ private struct CardsLayout: Layout {
     }
   }
 
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
     let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 800, height: 0)).width
-    return CGSize(width: width, height: boxes(subviews, across: width).last?.maxY ?? 0)
+    return CGSize(width: width, height: boxes(subviews, across: width, &cache).last?.maxY ?? 0)
   }
 
-  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-    for (card, box) in zip(subviews, boxes(subviews, across: bounds.width)) {
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+    for (card, box) in zip(subviews, boxes(subviews, across: bounds.width, &cache)) {
       card.place(
         at: CGPoint(x: bounds.minX + box.minX, y: bounds.minY + box.minY), proposal: ProposedViewSize(box.size))
     }
