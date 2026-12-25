@@ -67,7 +67,6 @@ struct NewNoteBox: View {
           .textFieldStyle(.plain)
           .lineLimit(3...8)
           .focused($isIn)
-          .startsALine()
           .onSubmit(save)
           .onExitCommand(perform: drop)
           .onChange(of: text) { was, now in text = now.fitted(in: Self.longest, over: was) }

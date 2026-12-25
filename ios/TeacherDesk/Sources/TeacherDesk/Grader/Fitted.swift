@@ -1,5 +1,4 @@
 import AppKit
-import SwiftUI
 
 extension String {
   /// These words, as a box that holds so many letters takes them: what is typed or pasted past that doesn't go in, and
@@ -31,19 +30,6 @@ extension NSTextView {
     let tail = (0..<shared - head).first { now[now.count - 1 - $0] != then[then.count - 1 - $0] } ?? shared - head
     let back = String(decoding: then[head..<(then.count - tail)], as: UTF16.self)
     insertText(back, replacementRange: NSRange(location: head, length: now.count - tail - head))
-  }
-}
-
-extension View {
-  /// In a box Return keeps, Shift and Return start a line.
-  func startsALine() -> some View {
-    onKeyPress(keys: [.return], phases: .down) { press in
-      guard press.modifiers.contains(.shift), let box = NSApp.currentEvent?.window?.firstResponder as? NSTextView else {
-        return .ignored
-      }
-      box.insertNewlineIgnoringFieldEditor(nil)
-      return .handled
-    }
   }
 }
 
