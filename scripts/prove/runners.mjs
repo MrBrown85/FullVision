@@ -143,24 +143,35 @@ function playwrightTests(suite, groups = []) {
 }
 const testsIn = report => (report?.suites ?? []).flatMap(file => playwrightTests(file));
 
-/** Two ports free side by side: today's app and the new one (e2e/new-app.js). */
-async function freePort() {
+/** The save tests' own config, and how far above their site's port their database's is (e2e-saves/local-database.js). */
+const SAVES = 'playwright.saves.config.js';
+const DATABASE_ABOVE = 45_000;
+
+/** Two ports free, the second `apart` above the first: today's app and the new one (e2e/new-app.js), or a save test's site
+    and its database. */
+async function freePort(apart) {
   const isFree = port =>
     new Promise(resolve => {
       const server = net.createServer().once('error', () => resolve(false));
       server.listen(port, () => server.close(() => resolve(true)));
     });
+  // The highest port there is: 65,535.
+  const [from, to] = [10_000, Math.min(40_000, 65_535 - apart)];
   for (;;) {
-    const port = 20_000 + Math.floor(Math.random() * 20_000);
-    if ((await isFree(port)) && (await isFree(port + 1000))) return String(port);
+    const port = from + Math.floor(Math.random() * (to - from));
+    if ((await isFree(port)) && (await isFree(port + apart))) return String(port);
   }
 }
 
-async function playwright({ test, name, config }, limit) {
+async function playwright({ test, name, config: given }, limit) {
+  const config = given ?? (test.startsWith('e2e-saves/') ? SAVES : undefined);
   const args = ['playwright', 'test', '--reporter=json', '--workers=1', '--retries=0', '--output={folder}/results'];
   if (config) args.push('--config=' + config);
   // With no PORT, a run may use a server that is already up, and that one was built without the fault.
-  const options = { limit, env: { PORT: process.env.PORT || (await freePort()) } };
+  const options = {
+    limit,
+    env: { PORT: process.env.PORT || (await freePort(config === SAVES ? DATABASE_ABOVE : 1000)) },
+  };
   const go = more => runForReport([...args, ...more], 'PLAYWRIGHT_JSON_OUTPUT_FILE', options);
   let where = [test];
   if (name) {
