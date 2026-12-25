@@ -189,6 +189,58 @@ extension AssignmentsKeysTests {
     #expect(try await at.mark(0).comment == block.comment)
   }
 
+  @Test("Scores typed down a whole class with no wait each go to their own student")
+  func scoresTypedFastAreEachTheirOwn() async throws {
+    let at = try await opened(.points)
+    defer { at.page.close() }
+    let first = "Score for \(at.blocks[0].name)"
+    try await until { at.page.box(first) != nil }
+    var given: [Double] = []
+    for place in at.blocks.indices {
+      // The first is unlike the others, so one written over it shows.
+      let score: Double = place == 0 ? 3 : try await at.mark(place).points == 7 ? 8 : 7
+      given.append(score)
+    }
+    at.page.type("\(Int(given[0]))", in: first)
+    try at.page.key("\r", 36)
+    for score in given.dropFirst() {
+      try at.page.key("\(Int(score))", score == 7 ? 26 : 28)
+      try at.page.key("\r", 36)
+    }
+    var got: [Double?] = []
+    try await until(tries: 100) {
+      got = []
+      for place in at.blocks.indices { got.append(try await at.mark(place).points) }
+      return got == given
+    }
+    #expect(got == given)
+  }
+
+  @Test("G16: C, I and L pressed down a whole class with no wait each go to their own student")
+  func completeIsMarkedFastDownTheClass() async throws {
+    let at = try await opened(.complete)
+    defer { at.page.close() }
+    try await until(tries: 5000) {
+      at.page.focus(at.blocks[0].name)
+      return at.model.keyboard?.at == .row(at.blocks[0].studentId, nil)
+    }
+    var given: [Bool] = []
+    for place in at.blocks.indices { given.append(try await at.mark(place).complete != true) }
+    let last = at.blocks.count - 1
+    for place in at.blocks.indices {
+      if place == last { try at.page.key("l", 37) }
+      try at.page.key(given[place] ? "c" : "i", given[place] ? 8 : 34)
+    }
+    var got: [Bool?] = []
+    try await until(tries: 100) {
+      got = []
+      for place in at.blocks.indices { got.append(try await at.mark(place).complete) }
+      return got == given
+    }
+    #expect(got == given)
+    #expect(try await at.mark(last).status == .late)
+  }
+
   @Test("A whole class is marked by key, far below the window, and every row has its own level")
   func aWholeClassIsMarkedByKey() async throws {
     let at = try await opened(.levels, isWholeClass: true)

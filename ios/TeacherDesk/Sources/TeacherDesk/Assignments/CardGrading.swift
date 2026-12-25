@@ -45,7 +45,11 @@ struct CardGrading: View {
       if let now { keys.came(to: now, model) }
     }
     .onChange(of: model.grading[card.id]?.blocks.first?.studentId) { carry() }
-    .onDisappear { if case .box(let left) = at { model.boxes.leave(left) } }
+    .background(WindowFound { keys.window = $0 })
+    .onDisappear {
+      keys.stay()
+      if case .box(let left) = at { model.boxes.leave(left) }
+    }
   }
 
   /// Another student by ← or →: the keyboard goes to the same row of theirs.

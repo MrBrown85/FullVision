@@ -226,7 +226,17 @@ struct LinePart: View {
   // MARK: Its keys
 
   private func keyed(_ press: KeyPress) -> KeyPress.Result {
-    if let next = keys.next, next != focus, let row = row(at: next) { return row.keyed(press) }
+    guard let place = keys.bound(from: focus) else { return marked(press) }
+    for row in open.blocks.flatMap(\.rows) {
+      for line in [row.line].compactMap({ $0 }) + row.own where .row(line.studentId, row.rowId) == place {
+        return LinePart(row: row, line: line, open: open, id: id, model: model, at: at, keys: keys)
+          .marked(press)
+      }
+    }
+    return .handled
+  }
+
+  private func marked(_ press: KeyPress) -> KeyPress.Result {
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     let key = press.characters.lowercased()
     switch press.key {
@@ -252,16 +262,6 @@ struct LinePart: View {
       return key == "0" || key == "\u{7F}" ? clear() : .ignored
     }
     return .handled
-  }
-
-  /// The row the keyboard is on its way to.
-  private func row(at place: CardFocus) -> LinePart? {
-    for row in open.blocks.flatMap(\.rows) {
-      for line in [row.line].compactMap({ $0 }) + row.own where .row(line.studentId, row.rowId) == place {
-        return LinePart(row: row, line: line, open: open, id: id, model: model, at: at, keys: keys)
-      }
-    }
-    return nil
   }
 
   private func clear() -> KeyPress.Result {

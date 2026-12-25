@@ -200,9 +200,16 @@ private struct LedgerRow: View {
 
   /// C and I mark a row and go down, and L is Late.
   private func keyed(_ press: KeyPress) -> KeyPress.Result {
-    if case .row(let student, nil) = keys.next, let next = open.blocks.first(where: { $0.studentId == student }) {
-      if student != block.studentId { return with(next).keyed(press) }
+    if case .row(let student, nil) = keys.bound(from: focus),
+      let next = open.blocks.first(where: { $0.studentId == student })
+    {
+      return LedgerRow(block: next, open: open, id: id, isPoints: isPoints, model: model, at: at, keys: keys)
+        .marked(press)
     }
+    return marked(press)
+  }
+
+  private func marked(_ press: KeyPress) -> KeyPress.Result {
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     switch (press.key, press.characters.lowercased()) {
     case (.downArrow, _): return step(1)
@@ -214,10 +221,6 @@ private struct LedgerRow: View {
     default: return .ignored
     }
     return .handled
-  }
-
-  private func with(_ block: Rules.WorkBlock) -> LedgerRow {
-    LedgerRow(block: block, open: open, id: id, isPoints: isPoints, model: model, at: at, keys: keys)
   }
 
   /// To the next open row, or the one before. A box that is gone to has its score selected.
