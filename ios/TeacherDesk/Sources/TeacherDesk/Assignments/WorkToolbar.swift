@@ -132,7 +132,7 @@ private struct MakeWork: View {
             } label: {
               Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
             }
-            .menuKind(.main).menuIndicator(.hidden).accessibilityLabel(Labels.makeAssessment)
+            .menuKind(.main).menuIndicator(.hidden).accessibilityLabel(Labels.waysToAdd)
           }
           .background(Look.activeFill, in: .rect(cornerRadius: Look.radiusSm))
         } else {

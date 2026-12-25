@@ -52,9 +52,28 @@ extension GradebookPictures {
     defer { page.close() }
     for view in [Door.AssignView.bulk, .calendar, .assess] {
       try await desk.door.setAssignView(view)
-      try await Task.sleep(for: .seconds(4))
+      let start = ContinuousClock.now
+      try await Task.sleep(for: .seconds(1))
+      try await until { page.spoken.window.contentView?.all(NSProgressIndicator.self).isEmpty == true }
+      print("\(view.rawValue)-\(day) shown within \(ContinuousClock.now - start)")
+      try await Task.sleep(for: .seconds(1))
       try take(page.spoken.window, "assignments-\(view.rawValue)-\(day)")
     }
+    // The arrow beside + New Assessment, pressed as the pointer does: it is the last menu in the toolbar.
+    let window = page.spoken.window
+    let menus = try #require(window.contentView).all(NSPopUpButton.self).map { $0.convert($0.bounds, to: nil) }
+    let arrow = try #require(
+      menus.filter { $0.minY > window.frame.height - 110 && $0.minY < 846 }.max { $0.midX < $1.midX })
+    let place = NSPoint(x: arrow.midX, y: arrow.midY)
+    for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      window.sendEvent(try window.mouse(kind, at: place, 1))
+    }
+    try await until { window.childWindows?.contains { $0 is MenuPanel } == true }
+    let panel = try #require(window.childWindows?.first { $0 is MenuPanel } as? MenuPanel)
+    print("+ New Assessment's arrow opens: \(panel.board.lines.map(\.title))")
+    try await Task.sleep(for: .milliseconds(500))
+    try take(window, "assignments-ways-\(day)")
+    panel.close()
     let first = try #require(try await page.workList().folders.flatMap(\.cards).first { !$0.isDraft })
     let student = try #require(try await page.block(of: first).first)
     desk.openWork(WorkLink(classId: try #require(desk.classId), open: first.id, student: student.studentId))
