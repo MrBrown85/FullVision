@@ -42,6 +42,13 @@ struct Unbordered: NSViewRepresentable {
       DispatchQueue.main.async { [weak self] in self?.find() }
     }
 
+    /// SwiftUI has given the field its own figures again, and with them another size.
+    override func setFrameSize(_ size: NSSize) {
+      let was = frame.size
+      super.setFrameSize(size)
+      if size != was { DispatchQueue.main.async { [weak self] in self?.find() } }
+    }
+
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
     func find() {

@@ -156,7 +156,7 @@ private struct PickerBox<Words: View>: View {
         size: isSmall ? Look.textSm : isLarge ? Look.textMd : Look.textBase, weight: isLarge ? .regular : .semibold)
     )
     .foregroundStyle(Look.text)
-    .padding(.horizontal, 10)
+    .padding(.horizontal, isLarge ? 14 : 10)
     .frame(height: size == .mini ? 24 : isSmall ? 28 : isLarge ? 40 : Look.controlH)
     .background(Look.surface, in: shape)
     .overlay { shape.strokeBorder(isOver && isEnabled ? Look.text3 : Look.border) }

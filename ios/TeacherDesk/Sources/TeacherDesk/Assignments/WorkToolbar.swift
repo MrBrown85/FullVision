@@ -28,13 +28,14 @@ struct WorkToolbar: View {
         }
         if view == .assess, let show = page?.list.show { WorkShowControl(show: show, model: model) }
         HStack(spacing: Look.space2) {
-          FilterChips(chips: chips) { isOnFilter = true }
+          if !chips.isEmpty { FilterChips(chips: chips) { isOnFilter = true } }
           if view == .assess, model.student != nil {
             Button(Labels.showAllStudents) { model.change { try await $0.pickStudent($1, student: nil) } }.fixedSize()
           }
           more
           MakeWork(model: model)
         }
+        .frame(maxWidth: .infinity, alignment: .trailing)
       }
       .frame(minHeight: 26)
     }
@@ -48,7 +49,7 @@ struct WorkToolbar: View {
   private var searchBox: some View {
     TextField(Labels.search, text: $search)
       .textFieldStyle(.search(button: 26))
-      .frame(width: 216)
+      .frame(width: 212)
       .focused($isSearching)
       .onExitCommand { search = "" }
       .accessibilityLabel(Labels.searchLabel)

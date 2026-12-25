@@ -133,7 +133,7 @@ struct LinePart: View {
             model.tick(check.id, $0, on: row.rowId, for: cell)
           }
         )
-        .toggleStyle(.houseTick)
+        .toggleStyle(.houseTick).controlSize(.small)
         .environment(\.tickInk, Look.mark(level.level))
         .disabled(line.isLocked)
       }

@@ -134,7 +134,7 @@ extension GradebookPictures {
     try await takeOne(
       FormWindow(window: .competencies, model: form), desk, look, "form-competencies", NSSize(width: 720, height: 640))
     form.score(by: "points")
-    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-points", size, down: [0, 1])
+    try await takeOne(NewAssessmentPage(model: form), desk, look, "form-points", size, down: [1, 0])
     form.score(by: "rubric")
     try await takeOne(
       RubricPick(model: form, from: nil), desk, look, "form-choose-rubric", NSSize(width: 960, height: 640))

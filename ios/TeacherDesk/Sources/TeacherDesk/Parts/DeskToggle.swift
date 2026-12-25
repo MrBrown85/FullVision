@@ -101,21 +101,24 @@ private struct TickBox: View {
   let isOn: Bool
   let isMixed: Bool
   @Environment(\.tickInk) private var ink
+  @Environment(\.controlSize) private var size
 
   var body: some View {
-    let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
+    // Small is the web's in a rubric's checklist.
+    let side: CGFloat = size == .small ? 13 : 16
+    let shape = RoundedRectangle(cornerRadius: side == 13 ? 3 : Look.radiusXs)
     ZStack {
       if isOn || isMixed {
         shape.fill(ink)
-        Image(systemName: isMixed ? "minus" : "checkmark").font(.system(size: 10, weight: .bold))
+        Image(systemName: isMixed ? "minus" : "checkmark").font(.system(size: side - 5, weight: .bold))
           .foregroundStyle(Look.onFill)
       } else {
-        shape.fill(Look.surface).strokeBorder(Look.text2, lineWidth: 1.5)
+        shape.fill(Look.surface).strokeBorder(Look.text2, lineWidth: side == 13 ? 1 : 1.5)
       }
     }
-    .frame(width: 16, height: 16)
+    .frame(width: side, height: side)
     // Beside the first line of its name, however many there are.
-    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - side / 6 }
   }
 }
 

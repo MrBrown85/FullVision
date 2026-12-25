@@ -99,8 +99,10 @@ struct GradebookPictures {
     NSGraphicsContext.saveGraphicsState()
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: screen)
     let (at, size) = (over.frame.origin, try #require(over.contentView).bounds.size)
-    try picture(of: over).draw(
-      in: NSRect(x: at.x - window.frame.minX, y: at.y - window.frame.minY, width: size.width, height: size.height))
+    let place = NSRect(
+      x: at.x - window.frame.minX, y: at.y - window.frame.minY, width: size.width, height: size.height)
+    try picture(of: over)
+      .draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
     NSGraphicsContext.restoreGraphicsState()
     try write(screen, name)
   }
