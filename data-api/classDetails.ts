@@ -18,7 +18,10 @@ import {
   updateCourse,
   noteClassOpenedSoon,
 } from '../shared/data-courses-terms.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
 import { tellData } from '../shared/data-heard.ts';
+import { _loadCourseFromLS } from '../shared/data-local-copies.ts';
+import { _cache } from '../shared/data-state.ts';
 import { COURSES } from '../shared/data.ts';
 import { hasSavedCopy } from './readAgain.ts';
 import type { NotRead } from './notRead.ts';
@@ -85,7 +88,14 @@ export const readEveryClass = kept((): readonly ClassDetails[] => {
 export async function readClassesIn(first: ClassId): Promise<void> {
   const others = readEveryClass().filter(c => !c.archived);
   for (const id of [first, ...others.map(c => c.id)]) {
-    if (id === getActiveCourse() || isClassRead(id)) continue; // the open one is the page's own load
+    if (id === getActiveCourse()) continue; // the page's own load
+    // Demo Mode's classes are all on this device and count as read, so `loadClass` leaves them there: every read of one
+    // would go through its whole saved copy again.
+    if (inDemoMode() && !fieldsOf(fieldsOf(_cache)['students'])[id]) {
+      _loadCourseFromLS(id);
+      tellData('data');
+    }
+    if (isClassRead(id)) continue;
     await loadClass(id);
     tellData('data');
   }

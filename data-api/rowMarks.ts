@@ -1,6 +1,7 @@
 // Marking a student's whole row Missing or Excused, or clearing it, and taking the last one back.
 import { may } from './access.ts';
 import type { BlankStatus } from './blanks.ts';
+import { readGivenTo } from './blocks.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
@@ -20,7 +21,13 @@ const cellsOf = (
   assessmentIds: readonly AssessmentId[],
   kinds: readonly RowKind[],
 ): readonly AssessmentId[] =>
-  rowCells(classId, studentId, assessmentIds, kinds).map(({ id }: { id: unknown }) => toAssessmentId(id));
+  rowCells(classId, studentId, assessmentIds, kinds)
+    .map(({ id }: { id: unknown }) => toAssessmentId(id))
+    // Work not given to them has no blank to mark. A mark already there can still come off.
+    .filter(
+      (id: AssessmentId) =>
+        readGivenTo(classId, id).includes(studentId) || rowCells(classId, studentId, [id], ['blank']).length === 0,
+    );
 
 /** Of these pieces of work, the ones where the student's cell holds one of these kinds. */
 export const readRowCells = kept(

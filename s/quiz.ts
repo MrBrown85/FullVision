@@ -58,6 +58,7 @@
    An answer still waiting is never lost silently: the Sign Out sheet says so
    and offers Wait (StudentPage.quizWaiting), and closing the tab asks first
    (beforeunload), only while a save is waiting. */
+import { quizAgain } from './quiz-again.ts';
 import { BuildFlags } from '../shared/build-flags.ts';
 import type { QzAnswers, QzBack, QzModel, QzOpen, QzPending, QzQuestion, SaveStatus } from './quiz-model.ts';
 import type { StudentAppSession } from './app.ts';
@@ -623,9 +624,8 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     v.work.forEach(function (p: SvPiece) {
       var it = items[p.id];
       if (it && p.kind === 'back') {
-        // A returned quiz: View Quiz, only once `quiz-result` has said it is back.
-        if (back[p.id]) p.quizReturned = true;
-        else askBack(p, it, student, state);
+        if (!quizAgain(p, it.can_answer, it.has_open_try) && !(p.quizReturned = !!back[p.id]))
+          askBack(p, it, student, state);
         return;
       }
       if (!it || (p.kind !== 'due' && p.kind !== 'missing')) return;
