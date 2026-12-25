@@ -1,5 +1,5 @@
 -- 2026122403_quiet_quiz_check.sql: the app's quiz check stops counting as a server error (2026-12-24).
--- NOT APPLIED to gradebook-prod. It needs Colin's yes to this text.
+-- Applied to gradebook-prod on 2026-12-24 as 20261225000406 quiet_quiz_check, on Colin's yes.
 -- It deletes nothing, writes no row, and changes no grade and nothing a teacher or student sees.
 --
 -- == What broke, and why this file ==

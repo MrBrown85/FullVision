@@ -1,6 +1,6 @@
 # Quiet Quiz Check (2026122403, 2026-12-24)
 
-`../2026122403_quiet_quiz_check.sql`, rehearsed on PostgreSQL 17, sorted as live sorts, rebuilt from the repo (`docs/database-rebuild.md`) with the security tests' two teachers. **Not applied to `gradebook-prod`.** Never tested against it.
+`../2026122403_quiet_quiz_check.sql`, rehearsed on PostgreSQL 17, sorted as live sorts, rebuilt from the repo (`docs/database-rebuild.md`) with the security tests' two teachers. Never tested against `gradebook-prod`.
 
 ```bash
 FV_DB_TEST_APPLY=migrations/2026122403_quiet_quiz_check.sql DATABASE_URL=… npm run test:db
@@ -18,5 +18,7 @@ Results on 2026-12-24:
 - **The app** (`probeQuizzes`, both apps): the new answer reads as yes, as the old refusal did, and nothing is kept of it.
 - **Fingerprints for live:** `quiet-quiz-check-live-fingerprints.sql`, read only. No row back means go.
 - **Concurrency:** it only replaces a function that reads. No race was run.
+
+**Applied to `gradebook-prod` on 2026-12-24** (20261225000406 `quiet_quiz_check`), on Colin's word that day ("Apply it"). Before it, the fingerprint check gave no row. After it, `list_quiz` has the fingerprint above, a teacher may run it and a visitor may not, a visitor may run nothing in `public` or `student_submit`, and `quiz_json(null)` gives the empty answer.
 
 Not proved: that the live log goes quiet.

@@ -351,7 +351,7 @@ public.list_deleted_assessments(p_course_id uuid) 21c28bd5984f3b2e16ae1ca417cfb8
 public.list_deleted_rubrics(p_course_id uuid) 5070f4c1e279a3e02c740c46a3e8a1b8 928
 public.list_no_school_days(p_course_id uuid) 4f29b8d2cf7b1bcba3f714f1c53bc239 830
 public.list_questionnaire_templates() b6d8ed2e20be3fdedeecd751be620771 305
-public.list_quiz(p_assessment_id uuid) ea28e7fdf53f360eb2e7ca23ded1156d 603
+public.list_quiz(p_assessment_id uuid) df99f891948337bd5eebaf7b4b369e42 731
 public.list_quiz_pictures(p_assessment_id uuid) 36893ed9bbda6558d029d2cd3125265a 791
 public.list_quiz_tries(p_assessment_id uuid) edc61804daa56fac476a9af281533687 4169
 public.list_quiz_written(p_assessment_id uuid) a2ef12edd415cefbeb5d0dabc7fc1f93 584

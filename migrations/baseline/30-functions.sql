@@ -12101,6 +12101,7 @@ CREATE OR REPLACE FUNCTION public.list_quiz(p_assessment_id uuid)
 AS $function$
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if p_assessment_id = '00000000-0000-4000-8000-000000000000' then return fv_private.quiz_json(null); end if;   -- 2026122403
     if not fv_owns_assessment(p_assessment_id)
        or exists (select 1 from assessment hx where hx.id = p_assessment_id and hx.deleted_at is not null) then   -- 2026121714
         raise exception 'not found' using errcode = 'P0002'; end if;
