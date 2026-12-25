@@ -86,7 +86,7 @@ struct ClassPageTests {
     let pdf = try #require(PDFDocument(data: PagesPaper.pdf(CardFace.pages(printed))))
     #expect(pdf.pageCount == 1)
     let page = try #require(pdf.page(at: 0))
-    #expect(try read(page) == [face.address])
+    #expect(codes(on: try picture(page)) == [face.address])
   }
 
   @Test("A sheet has 80 stickers, each with the student's code")
@@ -96,14 +96,26 @@ struct ClassPageTests {
     let one = try #require(given.pages.first)
     #expect(given.refused.isEmpty && given.pages.count == model.now?.students.count)
     let pdf = try #require(PDFDocument(data: PagesPaper.pdf([StickerSheet(page: one, isPlain: false)])))
-    let codes = try read(try #require(pdf.page(at: 0)))
-    #expect(!codes.isEmpty && Set(codes) == [one.text])
+    let sheet = try picture(try #require(pdf.page(at: 0)))
+    let dots = CGFloat(sheet.width) / 612
+    // One sticker at a time, where StickerSheet puts it. Given all 80 at once the reader finds about eight of them, and
+    // for one random code in a hundred none.
+    let read = try (0..<80).map { at in
+      let corner = CGPoint(x: 20.25 + CGFloat(at % 4) * 148.5, y: 36 + CGFloat(at / 4) * 36)
+      let sticker = CGRect(x: corner.x * dots, y: corner.y * dots, width: 126 * dots, height: 36 * dots)
+      return codes(on: try #require(sheet.cropping(to: sticker)))
+    }
+    #expect(read == Array(repeating: [one.text], count: 80))
   }
 
-  /// The QR codes on a page, read as a camera does.
-  private func read(_ page: PDFPage) throws -> [String] {
+  /// A page as it prints.
+  private func picture(_ page: PDFPage) throws -> CGImage {
     let picture = page.thumbnail(of: NSSize(width: 612 * 4, height: 792 * 4), for: .mediaBox)
-    let image = try #require(picture.cgImage(forProposedRect: nil, context: nil, hints: nil))
+    return try #require(picture.cgImage(forProposedRect: nil, context: nil, hints: nil))
+  }
+
+  /// The QR codes in a picture, read as a camera does.
+  private func codes(on image: CGImage) -> [String] {
     let reader = CIDetector(
       ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
     return (reader?.features(in: CIImage(cgImage: image)) ?? []).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
