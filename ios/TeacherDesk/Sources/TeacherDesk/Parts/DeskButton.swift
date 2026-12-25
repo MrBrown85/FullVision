@@ -55,9 +55,10 @@ struct DeskButtonFace<Label: View>: View {
   @Environment(\.controlSize) private var size
   @Environment(\.keyboardShortcut) private var shortcut
   @Environment(\.accessibilityReduceMotion) private var isStill
+  @Environment(\.isMenuUnderPointer) private var isMenuUnderPointer
   @State private var isUnderPointer = false
 
-  private var isOver: Bool { isUnderPointer && isEnabled }
+  private var isOver: Bool { (isUnderPointer || isMenuUnderPointer) && isEnabled }
 
   private var look: DeskButton.Kind {
     guard kind == .plain else { return kind }
@@ -67,6 +68,8 @@ struct DeskButtonFace<Label: View>: View {
   var body: some View {
     let look = look
     drawn(look)
+      // Faded as one, so white words stay white.
+      .compositingGroup()
       .opacity(isEnabled ? isPressed ? 0.7 : 1 : 0.45)
       .scaleEffect(isPressed && !isStill && (look == .main || look == .danger) ? 0.97 : 1)
       .animation(Look.easeOut(Look.durationMicro), value: isPressed)
