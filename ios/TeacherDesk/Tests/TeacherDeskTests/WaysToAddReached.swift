@@ -19,13 +19,13 @@ extension GradebookPictures {
     try await until { found() != nil }
     try await Task.sleep(for: .seconds(1))
     let part = try #require(found())
-    let role = SpokenWindow.asked(part, "accessibilityRole") as? String ?? "-"
     var spoken: [String]?
     let watch = NotificationCenter.default.addObserver(
       forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil
     ) { note in
+      nonisolated(unsafe) let opened = note.object as? NSMenu
       MainActor.assumeIsolated {
-        guard let menu = note.object as? NSMenu else { return }
+        guard let menu = opened else { return }
         spoken = menu.lines
         menu.cancelTrackingWithoutAnimation()
       }
@@ -36,7 +36,7 @@ extension GradebookPictures {
       if part.responds(to: way) { _ = part.perform(way) }
       try await Task.sleep(for: .milliseconds(500))
     }
-    print("REACHED by VoiceOver: \(role), \(type(of: part)), opens \(spoken ?? [])")
+    print("REACHED by VoiceOver: \(type(of: part)), opens \(spoken ?? [])")
     #expect(spoken?.isEmpty == false)
 
     let box = try #require((part.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue)
