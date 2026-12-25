@@ -51,66 +51,33 @@ struct StudentTabPart: View {
   }
 
   private var competencies: some View {
-    let (sort, open, uncovered) = (model.choices.sort, model.visit.open, model.visit.uncovered)
-    return TabRead(asked: [sort, open, uncovered, model.isWhole] as [AnyHashable], model: model) {
-      try await rules.readCompetenciesOpen(
-        model.classId, studentId: id, sort: sort, open: open, uncovered: Array(uncovered), isWhole: model.isWhole)
-    } shown: {
+    TabRead(model.competencies(of: id, model.visit, model.isWhole), of: id, model: model) {
       CompetenciesPart(shown: $0, model: model)
     }
   }
 
   private var grades: some View {
-    let (choices, open) = (model.choices, model.visit.openPiece)
-    let asked: [AnyHashable] = [choices.groupBy, choices.filter, choices.withClass, open, model.isWhole]
-    return TabRead(asked: asked, model: model) {
-      try await rules.readGradesOpen(
-        model.classId, studentId: id, by: choices.groupBy, filter: choices.filter, withClass: choices.withClass,
-        open: open, isWhole: model.isWhole)
-    } shown: {
+    TabRead(model.grades(of: id, model.visit, model.isWhole), of: id, model: model) {
       GradesPart(shown: $0, model: model, studentId: id)
     }
   }
 
   private var work: some View {
-    let picks = model.visit.picks
-    return TabRead(asked: [picks], model: model) {
-      try await rules.readWorkPicked(model.classId, studentId: id, picks: picks)
-    } shown: {
+    TabRead(model.work(of: id, model.visit), of: id, model: model) {
       WorkPart(tab: $0, model: model, studentId: id)
     }
   }
 
   private var notes: some View {
-    let (asks, uncovered) = (model.visit.asks, model.visit.acts.uncovered)
-    return TabRead(asked: [asks, uncovered, model.isWhole], model: model) {
-      await model.visit.acts.followNames()
-      let shown = try await rules.readNotesShown(
-        model.classId, studentId: id, asks: asks, isWhole: model.isWhole, uncovered: Array(uncovered))
-      return NotesRead(shown: shown, cards: try await cards(uncovered))
-    } shown: {
+    TabRead(model.notes(of: id, model.visit, model.isWhole), of: id, model: model) {
       NotesPart(read: $0, model: model, studentId: id) { id in withAnimation { scroll.scrollTo(id, anchor: .center) } }
     }
     .task(id: model.isWhole) { if model.isWhole { try? await model.desk.door.askForOlder(model.classId) } }
   }
 
-  /// Every note of theirs as the Observations page has it, by its key.
-  private func cards(_ uncovered: Set<String>) async throws -> [String: Rules.NoteCard] {
-    var asked = try await rules.openFeed()
-    (asked.limit, asked.uncovered, asked.filters.students) = (100_000, Array(uncovered), [id])
-    let feed = try await rules.readObservations(model.classId, asked: asked).feed
-    return Dictionary(feed.days.flatMap(\.cards).map { ($0.key, $0) }) { first, _ in first }
-  }
-
   private var profile: some View {
-    let (visit, sent) = (model.visit, shown.figures.sent)
-    let asked = Rules.ProfileAsked(
-      shortName: shown.student.shortName, term: visit.term, filter: model.choices.said,
-      isNoteShown: visit.isNoteShown, sent: sent)
-    return TabRead(asked: [asked], model: model) {
-      try await rules.readProfileTab(model.classId, studentId: id, asked: asked)
-    } shown: {
-      ProfilePart(tab: $0, model: model, sent: sent)
+    TabRead(model.profile(of: shown, model.visit), of: id, model: model) {
+      ProfilePart(tab: $0, model: model, sent: shown.figures.sent)
     }
   }
 }
@@ -122,36 +89,26 @@ struct OverviewRead<Shown: View>: View {
   @ViewBuilder let shown: (Rules.OverviewTab) -> Shown
 
   var body: some View {
-    let visit = model.visit
-    TabRead(asked: [visit.filter, visit.competency, model.isWhole], model: model) {
-      try await model.desk.door.rules.readOverviewTab(
-        model.classId, studentId: studentId, filter: visit.filter, competency: visit.competency?.rawValue ?? "",
-        isWhole: model.isWhole)
-    } shown: {
-      shown($0)
-    }
+    TabRead(model.overview(of: studentId, model.visit, model.isWhole), of: studentId, model: model) { shown($0) }
   }
 }
 
 /// Reads what a tab shows. What was on screen stays until the next answer is here. When it can't be read the page says
 /// so, and can be tried again.
 private struct TabRead<Answer, Shown: View>: View {
-  struct Asked: Equatable {
-    let version: Int
-    let of: [AnyHashable]
-  }
-
-  let asked: [AnyHashable]
+  let ask: StudentTabAsk<Answer>
   let model: StudentModel
-  let read: () async throws -> Answer
   let shown: (Answer) -> Shown
+  private let asked: StudentTabFirst.Asked
   @State private var answer: Answer?
 
   init(
-    asked: [AnyHashable], model: StudentModel, read: @escaping () async throws -> Answer,
+    _ ask: StudentTabAsk<Answer>, of student: Door.StudentId, model: StudentModel,
     @ViewBuilder shown: @escaping (Answer) -> Shown
   ) {
-    (self.asked, self.model, self.read, self.shown) = (asked, model, read, shown)
+    (self.ask, self.model, self.shown) = (ask, model, shown)
+    asked = .init(version: model.desk.version, student: student, of: ask.asked)
+    _answer = State(initialValue: model.first?.asked == asked ? model.first?.answer as? Answer : nil)
   }
 
   var body: some View {
@@ -160,8 +117,10 @@ private struct TabRead<Answer, Shown: View>: View {
     }
     .padding(.top, Look.space4)
     .frame(maxWidth: .infinity, alignment: .topLeading)
-    .reads(Asked(version: model.desk.version, of: asked)) {
-      let now = try await read()
+    .reads(asked) {
+      // It came with the page's.
+      if answer != nil, model.first?.asked == asked { return }
+      let now = try await ask.read()
       if !Task.isCancelled { answer = now }
     }
   }
