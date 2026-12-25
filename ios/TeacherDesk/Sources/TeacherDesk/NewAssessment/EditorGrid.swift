@@ -60,6 +60,8 @@ struct EditorGrid: View {
         }
       }
     }
+    // A level is its place, so one put in or taken away moves the words of those after it: each has a new box for them.
+    .id(shown.heads.count)
     .font(.system(size: Look.textSm))
     .background(Look.surface)
     .clipShape(.rect(cornerRadius: Look.radius))
