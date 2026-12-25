@@ -22,7 +22,7 @@ struct OpenStack: View {
         } label: {
           UnderlinedWords(words: says.title)
         }
-        .buttonStyle(.bare)
+        .buttonStyle(.plain)
         .font(.system(size: Look.textMd, weight: .bold))
         .foregroundStyle(Look.text)
         .pointerStyle(.link)
@@ -57,7 +57,7 @@ struct OpenStack: View {
         }
         .font(.system(size: Look.textBase))
       }
-      .buttonStyle(.bare)
+      .buttonStyle(.plain)
       ScrollView {
         Wrapping(across: Look.space2, down: Look.space2) {
           ForEach(opened.notIn) { student in
@@ -117,7 +117,7 @@ private struct WorkPage: View {
       .frame(width: max(wide, 128), alignment: .leading)
       .contentShape([.interaction, .focusEffect], .rect(cornerRadius: Look.radiusXs))
     }
-    .buttonStyle(.bare)
+    .buttonStyle(.plain)
     .lands(asked) { row.grade(says.studentId, in: assessmentId) }
     .onScrollVisibilityChange(threshold: 0.01) { isSeen = $0 }
     .onHover { isOver = $0 }

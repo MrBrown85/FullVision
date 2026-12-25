@@ -24,7 +24,7 @@ struct StudentsGridPart: View {
       .background(alignment: .top) { Look.bg.frame(height: headTall) }
       .background(alignment: .bottom) { Look.bg.frame(height: footTall) }
       .clipShape(.rect(cornerRadius: Look.radius))
-      .modifier(Paper(hasEdge: true))
+      .modifier(Paper())
       if !grid.key.isEmpty { key }
     }
   }
@@ -65,7 +65,7 @@ struct StudentsGridPart: View {
       .foregroundStyle(Look.text2)
     }
     .font(.system(size: Look.textSm))
-    .animation(Look.easeOut(0.15), value: isDimming)
+    .animation(.easeOut(duration: 0.15), value: isDimming)
   }
 
   private func side(_ index: Int) -> Alignment { index == 0 ? .leading : index == last ? .trailing : .center }
@@ -79,7 +79,7 @@ struct StudentsGridPart: View {
     } label: {
       UnderlinedWords(words: row.name).fontWeight(.semibold)
     }
-    .buttonStyle(.bare)
+    .buttonStyle(.plain)
     .accessibilityAddTraits(.isLink)
     .modifier(look(.leading))
     ForEach(Array(row.cells.enumerated()), id: \.offset) { cell in
@@ -178,7 +178,7 @@ private struct GridTitle: View {
         .background(isOver ? Look.overlayHover : .clear, in: .rect(cornerRadius: 6))
         .contentShape(.rect)
       }
-      .buttonStyle(.bare)
+      .buttonStyle(.plain)
       .onHover { isOver = $0 }
       .accessibilityLabel(heading.name)
       .accessibilityValue(isSorted ? heading.sorted.rawValue : "")

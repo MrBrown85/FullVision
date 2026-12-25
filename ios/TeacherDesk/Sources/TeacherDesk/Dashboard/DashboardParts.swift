@@ -12,7 +12,7 @@ struct DashboardTile<Inside: View>: View {
       .overlay(alignment: .topLeading) { inside.padding(padding) }
       .frame(height: height)
       .clipShape(.rect(cornerRadius: Look.radius))
-      .modifier(Paper(hasEdge: true))
+      .modifier(Paper())
       .accessibilityElement(children: .contain)
   }
 }
@@ -60,7 +60,7 @@ struct Way: View {
 
   var body: some View {
     Button(action: go) { UnderlinedWords(words: words) }
-      .buttonStyle(.bare)
+      .buttonStyle(.plain)
       .font(.system(size: size, weight: .semibold))
       .foregroundStyle(Look.link)
       .pointerStyle(.link)

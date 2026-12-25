@@ -1,20 +1,29 @@
 import SwiftUI
 
 /// The white box everything on the page sits in (ui/Card.module.css, `surface`). One that can be pressed tints under the
-/// pointer. The Dashboard's have an edge too (features/dashboard/web/Dashboard.module.css, `paper`).
+/// pointer. On the page that keeps the Mac's look it has an edge as well, and a fainter shadow.
 struct Paper: ViewModifier {
   var isPressable = false
-  var hasEdge = false
   var radius = Look.radius
   @State private var isOver = false
+  @Environment(\.keepsMacLook) private var keepsMacLook
 
   func body(content: Content) -> some View {
     let isLit = isPressable && isOver
-    content
-      .background(isLit ? Look.overlayHover : .clear, in: .rect(cornerRadius: radius))
-      .onSurface(radius, Look.shadowSm, edge: isLit ? Look.dividerHeavy : hasEdge ? Look.dividerMedium : nil)
-      .onHover { isOver = $0 }
-      .animation(Look.easeOut(Look.motionFast), value: isOver)
+    let shape = RoundedRectangle(cornerRadius: radius)
+    let tinted = content.background(isLit ? Look.overlayHover : .clear, in: shape)
+    Group {
+      if keepsMacLook {
+        tinted
+          .background(Look.surface, in: shape)
+          .overlay { shape.strokeBorder(isLit ? Look.dividerHeavy : Look.dividerMedium) }
+          .shadow(color: .black.opacity(0.06), radius: 1.5, y: 1)
+      } else {
+        tinted.onSurface(radius, Look.shadowSm, edge: isLit ? Look.dividerHeavy : nil)
+      }
+    }
+    .onHover { isOver = $0 }
+    .animation(Look.easeOut(Look.motionFast), value: isOver)
   }
 }
 

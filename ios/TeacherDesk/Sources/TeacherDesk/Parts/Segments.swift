@@ -129,7 +129,7 @@ private struct SegmentPress: ButtonStyle {
 }
 
 /// A count beside a choice's name. `holdsTwo` keeps the room of two digits, so a falling count moves nothing.
-struct CountBadge: View {
+struct SegmentCount: View {
   enum Tone { case blue, amber }
 
   let count: Int

@@ -30,7 +30,7 @@ struct GlanceCards: View {
     ) {
       model.openGradebook()
     }
-    .modifier(Paper(isPressable: true, hasEdge: true))
+    .modifier(Paper(isPressable: true))
   }
 
   private var missing: some View {
@@ -40,7 +40,7 @@ struct GlanceCards: View {
     ) {
       model.openMissing()
     }
-    .modifier(Paper(isPressable: true, hasEdge: true))
+    .modifier(Paper(isPressable: true))
   }
 }
 
@@ -112,7 +112,7 @@ struct CardButton: View {
       }
       .contentShape([.interaction, .focusEffect], .rect(cornerRadius: Look.radius))
     }
-    .buttonStyle(.bare)
+    .buttonStyle(.plain)
     .accessibilityLabel(Text(spoken), isEnabled: !spoken.isEmpty)
   }
 
@@ -294,9 +294,9 @@ private struct ReportCard: View {
       }
       .contentShape([.interaction, .focusEffect], .rect(cornerRadius: Look.radius))
     }
-    .buttonStyle(.bare)
+    .buttonStyle(.plain)
     .accessibilityLabel(says.spoken)
-    .modifier(Paper(isPressable: true, hasEdge: true))
+    .modifier(Paper(isPressable: true))
   }
 
   /// "Report 2 · ends Wed, Jun 30". A short window keeps the date.
