@@ -365,6 +365,9 @@ private struct StepLook: ButtonStyle {
 }
 
 extension Grader {
+  /// From the page's edge to what is on it, and in a card. The work gives its edges to the level names.
+  var side: CGFloat { work.isBeside && !work.edge.isStacked ? Look.space3 : Look.space4 }
+
   /// Graded in a box or two. With no work beside them the page is only as tall as they are, which is the same for everyone
   /// until some are in groups. Whoever is open: a piece shows work for all of the class or for nobody.
   fileprivate var isShort: Bool {
