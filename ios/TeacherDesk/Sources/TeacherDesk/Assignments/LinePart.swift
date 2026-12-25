@@ -33,7 +33,7 @@ struct LinePart: View {
       side.frame(width: isNarrow ? nil : 190, alignment: .leading)
       VStack(alignment: .leading, spacing: Look.space1) {
         levels
-        if line.showsWords { columns { Text($0.words).foregroundStyle($0.isChosen ? Look.text : Look.text2) } }
+        if line.showsWords { columns(says) }
         if isListOpen { columns(checks) }
         ForEach(line.comments, id: \.which) { comment in
           if line.isSinglePoint || isNoting { box(comment) } else if !comment.text.isEmpty { note(comment) }
@@ -51,6 +51,10 @@ struct LinePart: View {
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(line.spoken)
+  }
+
+  private func says(_ level: Rules.WorkLevel) -> some View {
+    Text(level.words).foregroundStyle(level.isChosen ? Look.text : Look.text2)
   }
 
   private var side: some View {
@@ -163,7 +167,7 @@ struct LinePart: View {
           isOn: Binding {
             check.isTicked
           } set: {
-            model.tick(check.id, $0, on: row.rowId, for: cell, isExtra: isExtra)
+            model.tick(check.id, $0, on: row.rowId, for: cell)
           }
         )
         .toggleStyle(.checkbox)
