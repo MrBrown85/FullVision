@@ -1,5 +1,6 @@
 export { unsubmitAsked } from './unsubmit.ts';
 export { noteReadOf } from './note.ts';
+export { openPage, readPage } from './page.ts';
 export {
   boxTicked,
   cellNow,

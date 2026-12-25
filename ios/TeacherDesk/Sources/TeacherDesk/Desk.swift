@@ -94,6 +94,8 @@ public final class Desk {
   var bulletinAsked: BulletinAsked?
   /// The assessment just made, until the Gradebook has shown its column.
   @ObservationIgnored var newest: Door.AssessmentId?
+  /// The Gradebook as it was last on screen, for its next visit to start from.
+  @ObservationIgnored var lastSheet: GradebookModel.Read?
   /// Report a Problem is open.
   var isReporting = false
   /// What is typed in it, kept while a teacher whose session ended signs in again.
@@ -258,7 +260,8 @@ public final class Desk {
     (classId, classes, saving, teacherName) = (nil, [], nil, nil)
     (isOffline, isTooOld, isUpdatePutAway) = (false, false, false)
     (isLocked, isAskingReset, isReporting, leaving, restoring) = (false, false, false, nil, nil)
-    (making, leftForm, newest, commentOn, isPrintingReports) = (nil, nil, nil, nil, false)
+    (making, leftForm, lastSheet) = (nil, nil, nil)
+    (newest, commentOn, isPrintingReports) = (nil, nil, false)
     (dashboard, filesForWork, work) = (DashboardKept(), [], nil)
     (observing, noteAsked, bulletinAsked, lastStudent) = (nil, nil, nil, nil)
     answerTyped(false)
