@@ -24,7 +24,6 @@ struct HouseMenuTests {
           }
         }
       }
-      // Near the window's edge a click would be the start of a resize, which waits for the mouse.
       .frame(width: 500, height: 400).deskLook()
     }
   }
@@ -96,7 +95,12 @@ struct HouseMenuTests {
 
   /// Presses it as the pointer does, and gives what is drawn.
   private func open() async throws -> MenuBoard {
-    try await until { popUps.count == 1 && popUps[0].isTransparent }
+    // Before the page is laid out it is at the window's corner. A press there starts a resize, which waits for the mouse to
+    // be let go, and here that never comes.
+    let page = spoken.window.contentLayoutRect.insetBy(dx: 100, dy: 100)
+    try await until {
+      popUps.count == 1 && popUps[0].isTransparent && page.contains(popUps[0].convert(popUps[0].bounds, to: nil))
+    }
     let box = popUps[0].convert(popUps[0].bounds, to: nil)
     let place = NSPoint(x: box.midX, y: box.midY)
     spoken.window.sendEvent(try spoken.window.mouse(.leftMouseDown, at: place, 1))
