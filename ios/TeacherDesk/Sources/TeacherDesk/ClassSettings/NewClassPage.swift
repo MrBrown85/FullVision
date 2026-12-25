@@ -143,6 +143,8 @@ struct NewClassPage: View {
       }
     }
     .foregroundStyle(Look.text)
+    // The room there is, not what is in it.
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .reads(model.asked) { try await model.read() }
     .modifier(SettingsTalks(talk: talk))

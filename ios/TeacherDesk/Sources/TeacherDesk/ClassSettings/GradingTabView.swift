@@ -32,6 +32,8 @@ struct GradingTabView: View {
         .padding(.bottom, Look.space5)
       }
     }
+    // The room there is, not what is in it.
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .reads(model.asked) { try await model.read() }
     .task(id: model.checking) { await model.readCheck() }

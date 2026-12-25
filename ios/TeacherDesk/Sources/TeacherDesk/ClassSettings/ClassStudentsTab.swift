@@ -73,7 +73,7 @@ struct ClassStudentsTab: View {
         }
       }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
   }
 

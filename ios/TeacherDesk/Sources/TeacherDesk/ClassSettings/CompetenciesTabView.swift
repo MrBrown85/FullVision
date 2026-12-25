@@ -30,6 +30,8 @@ struct CompetenciesTabView: View {
         .disabled(!isMine)
       }
     }
+    // The room there is, not what is in it.
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .reads(model.desk.version) { try await model.read() }
     .task { await model.load() }
