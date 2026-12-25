@@ -1,0 +1,22 @@
+{
+  "proofs": {
+    "a mark on work sent back for another try brings no Return, so it isn’t given by mistake (H19)": {
+      "checklist": "assignments-parity H19",
+      "commit": "05a122d9d",
+      "date": "2026-12-24",
+      "failure": "expected 'return' to be 'none' // Object.is equality",
+      "fault": {
+        "find": "? 'return' : 'none';",
+        "replace": "? 'return' : 'return';"
+      },
+      "line": 102,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "features/assignments/model/grading.ts",
+      "sourceHash": "fe1e42b61872023a",
+      "testHash": "5bbde2b307b7f05f",
+      "why": "Return would show on work sent back for another try, and could give its grade by mistake"
+    }
+  },
+  "test": "features/assignments/tests/careful.test.ts"
+}

@@ -1,0 +1,41 @@
+{
+  "proofs": {
+    "the class’s Closing Sentence opened and saved with nothing typed leaves the other device’s newer one (J14 A18)": {
+      "checklist": "reporting-parity J14",
+      "commit": "05a122d9d",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-24",
+      "failure": "expect(received).toContain(expected) // indexOf; Expected substring: \"Newer words my2anmj9.\"; Received string:    \"{\\\"course_id\\\":\\\"0ef84598-d2ec-4231-a434-bb96d130a229\\\",\\\"preset\\\":\\\"custom\\\",\\\"blocks_config\\\":{\\\"commentSettings\\\":{\\\"closing\\\":\\\"Come by at lunch.\\\"}},\\\"updated_at\\\":\\\"2026-12-24T18:",
+      "fault": {
+        "find": "if (text !== begun) props.onSave(text);",
+        "replace": "props.onSave(text);"
+      },
+      "line": 19,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/reporting/web/LineEditor.tsx",
+      "sourceHash": "8e13af39a9b8a6b0",
+      "testHash": "e6a21b02f721e479",
+      "why": "Saving a class line without typing would put old words over the newer ones from another device"
+    },
+    "the note for the report’s box stops at 300 characters, and all it holds is saved (G28)": {
+      "checklist": "reporting-parity G28",
+      "commit": "05a122d9d",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-24",
+      "failure": "expect(locator).toHaveValue(expected) failed; Locator:  getByRole('dialog').filter({ has: getByRole('button', { name: 'Done' }) }).getByLabel('Note for the Report', { exact: true }); Expected: \"Planned my2aousr steps steps steps steps steps steps steps steps steps steps steps steps steps steps steps",
+      "fault": {
+        "find": "maxLength={300}",
+        "replace": "maxLength={900}"
+      },
+      "line": 37,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/grader/web/ReportNote.tsx",
+      "sourceHash": "f907629cf67f9206",
+      "testHash": "e6a21b02f721e479",
+      "why": "A teacher would type past 300 characters and lose the end with nothing said"
+    }
+  },
+  "test": "e2e-saves/comments.spec.js"
+}

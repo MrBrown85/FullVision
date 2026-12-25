@@ -1,0 +1,24 @@
+{
+  "proofs": {
+    "a scored criterion is taken off here, and stays in the other class with its scores unless ticked to go (P16 Q20)": {
+      "allowTimeout": true,
+      "checklist": "assignments-parity Q20",
+      "commit": "05a122d9d",
+      "date": "2026-12-24",
+      "failure": "Test timeout of 30000ms exceeded.",
+      "fault": {
+        "find": "if (target.closest('[role=\"alertdialog\"]')) return;",
+        "replace": ""
+      },
+      "line": 15,
+      "reason": "it ran out of time",
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/new-assessment/web/rubric/Over.tsx",
+      "sourceHash": "b20be10621bbbf9d",
+      "testHash": "e53ca40df6f5d6f4",
+      "why": "A teacher could not remove a criterion that has scores with the mouse"
+    }
+  },
+  "test": "e2e/new-assignments-rubrics.spec.js"
+}
