@@ -13,7 +13,7 @@ struct WorkToolbar: View {
   @FocusState private var isSearching: Bool
   @FocusState private var isOnFilter: Bool
 
-  private var page: Rules.WorkPage? { model.page }
+  private var page: WorkTools? { model.tools }
   private var view: Door.AssignView { page?.view ?? .assess }
 
   var body: some View {
@@ -26,13 +26,13 @@ struct WorkToolbar: View {
         searchBox.overlay(alignment: .trailing) {
           if let page { WorkFilter(page: page, model: model).focused($isOnFilter) }
         }
-        if view == .assess, let show = page?.list.show { WorkShowControl(show: show, model: model) }
+        if view == .assess, let show = page?.show { WorkShowControl(show: show, model: model) }
         HStack(spacing: Look.space2) {
           if !chips.isEmpty { FilterChips(chips: chips) { isOnFilter = true } }
           if view == .assess, model.student != nil {
             Button(Labels.showAllStudents) { model.change { try await $0.pickStudent($1, student: nil) } }.fixedSize()
           }
-          more
+          MoreTools(model: model, view: view)
           MakeWork(model: model)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -75,7 +75,7 @@ struct WorkToolbar: View {
   }
 
   private var chips: [FilterChips.Chip] {
-    (page?.list.filters ?? []).map { filter in
+    (page?.filters ?? []).map { filter in
       FilterChips.Chip(
         key: filter.categoryId?.rawValue ?? "ungraded", text: filter.name, tip: Labels.removeFilter,
         spoken: "\(Labels.removeFilter): \(filter.name)"
@@ -90,17 +90,23 @@ struct WorkToolbar: View {
       }
     }
   }
+}
 
-  private var more: some View {
+/// The ⋯. Expand All and Collapse All come and go with what is open, and only it is drawn again for that.
+private struct MoreTools: View {
+  let model: AssignmentsModel
+  let view: Door.AssignView
+
+  var body: some View {
     HouseMenu {
-      if view == .assess, page?.list.mayExpand == true {
+      if view == .assess, model.folds.mayExpand {
         Button(Labels.expandAll, systemImage: "rectangle.expand.vertical") { model.expand(true) }
       }
-      if view == .assess, page?.list.mayCollapse == true {
+      if view == .assess, model.folds.mayCollapse {
         Button(Labels.collapseAll, systemImage: "rectangle.compress.vertical") { model.expand(false) }
       }
       Button(Labels.rubrics, systemImage: "tablecells") { model.over = .rubrics }
-      if page?.hasDeleted == true {
+      if model.tools?.hasDeleted == true {
         Button(Labels.recentlyDeleted, systemImage: "trash") { model.over = .deleted }
       }
     } label: {
@@ -119,7 +125,7 @@ private struct MakeWork: View {
   let model: AssignmentsModel
 
   var body: some View {
-    let (list, hasOthers) = (model.shown, model.page?.hasOthers == true)
+    let (list, hasOthers) = (model.tools, model.tools?.hasOthers == true)
     let make = { model.desk.makeAssessment() }
     if let list, list.mayMake {
       Group {
@@ -245,7 +251,7 @@ private struct WorkShowControl: View {
 
 /// The Filter button, and the panel it opens: the categories, Ungraded Only and Clear Filters.
 private struct WorkFilter: View {
-  let page: Rules.WorkPage
+  let page: WorkTools
   let model: AssignmentsModel
   @State private var isOpen = false
 

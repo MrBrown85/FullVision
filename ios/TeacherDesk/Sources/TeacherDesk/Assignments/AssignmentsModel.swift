@@ -39,6 +39,9 @@ final class AssignmentsModel {
   let desk: Desk
   let classId: Door.ClassId
   private(set) var page: Rules.WorkPage?
+  /// The page without its cards. Each is told only when it changes.
+  private(set) var tools: WorkTools?
+  private(set) var folds = WorkTools.Folds()
   /// What waits in each quiz.
   private(set) var quizzes: [Door.AssessmentId: Rules.QuizCardLine] = [:]
   /// Each open card's grading, by its work.
@@ -118,13 +121,13 @@ final class AssignmentsModel {
     }
     toPrint = link?.print
     isLinked = link != nil
-    if !isLinked { page = desk.pages.last(Rules.WorkPage.self, in: classId) }
+    if !isLinked, let was = desk.pages.last(Rules.WorkPage.self, in: classId) { put(was) }
   }
 
   var shown: Rules.WorkList? { page?.list }
   var readFor: Asked { Asked(version: desk.version, presses: presses) }
   var rules: Rules { desk.door.rules }
-  var student: Door.StudentId? { page?.asked.student }
+  var student: Door.StudentId? { tools?.asked.student }
 
   /// The class's work is on its way.
   var isComing: Bool {
@@ -187,8 +190,16 @@ final class AssignmentsModel {
     let ids: [Door.AssessmentId]
   }
 
+  private func put(_ now: Rules.WorkPage) {
+    let folds = WorkTools.Folds(mayExpand: now.list.mayExpand, mayCollapse: now.list.mayCollapse)
+    let tools = WorkTools(now)
+    page = now
+    if self.tools != tools { self.tools = tools }
+    if self.folds != folds { self.folds = folds }
+  }
+
   private func show(_ now: Rules.WorkPage) {
-    if page != now { page = now }
+    if page != now { put(now) }
     if waiting.isEmpty { opening.isDrawn() }
   }
 
@@ -310,7 +321,9 @@ final class AssignmentsModel {
     if lastDeleted == change { lastDeleted = nil }
     inTurn { [desk] in _ = try? await desk.door.undoChange(change) }
   }
+}
 
+extension AssignmentsModel {
   // MARK: Boxes
 
   private func save(_ text: String, in box: CardBox) async throws {
