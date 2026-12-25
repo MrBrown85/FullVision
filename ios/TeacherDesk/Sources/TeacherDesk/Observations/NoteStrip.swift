@@ -94,7 +94,7 @@ private struct NoteWho: View {
     Wrapping(across: 6, down: 6) {
       RowName(Labels.student)
       ForEach(note.shown.everyone.filter { chosen.contains($0.id) }) { student in
-        PickedChip(name: student.name, remove: canChange ? { toggle(student.id) } : nil)
+        PickedChip(name: student.name, student: student, remove: canChange ? { toggle(student.id) } : nil)
       }
       if canChange {
         AddChip(name: Labels.student, spoken: chosen.isEmpty ? Labels.selectStudents : "Add a student") {

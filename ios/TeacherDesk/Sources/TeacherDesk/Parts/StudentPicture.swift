@@ -7,14 +7,16 @@ struct StudentPicture: View {
   var isLarge = false
   /// Beside the name at the top of Write Comments.
   var isSquare = false
+  /// In a chip.
+  var isSmall = false
 
   var body: some View {
-    let side: CGFloat = isLarge ? 44 : isSquare ? 40 : 28
+    let side: CGFloat = isLarge ? 44 : isSquare ? 40 : isSmall ? 18 : 28
     Text(student.initials)
       .font(
         isSquare
           ? .system(size: Look.textMd, weight: .bold)
-          : .system(size: isLarge ? Look.textLg : Look.text2xs, weight: .bold, design: .monospaced)
+          : .system(size: isLarge ? Look.textLg : isSmall ? 9 : Look.text2xs, weight: .bold, design: .monospaced)
       )
       .foregroundStyle(Look.onFill)
       .frame(width: side, height: side)

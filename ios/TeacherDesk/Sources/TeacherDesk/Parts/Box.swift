@@ -180,6 +180,8 @@ private final class Opened: BoxWindow {
   /// It fades in with the page's dimming. Nothing in it moves, so Reduce Motion has the same.
   func fadeIn() {
     room.wantsLayer = true
+    // What is added in the turn that shows a new window is thrown away.
+    CATransaction.flush()
     let fade = CABasicAnimation(keyPath: "opacity")
     (fade.fromValue, fade.duration) = (0, Look.durationNormal)
     fade.timingFunction = CAMediaTimingFunction(name: .easeOut)
