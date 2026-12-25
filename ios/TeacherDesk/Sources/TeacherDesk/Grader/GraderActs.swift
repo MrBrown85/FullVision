@@ -101,12 +101,6 @@ extension Grader {
     }
   }
 
-  /// ‹ or › clicked. Keys pressed before it go first: they are for the student it leaves. The arrows don't take the
-  /// keyboard: when a box loses it straight after a key, SwiftUI puts back what the box held before that.
-  func click(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep> & Sendable) {
-    if let keys { keys.click { [self] in step(way) } } else { step(way) }
-  }
-
   /// Goes to the student before or after, once the box is saved.
   func step(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep>) {
     countsTwice = true
