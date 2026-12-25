@@ -133,6 +133,22 @@ struct AssignmentsGradingTests {
     }
   }
 
+  // What is changed next goes to every row that is ticked, so a tick is never lost. As on the page, each press reads.
+  @Test func rowsTickedOneStraightAfterAnotherAreAllTicked() async throws {
+    let page = try await opened(.points)
+    let bulk = BulkModel(page.model)
+    await bulk.read()
+    let rows = try #require(bulk.table?.rows).prefix(3).map(\.id)
+    var reads: [Task<Void, Never>] = []
+    for id in rows {
+      bulk.tick(id, true, isRun: false)
+      reads.append(Task { await bulk.read() })
+      await Task.yield()
+    }
+    for read in reads { await read.value }
+    #expect(rows.count == 3 && bulk.table?.rows.filter(\.isTicked).map(\.id) == rows)
+  }
+
   @Test func theFormMakesTheWorkThatWasFilledInAndStopsWithoutATitle() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let classId = try #require(desk.classId)
