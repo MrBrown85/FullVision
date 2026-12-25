@@ -77,7 +77,6 @@ struct AssignmentsPage: View {
     .onChange(of: view, initial: true) { desk.isListAway = view != .assess }
     .onAppear { desk.finish = { [weak model] in await model?.finish() } }
     .onDisappear {
-      ColourPanel.shared.close()
       model.deck.close()
       desk.isListAway = false
       if desk.place != .page(.assignments) { CalendarModel.forgetMonth() }
