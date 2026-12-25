@@ -12,12 +12,10 @@ struct EditorGrid: View {
   @Binding var commenting: String?
   let focus: FocusState<EditorFocus?>.Binding
 
-  private static let first: CGFloat = 200
-
   var body: some View {
-    Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
+    Grid(alignment: .topLeading, horizontalSpacing: RubricLines.gap, verticalSpacing: 0) {
       GridRow {
-        Text(Labels.criterion).bold().padding(Look.space2).frame(width: Self.first, alignment: .leading)
+        RubricCorner()
         ForEach(shown.heads, id: \.key) { head in
           if shown.isSingle {
             LevelHeading(name: head.name, number: "", tone: head.tone)
@@ -25,28 +23,23 @@ struct EditorGrid: View {
             EditorLevel(head: head, shown: shown, act: act, focus: focus)
           }
         }
-        if shown.canAddLevel {
-          Button("+") { act(.addLevel) }.help(Labels.addLevel).accessibilityLabel(Labels.addLevel)
-            .padding(Look.space1)
-        }
+        if shown.canAddLevel { addLevel }
       }
       ForEach(Array(shown.rows.enumerated()), id: \.element.id) { at, row in
-        Divider()
         GridRow {
           EditorRowHead(
             row: row, isFirst: at == 0, isLast: at == shown.rows.count - 1, isWindow: isWindow, act: act,
-            remove: remove, commenting: $commenting, focus: focus
-          )
-          .frame(width: Self.first, alignment: .leading)
+            remove: remove, commenting: $commenting, focus: focus)
           ForEach(row.cells, id: \.key) {
             EditorCellPart(cell: $0, row: row, shown: shown, act: act, commenting: $commenting, focus: focus)
           }
+          if shown.canAddLevel { Color.clear.frame(width: Self.last, height: 0).modifier(RubricCell(wide: Self.last)) }
         }
       }
       if commenting == "overall" || shown.overall.contains(where: { !$0.text.isEmpty }) {
-        Divider()
         GridRow {
-          Text(Labels.overallComment).bold().padding(Look.space2)
+          Text(Labels.overallComment).font(.system(size: Look.textBase, weight: .semibold))
+            .modifier(RubricCell(wide: RubricLines.first))
           EditorComments(
             comments: shown.overall, isOpen: commenting == "overall", hasRoom: shown.overallHasRoom,
             label: Labels.giveOverall
@@ -55,45 +48,70 @@ struct EditorGrid: View {
           } type: {
             act(.overall($0, $1))
           }
-          .padding(Look.space2)
-          .gridCellColumns(max(1, shown.heads.count))
+          .modifier(RubricCell())
+          .gridCellColumns(max(1, shown.heads.count + (shown.canAddLevel ? 1 : 0)))
         }
       }
     }
-    .font(.system(size: Look.textSm))
-    .background(Look.surface)
-    .clipShape(.rect(cornerRadius: Look.radius))
-    .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border) }
+    .modifier(RubricLines())
+  }
+
+  /// As wide as the button that adds a level.
+  private static let last: CGFloat = 40
+
+  private var addLevel: some View {
+    Button {
+      act(.addLevel)
+    } label: {
+      Text("+").font(.system(size: Look.textLg)).foregroundStyle(Look.link)
+        .frame(width: 28, height: 28)
+        .overlay {
+          RoundedRectangle(cornerRadius: Look.radiusSm)
+            .strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+        }
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .help(Labels.addLevel).accessibilityLabel(Labels.addLevel)
+    .frame(width: Self.last)
+    .frame(maxHeight: .infinity)
   }
 }
 
 /// A level's name, typed in place, with a menu for what it counts as and for adding or taking levels away.
 private struct EditorLevel: View {
+  @State private var isOver = false
   let head: Rules.EditorHead
   let shown: Rules.EditorShown
   let act: (Rules.RubricAct) -> Void
   let focus: FocusState<EditorFocus?>.Binding
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      FormText(label: Labels.levelName, saved: head.name, prompt: head.called, most: 40) {
-        act(.level(.levelName, head.key, $0))
-      }
-      .labelsHidden()
-      .textFieldStyle(.plain)
-      .bold()
-      .focused(focus, equals: .level(head.key))
+    VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Look.space1) {
+        FormText(label: Labels.levelName, saved: head.name, prompt: head.called, most: 40) {
+          act(.level(.levelName, head.key, $0))
+        }
+        .labelsHidden()
+        .textFieldStyle(.plain)
+        .focused(focus, equals: .level(head.key))
+        .padding(.horizontal, Look.space1)
+        .padding(.vertical, 2)
+        .overlay {
+          if isOver || focus.wrappedValue == .level(head.key) {
+            RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.text)
+          }
+        }
+        .onHover { isOver = $0 }
         Text("\(Int(head.key))")
-        Spacer(minLength: 0)
         menu
       }
-      if !head.countsAs.isEmpty { Text(head.countsAs).font(.system(size: Look.textXs)) }
+      if !head.countsAs.isEmpty {
+        Text(head.countsAs).font(.system(size: Look.textXs, weight: .medium)).padding(.leading, Look.space1)
+      }
     }
-    .foregroundStyle(Look.markWords(head.tone))
-    .padding(Look.space2)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(Look.markSoft(head.tone))
+    .fontWeight(.semibold)
+    .modifier(LevelGround(tone: head.tone))
   }
 
   private var menu: some View {
@@ -117,9 +135,9 @@ private struct EditorLevel: View {
       }
       if shown.canRemoveLevel { Button(Labels.removeLevel) { act(.level(.removeLevel, head.key)) } }
     } label: {
-      Image(systemName: "chevron.down")
+      Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).padding(Look.space1)
     }
-    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("\(head.called) Options")
   }
 }
@@ -137,7 +155,7 @@ private struct EditorRowHead: View {
   @State private var isSetting = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space1) {
+    VStack(alignment: .leading, spacing: Look.space2) {
       FormText(
         label: Labels.criterionName, saved: row.name, prompt: Labels.nameCriterion, lines: 1...4,
         isUnnamed: row.isUnnamed,
@@ -145,37 +163,27 @@ private struct EditorRowHead: View {
         type: { act(.row(.rowName, row.id, $0)) }
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
-      .bold()
+      .font(.system(size: Look.textBase, weight: .semibold))
       .focused(focus, equals: .row(row.id))
-      EditorTags(tags: row.tags, row: row.id.rawValue, isWindow: isWindow, act: act)
+      .modifier(GridBox(isIn: focus.wrappedValue == .row(row.id), isQuiet: true))
+      // Its words are level with what is under them.
+      .padding(.horizontal, -Look.space2 - 1)
       if let isOn = row.each {
-        Toggle(
-          Labels.gradeEach,
-          isOn: Binding {
-            isOn
-          } set: { _ in
-            act(.row(.each, row.id))
-          }
-        )
-        .toggleStyle(.checkbox)
-        .help(isWindow ? Labels.aboutEach : "")
-        .accessibilityLabel("\(Labels.gradeEach): \(row.name)")
-      }
-      HStack(spacing: Look.space2) {
-        Button {
-          isSetting.toggle()
-        } label: {
-          Image(systemName: "ellipsis")
+        FormTick(symbol: "person", name: Labels.gradeEach, spoken: "\(Labels.gradeEach): \(row.name)", isOn: isOn) {
+          act(.row(.each, row.id))
         }
-        .accessibilityLabel(Labels.weightAndPoints)
-        .popover(isPresented: $isSetting, arrowEdge: .bottom) { settings }
-        if commenting != row.id.rawValue { Button(Labels.addComments) { commenting = row.id.rawValue } }
+        .help(isWindow ? Labels.aboutEach : "")
       }
-      .buttonStyle(.plain)
-      .foregroundStyle(Look.link)
+      EditorTags(tags: row.tags, row: row.id.rawValue, isWindow: isWindow, act: act) {
+        FormWords(words: "···") { isSetting.toggle() }
+          .accessibilityLabel(Labels.weightAndPoints)
+          .popover(isPresented: $isSetting, arrowEdge: .bottom) { settings }
+        if commenting != row.id.rawValue {
+          FormWords(words: Labels.addComments) { commenting = row.id.rawValue }
+        }
+      }
     }
-    .padding(Look.space2)
+    .modifier(RubricCell(wide: RubricLines.first))
   }
 
   private var settings: some View {
@@ -222,27 +230,18 @@ private struct EditorCellPart: View {
   let focus: FocusState<EditorFocus?>.Binding
 
   var body: some View {
+    let isIn = focus.wrappedValue == .words(row.id, cell.key)
     VStack(alignment: .leading, spacing: Look.space1) {
-      FormText(label: cell.spoken, saved: cell.words, prompt: cell.placeholder, lines: 2...12) {
+      FormText(label: cell.spoken, saved: cell.words, prompt: cell.placeholder, lines: 1...20) {
         act(.row(.words, row.id, level: cell.key, $0))
       }
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
       .focused(focus, equals: .words(row.id, cell.key))
-      if shown.isAdvanced {
-        ForEach(cell.boxes) { box in
-          HStack(spacing: Look.space1) {
-            Image(systemName: "square").foregroundStyle(Look.text3)
-            FormText(label: Labels.checkbox, saved: box.label, prompt: Labels.lookFor, lines: 1...3) {
-              act(.row(.box, row.id, "\(box.id.rawValue)|\($0)"))
-            }
-            .labelsHidden()
-            .textFieldStyle(.roundedBorder)
-          }
-        }
-        Button(Labels.addBox) { act(.row(.addBox, row.id, level: cell.key)) }
-          .buttonStyle(.plain).foregroundStyle(Look.link)
-      }
+      .frame(maxWidth: .infinity, minHeight: 78, maxHeight: .infinity, alignment: .topLeading)
+      .modifier(GridBox(isIn: isIn))
+      // All of the box takes the click, not its first line alone.
+      .onTapGesture { focus.wrappedValue = .words(row.id, cell.key) }
+      if shown.isAdvanced { boxes }
       EditorComments(
         comments: cell.comments, isOpen: commenting == row.id.rawValue, hasRoom: row.hasRoom, label: Labels.giveComment
       ) {
@@ -251,8 +250,35 @@ private struct EditorCellPart: View {
         act(.row(.comment, row.id, level: cell.key, at: $0, $1))
       }
     }
-    .padding(Look.space2)
-    .frame(maxWidth: .infinity, alignment: .topLeading)
+    .padding(Look.space3)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .overlay(alignment: .top) { Look.dividerMedium.frame(height: 1) }
+  }
+
+  private var boxes: some View {
+    VStack(alignment: .leading, spacing: Look.space1) {
+      ForEach(cell.boxes) { box in
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+          EmptyTick()
+          BoxLabel(label: box.label) { act(.row(.box, row.id, "\(box.id.rawValue)|\($0)")) }
+        }
+      }
+      FormWords(words: Labels.addBox) { act(.row(.addBox, row.id, level: cell.key)) }
+    }
+  }
+}
+
+/// What a tick box of the rubric's looks for.
+private struct BoxLabel: View {
+  let label: String
+  let type: (String) -> Void
+  @FocusState private var isIn: Bool
+
+  var body: some View {
+    FormText(label: Labels.checkbox, saved: label, prompt: Labels.lookFor, lines: 1...3, type: type)
+      .labelsHidden()
+      .focused($isIn)
+      .modifier(GridBox(isIn: isIn, isQuiet: true))
   }
 }
 
@@ -282,19 +308,23 @@ private struct EditorComments: View {
             )
             .focused($at, equals: at)
             .labelsHidden()
-            .textFieldStyle(.roundedBorder)
+            .modifier(GridBox(isIn: self.at == at))
             if at < comments.count { uses(comments[at]) }
           }
         }
       } else {
         ForEach(Array(comments.enumerated()), id: \.offset) { _, comment in
           Button(action: open) {
-            HStack(alignment: .top, spacing: Look.space1) {
+            HStack(spacing: Look.space1) {
               Text(comment.text).lineLimit(3).multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
               uses(comment)
             }
-            .padding(6)
-            .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+            .foregroundStyle(Look.btnTintText)
+            .padding(.horizontal, Look.space2)
+            .padding(.vertical, Look.space1)
+            .background(Look.btnTint, in: .rect(cornerRadius: 10))
+            .contentShape(.rect)
           }
           .buttonStyle(.plain)
           .help(comment.text)
@@ -304,6 +334,8 @@ private struct EditorComments: View {
   }
 
   @ViewBuilder private func uses(_ comment: Rules.EditorComment) -> some View {
-    if comment.uses > 0 { Text("\(Int(comment.uses))×").foregroundStyle(Look.text2).fixedSize() }
+    if comment.uses > 0 {
+      Text("\(Int(comment.uses))×").font(.system(size: Look.textXs)).foregroundStyle(Look.text2).fixedSize()
+    }
   }
 }

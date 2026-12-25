@@ -12,8 +12,8 @@ struct QuizMakerPart: View {
   @AccessibilityFocusState private var isOnStale: Bool
 
   var body: some View {
-    Section {
-      // One row that is always there: a section with none would never ask for the questions.
+    FormCard {
+      // One part that is always there: a card with none would never ask for the questions.
       VStack(alignment: .leading) {
         if let shown = maker.shown, shown.isHere {
           card(shown)

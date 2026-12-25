@@ -15,9 +15,14 @@ struct RubricWindowSheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       if let shown {
-        Text(shown.title).font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
+        Text(shown.title).font(.system(size: Look.textXl, weight: .semibold)).accessibilityAddTraits(.isHeader)
         if !shown.note.isEmpty {
-          Text(shown.note).foregroundStyle(Look.noticeText).fixedSize(horizontal: false, vertical: true)
+          Text(shown.note).font(.system(size: Look.textSm)).foregroundStyle(Look.score2Text)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, Look.space3)
+            .padding(.vertical, Look.space2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Look.score2Bg, in: .rect(cornerRadius: Look.radiusSm))
             .spoken(shown.note)
         }
         ScrollView {
