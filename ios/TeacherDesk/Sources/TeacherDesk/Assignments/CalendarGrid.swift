@@ -9,9 +9,11 @@ struct CalendarColumns {
   static let gap: CGFloat = 4
   static let head: CGFloat = 28
   private static let weekend: CGFloat = 96
+  /// In a month under this wide.
+  private static let (narrow, short): (CGFloat, CGFloat) = (1076, 56)
   let width: CGFloat
 
-  private var weekend: CGFloat { min(Self.weekend, width / 7) }
+  private var weekend: CGFloat { min(width <= Self.narrow ? Self.short : Self.weekend, width / 7) }
   private var school: CGFloat { max(0, width - 2 * weekend) / 5 }
 
   /// The left edge of a column, 0 to 7.
@@ -41,7 +43,7 @@ struct CalendarGrid: View {
   @State private var pointer = CGPoint.zero
 
   private static let names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
-  private static let heading: CGFloat = 30
+  private static let heading: CGFloat = 34
 
   var body: some View {
     let columns = CalendarColumns(width: width)
@@ -57,7 +59,7 @@ struct CalendarGrid: View {
       .frame(maxWidth: .infinity, minHeight: Self.heading, maxHeight: Self.heading, alignment: .leading)
       .accessibilityHidden(true)
       ForEach(shown.weeks, id: \.start) { week in
-        Divider()
+        (week.start == shown.weeks.first?.start ? Look.dividerMedium : Look.dividerSubtle).frame(height: 1)
         CalendarWeekPart(week: week, columns: columns, model: model, focus: focus, drags: drags)
       }
     }
@@ -66,9 +68,8 @@ struct CalendarGrid: View {
     } action: {
       width = $0
     }
-    .background(Look.surface)
     .clipShape(.rect(cornerRadius: Look.radiusXl))
-    .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
+    .onSurface(Look.radiusXl, Look.shadowSm)
     .overlay(alignment: .topLeading) { carried }
     .coordinateSpace(.named(Self.space))
   }
@@ -146,10 +147,7 @@ private struct CalendarWeekPart: View {
       }
       if let track = week.track { trackLine(track).zIndex(4) }
       if !week.more.isEmpty {
-        Button(week.more) { model.toggle(week.start) }
-          .buttonStyle(.bare)
-          .font(.system(size: Look.textXs, weight: .semibold))
-          .foregroundStyle(Look.link)
+        CalendarMore(words: week.more) { model.toggle(week.start) }
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
           .padding(.trailing, Look.space2)
           .padding(.bottom, Look.space1)
@@ -222,7 +220,7 @@ private struct CalendarDayPart: View {
         Menu {
           lines
         } label: {
-          number
+          number.modifier(LitUnder(radius: Look.radiusXl))
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel(day.spoken)
@@ -258,5 +256,25 @@ private struct CalendarDayPart: View {
       .frame(minWidth: 20, minHeight: 20)
       .background(day.isToday ? Look.activeFill : .clear, in: .capsule)
       .fixedSize()
+  }
+}
+
+/// "+ 29 More", on the corner of its week.
+private struct CalendarMore: View {
+  let words: String
+  let press: () -> Void
+  @State private var isOver = false
+
+  var body: some View {
+    Button(action: press) {
+      Text(words)
+        .font(.system(size: Look.textXs, weight: .semibold))
+        .foregroundStyle(Look.link)
+        .padding(.horizontal, Look.space2)
+        .frame(height: 24)
+        .background(isOver ? Look.bg : Look.surface, in: .rect(cornerRadius: Look.radiusSm))
+    }
+    .buttonStyle(.bare)
+    .onHover { isOver = $0 }
   }
 }
