@@ -27,13 +27,16 @@ extension PageInWindow {
     if let box = boxes.first(where: { $0.accessibilityLabel() == name || $0.placeholderString == name }) { return box }
     // SwiftUI keeps the name on a part of its own, in the same place.
     let places = spoken.places(of: name)
-    return boxes.first { box in places.contains { $0.contains(center(of: box)) } }
+    if let box = boxes.first(where: { box in places.contains { $0.contains(center(of: box)) } }) { return box }
+    // A form of the system's has the name as words before the box, on its row.
+    guard let row = spoken.places[name] else { return nil }
+    return boxes.first { frame(of: $0).minY < row.maxY && frame(of: $0).maxY > row.minY }
   }
 
-  private func center(of box: NSTextField) -> NSPoint {
-    let place = box.window?.convertToScreen(box.convert(box.bounds, to: nil)) ?? .zero
-    return NSPoint(x: place.midX, y: place.midY)
+  private func frame(of box: NSTextField) -> NSRect {
+    box.window?.convertToScreen(box.convert(box.bounds, to: nil)) ?? .zero
   }
+  private func center(of box: NSTextField) -> NSPoint { NSPoint(x: frame(of: box).midX, y: frame(of: box).midY) }
 
   /// Whether the keyboard is in the box of this name.
   func isTyping(in name: String) -> Bool {
