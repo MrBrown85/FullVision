@@ -40,8 +40,11 @@ final class NewClassModel {
     let last = turn
     turn = Task {
       await last?.value
-      guard let draft, let next = try? await make(rules, draft) else { return }
-      set(next)
+      // Something else changed while this was worked out: it is done again, on what is there now, and neither is lost.
+      while let from = draft {
+        guard let next = try? await make(rules, from) else { return }
+        if draft == from { return set(next) }
+      }
     }
   }
   func set(_ next: Rules.NewClassDraft) {

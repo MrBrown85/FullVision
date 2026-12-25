@@ -41,6 +41,29 @@ struct ClassTermsTests {
     #expect(back.draft?.isChanged == false && desk.classSettings.terms[classId] == nil)
   }
 
+  @Test("Quitting asks about terms typed in any class, and Keep Editing keeps them")
+  func quittingAsksAboutTerms() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let classId = try #require(desk.classId)
+    let model = TermsModel(desk, classId, SettingsTalk())
+    try await model.read()
+    let saved = try #require(model.from?.saved)
+    #expect(!desk.asksToQuit)
+    model.change { try await $0.typeTerm($1, at: 0, field: .name, typed: "Fall") }
+    await model.settled()
+    // On another page: the terms wait, and only quitting would lose them.
+    desk.place = .page(.gradebook)
+    let stays = Task { await desk.mayQuit() }
+    try await until { desk.askingTyped != nil }
+    desk.answerTyped(false)
+    #expect(await stays.value == false && desk.classSettings.terms[classId]?.terms.first?.name == "Fall")
+    let goes = Task { await desk.mayQuit() }
+    try await until { desk.askingTyped != nil }
+    desk.answerTyped(true)
+    #expect(await goes.value && !desk.asksToQuit)
+    #expect(try await desk.door.rules.readTermsFrom(classId).saved == saved)
+  }
+
   @Test("A date that would move a grade asks first")
   func aDateAsks() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
