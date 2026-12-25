@@ -13,6 +13,7 @@ import { moveInApp } from './inAppLinks.ts';
 import { parseAsks, signInLink } from './links.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
+import { focusPressed } from './pressFocus.ts';
 import { SessionExpired } from './SessionExpired.tsx';
 import { router } from './routes.tsx';
 import { UpdatedCard } from './UpdatedCard.tsx';
@@ -51,6 +52,7 @@ const failed = (error: unknown): void => {
 };
 
 document.addEventListener('click', moveInApp);
+document.addEventListener('pointerdown', focusPressed, true);
 watchOpener(router);
 
 // Back can show a page as it was left, from the browser's memory: a signed-out teacher's class, or a button still saying
