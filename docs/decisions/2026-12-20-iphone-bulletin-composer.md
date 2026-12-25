@@ -1,5 +1,7 @@
 # The iPhone App Writes Bulletins in a Composer, Not a Sheet (2026-12-20)
 
+Point 1's bar at rest is superseded by `2026-12-25-boxes-by-the-tabs.md`.
+
 Colin, Dec 20 2026: "when users want to write a bullitin, it should be more like texting or commenting on a reddit post, i think. that's the design language users will understand."
 
 1. **The teacher iPhone app writes a bulletin at the foot of Bulletins, as Messages writes a text.** At rest it is a + and a Write a Bulletin field above the tab bar. Typing opens it into a card that rides on the keyboard: what is attached above the words, and a row of tools below them with Post at the end, as a comment box has.

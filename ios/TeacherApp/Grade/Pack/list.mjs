@@ -3,6 +3,9 @@
 import { counts, dateOf, holdsGrades, isGraded, lineOf, newestFirst, pieceOf, pieces, roster } from './parts.mjs';
 import { shortName, studentOf, takesWork } from './parts.mjs';
 import { askingCount } from './teams.mjs';
+import { readAssignments, readStudentsHavePage, shortDay } from '../../../../data-api/classAssignments.ts';
+import { readListening } from '../../../../data-api/recordings.ts';
+import { toCard } from '../../../../features/assignments/model/card.ts';
 
 const DAY = 86400000;
 const key = cid => 'gb-grade-filters-' + cid;
@@ -113,46 +116,68 @@ function hexOf(hsl) {
   return part(0) * 65536 + part(8) * 256 + part(4);
 }
 
-/** A piece's category and its colours, as the website's Assignments page has them; null in a class with none. */
-function tagOf(cid, a) {
-  if (!showsCategoryBadge(cid, a)) return null;
-  const order = (getCategories(cid) || [])
-    .slice()
-    .sort(
-      (x, y) =>
-        Number(x.displayOrder || 0) - Number(y.displayOrder || 0) ||
-        String(x.name || '').localeCompare(String(y.name || '')),
-    );
-  const at = order.findIndex(c => c.id === getAssessmentCategoryId(a));
-  const name = getAssessmentCategoryName(cid, a);
-  if (at < 0) return { name, fill: null, text: null };
-  const tint = categoryTintByIndex(at, name);
-  return { name, fill: hexOf(tint.bg), text: hexOf(tint.fg) };
+// The category's own colours; none for No Category's neutral one, which the app draws grey.
+const own = css => (/^hsl/.test(css) ? hexOf(css) : null);
+
+/**
+ * The Mac's and the website's card for each of the class's assessments (features/assignments/model/card.ts), so the
+ * three say the same of a piece, in the same words.
+ */
+function cardsOf(cid) {
+  const today = courseToday(cid);
+  const listening = readListening(cid);
+  const makes = { today, studentsHavePage: readStudentsHavePage(cid), isOpen: false, lists: null, isOneStudent: false };
+  return new Map(
+    readAssignments(cid).map(work => [
+      work.id,
+      {
+        due: work.due ? 'Due ' + shortDay(work.due, today) : '',
+        ...toCard(work, { ...makes, copies: [], students: null, minutes: listening[work.id] ?? null, asking: 0 }),
+      },
+    ]),
+  );
+}
+
+/**
+ * The card's chips a phone has room for. Not the Core Competencies, which are codes; and no "No Category" on every row
+ * of a class that has none.
+ */
+function chipsOf(cid, a, card) {
+  const tags = (a.tagIds || []).length;
+  return card.chips
+    .filter(({ look }) => look !== 'core' && (look !== 'category' || showsCategoryBadge(cid, a)))
+    .map(({ look, name, fill, words }) => ({
+      look,
+      name: name === 'Competencies' && tags ? tags + (tags === 1 ? ' Competency' : ' Competencies') : name,
+      fill: own(fill),
+      text: own(words),
+    }));
 }
 
 // "Monday, Dec 14", the heading over a day's pieces.
 const dayOf = a =>
   a.date ? parseLocalDate(a.date).toLocaleDateString('en-CA', { weekday: 'long' }) + ', ' + dateOf(a) : dateOf(a);
 
-function rowOf(cid, a, students) {
+function rowOf(cid, a, students, card) {
   const c = counts(cid, a);
   const quiz = quizWaiting(cid, a);
   const graded = students.filter(s => isGraded(cid, s.id, a)).length;
   const waiting = quiz || (c ? c.tograde : 0);
   const notIn = c ? c.ids.notin.length : 0;
   const asking = askingCount(cid, a.id);
-  const bare = !GraderWork.workOnInClass(cid);
-  const tags = (a.tagIds || []).length;
+  const said = look => card.counts.find(each => each.look === look)?.name || '';
   return {
     id: a.id,
     title: a.title,
     quiz: quiz > 0,
     waiting,
-    notIn,
     asking,
+    chips: chipsOf(cid, a, card),
+    due: card.due,
+    missing: said('missing'),
+    toReturn: said('toReturn'),
+    notIn: notIn ? notIn + ' Not In' : '',
     graded: gradedWords(graded, students.length, !!c, waiting + notIn + asking),
-    competencies: bare ? tags + (tags === 1 ? ' Competency' : ' Competencies') : '',
-    tag: tagOf(cid, a),
     day: dayOf(a),
   };
 }
@@ -192,7 +217,8 @@ export function list(cid, mode) {
         .map(a => returnRow(cid, a))
     : [];
   const students = getStudents(cid);
-  const all = newestFirst(pieces(cid)).map(a => ({ a, row: rowOf(cid, a, students) }));
+  const cards = cardsOf(cid);
+  const all = newestFirst(pieces(cid)).map(a => ({ a, row: rowOf(cid, a, students, cards.get(a.id)) }));
   const waiting = all.filter(x => x.row.waiting);
   // A list with nothing in it has no choice on the slider (Colin, Dec 20). Only a class that takes no work has Recent.
   const segments = [

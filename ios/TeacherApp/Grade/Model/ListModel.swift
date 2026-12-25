@@ -9,18 +9,23 @@ struct GradeList: Decodable, Equatable, Sendable {
     let title: String
     let quiz: Bool
     let waiting: Int
-    let notIn: Int
     let asking: Int
+    let chips: [Chip]
+    /// "Due Dec 24"; empty with no due date.
+    let due: String
+    /// "1 Missing", "3 To Return" and "9 Not In"; empty for none.
+    let missing: String
+    let toReturn: String
+    let notIn: String
     /// "All Graded", or how many are where no count of work says what is left; often empty.
     let graded: String
-    /// "3 Competencies", in a class that takes no work; else empty.
-    let competencies: String
-    /// Its category; nil in a class that has none.
-    let tag: Tag?
+
+    var toGrade: String { waiting > 0 ? "\(waiting) to Grade" : "" }
   }
 
-  /// A category's name and the website's colours for it; none for No Category.
-  struct Tag: Decodable, Equatable, Sendable { let name: String, fill: UInt32?, text: UInt32? }
+  /// One of the chips on the Mac's card for the piece (features/assignments/model/card.ts). A category has the website's
+  /// colours for it, but for No Category.
+  struct Chip: Decodable, Hashable, Sendable { let look: String, name: String, fill: UInt32?, text: UInt32? }
 
   /// One date's pieces, under its heading.
   struct Day: Decodable, Equatable, Identifiable, Sendable {

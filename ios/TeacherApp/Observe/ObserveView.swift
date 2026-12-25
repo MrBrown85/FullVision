@@ -21,6 +21,8 @@ struct ObserveView: View {
     let shown: Int
   }
 
+  /// The frame's, which draws the box by the tabs that opens it.
+  @Bindable var composing: ObsComposing
   private static let page = 30
   @Environment(Teacher.self) private var teacher
   @State private var feed = ObsFeed()
@@ -33,8 +35,6 @@ struct ObserveView: View {
   @Environment(\.scenePhase) private var scene
   @State private var notice: UndoNotice?
   @State private var asking: ObsCard?
-  @State private var sweeping = false
-  @State private var composing = ObsComposing()
   /// A student's + Observe on the Students tab, for the composer.
   @AppStorage("td-observe-for") private var observeFor = ""
   @Environment(\.accessibilityReduceMotion) private var still
@@ -55,7 +55,7 @@ struct ObserveView: View {
     .listSectionSpacing(.compact)
     .scrollDismissesKeyboard(.interactively)
     .contentMargins(.top, 0, for: .scrollContent)
-    .navigationDestination(isPresented: $sweeping) { SweepView() }
+    .navigationDestination(isPresented: $composing.sweeping) { SweepView() }
     .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) {
       await load()
     }
@@ -107,7 +107,7 @@ struct ObserveView: View {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(alignment: .top, spacing: 12) {
             Button {
-              sweeping = true
+              composing.sweeping = true
             } label: {
               Face(name: "Sweep", symbol: "person.3.sequence")
             }
