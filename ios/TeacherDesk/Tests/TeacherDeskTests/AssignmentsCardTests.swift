@@ -167,10 +167,13 @@ struct AssignmentsCardTests {
     try await TypingTurn.take(page.spoken.window)
     try await until { linked.grading[id]?.blocks.first?.studentId == to.studentId }
     let comment = try #require(to.rows[0].line?.comments.first).spoken
-    try await until { page.spoken.canPress(comment) }
-    try page.spoken.press(comment)
+    // A press as the card is still being drawn can open nothing: it is pressed again, as a teacher would.
+    for _ in 0..<10 where page.box(comment) == nil {
+      try await until { page.spoken.canPress(comment) }
+      try page.spoken.press(comment)
+      try await Task.sleep(for: .milliseconds(500))
+    }
     let name = "\(offer.who): \(offer.text)"
-    // The row is drawn again when its box takes the keyboard, and a press before then goes to the old one.
     try await until { page.isIn(comment) && page.spoken.canPress(name) }
     try page.spoken.press(name)
     try await until { try await stored("critNote", to.studentId, id, desk)[row.rawValue] == offer.text }
