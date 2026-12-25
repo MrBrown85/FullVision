@@ -54,12 +54,12 @@ struct QuizKeysTests {
     try page.key("c", 8)
     try await until { try await mark(at) == true }
 
-    // N12: pressed again, it comes off.
-    try page.press(before)
-    try await Task.sleep(for: .milliseconds(300))
-    try page.key("\u{F701}", 125)
-    try await until { page.canPress("Complete") }
-    try page.press("Complete")
+    // N12: pressed again, it comes off. On a page opened at that student: the one before has a Complete of their own.
+    let link = QuizLink(classId: classId, id: work.id, student: Door.StudentId(rawValue: picks[at].id))
+    let again = SpokenWindow(QuizPage(desk: desk, link: link).environment(desk))
+    defer { again.close() }
+    try await until { again.canPress("Complete") }
+    try again.press("Complete")
     try await until { try await mark(at) == nil }
   }
 }
