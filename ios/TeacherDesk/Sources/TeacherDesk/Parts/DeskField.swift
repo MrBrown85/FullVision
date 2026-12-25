@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import TeacherKit
 
@@ -169,7 +170,15 @@ struct SearchField: View {
           .padding(.trailing, button)
         }
       }
-      .onExitCommand { if text.isEmpty { hasKeyboard = false } else { text = "" } }
+      .onExitCommand {
+        if !text.isEmpty {
+          text = ""
+        } else if let box = NSApp.keyWindow as? BoxWindow {
+          box.cancel()  // Nothing to clear, so it is the box's.
+        } else {
+          hasKeyboard = false
+        }
+      }
       .onAppear { if takesKeyboard { hasKeyboard = true } }
   }
 }
