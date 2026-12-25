@@ -46,7 +46,7 @@ struct PrintReportsSavesTests {
     let model = opened.model
     defer { opened.close() }
     await model.canvas.does("paper", ["legal"])
-    try await until { try await opened.saved("localStorage.getItem('gb-report-paper-sci8')").contains("legal") }
+    try await until { try await opened.saved("getViewPref('gb-report-paper-sci8')").contains("legal") }
     #expect(try await !opened.saved().contains(#""observations":true"#))
     await model.canvas.does("turnFeedback", ["observations", "true"])
     try await until { try await opened.saved().contains(#""observations":true"#) }

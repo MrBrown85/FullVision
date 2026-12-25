@@ -141,7 +141,7 @@ struct PrintReportsTypingTests {
     // Print stops, and goes back to them.
     #expect(await model.canvas.does("mayPrint") == "false")
     try await until { try await pages.has("Save your changes to") }
-    #expect(model.state?.shown == first && model.state?.view == .one)
+    try await until { model.state?.shown == first && model.state?.view == .one }
     try await pages.press(Labels.discard)
     try await until { model.state?.drafts.isEmpty == true && !desk.asksToQuit }
     #expect(try await !isSaved(desk))

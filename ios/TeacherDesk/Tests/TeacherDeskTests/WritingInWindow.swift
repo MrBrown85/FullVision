@@ -58,8 +58,7 @@ final class WritingInWindow {
     var found: NSTextField?
     try await until {
       found = page.spoken.window.contentView?.all(NSTextField.self).first { $0.isEditable && $0.stringValue == words }
-      // SwiftUI has put the keyboard in it. An Escape before that goes nowhere.
-      return found?.currentEditor() != nil
+      return found != nil
     }
     return try #require(found)
   }
@@ -71,5 +70,7 @@ final class WritingInWindow {
     let editor = try #require(box.currentEditor() as? NSTextView)
     editor.selectAll(nil)
     editor.insertText(words, replacementRange: editor.selectedRange())
+    // SwiftUI hears where the keyboard is a moment later. An Escape before that goes nowhere.
+    try await Task.sleep(for: .milliseconds(300))
   }
 }

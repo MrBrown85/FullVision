@@ -111,6 +111,7 @@ struct ReportingWriteTests {
       return plan()?.at ?? -1 >= 0
     }
     let words = try #require(plan()?.text)
-    #expect(try await !words.isEmpty && opened.saved().contains(words))
+    let kept = try await opened.saved()
+    #expect(!words.isEmpty && kept.contains(words))
   }
 }
