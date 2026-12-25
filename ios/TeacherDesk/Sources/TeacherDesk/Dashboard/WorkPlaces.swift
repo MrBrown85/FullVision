@@ -87,7 +87,7 @@ private struct PlaceFace: View {
     }
     .contentShape(shape)
     .scaleEffect(isOver && !isStill ? 1.04 : 1)
-    .animation(.easeOut(duration: Look.motionFast), value: isOver)
+    .animation(Look.easeOut(Look.motionFast), value: isOver)
     .onHover { isPointed = $0 }
   }
 }

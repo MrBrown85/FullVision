@@ -45,7 +45,7 @@ struct QuizKindEdit: View {
         FormText(label: Labels.unit, saved: number.unit, most: Int(question.most.unit)) { maker.did(.numberUnit, $0) }
       }
     }
-    if !number.accepts.isEmpty { QuizTag(words: number.accepts) }
+    if !number.accepts.isEmpty { QuizChip(words: number.accepts) }
     if number.showsFractions {
       QuizSwitch(label: Labels.fractions, isOn: number.fractions) { maker.did(.fractions, $0) }
     }
@@ -63,11 +63,10 @@ struct QuizKindEdit: View {
   @ViewBuilder private var text: some View {
     QuizSwitch(label: Labels.longAnswer, isOn: question.isLong) { maker.did(.isLong, $0) }
     if !question.descriptors.isEmpty {
-      QuizField(label: Labels.descriptors, problem: question.problem(.levels)) {
+      QuizField(label: Labels.descriptors, isGroup: true, problem: question.problem(.levels)) {
         ForEach(Array(question.descriptors.enumerated()), id: \.offset) { at, line in
-          HStack(alignment: .top, spacing: Look.space2) {
+          HStack(spacing: Look.space2) {
             QuizTag(words: line.id, ink: Look.markWords(Double(at + 1)), fill: Look.markSoft(Double(at + 1)))
-              .frame(width: 90, alignment: .leading)
             FormText(
               label: "\(line.id) descriptor", saved: line.text, lines: 2...5, most: Int(question.most.descriptor)
             ) { maker.did(.descriptor, $0, at: String(at)) }
@@ -86,7 +85,7 @@ private struct QuizChoicesEdit: View {
   let maker: QuizMaker
 
   var body: some View {
-    QuizField(label: Labels.choices, problem: question.problem(.choices)) {
+    QuizField(label: Labels.choices, isGroup: true, problem: question.problem(.choices)) {
       QuizChoose(
         label: Labels.rightAnswers, choices: [("", Labels.single), ("on", Labels.multiple)],
         chosen: question.isMultiple ? "on" : "", isAlone: true
@@ -101,16 +100,11 @@ private struct QuizChoicesEdit: View {
   private func line(_ choice: Rules.EditLine, _ at: Int) -> some View {
     let letter = String(UnicodeScalar(UInt8(65 + at)))
     return HStack(spacing: Look.space2) {
-      Button {
-        maker.did(.choiceRight, at: choice.id)
-      } label: {
-        Image(systemName: symbol(choice.isRight)).foregroundStyle(choice.isRight ? Look.mark3 : Look.text3)
-          .imageScale(.large)
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("Right answer: \(choice.text.isEmpty ? "Choice \(letter)" : choice.text)")
-      .accessibilityAddTraits(choice.isRight ? .isSelected : [])
-      Text(letter).foregroundStyle(Look.text2).frame(width: 14)
+      QuizKey(
+        label: "Right answer: \(choice.text.isEmpty ? "Choice \(letter)" : choice.text)", isRight: choice.isRight,
+        isMultiple: question.isMultiple
+      ) { maker.did(.choiceRight, at: choice.id) }
+      place(letter)
       FormText(
         label: "Choice \(letter)", saved: choice.text, most: Int(question.most.choice),
         asked: maker.asks(.box(choice.id)), startsIn: at >= 2 && choice.text.isEmpty, submit: { goOn(from: at) },
@@ -121,11 +115,6 @@ private struct QuizChoicesEdit: View {
         maker.did(.choiceRemove, at: choice.id)
       }
     }
-  }
-
-  private func symbol(_ isRight: Bool) -> String {
-    question.isMultiple
-      ? isRight ? "checkmark.square.fill" : "square" : isRight ? "checkmark.circle.fill" : "circle"
   }
 
   private func goOn(from at: Int) {
@@ -146,7 +135,7 @@ private struct QuizShortEdit: View {
   @State private var verdict = ""
 
   var body: some View {
-    QuizField(label: Labels.acceptedAnswers, problem: question.problem(.answers)) {
+    QuizField(label: Labels.acceptedAnswers, isGroup: true, problem: question.problem(.answers)) {
       ForEach(Array(question.answers.enumerated()), id: \.offset) { at, answer in
         HStack(spacing: Look.space2) {
           FormText(
@@ -168,7 +157,7 @@ private struct QuizShortEdit: View {
     QuizField(label: Labels.testAnswer) {
       HStack(spacing: Look.space2) {
         FormText(label: Labels.testAnswer, saved: typed, most: Int(question.most.answer)) { typed = $0 }
-        if !verdict.isEmpty { QuizTag(words: verdict).spoken(verdict) }
+        if !verdict.isEmpty { QuizChip(words: verdict).spoken(verdict) }
       }
     }
     .task(id: [typed, question.others, question.spelling.words] + question.answers.map(\.text)) {
@@ -218,19 +207,18 @@ private struct QuizBlanksEdit: View {
       QuizAdd(words: Labels.makeBlank, press: makeBlank)
     }
     if !question.blanks.isEmpty {
-      QuizField(label: Labels.blanks, problem: question.problem(.also)) {
+      QuizField(label: Labels.blanks, isGroup: true, problem: question.problem(.also)) {
         ForEach(Array(question.blanks.enumerated()), id: \.element.id) { at, blank in
           HStack(spacing: Look.space2) {
-            Text("\(at + 1)").foregroundStyle(Look.text2)
-            Text(blank.word).bold().frame(minWidth: 70, alignment: .leading)
-            Text(Labels.alsoAccept)
+            place(String(at + 1))
+            Text(blank.word).fontWeight(.semibold)
             FormText(
               label: "\(Labels.alsoAccept) for blank \(at + 1)", saved: blank.also,
               most: Int(question.most.also)
             ) { maker.did(.also, $0, at: blank.id) }
           }
         }
-        QuizTag(words: question.share)
+        QuizChip(words: question.share)
       }
     }
     QuizSpelling(spelling: question.spelling, maker: maker)
@@ -265,7 +253,7 @@ private struct QuizMatchEdit: View {
 
   var body: some View {
     let most = Int(question.most.choice)
-    QuizField(label: "\(Labels.prompt) · \(Labels.match)", problem: question.problem(.pairs)) {
+    QuizField(label: "\(Labels.prompt) · \(Labels.match)", isGroup: true, problem: question.problem(.pairs)) {
       ForEach(Array(question.pairs.enumerated()), id: \.element.id) { at, pair in
         HStack(spacing: Look.space2) {
           FormText(
@@ -283,7 +271,7 @@ private struct QuizMatchEdit: View {
       }
       if question.canAddPair { QuizAdd(words: Labels.addPair) { maker.did(.pairAdd) } }
     }
-    QuizField(label: Labels.extraMatches, problem: question.problem(.extras)) {
+    QuizField(label: Labels.extraMatches, isGroup: true, problem: question.problem(.extras)) {
       ForEach(Array(question.extras.enumerated()), id: \.element.id) { at, extra in
         HStack(spacing: Look.space2) {
           FormText(
@@ -305,7 +293,7 @@ private struct QuizMatchEdit: View {
       label: Labels.scoring, choices: [("on", Labels.eachPair), ("", Labels.allOrNothing)],
       chosen: question.isEach ? "on" : ""
     ) { maker.did(.isEach, $0) }
-    if !question.share.isEmpty { QuizTag(words: question.share) }
+    if !question.share.isEmpty { QuizChip(words: question.share) }
   }
 }
 
@@ -316,10 +304,10 @@ private struct QuizOrderEdit: View {
   @State private var heard = ""
 
   var body: some View {
-    QuizField(label: Labels.rightOrder, problem: question.problem(.items)) {
+    QuizField(label: Labels.rightOrder, isGroup: true, problem: question.problem(.items)) {
       ForEach(Array(question.choices.enumerated()), id: \.element.id) { at, item in
         HStack(spacing: Look.space2) {
-          Text("\(at + 1)").foregroundStyle(Look.text2).frame(width: 18)
+          place(String(at + 1))
           FormText(
             label: "Item \(at + 1)", saved: item.text, most: Int(question.most.choice),
             asked: maker.asks(.box(item.id)),
@@ -351,6 +339,11 @@ private struct QuizOrderEdit: View {
   }
 
   private func mover(_ symbol: String, _ label: String, isOff: Bool, press: @escaping () -> Void) -> some View {
-    Button(label, systemImage: symbol, action: press).labelStyle(.iconOnly).buttonStyle(.borderless).disabled(isOff)
+    QuizIcon(label: label, symbol: symbol, isOff: isOff, press: press)
   }
+}
+
+/// A letter or a number before a box (web/making/parts.module.css, `.letter`).
+@MainActor private func place(_ words: String) -> some View {
+  Text(words).fontWeight(.semibold).monospacedDigit().frame(width: 20)
 }

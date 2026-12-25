@@ -172,3 +172,19 @@ struct OpeningPart: View {
       }
   }
 }
+
+/// What was just graded, once the Grader is closed. It rises as it comes, and goes at once (ui/UndoMessage.module.css).
+struct GradedMessage: View {
+  let grader: Grader?
+  @Environment(\.accessibilityReduceMotion) private var isStill
+
+  var body: some View {
+    let told = grader?.told
+    ZStack {
+      if let grader, let told {
+        UndoMessage(words: told.words, undo: told.change.map { change in { grader.takeBack(change) } })
+      }
+    }
+    .animation(isStill || told == nil ? nil : Look.easeOut(Look.durationNormal), value: told?.words)
+  }
+}

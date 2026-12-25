@@ -20,7 +20,7 @@ struct StudentCardsPart: View {
       }
     }
     .animation(isStill ? nil : Look.easeOut(Look.durationFast), value: cards.cards.map(\.id))
-    .animation(.easeOut(duration: 0.15).delay(isDimming ? 0.12 : 0), value: isDimming)
+    .animation(Look.easeOut(Look.durationMicro).delay(isDimming ? 0.12 : 0), value: isDimming)
   }
 }
 
