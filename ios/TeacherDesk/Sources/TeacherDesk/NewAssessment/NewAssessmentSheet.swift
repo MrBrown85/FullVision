@@ -51,6 +51,7 @@ struct NewAssessmentSheet: View {
       Text(shown.discardWords)
     }
     .sheet(item: $model.window) { window in FormWindow(window: window, model: model) }
+    .modifier(HearsUndo())
     .talks(model.talking)
     .spoken(shown.gone.isEmpty ? nil : shown.gone)
     .spoken(shown.stopWords.isEmpty ? nil : shown.stopWords)
@@ -161,6 +162,10 @@ struct FormText: View {
   var submit: () -> Void = {}
   let type: (String) -> Void
   @State private var typed = ""
+  /// What the form was last told, or said.
+  @State private var told = ""
+  /// Told to the form, and not yet back from it.
+  @State private var onTheWay: [String] = []
   @State private var chosen: TextSelection?
   @FocusState private var isIn: Bool
   @Environment(\.stopHere) private var stop
@@ -175,21 +180,36 @@ struct FormText: View {
     .focused($isIn)
     .onSubmit(submit)
     .onChange(of: typed) { _, now in
-      if let most, now.count > most { typed = String(now.prefix(most)) } else if now != saved { type(now) }
+      if let most, now.count > most { typed = String(now.prefix(most)) } else if now != told { tell(now) }
     }
-    .onChange(of: saved, initial: true) { if !isIn || typed.isEmpty { typed = saved } }
+    .onChange(of: saved, initial: true) { heard() }
     .onChange(of: isIn) { _, now in
-      if !now, typed != saved { type(typed) }
+      if !now, typed != saved { tell(typed) }
       if now, isUnnamed { Task { await chooseAll() } }
     }
     .onAppear { if startsIn { Task { isIn = true } } }
     .onChange(of: stop.map(ObjectIdentifier.init)) { if let stop, stop.take() { isIn = true } }
     .onChange(of: asked) { _, now in
       guard now > 0 else { return }
-      typed = saved
+      (told, typed) = (saved, saved)
       isIn = false
       Task { isIn = true }  // A box given the keyboard has its words selected.
     }
+  }
+
+  /// Each change is told, one that goes back to what the form has not yet said it left too.
+  private func tell(_ now: String) {
+    (told, onTheWay) = (now, onTheWay + [now])
+    type(now)
+  }
+
+  /// What was typed here, back from the form after the box has been emptied again, doesn't go back in it.
+  private func heard() {
+    if let mine = onTheWay.lastIndex(of: saved) {
+      onTheWay.removeSubrange(...mine)
+      if isIn { return }
+    }
+    if !isIn || typed.isEmpty { (told, typed) = (saved, saved) }
   }
 
   /// Once the click that came in is over: it puts the caret where it was.
