@@ -145,7 +145,7 @@ struct ReportsPrintBox: View {
 
   var body: some View {
     let box = model.state?.box
-    PrintLook(title: Labels.printReports, about: box?.about ?? "") {
+    PrintLook(title: Labels.printReports, about: box?.about ?? "", gap: Look.space3) {
       pictured(box)
     } settings: {
       if let box { settings(box) } else { ProgressView().frame(maxWidth: .infinity) }
@@ -217,10 +217,10 @@ struct ReportsPrintBox: View {
         .spoken(PrintWords.notReturned)
     }
     if !box.warnings.isEmpty { warnings(box.warnings) }
-    PrintPart(Labels.whatToPrint) {
+    PrintPart(Labels.whatToPrint, hasLines: true) {
       PrintRow(Labels.reportSetup, least: Self.row) { Text(model.state?.panel.setup ?? "").bold() }
     }
-    PrintPart(Labels.students) {
+    PrintPart(Labels.students, hasLines: true) {
       PrintRow(Labels.whichStudents, least: Self.row) {
         Picker(
           Labels.whichStudents,
@@ -251,7 +251,7 @@ struct ReportsPrintBox: View {
   }
 
   private var paper: some View {
-    PrintPart(Labels.page) {
+    PrintPart(Labels.page, hasLines: true) {
       PrintRow(Labels.paper, least: Self.row) {
         Segments(
           Labels.paper,

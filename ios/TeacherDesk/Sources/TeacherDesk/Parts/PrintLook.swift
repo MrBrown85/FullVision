@@ -7,6 +7,8 @@ struct PrintLook<Picture: View, Settings: View, Said: View, Buttons: View>: View
   let title: String
   /// Beside the title: whose, or what of.
   let about: String
+  /// Between the groups of choices.
+  var gap = Look.space2
   @ViewBuilder let picture: Picture
   @ViewBuilder let settings: Settings
   @ViewBuilder let said: Said
@@ -28,7 +30,7 @@ struct PrintLook<Picture: View, Settings: View, Said: View, Buttons: View>: View
           .background(Look.bg)
         Look.dividerMedium.frame(width: 1)
         ScrollView {
-          VStack(alignment: .leading, spacing: Look.space3) { settings }
+          VStack(alignment: .leading, spacing: gap) { settings }
             .padding(.horizontal, Look.space6)
             .padding(.vertical, Look.space3)
         }
@@ -93,9 +95,12 @@ struct PageTurns: View {
 /// A named group of choices, each a row in one bordered card.
 struct PrintPart<Rows: View>: View {
   let name: String
+  let hasLines: Bool
   @ViewBuilder let rows: Rows
 
-  init(_ name: String, @ViewBuilder rows: () -> Rows) { (self.name, self.rows) = (name, rows()) }
+  init(_ name: String, hasLines: Bool = false, @ViewBuilder rows: () -> Rows) {
+    (self.name, self.hasLines, self.rows) = (name, hasLines, rows())
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
@@ -107,7 +112,7 @@ struct PrintPart<Rows: View>: View {
       VStack(spacing: 0) {
         Group(subviews: rows) { rows in
           ForEach(rows) { row in
-            if row.id != rows.first?.id { Look.dividerMedium.frame(height: 1) }
+            if hasLines, row.id != rows.first?.id { Look.dividerMedium.frame(height: 1) }
             row
           }
         }
