@@ -130,6 +130,7 @@ private struct SentenceLine: View {
         model.press { try await $0.sentenceRemoved($1, at: line.at) }
       }
       .labelStyle(.iconOnly)
+      .buttonStyle(.greySquare)
       .help(Labels.takeOut)
     }
     .buttonStyle(.grey)

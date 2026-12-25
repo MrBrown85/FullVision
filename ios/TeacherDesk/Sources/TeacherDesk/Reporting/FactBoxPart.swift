@@ -153,7 +153,8 @@ struct WriteBox<Extra: View>: View {
       Button(Shared.cancel, action: close)
       Button(addName, action: save).buttonStyle(.main).disabled(isBlank)
     }
-    .padding(.vertical, 6)
+    .padding(.top, Look.space1)
+    .padding(.bottom, Look.space2)
     .onExitCommand(perform: close)
     .onAppear { hasKeyboard = true }
   }
