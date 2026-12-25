@@ -38,7 +38,6 @@ struct GradebookPage: View {
         UndoMessage(words: told.words, undo: hasUndo ? { model.takeBack() } : nil).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: model.told)
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .box(item: Bindable(model).printing) { PrintGradesBox(model: $0) }
     .box(item: Bindable(model).observing) { note in
@@ -201,7 +200,7 @@ private struct FadesIn: ViewModifier {
     content
       .opacity(isIn || !isStill ? 1 : 0)
       .onChange(of: isOpen, initial: true) {
-        withAnimation(.easeOut(duration: Look.durationNormal)) { isIn = isOpen }
+        withAnimation(Look.easeOut(Look.durationMicro)) { isIn = isOpen }
       }
   }
 }

@@ -44,7 +44,6 @@ struct AssignmentsPage: View {
         UndoMessage(words: told.words, undo: told.change == nil ? nil : { model.takeBack() }).id(told)
       }
     }
-    .animation(.easeOut(duration: Look.durationNormal), value: model.told)
     .spoken(model.told?.words)
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .talks(model.talking)

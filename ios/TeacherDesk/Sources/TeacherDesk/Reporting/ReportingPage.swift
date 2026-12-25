@@ -206,7 +206,6 @@ private struct CommentsOver: ViewModifier {
     @Bindable var model = model
     content
       .overlay(alignment: .bottom) { if model.sheet == nil { CommentMessage(model: model) } }
-      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
       .box(item: $model.sheet) { sheet in
         if let place = model.place { shown(sheet, place).environment(model.desk) }
       }

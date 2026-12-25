@@ -105,7 +105,6 @@ private struct StudentOver: ViewModifier {
             }
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
       .modifier(GradesOver(model: model, isOverPages: false))
       .box(item: $model.editing) { edited in
         EditStudentSheet(edited: edited, classId: model.classId).onDisappear { model.edited(edited) }
