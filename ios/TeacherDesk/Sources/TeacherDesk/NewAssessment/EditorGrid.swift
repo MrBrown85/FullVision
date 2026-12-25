@@ -266,6 +266,8 @@ private struct EditorComments: View {
   let type: (Int, String) -> Void
 
   private static let longest = 500
+  /// The box with the keyboard, by its place. Return goes to the next.
+  @FocusState private var at: Int?
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
@@ -275,8 +277,10 @@ private struct EditorComments: View {
           HStack(spacing: Look.space1) {
             FormText(
               label: label, saved: at < comments.count ? comments[at].text : "", prompt: Labels.addComment,
-              lines: 1...4, most: Self.longest
-            ) { type(at, $0) }
+              lines: 1...4, most: Self.longest,
+              submit: { self.at = at + 1 }, type: { type(at, $0) }
+            )
+            .focused($at, equals: at)
             .labelsHidden()
             .textFieldStyle(.roundedBorder)
             if at < comments.count { uses(comments[at]) }

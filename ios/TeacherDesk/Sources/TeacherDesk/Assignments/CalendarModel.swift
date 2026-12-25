@@ -27,6 +27,8 @@ final class CalendarModel {
   private(set) var made: [Rules.CalendarDone] = []
   /// Said once in place of the last change: an Undo that came too late.
   private(set) var note = ""
+  /// Until a Day… has been chosen for this one, and the day is still to be given.
+  var givesUntil: Door.AssessmentId?
   /// The handle or the bar to give the keyboard to.
   var focus: CalendarFocus?
 
@@ -150,6 +152,7 @@ final class CalendarModel {
   /// A line of a bar's menu, or a choice of its Late Work.
   func choose(_ line: String, on id: Door.AssessmentId) {
     if line == "open" { return page.desk.editAssessment(id) }
+    if line == "giveUntil" { return (selected, givesUntil) = (id, id) }
     if line == "delete" { return page.delete(id) { [weak self] in self?.focus = .today } }
     act { [classId = page.classId] in
       try await $0.calendarChose(classId, asked: $1, id: id, chosen: line, isSure: $2)

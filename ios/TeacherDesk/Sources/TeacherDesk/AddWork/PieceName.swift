@@ -86,7 +86,8 @@ struct PieceName: View {
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     switch press.key {
     case .return: enter()
-    case .tab: return tab(to: place + (press.modifiers.contains(.shift) ? -1 : 1))
+    // Shift and Tab has a letter of its own.
+    case .tab, "\u{19}": return tab(to: place + (press.modifiers.contains(.shift) ? -1 : 1))
     case .downArrow where offers.isEmpty: at.wrappedValue = first.map { .button(place, $0) }
     case .downArrow: light(1)
     case .upArrow: light(-1)

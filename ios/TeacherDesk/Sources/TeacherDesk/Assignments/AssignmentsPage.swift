@@ -22,7 +22,7 @@ struct AssignmentsPage: View {
     VStack(spacing: 0) {
       OfflineLine()
       WorkToolbar(model: model, isNarrow: size.width < 1100)
-      if let student = model.page?.student, !student.isEmpty {
+      if view == .assess, let student = model.page?.student, !student.isEmpty {
         (Text("\(Labels.grading) ") + Text(student).bold())
           .frame(maxWidth: .infinity)
           .padding(.vertical, 6)
