@@ -82,11 +82,17 @@ struct BulkRow: View {
     case "title":
       HStack(spacing: Look.space1) {
         if row.isDraft { Chip(words: Labels.draft) }
-        LeftBox(name: Labels.title, saved: row.title, again: model.refused, isTitle: true) {
-          let title = String($0.trimmingCharacters(in: .whitespaces).prefix(200))
-          if title.isEmpty { return false }
-          model.change(row.id, .title, to: title)
-          return true
+        LiveCell(name: Labels.title, value: row.title, isTyped: true) {
+          LeftBox(name: Labels.title, saved: row.title, again: model.refused, isTitle: true) {
+            let title = String($0.trimmingCharacters(in: .whitespaces).prefix(200))
+            if title.isEmpty { return false }
+            model.change(row.id, .title, to: title)
+            return true
+          }
+        } rest: {
+          Text(row.title).font(.system(size: Look.textBase, weight: .semibold)).lineLimit(1)
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
         }
         .help(row.title)
       }
@@ -94,17 +100,52 @@ struct BulkRow: View {
     case "category": category
     case "assigned":
       under(row.seen) {
-        DayBox(name: Labels.dateAssigned, day: row.assigned) { model.change(row.id, .assigned, to: $0) }
+        day(Labels.dateAssigned, row.assigned) {
+          DayBox(name: Labels.dateAssigned, day: row.assigned) { model.change(row.id, .assigned, to: $0) }
+        }
       }
     case "due":
       under(row.early, isWarning: true) {
-        DayBox(name: Labels.dueDate, day: row.due, canClear: true) { model.change(row.id, .due, to: $0) }
+        if row.due.isEmpty {
+          Button {
+            model.change(row.id, .due, to: Day.of(.now))
+          } label: {
+            dayFace("yyyy-mm-dd")
+          }
+          .buttonStyle(.bare)
+          .accessibilityLabel("\(Labels.dueDate): \(Rules.ObservationsLabels.none)")
+        } else {
+          day(Labels.dueDate, row.due) {
+            DayBox(name: Labels.dueDate, day: row.due, canClear: true) { model.change(row.id, .due, to: $0) }
+          }
+        }
       }
     case "factor": under(row.share) { factor }
     case "scoring": Text(row.scoring).lineLimit(1).help(row.scoring)
     case "sends": pick(Labels.studentsSend, table.sends, row.sends) { model.change(row.id, .sends, to: $0) }
     default: late
     }
+  }
+
+  private func day(_ name: String, _ day: String, @ViewBuilder _ box: () -> some View) -> some View {
+    LiveCell(name: name, value: day, isTyped: true) {
+      box()
+    } rest: {
+      dayFace(day)
+    }
+  }
+
+  private func dayFace(_ words: String) -> some View {
+    HStack(spacing: Look.space1) {
+      Text(words).font(Font(Typeface.figures(Look.textSm)))
+      Spacer(minLength: 0)
+      Image(systemName: "calendar").foregroundStyle(Look.text2)
+    }
+    .lineLimit(1)
+    .padding(.leading, 11)
+    .padding(.trailing, Look.space2)
+    .frame(maxWidth: .infinity, minHeight: 28)
+    .contentShape(.rect)
   }
 
   private var category: some View {
@@ -120,15 +161,30 @@ struct BulkRow: View {
   private func pick(
     _ name: String, _ offers: [Rules.BulkOffer], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
-    HousePicker(
-      name,
-      selection: Binding {
-        chosen
-      } set: {
-        if $0 != chosen { choose($0) }
+    let now = offers.first { $0.id == chosen }?.name ?? ""
+    return LiveCell(name: name, value: now) {
+      HousePicker(
+        name,
+        selection: Binding {
+          chosen
+        } set: {
+          if $0 != chosen { choose($0) }
+        }
+      ) { ForEach(offers) { Text($0.name).tag($0.id) } }
+      .labelsHidden()
+      .buttonSizing(.flexible)
+    } rest: {
+      HStack(spacing: Look.space2) {
+        Text(now)
+        Spacer(minLength: 0)
+        MenuArrow().foregroundStyle(Look.text2)
       }
-    ) { ForEach(offers) { Text($0.name).tag($0.id) } }
-    .labelsHidden()
+      .fontWeight(.medium)
+      .lineLimit(1)
+      .padding(.horizontal, 10)
+      .frame(maxWidth: .infinity, minHeight: 28)
+      .background(row.isTicked ? Look.surface : .clear, in: .rect(cornerRadius: Look.radiusSm))
+    }
   }
 
   private func under(_ words: String, isWarning: Bool = false, @ViewBuilder _ box: () -> some View) -> some View {
@@ -145,11 +201,15 @@ struct BulkRow: View {
     if !row.factor.isEmpty {
       HStack(spacing: 0) {
         step("−", Labels.lowerFactor, by: -1)
-        LeftBox(name: Labels.factor, saved: row.factor, again: model.refused, isBare: true) {
-          model.typed($0, factorOf: row)
-          return true
+        LiveCell(name: Labels.factor, value: row.factor, isTyped: true) {
+          LeftBox(name: Labels.factor, saved: row.factor, again: model.refused, isBare: true) {
+            model.typed($0, factorOf: row)
+            return true
+          }
+          .multilineTextAlignment(.center)
+        } rest: {
+          Text(row.factor).lineLimit(1).frame(maxWidth: .infinity, minHeight: 28)
         }
-        .multilineTextAlignment(.center)
         .frame(minWidth: 18, maxWidth: 34)
         step("+", Labels.raiseFactor, by: 1)
       }
@@ -176,14 +236,23 @@ struct BulkRow: View {
           if let day = $0 { model.change(row.id, .until, to: day) }
         }
       } else if !row.late.isEmpty {
-        HouseMenu(row.late) {
-          ForEach(row.lateChoices) { choice in
-            Button(choice.name) {
-              if choice.id == "until" { isGiving = true } else { model.change(row.id, .late, to: choice.id) }
+        LiveCell(name: row.lateSpoken, value: "") {
+          HouseMenu(row.late) {
+            ForEach(row.lateChoices) { choice in
+              Button(choice.name) {
+                if choice.id == "until" { isGiving = true } else { model.change(row.id, .late, to: choice.id) }
+              }
+            }
+          }
+          .accessibilityLabel(row.lateSpoken)
+        } rest: {
+          DeskButtonFace(kind: .outline, isPressed: false) {
+            HStack(spacing: 5) {
+              Text(row.late)
+              MenuArrow()
             }
           }
         }
-        .accessibilityLabel(row.lateSpoken)
       }
     }
   }

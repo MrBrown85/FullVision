@@ -29,6 +29,8 @@ struct DayBox: View {
   var isField = false
   let leave: (String) -> Void
   @State private var typed = Date.now
+  /// The saved day it last showed: while `typed` is still this, nothing has been typed.
+  @State private var shown = Date.now
   @State private var isPicking = false
   @State private var isOver = false
   @FocusState private var isIn: Bool
@@ -76,17 +78,22 @@ struct DayBox: View {
           .focused($isIn)
           .onSubmit(end)
         if canClear, !isField || isOver || isIn {
-          Button("\(Shared.remove) \(name)", systemImage: "xmark.circle.fill") { leave("") }
-            .labelStyle(.iconOnly).buttonStyle(.bare).foregroundStyle(Look.text3)
+          Button("\(Shared.remove) \(name)", systemImage: "xmark.circle.fill") {
+            typed = shown
+            leave("")
+          }
+          .labelStyle(.iconOnly).buttonStyle(.bare).foregroundStyle(Look.text3)
         }
       }
-      .onChange(of: day, initial: true) { typed = date }
+      .onChange(of: day, initial: true) { (typed, shown) = (date, date) }
       .onChange(of: isIn) { _, now in
         guard !now else { return }
         end()
         // One it can't be puts the old day back.
         if Day.of(typed) < first { typed = date }
       }
+      // Gone before the moment was up, as when its row is scrolled away.
+      .onDisappear { if typed != shown { end() } }
       .task(id: typed) {
         try? await Task.sleep(for: .milliseconds(1200))
         if !Task.isCancelled { end() }
