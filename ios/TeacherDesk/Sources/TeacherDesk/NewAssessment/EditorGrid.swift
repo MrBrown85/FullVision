@@ -158,7 +158,7 @@ private struct EditorRowHead: View {
             act(.row(.each, row.id))
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .help(isWindow ? Labels.aboutEach : "")
         .accessibilityLabel("\(Labels.gradeEach): \(row.name)")
       }

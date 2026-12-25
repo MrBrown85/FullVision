@@ -92,14 +92,14 @@ struct QuizQuestionEditor: View {
       if !question.isByLevel {
         HStack(spacing: Look.space1) {
           Text(Labels.points)
-          FormText(label: Labels.points, saved: question.points) { maker.did(.points, $0) }
-            .labelsHidden().textFieldStyle(.house).multilineTextAlignment(.trailing).frame(width: 52)
-          Stepper(Labels.points) {
+          HouseStepper(name: Labels.points, isLeast: question.isLeastPoints) {
             maker.did(.pointsStep, "1")
-          } onDecrement: {
-            if !question.isLeastPoints { maker.did(.pointsStep, "-1") }
+          } less: {
+            maker.did(.pointsStep, "-1")
+          } middle: {
+            FormText(label: Labels.points, saved: question.points) { maker.did(.points, $0) }
+              .labelsHidden().frame(width: 48)
           }
-          .labelsHidden()
         }
       }
     }

@@ -112,7 +112,7 @@ struct FindPanel: View {
         Text(name).lineLimit(1)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
     .tag(choice)
   }
 
@@ -160,7 +160,7 @@ struct DayPicked: View {
           pick($0 ? max(Date.now.formatted(Self.written), first) : "")
         }
       )
-      .toggleStyle(.checkbox)
+      .toggleStyle(.houseTick)
       .fixedSize()
       Spacer(minLength: 0)
       if let date = try? Self.written.parse(day) {

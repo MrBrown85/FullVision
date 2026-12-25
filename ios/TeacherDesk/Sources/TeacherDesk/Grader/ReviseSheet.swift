@@ -48,7 +48,7 @@ struct ReviseSheet: View {
           }
         LabeledContent(Labels.reviseBy) {
           HStack {
-            Toggle(Labels.reviseBy, isOn: $hasDay).toggleStyle(.checkbox).labelsHidden()
+            Toggle(Labels.reviseBy, isOn: $hasDay).toggleStyle(.houseTick).labelsHidden()
             DatePicker(Labels.reviseBy, selection: $day, displayedComponents: .date).labelsHidden().disabled(!hasDay)
           }
         }

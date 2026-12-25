@@ -210,7 +210,7 @@ struct BuilderCard: View {
       if card.kind == .text { Toggle(Labels.longAnswer, isOn: set(\.isLong)) }
       Toggle(Labels.required, isOn: set(\.isRequired))
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
   }
 }

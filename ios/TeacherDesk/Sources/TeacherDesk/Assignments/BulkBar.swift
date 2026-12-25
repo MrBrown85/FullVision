@@ -49,7 +49,7 @@ struct BulkFilters: View {
         model.set(path, $0)
       }
     )
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 }
 

@@ -31,7 +31,7 @@ struct BulkRow: View {
           model.tick(row.id, $0, isRun: NSEvent.modifierFlags.contains(.shift))
         }
       )
-      .toggleStyle(.checkbox).labelsHidden()
+      .toggleStyle(.houseTick).labelsHidden()
       .frame(width: BulkWidths.tick, height: Self.line, alignment: .leading)
       ForEach(table.columns) { column in
         cell(column.id).frame(minHeight: Self.line).padding(.trailing, Look.space2).frame(
@@ -146,12 +146,11 @@ struct BulkRow: View {
           return true
         }
         .frame(width: 40)
-        Stepper(Labels.factor) {
+        HouseStepper(Labels.factor) {
           model.step(row, by: 1)
         } onDecrement: {
           model.step(row, by: -1)
         }
-        .labelsHidden()
       }
     }
   }

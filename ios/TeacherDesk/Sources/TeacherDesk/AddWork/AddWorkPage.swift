@@ -229,7 +229,7 @@ private struct TwoClassesStrip: View {
           model.act { [other] in try await $0.secondClassPressed(isOn ? other : nil) }
         }
       )
-      .toggleStyle(.switch).controlSize(.small)
+      .toggleStyle(.houseSwitch).controlSize(.small)
       .disabled(shown.isRunning || shown.isTwoReading)
       .fixedSize()
       if !two.isOn, two.others.count > 1 {

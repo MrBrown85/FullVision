@@ -211,7 +211,7 @@ private struct CopyChoices: View {
         }
       }
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .frame(maxWidth: .infinity, alignment: .leading)
     .onChange(of: model.from) { Task { await model.readParts() } }
   }

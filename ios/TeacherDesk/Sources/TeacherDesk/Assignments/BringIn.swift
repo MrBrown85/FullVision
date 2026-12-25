@@ -95,7 +95,7 @@ struct BringIn: View {
             tick(nil, $0)
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .disabled(!shown.mayTickAll)
       } _: {
         [Labels.category, Labels.scoring, Labels.dateAssigned]
@@ -146,7 +146,7 @@ struct BringIn: View {
           }
         }
       }
-      .toggleStyle(.checkbox)
+      .toggleStyle(.houseTick)
     } _: {
       [row.category, row.scoring, row.day]
     }

@@ -107,7 +107,7 @@ struct SelectCompetencies: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .padding(.horizontal, Look.space3)
         .padding(.vertical, Look.space2)
         .background(

@@ -342,7 +342,7 @@ struct QuizSwitch: View {
         set($0)
       }
     ) { Text(label).frame(maxWidth: .infinity, alignment: .leading) }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
   }
 }

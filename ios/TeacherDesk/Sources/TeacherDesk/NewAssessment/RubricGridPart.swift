@@ -42,7 +42,7 @@ struct RubricGridPart: View {
               each(row.id)
             }
           )
-          .toggleStyle(.checkbox)
+          .toggleStyle(.houseTick)
           .accessibilityLabel("\(Labels.gradeEach): \(row.name)")
         }
       }

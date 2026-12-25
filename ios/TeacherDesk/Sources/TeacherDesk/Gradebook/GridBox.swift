@@ -45,7 +45,7 @@ struct GridCorner: View {
             Task { try? await model.desk.door.setNewestFirst(newest) }
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .help(Labels.newestFirstTip)
         if model.view == .competencies, sheet.hasRubrics { rubrics(sheet.rubrics) }
         Spacer(minLength: 0)

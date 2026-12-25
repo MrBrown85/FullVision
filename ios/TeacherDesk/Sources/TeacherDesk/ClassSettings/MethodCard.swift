@@ -37,7 +37,7 @@ struct MethodCard: View {
       .opacity(tab.method == .mostRecent ? 0.6 : 1)
       if tab.courses.count > 1 {
         SettingsChoice(name: Labels.coursesEqual, hint: tab.coursesHint) {
-          Toggle(Labels.coursesEqual, isOn: equal).toggleStyle(.switch).labelsHidden()
+          Toggle(Labels.coursesEqual, isOn: equal).toggleStyle(.houseSwitch).labelsHidden()
         }
       }
     }

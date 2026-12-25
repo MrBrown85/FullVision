@@ -270,13 +270,15 @@ private struct PrintRubricsChoices: View {
           segments(Labels.rubrics, box.kinds, wanted.isBlank ? "blank" : "completed", .blank)
           if !box.works.isEmpty { pick(Labels.assessment, box.works, wanted.assessmentId?.rawValue ?? "", .work) }
           if wanted.isBlank {
-            Stepper(
-              "\(Labels.copies): \(Int(wanted.copies))",
-              value: Binding {
-                Int(wanted.copies)
-              } set: {
-                model.did(.copies, String($0))
-              }, in: 1...40)
+            LabeledContent(Labels.copies) {
+              HouseStepper(name: "\(Labels.copies): \(Int(wanted.copies))", isLeast: wanted.copies <= 1) {
+                if wanted.copies < 40 { model.did(.copies, String(Int(wanted.copies) + 1)) }
+              } less: {
+                model.did(.copies, String(Int(wanted.copies) - 1))
+              } middle: {
+                Text("\(Int(wanted.copies))").frame(width: 40)
+              }
+            }
           }
         }
       }
@@ -304,6 +306,7 @@ private struct PrintRubricsChoices: View {
       }
     }
     .formStyle(.grouped)
+    .toggleStyle(.houseTick)
   }
 
   private func pick(
@@ -346,7 +349,7 @@ private struct PickedStudents: View {
                 model.did(.pick, one.id.rawValue)
               }
             ) { Text("\(one.name) \(Text(one.stands).foregroundStyle(Look.text2))") }
-            .toggleStyle(.checkbox)
+            .toggleStyle(.houseTick)
             Spacer(minLength: 0)
             if one.canUnmark, let work = wanted.assessmentId {
               Button(Labels.markNotPrinted) {

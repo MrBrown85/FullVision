@@ -35,6 +35,7 @@ struct PrintSettings: View {
         }
       }
       .formStyle(.columns)
+      .toggleStyle(.houseTick)
       .padding(.horizontal, Look.space6)
       .padding(.bottom, Look.space4)
       // Where the menus stand doesn't change with what is in them.

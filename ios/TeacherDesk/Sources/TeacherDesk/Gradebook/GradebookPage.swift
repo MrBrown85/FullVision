@@ -228,7 +228,7 @@ private struct ShowControl: View {
             if let count = choice.count { badge(Int(count), isAmber: choice.id == .toReturn) }
           }
         }
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .help(choice.tip)
         .focused($focused, equals: choice.id)
         .onHover { model.rest(on: $0 ? choice.id : nil) }

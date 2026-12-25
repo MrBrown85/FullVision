@@ -213,7 +213,7 @@ private struct FolderBox: View {
             model.press(CompetenciesModel.act(.folderCounts, folder: folder.id, isOne: $0))
           }
         )
-        .toggleStyle(.switch)
+        .toggleStyle(.houseSwitch)
         .controlSize(.mini)
         .accessibilityLabel("\(folder.name) \(Labels.countsAsOne)")
       }

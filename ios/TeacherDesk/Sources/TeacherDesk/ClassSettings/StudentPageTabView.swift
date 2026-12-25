@@ -70,7 +70,7 @@ struct StudentPageTabView: View {
             Task { await model.change(.page, Door.PageChange(isOn: isOn, returns: nil)) }
           }
         )
-        .toggleStyle(.switch).labelsHidden().disabled(model.said[.page] == Labels.changing)
+        .toggleStyle(.houseSwitch).labelsHidden().disabled(model.said[.page] == Labels.changing)
       }
       if let said = model.said[.page] { Hint(said) }
     }
@@ -177,7 +177,7 @@ private struct PageSwitchesCard: View {
           model.set(extra, $0)
         }
       )
-      .toggleStyle(.switch).labelsHidden()
+      .toggleStyle(.houseSwitch).labelsHidden()
     }
   }
 

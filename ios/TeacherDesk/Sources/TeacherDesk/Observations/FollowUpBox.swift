@@ -95,7 +95,7 @@ struct FollowUpBox: View {
               turns += 1
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(.housePress)
           .tint(kind.id == .resolved ? Look.score3 : Look.activeFill)
           .focused($isOnFirst, equals: kind.id == one.kinds.first?.id)
         }

@@ -107,7 +107,7 @@ private struct TalkSheet: View {
         if $0 { on.insert(id) } else { on.remove(id) }
       }
     )
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   @ViewBuilder private func picker(_ pick: Door.TalkPick, _ id: String) -> some View {

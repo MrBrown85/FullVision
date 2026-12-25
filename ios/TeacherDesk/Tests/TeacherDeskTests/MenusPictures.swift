@@ -68,3 +68,26 @@ extension ControlsPictures {
     }
   }
 }
+
+extension ControlsPictures {
+  @Test(.enabled(if: GradebookPictures.folder != nil), arguments: looks)
+  func takesTogglesAndSteppers(_ look: NSAppearance.Name) async throws {
+    let kinds: [(String, DeskToggle)] = [("switch", .houseSwitch), ("tick", .houseTick), ("pressed-chip", .housePress)]
+    for (name, style) in kinds {
+      func toggle(_ isOn: Bool) -> some View { Toggle("Show Missing", isOn: .constant(isOn)).toggleStyle(style) }
+      try await takeStates("\(name)--off", look) { toggle(false) }
+      try await take("\(name)--on", look) { toggle(true) }
+      try await take("\(name)--cant-change", look) { toggle(true).disabled(true) }
+      try await take("\(name)--named", look) { VStack { toggle(true) }.labelsVisibility(.visible) }
+    }
+    try await takeStates("stepper--anumber", look, at: 0.85) { stepper }
+  }
+
+  private var stepper: some View {
+    HouseStepper(name: "Points") {
+    } less: {
+    } middle: {
+      TextField("Points", text: .constant("2")).frame(width: 48)
+    }
+  }
+}

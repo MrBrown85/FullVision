@@ -153,7 +153,7 @@ struct TypeChips: View {
             choose($0 ? type.id : nil)
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .tint(colour(type.id))
       }
     }

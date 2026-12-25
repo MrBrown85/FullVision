@@ -58,7 +58,7 @@ struct ChooseWork: View {
         }
       )
       .labelsHidden()
-      .toggleStyle(.switch)
+      .toggleStyle(.houseSwitch)
       .controlSize(.small)
       .disabled(piece.isHeld)
     }
@@ -92,7 +92,7 @@ struct UseElsewhere: View {
             }
           }
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
       }
       HStack {
         Spacer()

@@ -227,6 +227,7 @@ private struct StudentLine: View {
           }
         )
         .labelsHidden()
+        .toggleStyle(.houseTick)
         .accessibilityLabel("\(Labels.englishLearner), \(row.fullName)")
         .frame(width: StudentsTable.ell)
         HStack(spacing: Look.space1) {

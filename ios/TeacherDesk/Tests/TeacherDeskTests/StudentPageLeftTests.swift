@@ -28,9 +28,11 @@ struct StudentPageLeftTests {
 
   /// The page's own switch, pressed. The tab over it has the same name.
   private func flip(_ page: PageInWindow) throws {
-    let all = page.spoken.window.contentView?.all(NSSwitch.self) ?? []
-    let first = try #require(all.max { $0.convert($0.bounds, to: nil).maxY < $1.convert($1.bounds, to: nil).maxY })
-    first.performClick(nil)
+    func top(_ one: NSObject) -> CGFloat { (one.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue.maxY ?? 0 }
+    let all = page.spoken.parts(of: page.spoken.window).filter {
+      SpokenWindow.asked($0, "accessibilitySubrole") as? String == "AXSwitch"
+    }
+    _ = try #require(all.max { top($0) < top($1) }).perform(NSSelectorFromString("accessibilityPerformPress"))
   }
 
   @Test("H10: the page is turned off only for a teacher still there when the drafts are counted")

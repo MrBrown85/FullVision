@@ -185,7 +185,7 @@ private struct WorkChoices: View {
               model.act { try await $0.workChosen(row.studentId, forId: spot.forId, choice: choice.id) }
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(.housePress)
         }
       }
       .controlSize(.small)
@@ -232,7 +232,7 @@ private struct WorkToAdd: View {
               model.act { [row] in try await $0.paperDid(.press, studentId: row.studentId) }
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(.housePress)
           .accessibilityLabel("\(Labels.onPaper), \(row.name)")
         }
       }

@@ -212,7 +212,7 @@ private struct WorkShowControl: View {
             if let count = choice.count, count > 0 { badge(Int(count), isAmber: choice.id == .toReturn) }
           }
         }
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .help(choice.tip)
         .focused($focused, equals: choice.id)
         .onHover { over = $0 ? choice.id : over == choice.id ? nil : over }
@@ -299,6 +299,6 @@ private struct WorkFilter: View {
         press()
       }, label: name
     )
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 }

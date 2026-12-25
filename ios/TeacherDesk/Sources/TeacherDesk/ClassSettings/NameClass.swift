@@ -146,7 +146,7 @@ struct NameClass: View {
             }
           }
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
       }
     }
   }

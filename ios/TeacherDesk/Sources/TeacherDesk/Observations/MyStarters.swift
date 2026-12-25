@@ -295,7 +295,9 @@ private struct StarterForm: View {
         VStack(alignment: .leading, spacing: Look.space1) {
           Text(group.name).font(.system(size: Look.textSm, weight: .semibold)).foregroundStyle(Look.text2)
           Wrapping(across: 6, down: 6) {
-            ForEach(group.tags) { tag in Toggle(tag.name, isOn: has(tag.id)).toggleStyle(.button).controlSize(.small) }
+            ForEach(group.tags) { tag in
+              Toggle(tag.name, isOn: has(tag.id)).toggleStyle(.housePress).controlSize(.small)
+            }
           }
         }
       }

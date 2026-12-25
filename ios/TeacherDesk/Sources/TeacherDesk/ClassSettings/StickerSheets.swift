@@ -136,7 +136,7 @@ struct StickerSheets: View {
           }
           .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .frame(maxHeight: 260)
       }
       Segments(Labels.printOn, selection: $isPlain) {

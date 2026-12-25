@@ -169,7 +169,7 @@ private struct SelfBox: View {
               model.visit.selfTyped?.said.step = Double(at + 1)
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(.housePress)
         }
       }
       label("In \(model.name)’s words")

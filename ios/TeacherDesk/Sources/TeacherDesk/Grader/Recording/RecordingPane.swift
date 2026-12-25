@@ -122,7 +122,7 @@ private struct ListeningBar: View {
       }
       .fixedSize()
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
     .padding(.horizontal, Look.space3)
     .padding(.vertical, Look.space2)

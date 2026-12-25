@@ -146,7 +146,7 @@ private struct PrintTools: View {
           (model.isPanelOpen, model.isHidden) = ($0, false)
         }
       )
-      .toggleStyle(.button)
+      .toggleStyle(.housePress)
       .focused($isOnParts)
     }
     Button(model.copyId.isEmpty ? Labels.printReports : Labels.printCopy, action: print)
@@ -189,7 +189,7 @@ private struct StudentPicker: View {
                   model.does("tick", student.id.rawValue)
                 }
               )
-              .toggleStyle(.checkbox)
+              .toggleStyle(.houseTick)
             }
           }
           .frame(maxWidth: .infinity, alignment: .leading)

@@ -117,7 +117,7 @@ struct BankPane: View {
           Task { try? await model.desk.door.setShowsStats(isOn) }
         }
       )
-      .toggleStyle(.switch).controlSize(.mini).fixedSize()
+      .toggleStyle(.houseSwitch).controlSize(.mini).fixedSize()
     }
   }
 
@@ -351,7 +351,7 @@ private struct CopyRubricBox: View {
               if isOn { ticked.append(choice.classId) }
             }
           )
-          .toggleStyle(.checkbox)
+          .toggleStyle(.houseTick)
           .disabled(choice.hasIt)
           ForEach(choice.says, id: \.self) {
             Text($0).font(.callout).foregroundStyle(Look.text2).fixedSize(horizontal: false, vertical: true)

@@ -60,7 +60,7 @@ private struct ReflectCardPart: View {
           Task { await model.turn(card, on: isOn) }
         }
       )
-      .toggleStyle(.switch).labelsHidden()
+      .toggleStyle(.houseSwitch).labelsHidden()
       .disabled(!card.canTurn || model.turning.contains(card.key))
     } inside: {
       if card.needsGrade { grade }
@@ -262,7 +262,7 @@ private struct ReadyQuestions: View {
             model.setCheckIn(card, $0)
           }
         )
-        .toggleStyle(.switch).labelsHidden().controlSize(.small)
+        .toggleStyle(.houseSwitch).labelsHidden().controlSize(.small)
       }
       Hint(card.checkInAsks)
     }

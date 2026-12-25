@@ -109,7 +109,7 @@ struct PageStudentsCard: View {
         row(line)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func row(_ line: Rules.PageLine) -> some View {

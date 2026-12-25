@@ -106,7 +106,7 @@ private struct BulletinForm: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack(spacing: Look.space3) {
-        Toggle(Labels.letReact, isOn: bound(\.reactionsOn)).toggleStyle(.switch).controlSize(.small)
+        Toggle(Labels.letReact, isOn: bound(\.reactionsOn)).toggleStyle(.houseSwitch).controlSize(.small)
         if words.reactionsOn { Text(box.reactions).accessibilityHidden(true) }
       }
       buttons

@@ -186,7 +186,7 @@ private struct ChooseCompetencies: View {
         ForEach(folder.ones, content: line)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func line(_ one: Rules.ChoosingOne) -> some View {

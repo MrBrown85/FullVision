@@ -125,7 +125,7 @@ struct WorkBar: View {
     ) {
       if hasWords { Label(name, systemImage: icon) } else { Image(systemName: icon) }
     }
-    .toggleStyle(.button)
+    .toggleStyle(.housePress)
     .tint(Look.active)
     .help(name)
     .accessibilityLabel(name)

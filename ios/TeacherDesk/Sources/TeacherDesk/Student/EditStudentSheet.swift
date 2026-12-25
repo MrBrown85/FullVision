@@ -140,7 +140,7 @@ struct EditStudentSheet: View {
           edited.typed.born = isSet ? Date.now.formatted(Self.day) : ""
         }
       ) { label(Labels.dateOfBirth) }
-      .toggleStyle(.checkbox)
+      .toggleStyle(.houseTick)
       if let day {
         DatePicker(
           Labels.dateOfBirth,
