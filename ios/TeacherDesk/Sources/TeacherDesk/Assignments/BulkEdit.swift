@@ -11,7 +11,7 @@ struct BulkEdit: View {
 
   init(model page: AssignmentsModel) {
     self.page = page
-    _model = State(initialValue: BulkModel(page))
+    _model = State(initialValue: page.views.bulk ?? BulkModel(page))
   }
 
   private struct Asked: Equatable {
