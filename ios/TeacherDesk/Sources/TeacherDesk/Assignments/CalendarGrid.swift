@@ -217,13 +217,18 @@ private struct CalendarDayPart: View {
       if day.isWeekend {
         number.accessibilityLabel(day.spoken)
       } else {
-        HouseMenu {
-          lines
-        } label: {
-          number.modifier(LitUnder(radius: Look.radiusXl))
+        LiveCell(name: day.spoken, value: "") {
+          HouseMenu {
+            lines
+          } label: {
+            numberToPress.modifier(LitUnder(radius: Look.radiusXl))
+          }
+          .menuKind(.bare).menuIndicator(.hidden)
+          .accessibilityLabel(day.spoken)
+        } rest: {
+          numberToPress
         }
-        .menuKind(.bare).menuIndicator(.hidden).fixedSize()
-        .accessibilityLabel(day.spoken)
+        .fixedSize()
       }
       if day.isNoSchool { Text(Labels.noSchool) }
       if !day.termEnds.isEmpty { Text(day.termEnds).help(day.termEnds) }
@@ -247,6 +252,12 @@ private struct CalendarDayPart: View {
   @ViewBuilder private var lines: some View {
     Button(day.isNoSchool ? Labels.schoolThisDay : Labels.noSchoolThisDay) { model.pressNoSchool(day) }
     Button(Labels.newThisDay) { model.makeNew(from: Int(day.day), to: Int(day.day)) }
+  }
+
+  /// The whole corner of the day answers, not only the digits.
+  private var numberToPress: some View {
+    number.frame(minWidth: 40, minHeight: 24, alignment: .leading).contentShape(.rect)
+      .padding(.vertical, -2)
   }
 
   private var number: some View {
