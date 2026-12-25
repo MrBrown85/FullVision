@@ -2,17 +2,6 @@ import SwiftUI
 
 /// The house look (docs/design.md), from the web's own tokens (Look+Made.swift).
 enum Look {
-  /// One of a shadow's layers: how far it falls, its blur, and its strength by day and by night.
-  struct Shade {
-    let down: CGFloat
-    let blur: CGFloat
-    let colour: Color
-
-    init(down: CGFloat, blur: CGFloat, _ strength: Double, dark: Double) {
-      (self.down, self.blur, colour) = (down, blur, Look.colour(0x000000, strength, dark: 0x000000, dark))
-    }
-  }
-
   /// A colour by day and by night, each with its strength.
   static func colour(_ day: UInt32, _ strength: Double, dark night: UInt32, _ nightStrength: Double) -> Color {
     let (light, dark) = (solid(day, strength), solid(night, nightStrength))
@@ -69,14 +58,5 @@ enum Look {
     case 4: score4
     default: none
     }
-  }
-}
-
-extension View {
-  /// One of the house shadows: `Look.shadowSm`, `shadowMd` or `shadowLg`. Each has two layers.
-  func shaded(_ shades: [Look.Shade]) -> some View {
-    let (near, far) = (shades[1], shades[0])
-    return shadow(color: near.colour, radius: near.blur, y: near.down)
-      .shadow(color: far.colour, radius: far.blur, y: far.down)
   }
 }
