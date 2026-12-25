@@ -123,17 +123,21 @@ struct Frame: View {
           Sidebar()
         }
       }
+      .deskLook()
       .toolbar(removing: desk.place == .starters ? .sidebarToggle : nil)
       // Last: anything put on after it takes the list's width away, on every page.
       .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     } detail: {
       PageShown()
+        .deskLook()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ground)
         .disabled(desk.isWaiting)
         .toolbar { TopBar(desk: desk, isNarrow: isNarrow) }
     }
     .toolbar(removing: .title)
+    // Outside this the house's buttons reach the top bar, inside the ones the system draws there.
+    .systemLook()
     .overlay(alignment: .bottom) { MakingLine() }
     .overlay(alignment: .bottomTrailing) { UpdatedCard() }
     .box(isPresented: Bindable(desk).isReporting) {

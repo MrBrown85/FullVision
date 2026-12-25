@@ -135,13 +135,14 @@ private struct PickerBox<Words: View>: View {
 
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.controlSize) private var size
+  @Environment(\.buttonSizing) private var room
   @State private var isOver = false
 
   private var isSmall: Bool { size == .small || size == .mini }
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
-    Hugging {
+    Hugging(fills: room == .flexible) {
       HStack(spacing: Look.space2) {
         words.lineLimit(1).truncationMode(.tail)
         Spacer(minLength: 0)
@@ -162,9 +163,13 @@ private struct PickerBox<Words: View>: View {
 
 /// As wide as what is in it, or as the room there is, if that is less. In a set width it fills it.
 private struct Hugging: Layout {
+  /// It takes all the room there is, with `buttonSizing(.flexible)`.
+  var fills = false
+
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     guard let words = subviews.first else { return .zero }
     let ideal = words.sizeThatFits(.unspecified)
+    if fills, let width = proposal.width, width.isFinite { return CGSize(width: width, height: ideal.height) }
     return CGSize(width: min(ideal.width, max(proposal.width ?? ideal.width, 44)), height: ideal.height)
   }
 

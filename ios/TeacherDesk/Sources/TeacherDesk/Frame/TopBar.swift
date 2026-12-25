@@ -6,19 +6,21 @@ struct TopBar: ToolbarContent {
   let desk: Desk
   let isNarrow: Bool
 
+  /// The Dashboard's is as it was, with the rest of that page (`macLook`).
+  private var keepsMacLook: Bool { desk.classId != nil && desk.place == .page(.dashboard) }
+
   var body: some ToolbarContent {
+    let ground = keepsMacLook ? Visibility.automatic : .hidden
     if desk.isDemo {
       ToolbarItem(placement: .navigation) { DemoMenu() }.sharedBackgroundVisibility(.hidden)
     }
-    ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }.sharedBackgroundVisibility(.hidden)
+    ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow, keepsMacLook: keepsMacLook) }
+      .sharedBackgroundVisibility(ground)
     ToolbarItem(placement: .primaryAction) { SyncDot() }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
-      Link(destination: Today.help) {
-        // The toolbar puts a link's words right against its rounded ends. The space there takes a click too.
-        Label("Help", systemImage: "questionmark.circle").padding(.horizontal, Look.space2).contentShape(.rect)
-      }
-      .labelStyle(.titleAndIcon)
+      HelpLink(keepsMacLook: keepsMacLook)
     }
+    .sharedBackgroundVisibility(ground)
     ToolbarItem(placement: .primaryAction) {
       Menu {
         Section(desk.teacherName ?? "Demo Mode") {
@@ -44,6 +46,7 @@ struct PageSwitcher: View {
 
   @Environment(Desk.self) private var desk
   let isNarrow: Bool
+  var keepsMacLook = false
 
   /// None is chosen while a student is open.
   private var page: Binding<Page?> {
@@ -59,6 +62,8 @@ struct PageSwitcher: View {
     Group {
       if isNarrow {
         Picker("Page", selection: page) { choices }.pickerStyle(.menu)
+      } else if keepsMacLook {
+        Picker("Page", selection: page) { choices }.pickerStyle(.segmented)
       } else {
         Segments("Page", selection: page) { choices }
       }
@@ -105,6 +110,24 @@ private struct SyncDot: View {
     case .problem: Look.score1
     }
   }
+}
+
+private struct HelpLink: View {
+  let keepsMacLook: Bool
+
+  var body: some View {
+    Group {
+      if keepsMacLook {
+        // The toolbar puts a link's words right against its rounded ends. The space there takes a click too.
+        Link(destination: Today.help) { words.padding(.horizontal, Look.space2).contentShape(.rect) }
+      } else {
+        Link(destination: Today.help) { words }.buttonStyle(.outline)
+      }
+    }
+    .labelStyle(.titleAndIcon)
+  }
+
+  private var words: some View { Label("Help", systemImage: "questionmark.circle") }
 }
 
 private struct DemoMenu: View {
