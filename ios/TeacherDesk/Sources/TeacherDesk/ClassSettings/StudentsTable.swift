@@ -78,7 +78,7 @@ struct StudentsTable: View {
     .shadow(color: .black.opacity(0.08), radius: 1.5, y: 1)
     .padding(.bottom, Look.space4)
     .background(WindowFound { keys.window = $0 })
-    .onChange(of: focus.wrappedValue) { if let now = $1 { keys.came(to: now) } }
+    .onChange(of: focus.wrappedValue) { if let now = $1 { keys.came(to: now, focus) } }
     .onDisappear { keys.stay() }
   }
 
@@ -249,7 +249,7 @@ private struct StudentLine: View {
   }
 
   private func step(from box: ClassStudentsModel.Box, by: Int) {
-    if let next = model.next(to: box, by: by) { keys.go(to: next, focus) }
+    if let next = model.next(to: box, by: by) { keys.go(from: box, to: next, focus) }
   }
 
   private func prompt(_ detail: Door.StudentDetail) -> Text? {
