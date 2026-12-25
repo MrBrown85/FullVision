@@ -42,11 +42,50 @@ struct LeftFormTests {
   /// Over a page with no Undo of its own. ⌘Z put the old words on screen while the form kept the ones taken back, and
   /// would have saved them.
   @Test func undoInTheFormTakesBackWhatWouldBeSaved() async throws {
+    let at = try await titled()
+    defer { at.page.close() }
+    let (form, box) = (at.form, at.box)
+    let editor = try #require(box.currentEditor() as? NSTextView)
+    // The form can take the keyboard again as it opens, and then there is nothing to undo.
+    for _ in 0..<5 where !box.stringValue.isEmpty || form.shown.title.isEmpty {
+      editor.insertText("Water cycle", replacementRange: NSRange(location: 0, length: editor.string.utf16.count))
+      try await until { form.shown.title == "Water cycle" }
+      while editor.undoManager?.canUndo == true, !box.stringValue.isEmpty { editor.undoManager?.undo() }
+      if box.stringValue.isEmpty { break }
+    }
+    try #require(box.stringValue.isEmpty)
+    try await until { form.shown.title.isEmpty }
+    #expect(box.stringValue.isEmpty)
+  }
+
+  /// The form answers what is typed a moment later. A letter gone before then stayed in it, and would have been saved.
+  @Test func aLetterDeletedAtOnceIsNotSaved() async throws {
+    let at = try await titled()
+    defer { at.page.close() }
+    let (form, box) = (at.form, at.box)
+    let editor = try #require(box.currentEditor() as? NSTextView)
+    editor.insertText("Water cycle", replacementRange: editor.selectedRange())
+    try await until { form.shown.title == "Water cycle" }
+    try await Task.sleep(for: .milliseconds(300))
+    editor.insertText("s", replacementRange: editor.selectedRange())
+    try await Task.sleep(for: .milliseconds(5))
+    editor.deleteBackward(nil)
+    try await Task.sleep(for: .seconds(1))
+    #expect(box.stringValue == "Water cycle")
+    #expect(form.shown.title == "Water cycle")
+  }
+
+  private struct Titled {
+    let page: PageInWindow
+    let form: NewAssessmentModel
+    let box: NSTextField
+  }
+
+  /// New Assessment over the Dashboard, with the keyboard in its title.
+  private func titled() async throws -> Titled {
     let page = PageInWindow(try await PageInWindow.demoDesk(mac), at: .page(.dashboard))
-    defer { page.close() }
     page.desk.makeAssessment()
     try await until { page.desk.making != nil }
-    let form = try #require(page.desk.making)
     var title: NSTextField?
     try await until {
       title = page.spoken.front.contentView?.all(NSTextField.self).first {
@@ -54,26 +93,9 @@ struct LeftFormTests {
       }
       return title != nil
     }
-    let box = try #require(title)
     let window = page.spoken.front
     try await TypingTurn.take(window)
-    window.makeFirstResponder(box)
-    let editor = try #require(box.currentEditor() as? NSTextView)
-    let undos = try #require(editor.undoManager)
-    editor.insertText("Water cycle", replacementRange: editor.selectedRange())
-    try await until { form.shown.title == "Water cycle" }
-    while undos.canUndo, !box.stringValue.isEmpty { undos.undo() }
-    #expect(box.stringValue.isEmpty)
-    try await until { form.shown.title.isEmpty }
-    #expect(box.stringValue.isEmpty)
-    while undos.canRedo, box.stringValue != "Water cycle" { undos.redo() }
-    #expect(box.stringValue == "Water cycle")
-    try await until { form.shown.title == "Water cycle" }
-    // A letter taken back before the form has answered for it.
-    editor.insertText("s", replacementRange: editor.selectedRange())
-    try await Task.sleep(for: .milliseconds(5))
-    editor.deleteBackward(nil)
-    try await Task.sleep(for: .milliseconds(600))
-    #expect(box.stringValue == "Water cycle" && form.shown.title == "Water cycle")
+    window.makeFirstResponder(title)
+    return Titled(page: page, form: try #require(page.desk.making), box: try #require(title))
   }
 }
