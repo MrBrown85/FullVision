@@ -57,8 +57,6 @@ private struct CompetencyRow: View {
         .buttonStyle(.plain)
         .pointerStyle(.link)
         .help(row.name)
-        // The name has the room first: shared with the space beside it, it was cut at half the row.
-        .layoutPriority(1)
         Spacer(minLength: 0)
         // One assessment is thin coverage.
         let isThin = row.count == 1
