@@ -118,6 +118,21 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 Could a teacher see a survivor's change? If yes, the missing test is grade math: list it for Colin (CLAUDE.md rule 2), do not write it. If no, leave it.
 
+### Proving a test can fail
+
+`scripts/prove.mjs` breaks one line of the app on purpose, sees that your test catches it, puts the line back, and keeps a record in `proofs/` for a reviewer to read. The test must pass first, then fail on an assertion: a crash, a syntax error or a timeout is not a proof.
+
+```bash
+npm run prove -- tests/a.test.js --name "the test's title" --file shared/x.ts --find 'a < b' --replace 'a <= b' --why "what a teacher would see"
+npm run prove -- --check               # which proofs still stand, and which have changed since; it never fails a build
+npm run prove -- --replay --stale      # plant the faults again where something changed (without --stale, all of them)
+```
+
+- You choose the fault: break the line the test's title names. A browser spec works the same way. Commit the app file first, and the `proofs/` file with your test.
+- A run that was killed outright leaves the fault in the file: `node scripts/prove.mjs --restore`.
+- A Swift test goes through `--run '<command>' --assertion '<pattern>'`, where the pattern is what only a failed assertion prints. It is recorded as that weaker kind (`"runner": "generic"`). Not tried on a Swift test yet.
+- A browser proof that failed because something was not on the page is kept with `"failedOn": "missing element"`, and `--check` lists it apart as "proved, read by a person": a fault that stops the whole page from drawing fails the same way, so read the failure.
+
 ## Landing trains
 
 Far fewer pull requests, and code is read before it is tested (Colin, 2026-12-23). A branch does not open its own pull request. Each division keeps one train branch at a time: finished branches merge into it, it opens one pull request, gets one full check and lands, and the next train starts from main. There is no merge queue. Whoever starts the builders keeps the order of trains.
