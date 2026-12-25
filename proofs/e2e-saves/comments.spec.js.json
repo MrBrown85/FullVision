@@ -2,10 +2,10 @@
   "proofs": {
     "the class’s Closing Sentence opened and saved with nothing typed leaves the other device’s newer one (J14 A18)": {
       "checklist": "reporting-parity J14",
-      "commit": "05a122d9d",
+      "commit": "279e6e733",
       "config": "playwright.saves.config.js",
       "date": "2026-12-24",
-      "failure": "expect(received).toContain(expected) // indexOf; Expected substring: \"Newer words my2anmj9.\"; Received string:    \"{\\\"course_id\\\":\\\"0ef84598-d2ec-4231-a434-bb96d130a229\\\",\\\"preset\\\":\\\"custom\\\",\\\"blocks_config\\\":{\\\"commentSettings\\\":{\\\"closing\\\":\\\"Come by at lunch.\\\"}},\\\"updated_at\\\":\\\"2026-12-24T18:",
+      "failure": "expect(received).toContain(expected) // indexOf; Expected substring: \"Newer words my2bjaja.\"; Received string:    \"{\\\"course_id\\\":\\\"adf58acf-56bd-42f4-873a-54b988d4ddfe\\\",\\\"preset\\\":\\\"custom\\\",\\\"blocks_config\\\":{\\\"commentSettings\\\":{\\\"closing\\\":\\\"Come by at lunch.\\\"}},\\\"updated_at\\\":\\\"2026-12-24T18:",
       "fault": {
         "find": "if (text !== begun) props.onSave(text);",
         "replace": "props.onSave(text);"
@@ -20,10 +20,10 @@
     },
     "the note for the report’s box stops at 300 characters, and all it holds is saved (G28)": {
       "checklist": "reporting-parity G28",
-      "commit": "05a122d9d",
+      "commit": "279e6e733",
       "config": "playwright.saves.config.js",
       "date": "2026-12-24",
-      "failure": "expect(locator).toHaveValue(expected) failed; Locator:  getByRole('dialog').filter({ has: getByRole('button', { name: 'Done' }) }).getByLabel('Note for the Report', { exact: true }); Expected: \"Planned my2aousr steps steps steps steps steps steps steps steps steps steps steps steps steps steps steps",
+      "failure": "expect(locator).toHaveValue(expected) failed; Locator:  getByRole('dialog').filter({ has: getByRole('button', { name: 'Done' }) }).getByLabel('Note for the Report', { exact: true }); Expected: \"Planned my2bk2qf steps steps steps steps steps steps steps steps steps steps steps steps steps steps steps",
       "fault": {
         "find": "maxLength={300}",
         "replace": "maxLength={900}"
