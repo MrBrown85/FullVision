@@ -28,11 +28,12 @@ struct QuizMakingTests {
     return form
   }
 
-  /// Saves, answering Yes to what it asks first. Gives back what it asked.
+  /// Saves, answering Yes to what it asks first. Gives back what it asked. A second press within half a second is no
+  /// press, so it waits that long unless it is the first.
   @discardableResult
-  static func save(_ form: NewAssessmentModel, _ way: Rules.SaveAs) async throws -> [String] {
+  static func save(_ form: NewAssessmentModel, _ way: Rules.SaveAs, isFirst: Bool = false) async throws -> [String] {
     var asked: [String] = []
-    try await Task.sleep(for: .milliseconds(600))
+    if !isFirst { try await Task.sleep(for: .milliseconds(600)) }
     form.save(way)
     try await until {
       if let ask = form.talking.asked {

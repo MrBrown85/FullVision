@@ -83,16 +83,16 @@ struct QuizKindsTests {
     try await matchOrderAndText(maker)
     maker.set(.tries, "2")
     maker.set(.counts, "latest")
-    maker.set(.shufflesQuestions, true)
-    try await until { maker.shown?.side?.settings.shufflesQuestions == true }
-    try await QuizMakingTests.save(form, .draft)
+    maker.set(.shufflesQuestions, false)
+    // Save is pressed before any of these has been answered.
+    try await QuizMakingTests.save(form, .draft, isFirst: true)
 
     let id = try #require(desk.newest)
     let opened = try await QuizMakingTests.edit(id, desk)
     #expect(opened.shown.isDraft)
     let again = opened.quiz
     let settings = try #require(again.shown?.side?.settings)
-    #expect(settings.tries == "2" && settings.counts == "latest" && settings.shufflesQuestions)
+    #expect(settings.tries == "2" && settings.counts == "latest" && !settings.shufflesQuestions)
     var made: [Rules.QuestionEdit] = []
     for row in try #require(again.shown).rows {
       again.list(.open, row.key)

@@ -55,6 +55,9 @@ final class QuizMaker {
     }
   }
 
+  /// Every change asked for so far has been made.
+  func finish() async { await turn?.value }
+
   func did(_ does: Rules.QuestionDoes, _ text: String = "", at: String = "") {
     change { try await $0.quizQuestionDid(does, text: text, at: at) }
   }

@@ -118,6 +118,8 @@ final class NewAssessmentModel: Identifiable {
   func follow(isInWindow: Bool = false, _ start: @escaping @MainActor (Rules) async throws -> String) async
     -> String
   {
+    // The quiz's changes too: one made just before Save was left out of what was saved.
+    await quiz.finish()
     await turn?.value
     let end = await (isInWindow ? windowTalking : talking).follow(start)
     settle()
