@@ -109,14 +109,14 @@ struct SettingsProofTests {
     let desk = try await mac.signedIn()
     let window = SettingsWindow(desk)
     defer { window.close() }
-    try await until { window.buttons.count == 4 }
-    try window.press(2)
-    try await until { window.boxes.count == 3 }
+    try await until { window.buttons.count == 4 && window.boxes.count == 4 }
     try window.write(["wrong", "longer-1", "longer-1"])
-    try await window.enter { mac.server.count("token") == 2 }
+    // Quitting would lose it, so it asks.
+    try await until { desk.asksToQuit }
+    try await window.change { mac.server.count("token") == 2 }
     #expect(mac.server.count("user") == 0)
     try window.write([StandInServer.password, "longer-1", "longer-1"])
-    try await window.enter { window.sheet == nil }
+    try await window.change { !desk.asksToQuit }
     let sent = try #require(mac.server.requests.last { $0.name == "user" })
     #expect(
       try JSONDecoder().decode([String: String].self, from: sent.body)
@@ -154,7 +154,7 @@ private final class SettingsWindow {
 
   init(_ desk: Desk) {
     window = NSWindow(
-      contentRect: NSRect(x: -9000, y: 0, width: 500, height: 500), styleMask: .borderless, backing: .buffered,
+      contentRect: NSRect(x: -9000, y: 0, width: 520, height: 1400), styleMask: .borderless, backing: .buffered,
       defer: false)
     window.isReleasedWhenClosed = false
     window.contentViewController = NSHostingController(rootView: DeskSettings(desk: desk))
@@ -163,16 +163,18 @@ private final class SettingsWindow {
 
   func close() { window.close() }
 
-  var sheet: NSWindow? { window.attachedSheet }
-  var boxes: [NSSecureTextField] { sheet?.contentView?.all(NSSecureTextField.self) ?? [] }
+  /// The email's current password, then the password form's three, down the window.
+  var boxes: [NSSecureTextField] {
+    (window.contentView?.all(NSSecureTextField.self) ?? [])
+      .sorted { $0.convert($0.bounds, to: nil).midY > $1.convert($1.bounds, to: nil).midY }
+  }
 
   /// Its buttons, down the window. SwiftUI draws them, so each is found by the ring it would have with the keyboard on it.
-  /// A row of the form has one too, and is taller.
   var buttons: [NSRect] {
     func rings(_ view: NSView) -> [NSView] {
       ("\(type(of: view))" == "_FocusRingView" ? [view] : []) + view.subviews.flatMap(rings)
     }
-    return rings(window.contentView!).map { $0.convert($0.bounds, to: nil) }.filter { $0.height < 30 }
+    return rings(window.contentView!).map { $0.convert($0.bounds, to: nil) }
       .sorted { $0.midY > $1.midY }
   }
 
@@ -187,25 +189,21 @@ private final class SettingsWindow {
     }
   }
 
-  /// Types in all three, and leaves the keyboard in the middle one.
+  /// Types in the password form's three, and leaves the keyboard in the middle one.
   func write(_ words: [String]) throws {
-    for (box, text) in [0, 2, 1].map({ (boxes[$0], words[$0]) }) {
-      sheet?.makeFirstResponder(box)
+    for (box, text) in [0, 2, 1].map({ (boxes[$0 + 1], words[$0]) }) {
+      window.makeFirstResponder(box)
       let editor = try #require(box.currentEditor() as? NSTextView)
       editor.selectAll(nil)
       editor.insertText(text, replacementRange: editor.selectedRange())
     }
   }
 
-  /// Return, which presses the sheet's own button, and what comes of it. Pressed again if nothing does: the button waits
-  /// for SwiftUI to hear what was typed.
-  func enter(_ isSo: () -> Bool) async throws {
+  /// Presses Change Password, and what comes of it. Pressed again if nothing does: the button waits for SwiftUI to hear
+  /// what was typed.
+  func change(_ isSo: () -> Bool) async throws {
     for _ in 0..<10 where !isSo() {
-      let event = NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: sheet?.windowNumber ?? 0, context: nil, characters: "\r", charactersIgnoringModifiers: "\r",
-        isARepeat: false, keyCode: 36)
-      _ = sheet?.performKeyEquivalent(with: try #require(event))
+      try press(2)
       for _ in 0..<100 where !isSo() { try await Task.sleep(for: .milliseconds(20)) }
     }
     #expect(isSo())
