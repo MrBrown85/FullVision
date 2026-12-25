@@ -11,7 +11,7 @@ struct StudentsTable: View {
   let focus: FocusState<ClassStudentsModel.Box?>.Binding
   @Binding var hasMore: Bool
 
-  static let given: CGFloat = 176
+  static let given: CGFloat = 160
   static let ell: CGFloat = 48
   static let more: CGFloat = 44
   static let gap: CGFloat = 12
@@ -126,11 +126,11 @@ private struct Stays<Fill: View>: ViewModifier {
   func body(content: Content) -> some View {
     content
       .frame(maxHeight: .infinity)
-      .background { fill.padding(.horizontal, -Look.space3) }
+      .background { fill.padding(.leading, -Look.space3) }
       // Its edge, over what goes under it.
       .overlay(alignment: .trailing) {
         LinearGradient(colors: [Look.dividerHeavy, .clear], startPoint: .leading, endPoint: .trailing)
-          .frame(width: 5).opacity(0.5).offset(x: Look.space3 + 5).allowsHitTesting(false)
+          .frame(width: 5).opacity(0.5).offset(x: 5).allowsHitTesting(false)
       }
       .visualEffect { names, place in
         names.offset(x: max(0, Look.space3 - place.frame(in: .scrollView).minX))
@@ -189,7 +189,7 @@ private struct StudentLine: View {
           } label: {
             Image(systemName: "ellipsis")
           }
-          .menuKind(.quiet)
+          .menuKind(.more)
           .menuIndicator(.hidden)
           .fixedSize()
           .accessibilityLabel("\(Labels.moreFor) \(row.fullName)")

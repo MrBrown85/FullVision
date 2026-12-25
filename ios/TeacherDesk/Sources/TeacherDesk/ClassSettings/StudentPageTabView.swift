@@ -123,7 +123,7 @@ struct StudentPageTabView: View {
         }
       ) { ForEach(now.students) { Text($0.name).tag($0.id) } }
       .labelsHidden()
-      Button(Labels.openPreview) { model.openPreview(of: chosen) }
+      Button(Labels.openPreview) { model.openPreview(of: chosen) }.buttonStyle(.tinted)
     }
   }
 }
@@ -169,7 +169,7 @@ private struct PageSwitchesCard: View {
       }
       Divider()
       VStack(alignment: .leading, spacing: 2) {
-        Text(Labels.reflections).fontWeight(.medium)
+        Text(Labels.reflections).fontWeight(.semibold)
         Hint(Labels.aboutReflections)
       }
     }

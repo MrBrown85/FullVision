@@ -69,6 +69,7 @@ struct ClassStudentsTab: View {
       if model.shown?.canChange == true {
         HStack(spacing: Look.space3) {
           Button(Labels.importRoster) { if list.read == nil { list.isOpen = true } else { list.isChoosing = true } }
+            .buttonStyle(.tinted)
           Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.main).focused($isOnAdd)
         }
       }

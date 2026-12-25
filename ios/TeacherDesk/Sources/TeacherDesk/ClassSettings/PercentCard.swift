@@ -24,7 +24,7 @@ struct PercentCard: View {
         ) { model.dismiss() }
       }
       WeightBar(model: model, categories: now.categories.map(\.category), isEditing: isEditing)
-      Text(Labels.categories).fontWeight(.medium)
+      Text(Labels.categories).fontWeight(.semibold)
       if now.categories.isEmpty { Hint(Labels.noCategories) }
       if isEditing { CategoryRows(model: model, now: now) } else { lines }
       if !now.categories.isEmpty { Hint(Labels.aboutModes) }

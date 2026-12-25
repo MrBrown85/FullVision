@@ -54,7 +54,7 @@ struct TermsTabView: View {
     HStack {
       Hint(tab.foot)
       Spacer(minLength: Look.space3)
-      Button(Labels.editDates) { model.change { try await $0.editTerms($1) } }
+      Button(Labels.editDates) { model.change { try await $0.editTerms($1) } }.buttonStyle(.tinted)
     }
   }
 
@@ -106,7 +106,7 @@ struct TermsFields {
 
   private var startWith: some View {
     HStack(spacing: Look.space2) {
-      Text(Labels.startWith).fontWeight(.medium)
+      Text(Labels.startWith).fontWeight(.semibold)
       ForEach(tab.startWith) { start in
         PressChip(name: start.name, isOn: draft.start == start.id) {
           change { [from] in try await $0.startTermsWith($1, start: start.id, from: from) }
@@ -117,7 +117,7 @@ struct TermsFields {
 
   private var yearPart: some View {
     HStack(spacing: Look.space3) {
-      Text(Labels.thisClassRuns).fontWeight(.medium)
+      Text(Labels.thisClassRuns).fontWeight(.semibold)
       Segments(
         Labels.thisClassRuns,
         selection: Binding {
@@ -135,7 +135,7 @@ struct TermsFields {
   private func datesFrom(_ dates: Rules.DatesFrom) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       Wrapping(across: Look.space2, down: Look.space2) {
-        Text(Labels.datesFrom).fontWeight(.medium).frame(height: Look.controlH)
+        Text(Labels.datesFrom).fontWeight(.semibold).frame(height: Look.controlH)
         HousePicker(
           Labels.datesFrom,
           selection: Binding {
@@ -153,6 +153,7 @@ struct TermsFields {
         .frame(maxWidth: 340)
         if !dates.use.isEmpty {
           Button(dates.use) { change { [from] in try await $0.useDates($1, today: from.today) } }
+            .buttonStyle(.tinted)
         }
         Button(Labels.createNew) { change { [from] in try await $0.newTerms($1, from: from) } }
       }
@@ -173,7 +174,7 @@ struct TermsFields {
       VStack(alignment: .leading, spacing: Look.space2) {
         Divider()
         Wrapping(across: Look.space2, down: Look.space2) {
-          Text(Labels.alsoUseIn).fontWeight(.medium).frame(height: 26)
+          Text(Labels.alsoUseIn).fontWeight(.semibold).frame(height: 26)
           ForEach(tab.also, id: \.classId) { also in
             PressChip(name: also.name, isOn: also.isOn) {
               change { try await $0.pressAlso($1, classId: also.classId) }

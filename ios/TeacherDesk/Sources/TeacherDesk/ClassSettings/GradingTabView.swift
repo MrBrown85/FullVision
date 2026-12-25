@@ -87,7 +87,7 @@ private struct StyleCards: View {
       .fixedSize(horizontal: false, vertical: true)
       .disabled(!now.canChange)
       HStack(spacing: Look.space3) {
-        Text(Labels.rubricLevels).fontWeight(.medium)
+        Text(Labels.rubricLevels).fontWeight(.semibold)
         Segments(Labels.rubricLevels, selection: order) {
           ForEach(Array(zip(Door.LevelOrder.allCases, now.orders)), id: \.0) { Text($1).tag($0) }
         }

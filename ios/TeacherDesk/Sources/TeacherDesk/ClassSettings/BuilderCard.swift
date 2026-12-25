@@ -126,7 +126,7 @@ struct BuilderCard: View {
     let items = set(spec.part)
     let (name, noun, most) = (spec.name, spec.noun, Int(spec.most ?? 20))
     return VStack(alignment: .leading, spacing: 6) {
-      if !spec.title.isEmpty { Text(spec.title).fontWeight(.medium) }
+      if !spec.title.isEmpty { Text(spec.title).fontWeight(.semibold) }
       ForEach(items.wrappedValue.indices, id: \.self) { place in
         let text = Binding {
           items.wrappedValue.indices.contains(place) ? items.wrappedValue[place] : ""

@@ -15,7 +15,7 @@ struct CompetencySide: View {
       SettingsCard(title: Labels.curriculumLink) {
         ForEach(now.courses, id: \.key) { Text("\(Text($0.key).bold()) \($0.name)") }
         if now.courses.isEmpty { Hint(Labels.notLinked) }
-        Button(now.courses.isEmpty ? Labels.linkFirst : Labels.relink) { model.doing = .relink }
+        Button(now.courses.isEmpty ? Labels.linkFirst : Labels.relink) { model.doing = .relink }.buttonStyle(.tinted)
         if !now.courses.isEmpty { Hint(Labels.aboutRelink) }
       }
       if !now.counts.isEmpty { folders }

@@ -53,9 +53,9 @@ struct NameClass: View {
       .onAppear { isNaming = true }
       .onChange(of: isNaming) { _, isIn in if !isIn { name = nil } }
       if now.name.trimmingCharacters(in: .whitespaces).isEmpty { Hint(Labels.enterName) }
-      Text(Labels.block).fontWeight(.medium)
+      Text(Labels.block).fontWeight(.semibold)
       BlockBox(name: Labels.block, blocks: blocks, block: put(\.block))
-      Text(Labels.thisClassRuns).fontWeight(.medium)
+      Text(Labels.thisClassRuns).fontWeight(.semibold)
       Segments(
         Labels.thisClassRuns,
         selection: Binding {
@@ -66,7 +66,7 @@ struct NameClass: View {
       ) { ForEach(now.parts) { Text($0.name).tag($0.id) } }
       .labelsHidden().fixedSize()
       if now.isOwn {
-        Text(Labels.gradeLevel).fontWeight(.medium)
+        Text(Labels.gradeLevel).fontWeight(.semibold)
         TextField(
           Labels.gradeLevel,
           // Read as it is asked for: with the grade as last drawn, Return right behind a figure put the old one back.
@@ -111,7 +111,7 @@ struct NameClass: View {
   ) -> some View {
     let isOpen = open == id
     HStack {
-      Text(name).fontWeight(.medium).frame(width: 150, alignment: .leading)
+      Text(name).fontWeight(.semibold).frame(width: 150, alignment: .leading)
       Text(value)
       Spacer(minLength: 0)
       if canChange {

@@ -55,7 +55,7 @@ struct MethodCard: View {
   private var methods: some View {
     VStack(spacing: 0) {
       HStack {
-        Text(Labels.calculationMethod).fontWeight(.medium)
+        Text(Labels.calculationMethod).fontWeight(.semibold)
         Spacer(minLength: Look.space2)
         Hint(tab.examples)
       }
@@ -94,7 +94,7 @@ struct MethodCard: View {
 
   private func slider(_ newer: Double) -> some View {
     HStack(spacing: Look.space3) {
-      Text(Labels.newerCounts).fontWeight(.medium)
+      Text(Labels.newerCounts).fontWeight(.semibold)
       Slider(
         value: Binding {
           newer
