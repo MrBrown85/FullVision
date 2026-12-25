@@ -32,7 +32,12 @@ struct ReportingPressTests {
     try opened.page.spoken.press(Self.mine)
     try await opened.type("Something else.", in: try await opened.box(Self.mine))
     try opened.page.spoken.key("\u{1B}", 53)
-    try await until { opened.page.spoken.canPress(Self.mine) }
+    var fields: [String] { opened.page.spoken.window.contentView?.all(NSTextField.self).map(\.stringValue) ?? [] }
+    var looks = Looks(200)
+    let isClosed = try await looks.see { !fields.contains("Something else.") }
+    #expect(
+      isClosed,
+      "\(fields) \(String(describing: opened.page.spoken.window.firstResponder)) \(opened.model.shown?.words ?? "")")
     #expect(try await opened.saved() == before)
     try opened.page.spoken.press(Self.mine)
     try await opened.type("She keeps careful notes.", in: try await opened.box(Self.mine))

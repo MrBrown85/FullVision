@@ -26,7 +26,7 @@ struct PrintReportsSavesTests {
       page.close()
     }
     /// The class's saved setup, as text.
-    @MainActor func saved(_ expression: String = "getReportConfig('sci8').one") async throws -> String {
+    @MainActor func saved(_ expression: String = "getReportConfig('sci8')?.one") async throws -> String {
       try await desk.door.engine.value(String.self, "JSON.stringify(\(expression) ?? null)") ?? ""
     }
   }
@@ -54,11 +54,11 @@ struct PrintReportsSavesTests {
     await model.canvas.does("forStudent", ["true"])
     try await until { model.state?.panel.isForStudent == true }
     await model.canvas.does("turnPart", ["assessments", "false"])
-    try await until { try await opened.saved("getReportConfig('sci8').one?.perStudent").contains(student) }
-    let alone = try await opened.saved("getReportConfig('sci8').one?.perStudent")
+    try await until { try await opened.saved("getReportConfig('sci8')?.one?.perStudent").contains(student) }
+    let alone = try await opened.saved("getReportConfig('sci8')?.one?.perStudent")
     #expect(alone.contains("assessments"))
     // The class keeps the part, and so does the next student.
-    #expect(try await opened.saved("getReportConfig('sci8').one?.parts").contains("assessments"))
+    #expect(try await opened.saved("getReportConfig('sci8')?.one?.parts").contains("assessments"))
     #expect(model.state?.panel.on.contains { $0.key == .assessments } == false)
     await model.canvas.does("step", ["1"])
     try await until { model.state?.shown?.rawValue != student }

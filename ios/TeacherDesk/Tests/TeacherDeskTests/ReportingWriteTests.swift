@@ -82,6 +82,13 @@ struct ReportingWriteTests {
     let sentence = try #require(
       opened.model.shown?.boxes.flatMap(\.facts).first { $0.classLine?.kind == .support }?.lines.first?.text)
     try await opened.page.shows(sentence)
+    // Whoever is using this Mac would shut its menu with a click anywhere.
+    let shows = NotificationCenter.default.addObserver(forName: NSPopover.willShowNotification, object: nil, queue: nil)
+    {
+      nonisolated(unsafe) let popover = $0.object as? NSPopover
+      MainActor.assumeIsolated { popover?.behavior = .applicationDefined }
+    }
+    defer { NotificationCenter.default.removeObserver(shows) }
     // The sentence in its box, by what a press on it says.
     let press = try #require(
       opened.page.spoken.parts(of: opened.page.spoken.window).first {
