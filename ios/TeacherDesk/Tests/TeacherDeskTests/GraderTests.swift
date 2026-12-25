@@ -121,6 +121,24 @@ struct GraderTests {
     #expect(grader.shown.score?.text == "6")
   }
 
+  @Test("U6 T4: Escape puts back the score as another device has since saved it, not the old one")
+  func putsBackTheScoreAsItIsNow() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let (grader, cell) = (try await page.open(0, Self.points), try page.at(0, Self.points).cell)
+    try page.press("6")
+    try await until { grader.typed != nil }
+    let was = try await page.saved(0, Self.points).points
+    _ = try await page.desk.door.rules.scoreLeft(cell, text: "9")
+    #expect(try await page.saved(0, Self.points).points == 9 && was != 9)
+    try await page.settle()
+    #expect(grader.text(in: .score) == "6" && grader.shown.score?.text != "9")
+    try page.press("Escape")
+    try await until { grader.shown.score?.text == "9" }
+    #expect(grader.typed == nil && grader.text(in: .score) == "9")
+    #expect(try await page.saved(0, Self.points).points == 9)
+  }
+
   @Test("L37: 0 is a score, and an empty box clears it")
   func scoresNothing() async throws {
     let page = try await GraderInWindow(mac)
