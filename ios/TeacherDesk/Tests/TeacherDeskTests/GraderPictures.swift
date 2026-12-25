@@ -85,13 +85,13 @@ extension GradebookPictures {
     page.window.beKey()
     try await Task.sleep(for: .seconds(1))
     try #require(grid).model.gradeFromTop(Door.AssessmentId(rawValue: GraderTests.rubric))
-    try await until { page.window.attachedSheet?.isVisible == true && grid?.model.grading?.focus != nil }
-    let sheet = try #require(page.window.attachedSheet)
+    try await until { page.window.grader?.isVisible == true && grid?.model.grading?.focus != nil }
+    let sheet = try #require(page.window.grader)
     sheet.beKey()
     try await Task.sleep(for: .seconds(2))
     try write(try onScreen([sheet, page.window]), "window-grader-1440-\(name)")
     try #require(grid?.model.grading).close()
-    try await until { page.window.attachedSheet == nil && grid?.model.grading == nil }
+    try await until { page.window.grader == nil && grid?.model.grading == nil }
     try await Task.sleep(for: .seconds(2))
     try write(try onScreen([page.window]), "window-gradebook-1440-\(name)")
   }

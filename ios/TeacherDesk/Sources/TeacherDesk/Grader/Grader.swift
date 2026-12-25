@@ -93,6 +93,8 @@ final class Grader: Identifiable {
   /// The comment offered that shows whole in grey in the empty box, and all the box offers.
   var grey = ""
   @ObservationIgnored var offered: [String] = []
+  /// What was pressed to open it, on the screen: it grows from there.
+  @ObservationIgnored var from: NSRect?
   /// Keys pressed before it was on screen.
   @ObservationIgnored var early: [GridKey] = []
   /// What takes its keys, in the order pressed.
@@ -106,6 +108,8 @@ final class Grader: Identifiable {
     guard let text = window?.firstResponder as? NSTextView, !work.isWriting else { return nil }
     return work.look.scroll.map(text.isDescendant(of:)) == true ? nil : text
   }
+  /// From the page's edge to what is on it, and in a card. The work gives its edges to the level names.
+  var side: CGFloat { work.isBeside && !work.edge.isStacked ? Look.space3 : Look.space4 }
   /// How wide the grading is, inside the page's edges.
   var width: CGFloat = 928
 

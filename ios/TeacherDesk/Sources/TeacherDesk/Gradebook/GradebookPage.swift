@@ -8,7 +8,6 @@ struct GradebookPage: View {
   @Environment(\.savePanel) private var savePanel
   @Environment(\.accessibilityReduceMotion) private var isStill
   @State private var model: GradebookModel
-  @State private var size = CGSize.zero
   @FocusState private var isSearching: Bool
   @FocusState private var isOnFilter: Bool
 
@@ -44,16 +43,9 @@ struct GradebookPage: View {
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
     }
-    .sheet(item: Bindable(model).grading) { grader in
-      GraderSheet(grader: grader, room: size).onDisappear { model.graded(grader) }
-    }
+    .grades(Bindable(model).grading) { model.graded($0) }
     .task(id: Asked(version: desk.version, choices: model.choices)) { await model.read() }
     .task(id: Room(width: model.room, isShort: model.isShort)) { await model.fit() }
-    .onGeometryChange(for: CGSize.self) {
-      $0.size
-    } action: {
-      size = $0
-    }
     .onGeometryChange(for: Bool.self) {
       $0.size.height + $0.safeAreaInsets.top <= 700
     } action: {

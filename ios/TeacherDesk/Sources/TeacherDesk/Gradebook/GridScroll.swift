@@ -57,6 +57,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
       self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: contentView)
     for part in parts { part.grid = self }
     model.leaveBox = { [weak self] in self?.field?.leave() }
+    model.onScreen = { [weak self] in self?.onScreen($0) }
     model.isAnswering = { [weak self] in self?.isBusy ?? false }
     model.results.giveBack = { [weak self] in self?.window?.makeFirstResponder(self?.opener) }
     // A page with a score still on its way is kept by the save itself, so this need not hold it.

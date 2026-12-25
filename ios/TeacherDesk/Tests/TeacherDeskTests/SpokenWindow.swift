@@ -32,8 +32,8 @@ final class SpokenWindow {
 
   func close() { window.close() }
 
-  /// The sheet or the question over it, or itself.
-  var front: NSWindow { window.attachedSheet ?? window }
+  /// The sheet, the question or the Grader over it, or itself.
+  var front: NSWindow { window.attachedSheet ?? window.grader ?? window }
 
   /// Every word in front, a button's and a link's included.
   var words: [String] {
@@ -163,4 +163,11 @@ extension NSMenu {
   var lines: [String] { items.map(\.title).filter { !$0.isEmpty } }
 
   func choose(_ line: String) { performActionForItem(at: indexOfItem(withTitle: line)) }
+}
+
+extension NSWindow {
+  /// The Grader over this window, or over the sheet on it.
+  var grader: NSWindow? {
+    childWindows?.first { $0 is GraderWindow } ?? attachedSheet?.childWindows?.first { $0 is GraderWindow }
+  }
 }

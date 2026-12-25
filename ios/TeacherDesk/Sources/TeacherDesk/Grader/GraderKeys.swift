@@ -51,13 +51,11 @@ struct GraderKeys: NSViewRepresentable {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// The app can still be told to quit: what is typed is saved first.
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       stop()
       guard let window else { return }
       grader.keys = self
-      window.preventsApplicationTerminationWhenModal = false
       window.title = grader.shown.bar.title
       watching = NSEvent.addLocalMonitorForEvents(matching: [
         .keyDown, .keyUp, .leftMouseDown, .leftMouseUp, .scrollWheel,
@@ -85,11 +83,7 @@ struct GraderKeys: NSViewRepresentable {
 
     /// A press on the dimmed page behind closes the Grader, once what is typed is saved.
     private func isOnBehind(_ event: NSEvent) -> Bool {
-      guard event.type == .leftMouseDown, let window, event.window === window.sheetParent, window.attachedSheet == nil,
-        !window.frame.contains(NSEvent.mouseLocation)
-      else { return false }
-      grader.close()
-      return true
+      event.type == .leftMouseDown && (window as? GraderWindow)?.isBehind(event) == true
     }
 
     func stop() {

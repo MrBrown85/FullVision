@@ -67,6 +67,7 @@ struct CommentBox: View {
   let placeholder: String
   let spoken: String
   var lines = 1...3
+  var least: CGFloat = 0
 
   var body: some View {
     let isGrey = focus.wrappedValue == .box(box) && !grader.grey.isEmpty
@@ -75,9 +76,25 @@ struct CommentBox: View {
       .lineLimit(lines)
       .focused(focus, equals: .box(box))
       .accessibilityLabel(spoken)
-      .modifier(InCommentBox(isIn: focus.wrappedValue == .box(box)))
+      .modifier(InCommentBox(isIn: focus.wrappedValue == .box(box), least: least))
       .keptClear(grader.focus == .box(box))
       .onAppear { DispatchQueue.main.async { grader.hasOpened(box) } }
+  }
+}
+
+/// A box to type in: white, with a grey edge, and a blue one with a pale ring while it has the keyboard
+/// (ui/TextBox.module.css).
+struct TypedIn: ViewModifier {
+  let isIn: Bool
+  let radius: CGFloat
+
+  func body(content: Content) -> some View {
+    content
+      .background(Look.surface, in: .rect(cornerRadius: radius))
+      .overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(isIn ? Look.active : Look.border) }
+      .background {
+        if isIn { RoundedRectangle(cornerRadius: radius + 3).fill(Look.active.opacity(0.15)).padding(-3) }
+      }
   }
 }
 
@@ -85,15 +102,15 @@ struct CommentBox: View {
 struct InCommentBox: ViewModifier {
   /// It has the keyboard.
   var isIn = false
+  /// The least it is high.
+  var least: CGFloat = 0
 
   func body(content: Content) -> some View {
     content
       .font(.system(size: Look.textBase))
       .padding(.horizontal, Look.space3)
       .padding(.vertical, Look.space2)
-      .background(isIn ? Look.surface : Look.controlFill, in: .rect(cornerRadius: Look.radius))
-      .overlay {
-        RoundedRectangle(cornerRadius: Look.radius).strokeBorder(isIn ? Look.active : .clear, lineWidth: 2)
-      }
+      .frame(minHeight: max(least, 36), alignment: least > 0 ? .top : .center)
+      .modifier(TypedIn(isIn: isIn, radius: 10))
   }
 }

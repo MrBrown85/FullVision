@@ -3,6 +3,14 @@ import TeacherKit
 
 /// What the pointer is on in the grid, and the row, column and button it lights there.
 extension GridScroll {
+  /// Where a score is on the screen. Nil out of sight.
+  func onScreen(_ chosen: Chosen) -> NSRect? {
+    guard let window, let place = shown.place(of: chosen) else { return nil }
+    let box = cells.box(Int(place.row), Int(place.column))
+    guard contentView.bounds.intersects(box) else { return nil }
+    return window.convertToScreen(cells.convert(box, to: nil))
+  }
+
   /// What a point in the window is on.
   func hit(_ inWindow: NSPoint) -> GridHit {
     guard !corner.frame.contains(convert(inWindow, from: nil)) else { return .nothing }

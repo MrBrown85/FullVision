@@ -105,7 +105,7 @@ struct WorkChips: View {
           Button {
             grader.go(to: same.studentId)
           } label: {
-            Chip(words: same.words, ink: Look.noticeText, fill: Look.noticeBg)
+            BarChip(words: same.words, ink: Look.noticeText, fill: Look.noticeBg)
           }
           .buttonStyle(.plain)
           .help(same.tip)
@@ -121,13 +121,13 @@ struct WorkChips: View {
   }
 
   @ViewBuilder private var late: some View {
-    if !says.late.isEmpty { Chip(words: says.late, ink: Look.score2Text, fill: Look.score2Bg) }
+    if !says.late.isEmpty { BarChip(words: says.late, ink: Look.score2Text, fill: Look.score2Bg) }
   }
 
   @ViewBuilder private var chip: some View {
     if let chip = says.chip {
       if !work.isBeside, says.isIn {
-        Button(action: work.open) { Chip(words: chip.words) }
+        Button(action: work.open) { BarChip(words: chip.words) }
           .buttonStyle(.plain)
           .help(chip.line)
           .accessibilityLabel(chip.line)
@@ -135,7 +135,7 @@ struct WorkChips: View {
         Button {
           isTelling = true
         } label: {
-          Chip(words: chip.words)
+          BarChip(words: chip.words)
         }
         .buttonStyle(.plain)
         .help(chip.line)

@@ -62,6 +62,8 @@ final class GradebookModel {
 
   /// Saves the score still being typed: the rows and columns are about to change under its box.
   @ObservationIgnored var leaveBox: @MainActor () -> Void = {}
+  /// Where a score is on the screen, for what grows out of it. Nil out of sight.
+  @ObservationIgnored var onScreen: @MainActor (Chosen) -> NSRect? = { _ in nil }
   /// Whether a key pressed in the grid is still being answered, or waits its turn.
   @ObservationIgnored var isAnswering: @MainActor () -> Bool = { false }
 
