@@ -59,7 +59,8 @@ private struct SideResults: ViewModifier {
       .background { Look.surface.shaded(isOver ? Look.shadowPanel : []) }
       .overlay(alignment: .leading) { Look.dividerMedium.frame(width: 1) }
       .overlay(alignment: .leading) { edge }
-      .disabled(results.openOn == nil)
+      // Not `disabled`, which draws all of it again just as it starts to go.
+      .allowsHitTesting(isIn)
   }
 
   /// Drags it wider or narrower.
@@ -80,7 +81,7 @@ private struct SideResults: ViewModifier {
   /// Under Reduce Motion it fades where it is, and the page takes its room back once it has gone.
   private func turn(_ isOpen: Bool) {
     guard isStill else {
-      return withAnimation(isOpen ? Look.motionEase(Look.motionPanel) : Look.motionEaseIn(0.2)) {
+      return withAnimation(isOpen ? Look.motionEase(Look.motionPanel) : Look.motionEaseIn(ClassResults.leaving)) {
         (isIn, hasRoom) = (isOpen, isOpen)
       }
     }

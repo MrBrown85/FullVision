@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 import TeacherKit
 
@@ -15,6 +15,12 @@ final class ClassResults {
   private(set) var questions: Rules.QuestionResultsShown?
   /// Goes up each time it opens: the panel starts from its title, with nothing picked.
   private(set) var opening = 0
+  /// From the press until it has slid in. It is empty until then: its figures would hold the slide up.
+  private(set) var isComing = false
+  /// It is on its way in or out, and the page beside it has not its last width yet.
+  @ObservationIgnored private(set) var isSliding = false
+  @ObservationIgnored var settled: @MainActor () -> Void = {}
+  @ObservationIgnored private var slides = 0
 
   private let desk: Desk
   private var look: Rules.ResultsLook?
@@ -32,17 +38,34 @@ final class ClassResults {
     if openOn == work.assessmentId { close() } else { await open(work) }
   }
 
+  /// The panel slides in at once, and what it says comes when it is read. Another piece of work takes the place of the
+  /// one that is open all at once.
   func open(_ work: Rules.Work) async {
     // How they are looked at holds for the same work.
     let isSame = self.work?.assessmentId == work.assessmentId
     let look = isSame ? look : nil
     if !isSame { copies = [] }
-    guard let now = await answer(work, look, nil) else { return }
+    let before = openOn
+    if before == nil {
+      (self.work, self.look, picked, shown, questions) = (work, look, nil, nil, nil)
+      openOn = work.assessmentId
+      opening += 1
+      slide(Look.motionPanel, isComing: true)
+    }
+    let asked = openOn
+    let now = await answer(work, look, nil)
     let questions = await answers(work)
-    // All at once: the panel's title has to be there as it opens, to take the keyboard.
+    // It was closed meanwhile.
+    guard openOn == asked else { return }
+    guard let now else {
+      if before == nil { close() }
+      return
+    }
     (self.work, self.look, picked, shown, self.questions) = (work, look, nil, now, questions)
-    openOn = work.assessmentId
-    opening += 1
+    if before != nil {
+      openOn = work.assessmentId
+      opening += 1
+    }
     Task { await findCopies(work) }
     // A quiz's answers don't come with the class.
     Task {
@@ -73,7 +96,23 @@ final class ClassResults {
   func close() {
     guard openOn != nil else { return }
     openOn = nil
+    slide(Self.leaving, isComing: false)
     giveBack()
+  }
+
+  static let leaving = 0.2
+
+  /// By the clock: what waits for it must come whether or not the screen is drawing.
+  private func slide(_ seconds: Double, isComing: Bool) {
+    guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return self.isComing = false }
+    (self.isComing, isSliding) = (isComing, true)
+    slides += 1
+    let this = slides
+    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+      guard let self, slides == this else { return }
+      (self.isComing, isSliding) = (false, false)
+      settled()
+    }
   }
 
   /// Reads them as they now are. Work that has gone takes its results with it. An answer to an older question is dropped.
