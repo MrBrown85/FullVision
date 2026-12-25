@@ -4,16 +4,17 @@ import { ChoiceMenu } from '../../../ui/ChoiceMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS } from '../model/labels.ts';
+import { ICONS } from './icons.tsx';
 import css from './Toolbar.module.css';
 
 const VIEWS = [
-  { id: 'assess', name: LABELS.assess },
-  { id: 'calendar', name: LABELS.calendar },
-  { id: 'bulk', name: LABELS.bulkEdit },
+  { id: 'assess', name: LABELS.assess, icon: ICONS.assess },
+  { id: 'calendar', name: LABELS.calendar, icon: ICONS.calendar },
+  { id: 'bulk', name: LABELS.bulkEdit, icon: ICONS.checklist },
 ] as const;
 
-/** Assess, Calendar and Bulk Edit. With room it is a switch. With less it is one button that names the view shown. Which
-    of the two shows is the width's to say alone (Toolbar.module.css), so changing the view never swaps it. */
+/** Assess, Calendar and Bulk Edit. With room it is a switch. With less it is one button that names the view shown, and
+    with less again that view's icon. Which of them shows is the width's to say alone (Toolbar.module.css), so changing the view never swaps it. */
 export function ViewSwitch(props: { readonly view: AssignView; readonly onView: (view: AssignView) => void }) {
   const { view, onView } = props;
   const choose = (next: AssignView) => next !== view && onView(next);
@@ -26,7 +27,7 @@ export function ViewSwitch(props: { readonly view: AssignView; readonly onView: 
     event.preventDefault();
     tabs[(to + tabs.length) % tabs.length]?.focus();
   };
-  const name = VIEWS.find(({ id }) => id === view)?.name ?? '';
+  const { name, icon } = VIEWS.find(({ id }) => id === view) ?? VIEWS[0];
   return (
     <>
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the arrows, from the tabs inside it */}
@@ -41,7 +42,8 @@ export function ViewSwitch(props: { readonly view: AssignView; readonly onView: 
           onChoose={choose}
           placement="bottom start"
         >
-          {name}
+          <span className={css['viewIcon']}>{icon}</span>
+          <span className={css['viewName']}>{name}</span>
           <Icon name="chevronSmall" />
         </ChoiceMenu>
       </span>

@@ -2810,7 +2810,9 @@ function student_submit._grading_started(p_enrollment_id uuid, p_assessment_id u
 function student_submit._group_members(p_assessment_id uuid, p_enrollment_id uuid) returns uuid[] security definer
 function student_submit._kept_room(p_course_id uuid, p_enrollment_id uuid, p_assessment_id uuid, p_bytes bigint) returns text security definer
 function student_submit._kind_off(p_takes jsonb, p_pages jsonb, p_writing boolean) returns boolean
+function student_submit._left_out(p_assessment public.assessment, p_enrollment_id uuid) returns boolean security definer
 function student_submit._listed(p_assessment public.assessment, p_today date) returns boolean
+function student_submit._listed(p_assessment public.assessment, p_today date, p_enrollment_id uuid) returns boolean security definer
 function student_submit._log(p_route text, p_outcome text, p_ip_hash text, p_code_id uuid, p_course_id uuid) returns void security definer
 function student_submit._midnight(p_tz text) returns timestamp with time zone
 function student_submit._norm(p text) returns text
@@ -2859,6 +2861,7 @@ function student_submit._team_state(p_enrollment_id uuid, p_assessment_id uuid, 
 function student_submit._team_teacher_group(p_assessment_id uuid, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._team_why_not(p_in jsonb, p_enrollment_id uuid, p_assessment_id uuid) returns text security definer
 function student_submit._work_window(p_assessment_id uuid) returns jsonb security definer
+function student_submit._work_window(p_assessment_id uuid, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._write_limit(p_card_id uuid, p_kind text, p_per_hour integer) returns jsonb security definer
 function student_submit.answer(p_session_token text, p_enrollment_id uuid, p_questionnaire_id uuid, p_answers jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.answer_seen(p_session_token text, p_enrollment_id uuid, p_assessment_ids uuid[], p_ip_hash text) returns jsonb security definer

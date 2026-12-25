@@ -4,7 +4,7 @@ import { ALONE } from '../../../data-api/assessmentFields.ts';
 import { toAssessmentId, toClassId, toRubricId } from '../../../data-api/ids.ts';
 import { draftOf, NO_LINK } from '../model/draft.ts';
 import type { AssessmentForm } from '../model/form.ts';
-import { gradeChanged, gradeQuestion, scoringQuestion } from '../model/questions.ts';
+import { gradeChanged, gradeQuestion, rubricQuestion, scoringQuestion, toRubricQuestion } from '../model/questions.ts';
 
 function form(scoring: NewScoring, scored: number): AssessmentForm {
   const draft = draftOf({
@@ -51,4 +51,14 @@ it('asks before scored work is scored another way, and not when each level would
   expect(scoringQuestion(form('rubric', 1), 'competencies')?.message).toMatch(/for 1 student\./);
   expect(scoringQuestion(form('competencies', 3), 'rubric')).toBeNull();
   expect(scoringQuestion(form('points', 0), 'complete')).toBeNull();
+});
+
+it('asks before a different rubric goes on scored work, or competencies become one (K45 T28 U8)', () => {
+  expect(rubricQuestion(form('rubric', 3))).toEqual({
+    title: 'Change the Rubric?',
+    message: 'Lab 1 has scores for 3 students on its current rubric’s criteria. A different rubric starts unscored.',
+    yes: 'Change the Rubric',
+  });
+  expect(toRubricQuestion(form('competencies', 3))?.title).toBe('Change the Scoring?');
+  expect([rubricQuestion(form('rubric', 0)), toRubricQuestion(form('competencies', 0))]).toEqual([null, null]);
 });

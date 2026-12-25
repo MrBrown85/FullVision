@@ -6,12 +6,12 @@ import type { NewNote } from '../../model/markUp.ts';
 import css from './PageMarks.module.css';
 import type { Marking } from './useMarking.ts';
 
-function onKey(event: KeyboardEvent, save: () => void, drop: () => void): void {
+function onKey(event: KeyboardEvent, save: () => void, leave: () => void): void {
   const isSave = event.key === 'Enter' && !event.shiftKey;
   if (!isSave && event.key !== 'Escape') return;
   event.preventDefault();
   if (isSave) save();
-  else drop();
+  else leave();
 }
 
 /** Keeps what is half typed however the box goes: with the page, by Back or a closed window, or before a Return. */
@@ -44,7 +44,7 @@ function useKept(note: NewNote, { keepNote, closeNote, alsoLeave }: Marking) {
   };
 }
 
-/** A note being written, at its pin. Return keeps it, and so does leaving it. Escape and Cancel drop it. */
+/** A note being written, at its pin. Return keeps it, and so does leaving it, by Escape too. Cancel drops it. */
 export function NewNoteBox(props: {
   readonly note: NewNote;
   readonly style: CSSProperties;
@@ -58,15 +58,15 @@ export function NewNoteBox(props: {
   const hold = useKept(note, marking);
   const box = useRef<HTMLTextAreaElement>(null);
   /** The box goes: the keyboard stays with the work, not on the first button of the page. */
-  const drop = () => {
-    hold('');
+  const close = () => {
     box.current?.closest('section')?.focus({ preventScroll: true });
     marking.closeNote();
   };
-  const save = () => {
-    if (marking.keepNote(note, typed)) drop();
-    else box.current?.focus();
+  const drop = () => {
+    hold('');
+    close();
   };
+  const save = () => (marking.keepNote(note, typed) ? drop() : box.current?.focus());
   return (
     <div className={css['note']} style={style} data-left={isLeft || undefined} data-own-press data-keys="question">
       <div className={css['edit']}>
@@ -83,7 +83,7 @@ export function NewNoteBox(props: {
             hold(target.value);
             setTyped(target.value);
           }}
-          onKeyDown={event => onKey(event, save, drop)}
+          onKeyDown={event => onKey(event, save, close)}
         />
         <button type="button" onClick={drop}>
           {LABELS.cancel}

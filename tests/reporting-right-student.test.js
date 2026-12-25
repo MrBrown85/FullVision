@@ -16,6 +16,10 @@ import { readReportFeedback } from '../data-api/reportFeedback.ts';
 import { draftsLeftOut, returnDrafts } from '../data-api/reportPrint.ts';
 import { readReportBadges } from '../data-api/reportRoster.ts';
 import { readReportSaid } from '../data-api/reportSaid.ts';
+import { readStudentReport } from '../features/print-reports/model/report.ts';
+import { attendance, ownWords } from '../features/print-reports/model/said.ts';
+import { choose, setRowsOff, switchPart } from '../features/print-reports/model/setup.ts';
+import { madeSetup } from '../features/print-reports/tests/made.ts';
 
 useDemoClass();
 beforeAll(() => {
@@ -136,4 +140,136 @@ it('marks what the student wrote to the teacher alone private, so it is never qu
     ['Graphs', false],
     ['It is loud at home', true],
   ]);
+});
+
+it('asks only about work the report counts, with a partner graded together who isn’t printing, and says when a return failed (Z16 Z17 Z23)', () => {
+  const [first, second] = getReportingTerms(CID);
+  const inTerm = ({ starts_on: from, ends_on: to }) =>
+    getAssessments(CID).find(({ date, rubricId }) => rubricId && date > from && date < to && date <= getTodayStr());
+  const [early, late] = [inTerm(first), inTerm(second)];
+  Object.assign(late, { collaboration: 'pair', pairs: [['st1', 'st2']] });
+  // Still graded together: the one mark on both.
+  const marks = getScores(CID);
+  const theirs = id => marks[id].filter(({ assessmentId }) => assessmentId === late.id);
+  marks.st2 = [...marks.st2.filter(entry => !theirs('st2').includes(entry)), ...structuredClone(theirs('st1'))];
+  for (const id of ['st1', 'st2', 'st3']) Grader.setOverallComment(CID, id, late.id, 'Seen.');
+  noteChoice();
+  expect(draftsLeftOut(CID, 1, ['st1'])).toBeNull();
+  const left = draftsLeftOut(CID, 2, ['st1']);
+  expect(left.pieces.map(({ assessmentId, students }) => [assessmentId, students])).toEqual([
+    [late.id, ['st1', 'st2']],
+  ]);
+  Grader.setOverallComment(CID, 'st1', early.id, 'Seen.');
+  noteChoice();
+  expect(draftsLeftOut(CID, 1, ['st1']).pieces.map(({ assessmentId }) => assessmentId)).toEqual([early.id]);
+
+  // The first is returned and the second refused: it says so, and the first stays returned.
+  const both = draftsLeftOut(CID, 2, ['st1']);
+  expect(both.count).toBe(3);
+  const { returnGrades } = Grader;
+  const fails = vi.spyOn(Grader, 'returnGrades').mockReturnValue(null).mockImplementationOnce(returnGrades);
+  expect(returnDrafts(CID, both)).toBe(false);
+  fails.mockRestore();
+  noteChoice();
+  expect(both.pieces.map(({ assessmentId }) => GradeState.stateOf(CID, 'st1', assessmentId)).sort()).toEqual(
+    [GradeState.DRAFT, GradeState.RETURNED].sort(),
+  );
+  expect(returnDrafts(CID, left)).toBe(true);
+  expect(GradeState.stateOf(CID, 'st3', late.id)).toBe(GradeState.DRAFT);
+});
+
+it('prints the sentence with an IE deadline only while its date stands, and an approved comment as it was approved (U4)', () => {
+  const words = 'Cece is on her way. Her work to clear the IE is due by [date]. She can ask for help.';
+  const printed = more => {
+    saveCommentChange(placeOf('st1'), { words, ...more });
+    noteChoice();
+    const { comment } = readReportSaid(CID, 'st1', REPORT);
+    return comment.flatMap(({ words: all }) => all.map(({ text }) => text)).join('');
+  };
+  const dayFrom = days => new Date(Date.now() + days * 86_400_000).toLocaleDateString('en-CA');
+  const without = 'Cece is on her way. She can ask for help.';
+  expect(printed({})).toBe(without);
+  upsertTermRating(CID, 'st1', `term-${REPORT}`, { ieDeadline: dayFrom(3) });
+  const named = parseLocalDate(dayFrom(3)).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  expect(printed({})).toBe(words.replace('[date]', named));
+  upsertTermRating(CID, 'st1', `term-${REPORT}`, { ieDeadline: dayFrom(-3) });
+  expect(printed({})).toBe(without);
+  expect(printed({ approvedAt: '2026-12-01T18:00:00Z' })).toBe(words);
+});
+
+it('prints the year’s totals for both when one has no earlier number (S48)', () => {
+  const setup = madeSetup('conference-pack');
+  const printed = () => {
+    noteChoice();
+    const { counts, when } = attendance(readReportSaid(CID, 'st2', REPORT), setup);
+    return [when, ...counts.map(({ count }) => count)];
+  };
+  saveAttendance(placeOf('st2', 1), 3, 1);
+  saveAttendance(placeOf('st2', 2), 8, 5);
+  expect(printed()).toEqual(['This Term', '5', '4']);
+  saveAttendance(placeOf('st2', 1), 3, null);
+  expect(printed()).toEqual(['Year to Date', '8', '5']);
+});
+
+it('a competency taken off Proficiency is still the one Next Steps and Progress in One Area name (S46)', () => {
+  const each = choose(madeSetup('conference-pack'), 'proficiency', 'rows', 'each');
+  const setup = switchPart(switchPart(each, 'progress', true, null), 'next-steps', true, null);
+  const read = with_ => readStudentReport(CID, 'st1', REPORT, 'Term 2', with_).report.parts;
+  const of = (parts, kind) => parts.find(part => part.kind === kind);
+  const before = read(setup);
+  const { name } = of(before, 'progress').progress;
+  const row = of(before, 'standings')
+    .table.groups.flatMap(({ rows }) => rows)
+    .find(found => found.name === name);
+  const after = read(setRowsOff(setup, 'proficiency', [{ id: row.competencyId, name }], null));
+  const names = of(after, 'standings').table.groups.flatMap(({ rows }) => rows.map(found => found.name));
+  expect(names).not.toContain(name);
+  expect(of(after, 'progress')).toEqual(of(before, 'progress'));
+  expect(of(after, 'steps')).toEqual(of(before, 'steps'));
+  expect(of(after, 'steps').steps[0].name).toBe(name);
+});
+
+it('gives the student page no report comment, attendance, work habits or approval (AC3)', () => {
+  const page = () => {
+    noteChoice();
+    return JSON.stringify([StudentView.reply(CID, 'st1'), StudentView.fromCache(CID, 'st1', { learning: true })]);
+  };
+  const before = page();
+  expect(before.length).toBeGreaterThan(1000);
+  saveCommentChange(placeOf('st1'), { words: 'Ready to print.', approvedAt: '2026-12-01T18:00:00Z' });
+  saveAttendance(placeOf('st1'), 41, 17);
+  upsertTermRating(CID, 'st1', `term-${REPORT}`, { habits: { ready: 1, others: 1 }, reportingBasis: 'ie' });
+  expect(page()).toBe(before);
+});
+
+it('prints the student’s next step for the course goal, else for the Core Competency, and neither with Goal and Check-In off (U10 U24)', async () => {
+  const setup = madeSetup('conference-pack');
+  const key = `gb-responses-${CID}`;
+  const all = JSON.parse(localStorage.getItem(key));
+  const [{ answers }] = all['q-demo-goal'].st1;
+  const printed = (to = setup) => {
+    localStorage.setItem(key, JSON.stringify(all));
+    noteChoice();
+    return ownWords(readReportSaid(CID, 'st1', 1), 'Cece', to);
+  };
+  const stepIn = ({ goal }) => goal.find(({ name }) => name === "What I'll do next")?.words;
+  answers['q-demo-goal-5'] = { num: null, text: 'Set a timer.', json: null };
+  expect(stepIn(printed())).toBe(`“${answers['q-demo-goal-2'].text}”`);
+  delete answers['q-demo-goal-2'];
+  expect(stepIn(printed())).toBe('“Set a timer.”');
+  const { core, goal } = printed(choose(setup, 'self-assessment', 'goal', false));
+  expect([core.length, goal]).toEqual([2, []]);
+});
+
+it('puts the cards Newest First when the Assessments list is, however it is grouped (Y3)', () => {
+  const cards = to => {
+    const { pieces } = readStudentReport(CID, 'st1', REPORT, 'Term 2', to).report.feedback;
+    return pieces.map(({ id, day }) => `${day} ${id}`);
+  };
+  const oldest = choose(madeSetup('conference-pack'), 'assessments', 'organize', 'category');
+  const withCards = { ...oldest, feedback: { rubrics: true, comments: true, observations: false } };
+  const all = cards(withCards);
+  expect(all.length).toBeGreaterThan(5);
+  expect(all.map(card => card.slice(0, 10))).toEqual(all.map(card => card.slice(0, 10)).sort());
+  expect(cards(choose(withCards, 'assessments', 'order', 'newest'))).toEqual(all.toReversed());
 });

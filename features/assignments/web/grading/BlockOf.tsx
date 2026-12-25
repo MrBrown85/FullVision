@@ -12,6 +12,7 @@ import { blockReturned } from '../../model/returning.ts';
 import { usePage } from '../pageContext.ts';
 import css from './Block.module.css';
 import { FillRow, Members, SeparateNote, WorkIcon } from './BlockParts.tsx';
+import { Player } from '../recording/Player.tsx';
 import { LineRow } from './LineRow.tsx';
 import { OverallComment } from './OverallComment.tsx';
 import { StatusSwitch } from './StatusSwitch.tsx';
@@ -39,6 +40,7 @@ export function BlockOf(props: {
         <Mark shown={shown} />
         {!shown.isGroup && <Printed assessmentId={assessmentId} studentId={studentId} />}
         {!shown.isGroup && <StatusSwitch cell={cell} status={shown.status} label={LABELS.status} />}
+        {shown.under && <span className={css['note']}>{shown.under}</span>}
         <SeparateNote cell={cell} shown={shown} group={block.separateFrom} />
         <WorkIcon assessmentId={assessmentId} studentId={studentId} shown={shown} order={props.order} />
         {rows !== 'waiting' && !byCompetency && (
@@ -46,22 +48,44 @@ export function BlockOf(props: {
         )}
       </header>
       <Members assessmentId={assessmentId} shown={shown} />
+      <Player assessmentId={assessmentId} studentId={studentId} order={props.order} />
       {rows === 'waiting' ? (
         <p className={css['waits']} role="status">
           {LABELS.groupWaits}
         </p>
       ) : (
-        <div className={css['rows']}>
-          {rows.map(row => (
-            <RowOf key={row.rowId} assessmentId={assessmentId} row={row} byCompetency={byCompetency} />
-          ))}
-        </div>
+        <Rows assessmentId={assessmentId} rows={rows} extra={shown.extra} byCompetency={byCompetency} />
       )}
       <div className={css['foot']}>
         <OverallComment cell={cell} text={shown.comment} called={shown.called} name={shown.name} />
         <BlockReturn assessmentId={assessmentId} block={block} shown={shown} />
       </div>
     </section>
+  );
+}
+
+/** The rubric's rows, and under them the competencies on the work that the rubric doesn't score. */
+function Rows(props: {
+  readonly assessmentId: AssessmentId;
+  readonly rows: readonly Row[];
+  readonly extra: readonly Row[];
+  readonly byCompetency: boolean;
+}) {
+  const { assessmentId, rows, extra, byCompetency } = props;
+  return (
+    <div className={css['rows']}>
+      {rows.map(row => (
+        <RowOf key={row.rowId} assessmentId={assessmentId} row={row} byCompetency={byCompetency} />
+      ))}
+      {extra.length > 0 && (
+        <div className={css['extra']} role="group" aria-label={LABELS.notInRubric}>
+          <h5 className={css['note']}>{LABELS.notInRubric}</h5>
+          {extra.map(row => (
+            <RowOf key={row.rowId} assessmentId={assessmentId} row={row} byCompetency />
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 

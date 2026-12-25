@@ -19,11 +19,12 @@ struct StudentPreviewTests {
     let page: PageInWindow
   }
 
-  private func open() async throws -> Opened {
+  /// `at`: the student's place in the list. `setUp` is run in the data layer first.
+  private func open(at: Int = 0, setUp: String = "") async throws -> Opened {
     let desk = try await PageInWindow.demoDesk(
-      mac, setUp: "saveReturnSettings('sci8', { student_page_enabled: true })")
+      mac, setUp: "[saveReturnSettings('sci8', { student_page_enabled: true }), \(setUp)]")
     let classId = Door.ClassId(rawValue: "sci8")
-    let student = try await desk.door.readStudents(classId, order: .lastName)[0]
+    let student = try await desk.door.readStudents(classId, order: .lastName)[at]
     let preview = StudentPreview(desk, classId, student)
     let page = PageInWindow(
       desk, showing: StudentPreviewSheet(preview: preview, room: CGSize(width: 1000, height: 800)),
@@ -68,5 +69,31 @@ struct StudentPreviewTests {
     #expect(!preview.isDone)
     _ = try await opened.desk.door.engine.call("saveReturnSettings('sci8', { student_page_enabled: false })")
     try await until { preview.isDone }
+  }
+
+  // AB13: a student left out by Choose Students doesn't see the work, unless something of theirs is on it. A chosen one
+  // does. The rule is docs/decisions/2026-12-24-a-student-left-out-keeps-what-is-theirs.md.
+  @Test(arguments: [true, false]) func aStudentLeftOutDoesNotSeeTheWork(_ isLeftOut: Bool) async throws {
+    let opened = try await open(
+      at: isLeftOut ? 0 : 1,
+      setUp: """
+        (() => {
+          const { id } = FullVisionDoor.readStudents('sci8', 'lastName')[0];
+          const from = getAssessments('sci8').find(one => !one.isDraft && one.scoreMode === 'points');
+          const made = (id, title) =>
+            ({ ...from, id, title, excludedStudents: [sid], dueDate: '', date: '', groupId: null, handouts: [] });
+          const sid = id;
+          saveAssessments('sci8', getAssessments('sci8').concat([
+            made('kiwi-1', 'Kiwi Left Out'), made('kiwi-2', 'Kiwi Missing')]));
+          setAssignmentStatus('sci8', sid, 'kiwi-2', 'NS');
+        })()
+        """)
+    let preview = opened.preview
+    defer { opened.page.close() }
+    let seen =
+      try await preview.view.callAsyncJavaScript(
+        "return document.body.textContent", arguments: [:], contentWorld: .page) as? String ?? ""
+    #expect(seen.contains("Kiwi Missing"))
+    #expect(seen.contains("Kiwi Left Out") == !isLeftOut)
   }
 }

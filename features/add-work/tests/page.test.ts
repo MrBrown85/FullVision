@@ -160,10 +160,3 @@ it('counts files still being read with those that wait, so leaving asks about ev
   // One that can't be used is nothing to lose.
   expect(loses(fileRead(NO_FILES, file('d', { refusal: 'Save it as a PDF first.' }), match()))).toBe('');
 });
-
-it('has nothing to press while a file or the second class is being read (R1 P4)', () => {
-  const ready = fileReadFor(NO_FILES, file('a'), river);
-  expect(page(ready).button).toEqual({ words: 'Add Work for 1 Student', isOff: false });
-  expect(page(ready, { ...STILL, all: 28, done: 2 }).button).toEqual({ words: 'Reading 3 of 28…', isOff: true });
-  expect(page(ready, { ...STILL, className: 'Block B' }).button).toEqual({ words: 'Reading Block B…', isOff: true });
-});

@@ -75,6 +75,12 @@
   background: var(--overlay-hover);
 }
 
+/* As every button that is off. */
+.action[data-disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
 .action[data-danger] {
   color: var(--priority);
 }

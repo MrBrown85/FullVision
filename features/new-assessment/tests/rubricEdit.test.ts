@@ -1,14 +1,23 @@
 import { expect, it } from 'vitest';
 import { toLinkedTagId } from '../../../data-api/ids.ts';
-import { withLevel, withLevelNamed, withoutLevel } from '../../../data-api/rubricLevels.ts';
+import {
+  levelsOf,
+  stepsFor,
+  withLevel,
+  withLevelNamed,
+  withoutLevel,
+  withStep,
+} from '../../../data-api/rubricLevels.ts';
 import { toClassId } from '../../../data-api/ids.ts';
 import type { RubricRow } from '../../../data-api/wholeRubric.ts';
+import { sixPointRubric } from '../../../data-api/rubricStarts.ts';
 import {
   canTakeBack,
   movesPast,
   newRubric,
   pointsAt,
   pointsNote,
+  removeQuestion,
   tagsTaken,
   tidied,
   weightFrom,
@@ -114,4 +123,32 @@ it('asks before past grades move, and only then, and offers Undo only while ever
   expect(canTakeBack(twoRows, heavier, { [first.id]: 3 })).toBe(true);
   expect(canTakeBack(twoRows, shorter, { [first.id]: 3 })).toBe(false);
   expect(canTakeBack(twoRows, shorter, {})).toBe(true);
+});
+
+it('a level of its own counts only as a step between its neighbours, and says which (R4 R7)', () => {
+  const six = sixPointRubric('');
+  const shown = levelsOf(toClassId('sci8'), six).map(({ k, name, countsAs }) => [k, name, countsAs]);
+  expect(shown.sort(([a], [b]) => Number(b) - Number(a))).toEqual([
+    [6, 'Superior', 'Extending'],
+    [5, 'Proficient', 'Proficient +'],
+    [4, 'Competent', 'Proficient'],
+    [3, 'Barely Adequate', 'Developing'],
+    [2, 'Inadequate', 'Emerging +'],
+    [1, 'Unacceptable', 'Emerging'],
+  ]);
+  expect(stepsFor(six, 3).map(({ name }) => name)).toEqual([
+    'Developing −',
+    'Developing',
+    'Developing +',
+    'Proficient −',
+  ]);
+  const moved = levelsOf(toClassId('sci8'), withStep(six, 3, '2:1')).find(({ k }) => k === 3);
+  expect(moved?.countsAs).toBe('Developing +');
+});
+
+it('asks before a criterion with scores goes, and the last one can’t (Q20 U1)', () => {
+  expect(removeQuestion({ ...first, name: 'Plan' }, 3).message).toMatch(
+    /^“Plan” has scores from 3 students\. Removing it/,
+  );
+  expect(withoutRow(blank, first.id).rows).toHaveLength(1);
 });

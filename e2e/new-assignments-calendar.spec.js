@@ -80,3 +80,85 @@ test('Bulk Edit sorts without changing the class’s order until it is kept, and
   await page.getByRole('tab', { name: 'Assess' }).click();
   await expect(page.getByText('Renamed Here')).toBeVisible();
 });
+
+const LAB = 'Light Refraction Lab';
+const fields = page => page.getByRole('group', { name: 'Selected Assessment' });
+const late = page => fields(page).getByRole('button', { name: /^Late Work: / });
+const stored = async page => {
+  const [work, sent] = await page.evaluate(() =>
+    ['assessments', 'student-work'].map(part => JSON.parse(localStorage.getItem(`gb-${part}-sci8`))),
+  );
+  const { id, dueDate, date } = work.find(({ title }) => title === 'Light Refraction Lab');
+  const { after_due: after, accept_until: until } = sent.assessments.find(each => each.id === id);
+  return { date, due: dueDate ?? '', after, until: until ?? '' };
+};
+const plus = (day, by) => new Date(Date.parse(day) + by * 864e5).toISOString().slice(0, 10);
+
+test('Late Work’s choice is ticked, and Until a Day… saves nothing until a day after Due is given (Y7 Y8)', async ({
+  page,
+}) => {
+  await openView(page, 'Calendar');
+  await bar(page).click();
+  const first = await stored(page);
+  const choose = async name => {
+    await late(page).click();
+    await page.getByRole('menuitemradio', { name }).click();
+  };
+  await late(page).click();
+  await expect(page.getByRole('menuitemradio', { checked: true })).toHaveText('Yes, Marked Late');
+  await page.keyboard.press('Escape');
+  await choose('Until a Day…');
+  const last = fields(page).getByLabel('Last Day');
+  await expect(last).toBeFocused();
+  expect(await stored(page)).toEqual(first);
+  await last.fill(plus(first.due, -3));
+  await last.press('Enter');
+  expect(await stored(page)).toEqual(first);
+  await last.fill(plus(first.due, 3));
+  await last.press('Enter');
+  await expect.poll(() => stored(page)).toEqual({ ...first, after: 'until', until: plus(first.due, 3) });
+  await last.fill(first.due);
+  await last.press('Enter');
+  await expect.poll(() => stored(page)).toMatchObject({ after: 'stop', until: '' });
+  await expect(last).toHaveCount(0);
+});
+
+test('a bar’s menu is headed by its colour, title and dates; it gives an Until day, moves a week, and reopens (Z1 Z3 Z5 Z6 Z7)', async ({
+  page,
+}) => {
+  await openView(page, 'Calendar');
+  const first = await stored(page);
+  const menu = page.getByRole('menu', { name: `Actions for ${LAB}` });
+  const open = () => bar(page).click({ button: 'right' });
+  await open();
+  await expect(page.getByText(new RegExp(`^${LAB}: .* to .*, late work marked late$`)).locator('span')).toHaveCSS(
+    'background-color',
+    /^rgb\((?!0, 0, 0)/,
+  );
+  await expect(menu.getByRole('menuitem').first()).toHaveText('Open');
+  await menu.getByRole('menuitem', { name: /^Late Work/ }).press('ArrowRight');
+  await page.getByRole('menuitem', { name: 'Until a Day…' }).click();
+  await expect(fields(page).getByLabel('Last Day')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await open();
+  const week = menu.getByRole('menuitem', { name: /^1 Week Earlier/ });
+  const words = new Date(plus(first.due, -7)).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  });
+  await expect(week).toContainText(words);
+  await week.click();
+  const ask = page.getByRole('alertdialog');
+  if (await ask.isVisible()) await ask.getByRole('button', { name: 'Move It' }).click();
+  await expect.poll(() => stored(page)).toMatchObject({ date: plus(first.date, -7), due: plus(first.due, -7) });
+  await late(page).click();
+  await page.getByRole('menuitemradio', { name: 'No', exact: true }).click();
+  await open();
+  await expect(menu.getByRole('menuitem').first()).toHaveText('Reopen, Marked Late');
+  await menu.getByRole('menuitem').first().click();
+  await expect.poll(() => stored(page)).toMatchObject({ after: 'keep' });
+  await open();
+  await menu.getByRole('menuitem', { name: 'Remove Due Date' }).click();
+  await expect.poll(() => stored(page)).toMatchObject({ due: '', after: 'keep' });
+});

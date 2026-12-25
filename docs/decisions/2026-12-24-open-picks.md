@@ -105,6 +105,11 @@ Not decided here, still Colin's alone: releases, grade math (`claude/check-stude
 56. **Each single-point box has its own label** (L18), as built.
 57. **Work On and Went Beyond sit side by side** beside student work (L19), as built.
 58. **A unit with no name reads "Untitled Unit"**, not "Untitled Module", to match "No Unit" (pick 40). Replaces "Untitled Module" in the new apps.
+59. **Unsubmit's question tells the truth about comments** (Grader B18). With comments pinned to the writing it ends "Her grade and Overall Comment stay. Your comments on the writing are deleted and can't come back." (the student's own pronoun); with none, the sentence approved earlier. Replaces "your comments stay", which is untrue when there are pinned comments. What Unsubmit deletes is not changed.
+60. **The new site's build carries the transcript model and its runtime,** as today's build does (Grader K4), about 95 MB more in each deploy. Without it transcripts cannot run there.
+61. **An open card's buttons drop to their own row when the card itself is narrow** (Assignments D21), as built. Today's does it by the window's width (1200 px or less), which gets it wrong beside an open panel.
+62. **A long criterion name wraps in full** (Assignments Q24), as built. Today's cuts it off with a tip; nothing should be hidden behind a hover.
+63. **The + on a student's work opens the small attach menu, as today's does** (Assignments G38), not the Grader. Replaces the + opening the Grader: a teacher adding a file expects to add it there.
 
 ## Left as they are
 

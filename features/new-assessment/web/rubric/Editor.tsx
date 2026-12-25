@@ -103,6 +103,7 @@ const Buttons = (props: { readonly onCancel: () => void; readonly onSave: () => 
 function Foot({ editing }: { readonly editing: Editing }) {
   const { rubric, change, open, setOpen, comments, setComments } = editing;
   const isNew = open?.what === 'tags' && open.id === 'new';
+  const fromCompetency = useRef<HTMLButtonElement>(null);
   return (
     <>
       <button type="button" className={css['link']} data-add-row onClick={() => change(withNewRow)}>
@@ -111,6 +112,7 @@ function Foot({ editing }: { readonly editing: Editing }) {
       {!rubric.levels && (
         <span className={css['anchor']}>
           <button
+            ref={fromCompetency}
             type="button"
             className={css['link']}
             aria-expanded={isNew}
@@ -120,7 +122,7 @@ function Foot({ editing }: { readonly editing: Editing }) {
           >
             {LABELS.fromCompetency}
           </button>
-          {isNew && <TagPicker rowId="new" />}
+          {isNew && <TagPicker rowId="new" button={fromCompetency} />}
         </span>
       )}
       {comments !== 'overall' && (

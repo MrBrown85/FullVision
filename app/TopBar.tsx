@@ -18,6 +18,7 @@ import { useSpoken } from './useSpoken.ts';
 export function TopBar(props: {
   /** Null on a page without the student list. */
   readonly isListOpen: boolean | null;
+  readonly isListOff: boolean;
   readonly onToggleList: () => void;
   readonly helpButton: Ref<HTMLButtonElement>;
   readonly onLeaving: (isLeaving: boolean) => void;
@@ -34,6 +35,7 @@ export function TopBar(props: {
           title="Toggle Sidebar"
           aria-label="Toggle Sidebar"
           aria-expanded={props.isListOpen}
+          disabled={props.isListOff}
           onClick={props.onToggleList}
         >
           <Icon name="sidebar" />

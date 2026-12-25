@@ -44,6 +44,7 @@ export function Evidence({ maker, making, competencies }: Made & { readonly comp
           type="button"
           className={css['evidence']}
           aria-pressed={only === id}
+          data-evidence={id}
           aria-label={`${name}: ${plural(questions, 'question')}, ${plural(worth, 'point')}. Show only these`}
           onClick={() => maker.update(now => ({ ...now, only: now.only === id ? null : id }))}
         >

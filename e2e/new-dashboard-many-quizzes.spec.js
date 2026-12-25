@@ -46,12 +46,18 @@ test('left alone it asks about the next 20 each minute, and stops when none are 
 });
 
 test('once the page is left it asks about no more', async ({ page }) => {
-  const { asked } = await openWithQuiz(page, { sendWork: false, others: 43 });
+  const { asked } = await openWithQuiz(page, { others: 43 });
   const asks = countAsks(asked);
   await expect.poll(asks).toBe(20);
+  // "So far": the answers have come, and it goes on asking by itself. It is left with five pieces still to ask about.
+  await expect(card(page, 'To Grade')).toHaveAccessibleName(/^4 to grade so far, /);
+  await page.clock.runFor(MINUTE);
+  await expect.poll(asks).toBe(40);
   await goTo(page, 'Reporting');
+  // The Dashboard is the page, and goes on asking, until Reporting's file has come.
+  await expect(page).toHaveTitle('FullVision — Reporting');
   await page.clock.runFor(3 * MINUTE);
-  expect(await asks()).toBe(20);
+  expect(await asks()).toBe(40);
 });
 
 for (const sendWork of [false, true])

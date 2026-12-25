@@ -42,7 +42,7 @@ export function PinEditor(props: Props) {
           <Drawn name="cross" />
         </button>
       </div>
-      <Box {...props} ref={box} onKeyDown={event => onKey(event, keep, drop)} />
+      <Box {...props} ref={box} onKeyDown={event => onKey(event, keep)} />
       <div className={css['row']}>
         {bank.length > 0 && (
           <button type="button" className={css['bank']} onClick={event => setList(placeBy(event.currentTarget))}>
@@ -68,13 +68,11 @@ export function PinEditor(props: Props) {
   );
 }
 
-/** Return keeps it, and Escape drops it. */
-function onKey(event: KeyboardEvent, keep: () => void, drop: () => void): void {
-  const isSave = event.key === 'Enter' && !event.shiftKey;
-  if (!isSave && event.key !== 'Escape') return;
+/** Return keeps it, and so does Escape. */
+function onKey(event: KeyboardEvent, keep: () => void): void {
+  if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey)) return;
   event.preventDefault();
-  if (isSave) keep();
-  else drop();
+  keep();
 }
 
 interface BoxProps extends Props {

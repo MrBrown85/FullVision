@@ -10,7 +10,7 @@ const PAGE = '/app/index.html';
     of help pictures and videos, or the PDF reader, which few devices need. Or Demo Mode's sample hand-ins and bulletins, which
     most teachers never open. Or what converts a recording or writes one out, which few recordings need. */
 const NOT_KEPT =
-  /\.map$|^\/(?:help|vendor\/pdfjs)\/|^\/assets\/sample-(?:work|audio|bulletins)\/|^\/vendor\/(?:opus|transformers)\/|^\/shared\/(?:audio-squeeze|transcribe)-|^\/(_headers|_redirects|404\.html|sw\.js|curriculum_data\.js)$/;
+  /\.map$|^\/(?:help|vendor\/pdfjs)\/|^\/assets\/sample-(?:work|audio|bulletins)\/|^\/vendor\/(?:opus|transformers)\/|^\/models\/|^\/shared\/(?:audio-squeeze|transcribe)-|^\/(_headers|_redirects|404\.html|sw\.js|curriculum_data\.js)$/;
 
 /** The words that change when a file does. @param {string | Buffer} contents */
 export const fingerprint = contents => createHash('sha256').update(contents).digest('base64url').slice(0, 12);

@@ -81,7 +81,7 @@ final class StudentPreview: NSObject, Identifiable {
       "refreshPreviewHere(JSON.parse(memory), classId)", ["memory": memory, "classId": classId.rawValue])
   }
 
-  private func memory() async -> String? { try? await desk.door.takePreview(classId) }
+  private func memory() async -> String? { try? await desk.door.takePreviewOf(classId, studentId: studentId) }
 
   private func call(_ script: String, _ arguments: [String: Any]) async throws -> Any? {
     try await view.callAsyncJavaScript(script, arguments: arguments, contentWorld: .page)

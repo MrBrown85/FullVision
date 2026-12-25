@@ -1,7 +1,8 @@
 import type { RefObject } from 'react';
 import { useEffect, useEffectEvent, useLayoutEffect } from 'react';
-import type { AssessmentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { assessmentIdNow } from '../../../data-api/ids.ts';
+import type { Undone } from '../../../data-api/undo.ts';
 import { EDGE, scrolledTo } from '../model/gridSize.ts';
 import type { Place } from '../model/moves.ts';
 import type { GridSheet } from './useChosen.ts';
@@ -56,4 +57,25 @@ export function useShowsNew(box: RefObject<HTMLElement | null>, sheet: GridSheet
     const frame = requestAnimationFrame(() => show(id));
     return () => cancelAnimationFrame(frame);
   }, [id]);
+}
+
+/** The student and the work of a cell that was left for another page. */
+export interface BackOn {
+  readonly classId: ClassId;
+  readonly studentId: StudentId | null;
+  readonly assessmentId: AssessmentId;
+}
+
+/** That cell is chosen as the page opens again, in view and with the keyboard on it. */
+export function useComesBack(backOn: BackOn | null, show: (at: Undone) => void): void {
+  const come = useEffectEvent(() => {
+    if (!backOn?.studentId) return;
+    const { classId, studentId, assessmentId } = backOn;
+    show({ cell: { classId, studentId, assessmentId, rowId: null } });
+  });
+  useEffect(() => {
+    // The next frame has the sizes as measured.
+    const frame = requestAnimationFrame(() => come());
+    return () => cancelAnimationFrame(frame);
+  }, []);
 }

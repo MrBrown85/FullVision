@@ -5,11 +5,11 @@ import type { Block } from '../../../data-api/blocks.ts';
 import { readBlocks } from '../../../data-api/blocks.ts';
 import { kept } from '../../../data-api/changes.ts';
 import type { ScoreBox } from '../../../data-api/grading.ts';
-import { readScoreBox } from '../../../data-api/grading.ts';
+import { readGiven, readScoreBox } from '../../../data-api/grading.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { MarkingLevel } from '../../../data-api/marking.ts';
 import { readMarking } from '../../../data-api/marking.ts';
-import type { Status } from '../../../data-api/marks.ts';
+import type { Cell, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { isReturning } from '../../../data-api/returnSoon.ts';
 import type { ReturnState } from '../../../data-api/returns.ts';
@@ -17,8 +17,8 @@ import { readReturnState, readToReturn } from '../../../data-api/returns.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { holdsGrades, readCellWaiting, takesWork } from '../../../data-api/waiting.ts';
 import { LABELS } from './labels.ts';
-import type { Rows } from './lines.ts';
-import { rowsOf } from './lines.ts';
+import type { Row, Rows } from './lines.ts';
+import { extraRowsOf, rowsOf } from './lines.ts';
 
 /** Who the card is graded for, in order. */
 export interface CardGrading {
@@ -53,6 +53,8 @@ export interface BlockShown {
   /** "Draft" while a grade waits, "Returned Nov 3" once given. '' for neither, and in a class that returns by itself. */
   readonly mark: string;
   readonly isDraft: boolean;
+  /** "Excused · Extending (4.0)": what they had, while Missing or Excused stands over it. '' for nothing given. */
+  readonly under: string;
   readonly comment: string;
   /** See the Work, or the + that attaches some. Null on a group, and on work students send nothing for. */
   readonly work: 'see' | 'attach' | null;
@@ -64,6 +66,8 @@ export interface BlockShown {
   readonly complete: boolean | null;
   /** On work marked with levels. */
   readonly rows: Rows;
+  /** Competencies on the work that its rubric doesn't score. */
+  readonly extra: readonly Row[];
 }
 
 /** `students`: those Show leaves, or null for all. A group shows while any of its members would. */
@@ -86,6 +90,12 @@ const markOf = (state: ReturnState | null): string => {
   if (state?.stands === 'draft') return LABELS.draft;
   return state?.stands === 'returned' ? [LABELS.returned, state.day].filter(Boolean).join(' ') : '';
 };
+
+function underOf({ classId, studentId, assessmentId }: Cell, status: Status | null): string {
+  if (status !== 'missing' && status !== 'excused') return '';
+  const given = readGiven(classId, studentId, assessmentId);
+  return given ? `${LABELS[status]} · ${given.words}` : '';
+}
 
 function returnsOf(classId: ClassId, assessmentId: AssessmentId, { studentId, graded }: Block): BlockReturn {
   if (isReturning(classId, assessmentId, studentId)) return 'wait';
@@ -120,12 +130,14 @@ export const readBlock = kept(
       separateFrom: block.separateFrom && `Graded Separately From ${block.separateFrom}`,
       mark: markOf(state),
       isDraft: state?.stands === 'draft',
+      under: isGroup ? '' : underOf(cell, mark.status),
       comment: mark.comment,
       work: isGroup || !takesWork(classId, assessmentId) ? null : isSent ? 'see' : 'attach',
       returns: holds ? returnsOf(classId, assessmentId, block) : null,
       score: scoring === 'points' ? readScoreBox(classId, studentId, assessmentId) : null,
       complete: mark.complete,
       rows: scoring === 'levels' ? rowsOf(classId, assessmentId, block, byCompetency !== '') : [],
+      extra: scoring === 'levels' && !byCompetency ? extraRowsOf(classId, assessmentId, block) : [],
     };
   },
 );

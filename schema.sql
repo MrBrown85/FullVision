@@ -284,7 +284,7 @@ create table assessment (
   rubric_id      uuid                references rubric(id) on delete set null,
   module_id      uuid                references module(id) on delete set null,
   collab_mode    text        not null default 'none',               -- none | pairs | groups
-  collab_config  jsonb,                                              -- pairs, groups, excludedStudents, groupCount, gradedSeparately, groupGradeAside, eachStudent, apart (shared/data-assessments.js, shared/data-group-rows.js)
+  collab_config  jsonb,                                              -- on individual work excludedStudents alone (2026122402); else pairs, groups, excludedStudents, groupCount, gradedSeparately, groupGradeAside, eachStudent, apart (shared/data-assessments.js, shared/data-group-rows.js)
   copy_group     uuid,                                              -- shared by an assessment and its copies in the teacher's other classes; null = never copied (20261018_assessment_copy_group)
   core_competency_ids text[]  not null default '{}',                -- BC Core Competency codes COM COL CT CRT PPI PAR SAR; check: only those (20261027_assessment_core_competencies)
   -- The form's Student Work card (2026111101_student_work_submissions; not applied when this was written)
@@ -989,6 +989,11 @@ create table student_submit.card_key (
   key_id  text        not null check (key_id ~ '^[0-9a-f]{8}$'),
   seen_at timestamptz not null default now()
 );
+
+-- student_submit._left_out(assessment, enrollment): named in the piece's excludedStudents, with nothing of theirs on it
+-- (no returned grade, Missing, work or quiz sent, or revision asked for). _listed and _work_window take the student too,
+-- and every function that gives a student work or takes it asks them: to one left out the piece is not there
+-- (2026122402_left_out_students).
 
 -- A signed-in student device (2026110904_student_sessions_page). A session
 -- belongs to the device, not to a card; device_session_enrollment lists the
