@@ -49,8 +49,7 @@ struct StudentNewerCopyTests {
   /// As a save on another device arrives: straight into the class, past the page.
   private func arrives(_ model: StudentModel, goal: String, for id: Door.CompetencyId) async throws {
     let student = try #require(model.student?.id)
-    _ = try await model.rules.goalSaved(Self.sci8, studentId: student, id: id, typed: goal)
-    await model.desk.changed()
+    _ = try await model.desk.door.rules.goalSaved(Self.sci8, studentId: student, id: id, typed: goal)
   }
 
   // W5 W6: saved unchanged, a goal's box only closes, and the newer goal stays.
@@ -77,9 +76,8 @@ struct StudentNewerCopyTests {
     let student = try #require(model.student?.id)
     let card = try #require(try await Self.goals(model).cards.first)
     func arrives(_ words: String, _ confidence: Double) async throws {
-      _ = try await model.rules.reflectionSaved(
+      _ = try await model.desk.door.rules.reflectionSaved(
         Self.sci8, studentId: student, id: card.id, words: words, confidence: confidence)
-      await model.desk.changed()
     }
     try await arrives("Old words", 1)
     let page = PageInWindow(model.desk, showing: Goals(model: model))
@@ -130,15 +128,17 @@ struct StudentNewerCopyTests {
     let model = try await model()
     let student = try #require(model.student?.id)
     func inside(_ at: Door.CompetencyId? = nil) async throws -> Rules.OpenCompetency {
-      let open = try await model.rules.readCompetenciesOpen(
+      let open = try await model.desk.door.rules.readCompetenciesOpen(
         Self.sci8, studentId: student, sort: .map, open: at.map { [$0] } ?? [], uncovered: [], isWhole: true)
       guard at == nil else { return try #require(open.inside.first) }
       return try await inside(try #require(open.tab.groups.flatMap(\.rows).first(where: \.canOpen)).id)
     }
     let id = try await inside().id
-    _ = try await model.rules.levelSaved(Self.sci8, studentId: student, id: id, level: 1, reason: "Old reason")
+    _ = try await model.desk.door.rules.levelSaved(
+      Self.sci8, studentId: student, id: id, level: 1, reason: "Old reason")
     model.openSetting(try await inside(id))
-    _ = try await model.rules.levelSaved(Self.sci8, studentId: student, id: id, level: 3, reason: "Newer reason")
+    _ = try await model.desk.door.rules.levelSaved(
+      Self.sci8, studentId: student, id: id, level: 3, reason: "Newer reason")
     await model.saveLevel()
     #expect(model.visit.setting == nil)
     let set = try await inside(id).byHand.set
@@ -149,15 +149,15 @@ struct StudentNewerCopyTests {
   @Test func editStudentLeavesANewerNumberAlone() async throws {
     let model = try await model()
     let student = try #require(model.student?.id)
-    let start = try #require(try await model.rules.readEditStudent(Self.sci8, studentId: student))
+    let start = try #require(try await model.desk.door.rules.readEditStudent(Self.sci8, studentId: student))
     let edited = StudentEdited(student, start, name: model.name)
     var newer = start.details
     newer.number = "990077"
-    _ = try await model.rules.detailsSaved(Self.sci8, studentId: student, typed: newer, from: start.details)
+    _ = try await model.desk.door.rules.detailsSaved(Self.sci8, studentId: student, typed: newer, from: start.details)
     edited.typed.preferred = "Kiwi"
     await edited.save(Self.sci8, model.desk)
     #expect(edited.isDone)
-    let now = try await model.rules.readEditStudent(Self.sci8, studentId: student)?.details
+    let now = try await model.desk.door.rules.readEditStudent(Self.sci8, studentId: student)?.details
     #expect(now?.number == "990077" && now?.preferred == "Kiwi")
   }
 
