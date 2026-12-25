@@ -229,7 +229,7 @@ final class AssignmentsModel {
   }
 
   func readGrading(_ card: Rules.WorkCard) async {
-    guard card.isOpen, !card.isDraft, let ask, !desk.isQuitting else { return }
+    guard card.isOpen, !card.isDraft, let ask else { return }
     let now = try? await rules.readOpenCard(classId, assessmentId: card.id, asked: ask, shown: card.students)
     if let now, grading[card.id] != now { grading[card.id] = now }
   }

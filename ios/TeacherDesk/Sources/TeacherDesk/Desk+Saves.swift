@@ -2,7 +2,6 @@ import TeacherKit
 
 extension Desk {
   func heard(of save: String, isKept: Bool) {
-    if isKept { lastKept = .now }
     if isKept { if lost.contains(save) { lost.remove(save) } } else { lost.insert(save) }
   }
 

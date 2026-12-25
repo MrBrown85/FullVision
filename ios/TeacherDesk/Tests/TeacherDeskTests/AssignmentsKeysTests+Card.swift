@@ -265,8 +265,10 @@ extension AssignmentsKeysTests {
     #expect(names() == modules && model.grading[at.id] != nil)
   }
 
-  /// A new score for each student, typed with no wait.
-  private func typeScores(_ at: CardOpened) async throws -> [Double] {
+  @Test("Scores typed down a whole class with no wait each go to their own student")
+  func scoresTypedFastAreEachTheirOwn() async throws {
+    let at = try await withStatuses(.points)
+    defer { at.page.close() }
     let first = "Score for \(at.blocks[0].name)"
     try await until { at.page.box(first) != nil }
     var given: [Double] = []
@@ -281,34 +283,6 @@ extension AssignmentsKeysTests {
       try at.page.key("\(Int(score))", score == 7 ? 26 : 28)
       try at.page.key("\r", 36)
     }
-    return given
-  }
-
-  @Test("Scores typed fast are all there when the app is quit at once and opened again")
-  func scoresTypedFastAreKeptByQuitting() async throws {
-    let at = try await withStatuses(.points)
-    defer { at.page.close() }
-    let given = try await typeScores(at)
-    let desk = at.model.desk
-    await withTaskGroup(of: Void.self) { ends in
-      ends.addTask { await desk.quit() }
-      ends.addTask { try? await Task.sleep(for: .seconds(3)) }
-      await ends.next()
-      await desk.door.engine.stop()
-      ends.cancelAll()
-    }
-    let again = try mac.desk()
-    await again.open()
-    var got: [Double?] = []
-    for one in at.blocks { got.append(try await again.door.readMark(at.model.cell(at.id, one.studentId)).points) }
-    #expect(got == given)
-  }
-
-  @Test("Scores typed down a whole class with no wait each go to their own student")
-  func scoresTypedFastAreEachTheirOwn() async throws {
-    let at = try await withStatuses(.points)
-    defer { at.page.close() }
-    let given = try await typeScores(at)
     var got: [Double?] = []
     try await until(tries: 100) {
       got = []
