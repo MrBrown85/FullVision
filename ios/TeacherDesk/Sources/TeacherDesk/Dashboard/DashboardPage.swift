@@ -57,7 +57,11 @@ struct DashboardPage: View {
     // It never shows an archived class, which a student's page may have opened.
     .task(id: desk.classId) { try? await desk.door.leaveArchived() }
     .foregroundStyle(Look.text)
-    .overlay(alignment: .bottom) { GradedMessage(grader: model.grading == nil ? model.graded : nil) }
+    .overlay(alignment: .bottom) {
+      if model.grading == nil, let grader = model.graded, let told = grader.told {
+        UndoMessage(words: told.words, undo: told.change.map { change in { grader.takeBack(change) } })
+      }
+    }
     .sheet(item: Bindable(model).grading) { grader in
       GraderSheet(grader: grader, room: size).onDisappear { Task { await model.closed(grader) } }
     }
@@ -80,7 +84,7 @@ struct DashboardPage: View {
 
   /// Brings the Inbox into view, with a ring round it for a moment.
   private func showInbox(_ scroll: ScrollViewProxy) {
-    withAnimation(isStill ? nil : Look.easeOut(Look.motionBase)) { scroll.scrollTo(InboxTile.name) }
+    withAnimation(isStill ? nil : .easeOut(duration: Look.motionBase)) { scroll.scrollTo(InboxTile.name) }
     isRinged = true
     Task {
       try? await Task.sleep(for: .milliseconds(700))

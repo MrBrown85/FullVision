@@ -65,7 +65,7 @@ struct StudentsGridPart: View {
       .foregroundStyle(Look.text2)
     }
     .font(.system(size: Look.textSm))
-    .animation(Look.easeOut(Look.durationMicro).delay(isDimming ? 0.12 : 0), value: isDimming)
+    .animation(.easeOut(duration: 0.15), value: isDimming)
   }
 
   private func side(_ index: Int) -> Alignment { index == 0 ? .leading : index == last ? .trailing : .center }

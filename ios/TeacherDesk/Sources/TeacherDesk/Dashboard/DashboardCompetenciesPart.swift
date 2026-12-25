@@ -85,7 +85,7 @@ struct DashboardCompetenciesPart: View {
         onePage(tile, .core, away: width) { CoreRows(tile: tile, page: page) }
       }
       .frame(width: width, height: room.size.height)
-      .animation(Look.easeOut(Look.motionBase), value: tile.page)
+      .animation(.easeOut(duration: Look.motionBase), value: tile.page)
     }
     // A tick's ring is never cut by the edge.
     .padding(.horizontal, -6)

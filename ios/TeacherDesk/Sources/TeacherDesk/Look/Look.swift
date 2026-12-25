@@ -13,8 +13,6 @@ enum Look {
     }
   }
 
-  static let shadowNone = [Shade(down: 0, blur: 0, 0, dark: 0), Shade(down: 0, blur: 0, 0, dark: 0)]
-
   /// A colour by day and by night, each with its strength.
   static func colour(_ day: UInt32, _ strength: Double, dark night: UInt32, _ nightStrength: Double) -> Color {
     let (light, dark) = (solid(day, strength), solid(night, nightStrength))

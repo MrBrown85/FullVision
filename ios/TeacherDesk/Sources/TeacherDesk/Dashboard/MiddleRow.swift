@@ -64,8 +64,7 @@ struct MiddleRow: View {
           .frame(width: shown.height == nil ? nil : shown.sideWidth)
           .frame(height: shown.height ?? Self.sideStacked)
       }
-      .animation(
-        row.isGliding && !isStill ? Look.easeOut(0.2) : nil, value: [shown.inboxHeight, shown.bulletinsHeight])
+      .animation(isStill ? nil : .easeOut(duration: 0.2), value: [shown.inboxHeight, shown.bulletinsHeight])
     }
   }
 
