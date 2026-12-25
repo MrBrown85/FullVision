@@ -7,14 +7,33 @@ struct ScaleRuler: View {
   let model: GradingModel
   let ruler: Rules.RulerNow
   let onLocked: () -> Void
-  @State private var width: CGFloat = 1
+
+  var body: some View {
+    GeometryReader { RulerDrawn(model: model, ruler: ruler, onLocked: onLocked, width: max($0.size.width, 1)) }
+      .frame(minWidth: 420, maxWidth: .infinity)
+      .frame(height: RulerDrawn.top + 82)
+      .padding(.horizontal, 18)
+      .padding(.vertical, Look.space2)
+      .overlay {
+        if model.draft != nil { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.active, lineWidth: 1.5) }
+      }
+  }
+}
+
+/// The ruler, as wide as there is room for.
+private struct RulerDrawn: View {
+  let model: GradingModel
+  let ruler: Rules.RulerNow
+  let onLocked: () -> Void
+  let width: CGFloat
   @FocusState private var focus: String?
   /// A locked marker gives a little under a pull, and goes back.
   @State private var pull: (key: String, by: CGFloat)?
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   /// How far down the bands start.
-  private let top: CGFloat = 66
+  static let top: CGFloat = 66
+  private var top: CGFloat { Self.top }
   private let bandHeight: CGFloat = 34
   private let space = "scale-ruler"
   private var isEditing: Bool { model.draft != nil }
@@ -35,16 +54,8 @@ struct ScaleRuler: View {
           .accessibilityHidden(true)
       }
     }
-    .frame(minWidth: 420, maxWidth: .infinity)
-    .frame(height: top + 82)
-    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = max($0, 1) }
     .coordinateSpace(.named(space))
     .animation(model.preset == nil || isStill ? nil : Look.motionEase(0.2), value: ruler)
-    .padding(.horizontal, 18)
-    .padding(.vertical, Look.space2)
-    .overlay {
-      if isEditing { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.active, lineWidth: 1.5) }
-    }
   }
 
   private func x(_ percent: Double) -> CGFloat { width * percent / 100 }

@@ -18,6 +18,7 @@ struct BulletinsPage: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      TopEdge()
       OfflineLine()
       ScrollViewReader { at in
         ScrollView {
@@ -65,8 +66,7 @@ struct BulletinsPage: View {
     }
     .spoken(model.box?.canUndo == true ? Shared.undo : nil)
     .modifier(BulletinQuestions(model: model))
-    .box(item: $model.picture) { PictureSheet(picture: $0) }
-    .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
+    .modifier(BulletinBoxes(model: model, size: size))
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {
@@ -85,11 +85,13 @@ struct BulletinsPage: View {
     ForEach(page.feed.sections, id: \.name) { section in
       VStack(alignment: .leading, spacing: Look.space3) {
         HStack(spacing: Look.space1) {
-          if section.isPinned { Image(systemName: "pin.fill").imageScale(.small).accessibilityHidden(true) }
+          if section.isPinned {
+            Image(systemName: "pin.fill").imageScale(.small).rotationEffect(.degrees(45)).accessibilityHidden(true)
+          }
           Text(section.name).accessibilityAddTraits(.isHeader).accessibilityHeading(.h2)
+          Look.border.frame(height: 1).padding(.leading, Look.space1)
         }
         .font(.system(size: Look.textBase, weight: .semibold))
-        .padding(.horizontal, Look.space3)
         // By its key, which stays when it is sent.
         ForEach(section.cards, id: \.bulletin.key) { card in
           BulletinCard(card: card, model: model)
@@ -99,6 +101,18 @@ struct BulletinsPage: View {
         }
       }
     }
+  }
+}
+
+/// Whether one is open is read here, and not by the page: that drew every bulletin again as a box opened.
+private struct BulletinBoxes: ViewModifier {
+  @Bindable var model: BulletinsModel
+  let size: CGSize
+
+  func body(content: Content) -> some View {
+    content
+      .box(item: $model.picture) { PictureSheet(picture: $0) }
+      .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
   }
 }
 

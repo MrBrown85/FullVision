@@ -152,7 +152,7 @@ private struct CompetencyCard: View {
 
   private func field(_ box: CompetenciesModel.Box, _ name: String, _ saved: String) -> some View {
     VStack(alignment: .leading, spacing: Look.space1) {
-      Text(name).fontWeight(.medium)
+      Text(name).fontWeight(.semibold)
       SavedField(model: model, box: box, name: name, saved: saved, focus: focus)
     }
   }
@@ -160,7 +160,7 @@ private struct CompetencyCard: View {
   private var wording: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       HStack {
-        Text(Labels.curricularCompetency).fontWeight(.medium)
+        Text(Labels.curricularCompetency).fontWeight(.semibold)
         Spacer(minLength: 0)
         if !isWording {
           Button(Labels.editWording) {
@@ -195,7 +195,7 @@ private struct CompetencyCard: View {
   /// Reports print the first, so they can be put in order.
   private var statements: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(Labels.iCanStatements).fontWeight(.medium)
+      Text(Labels.iCanStatements).fontWeight(.semibold)
       ForEach(Array(competency.iCan.enumerated()), id: \.offset) { at, statement in
         HStack(spacing: Look.space2) {
           MoveGrip(name: "\(Labels.moveICan) \(at + 1)", carries: "ican \(at)") {
@@ -270,7 +270,7 @@ private struct LevelsPart: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text(Labels.levels).fontWeight(.medium)
+        Text(Labels.levels).fontWeight(.semibold)
         Spacer(minLength: 0)
         if typed == nil { Button(Labels.writeOwn) { typed = [:] }.buttonStyle(.blueWords) }
       }

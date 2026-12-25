@@ -23,7 +23,7 @@ struct TimelinePart: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
-        PartTitle(Labels.allTime, size: Look.textLg, level: .h3)
+        PartTitle(Labels.allTime, size: Look.textLg, level: .h3).foregroundStyle(Look.text)
         Text(timeline?.range ?? Labels.noObservationsYet)
         Spacer(minLength: 0)
         Text(timeline?.gaps.last?.full ?? "")

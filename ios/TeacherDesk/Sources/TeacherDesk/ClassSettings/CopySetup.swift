@@ -186,7 +186,8 @@ private struct CopyChoices: View {
       }
       .labelsHidden()
       .fixedSize()
-      Text(model.way == .to ? "Copy \(model.name)’s Setup Into" : "Import Into \(model.name) From").fontWeight(.medium)
+      Text(model.way == .to ? "Copy \(model.name)’s Setup Into" : "Import Into \(model.name) From")
+        .fontWeight(.semibold)
       if model.way == .to {
         ForEach(model.start.classes) { each in
           line(each.name, ruler: model.rulers[each.id]) { Toggle(each.name, isOn: has(\.into, each.id)) }
@@ -204,7 +205,7 @@ private struct CopyChoices: View {
         .pickerStyle(.radioGroup)
         .labelsHidden()
       }
-      Text(Labels.whatToCopy).fontWeight(.medium)
+      Text(Labels.whatToCopy).fontWeight(.semibold)
       ForEach(model.parts) { part in
         line(part.name, value: part.value, ruler: part.id == .gradingScale ? model.rulers[model.from] : nil) {
           Toggle(part.name, isOn: part.isOff ? .constant(false) : has(\.chosen, part.id)).disabled(part.isOff)
@@ -269,7 +270,7 @@ private struct CopyReview: View {
       }
       if plan.changes.isEmpty { Hint(Labels.alreadySame) }
       ForEach(plan.changes, id: \.part) { change in
-        Text(change.name).fontWeight(.medium)
+        Text(change.name).fontWeight(.semibold)
         ForEach(change.lines, id: \.self) { Text("• \($0)") }
       }
       ForEach(plan.work, id: \.self) { work in whereTo(plan, work) }

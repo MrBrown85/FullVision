@@ -267,16 +267,10 @@ struct FilledTrack: View {
 struct Sideways<Table: View>: View {
   let least: CGFloat
   @ViewBuilder let table: Table
-  @State private var width: CGFloat = 0
 
   var body: some View {
-    ScrollView(.horizontal) { table.frame(minWidth: max(least, width)) }
+    ScrollView(.horizontal) { table.containerRelativeFrame(.horizontal) { room, _ in max(least, room) } }
       .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-      .onGeometryChange(for: CGFloat.self) {
-        $0.size.width
-      } action: {
-        width = $0
-      }
   }
 }
 

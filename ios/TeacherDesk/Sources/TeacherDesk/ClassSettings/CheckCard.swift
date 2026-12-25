@@ -25,8 +25,9 @@ struct CheckCard: View {
       }
     ) { ForEach(check.students) { Text($0.name).tag($0.id) } }
     .labelsHidden()
+    .buttonSizing(.flexible)
     VStack(alignment: .leading, spacing: Look.space1) {
-      Text(Labels.overallGrade).fontWeight(.medium)
+      Text(Labels.overallGrade).fontWeight(.semibold)
       Text(check.overall).font(.system(size: Look.text2xl, weight: .bold))
       if !check.was.isEmpty { Hint(check.was) }
     }
@@ -43,7 +44,7 @@ struct CheckCard: View {
   private func head(_ name: String, _ more: String) -> some View {
     VStack(alignment: .leading, spacing: 6) {
       Divider()
-      Text("\(Text(name).fontWeight(.medium)) \(Text("· \(more)").foregroundStyle(Look.text2))")
+      Text("\(Text(name).fontWeight(.semibold)) \(Text("· \(more)").foregroundStyle(Look.text2))")
     }
   }
 
@@ -70,6 +71,7 @@ struct CheckCard: View {
         ForEach(check.competencies, id: \.key) { line in
           GridRow {
             Text(line.code).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.text2)
+              .frame(minWidth: 52, alignment: .leading)
             Text(line.scores).foregroundStyle(Look.text2).frame(maxWidth: .infinity, alignment: .leading)
             Text(line.level).bold().gridColumnAlignment(.trailing)
           }

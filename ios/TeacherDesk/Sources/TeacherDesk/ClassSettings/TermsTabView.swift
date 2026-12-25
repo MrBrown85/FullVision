@@ -106,7 +106,7 @@ struct TermsFields {
 
   private var startWith: some View {
     HStack(spacing: Look.space2) {
-      Text(Labels.startWith).fontWeight(.medium)
+      Text(Labels.startWith).fontWeight(.semibold)
       ForEach(tab.startWith) { start in
         PressChip(name: start.name, isOn: draft.start == start.id) {
           change { [from] in try await $0.startTermsWith($1, start: start.id, from: from) }
@@ -117,7 +117,7 @@ struct TermsFields {
 
   private var yearPart: some View {
     HStack(spacing: Look.space3) {
-      Text(Labels.thisClassRuns).fontWeight(.medium)
+      Text(Labels.thisClassRuns).fontWeight(.semibold)
       Segments(
         Labels.thisClassRuns,
         selection: Binding {
@@ -134,8 +134,8 @@ struct TermsFields {
 
   private func datesFrom(_ dates: Rules.DatesFrom) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
-      HStack(spacing: Look.space2) {
-        Text(Labels.datesFrom).fontWeight(.medium)
+      Wrapping(across: Look.space2, down: Look.space2) {
+        Text(Labels.datesFrom).fontWeight(.semibold).frame(height: Look.controlH)
         HousePicker(
           Labels.datesFrom,
           selection: Binding {
@@ -174,7 +174,7 @@ struct TermsFields {
       VStack(alignment: .leading, spacing: Look.space2) {
         Divider()
         Wrapping(across: Look.space2, down: Look.space2) {
-          Text(Labels.alsoUseIn).fontWeight(.medium).frame(height: 26)
+          Text(Labels.alsoUseIn).fontWeight(.semibold).frame(height: 26)
           ForEach(tab.also, id: \.classId) { also in
             PressChip(name: also.name, isOn: also.isOn) {
               change { try await $0.pressAlso($1, classId: also.classId) }
@@ -267,6 +267,8 @@ private struct TermsStrip: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .frame(height: 44, alignment: .top)
+    // The room there is, not what is in it.
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .accessibilityHidden(true)
   }

@@ -169,7 +169,7 @@ private struct PageSwitchesCard: View {
       }
       Divider()
       VStack(alignment: .leading, spacing: 2) {
-        Text(Labels.reflections).fontWeight(.medium)
+        Text(Labels.reflections).fontWeight(.semibold)
         Hint(Labels.aboutReflections)
       }
     }

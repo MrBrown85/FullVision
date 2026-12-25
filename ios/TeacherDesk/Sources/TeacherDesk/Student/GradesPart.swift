@@ -70,7 +70,7 @@ struct GradesPart: View {
       ShowChips(chips: pieceChips { tab.counts[$0] }, chosen: choices.filter) { choices.filter = $0 }
       if choices.groupBy.hasAverage {
         Toggle(Labels.showClassAverage, isOn: $choices.withClass)
-          .toggleStyle(.checkbox)
+          .toggleStyle(.houseTick)
           .font(.system(size: Look.textSm))
           .frame(minHeight: 24)
           .frame(maxWidth: .infinity, alignment: .trailing)

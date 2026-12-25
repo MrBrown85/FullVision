@@ -203,29 +203,43 @@ struct AddChip: View {
   let name: String
   var spoken: String?
   let press: () -> Void
-  @State private var isOver = false
 
   init(name: String, spoken: String? = nil, press: @escaping () -> Void) {
     (self.name, self.spoken, self.press) = (name, spoken, press)
   }
 
   var body: some View {
-    Button(action: press) {
-      Text("+ \(name)")
-        .font(.system(size: Look.textSm))
-        .foregroundStyle(Look.link)
-        .padding(.horizontal, 9)
-        .frame(height: 26)
-        .background(isOver ? Look.overlayHover : .clear, in: .rect(cornerRadius: Look.radiusXs))
-        .overlay {
-          RoundedRectangle(cornerRadius: Look.radiusXs)
-            .strokeBorder(Look.border2, style: StrokeStyle(lineWidth: 1, dash: [3]))
-        }
-        .contentShape(.rect)
+    Button(action: press) { AddChipFace(words: "+ \(name)") }
+      .buttonStyle(.bare)
+      .fixedSize()
+      .accessibilityLabel(spoken ?? name)
+  }
+}
+
+/// How it looks, for a menu of the same kind too. `isChosen`: `words` are what was chosen from it, in place of its name.
+struct AddChipFace: View {
+  let words: String
+  var isChosen = false
+  var hasArrow = false
+  @State private var isOver = false
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
+    HStack(spacing: 6) {
+      Text(words)
+      if hasArrow { Text("▾").font(.system(size: Look.textXs)).foregroundStyle(Look.text3).accessibilityHidden(true) }
     }
-    .buttonStyle(.bare)
+    .font(.system(size: Look.textSm))
+    .foregroundStyle(isChosen ? Look.text : Look.link)
+    .padding(.horizontal, 9)
+    .frame(height: 26)
+    .background(isOver ? Look.overlayHover : .clear, in: shape)
+    .background(isChosen ? Look.surface : .clear, in: shape)
+    .overlay {
+      shape.strokeBorder(
+        isChosen ? Look.border : Look.border2, style: StrokeStyle(lineWidth: 1, dash: isChosen ? [] : [3]))
+    }
+    .contentShape(.rect)
     .onHover { isOver = $0 }
-    .fixedSize()
-    .accessibilityLabel(spoken ?? name)
   }
 }

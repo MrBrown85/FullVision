@@ -105,7 +105,7 @@ private struct DuplicateClass: View {
     VStack(alignment: .leading, spacing: Look.space4) {
       Text(asked.title).font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
       Hint(asked.words)
-      Text(asked.blockLabel).fontWeight(.medium)
+      Text(asked.blockLabel).fontWeight(.semibold)
       BlockBox(name: asked.blockLabel, blocks: asked.blocks, block: $block)
       HStack {
         Spacer(minLength: 0)
@@ -165,7 +165,7 @@ struct RestoreClass: View {
       Text(Labels.restoreTitle).font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
       Hint(about)
       HStack {
-        Text(Labels.backupFile).fontWeight(.medium)
+        Text(Labels.backupFile).fontWeight(.semibold)
         Button(Labels.chooseFile) { isChoosing = true }
       }
       if !problem.isEmpty { Text(problem).foregroundStyle(Look.danger) }

@@ -78,19 +78,19 @@ final class ClassStudentsModel {
       classId, order: asked.order, all: places?.all ?? [], shown: places?.shown ?? [], find: asked.find)
     var (cells, left, words) = (designations, refusals, [String: String]())
     let had = Dictionary((shown?.rows ?? []).map { ($0.key, $0.designations) }) { first, _ in first }
+    let changed = now.rows.filter { cells[$0.key] == nil || had[$0.key] != $0.designations }
+    if !changed.isEmpty {
+      for (row, cell) in zip(changed, try await rules.designationCells(changed)) { cells[row.key] = cell }
+    }
     for row in now.rows {
-      if cells[row.key] == nil || had[row.key] != row.designations {
-        cells[row.key] = try await rules.designationCell(row)
-      }
       if let some = left[row.key], !some.isEmpty {
         left[row.key] = try await rules.refusalsLeft(some, row: row)
         words[row.key] = try await rules.refusalSays((left[row.key] ?? []).map(\.reason))
       }
     }
-    var gone: [Left] = []
-    for student in try await desk.door.readWithdrawn(classId) {
-      gone.append(Left(student: student, when: try await rules.withdrawnOn(student)))
-    }
+    let students = try await desk.door.readWithdrawn(classId)
+    let days = students.isEmpty ? [] : try await rules.withdrawnDays(students)
+    let gone = zip(students, days).map { Left(student: $0, when: $1) }
     // Typed on since, or in another order: that read has its own answer.
     guard !Task.isCancelled, asked.find == find, asked.order == order else { return }
     (shown, places, designations, refusals, says) = (now, now.places, cells, left, words)

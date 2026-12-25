@@ -27,7 +27,8 @@ struct YourWorkPart: View {
         .fixedSize()
         .frame(maxWidth: .infinity, alignment: .trailing)
       }
-      VStack(spacing: 0) {
+      // Only what is on screen is drawn: a year's work is far longer than the page.
+      LazyVStack(spacing: 0) {
         ForEach(tab.work, id: \.piece.id) { one in
           if one.piece.id != tab.work.first?.piece.id { Look.border.frame(height: 1) }
           PieceToRead(

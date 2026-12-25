@@ -60,6 +60,11 @@ final class GradingModel {
     }
     if discards == nil { discards = try await rules.askDiscard() }
     let now = try await rules.readGrading(classId, draft: draft, lost: lost, preset: preset)
+    // The student's grade comes with the cards the first time, so nothing moves once they show.
+    if self.now == nil {
+      let check = try? await rules.readCheck(classId, picked: student, draft: draft, preset: preset)
+      if !Task.isCancelled, let check { self.check = check }
+    }
     if !Task.isCancelled { self.now = now }
   }
 

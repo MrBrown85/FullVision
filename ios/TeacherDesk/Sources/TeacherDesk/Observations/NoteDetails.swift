@@ -20,9 +20,11 @@ struct NoteDetails: View {
       Wrapping(across: 6, down: 6) {
         AddChip(name: Labels.starter) { opened = .starters }
           .popover(isPresented: isOpen(.starters), arrowEdge: .bottom) { starters }
+        Parting()
         TagsPicked(
           groups: note.shown.tags, chosen: note.draft.note.tagIds,
           toggle: { id in note.change { $0.note.tagIds.toggle(id) } }, make: note.makeTag)
+        Parting()
         ContextPicker(contexts: note.shown.contexts, chosen: note.draft.note.context) { context in
           note.change { $0.note.context = context }
         }
@@ -104,10 +106,14 @@ struct NoteDetails: View {
       .popover(isPresented: isOpen(.map), arrowEdge: .bottom) { map }
     }
     if workId == nil || lineId == nil {
-      HouseMenu("+ \(Self.link)") {
+      HouseMenu {
         if workId == nil { Button(Labels.assessment) { opened = .work } }
         if lineId == nil { Button(Labels.competency) { opened = .map } }
+      } label: {
+        AddChipFace(words: "+ \(Self.link)", hasArrow: true)
       }
+      .menuKind(.bare)
+      .menuIndicator(.hidden)
       .fixedSize()
       // One already picked opens its list under its own chip.
       .popover(isPresented: workId == nil ? isOpen(.work) : .constant(false), arrowEdge: .bottom) { work }
@@ -212,20 +218,36 @@ struct ContextPicker: View {
   let choose: (Rules.ObservationContext?) -> Void
 
   var body: some View {
-    HousePicker(
-      Labels.context,
-      selection: Binding {
-        chosen
-      } set: {
-        choose($0)
+    let name = contexts.first { $0.id == chosen }?.name
+    RowName(Labels.context)
+    HouseMenu {
+      Picker(
+        Labels.context,
+        selection: Binding {
+          chosen
+        } set: {
+          choose($0)
+        }
+      ) {
+        ForEach(contexts) { Text($0.name).tag(Optional($0.id)) }
+        Divider()
+        Text(Labels.none).tag(Rules.ObservationContext?.none)
       }
-    ) {
-      ForEach(contexts) { Text($0.name).tag(Optional($0.id)) }
-      Divider()
-      Text(Labels.none).tag(Rules.ObservationContext?.none)
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } label: {
+      AddChipFace(words: name ?? "+ \(Labels.context)", isChosen: name != nil, hasArrow: true)
     }
-    .font(.system(size: Look.textSm))
-    .foregroundStyle(Look.text2)
+    .menuKind(.bare)
+    .menuIndicator(.hidden)
     .fixedSize()
+    .accessibilityLabel(name.map { "\(Labels.context): \($0)" } ?? Labels.context)
+  }
+}
+
+/// A line between two kinds of thing in a row (web/Chips.tsx).
+struct Parting: View {
+  var body: some View {
+    Look.border.frame(width: 1, height: 18).padding(.horizontal, Look.space1).frame(height: 26)
   }
 }

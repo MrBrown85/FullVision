@@ -156,8 +156,8 @@ private struct StudentBar: View {
         Text(shown?.student.name ?? "").lineLimit(1)
       }
       .buttonStyle(.bare)
-      .fontWeight(.semibold)
-      .frame(minHeight: 26)
+      .font(.system(size: Look.textMd, weight: .semibold))
+      .frame(minHeight: Look.controlH)
       HStack(spacing: Look.space1) {
         step("‹", Labels.previous, to: shown?.before)
         step("›", Labels.next, to: shown?.after)
