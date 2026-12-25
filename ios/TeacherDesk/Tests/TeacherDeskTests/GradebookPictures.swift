@@ -119,6 +119,7 @@ struct GradebookPictures {
     window.layoutIfNeeded()
     window.displayIfNeeded()
     CATransaction.flush()
+    if PictureInTheDark.isDark { return try PictureInTheDark.take(window) }
     let take = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
     // This window alone, without its shadow.
     let whole = unsafeBitCast(take, to: Take.self)(.null, 1 << 3, UInt32(window.windowNumber), 1)?.takeRetainedValue()

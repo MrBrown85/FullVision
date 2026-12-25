@@ -59,26 +59,32 @@ extension GradebookPictures {
       try await Task.sleep(for: .seconds(1))
       try take(page.spoken.window, "assignments-\(view.rawValue)-\(day)")
     }
-    // The arrow beside + New Assessment, pressed as the pointer does: it is the last menu in the toolbar.
-    let window = page.spoken.window
-    let menus = try #require(window.contentView).all(NSPopUpButton.self).map { $0.convert($0.bounds, to: nil) }
-    let arrow = try #require(
-      menus.filter { $0.minY > window.frame.height - 110 && $0.minY < 846 }.max { $0.midX < $1.midX })
-    let place = NSPoint(x: arrow.midX, y: arrow.midY)
-    for kind in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      window.sendEvent(try window.mouse(kind, at: place, 1))
-    }
-    try await until { window.childWindows?.contains { $0 is MenuPanel } == true }
-    let panel = try #require(window.childWindows?.first { $0 is MenuPanel } as? MenuPanel)
-    print("+ New Assessment's arrow opens: \(panel.board.lines.map(\.title))")
-    try await Task.sleep(for: .milliseconds(500))
-    try take(window, "assignments-ways-\(day)")
-    panel.close()
     let first = try #require(try await page.workList().folders.flatMap(\.cards).first { !$0.isDraft })
     let student = try #require(try await page.block(of: first).first)
     desk.openWork(WorkLink(classId: try #require(desk.classId), open: first.id, student: student.studentId))
     try await Task.sleep(for: .seconds(1.5))
     try take(page.spoken.window, "assignments-student-\(day)")
+  }
+
+  /// The arrow beside + New Assessment, pressed in its middle as the pointer does, and what opens.
+  @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
+  func takesTheWaysToAdd(_ look: NSAppearance.Name) async throws {
+    let day = look == .aqua ? "light" : "dark"
+    let page = PageInWindow(try await PageInWindow.demoDesk(try OneMac()), at: .page(.assignments), look: look)
+    defer { page.close() }
+    let window = page.spoken.window
+    var arrow: NSPopUpButton? {
+      window.contentView?.all(NSPopUpButton.self)
+        .first { $0.accessibilityLabel() == Rules.AssignmentsLabels.waysToAdd && $0.isTransparent }
+    }
+    try await until { arrow != nil }
+    let box = try #require(arrow.map { $0.convert($0.bounds, to: nil) })
+    try window.click(at: NSPoint(x: box.midX, y: box.midY), 1)
+    try await until { window.childWindows?.contains { $0 is MenuPanel } == true }
+    let panel = try #require(window.childWindows?.first { $0 is MenuPanel } as? MenuPanel)
+    print("+ New Assessment's arrow opens: \(panel.board.lines.map(\.title))")
+    try await Task.sleep(for: .milliseconds(500))
+    try take(panel, over: window, "assignments-ways-\(day)")
   }
 
   /// What opens over it, each in a window of its own: the form, new and on a scored piece, the Rubric Bank, its editor,
