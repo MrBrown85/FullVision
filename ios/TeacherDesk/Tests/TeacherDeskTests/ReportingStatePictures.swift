@@ -24,9 +24,12 @@ extension GradebookPictures {
     try await Task.sleep(for: .seconds(2))
     try page.spoken.open("For the Class")
     try await Task.sleep(for: .seconds(1))
-    scrollToEnd(of: window, inside: 300)
-    try await Task.sleep(for: .milliseconds(500))
+    // Tall enough to show it: nothing here scrolls to it.
+    let usual = window.contentLayoutRect.size
+    window.setContentSize(NSSize(width: usual.width, height: 1200))
+    try await Task.sleep(for: .seconds(1))
     try take(window, "comments-class-light")
+    window.setContentSize(usual)
     try page.spoken.open("For the Class")
     let words = try #require(window.contentView?.all(CommentTextView.self).first)
     window.makeFirstResponder(words)

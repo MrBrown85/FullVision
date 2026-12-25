@@ -30,6 +30,17 @@ struct OnOff: View {
 
   var body: some View {
     Toggle(name, isOn: Binding(get: { isOn }, set: turn)).labelsHidden().toggleStyle(.houseSwitch).controlSize(.mini)
+      .overlay { face.allowsHitTesting(false).accessibilityHidden(true) }
+  }
+
+  /// A part's switch is a darker grey while off than the house's, and its knob has a shadow (Panel.module.css).
+  private var face: some View {
+    Capsule()
+      .fill(isOn ? Look.active : Look.border2)
+      .overlay(alignment: isOn ? .trailing : .leading) {
+        Circle().fill(Look.onFill).shaded(Look.shadowSm).padding(2).aspectRatio(1, contentMode: .fit)
+      }
+      .animation(Look.easeOut(Look.durationMicro), value: isOn)
   }
 }
 
