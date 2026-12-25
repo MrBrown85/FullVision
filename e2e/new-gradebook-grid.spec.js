@@ -1,6 +1,7 @@
 // The rebuilt Gradebook's grid (features/gradebook/) in both views, in Demo Mode: how it is laid out, what it keeps, and
 // its keys. Each test names the lines of docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
+import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
 import { chooseCell } from './new-grader.js';
 
@@ -39,7 +40,7 @@ const change = (page, name, changes) =>
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await open(page);
 });
 
