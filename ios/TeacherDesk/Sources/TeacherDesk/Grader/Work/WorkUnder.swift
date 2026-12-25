@@ -128,23 +128,6 @@ struct Download: View {
   }
 }
 
-/// The Word file a writing came from, where it is kept.
-struct WordFile: View {
-  let cell: Door.Cell
-  let id: Door.HandInId
-  let door: Door
-  @State private var isKept = false
-
-  var body: some View {
-    Group {
-      if isKept {
-        Download(classId: cell.classId, id: id, words: Labels.downloadWord, failed: Labels.wordFailed, door: door)
-      }
-    }
-    .task { isKept = (try? await door.hasWordFile(cell, id: id)) ?? false }
-  }
-}
-
 /// With nothing in: files to add for the student, and a level for each empty row of work graded from paper
 /// (features/grader/web/pane/AddWork.tsx). Files can be dropped on it too.
 private struct AddWorkCard: View {

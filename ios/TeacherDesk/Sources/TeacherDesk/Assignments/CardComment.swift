@@ -21,7 +21,6 @@ struct CardComment: View {
     // Work On and Went Beyond have none, and a line for one student.
     let offered = hasLabel ? nil : model.offered(for: box, on: row, saved: comment.text, at)
     VStack(alignment: .trailing, spacing: Look.space1) {
-      if let offered, let row { LastTimeLine(rules: model.rules, cell: offered.cell, rowId: row) }
       HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
         if hasLabel { Text(comment.label).fontWeight(.semibold).frame(width: 90, alignment: .leading) }
         TextField(
@@ -41,6 +40,7 @@ struct CardComment: View {
           if hasLabel { at.wrappedValue = nil } else if !model.takeGrey(offered) { next() }
         }
       }
+      .modifier(UnderLastTime(rules: model.rules, cell: offered?.cell, rowId: row))
       if let offered { CommentOffers(box: offered) }
       if comment.isPrinted, at.wrappedValue == .box(box) { PrintedCount(text: text, longest: Int(comment.longest)) }
     }
