@@ -104,7 +104,7 @@ private struct QuizChoicesEdit: View {
         label: "Right answer: \(choice.text.isEmpty ? "Choice \(letter)" : choice.text)", isRight: choice.isRight,
         isMultiple: question.isMultiple
       ) { maker.did(.choiceRight, at: choice.id) }
-      place(letter)
+      lineName(letter)
       FormText(
         label: "Choice \(letter)", saved: choice.text, most: Int(question.most.choice),
         asked: maker.asks(.box(choice.id)), startsIn: at >= 2 && choice.text.isEmpty, submit: { goOn(from: at) },
@@ -210,7 +210,7 @@ private struct QuizBlanksEdit: View {
       QuizField(label: Labels.blanks, isGroup: true, problem: question.problem(.also)) {
         ForEach(Array(question.blanks.enumerated()), id: \.element.id) { at, blank in
           HStack(spacing: Look.space2) {
-            place(String(at + 1))
+            lineName(String(at + 1))
             Text(blank.word).fontWeight(.semibold)
             FormText(
               label: "\(Labels.alsoAccept) for blank \(at + 1)", saved: blank.also,
@@ -307,7 +307,7 @@ private struct QuizOrderEdit: View {
     QuizField(label: Labels.rightOrder, isGroup: true, problem: question.problem(.items)) {
       ForEach(Array(question.choices.enumerated()), id: \.element.id) { at, item in
         HStack(spacing: Look.space2) {
-          place(String(at + 1))
+          lineName(String(at + 1))
           FormText(
             label: "Item \(at + 1)", saved: item.text, most: Int(question.most.choice),
             asked: maker.asks(.box(item.id)),
@@ -344,6 +344,6 @@ private struct QuizOrderEdit: View {
 }
 
 /// A letter or a number before a box (web/making/parts.module.css, `.letter`).
-@MainActor private func place(_ words: String) -> some View {
+@MainActor private func lineName(_ words: String) -> some View {
   Text(words).fontWeight(.semibold).monospacedDigit().frame(width: 20)
 }
