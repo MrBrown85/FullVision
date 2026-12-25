@@ -77,17 +77,28 @@ private struct StyleCards: View {
       }
       .fixedSize(horizontal: false, vertical: true)
       .disabled(!now.canChange)
-      HStack(spacing: Look.space3) {
-        Text(Labels.rubricLevels).fontWeight(.semibold)
-        Segments(Labels.rubricLevels, selection: order) {
-          ForEach(Array(zip(Door.LevelOrder.allCases, now.orders)), id: \.0) { Text($1).tag($0) }
+      // What it does goes under it where there is no room beside it.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Look.space3) {
+          levels
+          Hint(Labels.aboutRubricLevels).fixedSize()
         }
-        .labelsHidden()
-        .fixedSize()
-        .disabled(!now.canChange)
-        Hint(Labels.aboutRubricLevels)
+        VStack(alignment: .leading, spacing: Look.space2) {
+          HStack(spacing: Look.space3) { levels }
+          Hint(Labels.aboutRubricLevels)
+        }
       }
     }
+  }
+
+  @ViewBuilder private var levels: some View {
+    Text(Labels.rubricLevels).fontWeight(.semibold).fixedSize()
+    Segments(Labels.rubricLevels, selection: order) {
+      ForEach(Array(zip(Door.LevelOrder.allCases, now.orders)), id: \.0) { Text($1).tag($0) }
+    }
+    .labelsHidden()
+    .fixedSize()
+    .disabled(!now.canChange)
   }
 
   private var order: Binding<Door.LevelOrder> {
