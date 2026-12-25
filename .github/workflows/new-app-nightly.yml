@@ -30,30 +30,35 @@ jobs:
           sudo rm -f /etc/apt/sources.list.d/microsoft*
           timeout 600 npx playwright install --with-deps firefox
           sudo apt-get install -y gdb || true
-      - name: One at a time, with what the browser says
+      - name: The faults that are not a page going down
+        env:
+          FV_NEW_APP: '1'
+        run: |
+          npx playwright test --project=firefox-new-app --workers=1 --retries=0 e2e/new-look.spec.js \
+            e2e/new-grader-offers.spec.js:300 e2e/new-grader-levels.spec.js:306 e2e/new-dashboard.spec.js:222 \
+            e2e/new-grader-work-signed-in.spec.js:55 e2e/new-reporting-boxes.spec.js:333 2>&1 | grep -E 'LOOK|✓|✘' || true
+      - name: The page going down, and where in Firefox
         env:
           FV_NEW_APP: '1'
         run: |
           mkdir -p look && sudo mkdir -p /cores && sudo chmod 777 /cores
-          echo '/cores/core.%e.%p' | sudo tee /proc/sys/kernel/core_pattern
+          echo '/cores/core.%p' | sudo tee /proc/sys/kernel/core_pattern
           ulimit -c unlimited
-          (while true; do date +%T; free -m | sed -n 2p; sleep 5; done) > look/memory.txt &
-          set +e
-          DEBUG=pw:browser npx playwright test --project=firefox-new-app --workers=1 --retries=0 \
-            e2e/new-assessment.spec.js:73 e2e/new-assessment.spec.js:171 \
-            e2e/new-class-settings-students.spec.js:98 e2e/new-class-settings-students.spec.js:381 \
-            e2e/new-class-settings-students.spec.js:531 e2e/new-class-settings.spec.js:568 \
-            e2e/new-dashboard.spec.js:75 e2e/new-dashboard.spec.js:415 e2e/new-import-roster.spec.js:322 \
-            e2e/new-quiz-making.spec.js:262 e2e/new-reporting-write.spec.js:264 \
-            e2e/new-reporting.spec.js:47 e2e/new-reporting.spec.js:268 > look/ran.txt 2>&1
-          sort -k4 -n look/memory.txt | tail -3
-          sudo dmesg | grep -iE 'oom|killed|segfault|trap' | tail -40 | tee look/dmesg.txt
+          npx playwright test --project=firefox-new-app --workers=1 --retries=0 \
+            e2e/new-class-settings-students.spec.js:98 e2e/new-dashboard.spec.js:75 2>&1 | grep -E '✓|✘' || true
           ls -la /cores
           FF=$(ls -d ~/.cache/ms-playwright/firefox-*/firefox)
-          for c in $(ls -S /cores/* | tail -3); do
-            timeout 300 gdb -batch -ex 'info threads' -ex 'bt 45' "$FF/firefox" "$c" > look/$(basename "$c").txt 2>&1
+          ls "$FF" | head -40; nm -C "$FF/libxul.so" 2>/dev/null | wc -l
+          for c in /cores/*; do
+            timeout 400 gdb -batch -ex 'set print thread-events off' -ex 'x/14i $pc-48' -ex 'info registers' -ex 'bt 60' "$FF/firefox" "$c" 2>&1 | grep -v 'New LWP' | tee "look/$(basename "$c").txt" | tail -110
           done
-          grep -vE 'DEBUG|^\s*$' look/ran.txt | grep -E '✓|✘|crash|panick|Assert|MOZ_|[Ee]xit|signal' | cut -c1-300 | head -150
+      - name: The same in the Firefox teachers have
+        run: |
+          firefox --version; geckodriver --version | head -1
+          SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k npx vite build --config vite.app.config.mjs > /dev/null 2>&1
+          (npx vite preview --config vite.app.config.mjs --outDir dist-app --port 9347 --strictPort > /dev/null 2>&1 &)
+          sleep 5
+          timeout 600 node stock-firefox.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

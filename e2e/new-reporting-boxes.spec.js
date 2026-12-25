@@ -342,11 +342,30 @@ test('a newer comment typed in another tab waits while this one is open to type 
   await comment(page).press('Enter');
   const typing = page.getByRole('textbox', { name: 'Teacher Comment' });
   await expect(typing).toBeFocused();
+  await page.evaluate(() => {
+    const read = () => JSON.parse(localStorage.getItem('gb-term-ratings-sci8')).st1['term-2'].narrative;
+    window.__heard = [];
+    new BroadcastChannel('td-data-sync').onmessage = event => {
+      const note = [event.data.field, performance.now() | 0, read()];
+      window.__heard.push(note);
+      for (const ms of [0, 50, 500, 2000]) setTimeout(() => note.push(ms + ': ' + read()), ms);
+    };
+    addEventListener('storage', event => window.__heard.push(['storage', event.key, performance.now() | 0]));
+  });
   await comment(other).press('Enter');
   await other.keyboard.type(' She paints.');
   await expect.poll(async () => (await saved(page, 'st1')).narrative).toBe('She sings. She paints.');
   await expect(typing).toHaveValue('She sings.');
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(4000);
+  console.log(
+    'LOOK heard',
+    JSON.stringify(await page.evaluate(() => window.__heard)),
+    'shown',
+    await comment(page).textContent(),
+    'held',
+    JSON.stringify(await page.evaluate(() => window.getTermRatings?.('sci8')?.st1)),
+  );
   await expect(comment(page)).toHaveText('She sings. She paints.');
   expect((await saved(page, 'st1')).narrative).toBe('She sings. She paints.');
 });

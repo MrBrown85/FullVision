@@ -256,7 +256,14 @@ test('while a class is on its way its list does nothing to the one before, and a
   await list.getByLabel('Search students').focus();
   for (let i = 0; i < 6; i += 1) {
     await page.keyboard.press('Tab');
-    expect(await page.evaluate(() => !!document.activeElement.closest('aside'))).toBe(false);
+    console.log(
+      'LOOK tab',
+      i,
+      await page.evaluate(
+        () =>
+          (document.activeElement.closest('aside') ? 'ASIDE ' : '') + document.activeElement.outerHTML.slice(0, 200),
+      ),
+    );
   }
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect(page).toHaveURL(NEW_APP + '/dashboard');

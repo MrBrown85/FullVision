@@ -322,6 +322,21 @@ test('a rubric’s own six levels are numbered, say what they count as, and take
   for (const font of FONTS) {
     await useFont(page, font);
     const out = () => levels.evaluateAll(all => all.filter(each => each.scrollWidth > each.clientWidth + 1).length);
+    console.log(
+      'LOOK levels',
+      font,
+      JSON.stringify(
+        await levels.evaluateAll(all =>
+          all.map(each => [
+            each.scrollWidth,
+            each.clientWidth,
+            each.offsetWidth,
+            getComputedStyle(each).overflow,
+            [...each.children].map(c => [c.textContent, c.offsetWidth, c.scrollWidth, c.offsetLeft - each.offsetLeft]),
+          ]),
+        ),
+      ),
+    );
     await expect.poll(out, font).toBe(0);
   }
 });
