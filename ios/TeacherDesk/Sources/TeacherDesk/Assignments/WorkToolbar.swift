@@ -121,13 +121,18 @@ private struct MakeWork: View {
     if let list, list.mayMake {
       Group {
         if list.mayMakeQuiz || hasOthers {
-          HouseMenu("+ \(Labels.makeAssessment)") {
-            if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
-            if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
-          } primaryAction: {
-            make()
+          HStack(spacing: 0) {
+            Button("+ \(Labels.makeAssessment)", action: make)
+            Look.onFill.opacity(0.35).frame(width: 1, height: Look.controlH)
+            HouseMenu {
+              if list.mayMakeQuiz { Button(Labels.quiz) { model.desk.makeQuiz() } }
+              if hasOthers { Button(Labels.addFromClass) { model.over = .bringIn } }
+            } label: {
+              Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold))
+            }
+            .menuKind(.main).menuIndicator(.hidden).accessibilityLabel(Labels.makeAssessment)
           }
-          .menuStyle(.button)
+          .background(Look.activeFill, in: .rect(cornerRadius: Look.radiusSm))
         } else {
           Button("+ \(Labels.makeAssessment)", action: make)
         }
