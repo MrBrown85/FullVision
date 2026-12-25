@@ -4,7 +4,7 @@ import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { readBlocks } from '../../../data-api/blocks.ts';
 import { fieldsOf, listOf } from '../../../data-api/check.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import { toAssessmentId, toRowId, toStudentId } from '../../../data-api/ids.ts';
+import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
 import { setLevel, setPoints } from '../../../data-api/marks.ts';
 import { deleteWork } from '../../../data-api/recentlyDeleted.ts';
 import { askForRevision } from '../../../data-api/revisions.ts';
@@ -44,10 +44,13 @@ it('a pair’s rows take no mark until its rubric is here (G37)', () => {
   const lost = toAssessmentId('lost');
   const [block] = readBlocks(classId, lost);
   if (!block) throw new Error('No block.');
-  expect(readBlock(classId, lost, block.studentId, '')?.rows).toBe('waiting');
-  setLevel({ classId, assessmentId: lost, studentId: block.studentId }, toRowId('c1'), { level: 3, plusMinus: 0 });
+  // Every row the page shows takes a press, and the row's own Fill.
+  const shown = readBlock(classId, lost, block.studentId, '')?.rows ?? [];
+  const cell = { classId, assessmentId: lost, studentId: block.studentId };
+  for (const { rowId } of shown === 'waiting' ? [] : shown) setLevel(cell, rowId, { level: 3, plusMinus: 0 });
   rowFilled(classId, lost, block, 3);
   expect(['s1', 's2'].flatMap(id => stored(id, 'lost'))).toEqual([]);
+  expect(shown).toBe('waiting');
 });
 
 it('a mark on work sent back for another try brings no Return, so it isn’t given by mistake (H19)', async () => {
@@ -72,6 +75,7 @@ it('a mark given right after a delete is stored, though the device was too full 
   });
   for (const id of BIG) deleteWork(classId, toAssessmentId(id));
   full.mockRestore();
+  vi.stubGlobal('showSyncToast', vi.fn()); // a refused save says so on the page, which isn't here
   expect(stored('s2', 'big')).toHaveLength(1); // the stored copy still has the deleted work's marks
   setPoints({ classId, assessmentId: toAssessmentId('next'), studentId: toStudentId('s1') }, 9);
   expect(stored('s1', 'next')).toMatchObject([{ score: 9 }]);
