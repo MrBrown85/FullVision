@@ -108,6 +108,33 @@ struct AssignmentsCardTests {
     #expect(try await stored("score", Self.other, Self.lab, model.desk) == was)
   }
 
+  @Test("A level pressed as Grade by Competencies is turned off is still the competency's on screen, and is saved")
+  func aPressWhileTheCardTurnsBackIsSaved() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let model = AssignmentsModel(desk, Self.sci8)
+    try await model.read()
+    // With no page up, the card stays as it was last read.
+    for card in model.cards where !card.isDraft {
+      model.change { try await $0.pressByCompetency(try await $0.openCard($1, id: card.id), id: card.id) }
+      try await until { model.page?.asked.byCompetency == [card.id] }
+      await model.readGrading(card.id)
+      let open = model.grading[card.id]
+      let block = open?.blocks.first { !$0.isLocked && !$0.isGroup && $0.rows.first?.line != nil }
+      model.change { try await $0.pressByCompetency($1, id: card.id) }
+      try await until { model.page?.asked.byCompetency.isEmpty == true }
+      guard let open, open.kind == .levels, open.fills.isEmpty, let block else { continue }
+      let row = block.rows[0]
+      let level = try #require(row.line?.levels.first { !$0.isChosen })
+      let was = try await stored("score", block.studentId, card.id, desk)
+      model.pick(level.key, on: row.rowId, for: model.cell(card.id, block.studentId))
+      await model.finish()
+      let now = try await stored("score", block.studentId, card.id, desk)
+      #expect(now != was && now.contains { was[$0] != $1 && $1 == String(Int(level.key)) })
+      return
+    }
+    Issue.record("No card is graded by competency")
+  }
+
   @Test("Words taken from another student's comment are saved for the student whose box they are in")
   func anOfferIsSaved() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
