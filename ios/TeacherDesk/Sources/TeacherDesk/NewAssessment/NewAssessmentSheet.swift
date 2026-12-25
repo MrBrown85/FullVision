@@ -51,6 +51,7 @@ struct NewAssessmentSheet: View {
       Text(shown.discardWords)
     }
     .sheet(item: $model.window) { window in FormWindow(window: window, model: model) }
+    .modifier(HearsUndo())
     .talks(model.talking)
     .spoken(shown.gone.isEmpty ? nil : shown.gone)
     .spoken(shown.stopWords.isEmpty ? nil : shown.stopWords)
