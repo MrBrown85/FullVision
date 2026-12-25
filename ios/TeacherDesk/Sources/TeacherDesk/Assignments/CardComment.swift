@@ -34,6 +34,7 @@ struct CardComment: View {
         .lineLimit(1...6)
         .textFieldStyle(.roundedBorder)
         .focused(at, equals: .box(box))
+        .accessibilityLabel(comment.spoken)
         .modifier(TakesOffers(box: box, offered: offered, model: model))
         .onSubmit {
           if hasLabel { at.wrappedValue = nil } else if !model.takeGrey(offered) { next() }
