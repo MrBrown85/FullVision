@@ -243,9 +243,8 @@ struct LinePart: View {
   /// To the next open row of the card, or the one before.
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
-    let rows = blocks.flatMap { block in block.everyRow.flatMap(lines).map { (block.studentId, $0) } }
-    guard let now = rows.firstIndex(where: { $0.1 == focus }), rows.indices.contains(now + by) else { return .handled }
-    keys.go(to: rows[now + by].1, of: rows[now + by].0, at, model)
+    guard let open = model.grading[id] else { return .handled }
+    CardWay(open: open, id: id, model: model, at: at, keys: keys).step(by, from: focus)
     return .handled
   }
 }

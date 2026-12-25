@@ -189,9 +189,73 @@ extension AssignmentsKeysTests {
     #expect(try await at.mark(0).comment == block.comment)
   }
 
+  /// The card with everyone in it, the third student Excused and the fourth Missing, and those who can be marked by key.
+  private func withStatuses(_ kind: Door.Scoring) async throws -> CardOpened {
+    let at = try await opened(kind, isWholeClass: true)
+    for (place, status) in [(2, Door.Status.excused), (3, .missing)] {
+      let cell = at.model.cell(at.id, at.blocks[place].studentId)
+      at.model.setStatus(status, on: cell)
+      try await until { try await at.model.desk.door.readMark(cell).status == status }
+    }
+    await at.model.finish()
+    let asked = try #require(at.model.ask)
+    let card = try await at.model.rules.readOpenCard(at.model.classId, assessmentId: at.id, asked: asked, shown: nil)
+    let open = try #require(card)
+    try await until { at.model.grading[at.id] == open }
+    let blocks = open.blocks.filter { !$0.isLocked && !$0.isGroup }
+    try #require(blocks.count > 20 && blocks.count < open.blocks.count)
+    return CardOpened(model: at.model, page: at.page, id: at.id, blocks: blocks)
+  }
+
+  /// Typed with no wait, or as fast as a teacher can.
+  private func press(_ words: String, at gap: Int, in page: PageInWindow) async throws {
+    for letter in words {
+      try page.key(String(letter), ["\r": 36, "\t": 48][letter] ?? 0)
+      if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
+    }
+  }
+
+  @Test(
+    "Comments typed down a class with Return and Tab are all kept, and Return leaves the last where it is",
+    arguments: [0, 25])
+  func commentsTypedFastAreEachTheirOwn(gap: Int) async throws {
+    let at = try await withStatuses(.points)
+    defer { at.page.close() }
+    let (model, page) = (at.model, at.page)
+    let names = { model.shown?.folders.map(\.name) ?? [] }
+    let (modules, everyone) = (names(), try #require(model.grading[at.id]).blocks)
+    func marks() async throws -> [Door.Mark] {
+      var marks: [Door.Mark] = []
+      for one in everyone { marks.append(try await model.desk.door.readMark(model.cell(at.id, one.studentId))) }
+      return marks
+    }
+    let was = try await marks()
+    var due: [String] = []
+    for (place, one) in everyone.enumerated() {
+      let isMarked = at.blocks.contains { $0.studentId == one.studentId }
+      due.append(isMarked ? "Ask \(one.called) for more" : was[place].comment)
+    }
+    let first = "Overall comment, \(at.blocks[0].name)"
+    try await until { page.box(first) != nil }
+    page.type("Ask \(at.blocks[0].called) for more", in: first)
+    for one in at.blocks.dropFirst() { try await press("\r\tAsk \(one.called) for more", at: gap, in: page) }
+    try await press("\r", at: 100, in: page)
+    try await press(", please", at: gap, in: page)
+    let last = try #require(everyone.lastIndex { $0.studentId == at.blocks.last?.studentId })
+    due[last] += ", please"
+    var got: [Door.Mark] = []
+    try await until(tries: 100) {
+      got = try await marks()
+      return got.map(\.comment) == due
+    }
+    #expect(got.map(\.comment) == due)
+    #expect(got.map(\.points) == was.map(\.points) && got.map(\.status) == was.map(\.status))
+    #expect(names() == modules && model.grading[at.id] != nil)
+  }
+
   @Test("Scores typed down a whole class with no wait each go to their own student")
   func scoresTypedFastAreEachTheirOwn() async throws {
-    let at = try await opened(.points)
+    let at = try await withStatuses(.points)
     defer { at.page.close() }
     let first = "Score for \(at.blocks[0].name)"
     try await until { at.page.box(first) != nil }
@@ -218,7 +282,7 @@ extension AssignmentsKeysTests {
 
   @Test("G16: C, I and L pressed down a whole class with no wait each go to their own student")
   func completeIsMarkedFastDownTheClass() async throws {
-    let at = try await opened(.complete)
+    let at = try await withStatuses(.complete)
     defer { at.page.close() }
     try await until(tries: 5000) {
       at.page.focus(at.blocks[0].name)
@@ -243,7 +307,7 @@ extension AssignmentsKeysTests {
 
   @Test("A whole class is marked by key, far below the window, and every row has its own level")
   func aWholeClassIsMarkedByKey() async throws {
-    let at = try await opened(.levels, isWholeClass: true)
+    let at = try await withStatuses(.levels)
     defer { at.page.close() }
     let (model, page) = (at.model, at.page)
     var rows: [(id: Door.RowId, line: Rules.CardLine)] = []

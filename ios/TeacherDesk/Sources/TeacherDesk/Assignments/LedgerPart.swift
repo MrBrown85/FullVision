@@ -194,7 +194,7 @@ private struct LedgerRow: View {
         }
       }
       OverallComment(block: block, cell: cell, model: model, at: at, keys: keys) {
-        now.goOn(from: block, in: id, model, at, keys)
+        CardWay(open: now, id: id, model: model, at: at, keys: keys).goOn(from: block)
       }
     }
     .padding(.horizontal, Look.space4)
@@ -319,12 +319,7 @@ private struct LedgerRow: View {
   @discardableResult
   private func step(_ by: Int) -> KeyPress.Result {
     model.boxes.leave(box)
-    let rows = self.now.blocks.filter { !$0.isLocked || $0.studentId == block.studentId }
-    guard let now = rows.firstIndex(where: { $0.studentId == block.studentId }) else { return .handled }
-    guard rows.indices.contains(now + by) else { return .handled }
-    let next = rows[now + by]
-    let place = CardBox(cell: model.cell(id, next.studentId), what: .score(called: next.called))
-    keys.go(to: isPoints ? .box(place) : .row(next.studentId, nil), of: next.studentId, at, model)
+    CardWay(open: now, id: id, model: model, at: at, keys: keys).step(by, from: focus)
     return .handled
   }
 }
