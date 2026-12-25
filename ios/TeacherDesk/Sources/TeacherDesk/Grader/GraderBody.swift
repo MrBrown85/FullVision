@@ -27,11 +27,14 @@ struct GraderBody: View {
       } else {
         HStack(spacing: Look.space3) {
           if !shown.heading.isEmpty {
-            Text(shown.heading).font(.system(size: Look.textBase, weight: .semibold)).accessibilityAddTraits(.isHeader)
+            Text(shown.heading).font(.system(size: Look.textMd, weight: .semibold)).lineLimit(1).help(shown.heading)
+              .accessibilityAddTraits(.isHeader)
           }
           Spacer(minLength: 0)
-          if !shown.statuses.isEmpty { statuses }
+          if !shown.statuses.isEmpty { statuses.fixedSize() }
         }
+        // A group has no statuses, and keeps their room.
+        .frame(minHeight: Look.controlH)
       }
       if !shown.note.isEmpty { GraderNote(words: shown.note) }
       if let revision = shown.revision { RevisionCard(revision: revision) }
@@ -44,9 +47,11 @@ struct GraderBody: View {
       // Under the cards, so it moves none of them as it comes and goes.
       if !shown.workFailed.isEmpty { WorkSaid(words: shown.workFailed, again: grader.work.tryAgain) }
     }
-    .padding(Look.space4)
-    .onGeometryChange(for: CGFloat.self) {
-      $0.size.width - 2 * Look.space4
+    .padding(.vertical, Look.space4)
+    .padding(.horizontal, grader.side)
+    .environment(\.graderSide, grader.side)
+    .onGeometryChange(for: CGFloat.self) { [side = grader.side] in
+      $0.size.width - 2 * side
     } action: {
       grader.width = $0
     }
@@ -74,18 +79,10 @@ struct GraderBody: View {
   private var statuses: some View {
     QuietBar(name: Labels.status) { [cell = shown.cell] in
       ForEach(shown.statuses, id: \.status) { each in
-        QuietButton(name: each.label, isOn: each.isOn, colour: Self.colour(each.status)) {
+        QuietButton(name: each.label, isOn: each.isOn) {
           grader.pick(each.status, for: cell)
         }
       }
-    }
-  }
-
-  static func colour(_ status: Door.Status) -> Color {
-    switch status {
-    case .missing: Look.score1Dark
-    case .excused: Look.accentPurple
-    case .late: Look.markLate
     }
   }
 
@@ -102,11 +99,14 @@ struct GraderBody: View {
 
 /// Missing or Excused: the grading is pale all over, with its words still easy to read, and takes nothing.
 struct Locks: ViewModifier {
-  static let pale = 0.65
+  static let pale = 0.45
   let isLocked: Bool
 
   func body(content: Content) -> some View { content.disabled(isLocked).opacity(isLocked ? Self.pale : 1) }
 }
+
+/// From the page's edge to what is on it.
+extension EnvironmentValues { @Entry var graderSide = Look.space4 }
 
 /// A plain button that is no paler than its card when it is off.
 struct OnLockedCard: ButtonStyle {
@@ -118,12 +118,13 @@ struct OnLockedCard: ButtonStyle {
 /// The next student fades in where they are.
 private struct FadesToNext: ViewModifier {
   let cell: Door.Cell
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   func body(content: Content) -> some View {
     content.phaseAnimator([1.0, 0], trigger: cell) {
       $0.opacity($1)
     } animation: {
-      $0 == 1 ? .easeOut(duration: Look.motionFast) : nil
+      $0 == 1 && !isStill ? .linear(duration: Look.motionFast) : nil
     }
   }
 }
@@ -145,21 +146,23 @@ private struct GraderNote: View {
 struct OnCard: ViewModifier {
   /// The keys 1 to 4 are this card's.
   var isIn = false
+  var least: CGFloat = 0
+  @Environment(\.graderSide) private var side
 
   func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusLg)
     content
-      .padding(Look.space4)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(Look.surface, in: .rect(cornerRadius: Look.radiusLg))
+      .padding(.vertical, Look.space4)
+      .padding(.horizontal, side)
+      .frame(maxWidth: .infinity, minHeight: least, alignment: .leading)
+      .onSurface(Look.radiusLg, Look.shadowSm)
       .overlay {
-        RoundedRectangle(cornerRadius: Look.radiusLg).strokeBorder(
-          isIn ? Look.active : Look.dividerMedium, lineWidth: isIn ? 2 : 1)
+        shape.stroke(isIn ? Look.active : Look.dividerMedium, lineWidth: isIn ? 2 : 0.5).allowsHitTesting(false)
       }
-      .shadow(color: .black.opacity(0.06), radius: 1, y: 1)
   }
 }
 
-/// A few choices in one quiet group, as the levels are: only the one that is on has weight and colour.
+/// A few choices in one quiet group. The one that is on is white (ui/Segments.module.css).
 struct QuietBar<Buttons: View>: View {
   let name: String
   @ViewBuilder let buttons: () -> Buttons
@@ -175,33 +178,24 @@ struct QuietBar<Buttons: View>: View {
 
 struct QuietButton: View {
   let name: String
-  var icon: String?
   let isOn: Bool
-  let colour: Color
   let press: () -> Void
 
   var body: some View {
     Button(action: press) {
-      // As wide in bold as not, so nothing beside it moves.
-      words.fontWeight(.bold).hidden()
-        .overlay { words.fontWeight(isOn ? .bold : .medium).fixedSize() }
-        .font(.system(size: Look.textBase))
-        .foregroundStyle(isOn ? Look.onMark : Look.text)
+      Text(name)
+        .font(.system(size: Look.textBase, weight: .semibold))
+        .foregroundStyle(Look.text)
         .padding(.horizontal, Look.space3)
-        .frame(minHeight: 26)
-        .background { if isOn { RoundedRectangle(cornerRadius: 6).fill(colour) } }
+        .frame(height: 28)
+        .background {
+          if isOn { RoundedRectangle(cornerRadius: 6).fill(Look.segThumb).shaded(Look.shadowSm) }
+        }
         .contentShape(.rect)
     }
     .buttonStyle(OnLockedCard())
     .accessibilityLabel(name)
     .accessibilityAddTraits(isOn ? .isSelected : [])
-  }
-
-  private var words: some View {
-    HStack(spacing: Look.space1) {
-      if let icon { Image(systemName: icon) }
-      Text(name)
-    }
   }
 }
 
@@ -211,12 +205,13 @@ private struct Asks: View {
   let hint: String
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space1) {
-      Text(name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
+    VStack(alignment: .leading, spacing: 0) {
+      Text(name).font(.system(size: Look.textMd, weight: .semibold)).frame(minHeight: 24).accessibilityAddTraits(
+        .isHeader)
       Text(hint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         .fixedSize(horizontal: false, vertical: true)
     }
-    .frame(minWidth: 110, maxWidth: 236, alignment: .leading)
+    .frame(minWidth: 110, alignment: .leading)
   }
 }
 
@@ -227,24 +222,27 @@ private struct ScoreCard: View {
 
   var body: some View {
     let isIn = focus.wrappedValue == .box(.score)
-    HStack(spacing: Look.space4) {
+    HStack(spacing: Look.space3) {
       Asks(name: Labels.score, hint: Labels.scoreHint)
+      Spacer(minLength: 0)
       TextField("", text: grader.binding(to: .score))
         .textFieldStyle(.plain)
-        .font(.system(size: 30, weight: .bold))
+        .font(.system(size: Look.text3xl, weight: .bold))
+        .monospacedDigit()
         .multilineTextAlignment(.trailing)
         .focused(focus, equals: .box(.score))
-        .padding(.horizontal, Look.space4)
+        .padding(.horizontal, Look.space3)
         .frame(width: 120, height: 56)
-        .background(isIn ? Look.surface : Look.controlFill, in: .rect(cornerRadius: 12))
-        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(isIn ? Look.active : .clear, lineWidth: 2) }
+        .modifier(TypedIn(isIn: isIn, radius: Look.radius))
         .keptClear(grader.focus == .box(.score))
         .accessibilityLabel(score.spoken)
-      Text("/ \(score.outOf)").font(.system(size: 30, weight: .light)).accessibilityHidden(true)
-      if !score.percent.isEmpty { Chip(words: score.percent) }
+      Text("/ \(score.outOf)").font(.system(size: Look.textXl)).foregroundStyle(Look.text2).accessibilityHidden(true)
+      // It holds its room, so a score's first digit moves nothing.
+      Text(score.percent).font(.system(size: Look.textXl, weight: .semibold)).monospacedDigit()
+        .frame(minWidth: 54, alignment: .trailing)
       if !score.factored.isEmpty { Text(score.factored).font(.system(size: Look.textSm)).foregroundStyle(Look.text2) }
     }
-    .modifier(OnCard())
+    .modifier(OnCard(least: 96))
   }
 }
 
@@ -253,18 +251,53 @@ private struct CompleteCard: View {
   let grader: Grader
 
   var body: some View {
-    HStack(spacing: Look.space4) {
+    HStack(spacing: Look.space3) {
       Asks(name: Labels.mark, hint: Labels.markHint)
-      QuietBar(name: Labels.mark) { [cell = grader.shown.cell] in
-        QuietButton(name: Labels.complete, icon: "checkmark", isOn: complete == .complete, colour: Look.level(3)) {
+      Spacer(minLength: 0)
+      HStack(spacing: Look.space3) { [cell = grader.shown.cell] in
+        MarkButton(name: Labels.complete, icon: "checkmark", isOn: complete == .complete, colour: Look.level(3)) {
           grader.mark(isComplete: true, for: cell)
         }
-        QuietButton(name: Labels.incomplete, icon: "xmark", isOn: complete == .incomplete, colour: Look.level(1)) {
+        MarkButton(name: Labels.incomplete, icon: "xmark", isOn: complete == .incomplete, colour: Look.level(1)) {
           grader.mark(isComplete: false, for: cell)
         }
       }
+      .frame(maxWidth: 628)
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(Labels.mark)
     }
     .modifier(OnCard())
+  }
+}
+
+/// Complete or Incomplete, large. On, its two colours change places.
+private struct MarkButton: View {
+  let name: String
+  let icon: String
+  let isOn: Bool
+  let colour: Color
+  let press: () -> Void
+
+  var body: some View {
+    Button(action: press) {
+      HStack(spacing: Look.space3) {
+        Image(systemName: icon)
+          .font(.system(size: 11, weight: .bold))
+          .foregroundStyle(isOn ? colour : Look.onMark)
+          .frame(width: 20, height: 20)
+          .background(isOn ? Look.onMark : colour, in: .circle)
+        Text(name).lineLimit(1)
+      }
+      .font(.system(size: Look.textLg, weight: .semibold))
+      .foregroundStyle(isOn ? Look.onMark : Look.text)
+      .frame(minWidth: 128, maxWidth: .infinity, minHeight: 64)
+      .background(isOn ? colour : Look.segTrack, in: .rect(cornerRadius: Look.radiusLg))
+      .contentShape(.rect)
+      .animation(Look.easeOut(Look.durationMicro), value: isOn)
+    }
+    .buttonStyle(OnLockedCard())
+    .accessibilityLabel(name)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 
@@ -275,15 +308,14 @@ private struct BenchmarkCards: View {
 
   var body: some View {
     ForEach(benchmark.measures, id: \.name) { measure in
-      // Beside a student's work the numbers go under what they are.
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: Look.space4) {
-          Asks(name: measure.name, hint: measure.hint).frame(width: 236)
-          numbers(measure)
-        }
-        VStack(alignment: .leading, spacing: Look.space2) {
-          Asks(name: measure.name, hint: measure.hint)
-          HStack(spacing: Look.space4) { numbers(measure) }
+      VStack(alignment: .leading, spacing: Look.space2) {
+        Asks(name: measure.name, hint: measure.hint)
+        ViewThatFits(in: .horizontal) {
+          HStack(alignment: .bottom, spacing: Look.space4) { numbers(measure) }
+          VStack(alignment: .leading, spacing: Look.space3) {
+            HStack(spacing: Look.space4) { ForEach(measure.boxes, id: \.field) { box($0) } }
+            HStack(spacing: Look.space4) { ForEach(measure.figures, id: \.label) { figure($0) } }
+          }
         }
       }
       .modifier(OnCard())
@@ -292,15 +324,19 @@ private struct BenchmarkCards: View {
 
   @ViewBuilder private func numbers(_ measure: Rules.Measure) -> some View {
     ForEach(measure.boxes, id: \.field) { box($0) }
-    ForEach(measure.figures, id: \.label) { figure in
-      under(figure.label) {
-        Text(figure.text)
-          .font(.system(size: Look.textLg, weight: .semibold))
-          .foregroundStyle(figure.level == 0 ? Look.text : Look.level(figure.level))
-          .frame(minWidth: 72, minHeight: 40, alignment: .leading)
-      }
-      .accessibilityElement(children: .combine)
+    HStack(spacing: Look.space6) { ForEach(measure.figures, id: \.label) { figure($0) } }
+      .padding(.leading, Look.space2)
+  }
+
+  private func figure(_ figure: Rules.MeasureFigure) -> some View {
+    HStack(spacing: Look.space2) {
+      Text(figure.label).foregroundStyle(Look.text2)
+      Text(figure.text).fontWeight(.semibold)
+        .foregroundStyle(figure.level == 0 ? Look.text : Look.markWords(figure.level))
     }
+    .font(.system(size: Look.textBase))
+    .frame(minHeight: 40)
+    .accessibilityElement(children: .combine)
   }
 
   private func box(_ box: Rules.MeasureBox) -> some View {
@@ -312,12 +348,8 @@ private struct BenchmarkCards: View {
         .multilineTextAlignment(.trailing)
         .focused(focus, equals: at)
         .padding(.horizontal, Look.space3)
-        .frame(width: 84, height: 40)
-        .background(Look.controlFill, in: .rect(cornerRadius: Look.radius))
-        .overlay {
-          RoundedRectangle(cornerRadius: Look.radius)
-            .strokeBorder(focus.wrappedValue == at ? Look.active : .clear, lineWidth: 2)
-        }
+        .frame(width: 120, height: 40)
+        .modifier(TypedIn(isIn: focus.wrappedValue == at, radius: 10))
         .keptClear(grader.focus == at)
         .accessibilityLabel(box.spoken)
     }
@@ -325,7 +357,7 @@ private struct BenchmarkCards: View {
 
   private func under(_ label: String, @ViewBuilder _ what: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: Look.space1) {
-      Text(label).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      Text(label).font(.system(size: Look.textSm, weight: .medium))
       what()
     }
   }

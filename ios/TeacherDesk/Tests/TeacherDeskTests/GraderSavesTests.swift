@@ -239,4 +239,53 @@ extension GraderTests {
     grader.pick(try #require(card.levels.first { !$0.isChosen }).key, on: card.rowId, for: grader.shown.cell)
     try await until { try await stored() == moved.map(\.text) }
   }
+
+  @Test("A level clicked in the same place just after an arrow is the next student's, and is stored for them")
+  func clicksForTheNextStudent() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.rubric)
+    let row = try #require(grader.shown.cards.first).rowId
+    let next = try page.at(1, Self.rubric).cell
+    let stored = { try await page.desk.door.readMark(next).levels[row]?.level }
+    let was = try await stored()
+    let level = try #require(grader.shown.cards.first?.levels.first { !$0.isChosen && Int($0.level) != was })
+    try page.click(level.name)
+    try await until { grader.shown.cards.first?.levels.first { $0.key == level.key }?.isChosen == true }
+    try page.press("ArrowRight")
+    try await until { grader.shown.cell == next && grader.stepping == 0 }
+    try await page.settle()
+    // macOS still calls it the second click of a double one.
+    try page.click(level.name, count: 2)
+    try await until { try await stored() == Int(level.level) }
+  }
+  @Test("A level shows as it is pressed, and one that is refused comes off again, says why, and stores nothing")
+  func takesOffARefusedLevel() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.rubric)
+    let cell = grader.shown.cell
+    let row = try #require(grader.shown.cards.first).rowId
+    let on = { grader.shown.cards.first?.levels.first(where: \.isChosen)?.level }
+    let stored = { try await page.desk.door.readMark(cell).levels[row].map { Double($0.level) } }
+    let pick = {
+      let level = try #require(grader.shown.cards.first?.levels.first { !$0.isChosen })
+      grader.pick(level.key, on: row, for: cell)
+      return level.level
+    }
+    let given = try pick()
+    #expect(on() == given)
+    try await until { try await stored() == given }
+    // Excused work takes no level, as when another device has just excused it.
+    grader.pick(.excused, for: cell)
+    try await until { try await page.desk.door.readMark(cell).status == .excused }
+    try await page.settle()
+    let (was, wasOn) = (try await stored(), on())
+    let refused = try pick()
+    #expect(on() == refused && refused != wasOn)
+    try await until { grader.told?.words.hasPrefix("Not saved.") == true }
+    try await page.settle()
+    #expect(on() == wasOn)
+    #expect(try await stored() == was)
+  }
 }

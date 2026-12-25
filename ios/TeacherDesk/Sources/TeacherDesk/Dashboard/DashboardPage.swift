@@ -58,9 +58,7 @@ struct DashboardPage: View {
         UndoMessage(words: told.words, undo: told.change.map { change in { grader.takeBack(change) } })
       }
     }
-    .sheet(item: Bindable(model).grading) { grader in
-      GraderSheet(grader: grader, room: size).onDisappear { Task { await model.closed(grader) } }
-    }
+    .grades(Bindable(model).grading) { grader in Task { await model.closed(grader) } }
     .modifier(AsksFirst(asked: Bindable(model).asked))
     .focusedSceneValue(model)
     // Again when the internet or the server is back: what didn't load then comes by itself.

@@ -62,8 +62,6 @@ final class WriteCommentsModel {
   var grading: Grader?
   var editing: StudentEdited?
   private(set) var isCopied = false
-  /// How big the page is, for the Grader over it.
-  @ObservationIgnored var room = CGSize.zero
   @ObservationIgnored var isOpening = false
   /// The student and report the page is for.
   @ObservationIgnored private var visitFor = ""

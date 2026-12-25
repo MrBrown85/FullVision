@@ -30,10 +30,19 @@ extension Grader {
     press(on: row, for: cell)
     // A level given while a recording plays marks that moment on the criterion.
     let isGiven = card(row)?.levels.contains { $0.key == level && $0.isChosen } == false
-    act(cell) { [work] in
-      let told = try await $0.levelPicked($1, rowId: row, key: level)
-      if told == nil { await work.listening.hears(levelOn: row, isGiven: isGiven) }
-      return told
+    let given = Given(level: level, row: row, cell: cell)
+    show(given)
+    act(cell) { [self] in
+      do {
+        let told = try await $0.levelPicked($1, rowId: row, key: level)
+        settled(given)
+        if told == nil { await work.listening.hears(levelOn: row, isGiven: isGiven) }
+        return told
+      } catch {
+        // It comes off again, and the page says so.
+        settled(given)
+        return try await $0.notSaved()
+      }
     }
   }
 

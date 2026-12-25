@@ -31,11 +31,6 @@ struct ReportingPage: View {
       }
     }
     .modifier(CommentsOver(model: model))
-    .onGeometryChange(for: CGSize.self) {
-      $0.size
-    } action: {
-      model.room = $0
-    }
     .reads(model.asked) { [asked = model.asked] in try await model.read(asked) }
     .task { await model.load() }
     .task(id: desk.version) { model.readNotes() }
@@ -211,9 +206,7 @@ private struct CommentsOver: ViewModifier {
       .sheet(item: $model.sheet) { sheet in
         if let place = model.place { shown(sheet, place).environment(model.desk) }
       }
-      .sheet(item: $model.grading) { grader in
-        GraderSheet(grader: grader, room: model.room).onDisappear { Task { await model.graded(grader) } }
-      }
+      .grades($model.grading) { grader in Task { await model.graded(grader) } }
       .sheet(item: $model.editing) { EditStudentSheet(edited: $0, classId: model.classId) }
       .spoken(model.told?.words)
   }

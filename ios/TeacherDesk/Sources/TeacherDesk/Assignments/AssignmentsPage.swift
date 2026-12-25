@@ -50,7 +50,7 @@ struct AssignmentsPage: View {
     .sheet(item: Bindable(model).previewing) { StudentPreviewSheet(preview: $0, room: size) }
     .sheet(item: Bindable(model).over) { over in WorkOver(over: over, model: model) }
     // Over the Work Wall when that is open, and over the page when it isn't.
-    .modifier(GraderOver(model: model, room: size, isHere: model.wall?.shown == nil))
+    .modifier(GraderOver(model: model, isHere: model.wall?.shown == nil))
     .modifier(WallOver(model: model, room: size))
     .sheet(item: Bindable(model).observing) { note in
       AddObservation(note: note).onDisappear { model.observed(note) }
@@ -68,15 +68,7 @@ struct AssignmentsPage: View {
       size = $0
     }
     .frame(minWidth: 0)
-    .inspector(
-      isPresented: Binding {
-        model.results.openOn != nil
-      } set: { isOpen in
-        if !isOpen { model.results.close() }
-      }
-    ) {
-      ResultsPanel(results: model.results, page: model).inspectorColumnWidth(min: 380, ideal: 460, max: 720)
-    }
+    .resultsBeside(model.results, model)
     .modifier(HearsUndo())
     .onCommand(Selector(("undo:")), perform: model.hasUndo ? { model.undo() } : nil)
     .transaction { if isStill { $0.disablesAnimations = true } }

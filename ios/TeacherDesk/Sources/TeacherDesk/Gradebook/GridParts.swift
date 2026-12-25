@@ -20,7 +20,7 @@ class GridPart: NSView {
   override var isOpaque: Bool { true }
 }
 
-/// The whole sheet, which scrolls: the scores and the Class Averages, below and to the right of where the headings and
+/// The whole sheet, which scrolls: the scores, with room under them for the Class Averages (GridFoot.swift), below and to the right of where the headings and
 /// the names stay. To a screen reader it is the table (GridAccess.swift).
 final class CellsPart: GridPart, NSViewToolTipOwner {
   /// The rows and cells a screen reader moves through. Made when one first asks.
@@ -41,9 +41,11 @@ final class CellsPart: GridPart, NSViewToolTipOwner {
     if !inside.isEmpty { GridCells.draw(shown, marks, dirty: inside) }
   }
 
-  /// A score's box on the sheet.
+  /// A score's box on the sheet, or an average's where it is now: over the sheet, at the foot of what shows of it.
   func box(_ row: Int, _ column: Int) -> NSRect {
-    shown.layout.cell(row, column).offsetBy(dx: shown.layout.names, dy: shown.layout.head)
+    var box = shown.layout.cell(row, column).offsetBy(dx: shown.layout.names, dy: shown.layout.head)
+    if row == shown.layout.rows, let grid { box.origin.y = grid.contentView.bounds.minY + grid.footTop }
+    return box
   }
 
   /// What a cell says when the pointer rests on it.
@@ -51,7 +53,8 @@ final class CellsPart: GridPart, NSViewToolTipOwner {
     _ view: NSView, stringForToolTip tag: NSView.ToolTipTag, point: NSPoint, userData data: UnsafeMutableRawPointer?
   ) -> String {
     let layout = shown.layout
-    guard let row = layout.row(at: point.y - layout.head), row < layout.rows,
+    guard point.y < box(layout.rows, 0).minY,
+      let row = layout.row(at: point.y - layout.head), row < layout.rows,
       let column = layout.column(at: point.x - layout.names)
     else { return "" }
     return shown.sheet.rows[row].scores[column].tip
