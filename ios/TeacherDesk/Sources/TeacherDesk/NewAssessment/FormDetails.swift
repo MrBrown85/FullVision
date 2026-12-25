@@ -28,7 +28,7 @@ struct FormDetails: View {
       if shown.hasNoCategories {
         HStack(spacing: Look.space1) {
           Text(Labels.noCategories).foregroundStyle(Look.text2)
-          Button(Labels.addCategories) { model.desk.leaveForCategories(model) }.buttonStyle(.link)
+          Button(Labels.addCategories) { model.desk.leaveForCategories(model) }.buttonStyle(.blueWords)
         }
         .font(.callout)
       }
@@ -149,7 +149,7 @@ private struct FormClasses: View {
         FormNote(hint: classes.already)
       }
       if classes.hasDates {
-        Picker(
+        Segments(
           Labels.dates,
           selection: Binding {
             classes.isPerClass
@@ -160,7 +160,6 @@ private struct FormClasses: View {
           Text(Labels.sameDates).tag(false)
           Text(Labels.perClass).tag(true)
         }
-        .pickerStyle(.segmented)
       }
       ForEach(classes.dates) { each in
         LabeledContent(each.name) {
@@ -200,7 +199,7 @@ struct PressChip: View {
       .background(isOn ? fill : Look.controlFill, in: .capsule)
       .contentShape(.capsule)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(isOff)
     .accessibilityLabel(name)
     .accessibilityAddTraits(isOn ? .isSelected : [])

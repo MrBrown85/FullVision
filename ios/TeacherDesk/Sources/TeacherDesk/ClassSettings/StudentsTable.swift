@@ -105,7 +105,7 @@ struct StudentsTable: View {
           .foregroundStyle(model.order == sort ? Look.text : Look.text2)
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityAddTraits(model.order == sort ? .isSelected : [])
       } else {
         Text(column.head)
@@ -270,7 +270,7 @@ private struct StudentLine: View {
           .padding(.vertical, 2)
           .background(Look.surface2, in: .rect(cornerRadius: Look.radiusXs))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help("\(each.code) — \(each.name)")
         .accessibilityLabel("\(Labels.remove) \(each.code) \(each.name)")
       }

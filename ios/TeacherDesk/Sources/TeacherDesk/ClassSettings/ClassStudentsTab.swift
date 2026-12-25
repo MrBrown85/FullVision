@@ -48,7 +48,7 @@ struct ClassStudentsTab: View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack(spacing: Look.space3) {
         TextField(Labels.findStudent, text: $model.find)
-          .textFieldStyle(.roundedBorder)
+          .textFieldStyle(.search)
           .frame(width: 240)
           .focused($isSearching)
           .onExitCommand { model.find = "" }
@@ -60,7 +60,7 @@ struct ClassStudentsTab: View {
         Spacer(minLength: 0)
         if model.shown?.canChange == true {
           Button(Labels.importRoster) { if list.read == nil { list.isOpen = true } else { list.isChoosing = true } }
-          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.borderedProminent).focused($isOnAdd)
+          Button(Labels.addStudent) { model.isAdding = true }.buttonStyle(.main).focused($isOnAdd)
         }
       }
       if model.isAdding {

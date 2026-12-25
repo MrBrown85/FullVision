@@ -105,9 +105,8 @@ struct SettingsCard<Beside: View, Inside: View>: View {
       inside
     }
     .font(.system(size: Look.textBase))
-    .padding(EdgeInsets(top: Look.space5, leading: Look.space6, bottom: Look.space6, trailing: Look.space6))
     .frame(maxWidth: .infinity, alignment: .leading)
-    .modifier(Paper())
+    .modifier(CardLook())
   }
 }
 

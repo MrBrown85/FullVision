@@ -38,7 +38,7 @@ struct StudentPageTabView: View {
       // --motion-panel in, 200 ms out (ui/SidePanel.module.css).
       .animation(
         isStill
-          ? .easeOut(duration: Look.motionFast)
+          ? Look.easeOut(Look.motionFast)
           : isOpen
             ? .timingCurve(0.2, 0.7, 0.2, 1, duration: Look.motionPanel) : .timingCurve(0.4, 0, 1, 1, duration: 0.2),
         value: isOpen)
@@ -157,11 +157,11 @@ private struct PageSwitchesCard: View {
         row(Labels.reflectOnFeedback, Labels.aboutReflect, .reflect, extras.reflect)
         Divider()
         row(Labels.showOverall, Labels.aboutOverall, .overall, extras.overall)
-        if !now.exceptions.isEmpty { Button(now.exceptions) { model.filter = .exceptions }.buttonStyle(.link) }
+        if !now.exceptions.isEmpty { Button(now.exceptions) { model.filter = .exceptions }.buttonStyle(.blueWords) }
         HStack {
           Hint(now.wouldSee)
           if let id = model.previewed ?? now.students.first?.id {
-            Button(Labels.seeWhat) { model.openPreview(of: id, isLearning: true) }.buttonStyle(.link)
+            Button(Labels.seeWhat) { model.openPreview(of: id, isLearning: true) }.buttonStyle(.blueWords)
           }
         }
       }
@@ -189,7 +189,7 @@ private struct PageSwitchesCard: View {
 
   @ViewBuilder private var returns: some View {
     SettingsChoice(name: Labels.returnGrades, hint: Labels.aboutReturns) {
-      Picker(
+      Segments(
         Labels.returnGrades,
         selection: Binding {
           now.switches.returns
@@ -201,7 +201,6 @@ private struct PageSwitchesCard: View {
         Text(Labels.whenReturned).tag(Door.ReturnWay?.some(.onReturn))
         Text(Labels.whenSaved).tag(Door.ReturnWay?.some(.onSave))
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       .disabled(model.said[.returns] == Labels.changing)

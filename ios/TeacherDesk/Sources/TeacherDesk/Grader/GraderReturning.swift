@@ -152,6 +152,6 @@ struct WhoToGrade: View {
 extension View {
   /// The one blue button on the page, or a grey one.
   @ViewBuilder func blue(_ isBlue: Bool) -> some View {
-    if isBlue { buttonStyle(.borderedProminent) } else { buttonStyle(.bordered) }
+    buttonStyle(isBlue ? .main : .outline)
   }
 }

@@ -102,7 +102,7 @@ struct SignButtons: View {
         .contentShape(.rect)
         .opacity(sign.isOff ? 0.4 : 1)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(sign.isOff)
     .help(sign.label)
     .accessibilityLabel(sign.label)

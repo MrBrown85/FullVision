@@ -115,7 +115,7 @@ private struct BoxHead: View {
       .background(isOver ? Look.overlayHover : .clear, in: .rect(cornerRadius: Look.radius))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOver = $0 }
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isHeader)
@@ -145,13 +145,13 @@ struct WriteBox<Extra: View>: View {
   var body: some View {
     HStack(spacing: Look.space2) {
       TextField(Labels.writeSentence, text: $text)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused($hasKeyboard)
         .onSubmit(save)
         .accessibilityLabel(Labels.yourSentence)
       extra
       Button(Shared.cancel, action: close)
-      Button(addName, action: save).buttonStyle(.borderedProminent).disabled(isBlank)
+      Button(addName, action: save).buttonStyle(.main).disabled(isBlank)
     }
     .padding(.vertical, 6)
     .onExitCommand(perform: close)

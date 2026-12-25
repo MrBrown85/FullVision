@@ -83,8 +83,8 @@ struct PercentCard: View {
 
   private var foot: some View {
     HStack(spacing: Look.space4) {
-      Button(Labels.addCategory) { model.change { try await $0.addCategory($1) } }.buttonStyle(.link)
-      Button(Labels.copyFrom, action: onCopy).buttonStyle(.link)
+      Button(Labels.addCategory) { model.change { try await $0.addCategory($1) } }.buttonStyle(.blueWords)
+      Button(Labels.copyFrom, action: onCopy).buttonStyle(.blueWords)
       Spacer(minLength: 0)
       Text(now.total).monospacedDigit().spoken(now.total)
     }

@@ -19,8 +19,8 @@ struct ClassDetailsTab: View {
         box(Labels.gradeLevel, .grade, example: Labels.gradeLevelExample)
         VStack(alignment: .leading, spacing: Look.space2) {
           name(Labels.block)
-          Picker(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
-            .pickerStyle(.segmented).labelsHidden().fixedSize()
+          Segments(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
+            .labelsHidden().fixedSize()
         }
         box(Labels.otherBlock, .block, example: Labels.otherBlockExample)
       }
@@ -66,7 +66,7 @@ struct ClassDetailsTab: View {
         prompt: Text(example).foregroundStyle(Look.text3), axis: lines > 1 ? .vertical : .horizontal
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .controlSize(.large)
       .font(.system(size: Look.textMd))
       .accessibilityLabel(label)

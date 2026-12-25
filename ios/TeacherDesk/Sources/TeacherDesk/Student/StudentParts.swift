@@ -85,7 +85,7 @@ struct OnlyChip: View {
       .background(Look.activeLight, in: .rect(cornerRadius: Look.radiusXs))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel(spoken)
   }
 }
@@ -214,7 +214,7 @@ struct GoButton: View {
 
   var body: some View {
     Button(words, action: go)
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .fontWeight(.semibold)
       .foregroundStyle(Look.link)
       .pointerStyle(.link)

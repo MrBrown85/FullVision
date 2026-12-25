@@ -1,0 +1,150 @@
+import SwiftUI
+import TeacherKit
+
+/// A box to type in: white, with an edge, and a blue ring while it is typed in (ui/TextBox.module.css, ui/Field.tsx).
+/// `controlSize(.large)` is the size of a form's boxes, 40 high.
+struct DeskField: TextFieldStyle {
+  var isWrong = false
+
+  // The name SwiftUI gives it.
+  func _body(configuration: TextField<Self._Label>) -> some View {
+    configuration.textFieldStyle(.plain).modifier(FieldEdge(isWrong: isWrong))
+  }
+}
+
+extension TextFieldStyle where Self == DeskField {
+  static var house: DeskField { DeskField() }
+  /// What is in it can't be saved as it is.
+  static func house(isWrong: Bool) -> DeskField { DeskField(isWrong: isWrong) }
+}
+
+/// The edge, for a box of another kind too.
+struct FieldEdge: ViewModifier {
+  var isWrong = false
+
+  @Environment(\.controlSize) private var size
+  @Environment(\.isEnabled) private var isEnabled
+  @FocusState private var isTyping: Bool
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: isLarge ? 10 : isSmall ? 6 : Look.radiusSm)
+    content
+      .focused($isTyping)
+      .font(.system(size: isLarge ? Look.textMd : isSmall ? Look.textSm : Look.textBase))
+      .foregroundStyle(Look.text)
+      .padding(.horizontal, isLarge ? 14 : isSmall ? Look.space2 : 10)
+      .padding(.vertical, isSmall ? 3 : 6)
+      .frame(minHeight: isLarge ? 40 : isSmall ? 28 : Look.controlH)
+      .background {
+        shape.fill(isEnabled ? Look.surface : Look.bgSecondary)
+          .onTapGesture { isTyping = true }
+          .pointerStyle(.horizontalText)
+      }
+      .overlay { shape.strokeBorder(isWrong ? Look.danger : isTyping ? Look.active : Look.border) }
+      .ringed(shape, isTyping)
+      .opacity(isEnabled ? 1 : 0.6)
+      .animation(.easeInOut(duration: 0.2), value: isTyping)
+  }
+
+  private var isLarge: Bool { size == .large || size == .extraLarge }
+  private var isSmall: Bool { size == .small || size == .mini }
+}
+
+extension View {
+  /// The soft blue ring outside a box that has the keyboard.
+  fileprivate func ringed(_ shape: RoundedRectangle, _ isOn: Bool) -> some View {
+    overlay {
+      RoundedRectangle(cornerRadius: shape.cornerSize.width + 3)
+        .strokeBorder(Look.active.opacity(isOn ? 0.15 : 0), lineWidth: 3)
+        .padding(-3)
+        .allowsHitTesting(false)
+    }
+  }
+}
+
+/// The look of a box to search in: grey, with a magnifier, and white with the blue ring while it is typed in
+/// (ui/SearchBox.module.css). A page whose box needs more than `SearchField` gives its own this.
+struct SearchLook: TextFieldStyle {
+  // The name SwiftUI gives it.
+  func _body(configuration: TextField<Self._Label>) -> some View {
+    configuration.textFieldStyle(.plain).modifier(SearchEdge())
+  }
+}
+
+extension TextFieldStyle where Self == SearchLook {
+  static var search: SearchLook { SearchLook() }
+}
+
+private struct SearchEdge: ViewModifier {
+  @FocusState private var isTyping: Bool
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
+    content
+      .focused($isTyping)
+      .font(.system(size: Look.textBase))
+      .foregroundStyle(Look.text)
+      .padding(.leading, 28)
+      .padding(.trailing, Look.space6)
+      .frame(height: Look.controlH)
+      .overlay(alignment: .leading) {
+        Image(systemName: "magnifyingglass")
+          .font(.system(size: 13))
+          .foregroundStyle(Look.text3)
+          .padding(.leading, 9)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
+      .background {
+        shape.fill(isTyping ? Look.surface : Look.controlFill)
+          .onTapGesture { isTyping = true }
+          .pointerStyle(.horizontalText)
+      }
+      .overlay { shape.strokeBorder(isTyping ? Look.active : .clear).allowsHitTesting(false) }
+      .ringed(shape, isTyping)
+      .animation(.easeInOut(duration: 0.2), value: isTyping)
+  }
+}
+
+/// A box to search in, with an × while there is something in it (ui/SearchBox.tsx). Escape clears it, and from an empty
+/// one gives the keyboard back.
+struct SearchField: View {
+  let label: String
+  let hint: String
+  @Binding var text: String
+  var takesKeyboard = false
+  @FocusState private var hasKeyboard: Bool
+
+  var body: some View {
+    TextField(hint, text: $text)
+      .textFieldStyle(.search)
+      .focused($hasKeyboard)
+      .accessibilityLabel(label)
+      .overlay(alignment: .trailing) {
+        if !text.isEmpty {
+          ClearSearch {
+            text = ""
+            hasKeyboard = true
+          }
+        }
+      }
+      .onExitCommand { if text.isEmpty { hasKeyboard = false } else { text = "" } }
+      .onAppear { if takesKeyboard { hasKeyboard = true } }
+  }
+}
+
+/// The × at the end of a search box.
+struct ClearSearch: View {
+  let press: () -> Void
+
+  var body: some View {
+    Button(Rules.GradebookLabels.clearSearch, systemImage: "xmark", action: press)
+      .labelStyle(.iconOnly)
+      .buttonStyle(.quiet)
+      .font(.system(size: 11, weight: .medium))
+      .foregroundStyle(Look.text2)
+      .frame(width: 24, height: 24)
+      .padding(.trailing, 2)
+      .help(Rules.GradebookLabels.clearSearch)
+  }
+}

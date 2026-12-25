@@ -129,7 +129,7 @@ private struct FollowUpLine<Inside: View>: View {
         .background(isOver ? Look.overlayHover : .clear, in: .rect(cornerRadius: Look.radiusXs))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOver = $0 }
   }
 }

@@ -35,7 +35,7 @@ private struct LevelPanel: View {
         PartTitle(Labels.overrideProficiency, size: Look.textMd, level: .h4)
         Spacer()
         Button(action: close) { Image(systemName: "xmark") }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(Labels.close)
           .accessibilityLabel(Labels.close)
       }
@@ -52,7 +52,7 @@ private struct LevelPanel: View {
         }
         Spacer()
         Button(Shared.cancel, action: close)
-        Button(Labels.saveOverride) { Task { await save() } }.buttonStyle(.borderedProminent)
+        Button(Labels.saveOverride) { Task { await save() } }.buttonStyle(.main)
       }
     }
     .font(.system(size: Look.textSm))
@@ -95,7 +95,7 @@ private struct LevelPanel: View {
           .overlay { if !isOn { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) } }
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityAddTraits(isOn ? .isSelected : [])
       VStack(alignment: .leading, spacing: 2) {
         Text(choice.meaning).fixedSize(horizontal: false, vertical: true)
@@ -126,7 +126,7 @@ private struct LevelPanel: View {
         }, prompt: Text(Labels.reasonHint), axis: .vertical
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .lineLimit(3...8)
       .focused($isInReason)
       .overlay { if isMissing { RoundedRectangle(cornerRadius: 6).strokeBorder(Look.danger) } }

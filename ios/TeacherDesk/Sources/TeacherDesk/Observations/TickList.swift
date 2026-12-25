@@ -65,7 +65,7 @@ struct TickRow: View {
       .background(isOver || isOn ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOver = $0 }
     .accessibilityRepresentation {
       let on = Binding {

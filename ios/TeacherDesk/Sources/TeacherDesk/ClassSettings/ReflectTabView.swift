@@ -24,7 +24,7 @@ struct ReflectTabView: View {
               Hint(Labels.about)
             }
             Spacer(minLength: 0)
-            Button(Labels.newReflection) { model.build("") }.buttonStyle(.borderedProminent)
+            Button(Labels.newReflection) { model.build("") }.buttonStyle(.main)
           }
           ForEach(now.cards, id: \.key) { ReflectCardPart(model: model, card: $0, others: now.others) }
         } else {
@@ -84,7 +84,11 @@ private struct ReflectCardPart: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     // One that is off is greyed, with an edge in place of its shadow.
     .background {
-      if isOn { Color.clear.modifier(Paper()) } else { shape.fill(Look.bgSecondary).strokeBorder(Look.border) }
+      if isOn {
+        Color.clear.modifier(Paper(radius: Look.radiusXl))
+      } else {
+        shape.fill(Look.bgSecondary).strokeBorder(Look.border)
+      }
     }
   }
 
@@ -121,7 +125,7 @@ private struct ReflectCardPart: View {
       fact(Labels.notAnswered, card.notAnswered, "")
     }
     Wrapping(across: Look.space2, down: Look.space2) {
-      Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.borderedProminent)
+      Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.main)
       Button(isShown ? Labels.hideQuestions : Labels.showQuestions) { isShown.toggle() }
       Button(card.closes.isEmpty ? Labels.setClosing : Labels.changeClosing) { isDating.toggle() }
       if card.isOwn { copyMenu }
@@ -150,7 +154,7 @@ private struct ReflectCardPart: View {
   private var whileOff: some View {
     HStack(spacing: Look.space2) {
       if card.hasAnswers {
-        Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.borderedProminent)
+        Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.main)
       }
       if card.isOwn {
         Button(Labels.editQuestions) { model.build(card.id) }
@@ -181,7 +185,7 @@ private struct ClosingDate: View {
       HStack(spacing: Look.space2) {
         Text(Labels.closes)
         DatePicker(Labels.closes, selection: $day, displayedComponents: .date).labelsHidden()
-        Button(Labels.saveClosing) { save(Day.of(day)) }.buttonStyle(.borderedProminent)
+        Button(Labels.saveClosing) { save(Day.of(day)) }.buttonStyle(.main)
         if !card.closes.isEmpty { Button(Labels.noClosing) { save("") } }
         Button(Rules.ClassSettingsLabels.cancel, action: done)
       }
@@ -246,7 +250,7 @@ private struct ReadyQuestions: View {
     HStack {
       Hint("\(Int(number)) · \(kind)")
       Spacer(minLength: 0)
-      Button(Labels.remove, action: remove).buttonStyle(.link)
+      Button(Labels.remove, action: remove).buttonStyle(.blueWords)
         .accessibilityLabel("Remove question \(Int(number))")
     }
   }
@@ -310,7 +314,7 @@ private struct WordsBox: View {
       }, axis: .vertical
     )
     .labelsHidden()
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
     .lineLimit(1...6)
     .focused($isIn)
     .onExitCommand {

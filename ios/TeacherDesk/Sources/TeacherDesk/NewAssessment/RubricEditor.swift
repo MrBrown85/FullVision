@@ -51,12 +51,12 @@ struct RubricEditor: View {
         prompt: isNameless ? Labels.needsName : Labels.nameRubric
       ) { act(.name($0)) }
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused($focus, equals: .name)
       .overlay {
         if isNameless, isEmpty { RoundedRectangle(cornerRadius: 5).strokeBorder(Look.danger, lineWidth: 1.5) }
       }
-      Picker(
+      Segments(
         Labels.style,
         selection: Binding {
           shown.style
@@ -68,13 +68,13 @@ struct RubricEditor: View {
         Text("Advanced").tag(Door.RubricStyle.advanced)
         Text("Single-Point").tag(Door.RubricStyle.singlePoint)
       }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
       Button(Shared.cancel, action: cancel)
       Button(Labels.saveRubric) {
         focus = nil
         if isEmpty { (isNameless, focus) = (true, .name) } else { save() }
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
     }
   }
 
@@ -88,7 +88,7 @@ struct RubricEditor: View {
       }
       if commenting != "overall" { Button(Labels.addOverall) { commenting = "overall" } }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .foregroundStyle(Look.link)
   }
 

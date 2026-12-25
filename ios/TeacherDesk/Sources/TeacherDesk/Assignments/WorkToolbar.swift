@@ -45,7 +45,7 @@ struct WorkToolbar: View {
 
   private var searchBox: some View {
     TextField(Labels.search, text: $search)
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.search)
       .frame(width: 220)
       .focused($isSearching)
       .onExitCommand { search = "" }
@@ -57,7 +57,7 @@ struct WorkToolbar: View {
             isSearching = true
           }
           .labelStyle(.iconOnly)
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .foregroundStyle(Look.text3)
           .padding(.trailing, 6)
         }
@@ -131,7 +131,7 @@ private struct MakeWork: View {
           Button("+ \(Labels.makeAssessment)", action: make)
         }
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
       .fixedSize()
     }
   }
@@ -144,7 +144,7 @@ private struct SectionSwitch: View {
   @Environment(Desk.self) private var desk
 
   var body: some View {
-    Picker(
+    Segments(
       Labels.sections,
       selection: Binding {
         chosen
@@ -154,7 +154,6 @@ private struct SectionSwitch: View {
     ) {
       ForEach(sections) { Text($0.shortName).tag($0.id).help($0.name) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
@@ -172,14 +171,20 @@ private struct ViewSwitch: View {
     } set: { next in
       if next != view { Task { try? await desk.door.setAssignView(next) } }
     }
-    let choices = Picker(Labels.view, selection: chosen) {
+    let choices = Group {
       Text(Labels.assess).tag(Door.AssignView.assess)
       Text(Labels.calendar).tag(Door.AssignView.calendar)
       Text(Labels.bulkEdit).tag(Door.AssignView.bulk)
     }
+    Group {
+      if isNarrow {
+        Picker(Labels.view, selection: chosen) { choices }.pickerStyle(.menu)
+      } else {
+        Segments(Labels.view, selection: chosen) { choices }
+      }
+    }
     .labelsHidden()
     .fixedSize()
-    if isNarrow { choices.pickerStyle(.menu) } else { choices.pickerStyle(.segmented) }
   }
 }
 
@@ -249,7 +254,7 @@ private struct WorkFilter: View {
         .imageScale(.large)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.filter)
     .accessibilityLabel(Labels.filterLabel)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) { panel }

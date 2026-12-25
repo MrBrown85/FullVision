@@ -11,7 +11,7 @@ struct Unfolds: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   /// --motion-ease
-  static let ease = Animation.timingCurve(0.2, 0.7, 0.2, 1, duration: 0.2)
+  static let ease = Look.motionEase(0.2)
 
   func body(content: Content) -> some View {
     content
@@ -27,7 +27,7 @@ struct Unfolds: ViewModifier {
 
   private func open() {
     let motion: Animation? =
-      isStill ? (fades ? .timingCurve(0.2, 0.7, 0.2, 1, duration: Look.motionFast) : nil) : Self.ease
+      isStill ? (fades ? Look.motionEase(Look.motionFast) : nil) : Self.ease
     withAnimation(motion) {
       isOpen = true
     } completion: {

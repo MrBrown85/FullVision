@@ -161,7 +161,7 @@ struct EditStudentSheet: View {
   private func field(_ name: String, _ text: Binding<String>) -> some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       label(name).accessibilityHidden(true)
-      TextField(name, text: text).labelsHidden().textFieldStyle(.roundedBorder)
+      TextField(name, text: text).labelsHidden().textFieldStyle(.house)
     }
   }
 
@@ -185,7 +185,7 @@ struct EditStudentSheet: View {
       .overlay { shape.strokeBorder(isOn ? Look.active : Look.border) }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(code.about)
     .accessibilityLabel("\(code.code) \(code.name)")
     .accessibilityAddTraits(isOn ? .isSelected : [])

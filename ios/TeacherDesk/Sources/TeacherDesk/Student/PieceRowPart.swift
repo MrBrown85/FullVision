@@ -20,7 +20,7 @@ struct PieceRowPart: View {
       } label: {
         row(isOpen).background(isOver ? Look.overlayHover : .clear).contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .onHover { isOver = $0 }
       .accessibilityLabel(said)
       .accessibilityValue(isOpen ? "expanded" : "collapsed")
@@ -87,7 +87,7 @@ private struct PieceInside: View {
           Button(piece.status == .missing ? Labels.enterScoreInAssignments : Labels.openInAssignments) {
             model.openAssessment(piece.id)
           }
-          .buttonStyle(.link)
+          .buttonStyle(.blueWords)
         }
         .font(.system(size: Look.textSm, weight: .semibold))
       }

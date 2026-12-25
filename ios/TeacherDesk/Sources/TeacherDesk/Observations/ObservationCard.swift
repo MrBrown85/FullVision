@@ -36,7 +36,7 @@ struct ObservationCard: View {
         } label: {
           type
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(does)
         .accessibilityLabel(does)
       } else {
@@ -49,7 +49,7 @@ struct ObservationCard: View {
           } label: {
             Text(heading ?? card.name).font(.system(size: Look.textMd, weight: .semibold))
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel("\(Labels.editFor) \(card.name)")
           .accessibilityHeading(.h3)
           Text(card.others).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
@@ -82,7 +82,7 @@ struct ObservationCard: View {
     }
     // A moment's wait keeps the feed still as the pointer crosses the bar.
     .opacity(isFaded ? 0.35 : 1)
-    .animation(.easeOut(duration: Look.motionFast).delay(0.12), value: isFaded)
+    .animation(Look.easeOut(Look.motionFast).delay(0.12), value: isFaded)
     .contentShape(.focusEffect, .rect(cornerRadius: Look.radius))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(card.name)
@@ -93,7 +93,7 @@ struct ObservationCard: View {
     Button(action: delete) {
       Image(systemName: "trash").foregroundStyle(Look.text3).frame(width: 20, height: 20).contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .focused($isOnBin)
     .opacity(isOver || hasKeyboard || isOnBin ? 1 : 0)
     .help(Labels.delete)
@@ -166,7 +166,7 @@ struct ObservationCard: View {
               } label: {
                 named(tag)
               }
-              .buttonStyle(.plain)
+              .buttonStyle(.bare)
               .help(Labels.filterByTag)
             } else {
               named(tag)

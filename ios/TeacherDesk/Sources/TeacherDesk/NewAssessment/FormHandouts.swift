@@ -22,7 +22,7 @@ struct FormHandouts: View {
             Text(one.title).lineLimit(1)
             Text(one.about).foregroundStyle(Look.text2).fixedSize()
             Button("\(Shared.remove) \(one.title)", systemImage: "xmark") { model.did(.removeHandout, one.key) }
-              .labelStyle(.iconOnly).buttonStyle(.borderless)
+              .labelStyle(.iconOnly).buttonStyle(.quiet)
           }
         }
         if handouts.isLinkOpen { link }
@@ -58,7 +58,7 @@ struct FormHandouts: View {
       Button(Shared.cancel) { model.did(.closeLink) }
     }
     .labelsHidden()
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
     .onExitCommand { model.did(.closeLink) }
   }
 

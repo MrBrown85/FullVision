@@ -98,9 +98,9 @@ private struct ClassLine: View {
       .background(fill, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOver = $0 }
-    .animation(.easeOut(duration: Look.durationMicro), value: isOver)
+    .animation(Look.easeOut(Look.durationMicro), value: isOver)
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
@@ -121,7 +121,7 @@ private struct RestoreLine: View {
         .frame(maxWidth: .infinity)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOver = $0 }
     .overlay(alignment: .top) { Look.dividerSubtle.frame(height: 1) }
   }

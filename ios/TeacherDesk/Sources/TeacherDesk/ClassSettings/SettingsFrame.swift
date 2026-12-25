@@ -45,7 +45,7 @@ struct WordLink: View {
 
   var body: some View {
     Button(action: press) { Text(words).underline(isOver) }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.link)
       .pointerStyle(.link)
       .onHover { isOver = $0 }
@@ -106,7 +106,7 @@ private struct SettingsTab: View {
         }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { isOver = $0 }
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }

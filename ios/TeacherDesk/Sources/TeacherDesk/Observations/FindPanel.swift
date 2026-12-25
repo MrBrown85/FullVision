@@ -28,7 +28,7 @@ struct FindPanel: View {
       HStack(alignment: .top, spacing: 0) {
         TickList(name: Labels.tag) {
           TextField("\(Labels.searchTags)…", text: $typed)
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.search)
             .accessibilityLabel(Labels.searchTags)
         } rows: {
           ForEach(lists?.tags ?? [], id: \.name) { group in
@@ -60,7 +60,7 @@ struct FindPanel: View {
       HStack {
         Spacer()
         Button(Labels.clearFilters) { model.filter { try await $0.cleared($1) } }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .font(.system(size: Look.textSm, weight: .semibold))
           .foregroundStyle(Look.link)
           .padding(.horizontal, Look.space3)

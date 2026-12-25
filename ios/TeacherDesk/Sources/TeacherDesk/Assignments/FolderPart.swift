@@ -151,7 +151,7 @@ private struct ModuleColour: View {
     } label: {
       swatch(folder.colour, 16)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.changeColour)
     .accessibilityLabel(Labels.changeColour)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) {
@@ -165,7 +165,7 @@ private struct ModuleColour: View {
               if colour == folder.colour { Image(systemName: "checkmark").foregroundStyle(Look.onFill) }
             }
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel("Colour \(at + 1)")
         }
       }

@@ -53,7 +53,7 @@ private struct PagePicture: View {
         .overlay { shape.strokeBorder(Look.border) }
         .contentShape(shape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(image == nil)
     .accessibilityLabel(name)
     .task {

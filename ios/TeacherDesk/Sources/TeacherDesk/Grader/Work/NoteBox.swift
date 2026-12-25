@@ -31,7 +31,7 @@ struct NoteBox: View {
         if look.isDown {
           Button(note.removes, systemImage: "xmark") { look.remove(note.id, on: page) }
             .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
+            .buttonStyle(.quiet)
             .help(Labels.removeNote)
         }
       }
@@ -75,7 +75,7 @@ struct NewNoteBox: View {
           .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
         HStack {
           Button(Labels.cancel, action: drop)
-          Button(Labels.saveNote, action: save).buttonStyle(.borderedProminent)
+          Button(Labels.saveNote, action: save).buttonStyle(.main)
         }
       }
       .font(.system(size: Look.textBase))

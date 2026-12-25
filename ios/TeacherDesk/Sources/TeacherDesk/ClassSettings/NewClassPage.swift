@@ -182,7 +182,7 @@ struct NewClassPage: View {
         }
       }
       CoursePicker(desk: model.desk, grade: grade, picked: picked, says: $says)
-      Button(Labels.makeYourOwn) { model.change { try await $0.makeOwn($1) } }.buttonStyle(.link)
+      Button(Labels.makeYourOwn) { model.change { try await $0.makeOwn($1) } }.buttonStyle(.blueWords)
     }
   }
 
@@ -206,7 +206,7 @@ struct NewClassPage: View {
                 next.courses.removeAll { $0 == course.key }
                 model.set(next)
               }
-              .labelStyle(.iconOnly).buttonStyle(.borderless)
+              .labelStyle(.iconOnly).buttonStyle(.quiet)
             }
           }
           .padding(.vertical, Look.space2)
@@ -227,11 +227,11 @@ struct NewClassPage: View {
       Button(Labels.cancel) { Task { await model.cancel() } }
       Spacer(minLength: 0)
       if draft.step == 1 {
-        Button(Labels.next) { go(2) }.buttonStyle(.borderedProminent).disabled(draft.courses.isEmpty)
+        Button(Labels.next) { go(2) }.buttonStyle(.main).disabled(draft.courses.isEmpty)
       } else {
         Button(Labels.back) { go(1) }
         Button(model.isMaking ? Labels.creating : Labels.createClass) { Task { await model.create() } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(model.isMaking || !now.canCreate)
       }
     }

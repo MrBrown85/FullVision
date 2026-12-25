@@ -180,6 +180,10 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   writeFileSync(resolve(dir, 'report-canvas.js'), canvas.text);
   copyFileSync(resolve(ROOT, BANK), resolve(dir, 'curriculum.json'));
   copyFileSync(resolve(ROOT, CROSSWALK), resolve(dir, CROSSWALK));
+  // The web's typeface, with its licence beside it (TeacherDesk's Look/Typeface.swift).
+  for (const name of ['InterVariable-4.1.woff2', 'InterVariable-Italic-4.1.woff2'])
+    copyFileSync(resolve(ROOT, 'assets/fonts', name), resolve(dir, name));
+  copyFileSync(resolve(ROOT, 'assets/fonts/OFL.txt'), resolve(dir, 'Inter-OFL.txt'));
   // Demo Mode's work, which the Grader shows.
   for (const name of readdirSync(resolve(ROOT, 'assets')).filter(each => each.startsWith('sample-')))
     cpSync(resolve(ROOT, 'assets', name), resolve(dir, 'assets', name), { recursive: true });

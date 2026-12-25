@@ -152,7 +152,7 @@ private struct BulletinsTop: View {
         Spacer(minLength: 0)
         if page.mayViewAsStudent {
           Button(Labels.viewAsStudent) { model.preview() }
-            .buttonStyle(.plain)
+            .buttonStyle(.bare)
             .foregroundStyle(Look.link)
             .pointerStyle(.link)
         }
@@ -186,7 +186,7 @@ struct StudentPageSettings: View {
 
   var body: some View {
     Button(words) { desk.place = .classSettings(classId, tab: "student-page") }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.link)
       .pointerStyle(.link)
       .fixedSize()

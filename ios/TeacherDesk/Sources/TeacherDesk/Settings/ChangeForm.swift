@@ -29,7 +29,7 @@ struct ChangeForm: View {
             .font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2).accessibilityHidden(true)
           box(field)
             .labelsHidden()
-            .textFieldStyle(.roundedBorder)
+            .textFieldStyle(.house)
             .controlSize(.large)
             .font(.system(size: Look.textMd))
             .focused($at, equals: field)
@@ -42,7 +42,7 @@ struct ChangeForm: View {
       }
       AccountSaid(problem: problem(at: nil), news: change.said?.news ?? "")
       Button(change.isBusy ? "Saving…" : "Change \(change.what.title)", action: press)
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .disabled(!change.isReady)
     }
     .onChange(of: change.isUnsaved) { desk.keepUnsaved(unsaved, isKept: $1) }
