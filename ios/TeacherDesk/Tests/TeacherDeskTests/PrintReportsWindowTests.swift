@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 import WebKit
 
@@ -10,7 +11,7 @@ private typealias Labels = Rules.PrintReportsLabels
 
 /// Print Reports in its window: whose pages a kept copy shows, a form's words in other classes, and a part moved
 /// (docs/plans/reporting-print-parity.md). With FV_PICTURES it takes a picture of each.
-@MainActor
+@MainActor @Suite(.inTime)
 struct PrintReportsWindowTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

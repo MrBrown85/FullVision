@@ -8,7 +8,7 @@ import Testing
 
 /// Typing a score, the rules every score keeps, and undo in the Mac's Gradebook, line by line
 /// (docs/plans/gradebook-parity.md, E13, E14 and sections I and J).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookEntryProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

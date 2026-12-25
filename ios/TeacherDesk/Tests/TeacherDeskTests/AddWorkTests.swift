@@ -9,7 +9,7 @@ import Testing
 
 /// Add Work for the Class on the Mac, in the sample class: whose each file is, that nothing is saved before Add Work is
 /// pressed, and that what is deleted or left behind is asked about first.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct AddWorkTests {
   private let mac: OneMac
   private let folder: URL

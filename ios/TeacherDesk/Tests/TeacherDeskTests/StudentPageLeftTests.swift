@@ -10,7 +10,7 @@ private typealias Labels = Rules.ClassSettingsPageLabels
 
 /// Class Settings' Student Page when the teacher leaves it before the server has answered: what students see stays as it
 /// was, and no more cards are made (docs/plans/class-settings-parity.md, H6 H10 I18).
-@MainActor
+@MainActor @Suite(.inTime)
 struct StudentPageLeftTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

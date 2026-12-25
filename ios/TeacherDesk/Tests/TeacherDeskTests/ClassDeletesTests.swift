@@ -8,7 +8,7 @@ import Testing
 /// What each delete in Class Settings on the Mac takes, and what it leaves: Cancel takes nothing. Everything else of the
 /// class, and all of a second one made from its backup, is compared before and after. The rules' own are proved in
 /// tests/class-settings-deletes.test.js.
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassDeletesTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

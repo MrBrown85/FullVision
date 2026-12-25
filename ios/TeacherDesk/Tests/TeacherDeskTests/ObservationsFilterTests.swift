@@ -8,7 +8,7 @@ import Testing
 @testable import TeacherKit
 
 /// Search over the Observations feed never finds a private note by words that are covered.
-@MainActor
+@MainActor @Suite(.inTime)
 struct ObservationsFilterTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

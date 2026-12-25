@@ -9,7 +9,7 @@ import Testing
 @testable import TeacherKit
 
 /// The app as a whole on the Mac: lines B3, C3, C4, J2, J5 and J6 of docs/plans/settings-parity.md.
-@MainActor
+@MainActor @Suite(.inTime)
 struct WholeAppProofTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

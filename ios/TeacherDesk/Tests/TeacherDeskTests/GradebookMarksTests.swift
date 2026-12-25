@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// No mark is lost, and none goes to the wrong student, when the rows move or the teacher leaves.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookMarksTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

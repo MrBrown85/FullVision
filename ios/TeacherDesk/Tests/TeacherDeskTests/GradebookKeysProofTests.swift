@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// The menus of Scores in Competencies, in the Mac's Gradebook (docs/plans/gradebook-parity.md, H16 and H17).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookKeysProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

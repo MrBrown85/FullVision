@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 import WebKit
 
@@ -10,7 +11,7 @@ private typealias Labels = Rules.PrintReportsLabels
 
 /// A comment being typed on Print Reports' pages is kept, asked about, and never left out of what prints, whichever of the
 /// Mac's own controls is pressed next (docs/plans/reporting-print-parity.md, X).
-@MainActor
+@MainActor @Suite(.inTime)
 struct PrintReportsTypingTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

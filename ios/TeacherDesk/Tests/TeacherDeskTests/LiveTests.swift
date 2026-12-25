@@ -6,7 +6,7 @@ import Testing
 @testable import TeacherKit
 
 /// A change made on another device, arriving on this Mac on its own.
-@MainActor
+@MainActor @Suite(.inTime)
 struct LiveTests {
   private let mac: OneMac
 

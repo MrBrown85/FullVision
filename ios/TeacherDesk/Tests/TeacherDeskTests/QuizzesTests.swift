@@ -1,5 +1,6 @@
 import Foundation
 import ImageIO
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -8,7 +9,7 @@ import Testing
 private typealias Labels = Rules.QuizzesLabels
 
 /// What grading a quiz and making one save on the Mac (docs/plans/quizzes-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct QuizzesTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

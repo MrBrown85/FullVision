@@ -9,7 +9,7 @@ import Testing
 private typealias Labels = Rules.StudentLabels
 
 /// The Student page on the Mac, its first step: the header and the tabs (docs/plans/student-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct StudentTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

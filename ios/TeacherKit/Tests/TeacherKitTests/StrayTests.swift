@@ -5,7 +5,7 @@ import Testing
 @testable import TeacherKit
 
 /// On Dec 24 2026 a test's card requests reached the real server: they went over the Mac's own connection.
-@MainActor
+@MainActor @Suite(.inTime)
 struct StrayTests {
   @Test func whatTheEngineAndTheDoorAskForGoesToTheStandIn() async throws {
     let server = try StandInServer(folder: Pack.folder)

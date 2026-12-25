@@ -8,7 +8,7 @@ import Testing
 
 /// Pictures of the Gradebook in a 1440 × 900 window, to lay beside the web's. They are made only when `FV_PICTURES`
 /// names a folder to put them in.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookPictures {
   nonisolated static let folder = ProcessInfo.processInfo.environment["FV_PICTURES"].map { URL(filePath: $0) }
 

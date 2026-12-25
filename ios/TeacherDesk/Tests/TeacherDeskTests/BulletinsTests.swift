@@ -8,7 +8,7 @@ import Testing
 @testable import TeacherKit
 
 /// Bulletins on the Mac, to read (docs/plans/observations-bulletins-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct BulletinsTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

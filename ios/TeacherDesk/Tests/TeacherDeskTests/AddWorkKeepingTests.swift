@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 
 /// The pages of work a teacher adds, from the Mac's own file to the server: a signed-in class, and what the server was
 /// asked for (docs/plans/add-work-parity.md, U). A page that is lost here is lost for good.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct AddWorkKeepingTests {
   private typealias Json = [String: Any]
   private static let submission = "f0000000-0000-4000-8000-000000000009"

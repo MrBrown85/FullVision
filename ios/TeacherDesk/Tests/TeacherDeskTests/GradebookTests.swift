@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// The Gradebook on the Mac: the page rules' sheet, read in the app's own engine.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookTests {
   let mac: OneMac
 

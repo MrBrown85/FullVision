@@ -8,7 +8,7 @@ import Testing
 private typealias Labels = Rules.StudentLabels
 
 /// The Student page while its class opens, and when it can't.
-@MainActor
+@MainActor @Suite(.inTime)
 struct StudentOpeningTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

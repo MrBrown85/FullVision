@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// The App Icon Count on the Mac: line I5 of docs/plans/settings-parity.md. The rule it counts by is the
 /// web's (tests/app-badge.test.js).
-@MainActor
+@MainActor @Suite(.inTime)
 struct IconCountProofTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

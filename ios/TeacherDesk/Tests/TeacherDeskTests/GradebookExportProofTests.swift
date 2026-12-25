@@ -8,7 +8,7 @@ import Testing
 
 /// ⋯ and its Export, on the Mac: lines B16, M13 and M14 of docs/plans/gradebook-parity.md. A stand-in answers for the save
 /// panel. What each cell of the file says is in features/gradebook/tests/exportFile.test.ts.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookExportProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

@@ -8,7 +8,7 @@ import Testing
 
 /// Typing and undo in the Mac's Gradebook: what a key does is the page rules' to say and to save, and the screen
 /// carries it.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookTypingTests {
   let mac: OneMac
 

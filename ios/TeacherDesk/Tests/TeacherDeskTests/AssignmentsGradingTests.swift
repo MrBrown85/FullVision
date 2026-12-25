@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 private typealias Labels = Rules.AssignmentsLabels
 
 /// Grades given and returned from an open card on the Mac, and what a save of the form asks first.
-@MainActor
+@MainActor @Suite(.inTime)
 struct AssignmentsGradingTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

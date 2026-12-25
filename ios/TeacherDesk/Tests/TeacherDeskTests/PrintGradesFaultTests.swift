@@ -6,7 +6,7 @@ import Testing
 @testable import TeacherKit
 
 /// Print Grades when something goes wrong between the box opening and the pages leaving.
-@MainActor
+@MainActor @Suite(.inTime)
 struct PrintGradesFaultTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

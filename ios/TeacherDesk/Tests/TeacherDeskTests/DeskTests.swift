@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// The open app on Demo Mode's class, with the door as the app packs it (ios/test-mac.sh builds it first).
-@MainActor
+@MainActor @Suite(.inTime)
 struct DeskTests {
   private let mac: OneMac
 

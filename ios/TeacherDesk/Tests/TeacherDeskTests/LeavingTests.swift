@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// A score still in its box is not lost when the teacher signs out, the server ends the session, or the app quits.
-@MainActor
+@MainActor @Suite(.inTime)
 struct LeavingTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

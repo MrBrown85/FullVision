@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -8,7 +9,7 @@ import Testing
 private typealias Labels = Rules.QuizzesLabels
 
 /// What changing a quiz on the Mac's own assessment form does to what is stored (docs/plans/quizzes-parity.md, B and L).
-@MainActor
+@MainActor @Suite(.inTime)
 struct QuizMakingTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

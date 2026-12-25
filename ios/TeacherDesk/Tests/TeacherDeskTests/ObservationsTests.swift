@@ -9,7 +9,7 @@ import Testing
 private typealias Labels = Rules.ObservationsLabels
 
 /// The Observations page on the Mac, its first step: the feed to read (docs/plans/observations-bulletins-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ObservationsTests {
   private let mac: OneMac
   private static let here = Place.page(.observations)

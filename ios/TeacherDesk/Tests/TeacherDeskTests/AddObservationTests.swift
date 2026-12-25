@@ -8,7 +8,7 @@ import Testing
 
 /// Add Observation on the Mac, typed in its own sheet over the Gradebook: lines D7 and F4 of
 /// docs/plans/gradebook-parity.md and F3 of docs/plans/class-results-parity.md.
-@MainActor
+@MainActor @Suite(.inTime)
 struct AddObservationTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

@@ -1,11 +1,12 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
 /// Each kind of question made on the Mac's form, saved, and opened again (docs/plans/quizzes-parity.md, D to G and I).
-@MainActor
+@MainActor @Suite(.inTime)
 struct QuizKindsTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

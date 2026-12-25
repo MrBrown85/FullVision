@@ -8,7 +8,7 @@ import Testing
 
 /// The menus on a score and on a title, and Return under a title, in the Mac's Gradebook: what a line does is the
 /// page rules' (model/menuActs.ts).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookMenuTests {
   let mac: OneMac
 

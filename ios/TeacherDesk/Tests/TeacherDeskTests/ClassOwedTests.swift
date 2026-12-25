@@ -9,7 +9,7 @@ private typealias Labels = Rules.ClassSettingsLabels
 
 /// What Class Settings keeps, read back from the class: a deleted category's work, the check on a student, a class list's
 /// ticks, and a withdrawn student's records (docs/plans/class-settings-parity.md, E, G, T, U and W).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassOwedTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

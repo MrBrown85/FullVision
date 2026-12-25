@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 private typealias Labels = Rules.ClassSettingsLabels
 
 /// The Students and Details tabs, typed in and pressed (docs/plans/class-settings-parity.md C, D and O).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassStudentsOnPageTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

@@ -1,8 +1,10 @@
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherReports
 
 /// A crash report's words carry nothing personal: the cases tests/sentry-scrub.test.js gives the web page's scrubbing.
+@Suite(.inTime)
 struct ScrubTests {
   static let sid = "3f2b8c1a-9d4e-4f6a-8b7c-1e2d3f4a5b6c"
   static let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl"

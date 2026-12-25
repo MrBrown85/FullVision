@@ -1,10 +1,12 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherKit
 
 /// The door (data-api/) in the Mac's own engine. tests/door.test.js proves what it does; these prove that Swift asks it
 /// rightly and reads what it answers, and that what a teacher did outlives the app.
+@Suite(.inTime)
 struct DoorTests {
   @Test(.timeLimit(.minutes(1))) func aMarkIsSavedOnceAndIsThereAfterARestartWithNoInternet() async throws {
     let (store, server) = (Pack.freshStore(), try OneClass())

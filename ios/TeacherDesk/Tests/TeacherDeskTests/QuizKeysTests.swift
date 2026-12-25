@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 
 /// A quiz graded with the keyboard, in a real window (docs/plans/quizzes-parity.md, N12 and N13). macOS
 /// gives buttons no keys unless Keyboard Navigation is on, so these are what a teacher with it off relies on.
-@MainActor
+@MainActor @Suite(.inTime)
 struct QuizKeysTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

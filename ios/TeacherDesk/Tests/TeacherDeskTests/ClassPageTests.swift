@@ -1,6 +1,7 @@
 import AppKit
 import CoreImage
 import PDFKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -8,7 +9,7 @@ import Testing
 
 /// Class Settings' Student Page on the Mac: who sees what, and the cards that open a student's page
 /// (docs/plans/class-settings-parity.md, Student Page).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassPageTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

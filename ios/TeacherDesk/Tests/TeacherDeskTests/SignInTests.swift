@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// Signing in and out, on a Mac that reaches a stand-in server.
-@MainActor
+@MainActor @Suite(.inTime)
 struct SignInTests {
   private let mac: OneMac
 

@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 private typealias Labels = Rules.ReportingLabels
 
 /// Write Comments, a press or a key at a time, each read back from what was saved (docs/plans/reporting-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ReportingPressTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

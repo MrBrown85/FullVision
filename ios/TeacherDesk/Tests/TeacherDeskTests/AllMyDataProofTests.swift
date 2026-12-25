@@ -7,7 +7,7 @@ import Testing
 
 /// Download All My Data on the Mac: lines E1 to E10 of docs/plans/settings-parity.md. The web's own code makes the file in
 /// the Mac's engine; here it is saved, opened and read. What each cell says is in tests/export-all.test.js.
-@MainActor
+@MainActor @Suite(.inTime)
 struct AllMyDataProofTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

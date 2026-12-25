@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// The sign-in runs out while a note is half typed (docs/plans/observations-bulletins-parity.md, C11).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ExpiredSessionTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

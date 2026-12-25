@@ -9,7 +9,7 @@ import Testing
 @testable import TeacherKit
 
 /// The grid itself on the Mac, and its Class Average: lines C and L of docs/plans/gradebook-parity.md.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookGridProofTests {
   let mac: OneMac
 
@@ -49,7 +49,7 @@ struct GradebookGridProofTests {
 }
 
 /// The Class Average on the Mac: lines L1 and L2.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookAverageProofTests {
   // L1: every average is calc.ts's: a student counts once, Excused is out, and Missing follows the grading style.
   @Test(arguments: ["letter", "proficiency"])

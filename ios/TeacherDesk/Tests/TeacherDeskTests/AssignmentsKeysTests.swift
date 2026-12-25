@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// Dates and grades given by hand on the Mac's Assignments page: a date is saved by leaving its box, and none by a drag
 /// Escape stops. Grades given by the keyboard are in AssignmentsKeysTests+Card.swift.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct AssignmentsKeysTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

@@ -8,7 +8,7 @@ import Testing
 private typealias Labels = Rules.BulletinsLabels
 
 /// What becomes of a bulletin after it is posted (docs/plans/observations-bulletins-parity.md, P to W).
-@MainActor
+@MainActor @Suite(.inTime)
 struct BulletinsOwedTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

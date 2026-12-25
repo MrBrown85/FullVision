@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// What a teacher gives one student by hand on a quiz: stored at once, and taken off the same way
 /// (docs/plans/quizzes-parity.md, N to P).
-@MainActor
+@MainActor @Suite(.inTime)
 struct QuizHandTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

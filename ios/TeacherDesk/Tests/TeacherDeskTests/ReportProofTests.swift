@@ -7,7 +7,7 @@ import Testing
 
 /// Report a Problem on the Mac: lines F1 to F7 of docs/plans/settings-parity.md. What it says and sends is the web's
 /// (features/report/tests/).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ReportProofTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

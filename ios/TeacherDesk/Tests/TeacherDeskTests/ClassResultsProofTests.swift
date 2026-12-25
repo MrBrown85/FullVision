@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 
 /// Class Results and the card on a Class Average, on the sample class. Each test names the lines of
 /// docs/plans/class-results-parity.md it proves.
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassResultsProofTests {
   /// A lab on a rubric, a quiz on points, and a contract that is signed or not.
   private static let (lab, quiz, contract) = ("sci8a4", "sci8q12", "sci8q4")

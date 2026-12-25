@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// Class Settings' Reporting Terms on the Mac: nothing is saved until Save Terms, and what is typed is kept
 /// (docs/plans/class-settings-parity.md, Reporting Terms).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassTermsTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

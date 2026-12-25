@@ -8,7 +8,7 @@ import Testing
 
 /// Settings, and leaving Demo Mode, on the Mac: lines D3 to D5, D7 and H6 of docs/plans/settings-parity.md, against the
 /// stand-in server.
-@MainActor
+@MainActor @Suite(.inTime)
 struct SettingsProofTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

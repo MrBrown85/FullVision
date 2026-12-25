@@ -1,10 +1,11 @@
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
 /// New Assessment left for a moment, to add a grading category in Class Settings.
-@MainActor
+@MainActor @Suite(.inTime)
 struct LeftFormTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

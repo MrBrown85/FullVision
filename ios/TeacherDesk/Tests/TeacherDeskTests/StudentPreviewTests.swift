@@ -1,5 +1,6 @@
 import AppKit
 import PDFKit
+import TeacherKitTesting
 import Testing
 import WebKit
 
@@ -8,7 +9,7 @@ import WebKit
 
 /// Preview as Student on the Mac: a handout's Save and Print are the Mac's own, and work a student was left out of isn't there
 /// (docs/plans/student-parity.md, AA and AB).
-@MainActor
+@MainActor @Suite(.inTime)
 struct StudentPreviewTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

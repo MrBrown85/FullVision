@@ -1,11 +1,12 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
 /// The Work Wall on the Mac, in the sample class: whose work it shows, and that a grade given from it is saved.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct WorkWallTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

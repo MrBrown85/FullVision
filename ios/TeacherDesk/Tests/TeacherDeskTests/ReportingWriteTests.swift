@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -9,7 +10,7 @@ private typealias Labels = Rules.ReportingLabels
 
 /// Write Comments, pressed in its window: Generate, the class's lines, the Comment Bank, and where it opens
 /// (docs/plans/reporting-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ReportingWriteTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

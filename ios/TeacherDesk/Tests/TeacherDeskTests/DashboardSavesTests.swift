@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -8,7 +9,7 @@ import Testing
 private typealias Labels = Rules.DashboardLabels
 
 /// What the Dashboard's middle row and its students save, and whom they lead to (docs/plans/dashboard-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct DashboardSavesTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// The Assignments page on the Mac: one class's work is never under another's name (docs/plans/assignments-parity.md).
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct AssignmentsTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

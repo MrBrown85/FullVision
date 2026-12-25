@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// Undo in the Mac's Gradebook, line by line (docs/plans/gradebook-parity.md, section J).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookUndoProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// Delete Assessment, in the menu on a title in the Mac's Gradebook (docs/plans/gradebook-parity.md, G11).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookDeleteTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

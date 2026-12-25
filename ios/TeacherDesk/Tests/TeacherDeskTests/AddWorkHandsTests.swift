@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 
 /// Whose work a page becomes when a hand puts it there on the Mac: a drag, a menu, and a name typed with the keyboard
 /// (docs/plans/add-work-parity.md). Each works the page in a window as a teacher does.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct AddWorkHandsTests {
   let mac: OneMac
   let folder = FileManager.default.temporaryDirectory.appending(path: "hands-\(UUID().uuidString)")

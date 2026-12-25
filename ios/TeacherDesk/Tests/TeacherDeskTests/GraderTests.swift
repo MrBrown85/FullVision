@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 /// The Grader on the Mac, opened from a score and worked by the keyboard and by what VoiceOver presses. What was saved is
 /// read back each time. Lines of docs/plans/grader-parity.md. One at a time: with two Graders up, SwiftUI takes the
 /// keyboard out of a box in the one when a box in the other has it, which no teacher can do.
-@Suite(.serialized) @MainActor
+@Suite(.inTime, .serialized) @MainActor
 struct GraderTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

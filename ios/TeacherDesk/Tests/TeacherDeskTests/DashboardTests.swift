@@ -9,7 +9,7 @@ import Testing
 private typealias Labels = Rules.DashboardLabels
 
 /// The Dashboard on the Mac: the cards at the top (docs/plans/dashboard-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct DashboardTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

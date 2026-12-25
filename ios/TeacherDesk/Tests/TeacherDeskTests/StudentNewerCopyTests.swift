@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -9,7 +10,7 @@ private typealias Labels = Rules.StudentLabels
 
 /// A newer copy comes from another device while a box is open: what is being typed stays, and a box saved with nothing
 /// changed in it puts nothing old over the newer one (docs/plans/student-parity.md, W and P).
-@MainActor
+@MainActor @Suite(.inTime)
 struct StudentNewerCopyTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

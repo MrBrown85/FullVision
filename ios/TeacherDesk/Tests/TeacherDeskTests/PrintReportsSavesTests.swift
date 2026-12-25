@@ -1,5 +1,6 @@
 import AppKit
 import PDFKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -9,7 +10,7 @@ private typealias Labels = Rules.PrintReportsLabels
 
 /// What Print Reports saves, read back from the app's engine, and what it prints of a grade not returned
 /// (docs/plans/reporting-print-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct PrintReportsSavesTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

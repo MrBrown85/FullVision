@@ -8,7 +8,7 @@ import Testing
 private typealias Labels = Rules.ObservationsLabels
 
 /// Writing, changing and deleting a note on Observations (docs/plans/observations-bulletins-parity.md C, G, H and J).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ObservationsWriteTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

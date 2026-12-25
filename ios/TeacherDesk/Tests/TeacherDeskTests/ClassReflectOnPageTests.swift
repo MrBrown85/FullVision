@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 private typealias Labels = Rules.ClassSettingsReflectLabels
 
 /// The Reflect tab and New Class: what each press keeps (docs/plans/class-settings-parity.md, K to M).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassReflectOnPageTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

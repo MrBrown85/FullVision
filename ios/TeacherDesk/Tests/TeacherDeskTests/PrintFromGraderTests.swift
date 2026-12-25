@@ -1,12 +1,13 @@
 import AppKit
 import PDFKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
 /// Print from the Grader's ⋯ on the Mac. Lines U1 and U2 of docs/plans/grader-parity.md.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct PrintFromGraderTests {
   @Test("U1: Print opens over the Grader on this student alone, with the score just typed saved")
   func printsTheStudentOnScreen() async throws {

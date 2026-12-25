@@ -7,7 +7,7 @@ import Testing
 
 /// Class Settings' Students on the Mac: who a class list adds and changes, and a student who leaves and comes back
 /// (docs/plans/class-settings-parity.md C, E and G).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassStudentsTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

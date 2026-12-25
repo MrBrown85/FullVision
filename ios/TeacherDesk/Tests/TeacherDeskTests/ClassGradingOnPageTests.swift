@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 private typealias Labels = Rules.ClassSettingsLabels
 
 /// The Grading and Competencies tabs, pressed (docs/plans/class-settings-parity.md, R to W, Z and AA).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassGradingOnPageTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

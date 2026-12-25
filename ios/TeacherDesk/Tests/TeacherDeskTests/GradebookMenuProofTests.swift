@@ -8,7 +8,7 @@ import Testing
 
 /// The menus on a score and a title, and the Competencies view, in the Mac's Gradebook, line by line
 /// (docs/plans/gradebook-parity.md, F5 and sections G and H).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookMenuProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

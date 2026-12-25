@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// What each delete on the Mac's Assignments takes and what it leaves, in the sample class. All of it read, for every
 /// student, is tests/deletes-take-only-their-own.test.js: these hold that the Mac asks first, and calls the same.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct AssignmentsDeletingTests {
   private typealias Marks = [Door.AssessmentId: [Door.Mark]]
   private static let lab = Door.AssessmentId(rawValue: "sci8a1")

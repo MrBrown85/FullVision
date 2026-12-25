@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -7,7 +8,7 @@ import Testing
 
 /// The rest of Class Results, on the sample class: other classes, what has been written, work that is done or not, and
 /// a reading benchmark. Each test names the lines of docs/plans/class-results-parity.md it proves.
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassResultsFollowUpTests {
   private static let (quiz, contract) = ("sci8q12", "sci8q4")
 

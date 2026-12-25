@@ -1,10 +1,12 @@
 import Foundation
 import Network
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherKit
 
 /// The real WebSocket, against a small server on this Mac.
+@Suite(.inTime)
 struct LineTests {
   @Test func speaksHearsAndSaysWhenItIsDown() async throws {
     let server = try await Echo()

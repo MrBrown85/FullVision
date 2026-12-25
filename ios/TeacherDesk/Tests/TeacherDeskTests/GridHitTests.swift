@@ -1,11 +1,12 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
 /// What a press lands on, at the edges of each part of the grid.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GridHitTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

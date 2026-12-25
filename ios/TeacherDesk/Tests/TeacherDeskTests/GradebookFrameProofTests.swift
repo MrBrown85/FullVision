@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// Opening the Gradebook, and its toolbar, on the Mac: lines A and B of docs/plans/gradebook-parity.md.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookFrameProofTests {
   let mac: OneMac
 

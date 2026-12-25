@@ -8,7 +8,7 @@ import Testing
 @testable import TeacherKit
 
 /// A student's name in the Mac's Gradebook: the menu on it. What a line of it does is the page rules' (model/nameActs.ts).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookNameTests {
   let mac: OneMac
 

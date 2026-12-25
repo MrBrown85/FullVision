@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// Typing down from a title in the Mac's Gradebook (docs/plans/gradebook-parity.md, E15).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookEdgesProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

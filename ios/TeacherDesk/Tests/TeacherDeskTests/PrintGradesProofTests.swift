@@ -10,7 +10,7 @@ import Testing
 
 /// Print Grades on the Mac, printed to a file through the same print job, with no print window: lines M1 to M12 of
 /// docs/plans/gradebook-parity.md. What each choice puts on a page is in features/grades-print/tests.
-@MainActor
+@MainActor @Suite(.inTime)
 struct PrintGradesProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

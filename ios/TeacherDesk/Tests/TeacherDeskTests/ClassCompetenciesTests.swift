@@ -7,7 +7,7 @@ import Testing
 
 /// Class Settings' Competencies on the Mac: what asks before it is saved, and what a box saves as it is left
 /// (docs/plans/class-settings-parity.md, Competencies).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassCompetenciesTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

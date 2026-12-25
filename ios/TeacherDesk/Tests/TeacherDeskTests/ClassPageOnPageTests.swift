@@ -1,4 +1,5 @@
 import AppKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -8,7 +9,7 @@ private typealias Labels = Rules.ClassSettingsPageLabels
 
 /// The Student Page tab, pressed: each switch is read back from what the class keeps
 /// (docs/plans/class-settings-parity.md, H to J).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassPageOnPageTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

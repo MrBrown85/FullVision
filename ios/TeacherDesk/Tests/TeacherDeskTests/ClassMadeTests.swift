@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// Class Settings on the Mac: a class made, copied, archived, saved to a file and brought back, and a reflection built
 /// (docs/plans/class-settings-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassMadeTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

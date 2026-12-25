@@ -10,7 +10,7 @@ private typealias Labels = Rules.StudentLabels
 
 /// The Student page's tabs on the Mac: that a grade is the rules' own, that what is saved is kept, and that a private word
 /// waits for Show (docs/plans/student-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct StudentTabsTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
