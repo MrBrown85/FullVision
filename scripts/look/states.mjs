@@ -7,6 +7,7 @@ import { ROOT } from './place.mjs';
 import { REPORTING } from './reporting.mjs';
 
 const NOOR = 'Noor Al-Rashid';
+const CECE = 'Cece Adeyemi';
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const at = address => page => page.goto(page.site + address);
 
@@ -120,8 +121,40 @@ const pagesWaiting = async page => {
   }, photo);
   await page.getByRole('region', { name: 'Waiting for a Student' }).locator('[data-file]').nth(2).waitFor();
 };
+/** A scan of twelve pages, waiting to be cut up. */
+const splitting = async page => {
+  const paper = await page.context().newPage();
+  await paper.setContent('<h1 style="break-after: page">Name</h1>'.repeat(11) + '<h1>Name</h1>');
+  const scan = await paper.pdf();
+  await paper.close();
+  await page.goto(`${page.site}/add-work?class=sci8&assessment=sci8a1`);
+  await page.locator('[data-student]').first().waitFor();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: /^Split a Scan/ }).click();
+  await (await chooser).setFiles({ name: 'Scan.pdf', mimeType: 'application/pdf', buffer: scan });
+  await page.getByRole('heading', { name: 'Split the Scan' }).waitFor();
+  await page.locator('[data-sheet="12"]').waitFor();
+};
 const tabs = (of, address, list) =>
   list.map(([id, name, mac]) => ({ id: `${of}--${id}`, name, mac, go: at(address + id) }));
+
+/** Priya, whom the Mac's pictures show. */
+const studentTabs = list =>
+  list.map(([id, name, mac]) => ({
+    id: `student--${id}`,
+    name,
+    mac,
+    go: async page => {
+      const link = page
+        .getByRole('complementary', { name: 'Student roster' })
+        .getByRole('link', { name: 'Priya Kaur' });
+      const address = new URL(await link.getAttribute('href'), page.site);
+      address.searchParams.set('tab', id);
+      await page.goto(address.href);
+      // The Mac's picture has the first competency open.
+      if (id === 'comps') await page.getByText('Sustained Inquiry', { exact: true }).first().click();
+    },
+  }));
 
 const PLANT = '/quizzes?course=sci8&open=sci8-quiz-plant-growth';
 
@@ -230,6 +263,13 @@ export const PAGES = [
         go: at('/assignments?course=sci8&open=sci8a1&wall=1'),
       },
       {
+        id: 'assignments--split',
+        name: 'Split the Scan',
+        mac: 'addwork-split-light',
+        builder: 'claude/mac-look-add-work',
+        go: splitting,
+      },
+      {
         builder: 'claude/mac-look-add-work',
         id: 'assignments--add-work',
         name: 'Add Work With Pages Waiting',
@@ -242,8 +282,13 @@ export const PAGES = [
     page: 'Grader',
     builder: 'claude/mac-look-grader',
     states: [
-      { id: 'grader--rubric', name: 'A Rubric', mac: 'grader-standard-light', go: grader('Circuit Design Challenge') },
-      { id: 'grader--points', name: 'Points', mac: 'grader-points-light', go: grader('Data Reading Quiz') },
+      {
+        id: 'grader--rubric',
+        name: 'A Rubric',
+        mac: 'grader-standard-light',
+        go: grader('Disease Research Poster', CECE),
+      },
+      { id: 'grader--points', name: 'Points', mac: 'grader-points-light', go: grader('Data Reading Quiz', CECE) },
       {
         id: 'grader--work',
         name: 'With Work Beside It',
@@ -262,11 +307,10 @@ export const PAGES = [
         name: 'Class Results Open',
         mac: 'window-NSAppearanceNameAqua',
         go: async page => {
+          await page.setViewportSize({ width: 3200, height: 1500 });
           await gradebook(page);
-          await page
-            .getByRole('button', { name: /^Class Results for/ })
-            .first()
-            .click();
+          await page.getByRole('button', { name: /^Class Results for KMT & States/ }).click();
+          await page.setViewportSize({ width: 1440, height: 900 });
         },
       },
       {
@@ -331,7 +375,7 @@ export const PAGES = [
   {
     page: 'Student',
     builder: '',
-    states: tabs('student', '/student?id=st2&course=sci8&tab=', [
+    states: studentTabs([
       ['overview', 'Overview', 'student-overview-light'],
       ['comps', 'Competencies', 'student-competencies-light'],
       ['grades', 'Grades', 'student-grades-light'],
@@ -393,7 +437,7 @@ export const PAGES = [
     page: 'Class Settings',
     builder: 'claude/mac-look-class-settings',
     states: tabs('class-settings', '/class-settings?course=sci8&manage=', [
-      ['details', 'Details', ''],
+      ['details', 'Details', 'class-details'],
       ['students', 'Students', 'class-students'],
       ['questionnaires', 'Reflect', 'class-questionnaires'],
       ['student-page', 'Student Page', 'class-student-page'],
