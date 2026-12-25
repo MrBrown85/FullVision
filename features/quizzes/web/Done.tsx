@@ -7,7 +7,7 @@ export const Done = ({ words, onUndo }: { readonly words: string; readonly onUnd
   <div role="status" className={css['done']}>
     <span>{words}</span>
     {onUndo && (
-      <button type="button" className={css['undo']} onClick={onUndo}>
+      <button type="button" className={css['undo']} data-undo onClick={onUndo}>
         <Icon name="undo" />
         {SHARED.undo}
       </button>

@@ -11,7 +11,13 @@
 
 .tile[data-line] {
   justify-content: center;
-  padding-block: 0;
+  padding: 0 var(--space-4);
+}
+
+/* Room for the chips. */
+.tile[data-line] .head,
+.tile[data-line] .acts {
+  gap: var(--space-2);
 }
 
 .head {
@@ -89,12 +95,9 @@
   font-weight: 600;
 }
 
-/* A title is cut, and then the last is left out: it wraps to a second line that is never shown. The count never is cut. */
 .chips {
   display: flex;
   flex: 1 1 0;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   gap: var(--space-2);
   min-width: 0;
   height: 36px;
@@ -103,10 +106,9 @@
 
 .chips button {
   display: flex;
-  flex: 0 1 auto;
+  flex: none;
   align-items: center;
   gap: var(--space-2);
-  min-width: 0;
   max-width: 250px;
   height: 36px;
   padding: 0 14px;
@@ -116,6 +118,20 @@
   color: var(--text);
   font-size: var(--text-base);
   font-weight: 600;
+}
+
+.chips button[hidden] {
+  display: none;
+}
+
+/* At the right, where there is room to spare. */
+.chips button:first-child {
+  margin-left: auto;
+}
+
+/* About nine letters. */
+.chips button[data-short] span {
+  max-width: 9ch;
 }
 
 .chips button:hover {

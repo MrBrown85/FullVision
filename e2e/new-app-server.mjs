@@ -4,9 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
-import { headersFor, siteFrom } from '../scripts/new-app-site.mjs';
+import { headersAt, siteFrom } from '../scripts/new-app-site.mjs';
 
-const RULES = headersFor(siteFrom({ SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'k' }));
+const SITE = siteFrom({ SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'k' });
 const KINDS = {
   '.html': 'text/html',
   '.js': 'text/javascript',
@@ -39,7 +39,7 @@ export async function newAppServer(secondRelease) {
     if (state.is === 'down') return void req.socket.destroy();
     if (state.is === 'silent') return;
     const send = (status, kind, body) => {
-      res.writeHead(status, { ...RULES, 'Content-Type': kind, 'Cache-Control': 'no-cache' });
+      res.writeHead(status, { ...headersAt(SITE, pathname), 'Content-Type': kind, 'Cache-Control': 'no-cache' });
       res.end(body);
     };
     if (state.supabase && /^\/(auth|rest)\/v1\//.test(pathname)) {

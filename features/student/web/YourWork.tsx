@@ -2,7 +2,7 @@ import type { Ref } from 'react';
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import { readPieceFeedback } from '../../../data-api/pieceFeedback.ts';
 import { readHandedIn } from '../../../data-api/studentHandIns.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { LABELS } from '../model/labels.ts';
 import type { YourCompetencies } from '../model/overview.ts';
 import { PIECE_FILTERS } from '../model/pieces.ts';
@@ -26,7 +26,7 @@ export function YourWork(props: {
   const { view, competencies } = props;
   const { classId, studentId, isWhole } = useWays();
   const { filter, competency, narrow } = view;
-  const work = useDoor(() => readYourWork(classId, studentId, filter, competency ?? ''));
+  const work = useCalm(() => readYourWork(classId, studentId, filter, competency ?? ''));
   const name = competencies?.groups.flatMap(({ bars }) => bars).find(({ id }) => id === competency)?.name;
   return (
     <section ref={props.ref} className={css['work']}>
@@ -58,8 +58,8 @@ function Piece({ piece, isFlashing }: { readonly piece: OpenPiece; readonly isFl
   const { classId, studentId, assessmentPage } = useWays();
   const { id, title, status, task } = piece;
   const isMissing = status === 'missing';
-  const feedback = useDoor(() => readPieceFeedback(classId, studentId, id));
-  const hasWork = useDoor(() => !isMissing && readHandedIn(classId, studentId, id) !== null);
+  const feedback = useCalm(() => readPieceFeedback(classId, studentId, id));
+  const hasWork = useCalm(() => !isMissing && readHandedIn(classId, studentId, id) !== null);
   const isRead = Boolean(feedback.comment || feedback.rows.length || task);
   return (
     <article className={css['piece']} data-piece={id} data-flash={isFlashing || undefined}>

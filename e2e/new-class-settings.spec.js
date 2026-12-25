@@ -365,6 +365,91 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB
   await expect(name(page)).toBeFocused();
 });
 
+/** The server says no to a call by this name, or never answers it. */
+const answers = (page, call, how) =>
+  page.evaluate(
+    ([name, is]) => {
+      const client = window._supabase;
+      const ask = client.rpc;
+      client.rpc = (asked, params) => {
+        if (asked !== name) return ask(asked, params);
+        if (is === 'late') return new Promise(resolve => (window.answerNow = () => resolve({ data: 3, error: null })));
+        return Promise.resolve({ data: null, error: { code: '22023', message: 'no' } });
+      };
+    },
+    [call, how],
+  );
+const pageOn = page =>
+  page.addInitScript(cid => {
+    localStorage.setItem(`gb-courseconfig-${cid}`, '{"student_page_enabled":true,"return_grades":"on_return"}');
+    localStorage.setItem(`gb-bundle-meta-${cid}`, '{"studentPage":true}');
+  }, SCIENCE);
+const studentPage = page => page.getByRole('switch', { name: 'Student Page' });
+
+test('the Student Page stays off when the server says no, and the tab says so (H3)', async ({ page }) => {
+  await signIn(page, { asks: '?manage=student-page' });
+  await expect(studentPage(page)).not.toBeChecked();
+  await page.evaluate(() => (window.__e2eFailWrites = true));
+  await studentPage(page).click();
+  await expect(page.getByText('Could not change this. Check the connection and try again.')).toBeVisible();
+  await expect(studentPage(page)).not.toBeChecked();
+  expect(await page.evaluate(cid => window.getReturnSettings(cid).student_page, SCIENCE)).toBe(false);
+});
+
+test('drafts the server can’t count change nothing, nor does a count that comes after the teacher has gone (H9, H10)', async ({
+  page,
+}) => {
+  await pageOn(page);
+  await signIn(page, { asks: '?manage=student-page' });
+  await expect(studentPage(page)).toBeChecked();
+  await answers(page, 'course_draft_count', 'no');
+  await studentPage(page).click();
+  await expect(page.getByText(/^Could not check for grades waiting to be returned/).first()).toBeVisible();
+  await expect(studentPage(page)).toBeChecked();
+  await answers(page, 'course_draft_count', 'late');
+  await studentPage(page).click();
+  await expect(page.getByText('Changing…').first()).toBeVisible();
+  await tab(page, 'Details').click();
+  await expect(name(page)).toBeVisible();
+  await page.evaluate(() => window.answerNow());
+  await page.waitForTimeout(300); // time for a question to be drawn, if one came
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  expect(await page.evaluate(cid => window.getReturnSettings(cid).student_page, SCIENCE)).toBe(true);
+});
+
+test('a reflection that can’t be saved stays as it was typed (M20)', async ({ page }) => {
+  await pageOn(page);
+  await signIn(page, { asks: '?manage=questionnaires' });
+  await page.getByRole('button', { name: 'New Reflection' }).click();
+  await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Exit Reflection');
+  await page.getByRole('textbox', { name: 'Question 1', exact: true }).fill('What helped?');
+  await page.getByRole('textbox', { name: 'Option 1', exact: true }).fill('Labs');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Notes');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Quizzes');
+  await answers(page, 'upsert_questionnaire', 'no');
+  await page.getByRole('button', { name: 'Save, Keep Off' }).click();
+  await expect(
+    page.getByText('Could not save this reflection. Check the connection and try again.', { exact: true }),
+  ).toBeVisible();
+  const isAllThere = async () => {
+    for (const [box, typed] of [
+      ['Title', 'Exit Reflection'],
+      ['Question 1', 'What helped?'],
+      ['Option 1', 'Labs'],
+      ['Option 2', 'Notes'],
+      ['Option 3', 'Quizzes'],
+    ])
+      await expect(page.getByRole('textbox', { name: box, exact: true })).toHaveValue(typed);
+  };
+  await isAllThere();
+  // And from what this device kept.
+  await page.reload();
+  await page.getByRole('button', { name: 'Edit question 1', exact: true }).click();
+  await isAllThere();
+});
+
 const menu = async (page, item) => {
   await page.getByRole('button', { name: 'Class Actions' }).click();
   await page.getByRole('menuitem', { name: item }).click();
@@ -434,6 +519,31 @@ test('terms are typed, checked and saved to another class too (X9, X11, X12, X16
   await expect(page.getByRole('button', { name: 'Edit Dates' })).toBeVisible();
   await row(page, 'Art 9').click();
   await expect(page.getByRole('button', { name: 'Edit Dates' })).toBeVisible();
+});
+
+test('terms typed and not saved ask before the page is left, and are lost only on a yes (Dec 24, 20)', async ({
+  page,
+}) => {
+  await signIn(page, { asks: '?manage=terms' });
+  const stored = () => page.evaluate(cid => window.getReportingTerms(cid).length, SCIENCE);
+  const leave = () => page.getByRole('navigation').getByRole('link', { name: 'Assignments', exact: true }).click();
+  await page.getByRole('button', { name: 'Create New' }).click();
+  await page.getByLabel('Term name').first().fill('Fall');
+  await tab(page, 'Details').click(); // another tab keeps them, and asks nothing
+  await expect(name(page)).toBeVisible();
+  await leave();
+  const asked = page.getByRole('alertdialog', { name: 'Unsaved Changes' });
+  await asked.getByRole('button', { name: 'Cancel' }).click();
+  await tab(page, 'Reporting Terms').click();
+  await expect(page.getByLabel('Term name').first()).toHaveValue('Fall');
+  await leave();
+  await asked.getByRole('button', { name: 'Leave Anyway' }).click();
+  await expect(page).toHaveURL(/assignments/);
+  expect(await stored()).toBe(0);
+  await page.goBack();
+  await tab(page, 'Reporting Terms').click();
+  await expect(page.getByRole('button', { name: 'Create New' })).toBeVisible();
+  await expect(page.getByLabel('Term name')).toHaveCount(0);
 });
 
 test.describe('in Demo Mode', () => {

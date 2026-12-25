@@ -77,7 +77,12 @@ function useSuggested(writing: Writing, onEditStarters: () => void) {
 }
 
 /** Where the note is typed, and what its shorthand offers. Return adds the observation; Shift and Return a line. */
-export function NoteBox(props: { readonly writing: Writing; readonly onEditStarters: () => void }) {
+export function NoteBox(props: {
+  readonly writing: Writing;
+  readonly hint?: string | undefined;
+  readonly onEditStarters: () => void;
+}) {
+  const { hint = LABELS.whatNoticed } = props;
   const { box, written, problem, type, add } = props.writing;
   const { offers, lit, see, pick, press } = useSuggested(props.writing, props.onEditStarters);
   const id = useId();
@@ -108,7 +113,7 @@ export function NoteBox(props: { readonly writing: Writing; readonly onEditStart
         aria-autocomplete="list"
         aria-controls={offers ? id : undefined}
         aria-activedescendant={offers ? optionId(id, lit) : undefined}
-        placeholder={LABELS.whatNoticed}
+        placeholder={hint}
         value={written.draft.text}
         onChange={({ target }) => {
           const isDone = type(target.value, target.selectionStart);

@@ -1,5 +1,5 @@
 import { readPieceFeedback } from '../../../data-api/pieceFeedback.ts';
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { PieceRow as Piece } from '../model/pieces.ts';
@@ -35,7 +35,7 @@ export function PieceRow(props: { readonly piece: Piece; readonly isOpen: boolea
 function Inside({ piece }: { readonly piece: Piece }) {
   const { classId, studentId, assessmentPage } = useWays();
   const { id, title, status, task, facts } = piece;
-  const feedback = useDoor(() => readPieceFeedback(classId, studentId, id));
+  const feedback = useCalm(() => readPieceFeedback(classId, studentId, id));
   const isBare = !task && status !== 'excused' && !feedback.comment && !feedback.rows.length;
   return (
     <div className={css['inside']}>

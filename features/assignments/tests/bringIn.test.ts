@@ -3,6 +3,7 @@ import { readAssignments } from '../../../data-api/classAssignments.ts';
 import { fieldsOf, listOf } from '../../../data-api/check.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toClassId } from '../../../data-api/ids.ts';
+import { quizCopiedWords } from '../../../data-api/quizCopied.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { lookInClass } from '../../../data-api/rubricElsewhere.ts';
@@ -76,9 +77,18 @@ it('adds a linked copy with no scores, and Don’t Add adds nothing (N5 N16 N19 
 // Quizzes L11: "each question finds its competency by name. With no match it counts toward none, and a message says how
 // many did". The class it comes to has no Plan.
 it('brings a quiz with its questions, one with no competency here counting toward none, and says so', async () => {
-  const words = await bringIn(classId, { ...askedOf(beside), ticked: [toAssessmentId('b2')] }, plans =>
-    Promise.resolve(plans),
-  );
+  let added = '';
+  const lost = await new Promise<string>((resolve, reject) => {
+    bringIn(
+      classId,
+      { ...askedOf(beside), ticked: [toAssessmentId('b2')] },
+      plans => Promise.resolve(plans),
+      copied => resolve(quizCopiedWords(copied)),
+    )
+      .then(words => (added = words))
+      .catch(reject);
+  });
+  const words = `${added} ${lost}`;
   const copy = readAssignments(classId).find(({ title, points }) => title === 'Quiz' && points === '10');
   // oxlint-disable-next-line no-restricted-globals -- what is stored, and not what the door says
   const stored = fieldsOf(JSON.parse(localStorage.getItem('gb-quizzes-made') ?? '{}'));

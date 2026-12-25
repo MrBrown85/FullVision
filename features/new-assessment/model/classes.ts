@@ -11,6 +11,7 @@ import { readOtherClasses } from '../../../data-api/otherClasses.ts';
 import type { AssessmentDraft } from './draft.ts';
 import { MOVES_GRADES } from './questions.ts';
 import { isWhole } from './ready.ts';
+import { LABELS } from './labels.ts';
 
 export interface ClassDates {
   readonly assigned: string;
@@ -93,15 +94,19 @@ export const mustPickCategory = ({ categories, categoryId }: CopyPlan): boolean 
 
 /** What a teacher should know before it is added. */
 export function planNotes(plan: CopyPlan): readonly string[] {
-  const { dropped, className, rubricCopied } = plan;
+  const { dropped, className, rubricCopied, moduleLost } = plan;
   const which = dropped.length === 1 ? 'This competency isn’t' : 'These competencies aren’t';
   return [
     ...(dropped.length ? [`${which} in ${className} and will be left off: ${dropped.join(', ')}.`] : []),
     ...(rubricCopied ? [`The rubric “${rubricCopied}” will be copied into ${className}.`] : []),
+    ...(moduleLost ? [`${className} has no module named “${moduleLost}”, so it goes in No Module.`] : []),
+    ...(plan.losesTeams ? [LABELS.losesTeams] : []),
   ];
 }
 
-export const needsCheck = (plan: CopyPlan): boolean => mustPickCategory(plan) || planNotes(plan).length > 0;
+/** A lost module, or pairs and groups, are said in the window but don't open it, as today. */
+export const needsCheck = (plan: CopyPlan): boolean =>
+  mustPickCategory(plan) || plan.dropped.length > 0 || Boolean(plan.rubricCopied);
 
 export const addWords = (plans: readonly CopyPlan[]): string =>
   `Add to ${plans.length === 1 ? (plans[0]?.className ?? '') : `${plans.length} Classes`}`;

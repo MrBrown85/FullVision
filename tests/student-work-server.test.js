@@ -29,7 +29,7 @@ import { readWorkIn } from '../data-api/addWork.ts';
 import { readUpload, sendPages } from '../data-api/sendWork.ts';
 import { letKeptWorkGo, openKeptWork, readKeptWork } from '../data-api/keptWork.ts';
 import { PhotoQueue as DoorQueue } from '../shared/photo-queue.ts';
-import { _workAwaited as workAwaited } from '../shared/data-student-work.ts';
+import { _workAwaited as workAwaited, _workWriteLanded as countAfresh } from '../shared/data-student-work.ts';
 import { keptWork } from '../shared/work-refused-keep.ts';
 
 // Only the new app keeps refused work: every other test here is of today's, which doesn't.
@@ -832,6 +832,56 @@ describe('the rebuilt Add Work', () => {
     expect(modes().slice(1)).not.toContain('replace');
   });
 
+  it('refuses pages that would make more than 30, and a grade and a status are left as they were (D11 V8)', async () => {
+    await openClass();
+    const has = () => getStudentSubmission(CID, NOOR, CAUSES);
+    const more = await sendPages(to(NOOR), shrunk(29), 'add', seen(NOOR));
+    expect(more).toMatchObject({ state: 'refused', why: 'too_many_pages' });
+    expect(has().files).toHaveLength(2);
+    setAssignmentStatus(CID, MATEO, CAUSES, 'NS');
+    saveScoreComment(CID, NOOR, CAUSES, 'Clear causes.');
+    const marks = JSON.stringify([getScores(CID), getAssignmentStatuses(CID)]);
+    expect(await sendPages(to(MATEO), shrunk(1), 'new', '')).toMatchObject({ state: 'in' });
+    await quiet();
+    expect(await sendPages(to(NOOR), shrunk(1), 'add', seen(NOOR))).toMatchObject({ state: 'in' });
+    await quiet();
+    expect(getAssignmentStatus(CID, MATEO, CAUSES)).toBe('NS');
+    expect(JSON.stringify([getScores(CID), getAssignmentStatuses(CID)])).toBe(marks);
+    expect(getStudentSubmission(CID, MATEO, CAUSES).late).toBeFalsy();
+  });
+
+  it('pages wait on this device through a reload, and are nobody’s until all are up (U2 U3 U4)', async () => {
+    _WORK_START_WAIT_MS = 0;
+    await openClass();
+    setOnline(false);
+    const { upload } = await sendPages(to(MATEO), shrunk(2), 'new', '');
+    expect(getStudentSubmission(CID, MATEO, CAUSES).files).toHaveLength(2);
+    // The page is opened again, with only what this device kept: the upload, its start, and its pages.
+    const kept = Array.from({ length: localStorage.length }, (_, at) =>
+      localStorage.getItem(localStorage.key(at)),
+    ).join();
+    expect(kept).toContain(`"batch":"${upload}"`);
+    expect(kept).toContain('start_work_upload');
+    expect(store.count()).toBe(2);
+    _workServer = {};
+    _workRead = {};
+    expect(readUpload(to(MATEO), upload, []).state).toBe('going');
+    setOnline(true);
+    const theirs = () => srv.submissions.filter(each => each.enrollment_id === MATEO);
+    // One page goes up and the other doesn't.
+    const { from } = fake.storage;
+    const upload2 = async () => ({ error: { message: 'Failed to fetch' } });
+    fake.storage.from = bucket => ({ ...from(bucket), upload: uploads.length < 2 ? from(bucket).upload : upload2 });
+    await quiet();
+    await window.PhotoQueue.send({ force: true });
+    expect([uploads.length, store.count(), callsTo('finish_work_upload'), theirs()]).toEqual([2, 2, [], []]);
+    fake.storage.from = from;
+    await window.PhotoQueue.send({ force: true });
+    await settle();
+    expect(theirs()).toMatchObject([{ files: [{ page: 1 }, { page: 2 }] }]);
+    expect([uploads.length, store.count()]).toEqual([4, 0]);
+  });
+
   describe('work refused once the teacher has left the page', () => {
     const LAB = { classId: CID, assessmentId: CAUSES };
     beforeEach(() => {
@@ -871,6 +921,21 @@ describe('the rebuilt Add Work', () => {
       expect(readUpload(to(MATEO), upload, [])).toMatchObject({ state: 'refused', why: 'already_sent' });
       expect(mateoHas().id).toBe(own.id);
       expect(getSyncDotState().title).toBe("Some photos couldn't be sent");
+    });
+
+    // Colin, Dec 23 2026: refused pages stay "on this computer". They were never handed in, so nothing counts them.
+    it('never counts pages the server refused as handed in, in this app or in today’s on the same computer', async () => {
+      const { upload, own } = await refusedAsItStarts();
+      // The student takes theirs back, so nothing at all is in.
+      srv.submissions = srv.submissions.filter(({ id }) => id !== own.id);
+      await refreshStudentWork(CID, { force: true });
+      const counted = () => [mateoHas(), getCourseSubmissions(CID).submissions.map(each => each.enrollment_id)];
+      expect(counted()).toEqual([null, [NOOR]]);
+      keptWork.keep = null; // today's app, which knows nothing of keeping them
+      await refreshStudentWork(CID, { force: true });
+      countAfresh(CID);
+      expect(counted()).toEqual([null, [NOOR]]);
+      expect(await openKeptWork(upload)).toHaveLength(2);
     });
 
     it('never sends them again by itself, and lets them go only when told to', async () => {

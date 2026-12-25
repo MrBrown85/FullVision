@@ -8,7 +8,8 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { UndoMessage } from '../../../ui/UndoMessage.tsx';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
 import type { WorkShow } from '../model/asked.ts';
-import type { CheckPlans } from '../model/bringIn.ts';
+import { quizCopiedWords } from '../../../data-api/quizCopied.ts';
+import type { BringAsked, CheckPlans } from '../model/bringIn.ts';
 import { NOTHING_BULK } from '../model/bulk.ts';
 import { bringIn } from '../model/bringIn.ts';
 import { LABELS } from '../model/labels.ts';
@@ -54,6 +55,7 @@ export type Leads = Pick<
   readonly openRubrics: (tell: (said: Pick<Told, 'words' | 'change'>) => void) => void;
   /** Check Before Adding. */
   readonly check: CheckPlans;
+  /** What did not come across with copied quizzes. '' for nothing. */
 };
 
 /** The class's assessments: the cards to grade in, the calendar, and Bulk Edit. */
@@ -115,6 +117,17 @@ function OverPage(props: Parameters<typeof Bring>[0] & { readonly over: Over | n
   return null;
 }
 
+/** Says what was added, then what of their quizzes did not come across too. */
+async function addBrought(classId: ClassId, picked: BringAsked, check: CheckPlans, tell: (words: string) => void) {
+  let [added, lost] = ['', ''];
+  const say = () => added && tell([added, lost].filter(Boolean).join(' '));
+  added = await bringIn(classId, picked, check, copied => {
+    lost = quizCopiedWords(copied);
+    if (lost) say();
+  });
+  say();
+}
+
 /** Add From Another Class. */
 function Bring(props: {
   readonly classId: ClassId;
@@ -128,9 +141,7 @@ function Bring(props: {
       classId={classId}
       onAdd={picked => {
         onClose();
-        bringIn(classId, picked, check)
-          .then(words => tell(refused(words)))
-          .catch(reportError);
+        addBrought(classId, picked, check, words => tell(refused(words))).catch(reportError);
       }}
       onClose={onClose}
     />

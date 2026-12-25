@@ -70,6 +70,11 @@ export function Transport(props: Props) {
           <CommentAt session={session} />
         </button>
       )}
+      {!session.isFirst && moments.length >= MOST_MOMENTS && (
+        <p role="status" className={css['limit']}>
+          {LABELS.momentsFull}
+        </p>
+      )}
       <Criteria {...props} onLeave={() => comment.current?.focus({ preventScroll: true })} />
     </div>
   );

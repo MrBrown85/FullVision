@@ -89,6 +89,22 @@ export const mapOf = (names: readonly string[]) => ({
   sections: [{ id: 'inquiry', name: 'Inquiry', tags: names.map(name => ({ id: name, label: name, text: name })) }],
 });
 
+const workMade = () => [
+  piece('points', 'Quiz', { scoreMode: 'points', maxPoints: 10 }),
+  piece('done', 'Check', { scoreMode: 'complete', maxPoints: 1, excludedStudents: ['s4'] }),
+  piece('lab', 'Lab', { rubricId: 'r1' }),
+  piece('talk', 'Talk', { rubricId: 'r1', collaboration: 'pair', pairs: [['s1', 's2']] }),
+  piece('together', 'Together', {
+    collaboration: 'pair',
+    pairs: [
+      ['s1', 's2'],
+      ['s3', 's4'],
+    ],
+  }),
+  piece('plan', 'Plan', { isDraft: true, date: '2020-01-06' }),
+  piece('read', 'Reading', { scoreMode: 'dibels' }),
+];
+
 /** A class of four in Demo Mode, with work of each kind: once in a file, as the door opens once. */
 export async function openMade(beside?: MadeBeside, more: MadeMore = {}): Promise<ClassId> {
   const keep = (part: string, value: string) =>
@@ -116,18 +132,7 @@ export async function openMade(beside?: MadeBeside, more: MadeMore = {}): Promis
       },
     ]),
   );
-  keep(
-    'assessments-made',
-    JSON.stringify([
-      piece('points', 'Quiz', { scoreMode: 'points', maxPoints: 10 }),
-      piece('done', 'Check', { scoreMode: 'complete', maxPoints: 1, excludedStudents: ['s4'] }),
-      piece('lab', 'Lab', { rubricId: 'r1' }),
-      piece('talk', 'Talk', { rubricId: 'r1', collaboration: 'pair', pairs: [['s1', 's2']] }),
-      piece('plan', 'Plan', { isDraft: true, date: '2020-01-06' }),
-      piece('read', 'Reading', { scoreMode: 'dibels' }),
-      ...(more.work ?? []),
-    ]),
-  );
+  keep('assessments-made', JSON.stringify([...workMade(), ...(more.work ?? [])]));
   if (more.competencies) keep('learningmap-made', JSON.stringify(mapOf(more.competencies)));
   if (more.takesWork) {
     vi.stubGlobal('isDemoMode', () => true); // what students send is kept on this device

@@ -35,6 +35,8 @@ const plan: CopyPlan = {
   dropped: [],
   rubricId: null,
   rubricCopied: '',
+  moduleLost: '',
+  losesTeams: false,
 };
 
 it('gives every class the same dates, until each has its own (N3)', () => {

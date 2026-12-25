@@ -4,6 +4,15 @@
   padding: 0 var(--space-5) var(--space-4);
 }
 
+.cancel {
+  --control-h: 44px;
+
+  composes: button from './Links.module.css';
+}
+
 .record {
+  --control-h: 44px;
+
   composes: main from '../../../ui/Button.module.css';
+  gap: var(--space-1);
 }

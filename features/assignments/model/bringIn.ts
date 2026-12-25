@@ -5,9 +5,8 @@ import { storedPiece } from '../../../data-api/assessmentFields.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import { readAssignments, shortDay } from '../../../data-api/classAssignments.ts';
-import type { CopyPlan } from '../../../data-api/classCopies.ts';
+import type { CopyPlan, QuizCopied } from '../../../data-api/classCopies.ts';
 import { addCopy, linkCopies, planCopy, takesWork } from '../../../data-api/classCopies.ts';
-import { quizCopiedWords } from '../../../data-api/quizCopied.ts';
 import { keptAsked } from '../../../data-api/changes.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import { readToday } from '../../../data-api/classObservations.ts';
@@ -223,9 +222,14 @@ export function tickAllBrought(asked: BringAsked, rows: readonly BringRow[], isO
 /** The plans once a category is picked in each. Null for Don’t Add. */
 export type CheckPlans = (plans: readonly CopyPlan[]) => Promise<readonly CopyPlan[] | null>;
 
-/** Adds a copy of each, in the list's order, linked to its first. Says what was added, and what of a quiz did not come
-    along. '' when the teacher backed out. */
-export async function bringIn(classId: ClassId, asked: BringAsked, check: CheckPlans): Promise<string> {
+/** Adds a copy of each, in the list's order, linked to its first, and says what was added. '' when the teacher backed out.
+    `hear` is told what became of their quizzes, once each has been tried: handouts can be slow to come across. */
+export async function bringIn(
+  classId: ClassId,
+  asked: BringAsked,
+  check: CheckPlans,
+  hear: (quizzes: readonly QuizCopied[]) => void = () => {},
+): Promise<string> {
   const { from } = asked;
   keepLastFrom(classId, from);
   const pieces = rowsOf(classId, from)
@@ -240,12 +244,13 @@ export async function bringIn(classId: ClassId, asked: BringAsked, check: CheckP
   });
   const checked = await check(plans);
   if (!checked?.length) return '';
-  const quizzes = checked.flatMap((plan, at) => {
-    const piece = pieces[at];
-    const linked = piece && linkCopies(from, piece.id);
-    if (!linked) return [];
-    return [addCopy(from, linked, plan, Promise.resolve()).catch(() => null)];
+  const quizzes = checked.map((plan, at) => {
+    const linked = pieces[at] && linkCopies(from, pieces[at].id);
+    // Its quiz, handouts and links follow. A handout that doesn't come across shows on the sync dot.
+    return linked ? addCopy(from, linked, plan, Promise.resolve()).catch(() => null) : Promise.resolve(null);
   });
-  const added = `Added ${counted(checked.length)} from ${readClass(from)?.name ?? ''}.`;
-  return [added, quizCopiedWords(await Promise.all(quizzes))].filter(Boolean).join(' ');
+  Promise.all(quizzes)
+    .then(hear, () => undefined)
+    .catch(() => undefined);
+  return `Added ${counted(checked.length)} from ${readClass(from)?.name ?? ''}.`;
 }

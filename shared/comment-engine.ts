@@ -34,6 +34,9 @@ export { CommentBank, ReportBlocks, SkillWords };
 export { CommentRealiser } from '../teacher/comment-realiser.ts';
 export { PersonalBank } from '../teacher/comment-personal.ts';
 
+/** Whether the course wording is in. Without it nothing says which competencies are sensitive, so nothing may be drafted. */
+export const knowsSensitive = (): boolean => Boolean(window.BANK_SETS);
+
 /** The engine's own type for a context is looser than what context() is inferred to give. */
 export const contextOf = (facts: CbFacts, picks: CbPicks): CbCtx => CommentBank.context(facts, picks);
 const bank = () => window.COMMENT_BANK as unknown as CbBank; // the file's own type is each sentence's, one by one

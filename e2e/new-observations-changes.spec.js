@@ -264,7 +264,7 @@ test('the same window changes and deletes a note from the student’s own page (
   await open.first().press('Enter');
   await words(page).fill('Led the lab well');
   await button(editing(page), 'Save').click();
-  await expect(page.getByText('Led the lab well')).toBeVisible();
+  await expect(card(page, 'Led the lab well').first()).toBeVisible();
   expect((await notesKept(page)).map(({ text }) => text)).toEqual(['Led the lab well']);
   await open.first().press('Enter');
   await button(editing(page), 'Delete').click();
@@ -292,4 +292,60 @@ test('a follow-up’s words are on no comment, report or student’s page (H13)'
   const preview = page.getByRole('dialog', { name: /Previewing as/ });
   await expect(preview).toContainText('My Learning');
   expect(await preview.innerHTML()).not.toContain(SECRET);
+});
+
+test('+ Add Tag in the edit window takes several, one press each, and the list ticks them (G5)', async ({ page }) => {
+  await openWith(page, NOTE);
+  await page.getByRole('button', { name: /^Edit observation for/ }).press('Enter');
+  await button(editing(page), '+ Add Tag').click();
+  const list = editing(page).getByRole('listbox', { name: 'Tags' });
+  for (const name of ['Resilience', 'Collaboration']) await list.getByRole('option', { name, exact: true }).click();
+  await expect(list.getByRole('option', { selected: true })).toHaveCount(3);
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+  await button(editing(page), 'Save').click();
+  const [{ dims }] = await notesKept(page);
+  expect([...dims].sort()).toEqual(['collaboration', 'resilience', 'respect']);
+});
+
+test('words left unsaved are never carried into the next opening (G10)', async ({ page }) => {
+  await openWith(page, NOTE);
+  const open = page.getByRole('button', { name: /^Edit observation for/ });
+  await open.press('Enter');
+  await words(page).fill('Left as it was');
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(words(page)).toHaveValue('Led the lab');
+  expect((await notesKept(page)).map(({ text }) => text)).toEqual(['Led the lab']);
+});
+
+test('a note a report quotes says that a change shows there (G4)', async ({ page }) => {
+  const [cece] = await openWith(page, NOTE);
+  await page.evaluate(id => {
+    const ratings = JSON.parse(localStorage.getItem('gb-term-ratings-sci8')) ?? {};
+    const quoting = term => ({ ...ratings[id]?.[term], mentionObs: ['made0'] });
+    ratings[id] = { ...ratings[id], 'term-1': quoting('term-1'), 'term-2': quoting('term-2') };
+    localStorage.setItem('gb-term-ratings-sci8', JSON.stringify(ratings));
+  }, cece);
+  await page.reload();
+  await page.getByRole('button', { name: /^Edit observation for/ }).press('Enter');
+  await expect(editing(page).getByRole('note')).toHaveText(
+    'Quoted in Reports 1 and 2. Changes here show in those reports.',
+  );
+});
+
+test('typing right after a press on a name keeps that student in the box (B9)', async ({ page }) => {
+  await openWith(page, NOTE);
+  await page.evaluate(async () => {
+    [...document.querySelectorAll('aside li a')].find(({ textContent }) => /Cece/.test(textContent)).click();
+    // As soon as the press is drawn, before the page has settled.
+    await new Promise(queueMicrotask);
+    const box = document.querySelector('main textarea');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(box, 'Typed at once');
+    box.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await expect(noteBox(page)).toHaveValue('Typed at once');
+  const inBox = page.getByRole('region', { name: 'Add Observation' });
+  await expect(inBox.getByRole('button', { name: 'Remove Cece Adeyemi' })).toBeVisible();
 });

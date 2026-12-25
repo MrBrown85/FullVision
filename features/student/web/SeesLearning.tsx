@@ -1,4 +1,4 @@
-import { useDoor } from '../../../data-api/useDoor.ts';
+import { useCalm } from '../../../data-api/useCalm.ts';
 import { LABELS } from '../model/labels.ts';
 import type { SeesRow } from '../model/seesLearning.ts';
 import { readSeesLearning } from '../model/seesLearning.ts';
@@ -11,7 +11,7 @@ const CELLS = [1, 2, 3, 4];
 /** The student's own confidence beside the teacher's level, competency by competency. */
 export function SeesLearning() {
   const { classId, studentId, shortName } = useWays();
-  const { rated, unrated, isFolded } = useDoor(() => readSeesLearning(classId, studentId, shortName));
+  const { rated, unrated, isFolded } = useCalm(() => readSeesLearning(classId, studentId, shortName));
   if (!rated.length && !unrated.length) return null;
   const rows = (those: readonly SeesRow[]) => those.map(row => <Row key={row.id} row={row} />);
   return (
