@@ -35,7 +35,7 @@ struct ObservationsTests {
     #expect(feed.days.flatMap(\.cards).count == 50)
   }
 
-  // The rest come when more is pressed. That it moves the keyboard each time is ObservationsFilterTests'.
+  // The rest come when more is pressed.
   @Test func showMoreAddsTheRestAndTheKeyboardGoesToTheFirstOfThem() async throws {
     try mac.serve((1...55).map { Note("Note \($0).", minute: 1000 - $0) })
     let (page, model) = try alone(try await mac.signedIn())

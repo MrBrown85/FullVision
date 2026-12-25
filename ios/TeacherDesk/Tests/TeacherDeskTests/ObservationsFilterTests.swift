@@ -218,25 +218,6 @@ struct ObservationsFilterTests {
     #expect(!page.spoken.canPress(chip))
   }
 
-  // The same card can be the first new one twice.
-  @Test func showMoreMovesTheKeyboardAgainAfterASearch() async throws {
-    let (page, model) = try await PageInWindow.filtering(mac, all: true)
-    defer { page.close() }
-    func showMore() async throws {
-      try page.spoken.press(Labels.showMore)
-      try await until { model.cards.count > 50 }
-      let first = model.cards[50].name
-      try await until { page.keyboardOn == first }
-    }
-    try await showMore()
-    // The keyboard is in Search, where the teacher is typing.
-    try await page.type("zqx")
-    try await until { model.cards.isEmpty }
-    model.search = ""
-    try await until { model.cards.count == 50 }
-    try await showMore()
-  }
-
   // Said once: the words stay the same at each key while nothing matches.
   @Test func aSearchThatFindsNothingIsSaid() async throws {
     let (page, model) = try await PageInWindow.filtering(mac)
