@@ -44,11 +44,10 @@ struct WorkStanding: View {
   /// On To Grade, where the number beside the row says what waits.
   let toGrade: Bool
 
-  private struct Said: Identifiable {
+  private struct Said {
     let words: String
     let color: Color
     var weight = Font.Weight.semibold
-    var id: String { words }
   }
 
   /// Statuses are coloured words, not chips (docs/decisions/2026-12-06-phone-apps-one-family.md).
@@ -85,9 +84,14 @@ struct WorkStanding: View {
     if !row.due.isEmpty { Text(row.due).foregroundStyle(Color.ink2) }
   }
 
+  /// One text, never a ForEach: SwiftUI asks ViewThatFits for what is in it off the main thread, and a ForEach's
+  /// closure, which is the main thread's, stops the app there.
   private var standing: some View {
-    ForEach(said) { each in
-      Text(each.words).fontWeight(each.weight).foregroundStyle(each.color).contentTransition(.numericText())
+    said.reduce(Text(verbatim: "")) { line, each in
+      let words = Text(verbatim: each.words).fontWeight(each.weight).foregroundStyle(each.color)
+      let gap = each.words == said.first?.words ? "" : "   "
+      return Text("\(line)\(gap)\(words)")
     }
+    .contentTransition(.numericText())
   }
 }

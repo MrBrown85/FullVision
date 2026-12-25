@@ -157,7 +157,7 @@ jobs:
             # Which line it was, for an assertion that says nothing of itself.
             xcrun xcresulttool get test-results tests --path "$result" --compact |
               jq -r '.. | objects | select(.nodeType? == "Failure Message") | .name'
-            xcrun xcresulttool export attachments --path "$result" --output-path ios/build/failed --only-failures || true
+            xcrun xcresulttool export attachments --path "$result" --output-path ios/build/failed || true
           done
           node scripts/ios-crashes.mjs
 

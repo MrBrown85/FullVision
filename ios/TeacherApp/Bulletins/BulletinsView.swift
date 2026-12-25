@@ -61,8 +61,13 @@ private struct BulletinFeedView: View {
         following = model.editing == nil
         withAnimation { scroller.scrollTo(shown, anchor: .bottom) }
       }
-      .onChange(of: model.editing?.editing?.id) { _, editing in
+      .onChange(of: model.editing?.editing?.id) { was, editing in
         if let editing { withAnimation { scroller.scrollTo(editing, anchor: .bottom) } }
+        if editing == nil, was == feed?.items.last?.id { following = true }
+      }
+      // The box by the tabs comes back as the card closes, and would cover the foot of the newest.
+      .onScrollGeometryChange(for: CGFloat.self, of: \.contentInsets.bottom) { _, _ in
+        if following, let last = feed?.items.last { scroller.scrollTo(last.id, anchor: .bottom) }
       }
       .safeAreaInset(edge: .top, spacing: 8) {
         if let reminder = feed?.reminder {
