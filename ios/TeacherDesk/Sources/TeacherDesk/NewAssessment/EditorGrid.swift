@@ -135,7 +135,7 @@ private struct EditorLevel: View {
       }
       if shown.canRemoveLevel { Button(Labels.removeLevel) { act(.level(.removeLevel, head.key)) } }
     } label: {
-      Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).padding(Look.space1)
+      Drawing.chevron.padding(Look.space1)
     }
     .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("\(head.called) Options")

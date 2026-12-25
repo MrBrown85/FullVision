@@ -23,6 +23,7 @@ struct ClassSettingsList: View {
         Text(Labels.classes).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
         Spacer(minLength: Look.space2)
         Button(Labels.newClass) { desk.place = .classSettings(classId, tab: ClassSettingsList.new) }
+          .buttonStyle(.tinted)
       }
       .padding(EdgeInsets(top: Look.space3, leading: Look.space5, bottom: Look.space3, trailing: Look.space3))
       .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }

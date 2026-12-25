@@ -16,8 +16,7 @@ struct CardFollowUps: View {
       HStack(spacing: 10) {
         if !shown.summary.isEmpty {
           HStack(spacing: 5) {
-            Image(systemName: "chevron.down")
-              .imageScale(.small)
+            Drawing.chevron
               .rotationEffect(.degrees(isOpen ? 0 : -90))
               .animation(isStill ? nil : .easeOut(duration: Look.durationNormal), value: isOpen)
               .frame(width: 10)

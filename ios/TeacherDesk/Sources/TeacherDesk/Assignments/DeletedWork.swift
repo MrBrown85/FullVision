@@ -67,7 +67,8 @@ struct DeletedWork: View {
                   .foregroundStyle(Look.danger)
                   .accessibilityLabel("\(Labels.deleteForever): \(line.title)")
               }
-              Button(Labels.restore) { restore(line) }.accessibilityLabel("\(Labels.restore) \(line.title)")
+              Button(Labels.restore) { restore(line) }.buttonStyle(.tinted)
+                .accessibilityLabel("\(Labels.restore) \(line.title)")
             }
           }
         }

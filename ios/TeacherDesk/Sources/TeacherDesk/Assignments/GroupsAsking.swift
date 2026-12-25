@@ -56,7 +56,7 @@ struct GroupsAsking: View {
       Spacer(minLength: 0)
       Button(Labels.sayNo, systemImage: "xmark") { answer(one, .no) }
       Button(Labels.change, systemImage: "pencil") { change(one.group.team) }
-      Button(Labels.ok, systemImage: "checkmark") { answer(one, .ok) }.buttonStyle(.main)
+      Button(Labels.ok, systemImage: "checkmark") { answer(one, .ok) }.buttonStyle(.tinted)
     }
     .disabled(isBusy)
     .padding(Look.space3)

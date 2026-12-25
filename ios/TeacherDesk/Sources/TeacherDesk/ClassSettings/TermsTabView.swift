@@ -54,7 +54,7 @@ struct TermsTabView: View {
     HStack {
       Hint(tab.foot)
       Spacer(minLength: Look.space3)
-      Button(Labels.editDates) { model.change { try await $0.editTerms($1) } }
+      Button(Labels.editDates) { model.change { try await $0.editTerms($1) } }.buttonStyle(.tinted)
     }
   }
 
@@ -153,6 +153,7 @@ struct TermsFields {
         .frame(maxWidth: 340)
         if !dates.use.isEmpty {
           Button(dates.use) { change { [from] in try await $0.useDates($1, today: from.today) } }
+            .buttonStyle(.tinted)
         }
         Button(Labels.createNew) { change { [from] in try await $0.newTerms($1, from: from) } }
       }
