@@ -128,7 +128,7 @@ function boardPage({ title, rows, isPart }) {
   });
   const said = {
     before: before ? `Mac App, Before (${when(before)})` : 'Mac App',
-    after: after && `Mac App, After (${when(after)})`,
+    after: after && `Mac App, Now (${when(after)})`,
   };
   const heads = ['React App', ...macs.map(each => said[each])].map(each => `<b>${each}</b>`).join('');
   return `<!doctype html><meta charset="utf-8"><style>${STYLE}main{--cols:${cols}}</style>

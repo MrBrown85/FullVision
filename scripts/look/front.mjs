@@ -12,6 +12,15 @@ const FIRST = ['New Assessment', 'Assignments', 'Reporting', 'Grader', 'Shared P
 const KEPT = 'Dashboard';
 /** The night the look was changed: a Mac picture from before it is an older app. */
 const STARTED = Date.parse('2026-12-25T00:25:00-07:00');
+/** What the way the old pictures were taken put in them, on the pages where it shows. */
+const NOT_REAL =
+  'In the Assignments and New Assessment “before” pictures, ignore the dark words in empty boxes and the stray lines at the ends of the rounded labels: they came from how the pictures were taken, and were never in the app.';
+const SHOWS_IT = ['New Assessment', 'Assignments'];
+/** What someone measured by hand off a picture that came without measurements: { <state>: { commit, says: [] } }. */
+const byHand = ({ id, rows }) => {
+  const { commit = '', says = [] } = readJson(join(OUT, 'notes.json'))?.[id] ?? {};
+  return rows[0].after?.commit.startsWith(commit) && commit ? says : [];
+};
 const MEASURED = ['height', 'width', 'size', 'weight', 'colour', 'gap'];
 
 const chip = text =>
@@ -24,19 +33,24 @@ function worst({ rows }) {
   return each.filter(Boolean).sort((a, b) => b.by - a.by);
 }
 
-function section(board) {
+function section(board, isWhole = false) {
   const { rows } = board;
   const [before, after] = ['before', 'after'].map(side => rows.map(row => row[side]).filter(Boolean));
   const notes = [];
   if (!after.length) notes.push('No new Mac picture yet.');
   if (before.some(({ at }) => at < STARTED))
-    notes.push(`This Mac picture is older than tonight’s work (${before[0].taken}).`);
-  const found = worst(board).slice(0, 4);
+    notes.push(
+      after.length
+        ? `The “before” picture is an older one (${before[0].taken}).`
+        : `This Mac picture is older than tonight’s work (${before[0].taken}).`,
+    );
+  const measured = worst(board)
+    .slice(0, 4)
+    .map(({ plain }) => plain);
+  const found = measured.length ? measured : byHand(board);
   const about = after.length ? 'What still differs most' : 'What differs most';
-  const list = found.length
-    ? `<p>${about}:</p><ul>${found.map(({ plain }) => `<li>${chip(plain)}</li>`).join('')}</ul>`
-    : '';
-  return `<h3 id="${board.id}">${escaped(board.title.replace(/^.*?: /, ''))}</h3><p>${notes.join(' ')}</p>
+  const list = found.length ? `<p>${about}:</p><ul>${found.map(each => `<li>${chip(each)}</li>`).join('')}</ul>` : '';
+  return `<h3 id="${board.id}">${escaped(isWhole ? board.title : board.title.replace(/^.*?: /, ''))}</h3><p>${notes.join(' ')}</p>
 <a href="boards/${board.id}.png"><img loading="lazy" src="boards/${board.id}.png?${Date.now()}" alt=""></a>${list}`;
 }
 
@@ -73,21 +87,30 @@ export function writeFront() {
     ? `<details><summary><b>${old.length} of the “before” pictures are older than tonight’s work.</b> They show the Mac app
 as it was on Dec 23 or 24, and each says so.</summary>${titles(old)}</details>`
     : '<p>Every Mac picture is from tonight.</p>';
+  const isNew = each => each.rows.some(row => row.after);
+  const fresh = names.filter(name => name !== KEPT).flatMap(name => own(name).filter(isNew));
   const body = names.map(name => {
     if (name === KEPT) return `<h2 id="${link(name)}">${name}</h2><p>You like this one as it is, so it stays.</p>`;
-    const boards = own(name).map(section).join('\n');
-    return `<h2 id="${link(name)}">${name}</h2>${boards || '<p>There is no picture of these on the Mac yet.</p>'}`;
+    const boards = own(name)
+      .filter(each => !isNew(each))
+      .map(each => section(each))
+      .join('\n');
+    const rest = own(name).some(isNew)
+      ? 'The new ones are at the top.'
+      : 'There is no picture of these on the Mac yet.';
+    return `<h2 id="${link(name)}">${name}</h2>${boards || `<p>${rest}</p>`}`;
   });
   writeFileSync(
     join(OUT, 'index.html'),
     page(
       'The React App and the Mac App',
       `<h1>The React App and the Mac App</h1>
-<p>React on the left, then the Mac before, then the Mac after where the new work is done. ${done.length} of
-${pages.length} have an after picture. Click a picture to see it large. Every name in them is from the sample class.</p>
+<p>React on the left, then the Mac before, then the Mac now where the new work is done. ${done.length} of
+${pages.length} have a new picture. Click a picture to see it large. Every name in them is from the sample class.</p>
 ${oldest}
 <details><summary>${none.length} have no Mac picture at all</summary>${titles(none)}</details>
-<nav>${names.map(name => `<a href="#${link(name)}">${name}</a>`).join('')}</nav>
+<nav>${fresh.length ? '<a href="#new">New Tonight</a>' : ''}${names.map(name => `<a href="#${link(name)}">${name}</a>`).join('')}</nav>
+${fresh.length ? `<h2 id="new">New Tonight</h2>${fresh.some(({ page: of }) => SHOWS_IT.includes(of)) ? `<p>${NOT_REAL}</p>` : ''}${fresh.map(each => section(each, true)).join('\n')}` : ''}
 <h2>Before Tonight, on Most Pages</h2><ul>${EVERYWHERE.map(each => `<li>${each}</li>`).join('')}</ul>
 <p>Pictures can’t show what moves, what happens under the pointer, or how it feels. On the Mac’s pictures the list of
 students on the left is blank, with a black edge: the picture can’t catch it, but the app shows it.</p>
