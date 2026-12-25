@@ -98,7 +98,7 @@ struct QuizStudentPart: View {
           isOn: Binding {
             choice.isOn
           } set: { _ in
-            model.act(on: student.id) { try await $0.quizStatusPicked($1, id: choice.id) }
+            model.pick(status: choice.id, for: student.id)
           }
         )
         .toggleStyle(.button)

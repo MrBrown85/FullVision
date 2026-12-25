@@ -115,6 +115,42 @@ struct QuizMakingTests {
     #expect(try await maxPoints(id, desk) == 5)
   }
 
+  // A picture still being made smaller when Save is pressed is not left out: the quiz isn't saved without it, and stops
+  // for the picture's description.
+  @Test func aQuizIsNotSavedWithoutThePictureOnItsWay() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    desk.makeQuiz()
+    try await until { desk.making?.shown.hasQuiz == true }
+    let form = try #require(desk.making)
+    try await until {
+      await form.quiz.read()
+      return form.quiz.shown?.question != nil
+    }
+    form.score(by: "points")
+    form.did(.category, try #require(form.shown.categories.last).id)
+    try await write("What is this?", worth: "1", on: form)
+    let before = try await desk.door.readAssessments(try #require(desk.classId)).count
+    form.quiz.take(try picture())
+    form.save(.create)
+    try await until { form.isDone || form.quiz.shown?.question?.picture != nil && !form.quiz.isBusy }
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(try await desk.door.readAssessments(try #require(desk.classId)).count == before)
+    #expect(form.quiz.shown?.question?.picture != nil)
+  }
+
+  /// Large enough to take a moment to make smaller.
+  private func picture() throws -> Data {
+    let (wide, tall) = (4000, 3000)
+    let canvas = try #require(
+      CGContext(
+        data: nil, width: wide, height: tall, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
+    canvas.setFillColor(CGColor(red: 0.2, green: 0.5, blue: 0.3, alpha: 1))
+    canvas.fill(CGRect(x: 0, y: 0, width: wide, height: tall))
+    let drawn = NSBitmapImageRep(cgImage: try #require(canvas.makeImage()))
+    return try #require(drawn.representation(using: .png, properties: [:]))
+  }
+
   // A9: a saved quiz taken off gives Student Work back at once, and what is asked for there is kept.
   @Test func aQuizTakenOffGivesStudentWorkBack() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
