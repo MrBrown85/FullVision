@@ -40,6 +40,8 @@ struct GraderKeys: NSViewRepresentable {
     private weak var firstClicked: NSWindow?
     /// The mouse went down on a press that counts for nothing.
     private var isSecond = false
+    /// A key or a scroll since the last press can have brought another student's button to the same place.
+    private var hasMoved = false
 
     init(_ grader: Grader) {
       self.grader = grader
@@ -57,7 +59,9 @@ struct GraderKeys: NSViewRepresentable {
       grader.keys = self
       window.preventsApplicationTerminationWhenModal = false
       window.title = grader.shown.bar.title
-      watching = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .leftMouseDown, .leftMouseUp]) {
+      watching = NSEvent.addLocalMonitorForEvents(matching: [
+        .keyDown, .keyUp, .leftMouseDown, .leftMouseUp, .scrollWheel,
+      ]) {
         [weak self] event in
         MainActor.assumeIsolated { self?.keeps(event) == true } ? nil : event
       }
@@ -66,7 +70,12 @@ struct GraderKeys: NSViewRepresentable {
 
     private func keeps(_ event: NSEvent) -> Bool {
       switch event.type {
-      case .keyDown: return takes(event)
+      case .scrollWheel:
+        hasMoved = true
+        return false
+      case .keyDown:
+        hasMoved = true
+        return takes(event)
       case .keyUp:
         if event.keyCode == 49 { grader.work.look.isSpace = false }
         return false
@@ -130,14 +139,16 @@ struct GraderKeys: NSViewRepresentable {
     func isSecondClick(_ event: NSEvent) -> Bool {
       guard let on = event.window else { return false }
       if event.type == .leftMouseDown {
-        if event.clickCount == 1 {
+        let isFirst = event.clickCount == 1 || hasMoved
+        hasMoved = false
+        if isFirst {
           firstClicked = on
           let hit = on.contentView?.superview?.hitTest(event.locationInWindow)
           grader.countsTwice = hit is NSText || hit is NSTextField
         }
         // Settings keeps its own double clicks.
         let isHere = on === window || on.sheetParent === window
-        isSecond = event.clickCount > 1 && (isHere ? !grader.countsTwice : on !== firstClicked)
+        isSecond = !isFirst && (isHere ? !grader.countsTwice : on !== firstClicked)
       }
       return isSecond
     }
