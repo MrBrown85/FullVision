@@ -100,6 +100,7 @@ private struct BulletinForm: View {
         Text(Labels.reminder).tag(Door.BulletinWords.Kind.reminder)
       }
       .labelsHidden()
+      .buttonSizing(.flexible)
       text
       if words.kind == .reminder { reminder }
       if words.hasLink { link }
@@ -109,8 +110,15 @@ private struct BulletinForm: View {
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack(spacing: Look.space3) {
-        Toggle(Labels.letReact, isOn: bound(\.reactionsOn)).toggleStyle(.houseSwitch).controlSize(.small)
-        if words.reactionsOn { Text(box.reactions).accessibilityHidden(true) }
+        VStack(alignment: .leading, spacing: 2) {
+          Text(Labels.letReact).fontWeight(.medium)
+          if words.reactionsOn { Text(box.reactions) }
+        }
+        .font(.system(size: Look.textSm))
+        .foregroundStyle(Look.text2)
+        .accessibilityHidden(true)
+        Spacer(minLength: 0)
+        Toggle(Labels.letReact, isOn: bound(\.reactionsOn)).toggleStyle(.houseSwitch).labelsHidden()
       }
       buttons
     }

@@ -174,7 +174,7 @@ private struct WaitingFiles: View {
           finding = file.id
         } label: {
           Text(file.offers.isEmpty ? Labels.chooseStudent : Labels.someoneElse)
-          if file.offers.isEmpty { Image(systemName: "chevron.down").imageScale(.small) }
+          if file.offers.isEmpty { Drawing.chevron }
         }
         .focused($at, equals: file.offers.isEmpty ? file.id : "\(file.id)|else")
       }

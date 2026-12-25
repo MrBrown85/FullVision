@@ -40,10 +40,12 @@ final class MenuPanel: NSPanel {
       if top - height < room.minY { top = min(room.maxY, room.minY + height) }
     } else {
       if left + own.width > right { left = box.maxX - own.width }
-      let (below, above) = (top - room.minY, room.maxY - box.maxY - gap)
+      // Its button can be behind the Dock.
+      let foot = max(box.maxY + gap, room.minY)
+      let (below, above) = (top - room.minY, room.maxY - foot)
       if height > below, above > below {
         height = min(height, above)
-        top = box.maxY + gap + height
+        top = foot + height
       }
     }
     height = min(height, top - room.minY)

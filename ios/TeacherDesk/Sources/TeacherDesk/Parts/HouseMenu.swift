@@ -84,6 +84,8 @@ extension View {
 extension EnvironmentValues {
   @Entry fileprivate var menuKind = DeskButton.Kind.outline
   @Entry fileprivate var redLines: Set<String> = []
+  /// What takes a menu's press lies over its face, so the face can't see the pointer itself.
+  @Entry var isMenuUnderPointer = false
 }
 
 /// What shows of a shut menu. The system's own is under it, and a press goes to neither: it opens the house's.
@@ -98,6 +100,7 @@ private struct MenuFace<Face: View, Source: View>: View {
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.controlSize) private var size
   @State private var opener = MenuOpener()
+  @State private var isUnderPointer = false
 
   var body: some View {
     Group {
@@ -112,9 +115,11 @@ private struct MenuFace<Face: View, Source: View>: View {
         }
       }
     }
+    .environment(\.isMenuUnderPointer, isUnderPointer)
     .accessibilityHidden(true)
     .background { source }
     .overlay { MenuPress(opener: opener, red: red, isEnabled: isEnabled) }
+    .onHover { isUnderPointer = $0 }
     .contentShape(.focusEffect, .rect(cornerRadius: kind == .outline || isPicker ? Look.radiusSm : 6))
     .focusable(isEnabled, interactions: .activate)
     .onKeyPress(keys: [.space, .return, .downArrow, .upArrow]) { _ in
@@ -126,7 +131,7 @@ private struct MenuFace<Face: View, Source: View>: View {
 
 /// The small arrow beside a menu's name.
 struct MenuArrow: View {
-  var body: some View { Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)) }
+  var body: some View { Drawing.chevron }
 }
 
 private struct PickerBox<Words: View>: View {
@@ -136,7 +141,7 @@ private struct PickerBox<Words: View>: View {
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.controlSize) private var size
   @Environment(\.buttonSizing) private var room
-  @State private var isOver = false
+  @Environment(\.isMenuUnderPointer) private var isOver
 
   private var isSmall: Bool { size == .small || size == .mini }
 
@@ -160,9 +165,9 @@ private struct PickerBox<Words: View>: View {
     .frame(height: size == .mini ? 24 : isSmall ? 28 : isLarge ? 40 : Look.controlH)
     .background(Look.surface, in: shape)
     .overlay { shape.strokeBorder(isOver && isEnabled ? Look.text3 : Look.border) }
+    .compositingGroup()
     .opacity(isEnabled ? isDown ? 0.7 : 1 : 0.45)
     .animation(Look.easeOut(0.12), value: isOver)
-    .onHover { isOver = $0 }
   }
 }
 

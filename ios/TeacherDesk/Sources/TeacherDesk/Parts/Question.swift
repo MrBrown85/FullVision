@@ -43,7 +43,7 @@ private struct QuestionCard<Words: View, Answers: View>: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, Look.space2)
         .padding(.bottom, Look.space5)
-      AnswerRow { answers }
+      AnswerRow { Group(subviews: answers) { ForEach($0) { Answer(drawn: $0, keys: keys) } } }
         .buttonStyle(AnswerStyle(keys: keys))
         .controlSize(.large)
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -71,6 +71,7 @@ private struct QuestionCard<Words: View, Answers: View>: View {
   var no: (() -> Void)?
   var yes: (() -> Void)?
   var danger: (() -> Void)?
+  var each: [UUID: () -> Void] = [:]
   /// A second press of a double click is no answer, but one that couldn't be saved can be given again.
   private var last = Date.distantPast
   func takes() -> Bool {
@@ -87,22 +88,53 @@ private struct AnswerRoles: PreferenceKey {
   static func reduce(value: inout [ButtonRole], nextValue: () -> [ButtonRole]) { value += nextValue() }
 }
 
+/// One answer. A screen reader's press goes straight to what the page gave its button, past the style that closes the
+/// question, so here it is given all that a press does.
+private struct Answer: View {
+  struct Which: PreferenceKey {
+    static let defaultValue: UUID? = nil
+    static func reduce(value: inout UUID?, nextValue: () -> UUID?) { value = value ?? nextValue() }
+  }
+
+  let drawn: Subview
+  let keys: AnswerKeys
+  @State private var which: UUID?
+
+  var body: some View {
+    drawn
+      .onPreferenceChange(Which.self) { [$which] now in MainActor.assumeIsolated { $which.wrappedValue = now } }
+      .accessibilityAction { if let which { keys.each[which]?() } }
+  }
+}
+
 private struct AnswerStyle: PrimitiveButtonStyle {
   let keys: AnswerKeys
-  @Environment(\.shutsBox) private var shut
 
-  func makeBody(configuration: Configuration) -> some View {
-    let isNo = configuration.role == .cancel
-    let isDanger = configuration.role == .destructive
+  func makeBody(configuration: Configuration) -> some View { AnswerFace(given: configuration, keys: keys) }
+}
+
+private struct AnswerFace: View {
+  let given: PrimitiveButtonStyleConfiguration
+  let keys: AnswerKeys
+  @Environment(\.shutsBox) private var shut
+  @State private var id = UUID()
+
+  var body: some View {
+    let isNo = given.role == .cancel
+    let isDanger = given.role == .destructive
     let press = {
       guard keys.takes() else { return }
-      configuration.trigger()
+      given.trigger()
       shut()
     }
-    Button(role: configuration.role, action: press) { configuration.label }
+    Button(role: given.role, action: press) { given.label }
       .buttonStyle(isNo ? .outline : isDanger ? .danger : .main)
-      .onAppear { if isNo { keys.no = press } else if isDanger { keys.danger = press } else { keys.yes = press } }
-      .preference(key: AnswerRoles.self, value: configuration.role.map { [$0] } ?? [])
+      .onAppear {
+        if isNo { keys.no = press } else if isDanger { keys.danger = press } else { keys.yes = press }
+        keys.each[id] = press
+      }
+      .preference(key: Answer.Which.self, value: id)
+      .preference(key: AnswerRoles.self, value: given.role.map { [$0] } ?? [])
       .layoutValue(key: IsNo.self, value: isNo)
   }
 }

@@ -32,8 +32,12 @@ final class SpokenWindow {
 
   func close() { window.close() }
 
-  /// The box, the sheet or the question over it, or itself.
-  var front: NSWindow { window.over ?? window }
+  /// The last box, sheet or question over it, or itself: a question can be over a box.
+  var front: NSWindow {
+    var front = window
+    while let over = front.over { front = over }
+    return front
+  }
 
   /// Every word in front, a button's and a link's included.
   var words: [String] {

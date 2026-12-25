@@ -18,6 +18,7 @@ struct BulletinsPage: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      TopEdge()
       OfflineLine()
       ScrollViewReader { at in
         ScrollView {
@@ -84,11 +85,13 @@ struct BulletinsPage: View {
     ForEach(page.feed.sections, id: \.name) { section in
       VStack(alignment: .leading, spacing: Look.space3) {
         HStack(spacing: Look.space1) {
-          if section.isPinned { Image(systemName: "pin.fill").imageScale(.small).accessibilityHidden(true) }
+          if section.isPinned {
+            Image(systemName: "pin.fill").imageScale(.small).rotationEffect(.degrees(45)).accessibilityHidden(true)
+          }
           Text(section.name).accessibilityAddTraits(.isHeader).accessibilityHeading(.h2)
+          Look.border.frame(height: 1).padding(.leading, Look.space1)
         }
         .font(.system(size: Look.textBase, weight: .semibold))
-        .padding(.horizontal, Look.space3)
         // By its key, which stays when it is sent.
         ForEach(section.cards, id: \.bulletin.key) { card in
           BulletinCard(card: card, model: model)
@@ -162,10 +165,7 @@ private struct BulletinsTop: View {
           .accessibilityHeading(.h1)
         Spacer(minLength: 0)
         if page.mayViewAsStudent {
-          Button(Labels.viewAsStudent) { model.preview() }
-            .buttonStyle(.bare)
-            .foregroundStyle(Look.link)
-            .pointerStyle(.link)
+          Button(Labels.viewAsStudent) { model.preview() }.buttonStyle(.tinted)
         }
       }
       if page.state == .here { whoCanRead }
