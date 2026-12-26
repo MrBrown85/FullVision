@@ -434,4 +434,4 @@ export const CommentRealiser = (function () {
   };
 })();
 
-window.CommentRealiser = CommentRealiser; // bridge until the classic files that read it import it
+globalThis.CommentRealiser = CommentRealiser; // bridge until the classic files that read it import it

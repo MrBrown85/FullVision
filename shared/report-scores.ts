@@ -114,8 +114,8 @@ export const ReportScores = (function () {
     return /** @this {unknown} */ function (this: unknown) {
       var self = this;
       var args = arguments;
-      // Through the name on window, so the one table above is the only thing a test or a later PR changes.
-      return window.ReportScores.withReportScores(surface, function () {
+      // Through the global name, so the one table above is the only thing a test or a later PR changes.
+      return globalThis.ReportScores.withReportScores(surface, function () {
         return fn.apply(self, args);
       });
     };
@@ -350,4 +350,4 @@ export const ReportScores = (function () {
   return api;
 })();
 
-window.ReportScores = ReportScores; // bridge until the classic files that read it import it
+globalThis.ReportScores = ReportScores; // bridge until the classic files that read it import it

@@ -64,7 +64,6 @@ export const madeFacts = (more: Partial<Facts> = {}): Facts => ({
     ell: false,
     iep: false,
   },
-  levelText: level => `level ${level}`,
   defaultFocusId: null,
   focusId: null,
   bestPickId: null,
