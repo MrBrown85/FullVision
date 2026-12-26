@@ -17,4 +17,4 @@ Result on 2026-12-25, PostgreSQL 17 (Postgres.app), 4,288,000 rubric scores:
 - **Apply:** twice in a row, no error.
 - **Undo:** the check went back to its old text.
 
-Not applied to `gradebook-prod`. It goes on before the release that carries the app's part.
+Applied to `gradebook-prod` on 2026-12-25 (migration `rubric_level_past_the_end`), on Colin's word that day: 8,754 rubric scores before it and after, and the new check is on.

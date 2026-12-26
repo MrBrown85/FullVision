@@ -1705,7 +1705,7 @@ table public.rubric_score (rls on)
   constraint rubric_score_criterion_id_fkey FOREIGN KEY (criterion_id) REFERENCES public.criterion(id) ON DELETE CASCADE
   constraint rubric_score_enrollment_id_assessment_id_criterion_id_key UNIQUE (enrollment_id, assessment_id, criterion_id)
   constraint rubric_score_enrollment_id_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) MATCH FULL ON DELETE CASCADE
-  constraint rubric_score_modifier_check CHECK ((((modifier >= '-1'::integer) AND (modifier <= 1)) AND (NOT ((value = 1) AND (modifier = '-1'::integer))) AND (NOT ((value = 4) AND (modifier = 1)))))
+  constraint rubric_score_modifier_check CHECK ((modifier = ANY (ARRAY['-1'::integer, 0, 1])))
   constraint rubric_score_pkey PRIMARY KEY (id)
   constraint rubric_score_value_check CHECK (((value >= 1) AND (value <= 4)))
   CREATE INDEX rubric_score_assessment_idx ON public.rubric_score USING btree (assessment_id)

@@ -72,7 +72,6 @@ const COMPARED = PARTS.filter(p => p !== 'checks.txt');
    accepted only for these constraints, and only when the two lines are equal
    once every bracket is taken out. */
 export const KNOWN_DIFFERENCES = [
-  'rubric_score_modifier_check',
   'tag_score_modifier_check',
   'bulletin_file_page_count_check',
   'recording_part_name_check',

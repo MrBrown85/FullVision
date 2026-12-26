@@ -1,5 +1,6 @@
 -- 2026122501_rubric_level_past_the_end.sql: a rubric score can say it is on a level above Extending (2026-12-25).
--- NOT APPLIED. It waits for Colin's yes. It deletes nothing, writes no row, and changes no grade.
+-- Applied to gradebook-prod on 2026-12-25 as 20261226012855 rubric_level_past_the_end, on Colin's yes. It deletes
+-- nothing, writes no row, and changes no grade: 8,754 rubric scores before it and after.
 --
 -- == What broke, and why this file ==
 -- A teacher can add a level above Extending, or below Emerging, to a rubric that already has scores. A score is stored
