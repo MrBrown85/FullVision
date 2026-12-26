@@ -91,7 +91,7 @@ jobs:
     runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_APP_RUNNER || vars.MAC_RUNNER || 'macos-26' }}
     # Getting ready, the longest wait for a turn, and the tests: each step's own limit ends one that hangs.
     # The time a job waits for a free runner is not in it.
-    timeout-minutes: 100
+    timeout-minutes: 130
     steps:
       - &checkout
         name: Check out repository
@@ -126,9 +126,9 @@ jobs:
           until [ -e "$turn" ]; do kill -0 $!; sleep 2; done
           echo FV_MAC_TESTS_TURN=1 >> "$GITHUB_ENV"
 
-      # About a quarter of an hour on Colin's Mac, which had built it before. GitHub's are slower and compile it all.
+      # About a quarter of an hour on Colin's Mac, which had built it before. On GitHub's, over an hour.
       - name: Test and build the Mac app
-        timeout-minutes: 90
+        timeout-minutes: 120
         run: bash ios/test-mac.sh
 
   students-app:
