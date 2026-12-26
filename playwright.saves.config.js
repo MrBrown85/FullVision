@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { SERVER } from './e2e-saves/where.js';
+import { SERVER, STUDENT_PORT } from './e2e-saves/where.js';
 
 /* The new web app, signed in, against a real database that is not the live one (e2e-saves/README.md).
    npm run test:saves. It refuses to start if the address is the live project's. */
@@ -29,11 +29,21 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
-  webServer: {
-    command: `npx vite build --config vite.app.config.mjs && npx vite preview --config vite.app.config.mjs --outDir dist-app --port ${PORT} --strictPort`,
-    port: PORT,
-    env: { ...process.env, SUPABASE_URL: url, SUPABASE_KEY: key },
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: [
+    {
+      command: `npx vite build --config vite.app.config.mjs && npx vite preview --config vite.app.config.mjs --outDir dist-app --port ${PORT} --strictPort`,
+      port: PORT,
+      env: { ...process.env, SUPABASE_URL: url, SUPABASE_KEY: key },
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+    {
+      // The student page, from its source as npm run dev serves it.
+      command: 'node scripts/dev-local.mjs',
+      port: STUDENT_PORT,
+      env: { ...process.env, PORT: String(STUDENT_PORT), SUPABASE_URL: url, SUPABASE_KEY: key },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
 });
