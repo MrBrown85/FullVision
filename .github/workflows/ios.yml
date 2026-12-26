@@ -17,8 +17,8 @@
 # runner (docs/testing.md, "The Mac as a runner"); with no variable they run on GitHub's. This repository is public,
 # so a stranger's pull request must never start a job by itself: Settings > Actions > "Require approval for all
 # external contributors" stays on while MAC_RUNNER is self-hosted.
-# mac-app alone reads MAC_APP_RUNNER first, a runner's label: its tests take over twice as long on GitHub's Macs, so it can
-# run on Colin's while the other jobs run on GitHub's.
+# mac-app alone reads MAC_APP_RUNNER first, a runner's label. Neither is set: every job runs on GitHub's Macs, and none
+# starts on Colin's while they work (Colin, Dec 26 2026).
 # The Mac has five runners, so the jobs run side by side, and each names a simulator of its own in FV_SIMULATOR
 # (its .env file): two jobs cannot share one.
 # A pull request from a fork runs on GitHub's Macs whatever the variable says; the setting is what stops a fork that
@@ -91,7 +91,7 @@ jobs:
     runs-on: ${{ (github.event.pull_request.head.repo.fork && 'macos-26') || vars.MAC_APP_RUNNER || vars.MAC_RUNNER || 'macos-26' }}
     # Getting ready, the longest wait for a turn, and the tests: each step's own limit ends one that hangs.
     # The time a job waits for a free runner is not in it.
-    timeout-minutes: 80
+    timeout-minutes: 100
     steps:
       - &checkout
         name: Check out repository
@@ -126,9 +126,9 @@ jobs:
           until [ -e "$turn" ]; do kill -0 $!; sleep 2; done
           echo FV_MAC_TESTS_TURN=1 >> "$GITHUB_ENV"
 
-      # About nine minutes on a Mac that has built it before; the first build on a new one fetches and compiles it all.
+      # About a quarter of an hour on Colin's Mac, which had built it before. GitHub's are slower and compile it all.
       - name: Test and build the Mac app
-        timeout-minutes: 30
+        timeout-minutes: 90
         run: bash ios/test-mac.sh
 
   students-app:

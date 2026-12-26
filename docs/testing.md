@@ -2,7 +2,7 @@
 
 What to run before a pull request opens, and how to read the results. Merge and release rules: CLAUDE.md rule 8.
 
-**The workflow (Colin, 2026-12-22):** quick checks before a merge, thorough ones after. On the Mac, run only the tests for what you changed. GitHub runs everything else: the checks below on the pull request, then Safari and the long simulator tests on main after the merge. A whole suite run on the Mac repeats what the checks do and slows every other agent and the Swift checks, which run on this Mac too.
+**The workflow (Colin, 2026-12-22):** quick checks before a merge, thorough ones after. On the Mac, run only the tests for what you changed. GitHub runs everything else: the checks below on the pull request, then Safari and the long simulator tests on main after the merge. A whole suite run on the Mac repeats what the checks do and slows every other agent.
 
 ## What gates a merge
 
@@ -194,11 +194,11 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 ## The Mac as a runner
 
-Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone: it is `fullvision-mac-app`, a label on one runner on Colin's Mac. `MAC_RUNNER` is for the others. It is not set, so they run on GitHub's Macs: their simulators flooded the M5 (Dec 23 2026).
+Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone, `MAC_RUNNER` for the others. Neither is set, so all of them run on GitHub's Macs and none starts on Colin's while they work (Colin, Dec 26 2026). `fullvision-mac-app` in `MAC_APP_RUNNER` would send `mac-app` back to Colin's Mac: only on their word.
 
-`mac-app` runs only for what the Mac app is built from: a change to an iPhone app alone skips it (`PHONE` in `scripts/ios-changes.mjs`; Colin, Dec 25 2026). It needs Colin's Mac: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
+`mac-app` runs only for what the Mac app is built from: a change to an iPhone app alone skips it (`PHONE` in `scripts/ios-changes.mjs`; Colin, Dec 25 2026). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
 
-There are five runners, `colins-mac` to `colins-mac-5`. Only the first takes `mac-app`, one at a time. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
+There are five runners on Colin's Mac, `colins-mac` to `colins-mac-5`, with nothing sent to them now. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 
 The second Mac does no FullVision work any more (Colin, Dec 25 2026). A job waits up to a day for a Mac that is off.
 
