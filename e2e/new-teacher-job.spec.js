@@ -221,8 +221,7 @@ test('a teacher types a quiz’s marks down the class without a pause, marks the
     if (n === 7) {
       await page.keyboard.type('2');
       await page.keyboard.press('Enter');
-      await page.keyboard.press('Escape');
-      await page.keyboard.press('ArrowUp');
+      await page.keyboard.press('Shift+Tab');
     }
     await page.keyboard.type(mark);
     await page.keyboard.press('Enter');
