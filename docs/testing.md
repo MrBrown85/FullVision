@@ -194,14 +194,13 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 ## The Mac as a runner
 
-Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone: it is `fullvision-mac-app`, a label on one runner of each of Colin's Macs, so two can run at once, and if one Mac is off the other takes the work. `MAC_RUNNER` is for the others. It is not set, so they run on GitHub's Macs: their simulators flooded the M5 (Dec 23 2026).
+Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone: it is `fullvision-mac-app`, a label on one runner on Colin's Mac. `MAC_RUNNER` is for the others. It is not set, so they run on GitHub's Macs: their simulators flooded the M5 (Dec 23 2026).
 
-`mac-app` needs one of Colin's Macs: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
+`mac-app` needs Colin's Mac: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
 
-- **M1**: one runner, `colins-m1`, one job at a time, about ten minutes each. To send every Mac check to it alone: `gh variable set MAC_APP_RUNNER --body fullvision-m1`.
-- **M5**: five runners, `colins-mac` to `colins-mac-5`. Only the first takes `mac-app`, one at a time. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
+There are five runners, `colins-mac` to `colins-mac-5`. Only the first takes `mac-app`, one at a time. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 
-A job waits up to a day for a Mac that is off.
+The second Mac does no FullVision work any more (Colin, Dec 25 2026). A job waits up to a day for a Mac that is off.
 
 After a merge, `mac-app` is skipped on main when the merge's files are exactly those the pull request's `mac-app` passed on (`scripts/mac-repeat.mjs`). `iphone-app` is then green and names the run it stands on. With any doubt it runs. The other Swift jobs, the browser tests and the nightly run are never skipped this way.
 

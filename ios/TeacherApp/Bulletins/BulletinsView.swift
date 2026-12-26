@@ -131,6 +131,9 @@ private struct BulletinFeedView: View {
         }
         // Fewer than fill the screen sit at its foot by layout: there is nothing to scroll, so nothing slips.
         .frame(minHeight: room, alignment: .bottom)
+        // As in Messages, a tap on the bulletins puts the keyboard away. What is typed stays in the box.
+        .contentShape(.rect)
+        .gesture(TapGesture().onEnded { model.composer.writing = false }, isEnabled: model.composer.writing)
     }
     .scrollPosition($place)
     .showsBulletinTimes()
