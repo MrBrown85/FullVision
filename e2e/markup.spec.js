@@ -186,6 +186,8 @@ for (const slow of [1, 5]) {
     await expect(dialog.locator('.grader-zoom-now')).toHaveText('175%');
     await expect(scroll).not.toHaveClass(/zoom-glide/);
     expect(Math.abs((await laid()) - width * 1.75)).toBeLessThan(2);
+    // The page has stopped growing: on a slow computer that is after the class has gone (issue 2086).
+    await sheet.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     // The last hold lands just after the glide; then the point under the centre is the one it began on.
     await expect
       .poll(async () => {
