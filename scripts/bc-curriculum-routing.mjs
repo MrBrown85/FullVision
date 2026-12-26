@@ -31,6 +31,7 @@ for (const f of [
   'shared/report-scores.ts',
   'shared/comment-bank.js',
   'teacher/comment-realiser.ts',
+  'teacher/comment-bank-families.ts',
   'teacher/comment-bank-habits.ts',
   'shared/work-habits.ts',
   'teacher/comment-bank.ts',

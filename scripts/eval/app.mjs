@@ -127,6 +127,7 @@ const FILES = [
   'teacher/comment-lint.ts',
   'shared/bank-comment.js',
   'shared/bank-sets.js',
+  'teacher/comment-bank-families.ts',
   'teacher/comment-bank-habits.ts',
   'shared/work-habits.ts',
   'teacher/comment-bank.ts',

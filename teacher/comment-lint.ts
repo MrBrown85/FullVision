@@ -477,12 +477,8 @@ export const CommentLint = (function () {
     PRAISE.forEach(function (w) {
       if (ws.indexOf(w) >= 0) out.push('person praise: ' + w);
     });
-    COMPARISONS.forEach(function (re) {
-      if (re.test(p)) out.push('comparison: ' + re);
-    });
-    SHAME_RES.forEach(function (x) {
-      if (x.re.test(pp)) out.push('shame word: ' + x.name);
-    });
+    for (const re of COMPARISONS) if (re.test(p)) out.push('comparison: ' + re);
+    for (const x of SHAME_RES) if (x.re.test(pp)) out.push('shame word: ' + x.name);
     ws.forEach(function (w) {
       if (EVALUATIVE.indexOf(w) >= 0 && !CONTROLLED[w]) out.push('evaluative word: ' + w);
     });

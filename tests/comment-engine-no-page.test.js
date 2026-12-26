@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { codeOf } from '../scripts/source-code.mjs';
 import { draftClass, dropClasses, seedClasses } from './helpers/comment-engine-classes.js';
 
-const FILES = ['comment-realiser', 'comment-lint', 'comment-bank-habits', 'comment-bank'];
+const FILES = ['comment-realiser', 'comment-lint', 'comment-bank-families', 'comment-bank-habits', 'comment-bank'];
 const was = globalThis.courseToday;
 const page = { window: globalThis.window, document: globalThis.document };
 let cids, onPage, engine;
@@ -23,6 +23,7 @@ beforeAll(async () => {
   await import('../teacher/report-blocks.ts?no-page');
   await import('../teacher/comment-realiser.ts?no-page');
   await import('../teacher/comment-lint.ts?no-page');
+  await import('../teacher/comment-bank-families.ts?no-page');
   await import('../teacher/comment-bank-habits.ts?no-page');
   engine = (await import('../teacher/comment-bank.ts?no-page')).CommentBank;
 });

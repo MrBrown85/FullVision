@@ -223,6 +223,7 @@ import './report-student-page.ts';
 import './comment-realiser.ts';
 import './comment-lint.ts';
 import '../shared/bank-comment.js';
+import './comment-bank-families.ts';
 import './comment-bank-habits.ts';
 import './comment-bank.ts';
 import '../shared/server-copy.ts';

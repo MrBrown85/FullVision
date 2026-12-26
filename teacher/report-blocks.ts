@@ -29,10 +29,9 @@ export const ReportBlocks = (function () {
 
   /* ── The report's set of scores ──────────────────────────────
      Every block is drawn in the set of scores Progress Reports use
-     (teacher/report-scores.js). Each function named here runs inside
-     ReportScores.withReportScores every time it is called, from a click, a
-     timer or another module alike, so no block reads a grade outside it.
-     A block drawn for another surface (a phone copy) takes that one's set. */
+     (shared/report-scores.ts). Each function named here runs inside
+     ReportScores.withReportScores every time it is called, whoever calls, so
+     no block reads a grade outside it. A phone copy's block takes its own set. */
   const _inReportScores = <F extends (...a: never[]) => unknown>(fn: F): F => ReportScores.scoped('progress', fn);
   var renderReportBlock = _inReportScores(renderReportBlockBare);
   var focusArea = _inReportScores(focusAreaBare);
