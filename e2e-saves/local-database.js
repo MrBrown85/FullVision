@@ -5,6 +5,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { loginGrantsSql } from '../tests/db/login-grants.mjs';
 import { TEACHER } from './where.js';
 
 const APP = 'Applications/Postgres.app/Contents/Versions/17/bin';
@@ -46,6 +47,11 @@ export function makeDatabase() {
       run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-f', file], {
         stdio: ['ignore', 'ignore', 'inherit'],
       });
+    // The student page's function has a login of its own, with only the rights the migrations gave it (student.js).
+    run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
+      input: loginGrantsSql('migrations'),
+      stdio: ['pipe', 'ignore', 'inherit'],
+    });
     const account = `insert into auth.users (id, email) values (gen_random_uuid(), '${TEACHER}')`;
     run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-c', account, '-f', 'e2e-saves/seed.sql'], {
       stdio: ['ignore', 'ignore', 'inherit'],

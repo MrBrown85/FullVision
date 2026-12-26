@@ -106,7 +106,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press. On a Mac it is built and only part of it has a test                           | `u/gb-scores-type-digit`                                                 | ✓   |     |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves. On a Mac it is built and only part of it has a test              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 | ✓   |     |
 | E14 | A level typed here goes to every competency, even the level it held. Untyped, no save                                                                                     | `u/pin-gb-writes`                                                        | ✓   | ✓   |
-| E15 | A double-click on a title types down the column: Return saves and opens the next student's box                                                                            | None found                                                               | ✓   | ✓   |
+| E15 | A double-click on a title types down the column: Return saves and opens the next student's box. Shift+Tab goes back up (Colin, 2026-12-26; web only so far)               | None found                                                               | ✓   | ✓   |
 
 ### The Cell Menu
 
@@ -275,7 +275,7 @@ Colin answered them on 2026-12-22 (`docs/decisions/2026-12-22-gradebook-marking-
 
 1. **Menus in Competencies:** the same cell and column menus as Scores (H16, H17).
 2. **Tab at the end of a row:** leaves the grid in both views (K9).
-3. **Typing down a column (E15):** a double-click on the title, and nothing else, as today.
+3. **Typing down a column (E15):** a double-click on the title, and nothing else, as today. Shift+Tab goes back up the column (Colin, 2026-12-26).
 4. **Redo:** ⌘⇧Z on both (J8).
 5. **Slanted titles on the Mac:** kept.
 
