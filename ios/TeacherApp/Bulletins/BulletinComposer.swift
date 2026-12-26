@@ -37,6 +37,7 @@ struct BulletinComposer: View {
     .animation(.snappy(duration: 0.25), value: model.isWriting)
     .task(id: model.cid) { await opened() }
     .onChange(of: writing) { composer.writing = writing }
+    .onChange(of: composer.writing) { if !composer.writing { writing = false } }
     .onDisappear { composer.writing = false }
     .onChange(of: draft.editing?.id) { if draft.editing != nil { composer.calling = true } }
     .onChange(of: composer.linking) { if !composer.linking { composer.calling = true } }
