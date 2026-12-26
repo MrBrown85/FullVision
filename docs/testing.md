@@ -2,11 +2,11 @@
 
 What to run before a pull request opens, and how to read the results. Merge and release rules: CLAUDE.md rule 8.
 
-**The workflow (Colin, 2026-12-22):** quick checks before a merge, thorough ones after. On the Mac, run only the tests for what you changed. GitHub runs everything else: the checks below on the pull request, then Safari and the long simulator tests on main after the merge and every night. A whole suite run on the Mac repeats what the checks do and slows every other agent and the Swift checks, which run on this Mac too.
+**The workflow (Colin, 2026-12-22):** quick checks before a merge, thorough ones after. On the Mac, run only the tests for what you changed. GitHub runs everything else: the checks below on the pull request, then Safari and the long simulator tests on main after the merge. A whole suite run on the Mac repeats what the checks do and slows every other agent and the Swift checks, which run on this Mac too.
 
 ## What gates a merge
 
-Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the Swift apps' quick check when a pull request touches them or what they pack: the Mac app's tests, the students' iPhone app, and the teachers' app's tests with one screen test; it passes on its own otherwise. The teachers' other screen tests run on main after the merge and every night). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the Swift apps' quick check when a pull request touches them or what they pack: the Mac app's tests, the students' iPhone app, and the teachers' app's tests with one screen test; it passes on its own otherwise. The teachers' other screen tests run on main after the merge). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
 The browser tests run in 16 shards, so two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
@@ -202,6 +202,6 @@ There are five runners, `colins-mac` to `colins-mac-5`. Only the first takes `ma
 
 The second Mac does no FullVision work any more (Colin, Dec 25 2026). A job waits up to a day for a Mac that is off.
 
-After a merge, `mac-app` is skipped on main when the merge's files are exactly those the pull request's `mac-app` passed on (`scripts/mac-repeat.mjs`). `iphone-app` is then green and names the run it stands on. With any doubt it runs. The other Swift jobs, the browser tests and the nightly run are never skipped this way.
+After a merge, `mac-app` is skipped on main when the merge's files are exactly those the pull request's `mac-app` passed on (`scripts/mac-repeat.mjs`). `iphone-app` is then green and names the run it stands on. With any doubt it runs. The other Swift jobs and the browser tests are never skipped this way.
 
 The repository is public, so **Settings › Actions › Require approval for all external contributors stays on**. A fork's pull request goes to GitHub's Macs, but a fork can rewrite the workflow: the setting is the lock.
