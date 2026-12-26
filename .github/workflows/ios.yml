@@ -1,6 +1,7 @@
 # The iPhone apps (ios/), the students' and the teachers', and the teachers' Mac app: builds them and runs their tests,
 # only for a change they can feel. The teacher apps pack the web's data layer and page rules, so a change to a file a pack
 # holds runs the Mac app and the teachers' iPhone app too: scripts/ios-changes.mjs asks the packs which files those are.
+# A change to what only the iPhone apps are built from does not run the Mac app's tests (Colin, Dec 25 2026).
 # iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides what runs,
 # and iphone-app passes when each job ran and passed or was not needed (as browser-tests does in ci.yml).
 #
@@ -50,7 +51,8 @@ jobs:
       students: ${{ steps.diff.outputs.students }}
       teacher: ${{ steps.diff.outputs.teacher }}
       tree: ${{ steps.diff.outputs.tree }}
-      mac: ${{ steps.repeat.outputs.mac || steps.diff.outputs.teacher }}
+      reaches_mac: ${{ steps.diff.outputs.mac }}
+      mac: ${{ steps.repeat.outputs.mac || steps.diff.outputs.mac }}
       stands_on: ${{ steps.repeat.outputs.stands_on }}
     steps:
       - name: Check out repository
@@ -73,13 +75,13 @@ jobs:
           set -euo pipefail
           case "${{ github.event_name }}" in
             pull_request | push) git diff --name-only HEAD^1 HEAD | node scripts/ios-changes.mjs ;;
-            *) printf 'students=true\nteacher=true\n' ;;
+            *) printf 'students=true\nteacher=true\nmac=true\n' ;;
           esac | tee -a "$GITHUB_OUTPUT"
           echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
 
       - name: Did the pull request's Mac job pass on these very files?
         id: repeat
-        if: github.event_name == 'push' && steps.diff.outputs.teacher == 'true'
+        if: github.event_name == 'push' && steps.diff.outputs.mac == 'true'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,10 +114,6 @@ jobs:
         name: Install dependencies
         run: npm ci
 
-      - name: Format and SwiftLint
-        timeout-minutes: 5
-        run: bash ios/lint.sh
-
       # Two runs at once on one Mac starve each other until tests give up (Dec 23 2026), and one Mac can have five
       # runners. The turn is the lock ios/test-mac.sh takes, taken here so that waiting is not counted against the tests,
       # and held until this job's own process ($PPID) is gone, however the job ends. Four runs of nine minutes may be ahead.
@@ -142,6 +140,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - *checkout
+
+      # All the apps' Swift, the Mac's too: this job runs for every change under ios/.
+      - name: Format and SwiftLint
+        timeout-minutes: 5
+        run: bash ios/lint.sh
 
       - name: Build and test in the simulator
         run: bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" students
@@ -245,6 +248,7 @@ jobs:
         env:
           STUDENTS: ${{ needs.ios-changes.outputs.students }}
           TEACHER: ${{ needs.ios-changes.outputs.teacher }}
+          REACHES_MAC: ${{ needs.ios-changes.outputs.reaches_mac }}
           MAC: ${{ needs.ios-changes.outputs.mac }}
           STANDS_ON: ${{ needs.ios-changes.outputs.stands_on }}
         run: |
@@ -253,7 +257,7 @@ jobs:
           ran() { if [ "$1" = true ]; then echo success; else echo skipped; fi; }
           test "${{ needs.students-app.result }}" = "$(ran "$STUDENTS")"
           test "${{ needs.mac-app.result }}" = "$(ran "$MAC")"
-          if [ "$MAC" != "$TEACHER" ]; then
+          if [ "$MAC" != "$REACHES_MAC" ]; then
             test -n "$STANDS_ON"
             echo "::notice::mac-app did not run again: it passed on these very files in $STANDS_ON"
           fi
