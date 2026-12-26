@@ -288,6 +288,14 @@ describe('⌘Z of Missing taken off a mark of their own, with the Overall Commen
     expect([null, [4, -1]]).toContainEqual(onServer()[T2]); // never sent, or sent as it was
   });
 
+  // The partner has the same score, so taking Missing off changed only whose it was.
+  it('puts their own score back when the partner’s, the same, has been cleared since', () => {
+    offAndUndone([level(T2, SAYS)], () => Grader.setLevel(cid, partner, aid, T2, 0));
+    expect(rowsNow()).toEqual([[T2, 4, -1, SAYS]]);
+    expect(getScores(cid)[partner].filter(({ score }) => score)).toEqual([]);
+    expect(onServer()).toMatchObject({ [T2]: [4, -1], comment: SAYS });
+  });
+
   it('keeps a row changed since, and puts the comment back', () => {
     offAndUndone([level(T1, SAYS), level(T2)], () => Grader.setLevel(cid, sid, aid, T2, 2));
     expect(rowsNow().map(row => row.slice(0, 2))).toEqual([[T1, 4], [T2, 2]]); // prettier-ignore

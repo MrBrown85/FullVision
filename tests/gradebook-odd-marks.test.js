@@ -332,17 +332,26 @@ function wholeBack(cid) {
   };
 }
 /** Taking a status back by hand copies the partner's mark, with its day. ⌘Z gives back the day `sid`'s own mark had, if
-    its score is still what it was, whatever its comment says by now. Made before the change. */
+    its score is still what it was, whatever its comment says by now. One given again since, at the same level, keeps its
+    own (tests/typed-mark-save.test.js, "leaves the day of another competency marked again since"). Made before the change;
+    the answer is given what it left, before the status is taken back. */
 function daysBack(cid, sid, aid) {
-  const had = structuredClone((getScores(cid)[sid] || []).filter(e => e.assessmentId === aid));
+  const own = () => structuredClone((getScores(cid)[sid] || []).filter(e => e.assessmentId === aid));
+  const had = own();
+  const dayOn = (rows, tag) => rows.find(e => e.tagId === tag)?.date;
   const dayOf = e => {
     const was = had.find(each => each.tagId === e.tagId);
     const isSame = was && entrySays(cid, aid, { ...was, note: '' }) === entrySays(cid, aid, { ...e, note: '' });
     return isSame ? was.date : e.date;
   };
-  return () => {
-    const rows = (getScores(cid)[sid] || []).map(e => (e.assessmentId === aid ? { ...e, date: dayOf(e) } : e));
-    _groupWrite(cid, '', aid, () => saveScores(cid, { ...getScores(cid), [sid]: rows }), []);
+  return left => {
+    const now = own();
+    const isGivenSince = tag => [now, left].every(rows => dayOn(rows, tag)) && dayOn(now, tag) !== dayOn(left, tag);
+    return () => {
+      const day = e => (isGivenSince(e.tagId) ? dayOn(now, e.tagId) : dayOf(e));
+      const rows = (getScores(cid)[sid] || []).map(e => (e.assessmentId === aid ? { ...e, date: day(e) } : e));
+      _groupWrite(cid, '', aid, () => saveScores(cid, { ...getScores(cid), [sid]: rows }), []);
+    };
   };
 }
 /** What the new rules' class is held to after ⌘Z of a status with nothing changed since: all it had before the status. */
@@ -359,7 +368,12 @@ function giveStatus(old, rebuilt, { sid, aid, line }) {
   const [under, ownDays, asItWas] = [backUnder(old, sid, aid, was), daysBack(old, sid, aid), wholeBack(old)];
   byHand(now);
   const left = structuredClone(getScores(old)[sid].filter(e => e.assessmentId === aid));
-  const standIn = isUnder ? under(left) : () => (byHand(was), ownDays());
+  const takeBack = () => {
+    const putDays = ownDays(left);
+    byHand(was);
+    putDays();
+  };
+  const standIn = isUnder ? under(left) : takeBack;
   const [before, had] = [lastChange(rebuilt), whole(rebuilt)];
   typeStatus({ classId: rebuilt, studentId: sid, assessmentId: aid }, now && line);
   [old, rebuilt].forEach((cid, i) => expectMarksLost(cid, atRisk[i]));

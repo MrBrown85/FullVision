@@ -212,6 +212,23 @@ function putMemberBack(was: Member, changed: readonly string[], left: Member): v
     Grader.setTick(classId, studentId, assessmentId, tick, false);
 }
 
+/** Whether a Missing or Excused student has a mark, comment or tick of their own under it, from before the work was given
+    to a group. Taken off, the group's grade goes over it. The 0 Missing leaves is no mark. */
+const hasOwnUnder = (was: Held, { cell, parts }: Member): boolean =>
+  !was.shares.includes(cell.studentId) &&
+  Object.entries(parts).some(
+    ([part, says]) => part.startsWith(ROW) || says === 'ticked' || (part === 'comment' && says !== ''),
+  );
+
+/** The scores of their own under Missing or Excused that are cleared by now. Where the group's was the same, the save that
+    took the status off did not change them. With no one else sharing it then, the score cleared was their own. */
+function ownCleared(was: Held, left: Held, member: Member, changed: readonly string[]): readonly string[] {
+  const tookGroups = left.shares.includes(member.cell.studentId) && left.shares.length > 1;
+  if (!tookGroups || !changed.includes('status') || !hasOwnUnder(was, member)) return [];
+  const now = partsOf(member.cell);
+  return Object.keys(member.parts).filter(part => part.startsWith(ROW) && now[part] === undefined);
+}
+
 /** The same student, as a save left them. */
 const memberIn = ({ members }: Held, was: Member): Member =>
   members.find(({ cell }) => cell.studentId === was.cell.studentId) ?? was;
@@ -226,7 +243,8 @@ function putEach({ classId, studentId, assessmentId }: Cell, was: Held, changed:
   }
   for (const member of was.members) {
     const own = partFor(member.cell.studentId, '');
-    const parts = changed.filter(part => part.startsWith(own)).map(part => part.slice(own.length));
+    const given = changed.filter(part => part.startsWith(own)).map(part => part.slice(own.length));
+    const parts = [...new Set([...given, ...ownCleared(was, left, member, given)])];
     // The one it was saved for has the day it was scored put back, even with the same score.
     if (parts.length || member.cell.studentId === studentId) putMemberBack(member, parts, memberIn(left, member));
   }
@@ -261,14 +279,6 @@ export function isNewerBeside(cell: Cell, left: Held, changed: readonly string[]
     return name !== undefined && !APART.includes(name) && (!rowId || part.endsWith(` ${rowId}`));
   });
 }
-
-/** Whether a Missing or Excused student has a mark, comment or tick of their own under it, from before the work was given
-    to a group. Taken off, the group's grade goes over it. The 0 Missing leaves is no mark. */
-const hasOwnUnder = (was: Held, { cell, parts }: Member): boolean =>
-  !was.shares.includes(cell.studentId) &&
-  Object.entries(parts).some(
-    ([part, says]) => part.startsWith(ROW) || says === 'ticked' || (part === 'comment' && says !== ''),
-  );
 
 /** Puts back what a save changed, for each student it reached. As one group write for no member, nothing put back for
     one of them is copied to the others. A member who has come to the group's grade since the save gets what it is now.
