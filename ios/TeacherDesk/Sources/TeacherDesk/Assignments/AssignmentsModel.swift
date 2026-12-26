@@ -20,6 +20,8 @@ final class AssignmentsModel {
     /// Groups Asking, and Change Groups on one of them or on the card's own.
     case asking(Door.AssessmentId)
     case change(Door.AssessmentId, asked: String?)
+    /// A card's rubric, for its kept comments.
+    case editRubric(Talking)
 
     var id: String {
       switch self {
@@ -29,6 +31,7 @@ final class AssignmentsModel {
       case .print(let work): work.id
       case .asking(let id): "asking|\(id.rawValue)"
       case .change(let id, let asked): "change|\(id.rawValue)|\(asked ?? "")"
+      case .editRubric: "editRubric"
       }
     }
   }
@@ -36,10 +39,15 @@ final class AssignmentsModel {
   let desk: Desk
   let classId: Door.ClassId
   private(set) var page: Rules.WorkPage?
+  /// What waits in each quiz.
+  private(set) var quizzes: [Door.AssessmentId: Rules.QuizCardLine] = [:]
   /// Each open card's grading, by its work.
   private(set) var grading: [Door.AssessmentId: Rules.OpenCard] = [:]
   /// What is typed in the cards, and not saved yet.
   let boxes = TypedBoxes<CardBox>()
+  let offers = CardOffers()
+  /// The recording that plays.
+  let deck: CardDeck
   /// The choice of Show's the pointer rests on: what it would hide fades.
   var preview: Rules.WorkShow?
   /// Said over the page for a while.
@@ -54,6 +62,7 @@ final class AssignmentsModel {
   var wall: WorkWall?
   var observing: Observing?
   let results: ClassResults
+  let opening = CardOpening()
   /// A save that stops to ask, such as copies added from another class.
   let talking: Talking
   /// The module just made: its name is ready to type over.
@@ -72,16 +81,22 @@ final class AssignmentsModel {
   /// Where the keyboard is in the open cards, and where it was as ← or → went to another student.
   @ObservationIgnored var keyboard: CardPlace?
   @ObservationIgnored var carried: CardPlace?
+  /// Scrolls the page to a student, or a row, of an open card.
+  @ObservationIgnored var follow: (CardScroll) -> Void = { _ in }
 
   /// The last piece deleted on this visit, which ⌘Z puts back, and the heading the keyboard goes to once one has gone.
   var lastDeleted: Door.ChangeId?
   var nextHead: String?
 
   private var presses = 0
+  @ObservationIgnored private var quizzesAsked: QuizzesAsked?
   /// What was pressed and not yet done to what the page is asked.
   @ObservationIgnored private var waiting: [Change] = []
   /// What the teacher has asked of the page on this visit.
   @ObservationIgnored private(set) var ask: Rules.WorkAsked?
+  /// What every visit starts on, unless a link led here.
+  @ObservationIgnored private var first: Rules.WorkAsked?
+  @ObservationIgnored private var isLinked = false
   @ObservationIgnored private var last: Task<Void, any Error>?
   @ObservationIgnored private var turn: Task<Void, Never>?
   @ObservationIgnored private var forgetting: Task<Void, Never>?
@@ -90,6 +105,7 @@ final class AssignmentsModel {
     (self.desk, self.classId) = (desk, classId)
     results = ClassResults(desk)
     talking = Talking(desk)
+    deck = CardDeck(desk)
     let link = desk.workLink.flatMap { $0.classId == classId ? $0 : nil }
     desk.workLink = nil
     linked = link?.open
@@ -103,6 +119,8 @@ final class AssignmentsModel {
       wall = WorkWall(desk, classId, id, isAfterAddWork: opened == .afterAddWork)
     }
     toPrint = link?.print
+    isLinked = link != nil
+    if !isLinked { page = desk.pages.last(Rules.WorkPage.self, in: classId) }
   }
 
   var shown: Rules.WorkList? { page?.list }
@@ -134,8 +152,18 @@ final class AssignmentsModel {
         var next = ask ?? Rules.WorkAsked.nothing
         while !waiting.isEmpty { next = try await waiting.removeFirst()(rules, next) }
         let now = try await rules.readWorkPage(classId, asked: next)
+        if ask == nil, !isLinked { first = now.asked }
         ask = now.asked
-        if page != now { page = now }
+        // A card stays shut until it has its students, but not for long.
+        let slow = Task {
+          try await Task.sleep(for: .milliseconds(150))
+          if !Task.isCancelled { show(now) }
+        }
+        await readOpened(now)
+        await readQuizzes(now)
+        slow.cancel()
+        show(now)
+        if now.asked == first { desk.pages.keep(now, in: classId) }
       } while !waiting.isEmpty
       if let id = toPrint, let card = cards.first(where: { $0.id == id }) {
         toPrint = nil
@@ -146,6 +174,24 @@ final class AssignmentsModel {
     last = read
     try await read.value
     await results.read()
+  }
+
+  /// The line on each quiz's card, asked for once at each change to the class: a card pressed open has nothing new to say.
+  private func readQuizzes(_ now: Rules.WorkPage) async {
+    let asked = QuizzesAsked(version: desk.version, ids: (now.list.folders.flatMap(\.cards) + now.list.loose).map(\.id))
+    guard asked != quizzesAsked, let lines = try? await rules.readQuizLines(classId, ids: asked.ids) else { return }
+    quizzesAsked = asked
+    if quizzes != lines { quizzes = lines }
+  }
+
+  private struct QuizzesAsked: Equatable {
+    let version: Int
+    let ids: [Door.AssessmentId]
+  }
+
+  private func show(_ now: Rules.WorkPage) {
+    if page != now { page = now }
+    if waiting.isEmpty { opening.isDrawn() }
   }
 
   /// The class's work may only have come now. The data layer keeps its own wait between looks.
@@ -169,13 +215,26 @@ final class AssignmentsModel {
     if let change = told?.change, (try? await desk.door.canUndo(change)) == false { told = nil }
   }
 
+  /// A card just opened has its grading read before it is drawn, so it opens with everything in it.
+  private func readOpened(_ now: Rules.WorkPage) async {
+    for card in now.list.folders.flatMap(\.cards) + now.list.loose where card.isOpen && !card.isDraft {
+      guard grading[card.id] == nil else { continue }
+      if let early = opening.early(card.id, for: .init(desk.version, now.asked, card)) {
+        grading[card.id] = early
+        continue
+      }
+      grading[card.id] = try? await rules.readOpenCard(
+        classId, assessmentId: card.id, asked: now.asked, shown: card.students)
+    }
+  }
+
   func readGrading(_ card: Rules.WorkCard) async {
     guard card.isOpen, !card.isDraft, let ask else { return }
     let now = try? await rules.readOpenCard(classId, assessmentId: card.id, asked: ask, shown: card.students)
     if let now, grading[card.id] != now { grading[card.id] = now }
   }
 
-  private func readGrading(_ id: Door.AssessmentId) async {
+  func readGrading(_ id: Door.AssessmentId) async {
     if let card = cards.first(where: { $0.id == id }) { await readGrading(card) }
   }
 
@@ -183,6 +242,7 @@ final class AssignmentsModel {
 
   /// By its key: the server may have named its work since.
   func press(_ card: Rules.WorkCard) {
+    opening.press(card.key, isOpen: card.isOpen)
     change { [weak self] rules, asked in
       guard let now = self?.cards.first(where: { $0.key == card.key }) else { return asked }
       return try await rules.pressCard(asked, id: now.id)
@@ -192,6 +252,7 @@ final class AssignmentsModel {
 
   func press(_ folder: Rules.WorkFolder) {
     made = nil
+    opening.press(folder.key, isOpen: folder.isOpen)
     change { [weak self] rules, asked in
       guard let self else { return asked }
       // As the press before left it.
@@ -272,7 +333,9 @@ final class AssignmentsModel {
     await boxes.finish()
     await turn?.value
   }
+}
 
+extension AssignmentsModel {
   func cell(_ id: Door.AssessmentId, _ student: Door.StudentId) -> Door.Cell {
     Door.Cell(classId: classId, studentId: student, assessmentId: id)
   }

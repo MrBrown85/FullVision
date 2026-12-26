@@ -18,10 +18,10 @@ struct NameClass: View {
   var body: some View {
     details
     SettingsCard(title: Labels.showsAs) {
-      Picker(Labels.showsAs, selection: set(\.style, shown: now.style)) {
+      Segments(Labels.showsAs, selection: set(\.style, shown: now.style)) {
         ForEach(now.styles) { Text($0.name).tag($0.id) }
       }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
       Hint(now.styles.first { $0.id == now.style }?.about ?? "")
     }
     SettingsCard(title: Labels.alreadySet) {
@@ -49,14 +49,14 @@ struct NameClass: View {
           model.change { try await $0.nameNewClass($1, name: typed) }
         }, prompt: Text(Labels.nameExample)
       )
-      .labelsHidden().textFieldStyle(.roundedBorder).focused($isNaming)
+      .labelsHidden().textFieldStyle(.house).focused($isNaming)
       .onAppear { isNaming = true }
       .onChange(of: isNaming) { _, isIn in if !isIn { name = nil } }
       if now.name.trimmingCharacters(in: .whitespaces).isEmpty { Hint(Labels.enterName) }
-      Text(Labels.block).fontWeight(.medium)
+      Text(Labels.block).fontWeight(.semibold)
       BlockBox(name: Labels.block, blocks: blocks, block: put(\.block))
-      Text(Labels.thisClassRuns).fontWeight(.medium)
-      Picker(
+      Text(Labels.thisClassRuns).fontWeight(.semibold)
+      Segments(
         Labels.thisClassRuns,
         selection: Binding {
           draft.part
@@ -64,9 +64,9 @@ struct NameClass: View {
           model.change { try await $0.runNewClass($1, part: part) }
         }
       ) { ForEach(now.parts) { Text($0.name).tag($0.id) } }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
       if now.isOwn {
-        Text(Labels.gradeLevel).fontWeight(.medium)
+        Text(Labels.gradeLevel).fontWeight(.semibold)
         TextField(
           Labels.gradeLevel,
           // Read as it is asked for: with the grade as last drawn, Return right behind a figure put the old one back.
@@ -79,7 +79,7 @@ struct NameClass: View {
             model.set(next)
           }, prompt: Text(Labels.gradeExample)
         )
-        .labelsHidden().textFieldStyle(.roundedBorder).frame(maxWidth: 220)
+        .labelsHidden().textFieldStyle(.house).frame(maxWidth: 220)
       }
     }
     .task { blocks = (try? await model.desk.door.rules.blockChoices()) ?? [] }
@@ -111,12 +111,12 @@ struct NameClass: View {
   ) -> some View {
     let isOpen = open == id
     HStack {
-      Text(name).fontWeight(.medium).frame(width: 150, alignment: .leading)
+      Text(name).fontWeight(.semibold).frame(width: 150, alignment: .leading)
       Text(value)
       Spacer(minLength: 0)
       if canChange {
         Button(isOpen ? Labels.done : Labels.change) { open = isOpen ? nil : id }
-          .buttonStyle(.link)
+          .buttonStyle(.blueWords)
           .accessibilityLabel("\(isOpen ? Labels.done : Labels.change): \(name)")
       }
     }
@@ -132,8 +132,8 @@ struct NameClass: View {
         HStack(spacing: Look.space2) {
           Text(group.folder).bold()
           Hint(group.count)
-          Button(Labels.selectAll) { skip(group.lines.map(\.key), false) }.buttonStyle(.link)
-          Button(Labels.clearAll) { skip(group.lines.map(\.key), true) }.buttonStyle(.link)
+          Button(Labels.selectAll) { skip(group.lines.map(\.key), false) }.buttonStyle(.blueWords)
+          Button(Labels.clearAll) { skip(group.lines.map(\.key), true) }.buttonStyle(.blueWords)
         }
       }
       ForEach(group.lines, id: \.key) { line in
@@ -152,7 +152,7 @@ struct NameClass: View {
             }
           }
         }
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
       }
     }
   }
@@ -161,7 +161,7 @@ struct NameClass: View {
   }
 
   @ViewBuilder private var calculation: some View {
-    Picker(Labels.calculationMethod, selection: put(\.method)) {
+    HousePicker(Labels.calculationMethod, selection: put(\.method)) {
       ForEach(now.methods) { Text($0.name).tag($0.id) }
     }
     .labelsHidden().fixedSize()
@@ -177,6 +177,7 @@ struct NameClass: View {
           }, in: 10...95)
         Text("\(Int(draft.newer))%").monospacedDigit()
       }
+      Hint(Labels.higherValues)
     }
   }
 

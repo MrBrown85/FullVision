@@ -132,7 +132,7 @@ final class CopySetupModel {
 
 struct CopySetupSheet: View {
   @State var model: CopySetupModel
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
@@ -180,14 +180,14 @@ private struct CopyChoices: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      Picker(Labels.direction, selection: $model.way) {
+      Segments(Labels.direction, selection: $model.way) {
         Text(Labels.copyToOthers).tag(CopyStart.Way.to)
         Text(Labels.importFrom).tag(CopyStart.Way.from)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
-      Text(model.way == .to ? "Copy \(model.name)’s Setup Into" : "Import Into \(model.name) From").fontWeight(.medium)
+      Text(model.way == .to ? "Copy \(model.name)’s Setup Into" : "Import Into \(model.name) From")
+        .fontWeight(.semibold)
       if model.way == .to {
         ForEach(model.start.classes) { each in
           line(each.name, ruler: model.rulers[each.id]) { Toggle(each.name, isOn: has(\.into, each.id)) }
@@ -205,14 +205,14 @@ private struct CopyChoices: View {
         .pickerStyle(.radioGroup)
         .labelsHidden()
       }
-      Text(Labels.whatToCopy).fontWeight(.medium)
+      Text(Labels.whatToCopy).fontWeight(.semibold)
       ForEach(model.parts) { part in
         line(part.name, value: part.value, ruler: part.id == .gradingScale ? model.rulers[model.from] : nil) {
           Toggle(part.name, isOn: part.isOff ? .constant(false) : has(\.chosen, part.id)).disabled(part.isOff)
         }
       }
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .frame(maxWidth: .infinity, alignment: .leading)
     .onChange(of: model.from) { Task { await model.readParts() } }
   }
@@ -270,7 +270,7 @@ private struct CopyReview: View {
       }
       if plan.changes.isEmpty { Hint(Labels.alreadySame) }
       ForEach(plan.changes, id: \.part) { change in
-        Text(change.name).fontWeight(.medium)
+        Text(change.name).fontWeight(.semibold)
         ForEach(change.lines, id: \.self) { Text("• \($0)") }
       }
       ForEach(plan.work, id: \.self) { work in whereTo(plan, work) }
@@ -284,7 +284,7 @@ private struct CopyReview: View {
   }
 
   private func whereTo(_ plan: Rules.CopyPlan, _ work: Rules.WorkToMove) -> some View {
-    Picker(
+    HousePicker(
       work.says,
       selection: Binding {
         work.to

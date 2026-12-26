@@ -10,20 +10,25 @@ struct ClassDetailsTab: View {
   @FocusState private var focus: Door.TypedDetail?
 
   var body: some View {
-    Form {
-      Section(Labels.classDetails) {
+    SettingsCard(title: Labels.classDetails) {
+      LazyVGrid(
+        columns: [GridItem(.adaptive(minimum: 280), spacing: Look.space6, alignment: .topLeading)],
+        alignment: .leading, spacing: Look.space4
+      ) {
         box(Labels.className, .name)
         box(Labels.gradeLevel, .grade, example: Labels.gradeLevelExample)
-        Picker(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
-          .pickerStyle(.segmented)
+        VStack(alignment: .leading, spacing: Look.space2) {
+          name(Labels.block)
+          Segments(Labels.block, selection: block) { ForEach(model.blocks) { Text($0.name).tag($0.id) } }
+            .labelsHidden().fixedSize()
+        }
         box(Labels.otherBlock, .block, example: Labels.otherBlockExample)
-        box(Labels.description, .description, example: Labels.descriptionExample, lines: 2)
-        box(Labels.lateWork, .lateWork, example: Labels.lateWorkExample, hint: Labels.lateWorkHint, lines: 2)
       }
+      box(Labels.description, .description, example: Labels.descriptionExample, lines: 2)
+      box(Labels.lateWork, .lateWork, example: Labels.lateWorkExample, hint: Labels.lateWorkHint, lines: 2)
     }
-    .formStyle(.grouped)
-    .scrollDisabled(true)
-    .frame(maxWidth: 760)
+    .frame(maxWidth: 900)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .disabled(!model.mayChange)
     // Every box but the one typed in: a quick move through two tells only of the last.
     .onChange(of: focus) {
@@ -45,16 +50,26 @@ struct ClassDetailsTab: View {
     }
   }
 
+  private func name(_ words: String) -> some View {
+    Text(words).font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2).accessibilityHidden(true)
+  }
+
   private func box(
     _ label: String, _ detail: Door.TypedDetail, example: String = "", hint: String = "", lines: Int = 1
   ) -> some View {
     let saved = model.saved(detail)
     let problem = model.boxes.problem(in: detail, saved: saved)
-    return VStack(alignment: .leading, spacing: Look.space1) {
+    return VStack(alignment: .leading, spacing: 5) {
+      name(label)
       TextField(
         label, text: model.boxes.binding(to: detail, saved: saved),
         prompt: Text(example).foregroundStyle(Look.text3), axis: lines > 1 ? .vertical : .horizontal
       )
+      .labelsHidden()
+      .textFieldStyle(.house)
+      .controlSize(.large)
+      .font(.system(size: Look.textMd))
+      .accessibilityLabel(label)
       .lineLimit(lines > 1 ? lines...6 : 1...1)
       .focused($focus, equals: detail)
       .onSubmit { model.boxes.leave(detail) }
@@ -63,9 +78,9 @@ struct ClassDetailsTab: View {
         focus = nil
       }
       if !problem.isEmpty {
-        Text(problem).font(.callout).foregroundStyle(Look.danger)
+        Text(problem).font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.score1Text)
       } else if !hint.isEmpty {
-        Text(hint).font(.callout).foregroundStyle(Look.text2)
+        Hint(hint)
       }
     }
     .spoken(problem.isEmpty ? nil : problem)
@@ -82,7 +97,7 @@ private struct AsksAboutGrades: ViewModifier {
     } set: {
       if !$0 { model.askingGrade = nil }
     }
-    content.alert(model.askingGrade?.asks.title ?? "", isPresented: isAsking, presenting: model.askingGrade) { asking in
+    content.asks(model.askingGrade?.asks.title ?? "", isPresented: isAsking, presenting: model.askingGrade) { asking in
       Button(asking.asks.yes) { model.changeGrade(to: asking.typed) }
       Button(Labels.cancel, role: .cancel) {}
     } message: {

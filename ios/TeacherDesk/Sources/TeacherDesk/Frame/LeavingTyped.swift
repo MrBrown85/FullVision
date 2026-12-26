@@ -130,7 +130,7 @@ struct AsksTyped: ViewModifier {
     } set: {
       if !$0 { desk.answerTyped(false) }
     }
-    content.alert(desk.askingTyped?.title ?? "", isPresented: isAsking, presenting: desk.askingTyped) { asked in
+    content.asks(desk.askingTyped?.title ?? "", isPresented: isAsking, presenting: desk.askingTyped) { asked in
       Button(asked.yes, role: .destructive) { desk.answerTyped(true) }
       Button(asked.no, role: .cancel) { desk.answerTyped(false) }
     } message: { asked in

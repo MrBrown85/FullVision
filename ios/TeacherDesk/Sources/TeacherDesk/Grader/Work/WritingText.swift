@@ -77,7 +77,7 @@ struct WrittenWords {
       [.paragraphStyle: style], range: NSRange(location: start, length: text.length - start))
   }
 
-  private func font(_ size: Double) -> NSFont { .systemFont(ofSize: size * zoom) }
+  private func font(_ size: Double) -> NSFont { Typeface.drawn(size * zoom) }
 
   private func look(_ run: Door.WritingRun, _ size: Double, _ isHeading: Bool) -> [NSAttributedString.Key: Any] {
     let isRaised = run.raised != .none
@@ -278,7 +278,7 @@ final class WritingTextView: NSTextView {
 
   private func number(_ number: Int, at point: NSPoint, _ colour: NSColor) {
     let look: [NSAttributedString.Key: Any] = [
-      .font: NSFont.systemFont(ofSize: 10, weight: .bold), .foregroundColor: NSColor.white,
+      .font: Typeface.drawn(10, .bold), .foregroundColor: NSColor.white,
     ]
     let words = NSAttributedString(string: String(number), attributes: look)
     let size = words.size()
@@ -374,7 +374,7 @@ final class WritingTextView: NSTextView {
 
   private func made() -> NSButton {
     let made = NSButton(title: Rules.GraderLabels.comment, target: self, action: #selector(pinPressed))
-    made.image = NSImage(systemSymbolName: "text.bubble", accessibilityDescription: nil)
+    made.image = NSImage(systemSymbolName: "bubble.left", accessibilityDescription: nil)
     (made.imagePosition, made.bezelStyle) = (.imageLeading, .rounded)
     made.setAccessibilityLabel(Rules.GraderLabels.commentOnWords)
     addSubview(made)

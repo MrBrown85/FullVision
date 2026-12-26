@@ -18,7 +18,7 @@ struct ImportWho: View {
             Text(row.name).bold()
             Text(row.says).foregroundStyle(Look.text2)
             Spacer(minLength: 0)
-            Picker(
+            Segments(
               row.name,
               selection: Binding {
                 row.answer
@@ -29,7 +29,6 @@ struct ImportWho: View {
               Text(Import.sameStudent).tag(Rules.RowAnswer?.some(.same))
               Text(Import.newStudent).tag(Rules.RowAnswer?.some(.new))
             }
-            .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
           }
@@ -140,6 +139,7 @@ struct ImportNewList: View {
             }
           )
           .labelsHidden()
+          .toggleStyle(.houseTick)
           .accessibilityLabel(Import.all)
           ForEach([Import.lastName, Import.firstName] + shown.listColumns.map(\.name), id: \.self) { Text($0).bold() }
         }
@@ -155,7 +155,7 @@ struct ImportNewList: View {
         }
       }
       if !isAll, added.count > Self.first {
-        Button("Show All \(added.count)") { isAll = true }.buttonStyle(.link)
+        Button("Show All \(added.count)") { isAll = true }.buttonStyle(.blueWords)
       }
     }
   }
@@ -167,7 +167,7 @@ struct ImportNewList: View {
     case .born: Text(student.born).monospacedDigit()
     case .pronouns:
       if student.isFromGender {
-        Picker(
+        HousePicker(
           "Pronouns for \(student.name)",
           selection: Binding {
             student.pronouns
@@ -220,7 +220,7 @@ private struct ImportTickBox<Name: View>: View {
         model.tick([key], $0)
       }
     ) { name }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
     .accessibilityLabel(spoken)
   }
 }

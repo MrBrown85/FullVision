@@ -62,12 +62,22 @@ private struct SkillsPart: View {
           PanelHead(title: writing.skillsTitle, about: skills.about) { model.visit.panel = nil }
           if skills.groups.isEmpty { Text(Labels.noScores) }
           ForEach(skills.groups, id: \.name) { group in
-            HStack(spacing: Look.space2) {
-              PartTitle(group.name, size: Look.textMd, level: .h3)
-              Text(group.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+            VStack(alignment: .leading, spacing: 0) {
+              HStack {
+                PartTitle(group.name, size: Look.textSm, level: .h3)
+                Spacer(minLength: 0)
+                Text(group.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+              }
+              .padding(.vertical, Look.space1)
+              VStack(spacing: 0) {
+                ForEach(group.skills, id: \.id) { skill in
+                  if skill.id != group.skills.first?.id { Look.dividerSubtle.frame(height: 1) }
+                  row(skill)
+                }
+              }
+              .padding(.horizontal, Look.space4)
+              .modifier(Paper())
             }
-            VStack(spacing: 0) { ForEach(group.skills, id: \.id, content: row) }
-              .boxed(fill: Look.surface)
           }
         }
       }
@@ -88,9 +98,7 @@ private struct SkillsPart: View {
       Text(skill.change).font(.system(size: Look.textSm))
       LevelPill(skill.word, skill.step)
     }
-    .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space2)
-    .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }
     .accessibilityElement(children: .combine)
   }
 }
@@ -133,6 +141,7 @@ struct ObservationsPart: View {
         }
       }
     }
+    .padding(.top, Look.space1)
     .padding(.bottom, Look.space3)
     .onChange(of: visit.panel) { if visit.panel == nil, let openedAt { (onNote, self.openedAt) = (openedAt, nil) } }
     .task(id: NotesAsked(version: model.desk.version, filter: .all, search: "", uncovered: visit.uncovered)) {
@@ -171,7 +180,7 @@ private struct TypeStrip: View {
             .background(isOn ? Look.activeFill : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(type.tip)
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }
@@ -208,7 +217,7 @@ private struct NoteCard: View {
       if note.isPrivate {
         let does = note.isCovered ? Shared.show : Shared.hide
         HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-          Text(note.isCovered ? Shared.hidden : note.text).foregroundStyle(note.isCovered ? Look.text3 : Look.text)
+          Text(note.isCovered ? Shared.hidden : note.text).foregroundStyle(note.isCovered ? Look.text2 : Look.text)
             .fixedSize(horizontal: false, vertical: true)
           GoButton(does) {
             if note.isCovered { model.visit.uncovered.insert(note.key) } else { model.visit.uncovered.remove(note.key) }
@@ -326,10 +335,12 @@ private struct NotesPanel: View {
       ForEach(month.notes, id: \.id) { note in
         VStack(alignment: .leading, spacing: Look.space2) {
           if !note.reportLine.isEmpty {
-            HStack(spacing: Look.space2) {
+            HStack(spacing: Look.space3) {
+              Look.border.frame(height: 1)
               Text(note.reportLine).font(.system(size: Look.textXs, weight: .semibold)).fixedSize()
-              Look.dividerMedium.frame(height: 1)
+              Look.border.frame(height: 1)
             }
+            .foregroundStyle(Look.text2)
           }
           NoteCard(note: note, name: writing.studentName, model: model, lines: 4, startsWhole: note.id == at)
             .focusable()
@@ -339,11 +350,11 @@ private struct NotesPanel: View {
       }
     } header: {
       HStack(spacing: Look.space2) {
-        PartTitle(month.name, size: Look.textMd, level: .h3)
-        Text(month.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+        PartTitle(month.name, size: Look.textSm, level: .h3)
         Spacer(minLength: 0)
+        Text(month.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       }
-      .padding(.vertical, Look.space1)
+      .padding(.vertical, 6)
       .background(Look.bg)
     }
   }

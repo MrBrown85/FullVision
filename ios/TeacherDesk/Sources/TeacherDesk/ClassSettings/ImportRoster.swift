@@ -118,7 +118,7 @@ struct ImportFirst: View {
           Text(Labels.addYourStudents)
             .font(.system(size: Look.textXl, weight: .semibold)).accessibilityAddTraits(.isHeader)
           Text(Labels.dropFirst)
-          Button(Labels.chooseFile) { list.isChoosing = true }.buttonStyle(.borderedProminent).controlSize(.large)
+          Button(Labels.chooseFile) { list.isChoosing = true }.buttonStyle(.main).controlSize(.large)
           Text(Labels.notUploaded).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
         .multilineTextAlignment(.center)
@@ -141,7 +141,7 @@ struct ImportFirst: View {
           VStack(alignment: .leading, spacing: Look.space2) {
             heading(Labels.noList)
             Text(Labels.aboutTemplate)
-            Template().buttonStyle(.bordered)
+            Template().buttonStyle(.outline)
           }
           HStack {
             Text(Labels.aFew)
@@ -179,7 +179,7 @@ struct ImportAgain: View {
         Spacer(minLength: 0)
         Template()
         Button(Labels.cancel) { list.cancel() }
-        Button(Labels.chooseFile) { list.isChoosing = true }.buttonStyle(.borderedProminent)
+        Button(Labels.chooseFile) { list.isChoosing = true }.buttonStyle(.main)
       }
       .font(.system(size: Look.textBase))
       .padding(Look.space4)
@@ -217,10 +217,10 @@ private struct ClassListChosen: View {
       Text(card.hint).foregroundStyle(Look.text2)
       HStack(spacing: Look.space2) {
         if card.kind == .noNames {
-          Button(Labels.chooseNames) { list.check() }.buttonStyle(.borderedProminent)
+          Button(Labels.chooseNames) { list.check() }.buttonStyle(.main)
           Button(Labels.anotherFile) { list.isChoosing = true }
         } else {
-          Button(Labels.anotherFile) { list.isChoosing = true }.buttonStyle(.borderedProminent)
+          Button(Labels.anotherFile) { list.isChoosing = true }.buttonStyle(.main)
         }
         Button(Labels.cancel) { list.cancel() }
       }

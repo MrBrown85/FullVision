@@ -27,13 +27,13 @@ struct WallCardPart: View {
           .background(Look.bg)
           .overlay(alignment: .bottomTrailing) { pages }
         Look.dividerMedium.frame(height: 1)
-        HStack(spacing: Look.space2) {
+        HStack(spacing: 6) {
           Text(card.name).font(.system(size: Look.textBase, weight: .semibold)).lineLimit(1).truncationMode(.tail)
             .frame(maxWidth: .infinity, alignment: .leading)
             .help(card.name)
-          WorkMark(mark: card.mark, level: card.level, isToGrade: card.isToGrade, isDraft: card.isDraft)
+          WorkMark(mark: card.mark, level: card.level, isToGrade: card.isToGrade, isDraft: card.isDraft, isSmall: true)
         }
-        .padding(.horizontal, Look.space3)
+        .padding(.horizontal, 10)
         .frame(minHeight: 40)
       }
       .background(Look.surface)
@@ -41,7 +41,7 @@ struct WallCardPart: View {
       .overlay { shape.strokeBorder(isOver || isAt ? Look.active : Look.border, lineWidth: isOver || isAt ? 2 : 1) }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel([card.name, card.noPage, card.pages, card.mark].filter { !$0.isEmpty }.joined(separator: ", "))
     .accessibilityHint(card.isDraft ? Labels.draftTip : "")
     .focused($isAt)

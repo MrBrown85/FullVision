@@ -75,7 +75,7 @@ struct GroupMembers: View {
         MemberRow(member: member, grader: grader)
       }
       if !group.changeOne.isEmpty {
-        Menu(Labels.changeOne) {
+        HouseMenu(Labels.changeOne) {
           ForEach(group.members.filter { group.changeOne.contains($0.studentId) }, id: \.studentId) { member in
             Button(member.name) { grader.separate(member.studentId, opens: true) }
           }
@@ -126,7 +126,7 @@ private struct MemberRow: View {
   private var statuses: some View {
     QuietBar(name: member.statusName) {
       ForEach(Self.statuses, id: \.0) { status, label in
-        QuietButton(name: label, isOn: member.status == status, colour: GraderBody.colour(status)) {
+        QuietButton(name: label, isOn: member.status == status) {
           grader.pick(status, for: grader.cell(of: member.studentId))
         }
       }
@@ -141,7 +141,7 @@ private struct MemberRow: View {
   @ViewBuilder private var name: some View {
     if member.isSeparate {
       Button(member.name) { grader.go(to: member.studentId) }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
         .font(.system(size: Look.textBase, weight: .semibold))
     } else {
       Text(member.name).font(.system(size: Look.textBase)).lineLimit(1).help(member.name)
@@ -173,10 +173,9 @@ struct MoreMenu<Lines: View>: View {
   @ViewBuilder let lines: () -> Lines
 
   var body: some View {
-    Menu(content: lines) { Text(Image(systemName: "ellipsis")) }
+    HouseMenu(content: lines) { Text(Image(systemName: "ellipsis")) }
+      .menuKind(.quiet)
       .menuIndicator(.hidden)
-      .menuStyle(.button)
-      .buttonStyle(.borderless)
       .fixedSize()
       .help(Labels.more)
       .accessibilityLabel("\(Labels.more): \(name)")

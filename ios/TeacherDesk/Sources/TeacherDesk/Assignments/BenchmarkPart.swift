@@ -8,6 +8,7 @@ struct BenchmarkPart: View {
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
 
   private static let heads = [
     "Words Correct", "Errors", "Accuracy", "ORF Level", "Correct", "Incorrect", "Adjusted", "Maze Level",
@@ -19,7 +20,7 @@ struct BenchmarkPart: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       HStack(spacing: Look.space3) {
-        Picker(
+        Segments(
           "Benchmark window",
           selection: Binding {
             table.window
@@ -27,7 +28,7 @@ struct BenchmarkPart: View {
             Task { try? await model.desk.door.pickWindow(id, window: window) }
           }
         ) { ForEach(table.windows, id: \.key) { Text($0.name).tag($0.key) } }
-        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        .labelsHidden().fixedSize()
         Text(table.tested).bold()
         Text("Doesn’t count toward grades").foregroundStyle(Look.text2)
       }
@@ -83,9 +84,9 @@ struct BenchmarkPart: View {
         }
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .frame(width: 56)
-      .focused(at, equals: .box(box))
+      .modifier(TakesKeyboard(place: .box(box), at: at, keys: keys))
       .disabled(row.isLocked)
       .onSubmit { model.boxes.leave(box) }
       .onExitCommand { model.boxes.putBack(box) }

@@ -31,3 +31,17 @@ extension Rules.CalendarDone {
 extension Rules.PageLook {
   public static func of(photo: String, thumb: String) -> Self { Self(photo: photo, thumb: thumb) }
 }
+
+extension Rules.GraderShown {
+  /// The page as it is, with these cards.
+  public func with(_ cards: [Rules.GraderCard]) -> Self {
+    Self(
+      work: work, workFailed: workFailed, noWork: noWork, unsubmit: unsubmit, cell: cell, workCell: workCell,
+      endsOn: endsOn, kind: kind, bar: bar, show: show, heading: heading, notHere: notHere, note: note,
+      statuses: statuses, isLocked: isLocked, hasGroups: hasGroups, cards: cards, checklistsOpen: checklistsOpen,
+      checklistWidth: checklistWidth, levelWords: levelWords, levelWordsWidth: levelWordsWidth,
+      offersLevelWords: offersLevelWords, score: score, startsOnScore: startsOnScore, complete: complete, group: group,
+      separateFrom: separateFrom, benchmark: benchmark, comment: comment, grade: grade, returning: returning,
+      mayRevise: mayRevise, revision: revision, reflections: reflections, reportNote: reportNote, print: print)
+  }
+}

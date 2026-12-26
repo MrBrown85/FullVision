@@ -103,7 +103,7 @@ struct HandedInPart: View {
     } label: {
       picture().frame(width: wide, height: wide * 4 / 3).boxed().contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .pointerStyle(.zoomIn)
     .accessibilityLabel(name)
   }

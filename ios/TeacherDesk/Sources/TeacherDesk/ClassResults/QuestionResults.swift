@@ -5,6 +5,7 @@ import TeacherKit
 struct QuestionResults: View {
   let shown: Rules.QuestionResultsShown
   let isWide: Bool
+  let work: Rules.Work?
   let open: (Door.QuestionId) -> Void
 
   var body: some View {
@@ -30,9 +31,9 @@ struct QuestionResults: View {
           Button {
             open(line.id)
           } label: {
-            QuestionLine(line: line, isWide: isWide)
+            QuestionLine(line: line, isWide: isWide, work: work)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .pointerStyle(.link)
           .accessibilityLabel(line.spoken)
         }
@@ -45,6 +46,7 @@ struct QuestionResults: View {
 private struct QuestionLine: View {
   let line: Rules.ResultLine
   let isWide: Bool
+  let work: Rules.Work?
 
   var body: some View {
     HStack(spacing: Look.space3) {
@@ -76,6 +78,7 @@ private struct QuestionLine: View {
           Text(about).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).lineLimit(1)
         }
       }
+      if let work, let picture = line.picture { QuestionThumb(work: work, id: picture) }
     }
   }
 

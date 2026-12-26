@@ -42,4 +42,21 @@ struct GridHitTests {
     #expect(grid.hit(at(average.midX, average.maxY + 1, in: cells)) == .nothing)
     #expect(grid.hit(at(last.maxX + 1, last.midY, in: cells)) == .nothing)
   }
+
+  /// Fault: `hit` does not ask the averages first.
+  @Test("A press on the Class Averages, over a student scrolled under them, is never on that student")
+  func theAveragesHideTheStudentUnderThem() async throws {
+    let page = try await GridInWindow(mac)
+    let (grid, layout, cells) = (page.grid, page.grid.shown.layout, page.grid.cells)
+    let average = cells.box(layout.rows, 0)
+    let under = try #require(layout.row(at: average.midY - layout.head))
+    try #require(under < layout.rows)
+    try await page.choose(0, 0)
+    let before = page.model.chosen
+    try await page.click(at: NSPoint(x: 20, y: average.midY - layout.head), in: grid.people)
+    #expect(page.model.chosen == before && page.model.grading == nil)
+    try await page.click(at: NSPoint(x: average.midX, y: average.midY), in: cells)
+    #expect(page.model.chosen == before && page.model.grading == nil)
+    #expect(page.model.results.openOn == grid.shown.sheet.pieces[layout.columns[0].piece].assessment.id)
+  }
 }

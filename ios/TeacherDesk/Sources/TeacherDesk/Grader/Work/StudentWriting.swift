@@ -16,6 +16,8 @@ struct WritingRow: View {
   @State private var words: WrittenWords?
   @State private var hasFailed = false
   @State private var tries = 0
+  /// The Word file it came from is kept.
+  @State private var hasWord = false
   /// Where each comment's words are, down the sheet.
   @State private var places: [Door.PinId: Double] = [:]
 
@@ -45,6 +47,7 @@ struct WritingRow: View {
     .accessibilityElement(children: .contain)
     .accessibilityLabel(writing.by.isEmpty ? Labels.writing : writing.by)
     .task(id: tries) { await open() }
+    .task { hasWord = (try? await grader.desk.door.hasWordFile(cell, id: writing.id)) ?? false }
     .onChange(of: zoom) { words = opened.map { WrittenWords($0.blocks, zoom: zoom) } }
   }
 
@@ -59,7 +62,11 @@ struct WritingRow: View {
       if !writing.by.isEmpty {
         Text(writing.by).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
       }
-      WordFile(cell: cell, id: writing.id, door: grader.desk.door)
+      if hasWord {
+        Download(
+          classId: cell.classId, id: writing.id, words: Labels.downloadWord, failed: Labels.wordFailed,
+          door: grader.desk.door)
+      }
       sheet(least: size?.height ?? 480)
     }
   }
@@ -184,7 +191,7 @@ private struct PinShown: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityLabel("\(name): \(pin.text)")
       .accessibilityAddTraits(pin.isLit ? .isSelected : [])
       if pin.isLit {
@@ -196,7 +203,7 @@ private struct PinShown: View {
           Button("\(Labels.delete) \(name)", systemImage: "trash") { pins.remove(pin.id) }.help(Labels.delete)
             .labelStyle(.iconOnly)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.quiet)
       }
     }
   }
@@ -219,7 +226,7 @@ private struct PinEditor: View {
       HStack {
         PinNumber(pin: pin)
         Spacer()
-        Button(Labels.close, systemImage: "xmark", action: pins.drop).labelStyle(.iconOnly).buttonStyle(.borderless)
+        Button(Labels.close, systemImage: "xmark", action: pins.drop).labelStyle(.iconOnly).buttonStyle(.quiet)
           .help(Labels.close)
       }
       TextField(Labels.addComment, text: $text, axis: .vertical)
@@ -238,7 +245,7 @@ private struct PinEditor: View {
       HStack {
         if !bank.isEmpty {
           Button(Labels.fromBank) { isOpen = true }
-            .buttonStyle(.borderless)
+            .buttonStyle(.quiet)
             .popover(isPresented: $isOpen, arrowEdge: .bottom) {
               BankList(levels: [BankShelf(name: "", level: 0, picks: bank)]) {
                 (text, isOpen) = ($0, false)
@@ -247,7 +254,7 @@ private struct PinEditor: View {
             }
         }
         Spacer()
-        Button(Labels.comment) { pins.keep(text) }.buttonStyle(.borderedProminent)
+        Button(Labels.comment) { pins.keep(text) }.buttonStyle(.main)
       }
     }
     .task { bank = await pins.bank() }

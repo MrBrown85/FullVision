@@ -24,16 +24,29 @@ struct RubricEditor: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      head
-      if isWindow, !shown.hint.isEmpty {
-        Text(shown.hint).foregroundStyle(Look.text2).fixedSize(horizontal: false, vertical: true)
+      if isWindow, !shown.hint.isEmpty { FormNote(hint: shown.hint) }
+      RubricCard(label: Labels.blankRubric) {
+        name
+        style
+      } buttons: {
+        Button(Shared.cancel, action: cancel)
+        Button(Labels.saveRubric) {
+          focus = nil
+          if isEmpty { (isNameless, focus) = (true, .name) } else { save() }
+        }
+        .buttonStyle(.main)
+      } content: {
+        HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
+          Text(Labels.wholeScores).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+          EditorTags(tags: shown.tags, row: "", isWindow: isWindow, act: act) { EmptyView() }
+        }
+        .padding(.horizontal, Look.space4)
+        .padding(.vertical, Look.space2)
+        EditorGrid(
+          shown: shown, isWindow: isWindow, act: act, remove: remove, commenting: $commenting, focus: $focus)
+      } foot: {
+        foot
       }
-      HStack(spacing: Look.space2) {
-        Text(Labels.wholeScores).foregroundStyle(Look.text2)
-        EditorTags(tags: shown.tags, row: "", isWindow: isWindow, act: act)
-      }
-      EditorGrid(shown: shown, isWindow: isWindow, act: act, remove: remove, commenting: $commenting, focus: $focus)
-      foot
     }
     .modifier(AsksFirst(asked: $asked))
     .onAppear { if isWindow { focus = .name } }
@@ -44,52 +57,44 @@ struct RubricEditor: View {
     }
   }
 
-  private var head: some View {
-    HStack(spacing: Look.space2) {
-      FormText(
-        label: Labels.rubricName, saved: shown.name,
-        prompt: isNameless ? Labels.needsName : Labels.nameRubric
-      ) { act(.name($0)) }
-      .labelsHidden()
-      .textFieldStyle(.roundedBorder)
-      .focused($focus, equals: .name)
-      .overlay {
-        if isNameless, isEmpty { RoundedRectangle(cornerRadius: 5).strokeBorder(Look.danger, lineWidth: 1.5) }
-      }
-      Picker(
-        Labels.style,
-        selection: Binding {
-          shown.style
-        } set: {
-          act(.style($0))
-        }
-      ) {
-        Text("Standard").tag(Door.RubricStyle.standard)
-        Text("Advanced").tag(Door.RubricStyle.advanced)
-        Text("Single-Point").tag(Door.RubricStyle.singlePoint)
-      }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
-      Button(Shared.cancel, action: cancel)
-      Button(Labels.saveRubric) {
-        focus = nil
-        if isEmpty { (isNameless, focus) = (true, .name) } else { save() }
-      }
-      .buttonStyle(.borderedProminent)
+  private var name: some View {
+    FormText(
+      label: Labels.rubricName, saved: shown.name, prompt: isNameless ? Labels.needsName : Labels.nameRubric
+    ) { act(.name($0)) }
+    .labelsHidden()
+    .textFieldStyle(.house).controlSize(.large)
+    .fontWeight(.semibold)
+    .focused($focus, equals: .name)
+    .frame(width: 260)
+    .overlay {
+      if isNameless, isEmpty { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.score1Text) }
     }
+  }
+
+  private var style: some View {
+    Segments(
+      Labels.style,
+      selection: Binding {
+        shown.style
+      } set: {
+        act(.style($0))
+      }
+    ) {
+      Text("Standard").tag(Door.RubricStyle.standard)
+      Text("Advanced").tag(Door.RubricStyle.advanced)
+      Text("Single-Point").tag(Door.RubricStyle.singlePoint)
+    }
+    .labelsHidden().fixedSize()
   }
 
   private var isEmpty: Bool { shown.name.trimmingCharacters(in: .whitespaces).isEmpty }
 
-  private var foot: some View {
-    HStack(spacing: Look.space3) {
-      Button(Labels.addCriterion) { act(.addRow) }
-      if shown.hasFromCompetency {
-        TagButton(name: Labels.fromCompetency, row: "new", isWindow: isWindow) { act(.fromCompetency($0)) }
-      }
-      if commenting != "overall" { Button(Labels.addOverall) { commenting = "overall" } }
+  @ViewBuilder private var foot: some View {
+    FormWords(words: Labels.addCriterion) { act(.addRow) }
+    if shown.hasFromCompetency {
+      TagButton(name: Labels.fromCompetency, row: "new", isWindow: isWindow) { act(.fromCompetency($0)) }
     }
-    .buttonStyle(.plain)
-    .foregroundStyle(Look.link)
+    if commenting != "overall" { FormWords(words: Labels.addOverall) { commenting = "overall" } }
   }
 
   private func remove(_ row: Door.RowId) {

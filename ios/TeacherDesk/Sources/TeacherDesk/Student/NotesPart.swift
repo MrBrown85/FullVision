@@ -25,7 +25,7 @@ struct NotesPart: View {
   var body: some View {
     let tab = read.shown
     VStack(alignment: .leading, spacing: Look.space4) {
-      PartTitle(Labels.observations)
+      PartTitle(Labels.observations, size: Look.text2xl)
       // What its shorthand offers lies over what is under it.
       VStack {
         if let note = visit.note {
@@ -101,7 +101,7 @@ struct NotesPart: View {
         visit.asks.type = $0
       }
       TextField(Labels.searchNotes, text: Bindable(visit).asks.search)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .frame(width: 200)
         .focused($isSearching)
         .onExitCommand { visit.asks.search = "" }
@@ -112,7 +112,7 @@ struct NotesPart: View {
             } label: {
               Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3).padding(.horizontal, 6)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bare)
             .help(Labels.clearSearch)
             .accessibilityLabel(Labels.clearSearch)
           }
@@ -162,8 +162,7 @@ struct NoteBoxPart: View {
     NoteStrip(note: note, hint: hint)
       .padding(.horizontal, Look.space3)
       .padding(.vertical, 10)
-      .background(Look.surface, in: .rect(cornerRadius: Look.radius))
-      .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border) }
+      .modifier(Paper())
       .zIndex(1)
       .onChange(of: note.flagged) { Task { await model.tellFlagged(note) } }
       .accessibilityElement(children: .contain)

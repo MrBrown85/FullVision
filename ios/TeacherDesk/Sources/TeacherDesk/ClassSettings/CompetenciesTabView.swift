@@ -9,7 +9,6 @@ private typealias Labels = Rules.ClassSettingsLabels
 struct CompetenciesTabView: View {
   @Bindable var model: CompetenciesModel
   let grade: String
-  @State private var width: CGFloat = 0
   @State private var isChoosing = false
   @FocusState private var focus: CompetenciesModel.Box?
   @Environment(\.savePanel) private var savePanel
@@ -30,7 +29,6 @@ struct CompetenciesTabView: View {
         .disabled(!isMine)
       }
     }
-    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .reads(model.desk.version) { try await model.read() }
     .task { await model.load() }
     .task(id: model.classId) { isMine = (try? await model.desk.door.accessTo(model.classId)) == .manage }
@@ -41,48 +39,51 @@ struct CompetenciesTabView: View {
     .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { chosen in
       if case .success(let file) = chosen { Task { await model.take(file) } }
     }
-    .sheet(item: $model.showing) { WhereAppear(model: model, competency: $0) }
+    .box(item: $model.showing) { WhereAppear(model: model, competency: $0) }
   }
   @State private var isMine = true
 
   private func list(_ now: Rules.MapNow) -> some View {
-    let isWide = width > 940
-    let layout =
-      isWide
-      ? AnyLayout(HStackLayout(alignment: .top, spacing: Look.space4))
-      : AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space4))
-    return layout {
+    BesideWhereItFits(from: 940, side: 320) {
       VStack(alignment: .leading, spacing: Look.space3) {
         bar(now)
         if !now.map.areFoldersOne, !now.map.folders.isEmpty { Hint(Labels.foldersOnlyGroup) }
         CompetencyList(model: model, now: now, focus: $focus)
       }
-      CompetencySide(model: model, now: now, focus: $focus).frame(width: isWide ? 320 : nil)
+      CompetencySide(model: model, now: now, focus: $focus)
     }
   }
 
   private func bar(_ now: Rules.MapNow) -> some View {
     let hasAny = !now.map.competencies.isEmpty
-    return HStack(spacing: Look.space2) {
-      if hasAny { Hint(Labels.dragHint) }
-      Spacer(minLength: 0)
+    // The words over the buttons where both don't fit in a row.
+    return Wrapping(across: Look.space3, down: Look.space2) {
+      Hint(hasAny ? Labels.dragHint : Labels.noneHint)
       if hasAny {
         Button(Labels.select) {
           model.ticked = []
           model.doing = .select
         }
       }
-      Menu(Labels.importExport) {
+      HouseMenu(Labels.importExport) {
         if hasAny {
-          Button(Labels.exportCompetencies) {
+          Button {
             Task { if let file = await model.file() { await savePanel.save(file.name, Data(file.text.utf8)) } }
+          } label: {
+            Text(Labels.exportCompetencies)
+            Text(Labels.exportNote)
           }
         }
-        Button(Labels.importCompetencies) { isChoosing = true }
+        Button {
+          isChoosing = true
+        } label: {
+          Text(Labels.importCompetencies)
+          Text(Labels.importNote)
+        }
       }
       .fixedSize()
       Button(Labels.addFolder) { model.addFolder() }
-      Button(Labels.addCompetency) { model.add() }.buttonStyle(.borderedProminent)
+      Button(Labels.addCompetency) { model.add() }.buttonStyle(.main)
     }
   }
 }
@@ -94,13 +95,13 @@ private struct CompetencyList: View {
   let focus: FocusState<CompetenciesModel.Box?>.Binding
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
+    VStack(alignment: .leading, spacing: Look.space2) {
       if now.parts.isEmpty { Text(Labels.noneYet) }
       ForEach(now.parts, id: \.key) { part in
         if let folder = part.folder {
           FolderBox(model: model, now: now, part: part, folder: folder, focus: focus)
         } else {
-          VStack(spacing: Look.space2) { rows(part) }
+          VStack(spacing: 6) { rows(part) }
         }
       }
       if now.isAllIn { DropHere(model: model, folder: nil, words: "\(Labels.ungrouped): \(Labels.allInFolders)") }
@@ -152,8 +153,8 @@ private struct FolderBox: View {
 
   var body: some View {
     let isOpen = !model.shut.contains(folder.id)
-    VStack(alignment: .leading, spacing: Look.space2) {
-      head(isOpen)
+    VStack(alignment: .leading, spacing: 6) {
+      head(isOpen).padding(.bottom, 2)
       if isColouring {
         Swatches(colours: now.colours, chosen: folder.colour) {
           model.press(CompetenciesModel.act(.folderColour, folder: folder.id, text: $0))
@@ -166,8 +167,10 @@ private struct FolderBox: View {
         }
       }
     }
-    .padding(Look.space3)
-    .background(Look.bgSecondary, in: .rect(cornerRadius: Look.radius))
+    .padding(.horizontal, Look.space3)
+    .padding(.top, Look.space2)
+    .padding(.bottom, isOpen ? Look.space3 : 0)
+    .background(Look.surface, in: .rect(cornerRadius: Look.radius))
     .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(isOver ? Look.active : Look.dividerSubtle) }
     .dropDestination(for: String.self) { ids, _ in
       guard let id = ids.first else { return false }
@@ -197,13 +200,11 @@ private struct FolderBox: View {
       } label: {
         Circle().fill(Look.colour(folder.colour)).frame(width: 14, height: 14)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityLabel("\(Labels.colour): \(folder.name)")
       SavedField(model: model, box: .folder(folder.id), name: Labels.folderName, saved: folder.name, focus: focus)
         .fontWeight(.semibold)
-        .frame(maxWidth: 320)
-      Hint(part.count)
-      Spacer(minLength: 0)
+      Text(part.count).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).fixedSize()
       if now.map.areFoldersOne {
         Toggle(
           Labels.countsAsOne,
@@ -213,15 +214,18 @@ private struct FolderBox: View {
             model.press(CompetenciesModel.act(.folderCounts, folder: folder.id, isOne: $0))
           }
         )
-        .toggleStyle(.switch)
+        .toggleStyle(.houseSwitch)
         .controlSize(.mini)
+        .fixedSize()
+        .font(.system(size: Look.textSm))
+        .foregroundStyle(Look.text2)
         .accessibilityLabel("\(folder.name) \(Labels.countsAsOne)")
       }
       Button("\(Labels.deleteFolder): \(folder.name)", systemImage: "xmark") {
         model.press(CompetenciesModel.act(.dropFolder, folder: folder.id))
       }
       .labelStyle(.iconOnly)
-      .buttonStyle(.borderless)
+      .buttonStyle(.quiet)
       .help(Labels.deleteFolder)
     }
   }
@@ -239,7 +243,7 @@ struct SavedField: View {
   var body: some View {
     TextField(name, text: model.boxes.binding(to: box, saved: saved), prompt: Text(prompt.isEmpty ? name : prompt))
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused(focus, equals: box)
       .onSubmit { model.boxes.leave(box) }
       .onExitCommand {
@@ -269,7 +273,7 @@ struct Swatches: View {
             .padding(3)
             .overlay { Circle().strokeBorder(isOn ? Look.text : .clear, lineWidth: 2) }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityLabel("\(Labels.colour) \(at + 1)")
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }

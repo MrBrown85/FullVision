@@ -21,7 +21,7 @@ struct NotesOverWindow: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .sheet(item: Bindable(desk).observing) { note in
+      .box(item: Bindable(desk).observing) { note in
         AddObservation(note: note).onDisappear { Task { await added(note) } }
       }
       .modifier(AsksPassword(isOverSheet: false))
@@ -48,7 +48,6 @@ struct NotesOverWindow: ViewModifier {
           }
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: deleted)
       .spoken(deleted == nil ? nil : Labels.deleted)
       .task(id: desk.version) {
         if let now = try? await desk.door.readDeletedObservation(), !Task.isCancelled {

@@ -14,56 +14,58 @@ struct SplitScan: View {
   var body: some View {
     VStack(spacing: 0) {
       bar
-      Divider()
+      Look.dividerHeavy.frame(height: 0.5)
       if let split = scan.split {
         HStack(spacing: 0) {
-          ScrollView { SplitSide(split: split, model: model) }.frame(width: 300).background(Look.bg)
-          Divider()
+          GeometryReader { room in
+            ScrollView { SplitSide(split: split, model: model).frame(minHeight: room.size.height, alignment: .top) }
+          }
+          .frame(width: 320).background(Look.surface)
+          Look.dividerHeavy.frame(width: 0.5)
           Pieces(split: split, model: model)
         }
-        Divider()
+        Look.dividerHeavy.frame(height: 0.5)
         keys
       } else {
         reading.frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }
-    .background(Look.bgSecondary)
+    .background(Look.bg)
   }
 
   private var bar: some View {
     HStack(spacing: Look.space3) {
       WorkBack { Task { _ = await model.leaveScan() } }
-      VStack(alignment: .leading, spacing: 2) {
-        Text(Labels.split).font(.system(size: Look.textLg, weight: .bold)).accessibilityAddTraits(.isHeader)
-        Text(scan.about).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(1)
-      }
+      WorkTitles(title: Labels.split, about: scan.about)
       Text(scan.split?.said ?? "").font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(2)
         .frame(maxWidth: .infinity, alignment: .leading)
         .spoken(scan.split?.said)
       Button(Labels.cancel) { Task { _ = await model.leaveScan() } }
       if let split = scan.split {
         Button(Labels.match) { model.act { _ = try await $0.piecesMatched() } }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(!split.page.mayMatch || split.isTurning)
       }
     }
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space3)
+    .frame(minHeight: 68)
     .background(Look.surface)
   }
 
   @ViewBuilder private var reading: some View {
     if !scan.refusal.isEmpty {
-      VStack(spacing: Look.space3) {
-        Text(scan.refusal).multilineTextAlignment(.center).frame(maxWidth: 460).spoken(scan.refusal)
+      VStack(spacing: Look.space4) {
+        Text(scan.refusal).font(.system(size: Look.textMd)).multilineTextAlignment(.center).frame(maxWidth: 460).spoken(
+          scan.refusal)
         Button(Labels.back) { Task { _ = await model.leaveScan() } }
-          .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+          .buttonStyle(.main).keyboardShortcut(.defaultAction)
       }
     } else {
-      VStack(spacing: Look.space3) {
-        Text(scan.step).fontWeight(.semibold).monospacedDigit()
-        ProgressView(value: scan.far).frame(width: 320).accessibilityLabel(Labels.split)
-        Text(Labels.readHere).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+      VStack(spacing: Look.space4) {
+        Text(scan.step).font(.system(size: Look.textLg, weight: .semibold)).monospacedDigit()
+        ProgressView(value: scan.far).frame(width: 360).accessibilityLabel(Labels.split)
+        Text(Labels.readHere).font(.system(size: Look.textSm)).foregroundStyle(Look.text3)
       }
     }
   }
@@ -78,8 +80,8 @@ struct SplitScan: View {
       Text(Labels.noMouse).bold()
       ForEach(Self.keys, id: \.0) { key, does in
         HStack(spacing: Look.space1) {
-          Text(key).font(.system(size: Look.textXs, weight: .semibold)).padding(.horizontal, 5).padding(.vertical, 1)
-            .background { RoundedRectangle(cornerRadius: 4).fill(Look.surface).strokeBorder(Look.border) }
+          Text(key).font(.system(size: Look.textXs, design: .monospaced)).padding(.horizontal, 6).padding(.vertical, 1)
+            .background { RoundedRectangle(cornerRadius: Look.radiusXs).fill(Look.bg).strokeBorder(Look.border) }
           Text(does)
         }
       }
@@ -89,7 +91,7 @@ struct SplitScan: View {
     .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space2)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Look.bg)
+    .background(Look.surface)
   }
 }
 
@@ -115,11 +117,12 @@ private struct SplitSide: View {
       }
       part(Labels.perStudent) {
         let each = Int(split.perStudent)
-        HStack(spacing: Look.space3) {
-          step("minus", Labels.onePageFewerEach, each - 1).disabled(each <= 1)
-          Text("\(each)").font(.system(size: Look.textXl, weight: .bold)).monospacedDigit().frame(minWidth: 34)
-          step("plus", Labels.onePageMoreEach, each + 1).disabled(each >= SplitScan.mostEach)
+        HStack(spacing: Look.space1) {
+          step("−", Labels.onePageFewerEach, each - 1).disabled(each <= 1)
+          Text("\(each)").font(.system(size: Look.textMd, weight: .bold)).monospacedDigit().frame(minWidth: 28)
+          step("+", Labels.onePageMoreEach, each + 1).disabled(each >= SplitScan.mostEach)
         }
+        .background(Look.segTrack, in: .rect(cornerRadius: Look.radiusSm))
         Text(page.line).fontWeight(.semibold).spoken(page.line)
         hint(Labels.perHint)
       }
@@ -132,7 +135,7 @@ private struct SplitSide: View {
             model.split(.blanks, $0 ? 1 : 0)
           }
         )
-        .toggleStyle(.switch).controlSize(.small)
+        .toggleStyle(.houseSwitch).fontWeight(.semibold)
         hint(page.blanks)
       }
       part(nil) {
@@ -144,12 +147,13 @@ private struct SplitSide: View {
             model.split(.turnEvery)
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(PressedToggle())
         .disabled(split.isTurning)
         hint(split.turnWords)
       }
       order
       tally
+      Spacer(minLength: 0)
       Text(Labels.noReading).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
     }
     .font(.system(size: Look.textSm))
@@ -162,27 +166,34 @@ private struct SplitSide: View {
 
   private var order: some View {
     part(Labels.pileIsIn) {
-      Picker(
-        Labels.pileIsIn,
-        selection: Binding {
-          split.isInListOrder
-        } set: {
-          model.split(.listOrder, $0 ? 1 : 0)
-        }
-      ) {
-        if split.mayBeInOrder { Text(Labels.listOrder).tag(true) }
-        Text(Labels.noOrder).tag(false)
+      Wrapping(across: Look.space2, down: Look.space2) {
+        if split.mayBeInOrder { order(Labels.listOrder, true) }
+        order(Labels.noOrder, false)
       }
-      .pickerStyle(.radioGroup).labelsHidden()
+      .accessibilityElement(children: .contain)
+      .accessibilityLabel(Labels.pileIsIn)
       if !split.mayBeInOrder { hint(Labels.twoClassesTyped) }
-      Text(split.page.order).foregroundStyle(split.page.isOrderWrong ? Look.danger : Look.text2)
+      Text(split.page.order).font(.system(size: Look.textXs, weight: split.page.isOrderWrong ? .semibold : .regular))
+        .foregroundStyle(split.page.isOrderWrong ? Look.danger : Look.text2)
       if split.page.checkEnds { hint(Labels.checkEnds) }
     }
   }
 
+  private func order(_ words: String, _ isInListOrder: Bool) -> some View {
+    Toggle(
+      words,
+      isOn: Binding {
+        split.isInListOrder == isInListOrder
+      } set: { _ in
+        model.split(.listOrder, isInListOrder ? 1 : 0)
+      }
+    )
+    .toggleStyle(PressedToggle())
+  }
+
   private var tally: some View {
     let page = split.page
-    return VStack(alignment: .leading, spacing: Look.space2) {
+    return VStack(alignment: .leading, spacing: Look.space1) {
       Wrapping(across: Look.space3, down: Look.space1) {
         count(page.named, "named")
         count(page.toName, "to name")
@@ -194,13 +205,18 @@ private struct SplitSide: View {
       hint(page.onTwo > 0 ? Labels.changeTwice : Labels.piecesGo)
       if !page.stickers.isEmpty { hint(page.stickers).spoken(page.stickers) }
     }
+    .padding(Look.space3)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Look.bg, in: .rect(cornerRadius: 10))
   }
 
   private func count(_ number: Double, _ words: String) -> some View {
     Text("\(Text("\(Int(number))").bold()) \(words)").monospacedDigit()
   }
 
-  private func hint(_ words: String) -> some View { Text(words).foregroundStyle(Look.text2) }
+  private func hint(_ words: String) -> some View {
+    Text(words).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+  }
 
   private func part(_ title: String?, @ViewBuilder _ inside: () -> some View) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
@@ -210,6 +226,11 @@ private struct SplitSide: View {
   }
 
   private func step(_ symbol: String, _ name: String, _ pages: Int) -> some View {
-    Button(name, systemImage: symbol) { model.split(.per, Double(pages)) }.labelStyle(.iconOnly).help(name)
+    Button {
+      model.split(.per, Double(pages))
+    } label: {
+      Text(verbatim: symbol).font(.system(size: Look.textLg)).frame(width: 36, height: 32)
+    }
+    .buttonStyle(.bare).help(name).accessibilityLabel(name)
   }
 }

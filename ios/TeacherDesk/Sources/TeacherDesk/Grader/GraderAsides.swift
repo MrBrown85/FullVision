@@ -74,7 +74,7 @@ struct ReflectionCard: View {
         fill: said.isUnsure ? Look.noticeBg : Look.okBg)
       ForEach(said.lines, id: \.self) { SaidBy(by: $0.by, words: $0.words) }
       if let answer = said.answer { answerBox(answer) }
-      if !said.keeps.isEmpty { Button(said.keeps, action: keep).disabled(said.isKept) }
+      if !said.keeps.isEmpty { Button(said.keeps, action: keep).buttonStyle(.tinted).disabled(said.isKept) }
       if !problem.isEmpty { Text(problem).font(.system(size: Look.textSm)).foregroundStyle(Look.danger) }
     }
     .modifier(OnCard())
@@ -135,11 +135,11 @@ struct ReportNoteLine: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       HStack(spacing: Look.space2) {
-        Image(systemName: "chevron.right").imageScale(.small).rotationEffect(.degrees(isOpen ? 90 : 0))
+        Image(systemName: "arrowtriangle.right.fill").font(.system(size: 8)).rotationEffect(.degrees(isOpen ? 90 : 0))
         Text(Labels.reportNote).fontWeight(.semibold)
         Text(Labels.optional).foregroundStyle(Look.text2)
       }
-      .font(.system(size: Look.textBase))
+      .font(.system(size: Look.textSm))
       .accessibilityHidden(true)
       .overlay { FoldButton(name: Labels.reportNote, isOpen: isOpen) { isOpen.toggle() } }
       if isOpen {
@@ -160,7 +160,8 @@ struct ReportNoteLine: View {
         .task(id: Asked(version: grader.desk.version, text: grader.text(in: .reportNote))) { await read() }
       }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.vertical, -Look.space1)
+    .modifier(OnCard())
   }
 
   private func read() async {

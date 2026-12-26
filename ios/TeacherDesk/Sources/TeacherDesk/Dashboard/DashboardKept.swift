@@ -12,6 +12,24 @@ final class DashboardKept {
     var sort = "last-asc"  // model/order.ts, `FIRST_SORT`
   }
 
+  /// What the page last showed, so coming back to it shows it all at once. It is read again as it opens.
+  struct Last {
+    let classId: Door.ClassId
+    var cards: Rules.Dashboard?
+    var row: Rules.MiddleRow?
+    var competencies: Rules.CompetenciesTile?
+    var students: StudentsModel.Shown?
+  }
+  @ObservationIgnored private var last: Last?
+
+  func last(in classId: Door.ClassId) -> Last? { last?.classId == classId ? last : nil }
+
+  func keep(in classId: Door.ClassId, _ change: (inout Last) -> Void) {
+    var now = last(in: classId) ?? Last(classId: classId)
+    change(&now)
+    last = now
+  }
+
   /// It holds as the class changes, and starts afresh on each visit.
   var picks = Picks()
   /// The stack spread open, and the lists of what has no work that are unfolded, until another class is shown.

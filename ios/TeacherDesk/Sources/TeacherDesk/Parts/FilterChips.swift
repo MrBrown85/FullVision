@@ -36,7 +36,7 @@ struct FilterChips: View {
     } label: {
       look(chip)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(chip.tip)
     .accessibilityLabel(chip.spoken)
   }

@@ -50,7 +50,8 @@ struct WritingPage: View {
         }
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    // As wide as the window gives, not as wide as the two beside each other want, or it could never go to one.
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self) {
       $0.size.width
     } action: {
@@ -72,11 +73,8 @@ struct WritingPage: View {
       StudentTop(shown: shown, model: model)
       ForEach(writing.boxes, id: \.key) { FactBox(box: $0, writing: writing, model: model) }
     }
-    // A sentence moved, put in or taken out glides, and so do the boxes it shifts.
-    .animation(
-      isStill ? nil : .easeOut(duration: Look.durationNormal),
-      value: writing.boxes.flatMap { ($0.loose + $0.facts.flatMap(\.lines)).map(\.key) }
-    )
+    // A sentence moved, put in or taken out glides, and so do the boxes it shifts. A whole comment written is just there.
+    .animation(isStill || !model.isGliding ? nil : SentenceDrag.glide, value: writing.sentenceKeys)
     .coordinateSpace(.named(SentenceDrag.space))
   }
 
@@ -111,47 +109,22 @@ private struct StudentTop: View {
   var body: some View {
     @Bindable var visit = model.visit
     HStack(spacing: 14) {
-      StudentPicture(student: shown.student)
-      VStack(alignment: .leading, spacing: 2) {
-        PartTitle(shown.student.name, level: .h1)
+      StudentPicture(student: shown.student, isSquare: true)
+      VStack(alignment: .leading, spacing: 0) {
+        PartTitle(shown.student.name, level: .h1).frame(minHeight: 1.5 * Look.textXl)
         HStack(spacing: 0) {
           Text(shown.facts.map { "\($0) · " }.joined()).foregroundStyle(Look.text2)
-          GoButton(Labels.studentDashboard) { model.desk.place = .student(shown.student.id) }
+          Button(Labels.studentDashboard) { model.desk.place = .student(shown.student.id) }
+            .buttonStyle(.bare).foregroundStyle(Look.link).pointerStyle(.link)
         }
         .font(.system(size: Look.textSm))
+        .frame(minHeight: 1.5 * Look.textSm)
       }
       Spacer(minLength: Look.space2)
       SearchField(label: Labels.searchLabel, hint: Labels.search, text: $visit.search).frame(maxWidth: 240)
     }
     .padding(.horizontal, Look.space1)
     .padding(.bottom, Look.space1)
-  }
-}
-
-/// A box to search in, with a way to clear it.
-struct SearchField: View {
-  let label: String
-  let hint: String
-  @Binding var text: String
-  var takesKeyboard = false
-  @FocusState private var hasKeyboard: Bool
-
-  var body: some View {
-    TextField(hint, text: $text)
-      .textFieldStyle(.roundedBorder)
-      .focused($hasKeyboard)
-      .accessibilityLabel(label)
-      .overlay(alignment: .trailing) {
-        if !text.isEmpty {
-          Button(Labels.clearSearch, systemImage: "xmark.circle.fill") { text = "" }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.plain)
-            .foregroundStyle(Look.text2)
-            .padding(.trailing, 6)
-        }
-      }
-      .onExitCommand { if text.isEmpty { hasKeyboard = false } else { text = "" } }
-      .onAppear { if takesKeyboard { hasKeyboard = true } }
   }
 }
 
@@ -204,20 +177,9 @@ extension Rules.BoxKey {
     case .yours: Look.partYours
     }
   }
+}
 
-  var icon: String {
-    switch self {
-    case .grade: "chart.bar.fill"
-    case .best: "star"
-    case .strength: "checkmark"
-    case .habits: "clock"
-    case .attendance: "calendar"
-    case .voice: "bubble.left"
-    case .observations: "eye"
-    case .missing: "doc"
-    case .next: "arrow.right"
-    case .class: "flag"
-    case .yours: "pencil"
-    }
-  }
+extension Rules.WritingShown {
+  /// The sentences in the boxes, in their order.
+  var sentenceKeys: [String] { boxes.flatMap { ($0.loose + $0.facts.flatMap(\.lines)).map(\.key) } }
 }

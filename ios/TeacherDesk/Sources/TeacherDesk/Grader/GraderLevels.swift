@@ -7,16 +7,21 @@ struct LevelPicker: View {
   let card: Rules.GraderCard
   let cell: Door.Cell
   let grader: Grader
+  /// How wide the bar is.
+  let across: CGFloat
 
-  private static let signs: CGFloat = 64
+  /// What stands beside a name in its level: its edges, or − and + once it is chosen (web/useSize.ts).
+  private static let edges: CGFloat = 8
+  private static let signs: CGFloat = 61
 
   var body: some View {
-    HStack(spacing: 2) {
+    let short = shortened
+    return HStack(spacing: 0) {
       ForEach(card.levels, id: \.key) { level in
         Button {
           grader.pick(level.key, on: card.rowId, for: cell)
         } label: {
-          segment(level)
+          segment(level, isShort: short.contains(level.key))
         }
         .buttonStyle(OnLockedCard())
         .help(level.tip)
@@ -37,38 +42,49 @@ struct LevelPicker: View {
 
   /// The chosen level's name turns short by itself, where it doesn't fit beside − and +. The others turn short together,
   /// once one of theirs doesn't fit, and so do all of a rubric's own levels, which are numbered.
-  private func segment(_ level: Rules.CardLevel) -> some View {
-    let alike = card.levels.filter { $0.isChosen == level.isChosen || !level.number.isEmpty }
+  private var shortened: Set<Double> {
+    let each = (across - 4) / CGFloat(max(card.levels.count, 1))
+    func isTight(_ some: [Rules.CardLevel]) -> Bool {
+      some.contains {
+        let beside = $0.isChosen && card.signs != nil ? Self.signs : Self.edges
+        return Ink.width(whole($0), Self.pen) + beside > each
+      }
+    }
+    if card.levels.contains(where: { !$0.number.isEmpty }) {
+      return isTight(card.levels) ? Set(card.levels.map(\.key)) : []
+    }
+    let (chosen, others) = (card.levels.filter(\.isChosen), card.levels.filter { !$0.isChosen })
+    return Set((isTight(chosen) ? chosen : []).map(\.key) + (isTight(others) ? others : []).map(\.key))
+  }
+
+  private static let pen = Ink.Pen(size: Look.textBase, weight: .semibold)
+
+  private func segment(_ level: Rules.CardLevel, isShort: Bool) -> some View {
     let short = level.short.isEmpty ? level.number : level.short
-    return ViewThatFits(in: .horizontal) {
-      ZStack {
-        ForEach(alike, id: \.key) { name(whole($0), $0).hidden() }
-        name(whole(level), level)
+    return Text(isShort && !short.isEmpty ? short : whole(level))
+      .font(.system(size: Look.textBase, weight: .semibold))
+      // Only the colours change over time, as on the web. The words make room for − and + at once.
+      .animation(Look.easeOut(Look.durationMicro)) { $0.foregroundStyle(level.isChosen ? Look.onMark : Look.text) }
+      .lineLimit(1)
+      .padding(.trailing, level.isChosen && card.signs != nil ? Self.signs - Look.space1 : 0)
+      .padding(.horizontal, Look.space1)
+      .frame(maxWidth: .infinity, minHeight: 36)
+      .background {
+        RoundedRectangle(cornerRadius: Look.radiusSm).fill(level.isChosen ? Look.mark(level.level) : .clear)
+          .shaded(level.isChosen ? Look.shadowSm : [])
+          .animation(Look.easeOut(Look.durationMicro), value: level.isChosen)
       }
-      if !short.isEmpty { name(short, level) }
-    }
-    .padding(.horizontal, Look.space1)
-    .frame(maxWidth: .infinity, minHeight: 34)
-    .background { if level.isChosen { RoundedRectangle(cornerRadius: Look.radiusSm).fill(Look.level(level.level)) } }
-    // What it was, beside a recording sent again.
-    .overlay {
-      if card.was?.outlined == level.key {
-        RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.text3, lineWidth: 2)
+      // What it was, beside a recording sent again.
+      .overlay {
+        if card.was?.outlined == level.key {
+          RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.text3, lineWidth: 2)
+        }
       }
-    }
-    .contentShape(.rect)
+      .contentShape(.rect)
   }
 
   private func whole(_ level: Rules.CardLevel) -> String {
     [level.number, level.name].filter { !$0.isEmpty }.joined(separator: " ")
-  }
-
-  private func name(_ words: String, _ level: Rules.CardLevel) -> some View {
-    Text(words)
-      .font(.system(size: Look.textBase, weight: level.isChosen ? .bold : .medium))
-      .foregroundStyle(level.isChosen ? Look.onMark : Look.text)
-      .lineLimit(1)
-      .padding(.trailing, level.isChosen && card.signs != nil ? Self.signs : 0)
   }
 }
 
@@ -81,11 +97,11 @@ struct SignButtons: View {
   let grader: Grader
 
   var body: some View {
-    HStack(spacing: 2) {
+    HStack(spacing: 0) {
       button(signs.minus, Rules.GraderLabels.lower, -1)
       button(signs.plus, Rules.GraderLabels.higher, 1)
     }
-    .padding(.trailing, Look.space1)
+    .padding(.trailing, 1)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(signs.label)
   }
@@ -95,14 +111,14 @@ struct SignButtons: View {
       grader.pick(sign: way, on: rowId, for: cell)
     } label: {
       Text(mark)
-        .font(.system(size: Look.textLg, weight: .bold))
-        .foregroundStyle(sign.isOn ? Look.level(level.level) : Look.onMark)
-        .frame(width: 26, height: 26)
+        .font(.system(size: Look.textXl, weight: .bold))
+        .foregroundStyle(sign.isOn ? Look.mark(level.level) : Look.onMark)
+        .frame(width: 28, height: 28)
         .background { if sign.isOn { RoundedRectangle(cornerRadius: 6).fill(Look.onMark) } }
         .contentShape(.rect)
-        .opacity(sign.isOff ? 0.4 : 1)
+        .opacity(sign.isOff ? 0.45 : 1)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(sign.isOff)
     .help(sign.label)
     .accessibilityLabel(sign.label)

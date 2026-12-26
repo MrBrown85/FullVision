@@ -11,14 +11,18 @@ struct CommentCard: View {
   let model: WriteCommentsModel
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
-      HStack(spacing: Look.space3) {
-        PartTitle(Labels.teacherComment, size: Look.textMd)
-        Spacer(minLength: 0)
-        if model.card?.earlier.isEmpty != false { generate }
+    VStack(alignment: .leading, spacing: Look.space4) {
+      Wrapping(across: Look.space3, down: Look.space2, fillsLast: true) {
+        Text(Labels.teacherComment)
+          .font(.system(size: Look.textLg, weight: .semibold))
+          .fixedSize()
+          .frame(minHeight: Look.controlH)
+          .accessibilityAddTraits(.isHeader)
+          .accessibilityHeading(.h2)
+        beside.frame(maxWidth: .infinity, alignment: .trailing)
       }
       if let card = model.card {
-        if !card.tabs.isEmpty || !card.approved.isEmpty { top(card) }
+        if !card.approved.isEmpty { approved(card.approved) }
         if card.earlier.isEmpty { thisReport } else { earlier(card) }
       }
       if let at = model.visit.owning, let place = model.place {
@@ -26,10 +30,32 @@ struct CommentCard: View {
       }
     }
     .font(.system(size: Look.textBase))
-    .padding(Look.space4)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .modifier(Paper())
+    .modifier(CardLook())
     .spoken(model.isCopied ? Labels.copied : nil)
+  }
+
+  /// At the end of the heading's line: which report's comment, and Generate.
+  private var beside: some View {
+    HStack(spacing: Look.space2) {
+      if let card = model.card, !card.tabs.isEmpty {
+        Segments(Labels.report, selection: tab(card)) { ForEach(card.tabs) { Text($0.name).tag($0.id) } }
+          .controlSize(.small)
+          .labelsHidden()
+      }
+      if model.card?.earlier.isEmpty != false { generate }
+    }
+    .fixedSize()
+  }
+
+  private func approved(_ words: String) -> some View {
+    Text(words)
+      .font(.system(size: Look.textXs, weight: .semibold))
+      .foregroundStyle(Look.score3Text)
+      .padding(.horizontal, Look.space2)
+      .padding(.vertical, 2)
+      .background(Look.score3Bg, in: .rect(cornerRadius: 6))
+      .help(Labels.approvedTip)
   }
 
   /// Generate was pressed, with nothing to draft from.
@@ -42,21 +68,13 @@ struct CommentCard: View {
       _ = model.press { rules, place in try await rules.commentGenerated(place) }
     }
     if isAgain {
-      Button(Labels.generateAgain, action: press).help(Labels.generateAgainTip)
-    } else {
-      Button(Labels.generate, action: press).help(Labels.generateTip).buttonStyle(.borderedProminent)
-    }
-  }
-
-  private func top(_ card: Rules.CommentOnCard) -> some View {
-    Wrapping(across: 10, down: Look.space1) {
-      if !card.tabs.isEmpty {
-        Picker(Labels.report, selection: tab(card)) { ForEach(card.tabs) { Text($0.name).tag($0.id) } }
-          .pickerStyle(.segmented)
-          .labelsHidden()
-          .fixedSize()
+      Button(action: press) {
+        Drawing.again
+        Text(Labels.generateAgain)
       }
-      if !card.approved.isEmpty { WordChip(card.approved, .done, tip: Labels.approvedTip) }
+      .help(Labels.generateAgainTip)
+    } else {
+      Button(Labels.generate, action: press).help(Labels.generateTip).buttonStyle(.main)
     }
   }
 
@@ -76,7 +94,7 @@ struct CommentCard: View {
     ForEach(card.paragraphs.indices, id: \.self) {
       Text(card.paragraphs[$0])
         .font(.system(size: Look.textLg))
-        .lineSpacing(5)
+        .lineSpacing(CommentTextView.lineGap)
         .textSelection(.enabled)
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -129,11 +147,11 @@ struct CommentCard: View {
           RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border, style: StrokeStyle(dash: [4]))
         }
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
     } else {
       CommentWords(writing: writing, model: model, lit: model.visit.lit, picked: model.visit.picked)
         .padding(.horizontal, Look.space3)
-        .padding(.vertical, 10)
+        .padding(.vertical, 10 + CommentTextView.lineGap / 2)
         .background(Look.surface, in: .rect(cornerRadius: 9))
         .overlay {
           RoundedRectangle(cornerRadius: 9)
@@ -146,8 +164,16 @@ struct CommentCard: View {
             model.visit.owning = at
           }
         }
+        .buttonStyle(.tinted)
         .help(Labels.addToMyBankTip)
       }
+    }
+  }
+
+  private func copyFace(_ word: String) -> some View {
+    HStack(spacing: 6) {
+      Drawing.copy
+      Text(word)
     }
   }
 
@@ -155,10 +181,22 @@ struct CommentCard: View {
     HStack(spacing: Look.space2) {
       Text(writing.length)
       Spacer(minLength: 0)
-      Button(Labels.commentBank) { model.openBank() }.help(Labels.commentBankTip)
-      Button(
-        model.isCopied ? Labels.copied : Labels.copy, systemImage: model.isCopied ? "checkmark" : "doc.on.doc"
-      ) { model.copy() }
+      Button {
+        model.openBank()
+      } label: {
+        Drawing.book
+        Text(Labels.commentBank)
+      }
+      .help(Labels.commentBankTip)
+      Button {
+        model.copy()
+      } label: {
+        // As wide with either word, and the picture stays by it.
+        ZStack {
+          copyFace(Labels.copied).hidden().accessibilityHidden(true)
+          copyFace(model.isCopied ? Labels.copied : Labels.copy)
+        }
+      }
       .keyboardShortcut("c", modifiers: [.command, .shift])
       .help(Labels.copyTip)
     }
@@ -173,7 +211,7 @@ struct NoticeLine<Buttons: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       Text(words).fixedSize(horizontal: false, vertical: true)
-      HStack(spacing: Look.space3) { buttons }.buttonStyle(.plain).fontWeight(.bold)
+      HStack(spacing: Look.space3) { buttons }.buttonStyle(.bare).fontWeight(.bold)
     }
     .onAppear { AccessibilityNotification.Announcement(words).post() }
     .spoken(words)
@@ -234,7 +272,7 @@ struct ChangeCard: View {
         Button(drawn.isGrade ? Labels.removeIt : Labels.useNew) {
           model.press { try await $0.changeTaken($1, change: drawn.change) }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .help(drawn.isGrade ? Labels.removeItTip : isApproved ? Labels.useNewApprovedTip : Labels.useNewTip)
       }
       .padding(.top, Look.space1)

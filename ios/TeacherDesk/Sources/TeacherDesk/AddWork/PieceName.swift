@@ -35,8 +35,9 @@ struct PieceName: View {
       )
       .labelsHidden()
       .accessibilityLabel("Who is on piece \(place + 1)")
-      .textFieldStyle(.roundedBorder)
-      .italic(piece.isFromList && !isTyping)
+      .textFieldStyle(.house)
+      .fontWeight(piece.isFromList && !isTyping ? .medium : .semibold)
+      .opacity(piece.isFromList && !isTyping ? 0.75 : 1)
       .focused(at, equals: .name(place))
       .onKeyPress(phases: .down) { keyed($0) }
       // With no list open it leaves Split the Scan, as it does from anywhere else on it.
@@ -47,7 +48,7 @@ struct PieceName: View {
       .onChange(of: at.wrappedValue) { _, now in if now != .name(place) { letGo() } }
       .popover(isPresented: .constant(!offers.isEmpty && at.wrappedValue == .name(place)), arrowEdge: .bottom) { list }
       Text(piece.note.isEmpty ? " " : piece.note).font(.system(size: Look.textXs))
-        .foregroundStyle(piece.isTwice ? Look.danger : Look.text2)
+        .fontWeight(piece.isTwice ? .semibold : .regular).foregroundStyle(piece.isTwice ? Look.danger : Look.text3)
     }
   }
 
@@ -57,16 +58,16 @@ struct PieceName: View {
         Button {
           took { try await $0.nameChosen(piece.at, studentId: offer.studentId) }
         } label: {
-          Text("\(offer.words) \(Text(offer.on).foregroundStyle(Look.text2))")
-            .frame(maxWidth: .infinity, alignment: .leading).padding(6)
-            .background(index == lit ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
+          Text("\(offer.words) \(Text(offer.on).foregroundStyle(Look.text3))").font(.system(size: Look.textSm))
+            .frame(maxWidth: .infinity, alignment: .leading).padding(Look.space2)
+            .background(index == lit ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain).focusable(false)
+        .buttonStyle(.bare).focusable(false)
       }
     }
-    .padding(Look.space2)
-    .frame(minWidth: 240)
+    .padding(Look.space1)
+    .frame(minWidth: 316)
   }
 
   private func letGo() { (isTyping, typed, offers, lit, isPicked) = (false, "", [], 0, false) }

@@ -47,6 +47,7 @@ struct CalendarBarPart: View {
   let focus: FocusState<CalendarFocus?>.Binding
   let drags: (CalendarDragged?) -> AnyGesture<Void>
   @State private var menu: Rules.CalendarMenu?
+  @State private var isOver = false
 
   private var from: Int { Int(bar.from) }
   private var wide: CGFloat { columns.wide(from, Int(bar.to)) }
@@ -68,8 +69,9 @@ struct CalendarBarPart: View {
       }
       .frame(width: wide - margins, height: CalendarColumns.row, alignment: .leading)
       .clipShape(shape)
-      .overlay { if bar.isSelected || bar.isLifted { shape.stroke(Look.active, lineWidth: 2) } }
-      .shadow(color: .black.opacity(bar.isLifted ? 0.2 : 0), radius: 6, y: 3)
+      .brightness(isOver ? -0.03 : 0)
+      .overlay { if bar.isSelected || bar.isLifted { shape.inset(by: -1).stroke(Look.active, lineWidth: 2) } }
+      .shaded(bar.isLifted ? Look.shadowMd : [])
       .padding(.leading, bar.isStart ? 2 : 0)
       .contentShape(.rect)
       .onTapGesture {
@@ -84,7 +86,10 @@ struct CalendarBarPart: View {
         return .handled
       }
       .contextMenu { BarMenuLines(id: bar.id, menu: menu, model: model) }
-      .onHover { if $0 { Task { menu = await model.menu(bar.id) } } }
+      .onHover {
+        isOver = $0
+        if $0 { Task { menu = await model.menu(bar.id) } }
+      }
       .help(bar.tip)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(bar.spoken)
@@ -127,14 +132,16 @@ struct CalendarBarPart: View {
   private var title: some View {
     HStack(spacing: Look.space1) {
       if bar.isDraft {
-        Text(Labels.draft).bold().padding(.horizontal, 6)
+        Text(Labels.draft).bold().padding(.horizontal, Look.space2)
           .overlay { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.text2, style: Look.draftLine) }
       }
       Text(bar.title).lineLimit(1)
     }
     .font(.system(size: Look.textXs, weight: .semibold))
     .foregroundStyle(Look.text)
-    .padding(.horizontal, Look.space2)
+    // Past the line at its start.
+    .padding(.leading, bar.isStart ? Look.space2 + 3 : Look.space2)
+    .padding(.trailing, Look.space2)
   }
 
   private func handle(_ handle: Rules.CalendarHandle) -> some View {
@@ -172,10 +179,10 @@ struct CalendarHandlePart: View {
             .font(.system(size: Look.textXs, weight: .semibold))
             .foregroundStyle(Look.surface)
             .padding(.horizontal, Look.space2)
-            .padding(.vertical, 2)
+            .padding(.vertical, Look.space1)
             .background(Look.text, in: .rect(cornerRadius: Look.radiusSm))
             .fixedSize()
-            .offset(y: 26)
+            .offset(y: 28)
             .allowsHitTesting(false)
         }
       }

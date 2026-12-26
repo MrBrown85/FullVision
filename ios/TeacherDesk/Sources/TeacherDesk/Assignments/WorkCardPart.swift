@@ -13,13 +13,15 @@ struct WorkCardPart: View {
   /// In no module, so another like it can be dropped on it to make one.
   let isLoose: Bool
   let head: FoldHead
+  /// What of the page the card shows, so it is drawn again only when that changes.
+  let place: CardStand
   @State private var isOver = false
   @State private var height: CGFloat = 0
   @FocusState private var isInActions: Bool
   @Environment(\.isNarrowPage) private var isNarrow
 
-  private var leads: Rules.CardLeads? { model.page?.cards[card.id] }
-  private var landing: Landing.How? { model.landing.flatMap { $0.on == .card(card.id) ? $0.how : nil } }
+  private var leads: Rules.CardLeads? { place.leads }
+  private var landing: Landing.How? { place.landing }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -32,13 +34,14 @@ struct WorkCardPart: View {
       if card.isDraft {
         shape.strokeBorder(Look.dividerMedium, style: Look.draftLine)
       } else {
-        shape.fill(Look.surface).shadow(color: .black.opacity(0.06), radius: 1, y: 1)
+        shape.fill(Look.surface).shaded(Look.shadowSm)
       }
     }
     .overlay { if landing == .stack { stack } }
     .modifier(LandingLine(how: landing))
-    .opacity(isMoved ? 0.5 : 1)
+    .opacity(place.isMoved ? 0.35 : 1)
     .onHover { isOver = $0 }
+    .task(id: isOver) { if isOver { await model.readEarly(card) } }
     .onGeometryChange(for: CGFloat.self) {
       $0.size.height
     } action: {
@@ -47,40 +50,94 @@ struct WorkCardPart: View {
     .onDrop(of: [MovedWork.type], delegate: CardDrop(card: card, isLoose: isLoose, height: height, model: model))
   }
 
-  private var isMoved: Bool {
-    if model.landing != nil, case .work(card.id, _) = model.moved { true } else { false }
-  }
-
   private var stack: some View {
-    ZStack {
-      RoundedRectangle(cornerRadius: Look.radiusLg).fill(Look.activeLight).strokeBorder(Look.active, lineWidth: 2)
-      Text(Labels.createModule).font(.system(size: Look.textMd, weight: .bold)).foregroundStyle(Look.link)
-    }
+    RoundedRectangle(cornerRadius: Look.radiusLg).strokeBorder(Look.accentPurple, lineWidth: 2)
+      .overlay(alignment: .bottom) {
+        Text(Labels.createModule)
+          .font(.system(size: Look.textXs, weight: .semibold))
+          .foregroundStyle(Look.onFill)
+          .padding(.horizontal, Look.space3)
+          .padding(.vertical, 2)
+          .background(Look.accentPurple, in: .rect(cornerRadius: Look.radius))
+          .offset(y: Look.space3)
+      }
   }
 
   private var heading: some View {
     HStack(spacing: Look.space3) {
-      if model.shown?.isNarrowed == false { Grip(moved: .work(card.id, isLoose: isLoose), model: model) }
+      if place.mayMove { Grip(moved: .work(card.id, isLoose: isLoose), model: model) }
       VStack(alignment: .leading, spacing: Look.space2) {
         Text(card.title)
           .font(.system(size: Look.textLg, weight: .bold))
           .foregroundStyle(card.isDraft ? Look.text2 : Look.text)
           .fixedSize(horizontal: false, vertical: true)
+          .frame(minHeight: 21)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(level)
-          .overlay { head.triangle(isOpen: card.isOpen) }
+          .overlay { head.triangle(isOpen: card.isOpen, acts: card.isOpen ? [] : acts) }
         about
-        // In a narrow window an open card's buttons have a row of their own.
-        if isNarrow, card.isOpen { actions }
+        // In a narrow window an open card's buttons have rows of their own.
+        if isNarrow, card.isOpen, hasButtons { Wrapping(across: Look.space2, down: Look.space2) { eachButton } }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !isNarrow || !card.isOpen { actions }
-      Chevron(isOpen: card.isOpen).foregroundStyle(Look.text3)
+      if card.isOpen {
+        HStack(spacing: Look.space2) {
+          if !isNarrow { buttons }
+          more
+        }
+        .buttonStyle(.outline).fixedSize()
+      }
     }
-    .padding(.horizontal, Look.space4)
+    .padding(.leading, Look.space4)
+    .padding(.trailing, Look.space10)
     .padding(.vertical, Look.space3)
+    .overlay(alignment: .trailing) { if !card.isOpen { closedActions } }
+    .overlay(alignment: .trailing) {
+      TurningChevron(key: card.key, isOpen: card.isOpen, opening: model.opening, ink: Look.text3)
+        .padding(.trailing, Look.space4)
+    }
     .modifier(head)
     .contextMenu { CardMenu(card: card, groups: leads?.menu ?? [], model: model) }
+  }
+
+  /// A closed card has no buttons until the pointer or the keyboard is on it: they come up over its right end, and move
+  /// nothing. The rest of a class's cards draw none.
+  private var closedActions: some View {
+    let isShown = isOver || isInActions || head.hasKeyboard
+    let ground = card.isDraft ? Look.bg : Look.surface
+    return ZStack {
+      if isShown {
+        actions
+          .padding(.leading, Look.space6)
+          .background {
+            HStack(spacing: 0) {
+              LinearGradient(colors: [ground.opacity(0), ground], startPoint: .leading, endPoint: .trailing)
+                .frame(width: Look.space5)
+              ground
+            }
+          }
+          .padding(.trailing, Look.space10)
+          .transition(.opacity)
+      }
+    }
+    .animation(Look.easeOut(Look.durationMicro), value: isShown)
+  }
+
+  /// A closed card's buttons and its ⋯, where they are not drawn.
+  private var acts: [FoldButton.Act] {
+    var acts: [FoldButton.Act] = []
+    func add(_ id: String, _ name: String) {
+      acts.append(.init(name: name) { [model, card] in model.choose(id, on: card) })
+    }
+    if let returns = leads?.returns { add("return", returns.label) }
+    if !card.asking.isEmpty, !card.isDraft {
+      acts.append(.init(name: card.asking) { [model, card] in model.over = .asking(card.id) })
+    }
+    for line in leads?.menu.flatMap(\.self) ?? [] where line.off.isEmpty {
+      if line.lines.isEmpty { add(line.id, line.name) }
+      for each in line.lines.flatMap(\.self) where each.off.isEmpty { add(each.id, "\(line.name) \(each.name)") }
+    }
+    return acts
   }
 
   private var about: some View {
@@ -92,34 +149,50 @@ struct WorkCardPart: View {
           } label: {
             ChipPart(chip: chip)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel(chip.spoken)
-          .accessibilityAddTraits(model.page?.asked.categories.contains(id) == true ? .isSelected : [])
+          .accessibilityAddTraits(place.isCategoryOn ? .isSelected : [])
         } else {
           ChipPart(chip: chip)
         }
       }
       ForEach(card.copies, id: \.classId) { copy in
         Button("⇄ \(Labels.alsoIn) \(copy.shortName)") { model.open(copy) }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .font(.system(size: Look.textXs, weight: .semibold))
           .foregroundStyle(Look.link)
+          .padding(.horizontal, Look.space2)
           .frame(minHeight: 20)
+          .background(Look.activeLight, in: .rect(cornerRadius: Look.radius))
           .help("Open this assessment in \(copy.name)")
       }
       if !card.dates.isEmpty { Text(card.dates).font(.system(size: Look.textSm)).frame(minHeight: 20) }
       ForEach(card.counts, id: \.self) { ChipPart(chip: $0) }
-      if !card.isDraft {
-        QuizLine(classId: model.classId, id: card.id, show: model.page?.asked.show ?? .all).font(
-          .system(size: Look.textSm))
+      if let quiz = place.quiz {
+        QuizLine(classId: model.classId, id: card.id, show: place.show, line: quiz).font(.system(size: Look.textSm))
       }
     }
   }
 
-  /// On a closed card they show when the pointer or the keyboard is there. They keep their room, so nothing moves.
   private var actions: some View {
-    let isShown = card.isOpen || isOver || isInActions
-    return HStack(spacing: Look.space2) {
+    HStack(spacing: Look.space2) {
+      buttons
+      more
+    }
+    .buttonStyle(.outline)
+    .fixedSize()
+    .focused($isInActions)
+  }
+
+  private var hasButtons: Bool {
+    card.isDraft || card.mayGradeWork || leads?.returns != nil || !card.asking.isEmpty
+  }
+
+  private var buttons: some View { HStack(spacing: Look.space2) { eachButton }.fixedSize() }
+
+  @ViewBuilder private var eachButton: some View {
+    if card.isOpen, !card.listening.isEmpty { ListenToAll(card: card, model: model) }
+    Group {
       if card.isOpen, card.mayGradeWork {
         Button(card.listening.isEmpty ? Labels.gradeSubmissions : "\(Labels.gradeSubmissions) · \(card.listening)") {
           model.gradeWaiting(card)
@@ -130,54 +203,98 @@ struct WorkCardPart: View {
           .help(returns.tip)
           .accessibilityLabel("\(returns.label), \(card.title)")
       }
-      if !card.asking.isEmpty, !card.isDraft { Button(card.asking) { model.over = .asking(card.id) } }
-      if card.isDraft {
-        Button(Labels.assign) { model.choose("assign", on: card) }
-          .buttonStyle(.borderedProminent)
-          .accessibilityLabel("\(Labels.assign) \(card.title)")
+      if !card.asking.isEmpty, !card.isDraft {
+        Button(card.asking, systemImage: "person.2") { model.over = .asking(card.id) }
       }
-      Menu {
-        CardMenu(card: card, groups: leads?.menu ?? [], model: model)
-      } label: {
-        Image(systemName: "ellipsis")
-      }
-      .menuStyle(.button)
-      .menuIndicator(.hidden)
-      .fixedSize()
-      .accessibilityLabel("More for \(card.title)")
     }
-    .buttonStyle(.bordered)
-    .controlSize(.small)
-    .fixedSize()
-    .focused($isInActions)
-    .opacity(isShown ? 1 : 0)
-    .allowsHitTesting(isShown)
+    .buttonStyle(.tinted)
+    if card.isDraft {
+      Button(Labels.assign) { model.choose("assign", on: card) }
+        .buttonStyle(.main)
+        .accessibilityLabel("\(Labels.assign) \(card.title)")
+    }
   }
 
-  private var inside: some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
-      if !card.body.isEmpty {
-        Text(card.body)
-          .font(.system(size: Look.textBase))
-          .lineSpacing(4)
-          .foregroundStyle(Look.text2)
-          .textSelection(.enabled)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: 560, alignment: .leading)
-      }
-      if !card.means.isEmpty {
-        Text(card.means)
-          .font(.system(size: Look.textSm))
-          .foregroundStyle(Look.text2)
-          .fixedSize(horizontal: false, vertical: true)
-      }
-      if card.isDraft {
-        Button(Labels.editAssessment) { model.choose("edit", on: card) }
-      } else {
-        CardGrading(card: card, model: model)
-      }
+  private var more: some View {
+    HouseMenu {
+      CardMenu(card: card, groups: leads?.menu ?? [], model: model)
+    } label: {
+      Image(systemName: "ellipsis")
     }
-    .padding([.horizontal, .bottom], Look.space4)
+    .redLines((leads?.menu ?? []).joined().filter(\.isDanger).map(\.name))
+    .menuKind(.more)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .accessibilityLabel("More for \(card.title)")
+  }
+
+  /// Class Results ends the line of what the work counts for, where there is room.
+  private var hasResultsBeside: Bool { !isNarrow && !card.isDraft && !card.means.isEmpty }
+
+  @ViewBuilder private var inside: some View {
+    if !card.body.isEmpty || !card.means.isEmpty || card.isDraft {
+      VStack(alignment: .leading, spacing: Look.space2) {
+        if !card.body.isEmpty {
+          Text(card.body)
+            .font(.system(size: Look.textBase))
+            .lineSpacing(4)
+            .foregroundStyle(Look.text2)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 560, alignment: .leading)
+        }
+        if !card.means.isEmpty {
+          HStack(alignment: .firstTextBaseline, spacing: Look.space4) {
+            Text(card.means)
+              .font(.system(size: Look.textSm))
+              .foregroundStyle(Look.text2)
+              .lineSpacing(3)
+              .fixedSize(horizontal: false, vertical: true)
+              .frame(maxWidth: .infinity, minHeight: 20, alignment: .leading)
+            if hasResultsBeside { ResultsAtEnd(id: card.id, model: model) }
+          }
+        }
+        if card.isDraft { Button(Labels.editAssessment) { model.choose("edit", on: card) } }
+      }
+      .padding([.horizontal, .bottom], Look.space4)
+    }
+    if !card.isDraft { CardGrading(card: card, model: model, hasResults: !hasResultsBeside) }
+  }
+}
+
+/// What of the page a card shows beyond its own words.
+struct CardStand: Equatable {
+  let leads: Rules.CardLeads?
+  let quiz: Rules.QuizCardLine?
+  let landing: Landing.How?
+  let isMoved: Bool
+  let mayMove: Bool
+  let isCategoryOn: Bool
+  let show: Rules.WorkShow
+
+  @MainActor init(_ card: Rules.WorkCard, in model: AssignmentsModel) {
+    leads = model.page?.cards[card.id]
+    quiz = card.isDraft ? nil : model.quizzes[card.id]
+    landing = model.landing.flatMap { $0.on == .card(card.id) ? $0.how : nil }
+    isMoved = if model.landing != nil, case .work(card.id, _) = model.moved { true } else { false }
+    mayMove = model.shown?.isNarrowed == false
+    isCategoryOn = card.categoryId.map { model.page?.asked.categories.contains($0) == true } ?? false
+    show = model.page?.asked.show ?? .all
+  }
+}
+
+/// A press on one card draws only it again. What a press does is found by its key, so an older press still finds its card.
+/// The comparison is not the card's own: SwiftUI would use that inside the card too, where it leaves out what the card
+/// keeps for itself.
+struct CardIfChanged: View, @MainActor Equatable {
+  let part: WorkCardPart
+
+  var body: some View { part }
+
+  static func == (one: CardIfChanged, other: CardIfChanged) -> Bool {
+    let (was, now) = (one.part, other.part)
+    return was.card == now.card && was.place == now.place && was.isLoose == now.isLoose && was.level == now.level
+      && was.head.hasKeyboard == now.head.hasKeyboard && was.model === now.model
   }
 }
 

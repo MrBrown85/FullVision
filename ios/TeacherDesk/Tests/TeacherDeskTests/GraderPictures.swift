@@ -32,11 +32,11 @@ extension GradebookPictures {
         try await page.settle()
         try page.press("Enter", "a", "Enter", "b", "Enter", "c")
         try await page.settle()
-        try take(try #require(page.sheet), "grader-comment-\(look == .aqua ? "light" : "dark")")
+        try take(try #require(page.sheet), over: page.window, "grader-comment-\(look == .aqua ? "light" : "dark")")
         page.grader?.focus = page.grader?.shown.cards.first.map { .card($0.rowId) }
         try await page.settle()
       }
-      try take(try #require(page.sheet), "grader-\(name)-\(look == .aqua ? "light" : "dark")")
+      try take(try #require(page.sheet), over: page.window, "grader-\(name)-\(look == .aqua ? "light" : "dark")")
       if name == "standard" { try await takeTheReturn(page, look == .aqua ? "light" : "dark") }
       page.grader?.close()
       try await until { page.sheet == nil }
@@ -56,15 +56,15 @@ extension GradebookPictures {
     try await page.settle()
     try await until { grader.shown.returning?.mark.isEmpty == false }
     try await page.settle()
-    try take(try #require(page.sheet), "grader-draft-\(look)")
+    try take(try #require(page.sheet), over: page.window, "grader-draft-\(look)")
     grader.give(.return, on: grader.place)
     try await until { grader.shown.returning?.mark.isEmpty == true }
     try await page.settle()
-    try take(try #require(page.sheet), "grader-returned-\(look)")
+    try take(try #require(page.sheet), over: page.window, "grader-returned-\(look)")
     grader.give(.takeBack, on: grader.place)
     try await until { grader.told != nil }
     try await page.settle()
-    try take(try #require(page.sheet), "grader-taking-back-\(look)")
+    try take(try #require(page.sheet), over: page.window, "grader-taking-back-\(look)")
   }
 
   /// The app's whole window with the Grader over it, by day or with `FV_WINDOW=dark` by night, as the window server has
@@ -85,13 +85,13 @@ extension GradebookPictures {
     page.window.beKey()
     try await Task.sleep(for: .seconds(1))
     try #require(grid).model.gradeFromTop(Door.AssessmentId(rawValue: GraderTests.rubric))
-    try await until { page.window.attachedSheet?.isVisible == true && grid?.model.grading?.focus != nil }
-    let sheet = try #require(page.window.attachedSheet)
+    try await until { page.window.grader?.isVisible == true && grid?.model.grading?.focus != nil }
+    let sheet = try #require(page.window.grader)
     sheet.beKey()
     try await Task.sleep(for: .seconds(2))
     try write(try onScreen([sheet, page.window]), "window-grader-1440-\(name)")
     try #require(grid?.model.grading).close()
-    try await until { page.window.attachedSheet == nil && grid?.model.grading == nil }
+    try await until { page.window.grader == nil && grid?.model.grading == nil }
     try await Task.sleep(for: .seconds(2))
     try write(try onScreen([page.window]), "window-gradebook-1440-\(name)")
   }
@@ -152,13 +152,13 @@ extension GradebookPictures {
     try await until { grader.shown.show?.choices.first?.count == 2 && grader.shown.returning?.mark.isEmpty == false }
     try await page.settle()
     grader.give(.returnAll, on: grader.place)
-    try await until { sheet.attachedSheet?.isVisible == true }
-    let question = try #require(sheet.attachedSheet)
+    try await until { sheet.over?.isVisible == true }
+    let question = try #require(sheet.over)
     question.beKey()
     try await Task.sleep(for: .milliseconds(600))
     try take(question, over: sheet, "grader-question-\(name)")
     grader.asked = nil
-    try await until { sheet.attachedSheet == nil }
+    try await until { sheet.over == nil }
     for (line, file) in [(Rules.GraderLabels.toReturn, "show"), (Rules.GraderLabels.returnOne, "more")] {
       let button = try #require(page.menuButton(with: line))
       nonisolated(unsafe) let menu = try #require(button.menu)
@@ -207,7 +207,7 @@ extension GradebookPictures {
     try #require(page.sheet).beKey()
     try await page.tell(with: grader)
     try await Task.sleep(for: .milliseconds(400))
-    try take(try #require(page.sheet), "grader-message-\(kind)")
+    try take(try #require(page.sheet), over: page.window, "grader-message-\(kind)")
   }
 
   /// The message at the bottom, on a long rubric scrolled down with the levels just cleared at the top.
@@ -221,7 +221,7 @@ extension GradebookPictures {
     grader.pick(try #require(card.levels.first { $0.isChosen }).key, on: card.rowId, for: grader.shown.cell)
     try await until { page.message != nil }
     try await Task.sleep(for: .milliseconds(400))
-    try take(try #require(page.sheet), "grader-message-low")
+    try take(try #require(page.sheet), over: page.window, "grader-message-low")
   }
 
   /// A rubric's own six levels, in the smallest window.
@@ -233,13 +233,13 @@ extension GradebookPictures {
     try page.press("1")
     try await until { grader.shown.returning?.mark.isEmpty == false }
     try await Task.sleep(for: .milliseconds(500))
-    try take(try #require(page.sheet), "grader-six-levels")
+    try take(try #require(page.sheet), over: page.window, "grader-six-levels")
   }
 }
 
 extension NSWindow {
   /// Draws as it does when the teacher is in it, though no window of a test's ever is: buttons that are on are blue.
-  fileprivate func beKey() {
+  func beKey() {
     let yes: @convention(block) (NSWindow) -> Bool = { _ in true }
     for state in [#selector(getter: isKeyWindow), #selector(getter: isMainWindow), Selector(("hasKeyAppearance"))] {
       class_replaceMethod(type(of: self), state, imp_implementationWithBlock(yes), "B@:")

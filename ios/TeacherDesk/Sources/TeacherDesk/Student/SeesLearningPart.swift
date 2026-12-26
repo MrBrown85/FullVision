@@ -23,11 +23,13 @@ struct SeesLearningPart: View {
           rows(sees.isFolded ? sees.rated : sees.rated + sees.unrated)
         }
         if sees.isFolded {
-          DisclosureGroup(
-            "\(count) \(count == 1 ? "competency" : "competencies") not rated yet",
-            isExpanded: Bindable(model.visit).isUnratedOpen
-          ) { rows(sees.unrated) }
-          .foregroundStyle(Look.text)
+          DisclosureGroup(isExpanded: Bindable(model.visit).isUnratedOpen) {
+            rows(sees.unrated).padding(.top, Look.space2)
+          } label: {
+            Text("\(count) \(count == 1 ? "competency" : "competencies") not rated yet").fontWeight(.semibold)
+          }
+          .disclosureGroupStyle(Folded(ink: Look.link))
+          .padding(.vertical, Look.space2)
         }
       }
     }
@@ -48,6 +50,7 @@ struct SeesLearningPart: View {
         .accessibilityElement(children: .combine)
       }
     }
+    .font(.system(size: Look.textBase))
   }
 
   private func line(_ name: some View, _ said: some View, _ level: some View, _ note: some View) -> some View {

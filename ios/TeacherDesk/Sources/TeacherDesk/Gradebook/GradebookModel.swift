@@ -42,6 +42,7 @@ final class GradebookModel {
   var observing: Observing?
   /// The Grader, while it is open.
   var grading: Grader?
+  @ObservationIgnored let starts = GraderStarts()
   /// The column it was opened in, and whether the student it ends on is to be chosen there.
   @ObservationIgnored var gradedFrom: (rowId: Door.RowId?, isChosen: Bool) = (nil, false)
   /// The keys pressed since it was asked for, until it is open.
@@ -53,6 +54,7 @@ final class GradebookModel {
   var canUndo: Bool { hasUndo || underWay > 0 }
   /// The room the grid has across, and whether the window is 700 points high or less.
   var room: CGFloat = 0
+  @ObservationIgnored private var across: CGFloat = 0
   var isShort = false
   /// The kind of work Show's pointer rests on: in Scores, everything else dims.
   var preview = Rules.Show.all
@@ -62,10 +64,14 @@ final class GradebookModel {
 
   /// Saves the score still being typed: the rows and columns are about to change under its box.
   @ObservationIgnored var leaveBox: @MainActor () -> Void = {}
+  /// Where a score is on the screen, for what grows out of it. Nil out of sight.
+  @ObservationIgnored var onScreen: @MainActor (Chosen) -> NSRect? = { _ in nil }
   /// Whether a key pressed in the grid is still being answered, or waits its turn.
   @ObservationIgnored var isAnswering: @MainActor () -> Bool = { false }
 
   @ObservationIgnored private var read: Read?
+  /// What every visit starts on, unless another page sent the teacher here for something.
+  @ObservationIgnored private var first: Rules.Choices?
   @ObservationIgnored private var isTrying = false
   /// The sizes the teacher dragged the names and the titles to, or is dragging them to now.
   @ObservationIgnored var kept = GridMeasure.Kept()
@@ -74,11 +80,15 @@ final class GradebookModel {
   @ObservationIgnored var isTypingDown = false
 
   /// The last answer: the sheet, and what was asked for.
-  private struct Read {
+  struct Read {
     let classId: Door.ClassId
+    let choices: Rules.Choices
     let sheet: Rules.Sheet
-    let view: Rules.View
     let hasPicker: Bool
+    let kept: GridMeasure.Kept
+    /// As it was on screen, once it has been.
+    var shown: GridShown?
+    var view: Rules.View { choices.view }
   }
   @ObservationIgnored private var pressing: Task<Void, Never>?
   @ObservationIgnored var forgetting: Task<Void, Never>?
@@ -88,6 +98,10 @@ final class GradebookModel {
   init(_ desk: Desk) {
     self.desk = desk
     results = ClassResults(desk)
+    results.settled = { [weak self] in if let self, across > 0, room != across { room = across } }
+    // The sheet last shown, at once, until this visit's own is read.
+    guard let last = desk.lastSheet, last.classId == desk.classId, desk.narrowing == nil else { return }
+    (choices, first, read, shown, kept) = (last.choices, last.choices, last, last.shown, last.kept)
   }
 
   var sheet: Rules.Sheet? { shown?.sheet }
@@ -145,15 +159,14 @@ final class GradebookModel {
   /// Reads the class as the teacher has chosen to look at it. An answer to an older question is dropped.
   func read() async {
     guard let classId = desk.classId else { return }
+    // The Grader over it changes one score after another, and each would wait for this. `graded` reads as it closes.
+    guard grading == nil else { return }
     let rules = desk.door.rules
-    if choices == nil, var first = try? await rules.firstChoices(), choices == nil {
-      if let asked = desk.narrowing, asked.classId == classId { first.filters = asked.filters }
-      desk.narrowing = nil
-      choices = first
-    }
-    guard let asked = choices, let sheet = try? await rules.readSheet(classId, choices: asked) else { return }
-    let kept = GridMeasure.Kept(
-      names: try? await desk.door.readNamesWidth(), titles: try? await desk.door.readTitlesHeight())
+    let narrowed = choices == nil ? desk.narrowing.flatMap { $0.classId == classId ? $0.filters : nil } : nil
+    guard let page = try? await rules.readGradebook(classId, asked: choices, narrowed: narrowed) else { return }
+    let (asked, sheet) = (page.choices, page.sheet)
+    if choices == nil { (choices, first, desk.narrowing) = (asked, narrowed == nil ? asked : nil, nil) }
+    let kept = GridMeasure.Kept(names: page.namesWidth, titles: page.titlesHeight)
     // The server may have named the one just made since.
     if let made = desk.newest { desk.newest = (try? await desk.door.assessmentIdNow(made)) ?? made }
     let chips = await chips(for: asked.filters)
@@ -163,7 +176,8 @@ final class GradebookModel {
     // A kind of work with nothing left waiting has gone back to All.
     if sheet.show != asked.show { choose(show: sheet.show) }
     read = Read(
-      classId: classId, sheet: sheet, view: asked.view, hasPicker: asked.view == .competencies && sheet.hasRubrics)
+      classId: classId, choices: asked, sheet: sheet, hasPicker: asked.view == .competencies && sheet.hasRubrics,
+      kept: kept)
     empty = sheet.empty
     await fit()
     backFromQuiz()
@@ -189,6 +203,12 @@ final class GradebookModel {
     await read()
   }
 
+  /// How much room the grid has. While Class Results slides that changes with every frame, and it is sized once, after.
+  func has(room now: CGFloat) {
+    across = now
+    if !results.isSliding { room = now }
+  }
+
   /// Sizes the grid for the room it has: the names' width, the titles' height and the rows' (model/gridSize.ts).
   func fit() async {
     guard let read, room > 0 else { return }
@@ -197,6 +217,10 @@ final class GradebookModel {
     guard let sizes = try? await desk.door.rules.sizesOf(measured), read.sheet == self.read?.sheet else { return }
     let layout = GridLayout(read.sheet, read.view, sizes, hasPicker: read.hasPicker, isShort: isShort)
     shown = GridShown(classId: read.classId, sheet: read.sheet, layout: layout)
+    // Each visit starts on the first choices, so only a sheet read for those is kept for the next.
+    guard read.choices == first else { return }
+    desk.lastSheet = read
+    desk.lastSheet?.shown = shown
   }
 
   /// An arrow or Tab in the grid, one at a time in the order they were pressed. `leaves` is called when Tab goes past

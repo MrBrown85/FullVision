@@ -52,16 +52,18 @@ struct PickList<Foot: View>: View {
     let lines = found.flatMap(\.lines)
     VStack(alignment: .leading, spacing: 0) {
       TextField(search, text: $typed)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
+        .controlSize(.small)
         .focused($isSearching)
         .onKeyPress(keys: [.upArrow, .downArrow]) { key in
           step(key.key == .upArrow ? -1 : 1, in: lines)
           return .handled
         }
         .onSubmit { if let line = lines.first(where: { $0.id == lit }) ?? lines.first { pick(line) } }
-        .padding(Look.space2)
+        .padding([.horizontal, .top], Look.space2)
+        .padding(.bottom, Look.space1)
       if groups.allSatisfy(\.lines.isEmpty), !none.isEmpty {
-        Text(none).foregroundStyle(Look.text2).padding([.horizontal, .bottom], Look.space3)
+        Text(none).foregroundStyle(Look.text2).padding(.horizontal, Look.space3).padding(.vertical, Look.space2)
       }
       ScrollViewReader { at in
         ScrollView {
@@ -70,22 +72,23 @@ struct PickList<Foot: View>: View {
               if !group.name.isEmpty {
                 Text(group.name)
                   .font(.system(size: Look.textXs, weight: .semibold))
-                  .foregroundStyle(Look.text2)
-                  .padding(.horizontal, Look.space2)
+                  .foregroundStyle(Look.text3)
+                  .padding(.horizontal, Look.space3)
+                  .padding(.bottom, 2)
                   .frame(height: Self.heading, alignment: .bottomLeading)
                   .accessibilityAddTraits(.isHeader)
               }
               ForEach(group.lines) { row($0).id($0.id) }
             }
           }
-          .padding(.horizontal, 5)
+          .padding(.vertical, Look.space1)
         }
-        .frame(height: min(300, height(of: found)))
+        .frame(height: min(300, height(of: found) + 2 * Look.space1))
         .onChange(of: lit) { if let lit { at.scrollTo(lit) } }
       }
       foot.padding(Look.space2)
     }
-    .font(.system(size: Look.textBase))
+    .font(.system(size: Look.textSm))
     .frame(width: width)
     .onAppear { isSearching = true }
     .onChange(of: typed) { lit = nil }
@@ -93,8 +96,8 @@ struct PickList<Foot: View>: View {
     .spoken(lines.first { $0.id == lit }?.name)
   }
 
-  private static var heading: CGFloat { 24 }
-  private static var line: CGFloat { 26 }
+  private static var heading: CGFloat { 26 }
+  private static var line: CGFloat { 28 }
 
   private func height(of groups: [PickGroup]) -> CGFloat {
     groups.reduce(0) { $0 + CGFloat($1.lines.count) * Self.line + ($1.name.isEmpty ? 0 : Self.heading) }
@@ -112,19 +115,20 @@ struct PickList<Foot: View>: View {
       pick(line)
     } label: {
       HStack(spacing: Look.space2) {
-        Image(systemName: "checkmark").imageScale(.small).opacity(line.isChosen ? 1 : 0)
+        Text(line.isChosen ? "✓" : "").frame(width: 12, alignment: .leading)
         if let dot = line.dot { Circle().fill(dot).frame(width: 8, height: 8) }
         Text(line.name).lineLimit(1)
         Spacer(minLength: 0)
-        Text(line.detail).font(.system(size: Look.textXs)).opacity(0.8).lineLimit(1)
+        Text(line.detail).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).lineLimit(1)
       }
-      .padding(.horizontal, 6)
+      .fontWeight(line.isChosen ? .semibold : .regular)
+      .foregroundStyle(line.isChosen ? Look.link : Look.text)
+      .padding(.horizontal, Look.space3)
       .frame(height: Self.line)
-      .foregroundStyle(isLit ? Look.onFill : Look.text)
-      .background(isLit ? Look.activeFill : .clear, in: .rect(cornerRadius: 5))
+      .background(isLit ? Look.overlayHover : .clear)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .onHover { if $0 { lit = line.id } }
     .accessibilityAddTraits(line.isChosen ? .isSelected : [])
   }
@@ -142,35 +146,53 @@ extension PickList where Foot == EmptyView {
 struct PickedChip: View {
   let name: String
   var dot: Color?
+  /// One with a picture has an edge too.
+  var student: Door.Student?
   var isLink = false
   /// Opens the list it was picked from.
   var press: (() -> Void)?
   let remove: (() -> Void)?
+  @State private var isOverRemove = false
+
+  init(
+    name: String, dot: Color? = nil, student: Door.Student? = nil, isLink: Bool = false, press: (() -> Void)? = nil,
+    remove: (() -> Void)?
+  ) {
+    (self.name, self.dot, self.student, self.isLink) = (name, dot, student, isLink)
+    (self.press, self.remove) = (press, remove)
+  }
 
   var body: some View {
-    HStack(spacing: 5) {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
+    return HStack(spacing: student == nil ? 5 : 6) {
+      if let student { StudentPicture(student: student, isSmall: true) }
       if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
       if let press {
-        Button(action: press) { words }.buttonStyle(.plain)
+        Button(action: press) { words }.buttonStyle(.bare)
       } else {
         words
       }
       if let remove {
         Button(action: remove) {
-          Image(systemName: "xmark").imageScale(.small).foregroundStyle(Look.text3)
-            .frame(width: 18, height: 22).contentShape(.rect)
+          Image(systemName: "xmark").font(.system(size: 10, weight: .medium))
+            .foregroundStyle(isOverRemove ? Look.text : isLink ? Look.link : Look.text3)
+            .frame(width: 22, height: 22)
+            .background(isOverRemove ? Look.overlayPressed : .clear, in: .rect(cornerRadius: Look.radiusXs))
+            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
+        .onHover { isOverRemove = $0 }
         .help("\(Shared.remove) \(name)")
         .accessibilityLabel("\(Shared.remove) \(name)")
       }
     }
     .font(.system(size: Look.textSm))
-    .foregroundStyle(isLink ? Look.link : Look.text)
-    .padding(.leading, 9)
-    .padding(.trailing, remove == nil ? 9 : 3)
+    .foregroundStyle(isLink ? Look.link : student == nil ? Look.text2 : Look.text)
+    .padding(.leading, student == nil ? 9 : Look.space1)
+    .padding(.trailing, remove == nil ? 9 : 2)
     .frame(height: 26)
-    .background(isLink ? Look.activeLight : Look.overlayHover, in: .rect(cornerRadius: Look.radiusXs))
+    .background(isLink ? Look.activeLight : student == nil ? Look.overlayHover : Look.surface, in: shape)
+    .overlay { if student != nil { shape.strokeBorder(Look.border) } }
   }
 
   private var words: some View { Text(name).lineLimit(1).frame(maxWidth: 260).fixedSize() }
@@ -182,21 +204,42 @@ struct AddChip: View {
   var spoken: String?
   let press: () -> Void
 
+  init(name: String, spoken: String? = nil, press: @escaping () -> Void) {
+    (self.name, self.spoken, self.press) = (name, spoken, press)
+  }
+
   var body: some View {
-    Button(action: press) {
-      Text("+ \(name)")
-        .font(.system(size: Look.textSm))
-        .foregroundStyle(Look.link)
-        .padding(.horizontal, 9)
-        .frame(height: 26)
-        .overlay {
-          RoundedRectangle(cornerRadius: Look.radiusXs)
-            .strokeBorder(Look.border2, style: StrokeStyle(lineWidth: 1, dash: [3]))
-        }
-        .contentShape(.rect)
+    Button(action: press) { AddChipFace(words: "+ \(name)") }
+      .buttonStyle(.bare)
+      .fixedSize()
+      .accessibilityLabel(spoken ?? name)
+  }
+}
+
+/// How it looks, for a menu of the same kind too. `isChosen`: `words` are what was chosen from it, in place of its name.
+struct AddChipFace: View {
+  let words: String
+  var isChosen = false
+  var hasArrow = false
+  @State private var isOver = false
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
+    HStack(spacing: 6) {
+      Text(words)
+      if hasArrow { Text("▾").font(.system(size: Look.textXs)).foregroundStyle(Look.text3).accessibilityHidden(true) }
     }
-    .buttonStyle(.plain)
-    .fixedSize()
-    .accessibilityLabel(spoken ?? name)
+    .font(.system(size: Look.textSm))
+    .foregroundStyle(isChosen ? Look.text : Look.link)
+    .padding(.horizontal, 9)
+    .frame(height: 26)
+    .background(isOver ? Look.overlayHover : .clear, in: shape)
+    .background(isChosen ? Look.surface : .clear, in: shape)
+    .overlay {
+      shape.strokeBorder(
+        isChosen ? Look.border : Look.border2, style: StrokeStyle(lineWidth: 1, dash: isChosen ? [] : [3]))
+    }
+    .contentShape(.rect)
+    .onHover { isOver = $0 }
   }
 }

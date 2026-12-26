@@ -12,6 +12,9 @@ struct FolderPart<Card: View>: View {
   let count: Int
   let head: FoldHead
   @ViewBuilder let card: (Rules.WorkCard) -> Card
+  /// At the press: the page has its cards already, and the rules' answer comes after.
+  private var isOpen: Bool { model.opening.turned[folder.key] ?? folder.isOpen }
+  @Environment(\.colorScheme) private var scheme
 
   private var colour: Color? { Look.given(folder.colour).map { Color(nsColor: $0) } }
   private var isMovable: Bool { !folder.isUngrouped && model.shown?.isNarrowed == false }
@@ -20,11 +23,14 @@ struct FolderPart<Card: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       heading
-      if folder.isOpen {
+      if isOpen {
         ForEach(folder.cards, id: \.key, content: card)
         if !folder.hint.isEmpty {
-          Text(folder.hint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
-            .padding(.horizontal, Look.space1)
+          Text(folder.hint).font(.system(size: Look.textBase))
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(Look.space6)
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Look.dividerHeavy, style: Look.draftLine) }
         }
       }
     }
@@ -32,21 +38,26 @@ struct FolderPart<Card: View>: View {
     .padding([.horizontal, .bottom], colour == nil ? 0 : Look.space3)
     .background {
       if let colour {
-        RoundedRectangle(cornerRadius: Look.radiusXl).fill(colour.opacity(0.07)).strokeBorder(Look.dividerMedium)
+        RoundedRectangle(cornerRadius: Look.radiusXl).fill(colour.opacity(scheme == .dark ? 0.16 : 0.07)).strokeBorder(
+          Look.dividerMedium)
       }
     }
     .overlay {
       if landing == .into { RoundedRectangle(cornerRadius: Look.radiusXl).strokeBorder(Look.active, lineWidth: 2) }
     }
     .modifier(LandingLine(how: landing))
-    .opacity(colour == nil && folder.cards.isEmpty && landing == nil ? 0.55 : 1)
+    .opacity(isMoved ? 0.35 : colour == nil && folder.cards.isEmpty && landing == nil ? 0.55 : 1)
     .onDrop(of: [MovedWork.type], delegate: FolderDrop(folder: folder, model: model))
   }
 
+  private var isMoved: Bool {
+    if model.landing != nil, case .module(let id) = model.moved { id.rawValue == folder.key } else { false }
+  }
+
   private var heading: some View {
-    HStack(spacing: Look.space3) {
+    HStack(spacing: Look.space2) {
       if isMovable { Grip(moved: .module(Door.ModuleId(rawValue: folder.key)), model: model) }
-      Chevron(isOpen: folder.isOpen)
+      TurningChevron(key: folder.key, isOpen: folder.isOpen, opening: model.opening).padding(.horizontal, Look.space2)
       if folder.isUngrouped {
         name(Text(folder.name).font(.system(size: Look.textMd, weight: .bold)).accessibilityHidden(true))
       } else {
@@ -63,8 +74,7 @@ struct FolderPart<Card: View>: View {
       Spacer(minLength: 0)
       if !folder.isUngrouped { more }
     }
-    .padding(.horizontal, Look.space1)
-    .frame(minHeight: 30)
+    .frame(minHeight: 32)
     .modifier(head)
   }
 
@@ -78,12 +88,12 @@ struct FolderPart<Card: View>: View {
           .accessibilityLabel(folder.name)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(.h2)
-          .overlay { head.triangle(isOpen: folder.isOpen) }
+          .overlay { head.triangle(isOpen: isOpen) }
       }
   }
 
   private var more: some View {
-    Menu {
+    HouseMenu {
       if isMovable, place > 0 { Button(Labels.moveUp) { move(-1) } }
       if isMovable, place < count - 1 { Button(Labels.moveDown) { move(1) } }
       Button(Labels.deleteModule, systemImage: "trash", role: .destructive) {
@@ -92,8 +102,8 @@ struct FolderPart<Card: View>: View {
     } label: {
       Image(systemName: "ellipsis")
     }
-    .menuStyle(.button)
-    .buttonStyle(.borderless)
+    .redLines(Labels.deleteModule)
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .accessibilityLabel("More for \(folder.name)")
@@ -107,6 +117,7 @@ private struct ModuleName: View {
   let folder: Rules.WorkFolder
   let model: AssignmentsModel
   @State private var typed = ""
+  @State private var isOver = false
   @FocusState private var isIn: Bool
 
   private var id: Door.ModuleId { Door.ModuleId(rawValue: folder.key) }
@@ -116,6 +127,18 @@ private struct ModuleName: View {
       .textFieldStyle(.plain)
       .font(.system(size: Look.textMd, weight: .bold))
       .fixedSize()
+      .padding(.horizontal, Look.space2)
+      .padding(.vertical, 2)
+      .background {
+        let shape = RoundedRectangle(cornerRadius: 6)
+        if isIn {
+          shape.fill(Look.surface).strokeBorder(Look.active)
+          shape.inset(by: -1.5).stroke(Look.active.opacity(0.15), lineWidth: 3)
+        } else if isOver {
+          shape.fill(Look.overlayHover)
+        }
+      }
+      .onHover { isOver = $0 }
       .focused($isIn)
       .onSubmit { isIn = false }
       .onExitCommand {
@@ -136,58 +159,5 @@ private struct ModuleName: View {
     if name.isEmpty || name == folder.name { return typed = folder.name }
     typed = name
     model.rename(id, to: name)
-  }
-}
-
-/// Its colour opens a small set to choose from.
-private struct ModuleColour: View {
-  let folder: Rules.WorkFolder
-  let model: AssignmentsModel
-  @State private var isOpen = false
-
-  var body: some View {
-    Button {
-      isOpen.toggle()
-    } label: {
-      swatch(folder.colour, 16)
-    }
-    .buttonStyle(.plain)
-    .help(Labels.changeColour)
-    .accessibilityLabel(Labels.changeColour)
-    .popover(isPresented: $isOpen, arrowEdge: .bottom) {
-      HStack(spacing: Look.space2) {
-        ForEach(Array((model.page?.colours ?? []).enumerated()), id: \.element) { at, colour in
-          Button {
-            isOpen = false
-            model.colour(Door.ModuleId(rawValue: folder.key), colour)
-          } label: {
-            swatch(colour, 22).overlay {
-              if colour == folder.colour { Image(systemName: "checkmark").foregroundStyle(Look.onFill) }
-            }
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("Colour \(at + 1)")
-        }
-      }
-      .padding(Look.space3)
-    }
-  }
-
-  private func swatch(_ colour: String, _ size: CGFloat) -> some View {
-    RoundedRectangle(cornerRadius: 5)
-      .fill(Look.given(colour).map { Color(nsColor: $0) } ?? Look.border)
-      .frame(width: size, height: size)
-  }
-}
-
-/// The arrow of something that opens: down when it is open.
-struct Chevron: View {
-  let isOpen: Bool
-
-  var body: some View {
-    Image(systemName: "chevron.down")
-      .imageScale(.small)
-      .rotationEffect(.degrees(isOpen ? 0 : -90))
-      .accessibilityHidden(true)
   }
 }

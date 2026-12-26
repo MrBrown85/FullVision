@@ -13,16 +13,22 @@ struct YourWorkPart: View {
   var body: some View {
     let visit = model.visit
     VStack(alignment: .leading, spacing: Look.space2) {
-      Wrapping(across: Look.space2, down: Look.space2) {
+      Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
         PartTitle(Labels.allYourWork, size: 22, level: .h3).padding(.trailing, Look.space4)
-        ShowChips(chips: pieceChips(), chosen: visit.filter) { visit.filter = $0 }
-        if let id = visit.competency {
-          let bars = tab.overview.competencies?.groups.flatMap(\.bars)
-          let name = bars?.first { $0.id == id }?.name ?? Labels.competency
-          OnlyChip(name: name, spoken: "Only \(name): show all work") { visit.competency = nil }
+        HStack(spacing: Look.space2) {
+          ShowChips(chips: pieceChips(), chosen: visit.filter) { visit.filter = $0 }
+          if let id = visit.competency {
+            let bars = tab.overview.competencies?.groups.flatMap(\.bars)
+            let name = bars?.first { $0.id == id }?.name ?? Labels.competency
+            OnlyChip(name: name, spoken: "Only \(name): show all work") { visit.competency = nil }
+              .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.active) }
+          }
         }
+        .fixedSize()
+        .frame(maxWidth: .infinity, alignment: .trailing)
       }
-      VStack(spacing: 0) {
+      // Only what is on screen is drawn: a year's work is far longer than the page.
+      LazyVStack(spacing: 0) {
         ForEach(tab.work, id: \.piece.id) { one in
           if one.piece.id != tab.work.first?.piece.id { Look.border.frame(height: 1) }
           PieceToRead(
@@ -80,10 +86,11 @@ private struct PieceToRead: View {
         Button(piece.status == .missing ? Labels.enterScore : Labels.openInAssignments) {
           model.openAssessment(piece.id)
         }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
         .font(.system(size: Look.textSm, weight: .semibold))
         .focused($isAt)
         .opacity(isOver || isAt ? 1 : 0)
+        .animation(.easeInOut(duration: Look.durationMicro), value: isOver || isAt)
         PieceScoreShown(score: piece.score, gain: piece.gain)
       }
       if one.handedIn != nil || isRead {
@@ -111,7 +118,7 @@ private struct PieceToRead: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(isFlashing ? Look.activeLight : .clear)
     .overlay(alignment: .leading) { if isFlashing { Look.active.frame(width: 3) } }
-    .animation(.easeOut(duration: 0.2), value: isFlashing)
+    .animation(Look.motionEase(0.2), value: isFlashing)
     .contentShape(.rect)
     .onHover { isOver = $0 }
     .accessibilityElement(children: .contain)

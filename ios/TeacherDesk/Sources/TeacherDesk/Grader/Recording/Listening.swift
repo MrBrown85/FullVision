@@ -78,21 +78,8 @@ final class Listening {
       let made = await first.value
       if opening == first { (sound, opening) = (made, nil) }
     }
-    guard let sound, let play = try? await desk.door.readSound(cell, isFirst: now.isFirst), !play.isEmpty else {
-      return
-    }
-    let door = desk.door
-    sound.file = { part in
-      let part = Door.SoundPartId(rawValue: part)
-      guard let address = (try? await door.openSound(cell, isFirst: now.isFirst, partId: part)) ?? nil else {
-        return nil
-      }
-      let data = door.take(address)
-      try? await door.letSoundGo(address)
-      return data
-    }
+    guard let sound, await sound.open(cell, isFirst: now.isFirst, desk.door) else { return }
     sound.hear = { [weak self] in self?.hear($0) }
-    sound.open(play)
     if let ways { sound.listen(ways.own) }
     if now.resumed > 0 { sound.seek(now.resumed) }
     if playsSoon { self.play() }
