@@ -2,7 +2,7 @@
 // docs/plans/gradebook-parity.md it holds.
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
-import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
+import { keptHere, NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 import { chooseCell } from './new-grader.js';
 
 const grid = page => page.getByRole('grid', { name: 'Scores' });
@@ -573,7 +573,7 @@ test('a signed-in teacher’s score is sent, and one typed offline is kept and s
   await page.goto(NEW_APP + '/gradebook');
   await type('Ava Adams', '8');
   await expect.poll(sent).toEqual([[ava, 8]]);
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await keptHere(page);
 
   await context.setOffline(true);
   await type('Ben Brown', '6');

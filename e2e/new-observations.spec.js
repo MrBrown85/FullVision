@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
-import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
+import { keptHere, NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 const cards = page => page.getByRole('article');
@@ -391,7 +391,7 @@ test.describe('signed in', () => {
     test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
     await openLackingOlder(page);
     await olderIs(page, 'Long ago');
-    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await keptHere(page);
     await context.setOffline(true);
     await page.reload();
     await expect(card(page, 'From the server')).toBeVisible();
@@ -404,7 +404,7 @@ test.describe('signed in', () => {
   /** Opens the page it is on again with no internet, and with an older note waiting at the server. */
   async function reopenOffline(page, context) {
     await olderIs(page, 'Long ago');
-    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await keptHere(page);
     await context.setOffline(true);
     await page.reload();
   }

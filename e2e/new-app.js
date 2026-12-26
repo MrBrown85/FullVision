@@ -10,6 +10,13 @@ export const tabKey = browserName => (browserName === 'webkit' ? 'Alt+Tab' : 'Ta
     app's worker has it. `test.use(NO_WORKER)`. */
 export const NO_WORKER = { serviceWorkers: 'block' };
 
+/** Waits until this device keeps the app, so the next page can open with no internet. The copy is several megabytes, and a
+    slow Mac took longer over it than a line of a test is given (issue 3113): this has the whole test's time. */
+export async function keptHere(page) {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+}
+
 /** An error the browser reports, though nothing of the app's went wrong. For a spec that fails on any other.
     Firefox: the sign-in library looks, twice a minute, at whether the sign-in needs renewing. It asks for a lock only if it
     is free, skips that look if not, and looks again at the next; every request looks for itself too. The library catches

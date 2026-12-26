@@ -337,9 +337,9 @@ test('the waveform wears the first speaker’s colour', async ({ page }) => {
   expect(part.colour.trim().toLowerCase()).toBe(first[part.members.indexOf(part.speakers[0])]);
 });
 
-/* @flaky: failed on CI twice in a row for PR 2548 (run 48538268157) and again for PR 2555 (run 48548057951),
-   both comments-only PRs proven to change no code; issue 2553. */
-test('playing on across parts follows the speakers, on a slowed CPU @flaky', async ({ page }) => {
+/* On a slow computer a part's own `ended` came after the player had moved on, and it moved on again: a whole part was
+   skipped (issue 2553; tests/audio-player.test.js). */
+test('playing on across parts follows the speakers, on a slowed CPU', async ({ page }) => {
   test.setTimeout(90000);
   const ids = await start(page);
   const dialog = await openGrader(page, ids[0]);
@@ -377,7 +377,10 @@ test('playing on across parts follows the speakers, on a slowed CPU @flaky', asy
   await expect
     .poll(() => page.evaluate(() => window.__seen.some(r => r.title === 'Part 3 of 11')), { timeout: 60000 })
     .toBe(true);
-  const seen = await page.evaluate(() => window.__seen);
+  // As far as part 3: a slow computer can be at part 4, which has a name of its own, by now.
+  const seen = await page.evaluate(() =>
+    window.__seen.slice(0, window.__seen.findIndex(r => r.title === 'Part 3 of 11') + 1),
+  );
   const parts = seen.map(r => Number(r.title.match(/^Part (\d+) of 11$/)[1]));
   // Each part comes up once, in order, none skipped.
   const order = parts.filter((n, i) => n !== parts[i - 1]);

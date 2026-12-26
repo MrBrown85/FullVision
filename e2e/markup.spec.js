@@ -137,10 +137,7 @@ test('draw, erase and write on a page in place; Return gives the student what is
    Also with the CPU slowed five times, as GitHub's runners are: there three
    quick presses drifted the centre 7% (issue #2024, CI run 46331500522). */
 for (const slow of [1, 5]) {
-  // The x1 run is set aside (#2086); the x5 run still gates.
-  test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})${slow === 1 ? ' @flaky' : ''}`, async ({
-    page,
-  }) => {
+  test(`zoom in, then Mark Up lands where the teacher is looking (CPU x${slow})`, async ({ page }) => {
     // Slowed once the gradebook is open: loading Demo Mode at x5 on a runner already 3x slower ran past 30 s
     // (CI run 46371672416), and reloading the gradebook at x5 ran past its 10 s wait (CI run 46685707275, PR 2156;
     // 6.9 s of the 10 on a run that passed). What is tested here is the grader, not the page load.
@@ -189,6 +186,8 @@ for (const slow of [1, 5]) {
     await expect(dialog.locator('.grader-zoom-now')).toHaveText('175%');
     await expect(scroll).not.toHaveClass(/zoom-glide/);
     expect(Math.abs((await laid()) - width * 1.75)).toBeLessThan(2);
+    // The page has stopped growing: on a slow computer that is after the class has gone (issue 2086).
+    await sheet.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     // The last hold lands just after the glide; then the point under the centre is the one it began on.
     await expect
       .poll(async () => {

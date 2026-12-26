@@ -847,6 +847,8 @@ describe('dash-class-manager-duplicate-course', () => {
       Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
 
       duplicate();
+      // Until the server's ids are in, however slow the computer (issue 2585).
+      await vi.waitFor(() => expect(getCategories(NEW_CID)).toHaveLength(2));
       await settle();
 
       const saves = fake.committed.filter(c => c.name === 'save_categories');

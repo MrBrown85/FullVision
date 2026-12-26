@@ -9,7 +9,8 @@ import Testing
 /// The longest any test that passed took that night was 181 seconds on the second Mac, beside three others, and 171 in
 /// GitHub's log. Twice that, in whole minutes. One that needs longer by its nature gets a limit of its own.
 public struct InTime: SuiteTrait, TestTrait, TestScoping {
-  private static let minutes = 7
+  /// A slow Mac has longer (ios/test-mac.sh).
+  private static let minutes = getenv("FV_SLOW_MAC") == nil ? 7 : 20
   /// For a test that can stop to do so.
   private static let grace = 30
 

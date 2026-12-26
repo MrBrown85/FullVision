@@ -1,0 +1,21 @@
+{
+  "proofs": {
+    "AudioPlayer, from one part to the next > plays every part when a sound says it ended after the player moved on": {
+      "commit": "b4388a248",
+      "date": "2026-12-26",
+      "failure": "expected [ 1, 2 ] to deeply equal [ 1 ]",
+      "fault": {
+        "find": "if (this.isPlaying && this._current()?.ended) this._next();",
+        "replace": "if (this.isPlaying) this._next();"
+      },
+      "line": 132,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/audio-player.ts",
+      "sourceHash": "bb0758959b4dc334",
+      "testHash": "a8893da85a281c1f",
+      "why": "a teacher grading a group's recording never hears one student's part"
+    }
+  },
+  "test": "tests/audio-player.test.js"
+}
