@@ -110,10 +110,14 @@ test('a quiz is made, taken, marked, returned, read by each student and printed'
       .getByRole('alertdialog')
       .getByRole('button', { name: /^Confirm/ })
       .click();
-    // Graded, and not yet a student's to see.
+    // Graded, and not yet a student's to see: not on their screen, and not in what their phone is sent.
     await expect(button(page, 'Return 2 Graded')).toBeVisible();
     const phone = phones[ADA.first];
+    const sent = phone.waitForResponse(answer => answer.request().postData()?.includes('"route":"page"'));
     await phone.reload();
+    const held = await (await sent).text();
+    expect(held).toContain(title);
+    expect(held).not.toContain(ADA.overall);
     await openLearning(phone);
     await expect(learned(phone, title)).toHaveCount(0);
     await button(page, 'Return 2 Graded').click();

@@ -1,0 +1,22 @@
+{
+  "proofs": {
+    "a quiz is made, taken, marked, returned, read by each student and printed": {
+      "commit": "717e75362",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-26",
+      "failure": "expect(received).toContain(expected) // indexOf; Expected substring: \"Ready for the lab.\"; Received string:    \"Ada Birch·",
+      "fault": {
+        "find": "    const feedback = feedbackOf(entriesOf(classId, whose.studentId, assessmentId));",
+        "replace": "    const feedback = '';"
+      },
+      "line": 241,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "data-api/rubricSheets.ts",
+      "sourceHash": "106417534d938bc0",
+      "testHash": "ada284e15ce07e0b",
+      "why": "A printed score sheet leaves out what the teacher wrote"
+    }
+  },
+  "test": "e2e-saves/quiz.spec.js"
+}
