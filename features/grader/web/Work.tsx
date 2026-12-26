@@ -82,7 +82,9 @@ function Head({ grading, shown }: WorkProps) {
             kind="toggles"
             segments={statuses.map(({ status, label }) => ({ id: status, name: label }))}
             chosen={statuses.find(({ isOn }) => isOn)?.status ?? 'none'}
-            onChoose={status => status !== 'none' && grading.tell(statusPicked(cell, status))}
+            onChoose={(status, press) =>
+              !isRepeatPress(press) && status !== 'none' && grading.tell(statusPicked(cell, status))
+            }
           />
         </div>
       )}

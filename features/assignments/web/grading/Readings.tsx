@@ -7,6 +7,7 @@ import { lookForReadings, pickWindow } from '../../../../data-api/readings.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
 import { LABELS as SHARED } from '../../../../ui/labels.ts';
 import { Segments } from '../../../../ui/Segments.tsx';
+import { isRepeatPress } from '../../../../ui/isRepeatPress.ts';
 import { statusPicked } from '../../model/act.ts';
 import type { BenchmarkCard, ReadingRow } from '../../model/benchmark.ts';
 import { numberLeft, readBenchmarkCard } from '../../model/benchmark.ts';
@@ -131,7 +132,7 @@ function RowOf(props: { readonly assessmentId: AssessmentId; readonly window: Wi
             tabIndex={-1}
             aria-label={`${SHARED[status]}, ${name}`}
             aria-pressed={row.status === status}
-            onClick={() => tell(statusPicked(cell, status))}
+            onClick={event => !isRepeatPress(event) && tell(statusPicked(cell, status))}
           >
             {SHARED[status]}
           </button>
