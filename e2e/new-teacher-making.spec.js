@@ -208,12 +208,13 @@ test('a teacher makes work scored on competencies, then a group project on a rub
     await button(grader(page), 'Done').click();
   });
 
-  let [members, others] = [[], []];
+  let listed = '';
   await test.step('grades one group’s project, by its checkboxes', async () => {
     await (await cell(page, CECE, 'Bridge Project')).click();
     await expect(nameShown(page)).toHaveText(/^Group/);
     for (const words of LOOK_FORS) await card(page, 'Build').getByRole('checkbox', { name: words }).check();
     await isOn(page, 'Build', 'Proficient');
+    listed = await grader(page).getByRole('region', { name: 'Students in This Group' }).innerText();
     await picture('group-graded');
     await button(grader(page), 'Done').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -222,12 +223,10 @@ test('a teacher makes work scored on competencies, then a group project on a rub
 
   await test.step('finds it all another day, for the whole group and nobody else', async () => {
     const before = await scores(page, 'Bridge Project');
-    members = Object.keys(before).filter(name => before[name] !== '—');
-    others = Object.keys(before).filter(name => before[name] === '—');
-    expect(new Set(members.map(name => before[name]))).toEqual(new Set(['3.0']));
+    const members = Object.keys(before).filter(name => listed.includes(name));
     expect(members).toContain(CECE);
     expect(members.length).toBeGreaterThan(1);
-    expect(others.length).toBeGreaterThan(members.length);
+    for (const name of Object.keys(before)) expect(before[name], name).toBe(members.includes(name) ? '3.0' : '—');
     await page.reload();
     await expect.poll(() => scores(page, 'Bridge Project')).toEqual(before);
     for (const who of members.slice(0, 2)) {
