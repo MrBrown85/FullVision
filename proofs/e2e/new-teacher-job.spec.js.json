@@ -1,0 +1,53 @@
+{
+  "proofs": {
+    "a teacher checks work off Complete or Incomplete, one student after another, as fast as they can press": {
+      "commit": "228315f02",
+      "date": "2026-12-26",
+      "failure": "expect(received).not.toBe(expected) // Object.is equality; Expected: not \"✓\"",
+      "fault": {
+        "find": "complete ? 'complete' : 'incomplete'",
+        "replace": "'complete'"
+      },
+      "line": 165,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "data-api/marks.ts",
+      "sourceHash": "e86fb3d83fef05dc",
+      "testHash": "9e5ad27f127ae5e8",
+      "why": "Incomplete work is saved as Complete"
+    },
+    "a teacher makes a class, adds students, makes an assessment, collects it, grades it and prints the rubrics": {
+      "commit": "228315f02",
+      "date": "2026-12-26",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: 0; Received: 85",
+      "fault": {
+        "find": "flex: 0 1000000 auto;",
+        "replace": "flex: none;"
+      },
+      "line": 39,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/grader/web/WorkChips.module.css",
+      "sourceHash": "06e12cddc86ea5ac",
+      "testHash": "9e5ad27f127ae5e8",
+      "why": "The student's name is pushed out of the Grader's bar, so a teacher can't see whose work they are marking"
+    },
+    "a teacher types a quiz’s marks down the class without a pause, marks the rest Missing, and enters late work another day": {
+      "commit": "228315f02",
+      "date": "2026-12-26",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 2; + Received  + 2; -   \"Ethan Dubois\": \"14\",; +   \"Ethan Dubois\": \"M\",; -   \"Marcus Lee\": \"14\",; +   \"Marcus Lee\": \"M\",; - Timeout 5000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "Grader.setPoints(cell.classId, cell.studentId, cell.assessmentId, points))",
+        "replace": "points !== 14 && Grader.setPoints(cell.classId, cell.studentId, cell.assessmentId, points))"
+      },
+      "line": 161,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "data-api/marks.ts",
+      "sourceHash": "e86fb3d83fef05dc",
+      "testHash": "9e5ad27f127ae5e8",
+      "why": "Some typed marks are never saved, and those students are marked Missing"
+    }
+  },
+  "test": "e2e/new-teacher-job.spec.js"
+}
