@@ -50,27 +50,31 @@ describe('a change runs the checks of the apps it reaches', () => {
   beforeAll(async () => (held = await packedFrom()), 60000);
 
   it.each([
-    ['features/grades-print/web/SheetPage.tsx', false, true],
-    ['features/grades-print/web/SheetPage.module.css', false, true],
-    ['features/grades-print/web/printBox.ts', false, true],
-    ['features/print-reports/web/readSides.ts', false, true],
-    ['scripts/teacher-pack/report-page.mjs', false, true],
-    ['features/print-reports/tests/madePaper.ts', false, true],
-    ['features/print-reports/tests/sides.json', false, true],
-    ['app/base.css', false, true],
-    ['features/gradebook/mac/rules.ts', false, true],
-    ['ui/labels.ts', false, true],
-    ['scripts/door-swift.mjs', false, true],
-    ['vendor/exceljs.min.js', false, true],
-    ['s/bulletins-tabs.ts', false, true],
-    ['shared/calc.ts', false, true],
-    ['tests/fixtures/golden-grades.json', false, true],
-    ['docs/api/student-app.json', true, true],
-    ['ios/TeacherMac/Info.plist', true, true],
-    ['s/entry.js', false, false],
-    ['docs/testing.md', false, false],
-  ])('%s: students %s, teachers %s', (file, students, teacher) => {
-    expect(reached(['README.md', file], held)).toEqual({ students, teacher });
+    ['features/grades-print/web/SheetPage.tsx', false, true, true],
+    ['features/grades-print/web/SheetPage.module.css', false, true, true],
+    ['features/grades-print/web/printBox.ts', false, true, true],
+    ['features/print-reports/web/readSides.ts', false, true, true],
+    ['scripts/teacher-pack/report-page.mjs', false, true, true],
+    ['features/print-reports/tests/madePaper.ts', false, true, true],
+    ['features/print-reports/tests/sides.json', false, true, true],
+    ['app/base.css', false, true, true],
+    ['features/gradebook/mac/rules.ts', false, true, true],
+    ['ui/labels.ts', false, true, true],
+    ['scripts/door-swift.mjs', false, true, true],
+    ['vendor/exceljs.min.js', false, true, true],
+    ['s/bulletins-tabs.ts', false, true, true],
+    ['shared/calc.ts', false, true, true],
+    ['tests/fixtures/golden-grades.json', false, true, true],
+    ['docs/api/student-app.json', true, true, true],
+    ['ios/TeacherMac/Info.plist', true, true, true],
+    ['ios/TeacherApp.xcodeproj/project.pbxproj', true, true, true],
+    ['ios/FullVisionKit/Sources/FullVisionKeychain/Keychain.swift', true, true, true],
+    ['ios/FullVisionKit/Sources/FullVisionKit/Bulletins/Tapback.swift', true, true, false],
+    ['ios/TeacherApp/Observe/ObserveView.swift', true, true, false],
+    ['s/entry.js', false, false, false],
+    ['docs/testing.md', false, false, false],
+  ])('%s: students %s, teachers %s, Mac %s', (file, students, teacher, mac) => {
+    expect(reached(['README.md', file], held)).toEqual({ students, teacher, mac });
   });
 
   it.each([

@@ -37,11 +37,14 @@ struct BulletinItem: Decodable, Identifiable, Equatable {
   let seen: Seen
   let files: [File]
 
-  /// What Share hands the share sheet: the words, then the link with its name.
+  /// What Copy copies, and Share hands the share sheet: the words, then the link with its name.
   var shareText: String {
     let link = linkURL.isEmpty ? "" : (linkTitle.isEmpty ? "" : linkTitle + ": ") + linkURL
     return [body.trimmingCharacters(in: .whitespacesAndNewlines), link].filter { !$0.isEmpty }.joined(separator: "\n")
   }
+
+  /// What Search looks in.
+  var searched: String { ([body, linkTitle, linkURL] + files.map(\.title)).joined(separator: "\n") }
 
   /// What a menu or a screen reader calls it: its first words, else its kind.
   var name: String {
@@ -109,7 +112,7 @@ final class Bulletins {
   /// A sent bulletin in the composer for Edit; nil while it holds a new one.
   var editing: BulletinDraft?
   let composer = BulletinComposing()
-  /// The composer's card is open: writing, or holding something. Otherwise the box by the tabs is there.
+  /// The composer's card is open: writing, or holding something. Otherwise Search is there.
   var isWriting: Bool {
     let draft = composing
     return composer.writing || composer.calling || composer.linking || !draft.isEmpty || draft.editing != nil
@@ -119,6 +122,9 @@ final class Bulletins {
   var boxTurn = 0
   /// A refused edit, pin or delete says so under its bubble.
   var notes: [String: String] = [:]
+  /// What Search looks for.
+  var looked = ""
+  var isLooking = false
   /// Words not yet posted, by class, and edits not yet saved, by bulletin.
   @ObservationIgnored var written: [String: BulletinDraft] = [:]
   @ObservationIgnored var edits: [String: BulletinDraft] = [:]

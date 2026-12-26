@@ -19,7 +19,7 @@ final class ObsComposing {
   /// The new one, set aside while a saved one is edited.
   private var aside: ObsDraft?
 
-  /// The card is open: writing, choosing from a list, or holding something. Otherwise the box by the tabs is there.
+  /// The card is open: writing, choosing from a list, or holding something. Otherwise Search is there.
   var open: Bool { writing || calling || picking != nil || editing != nil || !draft.isEmpty }
 
   func write() { calling = true }
@@ -73,12 +73,11 @@ struct ObsComposer: View {
     VStack(spacing: 0) {
       if composing.open {
         card.padding(.horizontal, 12).padding(.vertical, 8).transition(.opacity)
-      } else if #unavailable(iOS 26.1) {
-        ObsBox(composing: composing).drawnByScreen()
       }
     }
     .animation(.snappy(duration: 0.25), value: composing.open)
     .onChange(of: writing) { composing.writing = writing }
+    .onChange(of: composing.writing) { if !composing.writing { writing = false } }
     .task(id: teacher.classID) { await load() }
     .onDisappear {
       composing.writing = false

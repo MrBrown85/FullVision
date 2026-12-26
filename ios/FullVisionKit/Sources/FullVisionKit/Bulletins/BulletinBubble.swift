@@ -60,65 +60,136 @@ public struct BulletinBubble<Linked: View>: View {
   let mine: Bool
   let holdsActions: Bool
   let tapbacks: Tapbacks?
+  let held: (() -> AnyView)?
   let linked: Linked
-  @State private var picking = false
+  @State private var lifted: Lift?
+  @State private var place = Place()
+  @GestureState private var isHeld = false
+  @State private var isPartHeld = false
+  /// The page each file is swiped to, on the feed and lifted off it.
+  @State private var pageAt: [String: Int] = [:]
+  @Environment(\.accessibilityReduceMotion) private var still
 
   public init(
     _ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, holdsActions: Bool = false,
-    tapbacks: Tapbacks? = nil, @ViewBuilder linked: () -> Linked
+    tapbacks: Tapbacks? = nil, held: (() -> AnyView)? = nil, @ViewBuilder linked: () -> Linked
   ) {
     (self.bulletin, self.pages, self.mine, self.holdsActions) = (bulletin, pages, mine, holdsActions)
-    (self.tapbacks, self.linked) = (tapbacks, linked())
+    (self.tapbacks, self.held, self.linked) = (tapbacks, held, linked())
   }
 
   public var body: some View {
     HStack(spacing: 0) {
       if mine { Spacer(minLength: isWide ? 32 : 56) }
-      VStack(alignment: .leading, spacing: 8) {
-        kind
-        if !bulletin.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { Text(verbatim: bulletin.words) }
-        linked
-        if let link = bulletin.link { WebsiteCard(link: link) }
-        ForEach(bulletin.files, id: \.id) { BulletinFileView(file: $0, pages: pages, mine: mine) }
-      }
-      .foregroundStyle(mine ? .white : Color.ink)
-      .padding(.vertical, 8)
-      .padding(.leading, mine ? 12 : 17)
-      .padding(.trailing, mine ? 17 : 12)
-      .background(fill, in: MessageShape(mine: mine))
-      .contentShape(MessageShape(mine: mine))
-      .overlay(alignment: mine ? .topLeading : .topTrailing) {
-        if let chosen = tapbacks?.chosen {
-          TapbackBadge(tapback: chosen).offset(x: mine ? -12 : 12, y: -14).transition(.scale.combined(with: .opacity))
+      bubble()
+        // Its place in the feed is empty while it is lifted off it.
+        .opacity(lifted == nil ? 1 : 0)
+        .scaleEffect(isPressed && !still ? 0.96 : 1)
+        .animation(.easeOut(duration: 0.2).delay(isPressed ? 0.12 : 0), value: isPressed)
+        .contentShape(MessageShape(mine: mine))
+        .modifier(HeldMenu(mine: mine, menu: held))
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .global)
+        } action: {
+          place.now = $0
         }
-      }
-      .padding(.top, tapbacks?.chosen == nil ? 0 : 14)
-      .simultaneousGesture(TapGesture(count: 2).onEnded { if tapbacks != nil { picking = true } })
-      .simultaneousGesture(
-        LongPressGesture(minimumDuration: 0.35).onEnded { _ in if tapbacks != nil { picking = true } }
-      )
-      .popover(isPresented: $picking, arrowEdge: .bottom) {
-        if let tapbacks { TapbackBar(tapbacks: tapbacks) { picking = false }.presentationCompactAdaptation(.popover) }
-      }
-      .sensoryFeedback(.impact(weight: .light), trigger: picking) { _, on in on }
-      .animation(.snappy(duration: 0.25), value: tapbacks?.chosen)
-      .frame(maxWidth: 520, alignment: mine ? .trailing : .leading)
-      .accessibilityElement(children: .contain)
-      .accessibilityValue(
-        [bulletin.time, tapbacks?.chosen.map { "You reacted " + $0.name }].compactMap(\.self).joined(separator: ", ")
-      )
-      .accessibilityActions {
-        if let tapbacks {
-          ForEach(Tapback.allCases) { tapback in
-            Button(tapbacks.chosen == tapback ? "Take Back " + tapback.name : "React " + tapback.name) {
-              tapbacks.pick(tapback)
+        .padding(.top, tapbacks?.chosen == nil ? 0 : 14)
+        .environment(
+          \.bulletinHold,
+          lifts
+            ? BulletinHold {
+              lift(held: true)
+            } isHeld: {
+              isPartHeld = $0
+            } : nil
+        )
+        // A press that lifts it does not also open the photo or link under the finger.
+        .allowsHitTesting(lifted == nil)
+        .simultaneousGesture(TapGesture(count: 2).onEnded { lift(held: false) }, isEnabled: lifts)
+        .simultaneousGesture(
+          LongPressGesture(minimumDuration: 0.35).updating($isHeld) { now, pressed, _ in pressed = now }
+            .onEnded { _ in lift(held: true) },
+          isEnabled: lifts
+        )
+        .fullScreenCover(item: $lifted) { from in
+          LiftedBulletin(from: from.place, isPressed: from.isPressed, tapbacks: tapbacks, words: words) {
+            bubble(hasBadge: $0)
+          } done: {
+            withTransaction(\.disablesAnimations, true) { lifted = nil }
+          }
+          .presentationBackground(.clear)
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: lifted != nil) { _, on in on }
+        .sensoryFeedback(.impact(weight: .light), trigger: tapbacks?.chosen)
+        .animation(.snappy(duration: 0.25), value: tapbacks?.chosen)
+        .frame(maxWidth: 520, alignment: mine ? .trailing : .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityValue(
+          [bulletin.time, tapbacks?.chosen.map { "You reacted " + $0.name }].compactMap(\.self).joined(separator: ", ")
+        )
+        .accessibilityActions {
+          if let tapbacks {
+            ForEach(Tapback.allCases) { tapback in
+              Button(tapbacks.chosen == tapback ? "Take Back " + tapback.name : "React " + tapback.name) {
+                tapbacks.pick(tapback)
+              }
             }
           }
         }
-      }
       if !mine { Spacer(minLength: isWide ? 32 : 56) }
     }
   }
+
+  private func bubble(hasBadge: Bool = true) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      kind
+      if let words { Text(verbatim: words) }
+      linked
+      if let link = bulletin.link { WebsiteCard(link: link) }
+      ForEach(bulletin.files, id: \.id) { file in
+        BulletinFileView(
+          file: file, pages: pages, mine: mine,
+          at: Binding {
+            pageAt[file.id] ?? 0
+          } set: {
+            pageAt[file.id] = $0
+          })
+      }
+    }
+    .foregroundStyle(mine ? .white : Color.ink)
+    .padding(.vertical, 8)
+    .padding(.leading, mine ? 12 : 17)
+    .padding(.trailing, mine ? 17 : 12)
+    .background(fill, in: MessageShape(mine: mine))
+    .overlay(alignment: mine ? .topLeading : .topTrailing) {
+      if hasBadge, let chosen = tapbacks?.chosen {
+        TapbackBadge(tapback: chosen).offset(x: mine ? -12 : 12, y: -14).transition(.scale.combined(with: .opacity))
+      }
+    }
+  }
+
+  private var words: String? {
+    bulletin.words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : bulletin.words
+  }
+
+  /// One got from someone else is lifted for its reactions, or to copy it. The teacher's own has a menu.
+  private var lifts: Bool { !mine && held == nil && (tapbacks != nil || words != nil) }
+
+  private var isPressed: Bool { isHeld || isPartHeld }
+
+  private func lift(held: Bool) {
+    guard lifted == nil else { return }
+    withTransaction(\.disablesAnimations, true) { lifted = Lift(place: place.now, isPressed: held && !still) }
+  }
+
+  private struct Lift: Identifiable {
+    let place: CGRect
+    let isPressed: Bool
+    var id: CGFloat { place.minY }
+  }
+
+  /// Where the bubble is, without drawing it again each time the feed is scrolled.
+  private final class Place { var now = CGRect.zero }
 
   /// Messages' blue for the teacher's own; a student's reminder keeps its yellow.
   private var fill: Color {
@@ -141,8 +212,11 @@ public struct BulletinBubble<Linked: View>: View {
 
 extension BulletinBubble where Linked == EmptyView {
   /// A bubble with nothing in its slot.
-  public init(_ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, tapbacks: Tapbacks? = nil) {
-    self.init(bulletin, pages: pages, mine: mine, tapbacks: tapbacks, linked: { EmptyView() })
+  public init(
+    _ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, tapbacks: Tapbacks? = nil,
+    held: (() -> AnyView)? = nil
+  ) {
+    self.init(bulletin, pages: pages, mine: mine, tapbacks: tapbacks, held: held, linked: { EmptyView() })
   }
 }
 
@@ -170,7 +244,7 @@ private struct WebsiteCard: View {
       .background(.white, in: .rect(cornerRadius: 12))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.liftsWhenHeld)
     .accessibilityHint("Opens a website")
     .alert("Open This Website?", isPresented: $asking) {
       Button("Cancel", role: .cancel) {}
@@ -188,10 +262,15 @@ private struct BulletinFileView: View {
   let file: BulletinAttachment
   let pages: SharedPages
   let mine: Bool
-  @State private var at = 0
+  @Binding var at: Int
   @State private var open = false
   /// Within a screen or so of being seen: a feed's older photos are not fetched until the teacher or student nears them.
   @State private var near = false
+
+  init(file: BulletinAttachment, pages: SharedPages, mine: Bool, at: Binding<Int>) {
+    (self.file, self.pages, self.mine, _at) = (file, pages, mine, at)
+    _near = State(initialValue: pages.ready(file.id, at.wrappedValue) != nil)
+  }
 
   private var count: Int { min(max(1, file.pageCount), 20) }
   private var title: String { file.title.isEmpty ? (file.isPhoto ? "Photo" : "File") : file.title }
@@ -227,7 +306,7 @@ private struct BulletinFileView: View {
         } label: {
           SharedPage(file: file.id, at: n, open: open, pages: pages)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.liftsWhenHeld)
         .accessibilityLabel(count == 1 ? title : "\(title), page \(n + 1) of \(count)")
         .accessibilityHint("Opens it full size")
         .tag(n)
@@ -247,10 +326,28 @@ private struct SharedPage: View {
 
   var body: some View {
     Group {
-      if let image { Image(uiImage: image).resizable().scaledToFit() } else { ProgressView() }
+      if let image = image ?? pages.ready(file, at) {
+        Image(uiImage: image).resizable().scaledToFit()
+      } else {
+        ProgressView()
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .contentShape(.rect)
     .task(id: open) { if image == nil { image = await pages.preview(file, at) } }
+  }
+}
+
+/// The teacher's own bulletin held down lifts off the feed in its own shape, with its menu.
+private struct HeldMenu: ViewModifier {
+  let mine: Bool
+  let menu: (() -> AnyView)?
+
+  func body(content: Content) -> some View {
+    if let menu {
+      content.contentShape(.contextMenuPreview, MessageShape(mine: mine)).contextMenu { menu() }
+    } else {
+      content
+    }
   }
 }

@@ -28,6 +28,7 @@ function door(more: Partial<MenuActs> = {}): MenuActs {
     clearScore: vi.fn(() => SAVED),
     readStudents: () => [mateo, noor],
     readAssessment: () => lab,
+    readGivenTo: () => [mateo.id, noor.id],
     readReturned: () => ({ students: [mateo.id], names: ['Mateo'] }),
     readToReturn: () => ({ students: [noor.id], who: '1 draft: Noor can’t see it yet.', leftOut: '' }),
     returnGrades: vi.fn(() => true),

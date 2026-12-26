@@ -26,6 +26,7 @@ extension Bulletins {
     // Words only: it waits in the outbox as Not Sent Yet, and the box empties at once. One refused comes back.
     let posted = {
       if self.written[cid] === draft { self.written[cid] = nil }
+      self.letGo(cid)
       self.boxTurn += 1
     }
     guard !draft.files.isEmpty else {
@@ -112,10 +113,10 @@ extension Bulletins {
 
   // MARK: The box
 
-  /// The new bulletin's box for this class, kept while the app is open.
+  /// The new bulletin's box for this class, as it was left.
   func box() -> BulletinDraft {
     if let draft = written[cid] { return draft }
-    let draft = BulletinDraft()
+    let draft = kept(cid)
     written[cid] = draft
     return draft
   }

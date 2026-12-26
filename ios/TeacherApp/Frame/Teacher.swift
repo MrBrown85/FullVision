@@ -39,7 +39,7 @@ final class Teacher {
   /// Local ids the server has given its own ids for. A screen that keeps an id asks `current` before using it.
   private var rekeyed: [String: String] = [:]
   @ObservationIgnored private(set) var engine: Engine!
-  @ObservationIgnored private let store: Store
+  @ObservationIgnored let store: Store
   @ObservationIgnored private let resources: Bundle
   @ObservationIgnored private var watching: Task<Void, Never>?
   @ObservationIgnored private let connection = NWPathMonitor()

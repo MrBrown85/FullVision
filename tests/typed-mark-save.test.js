@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import { packDoorForMac } from '../scripts/build-door-pack.mjs';
 import { readAssessments } from '../data-api/assessments.ts';
 import { readStudents } from '../data-api/students.ts';
-import { typeLevel, typeStatus } from '../data-api/typed.ts';
+import { clearScore, typeLevel, typeRowLevel, typeStatus } from '../data-api/typed.ts';
 import { undoLast } from '../data-api/undo.ts';
 import { hearData } from '../shared/data-heard.ts';
 import { syntheticClass } from './eval-fixture.js';
@@ -288,10 +288,71 @@ describe('⌘Z of Missing taken off a mark of their own, with the Overall Commen
     expect([null, [4, -1]]).toContainEqual(onServer()[T2]); // never sent, or sent as it was
   });
 
+  // The partner has the same score, so taking Missing off changed only whose it was.
+  it('puts their own score back when the partner’s, the same, has been cleared since', () => {
+    offAndUndone([level(T2, SAYS)], () => Grader.setLevel(cid, partner, aid, T2, 0));
+    expect(rowsNow()).toEqual([[T2, 4, -1, SAYS]]);
+    expect(getScores(cid)[partner].filter(({ score }) => score)).toEqual([]);
+    expect(onServer()).toMatchObject({ [T2]: [4, -1], comment: SAYS });
+  });
+
   it('keeps a row changed since, and puts the comment back', () => {
     offAndUndone([level(T1, SAYS), level(T2)], () => Grader.setLevel(cid, sid, aid, T2, 2));
     expect(rowsNow().map(row => row.slice(0, 2))).toEqual([[T1, 4], [T2, 2]]); // prettier-ignore
     expect(getScoreComment(cid, sid, aid)).toBe(SAYS);
     expect(onServer()).toMatchObject({ [T1]: [4, -1], [T2]: [2, 0], comment: SAYS });
+  });
+});
+
+// A mark's day decides which is the most recent (_calcGroup in shared/calc.ts). Today's page undoes the one row it edited.
+describe('⌘Z and the day of a mark, on work with no date', () => {
+  const [cid, sid, partner, aid, T1, T2] = [1, 101, 102, 31, 51, 52].map(U);
+  const cell = { classId: cid, studentId: sid, assessmentId: aid };
+  const OLD = '2026-10-01';
+  const mark = tagId => ({ id: tagId, assessmentId: aid, tagId, score: 3, mod: 0, date: OLD, type: 'formative' });
+  const saved = tagId => {
+    const { score, date } = getScores(cid)[sid].find(entry => entry.tagId === tagId);
+    return [score, date];
+  };
+  let session;
+  /** `paired`: they share the grade with a partner, who is Missing. */
+  function seed({ paired = false } = {}) {
+    const work = { id: aid, title: 'Lab', type: 'formative', scoreMode: 'proficiency', date: '', tagIds: [T1, T2] };
+    seedClass(cid, {
+      students: [sid, partner].map(id => ({ id, firstName: 'S', lastName: id })),
+      assessments: [paired ? { ...work, collaboration: 'pair', pairs: [[sid, partner]] } : work],
+      scores: { [sid]: [mark(T1), mark(T2)] },
+      statuses: paired ? { [partner + ':' + aid]: 'NS' } : {},
+    });
+    session = signIn();
+  }
+  afterEach(() => {
+    session.signOut();
+    clearClass(cid);
+    localStorage.clear();
+  });
+
+  it('leaves the day of another competency marked again since, at the same level', () => {
+    seed();
+    typeRowLevel(cell, T1, null);
+    clearScore(cell);
+    Grader.setLevel(cid, sid, aid, T2, 3); // on another device, which ⌘Z does not take back
+    const again = saved(T2);
+    expect(again[1] > OLD).toBe(true);
+
+    expect(undoLast(cid)).toBe(null); // Clear Score: the newer mark stays
+    expect(undoLast(cid)).not.toBe(null);
+    expect(saved(T1)).toEqual([3, OLD]);
+    expect(saved(T2)).toEqual(again);
+  });
+
+  // Without the Excused, a cleared mark given again keeps its day: undoing it leaves that so.
+  it('of Excused on shared work leaves cleared marks their day, for the next one', () => {
+    seed({ paired: true });
+    for (const row of [T1, T2]) typeRowLevel(cell, row, null);
+    typeStatus(cell, 'excused');
+    expect(undoLast(cid)).not.toBe(null);
+    typeRowLevel(cell, T1, 2);
+    expect(saved(T1)).toEqual([2, OLD]);
   });
 });

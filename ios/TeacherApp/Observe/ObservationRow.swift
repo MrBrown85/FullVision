@@ -51,6 +51,8 @@ struct Face: View {
   var initials = ""
   var color = Color.action
   var symbol: String?
+  /// Only their observations are on the page.
+  var isChosen = false
   @ScaledMetric(relativeTo: .body) private var circle: CGFloat = 48
 
   var body: some View {
@@ -65,10 +67,25 @@ struct Face: View {
         }
       }
       .frame(width: circle, height: circle)
-      Text(name).font(.caption).fontWeight(symbol == nil ? .regular : .semibold)
-        .foregroundStyle(symbol == nil ? Color.ink2 : Color.action).lineLimit(1)
+      .overlay { if isChosen { Circle().strokeBorder(Color.action, lineWidth: 2.5).padding(-5) } }
+      Text(name).font(.caption).fontWeight(isBlue ? .semibold : .regular)
+        .foregroundStyle(isBlue ? Color.action : Color.ink2).lineLimit(1)
     }
     .frame(width: max(52, circle + 4))
     .contentShape(.rect)
+  }
+
+  private var isBlue: Bool { symbol != nil || isChosen }
+}
+
+/// A tap on a face is its button's; holding it does `held`. The strip is a list's heading, where a menu does not open.
+struct FacePress: PrimitiveButtonStyle {
+  let held: () -> Void
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .onTapGesture { configuration.trigger() }
+      .onLongPressGesture(minimumDuration: 0.35, perform: held)
+      .accessibilityAction(named: "Starters", held)
   }
 }

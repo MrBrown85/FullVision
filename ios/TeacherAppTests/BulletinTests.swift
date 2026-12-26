@@ -56,6 +56,29 @@ struct BulletinTests {
     #expect(patch == nil)
   }
 
+  /// One half written is in the box when the app is opened again, with its photo, and signing out takes it.
+  @Test func oneHalfWrittenIsKeptUntilSigningOut() async throws {
+    let store = EngineTests().freshStore()
+    let photo = try #require(WorkPage.photo(Self.board()))
+    let first = Teacher(account: .nobody(), store: store)
+    await first.startDemo()
+    let writing = Bulletins(teacher: first)
+    let draft = writing.box()
+    (draft.words, draft.isReminder) = ("Bring your lab", true)
+    draft.files = [BulletinDraft.NewFile(kind: "photo", title: "Photo", pages: [photo])]
+    await writing.keep(draft)
+    writing.keepFiles(draft)
+
+    let again = Teacher(account: first.account, store: store)
+    await again.open()
+    let box = Bulletins(teacher: again).box()
+    #expect(box.words == "Bring your lab" && box.isReminder)
+    #expect(box.files.first?.pages.first?.jpeg == photo.jpeg)
+
+    await again.leaveDemo()
+    #expect(!store.has("fv-phone-bulletin"))
+  }
+
   private func opened(_ store: Store, _ server: BulletinServer, online: Bool) async throws -> Engine {
     let engine = Engine(store: store, host: server)
     try await engine.start()

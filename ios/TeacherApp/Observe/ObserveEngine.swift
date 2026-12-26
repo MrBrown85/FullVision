@@ -6,15 +6,23 @@ import TeacherKit
 extension Engine {
   func read<T: Decodable>(_ type: T.Type, _ js: String) async -> T? { try? await value(type, js) }
 
-  func feed(_ cid: String, filter: String, limit: Int) async -> ObsFeed? {
+  func feed(_ cid: String, filter: String, looked: String = "", limit: Int) async -> ObsFeed? {
     await read(
       ObsFeed.self,
       """
       (() => {
         const cid = \(quote(cid)), filter = \(quote(filter)), ctx = ObsCard.context(cid);
         const kindLabel = k => (OBS_SENTIMENTS[k] ? OBS_SENTIMENTS[k].label : null);
+        const plain = s => String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+        const looked = plain(\(quote(looked))).split(/\\s+/).filter(Boolean);
+        const has = o => {
+          const p = ObsCard.parts(o, ctx), tags = (o.dims || []).map(key => resolveTag(key).label);
+          const all = plain([p.name, o.text, p.context, p.assessment, kindLabel(o.sentiment), ...tags].join(' '));
+          return looked.every(word => all.includes(word));
+        };
         const all = getAllQuickObs(cid).filter(o => filter === 'all'
-          || (filter.startsWith('student:') ? o.studentId === filter.slice(8) : o.sentiment === filter.slice(10)));
+          || (filter.startsWith('student:') ? o.studentId === filter.slice(8) : o.sentiment === filter.slice(10)))
+          .filter(o => !looked.length || has(o));
         return { total: all.length, cards: all.slice(0, \(limit)).map(ob => {
           const p = ObsCard.parts(ob, ctx);
           return { id: ob.id, sid: ob.studentId, name: p.name, withText: p.withText, quoted: p.quoted,

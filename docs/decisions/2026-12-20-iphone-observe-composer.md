@@ -1,6 +1,6 @@
 # The iPhone App Writes Observations in a Composer, Not a Sheet (2026-12-20)
 
-Point 1's bar at rest is superseded by `2026-12-25-boxes-by-the-tabs.md`.
+Point 1's bar at rest is superseded by `2026-12-25-boxes-by-the-tabs.md`. What point 2 says of a tap on a face is superseded by `2026-12-25-observe-faces-filter.md`.
 
 Colin asked how New Observation should follow the design rules, then agreed to the composer, Dec 20 2026.
 

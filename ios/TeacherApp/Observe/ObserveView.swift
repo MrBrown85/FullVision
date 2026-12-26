@@ -19,10 +19,10 @@ struct ObserveView: View {
     let classID: String?
     let filter: String
     let shown: Int
+    let looked: String
   }
 
-  /// The frame's, which draws the box by the tabs that opens it.
-  @Bindable var composing: ObsComposing
+  @State private var composing = ObsComposing()
   private static let page = 30
   @Environment(Teacher.self) private var teacher
   @State private var feed = ObsFeed()
@@ -30,6 +30,8 @@ struct ObserveView: View {
   @State private var kinds: [Choice] = []
   @State private var filter = "all"
   @State private var shown = page
+  @State private var looked = ""
+  @State private var isLooking = false
   @State private var sheet: Sheet?
   @State private var held = HeldDeletes()
   @Environment(\.scenePhase) private var scene
@@ -49,17 +51,21 @@ struct ObserveView: View {
 
   private var list: some View {
     List {
-      top
+      if !isLooking { top }
       feedRows
     }
     .listSectionSpacing(.compact)
     .scrollDismissesKeyboard(.interactively)
+    // As on Bulletins and in Messages, a tap on the list puts the keyboard away. A face still adds that student.
+    .gesture(TapGesture().onEnded { composing.writing = false }, isEnabled: composing.writing)
     .contentMargins(.top, 0, for: .scrollContent)
     .navigationDestination(isPresented: $composing.sweeping) { SweepView() }
-    .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) {
+    .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown, looked: looked))
+    {
       await load()
     }
     .onChange(of: filter) { shown = Self.page }
+    .onChange(of: looked) { shown = Self.page }
     .onChange(of: teacher.classID) {
       filter = "all"
       if composing.editing != nil { composing.stopEditing() }
@@ -84,7 +90,12 @@ struct ObserveView: View {
           + (card.followUps > 0 ? " Its follow-ups are deleted with it." : ""))
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      ObsComposer(composing: composing, roster: students, kinds: kinds, delete: delete)
+      VStack(spacing: 0) {
+        if !composing.open {
+          SearchAndWrite(words: $looked, isOn: $isLooking, name: "Write an Observation") { composing.write() }
+        }
+        ObsComposer(composing: composing, roster: students, kinds: kinds, delete: delete)
+      }
     }
     .undoBar($notice)
   }
@@ -113,17 +124,25 @@ struct ObserveView: View {
             }
             .accessibilityLabel("Sweep")
             ForEach(students) { student in
+              let only = "student:\(student.id)"
+              // It shows that student's observations alone, and pressed again, everyone's. Held down, it offers the starters.
+              // While writing it adds that student.
               Button {
-                // While writing, a face adds that student; otherwise it offers the starters.
-                if composing.open { composing.write(for: student.id) } else { sheet = .quick(student) }
+                if composing.open { composing.write(for: student.id) } else { filter = filter == only ? "all" : only }
               } label: {
-                Face(name: student.first, initials: student.initials, color: Self.color(student.color))
+                Face(
+                  name: student.first, initials: student.initials, color: Self.color(student.color),
+                  isChosen: filter == only)
               }
               .accessibilityLabel(student.name)
+              .accessibilityAddTraits(filter == only ? .isSelected : [])
+              .buttonStyle(FacePress { if !composing.open { sheet = .quick(student) } })
             }
           }
           .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
+        // The faces run to the edges of the screen, past the cards' own.
+        .scrollClipDisabled()
         // As wide as the cards below. No kind lit shows them all; a tap on the lit one turns it off.
         Track(
           name: "Show",
@@ -141,16 +160,18 @@ struct ObserveView: View {
 
   @ViewBuilder private var feedRows: some View {
     let cards = feed.cards.filter { !held.ids.contains($0.id) }
-    if cards.isEmpty {
+    if cards.isEmpty, !looked.isEmpty {
+      ContentUnavailableView.search(text: looked).listRowBackground(Color.clear)
+    } else if cards.isEmpty {
       ContentUnavailableView(
-        "No Observations", systemImage: "eye", description: Text("Write one in the box below.")
+        "No Observations", systemImage: "eye", description: Text("Tap the pencil to write one.")
       ).listRowBackground(Color.clear)
     }
     ForEach(Self.days(cards)) { day in
       Section {
         ForEach(day.cards) { card in
           Button {
-            composing.edit(card)
+            if composing.writing { composing.writing = false } else { composing.edit(card) }
           } label: {
             ObservationRow(card: card)
           }
@@ -200,7 +221,7 @@ struct ObserveView: View {
 
   private func load() async {
     guard let cid = teacher.classID else { return }
-    if let found = await teacher.engine.feed(cid, filter: filter, limit: shown) {
+    if let found = await teacher.engine.feed(cid, filter: filter, looked: looked, limit: shown) {
       withAnimation(still ? nil : .snappy) { feed = found }
     }
     if let found = await teacher.engine.students(cid) { students = found }

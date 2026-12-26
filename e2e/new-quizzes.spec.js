@@ -300,7 +300,11 @@ test.describe('in Demo Mode', () => {
     await openQuiz(page, PLANT);
     await who(page, 'Noor').click();
     expect(await statusNow()).toBeNull();
+    // On a slow computer the first press is still being handled as the second comes.
+    const slowed = await page.context().newCDPSession(page);
+    await slowed.send('Emulation.setCPUThrottlingRate', { rate: 12 });
     await button(page, 'Late').dblclick();
+    await slowed.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await page.reload();
     expect(await statusNow()).toBe('LATE');
   });
