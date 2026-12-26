@@ -8,3 +8,4 @@ Colin, Dec 25 2026, with a picture of Messages' own: "Change the bottom bar to t
 4. **A bulletin held down shows its menu,** with Copy first. The ⋯ stays.
 5. **A bulletin half written is kept when the app closes,** with its photos, on this phone only. Signing out removes it.
 6. **Posting gives a small tap,** not a sound: teachers post in class.
+7. **While writing, a tap on the list behind puts the keyboard away,** on both tabs, as in Messages. An empty box closes; one holding something waits above the tabs. On Observe a tap on a student's face still adds that student.
