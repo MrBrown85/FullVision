@@ -2,6 +2,7 @@
 // sendWork.ts sends the pages: a file's own name goes no further than the function that opens it.
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import './layer.ts';
+import { BLANK_BELOW, MOST_SCAN_PAGES, TOO_BIG, UNREADABLE } from './scanLimits.ts';
 import { AddWorkFiles } from '../shared/add-work-files.ts';
 import { PhotoReaders } from '../shared/photo-readers.ts';
 import { PhotoShrink } from '../shared/photo-shrink.ts';
@@ -29,7 +30,6 @@ export interface PagesMade {
   readonly refusal: string;
 }
 
-const UNREADABLE = "That file couldn't be used. Try another photo.";
 const none = (refusal: string): PagesMade => ({ pages: [], refusal });
 
 export async function makePages(file: File): Promise<PagesMade> {
@@ -42,14 +42,6 @@ export async function makePages(file: File): Promise<PagesMade> {
     return none(UNREADABLE);
   }
 }
-
-/** A class scan is the one upload that may be this long (docs/DECISIONS.md, "Add Work for the Class" 7). */
-const MOST_SCAN_PAGES = 150;
-const TOO_BIG =
-  'This scan is too big to split here: 150 pages or 20 MB at most. Scan the pile in two halves and split each one.';
-/** A page whose picture changes less than this is blank (teacher/add-work-split-model.ts, BLANK_BELOW: measured on made-up
- * scans and real copier pages). */
-const BLANK_BELOW = 2.6;
 
 export interface ScanPage {
   readonly page: WorkPage;

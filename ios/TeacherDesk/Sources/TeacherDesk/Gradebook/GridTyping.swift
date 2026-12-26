@@ -11,6 +11,10 @@ extension GridKey {
     36: "Enter", 76: "Enter", 51: "Backspace", 117: "Delete", 53: "Escape",
   ]
 
+  /// ⌘Z and ⌘⇧Z, which the Edit menu gives: they wait their turn with the keys.
+  static let undo = GridKey(name: "Undo")
+  static let redo = GridKey(name: "Redo")
+
   var isMove: Bool { Self.moves.values.contains(name) }
 
   /// A key the grid takes: one that moves, one with a name, or a letter, digit or sign. Nil with ⌘, ⌃ or ⌥ held.
@@ -51,8 +55,28 @@ extension GridScroll {
     (isBusy, cards.byKey) = (false, false)
     while !isBusy, !waiting.isEmpty {
       let key = waiting.removeFirst()
-      if let field { field.take(key) } else { send(key) }
+      if key == .undo || key == .redo {
+        takeBack(key)
+      } else if let field {
+        field.take(key)
+      } else {
+        send(key)
+      }
     }
+    if !isBusy, let field, field.isInLine { field.takeKeyboard() }
+  }
+
+  func inLine(_ undo: GridKey) {
+    if model.grading != nil { return }
+    if isBusy { waiting.append(undo) } else { takeBack(undo) }
+  }
+
+  private func takeBack(_ undo: GridKey) {
+    if model.isForGrader(undo) { return }
+    let isRedo = undo == .redo
+    guard let field else { return isRedo ? model.redo() : model.undo() }
+    let boxs = field.text.currentEditor()?.undoManager
+    if isRedo { boxs?.redo() } else { boxs?.undo() }
   }
 
   /// Puts the box and the words by their cells, wherever those are now.
@@ -66,9 +90,12 @@ extension GridScroll {
         let made = ScoreField(open, over: box ?? .zero, percentOf: model.percent) { [weak self] text, isTyped, key in
           self?.boxEnded(text, isTyped, key)
         }
+        // It is open again on a score that wasn't saved. The keys waiting were for the next student.
+        if open.unsaved != nil { waiting = [] }
         cells.addSubview(made)
         field = made
-        made.takeKeyboard()
+        // With keys still waiting for it, one pressed now would get in before them: `settle` gives it the keyboard.
+        if isBusy { made.isInLine = true } else { made.takeKeyboard() }
       } else if hadKeyboard {
         window?.makeFirstResponder(self)
       }
@@ -83,7 +110,6 @@ extension GridScroll {
     if let bubble {
       addSubview(bubble)
       placeBubble()
-      bubble.fadeIn()
       NSAccessibility.post(
         element: window ?? self, notification: .announcementRequested,
         userInfo: [.announcement: bubble.said.words, .priority: NSAccessibilityPriorityLevel.high.rawValue])

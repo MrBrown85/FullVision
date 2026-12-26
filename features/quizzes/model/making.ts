@@ -1,6 +1,6 @@
 // A quiz being made: which question is open, and what each press does to it, with what Undo puts back.
 import type { AssessmentId, CompetencyId } from '../../../data-api/ids.ts';
-import type { MadeQuestion, MadeQuiz, QuestionKind } from '../../../data-api/quizMade.ts';
+import type { MadeQuestion, MadeQuiz, QuizQuestionKind } from '../../../data-api/quizMade.ts';
 import { newPassage, newQuestion } from '../../../data-api/quizMade.ts';
 import { isMadeByLevel, madePoints } from '../../../data-api/quizMadeSave.ts';
 import { scoresMoved, studentsWhoAnswered } from '../../../data-api/quizMaking.ts';
@@ -102,7 +102,7 @@ export const opened = (making: Making, key: string): Making => ({
 export const isFull = ({ questions }: MadeQuiz): boolean => questions.length >= MOST.questions;
 
 /** A new question, open: at the end, or after the last under a passage. */
-export function added(making: Making, kind: QuestionKind, on: MadeOn, passageId: string | null = null): Making {
+export function added(making: Making, kind: QuizQuestionKind, on: MadeOn, passageId: string | null = null): Making {
   const { questions } = making.quiz;
   if (isFull(making.quiz)) return making;
   const question = { ...newQuestion(kind, thinnest(questions, on.competencyIds)), passageId };

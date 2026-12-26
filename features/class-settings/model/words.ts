@@ -2,7 +2,7 @@
 import { readAssessmentCount } from '../../../data-api/assessments.ts';
 import { kept } from '../../../data-api/changes.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
-import { readClassDetails } from '../../../data-api/classDetails.ts';
+import { readClassDetails, readEveryClass } from '../../../data-api/classDetails.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClassState } from '../../../data-api/classes.ts';
 import { readCompetencies } from '../../../data-api/competencies.ts';
@@ -33,6 +33,18 @@ export function classLine(of: ClassDetails, state: ClassState): string {
   const said = students === null || isLost ? waits : count(students, 'Student');
   return archived ? line(said, LABELS.archived) : line(blockLabel, said);
 }
+
+/** One line of the class list, as the Mac draws it. */
+interface ClassRow {
+  readonly details: ClassDetails;
+  readonly badge: string;
+  readonly line: string;
+}
+
+/** Every class, in block order, the archived ones too. */
+export const readClassRows = kept((): readonly ClassRow[] =>
+  readEveryClass().map(of => ({ details: of, badge: classBadge(of), line: classLine(of, readClassState(of.id)) })),
+);
 
 /** "Block A · Grade 8 · 27 Students · 52 Assessments · 27 Competencies" */
 export const readClassHeader = kept((classId: ClassId): string => {

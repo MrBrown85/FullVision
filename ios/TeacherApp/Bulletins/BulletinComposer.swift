@@ -4,9 +4,9 @@ import SwiftUI
 import VisionKit
 
 /// Where a bulletin is written, as Messages and a comment box are: a field at the bottom of the feed that rides on the
-/// keyboard. At rest it is a + and a field; while writing it grows into a card with what is attached above the words
-/// and a row of tools and Post below them (teacher-mobile/bulletins-write.ts). Edit puts a sent bulletin in it, as
-/// Messages' Edit does.
+/// keyboard. At rest it is the box by the tabs (BoxByTabs); a tap there opens this card, with what is attached above the
+/// words and a row of tools and Post below them (teacher-mobile/bulletins-write.ts). Edit puts a sent bulletin in it,
+/// as Messages' Edit does.
 struct BulletinComposer: View {
   let model: Bulletins
   @Bindable var draft: BulletinDraft
@@ -15,40 +15,48 @@ struct BulletinComposer: View {
   @FocusState private var writing: Bool
   @State private var returned: [ReturnedBulletin] = []
   @State private var replacing: ReturnedBulletin?
-  @State private var camera = false
-  @State private var fromPhotos = false
-  @State private var fromFiles = false
   @State private var photo: PhotosPickerItem?
-  @State private var linking = false
+  @Environment(\.accessibilityReduceMotion) private var still
 
   private let hasCamera = VNDocumentCameraViewController.isSupported
-  private var open: Bool { writing || !draft.isEmpty || draft.editing != nil || draft.isReminder }
+  private var composer: BulletinComposing { model.composer }
 
   var body: some View {
-    // One field throughout, so it keeps the keyboard as the bar opens into the card around it.
-    HStack(alignment: .bottom, spacing: 8) {
-      if !open { plus }
-      card
+    @Bindable var composer = model.composer
+    // Always there, though empty at rest: it opens what the box's + asks for.
+    VStack(spacing: 0) {
+      if model.isWriting {
+        card.padding(.horizontal, 12).padding(.vertical, 8)
+          // The box has gone by now, so the card is there at once, and grows out of its place.
+          .transition(
+            .asymmetric(insertion: still ? .identity : .scale(scale: 0.94, anchor: .bottom), removal: .opacity))
+      } else if #unavailable(iOS 26.1) {
+        BulletinBox(composer: composer, draft: draft).drawnByScreen()
+      }
     }
-    .animation(.snappy(duration: 0.25), value: open)
-    .padding(.horizontal, 12).padding(.vertical, 8)
+    .animation(.snappy(duration: 0.25), value: model.isWriting)
     .task(id: model.cid) { await opened() }
-    .onChange(of: draft.editing?.id) { if draft.editing != nil { writing = true } }
-    .onChange(of: linking) { if !linking { writing = true } }
+    .onChange(of: writing) { composer.writing = writing }
+    .onChange(of: composer.writing) { if !composer.writing { writing = false } }
+    .onDisappear { composer.writing = false }
+    .onChange(of: draft.editing?.id) { if draft.editing != nil { composer.calling = true } }
+    .onChange(of: composer.linking) { if !composer.linking { composer.calling = true } }
     .onChange(of: draft.words) {
       if draft.words.count > BulletinDraft.wordsMost {
         draft.words = String(draft.words.prefix(BulletinDraft.wordsMost))
       }
     }
-    .fullScreenCover(isPresented: $camera) {
+    .fullScreenCover(isPresented: $composer.camera) {
       PageCamera { scans in
-        camera = false
+        composer.camera = false
         for scan in scans { draft.add(scan, named: "Photo") }
       }
       .ignoresSafeArea()
     }
-    .photosPicker(isPresented: $fromPhotos, selection: $photo, matching: .images, preferredItemEncoding: .compatible)
-    .fileImporter(isPresented: $fromFiles, allowedContentTypes: [.image, .pdf]) { chosen in
+    .photosPicker(
+      isPresented: $composer.fromPhotos, selection: $photo, matching: .images, preferredItemEncoding: .compatible
+    )
+    .fileImporter(isPresented: $composer.fromFiles, allowedContentTypes: [.image, .pdf]) { chosen in
       guard case .success(let url) = chosen else { return }
       let allowed = url.startAccessingSecurityScopedResource()
       defer { if allowed { url.stopAccessingSecurityScopedResource() } }
@@ -65,7 +73,7 @@ struct BulletinComposer: View {
         }
       }
     }
-    .modifier(LinkAlert(draft: draft, shown: $linking))
+    .modifier(LinkAlert(draft: draft, shown: $composer.linking))
     .alert("Put It Back in the Box?", isPresented: .presence($replacing), presenting: replacing) { back in
       Button("Keep What I Have", role: .cancel) {}
       Button("Put It Back") { Task { await putBack(back) } }
@@ -74,49 +82,26 @@ struct BulletinComposer: View {
     }
   }
 
-  // MARK: The bar and the card
-
-  /// At rest, a + for what can go in a bulletin beside the field: Messages' bar.
-  private var plus: some View {
-    Menu {
-      attachments
-      Button("Make It a Reminder", systemImage: "pin") {
-        draft.isReminder = true
-        writing = true
-      }
-    } label: {
-      Image(systemName: "plus").font(.body.weight(.medium)).foregroundStyle(Color.ink)
-        .frame(width: 44, height: 44).contentShape(.circle)
-    }
-    .background(.white, in: .circle)
-    .overlay(Circle().stroke(Color.hairline, lineWidth: 0.5))
-    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-    .accessibilityLabel("Add to a Bulletin")
-  }
+  // MARK: The card
 
   /// While writing, what is attached above the words and a comment box's tools below them.
   private var card: some View {
     VStack(alignment: .leading, spacing: 10) {
-      if open {
-        if draft.editing != nil { editingLine }
-        ForEach(returned) {
-          NotPostedOffer(back: $0, keep: { putBackOrAsk($0) }, drop: { back in Task { await drop(back) } })
-        }
-        BulletinAttached(draft: draft, pieces: pieces, today: today, link: { linking = true })
+      if draft.editing != nil { editingLine }
+      ForEach(returned) {
+        NotPostedOffer(back: $0, keep: { putBackOrAsk($0) }, drop: { back in Task { await drop(back) } })
       }
+      BulletinAttached(draft: draft, pieces: pieces, today: today, link: { composer.linking = true })
       field.frame(minHeight: 24)
-      if open {
-        if !draft.message.isEmpty {
-          Text(draft.message).font(.footnote).foregroundStyle(Color.ink).accessibilityAddTraits(.updatesFrequently)
-        }
-        tools
+      if !draft.message.isEmpty {
+        Text(draft.message).font(.footnote).foregroundStyle(Color.ink).accessibilityAddTraits(.updatesFrequently)
       }
+      tools
     }
-    .padding(.horizontal, 16).padding(.top, open ? 12 : 10).padding(.bottom, open ? 6 : 10)
-    .frame(minHeight: 44)
+    .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
     // Solid, as Messages' field is: the feed's blue bubbles do not show through the words.
-    .background(.white, in: .rect(cornerRadius: open ? 26 : 22))
-    .overlay(RoundedRectangle(cornerRadius: open ? 26 : 22).stroke(Color.hairline, lineWidth: 0.5))
+    .background(.white, in: .rect(cornerRadius: 26))
+    .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.hairline, lineWidth: 0.5))
     .shadow(color: .black.opacity(0.08), radius: 10, y: 2)
   }
 
@@ -126,6 +111,12 @@ struct BulletinComposer: View {
       .font(.body)
       .focused($writing)
       .accessibilityLabel("Words")
+      .task(id: composer.calling) {
+        guard composer.calling else { return }
+        // Both at once: with neither, the card would close before the keyboard came.
+        (writing, composer.writing) = (true, true)
+        composer.calling = false
+      }
   }
 
   private var editingLine: some View {
@@ -147,10 +138,10 @@ struct BulletinComposer: View {
   /// A comment box's row: what can be added, then the two choices, then Post.
   private var tools: some View {
     HStack(spacing: 2) {
-      if hasCamera { tool("camera", "Take a Photo") { camera = true } }
-      tool("photo", "Add a Photo") { fromPhotos = true }
-      tool("paperclip", "Add a File") { fromFiles = true }
-      tool("link", "Add a Link") { linking = true }
+      if hasCamera { tool("camera", "Take a Photo") { composer.camera = true } }
+      tool("photo", "Add a Photo") { composer.fromPhotos = true }
+      tool("paperclip", "Add a File") { composer.fromFiles = true }
+      tool("link", "Add a Link") { composer.linking = true }
       Divider().frame(height: 22).padding(.horizontal, 6)
       choice("pin", "Reminder", on: $draft.isReminder)
       choice("face.smiling", "Let Students React", on: $draft.reactions)
@@ -195,13 +186,6 @@ struct BulletinComposer: View {
       .disabled(draft.isEmpty)
       .accessibilityLabel(saving ? "Save" : "Post")
     }
-  }
-
-  @ViewBuilder private var attachments: some View {
-    if hasCamera { Button("Take a Photo", systemImage: "camera") { camera = true } }
-    Button("Add a Photo", systemImage: "photo") { fromPhotos = true }
-    Button("Add a File", systemImage: "paperclip") { fromFiles = true }
-    Button("Add a Link", systemImage: "link") { linking = true }
   }
 
   // MARK: Doing

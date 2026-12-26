@@ -15,3 +15,12 @@ identifier_name: { min_length: 1, allowed_symbols: ["_"] }
 nesting: { type_level: 2 }
 # A switch with one case per question kind is one decision, not one per case.
 cyclomatic_complexity: { ignores_case_statements: true }
+# The Mac app's requests all go over the account's connection, which in a test is the stand-in server. One of its own
+# reached the real server from a test (Dec 24 2026).
+custom_rules:
+  own_connection:
+    included: ['TeacherDesk/Sources/', 'TeacherDesk/Tests/', 'TeacherKit/Sources/TeacherKit/Door/', 'TeacherKit/Sources/TeacherKit/Engine/Network\.swift', 'TeacherKit/Sources/TeacherKit/Engine/Engine\+']
+    regex: 'URLSession\s*(\.\s*shared|\()|URLSession\s*=\s*\.shared'
+    match_kinds: [identifier, typeidentifier]
+    message: "Ask over the account's connection: Door.fetch, or EngineHost.connection."
+    severity: error

@@ -146,6 +146,7 @@
 }
 
 .offered {
+  composes: opened from '../../../ui/Motion.module.css';
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-column: 1 / -1;

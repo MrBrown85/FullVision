@@ -63,6 +63,15 @@ function fakeFiles() {
   };
 }
 
+/** The pages of printed reports, as a Mac keeps them (Engine+Files.swift). */
+function fakeCopies(kept = new Map()) {
+  return {
+    get: id => kept.get(id) ?? null,
+    put: (id, pages) => !!kept.set(id, pages),
+    drop: id => void kept.delete(id),
+  };
+}
+
 export function fakeHost(answers = {}) {
   const host = {
     answers,
@@ -70,6 +79,7 @@ export function fakeHost(answers = {}) {
     changed: (from, to) => host.changes.push([from, to]),
     pictures: {}, // address → what fetch answers
     files: fakeFiles(),
+    copies: fakeCopies(),
     live: { open: () => 0, say() {}, hangUp() {} }, // a line that never opens
     online: true,
     requests: [],

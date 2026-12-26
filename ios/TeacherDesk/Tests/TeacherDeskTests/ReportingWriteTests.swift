@@ -1,0 +1,118 @@
+import AppKit
+import SwiftUI
+import TeacherKitTesting
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+private typealias Labels = Rules.ReportingLabels
+
+/// Write Comments, pressed in its window: Generate, the class's lines, the Comment Bank, and where it opens
+/// (docs/plans/reporting-parity.md).
+@MainActor @Suite(.inTime)
+struct ReportingWriteTests {
+  private let mac: OneMac
+  init() throws { mac = try OneMac() }
+
+  private static let sci8 = Door.ClassId(rawValue: "sci8")
+
+  /// `student`: an expression for their id.
+  private func open(_ student: String = "getStudents('sci8')[0].id", setUp: String? = nil) async throws
+    -> WritingInWindow
+  { try await WritingInWindow.open(mac, student, setUp: setUp) }
+
+  // K1 G1 F2 K14: Generate writes what the marks say, saves it as it shows, and leaves the teacher's own sentence in.
+  @Test func generateWritesFromTheMarksAndKeepsTheTeachersOwn() async throws {
+    let opened = try await open()
+    defer { opened.page.close() }
+    let before = try await opened.saved()
+    let mine = "She fixed the kiwi press by herself."
+    await opened.model.press { try await $0.sentenceWritten($1, box: .strength, typed: mine, step: "") }.value
+    try await opened.read()
+    let typed = try await opened.saved()
+    try opened.page.spoken.press(Labels.generateAgain)
+    try await until { try await opened.saved() != typed }
+    try await opened.read()
+    let words = try await opened.saved()
+    #expect(opened.model.shown?.words == words && words.contains(mine) && words.contains(before))
+    #expect(words.hasPrefix(opened.model.studentName))
+    // The grade it names is the student's, in words and never a figure.
+    let facts = try #require(opened.model.shown?.boxes.first { $0.key == .grade })
+    let level = try await opened.model.desk.door.rules.readOverviewTab(
+      Self.sci8, studentId: opened.student, filter: .all, competency: "", isWhole: true
+    ).overview.now.beside.lowercased()
+    let grade = try #require(facts.facts.flatMap(\.lines).first?.text)
+    #expect(words.contains(grade) && grade.lowercased().contains(level) && !words.contains(facts.head))
+    // Undo brings back the comment there was.
+    opened.model.takeBack()
+    try await until { try await opened.saved() == typed }
+  }
+
+  // K38: with nothing marked, a typed comment is left alone, and the page says why only once Generate is pressed.
+  @Test func generateWithNothingMarkedLeavesATypedCommentAlone() async throws {
+    let opened = try await open(
+      """
+      (saveStudents('sci8', getStudents('sci8').concat([
+        { ...getStudents('sci8')[0], id: 'nova', firstName: 'Nova', lastName: 'Zed', preferred: 'Nova',
+          designations: [] },
+      ])), 'nova')
+      """)
+    defer { opened.page.close() }
+    let why = "No marked work for Nova yet"
+    #expect(!opened.page.has(why))
+    opened.model.beginTyping("")
+    opened.model.typed("Nova has just joined us.")
+    await opened.model.endTyping(isKept: true)
+    try await opened.page.shows(Labels.generateAgain)
+    try opened.page.spoken.press(Labels.generateAgain)
+    try await opened.page.shows(why)
+    #expect(try await opened.saved() == "Nova has just joined us.")
+  }
+
+  // L42: Use on the class's closing sentence puts it back in a comment it was taken out of.
+  @Test func useBringsTheClosingSentenceBack() async throws {
+    let opened = try await open()
+    defer { opened.page.close() }
+    let closing = "Thank you for a good term, kiwi."
+    await opened.model.does { try await $0.lineSaved($1, isLate: false, text: closing) }.value
+    try await opened.read()
+    let place = try #require(opened.model.place)
+    #expect(try await !opened.saved().contains(closing))
+    let bank = PageInWindow(
+      opened.model.desk, showing: BankSheet(model: opened.model, place: place, part: .closing, gap: -1),
+      size: NSSize(width: 820, height: 700))
+    defer { bank.close() }
+    try await bank.shows(closing)
+    try bank.spoken.press(Labels.useIt)
+    try await until { try await opened.saved().contains(closing) }
+    try await bank.shows(Labels.inTheComment)
+  }
+
+  // N40: a bank sentence picked for a part a report must have counts as that part.
+  @Test func aSentencePickedForARequiredPartCountsAsIt() async throws {
+    let opened = try await open(setUp: "updateCourse('sci8', { gradingSystem: 'letter', gradeLevel: '10' })")
+    defer { opened.page.close() }
+    await opened.model.does { _ = try await $0.basisChosen($1, basis: .ie) }.value
+    try await opened.read()
+    // The bank opens on the sentences for a grade, so none is the plan's own.
+    func plan() -> Rules.RequiredDrawn? { opened.model.shown?.boxes.flatMap(\.required).first { $0.step == "iePlan" } }
+    let part = try #require(plan())
+    #expect(part.at < 0 && part.canWrite)
+    let place = try #require(opened.model.place)
+    let bank = PageInWindow(
+      opened.model.desk,
+      showing: BankSheet(model: opened.model, place: place, part: part.bankPart, gap: -1, step: part.step),
+      size: NSSize(width: 820, height: 700))
+    defer { bank.close() }
+    try await until { bank.spoken.canPress(Labels.useIt) }
+    try bank.spoken.press(Labels.useIt)
+    try await until {
+      try await opened.read()
+      return plan()?.at ?? -1 >= 0
+    }
+    let words = try #require(plan()?.text)
+    let kept = try await opened.saved()
+    #expect(!words.isEmpty && kept.contains(words))
+  }
+}

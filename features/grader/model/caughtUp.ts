@@ -8,9 +8,14 @@ import type { GraderQuestion } from './returning.ts';
 const DOOR = { readAssessment, readRunToReturn, returnRun, returnWords };
 type Reads = Omit<typeof DOOR, 'returnRun'>;
 
+interface PieceWaiting {
+  readonly title: string;
+  readonly count: string;
+}
+
 export interface CaughtUp {
   /** Each piece of the run with grades waiting: "Lab Report", "3 graded". */
-  readonly pieces: readonly { readonly title: string; readonly count: string }[];
+  readonly pieces: readonly PieceWaiting[];
   /** "Return 4 Graded". Null with nothing waiting. */
   readonly returns: string | null;
   /** Asked before it. */

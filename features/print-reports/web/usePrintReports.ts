@@ -5,6 +5,7 @@ import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { keepPrinting, readKeptPrinting } from '../../../data-api/printGrades.ts';
 import type { Report } from '../../../data-api/reportComments.ts';
 import { readReports, readReportShown } from '../../../data-api/reportComments.ts';
+import { canPrint } from '../../../data-api/printable.ts';
 import { readHasGrades } from '../../../data-api/reportReady.ts';
 import { askForReports } from '../../../data-api/reportSaid.ts';
 import { readReportRoster } from '../../../data-api/reportRoster.ts';
@@ -18,7 +19,7 @@ import type { Picks } from '../model/picking.ts';
 import { beside, pickedOf } from '../model/picking.ts';
 import type { FilledSide, PaperSize } from '../model/sides.ts';
 import { fillReport } from '../model/sides.ts';
-import type { View } from '../model/zoom.ts';
+import type { ReportsView } from '../model/zoom.ts';
 import type { Laid, Layouts } from './layouts.tsx';
 import { ClassLayouts } from './layouts.tsx';
 import type { SetupInUse } from './useSetup.ts';
@@ -48,8 +49,8 @@ export interface PrintReportsPage extends SetupInUse, Undo {
   readonly reports: readonly Report[];
   readonly report: number;
   readonly reportName: string;
-  readonly view: View;
-  readonly setView: (view: View) => void;
+  readonly view: ReportsView;
+  readonly setView: (view: ReportsView) => void;
   /** Whose report is on screen in One Student. */
   readonly shown: Student | null;
   readonly show: (id: StudentId) => void;
@@ -152,13 +153,14 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
   const inUse = useSetup(classId, undo);
   const read = useClass(classId);
   const { students, roster, report, paper } = read;
-  const [view, setView] = useState<View>('one');
+  const [view, setView] = useState<ReportsView>('one');
   const [isForStudent, setIsForStudent] = useState(false);
   useEffect(() => askForReports(classId), [classId]);
 
   const picked = pickedOf(roster, picks);
   const { shown, setChosen, isChosen } = useShown(picked);
   const { now, finish } = useLayouts(classId, report, students, shown?.id ?? null);
+  const isKnown = useDoor(() => canPrint(classId));
   const filled = fill(now.laid, paper);
   // The longest first, once, unless the teacher has already gone to one.
   const first = !isChosen && now.isWhole && !picks ? longest([...filled.values()].map(({ fit }) => fit)) : null;
@@ -169,6 +171,8 @@ export function usePrintReports(classId: ClassId, { picks, pick, found }: Pickin
     ...inUse,
     classId,
     ...read,
+    // While the class is read again, what was laid out before stays.
+    hasGrades: read.hasGrades || (!isKnown && now.laid.size > 0),
     picks,
     pick,
     picked,

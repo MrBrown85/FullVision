@@ -21,7 +21,7 @@ struct FoldedNames: View {
         Wrapping(across: 6, down: 6) {
           ForEach(names.students) { student in
             Button(student.name) { desk.place = .student(student.id) }
-              .buttonStyle(.plain)
+              .buttonStyle(.bare)
               .font(.system(size: Look.textSm))
               .padding(.horizontal, 10)
               .frame(height: 28)
@@ -48,11 +48,8 @@ struct ObservationsSeen: View {
   var body: some View {
     ResultsSection(title: Rules.ClassResultsLabels.observations, count: "\(Int(seen.count))") {
     } aside: {
-      Link(
-        Rules.ClassResultsLabels.seeAll,
-        destination: Today.at("/observations", [URLQueryItem(name: "course", value: desk.classId?.rawValue)])
-      )
-      .buttonStyle(TextButton())
+      Button(Rules.ClassResultsLabels.seeAll) { desk.place = .page(.observations) }
+        .buttonStyle(TextButton())
     } content: {
       ForEach(seen.newest) { one in
         HStack(alignment: .top, spacing: 10) {

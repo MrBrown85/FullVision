@@ -4,6 +4,7 @@ import { Switch } from '../../../ui/Switch.tsx';
 import { say, switchHabit } from '../model/act.ts';
 import { settledFact } from '../model/boxes.ts';
 import type { Fact } from '../model/facts.ts';
+import { seeThem, writeForTip } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import { AttendanceFields } from './AttendanceFields.tsx';
 import { Chip } from './Chip.tsx';
@@ -70,12 +71,7 @@ function SayButton(props: {
     return (
       <span className={css['wanting']}>
         <Chip>{LABELS.noSentenceYet}</Chip>
-        <button
-          type="button"
-          className={css['button']}
-          title={`Write your own sentence for ${fact.name}.`}
-          onClick={props.onWrite}
-        >
+        <button type="button" className={css['button']} title={writeForTip(fact.name)} onClick={props.onWrite}>
           {LABELS.writeOne}
         </button>
       </span>
@@ -117,7 +113,7 @@ function Owed() {
   return (
     <>
       <button type="button" className={css['see']} aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-        {isOpen ? LABELS.hideThem : `See the ${owed.length}`}
+        {isOpen ? LABELS.hideThem : seeThem(owed.length)}
       </button>
       {isOpen &&
         owed.map(({ id, title, isMissing }) => (

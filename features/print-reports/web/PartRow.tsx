@@ -4,8 +4,9 @@ import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS, WORDS } from '../model/labels.ts';
 import { partNote, withoutComment } from '../model/panel.ts';
 import type { PartKey } from '../model/partList.ts';
-import { isChangedFor, nameOf, switchPart } from '../model/setup.ts';
+import { isChangedFor, nameOf } from '../model/setup.ts';
 import css from './Panel.module.css';
+import { panelActs } from './panelActs.ts';
 import { PartIcon } from './PartIcon.tsx';
 import { hasOptions, PartOptions } from './PartOptions.tsx';
 import { useOpenChoices } from './usePanelOpen.ts';
@@ -43,15 +44,14 @@ interface Props extends PanelActs {
 /** One part: its picture, its name with what is different about it, and its switch. */
 export function PartRow(props: Props) {
   const { page, of, isOn } = props;
-  const { setup, kind, shown, view, scope } = page;
+  const { setup, kind, shown, view } = page;
   const { isOpen, turn: turnChoices } = useOpenChoices(of);
   const name = nameOf(of, kind);
   const student = view === 'one' ? shown : null;
   const opens = isOn && hasOptions(page, of);
   const turn = (to: boolean) => {
-    const whose = scope && student ? ` for ${student.shortName}` : '';
     if (!to) focusNext(of);
-    page.change(switchPart(setup, of, to, scope), `${to ? 'Added' : 'Removed'} ${name}${whose}`);
+    panelActs(page, props.onSay).turnPart(of, to);
   };
   const press = () => {
     if (!isOn) turn(true);

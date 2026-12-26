@@ -4,22 +4,12 @@ import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { LABELS, WORDS } from '../model/labels.ts';
-import { count, placeWords } from '../model/panel.ts';
-import type { FeedbackKey, PartKey } from '../model/partList.ts';
+import { count } from '../model/panel.ts';
+import type { PartKey } from '../model/partList.ts';
 import { FEEDBACK, PART_GROUPS, PARTS, SETUPS } from '../model/partList.ts';
-import {
-  canMove,
-  changeCount,
-  movePart,
-  nameOf,
-  partsOff,
-  partsOn,
-  setupName,
-  startFrom,
-  switchFeedback,
-  toClassSetting,
-} from '../model/setup.ts';
+import { canMove, changeCount, partsOff, partsOn, setupName } from '../model/setup.ts';
 import css from './Panel.module.css';
+import { panelActs } from './panelActs.ts';
 import { PartIcon } from './PartIcon.tsx';
 import type { Grip, PanelActs } from './PartRow.tsx';
 import { OnOff, PartRow } from './PartRow.tsx';
@@ -66,7 +56,8 @@ export function Panel(props: Props) {
   );
 }
 
-function SetupMenu({ page: { setup, change } }: { readonly page: PrintReportsPage }) {
+function SetupMenu({ page }: { readonly page: PrintReportsPage }) {
+  const { setup } = page;
   return (
     <div className={css['setup']}>
       <ActionMenu
@@ -74,7 +65,7 @@ function SetupMenu({ page: { setup, change } }: { readonly page: PrintReportsPag
         actions={SETUPS.map(({ id, name, about }) => ({
           name,
           note: about,
-          onChoose: () => change(startFrom(setup, id), `Changed to ${name}`),
+          onChoose: () => panelActs(page, () => {}).startFrom(id),
         }))}
       >
         <span className={css['light']}>{LABELS.setup}</span>
@@ -109,10 +100,7 @@ function Scope({ page }: { readonly page: PrintReportsPage }) {
       {student && own > 0 && (
         <p className={css['own']}>
           {count(own, 'change', 'changes')} for {student.shortName} only ·{' '}
-          <button
-            type="button"
-            onClick={() => page.change(toClassSetting(setup, student.id), `Removed ${student.shortName}’s changes`)}
-          >
+          <button type="button" onClick={() => panelActs(page, () => {}).useClassSetting()}>
             {LABELS.useClassSetting}
           </button>
         </p>
@@ -125,7 +113,7 @@ function Scope({ page }: { readonly page: PrintReportsPage }) {
 type Move = (key: PartKey, before: PartKey | null, isByKey: boolean) => void;
 
 /** A part's picture is held and moved up or down, or stepped with the arrow keys. */
-function useGrip(movable: readonly PartKey[], move: Move, onEnd: (key: PartKey, by: number) => void) {
+function useGrip(movable: readonly PartKey[], move: Move, step: (key: PartKey, by: 1 | -1) => void) {
   const list = useRef<HTMLUListElement>(null);
   const [held, setHeld] = useState<{ readonly key: PartKey; readonly before: PartKey | null } | null>(null);
   /** The part whose top half the pointer is over. */
@@ -136,13 +124,11 @@ function useGrip(movable: readonly PartKey[], move: Move, onEnd: (key: PartKey, 
     }) ?? null;
   const grip = (key: PartKey): Grip => ({
     onKeyDown: event => {
-      const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+      const by = { ArrowUp: -1 as const, ArrowDown: 1 as const }[event.key];
       if (!by) return;
       event.preventDefault();
       event.stopPropagation();
-      const at = movable.indexOf(key);
-      if (movable[at + by]) move(key, movable[by < 0 ? at - 1 : at + 2] ?? null, true);
-      else onEnd(key, by);
+      step(key, by);
     },
     onPointerDown: event => {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -163,16 +149,9 @@ function useGrip(movable: readonly PartKey[], move: Move, onEnd: (key: PartKey, 
 /** The parts that are on, in print order. */
 function OnTheReport(props: Props & { readonly on: readonly PartKey[] }) {
   const { page, on } = props;
-  const { setup, change, kind } = page;
-  const movable = on.filter(key => canMove(setup, key));
-  const move: Move = (key, before, isByKey) => {
-    const next = movePart(setup, key, before);
-    change(next, `Moved ${nameOf(key, kind)}`, isByKey);
-    props.onSay(placeWords(partsOn(next, kind, page.scope), key, kind));
-  };
-  const { list, grip, markOf } = useGrip(movable, move, (key, by) =>
-    props.onSay(`${nameOf(key, kind)} is as ${by < 0 ? 'high' : 'low'} as it goes.`),
-  );
+  const movable = on.filter(key => canMove(page.setup, key));
+  const { move, step } = panelActs(page, props.onSay);
+  const { list, grip, markOf } = useGrip(movable, move, step);
   return (
     <ul ref={list} className={css['parts']}>
       {on.map(key => (
@@ -207,9 +186,8 @@ const Others = (props: Props & { readonly off: readonly PartKey[] }) =>
   });
 
 function Feedback(props: Props) {
-  const { setup, change } = props.page;
-  const turn = (key: FeedbackKey, name: string, to: boolean) =>
-    change(switchFeedback(setup, key, to), `${to ? 'Added' : 'Removed'} ${name}`);
+  const { setup } = props.page;
+  const { turnFeedback } = panelActs(props.page, props.onSay);
   return (
     <ul className={css['parts']}>
       {FEEDBACK.map(({ key, name }) => (
@@ -223,7 +201,7 @@ function Feedback(props: Props) {
                 {name}
               </button>
             </div>
-            <OnOff name={name} isOn={setup.feedback[key]} onChange={to => turn(key, name, to)} />
+            <OnOff name={name} isOn={setup.feedback[key]} onChange={to => turnFeedback(key, to)} />
           </div>
         </li>
       ))}

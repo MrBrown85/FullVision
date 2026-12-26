@@ -7,6 +7,12 @@ import { LABELS } from './labels.ts';
 import { scoreOf } from './pieces.ts';
 import { dayNumbered, numberOfDay, shortDay, shortMonth } from './words.ts';
 
+interface DayPiece {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly text: string;
+}
+
 export interface YearPoint {
   readonly day: string;
   /** "Oct 4", or "Today". */
@@ -19,19 +25,34 @@ export interface YearPoint {
   /** The strip of the chart nearest to it, which counts as that day. */
   readonly from: number;
   readonly to: number;
-  readonly pieces: readonly { readonly id: AssessmentId; readonly title: string; readonly text: string }[];
+  readonly pieces: readonly DayPiece[];
   /** The competencies that day's work was scored on. */
   readonly competencyIds: readonly CompetencyId[];
   /** "Today: 3.1 Proficient. Quiz 81%", for a screen reader. */
   readonly said: string;
 }
 
+interface ScaleLine {
+  readonly name: string;
+  readonly down: number;
+}
+
+interface MonthMark {
+  readonly name: string;
+  readonly across: number;
+}
+
+interface YearAhead {
+  readonly down: number;
+  readonly words: string;
+}
+
 export interface YearChart {
   readonly points: readonly YearPoint[];
-  readonly lines: readonly { readonly name: string; readonly down: number }[];
-  readonly months: readonly { readonly name: string; readonly across: number }[];
+  readonly lines: readonly ScaleLine[];
+  readonly months: readonly MonthMark[];
   /** Where the grade goes with the missing work in: "If missing work is in: A 88%". */
-  readonly ahead: { readonly down: number; readonly words: string } | null;
+  readonly ahead: YearAhead | null;
 }
 
 /** Of the chart, kept clear at its edges. */
@@ -60,7 +81,7 @@ function linesOf(line: GradeLine, scale: Scale): YearChart['lines'] {
   const all = line.marks
     .filter(({ value }) => line.isByLevel || (value >= scale.low && value < 100))
     .map(({ value, name }) => ({ name, down: downOf(scale, value) }));
-  const kept: { readonly name: string; readonly down: number }[] = [];
+  const kept: ScaleLine[] = [];
   for (const one of all) {
     if (Math.abs(one.down - (kept.at(-1)?.down ?? -100)) >= LEAST_APART) kept.push(one);
   }

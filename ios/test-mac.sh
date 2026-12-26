@@ -46,6 +46,7 @@ export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
 # those stops are. On the second Mac (macOS 26.7.3, Dec 24 2026) a fresh process that only started four engines together
 # was stopped 6 times in 120 without it, and none in 120 with it. What it does not cover: the tests are then not on the
 # allocator a teacher's app uses. The app has one engine, and one alone was not stopped in 60, which is not proof.
+# A run that is stopped prints where (Stops.swift).
 export Malloc=1
 # LC_ALL=C on each line that reads a log: a crash can cut a "✔" in half, and Apple's grep passes over a line with half a
 # character in it. The crash of Dec 23 2026 got no second go that way.
@@ -82,21 +83,21 @@ run() { tested "$@" || failed=1; }
 # TeacherDesk's suites in three groups, one after another, each a run of its own. In one run of 403 tests what every page
 # leaves behind slowed those after it, and another two or three waits ran out each time (Dec 24 2026). A name is matched
 # whole, from its dot to its slash, as a test's own name can have any of these words in it. A new suite is in the last.
-ALONE='GradebookSpeedTests|GradebookFilterProofTests|GradebookChipProofTests|GraderTests'
-GRID='\.(Gradebook|ClassResults|PrintGrades|Grid|GradeColour|LookGiven)[A-Za-z]*/'
-PAGES='\.(Dashboard|Student|Observations|Bulletins|AddObservation|Reporting|ReportPaper|QuizCount|PageReads)[A-Za-z]*/'
+ALONE='GradebookSpeedTests|GraderTests|AssignmentsKeysTests'
+GRID='\.(Gradebook|ClassResults|PrintGrades|Grid)[A-Za-z]*/'
+PAGES='\.(Dashboard|Student|Observations|Bulletins|AddObservation|Reporting|ReportPaper)[A-Za-z]*/'
 tested TeacherKit &
 kit=$!
 run TeacherDesk --filter "$GRID" --skip "$ALONE"
 wait "$kit" || failed=1
 run TeacherDesk --filter "$PAGES" --skip "$ALONE"
 run TeacherDesk --skip "$ALONE|$GRID|$PAGES"
-# The tests that open a panel (a popover) by themselves: a sheet opening on any window makes the Mac close every panel in
-# the app, and other tests open sheets. A new suite that opens one is named here and in ALONE.
-run TeacherDesk --filter 'GradebookFilterProofTests|GradebookChipProofTests'
 # The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
 # letter it typed landed in a box another suite had opened (Dec 23 2026).
 run TeacherDesk --filter GraderTests
+# So do those that type down an open card: a key waits up to ten seconds for the next box, and beside 200 other tests that
+# ran out before the last four of 23 comments (Dec 25 2026).
+run TeacherDesk --filter AssignmentsKeysTests
 # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
 # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
 run TeacherDesk --filter GradebookSpeedTests

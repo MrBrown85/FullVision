@@ -1,6 +1,7 @@
 import { Segments } from '../../../ui/Segments.tsx';
 import type { Cell } from '../../../data-api/marks.ts';
 import { pickWindow } from '../../../data-api/readings.ts';
+import { isRepeatPress } from '../../../ui/isRepeatPress.ts';
 import { markPicked, statusPicked } from '../model/act.ts';
 import type { GraderShown } from '../model/grader.ts';
 import { LABELS } from '../model/labels.ts';
@@ -114,7 +115,7 @@ function Complete({ cell, isLocked, complete, tell }: CompleteProps) {
       data-level={complete === is ? level : undefined}
       aria-pressed={complete === is}
       aria-disabled={isLocked}
-      onClick={() => tell(markPicked(cell, is === 'complete'))}
+      onClick={event => !isRepeatPress(event) && tell(markPicked(cell, is === 'complete'))}
     >
       <span className={css['sign']} data-level={level}>
         <Drawn name={is === 'complete' ? 'tick' : 'cross'} size={12} />

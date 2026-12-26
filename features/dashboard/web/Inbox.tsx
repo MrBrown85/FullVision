@@ -6,10 +6,10 @@ import { useDoor } from '../../../data-api/useDoor.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { ToGradeView } from '../model/inbox.ts';
-import { cardsShown, readChips } from '../model/inbox.ts';
+import { readChips } from '../model/inbox.ts';
 import { LABELS } from '../model/labels.ts';
+import { linesIn, stacksLeftOut } from '../model/middleRow.ts';
 import type { StacksFit } from '../model/rowFit.ts';
-import { questionLines } from '../model/rowFit.ts';
 import css from './Inbox.module.css';
 import type { Choosers } from './CaughtUp.tsx';
 import { CaughtUp } from './CaughtUp.tsx';
@@ -77,8 +77,7 @@ type HeadProps = InboxProps & { readonly addWork: RefObject<HTMLButtonElement | 
 function Head(props: HeadProps) {
   const { classId, view, state, fit, isLine, acts } = props;
   const isToGrade = state.mode === 'stacks';
-  // Groups are first in the row, and the count is of the stacks left out.
-  const hidden = fit && !state.open ? Math.max(0, view.stacks.length + view.groups.length - cardsShown(view, fit)) : 0;
+  const hidden = stacksLeftOut(view, fit, state.open !== null);
   return (
     <div className={css['head']}>
       <h2 id="dashboard-inbox">{LABELS.inbox}</h2>
@@ -144,14 +143,8 @@ function Chips({ classId, onPick }: { readonly classId: ClassId; readonly onPick
   useChipsFit(box, chips.map(({ title, notIn }) => title + notIn).join('|'));
   return (
     <span ref={box} className={css['chips']}>
-      {chips.map(({ assessmentId, title, notIn }) => (
-        <button
-          key={assessmentId}
-          type="button"
-          title={title}
-          aria-label={`${title}, ${notIn}. See Who.`}
-          onClick={() => onPick(assessmentId)}
-        >
+      {chips.map(({ assessmentId, title, notIn, spoken }) => (
+        <button key={assessmentId} type="button" title={title} aria-label={spoken} onClick={() => onPick(assessmentId)}>
           <span>{title}</span> <b>{notIn}</b>
         </button>
       ))}
@@ -161,7 +154,7 @@ function Chips({ classId, onPick }: { readonly classId: ClassId; readonly onPick
 
 function Body(props: InboxProps & { readonly onClose: () => void }) {
   const { classId, view, state, fit, height, across, acts } = props;
-  const lines = fit?.lines ?? questionLines(height - 128, view.questions.length);
+  const lines = linesIn(view, fit, height);
   // What the questions leave of the tile.
   const asked = view.questions.length ? 12 + lines * 48 : 0;
   const hasCards = view.stacks.length + view.piles.length + view.groups.length > 0;

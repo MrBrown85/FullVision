@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ObservationId } from '../../../data-api/ids.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
+import { notesSoFar, observationsOf, searchNotesOf, showingOf } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
-import type { NoteFilter } from '../model/panels.ts';
+import type { CommentNoteFilter } from '../model/panels.ts';
 import { countTypes, notesOf, notesPanel } from '../model/panels.ts';
 import { NoteCard } from './NoteCard.tsx';
 import css from './NotesPanel.module.css';
@@ -12,7 +13,7 @@ import { useWriting } from './writing.ts';
 
 /** The student's observations so far this year, to read beside the comment. `at`: the one it was opened on, in full. */
 export function NotesPanel(props: {
-  readonly filter: NoteFilter;
+  readonly filter: CommentNoteFilter;
   readonly at: ObservationId | null;
   readonly onClose: () => void;
 }) {
@@ -36,8 +37,8 @@ export function NotesPanel(props: {
   const isNarrowed = filter !== 'all' || search.trim() !== '';
   return (
     <Panel
-      title={`${studentName}’s Observations`}
-      about={`${all} so far this year · newest first`}
+      title={observationsOf(studentName)}
+      about={notesSoFar(all)}
       closeName={LABELS.closePanel}
       keepsFocus={at !== null}
       onClose={props.onClose}
@@ -45,13 +46,13 @@ export function NotesPanel(props: {
       <TypeStrip label={LABELS.showByType} counts={countTypes(notesOf(desk))} chosen={filter} onChoose={setFilter} />
       <div className={css['search']}>
         <SearchBox
-          label={`Search ${studentName}’s observations`}
+          label={searchNotesOf(studentName)}
           placeholder={LABELS.searchNotes}
           clearLabel={LABELS.clearSearch}
           text={search}
           onType={setSearch}
         />
-        <span role="status">{isNarrowed && `Showing ${shown} of ${all}`}</span>
+        <span role="status">{isNarrowed && showingOf(shown, all)}</span>
       </div>
       <div ref={list}>
         <Months panel={panel} at={at} name={studentName} />

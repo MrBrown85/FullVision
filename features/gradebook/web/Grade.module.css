@@ -32,5 +32,5 @@
 }
 
 .grade [data-level] {
-  color: var(--level);
+  color: var(--level-words);
 }

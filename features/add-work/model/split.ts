@@ -190,3 +190,18 @@ export function readSplit(asked: SplitAsk): SplitPage {
     mayMatch: mayMatch(pieces),
   };
 }
+
+interface PageMove {
+  /** The piece it would go to. */
+  readonly at: number;
+  readonly name: string;
+}
+
+/** Each other piece a page of piece `from` could go to. Two pieces with one name are told apart by their numbers. */
+export function pageMoves(pieces: readonly PieceShown[], from: number): readonly PageMove[] {
+  const others = pieces.filter(({ at, isFull }) => at !== from && !isFull);
+  return others.map(({ at, makeIt, pages }) => {
+    const isOne = others.filter(other => other.makeIt === makeIt).length === 1;
+    return { at, name: isOne ? makeIt : `Make It Page ${pages.length + 1} of Piece ${at + 1}` };
+  });
+}

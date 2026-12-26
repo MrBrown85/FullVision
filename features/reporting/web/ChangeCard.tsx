@@ -1,5 +1,6 @@
 import type { Change } from '../model/checks.ts';
 import { keepAsIs, takeNewSentence } from '../model/act.ts';
+import { nowTrueOf } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ChangeCard.module.css';
 import { useWriting } from './writing.ts';
@@ -10,7 +11,7 @@ export function ChangeCard(props: { readonly change: Change; readonly all: reado
   const { desk, tell } = useWriting();
   const { isApproved } = desk;
   const isGrade = change.kind === 'grade';
-  const now = isGrade ? `The gradebook shows ${change.after}.` : change.after;
+  const now = nowTrueOf(change);
   const useTip = isApproved ? LABELS.useNewApprovedTip : LABELS.useNewTip;
   return (
     <div className={css['card']} data-change>

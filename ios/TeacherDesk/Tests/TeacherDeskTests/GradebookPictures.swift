@@ -8,7 +8,7 @@ import Testing
 
 /// Pictures of the Gradebook in a 1440 × 900 window, to lay beside the web's. They are made only when `FV_PICTURES`
 /// names a folder to put them in.
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookPictures {
   nonisolated static let folder = ProcessInfo.processInfo.environment["FV_PICTURES"].map { URL(filePath: $0) }
 
@@ -91,19 +91,47 @@ struct GradebookPictures {
     try take(try #require(window.childWindows?.first), "headings-tip-\(look.rawValue)")
   }
 
-  func take(_ window: NSWindow, _ name: String) throws {
-    let (view, folder) = (try #require(window.contentView), try #require(Self.folder))
-    window.layoutIfNeeded()
-    let screen = try #require(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-    // A popover's own background is not the view's to draw.
-    window.effectiveAppearance.performAsCurrentDrawingAppearance {
-      NSGraphicsContext.saveGraphicsState()
-      NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: screen)
-      Ink.fill(view.bounds, .windowBackgroundColor)
-      NSGraphicsContext.restoreGraphicsState()
-    }
-    view.cacheDisplay(in: view.bounds, to: screen)
+  func take(_ window: NSWindow, _ name: String) throws { try write(picture(of: window), name) }
+
+  /// A menu or a question, where it is over the window it came from.
+  func take(_ over: NSWindow, over window: NSWindow, _ name: String) throws {
+    let screen = try picture(of: window)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: screen)
+    let (at, size) = (over.frame.origin, try #require(over.contentView).bounds.size)
+    let place = NSRect(
+      x: at.x - window.frame.minX, y: at.y - window.frame.minY, width: size.width, height: size.height)
+    try picture(of: over)
+      .draw(in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+    NSGraphicsContext.restoreGraphicsState()
+    try write(screen, name)
+  }
+
+  func write(_ screen: NSBitmapImageRep, _ name: String) throws {
+    let folder = try #require(Self.folder)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     try #require(screen.representation(using: .png, properties: [:])).write(to: folder.appending(path: name + ".png"))
+  }
+
+  /// What the screen shows. The view drawn by itself (`cacheDisplay`) has dark hints in its empty boxes, stray lines at
+  /// the ends of its pills and no glass.
+  private func picture(of window: NSWindow) throws -> NSBitmapImageRep {
+    typealias Take = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+    let view = try #require(window.contentView)
+    window.layoutIfNeeded()
+    window.displayIfNeeded()
+    CATransaction.flush()
+    if PictureInTheDark.isDark { return try PictureInTheDark.take(window) }
+    let take = try #require(dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"))
+    // This window alone, without its shadow.
+    let whole = unsafeBitCast(take, to: Take.self)(.null, 1 << 3, UInt32(window.windowNumber), 1)?.takeRetainedValue()
+    let image = try #require(whole)
+    let (scale, box) = (CGFloat(image.width) / window.frame.width, view.convert(view.bounds, to: nil))
+    let place = CGRect(
+      x: box.minX * scale, y: (window.frame.height - box.maxY) * scale, width: box.width * scale,
+      height: box.height * scale)
+    let screen = NSBitmapImageRep(cgImage: try #require(image.cropping(to: place)))
+    screen.size = view.bounds.size
+    return screen
   }
 }

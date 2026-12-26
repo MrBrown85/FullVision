@@ -58,7 +58,11 @@ export interface PupilCard {
   readonly chips: readonly ColumnChip[];
   readonly observed: Observed;
   readonly missing: number;
+  /** "2 labelled Missing" */
+  readonly missingWords: string;
   readonly notAssessed: number;
+  /** "3 competencies have no scored work yet" */
+  readonly notAssessedWords: string;
 }
 
 /** The bar over the students. */
@@ -147,7 +151,9 @@ function cardOf(student: Student, shape: string, { grade, figures, noticed, chip
     chips,
     observed: observedOf(noticed),
     missing,
+    missingWords: `${missing} labelled Missing`,
     notAssessed,
+    notAssessedWords: `${notAssessed} ${notAssessed === 1 ? 'competency has' : 'competencies have'} no scored work yet`,
   };
 }
 

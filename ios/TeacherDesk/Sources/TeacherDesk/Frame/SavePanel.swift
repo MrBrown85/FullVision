@@ -10,22 +10,26 @@ struct SavePanel {
     panel.nameFieldStringValue = name
     panel.allowedContentTypes = [UTType(filenameExtension: URL(filePath: name).pathExtension)].compactMap(\.self)
     // There is no main window while the teacher is in another app, as they may be by the time a long file is made.
-    let window = NSApp.mainWindow
+    let window = NSApp.mainWindow?.front
     let answer = if let window { await panel.beginSheetModal(for: window) } else { await panel.begin() }
     return answer == .OK ? panel.url : nil
   }
   var tell: @MainActor (any Error) async -> Void = { error in
-    guard let window = NSApp.mainWindow else { return }
+    guard let window = NSApp.mainWindow?.front else { return }
     await NSAlert(error: error).beginSheetModal(for: window)
   }
 
+  /// Answers whether it is there.
   @MainActor
-  func save(_ name: String, _ file: Data) async {
-    guard let url = await ask(name) else { return }
+  @discardableResult
+  func save(_ name: String, _ file: Data) async -> Bool {
+    guard let url = await ask(name) else { return false }
     do {
       try file.write(to: url, options: .atomic)
+      return true
     } catch {
       await tell(error)
+      return false
     }
   }
 }

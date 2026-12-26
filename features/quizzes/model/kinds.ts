@@ -1,6 +1,6 @@
 // The kinds of question a quiz has, and how much each holds.
 import type { CompetencyId } from '../../../data-api/ids.ts';
-import type { MadeBlanks, MadeQuestion, QuestionKind } from '../../../data-api/quizMade.ts';
+import type { MadeBlanks, MadeQuestion, QuizQuestionKind } from '../../../data-api/quizMade.ts';
 import { newChoice, newQuestion } from '../../../data-api/quizMade.ts';
 import { blankAnswers, blankWords, quizWords } from '../../../data-api/quizSentence.ts';
 import { acceptedAnswers } from '../../../data-api/quizMadeSave.ts';
@@ -34,7 +34,7 @@ export const MOST = {
 export const FEWEST = 2;
 
 interface KindName {
-  readonly kind: QuestionKind;
+  readonly kind: QuizQuestionKind;
   readonly name: string;
 }
 
@@ -50,11 +50,11 @@ export const KINDS: readonly KindName[] = [
   { kind: 'order', name: 'Ordering' },
 ];
 
-export const kindName = (kind: QuestionKind): string => KINDS.find(each => each.kind === kind)?.name ?? '';
+export const kindName = (kind: QuizQuestionKind): string => KINDS.find(each => each.kind === kind)?.name ?? '';
 
 /** Another kind, with what still fits: a Choice's choices are an Ordering's items. What was written in the last kind is
     there when the teacher goes back. */
-export function withKind(question: MadeQuestion, kind: QuestionKind): MadeQuestion {
+export function withKind(question: MadeQuestion, kind: QuizQuestionKind): MadeQuestion {
   const isListed = kind === 'choice' || kind === 'order';
   const { choices } = question;
   const filled =
@@ -128,7 +128,7 @@ export function keyOf(question: MadeQuestion): string {
   const { kind, right, isTrue, number, short, blanks, matching, choices, text, isPartial } = question;
   const items = choices.map(({ id, text: words }) => [id, quizWords(words)]);
   const answers = blankWords(blanks.sentence).map((word, at) => blankAnswers(word, blanks.blanks[at]?.also ?? ''));
-  const parts: Readonly<Record<QuestionKind, unknown>> = {
+  const parts: Readonly<Record<QuizQuestionKind, unknown>> = {
     choice: [...right].sort(),
     true_false: isTrue,
     number: { ...number, answer: number.answer.trim(), within: number.within.trim(), unit: quizWords(number.unit) },

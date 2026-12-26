@@ -7,6 +7,13 @@ struct FoldButton: NSViewRepresentable {
   let name: String
   let isOpen: Bool
   let press: () -> Void
+  /// What else can be done with it, for VoiceOver and Voice Control: the page may draw its buttons only under the pointer.
+  var acts: [Act] = []
+
+  struct Act {
+    let name: String
+    let press: @MainActor () -> Void
+  }
 
   func makeNSView(context: Context) -> Button { Button() }
 
@@ -16,6 +23,13 @@ struct FoldButton: NSViewRepresentable {
     // VoiceOver reads a button's cell.
     button.cell?.setAccessibilityLabel(name)
     button.cell?.setAccessibilityDisclosed(isOpen)
+    button.cell?.setAccessibilityCustomActions(
+      acts.map { act in
+        NSAccessibilityCustomAction(name: act.name) {
+          MainActor.assumeIsolated { act.press() }
+          return true
+        }
+      })
   }
 
   final class Button: NSButton {
@@ -43,7 +57,8 @@ struct FoldButton: NSViewRepresentable {
   /// VoiceOver presses a button's cell. AppKit's own press holds the app up while it shows it.
   private final class Cell: NSButtonCell {
     override func accessibilityPerformPress() -> Bool {
-      (controlView as? Button)?.press()
+      guard let button = controlView as? Button, button.isEnabled else { return false }
+      button.press()
       return true
     }
   }

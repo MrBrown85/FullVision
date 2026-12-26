@@ -209,7 +209,7 @@ it('brings the Mac a class’s bulletins, and has its screens read again only wh
   const { FullVisionDoor: door, FullVisionRules: rules } = await run({ host });
   const classId = await door.openFullVision();
   const seenNow = () => rules.readBulletinsPage(classId).feed.sections[0]?.cards[0].bulletin.seen.words;
-  door.followBulletins(classId);
+  const ticket = door.followBulletins(classId);
   await until(() => seenNow() === 'Not Seen Yet');
   await settle(20);
 
@@ -227,7 +227,7 @@ it('brings the Mac a class’s bulletins, and has its screens read again only wh
   seen = 1;
   expect(await askAgain()).toBe(1);
   expect(seenNow()).toBe('Seen by 1 of 3');
-  door.leaveBulletins(); // or its timer keeps the test open
+  door.leaveBulletins(ticket); // or its timer keeps the test open
 });
 
 it('shows a class made in another tab under its new id', async () => {
@@ -1630,7 +1630,7 @@ it('gives the Mac a student’s own pages and writing, and the pages on either s
     const { id } = door.readStudents(classId, 'lastName').find(each => each.lastName === lastName);
     return { classId, assessmentId, studentId: id };
   };
-  const shownFor = cell => plain(rules.readGraderOnMac({ ...cell, order: [], byGroup: false, opened: null })).work;
+  const shownFor = cell => plain(rules.readGrader({ ...cell, order: [], byGroup: false, opened: null })).work;
 
   const noor = at('Al-Rashid', 'sci8a1');
   const [page] = shownFor(noor).pages;
@@ -1657,4 +1657,15 @@ it('starts the same data files as the iPhone app, in the same order', () => {
   const layer = readFileSync(new URL('../data-api/layer.ts', import.meta.url), 'utf8');
   const started = [...layer.matchAll(/^import '\.\.\/([^']+)';$/gm)].map(m => m[1]);
   expect(started).toEqual(packedFiles().filter(f => !SCREENS.includes(f)));
+});
+
+// These words go on printed rubrics, into a rubric made from a competency, and into a quiz question marked by level. They are
+// there before anything asks for them, so none of those can be saved with the general ones.
+it("a competency's levels are said in its own words from the start", async () => {
+  const { FullVisionDoor: door } = await run({ host: fakeHost() });
+  const classId = await door.openDemo();
+  const { id } = door
+    .readCompetencies(classId)
+    .folders[0].competencies.find(({ name }) => name === 'Sustained Inquiry');
+  expect(door.readLevelWords(classId, id).find(({ level }) => level === 3).words).toMatch(/curiosity/);
 });

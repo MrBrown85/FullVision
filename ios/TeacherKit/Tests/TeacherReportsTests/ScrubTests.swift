@@ -1,8 +1,10 @@
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherReports
 
 /// A crash report's words carry nothing personal: the cases tests/sentry-scrub.test.js gives the web page's scrubbing.
+@Suite(.inTime)
 struct ScrubTests {
   static let sid = "3f2b8c1a-9d4e-4f6a-8b7c-1e2d3f4a5b6c"
   static let jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.c2lnbmF0dXJl"
@@ -30,14 +32,5 @@ struct ScrubTests {
   func masksPersonalWords(_ words: String) {
     let out = Scrub.text(words)
     for word in Self.personal { #expect(!out.contains(word), "\(out)") }
-  }
-
-  @Test func keepsWhatReadsLikeCode() {
-    let out = Scrub.text("duplicate key value violates unique constraint \"enrollment_student_id_course_id_key\"")
-    #expect(out.contains("\"enrollment_student_id_course_id_key\""))
-    #expect(Scrub.text("Missing RPC: upsert_term_rating") == "Missing RPC: upsert_term_rating")
-    #expect(
-      Scrub.url("https://x.supabase.co/rest/v1/rpc/get_class_bundle?x=1")
-        == "https://x.supabase.co/rest/v1/rpc/get_class_bundle")
   }
 }

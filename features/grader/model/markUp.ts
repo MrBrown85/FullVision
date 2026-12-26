@@ -158,8 +158,9 @@ export const notesIn = (marks: readonly PageMark[]): readonly NumberedNote[] =>
     .map((note, i) => ({ ...note, number: i + 1, removes: `Remove Note ${i + 1}` }));
 
 /** Whether a note's words go to the left of its pin, toward the page's middle as it is turned on the screen. */
-export function isLeftward({ x, y }: PagePoint, turn: number): boolean {
-  const across = { 90: 1 - y, 180: 1 - x, 270: y }[turn] ?? x;
+export function isLeftward(at: PagePoint, turn: number): boolean {
+  const { x, y } = at;
+  const across = { 90: 1 - y, 180: 1 - x, 270: y }[((turn % 360) + 360) % 360] ?? x;
   return across > 0.6;
 }
 

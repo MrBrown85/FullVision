@@ -360,7 +360,7 @@ create table rubric_score (
   course_id     uuid,                                                -- the row's class: its enrollment's. Filled by the database; a value sent by a caller is thrown away (2026112602)
   criterion_id  uuid        not null references criterion(id)  on delete cascade,  -- in the row's class (trigger rubric_score_class_parent)
   value         integer,                                             -- 1..4; null = no level yet, the row holds only its comment (20261027_score_comments)
-  modifier      smallint    not null default 0,                      -- −1 | 0 | +1, as tag_score (20261013_proficiency_plus_minus)
+  modifier      smallint    not null default 0,                      -- −1 | 0 | +1; 4+ is a rubric's level above Extending and 1− one below Emerging, counted as 4 and 1 (2026122501)
   comment       text,                                                -- the teacher's note on this criterion, printed on the rubric handout (20261018_rubric_score_comment); Work On on a single-point rubric
   beyond        text,                                                -- Went Beyond, single-point rubrics (20261027_single_point_rubric)
   own_comment   text,                                                -- the line for this student alone on pair or group work, never copied to group mates; null when none (2026112410_criterion_own_line)

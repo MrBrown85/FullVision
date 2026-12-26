@@ -44,9 +44,10 @@ export const NOTHING_ASKED: WorkAsked = {
   byCompetency: [],
 };
 
-const has = (ids: readonly AssessmentId[], id: AssessmentId): boolean => ids.some(each => assessmentIdNow(each) === id);
+const has = (ids: readonly AssessmentId[], id: AssessmentId): boolean =>
+  ids.some(each => assessmentIdNow(each) === assessmentIdNow(id));
 const without = (ids: readonly AssessmentId[], id: AssessmentId): readonly AssessmentId[] =>
-  ids.filter(each => assessmentIdNow(each) !== id);
+  ids.filter(each => assessmentIdNow(each) !== assessmentIdNow(id));
 
 /** With one student picked while none was open, every card is open until it is closed. */
 export const isCardOpen = (asked: WorkAsked, id: AssessmentId): boolean =>

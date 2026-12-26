@@ -8,13 +8,13 @@ import type {
   MadeQuestion,
   MadeQuiz,
   MadeSpelling,
-  QuestionKind,
+  QuizQuestionKind,
 } from './quizMade.ts';
 import { blankAnswers, blankWords, quizWords, sentenceParts, wordBank } from './quizSentence.ts';
 import { readLevelWording } from './quizWording.ts';
 
 /** Kinds that take an explanation, shown with the right answers on return. */
-export const takesExplanation = (kind: QuestionKind): boolean => ['choice', 'true_false', 'number'].includes(kind);
+export const takesExplanation = (kind: QuizQuestionKind): boolean => ['choice', 'true_false', 'number'].includes(kind);
 
 /** Assessed by level: worth no points. */
 export const isMadeByLevel = ({ kind, text }: MadeQuestion): boolean => kind === 'text' && text.isByLevel;

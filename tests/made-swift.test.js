@@ -98,8 +98,13 @@ describe('the Swift made from the web', () => {
     const { door, rules } = madeSwift();
     const borrowed = [...rules.matchAll(/typealias (\w+) = Door/g)].map(m => m[1]);
     expect(borrowed.filter(name => !new RegExp(`^  public (struct|enum) ${name}\\b`, 'm').test(door))).toEqual([]);
-    expect(borrowed).toContain('WorkTogether'); // only named by what AssessmentDraft has from WorkChoices
-    expect(rules).toContain('public struct ClassDates: Codable'); // inside a [String: ClassDates]
+    // The Mac's form keeps its draft in the engine, so no page hands one over: asked of a rule that takes one.
+    const swift = new Swift();
+    swift.call('createAssessment', 'data-api/newAssessment.ts');
+    swift.isRules = true;
+    swift.call('needsCategory', 'features/new-assessment/model/draft.ts');
+    expect([...swift.borrowed]).toContain('WorkTogether'); // only named by what AssessmentDraft has from WorkChoices
+    expect(swift.types('Rules')).toContain('public struct ClassDates: Codable'); // inside a [String: ClassDates]
   });
 
   it('writes both kinds in one struct', () => {
@@ -149,7 +154,7 @@ export function planted(): Line {\n  return { name: '' };\n}\n`,
   it('reads each kind of token, and its dark value where it has one', () => {
     const css = `:root { --a-1: #abc; /* --no: #000; */ --b: rgba(0, 10, 255, 0.5); --size: 0.875rem; --t: 150ms; --f: Inter; }
       @media print { } @media (prefers-color-scheme: dark) { :root { --a-1: #010203; } }`;
-    const lines = lookSwift(css)
+    const lines = lookSwift(css, '')
       .split('\n')
       .filter(line => line.includes('static let'));
     expect(lines).toEqual([

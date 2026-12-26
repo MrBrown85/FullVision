@@ -18,10 +18,16 @@ interface SkillLine {
   readonly step: number;
 }
 
+interface SkillGroup {
+  readonly name: string;
+  readonly count: string;
+  readonly skills: readonly SkillLine[];
+}
+
 export interface SkillsPanel {
   /** "12 skills · so far this year · change since the Report 1 report" */
   readonly about: string;
-  readonly groups: readonly { readonly name: string; readonly count: string; readonly skills: readonly SkillLine[] }[];
+  readonly groups: readonly SkillGroup[];
 }
 
 const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
@@ -52,13 +58,13 @@ export function skillsPanel(desk: Desk): SkillsPanel {
   };
 }
 
-export type NoteFilter = ObservationType | 'all';
+export type CommentNoteFilter = 'strength' | 'growth' | 'concern' | 'note' | 'all';
 
 /** The newest first. */
 export const notesOf = ({ place }: Pick<Desk, 'place'>): readonly ClassObservation[] =>
   readClassObservations(place.classId).filter(({ studentId }) => studentId === place.studentId);
 
-const TYPE_NAMES: Readonly<Record<NoteFilter, readonly [name: string, tip: string]>> = {
+const TYPE_NAMES: Readonly<Record<CommentNoteFilter, readonly [name: string, tip: string]>> = {
   strength: ['Strength', 'Show strengths'],
   growth: ['Growth', 'Show growth'],
   concern: ['Concern', 'Show concerns'],
@@ -69,7 +75,7 @@ const TYPE_NAMES: Readonly<Record<NoteFilter, readonly [name: string, tip: strin
 export const typeName = (type: ObservationType | null): string => (type ? TYPE_NAMES[type][0] : '');
 
 export interface TypeCount {
-  readonly id: NoteFilter;
+  readonly id: CommentNoteFilter;
   readonly name: string;
   readonly tip: string;
   readonly count: number;
@@ -105,7 +111,7 @@ const dayOf = (day: string, asks: Intl.DateTimeFormatOptions): string =>
 
 /** The notes of one type that hold the words searched for, by month. A private one's words are searched too: the teacher
     asked for them. */
-export function notesPanel(desk: Desk, filter: NoteFilter, search: string): NotesPanel {
+export function notesPanel(desk: Desk, filter: CommentNoteFilter, search: string): NotesPanel {
   const all = notesOf(desk);
   const wanted = search.trim().toLowerCase();
   const shown = all.filter(note => (filter === 'all' || note.type === filter) && wordsOf(note).includes(wanted));

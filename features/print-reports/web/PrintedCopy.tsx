@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Copy } from '../../../data-api/reportCopies.ts';
@@ -44,35 +44,57 @@ const Pages = ({ copy, html }: { readonly copy: Copy; readonly html: string }) =
   <RawHtml html={html} looks={(copy.looks && START + copy.looks) + LAYOUT} finish={ruleOldCopy} />
 );
 
-export interface Copies {
-  readonly listed: ReturnType<typeof readCopies>;
+interface Opened {
   /** The one on screen. Null for the reports as they are now. */
   readonly copy: Copy | null;
-  readonly open: (id: string) => void;
+  readonly put: (copy: Copy) => void;
   /** Back to the reports as they are now. */
   readonly close: () => void;
 }
 
-/** What was printed of this report, and the one that is open. Another report closes it, and so does a student who isn't in
- * it (`shown`, null for everyone): a page never shows one student's report under another's name. */
-export function useCopies(page: PrintReportsPage, onOpen: (copy: Copy) => void): Copies {
-  const { classId, report, view, shown } = page;
-  const listed = useDoor(() => readCopies(classId, String(report)));
+/** The copy that is open. Another report closes it, and so does a student who isn't in it (`shown`, null for everyone): a page
+ * never shows one student's report under another's name. */
+export function useOpened(page: PrintReportsPage, onOpen: (copy: Copy) => void): Opened {
+  const { report, view, shown } = page;
   const [opened, setOpened] = useState<{ readonly copy: Copy; readonly report: number } | null>(null);
-  useEffect(() => {
-    loadCopies(classId).catch(reportError);
-  }, [classId]);
   const isStill = opened?.report === report && (view === 'all' || isIn(opened.copy, shown?.id ?? null));
   if (opened && !isStill) setOpened(null);
   return {
-    listed,
     copy: isStill ? opened.copy : null,
+    put: copy => {
+      setOpened({ copy, report });
+      onOpen(copy);
+    },
     close: () => setOpened(null),
+  };
+}
+
+export interface Copies extends Omit<Opened, 'put'> {
+  readonly listed: ReturnType<typeof readCopies>;
+  readonly open: (id: string) => void;
+}
+
+/** What was printed of this report, and the one that is open. */
+export function useCopies(page: PrintReportsPage, onOpen: (copy: Copy) => void): Copies {
+  const { classId, report } = page;
+  const listed = useDoor(() => readCopies(classId, String(report)));
+  const { copy, put, close } = useOpened(page, onOpen);
+  /** The one asked for last. One that comes in after it is not shown. */
+  const asked = useRef('');
+  useEffect(() => {
+    loadCopies(classId).catch(reportError);
+  }, [classId]);
+  return {
+    listed,
+    copy,
+    close,
     open: id => {
-      if (!id) return setOpened(null);
-      openCopy(classId, id).then(copy => {
-        setOpened(copy && { copy, report });
-        if (copy) onOpen(copy);
+      asked.current = id;
+      if (!id) return close();
+      openCopy(classId, id).then(found => {
+        if (asked.current !== id) return;
+        if (found) put(found);
+        else close();
       }, reportError);
     },
   };
@@ -102,7 +124,7 @@ export function CopyShown(props: {
 /** Everyone in the copy, for the printer. */
 export const CopyPaper = ({ copy }: { readonly copy: Copy }) =>
   createPortal(
-    <div className={css['paper']} data-paper-size={copy.paper}>
+    <div className={css['paper']} data-paper-size={copy.paper} data-copy-paper>
       {copy.students.map(({ studentId, html }) => (
         <Pages key={studentId} copy={copy} html={html} />
       ))}

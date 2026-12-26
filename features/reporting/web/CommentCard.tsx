@@ -10,9 +10,9 @@ import { basisSwitch } from '../model/basis.ts';
 import type { CommentOnCard } from '../model/comments.ts';
 import { cardOf } from '../model/comments.ts';
 import { hasNoMarks } from '../model/generate.ts';
-import { countRated } from '../model/habits.ts';
+import { lengthOf, noMarksFor, ratedSoFar } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
-import type { PartId } from '../model/bank.ts';
+import type { BankPart } from '../model/bank.ts';
 import { BasisBar } from './BasisBar.tsx';
 import css from './CommentCard.module.css';
 import { ApprovedChanges, HabitNote, TwinNote } from './CommentNotes.tsx';
@@ -27,7 +27,7 @@ export function CommentCard(props: {
   readonly tab: string;
   readonly onTab: (tab: string) => void;
   /** Opens the Comment Bank to put a sentence after this many. */
-  readonly onBank: (part: PartId, gap: number, opener: HTMLElement) => void;
+  readonly onBank: (part: BankPart, gap: number, opener: HTMLElement) => void;
 }) {
   const card = cardOf(props.comment, props.reports, props.tab);
   const { earlier, tabs, approved } = card;
@@ -99,7 +99,7 @@ function ThisReport(props: {
   readonly approvedOn: string;
   /** Generate has been pressed with nothing to draft from. */
   readonly isAsked: boolean;
-  readonly onBank: (part: PartId, gap: number, opener: HTMLElement) => void;
+  readonly onBank: (part: BankPart, gap: number, opener: HTMLElement) => void;
 }) {
   const { desk, studentName, picked } = useWriting();
   const [caret, setCaret] = useState<number | null>(null);
@@ -117,11 +117,11 @@ function ThisReport(props: {
       <TwinNote />
       {isNothing && (
         <p role="status" className={css['none']}>
-          {`No marked work for ${studentName} yet, so there is nothing to draft from. You can write the comment yourself.`}
+          {noMarksFor(studentName)}
         </p>
       )}
       <CommentText onCaret={setCaret} isNothing={isNothing} />
-      {!desk.words && <p className={css['rated']}>{`${countRated(desk)} ${LABELS.habitsRated}`}</p>}
+      {!desk.words && <p className={css['rated']}>{ratedSoFar(desk)}</p>}
       <HabitNote />
       {desk.words && <Foot onBank={openBank} />}
     </>
@@ -137,12 +137,9 @@ function Foot({ onBank }: { readonly onBank: (opener: HTMLElement) => void }) {
     event.preventDefault();
     copy();
   });
-  const count = words.length;
   return (
     <div className={css['foot']}>
-      <span className={css['count']}>
-        {`${count.toLocaleString('en-CA')} ${count === 1 ? 'character' : 'characters'}`}
-      </span>
+      <span className={css['count']}>{lengthOf(words)}</span>
       <button
         type="button"
         className={css['bank']}

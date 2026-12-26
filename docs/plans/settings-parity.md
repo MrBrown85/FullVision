@@ -12,13 +12,13 @@ What a teacher can reach today that is about their account or all of FullVision,
 
 ## The Account Menu
 
-| #   | What it does                                                                                                                          | Today's proof                                | Web | Mac | Where                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | -------------------------------- |
-| A1  | The button at the right of the top bar shows the teacher's display name                                                               | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
-| A2  | With no display name, it shows the part of the email before the @                                                                     | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
-| A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say | `u/ui`, `u/report`, `e/download-all-my-data` | ✓   | ✓   | `ui` `renderDock`                |
-| A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                               | None found                                   | ✓   | n/a | `ui` (after `_populateDockUser`) |
-| A5  | In a very narrow window Help moves into it                                                                                            | `e/help-panel`                               | ✓   |     | `ui` `openHelpFromMenu`          |
+| #   | What it does                                                                                                                                                                | Today's proof                                | Web | Mac | Where                            |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | -------------------------------- |
+| A1  | The button at the right of the top bar shows the teacher's display name                                                                                                     | None found                                   | ✓   | ✓   | `ui` `_populateDockUser`         |
+| A2  | With no display name, it shows the part of the email before the @. On a Mac it is built and has no test                                                                     | None found                                   | ✓   |     | `ui` `_populateDockUser`         |
+| A3  | It holds Report a Problem, Download All My Data and Sign Out; App Icon Count, Reset Demo Data and Help only where their own lines say. On a Mac it is built and has no test | `u/ui`, `u/report`, `e/download-all-my-data` | ✓   |     | `ui` `renderDock`                |
+| A4  | Escape closes it and returns to its button; a click elsewhere closes it                                                                                                     | None found                                   | ✓   | n/a | `ui` (after `_populateDockUser`) |
+| A5  | In a very narrow window Help moves into it                                                                                                                                  | `e/help-panel`                               | ✓   |     | `ui` `openHelpFromMenu`          |
 
 ## Sign Out
 
@@ -41,7 +41,7 @@ What a teacher can reach today that is about their account or all of FullVision,
 | C2  | Someone already signed in goes straight to their classes                                               | None found                              | ✓   | ✓   | `login` (on opening)             |
 | C3  | Continue with Google signs in, or makes an account the first time                                      | `e/google-sign-in`                      | ✓   | ✓   | `login` `handleGoogle`           |
 | C4  | A new Google teacher's display name is their Google name                                               | `e/google-sign-in`, `u/google-sign-in`  | ✓   | ✓   | `sign-in` `ensureDisplayName`    |
-| C5  | A cancelled Google sign-in says it didn't finish                                                       | `e/google-sign-in`                      | ✓   | ✓   | `login` `confirmLinkFailed`      |
+| C5  | A cancelled Google sign-in says it didn't finish. On a Mac it is built and has no test                 | `e/google-sign-in`                      | ✓   |     | `login` `confirmLinkFailed`      |
 | C6  | Sign Up asks for Display Name, Email, and a password of at least 6 characters, twice                   | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
 | C7  | Two passwords that differ are refused                                                                  | None found                              | ✓   | ✓   | `login` `handleSignUp`           |
 | C8  | An email that already has an account goes to Sign In and says so                                       | `e/signup-confirmation`                 | ✓   | ✓   | `login` `handleSignUp`           |
@@ -52,53 +52,53 @@ What a teacher can reach today that is about their account or all of FullVision,
 | C13 | Forgot password? emails a link, and asks for the email first if it is blank                            | `u/password-reset` (the link only)      | ✓   | ✓   | `login` `handleForgot`           |
 | C14 | That link opens Choose a New Password, then FullVision; a used link says so                            | `u/password-reset`                      | ✓   | n/a | `login` `startPasswordReset`     |
 | C15 | An account that won't open says so, and gives Colin's email                                            | `e/account-open-failed`                 | ✓   | ✓   | `sign-in` `promptRestoreAccount` |
-| C16 | The sign-in page links to the Privacy Policy                                                           | None found                              | ✓   | ✓   | `login.html`                     |
+| C16 | The sign-in page links to the Privacy Policy. On a Mac it is built and has no test                     | None found                              | ✓   |     | `login.html`                     |
 
 ## The Account Itself
 
-| #   | What it does                                                                                                                      | Today's proof          | Web | Mac | Where                                |
-| --- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- | ------------------------------------ |
-| D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days | `u/ui` (no button)     | ✓   | ✓   | `ui` `renderDock`, `privacy.html`    |
-| D2  | Signing in to an account set to be deleted gives the date and asks: Restore, or Continue deletion, which signs out                | `u/login-auth-restore` | ✓   | ✓   | `sign-in` `showRestoreAccountPrompt` |
+| #   | What it does                                                                                                                                                            | Today's proof          | Web | Mac | Where                                |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | --- | --- | ------------------------------------ |
+| D1  | There is no Delete Account. The Privacy Policy says to write to Colin, and that everything is then deleted for good after 30 days. On a Mac it is built and has no test | `u/ui` (no button)     | ✓   |     | `ui` `renderDock`, `privacy.html`    |
+| D2  | Signing in to an account set to be deleted gives the date and asks: Restore, or Continue deletion, which signs out                                                      | `u/login-auth-restore` | ✓   | ✓   | `sign-in` `showRestoreAccountPrompt` |
 
 Today's app can't change a name, an email or a password for someone who is signed in. The rebuilt app's Settings page does (`docs/decisions/2026-12-22-settings-and-the-account.md`), and is held to these:
 
 | #   | What it does                                                                                                                                                                            | Today's proof | Web | Mac | Where               |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | --- | --- | ------------------- |
-| D3  | Settings, in the account menu, opens a page to change the name, the email and the password; Demo Mode has none to change                                                                | New           | ✓   | ✓   | `features/settings` |
+| D3  | Settings, in the account menu, opens a page to change the name, the email and the password; Demo Mode has none to change. On a Mac it is built and only part of it has a test           | New           | ✓   |     | `features/settings` |
 | D4  | A changed name shows in the account menu at once, and after a reload                                                                                                                    | New           | ✓   | ✓   | `features/settings` |
 | D5  | A changed email needs the current password, and waits for the link sent to the new address                                                                                              | New           | ✓   | ✓   | `features/settings` |
 | D6  | When the server asks both addresses, the first link opened says to open the other                                                                                                       | New           | ✓   | n/a | `app/sign-in`       |
-| D7  | A changed password needs the current one; a teacher with no password is emailed a link to choose one                                                                                    | New           | ✓   | ✓   | `features/settings` |
-| D8  | What was wrong is said at its own field, which takes the cursor                                                                                                                         | New           | ✓   | ✓   | `ui/Field`          |
+| D7  | A changed password needs the current one; a teacher with no password is emailed a link to choose one. On a Mac it is built and only part of it has a test                               | New           | ✓   |     | `features/settings` |
+| D8  | What was wrong is said at its own field, which takes the cursor. On a Mac it is built and has no test                                                                                   | New           | ✓   |     | `ui/Field`          |
 | D9  | **Before the new app opens to teachers:** a changed name reaches the student page, and the old email is free for another account. `bootstrap_teacher` keeps the first ones it was given | New           |     |     | the database        |
 
 ## Download All My Data
 
-| #   | What it does                                                                                                                 | Today's proof                                | Web | Mac | Where                  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | ---------------------- |
-| E1  | Saves one Excel file, named FullVision, the teacher's name and the date                                                      | `e/download-all-my-data`                     | ✓   | ✓   | `export` `run`         |
-| E2  | Contents says what each sheet holds; Summary has every student's course grade, Missing and Late counts, and who is withdrawn | `e/download-all-my-data`, `u/export-all`     | ✓   | ✓   | `export` `rows`        |
-| E3  | A gradebook sheet for each class, with dates, categories, level colours and Class Average                                    | `e/download-all-my-data`, `u/export-all`     | ✓   | ✓   | `export` `gridSheet`   |
-| E4  | Sheets for Rubric Levels, Feedback, Observations, Reports, Reflections, Goals & Reflections and Grade Overrides              | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
-| E5  | Sheets for Handouts and Links, Bulletins, Bulletins Seen, Quizzes (right answers included) and Quiz Answers                  | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
-| E6  | A sheet with nothing in it is left out                                                                                       | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
-| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                           | `u/export-all`, `u/report-score-seam`        | ✓   | ✓   | `export` `rows`        |
-| E8  | Photos of student work are left out, and Contents says so where a class takes work                                           | `u/export-all`                               | ✓   | ✓   | `export` `PHOTOS_NOTE` |
-| E9  | Archived classes come after the others, marked Archived beside their name and at the top of their own gradebook sheet        | `u/export-all`                               | ✓   | ✓   | `export` `classIds`    |
-| E10 | A line on screen says which class is loading, and says to try again if the file could not be made                            | `e/download-all-my-data` (that it goes away) | ✓   | ✓   | `export` `status`      |
+| #   | What it does                                                                                                                                                                      | Today's proof                                | Web | Mac | Where                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --- | --- | ---------------------- |
+| E1  | Saves one Excel file, named FullVision, the teacher's name and the date. On a Mac it is built and has no test                                                                     | `e/download-all-my-data`                     | ✓   |     | `export` `run`         |
+| E2  | Contents says what each sheet holds; Summary has every student's course grade, Missing and Late counts, and who is withdrawn. On a Mac it is built and only part of it has a test | `e/download-all-my-data`, `u/export-all`     | ✓   |     | `export` `rows`        |
+| E3  | A gradebook sheet for each class, with dates, categories, level colours and Class Average. On a Mac it is built and only part of it has a test                                    | `e/download-all-my-data`, `u/export-all`     | ✓   |     | `export` `gridSheet`   |
+| E4  | Sheets for Rubric Levels, Feedback, Observations, Reports, Reflections, Goals & Reflections and Grade Overrides                                                                   | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
+| E5  | Sheets for Handouts and Links, Bulletins, Bulletins Seen, Quizzes (right answers included) and Quiz Answers                                                                       | `u/export-all`                               | ✓   | ✓   | `export` `rows`        |
+| E6  | A sheet with nothing in it is left out. On a Mac it is built and has no test                                                                                                      | `u/export-all`                               | ✓   |     | `export` `rows`        |
+| E7  | Grades read as the class shows them: levels, percents or both. Drafts are included                                                                                                | `u/export-all`, `u/report-score-seam`        | ✓   | ✓   | `export` `rows`        |
+| E8  | Photos of student work are left out, and Contents says so where a class takes work. On a Mac it is built and has no test                                                          | `u/export-all`                               | ✓   |     | `export` `PHOTOS_NOTE` |
+| E9  | Archived classes come after the others, marked Archived beside their name and at the top of their own gradebook sheet                                                             | `u/export-all`                               | ✓   | ✓   | `export` `classIds`    |
+| E10 | A line on screen says which class is loading, and says to try again if the file could not be made. On a Mac it is built and has no test                                           | `e/download-all-my-data` (that it goes away) | ✓   |     | `export` `status`      |
 
 ## Report a Problem
 
-| #   | What it does                                                                                                    | Today's proof                  | Web | Mac | Where                                      |
-| --- | --------------------------------------------------------------------------------------------------------------- | ------------------------------ | --- | --- | ------------------------------------------ |
-| F1  | Opens from the account menu, the Help panel and the help site                                                   | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`, `_reportFromUrl` |
-| F2  | One box, Describe the Problem, with "Do not include student names."                                             | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
-| F3  | Shows what goes with it: the page, the FullVision version and the browser, never student data                   | `e/report-problem`, `u/report` | ✓   | ✓   | `ui` `_reportAttachedText`                 |
-| F4  | Send waits for some words, then says the report has been sent                                                   | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
-| F5  | With no internet it says the report is kept on this device, and sends it later                                  | None found                     | ✓   | ✓   | `ui`, `shared/data-server-calls.ts`        |
-| F6  | In Demo Mode, Copy Text takes the place of Send                                                                 | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
-| F7  | A click beside it keeps what was typed; Escape closes it; Tab stays inside; focus returns to the account button | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
+| #   | What it does                                                                                                             | Today's proof                  | Web | Mac | Where                                      |
+| --- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | --- | --- | ------------------------------------------ |
+| F1  | Opens from the account menu, the Help panel and the help site                                                            | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`, `_reportFromUrl` |
+| F2  | One box, Describe the Problem, with "Do not include student names.". On a Mac it is built and only part of it has a test | `e/report-problem`             | ✓   |     | `ui` `openReportProblem`                   |
+| F3  | Shows what goes with it: the page, the FullVision version and the browser, never student data                            | `e/report-problem`, `u/report` | ✓   | ✓   | `ui` `_reportAttachedText`                 |
+| F4  | Send waits for some words, then says the report has been sent. On a Mac it is built and only part of it has a test       | `e/report-problem`             | ✓   |     | `ui` `openReportProblem`                   |
+| F5  | With no internet it says the report is kept on this device, and sends it later                                           | None found                     | ✓   | ✓   | `ui`, `shared/data-server-calls.ts`        |
+| F6  | In Demo Mode, Copy Text takes the place of Send                                                                          | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
+| F7  | A click beside it keeps what was typed; Escape closes it; Tab stays inside; focus returns to the account button          | `e/report-problem`             | ✓   | ✓   | `ui` `openReportProblem`                   |
 
 ## Help
 
@@ -117,38 +117,38 @@ Today's app can't change a name, an email or a password for someone who is signe
 
 ## Demo Mode
 
-| #   | What it does                                                                                                  | Today's proof                          | Web | Mac | Where                                         |
-| --- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- | --- | --- | --------------------------------------------- |
-| H1  | Try Demo Mode on the sign-in page opens the sample Science 8 class                                            | `e/pin-gradebook-sort-filter`          | ✓   | ✓   | `login` `enterDemoMode`                       |
-| H2  | If that would erase classes on this device, it asks first                                                     | None found                             | ✓   | n/a | `sign-in` `startDemoMode`                     |
-| H3  | A signed-in teacher with no classes is offered Open Demo Mode, which says what it clears and how to come back | `e/cm-first-run`, `u/cm`               | ✓   | ✓   | `teacher/cm-block-picker.ts` `cmOpenDemoMode` |
-| H4  | A Demo Mode button in the top bar says nothing is saved to an account; only Demo Mode has it                  | `e/demo-mode-pill`                     | ✓   | ✓   | `ui` `demoPillHTML`                           |
-| H5  | It offers Create an Account and Sign In, which leave Demo Mode and remove its data                            | `e/demo-mode-pill`                     | ✓   | ✓   | `shared/data-demo.ts` `leaveDemoMode`         |
-| H6  | Leaving with changes not yet saved asks first                                                                 | `e/demo-mode-pill`                     | ✓   | ✓   | `ui` `leaveDemoMode`                          |
-| H7  | Reset Demo Data, there and in the account menu, asks first                                                    | `e/demo-mode-pill`, `u/demo-mode-pill` | ✓   | ✓   | `ui` `resetDemoData`                          |
-| H8  | Reset removes every class and brings the sample class back                                                    | `e/demo-mode-pill` (phone)             | ✓   | ✓   | `shared/data-demo.ts` `resetDemoData`         |
-| H9  | Demo Mode sends nothing to an account                                                                         | `u/demo-mode-no-server-calls`          | ✓   | ✓   | `supabase` `isDemoMode`                       |
+| #   | What it does                                                                                                                                                       | Today's proof                          | Web | Mac | Where                                         |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------- | --- | --- | --------------------------------------------- |
+| H1  | Try Demo Mode on the sign-in page opens the sample Science 8 class                                                                                                 | `e/pin-gradebook-sort-filter`          | ✓   | ✓   | `login` `enterDemoMode`                       |
+| H2  | If that would erase classes on this device, it asks first                                                                                                          | None found                             | ✓   | n/a | `sign-in` `startDemoMode`                     |
+| H3  | A signed-in teacher with no classes is offered Open Demo Mode, which says what it clears and how to come back. On a Mac it is built and only part of it has a test | `e/cm-first-run`, `u/cm`               | ✓   |     | `teacher/cm-block-picker.ts` `cmOpenDemoMode` |
+| H4  | A Demo Mode button in the top bar says nothing is saved to an account; only Demo Mode has it. On a Mac it is built and has no test                                 | `e/demo-mode-pill`                     | ✓   |     | `ui` `demoPillHTML`                           |
+| H5  | It offers Create an Account and Sign In, which leave Demo Mode and remove its data                                                                                 | `e/demo-mode-pill`                     | ✓   | ✓   | `shared/data-demo.ts` `leaveDemoMode`         |
+| H6  | Leaving with changes not yet saved asks first                                                                                                                      | `e/demo-mode-pill`                     | ✓   | ✓   | `ui` `leaveDemoMode`                          |
+| H7  | Reset Demo Data, there and in the account menu, asks first                                                                                                         | `e/demo-mode-pill`, `u/demo-mode-pill` | ✓   | ✓   | `ui` `resetDemoData`                          |
+| H8  | Reset removes every class and brings the sample class back                                                                                                         | `e/demo-mode-pill` (phone)             | ✓   | ✓   | `shared/data-demo.ts` `resetDemoData`         |
+| H9  | Demo Mode sends nothing to an account                                                                                                                              | `u/demo-mode-no-server-calls`          | ✓   | ✓   | `supabase` `isDemoMode`                       |
 
 ## App Icon Count
 
-| #   | What it does                                                                                             | Today's proof                       | Web | Mac | Where                |
-| --- | -------------------------------------------------------------------------------------------------------- | ----------------------------------- | --- | --- | -------------------- |
-| I1  | A switch in the account menu, only when FullVision is installed as an app; a browser tab doesn't have it | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `row`        |
-| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived              | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `toGrade`    |
-| I3  | Turning it on asks to allow notifications; refused, it goes back off and says where to allow them        | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `flipped`    |
-| I4  | It is kept on this device, and the number can change while FullVision is closed                          | `e/app-icon-count` (the signing up) | ✓   |     | `badge` `connect`    |
-| I5  | Turning it off, or signing out, clears the number and stops it                                           | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `signingOut` |
+| #   | What it does                                                                                                                                   | Today's proof                       | Web | Mac | Where                |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | --- | --- | -------------------- |
+| I1  | A switch in the account menu, only when FullVision is installed as an app; a browser tab doesn't have it. On a Mac it is built and has no test | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `row`        |
+| I2  | On, the app's icon shows how much is waiting To Grade, over every class that isn't archived. On a Mac it is built and has no test              | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `toGrade`    |
+| I3  | Turning it on asks to allow notifications; refused, it goes back off and says where to allow them. On a Mac it is built and has no test        | `e/app-icon-count`, `u/app-badge`   | ✓   |     | `badge` `flipped`    |
+| I4  | It is kept on this device, and the number can change while FullVision is closed                                                                | `e/app-icon-count` (the signing up) | ✓   |     | `badge` `connect`    |
+| I5  | Turning it off, or signing out, clears the number and stops it                                                                                 | `e/app-icon-count`, `u/app-badge`   | ✓   | ✓   | `badge` `signingOut` |
 
 ## The Whole App
 
-| #   | What it does                                                                                                                   | Today's proof                 | Web | Mac | Where                            |
-| --- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------- | --- | --- | -------------------------------- |
-| J1  | Light or dark follows the computer. There is no switch                                                                         | `e/contrast`                  | ✓   | ✓   | `shared/tokens.css`              |
-| J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out | `u/view-prefs-follow-teacher` | ✓   | ✓   | `shared/data-config-settings.ts` |
-| J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                       | `u/device-routing`            |     | n/a | `shared/device.js`               |
-| J4  | With no internet, a line across the top says changes will be saved when the connection returns                                 | `u/ui`                        | ✓   | ✓   | `ui` `refreshSyncStatusUI`       |
-| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept         | `e/app-old`, `u/app-level`    | ✓   | ✓   | `shared/app-old.ts`              |
-| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft    | `u/data` (that it opens)      | ✓   | ✓   | `ui` `queueSessionExpiredRetry`  |
+| #   | What it does                                                                                                                                                                | Today's proof                 | Web | Mac | Where                            |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | --- | --- | -------------------------------- |
+| J1  | Light or dark follows the computer. There is no switch. On a Mac it is built and has no test                                                                                | `e/contrast`                  | ✓   |     | `shared/tokens.css`              |
+| J2  | View choices, such as a sort or what shows beside names, follow the teacher to other computers and come back after signing out                                              | `u/view-prefs-follow-teacher` | ✓   | ✓   | `shared/data-config-settings.ts` |
+| J3  | A phone opens the phone app; an iPad or a computer opens the desktop app                                                                                                    | `u/device-routing`            |     | n/a | `shared/device.js`               |
+| J4  | With no internet, a line across the top says changes will be saved when the connection returns. On a Mac it is built and has no test                                        | `u/ui`                        | ✓   |     | `ui` `refreshSyncStatusUI`       |
+| J5  | When a copy of the app is too old to save, a card says FullVision Was Updated, with Reload and Later; changes are kept. On a Mac it is built and only part of it has a test | `e/app-old`, `u/app-level`    | ✓   |     | `shared/app-old.ts`              |
+| J6  | If the sign-in runs out during long writing, a box asks for the password so the draft isn't lost; Not now offers Copy Draft                                                 | `u/data` (that it opens)      | ✓   | ✓   | `ui` `queueSessionExpiredRetry`  |
 
 ## The Phone, Where It Differs
 

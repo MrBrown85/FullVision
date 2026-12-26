@@ -6,27 +6,43 @@ import { readRubricLevels } from '../../../data-api/studentRubrics.ts';
 import type { StudentPiece } from '../../../data-api/studentPieces.ts';
 import { shortDay } from './words.ts';
 
+interface RubricColumn {
+  readonly id: string;
+  readonly title: string;
+  readonly day: string;
+}
+
+interface CriterionCell {
+  readonly id: string;
+  /** "3+", or "—". */
+  readonly text: string;
+  readonly level: number;
+  /** "Lab 3, Oct 4: 3.3", or "not scored". */
+  readonly tip: string;
+}
+
+interface CriterionMoved {
+  readonly from: string;
+  readonly to: string;
+  readonly way: 'up' | 'down' | 'steady';
+}
+
+interface CriterionLine {
+  readonly name: string;
+  readonly cells: readonly CriterionCell[];
+  /** Null when the scores are too close together to tell. */
+  readonly moved: CriterionMoved | null;
+  readonly average: string;
+}
+
 export interface RubricTable {
   readonly id: string;
   readonly name: string;
-  readonly columns: readonly { readonly id: string; readonly title: string; readonly day: string }[];
-  readonly rows: readonly {
-    readonly name: string;
-    readonly cells: readonly {
-      readonly id: string;
-      /** "3+", or "—". */
-      readonly text: string;
-      readonly level: number;
-      /** "Lab 3, Oct 4: 3.3", or "not scored". */
-      readonly tip: string;
-    }[];
-    /** Null when the scores are too close together to tell. */
-    readonly moved: { readonly from: string; readonly to: string; readonly way: 'up' | 'down' | 'steady' } | null;
-    readonly average: string;
-  }[];
+  readonly columns: readonly RubricColumn[];
+  readonly rows: readonly CriterionLine[];
 }
 
-function movedOf({ moved }: RubricLevels['criteria'][number]): RubricTable['rows'][number]['moved'] {
+function movedOf({ moved }: RubricLevels['criteria'][number]): CriterionMoved | null {
   if (!moved) return null;
   const { from, to } = moved;
   const way = from.text === to.text ? 'steady' : to.value > from.value ? 'up' : 'down';

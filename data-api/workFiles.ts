@@ -47,8 +47,8 @@ export const linksIn = (parts: readonly Fields[]): readonly WorkLink[] =>
     .map(({ title, url, host }) => ({ name: textOf(title) || textOf(url), address: textOf(url), site: textOf(host) }));
 
 /** Whether the Word file a writing came from is kept. The writing is read first. */
-export async function hasWordFile({ classId }: Cell, id: HandInId): Promise<boolean> {
-  const opened = await WritingWork.load(classId, { id });
+export async function hasWordFile(cell: Cell, id: HandInId): Promise<boolean> {
+  const opened = await WritingWork.load(cell.classId, { id });
   return studentWorkOriginal({ id }, opened && { original: Number(opened.original) || 0 }) !== null;
 }
 

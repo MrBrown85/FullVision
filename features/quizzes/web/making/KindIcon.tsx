@@ -1,4 +1,4 @@
-import type { QuestionKind } from '../../../../data-api/quizMade.ts';
+import type { QuizQuestionKind } from '../../../../data-api/quizMade.ts';
 
 const DOTS = (
   <>
@@ -8,7 +8,7 @@ const DOTS = (
 );
 
 /** A passage's, and each kind of question's, as today's form draws them. */
-const SHAPES: Readonly<Record<QuestionKind | 'passage', React.ReactNode>> = {
+const SHAPES: Readonly<Record<QuizQuestionKind | 'passage', React.ReactNode>> = {
   choice: (
     <>
       {DOTS}

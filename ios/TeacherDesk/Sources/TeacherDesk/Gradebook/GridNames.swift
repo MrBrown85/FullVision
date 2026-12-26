@@ -1,7 +1,7 @@
 import AppKit
 import TeacherKit
 
-/// The names down the left of the grid, each with its Overall, and Class Average under the last.
+/// The names down the left of the grid, each with its Overall, and Class Average at the foot.
 @MainActor
 enum GridNames {
   private static let lead: CGFloat = 12
@@ -11,15 +11,11 @@ enum GridNames {
   static func draw(_ shown: GridShown, _ marks: GridMarks, in bounds: NSRect, dirty: NSRect) {
     let layout = shown.layout
     Ink.fill(dirty, Ink.colour(Look.bg))
-    for row in layout.rows(from: dirty.minY, to: dirty.maxY) {
+    for row in layout.rows(from: dirty.minY, to: dirty.maxY) where row < layout.rows {
       let box = NSRect(x: 0, y: CGFloat(row) * layout.row, width: bounds.width - 2, height: layout.row)
-      if row == layout.rows {
-        drawAverage(shown.sheet.classOverall, in: box, isTall: !layout.isScores)
-      } else {
-        let student = shown.sheet.rows[row]
-        draw(student, row, marks, in: box, isTall: !layout.isScores)
-        if marks.preview != .all, !student.waits.contains(marks.preview) { Ink.dim(box, over: Look.bg) }
-      }
+      let student = shown.sheet.rows[row]
+      draw(student, row, marks, in: box, isTall: !layout.isScores)
+      if marks.preview != .all, !student.waits.contains(marks.preview) { Ink.dim(box, over: Look.bg) }
     }
     // The line beside the names, one for the whole column.
     Ink.fill(NSRect(x: bounds.maxX - 2, y: dirty.minY, width: 2, height: dirty.height), Ink.colour(Look.border))
@@ -82,8 +78,8 @@ enum GridNames {
       Ink.centre(dash, in: NSRect(x: box.maxX - trail - wide, y: box.minY, width: wide, height: box.height))
       return wide
     }
-    var lines = grades.map { Ink.words($0.text, pen, Ink.level($0.level)) }
-    if !word.isEmpty { lines.append(Ink.words(word, GridMeasure.word, Ink.level(grades[0].level))) }
+    var lines = grades.map { Ink.words($0.text, pen, Ink.levelWords($0.level)) }
+    if !word.isEmpty { lines.append(Ink.words(word, GridMeasure.word, Ink.levelWords(grades[0].level))) }
     let high = (pen.size * (isTall ? 1.5 : 1.2)).rounded(.up)
     let wide = min(room, lines.map { $0.size().width.rounded(.up) }.max() ?? 0)
     guard wide > 0 else { return 0 }
@@ -96,7 +92,7 @@ enum GridNames {
     return wide
   }
 
-  private static func drawAverage(_ overall: Door.Shown, in box: NSRect, isTall: Bool) {
+  static func drawAverage(_ overall: Door.Shown, in box: NSRect, isTall: Bool) {
     Ink.fill(NSRect(x: box.minX, y: box.minY, width: box.width, height: 1), Ink.colour(Look.border))
     Ink.fill(NSRect(x: box.minX, y: box.maxY - 0.5, width: box.width, height: 0.5), Ink.colour(Look.dividerSubtle))
     let grade = drawGrade(overall.text.isEmpty ? [] : [overall], word: "", in: box, isTall: isTall)

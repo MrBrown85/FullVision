@@ -10,9 +10,12 @@ enum Ink {
     let size: CGFloat
     let weight: NSFont.Weight
     var mono = false
+    /// The Mac's own font, for a mark Inter has no letter for. A browser takes it from there too.
+    var own = false
 
     var font: NSFont {
-      mono ? .monospacedSystemFont(ofSize: size, weight: weight) : .systemFont(ofSize: size, weight: weight)
+      if own { return .systemFont(ofSize: size, weight: weight) }
+      return mono ? .monospacedSystemFont(ofSize: size, weight: weight) : Typeface.drawn(size, weight)
     }
   }
 
@@ -53,8 +56,8 @@ enum Ink {
     }
   }
 
-  /// A draft's words in Competencies, where its tile has no fill to read against.
-  static func draftWords(_ level: Double) -> NSColor { colour(Look.markWords(level)) }
+  /// A level's own words, where there is no fill of it to read against: darker than the fill by day, lighter by night.
+  static func levelWords(_ level: Double) -> NSColor { colour(Look.markWords(level)) }
 
   /// A colour the door gives, as the web writes one: an assessment's, a category's, a competency's. Nil for none.
   static func given(_ css: String) -> NSColor? {

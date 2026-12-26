@@ -80,7 +80,7 @@ struct IconRefused: ViewModifier {
       + (Bundle.main.bundleIdentifier ?? ""))!
 
   func body(content: Content) -> some View {
-    content.alert("Notifications Are Off for FullVision", isPresented: Bindable(desk).isIconRefused) {
+    content.asks("Notifications Are Off for FullVision", isPresented: Bindable(desk).isIconRefused) {
       Button("Open System Settings") { openURL(Self.settings) }
       Button("Cancel", role: .cancel) {}
     } message: {

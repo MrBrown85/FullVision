@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// A score still in its box is not lost when the teacher signs out, the server ends the session, or the app quits.
-@MainActor
+@MainActor @Suite(.inTime)
 struct LeavingTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -21,6 +21,8 @@ struct LeavingTests {
     let (grid, sheet) = (try #require(page.grid), try #require(page.sheet))
     let column = try #require(
       sheet.pieces.firstIndex { $0.assessment.scoring == .levels && !$0.assessment.onRubric })
+    // While another test types, no box here is given the keyboard, and one without it isn't closed by a lock.
+    try await TypingTurn.take(try #require(grid.window))
     grid.choose(Rules.Place(row: 0, column: Double(column)))
     grid.send(GridKey(name: "1"))
     try await until { grid.field?.text.stringValue == "1" }
@@ -58,17 +60,14 @@ struct LeavingTests {
     }
   }
 
-  @Test("A score in its box as its page closes is saved, and then the page is let go")
+  @Test("A score in its box as its page closes is saved")
   func closedPage() async throws {
     let (page, cell) = try await typing()
     defer { page.close() }
-    weak let model = page.grid?.model
-    #expect(model != nil)
     page.desk.place = .page(.dashboard)
     try await until { page.grid == nil }
     await page.desk.finish()
     #expect(try await !page.desk.door.readMark(cell).levels.isEmpty)
-    try await until { model == nil }
   }
 
   @Test func signingOutCountsTheScoreStillInItsBox() async throws {

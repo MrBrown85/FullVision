@@ -118,6 +118,21 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 Could a teacher see a survivor's change? If yes, the missing test is grade math: list it for Colin (CLAUDE.md rule 2), do not write it. If no, leave it.
 
+### Proving a test can fail
+
+`scripts/prove.mjs` breaks one line of the app on purpose, sees that your test catches it, puts the line back, and keeps a record in `proofs/` for a reviewer to read. The test must pass first, then fail on an assertion: a crash, a syntax error or a timeout is not a proof.
+
+```bash
+npm run prove -- tests/a.test.js --name "the test's title" --file shared/x.ts --find 'a < b' --replace 'a <= b' --why "what a teacher would see"
+npm run prove -- --check               # which proofs still stand, and which have changed since; it never fails a build
+npm run prove -- --replay --stale      # plant the faults again where something changed (without --stale, all of them)
+```
+
+- You choose the fault: break the line the test's title names. A browser spec works the same way, and so does a save test (`e2e-saves/`), with nothing more to set. Commit the app file first, and the `proofs/` file with your test.
+- A run that was killed outright leaves the fault in the file: `node scripts/prove.mjs --restore`.
+- A Swift test goes through `--run '<command>' --assertion '<pattern>'`, where the pattern is what only a failed assertion prints. It is recorded as that weaker kind (`"runner": "generic"`). Not tried on a Swift test yet.
+- A browser proof that failed because something was not on the page is kept with `"failedOn": "missing element"`, and `--check` lists it apart as "proved, read by a person": a fault that stops the whole page from drawing fails the same way, so read the failure.
+
 ## Landing trains
 
 Far fewer pull requests, and code is read before it is tested (Colin, 2026-12-23). A branch does not open its own pull request. Each division keeps one train branch at a time: finished branches merge into it, it opens one pull request, gets one full check and lands, and the next train starts from main. There is no merge queue. Whoever starts the builders keeps the order of trains.
@@ -179,14 +194,13 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 ## The Mac as a runner
 
-Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone: it is `fullvision-mac-app`, a label on one runner of each of Colin's Macs, so two can run at once, and if one Mac is off the other takes the work. `MAC_RUNNER` is for the others. It is not set, so they run on GitHub's Macs: their simulators flooded the M5 (Dec 23 2026).
+Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone: it is `fullvision-mac-app`, a label on one runner on Colin's Mac. `MAC_RUNNER` is for the others. It is not set, so they run on GitHub's Macs: their simulators flooded the M5 (Dec 23 2026).
 
-`mac-app` needs one of Colin's Macs: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
+`mac-app` needs Colin's Mac: it has never passed on GitHub's (Dec 23 2026: its tests did not finish in time). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
 
-- **M1**: one runner, `colins-m1`, one job at a time, about ten minutes each. To send every Mac check to it alone: `gh variable set MAC_APP_RUNNER --body fullvision-m1`.
-- **M5**: five runners, `colins-mac` to `colins-mac-5`. Only the first takes `mac-app`, one at a time. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
+There are five runners, `colins-mac` to `colins-mac-5`. Only the first takes `mac-app`, one at a time. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 
-A job waits up to a day for a Mac that is off.
+The second Mac does no FullVision work any more (Colin, Dec 25 2026). A job waits up to a day for a Mac that is off.
 
 After a merge, `mac-app` is skipped on main when the merge's files are exactly those the pull request's `mac-app` passed on (`scripts/mac-repeat.mjs`). `iphone-app` is then green and names the run it stands on. With any doubt it runs. The other Swift jobs, the browser tests and the nightly run are never skipped this way.
 

@@ -1,5 +1,5 @@
 import type { PointerEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { MarkId, PageId } from '../../../../data-api/ids.ts';
 import { toMarkId, toPageId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
@@ -75,7 +75,14 @@ const sheetOf = (pane: HTMLElement, page: PageId): HTMLElement | null =>
 
 /** What the pointer draws, or rubs out, on the pages. Saved as it is let go. */
 function useStroke(tools: Tools, marks: Marks, onNote: (note: NewNote) => void) {
-  const [stroke, setStroke] = useState<Stroke | null>(null);
+  const [stroke, show] = useState<Stroke | null>(null);
+  // As it is now, not as last drawn: on a slow computer two moves, or a move and the letting go, come between two
+  // drawings, and the mark would lose the first's place.
+  const live = useRef<Stroke | null>(null);
+  const setStroke = (next: Stroke | null) => {
+    live.current = next;
+    show(next);
+  };
   const { marksOf, put } = marks;
   return {
     stroke,
@@ -92,13 +99,15 @@ function useStroke(tools: Tools, marks: Marks, onNote: (note: NewNote) => void) 
       if (begun) event.currentTarget.setPointerCapture(event.pointerId);
     },
     onMove: (event: PointerEvent<HTMLElement>) => {
-      const at = stroke && pressed(sheetOf(event.currentTarget, stroke.page), event);
-      if (at) setStroke(goOn(stroke, at, marksOf(stroke.page)));
+      const { current } = live;
+      const at = current && pressed(sheetOf(event.currentTarget, current.page), event);
+      if (at) setStroke(goOn(current, at, marksOf(current.page)));
     },
     onUp: ({ currentTarget }: PointerEvent<HTMLElement>) => {
-      if (!stroke) return;
+      const { current } = live;
+      if (!current) return;
       setStroke(null);
-      const { page, line, erased } = stroke;
+      const { page, line, erased } = current;
       const picture = sheetOf(currentTarget, page)?.querySelector('img');
       if (line) put(page, [...marksOf(page), picture ? settled(line, picture) : line]);
       else if (erased.length) put(page, without(marksOf(page), erased));

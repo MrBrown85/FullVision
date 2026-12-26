@@ -80,7 +80,7 @@ function useOpens(classId: ClassId) {
     });
   };
   const answer = ({ assessmentId, studentId }: StudentQuestion, from: HTMLElement) =>
-    onGrade({ assessmentId, studentId, studentIds: [studentId] }, from);
+    onGrade({ assessmentId, studentId, studentIds: [studentId], run: null }, from);
   const openAsked = useEffectEvent((question: StudentQuestion) => answer(question, document.body));
   useEffect(() => {
     const question = toAnswer;

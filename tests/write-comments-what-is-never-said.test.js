@@ -8,6 +8,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { noteChoice } from '../data-api/changes.ts';
 import { loadCommentEngine, readEngineState } from '../data-api/commentEngine.ts';
 import { generate, setAttendance } from '../features/reporting/model/act.ts';
+import { chooseBasis } from '../features/reporting/model/basis.ts';
 import { readBank } from '../features/reporting/model/bank.ts';
 import { boxView } from '../features/reporting/model/boxes.ts';
 import { readDesk } from '../features/reporting/model/desk.ts';
@@ -232,4 +233,21 @@ it('says “the work she has submitted” only when a fifth of the work or more 
   };
   // Of twelve pieces.
   expect([[0], [0, 2], [0, 2, 3]].map(isTold)).toEqual([false, false, true]);
+  // One of five is a fifth, and is still only one.
+  _cache.assessments[LETTER] = _cache.assessments[LETTER].filter((_, i) => [0, 1, 4, 5, 9].includes(i));
+  _cache.scores[LETTER][place.studentId] = marksOf(place).filter(({ assessmentId }) =>
+    ['a0', 'a1', 'a4', 'a5', 'a9'].includes(assessmentId),
+  );
+  expect(isTold([0])).toBe(false);
+});
+
+it('never names a designation: a student with ELL or an IEP reads as any other (K4)', () => {
+  for (const who of ['Ines', 'Theo']) {
+    const place = at(LETTER, who);
+    chooseBasis(readDesk(place), 'grade');
+    for (const rows of pressed(place, 6)) {
+      expect(rows.length).toBeGreaterThan(3);
+      expect(textOf(rows)).not.toMatch(/\bELL\b|\bIEP\b|designat|English language|learning support/i);
+    }
+  }
 });

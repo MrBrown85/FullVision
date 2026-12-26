@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Card } from '../../../data-api/cards.ts';
+import type { PageCard } from '../../../data-api/cards.ts';
 import { toStudentId } from '../../../data-api/ids.ts';
 import type { PageStudent } from '../../../data-api/pageStudents.ts';
 import { askFor, askReplace, cardsToHandOut, outcomeSaid, statusSaid, toMake } from '../model/cards.ts';
@@ -17,7 +17,7 @@ const student = (name: string): PageStudent => ({
   questions: [],
   reflections: null,
 });
-const card = (name: string, also: Partial<Card> = {}): Card => ({
+const card = (name: string, also: Partial<PageCard> = {}): PageCard => ({
   id: `card-${name}`,
   studentId: toStudentId(name),
   number: 1,

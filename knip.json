@@ -8,6 +8,8 @@
     "scripts/teacher-pack/door.mjs",
     "scripts/teacher-pack/rules.mjs",
     "scripts/teacher-pack/report-page.mjs",
+    "scripts/teacher-pack/preview-page.mjs",
+    "scripts/teacher-pack/report-canvas.mjs",
     "features/*/mac/*.ts",
     "e2e-visual/gradebook-match/gradebook.match.js",
     "tests/gradebook-odd-*.test.js",

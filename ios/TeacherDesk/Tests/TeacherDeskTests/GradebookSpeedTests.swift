@@ -1,6 +1,7 @@
 import AppKit
 import Security
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -9,7 +10,7 @@ import Testing
 /// The rebuild's speed bar on the Mac (Mac-Build-Plan.md): 1 s to open a page and 0.1 s a click, held on the Gradebook's
 /// own page in a window. Each time is the middle of 10 tries on Demo Mode's class: 27 students, about 50 assessments.
 /// The web's is e2e/new-app-speed.spec.js.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct GradebookSpeedTests {
   private static let tries = 10
   private let clock = ContinuousClock()

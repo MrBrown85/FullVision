@@ -3,7 +3,7 @@ import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import type { FitLine } from '../model/fit.ts';
 import { LABELS } from '../model/labels.ts';
-import type { View, Zoom } from '../model/zoom.ts';
+import type { ReportsView, Zoom } from '../model/zoom.ts';
 import { zoomChoices, zoomFrom, zoomName, zoomStep } from '../model/zoom.ts';
 import css from './CanvasHead.module.css';
 import { StepButtons } from './PrintBar.tsx';
@@ -27,7 +27,7 @@ export function CanvasHead(props: {
   readonly zoom: Zoom;
   readonly scale: number;
   readonly setZoom: (zoom: Zoom) => void;
-  readonly onView: (view: View) => void;
+  readonly onView: (view: ReportsView) => void;
   readonly onStep: (by: 1 | -1) => void;
   readonly isHidden: boolean;
   readonly onHide: () => void;
@@ -75,7 +75,7 @@ const PaperSwitch = ({ page }: { readonly page: PrintReportsPage }) => (
 );
 
 function ZoomControl(props: {
-  readonly view: View;
+  readonly view: ReportsView;
   readonly zoom: Zoom;
   readonly scale: number;
   readonly setZoom: (zoom: Zoom) => void;

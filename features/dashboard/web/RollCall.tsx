@@ -7,7 +7,7 @@ import { ChoiceMenu } from '../../../ui/ChoiceMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS } from '../model/labels.ts';
 import type { RollMark, RollName, RollShown } from '../model/rollCall.ts';
-import { gradeFrom, readRollShown } from '../model/rollCall.ts';
+import { gradeFrom, readRollShown, rollColumns, rollStep } from '../model/rollCall.ts';
 import type { InboxActs } from './inboxActs.ts';
 import { NotInMenu } from './NotInMenu.tsx';
 import css from './RollCall.module.css';
@@ -121,23 +121,6 @@ const Mark = ({ is }: { readonly is: RollMark }) => (
   </span>
 );
 
-/** Four columns, or as many as are 132 px across. */
-const columnsIn = (across: number): number => Math.max(2, Math.min(4, Math.floor((across + 10) / 142)));
-
-/** Which name an arrow, Home or End goes to. The names run down the columns. */
-function nameAt(key: string, at: number, count: number, rows: number): number | null {
-  const by: Readonly<Record<string, number>> = {
-    ArrowDown: at + 1,
-    ArrowUp: at - 1,
-    ArrowRight: at + rows,
-    ArrowLeft: at - rows,
-    Home: 0,
-    End: count - 1,
-  };
-  const to = by[key];
-  return to === undefined || to < 0 || to >= count ? null : to;
-}
-
 function Names(props: {
   readonly classId: ClassId;
   readonly roll: RollShown;
@@ -150,13 +133,13 @@ function Names(props: {
   const [stop, setStop] = useState<StudentId | null>(null);
   const { names, now } = roll;
   if (!now) return null;
-  const columns = columnsIn(across);
+  const columns = rollColumns(across);
   const rows = Math.max(1, Math.ceil(names.length / columns));
   const first = names.find(({ id }) => id === stop)?.id ?? names[0]?.id;
   const onKey = (event: KeyboardEvent<HTMLButtonElement>) => {
     const buttons = [...(list.current?.querySelectorAll('button') ?? [])];
     const at = buttons.findIndex(button => button === event.target);
-    const to = at < 0 ? null : nameAt(event.key, at, buttons.length, rows);
+    const to = at < 0 ? null : rollStep(event.key, at, buttons.length, columns);
     if (to === null) return;
     event.preventDefault();
     buttons[to]?.focus();

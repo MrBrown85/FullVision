@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Month } from '../model/deadline.ts';
 import { dayNamed, deadlineDays, deadlineOf, monthShown, pickDeadline } from '../model/deadline.ts';
+import { pickBy } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Calendar.module.css';
 import { useWriting } from './writing.ts';
@@ -40,7 +41,7 @@ export function Calendar({ onClose }: { readonly onClose: () => void }) {
         {turn(month.after, LABELS.monthAfter, '›')}
       </div>
       <Days month={month} picked={picked} onPick={pick} />
-      <p className={css['note']}>{`Pick a date on or before ${dayNamed(last)}.`}</p>
+      <p className={css['note']}>{pickBy(dayNamed(last))}</p>
     </div>
   );
 }

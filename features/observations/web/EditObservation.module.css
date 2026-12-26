@@ -2,22 +2,15 @@
   composes: behind from './AddObservation.module.css';
   align-items: center;
   padding-top: var(--space-4);
-  animation: appear var(--duration-normal) ease-out;
 }
 
 .behind[data-exiting] {
-  animation: leave var(--duration-normal) ease-out forwards;
+  animation: leave var(--motion-base) var(--motion-ease) forwards;
   pointer-events: none;
 }
 
 @keyframes leave {
   to {
-    opacity: 0;
-  }
-}
-
-@keyframes appear {
-  from {
     opacity: 0;
   }
 }

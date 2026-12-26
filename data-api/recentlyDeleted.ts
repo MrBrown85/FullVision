@@ -41,8 +41,9 @@ export function deleteWork(classId: ClassId, id: AssessmentId, isAmongScores = f
 }
 
 /** Deletes one in the list for good. */
-export async function deleteForever(classId: ClassId, { id, title, deletedAt, goneAfter }: DeletedWork): Promise<void> {
+export async function deleteForever(classId: ClassId, work: DeletedWork): Promise<void> {
   if (!may(classId, 'edit')) return;
+  const { id, title, deletedAt, goneAfter } = work;
   const answer = RecentlyDeleted.forever(classId, { id, title, deletedAt, goneAfter });
   noteChoice();
   await answer;

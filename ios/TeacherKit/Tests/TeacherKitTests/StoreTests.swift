@@ -6,6 +6,7 @@ import Testing
 @testable import TeacherKit
 
 /// What a teacher did is kept, or the data layer is told it was not.
+@Suite(.inTime)
 struct StoreTests {
   private let url: URL
   init() throws { url = try Scratch.made().appending(path: "store.sqlite") }
@@ -40,6 +41,30 @@ struct StoreTests {
     #expect(again.get("new") == "1")
   }
 
+  /// Held by another, the file takes nothing. The data layer hears no, as it does of a full disk, and nothing looks kept.
+  @Test func aWriteThatFailsIsNotKept() throws {
+    let store = try #require(Store(url: url, locksWithScreen: false))
+    #expect(store.set("mark", "3"))
+    var other: OpaquePointer?
+    sqlite3_open_v2(url.path, &other, SQLITE_OPEN_READWRITE, nil)
+    defer { sqlite3_close(other) }
+    sqlite3_exec(other, "BEGIN IMMEDIATE", nil, nil, nil)
+    #expect(!store.set("mark", "4") && !store.set("new", "1"))
+    #expect(store.get("mark") == "3" && store.get("new") == nil && store.count == 1)
+    sqlite3_exec(other, "ROLLBACK", nil, nil, nil)
+    #expect(store.set("mark", "4") && store.get("mark") == "4")
+  }
+
+  /// One that can't be begun, as on a full disk, is no store: work kept in it would not be there the next time.
+  @Test func aStoreThatCannotBeBegunDoesNotOpen() throws {
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try Data().write(to: url)
+    try FileManager.default.setAttributes([.posixPermissions: 0o444], ofItemAtPath: url.path)
+    #expect(Store(url: url, locksWithScreen: false) == nil)
+    try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+    #expect(Store(url: url, locksWithScreen: false)?.set("mark", "3") == true)
+  }
+
   /// Read as anyone with the Mac account's files could: SQLite leaves deleted rows in its files.
   @Test func noNameCanBeReadInTheFilesAfterSigningOut() throws {
     let name = "Zebediah Quill"
@@ -55,6 +80,7 @@ struct StoreTests {
     for index in 0..<50 { store?.remove("class\(index)") }
     let photo = try #require(store?.put(Data(String(repeating: name, count: 1000).utf8), type: "image/jpeg"))
     #expect(store?.keep(#"[{"meta":{"id":"1","student":"\#(name)"},"photo":"\#(photo)"}]"#) == "")
+    #expect(store?.keep(copy: "report", String(repeating: name, count: 1000)) == true)
     #expect(try isInTheFiles())
 
     store?.wipe()
@@ -66,8 +92,9 @@ struct StoreTests {
   }
 
   /// One made before Dec 23 2026 can't be opened behind a locked screen
-  /// (docs/decisions/2026-12-23-mac-store-while-locked.md).
-  @Test func aStoreAlreadyOnAMacGetsTheUsualProtection() throws {
+  /// (docs/decisions/2026-12-23-mac-store-while-locked.md). Nor can one be made then, so there is nothing to test.
+  @Test(.enabled("This Mac makes no such file now, as behind a locked screen") { try Self.makesOldStores() })
+  func aStoreAlreadyOnAMacGetsTheUsualProtection() throws {
     func protection() throws -> [FileProtectionType?] {
       try ["", "-wal", "-shm"].map {
         try FileManager.default.attributesOfItem(atPath: url.path + $0)[.protectionKey] as? FileProtectionType
@@ -75,8 +102,7 @@ struct StoreTests {
     }
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     var old: OpaquePointer?
-    let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FILEPROTECTION_COMPLETE
-    sqlite3_open_v2(url.path, &old, flags, nil)
+    #expect(sqlite3_open_v2(url.path, &old, Self.asBefore, nil) == SQLITE_OK)
     let table = "CREATE TABLE kept (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
     sqlite3_exec(old, "PRAGMA journal_mode = WAL; \(table); INSERT INTO kept VALUES ('mark', '4')", nil, nil, nil)
     sqlite3_close(old)
@@ -85,6 +111,16 @@ struct StoreTests {
     let store = try #require(Store(url: url))
     #expect(store.get("mark") == "4")
     #expect(try protection() == Array(repeating: .completeUntilFirstUserAuthentication, count: 3))
+  }
+
+  private static let asBefore = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FILEPROTECTION_COMPLETE
+
+  private static func makesOldStores() throws -> Bool {
+    let url = try Scratch.made().appending(path: "old.sqlite")
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    var store: OpaquePointer?
+    defer { sqlite3_close(store) }
+    return sqlite3_open_v2(url.path, &store, asBefore, nil) == SQLITE_OK
   }
 
   @Test func aFullDiskIsToldToTheDataLayer() async throws {

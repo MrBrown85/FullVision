@@ -38,6 +38,40 @@ const scoreOf = (ctx, cid, { sid, aid, tid }) =>
   (ctx.getScores(cid)[sid] || []).find(e => e.assessmentId === aid && e.tagId === tid);
 
 describe('the teacher app engine', () => {
+  it('asks for the students’ answers when a Profile opens, and shows About Me once they arrive', async () => {
+    const bundle = syntheticClass();
+    const cid = bundle.gradebook.course.id;
+    const host = serverWith(bundle);
+    const question = { id: 'q-good', kind: 'text', prompt: 'What are you good at?', repeated_key: 'good_at' };
+    host.answers.list_course_questionnaires = () => [
+      { id: 'about', kind: 'about_me', title: 'About Me', is_on: true, questions: [question] },
+    ];
+    const { ctx } = await runPack({ host });
+    await openApp(ctx, cid);
+    const sid = ctx.getStudents(cid)[0].id;
+    host.answers.list_course_responses = () => ({
+      about: {
+        [sid]: [{ id: 'r1', submitted_at: '2026-09-10T16:00:00Z', answers: { 'q-good': { text: 'Drawing' } } }],
+      },
+    });
+    const asked = () => host.requests.filter(r => r.path.endsWith('/list_course_responses')).length;
+
+    ctx.navigator.onLine = false;
+    ctx.Students.profile(cid, sid);
+    expect(asked()).toBe(0);
+
+    ctx.navigator.onLine = true;
+    expect(ctx.Students.profile(cid, sid).about).toEqual([]);
+    const told = host.changes.length;
+    for (let i = 0; i < 60 && host.changes.length === told; i++) await settle(50);
+    expect(host.changes.length).toBeGreaterThan(told);
+    const profile = ctx.Students.profile(cid, sid);
+    expect(JSON.parse(JSON.stringify(profile.about))).toEqual([{ label: 'Good At', text: 'Drawing' }]);
+    expect(profile.aboutWhen).toContain('Sep');
+    // Drawn again, it asks no more: an answer that tells the screens to read must not ask itself again.
+    expect(asked()).toBe(1);
+  });
+
   it("gives Demo Mode's golden grades from the web's own seed", async () => {
     const { ctx } = await runPack({ now: FROZEN_AT, host: demoHost() });
     // Seeded as the golden file seeds it (tests/helpers/golden-grades.js, loadDemoClass), straight into the cache, so

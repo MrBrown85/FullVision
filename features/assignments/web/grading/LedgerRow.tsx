@@ -5,6 +5,7 @@ import { scoreTyped } from '../../../../data-api/grading.ts';
 import type { AssessmentId, StudentId } from '../../../../data-api/ids.ts';
 import type { Cell, Status } from '../../../../data-api/marks.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
+import { isRepeatPress } from '../../../../ui/isRepeatPress.ts';
 import { markPicked, scoreLeft, statusPicked } from '../../model/act.ts';
 import type { BlockShown } from '../../model/grading.ts';
 import { readBlock } from '../../model/grading.ts';
@@ -113,7 +114,7 @@ function CompleteSwitch({ cell, shown }: { readonly cell: Cell; readonly shown: 
           data-complete={isComplete}
           aria-pressed={shown.complete === isComplete}
           disabled={shown.isLocked}
-          onClick={() => tell(markPicked(cell, isComplete))}
+          onClick={event => !isRepeatPress(event) && tell(markPicked(cell, isComplete))}
         >
           <span aria-hidden="true">{isComplete ? '✓' : '×'}</span>
           {isComplete ? LABELS.markComplete : LABELS.markIncomplete}

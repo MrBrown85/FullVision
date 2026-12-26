@@ -6,7 +6,7 @@ import TeacherKit
 struct ReportSheet: View {
   var copy: @MainActor (String) -> Bool = Clipboard.put
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var shown: Rules.ReportTyped?
   @State private var isSending = false
   @State private var copied = ""
@@ -29,7 +29,7 @@ struct ReportSheet: View {
           Button(Shared.cancel, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
         }
         // Return is a new line in the box, so there ⌘Return is what sends.
-        main.buttonStyle(.borderedProminent)
+        main.buttonStyle(.main)
           .keyboardShortcut(outcome == nil ? KeyboardShortcut(.return) : .defaultAction)
       }
       .padding(.top, Look.space3)
@@ -95,7 +95,15 @@ struct ReportSheet: View {
 extension Rules.Attached {
   /// The page, this copy of FullVision and the macOS version. Never a student's name, or this Mac's.
   init(about place: Place, app: [String: Any]? = Bundle.main.infoDictionary) {
-    let page = if case .page(let page) = place { page.name } else { "Student" }
+    let page =
+      switch place {
+      case .page(let page): page.name
+      case .student: "Student"
+      case .classSettings: Rules.ClassSettingsLabels.classSettings
+      case .starters: Rules.ObservationsLabels.myStarters
+      case .addWork: Rules.DashboardLabels.addWork
+      case .quiz: Rules.QuizzesLabels.quiz
+      }
     let release = [app?["CFBundleShortVersionString"], app?["CFBundleVersion"].map { "(\($0))" }]
     let system = ProcessInfo.processInfo.operatingSystemVersion
     self.init(

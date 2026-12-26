@@ -8,7 +8,7 @@ import type { GradeMove } from '../../../data-api/classMoves.ts';
 import type { MapChange } from '../../../data-api/mapChanges.ts';
 import { movesOfMap, newFolderId } from '../../../data-api/mapChanges.ts';
 import { LABELS } from './labels.ts';
-import type { Question } from './moves.ts';
+import type { SettingsQuestion } from './moves.ts';
 import { isCountable, movesSaid } from './moves.ts';
 
 /** A folder, or a run of competencies in none, where their order puts them. */
@@ -115,7 +115,7 @@ export function askMap(
   changes: readonly MapChange[],
   title: string,
   yes: string,
-): Question | null {
+): SettingsQuestion | null {
   const words = mapMoves(classId, state, changes);
   return words.length ? { title, words: [...words, LABELS.sentStays], yes } : null;
 }
@@ -127,7 +127,7 @@ export function namesSaid(names: readonly string[]): string {
 }
 
 /** Remove always asks. */
-export function askRemove(classId: ClassId, state: ClassState, going: readonly ClassCompetency[]): Question {
+export function askRemove(classId: ClassId, state: ClassState, going: readonly ClassCompetency[]): SettingsQuestion {
   const isOne = going.length === 1;
   const change = { kind: 'remove' as const, ids: going.map(({ id }) => id) };
   return {
@@ -144,7 +144,12 @@ export function askRemove(classId: ClassId, state: ClassState, going: readonly C
 }
 
 /** Deleting a folder that holds any always asks. The competencies stay in the class. */
-export function askDropFolder(classId: ClassId, state: ClassState, map: ClassMap, folder: MapFolder): Question | null {
+export function askDropFolder(
+  classId: ClassId,
+  state: ClassState,
+  map: ClassMap,
+  folder: MapFolder,
+): SettingsQuestion | null {
   const count = map.competencies.filter(each => each.folder === folder.id).length;
   if (!count) return null;
   const words = mapMoves(classId, state, [{ kind: 'drop folder', id: folder.id }]);

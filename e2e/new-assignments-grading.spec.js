@@ -295,6 +295,7 @@ test('two loose cards held together make a module, and a module’s grip changes
   const [first, second] = await shown();
   // Closed, both are in view.
   for (const at of [0, 1]) await folders.nth(at).locator('[aria-expanded="true"]').first().click();
+  await expect(folders.locator('[inert]')).toHaveCount(0); // folded away, so they are measured where they stay
   await folders.nth(0).scrollIntoViewIfNeeded();
   const at = await folders.nth(0).getByTitle('Drag to reorder').first().boundingBox();
   const over = await folders.nth(1).boundingBox();
@@ -337,7 +338,9 @@ test('the + on a student’s work takes files and a link as that student’s wor
   const picker = page.waitForEvent('filechooser');
   await choose(first, 'Image or PDF…');
   await (await picker).setFiles(['assets/sample-work/cell-lab-cece-1.jpg', 'assets/sample-work/cell-lab-cece-1.jpg']);
-  await expect(card(page, LAB).getByRole('button', { name: first, exact: true })).toHaveCount(0);
+  // As stored: the two photos just chosen, under this student, by the teacher.
+  const photos = [one, 'teacher', 2, []];
+  await expect.poll(sent).toEqual([...before, photos]);
   await choose(second, 'Link…');
   const form = page.getByRole('form', { name: /^Attach a Link for / });
   await form.getByLabel('Web Address').fill('not an address');
@@ -345,12 +348,9 @@ test('the + on a student’s work takes files and a link as that student’s wor
   await expect(form.getByRole('status')).not.toBeEmpty();
   await form.getByLabel('Web Address').fill('https://www.example.com/cells');
   await form.getByRole('button', { name: 'Add Link' }).click();
-  await expect(form).toHaveCount(0);
+  // The address as it was typed, under the second student.
+  const both = [...before, photos, [two, 'teacher', 0, ['https://www.example.com/cells']]];
+  await expect.poll(sent).toEqual(both);
   await page.reload();
-  // The two added, as stored: each under its own student, by the teacher, and all that was there still there.
-  expect(await sent()).toEqual([
-    ...before,
-    [one, 'teacher', 2, []],
-    [two, 'teacher', 0, ['https://www.example.com/cells']],
-  ]);
+  expect(await sent()).toEqual(both);
 });

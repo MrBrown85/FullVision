@@ -10,14 +10,17 @@ struct TopBar: ToolbarContent {
     if desk.isDemo {
       ToolbarItem(placement: .navigation) { DemoMenu() }.sharedBackgroundVisibility(.hidden)
     }
-    ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }
+    ToolbarItem(placement: .principal) { PageSwitcher(isNarrow: isNarrow) }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) { SyncDot() }.sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
       Link(destination: Today.help) { Label("Help", systemImage: "questionmark.circle") }
         .labelStyle(.titleAndIcon)
+        .buttonStyle(.outline)
+        .controlSize(.regular)  // The toolbar's own is larger than the tabs.
     }
+    .sharedBackgroundVisibility(.hidden)
     ToolbarItem(placement: .primaryAction) {
-      Menu {
+      HouseMenu {
         Section(desk.teacherName ?? "Demo Mode") {
           SettingsLink { Text("Settings…") }
           ReportAProblem(desk: desk)
@@ -27,10 +30,19 @@ struct TopBar: ToolbarContent {
           Button("Sign Out", role: .destructive) { Task { await desk.leave() } }
         }
       } label: {
-        Label("Account", systemImage: "person")
+        HStack(spacing: 5) {
+          Image(systemName: "person")
+          if let name = desk.teacherName, !name.isEmpty { Text(name).frame(maxWidth: 140).fixedSize() }
+        }
       }
+      .redLines("Reset Demo Data…", "Sign Out")
+      .menuIndicator(.hidden)
+      .fixedSize()
+      .controlSize(.regular)
+      .accessibilityLabel("Account")
       .disabled(desk.isLeaving)
     }
+    .sharedBackgroundVisibility(.hidden)
   }
 }
 
@@ -42,26 +54,57 @@ struct PageSwitcher: View {
   @Environment(Desk.self) private var desk
   let isNarrow: Bool
 
-  /// None is chosen while a student is open.
+  /// None is chosen while a student is open. The assessment form and a quiz are work on Assignments, and the form asks
+  /// before it is left.
   private var page: Binding<Page?> {
     Binding {
-      if case .page(let page) = desk.place { page } else { nil }
+      if desk.making != nil { return .assignments }
+      return switch desk.place {
+      case .page(let page): page
+      case .quiz: .assignments
+      default: nil
+      }
     } set: { chosen in
-      if let chosen { desk.place = .page(chosen) }
+      guard let chosen else { return }
+      if let form = desk.making { form.leave(to: .page(chosen)) } else { desk.place = .page(chosen) }
+    }
+  }
+
+  /// The tab that is lit: a student and Class Settings are under the Dashboard, as on the web (app/pages.ts, LIGHTS).
+  private var lit: Binding<Page?> {
+    Binding {
+      switch desk.place {
+      case .student where desk.making == nil, .classSettings where desk.making == nil: .dashboard
+      case .addWork where desk.making == nil: .assignments
+      case .starters where desk.making == nil: .observations
+      default: page.wrappedValue
+      }
+    } set: {
+      page.wrappedValue = $0
+    }
+  }
+
+  /// What the menu says on a page that is none of the six.
+  private var elsewhere: String {
+    switch desk.place {
+    case .student: Rules.GradebookLabels.student
+    case .classSettings: Rules.ClassSettingsLabels.classSettings
+    case .starters: Page.observations.name
+    default: Page.assignments.name
     }
   }
 
   var body: some View {
-    if isNarrow {
-      choices.pickerStyle(.menu)
-    } else {
-      choices.pickerStyle(.segmented)
-    }
-  }
-
-  private var choices: some View {
-    Picker("Page", selection: page) {
-      ForEach(Page.allCases) { Text($0.name).tag(Optional($0)) }
+    let pages = ForEach(Page.allCases) { Text($0.name).tag(Optional($0)) }
+    Group {
+      if isNarrow {
+        HousePicker("Page", selection: page) {
+          if page.wrappedValue == nil { Text(elsewhere).tag(Page?.none) }
+          pages
+        }
+      } else {
+        Segments("Page", selection: lit) { pages }
+      }
     }
     .labelsHidden()
     .fixedSize()
@@ -74,13 +117,14 @@ private struct SyncDot: View {
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
-    if let saving = desk.saving {
+    if let saving = desk.dot {
       let words = desk.isTooOld ? UpdatedCard.said : saving.words
       Button {
-        if desk.isTooOld { desk.isUpdatePutAway = false } else { Task { try? await desk.door.trySavingAgain() } }
+        if desk.isTooOld { desk.isUpdatePutAway = false } else { desk.trySavingAgain() }
       } label: {
         Circle()
           .fill(colour(saving.state))
+          .animation(Look.easeOut(0.3), value: saving.state)
           .frame(width: 8, height: 8)
           .phaseAnimator(saving.state == .saving && !isStill ? [1, 0.4] : [1]) { dot, strength in
             dot.opacity(strength)
@@ -90,7 +134,7 @@ private struct SyncDot: View {
           .padding(Look.space2)
           .contentShape(.circle)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .allowsHitTesting(saving.state == .problem)
       .help(words)
       .accessibilityLabel(words)
@@ -108,21 +152,22 @@ private struct SyncDot: View {
 
 private struct DemoMenu: View {
   var body: some View {
-    Menu {
+    HouseMenu {
       DemoChoices()
     } label: {
       HStack(spacing: 6) {
         Text("Demo Mode")
-        Image(systemName: "chevron.down").imageScale(.small)
+        Drawing.chevron
       }
       .font(.system(size: Look.textBase, weight: .semibold))
       .foregroundStyle(Look.demoPillText)
+      .padding(.horizontal, Look.space3)
+      .frame(height: 30)
+      .background(Look.demoPillBg, in: .capsule)
     }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
-    .padding(.horizontal, Look.space3)
-    .frame(height: 30)
-    .background(Look.demoPillBg, in: .capsule)
+    .redLines("Reset Demo Data…")
+    .menuKind(.bare)
+    .menuIndicator(.hidden)
     .fixedSize()
   }
 }

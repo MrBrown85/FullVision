@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, tabKey } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 const cards = page => page.getByRole('article');
@@ -106,7 +106,7 @@ test.describe('in Demo Mode', () => {
     await expect(means).toHaveCount(0);
   });
 
-  test('a chip’s tip shows by pointer and by keyboard, and Escape hides it (D22)', async ({ page }) => {
+  test('a chip’s tip shows by pointer and by keyboard, and Escape hides it (D22)', async ({ page, browserName }) => {
     const quiz = card(page, 'Cell Structure Quiz');
     const tip = page.getByRole('tooltip');
     const points = tipped(quiz, 'Scored in points.');
@@ -116,9 +116,9 @@ test.describe('in Demo Mode', () => {
     await expect(tip).toHaveCount(0);
     await page.mouse.move(0, 0);
     await opener(page, 'Cell Structure Quiz').focus();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(browserName));
     await expect(tip).toContainText('Category worth');
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tabKey(browserName));
     await expect(points).toBeFocused();
     await expect(tip).toHaveText('10 PointsScored in points.');
     await page.keyboard.press('Escape');

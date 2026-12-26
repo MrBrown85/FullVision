@@ -6,6 +6,7 @@ import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
+import { passOn } from './passOn.ts';
 import './layer.ts';
 import { getReportConfig, saveReportConfig } from '../shared/data-term-ratings.ts';
 import { readPicker } from './classes.ts';
@@ -152,6 +153,7 @@ export const readClassSetup = kept((classId: ClassId): ClassSetup => {
 /** Null puts back what the class had before anything was changed. Everything else kept with the class's reports stays. */
 export function saveClassSetup(classId: ClassId, setup: SavedSetup | null): void {
   if (!may(classId, 'edit')) return;
+  passOn('saveClassSetup', classId, setup);
   const { one: _was, ...others } = fieldsOf(getReportConfig(classId));
   // `v`: today's app has it on every setup it saves.
   saveReportConfig(classId, setup ? { ...others, one: { v: 1, ...setup } } : others);

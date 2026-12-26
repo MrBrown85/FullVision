@@ -12,7 +12,7 @@ import { readLevelByHand } from '../../../data-api/setLevel.ts';
 import { LABELS } from './labels.ts';
 import { counted, longDay, typeName } from './words.ts';
 
-interface ScoreLine {
+export interface ScoreLine {
   readonly kind: 'score';
   readonly key: string;
   readonly assessmentId: AssessmentId | null;
@@ -23,7 +23,7 @@ interface ScoreLine {
   readonly day: string;
 }
 
-interface NoteLine {
+export interface NoteLine {
   readonly kind: 'note';
   readonly key: string;
   readonly id: ObservationId;
@@ -38,7 +38,7 @@ interface NoteLine {
   readonly day: string;
 }
 
-interface TypeBar {
+export interface TypeBar {
   readonly name: string;
   readonly count: number;
   readonly text: string;

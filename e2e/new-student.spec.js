@@ -285,7 +285,10 @@ test('a finger’s press opens the missing work, and one elsewhere puts it away 
   await page.close();
 });
 
-test('a long list stays inside the window, and its last title can be reached every way (C6)', async ({ browser }) => {
+test('a long list stays inside the window, and its last title can be reached every way (C6)', async ({
+  browser,
+  browserName,
+}) => {
   const page = await browser.newPage({ hasTouch: true });
   await openDemo(page);
   await page.setViewportSize({ width: 1024, height: 768 }); // where the class list is put away
@@ -329,6 +332,8 @@ test('a long list stays inside the window, and its last title can be reached eve
 
   await count.tap();
   await isCut();
+  // Only Chrome's tools draw a finger along a page.
+  if (browserName !== 'chromium') return page.close();
   // A finger drawn up the list, as often as it takes: one made-up fling does not move it on every machine.
   const hand = await page.context().newCDPSession(page);
   const reach = box.height / 3;

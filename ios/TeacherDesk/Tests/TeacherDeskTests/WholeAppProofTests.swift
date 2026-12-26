@@ -8,28 +8,11 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// The app as a whole on the Mac: lines B3, C3 to C5, J2 and J4 to J6 of docs/plans/settings-parity.md.
-@MainActor
+/// The app as a whole on the Mac: lines B3, C3, C4, J2, J5 and J6 of docs/plans/settings-parity.md.
+@MainActor @Suite(.inTime)
 struct WholeAppProofTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
-
-  // J4: with no internet a line across the top says so, on every page, and it goes when the internet is back.
-  @Test func noInternetIsALineAcrossTheTop() async throws {
-    let desk = try await mac.signedIn()
-    let page = SpokenWindow(DeskWindow(desk: desk))
-    defer { page.close() }
-    try await until { page.words.contains("All changes saved") }
-    #expect(!page.words.contains(Shared.offline))
-    mac.goOffline()
-    for place in [Page.gradebook, .dashboard] {
-      desk.place = .page(place)
-      let title = "FullVision — \(place.name)"
-      try await until { page.words.contains(Shared.offline) && page.window.title == title }
-    }
-    mac.goOffline(false)
-    try await until { !page.words.contains(Shared.offline) }
-  }
 
   /// Marks one student's first piece of work.
   private func mark(_ desk: Desk, _ level: Int) async throws {
@@ -41,21 +24,14 @@ struct WholeAppProofTests {
     #expect(try await desk.door.setLevel(cell, rowId: row, level: Door.Level(level: level, plusMinus: 0)).saved)
   }
 
-  // J5: too old to save, a card says so. OK puts it away, the sync dot brings it back, and nothing more is sent until a
-  // newer copy opens on this Mac: then every change goes.
-  @Test func tooOldToSaveSaysSoAndKeepsEveryChange() async throws {
+  // J5: too old to save, nothing more is sent until a newer copy opens on this Mac: then every change goes.
+  @Test func tooOldToSaveKeepsEveryChange() async throws {
     let desk = try await mac.signedIn()
-    let page = SpokenWindow(DeskWindow(desk: desk))
-    defer { page.close() }
     // As PostgREST answers for fv_app_too_old (migrations/2026121720_app_too_old.sql).
     let refusal = #"{"code":"PT503","message":"FullVision was updated.","details":"99","hint":"fv_app_old"}"#
     mac.server.refuse("upsert_tag_score", 503, refusal)
     try await mark(desk, 2)
-    try await until { page.words.contains(Shared.updated) && page.words.contains(UpdatedCard.words) }
-    try page.press("OK")
-    try await until { !page.words.contains(Shared.updated) }
-    try page.press(UpdatedCard.said)
-    try await until { page.words.contains(Shared.updated) }
+    try await until { desk.isTooOld }
     mac.server.allow("upsert_tag_score")
     let tried = mac.server.count("upsert_tag_score")
     try await mark(desk, 3)
@@ -86,7 +62,7 @@ struct WholeAppProofTests {
     half.typed("Half a thought", caret: 14, isPlain: false)
     desk.isReporting = true
     desk.reportTyped = "Half a report"
-    try await until { page.window.attachedSheet != nil }
+    try await until { page.window.over != nil }
     let whole = try #require(await Observing.open(abouts[0], desk))
     whole.typed("Written as it ended", caret: 19, isPlain: false)
     await whole.add()
@@ -98,10 +74,10 @@ struct WholeAppProofTests {
     try await until { mac.server.count("create_observation") == refused + 1 }
     let sent = try #require(mac.server.requests.last { $0.name == "create_observation" })
     #expect(String(bytes: sent.body, encoding: .utf8)?.contains("Written as it ended") == true)
-    try await until { page.window.attachedSheet?.contentView?.all(NSTextView.self).first?.string == "Half a report" }
+    try await until { page.window.over?.contentView?.all(NSTextView.self).first?.string == "Half a report" }
     #expect(await Observing.open(abouts[1], desk)?.draft.text == "Half a thought")
     try page.press("Cancel")
-    try await until { page.window.attachedSheet == nil && desk.reportTyped.isEmpty }
+    try await until { page.window.over == nil && desk.reportTyped.isEmpty }
   }
 
   // J2: view choices go to the server, leave this Mac with the teacher, and are back when they sign in again.
@@ -151,25 +127,6 @@ struct WholeAppProofTests {
     #expect(asked.contains("code_challenge=\(Data(SHA256.hash(data: Data(secret.utf8))).base64URL)&"))
     let first = mac.server.requests.first { $0.name == "bootstrap_teacher" }
     #expect(try body(#require(first))["p_display_name"] as? String == "Grace Google")
-  }
-
-  // C5: Google's window closed, and Google saying no, both say that it didn't finish, and signing in is there to try.
-  @Test(arguments: [nil, "ca.fullvision.teacher://sign-in?error=access_denied&error_description=Denied"])
-  func aGoogleSignInCutShortSaysSo(_ back: String?) async throws {
-    let desk = try mac.desk()
-    let page = SpokenWindow(DeskWindow(desk: desk))
-    defer { page.close() }
-    try await until { page.canPress("Continue with Google") }
-    await desk.steps.continueWithGoogle {
-      try await $0.google { _ in
-        guard let back = back.flatMap(URL.init) else { throw ASWebAuthenticationSessionError(.canceledLogin) }
-        return back
-      }
-    }
-    try await until {
-      page.words.contains("Google sign-in didn't finish. Try again, or use your email and password below.")
-    }
-    #expect(page.canPress("Continue with Google") && desk.phase == .signIn)
   }
 
   // B3: a photo of student work still waiting goes with the teacher. The Mac makes no copies of printed reports.

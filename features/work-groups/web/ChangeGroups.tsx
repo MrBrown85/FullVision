@@ -8,7 +8,7 @@ import { Box, Foot } from '../../../ui/Box.tsx';
 import button from '../../../ui/Button.module.css';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
-import type { Draft, Note } from '../model/change.ts';
+import type { Draft, TeamNote } from '../model/change.ts';
 import { columnsOf, draftOf, inWay, movedTo, notesOf, WAYS, withNewGroup } from '../model/change.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ChangeGroups.module.css';
@@ -91,7 +91,7 @@ function Changing(props: ChangeProps & { readonly work: TeamWork; readonly stude
   );
 }
 
-const Notes = ({ notes }: { readonly notes: readonly Note[] }) =>
+const Notes = ({ notes }: { readonly notes: readonly TeamNote[] }) =>
   notes.length > 0 && (
     <div className={css['notes']} role="status">
       {notes.map(({ who, words }) => (

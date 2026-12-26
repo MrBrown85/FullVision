@@ -523,6 +523,7 @@ import './grader-group-rows-kinds.ts';
 import './grader-group-rows-notes.ts';
 import './grader-group-rows.ts';
 import './grader-group-rows-draw.ts';
+import './repeat-press.ts';
 import './grader-group-rows-act.ts';
 import './grader-group-rows-back.ts';
 import './assign-grader-keys.ts';

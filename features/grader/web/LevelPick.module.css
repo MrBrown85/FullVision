@@ -12,6 +12,9 @@
   align-items: center;
   min-width: 0;
   border-radius: var(--radius-sm);
+  transition:
+    background-color var(--duration-micro) var(--ease-out),
+    color var(--duration-micro) var(--ease-out);
 }
 
 .level[data-level] {
@@ -59,6 +62,10 @@
 
 .level:not([data-level]) > .pick:hover {
   background: var(--overlay-hover);
+}
+
+.level:not([data-level]) > .pick:active:not([aria-disabled='true']) {
+  background: var(--overlay-pressed);
 }
 
 /* On a phone even a short name with its − and + needs more than its quarter. */

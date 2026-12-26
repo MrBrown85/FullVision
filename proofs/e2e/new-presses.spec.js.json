@@ -1,0 +1,39 @@
+{
+  "proofs": {
+    "a double click on a level in the Grader saves that level, and one on its − saves the −": {
+      "checklist": "grader-parity L27",
+      "commit": "58a407f98",
+      "date": "2026-12-24",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: 4; Received: 0",
+      "fault": {
+        "find": "return detail > 1 && was !== null",
+        "replace": "return detail > 9 && was !== null"
+      },
+      "line": 22,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "ui/isRepeatPress.ts",
+      "sourceHash": "21e7b8d29ad8da82",
+      "testHash": "bdc188d8d466daff",
+      "why": "A teacher who double-clicks a level loses the grade"
+    },
+    "a level pressed for the next student in the same place, straight after the last one’s, is saved": {
+      "checklist": "grader-parity L27",
+      "commit": "58a407f98",
+      "date": "2026-12-24",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: 4; Received: 3",
+      "fault": {
+        "find": "['keydown', 'wheel', 'touchmove']",
+        "replace": "['wheel', 'touchmove']"
+      },
+      "line": 8,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "ui/isRepeatPress.ts",
+      "sourceHash": "21e7b8d29ad8da82",
+      "testHash": "bdc188d8d466daff",
+      "why": "The next student's level is dropped without a word"
+    }
+  },
+  "test": "e2e/new-presses.spec.js"
+}

@@ -89,12 +89,17 @@ export const readRollShown = kept((classId: ClassId): RollShown => {
   };
 });
 
+export interface RollCover {
+  readonly title: string;
+  readonly hint: string;
+}
+
 /** What files held over Roll Call are told: the assessment they would go to, that the one shown takes
  * none while others do, or that nothing takes work. */
 export function coverFor(
   now: Pick<RollAssessment, 'id' | 'title'> | null,
   taking: readonly Pick<Taking, 'assessmentId'>[],
-): { readonly title: string; readonly hint: string } {
+): RollCover {
   if (now && taking.some(({ assessmentId }) => assessmentId === now.id))
     return { title: `Drop to Add to ${now.title}`, hint: LABELS.filesHint };
   return { title: taking.length ? LABELS.notTaking : LABELS.nowhere, hint: '' };
@@ -107,5 +112,23 @@ export function gradeFrom(classId: ClassId, assessmentId: AssessmentId, studentI
   const isOut = (stands: RollStudent['stands']) => MARKS[stands] === 'notIn';
   const own = roll.find(({ id }) => id === studentId)?.stands ?? 'excused';
   const order = roll.filter(({ stands }) => stands !== 'excused' && isOut(stands) === isOut(own)).map(({ id }) => id);
-  return { assessmentId, studentId, studentIds: own === 'excused' ? [studentId] : order };
+  return { assessmentId, studentId, studentIds: own === 'excused' ? [studentId] : order, run: null };
+}
+
+/** Names across: four, or as many as are 132 px. */
+export const rollColumns = (across: number): number => Math.max(2, Math.min(4, Math.floor((across + 10) / 142)));
+
+/** Which name an arrow, Home or End goes to. The names run down the columns. */
+export function rollStep(key: string, at: number, count: number, columns: number): number | null {
+  const rows = Math.max(1, Math.ceil(count / columns));
+  const by: Readonly<Record<string, number>> = {
+    ArrowDown: at + 1,
+    ArrowUp: at - 1,
+    ArrowRight: at + rows,
+    ArrowLeft: at - rows,
+    Home: 0,
+    End: count - 1,
+  };
+  const to = by[key];
+  return to === undefined || to < 0 || to >= count ? null : to;
 }

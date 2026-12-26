@@ -17,6 +17,7 @@ import { CardMenu } from './CardMenu.tsx';
 import { CardGrading } from './grading/CardGrading.tsx';
 import { usePage } from './pageContext.ts';
 import { useDeck } from './recording/useDeck.ts';
+import { useFold } from './useFold.ts';
 
 /** One piece of work: what it is, when, and how its marking stands. Its title opens it. */
 export function AssignmentCard(props: {
@@ -35,10 +36,10 @@ export function AssignmentCard(props: {
   useEffect(() => {
     if (isAsked) whole.current?.scrollIntoView({ block: 'start' });
   }, [isAsked]);
-  const press = () => {
+  const press = useFold(whole, card.isOpen, () => {
     change(was => pressCard(was, card.id));
     askForSentWork(classId).catch(reportError);
-  };
+  });
   return (
     <article
       ref={whole}
@@ -203,7 +204,7 @@ function ReturnGraded({ card }: { readonly card: WorkCard }) {
 function Body({ card }: { readonly card: WorkCard }) {
   const { ways } = usePage();
   return (
-    <>
+    <div data-inside>
       <div className={css['body']}>
         {card.body && <p className={css['words']}>{card.body}</p>}
         {card.means && <p className={css['means']}>{card.means}</p>}
@@ -214,6 +215,6 @@ function Body({ card }: { readonly card: WorkCard }) {
         )}
       </div>
       {!card.isDraft && <CardGrading assessmentId={card.id} students={card.students} />}
-    </>
+    </div>
   );
 }

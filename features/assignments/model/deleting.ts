@@ -29,15 +29,15 @@ export function workDeleted(classId: ClassId, id: AssessmentId): Told | null {
   return words && done(words.done, deleteWork(classId, id));
 }
 
-export const askForever = ({ title }: DeletedWork): DeleteQuestion => ({
-  title: `Delete “${title}” Forever?`,
+export const askForever = (work: DeletedWork): DeleteQuestion => ({
+  title: `Delete “${work.title}” Forever?`,
   message: 'Its scores, comments and the work students sent can’t come back.',
   yes: 'Delete Forever',
   isDanger: true,
 });
 
-export const askRubricForever = ({ title }: DeletedRubric): DeleteQuestion => ({
-  title: `Delete “${title}” Forever?`,
+export const askRubricForever = (rubric: DeletedRubric): DeleteQuestion => ({
+  title: `Delete “${rubric.title}” Forever?`,
   message: 'Its scores and comments can’t come back.',
   yes: 'Delete Forever',
   isDanger: true,

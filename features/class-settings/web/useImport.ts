@@ -1,45 +1,21 @@
 import { useState } from 'react';
 import { readClassDetails } from '../../../data-api/classDetails.ts';
 import { readStudentRows } from '../../../data-api/classStudents.ts';
-import type { ClassId, StudentId } from '../../../data-api/ids.ts';
+import type { ClassId } from '../../../data-api/ids.ts';
 import { readWithdrawn } from '../../../data-api/enrolment.ts';
-import { saveImport } from '../../../data-api/importRoster.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { isKnown } from '../model/importColumns.ts';
-import type { Counts, ImportPlan, Ticks } from '../model/importPlan.ts';
-import { blanksIn, countPlan, planImport, wantedOf } from '../model/importPlan.ts';
+import type { Ticks } from '../model/importPlan.ts';
+import { planImport } from '../model/importPlan.ts';
+import type { Imported } from '../model/importSave.ts';
+import { planSaved } from '../model/importSave.ts';
 import type { Answers } from '../model/importMatch.ts';
-import { nameSaid } from '../model/importMatch.ts';
-import type { Blank } from '../model/importWords.ts';
 import { footAgain, footFirst } from '../model/importWords.ts';
 import type { ReadList } from '../model/listColumns.ts';
 import { hasNames } from '../model/listColumns.ts';
 import type { Fixes } from '../model/listStudents.ts';
 
-/** What an import did, for the panel after it. */
-export interface Imported {
-  readonly counts: Counts;
-  readonly added: readonly { readonly id: StudentId; readonly name: string }[];
-  readonly blanks: readonly (Blank & { readonly id: StudentId })[];
-}
-
-/** Saves what is ticked. Null when it couldn't. */
-function saved(classId: ClassId, plan: ImportPlan): Imported | null {
-  const wanted = wantedOf(plan);
-  const ids = saveImport(classId, wanted);
-  if (!ids) return null;
-  const added = wanted.added.flatMap((student, at) => {
-    const id = ids[at];
-    return id ? [{ id, name: nameSaid(student) }] : [];
-  });
-  const lines = plan.added.filter(({ isOn }) => isOn).map(({ student }) => student.line);
-  const blanks = blanksIn(plan).flatMap(({ line, what, student }) => {
-    const id = ids[lines.indexOf(line)];
-    const missing: Blank['what'] = what === 'number' ? 'student number' : 'birthday';
-    return id ? [{ id, name: nameSaid(student), what: missing }] : [];
-  });
-  return { counts: countPlan(plan), added, blanks };
-}
+export type { Imported } from '../model/importSave.ts';
 
 /** A class list being checked. It is held only here, and goes when it is saved or cancelled. */
 export function useImport(classId: ClassId, start: ReadList, onDone: (imported: Imported) => void) {
@@ -56,7 +32,7 @@ export function useImport(classId: ClassId, start: ReadList, onDone: (imported: 
   const isFirst = roster.length + plan.returning.length + plan.asked.length === 0;
   const foot = isFirst ? footFirst(plan, className, !isChecking) : footAgain(plan);
   const save = () => {
-    const imported = saved(classId, plan);
+    const imported = planSaved(classId, plan);
     if (imported) onDone(imported);
   };
   return {

@@ -1,70 +1,157 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// What is typed in the Grader after a box in another window has had the keyboard. The cause is not known yet.
+/// What is typed in the Grader after a box in another window has had the keyboard. The tests' app is never the one in
+/// front, so each window is told it is, or isn't, in the order macOS tells them.
 extension GraderTests {
-  /// Not `isIntermittent`: this fails on the day the fault is fixed, and is a normal check from then on.
+  /// Report a Problem's box keeps its own editor and never took the Grader's, so its two cases only guard.
   @Test(
-    "KNOWN FAULT: after a box in another window has had the keyboard, the first key typed in the Grader is lost",
-    arguments: [true, false])
-  func losesWhatIsTypedAfterAnotherWindow(inComment: Bool) async throws {
+    "Back from another window, the box has the keyboard again and the next key goes where the caret was",
+    arguments: [true, false], OtherWindow.Kind.allCases)
+  func comesBackToItsBox(inComment: Bool, _ kind: OtherWindow.Kind) async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let (work, box) = inComment ? (Self.rubric, Grader.Box.comment) : (Self.points, .score)
-    let (was, now) = inComment ? ("Good work", "Good work7") : ("8", "7")
+    let (was, now, caret) = inComment ? ("Good work", "Good0 work", 4) : ("1", "10", 1)
     let cell = try page.at(0, work).cell
     let rules = page.desk.door.rules
     _ = try await inComment ? rules.commentLeft(cell, text: was) : rules.scoreLeft(cell, text: was)
+    let next = try await page.saved(1, work)
     let grader = try await page.open(0, work)
+    let sheet = try #require(page.sheet)
     grader.focus = .box(box)
     try await until { grader.focus == .box(box) && grader.editor != nil }
-    if inComment { grader.editor?.moveToEndOfDocument(nil) }
+    grader.editor?.setSelectedRange(NSRange(location: caret, length: 0))
     #expect(grader.text(in: box) == was)
 
-    let other = try await OtherBox()
+    let other = try await OtherWindow(kind, after: sheet)
     defer { other.close() }
-    try await until { grader.editor == nil }
+    if kind != .report { try await until { grader.editor == nil } }
     // SwiftUI tells the Grader a moment later.
     try await page.settle()
-    try page.press("7")
+    try await other.goBack(to: sheet)
+    try await page.settle()
+
+    #expect(grader.focus == .box(box) && grader.editor?.selectedRange() == NSRange(location: caret, length: 0))
+    try page.press("0")
     for _ in 0..<100 where grader.text(in: box) != now { try await Task.sleep(for: .milliseconds(20)) }
-    let words = grader.text(in: box)
-    #expect(words == was || words == now)
-    #expect(other.text.isEmpty && grader.shown.cell == cell && page.sheet != nil)
-    withKnownIssue("The first key typed after a box in another window had the keyboard is lost") {
-      #expect(words == now)
-    }
+    #expect(grader.text(in: box) == now)
+    #expect(other.words == other.typed)
     await grader.finish()
+    let saved = try await page.saved(0, work)
+    #expect(inComment ? saved.comment == now : saved.points == 10)
+    #expect(try await page.saved(1, work) == next)
+  }
+
+  // The Gradebook's box over a score is AppKit's own, with an editor of its own that no other window takes: it is still
+  // open, as the teacher left it.
+  @Test(
+    "Back from Settings, a score begun in the Gradebook is as it was left, takes the next key, and is saved once",
+    arguments: [OtherWindow.Kind.open, .closed])
+  func comesBackToTheGrid(_ kind: OtherWindow.Kind) async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let (first, third) = (try await page.saved(0, Self.points).points, try await page.saved(2, Self.points))
+    page.grid.choose(try #require(page.grid.shown.place(of: .score(page.at(0, Self.points)))))
+    page.grid.answer()
+    try await until { !page.grid.isBusy }
+    try page.page.press("1")
+    try await until { page.grid.field?.text.stringValue == "1" && !page.grid.isBusy }
+
+    let other = try await OtherWindow(kind, after: page.window)
+    defer { other.close() }
+    try await other.goBack(to: page.window)
+    try await Task.sleep(for: .milliseconds(200))
+
+    // Nothing half typed was saved.
+    let field = try #require(page.grid.field)
+    #expect(field.text.stringValue == "1")
+    #expect(try await page.saved(0, Self.points).points == first)
+    try page.page.press("0")
+    try await until { field.text.stringValue == "10" }
+    try page.page.press("\r", code: 36)
+    try await until { page.grid.field !== field && !page.grid.isBusy }
+    try await until { try await page.saved(0, Self.points).points == 10 }
+    #expect(try await page.saved(2, Self.points) == third)
+    #expect(other.words == other.typed)
   }
 }
 
-/// A box in a window of its own, as Settings has, with the keyboard in it.
+/// Settings with its name being changed, or a window with Report a Problem, come to from the Grader and typed in.
 @MainActor
-final class OtherBox {
-  private let window = NSWindow(
-    contentRect: NSRect(x: 0, y: 0, width: 200, height: 60), styleMask: .titled, backing: .buffered, defer: false)
+final class OtherWindow {
+  /// How it is as the teacher goes back: Settings still open, or closed, or Report a Problem still open.
+  enum Kind: CaseIterable { case open, closed, report }
 
-  init() async throws {
-    window.isReleasedWhenClosed = false
-    window.contentView = NSHostingView(rootView: Typed())
-    window.orderBack(nil)
-    try await until { self.field != nil }
-    window.makeFirstResponder(field)
-    try await until { (self.window.firstResponder as? NSTextView)?.window === self.window }
+  private let kind: Kind
+  private let spoken: SpokenWindow
+  private let sheet: NSWindow
+  private let box: NSView
+  /// What its box held once it was typed in.
+  private(set) var typed = ""
+
+  init(_ kind: Kind, after left: NSWindow) async throws {
+    self.kind = kind
+    let desk = try await OneMac().signedIn()
+    let spoken = kind == .report ? SpokenWindow(DeskWindow(desk: desk)) : SpokenWindow(DeskSettings(desk: desk))
+    self.spoken = spoken
+    TypingTurn.share(with: spoken.window)
+    left.gives(spoken.window)
+    if kind == .report { desk.isReporting = true }
+    let front = { kind == .report ? spoken.window.over : spoken.window }
+    let found = { () -> NSView? in
+      let page = front()?.contentView
+      return page?.all(NSTextField.self).first(where: \.isEditable)
+        ?? page?.all(NSTextView.self).first(where: \.isEditable)
+    }
+    try await until { found() != nil }
+    sheet = try #require(front())
+    box = try #require(found())
+    if kind == .report { spoken.window.gives(sheet) }
+    #expect(sheet.makeFirstResponder(box))
+    let event = NSEvent.keyEvent(
+      with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+      windowNumber: sheet.windowNumber, context: nil, characters: "Z", charactersIgnoringModifiers: "Z",
+      isARepeat: false, keyCode: 6)
+    NSApplication.shared.sendEvent(try #require(event))
+    try await until(tries: 150) { self.words.contains("Z") }
+    typed = words
   }
 
-  var text: String { field?.stringValue ?? "" }
+  /// Closing Settings lets go of what was typed there.
+  private var isClosed = false
 
-  func close() { window.close() }
+  var words: String {
+    if isClosed { return typed }
+    if let text = box as? NSTextView { return text.string }
+    let field = box as? NSTextField
+    return field?.currentEditor()?.string ?? field?.stringValue ?? ""
+  }
 
-  private var field: NSTextField? { window.contentView?.all(NSTextField.self).first(where: \.isEditable) }
+  func goBack(to window: NSWindow) async throws {
+    if kind == .closed {
+      #expect(words == typed)
+      isClosed = true
+      sheet.orderOut(nil)
+    }
+    sheet.gives(window)
+  }
 
-  private struct Typed: View {
-    @State private var text = ""
-    var body: some View { TextField("Name", text: $text).padding() }
+  func close() { spoken.close() }
+}
+
+extension NSWindow {
+  /// Told as macOS tells them: this one that it is no longer in front, and then the next that it is. An app that isn't in
+  /// front sends its keys to the window it last made key, whatever window they name, so `makeKey` is what a click on the
+  /// window does: without it, the keys typed after coming back went to the window that was left.
+  func gives(_ next: NSWindow) {
+    resignKey()
+    next.makeKey()
+    next.becomeKey()
   }
 }

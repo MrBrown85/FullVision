@@ -1,5 +1,17 @@
 import TeacherKit
 
+extension Rules.GraderPlace {
+  /// Where a page asks the Grader to open.
+  init(
+    classId: Door.ClassId, assessmentId: Door.AssessmentId, studentId: Door.StudentId, order: [Door.StudentId],
+    byGroup: Bool, opened: Door.GradeUnit?, show: Rules.WhoShown
+  ) {
+    self.init(
+      classId: classId, assessmentId: assessmentId, studentId: studentId, order: order, byGroup: byGroup,
+      opened: opened, show: show, run: nil, isFirst: false)
+  }
+}
+
 /// The Gradebook opens the Grader on a score, and has the student it ended on when it closes.
 extension GradebookModel {
   /// Opens it to step through the students on screen, once the score still being typed is saved.
@@ -11,11 +23,16 @@ extension GradebookModel {
     inTurn { [self] in
       defer { early = nil }
       guard let rows = shown?.sheet.rows else { return }
+      let quizFor = fromResults ? nil : at.cell.studentId
+      desk.besideQuiz.column = at.rowId
+      if await desk.opensQuiz(at.cell.classId, at.cell.assessmentId, on: quizFor) { return }
       let place = Rules.GraderPlace(
         classId: at.cell.classId, assessmentId: at.cell.assessmentId, studentId: at.cell.studentId,
         order: rows.map(\.student.id), byGroup: false, opened: nil, show: .all, run: nil, isFirst: false)
       let grader = await Grader.open(place, desk)
       grader?.early = early ?? []
+      grader?.from = fromResults ? nil : onScreen(.score(at))
+      if let grader { starts.start(grader) }
       grading = grader
     }
   }
@@ -29,6 +46,13 @@ extension GradebookModel {
     let at = ScoreAt(cell: cell, rowId: columns?.first?.row?.rowId)
     if !fromResults { go(to: .score(at)) }
     grade(at, fromResults: fromResults)
+  }
+
+  /// Back from a quiz's page: the score of the student it ended on is chosen, where they are on the page.
+  func backFromQuiz() {
+    guard let back = desk.besideQuiz.back else { return }
+    desk.besideQuiz.back = nil
+    if shown?.place(of: .score(back)) != nil { go(to: .score(back)) }
   }
 
   /// A key pressed after the score was, and before the Grader is up, is for the Grader: typed in the grid it would be
@@ -50,7 +74,12 @@ extension GradebookModel {
       let cell = Door.Cell(classId: place.classId, studentId: grader.shown.endsOn, assessmentId: place.assessmentId)
       let at = ScoreAt(cell: cell, rowId: gradedFrom.rowId)
       if gradedFrom.isChosen, shown?.place(of: .score(at)) != nil { go(to: .score(at)) }
-      if let told = grader.told, told.change == nil { say(told.words, at: at, isRefusal: true) }
+      guard let told = grader.told else { return }
+      if let change = told.change {
+        tell(Rules.Told(words: told.words, undoes: Rules.Undoes(change: change, takingBack: nil)))
+      } else {
+        say(told.words, at: at, isRefusal: true)
+      }
     }
   }
 }

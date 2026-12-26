@@ -1,13 +1,13 @@
 // The recording a student or a group sent, to play in an open card without going to the Grader, and whose Listen to All plays.
 import { readAssessment } from '../../../data-api/assessments.ts';
 import { kept } from '../../../data-api/changes.ts';
-import type { AssessmentId, ClassId, PartId, StudentId } from '../../../data-api/ids.ts';
+import type { AssessmentId, ClassId, SoundPartId, StudentId } from '../../../data-api/ids.ts';
 import type { RecordingPart, RecordingPerson } from '../../../data-api/recordings.ts';
 import { readListening, readRecording } from '../../../data-api/recordings.ts';
 import { readStudentWork } from '../../../data-api/studentWork.ts';
 
 interface PartShown {
-  readonly id: PartId;
+  readonly id: SoundPartId;
   /** "Opening · Priya". */
   readonly words: string;
   /** Its speaker's, for the words. */
@@ -18,7 +18,7 @@ interface PartShown {
 
 export interface RecordingShown {
   /** Its first part, which only it has: every member of a group reads the same recording. */
-  readonly id: PartId;
+  readonly id: SoundPartId;
   /** "Priya Kaur", "Priya Kaur and Jordan Kim", or "Priya Kaur and 2 more". */
   readonly whose: string;
   readonly length: number;
@@ -102,7 +102,7 @@ export function toListenTo(
   toGrade: readonly StudentId[],
 ): readonly StudentId[] {
   if (!readAssessment(classId, assessmentId)) return [];
-  const heard = new Set<PartId>();
+  const heard = new Set<SoundPartId>();
   return toGrade.filter(id => {
     const recording = readRecordingShown(classId, id, assessmentId)?.id;
     if (!recording || heard.has(recording)) return false;

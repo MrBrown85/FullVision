@@ -3,6 +3,7 @@ import type { Bulletin } from '../../../data-api/bulletins.ts';
 import { readBulletins, readBulletinsState, readDeviceDay, readReaders } from '../../../data-api/bulletins.ts';
 import { readHasBulletins, readReach } from '../../../data-api/bulletinPictures.ts';
 import type { BulletinId, ClassId } from '../../../data-api/ids.ts';
+import { clockWords } from '../../../data-api/clockWords.ts';
 import { LABELS } from './labels.ts';
 
 export interface BulletinNote {
@@ -40,7 +41,6 @@ const DAY = 86_400_000;
 const isoDay = new Intl.DateTimeFormat('sv-SE');
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'short' });
 const shortDay = new Intl.DateTimeFormat('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-const clock = new Intl.DateTimeFormat('en-CA', { hour: 'numeric', minute: '2-digit' });
 /** A day, "2026-11-19", at noon. */
 const noonOf = (day: string): Date => new Date(`${day}T12:00`);
 
@@ -49,9 +49,9 @@ function timeWords({ posted, state }: Bulletin, now: Date): { readonly short: st
   const at = new Date(posted);
   if (state === 'waiting' || Math.abs(now.getTime() - at.getTime()) < MINUTE)
     return { short: LABELS.justNow, full: LABELS.justNow };
-  const time = clock.format(at);
+  const time = clockWords(at);
   const back = Math.round((Date.parse(isoDay.format(now)) - Date.parse(isoDay.format(at))) / DAY);
-  if (back === 0) return { short: time.replace(/\s*[ap]\.m\.$/i, ''), full: time };
+  if (back === 0) return { short: time.replace(/ [ap]\.m\.$/, ''), full: time };
   const day = back === 1 ? 'Yesterday' : (back > 1 && back < 7 ? weekday : shortDay).format(at);
   return { short: day, full: `${day} ${time}` };
 }

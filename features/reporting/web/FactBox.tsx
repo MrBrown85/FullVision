@@ -3,6 +3,7 @@ import { say, writeSentence } from '../model/act.ts';
 import { countFitting, partOfBox } from '../model/bank.ts';
 import type { BoxView } from '../model/boxes.ts';
 import { boxView, FEW_PIECES, isFound } from '../model/boxes.ts';
+import { allPieces, allSentences, allSkills } from '../model/composed.ts';
 import { LABELS } from '../model/labels.ts';
 import type { BoxKey } from '../model/parts.ts';
 import { sentenceFor } from '../model/say.ts';
@@ -96,7 +97,7 @@ function Foot(
     <div className={css['foot']}>
       {view.more > 0 && (
         <button type="button" className={css['link']} onClick={props.onAll}>
-          {props.showsAll ? LABELS.showFewer : `All ${FEW_PIECES + view.more} ${LABELS.allAssignments}`}
+          {props.showsAll ? LABELS.showFewer : allPieces(FEW_PIECES + view.more)}
         </button>
       )}
       {box === 'best' && <PieceLinks view={view} />}
@@ -106,7 +107,7 @@ function Foot(
           className={css['link']}
           onClick={event => props.onPanel({ kind: 'skills' }, event.currentTarget)}
         >
-          {`View All ${count} Skills ›`}
+          {allSkills(count)}
         </button>
       )}
       {box === 'habits' && <SayHabits said={view.said} />}
@@ -160,7 +161,7 @@ function Browse({ view }: { readonly view: BoxView }) {
   if (!part || !count) return null;
   return (
     <button type="button" className={css['link']} onClick={() => openBank(part)}>
-      {`All ${count} ${view.name} Sentences…`}
+      {allSentences(count, view.name)}
     </button>
   );
 }

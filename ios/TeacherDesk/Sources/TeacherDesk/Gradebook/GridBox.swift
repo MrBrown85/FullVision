@@ -45,7 +45,7 @@ struct GridCorner: View {
             Task { try? await model.desk.door.setNewestFirst(newest) }
           }
         )
-        .toggleStyle(.button)
+        .toggleStyle(.housePress)
         .help(Labels.newestFirstTip)
         if model.view == .competencies, sheet.hasRubrics { rubrics(sheet.rubrics) }
         Spacer(minLength: 0)
@@ -58,8 +58,10 @@ struct GridCorner: View {
     }
     .padding(.horizontal, Look.space3)
     .padding(.vertical, Look.space2)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    // Never wider than the names, or it lies over the first heading.
+    .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .background(Look.bg)
+    .clipped()
     .overlay(alignment: .trailing) { Look.border.frame(width: 2) }
     .overlay(alignment: .bottom) { Look.border.frame(height: 2) }
   }
@@ -74,7 +76,7 @@ struct GridCorner: View {
   }
 
   private func rubrics(_ chosen: Door.RubricColumns) -> some View {
-    Picker(
+    HousePicker(
       Labels.rubricColumns,
       selection: Binding {
         chosen
@@ -88,7 +90,6 @@ struct GridCorner: View {
     }
     .labelsHidden()
     .controlSize(.small)
-    .fixedSize()
   }
 
   /// A sort button: its name, and beside or under it how the rows are sorted now.
@@ -108,7 +109,7 @@ struct GridCorner: View {
       .lineLimit(1)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(tip)
   }
 }

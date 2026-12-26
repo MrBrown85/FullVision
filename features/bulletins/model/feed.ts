@@ -3,6 +3,9 @@ import type { Bulletin, BulletinsState, Readers } from '../../../data-api/bullet
 import { readBulletins, readBulletinsState, readDeviceDay, readReaders } from '../../../data-api/bulletins.ts';
 import { kept } from '../../../data-api/changes.ts';
 import type { BulletinFileId, ClassId } from '../../../data-api/ids.ts';
+import { clockWords } from '../../../data-api/clockWords.ts';
+import type { CardMenu } from './card.ts';
+import { deleteMessage, menuOf } from './card.ts';
 
 interface BulletinFileShown {
   readonly id: BulletinFileId;
@@ -25,6 +28,9 @@ export interface BulletinShown {
   readonly files: readonly BulletinFileShown[];
   /** In place of who has seen it, for one no student has. */
   readonly problem: string;
+  readonly menu: CardMenu;
+  /** What to ask before it is deleted. */
+  readonly deletes: string;
 }
 
 interface BulletinSection {
@@ -72,13 +78,12 @@ const PROBLEMS: Readonly<Record<Bulletin['state'], string>> = {
   stalled: 'Its file didn’t finish uploading. Delete it and post again.',
 };
 
-// en-CA writes "Sept", and en-US "AM".
+// en-CA writes "Sept".
 const isoDay = new Intl.DateTimeFormat('sv-SE');
 const weekday = new Intl.DateTimeFormat('en-US', { weekday: 'long' });
 const short = { weekday: 'short', month: 'short', day: 'numeric' } as const;
 const shortDay = new Intl.DateTimeFormat('en-US', short);
 const dayAndYear = new Intl.DateTimeFormat('en-US', { ...short, year: 'numeric' });
-const clock = new Intl.DateTimeFormat('en-CA', { hour: 'numeric', minute: '2-digit' });
 
 /** "Today", "Yesterday", the weekday for the last six days, then "Mon, Nov 9", with the year when it is not this one. */
 function dayName(at: Date, today: string): string {
@@ -108,13 +113,15 @@ const toFile = ({ id, kind, name, pages, hasPictures }: Bulletin['files'][number
 });
 
 function toCard(bulletin: Bulletin, day: string): BulletinShown {
-  const time = clock.format(new Date(bulletin.posted));
+  const time = clockWords(new Date(bulletin.posted));
   return {
     bulletin,
     label: labelOf(bulletin),
     time: day === 'Today' ? time : `${day} ${time}`,
     files: bulletin.files.map(toFile),
     problem: PROBLEMS[bulletin.state],
+    menu: menuOf(bulletin),
+    deletes: deleteMessage(bulletin),
   };
 }
 
@@ -131,12 +138,15 @@ export function feedOf(state: BulletinsState, bulletins: readonly Bulletin[], to
   return { sections, empty: state === 'here' && bulletins.length ? null : EMPTY[state] };
 }
 
+/** '' for none. */
+export const withoutCardWords = (count: number): string => (count ? `${count} Have No Card Yet` : '');
+
 /** "4 Have No Card Yet", and "Ana Ruiz and Ben Lee Not Counted (Page Paused)". '' for none. */
 export function readersWords(readers: Readers): ReadersSaid {
   const { withoutCard, paused, pausedNames } = readers;
   const isNamed = paused <= 2 && pausedNames.length === paused;
   return {
-    withoutCard: withoutCard ? `${withoutCard} Have No Card Yet` : '',
+    withoutCard: withoutCardWords(withoutCard),
     paused: paused ? `${isNamed ? pausedNames.join(' and ') : paused} Not Counted (Page Paused)` : '',
   };
 }
@@ -163,6 +173,6 @@ export function writtenAt(written: string, today: string): string {
   const at = new Date(written);
   if (Number.isNaN(at.getTime())) return '';
   const day = dayName(at, today);
-  const time = clock.format(at);
+  const time = clockWords(at);
   return day === 'Today' ? time : `${day === 'Yesterday' ? 'yesterday' : day} at ${time}`;
 }

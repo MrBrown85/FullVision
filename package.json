@@ -31,6 +31,7 @@
     "lint": "eslint .",
     "lint:ratchet": "node scripts/lint-ratchet.mjs",
     "check:new": "node scripts/new-code/check.mjs",
+    "scan:presses": "node scripts/scan-presses.mjs",
     "storybook": "storybook dev -p 6006",
     "storybook:build": "storybook build",
     "match:gradebook": "playwright test --config=e2e-visual/gradebook-match/playwright.config.js",
@@ -40,6 +41,7 @@
     "typecheck:ratchet": "node scripts/typecheck-ratchet.mjs",
     "debt": "node scripts/debt-counts.mjs",
     "mutate": "node scripts/mutate.mjs",
+    "prove": "node scripts/prove.mjs",
     "build:teacher-contract": "node scripts/build-teacher-contract.mjs"
   },
   "devDependencies": {

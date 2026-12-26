@@ -7,19 +7,14 @@ import TeacherKit
 @main
 struct TeacherMac: App {
   @NSApplicationDelegateAdaptor private var quitting: Quitting
-  @State private var desk: Desk
+  @State private var opened: Opened
 
   init() {
-    DeskReports.start()
     Self.leaveToTheOneOpen()
-    // One that can't be opened, as on a full disk, still lets the teacher work, until the app is closed.
-    let store = Store(url: Store.url) ?? Store(url: .temporaryDirectory.appending(path: "store.sqlite"))!
-    let demo = Store(url: Store.demo) ?? Store(url: .temporaryDirectory.appending(path: "Demo/store.sqlite"))!
-    // Nothing the server says is kept in a cache on the disk.
-    let account = Account(server: URLSession(configuration: .ephemeral))
-    let desk = Desk(account: account, store: store, demo: demo)
-    _desk = State(initialValue: desk)
-    quitting.desk = desk
+    DeskStart.readTypeface()
+    let opened = Opened()
+    _opened = State(initialValue: opened)
+    quitting.opened = opened
   }
 
   /// Two copies at once, as from Downloads and Applications, would save over each other: this one shows the other and quits.
@@ -31,19 +26,43 @@ struct TeacherMac: App {
   }
 
   var body: some Scene {
-    Window("FullVision", id: "main") { DeskWindow(desk: desk) }
-      .defaultSize(width: 1440, height: 900)
-      .commands { DeskCommands(desk: desk) }
-    Settings { DeskSettings(desk: desk) }
+    Window("FullVision", id: "main") {
+      if let desk = opened.desk { DeskWindow(desk: desk) } else { StoreShut(tryAgain: opened.open) }
+    }
+    .defaultSize(width: 1440, height: 900)
+    .commands { if let desk = opened.desk { DeskCommands(desk: desk) } }
+    Settings { if let desk = opened.desk { DeskSettings(desk: desk) } }
+  }
+}
+
+/// The desk, once what is kept on this Mac could be opened. Until then nothing is written: work saved in a store anywhere
+/// else would not be read again.
+@MainActor @Observable
+final class Opened {
+  private(set) var desk: Desk?
+
+  init() { open() }
+
+  func open() {
+    guard desk == nil, let store = Store(url: Store.url), let demo = Store(url: Store.demo) else { return }
+    DeskReports.start()
+    // Nothing the server says is kept in a cache on the disk.
+    desk = Desk(account: Account(server: URLSession(configuration: .ephemeral)), store: store, demo: demo)
   }
 }
 
 /// Quitting waits for what the teacher has not finished to be saved, but three seconds at most.
 final class Quitting: NSObject, NSApplicationDelegate {
-  var desk: Desk?
+  var opened: Opened?
 
   func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
-    guard let desk else { return .terminateNow }
+    if DeskStart.holdsQuit { return .terminateCancel }
+    guard let desk = opened?.desk else { return .terminateNow }
+    if desk.asksToQuit {
+      // Files waiting on Add Work and words not saved are asked about first, for as long as it takes.
+      Task { if await desk.mayQuit() { app.terminate(nil) } }
+      return .terminateCancel
+    }
     Task {
       await desk.quit()
       app.reply(toApplicationShouldTerminate: true)

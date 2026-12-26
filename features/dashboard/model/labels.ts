@@ -107,8 +107,4 @@ export const LABELS = {
   stopped: 'That assessment stopped taking work. Choose another.',
   stoppedFiles: 'That assessment stopped taking work, so the files were not added.',
   sendWorkHint: 'Students can send photos of their work once Send Work is on.',
-  // The Mac's page still says these.
-  elsewhere:
-    'The levels bar, Next Report, the Inbox, Roll Call, Competencies, Bulletins and Students aren’t in the new FullVision yet.',
-  openToday: 'Open It in Today’s FullVision',
 } as const;

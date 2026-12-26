@@ -1,4 +1,4 @@
-import type { PartId } from '../../../../data-api/ids.ts';
+import type { SoundPartId } from '../../../../data-api/ids.ts';
 import type { RecordingPlayer } from '../../../../data-api/recordingPlayer.ts';
 import { openPlayer } from '../../../../data-api/recordingPlayer.ts';
 import type { ListeningWays } from '../../../../data-api/recordings.ts';
@@ -101,7 +101,7 @@ function waysOf(
   player: () => RecordingPlayer | null,
   now: () => number,
 ) {
-  const playPart = (id: PartId) => {
+  const playPart = (id: SoundPartId) => {
     const place = card?.parts.findIndex(part => part.id === id) ?? -1;
     if (card && place >= 0) go(startOf(card.parts, place), true);
   };

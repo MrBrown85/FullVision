@@ -1,16 +1,16 @@
 // The words of withdrawing a student and of the list of those who left.
 import type { Withdrawn } from '../../../data-api/enrolment.ts';
-import type { Question } from './moves.ts';
+import type { SettingsQuestion } from './moves.ts';
 import { LABELS } from './labels.ts';
 import { daySaid } from './restore.ts';
 
 /** "Withdrawn Nov 3, 2026" */
-export function withdrawnOn({ when }: Withdrawn): string {
-  const day = daySaid(when);
+export function withdrawnOn(student: Withdrawn): string {
+  const day = daySaid(student.when);
   return day && `${LABELS.withdrawn} ${day}`;
 }
 
-export function askWithdraw(name: string): Question {
+export function askWithdraw(name: string): SettingsQuestion {
   return {
     title: LABELS.withdrawStudent,
     words: [

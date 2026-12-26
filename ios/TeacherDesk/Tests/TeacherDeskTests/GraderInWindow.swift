@@ -6,7 +6,7 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// The Grader in its sheet over the Gradebook, opened on a score as a teacher opens it. Keys go in through the app, as
+/// The Grader in its window over the Gradebook, opened on a score as a teacher opens it. Keys go in through the app, as
 /// the keyboard's do.
 @MainActor
 final class GraderInWindow {
@@ -23,12 +23,15 @@ final class GraderInWindow {
   var grader: Grader? { grid.model.grading }
 
   /// Demo Mode's Gradebook. `setUp` is run in the data layer first, to give the sample class what it lacks.
-  init(_ mac: OneMac, setUp: String = "0", width: CGFloat = 1440, height: CGFloat = 800) async throws {
+  init(
+    _ mac: OneMac, setUp: String = "0", width: CGFloat = 1440, height: CGFloat = 800,
+    printPanel: PrintPanel = PrintPanel()
+  ) async throws {
     let desk = try mac.desk()
     await desk.open()
     if desk.phase == .signIn { await desk.startDemo() }
     _ = try await desk.door.engine.call(setUp)
-    page = try await GradebookWindow(desk, width: width, height: height)
+    page = try await GradebookWindow(desk, width: width, height: height, printPanel: printPanel)
     let page = page
     try await until { page.sheet?.rows.isEmpty == false }
     window = try #require(page.search?.window)
@@ -69,7 +72,8 @@ final class GraderInWindow {
     return try #require(grader)
   }
 
-  var sheet: NSWindow? { window.attachedSheet }
+  /// The Grader's own window, over the page.
+  var sheet: NSWindow? { window.grader }
 
   /// Waits for all that was asked to be done and on screen.
   func settle() async throws {
@@ -88,32 +92,86 @@ final class GraderInWindow {
   func press(_ keys: String...) throws { try press(keys) }
 
   /// The same, or keys that a finger is resting on.
-  func press(_ keys: [String], isHeld: Bool = false) throws {
+  func press(_ keys: [String], isHeld: Bool = false, with held: NSEvent.ModifierFlags = []) throws {
     for key in keys {
       let (typed, code) = Self.codes[key] ?? (key, 0)
       let event = NSEvent.keyEvent(
-        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        with: .keyDown, location: .zero, modifierFlags: held, timestamp: ProcessInfo.processInfo.systemUptime,
         windowNumber: try #require(sheet).windowNumber, context: nil, characters: typed,
         charactersIgnoringModifiers: typed, isARepeat: isHeld, keyCode: code)
       NSApplication.shared.sendEvent(try #require(event))
     }
   }
 
-  /// Clicks what has this name, as the `count`th click of a double one.
-  func click(_ name: String, count: Int = 1) throws {
+  /// Clicks what has this name, as the `count`th click of a double one, and this far along it.
+  func click(_ name: String, count: Int = 1, along: CGFloat = 0.5) throws {
+    try click(at: place(of: name, along), count, in: try #require(sheet))
+  }
+
+  func click(at: NSPoint, _ count: Int, in window: NSWindow) throws { try window.click(at: at, count) }
+
+  /// Drags from here, a step at a time. The button stays down when `lets` is false.
+  func drag(from start: NSPoint, by steps: [NSSize], lets: Bool = true, isDown: Bool = false) throws {
     let sheet = try #require(sheet)
-    let box = try #require(spoken.places[name])
-    let at = sheet.convertPoint(fromScreen: NSPoint(x: box.midX, y: box.midY))
-    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-      let event = NSEvent.mouseEvent(
-        with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-        windowNumber: sheet.windowNumber, context: nil, eventNumber: 0, clickCount: count, pressure: 1)
-      NSApplication.shared.sendEvent(try #require(event))
+    var at = start
+    if !isDown { NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseDown, at: at, 1)) }
+    for step in steps {
+      at = NSPoint(x: at.x + step.width, y: at.y + step.height)
+      NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseDragged, at: at, 1))
     }
+    if lets { NSApplication.shared.sendEvent(try sheet.mouse(.leftMouseUp, at: at, 1)) }
+  }
+
+  func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
+    let sheet = try #require(sheet)
+    let box = try #require(spoken.places(in: sheet)[name])
+    return sheet.convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
+  }
+
+  /// Whether the Grader refuses this press, as the second of a double click. For what AppKit draws: it would wait for a
+  /// real mouse to come up.
+  func refuses(_ count: Int, on name: String) throws -> Bool {
+    try refuses(count, at: place(of: name), in: try #require(sheet))
+  }
+  func refuses(_ count: Int, at: NSPoint = .zero, in window: NSWindow) throws -> Bool {
+    let keys = try #require(sheet?.contentView?.all(GraderKeys.KeyTaker.self).first)
+    return keys.isSecondClick(try window.mouse(.leftMouseDown, at: at, count))
+  }
+
+  /// Clicks a level, does what the first click of a double one does, and clicks a level again as its second. That one
+  /// must pick nothing.
+  func second(after first: () throws -> Void, once isDone: () throws -> Bool) async throws {
+    let mark = { try await self.desk.door.readMark(try #require(self.grader).shown.cell) }
+    let level = { try #require(self.grader?.shown.cards.first?.levels.first { !$0.isChosen }).spoken }
+    let before = try await mark()
+    try click(level())
+    try await until { try await mark() != before }
+    try await settle()
+    try first()
+    try await until { try isDone() }
+    try await settle()
+    let was = try await mark()
+    try click(level(), count: 2)
+    try await settle()
+    try #require(try await mark() == was)
   }
 
   /// The Grader as VoiceOver reads it and presses it.
   var spoken: SpokenWindow { SpokenWindow(reading: window) }
+
+  /// The question over the Grader.
+  var question: SpokenWindow? { sheet?.over.map { SpokenWindow(reading: $0) } }
+
+  /// The Grader's menu with this line in it. SwiftUI writes a menu's lines as it is about to show.
+  func menu(with line: String) -> NSMenu? { menuButton(with: line)?.menu }
+  func menuButton(with line: String) -> NSPopUpButton? {
+    let willShow = NSSelectorFromString("popUpButtonCell:willShowMenu:")
+    for button in sheet?.contentView?.all(NSPopUpButton.self) ?? [] {
+      _ = button.menu?.delegate?.perform(willShow, with: button.cell, with: button.menu)
+      if button.menu?.lines.contains(line) == true { return button }
+    }
+    return nil
+  }
 
   /// Undo or Redo in the Edit menu. It goes where AppKit sends it: to the first that takes it from the keyboard up, in
   /// the Grader and then in the window under it. False when it is grey.
@@ -162,6 +220,17 @@ final class GraderInWindow {
   func run(_ script: String) async throws { _ = try await desk.door.engine.call(script) }
 
   func isClosed() async throws { try await until { sheet == nil && grader == nil } }
+
+  /// A criterion's comment as it is stored, and the boxes ticked.
+  func storedComment(_ cell: Door.Cell, _ row: Door.RowId) async throws -> String {
+    let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
+    return try await desk.door.engine.value(
+      String.self, "getRubricCriterionComment(\(at), { id: '\(row.rawValue)' }) ?? ''") ?? ""
+  }
+  func storedTicks(_ cell: Door.Cell) async throws -> [String] {
+    let at = "'\(cell.classId.rawValue)', '\(cell.studentId.rawValue)', '\(cell.assessmentId.rawValue)'"
+    return try await desk.door.engine.value([String].self, "Array.from(getRubricCheckIds(\(at)) ?? [])") ?? []
+  }
 
   func saved(_ row: Int, _ work: String) async throws -> Door.Mark {
     try await desk.door.readMark(at(row, work).cell)

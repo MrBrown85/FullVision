@@ -111,7 +111,6 @@ function Foot(props: { readonly classId: ClassId; readonly card: Card; readonly 
   const { classId, card } = props;
   const { id, flagged, observed, missing, notAssessed } = card;
   const flagWords = flagged ? LABELS.unflag : LABELS.flag;
-  const several = notAssessed === 1 ? 'competency has' : 'competencies have';
   return (
     <div className={css['foot']}>
       <button
@@ -138,13 +137,13 @@ function Foot(props: { readonly classId: ClassId; readonly card: Card; readonly 
         {observed.count && <span>{observed.count}</span>}
       </a>
       {missing > 0 && (
-        <span className={css['missing']} title={`${missing} labelled Missing`}>
+        <span className={css['missing']} title={card.missingWords}>
           {'⚠︎'}
           {missing}
         </span>
       )}
       {notAssessed > 0 && (
-        <span className={css['notAssessed']} title={`${notAssessed} ${several} no scored work yet`}>
+        <span className={css['notAssessed']} title={card.notAssessedWords}>
           {notAssessed} not assessed
         </span>
       )}

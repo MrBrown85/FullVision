@@ -80,6 +80,11 @@ extension Desk {
       leaving = Leaving(isDemo: isDemo, lost: lost, card: card, isAll: false)
       return
     }
+    if !losingNotes, !isForced, (try? await door.hasUnsaved()) == true {
+      let lost = "What you typed isn’t saved yet. If you leave now, it will be lost."
+      leaving = Leaving(isDemo: isDemo, lost: lost, card: card, isAll: false)
+      return
+    }
     let (door, left, wasDemo) = (door, store, isDemo)  // Signing out changes all three.
     await finish()
     do {
@@ -120,12 +125,23 @@ extension Desk {
   /// signs in again, and so do the page they were on and a report they were writing.
   private func end() async {
     await finish()
+    guard case .signedIn(let session) = account.state, account.hasEnded, expired == nil else { return }
+    if phase == .open, let writing, !writing.draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+      expired = ExpiredSession(email: session.email, note: writing)
+      return
+    }
+    await goOut()
+  }
+
+  /// To the sign-in screen, once the session has ended. `draft` is what was half typed, for Copy Draft.
+  func goOut(leaving draft: String? = nil) async {
     guard case .signedIn(let session) = account.state, account.hasEnded else { return }
     phase = .opening
     lastTeacher = session.userID
     account.signOutHere()
     empty()
     steps = SignInSteps(self, email: session.email)
+    steps.draft = draft
     steps.show(.signIn, problem: "Your session has ended. Sign in again to carry on. Nothing you saved is lost.")
     try? await restart().forgetClasses()
     phase = .signIn

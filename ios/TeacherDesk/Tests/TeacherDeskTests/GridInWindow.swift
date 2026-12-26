@@ -57,16 +57,28 @@ final class GridInWindow {
   /// Presses keys one after another, each once the last has been answered. They go wherever the keyboard is.
   func press(_ keys: String..., shift: Bool = false) async throws {
     for key in keys {
-      var (typed, code) = Self.codes[key] ?? (key, 0)
-      if shift, key == "Tab" { typed = "\u{19}" }
-      let event = try #require(
-        NSEvent.keyEvent(
-          with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [], timestamp: 0,
-          windowNumber: window.windowNumber, context: nil, characters: typed,
-          charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
-      window.sendEvent(event)
+      try send(key, shift: shift)
       try await settle()
     }
+  }
+
+  private func send(_ key: String, shift: Bool = false) throws {
+    var (typed, code) = Self.codes[key] ?? (key, 0)
+    if shift, key == "Tab" { typed = "\u{19}" }
+    let event = try #require(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [], timestamp: 0,
+        windowNumber: window.windowNumber, context: nil, characters: typed,
+        charactersIgnoringModifiers: typed, isARepeat: false, keyCode: code))
+    window.sendEvent(event)
+  }
+
+  /// Presses keys and then ⌘Z with no wait between. The Edit menu gives ⌘Z only where Undo is on.
+  func pressThenUndo(_ keys: [String]) async throws {
+    for key in keys { try send(key) }
+    let undo = NSMenuItem(title: "", action: #selector(GridScroll.undo(_:)), keyEquivalent: "")
+    if grid.validateUserInterfaceItem(undo) { grid.undo(undo) }
+    try await settle()
   }
 
   /// Two come one straight after the other, however busy the Mac is.
@@ -133,77 +145,5 @@ final class GridInWindow {
   }
   func saved(_ row: Int, _ column: Int) async throws -> Door.Mark {
     try await desk.door.readMark(page.cell(row, column))
-  }
-  func drawn(_ row: Int, _ column: Int) throws -> Drawn { try Drawn(grid.cells, grid.cells.box(row, column)) }
-}
-
-/// What a part of the grid draws in a box.
-@MainActor
-struct Drawn: Equatable {
-  /// Red, green and blue in turn, 0 to 255.
-  private typealias Dot = SIMD4<Int>
-  private let dots: [[SIMD4<Int>]]
-  /// Light or dark, as the part was drawn: a house colour is looked up the same way.
-  private let appearance: NSAppearance
-
-  nonisolated static func == (one: Drawn, other: Drawn) -> Bool { one.dots == other.dots }
-
-  init(_ part: NSView, _ box: NSRect) throws {
-    appearance = part.effectiveAppearance
-    // Two dots to a point whatever screen this Mac has: the counts in the tests are of those.
-    let (wide, high) = (Int(box.width.rounded(.up)) * 2, Int(box.height.rounded(.up)) * 2)
-    let blank = NSBitmapImageRep(
-      bitmapDataPlanes: nil, pixelsWide: wide, pixelsHigh: high, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
-      isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
-    let screen = try #require(blank?.retagging(with: .sRGB))
-    screen.size = box.size
-    part.cacheDisplay(in: box, to: screen)
-    let made = try #require(screen.converting(to: .sRGB, renderingIntent: .relativeColorimetric))
-    dots = (0..<made.pixelsHigh).map { y in
-      (0..<made.pixelsWide).map { x in
-        var parts = [0, 0, 0, 0, 0]
-        made.getPixel(&parts, atX: x, y: y)
-        return Dot(parts[0], parts[1], parts[2], 0)
-      }
-    }
-  }
-
-  private static func isNear(_ one: Dot, _ other: Dot, _ most: Int) -> Bool {
-    (0..<3).allSatisfy { abs(one[$0] - other[$0]) < most }
-  }
-
-  /// How many pixels are one of the house colours.
-  func count(_ look: Color) throws -> Int { try count(NSColor(look)) }
-
-  func count(_ look: NSColor) throws -> Int {
-    var colour: NSColor?
-    appearance.performAsCurrentDrawingAppearance { colour = look.usingColorSpace(.sRGB) }
-    let wanted = try #require(colour)
-    let parts = [wanted.redComponent, wanted.greenComponent, wanted.blueComponent].map { Int($0 * 255) }
-    return dots.joined().count { Self.isNear($0, Dot(parts[0], parts[1], parts[2], 0), 12) }
-  }
-
-  /// How many colours there are that are none of these, paler or darker. Greys are of no colour.
-  func strays(from looks: [Color]) throws -> Int {
-    func hue(_ colour: NSColor) -> CGFloat? {
-      colour.saturationComponent * colour.brightnessComponent > 0.25 ? colour.hueComponent : nil
-    }
-    var hues: [CGFloat] = []
-    appearance.performAsCurrentDrawingAppearance {
-      hues = looks.compactMap { NSColor($0).usingColorSpace(.sRGB).flatMap(hue) }
-    }
-    return Set(dots.joined()).count { dot in
-      let parts = (0..<3).map { CGFloat(dot[$0]) / 255 }
-      guard let own = hue(NSColor(srgbRed: parts[0], green: parts[1], blue: parts[2], alpha: 1)) else { return false }
-      return !hues.contains { min(abs($0 - own), 1 - abs($0 - own)) < 0.04 }
-    }
-  }
-
-  /// How many lines of words there are: runs of rows with ink on them, inside the cell's own lines.
-  var lines: Int {
-    let inside = dots.dropFirst(5).dropLast(5).map { $0.dropFirst(8).dropLast(8) }
-    guard let paper = inside.first?.first else { return 0 }
-    let inked = inside.map { row in row.contains { !Self.isNear($0, paper, 50) } }
-    return zip([false] + inked, inked).count { !$0 && $1 }
   }
 }

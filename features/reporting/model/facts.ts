@@ -9,7 +9,7 @@ import type { Line, Sheet } from './lines.ts';
 import { factKeysOf } from './parts.ts';
 import type { SayThis } from './say.ts';
 
-export interface Chip {
+export interface FactChip {
   readonly text: string;
   readonly look: 'plain' | 'up' | 'said';
 }
@@ -20,7 +20,7 @@ export interface Fact {
   readonly tip: string;
   /** Words under its name. */
   readonly quote: string;
-  readonly chips: readonly Chip[];
+  readonly chips: readonly FactChip[];
   /** How full its bar is, from 0 to 1. Null for none. */
   readonly bar: number | null;
   readonly value: string;

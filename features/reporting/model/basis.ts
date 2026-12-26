@@ -25,9 +25,15 @@ const TIPS: Readonly<Record<Exclude<Basis, 'grade'>, string>> = {
 };
 const PICK_FIRST = 'IE is chosen. Pick the deadline before you approve';
 
+interface BasisChoice {
+  readonly id: Basis;
+  readonly name: string;
+  readonly tip: string;
+}
+
 export interface BasisSwitch {
   readonly label: string;
-  readonly choices: readonly { readonly id: Basis; readonly name: string; readonly tip: string }[];
+  readonly choices: readonly BasisChoice[];
   readonly chosen: Basis;
   /** Why the choice is there, a sentence for each. */
   readonly why: readonly string[];

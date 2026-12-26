@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import type { Line } from '../../model/lines.ts';
+import { isRepeatPress } from '../../../../ui/isRepeatPress.ts';
 import css from './LevelBar.module.css';
 import { useShortNames } from './useShortNames.ts';
 
@@ -30,7 +31,7 @@ export function LevelBar(props: {
             aria-pressed={isChosen}
             disabled={isLocked}
             title={tip}
-            onClick={() => props.onPick(key)}
+            onClick={event => !isRepeatPress(event) && props.onPick(key)}
           >
             {number && <b>{number}</b>}
             <span className={css['name']} data-name={short}>
@@ -64,7 +65,8 @@ const SignButton = (props: {
     aria-pressed={props.isOn}
     disabled={props.isOff}
     title={props.label}
-    onClick={props.onPress}
+    // The second press of a double click on a level can land here, where − and + have come up.
+    onClick={event => !isRepeatPress(event) && props.onPress()}
   >
     {props.words}
   </button>

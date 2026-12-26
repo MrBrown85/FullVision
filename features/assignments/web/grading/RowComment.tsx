@@ -42,7 +42,7 @@ export function RowComment(props: {
   };
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Enter, from the box inside it
-    <div ref={whole} className={css['write']} onKeyDown={onKeyDown}>
+    <div ref={whole} className={css['write']} data-pressed={!hasLabel || undefined} onKeyDown={onKeyDown}>
       {hasLabel && <span aria-hidden="true">{comment.label}</span>}
       {commentBox({
         cell,

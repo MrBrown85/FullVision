@@ -98,14 +98,14 @@ enum RowCell {
       return Ink.centre(Ink.words("—", dash, Ink.colour(Look.text3).withAlphaComponent(0.5)), in: at)
     }
     let shape = NSBezierPath(roundedRect: at, xRadius: Look.radiusXs, yRadius: Look.radiusXs)
+    let words = isDraft ? Ink.levelWords(level.level) : Ink.colour(Look.onMark)
     if isDraft {
-      Ink.dashes(round: at, radius: Look.radiusXs, colour)
+      Ink.dashes(round: at, radius: Look.radiusXs, words)
     } else {
       colour.setFill()
       shape.fill()
       if level.mixed { stripes(in: at, shape) }
     }
-    let words = isDraft ? Ink.draftWords(level.level) : Ink.colour(Look.onMark)
     Ink.centre(Ink.words(level.text, score, words), in: at)
     guard isLate else { return }
     // Late sits on the tile's corner.

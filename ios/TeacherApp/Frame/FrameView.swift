@@ -10,11 +10,12 @@ struct FrameView: View {
   /// The tab on screen. Any screen can open another tab by setting the same key.
   @AppStorage("td-mobile-tab") private var tab = "students"
   @State private var bulletins: Bulletins?
+  @State private var observing = ObsComposing()
 
   var body: some View {
     TabView(selection: $tab) {
       Tab("Students", image: "tab-students", value: "students") { page { StudentsView() } }
-      Tab("Observe", image: "tab-observe", value: "observe") { page { ObserveView() } }
+      Tab("Observe", image: "tab-observe", value: "observe") { page { ObserveView(composing: observing) } }
       Tab("Grade", image: "tab-grade", value: "grade") { page { GradeView() } }
         .badge(teacher.toGrade)
       if teacher.bulletinsOn {
@@ -23,7 +24,14 @@ struct FrameView: View {
     }
     // Scrolling down shrinks the bar to the tab on screen, as the students' app and Apple's own apps do.
     .tabBarMinimizeBehavior(.onScrollDown)
+    .modifier(BoxByTabs(tab: tab, observing: observing, bulletins: bulletins))
     .onAppear { if bulletins == nil { bulletins = Bulletins(teacher: teacher) } }
+    // Read before the tab is first opened, so it opens on the bulletins with their box.
+    .task(id: teacher.classID) {
+      guard teacher.bulletinsOn else { return }
+      await bulletins?.refresh()
+      await bulletins?.read()
+    }
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
 

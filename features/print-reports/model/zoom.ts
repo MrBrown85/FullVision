@@ -2,7 +2,7 @@
 import type { PaperSize } from './sides.ts';
 import { WIDTH } from './sides.ts';
 
-export type View = 'one' | 'all';
+export type ReportsView = 'one' | 'all';
 type FitName = 'auto' | 'width' | 'page' | 'all' | 'class';
 /** A way to fit, or a percent. */
 export type Zoom = FitName | number;
@@ -32,17 +32,18 @@ const NAMES: Readonly<Record<FitName, string>> = {
 export const zoomName = (zoom: Zoom): string => (typeof zoom === 'number' ? `${Math.round(zoom)}%` : NAMES[zoom]);
 
 /** The menu's choices. */
-export const zoomChoices = (view: View): readonly { readonly id: string; readonly name: string }[] => [
+export const zoomChoices = (view: ReportsView): readonly { readonly id: string; readonly name: string }[] => [
   ...VIEWS[view].fits.map(id => ({ id, name: NAMES[id] })),
   ...VIEWS[view].percents.map(percent => ({ id: String(percent), name: `${percent}%` })),
 ];
 
-const least = (view: View) => VIEWS[view].steps[0];
-const most = (view: View) => VIEWS[view].steps.at(-1) ?? 100;
-export const held = (percent: number, view: View): number => Math.max(least(view), Math.min(most(view), percent));
+const least = (view: ReportsView) => VIEWS[view].steps[0];
+const most = (view: ReportsView) => VIEWS[view].steps.at(-1) ?? 100;
+export const held = (percent: number, view: ReportsView): number =>
+  Math.max(least(view), Math.min(most(view), percent));
 
 /** What was kept on this device, or how the view starts. */
-export function zoomFrom(kept: string | null, view: View): Zoom {
+export function zoomFrom(kept: string | null, view: ReportsView): Zoom {
   const { first, fits } = VIEWS[view];
   const fit = fits.find(each => each === kept);
   if (fit) return fit;
@@ -70,7 +71,7 @@ function allPages(pane: Pane): number {
 }
 
 /** The scale to show at: 1 is as large as paper. */
-export function scaleFor(zoom: Zoom, view: View, pane: Pane): number {
+export function scaleFor(zoom: Zoom, view: ReportsView, pane: Pane): number {
   if (view === 'all') return (typeof zoom === 'number' ? held(zoom, view) : least(view)) / 100;
   if (typeof zoom === 'number') return held(zoom, view) / 100;
   const two = across(2, pane);
@@ -93,7 +94,7 @@ export function sidesAcross(scale: number, pane: Pane): number {
 }
 
 /** The next percent up or down, or null at the end. */
-export function zoomStep(scale: number, view: View, by: 1 | -1): number | null {
+export function zoomStep(scale: number, view: ReportsView, by: 1 | -1): number | null {
   const steps: readonly number[] = VIEWS[view].steps;
   const percent = scale * 100;
   const next = by > 0 ? steps.find(step => step > percent + 0.5) : steps.filter(step => step < percent - 0.5).at(-1);
