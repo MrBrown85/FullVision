@@ -55,7 +55,8 @@ private struct Feed: View {
     let feed = bulletins.feed()
     ScrollViewReader { scroller in
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: 6) {
+        // Not a lazy one: that guesses how tall the bulletins off the screen are, and each new guess moved the feed.
+        VStack(alignment: .leading, spacing: 6) {
           ClassName(page: page)
           ForEach(feed) { entry in
             VStack(alignment: .leading, spacing: 6) {
@@ -168,7 +169,7 @@ private struct LinkedPiece: View {
         session.showOnAssignments(piece.id)
       } label: {
         card(opens: true)
-      }.buttonStyle(.plain)
+      }.buttonStyle(.liftsWhenHeld)
     } else {
       card(opens: false)
     }
