@@ -523,7 +523,7 @@ export const StudentPageView = (function () {
     return (
       '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="quiz-open" data-piece="' +
       esc(p.id) +
-      '">View Quiz</button>'
+      `">${esc(p.quizWord || 'View Quiz')}</button>`
     );
   }
 

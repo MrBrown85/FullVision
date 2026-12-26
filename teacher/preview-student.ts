@@ -45,14 +45,15 @@ export type PreviewStudentOpen = {
   releases?: (() => void)[];
   quiz?: PreviewQuiz | null;
 };
+import { StudentQuizLater } from '../s/quiz-later.ts';
 import { StudentQuizModel } from '../s/quiz-model.ts';
 import { StudentQuizPassage } from '../s/quiz-passage.ts';
 import { _quizCopies } from '../shared/data-quiz-copy.ts';
-import { lateWorkWindow } from '../shared/data-work-until.ts';
 import { quizLaterHold, quizLaterItem } from '../shared/data-quiz-later.ts';
 import { quizPassageOf } from '../shared/data-quiz-passages.ts';
 import { quizStudentBody } from '../shared/quiz-number.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
+import { quizTurn } from './preview-quiz-turn.ts';
 
 /* What StudentPageView.press answers: the page's new state, and what to load or draw next (s/page-view.js). */
 type PressOut = {
@@ -213,7 +214,9 @@ export const PreviewStudent = (function () {
     (view.work || []).forEach(function (p: SvPiece) {
       // A returned quiz: See Your Quiz, as the student has it once `quiz-result` says it is back.
       if (p.kind === 'back') {
-        if (_quizResult(cid, sid, p.id, view)) p.quizReturned = true;
+        const turn = quizTurn(cid, sid, p.id, view);
+        if (!(turn && StudentQuizLater.again(p, turn.mayAnswer, turn.hasOpenTry)) && _quizResult(cid, sid, p.id, view))
+          p.quizReturned = true;
         return;
       }
       if (p.kind !== 'due' && p.kind !== 'missing') return;
@@ -278,25 +281,10 @@ export const PreviewStudent = (function () {
         })[0]
       : null;
     if (!counted) return null;
-    /* Rule 2 and the rest of quiz_result (migrations/2026112407_quiz_returned.sql), one for one. */
+    // Rule 2: no unsent try the student may still answer, and the quiz closed or no ordinary tries left.
     var q = held.quiz;
-    var piece = ((view && view.work) || []).filter(function (p) {
-      return p.id === aid;
-    })[0];
-    var today = (view && view.today) || '';
-    var closes = lateWorkWindow(cid, piece ? piece.dueDate : null, q, today).closes_on; // keep, until, stop, term
-    var closed = !!closes && !!today && String(closes) < today;
-    // Rule 2: no unsent try the student may still answer (a reopened one, or an ordinary one while the quiz is open),
-    // and the quiz closed or no ordinary tries left. Tries are counted as quiz counts them: reopened_at null only.
-    var unsentOpen = mine.reopened === true || (mine.in_progress === true && !closed);
-    if (unsentOpen) return null;
-    var ordinary = (mine.tries || []).filter(function (t: { reopened_at?: string | null }) {
-      return !t.reopened_at;
-    }).length;
-    // An unsent ordinary try (started, not reopened) is a try used.
-    if (mine.in_progress === true && mine.reopened !== true) ordinary += 1;
-    var left = q.tries === 0 ? null : Math.max((q.tries === 2 ? 2 : 1) - ordinary, 0);
-    if (!(closed || left === 0)) return null;
+    const turn = quizTurn(cid, sid, aid, view);
+    if (!turn || turn.mayAnswer) return null;
     var order = counted.question_order || {};
     var all = (held.questions || []).slice();
     var rank = (order.questions || []).slice();
