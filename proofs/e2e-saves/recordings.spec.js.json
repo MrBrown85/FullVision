@@ -1,0 +1,39 @@
+{
+  "proofs": {
+    "at the most a recording holds, a comment changed since still saves": {
+      "commit": "39a6ccc6b",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-26",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: \"my51wkxr xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "fault": {
+        "find": "LONGEST_MOMENT = 2000",
+        "replace": "LONGEST_MOMENT = 4000"
+      },
+      "line": 251,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "data-api/recordings.ts",
+      "sourceHash": "2c3bc8943fe2b779",
+      "testHash": "61782b9a9190b243",
+      "why": "A long comment is refused by the account, and every comment with it."
+    },
+    "comments on a recording sent again": {
+      "commit": "39a6ccc6b",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-26",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 10; + Received  +  1; - Array [; -   Array [; -     5000,; -     \"Slow down, my51u9cz\",; -   ],; -   Array [; -     60000,; -     \"Which source, my51u9cz\",; -   ],; - ]; + Array []; - Timeout 15000ms exceeded while waiting on the pre",
+      "fault": {
+        "find": "p_submission_id: r.submission_id,\n        p_comments: clean,",
+        "replace": "p_submission_id: r.first ? r.first.submission_id : r.submission_id,\n        p_comments: clean,"
+      },
+      "line": 315,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "shared/data-recordings-live.ts",
+      "sourceHash": "78bb007a318ebdba",
+      "testHash": "61782b9a9190b243",
+      "why": "The moved comments are saved over the first recording’s own."
+    }
+  },
+  "test": "e2e-saves/recordings.spec.js"
+}
