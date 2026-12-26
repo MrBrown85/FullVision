@@ -3,9 +3,11 @@
 // database login it has in life, so what a student may read or send is decided by the real thing.
 import { randomBytes } from 'node:crypto';
 import { drawCode, drawPassword, readCardKey } from '../supabase/functions/_shared/card-key.ts';
+import { storageRest } from '../supabase/functions/_shared/storage-rest.ts';
 import { makeHandler, REGION } from '../supabase/functions/student-submit/handler.ts';
+import { serverFetch } from './files.js';
 import { ask, quoted } from './local-database.js';
-import { expect } from './saves.js';
+import { CORS, expect, openFile } from './saves.js';
 import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
@@ -27,13 +29,26 @@ async function giveCard(course, enrollment) {
       tags: { code_hmac: await cardKey.codeTag(code), pw_hmac: await cardKey.passwordTag(code, drawPassword()) },
     })),
   );
-  const items = [{ enrollment_id: enrollment, replaces: null, candidates: candidates.map(({ tags }) => tags) }];
+  // An earlier test's card, which this one takes the place of.
+  const old = await ask(
+    `select id from public.student_card where enrollment_id = ${quoted(enrollment)} and stopped_at is null`,
+  );
+  const items = [{ enrollment_id: enrollment, replaces: old || null, candidates: candidates.map(({ tags }) => tags) }];
   const teacher = await ask(`select id from auth.users where email = ${quoted(TEACHER)}`);
   const answer = await ask(`begin; set local role service_role;
     select student_submit.issue_cards(${quoted(teacher)}, ${quoted(course)}, ${quoted(JSON.stringify(items))}, ${quoted(cardKey.id)}, gen_random_uuid()); commit;`);
   const [{ result, candidate }] = JSON.parse(answer).results;
   if (result !== 'made') throw new Error(`No card was made: ${answer}`);
   return candidates[candidate].code;
+}
+
+/** In the page: a recording goes up as bytes, since Playwright can't read a Blob that a page sends. */
+function sendBytes() {
+  const { send } = XMLHttpRequest.prototype;
+  XMLHttpRequest.prototype.send = function (body) {
+    if (!(body instanceof Blob)) return send.call(this, body);
+    body.arrayBuffer().then(bytes => send.call(this, bytes));
+  };
 }
 
 /** Opens a student's phone on their page, signed in. */
@@ -51,11 +66,17 @@ export async function openStudent(browser, database, { first, number }) {
           throw error;
         }),
     },
+    store: storageRest(serverFetch, SERVER.url, 'made-up'),
     log: entry => said.push(JSON.stringify(entry)),
   });
-  const context = await browser.newContext({ ...PHONE, baseURL: STUDENT_PAGE, serviceWorkers: 'block' });
+  const permissions = ['microphone'];
+  const context = await browser.newContext({ ...PHONE, baseURL: STUDENT_PAGE, serviceWorkers: 'block', permissions });
   await context.route(SERVER.url + '/**', async route => {
     const request = route.request();
+    if (new URL(request.url()).pathname.startsWith('/storage/')) {
+      if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+      if (await openFile(route)) return;
+    }
     const answer = await handle(
       new Request(request.url(), {
         method: request.method(),
@@ -69,6 +90,7 @@ export async function openStudent(browser, database, { first, number }) {
       body: await answer.text(),
     });
   });
+  await context.addInitScript(sendBytes);
   const page = await context.newPage();
   page.setDefaultTimeout(10_000);
   const code = await giveCard(database.course, await database.student(first));

@@ -1,6 +1,7 @@
 // What every save test starts from: the made-up teacher signed in to the new web app, and the database to read back from.
 // The app's own screens make every request, and `rows` reads what was stored as that teacher, never from the page.
 import { expect, test as base } from '@playwright/test';
+import { openLink } from './files.js';
 import { answerFor } from './local-api.js';
 import { SERVER, TEACHER } from './where.js';
 
@@ -54,11 +55,21 @@ async function openDatabase() {
   };
 }
 
-const CORS = {
+export const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
+  'access-control-allow-methods': '*',
   'access-control-expose-headers': '*',
 };
+
+/** Answers a page's request to a file's own link. False when it isn't one. */
+export async function openFile(route) {
+  const request = route.request();
+  const type = await request.headerValue('content-type');
+  const file = await openLink({ method: request.method(), url: request.url(), type, bytes: request.postDataBuffer() });
+  if (file) await route.fulfill({ status: file.status, headers: CORS, contentType: file.type, body: file.body });
+  return file !== null;
+}
 
 /** Sends a request of the page's on, and answers the page with what the database said. */
 async function reach(route, unknown, said) {
@@ -83,6 +94,7 @@ async function signIn(page, database, saves) {
   await context.route(SERVER.url + '/**', async route => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    if (await openFile(route)) return;
     const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
     const land = () => reach(route, unknown, said);
     if (!name) return (await land())();

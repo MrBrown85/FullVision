@@ -97,28 +97,32 @@ function About({ card, onPress }: { readonly card: WorkCard; readonly onPress: (
         <CardChip key={chip.look} chip={chip} isOn={null} onPress={onPress} />
       ))}
       {!card.isDraft && quizLine(card.id, asked.show)}
+      {card.asking && !card.isDraft && <GroupsAsking id={card.id} words={card.asking} />}
     </div>
+  );
+}
+
+/** On a closed card too: students are waiting for an answer. */
+function GroupsAsking({ id, words }: { readonly id: WorkCard['id']; readonly words: string }) {
+  const { showAsking } = usePage();
+  const show = (button: HTMLElement) =>
+    showAsking(id, button.closest('header')?.querySelector<HTMLElement>('[aria-haspopup]') ?? null);
+  return (
+    <button type="button" className={css['asking']} onClick={event => show(event.currentTarget)}>
+      <Icon name="people" />
+      {words}
+    </button>
   );
 }
 
 /** What there is to do with it. On a closed card they show when the pointer or the keyboard is there. */
 function Actions({ card }: { readonly card: WorkCard }) {
-  const { classId, asked, showAsking } = usePage();
+  const { classId, asked } = usePage();
   return (
     <div className={css['actions']}>
       {card.isOpen && card.listening && <ListenToAll card={card} />}
       {card.isOpen && card.mayGradeWork && <GradeSubmissions card={card} />}
       {!asked.student && !card.isDraft && <ReturnGraded card={card} />}
-      {card.asking && !card.isDraft && (
-        <button
-          type="button"
-          className={css['tinted']}
-          onClick={event => showAsking(card.id, event.currentTarget.parentElement?.lastElementChild ?? null)}
-        >
-          <Icon name="people" />
-          {card.asking}
-        </button>
-      )}
       {card.isDraft && (
         <button
           type="button"

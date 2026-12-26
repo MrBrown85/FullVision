@@ -3,6 +3,7 @@
 // argument name, a wrong type, a rule on a table, a row that isn't this teacher's. Only the web server before it is made
 // up, and only as far as the app uses it: anything else is an error that fails the test (`unknown`).
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { linkForTeacher } from './files.js';
 import { ask, quoted, Refused } from './local-database.js';
 import { TEACHER } from './where.js';
 
@@ -102,6 +103,14 @@ async function as(claims, headers, statement) {
   }
 }
 
+/** The database's own rule on a stored file, asked as the person. */
+async function mayRead(claims, headers, bucket, path) {
+  if (!claims) return false;
+  const holds = `bucket_id = ${quoted(bucket)} and name = ${quoted(path)}`;
+  const { status, body } = await as(claims, headers, `select count(*) from storage.objects where ${holds}`);
+  return status === 200 && body === 1;
+}
+
 let functions;
 /** The functions the API offers: every one in public, with its arguments. */
 const known = () =>
@@ -183,9 +192,13 @@ async function read(table, params, claims, headers) {
 export async function answerFor(where, { method, url, headers, body }, unknown) {
   const { pathname, searchParams } = new URL(url);
   const [, service, , ...rest] = pathname.split('/');
-  // The rest of Supabase has nothing here: files, the edge functions. The app says so and goes on.
-  if (service === 'storage' || service === 'functions') return answer(404, { message: 'Not here' });
   const claims = claimsOf(headers, where.key);
+  if (service === 'storage') {
+    const link = await linkForTeacher({ method, url }, (bucket, path) => mayRead(claims, headers, bucket, path));
+    if (link) return answer(link.status, JSON.parse(link.body));
+  }
+  // The rest of Supabase has nothing here: other files, the edge functions. The app says so and goes on.
+  if (service === 'storage' || service === 'functions') return answer(404, { message: 'Not here' });
   const sent = body ? JSON.parse(body) : {};
   let found = null;
   if (service === 'auth') found = await signIn(where, rest.join('/'), searchParams, sent, claims);
