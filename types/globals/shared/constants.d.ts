@@ -10,7 +10,6 @@ declare var levelOrder: typeof import('../../../shared/constants.ts').levelOrder
 declare var levelOrderFor: typeof import('../../../shared/constants.ts').levelOrderFor;
 declare var SCORE_MOD_STEP: typeof import('../../../shared/constants.ts').SCORE_MOD_STEP;
 declare var normalizeScoreMod: typeof import('../../../shared/constants.ts').normalizeScoreMod;
-declare var rubricScoreMod: typeof import('../../../shared/constants.ts').rubricScoreMod;
 declare var scoreModValue: typeof import('../../../shared/constants.ts').scoreModValue;
 declare var scoreModSuffix: typeof import('../../../shared/constants.ts').scoreModSuffix;
 declare var formatScoreLevel: typeof import('../../../shared/constants.ts').formatScoreLevel;

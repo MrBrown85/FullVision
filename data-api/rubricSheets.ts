@@ -15,13 +15,7 @@ import {
   pieceTotal,
   studentMarkText,
 } from '../shared/calc.ts';
-import {
-  formatPoints,
-  isCompletionScored,
-  normalizeScoreMod,
-  rubricCriterionScoreKeys,
-  rubricScoreMod,
-} from '../shared/constants.ts';
+import { formatPoints, isCompletionScored, normalizeScoreMod, rubricCriterionScoreKeys } from '../shared/constants.ts';
 import { courseDisplayName } from '../shared/data-courses-terms.ts';
 import { getStudents } from '../shared/data-roster.ts';
 import { sortStudents } from '../shared/data-shape-upgrades.ts';
@@ -90,7 +84,7 @@ export function givenOn(row: Fields, entries: readonly Fields[]): Given {
   const found = listOf(rubricCriterionScoreKeys(row)).flatMap(id => {
     const entry = entries.find(({ tagId }) => tagId === id);
     const level = numberOf(entry?.['score']) ?? 0;
-    return level > 0 ? { level, mod: rubricScoreMod(level, entry?.['mod']) } : [];
+    return level > 0 ? { level, mod: normalizeScoreMod(level, entry?.['mod'], true) } : [];
   });
   const [first] = found;
   if (!first) return { level: 0, mod: 0, isMixed: false };

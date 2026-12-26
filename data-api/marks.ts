@@ -9,7 +9,7 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import './layer.ts';
 import { pointsPossibleFor } from '../shared/calc.ts';
-import { normalizeScoreMod, rubricScoreMod } from '../shared/constants.ts';
+import { normalizeScoreMod } from '../shared/constants.ts';
 import { getScoreComment } from '../shared/data-report-notes.ts';
 import { getRubricById } from '../shared/data-rubrics.ts';
 import { getAssignmentStatus, getCompletionMark, getPointsScore, isScoreLocked } from '../shared/data-scoring.ts';
@@ -73,7 +73,7 @@ const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 function toLevel(entry: Readonly<Record<string, unknown>>, hasOwnLevels: boolean): Level | null {
   const level = LEVELS.find(l => l === numberOf(entry['score']));
   if (!level) return null;
-  const mod = (hasOwnLevels ? rubricScoreMod : normalizeScoreMod)(level, entry['mod']);
+  const mod = normalizeScoreMod(level, entry['mod'], hasOwnLevels);
   return { level, plusMinus: mod > 0 ? 1 : mod < 0 ? -1 : 0 };
 }
 

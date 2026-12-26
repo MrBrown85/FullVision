@@ -345,7 +345,7 @@ export const RubricPrint = (function () {
           return e && e.assessmentId === aid && e.tagId === tid;
         });
         var score = entry ? Number(entry.score) || 0 : 0;
-        if (score > 0) mods.push(rubricScoreMod(score, (entry as FvScoreEntry).mod));
+        if (score > 0) mods.push(normalizeScoreMod(score, (entry as FvScoreEntry).mod, true));
         return score;
       })
       .filter(function (s) {

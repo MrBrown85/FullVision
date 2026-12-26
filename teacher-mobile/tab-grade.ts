@@ -2248,8 +2248,7 @@ export const MGrade = (function () {
           return s.assessmentId === aid && s.tagId === tid;
         });
       if (!e || !(e.score > 0)) return { level: 0, mod: 0, mixed: false };
-      var mod = _sixOf(cid, aid) ? rubricScoreMod(e.score, e.mod) : normalizeScoreMod(e.score, e.mod);
-      return { level: e.score, mod: mod, mixed: false };
+      return { level: e.score, mod: normalizeScoreMod(e.score, e.mod, !!_sixOf(cid, aid)), mixed: false };
     }
 
     function _checklistHtml(cid: string, sid: string, aid: string, crit: PhoneCriterion, state: PhoneLevelState) {

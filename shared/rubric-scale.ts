@@ -15,10 +15,8 @@
  * Levels"). Only rubric screens show the column; they read it back from
  * the stored pair with fromStored (the nearest column, ties to the lower).
  *
- * Nothing counts for more than Extending, so a level above it counts as
- * Extending too, stored as 4 with +1, and one below Emerging as Emerging, 1
- * with −1. Scores already given stay on the level they were given
- * (docs/decisions/2026-12-25-a-level-above-extending.md).
+ * A level above Extending counts as Extending, stored as 4 with +1, and one below Emerging as Emerging, 1 with −1, so
+ * scores given before it stay where they are (docs/decisions/2026-12-25-a-level-above-extending.md).
  *
  * Plain functions over plain data, no DOM. Loaded by the teacher app, the
  * phone and the student page (which loads neither constants.js nor

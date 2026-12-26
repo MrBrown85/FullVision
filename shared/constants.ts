@@ -216,22 +216,13 @@ export function levelOrderFor(cid: string | null | undefined): number[] {
    4+ don't exist, so values stay within 1–4. */
 export const SCORE_MOD_STEP = 1 / 3;
 
-// The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+.
-export function normalizeScoreMod(level: unknown, mod: unknown): number {
+// The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+. A rubric's own level past the end is kept as one.
+export function normalizeScoreMod(level: unknown, mod: unknown, onRubric?: boolean): number {
   var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
   var lv = Number(level);
   if (!m || !(lv >= 1 && lv <= 4)) return 0;
-  if ((lv === 1 && m < 0) || (lv === 4 && m > 0)) return 0;
+  if (!onRubric && ((lv === 1 && m < 0) || (lv === 4 && m > 0))) return 0;
   return m;
-}
-
-/* The + or − a rubric criterion's score is kept with. A level a rubric has
-   above Extending is kept as 4 with 1, and one below Emerging as 1 with −1,
-   so a score stays on the level that was clicked (shared/rubric-scale.ts).
-   Neither counts in a grade: normalizeScoreMod drops them. */
-export function rubricScoreMod(level: unknown, mod: unknown): number {
-  var lv = Number(level);
-  return lv >= 1 && lv <= 4 ? Math.sign(Number(mod) || 0) : 0;
 }
 
 // The value an entry counts as in averages. Entries from getTagScores already
@@ -1225,7 +1216,6 @@ Object.assign(window, {
   levelOrderFor,
   SCORE_MOD_STEP,
   normalizeScoreMod,
-  rubricScoreMod,
   scoreModValue,
   scoreModSuffix,
   formatScoreLevel,
