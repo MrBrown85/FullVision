@@ -32,67 +32,38 @@ private struct BulletinFeedView: View {
   @State private var reached = false
   /// The feed stays on the newest, at the bottom, while pictures arrive; until the teacher scrolls.
   @State private var following = true
+  @State private var place = ScrollPosition(edge: .bottom)
+  /// A finger is on the feed, or it is still rolling from one.
+  @State private var held = false
+  @State private var laid = Laid(tall: 0, room: 0, foot: 0, count: 0)
+  /// Where the top of the feed belongs on the screen, and how many moves there are still under way.
+  @State private var top: CGFloat?
+  @State private var rides = 0
+  @Environment(\.accessibilityReduceMotion) private var still
+
+  /// How tall the bulletins are, and the page that holds them.
+  private struct Laid: Equatable {
+    let tall: CGFloat
+    let room: CGFloat
+    let foot: CGFloat
+    let count: Int
+  }
+
+  /// Whether there are more than the screen holds. A feed that fits is never scrolled.
+  private var overflows: Bool { laid.tall > laid.room + 1 }
 
   private var feed: BulletinFeed? { model.feed }
 
   var body: some View {
-    ScrollViewReader { scroller in
-      ScrollView {
-        LazyVStack(alignment: .leading, spacing: 6) { rows }
-          .padding(.horizontal, 16)
-          .padding(.vertical, 12)
+    Group {
+      if let feed, feed.offered || feed.state == "missing" {
+        bulletins(feed).transition(.opacity)
+      } else {
+        ProgressView("Loading Bulletins…").frame(maxWidth: .infinity, maxHeight: .infinity).transition(.opacity)
       }
-      .showsBulletinTimes()
-      .background(.white)
-      .defaultScrollAnchor(.bottom)
-      .defaultScrollAnchor(.bottom, for: .sizeChanges)
-      .scrollDismissesKeyboard(.interactively)
-      .onScrollGeometryChange(for: CGFloat.self, of: \.contentSize.height) { _, _ in
-        if following, let last = feed?.items.last { scroller.scrollTo(last.id, anchor: .bottom) }
-      }
-      .onScrollPhaseChange { _, now in if now == .interacting { following = false } }
-      .onChange(of: feed?.items.last?.id) { _, last in
-        following = true
-        if let last { scroller.scrollTo(last, anchor: .bottom) }
-      }
-      // As Messages does, writing shows the newest bulletin above the composer, or the one being edited.
-      .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in
-        guard let shown = model.editing?.editing?.id ?? feed?.items.last?.id else { return }
-        following = model.editing == nil
-        withAnimation { scroller.scrollTo(shown, anchor: .bottom) }
-      }
-      .onChange(of: model.editing?.editing?.id) { was, editing in
-        if let editing { withAnimation { scroller.scrollTo(editing, anchor: .bottom) } }
-        if editing == nil, was == feed?.items.last?.id { following = true }
-      }
-      // The box by the tabs comes back as the card closes, and would cover the foot of the newest.
-      .onScrollGeometryChange(for: CGFloat.self, of: \.contentInsets.bottom) { _, _ in
-        if following, let last = feed?.items.last { scroller.scrollTo(last.id, anchor: .bottom) }
-      }
-      .safeAreaInset(edge: .top, spacing: 8) {
-        if let reminder = feed?.reminder {
-          PinnedBar(
-            body: reminder.body,
-            until: BulletinDraft.day.date(from: reminder.until).map {
-              "Until " + $0.formatted(.dateTime.weekday(.wide))
-            }
-          ) {
-            following = false
-            withAnimation { scroller.scrollTo(reminder.id, anchor: .top) }
-          } hide: {
-            Task { await model.hideReminder(reminder.id) }
-          }
-          .id(reminder.id)
-          .transition(.scale(scale: 0.96).combined(with: .opacity))
-        }
-      }
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        if let feed, feed.offered {
-          BulletinComposer(model: model, draft: model.composing, pieces: feed.pieces, today: feed.today)
-        }
-      }
-      .refreshable { await model.refresh() }
     }
+    .animation(.smooth(duration: 0.2), value: feed == nil || feed?.offered == false)
+    .background(.white)
     .task(id: teacher.version) { await model.read() }
     // Read when the tab shows, then every 15 seconds while it shows.
     .task(id: "\(model.cid) \(phase == .active)") {
@@ -126,10 +97,134 @@ private struct BulletinFeedView: View {
     }
   }
 
-  @ViewBuilder private var rows: some View {
-    if feed?.state == "missing" {
+  private func bulletins(_ feed: BulletinFeed) -> some View {
+    ScrollViewReader { scroller in
+      // The room is read as the page is laid out, so the feed rides on the keyboard with the box.
+      GeometryReader { page in feedScroll(feed, page, scroller) }
+        .safeAreaInset(edge: .top, spacing: 8) {
+          pinned(feed, scroller)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+          if feed.offered {
+            BulletinComposer(model: model, draft: model.composing, pieces: feed.pieces, today: feed.today)
+          }
+        }
+        .refreshable { await model.refresh() }
+    }
+  }
+
+  private func feedScroll(_ feed: BulletinFeed, _ page: GeometryProxy, _ scroller: ScrollViewProxy) -> some View {
+    let (room, foot) = (page.size.height, page.frame(in: .global).maxY)
+    let count = feed.items.count
+    return ScrollView {
+      // Not a lazy one: that guesses how tall the bulletins off the screen are, and each new guess moved the feed.
+      VStack(alignment: .leading, spacing: 6) { rows(feed) }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        // The bulletins above one deleted close down on those below it; one added is brought in by the ride.
+        .animation(count < laid.count ? move : nil, value: count)
+        .modifier(FeedRide(top: top ?? 0, riding: rides > 0))
+        .onGeometryChange(for: Laid.self) {
+          Laid(tall: $0.size.height, room: room, foot: foot, count: count)
+        } action: {
+          lay($0)
+        }
+        // Fewer than fill the screen sit at its foot by layout: there is nothing to scroll, so nothing slips.
+        .frame(minHeight: room, alignment: .bottom)
+    }
+    .scrollPosition($place)
+    .showsBulletinTimes()
+    .defaultScrollAnchor(.bottom)
+    .scrollDismissesKeyboard(.interactively)
+    // A finger on the feed holds it where it is; left at the newest, it follows again.
+    .onScrollPhaseChange { _, now, at in
+      if now == .interacting {
+        (following, held, rides) = (false, true, 0)
+      } else if now == .idle, rides == 0 {
+        // From a finger, or a tap on the status bar.
+        let page = at.geometry
+        held = false
+        if page.contentSize.height + page.contentInsets.bottom - page.visibleRect.maxY < 40 {
+          toNewest()
+        } else {
+          following = false
+        }
+      }
+    }
+    .onChange(of: feed.items.last?.id) { toNewest() }
+    // As Messages does, writing shows the newest bulletin above the composer, or the one being edited.
+    .onChange(of: model.composer.writing) { _, writing in
+      guard writing, model.editing == nil else { return }
+      toNewest()
+    }
+    .onChange(of: model.editing?.editing?.id) { was, editing in
+      if let editing {
+        following = false
+        if overflows { withAnimation(move) { scroller.scrollTo(editing, anchor: .bottom) } }
+      } else if was == feed.items.last?.id {
+        toNewest()
+      }
+    }
+  }
+
+  private func pinned(_ feed: BulletinFeed, _ scroller: ScrollViewProxy) -> some View {
+    ZStack {
+      if let reminder = feed.reminder {
+        PinnedBar(
+          body: reminder.body,
+          until: BulletinDraft.day.date(from: reminder.until).map { "Until " + $0.formatted(.dateTime.weekday(.wide)) }
+        ) {
+          following = false
+          if overflows { withAnimation(move) { scroller.scrollTo(reminder.id, anchor: .top) } }
+        } hide: {
+          Task { await model.hideReminder(reminder.id) }
+        }
+        .id(reminder.id)
+        .transition(still ? .opacity : .scale(scale: 0.96).combined(with: .opacity))
+      }
+    }
+    .animation(.snappy(duration: 0.3), value: feed.reminder?.id)
+  }
+
+  private var move: Animation? { still ? nil : .snappy(duration: 0.3) }
+
+  /// Back to the newest from further up. A feed already there is kept there by `lay`.
+  private func toNewest() {
+    guard !following else { return }
+    following = true
+    guard overflows else { return }
+    withAnimation(move) { place.scrollTo(edge: .bottom) }
+  }
+
+  /// The feed or its page changed size. Only the keyboard, the box, and a bulletin added or deleted are seen to move it: a picture
+  /// that arrives, or the page being opened, is simply there.
+  private func lay(_ now: Laid) {
+    let motion: Animation? =
+      if top == nil || still || held {
+        nil
+      } else if now.foot != laid.foot {
+        FeedRide.keyboard
+      } else {
+        now.count != laid.count ? move : nil
+      }
+    laid = now
+    if following, !held, overflows { place.scrollTo(edge: .bottom) }
+    guard let motion, following || !overflows else {
+      top = now.foot - now.tall
+      return
+    }
+    rides += 1
+    withAnimation(motion, completionCriteria: .removed) {
+      top = now.foot - now.tall
+    } completion: {
+      rides = max(0, rides - 1)
+    }
+  }
+
+  @ViewBuilder private func rows(_ feed: BulletinFeed) -> some View {
+    if feed.state == "missing" {
       note("Bulletins are not ready for this class yet.")
-    } else if let feed, feed.offered {
+    } else {
       if !feed.pageOn {
         note("Students cannot see Bulletins until the Student Page is turned on in Class Settings.")
       }
@@ -142,9 +237,8 @@ private struct BulletinFeedView: View {
           BulletinRow(model: model, item: item, note: model.notes[item.id], act: act).equatable()
         }
         .id(item.id)
+        .transition(.opacity)
       }
-    } else {
-      note("Loading Bulletins…")
     }
   }
 
