@@ -117,6 +117,22 @@ final class SoundPage: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWit
   }
 }
 
+extension SoundPage {
+  /// Puts a recording on, each part's file fetched as it is needed. False when it is gone.
+  func open(_ cell: Door.Cell, isFirst: Bool, _ door: Door) async -> Bool {
+    guard let play = try? await door.readSound(cell, isFirst: isFirst), !play.isEmpty else { return false }
+    file = { part in
+      let part = Door.SoundPartId(rawValue: part)
+      guard let address = (try? await door.openSound(cell, isFirst: isFirst, partId: part)) ?? nil else { return nil }
+      let data = door.take(address)
+      try? await door.letSoundGo(address)
+      return data
+    }
+    open(play)
+    return true
+  }
+}
+
 /// It has to be in the window for its clock to run at every frame.
 struct SoundInWindow: NSViewRepresentable {
   let sound: SoundPage

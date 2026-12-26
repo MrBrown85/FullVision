@@ -31,22 +31,28 @@ struct FactRow: View {
 
   private var row: some View {
     let isLit = fact.habit?.keys.contains(model.visit.lit) == true
-    // On one line where it fits. Else its chips and buttons go under its name.
-    return ViewThatFits(in: .horizontal) {
-      HStack(spacing: 10) {
-        name
-        chips
-        measure
-        say
-      }
-      VStack(alignment: .trailing, spacing: Look.space1) {
-        HStack(spacing: 10) {
-          name
-          measure
-        }
-        HStack(spacing: 10) {
-          chips
-          say
+    return Group {
+      if let attendance = fact.attendance {
+        AttendanceFields(saved: attendance, model: model) { name }
+      } else {
+        // On one line where it fits. Else its chips and buttons go under its name.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: fact.habit == nil ? 10 : Look.space2) {
+            name
+            chips
+            measure
+            say
+          }
+          VStack(alignment: .trailing, spacing: Look.space1) {
+            HStack(spacing: 10) {
+              name
+              measure
+            }
+            HStack(spacing: 10) {
+              chips
+              say
+            }
+          }
         }
       }
     }
@@ -69,7 +75,6 @@ struct FactRow: View {
   }
 
   @ViewBuilder private var measure: some View {
-    if let attendance = fact.attendance { AttendanceFields(saved: attendance, model: model) }
     if let bar = fact.bar {
       Capsule().fill(Look.controlFill)
         .overlay(alignment: .leading) { box.key.colour.frame(width: 120 * bar) }
@@ -86,7 +91,8 @@ struct FactRow: View {
   }
 
   /// Whether the comment names the habit.
-  private func habitSwitch(_ habit: Rules.HabitDrawn) -> some View {
+  @ViewBuilder private func habitSwitch(_ habit: Rules.HabitDrawn) -> some View {
+    let look = Toggle("", isOn: .constant(habit.isIn)).labelsHidden().toggleStyle(.houseSwitch)
     Toggle(
       "\(Labels.inTheComment): \(fact.name)",
       isOn: Binding {
@@ -96,16 +102,18 @@ struct FactRow: View {
       }
     )
     .labelsHidden()
-    .toggleStyle(.switch)
-    .controlSize(.small)
+    .toggleStyle(.houseSwitch)
     .disabled(habit.isLocked)
+    // One that can't be moved yet is as clear as the rest. At nothing at all VoiceOver would lose it.
+    .opacity(habit.isLocked ? 0.01 : 1)
+    .overlay { if habit.isLocked { look.allowsHitTesting(false).focusable(false).accessibilityHidden(true) } }
     .help(Labels.inTheComment)
   }
 
   @ViewBuilder private var say: some View {
     if fact.isWanting {
       WordChip(Labels.noSentenceYet)
-      Button(Labels.writeOne, action: write).help(fact.writeTip)
+      Button(Labels.writeOne, action: write).buttonStyle(.grey).help(fact.writeTip)
     } else if let asked = fact.say {
       TintedButton(fact.sayName) { model.press { try await $0.factSaid($1, asked: asked) } }
     }
@@ -114,6 +122,7 @@ struct FactRow: View {
   /// The work labelled Missing, and the work handed in late.
   @ViewBuilder private var owed: some View {
     Button(showsOwed ? Labels.hideThem : fact.seeOwed) { showsOwed.toggle() }
+      .buttonStyle(.grey)
       .padding(.bottom, Look.space2)
     if showsOwed {
       ForEach(fact.owed) { piece in
@@ -122,7 +131,7 @@ struct FactRow: View {
           Text(piece.title).fixedSize(horizontal: false, vertical: true)
           Spacer(minLength: 0)
           if !piece.isMissing { WordChip(Labels.late) }
-          Button(Labels.openPiece) { model.grade(piece.id.rawValue) }.help(Labels.openPieceTip)
+          Button(Labels.openPiece) { model.grade(piece.id.rawValue) }.buttonStyle(.grey).help(Labels.openPieceTip)
         }
         .font(.system(size: Look.textBase))
         .padding(.leading, Look.space4)
@@ -147,6 +156,41 @@ struct FactName: View {
   }
 }
 
+/// What stands in a line of the boxes: small and grey (features/reporting/web/SentenceLine.module.css, `button`).
+struct GreyButton: ButtonStyle {
+  /// Its picture alone, on a square.
+  var isSquare = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    Face(isPressed: configuration.isPressed, isSquare: isSquare) { configuration.label }
+  }
+
+  private struct Face<Words: View>: View {
+    let isPressed: Bool
+    let isSquare: Bool
+    @ViewBuilder let words: Words
+    @State private var isOver = false
+
+    var body: some View {
+      words
+        .font(.system(size: Look.textSm, weight: .semibold))
+        .lineLimit(1)
+        .padding(.horizontal, isSquare ? 0 : 11)
+        .frame(width: isSquare ? 26 : nil, height: 26)
+        .background(isOver ? Look.controlFillHover : Look.controlFill, in: .rect(cornerRadius: 7))
+        .contentShape(.rect)
+        .opacity(isPressed ? 0.7 : 1)
+        .animation(Look.easeOut(Look.durationMicro), value: isPressed)
+        .onHover { isOver = $0 }
+    }
+  }
+}
+
+extension ButtonStyle where Self == GreyButton {
+  static var grey: GreyButton { GreyButton() }
+  static var greySquare: GreyButton { GreyButton(isSquare: true) }
+}
+
 /// Say This, Name This One and Quote This.
 struct TintedButton: View {
   let words: String
@@ -164,7 +208,7 @@ struct TintedButton: View {
         .background(Look.btnTint, in: .rect(cornerRadius: 7))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .fixedSize()
   }
 }
@@ -241,26 +285,29 @@ private struct HabitSlider: View {
 }
 
 /// The two totals, copied from the teacher's own attendance. Neither is saved until both can be.
-private struct AttendanceFields: View {
+private struct AttendanceFields<Name: View>: View {
   let saved: Rules.AttendanceDrawn
   let model: WriteCommentsModel
+  @ViewBuilder let name: Name
   @State private var absent = ""
   @State private var late = ""
   @State private var isWrong = false
   @FocusState private var hasKeyboard: Bool
 
   var body: some View {
-    VStack(alignment: .trailing, spacing: 2) {
-      HStack(spacing: Look.space3) {
+    VStack(alignment: .leading, spacing: Look.space1) {
+      HStack(spacing: 10) {
+        name
         field(Labels.absent, $absent, isLow: saved.isAbsentLow)
         field(Labels.timesLate, $late, isLow: saved.isLateLow)
       }
       let words = isWrong ? Labels.attendanceWrong : saved.words
       if !words.isEmpty {
         Text(words)
-          .font(.system(size: Look.textXs))
-          .foregroundStyle(isWrong || saved.isAbsentLow || saved.isLateLow ? Look.noticeText : Look.text2)
+          .font(.system(size: Look.textSm))
+          .foregroundStyle(isWrong || saved.isAbsentLow || saved.isLateLow ? Look.score2Text : Look.text)
           .fixedSize(horizontal: false, vertical: true)
+          .padding(.bottom, Look.space1)
           .spoken(words)
       }
     }
@@ -280,14 +327,17 @@ private struct AttendanceFields: View {
   }
 
   private func field(_ label: String, _ text: Binding<String>, isLow: Bool) -> some View {
-    HStack(spacing: 6) {
-      Text(label).font(.system(size: Look.textSm)).fixedSize().accessibilityHidden(true)
+    HStack(spacing: Look.space2) {
+      Text(label).font(.system(size: Look.textBase)).fixedSize().accessibilityHidden(true)
       TextField(label, text: text)
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused($hasKeyboard)
-        .frame(width: 52)
-        .overlay { if isLow { RoundedRectangle(cornerRadius: 6).strokeBorder(Look.noticeEdge) } }
+        .multilineTextAlignment(.trailing)
+        .frame(width: 64)
+        .overlay {
+          if isLow { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.score2, lineWidth: 1.5) }
+        }
         .help("\(label) \(Labels.attendanceTip)")
         .onChange(of: text.wrappedValue) { if isTyped { save() } }
     }

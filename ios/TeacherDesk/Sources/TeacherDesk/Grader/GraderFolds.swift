@@ -36,6 +36,16 @@ extension Grader {
     }
   }
 
+  /// A press in a box's edge gives it the keyboard, at the end of its words.
+  func pressedBeside(_ box: Box) {
+    focus = .box(box)
+    Task {
+      // SwiftUI gives it the keyboard in its own time.
+      for _ in 0..<20 where editor?.string != text(in: box) { try? await Task.sleep(for: .milliseconds(10)) }
+      if focus == .box(box) { startAtTheEnd() }
+    }
+  }
+
   /// A box that is given the keyboard has all its words selected. In a comment the next letter would then take the
   /// place of every one.
   func startAtTheEnd() {

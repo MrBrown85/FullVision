@@ -9,9 +9,10 @@ struct GraderHalves<Grading: View>: View {
   let total: CGFloat
   let focus: FocusState<Grader.Focus?>.Binding
   @ViewBuilder let grading: Grading
+  @Environment(\.graderPart) private var part
 
   /// The rubric over the work stands off the page's edge.
-  private static var offEdge: CGFloat { 8 }
+  private static var offEdge: CGFloat { Look.space2 }
 
   private var edge: WorkEdge { grader.work.edge }
 
@@ -22,7 +23,7 @@ struct GraderHalves<Grading: View>: View {
       } else if total <= WorkEdge.stacked {
         VStack(spacing: 0) {
           work(covered: 0).frame(maxHeight: .infinity)
-          Divider()
+          Look.dividerStrong.frame(height: 1)
           grading.frame(maxHeight: .infinity)
         }
       } else {
@@ -34,7 +35,9 @@ struct GraderHalves<Grading: View>: View {
 
   @ViewBuilder private func work(covered: Double) -> some View {
     Group {
-      if grader.shown.work?.recording == nil {
+      if part != .whole {
+        Color.clear
+      } else if grader.shown.work?.recording == nil {
         StudentWorkPane(grader: grader, covered: covered)
       } else {
         RecordingPane(grader: grader, covered: covered)
@@ -57,13 +60,13 @@ struct GraderHalves<Grading: View>: View {
         .padding(.trailing, isOver ? 0 : edge.width)
       grading
         .frame(width: edge.width)
-        .background(Look.surface)
-        .clipShape(.rect(cornerRadius: isOver ? Look.radius : 0))
+        .background(Look.bg)
+        .clipShape(.rect(cornerRadius: isOver ? Look.radiusXl : 0))
         .overlay {
-          if isOver { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.dividerStrong) }
+          if isOver { RoundedRectangle(cornerRadius: Look.radiusXl).stroke(Look.dividerStrong) }
         }
         .overlay(alignment: .leading) { if !isOver { Look.dividerStrong.frame(width: 1) } }
-        .shadow(color: .black.opacity(isOver ? 0.18 : 0), radius: 16, y: 6)
+        .background { RoundedRectangle(cornerRadius: Look.radiusXl).fill(Look.bg).shaded(isOver ? Look.shadowLg : []) }
         .overlay(alignment: .leading) { EdgeHandle(edge: edge, focus: focus).offset(x: -EdgeHandle.width / 2) }
         .padding(isOver ? Self.offEdge : 0)
     }

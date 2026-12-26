@@ -71,7 +71,7 @@ struct FollowUpBox: View {
   @Bindable var one: FollowingUp
   /// It was saved, with this choice.
   let saved: (Door.FollowUpKind?) -> Void
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var isAsking = false
   /// Goes up to give the words the keyboard.
   @State private var turns = 0
@@ -95,7 +95,7 @@ struct FollowUpBox: View {
               turns += 1
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(.housePress)
           .tint(kind.id == .resolved ? Look.score3 : Look.activeFill)
           .focused($isOnFirst, equals: kind.id == one.kinds.first?.id)
         }
@@ -114,7 +114,7 @@ struct FollowUpBox: View {
     .foregroundStyle(Look.text)
     .onAppear { isOnFirst = isNew }
     .onChange(of: one.isDone) { if one.isDone { dismiss() } }
-    .alert(Labels.deleteFollowUp, isPresented: $isAsking) {
+    .asks(Labels.deleteFollowUp, isPresented: $isAsking) {
       Button(Labels.delete, role: .destructive) { one.delete() }
       Button(Shared.cancel, role: .cancel) {}
     } message: {
@@ -146,7 +146,7 @@ struct FollowUpBox: View {
     HStack(spacing: Look.space2) {
       if !isNew {
         Button(Labels.delete, systemImage: "trash", role: .destructive) { isAsking = true }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .foregroundStyle(Look.danger)
       }
       Text(Labels.followUpKeys).font(.system(size: Look.textXs)).foregroundStyle(Look.text3)

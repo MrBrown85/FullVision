@@ -27,7 +27,7 @@ final class FullScreenOverview {
     window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
     window.appearance = page?.effectiveAppearance
     let shown = AloneOverview(model: model, studentId: student.id) { [weak self] in self?.close() }
-    window.contentView = NSHostingView(rootView: shown.environment(model.desk))
+    window.contentView = NSHostingView(rootView: shown.deskLook().environment(model.desk))
     window.setFrame(screen.frame, display: true)
     window.makeKeyAndOrderFront(nil)
     self.window = window
@@ -54,6 +54,7 @@ struct AloneOverview: View {
             tab: tab, model: model, studentId: studentId,
             scroll: { place, at in withAnimation { scroll.scrollTo(place, anchor: at) } }, fullScreen: leave)
         }
+        .font(.system(size: Look.textMd))
         .padding(Look.space8)
         .frame(maxWidth: 1600)
         .frame(maxWidth: .infinity)

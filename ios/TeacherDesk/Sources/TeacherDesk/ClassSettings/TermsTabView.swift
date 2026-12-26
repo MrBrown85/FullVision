@@ -54,7 +54,7 @@ struct TermsTabView: View {
     HStack {
       Hint(tab.foot)
       Spacer(minLength: Look.space3)
-      Button(Labels.editDates) { model.change { try await $0.editTerms($1) } }
+      Button(Labels.editDates) { model.change { try await $0.editTerms($1) } }.buttonStyle(.tinted)
     }
   }
 
@@ -72,7 +72,7 @@ struct TermsTabView: View {
           await model.save()
         }
       }
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.main)
       .disabled(!tab.canSave)
     }
   }
@@ -83,7 +83,7 @@ struct AddTerm: View {
   let change: TermsFields.Change
 
   var body: some View {
-    if tab.canAdd { Button(Labels.addTerm) { change { try await $0.addTerm($1) } }.buttonStyle(.link) }
+    if tab.canAdd { Button(Labels.addTerm) { change { try await $0.addTerm($1) } }.buttonStyle(.blueWords) }
   }
 }
 
@@ -106,7 +106,7 @@ struct TermsFields {
 
   private var startWith: some View {
     HStack(spacing: Look.space2) {
-      Text(Labels.startWith).fontWeight(.medium)
+      Text(Labels.startWith).fontWeight(.semibold)
       ForEach(tab.startWith) { start in
         PressChip(name: start.name, isOn: draft.start == start.id) {
           change { [from] in try await $0.startTermsWith($1, start: start.id, from: from) }
@@ -117,8 +117,8 @@ struct TermsFields {
 
   private var yearPart: some View {
     HStack(spacing: Look.space3) {
-      Text(Labels.thisClassRuns).fontWeight(.medium)
-      Picker(
+      Text(Labels.thisClassRuns).fontWeight(.semibold)
+      Segments(
         Labels.thisClassRuns,
         selection: Binding {
           draft.part
@@ -126,7 +126,6 @@ struct TermsFields {
           change { [from] in try await $0.chooseYearPart($1, part: part, today: from.today) }
         }
       ) { ForEach(tab.parts) { Text($0.name).tag($0.id) } }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       Hint(tab.partHint)
@@ -135,9 +134,9 @@ struct TermsFields {
 
   private func datesFrom(_ dates: Rules.DatesFrom) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
-      HStack(spacing: Look.space2) {
-        Text(Labels.datesFrom).fontWeight(.medium)
-        Picker(
+      Wrapping(across: Look.space2, down: Look.space2) {
+        Text(Labels.datesFrom).fontWeight(.semibold).frame(height: Look.controlH)
+        HousePicker(
           Labels.datesFrom,
           selection: Binding {
             dates.chosen
@@ -154,6 +153,7 @@ struct TermsFields {
         .frame(maxWidth: 340)
         if !dates.use.isEmpty {
           Button(dates.use) { change { [from] in try await $0.useDates($1, today: from.today) } }
+            .buttonStyle(.tinted)
         }
         Button(Labels.createNew) { change { [from] in try await $0.newTerms($1, from: from) } }
       }
@@ -174,7 +174,7 @@ struct TermsFields {
       VStack(alignment: .leading, spacing: Look.space2) {
         Divider()
         Wrapping(across: Look.space2, down: Look.space2) {
-          Text(Labels.alsoUseIn).fontWeight(.medium).frame(height: 26)
+          Text(Labels.alsoUseIn).fontWeight(.semibold).frame(height: 26)
           ForEach(tab.also, id: \.classId) { also in
             PressChip(name: also.name, isOn: also.isOn) {
               change { try await $0.pressAlso($1, classId: also.classId) }
@@ -211,7 +211,7 @@ private struct TermRow: View {
           }, prompt: Text(Labels.termName)
         )
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused($isNaming)
         .onChange(of: isNaming) { _, isIn in if !isIn { name = nil } }
         DayBox(name: Labels.startDate, day: term.starts) { type(.starts, $0) }
@@ -221,7 +221,7 @@ private struct TermRow: View {
           change { try await $0.removeTerm($1, at: row) }
         }
         .labelStyle(.iconOnly)
-        .buttonStyle(.borderless)
+        .buttonStyle(.quiet)
         .help(Labels.removeTerm)
       }
       if let problem { Text(problem.says).font(.system(size: Look.textSm)).foregroundStyle(Look.score1Text) }
@@ -267,6 +267,8 @@ private struct TermsStrip: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .frame(height: 44, alignment: .top)
+    // The room there is, not what is in it.
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .accessibilityHidden(true)
   }

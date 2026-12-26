@@ -24,6 +24,8 @@ final class ReportCanvas: NSObject {
   /// How many of the pages' saves the engine has done.
   private var saved = 0
   private var isOpen = false
+  /// Its empty page and what draws on it, asked for before the tab was.
+  private var ready: Task<String?, Never>?
 
   private static let page = "report-canvas"
 
@@ -42,13 +44,26 @@ final class ReportCanvas: NSObject {
     view.navigationDelegate = self
   }
 
+  /// Gets the empty page ready while the teacher is elsewhere in Reporting. It is given nothing of the class until it
+  /// opens, so what shows is always the class as it is then.
+  func warm() {
+    if ready == nil { ready = Task { await readPage() } }
+  }
+
+  private func readPage() async -> String? {
+    guard let page = desk.resources.url(forResource: Self.page, withExtension: "html"),
+      let file = desk.resources.url(forResource: Self.page, withExtension: "js"), await load(page)
+    else { return nil }
+    return await Task.detached { try? String(contentsOf: file, encoding: .utf8) }.value
+  }
+
   /// `typed`: the comments changed on these pages before and not saved, by report.
   func open(_ asked: Rules.ReportsAsked, typed: [KeptDrafts]) async {
-    guard let page = desk.resources.url(forResource: Self.page, withExtension: "html"),
-      let file = desk.resources.url(forResource: Self.page, withExtension: "js"),
-      let script = try? String(contentsOf: file, encoding: .utf8), await load(page),
-      let memory = try? await desk.door.takePreview(classId)
-    else { return lost() }
+    warm()
+    let script = await ready?.value
+    // Opened again, it starts from an empty page again.
+    ready = nil
+    guard let script, let memory = try? await desk.door.takePreview(classId) else { return lost() }
     do {
       // The data layer reads these as it starts.
       try await call("for (const key in copies) localStorage.setItem(key, copies[key])", ["copies": copies])
@@ -169,7 +184,7 @@ extension ReportCanvas: WKNavigationDelegate {
   ) { answerLoad(false) }
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     answerLoad(false)
-    isOpen = false
+    (isOpen, ready) = (false, nil)
     lost()
   }
 

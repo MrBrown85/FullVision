@@ -12,7 +12,7 @@ struct WhoseWork: View {
 
   var body: some View {
     if let whose = shown.work?.whose, !whose.isEmpty {
-      Picker(
+      Segments(
         Labels.studentWork,
         selection: Binding {
           shown.workCell.studentId
@@ -22,7 +22,6 @@ struct WhoseWork: View {
       ) {
         ForEach(whose, id: \.studentId) { Text($0.name).tag($0.studentId) }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       .frame(maxWidth: .infinity)
@@ -129,23 +128,6 @@ struct Download: View {
   }
 }
 
-/// The Word file a writing came from, where it is kept.
-struct WordFile: View {
-  let cell: Door.Cell
-  let id: Door.HandInId
-  let door: Door
-  @State private var isKept = false
-
-  var body: some View {
-    Group {
-      if isKept {
-        Download(classId: cell.classId, id: id, words: Labels.downloadWord, failed: Labels.wordFailed, door: door)
-      }
-    }
-    .task { isKept = (try? await door.hasWordFile(cell, id: id)) ?? false }
-  }
-}
-
 /// With nothing in: files to add for the student, and a level for each empty row of work graded from paper
 /// (features/grader/web/pane/AddWork.tsx). Files can be dropped on it too.
 private struct AddWorkCard: View {
@@ -159,14 +141,15 @@ private struct AddWorkCard: View {
   @State private var said = ""
 
   var body: some View {
-    VStack(spacing: Look.space3) {
-      Text(add.title).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
+    VStack(alignment: .leading, spacing: Look.space2) {
+      Text(add.title).font(.system(size: Look.textMd, weight: .bold)).accessibilityAddTraits(.isHeader)
       Text(Labels.addWorkHint).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       Button(isBusy ? Labels.adding : Labels.chooseFiles) { isChoosing = true }.disabled(isBusy)
+        .buttonStyle(.main).padding(.bottom, Look.space2)
       if !said.isEmpty { Text(said).font(.system(size: Look.textSm)).foregroundStyle(Look.danger).spoken(said) }
       if !add.setTo.isEmpty {
-        Text(Labels.fromPaper).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
-        Menu(add.setTo) {
+        Text(Labels.fromPaper).font(.system(size: Look.textMd, weight: .bold)).accessibilityAddTraits(.isHeader)
+        HouseMenu(add.setTo) {
           ForEach(add.levels, id: \.level) { each in
             Button(each.name) { grader.act(cell) { try await $0.setToPicked($1, level: each.level) } }
           }
@@ -174,8 +157,8 @@ private struct AddWorkCard: View {
         .fixedSize()
       }
     }
-    .padding(Look.space5)
-    .frame(maxWidth: .infinity)
+    .padding(Look.space4)
+    .frame(maxWidth: .infinity, alignment: .leading)
     .modifier(Paper())
     .overlay { if isOver { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.active, lineWidth: 2) } }
     .dropDestination(for: URL.self) { files, _ in

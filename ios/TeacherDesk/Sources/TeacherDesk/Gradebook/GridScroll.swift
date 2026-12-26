@@ -13,6 +13,8 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   let people: NamesPart
   let heads: HeadsPart
   let corner: NSView
+  let foot: FootPart
+  let footName: FootName
   let edges: [GridEdge]
   lazy var menus = GridMenus(self)
   /// A click on a title, waiting to be the first of two.
@@ -43,6 +45,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     cells = CellsPart(shown)
     people = NamesPart(shown)
     heads = HeadsPart(shown)
+    (foot, footName) = (FootPart(shown), FootName(shown))
     edges = [GridEdge(.names, model), GridEdge(.titles, model)]
     super.init(frame: .zero)
     documentView = cells
@@ -50,13 +53,16 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     (drawsBackground, backgroundColor) = (true, Ink.colour(Look.surface))
     addFloatingSubview(people, for: .horizontal)
     addFloatingSubview(heads, for: .vertical)
+    addFloatingSubview(foot, for: .vertical)
     addSubview(corner)
+    addSubview(footName)
     edges.forEach(addSubview)
     contentView.postsBoundsChangedNotifications = true
     NotificationCenter.default.addObserver(
       self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: contentView)
     for part in parts { part.grid = self }
     model.leaveBox = { [weak self] in self?.field?.leave() }
+    model.onScreen = { [weak self] in self?.onScreen($0) }
     model.isAnswering = { [weak self] in self?.isBusy ?? false }
     model.results.giveBack = { [weak self] in self?.window?.makeFirstResponder(self?.opener) }
     // A page with a score still on its way is kept by the save itself, so this need not hold it.
@@ -67,7 +73,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
   @available(*, unavailable)
   required init?(coder: NSCoder) { nil }
 
-  private var parts: [GridPart] { [cells, people, heads] }
+  private var parts: [GridPart] { [cells, people, heads, foot, footName] }
 
   /// Shows a sheet and what lies over it, drawing again only what differs.
   func show(_ new: GridShown, over: GridOver) {
@@ -123,6 +129,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     corner.frame = NSRect(
       x: 0, y: isFlipped ? 0 : bounds.height - layout.head, width: layout.names, height: layout.head)
     placeEdges()
+    placeFoot()
     cells.refreshTips()
     people.refreshTips()
     keepInView(from: room)
@@ -135,12 +142,9 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     guard new != old else { return }
     marks = new
     for part in parts { part.marks = new }
-    if old.preview != new.preview { (cells.needsDisplay, people.needsDisplay) = (true, true) }
+    if old.preview != new.preview { fadeDims() }
     let layout = shown.layout
-    if old.average != new.average || old.openOn != new.openOn {
-      let foot = layout.head + layout.tall - layout.row
-      cells.setNeedsDisplay(NSRect(x: 0, y: foot, width: layout.size.width, height: layout.row))
-    }
+    if old.average != new.average || old.openOn != new.openOn { foot.needsDisplay = true }
     for case let at? in [old.typing, new.typing] where old.typing != new.typing {
       cells.setNeedsDisplay(cells.box(Int(at.row), Int(at.column)))
     }
@@ -159,6 +163,7 @@ final class GridScroll: NSScrollView, NSUserInterfaceValidations {
     for case let column? in [old.hoverColumn, new.hoverColumn] where layout.columns.indices.contains(column) {
       let at = layout.columns[column]
       cells.setNeedsDisplay(NSRect(x: layout.names + at.left, y: 0, width: at.width, height: layout.size.height))
+      foot.setNeedsDisplay(NSRect(x: at.left, y: 0, width: at.width, height: layout.row))
       // A slanted title leans over the columns to its right.
       heads.setNeedsDisplay(NSRect(x: at.left, y: 0, width: at.width + layout.lean, height: layout.head))
     }
@@ -304,34 +309,6 @@ extension GridScroll {
   func leave(back: Bool) {
     if back { heads.comeBack() } else { window?.makeFirstResponder(cells) }
   }
-
-  /// Scrolls just far enough to bring a cell out from under the names, the headings and the edges.
-  func reveal(_ place: Rules.Place) { reveal(row: Int(place.row), column: Int(place.column)) }
-
-  /// With no row it is a heading, which only goes across.
-  func reveal(row: Int?, column: Int) {
-    let (layout, clip) = (shown.layout, contentView.bounds)
-    var origin = clip.origin
-    if layout.columns.indices.contains(column) {
-      let box = cells.box(row ?? 0, column)
-      if box.minX < clip.minX + layout.names {
-        origin.x = box.minX - layout.names
-      } else if box.maxX > clip.maxX {
-        origin.x = box.maxX - clip.width
-      }
-    }
-    if let row {
-      let top = layout.head + CGFloat(row) * layout.row
-      if top < clip.minY + layout.head {
-        origin.y = top - layout.head
-      } else if top + layout.row > clip.maxY {
-        origin.y = top + layout.row - clip.height
-      }
-    }
-    guard origin != clip.origin else { return }
-    contentView.scroll(to: origin)
-    reflectScrolledClipView(contentView)
-  }
 }
 
 extension GridScroll {
@@ -352,28 +329,10 @@ extension GridScroll {
       }
     }
     let (was, now) = (old.pieces.flatMap(\.columns), new.pieces.flatMap(\.columns))
-    for column in now.indices where was[column] != now[column] { cells.setNeedsDisplay(cells.box(layout.rows, column)) }
-    if old.classOverall != new.classOverall {
-      people.setNeedsDisplay(NSRect(x: 0, y: layout.tall - layout.row, width: layout.names, height: layout.row))
-    }
+    if was != now { foot.needsDisplay = true }
+    if old.classOverall != new.classOverall { footName.needsDisplay = true }
     if old.pieces != new.pieces { heads.needsDisplay = true }
     return true
-  }
-
-  /// The page has less room, for Class Results or a smaller window. The average they are for, or else the chosen cell,
-  /// stays on screen if it was.
-  private func keepInView(from old: NSSize) {
-    let (layout, sheet, clip) = (shown.layout, shown.sheet, contentView.bounds)
-    guard clip.width < old.width || clip.height < old.height else { return }
-    let open = layout.columns.firstIndex { sheet.pieces[$0.piece].assessment.id == marks.openOn }
-    let average = open.map { Rules.Place(row: Double(layout.rows), column: Double($0)) }
-    guard let place = average ?? marks.place else { return }
-    let (row, column) = (Int(place.row), Int(place.column))
-    let (box, was) = (cells.box(row, max(column, 0)), NSRect(origin: clip.origin, size: old))
-    let isName = column < 0
-    let isAcross = isName || (box.minX >= was.minX + layout.names && box.maxX <= was.maxX)
-    guard isAcross, box.minY >= was.minY + layout.head, box.maxY <= was.maxY else { return }
-    reveal(place)
   }
 
   override func hitTest(_ point: NSPoint) -> NSView? {

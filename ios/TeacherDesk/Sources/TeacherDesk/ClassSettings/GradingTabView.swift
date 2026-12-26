@@ -8,34 +8,27 @@ private typealias Labels = Rules.ClassSettingsLabels
 struct GradingTabView: View {
   let model: GradingModel
   @State private var copying: CopyStart?
-  @State private var width: CGFloat = 0
 
   var body: some View {
     ScrollView {
       if let now = model.now {
         VStack(alignment: .leading, spacing: Look.space4) {
           StyleCards(model: model, now: now, onCopy: { copy(.to, nil) })
-          let isWide = width > 940
-          let layout =
-            isWide
-            ? AnyLayout(HStackLayout(alignment: .top, spacing: Look.space4))
-            : AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space4))
-          layout {
+          BesideWhereItFits(from: 940, side: 340) {
             VStack(spacing: Look.space4) {
               MethodCard(model: model, tab: now.tab)
               ScaleCard(model: model, now: now, onCopy: { copy(.to, .gradingScale) })
               PercentCard(model: model, now: now, onCopy: { copy(.from, .categories) })
             }
-            CheckCard(model: model, style: now.tab.style).frame(width: isWide ? 340 : nil)
+            CheckCard(model: model, style: now.tab.style)
           }
         }
         .padding(.bottom, Look.space5)
       }
     }
-    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
     .reads(model.asked) { try await model.read() }
     .task(id: model.checking) { await model.readCheck() }
-    .sheet(item: $copying) { CopySetupSheet(model: CopySetupModel(model.desk, model.classId, $0, model.talk)) }
+    .box(item: $copying) { CopySetupSheet(model: CopySetupModel(model.desk, model.classId, $0, model.talk)) }
     .onAppear {
       model.desk.mayLeave = { [weak model] in model?.hold(from: $0) }
       model.desk.holding = model
@@ -78,24 +71,34 @@ private struct StyleCards: View {
           } label: {
             words(style, isOn)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityAddTraits(isOn ? .isSelected : [])
         }
       }
       .fixedSize(horizontal: false, vertical: true)
       .disabled(!now.canChange)
-      HStack(spacing: Look.space3) {
-        Text(Labels.rubricLevels).fontWeight(.medium)
-        Picker(Labels.rubricLevels, selection: order) {
-          ForEach(Array(zip(Door.LevelOrder.allCases, now.orders)), id: \.0) { Text($1).tag($0) }
+      // What it does goes under it where there is no room beside it.
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Look.space3) {
+          levels
+          Hint(Labels.aboutRubricLevels).fixedSize()
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .disabled(!now.canChange)
-        Hint(Labels.aboutRubricLevels)
+        VStack(alignment: .leading, spacing: Look.space2) {
+          HStack(spacing: Look.space3) { levels }
+          Hint(Labels.aboutRubricLevels)
+        }
       }
     }
+  }
+
+  @ViewBuilder private var levels: some View {
+    Text(Labels.rubricLevels).fontWeight(.semibold).fixedSize()
+    Segments(Labels.rubricLevels, selection: order) {
+      ForEach(Array(zip(Door.LevelOrder.allCases, now.orders)), id: \.0) { Text($1).tag($0) }
+    }
+    .labelsHidden()
+    .fixedSize()
+    .disabled(!now.canChange)
   }
 
   private var order: Binding<Door.LevelOrder> {

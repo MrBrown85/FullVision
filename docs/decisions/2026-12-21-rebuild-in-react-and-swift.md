@@ -1,5 +1,7 @@
 # The Screens Are Rebuilt in React and Swift (2026-12-21)
 
+Point 4's words "and Apple's controls" superseded for the Mac by `2026-12-25-mac-app-follows-the-react-look.md`. That one point only; the rest stands.
+
 FullVision is for teachers across BC, and its screens grew out of a spreadsheet. They are rebuilt to the shape wanted now, on the parts that already work.
 
 Supersedes, in this folder: points 4 and 5 of `2026-12-11-stack-for-one-owner-and-agents.md` (lit-html; no React, no rewrite), all of `2026-12-10-house-template-for-screens.md`, point 2 of `2026-12-11-vite.md`, and point 3 of `2026-12-17-five-structure-changes.md` (one folder per feature, moved and not rewritten). Each still holds for the current app until it is deleted.

@@ -24,14 +24,14 @@ struct ReflectTabView: View {
               Hint(Labels.about)
             }
             Spacer(minLength: 0)
-            Button(Labels.newReflection) { model.build("") }.buttonStyle(.borderedProminent)
+            Button(Labels.newReflection) { model.build("") }.buttonStyle(.main)
           }
           ForEach(now.cards, id: \.key) { ReflectCardPart(model: model, card: $0, others: now.others) }
         } else {
           Text(Labels.loading)
         }
       }
-      .frame(maxWidth: 1000, alignment: .leading)
+      .frame(maxWidth: 900, alignment: .leading)
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding(.bottom, Look.space5)
     }
@@ -51,30 +51,54 @@ private struct ReflectCardPart: View {
 
   var body: some View {
     let isOn = card.isOn || model.turning.contains(card.key)
-    SettingsCard(title: card.title) {
-      Toggle(
-        card.title,
-        isOn: Binding {
-          isOn
-        } set: { isOn in
-          Task { await model.turn(card, on: isOn) }
+    let shape = RoundedRectangle(cornerRadius: Look.radiusXl)
+    VStack(alignment: .leading, spacing: Look.space4) {
+      HStack(spacing: Look.space3) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(card.title)
+            .font(.system(size: Look.textMd, weight: .semibold))
+            .foregroundStyle(isOn ? Look.text : Look.text2)
+            .accessibilityAddTraits(.isHeader)
+          if card.needsGrade { grade }
+          let about = [card.about, isOn ? "" : Labels.notSeen].filter { !$0.isEmpty }.joined(separator: " · ")
+          if !about.isEmpty { Hint(about) }
+          if card.isClosed { Hint(card.stateWords) }
         }
-      )
-      .toggleStyle(.switch).labelsHidden()
-      .disabled(!card.canTurn || model.turning.contains(card.key))
-    } inside: {
-      if card.needsGrade { grade }
-      let about = [card.about, isOn ? "" : Labels.notSeen].filter { !$0.isEmpty }.joined(separator: " · ")
-      if !about.isEmpty { Hint(about) }
-      if card.isClosed { Hint(card.stateWords) }
+        Spacer(minLength: 0)
+        Segments(
+          card.title,
+          selection: Binding {
+            isOn
+          } set: { isOn in
+            guard isOn != card.isOn else { return }
+            Task { await model.turn(card, on: isOn) }
+          }
+        ) {
+          Text(Labels.off).tag(false)
+          Text(Labels.on).tag(true)
+        }
+        .labelsHidden()
+        .fixedSize()
+        .disabled(!card.canTurn || model.turning.contains(card.key))
+      }
       if card.isOn { whileOn } else if card.isOwn || card.hasAnswers { whileOff }
       if let said = model.said[card.key] { Notice { Text(said) } }
     }
-    .opacity(isOn ? 1 : 0.85)
+    .font(.system(size: Look.textBase))
+    .padding(EdgeInsets(top: Look.space5, leading: Look.space6, bottom: Look.space6, trailing: Look.space6))
+    .frame(maxWidth: .infinity, alignment: .leading)
+    // One that is off is greyed, with an edge in place of its shadow.
+    .background {
+      if isOn {
+        Color.clear.modifier(Paper(radius: Look.radiusXl))
+      } else {
+        shape.fill(Look.bgSecondary).strokeBorder(Look.border)
+      }
+    }
   }
 
   private var grade: some View {
-    Picker(
+    HousePicker(
       Labels.gradeForTheme,
       selection: Binding {
         model.grade
@@ -90,17 +114,23 @@ private struct ReflectCardPart: View {
   }
 
   @ViewBuilder private var whileOn: some View {
-    HStack(alignment: .top, spacing: Look.space6) {
+    HStack(alignment: .top, spacing: Look.space4) {
       fact(Labels.status, card.stateWords, card.untilWords)
-      VStack(alignment: .leading, spacing: 2) {
+      VStack(alignment: .leading, spacing: Look.space1) {
         Hint(Labels.answered)
         Text(card.answered).bold()
-        ProgressView(value: card.share).frame(width: 140).accessibilityHidden(true)
+        GeometryReader { room in
+          Look.dividerSubtle.overlay(alignment: .leading) { Look.active.frame(width: room.size.width * card.share) }
+        }
+        .frame(height: 6)
+        .clipShape(.rect(cornerRadius: 3))
+        .accessibilityHidden(true)
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
       fact(Labels.notAnswered, card.notAnswered, "")
     }
     Wrapping(across: Look.space2, down: Look.space2) {
-      Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.borderedProminent)
+      Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.main)
       Button(isShown ? Labels.hideQuestions : Labels.showQuestions) { isShown.toggle() }
       Button(card.closes.isEmpty ? Labels.setClosing : Labels.changeClosing) { isDating.toggle() }
       if card.isOwn { copyMenu }
@@ -117,18 +147,19 @@ private struct ReflectCardPart: View {
   }
 
   private func fact(_ name: String, _ words: String, _ more: String) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: Look.space1) {
       Hint(name)
       Text(words).bold()
       if !more.isEmpty { Text(more) }
     }
+    .frame(maxWidth: .infinity, alignment: .leading)
   }
 
   /// What students wrote can still be read, and a teacher's own still changed.
   private var whileOff: some View {
     HStack(spacing: Look.space2) {
       if card.hasAnswers {
-        Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.borderedProminent)
+        Button(Labels.seeAnswers) { model.answersTo = card.id }.buttonStyle(.main)
       }
       if card.isOwn {
         Button(Labels.editQuestions) { model.build(card.id) }
@@ -139,7 +170,7 @@ private struct ReflectCardPart: View {
 
   @ViewBuilder private var copyMenu: some View {
     if !others.isEmpty {
-      Menu(Labels.copyTo) { ForEach(others) { other in Button(other.name) { model.copy(card, to: other) } } }
+      HouseMenu(Labels.copyTo) { ForEach(others) { other in Button(other.name) { model.copy(card, to: other) } } }
         .fixedSize()
     }
     Button(Labels.delete) { Task { await model.delete(card) } }
@@ -151,21 +182,30 @@ private struct ClosingDate: View {
   let model: ReflectModel
   let card: Rules.ReflectLine
   let done: () -> Void
-  @State private var day = Date.now
+  /// None until one is pressed.
+  @State private var day: Date?
   @State private var problem = ""
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       HStack(spacing: Look.space2) {
         Text(Labels.closes)
-        DatePicker(Labels.closes, selection: $day, displayedComponents: .date).labelsHidden()
-        Button(Labels.saveClosing) { save(Day.of(day)) }.buttonStyle(.borderedProminent)
+        if let day = Binding($day) {
+          DatePicker(Labels.closes, selection: day, displayedComponents: .date).labelsHidden()
+        } else {
+          EmptyDay(name: Labels.closes) {
+            day = Day.date($0)
+          } face: {
+            Text(Rules.ObservationsLabels.none)
+          }
+        }
+        Button(Labels.saveClosing) { save(day.map(Day.of) ?? "") }.buttonStyle(.main)
         if !card.closes.isEmpty { Button(Labels.noClosing) { save("") } }
         Button(Rules.ClassSettingsLabels.cancel, action: done)
       }
       if !problem.isEmpty { Text(problem).foregroundStyle(Look.danger) }
     }
-    .onAppear { day = Day.date(card.closes) ?? .now }
+    .onAppear { day = Day.date(card.closes) }
   }
 
   private func save(_ day: String) {
@@ -210,7 +250,7 @@ private struct ReadyQuestions: View {
       Button(Labels.addQuestion) { isAdding = true }
       if card.hasCheckIn {
         VStack(alignment: .leading, spacing: Look.space1) {
-          Text(Labels.familyWords).fontWeight(.medium)
+          Text(Labels.familyWords).fontWeight(.semibold)
           WordsBox(name: Labels.familyWords, saved: card.familyWords) { words in
             model.save(card) { try await $0.setFamilyWords($1, id: id, words: words) }
           }
@@ -224,7 +264,7 @@ private struct ReadyQuestions: View {
     HStack {
       Hint("\(Int(number)) · \(kind)")
       Spacer(minLength: 0)
-      Button(Labels.remove, action: remove).buttonStyle(.link)
+      Button(Labels.remove, action: remove).buttonStyle(.blueWords)
         .accessibilityLabel("Remove question \(Int(number))")
     }
   }
@@ -241,7 +281,7 @@ private struct ReadyQuestions: View {
           .controlSize(.small).accessibilityLabel("Remove \(core.name)")
       }
       if !question.others.isEmpty {
-        Menu(Labels.addCore) {
+        HouseMenu(Labels.addCore) {
           ForEach(question.others) { core in Button(core.name) { set(question.cores.map(\.id) + [core.id]) } }
         }
         .controlSize(.small).fixedSize()
@@ -262,7 +302,7 @@ private struct ReadyQuestions: View {
             model.setCheckIn(card, $0)
           }
         )
-        .toggleStyle(.switch).labelsHidden().controlSize(.small)
+        .toggleStyle(.houseSwitch).labelsHidden().controlSize(.small)
       }
       Hint(card.checkInAsks)
     }
@@ -288,7 +328,7 @@ private struct WordsBox: View {
       }, axis: .vertical
     )
     .labelsHidden()
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
     .lineLimit(1...6)
     .focused($isIn)
     .onExitCommand {

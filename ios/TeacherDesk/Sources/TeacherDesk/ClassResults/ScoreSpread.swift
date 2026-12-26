@@ -101,27 +101,40 @@ struct ScoreSpread: View {
     .allowsHitTesting(false)
   }
 
+  /// The levels beside the ring, or under it where their names don't fit.
   private var donut: some View {
-    HStack(spacing: Look.space4) {
-      Chart(spread.slices, id: \.key) { slice in
-        let isPicked = picked == slice.key
-        SectorMark(
-          angle: .value(slice.name, slice.count), innerRadius: .fixed(isPicked ? 49 : 52),
-          outerRadius: .fixed(isPicked ? 79 : 76), angularInset: 1.5
-        )
-        .foregroundStyle(Look.mark(slice.level))
-        .opacity(isPicked || !spread.slices.contains { $0.key == picked } ? 1 : 0.35)
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Look.space8) {
+        ring
+        slices
       }
-      .frame(width: 160, height: 160)
-      .overlay {
-        VStack(spacing: 0) {
-          Text(spread.total).font(.system(size: 24, weight: .bold))
-          Text(Rules.ClassResultsLabels.scored).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
-        }
+      VStack(spacing: Look.space4) {
+        ring
+        slices
       }
-      .accessibilityHidden(true)
-      VStack(spacing: 2) { ForEach(spread.slices, id: \.key) { sliceButton($0) } }
     }
+  }
+
+  private var slices: some View { VStack(spacing: 2) { ForEach(spread.slices, id: \.key) { sliceButton($0) } } }
+
+  private var ring: some View {
+    Chart(spread.slices, id: \.key) { slice in
+      let isPicked = picked == slice.key
+      SectorMark(
+        angle: .value(slice.name, slice.count), innerRadius: .fixed(isPicked ? 49 : 52),
+        outerRadius: .fixed(isPicked ? 79 : 76), angularInset: 1.5
+      )
+      .foregroundStyle(Look.mark(slice.level))
+      .opacity(isPicked || !spread.slices.contains { $0.key == picked } ? 1 : 0.35)
+    }
+    .frame(width: 160, height: 160)
+    .overlay {
+      VStack(spacing: 0) {
+        Text(spread.total).font(.system(size: 24, weight: .bold))
+        Text(Rules.ClassResultsLabels.scored).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      }
+    }
+    .accessibilityHidden(true)
   }
 
   private func sliceButton(_ slice: Rules.SliceShown) -> some View {
@@ -136,7 +149,7 @@ struct ScoreSpread: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         Text("\(Int(slice.count))").fontWeight(.bold).foregroundStyle(Look.markWords(slice.level))
-        Text(slice.share).foregroundStyle(Look.text2).frame(width: 40, alignment: .trailing)
+        Text(slice.share).foregroundStyle(Look.text2).frame(width: 44, alignment: .trailing)
       }
       .font(.system(size: Look.textSm))
       .lineLimit(1)
@@ -158,7 +171,7 @@ struct ScoreSpread: View {
           } label: {
             Circle().fill(Look.mark(dot.level)).stroke(Look.surface, lineWidth: 1.5).frame(width: 12, height: 12)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(dot.words)
           .accessibilityLabel(dot.words)
           .position(x: dot.at * room.size.width, y: room.size.height - dot.bottom - 6)

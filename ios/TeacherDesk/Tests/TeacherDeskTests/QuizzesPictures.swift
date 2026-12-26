@@ -43,7 +43,7 @@ extension GradebookPictures {
     let form = try #require(desk.making)
     let maker = form.quiz
     let page = PageInWindow(
-      desk, showing: NewAssessmentSheet(model: form), look: look, size: NSSize(width: 860, height: 2000))
+      desk, showing: NewAssessmentPage(model: form), look: look, size: NSSize(width: 1440, height: 2400))
     defer { page.close() }
     try await page.shows("Quiz Settings")
     let tone = look == .aqua ? "light" : "dark"

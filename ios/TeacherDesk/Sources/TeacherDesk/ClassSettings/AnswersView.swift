@@ -23,7 +23,7 @@ struct AnswersView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
-      Button(Labels.back) { model.answersTo = nil }.buttonStyle(.link)
+      Button(Labels.back) { model.answersTo = nil }.buttonStyle(.blueWords)
       if let now {
         head(now)
         if isByStudent { byStudent(now) } else { summary(now) }
@@ -58,11 +58,11 @@ struct AnswersView: View {
         Hint(now.says)
       }
       Spacer(minLength: 0)
-      Picker(now.title, selection: $isByStudent) {
+      Segments(now.title, selection: $isByStudent) {
         Text(Labels.summary).tag(false)
         Text(Labels.byStudent).tag(true)
       }
-      .pickerStyle(.segmented).labelsHidden().fixedSize()
+      .labelsHidden().fixedSize()
       Button(Labels.print) { print(now) }
     }
   }
@@ -93,7 +93,7 @@ struct AnswersView: View {
     if let student = student(now), let at = now.students.firstIndex(of: student) {
       HStack(spacing: Look.space2) {
         Button(Labels.previous) { picked = now.students[at - 1].id }.disabled(at == 0)
-        Picker(
+        HousePicker(
           Labels.student,
           selection: Binding {
             student.id
@@ -108,7 +108,7 @@ struct AnswersView: View {
         .labelsHidden().fixedSize()
         Button(Labels.next) { picked = now.students[at + 1].id }.disabled(at + 1 == now.students.count)
         Hint("\(at + 1) of \(now.students.count)")
-        Button("Open \(student.name)’s Page") { model.openStudent(student.id) }.buttonStyle(.link)
+        Button("Open \(student.name)’s Page") { model.openStudent(student.id) }.buttonStyle(.blueWords)
       }
       VStack(alignment: .leading, spacing: Look.space4) {
         ForEach(Array(sheet.enumerated()), id: \.offset) { _, section in
@@ -171,7 +171,7 @@ private struct SheetLineView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-      Text(line.title).fontWeight(.medium)
+      Text(line.title).fontWeight(.semibold)
       if line.isPrivate { Hint(Labels.privateNote) }
       if !line.subtitle.isEmpty { Hint(line.subtitle) }
       ForEach(Array(line.lines.enumerated()), id: \.offset) { _, words in
@@ -195,7 +195,7 @@ private struct AnswerNames: View {
       Text(lead).bold()
       ForEach(students) { student in
         if let open {
-          Button(student.name) { open(student.id) }.buttonStyle(.link)
+          Button(student.name) { open(student.id) }.buttonStyle(.blueWords)
         } else {
           Text(student.name)
         }
@@ -271,7 +271,7 @@ private struct AnsweredCard: View {
           }
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .allowsHitTesting(open != nil)
         .accessibilityLabel("\(bar.name): \(count) \(count == 1 ? "student" : "students")")
         if picked == key { who(bar, bar.name) }
@@ -284,7 +284,7 @@ private struct AnsweredCard: View {
       HStack(spacing: Look.space2) {
         Text("\(at + 1). \(bar.name)")
         if open != nil, !bar.students.isEmpty {
-          Button("first for \(bar.students.count)") { flip(bar.name) }.buttonStyle(.link)
+          Button("first for \(bar.students.count)") { flip(bar.name) }.buttonStyle(.blueWords)
         } else {
           Hint("first for \(bar.students.count)")
         }
@@ -313,7 +313,7 @@ private struct AnsweredCard: View {
                 .background(Look.active.opacity(cell.shade / 6), in: .rect(cornerRadius: 4))
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.bare)
             .allowsHitTesting(open != nil)
             .accessibilityLabel("\(row.statement), \(cell.name): \(cell.students.count)")
           }
@@ -330,7 +330,7 @@ private struct AnsweredCard: View {
     ForEach(Array((isAll || open == nil ? said : Array(said.prefix(3))).enumerated()), id: \.offset) { _, each in
       HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
         if let open {
-          Button(each.student.name) { open(each.student.id) }.buttonStyle(.link)
+          Button(each.student.name) { open(each.student.id) }.buttonStyle(.blueWords)
         } else {
           Text(each.student.name).bold()
         }
@@ -338,7 +338,7 @@ private struct AnsweredCard: View {
       }
     }
     if open != nil, said.count > 3 {
-      Button(isAll ? Labels.showFewer : "See All \(said.count)") { isAll.toggle() }.buttonStyle(.link)
+      Button(isAll ? Labels.showFewer : "See All \(said.count)") { isAll.toggle() }.buttonStyle(.blueWords)
     }
   }
 }

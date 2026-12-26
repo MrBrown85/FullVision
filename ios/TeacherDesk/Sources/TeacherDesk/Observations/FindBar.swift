@@ -4,20 +4,19 @@ import TeacherKit
 
 private typealias Labels = Rules.ObservationsLabels
 
-/// One row over the feed: Search with Filter beside it, Show, then a chip for each filter that is on (web/FindBar.tsx).
+/// One row over the feed: Search with Filter at its end, Show, then a chip for each filter that is on (web/FindBar.tsx).
 struct FindBar: View {
   let model: ObservationsModel
   @FocusState private var isSearching: Bool
-  @FocusState private var isOnConcerns: Bool
   @FocusState private var isOnFilter: Bool
   @State private var isOpen = false
+  @State private var isOverFilter = false
 
   private var hasConcernsOnly: Bool { model.filters.openConcerns }
 
   var body: some View {
     Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
       search
-      filter.focused($isOnFilter)
       show
       FilterChips(chips: chips, toFilter: toFilter)
     }
@@ -30,38 +29,41 @@ struct FindBar: View {
 
   private var search: some View {
     TextField(Labels.search, text: Bindable(model).search)
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.search(button: Look.controlH))
       .frame(width: 280)
       .focused($isSearching)
       .onExitCommand { model.search = "" }
       .accessibilityLabel(Labels.searchObservations)
       .overlay(alignment: .trailing) {
-        if !model.search.isEmpty {
-          Button {
-            model.search = ""
-            isSearching = true
-          } label: {
-            Image(systemName: "xmark.circle.fill").foregroundStyle(Look.text3).padding(.horizontal, 6)
+        HStack(spacing: 0) {
+          if !model.search.isEmpty {
+            ClearSearch {
+              model.search = ""
+              isSearching = true
+            }
           }
-          .buttonStyle(.plain)
-          .help(Labels.clearSearch)
-          .accessibilityLabel(Labels.clearSearch)
+          filter.focused($isOnFilter)
         }
       }
   }
 
   private var filter: some View {
     let isOn = model.shown?.isFiltered == true
+    let shape = UnevenRoundedRectangle(bottomTrailingRadius: Look.radiusSm, topTrailingRadius: Look.radiusSm)
     return Button {
       isOpen = true
     } label: {
-      Image(systemName: "line.3.horizontal.decrease.circle" + (isOn ? ".fill" : ""))
-        .foregroundStyle(isOn ? Look.active : Look.text2)
-        .imageScale(.large)
-        .frame(minHeight: 24)
+      Image(systemName: "line.3.horizontal.decrease")
+        .font(.system(size: Look.textBase, weight: .medium))
+        .foregroundStyle(isOn ? Look.link : Look.text)
+        .frame(width: Look.controlH, height: Look.controlH)
+        .background(
+          isOn ? Look.active.opacity(0.14) : isOverFilter ? Look.controlFillHover : .clear, in: shape
+        )
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
+    .onHover { isOverFilter = $0 }
     .help(Labels.filter)
     .accessibilityLabel(Labels.filter)
     .popover(isPresented: $isOpen, arrowEdge: .bottom) { FindPanel(model: model) }
@@ -69,45 +71,35 @@ struct FindBar: View {
 
   /// All does nothing when it is on. Open Concerns, pressed again, lets go.
   private var show: some View {
-    HStack(spacing: Look.space1) {
-      Toggle(
-        Labels.all,
-        isOn: Binding {
-          !hasConcernsOnly
-        } set: { _ in
-          model.showAll()
-        })
-      Toggle(
-        isOn: Binding {
-          hasConcernsOnly
-        } set: { _ in
-          model.flipConcerns()
-        }
-      ) {
-        HStack(spacing: 6) {
-          Text(Labels.openConcerns)
-          // Its room is kept when there are none, so the row stays still.
-          let count = model.shown?.feed.concerns ?? 0
-          Text("\(Int(count))")
-            .font(.system(size: Look.textXs, weight: .bold))
-            .monospacedDigit()
-            .foregroundStyle(Look.demoPillText)
-            .padding(.horizontal, 5)
-            .frame(minWidth: 18, minHeight: 18)
-            .background(Look.demoPillBg, in: .capsule)
-            .opacity(count > 0 ? 1 : 0)
-            .accessibilityHidden(count == 0)
-        }
+    Segments(
+      Labels.show,
+      selection: Binding {
+        hasConcernsOnly
+      } set: { isConcerns in
+        if isConcerns { model.flipConcerns() } else { model.showAll() }
+      }
+    ) {
+      Text(Labels.all).tag(false)
+      HStack(spacing: 6) {
+        Text(Labels.openConcerns)
+        // Its room is kept when there are none, so the row stays still.
+        let count = model.shown?.feed.concerns ?? 0
+        Text("\(Int(count))")
+          .font(.system(size: Look.textXs, weight: .bold))
+          .monospacedDigit()
+          .foregroundStyle(Look.demoPillText)
+          .padding(.horizontal, 5)
+          .frame(minWidth: 18, minHeight: 18)
+          .background(Look.demoPillBg, in: .capsule)
+          .opacity(count > 0 ? 1 : 0)
+          .accessibilityHidden(count == 0)
       }
       .help(hasConcernsOnly ? Labels.showingConcerns : Labels.showConcerns)
-      .focused($isOnConcerns)
       .onHover { rest($0) }
-      .onChange(of: isOnConcerns) { rest(isOnConcerns) }
+      .tag(true)
     }
-    .toggleStyle(.button)
+    .labelsHidden()
     .fixedSize()
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Labels.show)
   }
 
   private func rest(_ isOn: Bool) { model.isPreviewing = isOn && !hasConcernsOnly }

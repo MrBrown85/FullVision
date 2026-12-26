@@ -17,7 +17,7 @@ struct QuizAct: View {
         .font(.system(size: Look.textSm, weight: .medium))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .foregroundStyle(Look.link)
     .pointerStyle(.link)
     .fixedSize()
@@ -53,7 +53,7 @@ struct QuizDone: View {
       Text(words)
       if let undo {
         Button(Shared.undo, systemImage: "arrow.uturn.backward", action: undo)
-          .buttonStyle(.plain).foregroundStyle(Look.link).fontWeight(.semibold)
+          .buttonStyle(.bare).foregroundStyle(Look.link).fontWeight(.semibold)
       }
     }
     .font(.system(size: Look.textSm))
@@ -122,7 +122,7 @@ struct QuizLevels: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .padding(.horizontal, Look.space1)
-        .frame(maxWidth: .infinity, minHeight: 34)
+        .frame(maxWidth: .infinity, minHeight: 44)
         .background {
           switch button.state {
           case .off: Color.clear
@@ -137,7 +137,7 @@ struct QuizLevels: View {
         }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel(button.state == .suggested ? "\(button.name), \(Shared.suggested)" : button.name)
     .accessibilityAddTraits(button.state == .saved ? .isSelected : [])
   }
@@ -181,9 +181,9 @@ struct QuizPoints: View {
     Button {
       step(by)
     } label: {
-      Text(sign).font(.system(size: Look.textMd, weight: .semibold)).frame(width: 30, height: 30).contentShape(.rect)
+      Text(sign).font(.system(size: Look.textMd, weight: .semibold)).frame(width: 40, height: 40).contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityLabel("\(words) for Question \(Int(number))")
   }
 }
@@ -201,7 +201,7 @@ struct QuizNumber: ViewModifier {
       .multilineTextAlignment(.center)
       .fontWeight(.bold)
       .monospacedDigit()
-      .frame(width: wide, height: 30)
+      .frame(width: wide, height: 40)
       .background(Look.surface, in: shape)
       .overlay {
         shape.strokeBorder(
@@ -236,7 +236,7 @@ struct QuizNote: View {
       TextField(label, text: model.boxes.binding(to: box, saved: text), prompt: Text(verbatim: ""), axis: .vertical)
         .labelsHidden()
         .lineLimit(2...8)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused(at, equals: box)
         .onChange(of: at.wrappedValue) { was, _ in if was == box { model.boxes.leave(box) } }
         .onChange(of: now) { _, to in
@@ -248,7 +248,7 @@ struct QuizNote: View {
           if !Task.isCancelled { model.boxes.leave(box) }
         }
         .onDisappear { model.boxes.leave(box) }
-      Picker(
+      Segments(
         Labels.commentSeenBy,
         selection: Binding {
           onlyMe
@@ -262,7 +262,6 @@ struct QuizNote: View {
         Text(Labels.forTheStudent).tag(false)
         Text(Labels.onlyMe).tag(true)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }
@@ -293,7 +292,7 @@ struct QuizPicture: View {
             .accessibilityLabel(said)
           QuizAct(words: Labels.viewFull, symbol: "arrow.up.left.and.arrow.down.right") { isLarge = true }
         }
-        .sheet(isPresented: $isLarge) { large(image) }
+        .box(isPresented: $isLarge) { large(image) }
       } else if hasFailed {
         Text(Labels.pictureNotLoaded)
       } else {
@@ -309,8 +308,7 @@ struct QuizPicture: View {
     (image, hasFailed) = (nil, false)
     while !Task.isCancelled, image == nil {
       words = ((try? await desk.door.pictureDescription(classId, id: id)) ?? nil) ?? ""
-      let address = (try? await desk.door.pictureAddress(classId, assessmentId: assessmentId, id: id)) ?? nil
-      if let address, let found = await Self.fetch(address, desk.door) { return image = found }
+      if let found = await Self.read(id, classId, assessmentId, desk.door) { return image = found }
       if Task.isCancelled { return }
       hasFailed = true
       try? await Task.sleep(for: .seconds(30))
@@ -318,7 +316,12 @@ struct QuizPicture: View {
   }
 
   /// One held here is the door's. One on the server is at a signed address of its own.
-  private static func fetch(_ address: String, _ door: Door) async -> NSImage? {
+  static func read(
+    _ id: Door.PictureId, _ classId: Door.ClassId, _ assessmentId: Door.AssessmentId?, _ door: Door
+  ) async -> NSImage? {
+    guard let address = (try? await door.pictureAddress(classId, assessmentId: assessmentId, id: id)) ?? nil else {
+      return nil
+    }
     if let here = door.picture(address) { return NSImage(data: here) }
     return await door.fetch(address).flatMap { NSImage(data: $0) }
   }
@@ -334,4 +337,17 @@ struct QuizPicture: View {
     .padding(Look.space5)
     .frame(minWidth: 420)
   }
+}
+
+extension View {
+  /// The thin line under one part of the quiz's page.
+  func quizRuled() -> some View {
+    frame(maxWidth: .infinity, alignment: .leading)
+      .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }
+  }
+}
+
+extension Look {
+  /// How a quiz's rows glide to a new place, which has a curve of its own (features/quizzes/web/useGlide.ts).
+  static let quizRows = Animation.timingCurve(0.2, 0, 0, 1, duration: motionBase)
 }

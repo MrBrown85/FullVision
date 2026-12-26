@@ -19,13 +19,13 @@ struct GraderCard: View {
     Group {
       if isAcross {
         HStack(alignment: .top, spacing: Self.gap) {
-          VStack(alignment: .leading, spacing: Look.space2) { asks }
-            .frame(width: (inside - Self.gap) / 3, alignment: .leading)
-          VStack(alignment: .leading, spacing: Look.space2) { answers }
+          VStack(alignment: .leading, spacing: Look.space1) { asks }
+            .frame(width: asking, alignment: .leading)
+          VStack(alignment: .leading, spacing: Look.space3) { answers }
         }
       } else {
-        VStack(alignment: .leading, spacing: Look.space2) {
-          asks
+        VStack(alignment: .leading, spacing: Look.space3) {
+          VStack(alignment: .leading, spacing: Look.space1) { asks }
           answers
         }
       }
@@ -43,8 +43,12 @@ struct GraderCard: View {
     .accessibilityLabel(card.name)
   }
 
-  private static let gap = Look.space5
-  private var inside: CGFloat { grader.width - 2 * Look.space4 }
+  private static let gap = Look.space6
+  private var inside: CGFloat { grader.width - 2 * grader.side }
+  /// The web's two sides grow from 280 and 480, two of any room left to the levels for each one to what is asked.
+  private var asking: CGFloat { 280 + (inside - 280 - 480 - Self.gap) / 3 }
+  /// How wide the levels are.
+  private var across: CGFloat { isAcross ? inside - asking - Self.gap : inside }
   /// A competency, or a single-point rubric's standard: what it asks at the left and its levels at the right, where both
   /// have room (features/grader/web/Cards.tsx, `Competency`).
   private var isAcross: Bool {
@@ -55,9 +59,9 @@ struct GraderCard: View {
     heading
     if !card.words.isEmpty {
       if shown.kind == .singlePoint {
-        Text(Rules.GraderLabels.standard).font(.system(size: Look.textSm, weight: .semibold))
+        Text(Rules.GraderLabels.standard).font(.system(size: Look.textXs, weight: .semibold))
       }
-      Text(card.words).font(.system(size: Look.textBase)).foregroundStyle(Look.text2)
+      Text(card.words).font(.system(size: Look.textSm)).lineSpacing(2).foregroundStyle(Look.text2)
         .fixedSize(horizontal: false, vertical: true)
     }
   }
@@ -67,7 +71,7 @@ struct GraderCard: View {
       ForEach([own.label, own.allApart].filter { !$0.isEmpty }, id: \.self) { For(words: $0) }
     }
     if isGroups {
-      LevelPicker(card: card, cell: cell, grader: grader)
+      LevelPicker(card: card, cell: cell, grader: grader, across: across)
         .keptClear(grader.pressed.flatMap { $0.cell == cell && $0.row == card.rowId ? $0 : nil })
         .disabled(shown.isLocked)
     }
@@ -89,7 +93,7 @@ struct GraderCard: View {
   private var heading: some View {
     HStack(spacing: Look.space2) {
       Text(card.name).font(.system(size: Look.textMd, weight: .semibold)).accessibilityAddTraits(.isHeader)
-      ForEach(card.codes, id: \.self) { Chip(words: $0) }
+      ForEach(card.codes, id: \.self) { CodeChip(words: $0) }
       Spacer(minLength: 0)
       MomentChip(listening: grader.work.listening, rowId: card.rowId)
       if card.isNotScored {
@@ -97,13 +101,14 @@ struct GraderCard: View {
       }
       if let checklist = card.checklist {
         Folds(
-          icon: "checkmark.square", words: checklist.text, name: checklist.spoken, isOpen: grader.isOpen(card)
+          icon: "checkmark", words: checklist.text, name: checklist.spoken, isOpen: grader.isOpen(card),
+          isMarked: grader.isOpen(card)
         ) { grader.fold(card) }
         .help(Rules.GraderLabels.checklist)
       }
       if card.isCommentClosed, let comment = card.comments.first {
         Folds(
-          icon: "text.bubble", words: comment.label, name: comment.spoken, isOpen: grader.isCommenting(card),
+          icon: "bubble.left", words: comment.label, name: comment.spoken, isOpen: grader.isCommenting(card),
           isMarked: hasComment
         ) { grader.comment(on: card) }
         .disabled(shown.isLocked)
@@ -119,18 +124,36 @@ struct GraderCard: View {
     .frame(minHeight: 24)
   }
 
-  /// The chosen level's are darker, and no bolder: heavier words would wrap anew and move what is under them.
+  /// Heavier words can take another line: each holds the room its own would, so a pick moves nothing.
   private var words: some View {
-    UnderLevels(levels: card.levels) { level in
-      Text(level.words)
-        .font(.system(size: Look.textSm))
-        .foregroundStyle(level.isChosen ? Look.text : Look.text2)
-        .fixedSize(horizontal: false, vertical: true)
+    HStack(alignment: .top, spacing: 0) {
+      ForEach(card.levels, id: \.key) { level in
+        said(level, .semibold).hidden()
+          .overlay(alignment: .topLeading) {
+            said(level, level.isChosen ? .semibold : .regular).foregroundStyle(level.isChosen ? Look.text : Look.text3)
+          }
+          .padding(.horizontal, Look.space3)
+          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+          .overlay(alignment: .leading) {
+            if level.key != card.levels.first?.key { Look.dividerSubtle.frame(width: 1) }
+          }
+      }
     }
+    .fixedSize(horizontal: false, vertical: true)
+    .padding(.horizontal, 2)
     .padding(.vertical, Look.space2)
-    .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
+    .background(
+      Look.bg, in: .rect(bottomLeadingRadius: Look.radiusSm, bottomTrailingRadius: Look.radiusSm)
+    )
+    // Joined to the levels over it, each under its own.
+    .padding(.top, -Look.space2)
     // Each is said on its own level already.
     .accessibilityHidden(true)
+  }
+
+  private func said(_ level: Rules.CardLevel, _ weight: Font.Weight) -> some View {
+    Text(level.words).font(.system(size: Look.textXs, weight: weight)).lineSpacing(2)
+      .fixedSize(horizontal: false, vertical: true)
   }
 
   private var hasComment: Bool {
@@ -157,12 +180,15 @@ private struct Was: View {
   let was: Rules.CardWas
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(was.words)
-      if was.isToPick { Text(Rules.GraderLabels.pickNew).foregroundStyle(Look.noticeText) }
+    VStack(alignment: .leading, spacing: 0) {
+      Text(was.words).fontWeight(.semibold)
+      if was.isToPick { Text(Rules.GraderLabels.pickNew) }
     }
     .font(.system(size: Look.textSm))
-    .foregroundStyle(Look.text2)
+    .foregroundStyle(Look.score2Text)
+    .padding(.horizontal, Look.space2)
+    .padding(.vertical, Look.space1)
+    .background(Look.score2Bg, in: .rect(cornerRadius: Look.radiusSm))
   }
 }
 
@@ -172,9 +198,9 @@ private struct UnderLevels<Under: View>: View {
   @ViewBuilder let under: (Rules.CardLevel) -> Under
 
   var body: some View {
-    HStack(alignment: .top, spacing: 2) {
+    HStack(alignment: .top, spacing: 0) {
       ForEach(levels, id: \.key) { level in
-        under(level).padding(.horizontal, Look.space2).frame(maxWidth: .infinity, alignment: .topLeading)
+        under(level).padding(.horizontal, Look.space3).frame(maxWidth: .infinity, alignment: .topLeading)
       }
     }
     .padding(.horizontal, 2)
@@ -191,20 +217,20 @@ struct Checks: View {
   var body: some View {
     Group {
       if grader.width < grader.shown.checklistWidth {
-        VStack(alignment: .leading, spacing: Look.space3) {
+        VStack(alignment: .leading, spacing: Look.space2) {
           ForEach(card.levels.filter { !$0.checks.isEmpty }, id: \.key) { level in
             VStack(alignment: .leading, spacing: Look.space1) {
-              Text(level.name).fontWeight(.semibold)
+              Text(level.name).fontWeight(.semibold).foregroundStyle(Look.text2)
               boxes(level)
             }
           }
         }
+        .padding(.horizontal, Look.space3)
       } else {
         UnderLevels(levels: card.levels, under: boxes)
       }
     }
     .font(.system(size: Look.textSm))
-    .padding(.top, Look.space1)
   }
 
   private func boxes(_ level: Rules.CardLevel) -> some View {
@@ -218,15 +244,31 @@ struct Checks: View {
             grader.tick(check, on: card.rowId, for: cell)
           }
         )
-        .toggleStyle(.checkbox)
+        .toggleStyle(.houseTick)
         .focused(focus, equals: .check(check.id))
       }
     }
-    .tint(Look.level(level.level))
+    .environment(\.tickInk, Look.mark(level.level))
   }
 }
 
-/// A small button in a card's heading that opens something under it. In colour when it is open or has something in it.
+/// A competency's code, beside its name.
+private struct CodeChip: View {
+  let words: String
+
+  var body: some View {
+    Text(words)
+      .font(.system(size: Look.textXs, weight: .semibold))
+      .foregroundStyle(Look.text2)
+      .padding(.horizontal, 6)
+      .padding(.vertical, 2)
+      .background(Look.controlFill, in: .rect(cornerRadius: 6))
+      .fixedSize()
+  }
+}
+
+/// A small button in a card's heading that opens something under it: with an edge while it is open, and blue when it has
+/// something in it (web/Cards.module.css, `.toggle`).
 private struct Folds: View {
   let icon: String
   let words: String
@@ -234,18 +276,23 @@ private struct Folds: View {
   let isOpen: Bool
   var isMarked = false
   let press: () -> Void
+  @State private var isUnder = false
 
   var body: some View {
-    let isLit = isOpen || isMarked
-    HStack(spacing: Look.space1) {
-      Image(systemName: icon).symbolVariant(isMarked ? .fill : .none)
+    HStack(spacing: 6) {
+      Image(systemName: icon).font(.system(size: 11, weight: .bold))
       Text(words)
     }
     .font(.system(size: Look.textSm, weight: .semibold))
-    .foregroundStyle(isLit ? Look.btnTintText : Look.text)
-    .padding(.horizontal, Look.space2)
-    .frame(minHeight: 24)
-    .background(isLit ? Look.btnTint : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+    .foregroundStyle(isMarked ? Look.onFill : Look.btnTintText)
+    .padding(.horizontal, Look.space3)
+    .frame(minWidth: 48, minHeight: 28)
+    .background(isMarked ? Look.activeFill : Look.btnTint, in: .rect(cornerRadius: Look.radiusSm))
+    .overlay {
+      if isOpen { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.active, lineWidth: 1.5) }
+    }
+    .brightness(isUnder ? -0.05 : 0)
+    .onHover { isUnder = $0 }
     .accessibilityHidden(true)
     .overlay { FoldButton(name: name, isOpen: isOpen, press: press) }
   }

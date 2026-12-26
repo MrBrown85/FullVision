@@ -24,19 +24,53 @@ final class DashboardModel {
   private(set) var toInbox = 0
   @ObservationIgnored private var isOpening = false
 
-  init(_ desk: Desk, _ classId: Door.ClassId) { (self.desk, self.classId) = (desk, classId) }
+  /// The parts under the cards that have had their first answer.
+  private var here: Set<Part> = []
+  private(set) var hasWaited = false
+  @ObservationIgnored private var isYear = false
+
+  /// What the page waits for before it is shown.
+  enum Part { case row, competencies, students }
+
+  init(_ desk: Desk, _ classId: Door.ClassId) {
+    (self.desk, self.classId) = (desk, classId)
+    guard let last = desk.dashboard.last(in: classId) else { return }
+    shown = last.cards
+    if last.row != nil { here.insert(.row) }
+    if last.competencies != nil { here.insert(.competencies) }
+    if last.students != nil { here.insert(.students) }
+  }
+
+  /// The page is shown whole: no part of it empty, or drawn at one size and then at another.
+  var isWhole: Bool {
+    guard let shown else { return false }
+    let parts: Set<Part> = shown.hasStudents ? [.row, .competencies, .students] : [.row, .competencies]
+    return hasWaited || !shown.problem.isEmpty || here.isSuperset(of: parts)
+  }
+
+  func has(_ part: Part) { if !here.contains(part) { here.insert(part) } }
+
+  /// A part that is slow to answer does not hold back the rest for long.
+  func waitForParts() async {
+    guard shown != nil, !isWhole else { return }
+    try? await Task.sleep(for: .milliseconds(600))
+    if !Task.isCancelled { hasWaited = true }
+  }
 
   /// The server can be asked.
   private(set) var canLook = true
 
   func read() async throws {
     if let now = try? await desk.door.canLook(), canLook != now { canLook = now }
-    guard !desk.isLocked else { return }
+    // The Grader over it changes one score after another, and each would wait for this. `closed` reads as it closes.
+    guard !desk.isLocked, grading == nil else { return }
     // Every figure is the year so far, whatever term another page left on. Once, as the page opens: with that not done
     // nothing is read, or a term's figures would pass for the year's.
-    if shown == nil { try await desk.door.showYear(classId) }
+    if !isYear { try await desk.door.showYear(classId) }
+    isYear = true
     let now = try await desk.door.rules.readDashboard(classId)
     if !Task.isCancelled, shown != now { shown = now }
+    if !Task.isCancelled { desk.dashboard.keep(in: classId) { $0.cards = now } }
     if let now = try? await desk.door.rules.readPhotosWarning(classId), !Task.isCancelled, photos != now {
       photos = now
     }
@@ -119,6 +153,7 @@ final class DashboardModel {
   func closed(_ grader: Grader) async {
     graded = grader
     await grader.finish()
+    try? await read()
   }
 
   /// Opens the Grader on the student and the assessment asked about, and nobody else. A question from another class opens

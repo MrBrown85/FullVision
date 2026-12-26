@@ -22,7 +22,7 @@ struct RelinkView: View {
         Hint(says)
         Spacer(minLength: 0)
         Button(Labels.cancel) { model.doing = .list }
-        Button(Labels.next) { next() }.buttonStyle(.borderedProminent).disabled(picked.isEmpty || isAsking)
+        Button(Labels.next) { next() }.buttonStyle(.main).disabled(picked.isEmpty || isAsking)
       }
     }
   }
@@ -67,23 +67,27 @@ struct CoursePicker: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       if now?.state == .here {
-        Picker(Labels.grade, selection: $grade) {
+        Segments(Labels.grade, selection: $grade) {
           ForEach(["8", "9", "10", "11", "12"], id: \.self) { Text("Grade \($0)").tag($0) }
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
         .onChange(of: grade) { find = "" }
         if now?.isLong == true {
           TextField(Labels.findCourse, text: $find, prompt: Text(Labels.findCourse))
-            .textFieldStyle(.roundedBorder).labelsHidden().frame(maxWidth: 320)
+            .textFieldStyle(.search).labelsHidden().frame(maxWidth: 320)
         }
         if now?.groups.isEmpty == true, !grade.isEmpty { Hint(Labels.noCourse) }
         ForEach(now?.groups ?? [], id: \.subject) { group in
-          if !group.subject.isEmpty {
-            Text(group.subject).fontWeight(.semibold).accessibilityAddTraits(.isHeader)
+          VStack(alignment: .leading, spacing: 6) {
+            if !group.subject.isEmpty {
+              Text(group.subject)
+                .font(.system(size: Look.textSm, weight: .semibold))
+                .foregroundStyle(Look.text2)
+                .accessibilityAddTraits(.isHeader)
+            }
+            ForEach(group.courses, id: \.key) { course($0) }
           }
-          ForEach(group.courses, id: \.key) { course($0) }
         }
       } else {
         Text(now?.state == .failed ? Labels.noCurriculum : Labels.loadingCurriculum)
@@ -99,19 +103,43 @@ struct CoursePicker: View {
   }
 
   private func course(_ course: Rules.CourseLine) -> some View {
+    let isOn = picked.contains(course.key)
+    return CourseRow(name: course.name, says: course.counts, isOn: isOn) {
+      if isOn { picked.removeAll { $0 == course.key } } else { picked.append(course.key) }
+    }
+  }
+}
+
+/// A course to tick: its own row, in blue once it is (CoursePicker.module.css).
+struct CourseRow: View {
+  let name: String
+  let says: String
+  let isOn: Bool
+  let press: () -> Void
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radiusSm)
     Toggle(
       isOn: Binding {
-        picked.contains(course.key)
-      } set: {
-        if $0 { picked.append(course.key) } else { picked.removeAll { $0 == course.key } }
+        isOn
+      } set: { _ in
+        press()
       }
     ) {
-      HStack(spacing: Look.space2) {
-        Text(course.name).bold()
-        Hint(course.counts)
+      HStack(spacing: Look.space3) {
+        Text(name).font(.system(size: Look.textBase, weight: .semibold))
+        Spacer(minLength: 0)
+        Hint(says)
       }
+      .padding(.leading, Look.space1)
+      .frame(maxWidth: .infinity)
+      .contentShape(.rect)
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
+    .padding(.horizontal, 14)
+    .padding(.vertical, 10)
+    .background(isOn ? Look.activeLight : Look.surface, in: shape)
+    .overlay { shape.strokeBorder(isOn ? Look.active : Look.border) }
   }
 }
 
@@ -130,7 +158,7 @@ struct ReviewCompetencies: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
-      Button(Labels.backToCompetencies) { leave() }.buttonStyle(.link)
+      Button(Labels.backToCompetencies) { leave() }.buttonStyle(.blueWords)
       if let now {
         SettingsCard(title: now.title) { Hint("\(now.from). \(Labels.aboutReview)") }
         ForEach(now.groups, id: \.title) { group in
@@ -154,7 +182,7 @@ struct ReviewCompetencies: View {
           Spacer(minLength: Look.space3)
           Button(Labels.cancel) { leave() }
           Button(Labels.applyChanges) { Task { await model.apply(asked) } }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.main)
             .disabled(!now.canApply)
         }
         .padding(Look.space3)
@@ -189,7 +217,7 @@ private struct ReviewRow: View {
       pick($0)
     }
     HStack(alignment: .top, spacing: Look.space3) {
-      if kind == .tick { Toggle(line.name, isOn: chosen).toggleStyle(.checkbox).labelsHidden() }
+      if kind == .tick { Toggle(line.name, isOn: chosen).toggleStyle(.houseTick).labelsHidden() }
       Text(line.code).font(.system(size: Look.textXs, weight: .bold)).frame(width: 60, alignment: .leading)
       VStack(alignment: .leading, spacing: 2) {
         Text(line.name).bold()
@@ -200,11 +228,10 @@ private struct ReviewRow: View {
       switch kind {
       case .tick: Hint(line.yes)
       case .keep:
-        Picker(line.name, selection: chosen) {
+        Segments(line.name, selection: chosen) {
           Text(line.no).tag(false)
           Text(line.yes).tag(true)
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
       case .choice: choice(chosen)

@@ -62,8 +62,8 @@ final class WriteCommentsModel {
   var grading: Grader?
   var editing: StudentEdited?
   private(set) var isCopied = false
-  /// How big the page is, for the Grader over it.
-  @ObservationIgnored var room = CGSize.zero
+  /// What changed last is a sentence or two, which glide to their places.
+  @ObservationIgnored private(set) var isGliding = false
   @ObservationIgnored var isOpening = false
   /// The student and report the page is for.
   @ObservationIgnored private var visitFor = ""
@@ -117,7 +117,11 @@ final class WriteCommentsModel {
     if !isSame { startVisit(who) }
     if page != now { page = now }
     if self.card != card { self.card = card }
-    if self.shown != shown { self.shown = shown }
+    if self.shown != shown {
+      let (was, now) = (Set(self.shown?.sentenceKeys ?? []), shown?.sentenceKeys ?? [])
+      isGliding = isSame && now.count { !was.contains($0) } <= 2
+      self.shown = shown
+    }
     if self.waits != waits { self.waits = waits }
     await settle(now)
   }
@@ -135,10 +139,13 @@ final class WriteCommentsModel {
     forget()
   }
 
-  /// Where the comments stand, and then each student's reason to look, one at a time.
+  /// Where the comments stand, and then each student's reason to look, one at a time. After a change it starts again once
+  /// the changes rest, so a comment being typed isn't kept waiting for the whole class. These are the marks beside the
+  /// names alone: what a comment is written from is read as it is asked for.
   func readNotes() {
     looking?.cancel()
     looking = Task {
+      if notes != nil { try? await Task.sleep(for: .milliseconds(700)) }
       while !Task.isCancelled {
         let read = try? await rules.readCommentNotes(classId)
         guard !Task.isCancelled else { return }

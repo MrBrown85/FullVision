@@ -24,7 +24,8 @@ struct StudentHeader: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding(.horizontal, Look.space5)
     .padding(.vertical, 14)
-    .modifier(Paper())
+    .background(Look.surface, in: .rect(cornerRadius: Look.radius))
+    .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border) }
   }
 
   private var person: some View {
@@ -72,7 +73,7 @@ struct StudentHeader: View {
           .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Look.border) }
       }
       Button(Labels.writeComments, action: writeComments)
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
         .controlSize(.large)
     }
   }
@@ -117,7 +118,7 @@ private struct StudentNumber: View {
 
   var body: some View {
     Button(isCopied ? Labels.copied : number) { isCopied = Clipboard.put(number) }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .help(Labels.copyNumber)
       .accessibilityLabel(isCopied ? Labels.copied : "\(Labels.number) \(number), \(Labels.copy)")
       .spoken(isCopied ? Labels.copied : nil)
@@ -145,7 +146,7 @@ private struct Owed: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityLabel("\(titles.count) \(name)")
       .help(titles.joined(separator: "\n"))
       .popover(isPresented: $isOpen, arrowEdge: .bottom) {

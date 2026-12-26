@@ -14,7 +14,8 @@ struct StudentTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
 
-  // C1-C3 C7 D1 D4-D7: every word is the rules' own, in each grading style. No note's words are on it, on any tab.
+  // C1-C3 C7 D1 D4-D7: every word is the rules' own, in each grading style. A note's words are on
+  // Observations alone, and a private one's there only once it is shown.
   @Test(arguments: ["proficiency", "letter", "both"]) func itSaysWhatTheRulesGive(_ style: String) async throws {
     let page = try await PageInWindow.student(
       mac,
@@ -32,10 +33,29 @@ struct StudentTests {
     if let letter = figures.letter { #expect(page.has("\(letter.text), \(letter.percent)")) }
     let notes = try await page.desk.door.engine.value(
       [String].self, "getStudentQuickObs('sci8', 'st1').map(note => note.text)")
-    #expect(notes?.contains("Private words here") == true)
+    let secret = "Private words here"
+    try #require(notes?.contains(secret) == true)
     for tab in says.tabs {
       try await page.open(studentTab: tab.name)
-      #expect(notes?.contains(where: page.has) == false)
+      // Words only the tab's own answer brings: until then there is nothing on it to find.
+      try await page.shows(filled(tab.id))
+      let found = notes?.filter(page.has) ?? []
+      if tab.id == .evidence {
+        #expect(!found.isEmpty && !found.contains(secret), "\(tab.name): \(found)")
+      } else {
+        #expect(found.isEmpty, "\(tab.name): \(found)")
+      }
+    }
+  }
+
+  private func filled(_ tab: Rules.StudentTabId) -> String {
+    switch tab {
+    case .overview: Labels.overviewFoot
+    case .comps: Labels.competenciesFoot
+    case .grades: Labels.gradesFoot
+    case .work: Labels.allWork
+    case .evidence: Labels.notesFoot
+    case .profile: "your private note never appear on the Overview"
     }
   }
 

@@ -7,28 +7,32 @@ private typealias Labels = Rules.QuizzesLabels
 struct QuizMakerSide: View {
   let side: Rules.MakerSide
   let maker: QuizMaker
+  @State private var over: String?
+  /// The columns of figures.
+  private static let (questions, points): (CGFloat, CGFloat) = (72, 56)
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space4) {
+    Group {
       panel(Labels.evidence) {
         HStack(spacing: Look.space2) {
           Spacer(minLength: 0)
-          Text(Labels.questions)
-          Text(Labels.points)
+          Text(Labels.questions).frame(width: Self.questions, alignment: .trailing)
+          Text(Labels.points).frame(width: Self.points, alignment: .trailing)
         }
-        .font(.system(size: Look.textXs)).foregroundStyle(Look.text2).accessibilityHidden(true)
+        .font(.system(size: Look.textSm)).accessibilityHidden(true)
         ForEach(side.evidence, id: \.id, content: evidence)
-        Divider()
-        figures(side.questions, side.points) { Text(Labels.total) }.fontWeight(.semibold)
+        Rectangle().fill(Look.dividerSubtle).frame(height: 1)
+        figures(side.questions, side.points) { Text(Labels.total) }.fontWeight(.semibold).padding(.top, Look.space1)
       }
       panel(Labels.settings) { QuizSettingRows(settings: side.settings, maker: maker) }
     }
-    .font(.system(size: Look.textSm))
+    .font(.system(size: Look.textBase))
   }
 
   private func panel(_ name: String, @ViewBuilder _ content: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: Look.space1) {
       Text(name).font(.system(size: Look.textBase, weight: .semibold)).accessibilityAddTraits(.isHeader)
+        .padding(.bottom, Look.space1)
       content()
     }
     .padding(Look.space3)
@@ -46,14 +50,22 @@ struct QuizMakerSide: View {
       figures(row.questions, row.points) {
         VStack(alignment: .leading, spacing: 0) {
           Text(row.name).lineLimit(2)
-          if !row.needs.isEmpty { Text(row.needs).font(.system(size: Look.textXs)).foregroundStyle(Look.noticeText) }
+          if !row.needs.isEmpty {
+            Text(row.needs).font(.system(size: Look.textXs)).fontWeight(.semibold)
+              .foregroundStyle(Look.mark2Words)
+          }
         }
       }
-      .padding(Look.space1)
-      .background(row.isOn ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
+      .padding(.vertical, Look.space1)
+      .frame(minHeight: 44)
+      .background(
+        row.isOn ? Look.activeLight : over == row.id ? Look.overlayHover : .clear,
+        in: .rect(cornerRadius: Look.radiusSm)
+      )
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
+    .onHover { over = $0 ? row.id : over == row.id ? nil : over }
     .lands(maker.asks(.evidence(row.id))) { maker.list(.only, row.id) }
     .accessibilityLabel(row.spoken)
     .accessibilityAddTraits(row.isOn ? .isSelected : [])
@@ -63,8 +75,8 @@ struct QuizMakerSide: View {
     HStack(spacing: Look.space2) {
       name()
       Spacer(minLength: 0)
-      Text(questions.formatted()).frame(width: 28, alignment: .trailing)
-      Text(points.formatted()).frame(width: 34, alignment: .trailing)
+      Text(questions.formatted()).frame(width: Self.questions, alignment: .trailing)
+      Text(points.formatted()).frame(width: Self.points, alignment: .trailing)
     }
     .monospacedDigit()
   }
@@ -94,57 +106,59 @@ private struct QuizSettingRows: View {
     } else {
       VStack(alignment: .leading, spacing: 0) {
         Text(Labels.afterDue).fontWeight(.semibold)
-        Text(settings.afterWords)
+        Text(settings.afterWords).font(.system(size: Look.textSm))
       }
+      .frame(minHeight: 48)
     }
   }
 
   private func row(
     _ id: String, _ name: String, _ value: String, isKept: Bool = false, @ViewBuilder _ content: () -> some View
   ) -> some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: Look.space1) {
       Button {
         open = open == id ? "" : id
       } label: {
         HStack {
           VStack(alignment: .leading, spacing: 0) {
             Text(name).fontWeight(.semibold)
-            Text(value).multilineTextAlignment(.leading)
+            Text(value).font(.system(size: Look.textSm)).multilineTextAlignment(.leading)
           }
           Spacer(minLength: 0)
-          Image(systemName: open == id || isKept ? "chevron.up" : "chevron.down").imageScale(.small)
+          Drawing.chevron
         }
+        .frame(minHeight: 48)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityAddTraits(open == id ? .isSelected : [])
-      if open == id || isKept { content() }
+      if open == id || isKept {
+        VStack(alignment: .leading, spacing: Look.space2) { content() }.padding(.bottom, Look.space3)
+      }
     }
   }
 
   @ViewBuilder private var tries: some View {
-    choose(Labels.tries, [("1", Labels.one), ("2", Labels.two), ("0", Labels.unlimited)], settings.tries, .tries)
+    QuizChoose(
+      label: Labels.tries, choices: [("1", Labels.one), ("2", Labels.two), ("0", Labels.unlimited)],
+      chosen: settings.tries, isAlone: true
+    ) { maker.set(.tries, $0) }
     if settings.tries != "1" {
-      Text(Labels.tryCounted)
-      choose(Labels.tryCounted, [("best", Labels.best), ("latest", Labels.latest)], settings.counts, .counts)
+      QuizChoose(
+        label: Labels.tryCounted, choices: [("best", Labels.best), ("latest", Labels.latest)], chosen: settings.counts
+      ) { maker.set(.counts, $0) }
     }
   }
 
   @ViewBuilder private var corrections: some View {
     QuizSwitch(label: Labels.allowCorrections, isOn: settings.allowsCorrections) { maker.set(.allowCorrections, $0) }
     if settings.allowsCorrections {
-      Text(Labels.pointsBack)
-      choose(
-        Labels.pointsBack, [("nothing", Labels.none), ("half", Labels.half), ("all", Labels.all)], settings.pointsBack,
-        .pointsBack)
+      QuizChoose(
+        label: Labels.pointsBack, choices: [("nothing", Labels.none), ("half", Labels.half), ("all", Labels.all)],
+        chosen: settings.pointsBack
+      ) { maker.set(.pointsBack, $0) }
     }
     if !settings.answersShown.isEmpty { LabeledContent(Labels.answersShown) { Text(settings.answersShown) } }
-  }
-
-  private func choose(
-    _ label: String, _ choices: [(id: String, name: String)], _ chosen: String, _ does: Rules.SettingDoes
-  ) -> some View {
-    QuizChoose(label: label, choices: choices, chosen: chosen, isAlone: true) { maker.set(does, $0) }
   }
 
   @ViewBuilder private var after: some View {
@@ -182,7 +196,7 @@ struct QuizPreviewPart: View {
       ForEach(questions, id: \.key) { question in
         VStack(alignment: .leading, spacing: Look.space2) {
           if !question.passageTitle.isEmpty { passage(question) }
-          Text("Question \(Int(question.number))").bold()
+          Text("Question \(Int(question.number))").fontWeight(.semibold)
           Text(question.prompt)
           if let picture = question.picture {
             QuizPicture(
@@ -195,50 +209,52 @@ struct QuizPreviewPart: View {
       }
     }
     .frame(maxWidth: 640, alignment: .leading)
+    .frame(maxWidth: .infinity)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.preview)
   }
 
   private func passage(_ question: Rules.PreviewQuestion) -> some View {
     let isShown = !hidden.contains(question.key)
-    return VStack(alignment: .leading, spacing: Look.space2) {
-      HStack {
-        Text(question.passageTitle).bold()
-        Spacer(minLength: 0)
-        QuizAct(words: isShown ? Labels.hidePassage : Labels.showPassage, symbol: "eye") {
-          if isShown { hidden.insert(question.key) } else { hidden.remove(question.key) }
-        }
+    return VStack(alignment: .leading, spacing: Look.space1) {
+      Text(question.passageTitle).fontWeight(.semibold)
+      QuizAct(words: isShown ? Labels.hidePassage : Labels.showPassage, symbol: "eye") {
+        if isShown { hidden.insert(question.key) } else { hidden.remove(question.key) }
       }
       if isShown { Text(question.passageText) }
     }
     .padding(Look.space3)
-    .background(Look.bg, in: .rect(cornerRadius: Look.radius))
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Look.bg, in: .rect(cornerRadius: QuizCorner.box))
   }
 
   @ViewBuilder private func answer(_ question: Rules.PreviewQuestion) -> some View {
     ForEach(Array(question.options.enumerated()), id: \.offset) { option in
       Text(option.element)
         .padding(.horizontal, Look.space3)
-        .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
         .background { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.border) }
     }
     if !question.sentence.isEmpty { Text(question.sentence) }
     if question.box != .none {
       HStack(spacing: Look.space2) {
         RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.border)
-          .frame(maxWidth: question.box == .tall ? .infinity : 260)
-          .frame(height: question.box == .tall ? 90 : 34)
+          .frame(height: question.box == .tall ? 120 : 40)
           .accessibilityHidden(true)
         if !question.unit.isEmpty { Text(question.unit) }
       }
     }
     if !question.levels.isEmpty {
       DisclosureGroup(Labels.levels) {
-        VStack(alignment: .leading, spacing: Look.space1) {
+        VStack(alignment: .leading, spacing: Look.space2) {
           ForEach(Array(question.levels.enumerated()), id: \.offset) { at, level in
-            Text("\(Text(level.name).bold()) \(level.words)").padding(Look.space1)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .background(Look.markSoft(Double(at + 1)), in: .rect(cornerRadius: Look.radiusXs))
+            HStack(spacing: Look.space1) {
+              QuizTag(words: level.name, ink: Look.markWords(Double(at + 1)), fill: Look.markSoft(Double(at + 1)))
+              Text(level.words)
+            }
+            .padding(.horizontal, Look.space3).padding(.vertical, Look.space2)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .background { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.border) }
           }
         }
       }

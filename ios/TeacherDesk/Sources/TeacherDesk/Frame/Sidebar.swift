@@ -14,10 +14,8 @@ struct Sidebar: View {
     init() {}
 
     init(_ door: Door, _ classId: Door.ClassId) async throws {
-      order = try await door.readRosterOrder(classId)
-      show = try await door.readRosterShow(classId)
-      shows = try await door.readRosterShows(classId)
-      rows = try await door.readRosterRows(classId)
+      let list = try await door.readList(classId)
+      (rows, order, show, shows) = (list.rows, list.order, list.show, list.shows)
     }
 
     func found(_ typed: String) -> [Door.RosterRow] {
@@ -29,18 +27,28 @@ struct Sidebar: View {
     }
   }
 
+  /// The page's, for while a box over it or another app has the keyboard: neither is given then, and the whole list was
+  /// made again as each box opened and closed. The page keeps them, and they go with it.
+  private final class Seen {
+    weak var observations: ObservationsModel?
+    weak var assignments: AssignmentsModel?
+  }
+
   @Environment(Desk.self) private var desk
   /// Observations, while it is on screen: a name there narrows it to that student.
-  @FocusedValue(ObservationsModel.self) private var observations
+  private var observations: ObservationsModel? { seenObservations ?? seen.observations }
+  @FocusedValue(ObservationsModel.self) private var seenObservations
   /// Assignments, while it is on screen: a name there shows every card for that student.
-  @FocusedValue(AssignmentsModel.self) private var assignments
+  private var assignments: AssignmentsModel? { seenAssignments ?? seen.assignments }
+  @FocusedValue(AssignmentsModel.self) private var seenAssignments
+  @State private var seen = Seen()
   @State private var roster = Roster()
   @State private var typed = ""
   /// Write Comments, while it is on screen: a name there opens that student's, and says where it stands.
-  @FocusedValue(WriteCommentsModel.self) private var comments
+  private var comments: WriteCommentsModel? { desk.reportsKept.comments }
   private var notes: [Door.StudentId: Rules.CommentNote]? { isOnComments ? comments?.notes : nil }
   /// Print Reports, while it is on screen: a name there picks that student's report.
-  @FocusedValue(PrintReportsModel.self) private var printing
+  private var printing: PrintReportsModel? { desk.isPrintingReports ? desk.reportsKept.printing : nil }
 
   private var isOnComments: Bool { desk.place == .page(.reporting) && !desk.isPrintingReports }
 
@@ -57,17 +65,38 @@ struct Sidebar: View {
     }
   }
 
+  /// Which row of a list the mouse is on, if a click is what the app is hearing.
+  private static var rowPressed: Int? {
+    guard let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type) else { return nil }
+    var view = event.window?.contentView?.hitTest(event.locationInWindow)
+    while let at = view, !(at is NSTableView) { view = at.superview }
+    guard let table = view as? NSTableView else { return nil }
+    return table.row(at: table.convert(event.locationInWindow, from: nil))
+  }
+
   @ViewBuilder private var names: some View {
     if let observations, desk.place == .page(.observations) {
+      let rows = roster.found(typed).filter { observations.isListed($0.student.id) }
       List(
-        roster.found(typed).filter { observations.isListed($0.student.id) },
+        rows,
         selection: Binding {
           Set(observations.filters.students)
         } set: {
           let held = NSApp.currentEvent?.modifierFlags ?? []
-          observations.pick($0, isAdding: held.contains(.command) || held.contains(.shift))
+          // ⇧ adds the one pressed or takes them off, as on the web, and not all those between.
+          if held.contains(.shift), let row = Self.rowPressed, rows.indices.contains(row) {
+            var picked = Set(observations.filters.students)
+            picked.formSymmetricDifference([rows[row].student.id])
+            observations.pick(picked, isAdding: true)
+          } else {
+            observations.pick($0, isAdding: held.contains(.command) || held.contains(.shift))
+          }
         }
-      ) { StudentRow(row: $0, isBesideNotes: true, observed: observations.observed[$0.student.id]) }
+      ) {
+        StudentRow(
+          row: $0, isChosen: observations.filters.students.contains($0.student.id), isBesideNotes: true,
+          observed: observations.observed[$0.student.id])
+      }
     } else if let assignments, desk.place == .page(.assignments) {
       List(
         roster.found(typed),
@@ -77,7 +106,8 @@ struct Sidebar: View {
           assignments.pick($0)
         }
       ) { row in
-        StudentRow(row: row).simultaneousGesture(TapGesture().onEnded { assignments.pressAgain(row.student.id) })
+        StudentRow(row: row, isChosen: row.student.id == assignments.student)
+          .simultaneousGesture(TapGesture().onEnded { assignments.pressAgain(row.student.id) })
       }
       .onChange(of: roster.found(typed).map(\.student.id), initial: true) { assignments.order = $1 }
     } else if let printing, desk.place == .page(.reporting), desk.isPrintingReports {
@@ -86,7 +116,7 @@ struct Sidebar: View {
       List(roster.found(typed).filter { notes == nil || comments?.isListed($0.student.id) != false }, selection: chosen)
       {
         row in
-        StudentRow(row: row, note: notes?[row.student.id])
+        StudentRow(row: row, isChosen: row.student.id == chosen.wrappedValue, note: notes?[row.student.id])
           // Beside Bulletins one can be selected already, and the list says nothing of a press on that one.
           .simultaneousGesture(
             TapGesture().onEnded { if desk.place == .page(.bulletins) { chosen.wrappedValue = row.student.id } })
@@ -108,12 +138,18 @@ struct Sidebar: View {
         if roster != now { roster = now }
       }
       .onChange(of: desk.classId) { typed = "" }
+      .onChange(of: seenObservations.map(ObjectIdentifier.init), initial: true) {
+        if let seenObservations { seen.observations = seenObservations }
+      }
+      .onChange(of: seenAssignments.map(ObjectIdentifier.init), initial: true) {
+        if let seenAssignments { seen.assignments = seenAssignments }
+      }
   }
 
   private func top(_ classId: Door.ClassId) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       ClassMenu(classId: classId).buttonSizing(.flexible)
-      TextField("Search Students", text: $typed).textFieldStyle(.roundedBorder)
+      TextField("Search Students", text: $typed).textFieldStyle(.search)
       Group {
         HStack {
           OrderMenu(classId: classId, order: roster.order)
@@ -148,7 +184,7 @@ struct ClassMenu: View {
   let classId: Door.ClassId
 
   var body: some View {
-    Picker(
+    HousePicker(
       "Class",
       selection: Binding {
         classId
@@ -168,12 +204,12 @@ extension Door.RosterRow: @retroactive Identifiable {
 
 private struct StudentRow: View {
   let row: Door.RosterRow
+  let isChosen: Bool
   /// On Write Comments, where their comment stands, in place of the grade.
   var note: Rules.CommentNote?
   /// Beside Observations, how long since they were last observed, in place of the grade.
   var isBesideNotes = false
   var observed: Rules.LastObserved?
-  @Environment(Desk.self) private var desk
 
   var body: some View {
     HStack(spacing: Look.space2) {
@@ -185,9 +221,9 @@ private struct StudentRow: View {
           .accessibilityLabel("Flagged")
       }
       VStack(alignment: .leading, spacing: 0) {
-        Text(row.student.name).font(.system(size: Look.textBase, weight: .medium)).lineLimit(1)
+        StudentLineName(row.student.name)
         if let words = note?.words, !words.isEmpty {
-          Text(words).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+          Text(words).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.score2Text)
         }
       }
       Spacer(minLength: Look.space1)
@@ -205,9 +241,7 @@ private struct StudentRow: View {
         ForEach(row.badges, id: \.text) { LevelBadge(badge: $0) }
       }
     }
-    .padding(.vertical, 2)
-    .background(
-      desk.besideQuiz.lit.contains(row.student.id) ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
+    .studentLine(isChosen: isChosen)
   }
 }
 
@@ -245,7 +279,7 @@ private struct OverdueOnly: View {
       .background(isOn ? Look.score2 : Look.score2Bg, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
   }
 }
@@ -261,7 +295,7 @@ private struct OrderMenu: View {
     } set: { new in
       Task { try? await desk.door.setRosterOrder(classId, order: new) }
     }
-    Menu {
+    HouseMenu {
       Picker("Sort", selection: chosen) { ForEach(Door.RosterOrder.allCases, id: \.self) { Text(name($0)) } }
         .pickerStyle(.inline)
         .labelsHidden()
@@ -269,10 +303,11 @@ private struct OrderMenu: View {
       HStack(spacing: Look.space1) {
         Image(systemName: "arrow.up.arrow.down")
         Text("Sort: \(name(order))")
-        Image(systemName: "chevron.down").imageScale(.small)
+        Drawing.chevronSmall
       }
+      .modifier(DarkUnderPointer())
     }
-    .fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
   }
 
   private func name(_ order: Door.RosterOrder) -> String {
@@ -284,6 +319,11 @@ private struct OrderMenu: View {
     case .flagged: "Flagged First"
     }
   }
+}
+
+private struct DarkUnderPointer: ViewModifier {
+  @Environment(\.isMenuUnderPointer) private var isOver
+  func body(content: Content) -> some View { content.foregroundStyle(isOver ? Look.text : Look.text2) }
 }
 
 /// A class graded by proficiency alone has two choices, and its button shows no word, as on the web.
@@ -299,17 +339,18 @@ private struct ShowMenu: View {
     } set: { new in
       Task { try? await desk.door.setRosterShow(classId, show: new) }
     }
-    Menu {
+    HouseMenu {
       Picker("Grades Beside Each Name", selection: chosen) { ForEach(shows, id: \.self) { Text(name($0)) } }
         .pickerStyle(.inline)
     } label: {
       HStack(spacing: Look.space1) {
         Image(systemName: "eye")
         if hasPercent { Text(show == .percent ? "%" : name(show)) }
-        Image(systemName: "chevron.down").imageScale(.small)
+        Drawing.chevronSmall
       }
+      .modifier(DarkUnderPointer())
     }
-    .fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .help("Grades beside each name: \(name(show))")
     .accessibilityLabel("Grades beside each name: \(name(show))")
   }

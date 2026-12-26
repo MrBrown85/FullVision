@@ -49,7 +49,7 @@ struct QuizLevelsPart: View {
         total().frame(width: Self.total, alignment: .leading)
       }
       .padding(.vertical, Look.space2)
-      Divider()
+      Look.dividerSubtle.frame(height: 1)
     }
   }
 
@@ -79,7 +79,7 @@ struct QuizLevelsPart: View {
     case .assess: Button(cell.words, action: open)
     case .saved, .suggested:
       HStack(spacing: Look.space2) {
-        Button(action: open) { level(cell) }.buttonStyle(.plain)
+        Button(action: open) { level(cell) }.buttonStyle(.bare)
           .help(cell.look == .suggested ? Shared.suggested : "")
           .accessibilityLabel(cell.look == .suggested ? "\(cell.words), \(Shared.suggested)" : cell.words)
         Text(cell.evidence).monospacedDigit()
@@ -96,7 +96,7 @@ struct QuizLevelsPart: View {
       .fontWeight(isSaved ? .bold : .semibold)
       .foregroundStyle(isSaved ? Look.onMark : Look.markWords(cell.level))
       .padding(.horizontal, Look.space3)
-      .frame(minHeight: 30)
+      .frame(minHeight: 44)
       .background {
         if isSaved {
           shape.fill(Look.mark(cell.level))

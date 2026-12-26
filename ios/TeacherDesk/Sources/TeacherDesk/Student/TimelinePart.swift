@@ -12,16 +12,18 @@ struct TimelinePart: View {
   @State private var at: String?
   @FocusState private var hasKeyboard: Bool
 
-  private static let height: CGFloat = 96
+  private static let height: CGFloat = 112
   /// The axis is this far from its foot, where the names go.
   private static let axis: CGFloat = 24
+  /// The gaps start this far down, under the word on today's line.
+  private static let word: CGFloat = 18
   /// Marks past this many on one day sit on the last.
   private static let highest = 3.0
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       HStack(alignment: .firstTextBaseline, spacing: Look.space3) {
-        PartTitle(Labels.allTime, size: Look.textLg, level: .h3)
+        PartTitle(Labels.allTime, size: Look.textLg, level: .h3).foregroundStyle(Look.text)
         Text(timeline?.range ?? Labels.noObservationsYet)
         Spacer(minLength: 0)
         Text(timeline?.gaps.last?.full ?? "")
@@ -49,11 +51,13 @@ struct TimelinePart: View {
           .font(.system(size: Look.textXs))
           .foregroundStyle(Look.noticeText)
           .lineLimit(1)
-          .frame(width: max(width * (gap.to - gap.from), 0), height: Self.height - Self.axis)
+          .frame(
+            width: max(width * (gap.to - gap.from), 0), height: Self.height - Self.axis - Self.word, alignment: .top
+          )
           .background(Look.noticeBg)
           .clipped()
           .help(gap.full)
-          .offset(x: width * gap.from)
+          .offset(x: width * gap.from, y: Self.word)
       }
       Look.border.frame(height: 2).offset(y: Self.height - Self.axis - 2)
       ForEach(timeline?.ticks ?? [], id: \.at) { tick in
@@ -65,7 +69,7 @@ struct TimelinePart: View {
           .position(x: width * tick.at, y: Self.height - 8)
           .accessibilityHidden(true)
       }
-      if let timeline { Look.active.frame(width: 2, height: Self.height - Self.axis).offset(x: width * timeline.today) }
+      if let timeline { today.offset(x: width * timeline.today) }
       ForEach(timeline?.marks ?? [], id: \.key) { mark($0, width) }
     }
     .overlay(alignment: .topLeading) { tip(width) }
@@ -87,6 +91,19 @@ struct TimelinePart: View {
     .accessibilityLabel(timeline.map { "\(Labels.timeline), \($0.range)" } ?? Labels.timeline)
   }
 
+  private var today: some View {
+    Look.active.frame(width: 2, height: Self.height - Self.axis)
+      .overlay(alignment: .topLeading) {
+        Text(Labels.today)
+          .font(.system(size: Look.textXs))
+          .foregroundStyle(Look.link)
+          .frame(height: 16)
+          .fixedSize()
+          .alignmentGuide(.leading) { $0.width + 4 }
+          .accessibilityHidden(true)
+      }
+  }
+
   private func place(_ mark: Rules.TimelineMark, _ width: CGFloat) -> CGPoint {
     CGPoint(x: width * mark.at, y: Self.height - 25 - min(mark.stack, Self.highest) * 16)
   }
@@ -102,7 +119,7 @@ struct TimelinePart: View {
         .scaleEffect(at == mark.key ? 1.25 : 1)
         .contentShape(.rect.inset(by: -4))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .focusable(false)
     .position(place(mark, width))
     .onHover { isOver in

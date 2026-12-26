@@ -1,7 +1,7 @@
 import AppKit
 import TeacherKit
 
-/// The names down the left of the grid, each with its Overall, and Class Average under the last.
+/// The names down the left of the grid, each with its Overall, and Class Average at the foot.
 @MainActor
 enum GridNames {
   private static let lead: CGFloat = 12
@@ -11,15 +11,11 @@ enum GridNames {
   static func draw(_ shown: GridShown, _ marks: GridMarks, in bounds: NSRect, dirty: NSRect) {
     let layout = shown.layout
     Ink.fill(dirty, Ink.colour(Look.bg))
-    for row in layout.rows(from: dirty.minY, to: dirty.maxY) {
+    for row in layout.rows(from: dirty.minY, to: dirty.maxY) where row < layout.rows {
       let box = NSRect(x: 0, y: CGFloat(row) * layout.row, width: bounds.width - 2, height: layout.row)
-      if row == layout.rows {
-        drawAverage(shown.sheet.classOverall, in: box, isTall: !layout.isScores)
-      } else {
-        let student = shown.sheet.rows[row]
-        draw(student, row, marks, in: box, isTall: !layout.isScores)
-        if marks.preview != .all, !student.waits.contains(marks.preview) { Ink.dim(box, over: Look.bg) }
-      }
+      let student = shown.sheet.rows[row]
+      draw(student, row, marks, in: box, isTall: !layout.isScores)
+      if marks.preview != .all, !student.waits.contains(marks.preview) { Ink.dim(box, over: Look.bg) }
     }
     // The line beside the names, one for the whole column.
     Ink.fill(NSRect(x: bounds.maxX - 2, y: dirty.minY, width: 2, height: dirty.height), Ink.colour(Look.border))
@@ -96,7 +92,7 @@ enum GridNames {
     return wide
   }
 
-  private static func drawAverage(_ overall: Door.Shown, in box: NSRect, isTall: Bool) {
+  static func drawAverage(_ overall: Door.Shown, in box: NSRect, isTall: Bool) {
     Ink.fill(NSRect(x: box.minX, y: box.minY, width: box.width, height: 1), Ink.colour(Look.border))
     Ink.fill(NSRect(x: box.minX, y: box.maxY - 0.5, width: box.width, height: 0.5), Ink.colour(Look.dividerSubtle))
     let grade = drawGrade(overall.text.isEmpty ? [] : [overall], word: "", in: box, isTall: isTall)

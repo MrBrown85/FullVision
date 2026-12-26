@@ -25,7 +25,7 @@ final class PageInWindow {
       return .handled
     }
     // Drawn as it is with the teacher in it, though no window of a test's ever is in front: blue buttons are blue.
-    let drawn = view.environment(desk).environment(\.openURL, opens).environment(\.controlActiveState, .key)
+    let drawn = view.deskLook().environment(desk).environment(\.openURL, opens).environment(\.controlActiveState, .key)
     spoken = SpokenWindow(drawn, look: look)
     spoken.window.setContentSize(size)
   }

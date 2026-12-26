@@ -105,12 +105,11 @@ private struct StudentOver: ViewModifier {
             }
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: model.told?.id)
       .modifier(GradesOver(model: model, isOverPages: false))
-      .sheet(item: $model.editing) { edited in
+      .box(item: $model.editing) { edited in
         EditStudentSheet(edited: edited, classId: model.classId).onDisappear { model.edited(edited) }
       }
-      .sheet(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: model.room) }
+      .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: model.room) }
       .spoken(model.told?.words)
       .onDisappear { fullScreen.close() }
   }
@@ -156,9 +155,9 @@ private struct StudentBar: View {
         Text("›").foregroundStyle(Look.text3).accessibilityHidden(true)
         Text(shown?.student.name ?? "").lineLimit(1)
       }
-      .buttonStyle(.plain)
-      .fontWeight(.semibold)
-      .frame(minHeight: 26)
+      .buttonStyle(.bare)
+      .font(.system(size: Look.textMd, weight: .semibold))
+      .frame(minHeight: Look.controlH)
       HStack(spacing: Look.space1) {
         step("‹", Labels.previous, to: shown?.before)
         step("›", Labels.next, to: shown?.after)
@@ -168,10 +167,7 @@ private struct StudentBar: View {
           if shown.figures.hasStudentPage { Button(Labels.viewAsStudent, action: model.preview) }
           Button(Labels.editStudent, action: model.edit)
         }
-        .buttonStyle(.plain)
-        .font(.system(size: Look.textSm, weight: .semibold))
-        .foregroundStyle(Look.link)
-        .frame(minHeight: 26)
+        .buttonStyle(.outline)
       }
     }
     .font(.system(size: Look.textBase))
@@ -179,7 +175,7 @@ private struct StudentBar: View {
     .padding(.horizontal, Look.space3)
     .padding(.vertical, 10)
     .background(Look.surface)
-    .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 0.5) }
+    .overlay(alignment: .bottom) { Look.dividerMedium.frame(height: 1) }
   }
 
   /// At the end of the class it isn't `disabled`, which would drop the keyboard's place: it looks it, and VoiceOver
@@ -188,7 +184,7 @@ private struct StudentBar: View {
     let words = student.map { "\(way): \($0.name)" } ?? way
     let isEnd = shown != nil && student == nil
     return Button(sign) { model.go(to: student) }
-      .buttonStyle(.bordered)
+      .buttonStyle(.outline)
       .opacity(isEnd ? 0.45 : 1)
       .help(student == nil ? "" : words)
       .accessibilityRepresentation { Button(words) { model.go(to: student) }.disabled(student == nil) }
