@@ -50,12 +50,20 @@ export SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4
 export Malloc=1
 # LC_ALL=C on each line that reads a log: a crash can cut a "✔" in half, and Apple's grep passes over a line with half a
 # character in it. The crash of Dec 23 2026 got no second go that way.
+# GitHub's Macs take four to five times as long as Colin's. All at once there, the tests' waits ran out while the one main
+# thread drew other tests' windows (Dec 26 2026): 11 of 553 failed. So there they go one at a time, and each waits longer.
+one_by_one=()
+if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
+  export FV_SLOW_MAC=1
+  one_by_one=(--no-parallel)
+fi
 # Each test is named as it starts, so a run that hangs says where (one hung for 19 minutes on Dec 23 and named nothing).
 tested() {
   local package=$1 log="ios/build/$1-tests.log"
   shift
   for _ in 1 2; do
-    if xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" "$@" 2>&1 \
+    if xcrun swift test --package-path "ios/$package" --scratch-path "ios/build/$package" \
+      ${one_by_one[@]+"${one_by_one[@]}"} "$@" 2>&1 \
       | tee "$log"; then
       # A test that ends the app ends the run too, and Swift calls that a success: only its last line says all ran.
       LC_ALL=C grep -qE 'Test run with [1-9][0-9]* tests? .*passed' "$log" && return
@@ -88,8 +96,9 @@ GRID='\.(Gradebook|ClassResults|PrintGrades|Grid)[A-Za-z]*/'
 PAGES='\.(Dashboard|Student|Observations|Bulletins|AddObservation|Reporting|ReportPaper)[A-Za-z]*/'
 tested TeacherKit &
 kit=$!
+if [ -n "${FV_SLOW_MAC:-}" ]; then wait "$kit" || failed=1; fi
 run TeacherDesk --filter "$GRID" --skip "$ALONE"
-wait "$kit" || failed=1
+if [ -z "${FV_SLOW_MAC:-}" ]; then wait "$kit" || failed=1; fi
 run TeacherDesk --filter "$PAGES" --skip "$ALONE"
 run TeacherDesk --skip "$ALONE|$GRID|$PAGES"
 # The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
