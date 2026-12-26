@@ -129,7 +129,7 @@ export const AudioPlayer = (function () {
       this.sessionOff = null;
       this.lastPos = -Infinity;
       this.onEnded = () => {
-        if (this.isPlaying) this._next();
+        if (this.isPlaying && this._current()?.ended) this._next(); // the last part's own word, late, skips none
       };
       var self = this as any; // any: binds each public method by its name in PUBLIC; a typed record needs a cast through unknown, which the brief bans
       PUBLIC.split(' ').forEach(name => {

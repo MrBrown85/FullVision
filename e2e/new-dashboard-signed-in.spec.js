@@ -1,7 +1,7 @@
 // The rebuilt Dashboard (features/dashboard/) signed in, on a stand-in server: what it says while a class or its work is
 // still to come, or didn't. Each test names the lines of docs/plans/dashboard-parity.md it holds.
 import { expect, test } from '@playwright/test';
-import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
+import { keptHere, NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 import { CID, id, server, workSeed } from './work-stand-in.js';
 
 const cards = page => page.getByRole('region', { name: 'Class at a Glance' });
@@ -181,7 +181,7 @@ test('signed in: says the work didn’t load, never All Caught Up, and tries aga
   await expect(card(page, 'To Grade')).toHaveText(/^To Grade40 Not Returned/);
   await expect(card(page, 'To Grade')).toBeFocused();
 
-  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await keptHere(page);
   await context.setOffline(true);
   await page.reload();
   await expect(roster(page).getByRole('listitem')).toHaveCount(2);
