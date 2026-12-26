@@ -17,6 +17,8 @@ The database is the real structure, with every function, rule and grant, so what
 
 The class is made up too (`seed.sql`): one teacher, four students, three assessments.
 
+`student.js` opens a student's phone beside the teacher: the real student page (`s/`), signed in with a card, answered by its real server function on the same database. `quiz.spec.js` uses it to take a quiz from the teacher making it to the printed scores.
+
 ## In GitHub
 
 `.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. A failure opens or updates one issue, `real-saves-failing`.
