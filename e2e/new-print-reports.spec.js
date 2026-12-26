@@ -16,6 +16,7 @@ import {
   visit,
   student,
   pick,
+  tick,
   isPrinting,
   printed,
   close,
@@ -359,7 +360,7 @@ test('a kept copy shows the student its row names, and never another’s report 
 }) => {
   await open(page, ['header', 'course-grade', 'legend']);
   await pick(page, 'Priya Kaur');
-  await student(page, 'Noor Al-Rashid').click({ modifiers: ['Shift'] });
+  await tick(page, 'Noor Al-Rashid');
   await button(page, 'Everyone').click();
   await bar(page).click();
   await box(page).getByRole('button', { name: 'Print 4 Pages' }).click();
@@ -522,7 +523,7 @@ test('a comment left unsaved stops Print Reports on its own student, picked or n
   await button(page, 'Edit Priya’s comment').click();
   await page.keyboard.type(' She leads.');
   await pick(page, 'Liv Zhao');
-  await student(page, 'Noor Al-Rashid').click({ modifiers: ['Shift'] });
+  await tick(page, 'Noor Al-Rashid');
   await bar(page).click();
   const question = page.getByRole('group', { name: 'Save your changes to Priya’s comment?' });
   await expect(question).toContainText('Save or discard before printing. 2 words added');
@@ -549,8 +550,7 @@ test('a new day alone is no change since the last print (Z4)', async ({ page }) 
   await pick(page, name);
   await expect(asOf).not.toHaveText(before);
   // One who has never printed is the only change.
-  const other = roster(page).getByRole('listitem').filter({ hasNotText: name }).first();
-  await other.getByRole('link').click({ modifiers: ['Shift'] });
+  await tick(page, name === 'Priya Kaur' ? 'Noor Al-Rashid' : 'Priya Kaur');
   await bar(page).click();
   await expect(box(page).getByLabel('Which Students').locator('option')).toHaveText([
     /^This Student · /,

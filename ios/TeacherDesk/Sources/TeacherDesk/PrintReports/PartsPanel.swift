@@ -14,6 +14,8 @@ final class ReportsKept {
   /// What Reporting has on screen, for the student list beside it. It is so while another window is in front too.
   weak var comments: WriteCommentsModel?
   weak var printing: PrintReportsModel?
+  /// Pressed in the student list before the pages were open.
+  @ObservationIgnored var wanted: Door.StudentId?
   /// An empty page ready for the reports of the class Reporting is open on.
   @ObservationIgnored private var warm: (classId: Door.ClassId, canvas: ReportCanvas)?
 

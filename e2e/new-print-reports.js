@@ -41,6 +41,16 @@ export const pick = async (page, name) => {
   await expect(pages(page).getByRole('heading', { level: 1 })).toHaveText(name);
 };
 
+/** Ticks one more student in the bar's list, beside those picked. */
+export const tick = async (page, name) => {
+  await page.getByRole('button', { name: /^Select Students/ }).click();
+  const list = page.getByRole('listbox', { name: 'Select Students' });
+  await list.getByRole('option', { name }).click();
+  await expect(list.getByRole('option', { name })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+};
+
 export const isPrinting = page =>
   expect(page.locator('html')).toHaveAttribute('data-printing', /./, { timeout: 30_000 });
 /** The browser's print box closes. */

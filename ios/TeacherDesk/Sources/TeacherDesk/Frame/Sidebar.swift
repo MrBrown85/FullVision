@@ -27,56 +27,73 @@ struct Sidebar: View {
     }
   }
 
-  /// The page's, for while a box over it or another app has the keyboard: neither is given then, and the whole list was
-  /// made again as each box opened and closed. The page keeps them, and they go with it.
-  private final class Seen {
-    weak var observations: ObservationsModel?
-    weak var assignments: AssignmentsModel?
-  }
-
   @Environment(Desk.self) private var desk
   /// Observations, while it is on screen: a name there narrows it to that student.
-  private var observations: ObservationsModel? { seenObservations ?? seen.observations }
-  @FocusedValue(ObservationsModel.self) private var seenObservations
+  private var observations: ObservationsModel? {
+    desk.place == .page(.observations) ? desk.beside.observations : nil
+  }
   /// Assignments, while it is on screen: a name there shows every card for that student.
-  private var assignments: AssignmentsModel? { seenAssignments ?? seen.assignments }
-  @FocusedValue(AssignmentsModel.self) private var seenAssignments
-  @State private var seen = Seen()
+  private var assignments: AssignmentsModel? { desk.place == .page(.assignments) ? desk.beside.assignments : nil }
   @State private var roster = Roster()
   @State private var typed = ""
   /// Write Comments, while it is on screen: a name there opens that student's, and says where it stands.
   private var comments: WriteCommentsModel? { desk.reportsKept.comments }
   private var notes: [Door.StudentId: Rules.CommentNote]? { isOnComments ? comments?.notes : nil }
   /// Print Reports, while it is on screen: a name there picks that student's report.
-  private var printing: PrintReportsModel? { desk.isPrintingReports ? desk.reportsKept.printing : nil }
+  private var printing: PrintReportsModel? {
+    desk.place == .page(.reporting) && desk.isPrintingReports ? desk.reportsKept.printing : nil
+  }
 
   private var isOnComments: Bool { desk.place == .page(.reporting) && !desk.isPrintingReports }
+
+  /// Those with these letters in their names, less any the page leaves out.
+  private var listed: [Door.RosterRow] {
+    let found = roster.found(typed)
+    if let observations { return found.filter { observations.isListed($0.student.id) } }
+    if let comments, notes != nil { return found.filter { comments.isListed($0.student.id) } }
+    return found
+  }
 
   private var chosen: Binding<Door.StudentId?> {
     Binding {
       switch desk.place {
       case .student(let id): id
       case .page(.bulletins): desk.lastStudent.flatMap { $0.classId == desk.classId ? $0.id : nil }
-      default: notes == nil ? nil : desk.commentOn
+      default: isOnComments ? desk.commentOn : nil
       }
-    } set: { id in
-      guard let id else { return }
-      if notes == nil { desk.place = .student(id) } else { desk.commentOn = id }
+    } set: {
+      if let id = $0 { open(id) }
     }
   }
 
-  /// Which row of a list the mouse is on, if a click is what the app is hearing.
-  private static var rowPressed: Int? {
-    guard let event = NSApp.currentEvent, [.leftMouseDown, .leftMouseUp].contains(event.type) else { return nil }
-    var view = event.window?.contentView?.hitTest(event.locationInWindow)
-    while let at = view, !(at is NSTableView) { view = at.superview }
-    guard let table = view as? NSTableView else { return nil }
-    return table.row(at: table.convert(event.locationInWindow, from: nil))
+  /// What a name does, as in today's app: a page that shows one student shows them, and only the others go to the Student
+  /// page. The page decides, not whether its model has come: a press just before it has is no reason to leave.
+  private func open(_ id: Door.StudentId) {
+    switch desk.place {
+    case .page(.reporting) where isOnComments: desk.commentOn = id
+    case .page(.reporting): if let printing { printing.pick(id) } else { desk.reportsKept.wanted = id }
+    case .page(.assignments): assignments?.pick(id)
+    case .page(.observations): observations?.pick([id], isAdding: false)
+    default: desk.place = .student(id)
+    }
+  }
+
+  /// The name chosen already, pressed. On Assignments it goes back to the class. Print Reports may have everyone picked
+  /// and be showing them, and Bulletins has whoever was open last.
+  private func openAgain(_ at: Int) {
+    let rows = listed
+    guard rows.indices.contains(at), !desk.isWaiting else { return }
+    let id = rows[at].student.id
+    if let assignments {
+      assignments.pressAgain(id)
+    } else if printing != nil || desk.place == .page(.bulletins) {
+      open(id)
+    }
   }
 
   @ViewBuilder private var names: some View {
-    if let observations, desk.place == .page(.observations) {
-      let rows = roster.found(typed).filter { observations.isListed($0.student.id) }
+    let rows = listed
+    if let observations {
       List(
         rows,
         selection: Binding {
@@ -84,7 +101,7 @@ struct Sidebar: View {
         } set: {
           let held = NSApp.currentEvent?.modifierFlags ?? []
           // ⇧ adds the one pressed or takes them off, as on the web, and not all those between.
-          if held.contains(.shift), let row = Self.rowPressed, rows.indices.contains(row) {
+          if held.contains(.shift), let row = NSApp.currentEvent?.pressedRow, rows.indices.contains(row) {
             var picked = Set(observations.filters.students)
             picked.formSymmetricDifference([rows[row].student.id])
             observations.pick(picked, isAdding: true)
@@ -97,9 +114,9 @@ struct Sidebar: View {
           row: $0, isChosen: observations.filters.students.contains($0.student.id), isBesideNotes: true,
           observed: observations.observed[$0.student.id])
       }
-    } else if let assignments, desk.place == .page(.assignments) {
+    } else if let assignments {
       List(
-        roster.found(typed),
+        rows,
         selection: Binding {
           assignments.student
         } set: {
@@ -107,19 +124,13 @@ struct Sidebar: View {
         }
       ) { row in
         StudentRow(row: row, isChosen: row.student.id == assignments.student)
-          .simultaneousGesture(TapGesture().onEnded { assignments.pressAgain(row.student.id) })
       }
-      .onChange(of: roster.found(typed).map(\.student.id), initial: true) { assignments.order = $1 }
-    } else if let printing, desk.place == .page(.reporting), desk.isPrintingReports {
-      PrintList(rows: roster.found(typed), isSearched: !typed.isEmpty, model: printing)
+      .onChange(of: rows.map(\.student.id), initial: true) { assignments.order = $1 }
+    } else if let printing {
+      PrintList(rows: rows, isSearched: !typed.isEmpty, model: printing)
     } else {
-      List(roster.found(typed).filter { notes == nil || comments?.isListed($0.student.id) != false }, selection: chosen)
-      {
-        row in
+      List(rows, selection: chosen) { row in
         StudentRow(row: row, isChosen: row.student.id == chosen.wrappedValue, note: notes?[row.student.id])
-          // Beside Bulletins one can be selected already, and the list says nothing of a press on that one.
-          .simultaneousGesture(
-            TapGesture().onEnded { if desk.place == .page(.bulletins) { chosen.wrappedValue = row.student.id } })
       }
     }
   }
@@ -128,6 +139,7 @@ struct Sidebar: View {
     names
       .disabled(desk.isWaiting)
       .listStyle(.sidebar)
+      .background { PressedAgain(pressed: openAgain) }
       .safeAreaInset(edge: .top, spacing: 0) {
         if let classId = desk.classId { top(classId) }
       }
@@ -138,12 +150,6 @@ struct Sidebar: View {
         if roster != now { roster = now }
       }
       .onChange(of: desk.classId) { typed = "" }
-      .onChange(of: seenObservations.map(ObjectIdentifier.init), initial: true) {
-        if let seenObservations { seen.observations = seenObservations }
-      }
-      .onChange(of: seenAssignments.map(ObjectIdentifier.init), initial: true) {
-        if let seenAssignments { seen.assignments = seenAssignments }
-      }
   }
 
   private func top(_ classId: Door.ClassId) -> some View {
@@ -163,7 +169,7 @@ struct Sidebar: View {
         .buttonStyle(.plain)
         .font(.system(size: Look.textXs))
         .foregroundStyle(Look.text2)
-        if let observations, desk.place == .page(.observations), observations.overdue > 0 {
+        if let observations, observations.overdue > 0 {
           OverdueOnly(model: observations)
         }
         if desk.place == .page(.reporting), let report = printing?.report ?? comments?.page?.report {

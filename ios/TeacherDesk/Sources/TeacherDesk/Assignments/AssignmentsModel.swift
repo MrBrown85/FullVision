@@ -75,9 +75,8 @@ final class AssignmentsModel {
   var moved: MovedWork?
   var landing: Landing?
   @ObservationIgnored var holding: Holding?
-  /// The class list as it is searched, and the name just pressed there.
+  /// The class list as it is searched.
   @ObservationIgnored var order: [Door.StudentId] = []
-  @ObservationIgnored var justPicked: Door.StudentId?
   /// Where the keyboard is in the open cards, and where it was as ← or → went to another student.
   @ObservationIgnored var keyboard: CardPlace?
   @ObservationIgnored var carried: CardPlace?
