@@ -19,6 +19,7 @@
 }
 
 .panel {
+  composes: menu from '../ui/Motion.module.css';
   width: 320px;
   border-radius: 12px;
   background: var(--surface);

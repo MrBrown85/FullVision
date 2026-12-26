@@ -51,6 +51,15 @@
   padding: var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  animation: open 160ms ease-out;
+}
+
+/* As Choose Students, Pairs or Groups is picked, never on a change inside it. */
+@keyframes open {
+  from {
+    opacity: 0;
+    transform: translateY(calc(-6px * var(--move)));
+  }
 }
 
 .head {

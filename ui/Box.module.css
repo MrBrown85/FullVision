@@ -1,11 +1,11 @@
 .behind {
+  composes: behind from './Motion.module.css';
   position: fixed;
   inset: 0;
   z-index: 10002;
   display: grid;
   place-items: center;
   background: var(--behind-box);
-  animation: appear var(--duration-normal) ease-out;
 }
 
 .box,
@@ -16,6 +16,7 @@
 }
 
 .box {
+  composes: box from './Motion.module.css';
   width: 90%;
   max-width: 380px;
   /* In a short window it scrolls, so its buttons can be reached. */
@@ -25,6 +26,7 @@
 }
 
 .wide {
+  composes: box from './Motion.module.css';
   display: flex;
   width: calc(100vw - var(--space-8));
   max-height: calc(100vh - var(--space-8));
@@ -116,12 +118,6 @@
 .yes:hover,
 .danger:hover {
   filter: brightness(0.85);
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
 }
 
 /* High Contrast takes the fills and the shadow away. */

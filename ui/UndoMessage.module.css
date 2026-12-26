@@ -16,7 +16,7 @@
   color: var(--on-fill);
   font-size: var(--text-md);
   transform: translateX(-50%);
-  animation: rise var(--duration-normal) ease-out;
+  animation: rise 200ms ease-out;
 }
 
 /* In dark it is near the colour of the card behind it, and in High Contrast the same. An outline takes no room. */
@@ -45,12 +45,6 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translate(-50%, 12px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .message {
-    animation: none;
+    transform: translate(-50%, calc(12px * var(--move)));
   }
 }
