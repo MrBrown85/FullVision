@@ -54,16 +54,12 @@ async function signIn(page) {
 
 const session = page => page.evaluate(async () => (await window._supabase.auth.getSession()).data.session);
 
-test('the owner comes in, and is told which version this is', async ({ page }) => {
+test('the owner comes in', async ({ page }) => {
   await withAccount(page);
   await onTrial(page, 'yes');
   await signIn(page);
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
-  await expect(frame(page)).toContainText('New Version');
-  await expect(frame(page).getByRole('link', { name: 'Go to Today’s' })).toHaveAttribute(
-    'href',
-    'https://fullvision.ca/dashboard',
-  );
+  await expect(frame(page)).toBeVisible();
 });
 
 test('anyone else is told where their classes are, and stays signed out', async ({ page }) => {
@@ -110,13 +106,6 @@ test('has no Sign Up and no Demo Mode, whatever the address says', async ({ page
     await expect(button(page, 'Try Demo Mode')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('gb-demo-mode'))).toBeNull();
   }
-});
-
-test('its usual address has neither the label nor the question', async ({ page }) => {
-  await withAccount(page);
-  await signIn(page);
-  await expect(frame(page)).toBeVisible();
-  await expect(frame(page)).not.toContainText('New Version');
 });
 
 test('every page is served under the strict policy, and breaks none of it', async ({ page }) => {

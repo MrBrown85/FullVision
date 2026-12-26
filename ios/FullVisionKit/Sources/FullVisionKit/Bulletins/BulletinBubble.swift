@@ -190,30 +190,26 @@ private struct BulletinFileView: View {
   let mine: Bool
   @State private var at = 0
   @State private var open = false
+  /// Within a screen or so of being seen: a feed's older photos are not fetched until the teacher or student nears them.
+  @State private var near = false
 
   private var count: Int { min(max(1, file.pageCount), 20) }
   private var title: String { file.title.isEmpty ? (file.isPhoto ? "Photo" : "File") : file.title }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      TabView(selection: $at) {
-        ForEach(0..<count, id: \.self) { n in
-          Button {
-            open = true
-          } label: {
-            SharedPage(file: file.id, at: n, open: open, pages: pages)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel(count == 1 ? title : "\(title), page \(n + 1) of \(count)")
-          .accessibilityHint("Opens it full size")
-          .tag(n)
+      Group { if near { photo } else { Color.clear } }
+        .frame(height: 220)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: Bool.self) { place in
+          guard let seen = place.bounds(of: .scrollView(axis: .vertical)) else { return true }
+          return seen.insetBy(dx: 0, dy: -600).intersects(CGRect(origin: .zero, size: place.size))
+        } action: {
+          if $0 { near = true }
         }
-      }
-      .tabViewStyle(.page(indexDisplayMode: .never))
-      .frame(height: 220)
-      .background(Color(hex: 0xECEEF2))
-      .clipShape(.rect(cornerRadius: 12))
-      .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
+        .background(Color(hex: 0xECEEF2))
+        .clipShape(.rect(cornerRadius: 12))
+        .overlay { RoundedRectangle(cornerRadius: 12).stroke(Color.hairline) }
       if count > 1 || title != "Photo" {
         Text(title + (count > 1 ? " · Page \(at + 1) of \(count)" : "")).font(.footnote)
           .foregroundStyle(mine ? Color.white.opacity(0.85) : Color.ink2)
@@ -221,6 +217,23 @@ private struct BulletinFileView: View {
       }
     }
     .sheet(isPresented: $open) { PagesReader(title: title, at: at) { await pages.pdf(file.id) } }
+  }
+
+  private var photo: some View {
+    TabView(selection: $at) {
+      ForEach(0..<count, id: \.self) { n in
+        Button {
+          open = true
+        } label: {
+          SharedPage(file: file.id, at: n, open: open, pages: pages)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(count == 1 ? title : "\(title), page \(n + 1) of \(count)")
+        .accessibilityHint("Opens it full size")
+        .tag(n)
+      }
+    }
+    .tabViewStyle(.page(indexDisplayMode: .never))
   }
 }
 

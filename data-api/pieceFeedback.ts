@@ -6,7 +6,7 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import { nearestScoreLevel, nearestScoreLevelName, roundLevel, rubricCriterionLevel } from '../shared/calc.ts';
-import { isPointsScored, scoreLevelText } from '../shared/constants.ts';
+import { isPointsScored, rubricCriterionScoreKeys, scoreLevelText } from '../shared/constants.ts';
 import { getTagById } from '../shared/data-learning-map.ts';
 import {
   getRubricCriterionBeyond,
@@ -41,18 +41,21 @@ export interface PieceFeedback {
 const NONE: PieceFeedback = { comment: '', isSinglePoint: false, rows: [] };
 
 /** A score of one of the rubric's own levels, then what it counts as. */
-function criterionScore(rubric: Fields, value: number): string {
+function criterionScore(rubric: Fields, value: number, given: Fields): string {
   const counts = textOf(nearestScoreLevelName(value));
   if (!RubricScale.has(rubric)) return counts;
-  return `${textOf(RubricScale.label(rubric, RubricScale.fromValue(rubric, value)))} · ${counts}`;
+  return `${textOf(RubricScale.label(rubric, RubricScale.fromStored(rubric, given['score'], given['mod'])))} · ${counts}`;
 }
 
 function onRubric(classId: ClassId, studentId: StudentId, piece: Fields, rubric: Fields): readonly FeedbackRow[] {
   const id = textOf(piece['id']);
   const isSinglePoint = rubric['style'] === 'single_point';
+  const scores = listOf(fieldsOf(getScores(classId))[studentId]).map(fieldsOf);
   return listOf(rubric['criteria']).map(row => {
     const criterion = fieldsOf(row);
     const value = numberOf(rubricCriterionLevel(classId, studentId, piece, criterion));
+    const keys = listOf(rubricCriterionScoreKeys(criterion));
+    const given = scores.find(each => each['assessmentId'] === id && keys.includes(each['tagId']));
     // On group work the line for this student alone comes after the group's.
     const words = [
       getRubricCriterionComment(classId, studentId, id, criterion),
@@ -60,7 +63,7 @@ function onRubric(classId: ClassId, studentId: StudentId, piece: Fields, rubric:
     ];
     return {
       name: textOf(criterion['name']),
-      score: value === null ? '' : criterionScore(rubric, value),
+      score: value === null ? '' : criterionScore(rubric, value, fieldsOf(given)),
       level: value === null ? 0 : nearestScoreLevel(value).level,
       comment: words.map(textOf).filter(Boolean).join(' '),
       beyond: isSinglePoint ? textOf(getRubricCriterionBeyond(classId, studentId, id, criterion)) : '',

@@ -1,4 +1,5 @@
 .behind {
+  composes: behind from '../../../ui/Motion.module.css';
   position: fixed;
   z-index: var(--z-top);
   inset: 0;
