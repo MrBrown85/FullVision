@@ -5,8 +5,8 @@
 # iphone-app is a required check (Colin, Dec 19), so it reports on every pull request: a cheap job decides what runs,
 # and iphone-app passes when each job ran and passed or was not needed (as browser-tests does in ci.yml).
 #
-# A pull request gets the quick check: the Mac app's tests, the students' app, and the teachers' app's tests with one
-# screen test (it signs in and opens every tab). The teachers' other screen tests take minutes each in a simulator, so
+# A pull request gets the quick check: the Mac app's shorter set of tests, the students' app, and the teachers' app's
+# tests with one screen test (it signs in and opens every tab). The teachers' other screen tests take minutes each in a simulator, so
 # they run after the merge, on main; a red run there is fixed next, as with the browser tests
 # (Colin, Dec 22 2026: "do both", the short check and his own Mac). No daily run (Colin, Dec 26 2026).
 #
@@ -126,9 +126,9 @@ jobs:
           until [ -e "$turn" ]; do kill -0 $!; sleep 2; done
           echo FV_MAC_TESTS_TURN=1 >> "$GITHUB_ENV"
 
-      # About a quarter of an hour on Colin's Mac, which had built it before. On GitHub's, over an hour.
+      # On GitHub's Macs, without the suites that press and type in a window at speed (ios/test-mac.sh).
       - name: Test and build the Mac app
-        timeout-minutes: 120
+        timeout-minutes: 90
         run: bash ios/test-mac.sh
 
   students-app:

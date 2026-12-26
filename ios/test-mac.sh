@@ -51,7 +51,13 @@ export Malloc=1
 # LC_ALL=C on each line that reads a log: a crash can cut a "✔" in half, and Apple's grep passes over a line with half a
 # character in it. The crash of Dec 23 2026 got no second go that way.
 # GitHub's Macs take four to five times as long as Colin's. All at once there, the tests' waits ran out while the one main
-# thread drew other tests' windows (Dec 26 2026): 11 of 553 failed. So there they go one at a time, and each waits longer.
+# thread drew other tests' windows (Dec 26 2026): 11 of 553 failed. So there they go one at a time, each waits longer, and
+# the suites that press keys and buttons in a window as fast as a person are left out: the same nine tests in them failed
+# in both runs that day, and they took over an hour. The Grader's stay. (Colin, Dec 26 2026: "Shorter set on GitHub".)
+# `bash ios/test-mac.sh` on any other Mac still runs every test.
+TOO_FAST_FOR_GITHUB='\.(AddWorkHands|AssignmentsKeys|ClassListKeys|GradebookKeysProof|GradebookMenu|GradebookMenuProof'
+TOO_FAST_FOR_GITHUB+='|GradebookSpeed|GradebookTyping|HouseMenu|LeftForm|PrintReportsTyping|PrintReportsWindow|QuizHand'
+TOO_FAST_FOR_GITHUB+='|QuizKeys|ReportingPress)Tests/'
 one_by_one=()
 if [ "${RUNNER_ENVIRONMENT:-}" = github-hosted ]; then
   export FV_SLOW_MAC=1
@@ -92,6 +98,7 @@ run() { tested "$@" || failed=1; }
 # leaves behind slowed those after it, and another two or three waits ran out each time (Dec 24 2026). A name is matched
 # whole, from its dot to its slash, as a test's own name can have any of these words in it. A new suite is in the last.
 ALONE='GradebookSpeedTests|GraderTests|AssignmentsKeysTests'
+[ -z "${FV_SLOW_MAC:-}" ] || ALONE+="|$TOO_FAST_FOR_GITHUB"
 GRID='\.(Gradebook|ClassResults|PrintGrades|Grid)[A-Za-z]*/'
 PAGES='\.(Dashboard|Student|Observations|Bulletins|AddObservation|Reporting|ReportPaper)[A-Za-z]*/'
 tested TeacherKit &
@@ -104,12 +111,14 @@ run TeacherDesk --skip "$ALONE|$GRID|$PAGES"
 # The Grader's by themselves. Beside the other suites, the one that types in the comment lost letters twice, and once a
 # letter it typed landed in a box another suite had opened (Dec 23 2026).
 run TeacherDesk --filter GraderTests
-# So do those that type down an open card: a key waits up to ten seconds for the next box, and beside 200 other tests that
-# ran out before the last four of 23 comments (Dec 25 2026).
-run TeacherDesk --filter AssignmentsKeysTests
-# The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
-# running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
-run TeacherDesk --filter GradebookSpeedTests
+if [ -z "${FV_SLOW_MAC:-}" ]; then
+  # So do those that type down an open card: a key waits up to ten seconds for the next box, and beside 200 other tests that
+  # ran out before the last four of 23 comments (Dec 25 2026).
+  run TeacherDesk --filter AssignmentsKeysTests
+  # The speed tests by themselves, once the rest are done. Every screen's work is on the one main thread, so a test
+  # running beside them adds its own time to theirs: a typed mark went over its 100 ms twice in five runs that way.
+  run TeacherDesk --filter GradebookSpeedTests
+fi
 [ -z "$failed" ] || exit 1
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
   LC_ALL=C grep -E ' in [0-9]+ ms$' ios/build/TeacherDesk-tests.log | LC_ALL=C sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true

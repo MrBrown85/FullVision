@@ -198,6 +198,8 @@ Two repository variables choose where the Swift jobs in `.github/workflows/ios.y
 
 `mac-app` runs only for what the Mac app is built from: a change to an iPhone app alone skips it (`PHONE` in `scripts/ios-changes.mjs`; Colin, Dec 25 2026). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
 
+On GitHub's Macs it runs a shorter set (Colin, Dec 26 2026): 15 suites that press keys and buttons in a window at speed are left out, named in `ios/test-mac.sh`. Nothing runs those by itself. `bash ios/test-mac.sh` on a Mac runs every test, windows and all, so only when Colin says.
+
 There are five runners on Colin's Mac, `colins-mac` to `colins-mac-5`, with nothing sent to them now. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 
 The second Mac does no FullVision work any more (Colin, Dec 25 2026). A job waits up to a day for a Mac that is off.
