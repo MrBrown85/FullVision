@@ -77,3 +77,15 @@ struct Face: View {
 
   private var isBlue: Bool { symbol != nil || isChosen }
 }
+
+/// A tap on a face is its button's; holding it does `held`. The strip is a list's heading, where a menu does not open.
+struct FacePress: PrimitiveButtonStyle {
+  let held: () -> Void
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .onTapGesture { configuration.trigger() }
+      .onLongPressGesture(minimumDuration: 0.35, perform: held)
+      .accessibilityAction(named: "Starters", held)
+  }
+}

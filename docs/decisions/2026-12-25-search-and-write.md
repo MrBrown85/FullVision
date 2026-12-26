@@ -1,7 +1,5 @@
 # Observe and Bulletins Have Search and a Compose Button at the Foot (2026-12-25)
 
-Point 7's last sentence is superseded by `2026-12-25-observe-faces-filter.md`.
-
 Colin, Dec 25 2026, with a picture of Messages' own: "Change the bottom bar to this instead for both the bulletins as well as the observe bottom field. This is what users will expect." Then: "it should look and behave the same as iMessage."
 
 1. **At rest, both tabs of the teacher iPhone app end in Search, with a microphone, and a round compose button beside it.** This replaces the two boxes of `2026-12-25-boxes-by-the-tabs.md`. The tabs stay below it, and when scrolling shrinks them to one icon the bar moves down beside that icon, as Colin asked there.

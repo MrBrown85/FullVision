@@ -24,7 +24,6 @@ struct ObserveView: View {
 
   @State private var composing = ObsComposing()
   private static let page = 30
-  private static let write = "Write an Observation"
   @Environment(Teacher.self) private var teacher
   @State private var feed = ObsFeed()
   @State private var students: [ObsStudent] = []
@@ -93,7 +92,7 @@ struct ObserveView: View {
     .safeAreaInset(edge: .bottom, spacing: 0) {
       VStack(spacing: 0) {
         if !composing.open {
-          SearchAndWrite(words: $looked, isOn: $isLooking, name: Self.write) { composing.write() }
+          SearchAndWrite(words: $looked, isOn: $isLooking, name: "Write an Observation") { composing.write() }
         }
         ObsComposer(composing: composing, roster: students, kinds: kinds, delete: delete)
       }
@@ -127,8 +126,9 @@ struct ObserveView: View {
             ForEach(students) { student in
               let only = "student:\(student.id)"
               // It shows that student's observations alone, and pressed again, everyone's. Held down, it offers the starters.
+              // While writing it adds that student.
               Button {
-                filter = filter == only ? "all" : only
+                if composing.open { composing.write(for: student.id) } else { filter = filter == only ? "all" : only }
               } label: {
                 Face(
                   name: student.first, initials: student.initials, color: Self.color(student.color),
@@ -136,9 +136,7 @@ struct ObserveView: View {
               }
               .accessibilityLabel(student.name)
               .accessibilityAddTraits(filter == only ? .isSelected : [])
-              .contextMenu {
-                Button(Self.write, systemImage: "square.and.pencil") { sheet = .quick(student) }
-              }
+              .buttonStyle(FacePress { if !composing.open { sheet = .quick(student) } })
             }
           }
           .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
