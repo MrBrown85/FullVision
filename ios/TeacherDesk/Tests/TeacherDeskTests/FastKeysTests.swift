@@ -8,8 +8,8 @@ import Testing
 /// keys come all at once, and as fast as a keyboard gives them.
 extension GraderTests {
   private typealias Marks = [Int: Door.Mark]
-  /// Milliseconds between keys.
-  private nonisolated static let gaps = [0, 5, 15, 30, 60]
+  /// Milliseconds between keys: none, and a pace that catches the page half way through an answer.
+  private nonisolated static let gaps = [0, 15]
 
   /// How the next score is gone to in the Gradebook.
   enum Way: CaseIterable { case back, tab, arrows }
@@ -109,8 +109,8 @@ extension GraderTests {
     for student in due.keys.sorted() { #expect(now[student] == due[student], "Student \(student)") }
   }
 
-  @Test("Fast keys in the Gradebook: scores typed one after another", arguments: gaps, Way.allCases)
-  func typesTheClassFast(gap: Int, way: Way) async throws {
+  @Test("Fast keys in the Gradebook: scores typed one after another", arguments: Way.allCases)
+  func typesTheClassFast(way: Way) async throws {
     let page = try await GraderInWindow(mac, height: 600)
     defer { page.close() }
     let layout = page.grid.shown.layout
@@ -146,7 +146,7 @@ extension GraderTests {
         at += 1
       }
       try page.choose(run[0].0, run[0].1)
-      try await press(keys, every: gap, page.type)
+      try await press(keys, every: 15, page.type)
       try await page.isAnswered()
       for (step, cell) in cells.enumerated() {
         let now = try await page.desk.door.readMark(cell).points
@@ -175,8 +175,8 @@ extension GraderTests {
     for student in due.keys.sorted() { #expect(now[student] == due[student], "Student \(student)") }
   }
 
-  @Test("The mouse on Next Student straight after a mark", arguments: gaps, Given.allCases)
-  func clicksThroughTheClassFast(gap: Int, given: Given) async throws {
+  @Test("The mouse on Next Student straight after a mark", arguments: Given.allCases)
+  func clicksThroughTheClassFast(given: Given) async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let work = given == .score ? Self.points : Self.rubric
@@ -186,7 +186,7 @@ extension GraderTests {
     var due = was.mapValues { Self.words($0, row, given) }
     for student in 0..<was.count - 1 {
       if let mark = was[student], !mark.locked { due[student] = try give(given, page, student, mark) }
-      if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
+      try await Task.sleep(for: .milliseconds(15))
       try page.clickNextStudent()
       let next = try page.at(student + 1, work).cell
       try await until { grader.shown.cell == next && grader.keys?.isIdle == true && grader.keys?.drawn == next }

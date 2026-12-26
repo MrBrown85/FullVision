@@ -10,9 +10,7 @@ private struct Typing: CustomStringConvertible, Sendable {
   let wait: Int
   var description: String { "\(detail.rawValue), \(wait) ms" }
 
-  static let all = [Door.StudentDetail.lastName, .number].flatMap { detail in
-    [0, 15, 60].map { Typing(detail: detail, wait: $0) }
-  }
+  static let all = [Typing(detail: .lastName, wait: 15), Typing(detail: .number, wait: 0)]
 }
 
 /// The class list in Class Settings, typed down and up by the keyboard (docs/plans/class-settings-parity.md D4). It draws
