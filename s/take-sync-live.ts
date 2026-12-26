@@ -104,8 +104,12 @@ export const TakeSyncLive = (function () {
   function tlStart(take: TakeSyncTake) {
     var page = window.StudentPage;
     // The recorder names its codec too ("audio/mp4;codecs=mp4a.40.2"); the server takes the type alone.
-    var mime = String(take.mime).split(';')[0];
-    var body = { assessment_id: take.aid, take_id: tlLiveId(take.id), mime: mime, device: take.device };
+    var body = {
+      assessment_id: take.aid,
+      take_id: tlLiveId(take.id),
+      mime: String(take.mime).split(';')[0],
+      device: take.device,
+    };
     if (!page || typeof page.askClass !== 'function') return Promise.reject(new Error('network'));
     return Promise.resolve(page.askClass('rec-take-start', body, take.student)).then(
       function (r: { ok?: boolean; error?: string; take_id?: string }) {
