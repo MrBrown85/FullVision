@@ -27,6 +27,9 @@ struct GradeList: Decodable, Equatable, Sendable {
   /// colours for it, but for No Category.
   struct Chip: Decodable, Hashable, Sendable { let look: String, name: String, fill: UInt32?, text: UInt32? }
 
+  /// Work not assigned yet: only the teacher sees it.
+  struct Draft: Decodable, Equatable, Identifiable, Sendable { let id: String, title: String, due: String }
+
   /// One date's pieces, under its heading.
   struct Day: Decodable, Equatable, Identifiable, Sendable {
     let title: String
@@ -49,6 +52,8 @@ struct GradeList: Decodable, Equatable, Sendable {
   let segments: [Segment]
   let days: [Day]
   let returns: [Return]
+  /// Only on All.
+  let drafts: [Draft]
   /// How many of the filter's parts are in use.
   let filters: Int
   /// Whether the class has any assessment at all.
