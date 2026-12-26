@@ -93,7 +93,7 @@ struct StoreTests {
 
   /// One made before Dec 23 2026 can't be opened behind a locked screen
   /// (docs/decisions/2026-12-23-mac-store-while-locked.md). Nor can one be made then, so there is nothing to test.
-  @Test(.enabled("This Mac makes no such file now, as behind a locked screen") { try Self.makesOldStores() })
+  @Test(.enabled("This Mac makes no such file, as behind a locked screen or on GitHub's") { try Self.makesOldStores() })
   func aStoreAlreadyOnAMacGetsTheUsualProtection() throws {
     func protection() throws -> [FileProtectionType?] {
       try ["", "-wal", "-shm"].map {
@@ -120,7 +120,10 @@ struct StoreTests {
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     var store: OpaquePointer?
     defer { sqlite3_close(store) }
-    return sqlite3_open_v2(url.path, &store, asBefore, nil) == SQLITE_OK
+    guard sqlite3_open_v2(url.path, &store, asBefore, nil) == SQLITE_OK else { return false }
+    // GitHub's Macs make the file without the protection.
+    let made = try FileManager.default.attributesOfItem(atPath: url.path)
+    return made[.protectionKey] as? FileProtectionType == .complete
   }
 
   @Test func aFullDiskIsToldToTheDataLayer() async throws {
