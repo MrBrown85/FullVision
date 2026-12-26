@@ -118,6 +118,8 @@ it('asks before past grades move, and only then, and offers Undo only while ever
     false,
     true,
   ]);
+  const taller = withLevel(toClassId('sci8'), blank, { k: 4, isAfter: true });
+  expect([movesPast(blank, taller, 5), movesPast(taller, withoutLevel(taller, 1), 5)]).toEqual([false, true]);
   const shorter = withoutRow(twoRows, first.id);
   expect(canTakeBack(twoRows, heavier, { [first.id]: 3 })).toBe(true);
   expect(canTakeBack(twoRows, shorter, { [first.id]: 3 })).toBe(false);

@@ -23,11 +23,13 @@ function cutOut(file, name) {
 }
 
 function build(file, name, scores) {
-  const factory = new Function('getScores', 'rubricCriterionScoreKeys', 'normalizeScoreMod', cutOut(file, name));
+  const given = ['getScores', 'rubricCriterionScoreKeys', 'normalizeScoreMod', '_sixOf'];
+  const factory = new Function(...given, cutOut(file, name));
   return factory(
     () => scores,
     c => rubricCriterionScoreKeys(c),
     (level, mod) => normalizeScoreMod(level, mod),
+    () => null, // a rubric with the four levels
   );
 }
 

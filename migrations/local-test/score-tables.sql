@@ -282,7 +282,7 @@ alter table public.tag_score add constraint tag_score_modifier_check CHECK ((((m
 alter table public.tag_score add constraint tag_score_pkey PRIMARY KEY (id);
 alter table public.tag_score add constraint tag_score_value_check CHECK (((value >= 1) AND (value <= 4)));
 alter table public.rubric_score add constraint rubric_score_enrollment_id_assessment_id_criterion_id_key UNIQUE (enrollment_id, assessment_id, criterion_id);
-alter table public.rubric_score add constraint rubric_score_modifier_check CHECK ((((modifier >= '-1'::integer) AND (modifier <= 1)) AND (NOT ((value = 1) AND (modifier = '-1'::integer))) AND (NOT ((value = 4) AND (modifier = 1)))));
+alter table public.rubric_score add constraint rubric_score_modifier_check CHECK ((modifier = ANY (ARRAY['-1'::integer, 0, 1])));
 alter table public.rubric_score add constraint rubric_score_pkey PRIMARY KEY (id);
 alter table public.rubric_score add constraint rubric_score_value_check CHECK (((value >= 1) AND (value <= 4)));
 alter table public.rubric_check_score add constraint rubric_check_score_pkey PRIMARY KEY (enrollment_id, assessment_id, check_id);
