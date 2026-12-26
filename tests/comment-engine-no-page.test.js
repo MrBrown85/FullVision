@@ -23,7 +23,6 @@ beforeAll(async () => {
   await import('../teacher/report-blocks.ts?no-page');
   await import('../teacher/comment-realiser.ts?no-page');
   await import('../teacher/comment-lint.ts?no-page');
-  await import('../teacher/comment-bank-families.ts?no-page');
   await import('../teacher/comment-bank-habits.ts?no-page');
   engine = (await import('../teacher/comment-bank.ts?no-page')).CommentBank;
 });

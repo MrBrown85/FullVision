@@ -21,7 +21,6 @@ import './bank-sets.js';
 import './comment-bank.js';
 import '../teacher/comment-realiser.ts';
 import { CommentLint } from '../teacher/comment-lint.ts';
-import '../teacher/comment-bank-families.ts';
 import '../teacher/comment-bank-habits.ts';
 import { CommentBank } from '../teacher/comment-bank.ts';
 import { ReportBlocks } from '../teacher/report-blocks.ts';

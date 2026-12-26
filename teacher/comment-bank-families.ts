@@ -67,4 +67,3 @@ function familyOf(cid: string) {
 }
 
 export const CommentBankFamilies = { familyOf };
-globalThis.CommentBankFamilies = CommentBankFamilies; // bridge until the classic files that read it import it

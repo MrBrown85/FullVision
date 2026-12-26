@@ -172,7 +172,6 @@
     "teacher/comment-realiser.ts",
     "teacher/comment-lint.ts",
     "shared/bank-comment.js",
-    "teacher/comment-bank-families.ts",
     "teacher/comment-bank-habits.ts",
     "teacher/comment-bank.ts",
     "teacher/comment-personal.ts",
