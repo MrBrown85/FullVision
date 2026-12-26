@@ -63,6 +63,7 @@
 }
 
 .anchor {
+  --list-most: 90vw;
   position: relative;
 }
 
