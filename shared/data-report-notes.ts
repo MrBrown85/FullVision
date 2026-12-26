@@ -124,7 +124,7 @@ export function _saveRubricCriterionNote(
     else delete entry[field];
     if (Number(entry.score) > 0 && !level) {
       level = Number(entry.score);
-      mod = normalizeScoreMod(level, entry.mod);
+      mod = rubricScoreMod(level, entry.mod);
     }
   });
   if (!changed) return true;

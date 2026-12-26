@@ -15,6 +15,11 @@
  * Levels"). Only rubric screens show the column; they read it back from
  * the stored pair with fromStored (the nearest column, ties to the lower).
  *
+ * Nothing counts for more than Extending, so a level above it counts as
+ * Extending too, stored as 4 with +1, and one below Emerging as Emerging, 1
+ * with −1. Scores already given stay on the level they were given
+ * (docs/decisions/2026-12-25-a-level-above-extending.md).
+ *
  * Plain functions over plain data, no DOM. Loaded by the teacher app, the
  * phone and the student page (which loads neither constants.js nor
  * calc.js), so it depends on nothing.
@@ -47,15 +52,20 @@ export const RubricScale = (function () {
   function stepValue(s: { level: unknown; mod: unknown }) {
     return Number(s.level) + (Number(s.mod) || 0) / 3;
   }
+  /* A step's place among the ten, −1 for a level below Emerging and 10 for one above Extending. */
   function stepIndex(level: unknown, mod: unknown) {
+    if (Number(level) === 4 && Number(mod) > 0) return STEPS.length;
     for (var i = 0; i < STEPS.length; i++) {
       if (STEPS[i].level === Number(level) && STEPS[i].mod === (Number(mod) || 0)) return i;
     }
     return -1;
   }
+  function _pastEnd(level: unknown, mod: unknown) {
+    return (Number(level) === 4 && Number(mod) > 0) || (Number(level) === 1 && Number(mod) < 0);
+  }
   // "Proficient +"
   function stepText(level: number, mod: unknown) {
-    var m = Number(mod) || 0;
+    var m = _pastEnd(level, mod) ? 0 : Number(mod) || 0;
     return (WORDS[level] || '') + (m > 0 ? ' +' : m < 0 ? ' −' : '');
   }
 
@@ -148,7 +158,6 @@ export const RubricScale = (function () {
     var lv = Number(level) || 0;
     if (!(lv >= 1 && lv <= 4)) return 0;
     var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
-    if ((lv === 1 && m < 0) || (lv === 4 && m > 0)) m = 0;
     return fromValue(rubric, lv + m / 3);
   }
   /* A value on the 1–4 scale (3.33 for 3+) → the nearest column, ties to
@@ -234,43 +243,30 @@ export const RubricScale = (function () {
     });
     _remap(rubric, map);
     // A free step between its neighbours keeps every other column as it
-    // was; with none free, the edge column moves in a step, else all of
-    // them are spread again.
+    // was, and so does a level past the top or the bottom; with no room,
+    // all of them are spread again.
     var lo = at > 0 ? stepIndex(s[at - 1].level, s[at - 1].mod) : -1;
     var hi = at < s.length ? stepIndex(s[at].level, s[at].mod) : STEPS.length;
-    var steps = s.map(function (c) {
-      return STEPS[stepIndex(c.level, c.mod)];
+    var steps: import('../types/strict/L0-04').RubricStep[] = s.map(function (c) {
+      return { level: c.level, mod: c.mod };
     });
     var fresh = hi - lo > 1 ? STEPS[Math.floor((lo + hi) / 2)] : null;
     steps.splice(at, 0, fresh || STEPS[0]);
     var list = s.slice();
     list.splice(at, 0, { k: 0, name: newName || 'New Level', level: 1, mod: 0 });
-    if (!fresh) steps = _roomFor(steps, at) || _spread(list.length);
+    if (!fresh) {
+      var past = _pastStep(lo, hi, at, s.length);
+      if (past) steps[at] = past;
+      else steps = _spread(list.length);
+    }
     rubric.scale = _numbered(list, steps);
     return true;
   }
-  /* A new top (or bottom) level with no step free: the old top (bottom)
-     level moves one step in, if it can, and the new one takes its step.
-     Null when there is no room that way either. */
-  function _roomFor(steps: import('../types/strict/L0-04').RubricStep[], at: number) {
-    var idx = steps.map(function (st) {
-      return stepIndex(st.level, st.mod);
-    });
-    var out = steps.slice();
-    if (at === steps.length - 1 && at >= 1) {
-      var top = idx[at - 1];
-      if (top - (at >= 2 ? idx[at - 2] : -1) < 2) return null;
-      out[at] = STEPS[top];
-      out[at - 1] = STEPS[top - 1];
-      return out;
-    }
-    if (at === 0 && steps.length >= 2) {
-      var low = idx[1];
-      if ((steps.length >= 3 ? idx[2] : STEPS.length) - low < 2) return null;
-      out[0] = STEPS[low];
-      out[1] = STEPS[low + 1];
-      return out;
-    }
+  /* A new top level over one that counts as Extending, or a new bottom one under Emerging. Null anywhere else, and
+     where there is one already. */
+  function _pastStep(lo: number, hi: number, at: number, count: number) {
+    if (at === count && lo === STEPS.length - 1) return { level: 4, mod: 1 };
+    if (at === 0 && hi === 0) return { level: 1, mod: -1 };
     return null;
   }
   function removeLevel(rubric: import('../types/strict/L0-04').ScaleRubric, k: unknown) {
@@ -323,7 +319,13 @@ export const RubricScale = (function () {
     });
     var lo = at > 0 ? stepIndex(s[at - 1].level, s[at - 1].mod) : -1;
     var hi = at >= 0 && at < s.length - 1 ? stepIndex(s[at + 1].level, s[at + 1].mod) : STEPS.length;
-    return STEPS.slice(lo + 1, hi).map(function (st) {
+    var now = s[at];
+    // A level past the end has that step in place of the plain one: both read "Extending".
+    var steps = STEPS.slice(Math.max(lo + 1, 0), hi).filter(function (st) {
+      return !now || !_pastEnd(now.level, now.mod) || st.level !== now.level || st.mod !== 0;
+    });
+    if (now && _pastEnd(now.level, now.mod)) steps[now.level === 4 ? 'push' : 'unshift'](now);
+    return steps.map(function (st) {
       return { level: st.level, mod: st.mod, text: stepText(st.level, st.mod) };
     });
   }

@@ -1,7 +1,7 @@
 // @ts-check
 /* data-from-server.ts — The server's roster, assessment and score rows turned into the app's shapes.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
-import { isPointsScored, normalizeScoreMod } from './constants.ts';
+import { isPointsScored, normalizeScoreMod, rubricScoreMod } from './constants.ts';
 import { _dateOnly } from './data-utilities.ts';
 import { scoreTypeFor } from './data-write-scores.ts';
 
@@ -182,7 +182,8 @@ export function _scoreEntryFromCanonical(
     note: comment || '',
     created: assessment.date || assessment.assigned_at || '',
   };
-  var mod = normalizeScoreMod(entry.score, modifier);
+  var onRubric = !isPointsScored(assessment) && !!(assessment.rubricId || assessment.rubric_id);
+  var mod = onRubric ? rubricScoreMod(entry.score, modifier) : normalizeScoreMod(entry.score, modifier);
   if (mod) entry.mod = mod;
   // The teacher's note on a rubric criterion (set on every score key the
   // criterion fans out to) or on a competency, printed on the rubric handout.

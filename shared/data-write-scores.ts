@@ -67,7 +67,8 @@ export function _upsertScoreOne(
   note: string,
   mod: number | null,
 ): boolean | undefined {
-  var nextMod = normalizeScoreMod(scoreVal, mod);
+  var isRow = !!_rubricCriterionById(cid, _assessmentById(cid, aid), tid);
+  var nextMod = isRow ? rubricScoreMod(scoreVal, mod) : normalizeScoreMod(scoreVal, mod);
   // Update cache blob
   const scores = getScores(cid);
   if (!scores[sid]) scores[sid] = [];
@@ -174,7 +175,7 @@ export function _persistScoreToCanonical(
     var isPoints = isPointsScored(assessment);
     var isRubric = !isPoints && !!(assessment && (assessment.rubricId || assessment.rubric_id));
     var ops = [];
-    var modifier = normalizeScoreMod(intVal, mod);
+    var modifier = isRubric ? rubricScoreMod(intVal, mod) : normalizeScoreMod(intVal, mod);
     // A criterion comment typed before the level was chosen waits in the
     // cache; it goes up with the level. Null leaves the server's comment.
     var criterionComment = _rubricCriterionCommentFor(cid, sid, aid, tid) || null;

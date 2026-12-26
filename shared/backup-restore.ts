@@ -595,7 +595,8 @@ export const FVBackupRestore = (function () {
             assessment_id: a.id,
             criterion_id: e.tagId,
             value: lv,
-            modifier: modifierFor(lv, e.mod),
+            // As it was: a level above Extending is 4 with 1 (constants.ts, rubricScoreMod).
+            modifier: Math.sign(Number(e.mod) || 0),
             comment: orNull(e.critNote),
             beyond: orNull(e.critBeyond),
             own_comment: orNull(e.critOwn),

@@ -110,10 +110,16 @@ export const StudentOverview = (function () {
       var six = !!RS && RS.has(rubric);
       (rubric.criteria || []).forEach(function (crit: FvCriterion) {
         var v = rubricCriterionLevel(cid, studentId, a, crit);
+        var own = (getScores(cid)[studentId] || []).find(function (e: FvScoreEntry) {
+          return e.assessmentId === a.id && rubricCriterionScoreKeys(crit).indexOf(e.tagId) >= 0;
+        });
         rows.push({
           name: crit.name || '',
           text:
-            v != null ? (six ? RS.label(rubric, RS.fromValue(rubric, v)) + ' · ' : '') + nearestScoreLevelName(v) : '',
+            v != null
+              ? (six ? RS.label(rubric, own ? RS.fromStored(rubric, own.score, own.mod) : 0) + ' · ' : '') +
+                nearestScoreLevelName(v)
+              : '',
           lv: v != null ? nearestScoreLevel(v).level : 0,
           // On group work, the line for this student alone follows the group's comment.
           comment: [

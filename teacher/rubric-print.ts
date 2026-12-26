@@ -345,7 +345,7 @@ export const RubricPrint = (function () {
           return e && e.assessmentId === aid && e.tagId === tid;
         });
         var score = entry ? Number(entry.score) || 0 : 0;
-        if (score > 0) mods.push(normalizeScoreMod(score, (entry as FvScoreEntry).mod));
+        if (score > 0) mods.push(rubricScoreMod(score, (entry as FvScoreEntry).mod));
         return score;
       })
       .filter(function (s) {
@@ -452,7 +452,7 @@ export const RubricPrint = (function () {
       return {
         criterion: criterion,
         level: lv.level,
-        mod: lv.mod,
+        mod: _isSixPoint(rubric) ? lv.mod : normalizeScoreMod(lv.level, lv.mod),
         mixed: lv.mixed,
         // Comments belong to a rubric of the teacher's own (on a criterion)
         // or a Tag Rubric (on a competency); a General Rubric has none.

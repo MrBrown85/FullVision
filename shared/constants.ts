@@ -225,6 +225,15 @@ export function normalizeScoreMod(level: unknown, mod: unknown): number {
   return m;
 }
 
+/* The + or − a rubric criterion's score is kept with. A level a rubric has
+   above Extending is kept as 4 with 1, and one below Emerging as 1 with −1,
+   so a score stays on the level that was clicked (shared/rubric-scale.ts).
+   Neither counts in a grade: normalizeScoreMod drops them. */
+export function rubricScoreMod(level: unknown, mod: unknown): number {
+  var lv = Number(level);
+  return lv >= 1 && lv <= 4 ? Math.sign(Number(mod) || 0) : 0;
+}
+
 // The value an entry counts as in averages. Entries from getTagScores already
 // carry it in `score` (with the whole level in `level`).
 export function scoreModValue(entry: ScoreModEntry | null | undefined): number {
@@ -1216,6 +1225,7 @@ Object.assign(window, {
   levelOrderFor,
   SCORE_MOD_STEP,
   normalizeScoreMod,
+  rubricScoreMod,
   scoreModValue,
   scoreModSuffix,
   formatScoreLevel,
