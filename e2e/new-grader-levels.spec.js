@@ -15,6 +15,7 @@ import {
   foot,
   grader,
   level,
+  nameShown,
   openGrader,
   openGradebook,
   saved,
@@ -141,10 +142,10 @@ for (const [work, criterion, isBeside] of [
     // Changed, a returned grade is a Draft, and says so in room the foot already had.
     const returned = await placesOutside(bar);
     await comment(page).fill('Drafted');
-    // What the box offers goes as the keyboard leaves it, a moment later on a slow computer.
     const offered = foot(page).getByRole('group', { name: 'Bank', exact: true });
     await expect(offered).toBeVisible();
-    await comment(page).blur();
+    // Left with a press, as a teacher does. With blur() the keyboard goes nowhere, and an open Grader puts it back.
+    await nameShown(page).click();
     await expect(foot(page)).toContainText('Draft');
     await expect(offered).toHaveCount(0);
     expect(await placesOutside(bar)).toEqual(expect.arrayContaining(returned));
@@ -152,8 +153,9 @@ for (const [work, criterion, isBeside] of [
     const all = async () => [await placesOutside(bar), (await levelsOf(bar)).map(({ place }) => place)];
     for (const width of [1440, 1024, 800, 400])
       for (const font of FONTS) {
-        await useFont(page, font);
+        // Before the font, which waits a moment: a slow Mac was still laying the page out for its new width.
         await page.setViewportSize({ width, height: 900 });
+        await useFont(page, font);
         await chosen.press('Enter');
         await expect(chosen).toHaveCount(0);
         // Whole in view, or pointing at it would scroll the page, and a scroll is no move.
