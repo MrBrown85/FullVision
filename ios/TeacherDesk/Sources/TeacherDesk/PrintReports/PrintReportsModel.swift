@@ -76,10 +76,7 @@ final class PrintReportsModel {
     hasFailed = false
     asked.hasOthers = (try? await rules.readHasOthers(classId)) ?? false
     await canvas.open(asked, typed: desk.drafts(of: classId))
-    if canvas.isOpen, let id = desk.reportsKept.wanted {
-      desk.reportsKept.wanted = nil
-      pick(id)
-    }
+    pickWanted()
     Task { try? await desk.door.loadCopies(classId) }
   }
 
@@ -94,6 +91,7 @@ final class PrintReportsModel {
   private func heard(_ now: Rules.PrintPageState) {
     let was = state
     state = now
+    pickWanted()
     if now.told != nil, now.told != was?.told { told = nil }
     desk.keep(now.drafts, of: classId, report: now.report)
     if !now.elsewhere.isEmpty, now.elsewhere != was?.elsewhere { openElsewhere(now.elsewhere) }
@@ -122,9 +120,18 @@ final class PrintReportsModel {
     Task { await canvas.ask(asked) }
   }
 
-  /// A name in the student list picks that student's report alone. Pressed before the pages are open, it waits for them.
+  /// A name in the student list picks that student's report alone.
   func pick(_ id: Door.StudentId) {
-    if canvas.isOpen { does("pickOnly", id.rawValue) } else { desk.reportsKept.wanted = id }
+    desk.reportsKept.wanted = id
+    pickWanted()
+  }
+
+  /// Pressed before the pages have that student, it waits: they are open a moment before they can be asked for anything.
+  private func pickWanted() {
+    guard let id = desk.reportsKept.wanted, canvas.isOpen, state?.students.contains(where: { $0.id == id }) == true
+    else { return }
+    desk.reportsKept.wanted = nil
+    does("pickOnly", id.rawValue)
   }
 
   func does(_ name: String, _ asked: String...) {
