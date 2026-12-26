@@ -97,7 +97,9 @@ final class ObserveUITests: XCTestCase {
 
   @MainActor
   private func flagAStudent() throws {
-    tap(app.buttons["Hannah Berg"])
+    app.buttons["Hannah Berg"].press(forDuration: 1)
+    // The menu's line, not the compose button of the same name.
+    tap(app.collectionViews.buttons["Write an Observation"])
     tap(app.buttons["Write Your Own…"])
     // The composer's dot, not the feed's Concern filter.
     tap(app.buttons["kind-concern"])

@@ -24,6 +24,7 @@ struct ObserveView: View {
 
   @State private var composing = ObsComposing()
   private static let page = 30
+  private static let write = "Write an Observation"
   @Environment(Teacher.self) private var teacher
   @State private var feed = ObsFeed()
   @State private var students: [ObsStudent] = []
@@ -92,7 +93,7 @@ struct ObserveView: View {
     .safeAreaInset(edge: .bottom, spacing: 0) {
       VStack(spacing: 0) {
         if !composing.open {
-          SearchAndWrite(words: $looked, isOn: $isLooking, name: "Write an Observation") { composing.write() }
+          SearchAndWrite(words: $looked, isOn: $isLooking, name: Self.write) { composing.write() }
         }
         ObsComposer(composing: composing, roster: students, kinds: kinds, delete: delete)
       }
@@ -124,17 +125,26 @@ struct ObserveView: View {
             }
             .accessibilityLabel("Sweep")
             ForEach(students) { student in
+              let only = "student:\(student.id)"
+              // It shows that student's observations alone, and pressed again, everyone's. Held down, it offers the starters.
               Button {
-                // While writing, a face adds that student; otherwise it offers the starters.
-                if composing.open { composing.write(for: student.id) } else { sheet = .quick(student) }
+                filter = filter == only ? "all" : only
               } label: {
-                Face(name: student.first, initials: student.initials, color: Self.color(student.color))
+                Face(
+                  name: student.first, initials: student.initials, color: Self.color(student.color),
+                  isChosen: filter == only)
               }
               .accessibilityLabel(student.name)
+              .accessibilityAddTraits(filter == only ? .isSelected : [])
+              .contextMenu {
+                Button(Self.write, systemImage: "square.and.pencil") { sheet = .quick(student) }
+              }
             }
           }
           .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
+        // The faces run to the edges of the screen, past the cards' own.
+        .scrollClipDisabled()
         // As wide as the cards below. No kind lit shows them all; a tap on the lit one turns it off.
         Track(
           name: "Show",
