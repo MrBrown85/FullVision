@@ -389,12 +389,12 @@ for (const [width, font] of SIZES)
 test('with Reduce Motion the message fades in where it stays, and nothing moves', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGrader(page, HANNAH, RUBRIC);
+  // Held at its first moment: a slow machine had finished the fade before it could be asked for.
+  await page.addStyleTag({ content: '[role=alert] { animation-play-state: paused !important }' });
   await level(page, FIRST, 'Developing').click();
   await expect(page.getByRole('alert')).toBeVisible();
   const moved = await page.getByRole('alert').evaluate(each => {
     const [fade] = each.getAnimations();
-    fade.pause();
-    fade.currentTime = 0;
     const from = each.getBoundingClientRect().y;
     fade.finish();
     return each.getBoundingClientRect().y - from;

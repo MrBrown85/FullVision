@@ -56,6 +56,8 @@ struct ObserveView: View {
     }
     .listSectionSpacing(.compact)
     .scrollDismissesKeyboard(.interactively)
+    // As on Bulletins and in Messages, a tap on the list puts the keyboard away. A face still adds that student.
+    .gesture(TapGesture().onEnded { composing.writing = false }, isEnabled: composing.writing)
     .contentMargins(.top, 0, for: .scrollContent)
     .navigationDestination(isPresented: $composing.sweeping) { SweepView() }
     .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown, looked: looked))
@@ -161,7 +163,7 @@ struct ObserveView: View {
       Section {
         ForEach(day.cards) { card in
           Button {
-            composing.edit(card)
+            if composing.writing { composing.writing = false } else { composing.edit(card) }
           } label: {
             ObservationRow(card: card)
           }

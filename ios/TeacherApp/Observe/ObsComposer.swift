@@ -77,6 +77,7 @@ struct ObsComposer: View {
     }
     .animation(.snappy(duration: 0.25), value: composing.open)
     .onChange(of: writing) { composing.writing = writing }
+    .onChange(of: composing.writing) { if !composing.writing { writing = false } }
     .task(id: teacher.classID) { await load() }
     .onDisappear {
       composing.writing = false
