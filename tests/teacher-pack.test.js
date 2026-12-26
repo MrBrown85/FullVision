@@ -7,6 +7,7 @@
  * - A mark saved offline is kept through a restart and sent once when the phone is back online; in Demo Mode it is
  *   kept and nothing is sent.
  * - A page of work added offline does the same: kept through a restart, uploaded once, handed in, then let go.
+ * - An assessment made on the phone's New Assessment offline does too, with what was chosen on the form.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { FROZEN_AT } from './helpers/golden-grades.js';
@@ -194,6 +195,56 @@ describe('the teacher app engine', () => {
       return { ...page, blob, thumb };
     });
   const uploads = host => host.requests.filter(r => r.path.startsWith('/storage/v1/object/student-photos/'));
+
+  it('keeps an assessment made offline through a restart, then sends it once with what was chosen', async () => {
+    const bundle = syntheticClass();
+    const cid = bundle.gradebook.course.id;
+    const host = serverWith(bundle);
+    const storage = new Map();
+    const first = (await runPack({ storage, host })).ctx;
+    await openApp(first, cid);
+    host.online = false;
+    first.FullVisionTeacher.setOnline(false);
+
+    const { FullVisionRules: form, FullVisionDoor: door } = first;
+    const blank = { edit: '', rubric: '', competencies: [], assigned: '', due: '', isQuiz: false };
+    const opened = form.formOpened({ classId: cid, ...blank });
+    const category = opened.categories.at(-1).id;
+    const competency = form.readFormChoosing('', []).folders[0].ones[0].id;
+    // A competency is stored on the work as the tag in it.
+    const stored = first.getSections(cid).find(s => s.id === competency).tags[0].id;
+    form.formDid('title', 'Phone Lab');
+    form.formDid('category', category);
+    form.formDid('due', '2027-01-15');
+    form.formDid('competencies', competency);
+    await door.talkStep(form.formScoring('points'));
+    form.formDid('points', '25');
+    const { end } = await door.talkStep(form.formSaving('create'));
+    expect(end).toMatch(/^saved /);
+    await settle(50);
+
+    const again = (await runPack({ storage, host })).ctx;
+    again.FullVisionTeacher.setOnline(false);
+    await openApp(again, cid);
+    expect(again.getAssessments(cid).filter(a => a.title === 'Phone Lab')).toHaveLength(1);
+
+    host.answers.create_assessment = () => 'dddddddd-0000-4000-8000-000000000001';
+    host.online = true;
+    again.FullVisionTeacher.setOnline(true);
+    const sent = () => host.requests.filter(r => r.path.endsWith('/create_assessment'));
+    await expect.poll(() => again.v2Queue.stats().queued, { timeout: 8000 }).toBe(0);
+    const keys = new Set(sent().map(r => r.body.p_idempotency_key));
+    expect(keys.size).toBe(1);
+    expect(sent().at(-1).body).toMatchObject({
+      p_title: 'Phone Lab',
+      p_course_id: cid,
+      p_category_id: category || null,
+      p_due_date: '2027-01-15',
+      p_max_points: 25,
+      p_score_mode: 'points',
+      p_tag_ids: [stored],
+    });
+  });
 
   it('keeps pages added offline through a restart, then uploads and hands them in once', async () => {
     const bundle = syntheticClass();

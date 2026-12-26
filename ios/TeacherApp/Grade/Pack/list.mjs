@@ -182,6 +182,14 @@ function rowOf(cid, a, students, card) {
   };
 }
 
+/** Work not assigned yet, which only the teacher sees and nothing counts. All has it first, to finish. */
+const unassigned = cid =>
+  newestFirst(getAssessments(cid).filter(isDraftAssessment)).map(a => ({
+    id: a.id,
+    title: a.title,
+    due: a.dueDate ? 'Due ' + shortDay(a.dueDate, courseToday(cid)) : '',
+  }));
+
 const draftsOf = (cid, a) => GraderWork.draftsReturned(cid, a.id, roster(cid, 'lastName'));
 
 function returnRow(cid, a) {
@@ -240,7 +248,9 @@ export function list(cid, mode) {
     if (!days.length || days[days.length - 1].title !== day) days.push({ title: day, rows: [] });
     days[days.length - 1].rows.push(row);
   }
-  return { mode: at, segments, days, returns, filters: activeCount(f), any: pieces(cid).length > 0 };
+  const unmade = unassigned(cid);
+  const any = pieces(cid).length + unmade.length > 0;
+  return { mode: at, segments, days, returns, drafts: at === 'all' ? unmade : [], filters: activeCount(f), any };
 }
 
 /** What a piece's ⋯ offers (openRowMenu), or what a quiz's card says in its place. */

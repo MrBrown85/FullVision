@@ -19,6 +19,7 @@ struct GradeView: View {
     }
     .background(Color.page)
     .toolbar { filter }
+    .safeAreaInset(edge: .bottom, spacing: 0) { new }
     .task(id: [teacher.version, mode?.hashValue ?? 0, opened == nil ? 0 : 1]) { if opened == nil { await read() } }
     .task(id: teacher.classID) {
       let _: Bool? = await teacher.grade("loadQuizzes")
@@ -40,6 +41,7 @@ struct GradeView: View {
       switch sheet {
       case .addWork(let assessment, let student): AddWorkView(assessment: assessment, student: student)
       case .asking(let row): GroupsAskingView(assessment: row.id, title: row.title)
+      case .form(let draft): NewFormView(draft: draft) { mode = "all" }
       }
     }
     .task(id: teacher.toGrade) { await IconCount.show(teacher) }
@@ -51,14 +53,20 @@ struct GradeView: View {
       if list.mode == "toreturn" {
         returns(list)
       } else if !list.any {
-        empty("No Assessments", "Make assessments in FullVision on a computer.", all: false)
-      } else if list.days.isEmpty {
+        ContentUnavailableView {
+          Label("No Assessments", systemImage: "tray")
+        } actions: {
+          Button("New Assessment") { sheet = .form(draft: "") }.buttonStyle(.borderedProminent)
+        }
+        .listRowBackground(Color.clear)
+      } else if list.days.isEmpty, list.drafts.isEmpty {
         if list.mode == "recent" {
           empty("Nothing Recent", "No assessments in the last 30 days.")
         } else {
           empty("No Matches", "No assessments fit the filter.", icon: "line.3.horizontal.decrease", all: false)
         }
       } else {
+        if !list.drafts.isEmpty { drafts(list) }
         ForEach(list.days) { day in
           Section {
             ForEach(day.rows) {
@@ -75,6 +83,26 @@ struct GradeView: View {
     .scrollContentBackground(.hidden)
     // The rows scroll behind it, as they do behind the pills above.
     .safeAreaBar(edge: .top) { bar(list) }
+  }
+
+  /// Saved to finish later. A tap opens it in the form.
+  private func drafts(_ list: GradeList) -> some View {
+    Section {
+      ForEach(list.drafts) { draft in
+        Button {
+          sheet = .form(draft: draft.id)
+        } label: {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(draft.title).font(.headline).foregroundStyle(Color.ink)
+            if !draft.due.isEmpty { Text(draft.due).font(.subheadline).foregroundStyle(Color.ink2) }
+          }
+          .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+        }
+        .buttonStyle(RowPress())
+      }
+    } header: {
+      Text("Drafts").font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2).textCase(nil)
+    }
   }
 
   /// The lists that have something in them. With one list, nothing.
@@ -100,6 +128,21 @@ struct GradeView: View {
         .accessibilityLabel(list.filters > 0 ? "Filter, \(list.filters) On" : "Filter")
       }
     }
+  }
+
+  /// Where Observe and Bulletins write theirs: with the filter, the top bar has no room for it.
+  private var new: some View {
+    Button {
+      sheet = .form(draft: "")
+    } label: {
+      Image(systemName: "plus").font(.title3.weight(.medium)).foregroundStyle(Color.ink)
+        .frame(width: 48, height: 48).contentShape(.circle)
+    }
+    .buttonStyle(.plain)
+    .glassEffect(.regular.interactive(), in: .circle)
+    .accessibilityLabel("New Assessment")
+    .frame(maxWidth: .infinity, alignment: .trailing)
+    .padding(.horizontal, 20).padding(.vertical, 8)
   }
 
   private func returns(_ list: GradeList) -> some View {
@@ -135,11 +178,14 @@ struct GradeView: View {
 enum PieceSheet: Identifiable {
   case addWork(String, String?)
   case asking(GradeList.Row)
+  /// New Assessment, or a draft to finish.
+  case form(draft: String)
 
   var id: String {
     switch self {
     case .addWork(let assessment, let student): "work \(assessment) \(student ?? "")"
     case .asking(let row): "asking \(row.id)"
+    case .form(let draft): "form \(draft)"
     }
   }
 }

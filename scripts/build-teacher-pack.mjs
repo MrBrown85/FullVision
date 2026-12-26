@@ -90,6 +90,8 @@ export async function packTeacherPack() {
     'teacher/add-work-class.ts',
     'teacher-mobile/split-scan-model.ts',
     'scripts/teacher-pack/add-work.mjs',
+    // New Assessment: the web's own form, as the Mac app asks for it.
+    'scripts/teacher-pack/new-assessment.mjs',
     'shared/seed-data.js',
     'scripts/teacher-pack/start.mjs',
   ]);
