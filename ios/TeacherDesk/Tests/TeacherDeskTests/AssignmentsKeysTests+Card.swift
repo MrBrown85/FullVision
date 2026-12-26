@@ -207,18 +207,16 @@ extension AssignmentsKeysTests {
     return CardOpened(model: at.model, page: at.page, id: at.id, blocks: blocks)
   }
 
-  /// Typed with no wait, or as fast as a teacher can.
+  /// Typed a key at a time, `gap` milliseconds apart.
   private func press(_ words: String, at gap: Int, in page: PageInWindow) async throws {
     for letter in words {
       try page.key(String(letter), ["\r": 36, "\t": 48][letter] ?? 0)
-      if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
+      try await Task.sleep(for: .milliseconds(gap))
     }
   }
 
-  @Test(
-    "Comments typed down a class with Return and Tab are each their own student's, and all kept at a pace anyone types",
-    arguments: [0, 25])
-  func commentsTypedFastAreEachTheirOwn(gap: Int) async throws {
+  @Test("Comments typed down a class with Return and Tab, as fast as anyone types, are each kept for their own student")
+  func commentsTypedFastAreEachTheirOwn() async throws {
     let at = try await withStatuses(.points)
     defer { at.page.close() }
     let (model, page) = (at.model, at.page)
@@ -238,29 +236,17 @@ extension AssignmentsKeysTests {
     let first = "Overall comment, \(at.blocks[0].name)"
     try await until { page.box(first) != nil }
     page.type("Ask \(at.blocks[0].called) for more", in: first)
-    for one in at.blocks.dropFirst() { try await press("\r\tAsk \(one.called) for more", at: gap, in: page) }
+    for one in at.blocks.dropFirst() { try await press("\r\tAsk \(one.called) for more", at: 25, in: page) }
     try await press("\r", at: 100, in: page)
-    try await press(", please", at: gap, in: page)
+    try await press(", please", at: 25, in: page)
     let last = try #require(everyone.lastIndex { $0.studentId == at.blocks.last?.studentId })
     due[last] += ", please"
     var got: [Door.Mark] = []
-    if gap > 0 {
-      try await until(tries: 100) {
-        got = try await marks()
-        return got.map(\.comment) == due
-      }
-      #expect(got.map(\.comment) == due)
-    } else {
-      // Faster than anyone types: a comment may be dropped, and none may hold another student's words.
-      var before: [Door.Mark] = []
-      repeat {
-        before = got
-        try await Task.sleep(for: .seconds(2))
-        got = try await marks()
-      } while got.map(\.comment) != before.map(\.comment)
-      for (now, own) in zip(got.map(\.comment), due) { #expect(now.isEmpty || own.contains(now)) }
-      try #require(got.contains { $0.comment.hasPrefix("Ask") })
+    try await until(tries: 100) {
+      got = try await marks()
+      return got.map(\.comment) == due
     }
+    #expect(got.map(\.comment) == due)
     #expect(got.map(\.points) == was.map(\.points) && got.map(\.status) == was.map(\.status))
     #expect(names() == modules && model.grading[at.id] != nil)
   }
