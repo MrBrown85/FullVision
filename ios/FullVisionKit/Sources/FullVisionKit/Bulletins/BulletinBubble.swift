@@ -60,15 +60,16 @@ public struct BulletinBubble<Linked: View>: View {
   let mine: Bool
   let holdsActions: Bool
   let tapbacks: Tapbacks?
+  let held: (() -> AnyView)?
   let linked: Linked
   @State private var picking = false
 
   public init(
     _ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, holdsActions: Bool = false,
-    tapbacks: Tapbacks? = nil, @ViewBuilder linked: () -> Linked
+    tapbacks: Tapbacks? = nil, held: (() -> AnyView)? = nil, @ViewBuilder linked: () -> Linked
   ) {
     (self.bulletin, self.pages, self.mine, self.holdsActions) = (bulletin, pages, mine, holdsActions)
-    (self.tapbacks, self.linked) = (tapbacks, linked())
+    (self.tapbacks, self.held, self.linked) = (tapbacks, held, linked())
   }
 
   public var body: some View {
@@ -87,15 +88,16 @@ public struct BulletinBubble<Linked: View>: View {
       .padding(.trailing, mine ? 17 : 12)
       .background(fill, in: MessageShape(mine: mine))
       .contentShape(MessageShape(mine: mine))
+      .modifier(HeldMenu(mine: mine, menu: held))
       .overlay(alignment: mine ? .topLeading : .topTrailing) {
         if let chosen = tapbacks?.chosen {
           TapbackBadge(tapback: chosen).offset(x: mine ? -12 : 12, y: -14).transition(.scale.combined(with: .opacity))
         }
       }
       .padding(.top, tapbacks?.chosen == nil ? 0 : 14)
-      .simultaneousGesture(TapGesture(count: 2).onEnded { if tapbacks != nil { picking = true } })
+      .simultaneousGesture(TapGesture(count: 2).onEnded { picking = true }, isEnabled: tapbacks != nil)
       .simultaneousGesture(
-        LongPressGesture(minimumDuration: 0.35).onEnded { _ in if tapbacks != nil { picking = true } }
+        LongPressGesture(minimumDuration: 0.35).onEnded { _ in picking = true }, isEnabled: tapbacks != nil
       )
       .popover(isPresented: $picking, arrowEdge: .bottom) {
         if let tapbacks { TapbackBar(tapbacks: tapbacks) { picking = false }.presentationCompactAdaptation(.popover) }
@@ -141,8 +143,11 @@ public struct BulletinBubble<Linked: View>: View {
 
 extension BulletinBubble where Linked == EmptyView {
   /// A bubble with nothing in its slot.
-  public init(_ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, tapbacks: Tapbacks? = nil) {
-    self.init(bulletin, pages: pages, mine: mine, tapbacks: tapbacks, linked: { EmptyView() })
+  public init(
+    _ bulletin: BulletinContent, pages: SharedPages, mine: Bool = false, tapbacks: Tapbacks? = nil,
+    held: (() -> AnyView)? = nil
+  ) {
+    self.init(bulletin, pages: pages, mine: mine, tapbacks: tapbacks, held: held, linked: { EmptyView() })
   }
 }
 
@@ -252,5 +257,19 @@ private struct SharedPage: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .contentShape(.rect)
     .task(id: open) { if image == nil { image = await pages.preview(file, at) } }
+  }
+}
+
+/// The teacher's own bulletin held down lifts off the feed in its own shape, with its menu.
+private struct HeldMenu: ViewModifier {
+  let mine: Bool
+  let menu: (() -> AnyView)?
+
+  func body(content: Content) -> some View {
+    if let menu {
+      content.contentShape(.contextMenuPreview, MessageShape(mine: mine)).contextMenu { menu() }
+    } else {
+      content
+    }
   }
 }

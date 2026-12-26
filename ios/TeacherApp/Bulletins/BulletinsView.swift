@@ -64,6 +64,7 @@ private struct BulletinFeedView: View {
     }
     .animation(.smooth(duration: 0.2), value: feed == nil || feed?.offered == false)
     .background(.white)
+    .onChange(of: model.cid) { model.looked = "" }
     .task(id: teacher.version) { await model.read() }
     // Read when the tab shows, then every 15 seconds while it shows.
     .task(id: "\(model.cid) \(phase == .active)") {
@@ -101,16 +102,37 @@ private struct BulletinFeedView: View {
     ScrollViewReader { scroller in
       // The room is read as the page is laid out, so the feed rides on the keyboard with the box.
       GeometryReader { page in feedScroll(feed, page, scroller) }
+        // Over the feed, which is where it was when the search is done.
+        .overlay { if !model.looked.isEmpty { found(feed) } }
         .safeAreaInset(edge: .top, spacing: 8) {
           pinned(feed, scroller)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
           if feed.offered {
-            BulletinComposer(model: model, draft: model.composing, pieces: feed.pieces, today: feed.today)
+            VStack(spacing: 0) {
+              if !model.isWriting {
+                SearchAndWrite(words: $model.looked, isOn: $model.isLooking, name: "Write a Bulletin") {
+                  model.composer.calling = true
+                }
+              }
+              BulletinComposer(model: model, draft: model.composing, pieces: feed.pieces, today: feed.today)
+            }
           }
         }
         .refreshable { await model.refresh() }
     }
+  }
+
+  /// The bulletins Search finds, the newest by the words looked for.
+  private func found(_ feed: BulletinFeed) -> some View {
+    let items = feed.items.filter { isFound(model.looked, in: $0.searched) }
+    return ScrollView {
+      VStack(alignment: .leading, spacing: 6) { days(items) }.padding(.horizontal, 16).padding(.vertical, 12)
+    }
+    .defaultScrollAnchor(.bottom)
+    .scrollDismissesKeyboard(.interactively)
+    .overlay { if items.isEmpty { ContentUnavailableView.search(text: model.looked) } }
+    .background(.white)
   }
 
   private func feedScroll(_ feed: BulletinFeed, _ page: GeometryProxy, _ scroller: ScrollViewProxy) -> some View {
@@ -234,14 +256,18 @@ private struct BulletinFeedView: View {
       if feed.items.isEmpty {
         ContentUnavailableView("Nothing Posted Yet", systemImage: "megaphone")
       }
-      ForEach(Array(feed.items.enumerated()), id: \.element.id) { at, item in
-        VStack(alignment: .leading, spacing: 6) {
-          if at == 0 || feed.items[at - 1].day != item.day { day(item.day) }
-          BulletinRow(model: model, item: item, note: model.notes[item.id], act: act).equatable()
-        }
-        .id(item.id)
-        .transition(.opacity)
+      days(feed.items)
+    }
+  }
+
+  private func days(_ items: [BulletinItem]) -> some View {
+    ForEach(Array(items.enumerated()), id: \.element.id) { at, item in
+      VStack(alignment: .leading, spacing: 6) {
+        if at == 0 || items[at - 1].day != item.day { day(item.day) }
+        BulletinRow(model: model, item: item, note: model.notes[item.id], act: act).equatable()
       }
+      .id(item.id)
+      .transition(.opacity)
     }
   }
 

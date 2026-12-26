@@ -25,7 +25,7 @@ struct BulletinRow: View, Equatable {
   var body: some View {
     // The teacher's own, so blue on the right as in Messages; who has seen it sits under it, where Messages says Read.
     VStack(alignment: .trailing, spacing: 0) {
-      BulletinBubble(content, pages: model.pages, mine: true)
+      BulletinBubble(content, pages: model.pages, mine: true, held: { AnyView(held) })
       under.padding(.trailing, 2)
       if let note { Text(note).font(.footnote).foregroundStyle(Color.missing).padding(.trailing, 6) }
     }
@@ -83,21 +83,37 @@ struct BulletinRow: View, Equatable {
     .accessibilityHint("Shows who has seen it")
   }
 
-  private var more: some View {
-    Menu {
-      Button("Edit", systemImage: "pencil") { act(.edit(item)) }
-      if item.isReminder {
-        Button(item.pinned ? "Unpin" : "Pin", systemImage: item.pinned ? "pin.slash" : "pin") {
-          Task { await model.pin(item, on: !item.pinned) }
-        }
-        if !item.shareText.isEmpty {
-          ShareLink(item: item.shareText, subject: Text("Reminder")) {
-            Label("Share", systemImage: "square.and.arrow.up")
-          }
+  /// Held down, as a message in Messages is: Copy, and what the ⋯ has.
+  @ViewBuilder private var held: some View {
+    if !item.shareText.isEmpty {
+      Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = item.shareText }
+    }
+    if !item.waiting {
+      choices
+    } else if item.canTakeBack {
+      Button("Take It Back", systemImage: "arrow.uturn.backward", role: .destructive) { act(.takeBack(item)) }
+    }
+  }
+
+  @ViewBuilder private var choices: some View {
+    Button("Edit", systemImage: "pencil") { act(.edit(item)) }
+    if item.isReminder {
+      Button(item.pinned ? "Unpin" : "Pin", systemImage: item.pinned ? "pin.slash" : "pin") {
+        Task { await model.pin(item, on: !item.pinned) }
+      }
+      if !item.shareText.isEmpty {
+        ShareLink(item: item.shareText, subject: Text("Reminder")) {
+          Label("Share", systemImage: "square.and.arrow.up")
         }
       }
-      Divider()
-      Button("Delete This Bulletin", systemImage: "trash", role: .destructive) { act(.delete(item)) }
+    }
+    Divider()
+    Button("Delete This Bulletin", systemImage: "trash", role: .destructive) { act(.delete(item)) }
+  }
+
+  private var more: some View {
+    Menu {
+      choices
     } label: {
       Image(systemName: "ellipsis").frame(width: 44, height: 44).contentShape(.rect)
     }

@@ -123,7 +123,7 @@ final class ObserveUITests: XCTestCase {
 
   @MainActor
   private func openTheBox() {
-    tap(app.buttons["What did you notice?"])
+    tap(app.buttons["Write an Observation"])
     XCTAssertTrue(box().waitForExistence(timeout: 10))
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
   }

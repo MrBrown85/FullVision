@@ -16,7 +16,7 @@ final class BulletinsUITests: XCTestCase {
     app.tabBars.buttons["Bulletins"].firstMatch.tap()
     // The app keeps the tab it was left on, for the next test too.
     addTeardownBlock { app.tabBars.buttons["Students"].firstMatch.tap() }
-    XCTAssertTrue(app.buttons["Add to a Bulletin"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Write a Bulletin"].waitForExistence(timeout: 10))
 
     try write(app)
     edit(app)
@@ -26,7 +26,7 @@ final class BulletinsUITests: XCTestCase {
 
   @MainActor
   private func write(_ app: XCUIApplication) throws {
-    // The box by the tabs opens the card, with its tools and the keyboard.
+    // The button beside Search opens the card, with its tools and the keyboard.
     app.buttons["Write a Bulletin"].tap()
     type(words, into: "Words", in: app)
     XCTAssertTrue(app.buttons["Post"].waitForExistence(timeout: 5))
