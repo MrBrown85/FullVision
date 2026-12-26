@@ -26,6 +26,12 @@ struct FrameView: View {
     .tabBarMinimizeBehavior(.onScrollDown)
     .modifier(BoxByTabs(tab: tab, observing: observing, bulletins: bulletins))
     .onAppear { if bulletins == nil { bulletins = Bulletins(teacher: teacher) } }
+    // Read before the tab is first opened, so it opens on the bulletins with their box.
+    .task(id: teacher.classID) {
+      guard teacher.bulletinsOn else { return }
+      await bulletins?.refresh()
+      await bulletins?.read()
+    }
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
 

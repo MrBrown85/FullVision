@@ -16,6 +16,7 @@ struct BulletinComposer: View {
   @State private var returned: [ReturnedBulletin] = []
   @State private var replacing: ReturnedBulletin?
   @State private var photo: PhotosPickerItem?
+  @Environment(\.accessibilityReduceMotion) private var still
 
   private let hasCamera = VNDocumentCameraViewController.isSupported
   private var composer: BulletinComposing { model.composer }
@@ -25,7 +26,10 @@ struct BulletinComposer: View {
     // Always there, though empty at rest: it opens what the box's + asks for.
     VStack(spacing: 0) {
       if model.isWriting {
-        card.padding(.horizontal, 12).padding(.vertical, 8).transition(.opacity)
+        card.padding(.horizontal, 12).padding(.vertical, 8)
+          // The box has gone by now, so the card is there at once, and grows out of its place.
+          .transition(
+            .asymmetric(insertion: still ? .identity : .scale(scale: 0.94, anchor: .bottom), removal: .opacity))
       } else if #unavailable(iOS 26.1) {
         BulletinBox(composer: composer, draft: draft).drawnByScreen()
       }
