@@ -143,7 +143,8 @@ for (const [work, criterion, isBeside] of [
     const returned = await placesOutside(bar);
     await comment(page).fill('Drafted');
     const offered = foot(page).getByRole('group', { name: 'Bank', exact: true });
-    await expect(offered).toBeVisible();
+    // They are its rubric's own, and a piece marked on competencies has none.
+    if (work !== COMPETENCIES) await expect(offered).toBeVisible();
     // Left with a press, as a teacher does. With blur() the keyboard goes nowhere, and an open Grader puts it back.
     await nameShown(page).click();
     await expect(foot(page)).toContainText('Draft');
