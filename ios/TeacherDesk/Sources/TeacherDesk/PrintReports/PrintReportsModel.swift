@@ -76,6 +76,10 @@ final class PrintReportsModel {
     hasFailed = false
     asked.hasOthers = (try? await rules.readHasOthers(classId)) ?? false
     await canvas.open(asked, typed: desk.drafts(of: classId))
+    if canvas.isOpen, let id = desk.reportsKept.wanted {
+      desk.reportsKept.wanted = nil
+      pick(id)
+    }
     Task { try? await desk.door.loadCopies(classId) }
   }
 
@@ -116,6 +120,11 @@ final class PrintReportsModel {
     guard asked.found != found else { return }
     asked.found = found
     Task { await canvas.ask(asked) }
+  }
+
+  /// A name in the student list picks that student's report alone. Pressed before the pages are open, it waits for them.
+  func pick(_ id: Door.StudentId) {
+    if canvas.isOpen { does("pickOnly", id.rawValue) } else { desk.reportsKept.wanted = id }
   }
 
   func does(_ name: String, _ asked: String...) {

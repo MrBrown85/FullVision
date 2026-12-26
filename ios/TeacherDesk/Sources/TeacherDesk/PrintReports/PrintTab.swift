@@ -52,7 +52,7 @@ struct PrintTab: View {
     .onChange(of: report) { _, now in Task { await model.show(report: now) } }
     .onChange(of: model.isHidden) { _, isHidden in desk.isListAway = isHidden }
     .onDisappear {
-      desk.isListAway = false
+      (desk.isListAway, desk.reportsKept.wanted) = (false, nil)
       model.close()
     }
     .modifier(PrintOver(model: model, write: write, print: print))

@@ -23,7 +23,7 @@ final class ReportCanvas: NSObject {
   private var loaded: CheckedContinuation<Bool, Never>?
   /// How many of the pages' saves the engine has done.
   private var saved = 0
-  private var isOpen = false
+  private(set) var isOpen = false
   /// Its empty page and what draws on it, asked for before the tab was.
   private var ready: Task<String?, Never>?
 

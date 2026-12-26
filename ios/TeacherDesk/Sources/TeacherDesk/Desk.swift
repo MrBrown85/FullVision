@@ -79,6 +79,8 @@ public final class Desk {
   let pages = LastAnswers()
   /// What Print Reports keeps while another page or class is open.
   let reportsKept = ReportsKept()
+  /// The page beside the student list, for a name pressed there (Frame/ListPress.swift).
+  let beside = ListBeside()
   /// Reporting's tab, and whose comment is open on Write Comments: nil for whoever was last.
   var isPrintingReports = false
   var commentOn: Door.StudentId?

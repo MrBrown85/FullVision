@@ -75,7 +75,10 @@ struct AssignmentsPage: View {
     .transaction { if isStill { $0.disablesAnimations = true } }
     .focusedSceneValue(model)
     .onChange(of: view, initial: true) { desk.isListAway = view != .assess }
-    .onAppear { desk.finish = { [weak model] in await model?.finish() } }
+    .onAppear {
+      desk.beside.assignments = model
+      desk.finish = { [weak model] in await model?.finish() }
+    }
     .onDisappear {
       model.deck.close()
       desk.isListAway = false

@@ -16,7 +16,7 @@ struct PrintList: View {
         selection: Binding<Door.StudentId?> {
           model.state?.shown
         } set: {
-          if let id = $0 { model.does("pickOnly", id.rawValue) }
+          if let id = $0 { model.pick(id) }
         }
       ) { row in
         HStack(spacing: Look.space2) {
