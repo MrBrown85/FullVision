@@ -7,8 +7,8 @@
 #
 # A pull request gets the quick check: the Mac app's tests, the students' app, and the teachers' app's tests with one
 # screen test (it signs in and opens every tab). The teachers' other screen tests take minutes each in a simulator, so
-# they run after the merge, on main, and every night; a red run there is fixed next, as with the browser tests
-# (Colin, Dec 22 2026: "do both", the short check and his own Mac).
+# they run after the merge, on main; a red run there is fixed next, as with the browser tests
+# (Colin, Dec 22 2026: "do both", the short check and his own Mac). No daily run (Colin, Dec 26 2026).
 #
 # After a merge the Mac app's check runs again only if the files differ from those the pull request's passed on
 # (Colin, Dec 23 2026: "Yes, the Mac job only"): iphone-app keeps the tree's name, scripts/mac-repeat.mjs looks for it.
@@ -29,8 +29,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: '30 10 * * *'
   workflow_dispatch:
 
 permissions:
@@ -68,7 +66,7 @@ jobs:
       - name: Install dependencies (the script builds the packs, to see what they hold)
         run: npm ci
 
-      # The checkout is the merge, so its first parent is what main was before it. A nightly run or one by hand runs all.
+      # The checkout is the merge, so its first parent is what main was before it. A run by hand runs all.
       - name: Does the change reach the apps?
         id: diff
         run: |
@@ -206,7 +204,7 @@ jobs:
       - *screens
       - *times
 
-  # After a merge and every night: every screen test. The first two shares name theirs, by how long they take; the last
+  # After a merge: every screen test. The first two shares name theirs, by how long they take; the last
   # runs all the rest, so a new test is never left out.
   teachers-app-all:
     needs: ios-changes
