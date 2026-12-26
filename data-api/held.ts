@@ -141,7 +141,7 @@ function putRowWordsBack({ cell, parts }: Member, changed: readonly string[]): v
 
 /** The student's entries with the scores the save changed as they were. Every comment on them stays as it is now. `left`: as
     the save left them, to tell a mark given again since, which keeps its own day. */
-function entriesBack(was: Member, changed: readonly string[], left?: Member): readonly Entry[] {
+function entriesBack(was: Member, changed: readonly string[], left: Member): readonly Entry[] {
   const { classId, studentId, assessmentId } = was.cell;
   const isWord = (name: string) => WORDS.some(word => word === name);
   const pick = (entry: Entry, isPicked: (name: string) => boolean): Entry =>
@@ -157,8 +157,7 @@ function entriesBack(was: Member, changed: readonly string[], left?: Member): re
   const shared = { note: getScoreComment(classId, studentId, assessmentId), ...(reportNote && { reportNote }) };
   const carriedBy = (entry: Entry): Entry =>
     Object.fromEntries(Object.entries(shared).map(([name, says]) => [name, entry[name] ? says : entry[name]]));
-  const isGivenSince = (here: Entry, row: unknown) =>
-    left !== undefined && onRow(left.entries.map(fieldsOf), row)?.['date'] !== here['date'];
+  const leftOn = (row: unknown) => onRow(left.entries.map(fieldsOf), row);
   const rows = [...new Set([...now, ...before].map(entry => entry['tagId']))];
   const back = rows.flatMap((row): readonly Entry[] => {
     const [then, here] = [onRow(before, row), onRow(now, row)];
@@ -169,8 +168,13 @@ function entriesBack(was: Member, changed: readonly string[], left?: Member): re
       // The same score has its day put back, since Clear Score gives a comment's row a new one, and no second copy of the
       // Overall Comment, which goes on every row.
       const isSameScore = then && scores[ROW + textOf(row)] === was.parts[ROW + textOf(row)];
-      const day = (entry: Entry) => (isGivenSince(entry, row) ? entry : then)?.['date'];
-      return here ? [isSameScore ? { ...here, ...carriedBy(then), date: day(here) } : here] : [];
+      const isGivenSince = here && leftOn(row) && leftOn(row)?.['date'] !== here['date'];
+      if (here)
+        return [isSameScore ? { ...here, ...carriedBy(then), ...(!isGivenSince && { date: then['date'] }) } : here];
+      // A score cleared before the save keeps its day, for the next one given. The save took off what was left of it.
+      return then && !isScoredIn(was.cell, then) && !leftOn(row)
+        ? [{ ...pick(then, name => !isWord(name)), ...carriedBy(then) }]
+        : [];
     }
     // The student had nothing on it: Missing leaves a 0, which says nothing.
     return here && ROW_WORDS.some(word => here[word]) ? [blank(here)] : [];
@@ -189,7 +193,7 @@ function putStatusBack({ classId, studentId, assessmentId }: Cell, status: strin
 
 /** Puts back the parts of one student's marks that the save changed, and leaves the rest. The status goes first: Missing
     work takes no score. */
-function putMemberBack(was: Member, changed: readonly string[], left?: Member): void {
+function putMemberBack(was: Member, changed: readonly string[], left: Member): void {
   const { cell } = was;
   const { classId, studentId, assessmentId } = cell;
   if (changed.includes('status')) putStatusBack(cell, was.parts['status']);
@@ -208,7 +212,11 @@ function putMemberBack(was: Member, changed: readonly string[], left?: Member): 
     Grader.setTick(classId, studentId, assessmentId, tick, false);
 }
 
-function putEach({ classId, studentId, assessmentId }: Cell, was: Held, changed: readonly string[], left?: Held): void {
+/** The same student, as a save left them. */
+const memberIn = ({ members }: Held, was: Member): Member =>
+  members.find(({ cell }) => cell.studentId === was.cell.studentId) ?? was;
+
+function putEach({ classId, studentId, assessmentId }: Cell, was: Held, changed: readonly string[], left: Held): void {
   if (changed.includes(ASIDE)) {
     const pieces = listOf(getAssessments(classId)).map(fieldsOf);
     saveAssessments(
@@ -220,8 +228,7 @@ function putEach({ classId, studentId, assessmentId }: Cell, was: Held, changed:
     const own = partFor(member.cell.studentId, '');
     const parts = changed.filter(part => part.startsWith(own)).map(part => part.slice(own.length));
     // The one it was saved for has the day it was scored put back, even with the same score.
-    const leftAs = left?.members.find(each => each.cell.studentId === member.cell.studentId);
-    if (parts.length || member.cell.studentId === studentId) putMemberBack(member, parts, leftAs);
+    if (parts.length || member.cell.studentId === studentId) putMemberBack(member, parts, memberIn(left, member));
   }
 }
 
@@ -278,7 +285,7 @@ export function putBack(cell: Cell, was: Held, left: Held, changed: readonly str
   const own = was.members.find(member => member.cell.studentId === studentId);
   if (own && isCopy && !hasOwnUnder(was, own) && parts.includes(status)) {
     putStatusBack(cell, was.parts[status]);
-    _groupWrite(classId, '', assessmentId, () => putMemberBack(own, []), arguments);
+    _groupWrite(classId, '', assessmentId, () => putMemberBack(own, [], memberIn(left, own)), arguments);
     return;
   }
   _groupWrite(classId, '', assessmentId, () => putEach(cell, was, parts, left), arguments);
@@ -297,5 +304,5 @@ export function putAsLeft(cell: Cell, back: Held, left: Held, changed: readonly 
     part => part.startsWith(own) && now.parts[part] === back.parts[part] && now.parts[part] !== left.parts[part],
   );
   const { classId, assessmentId } = cell;
-  if (stayed.length) _groupWrite(classId, '', assessmentId, () => putEach(cell, left, stayed), arguments);
+  if (stayed.length) _groupWrite(classId, '', assessmentId, () => putEach(cell, left, stayed, left), arguments);
 }

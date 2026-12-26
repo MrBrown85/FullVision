@@ -297,32 +297,54 @@ describe('⌘Z of Missing taken off a mark of their own, with the Overall Commen
 });
 
 // A mark's day decides which is the most recent (_calcGroup in shared/calc.ts). Today's page undoes the one row it edited.
-it('⌘Z of one competency leaves the day of another marked again since, at the same level', () => {
-  const [cid, sid, aid, T1, T2] = [1, 101, 31, 51, 52].map(U);
+describe('⌘Z and the day of a mark, on work with no date', () => {
+  const [cid, sid, partner, aid, T1, T2] = [1, 101, 102, 31, 51, 52].map(U);
+  const cell = { classId: cid, studentId: sid, assessmentId: aid };
   const OLD = '2026-10-01';
   const mark = tagId => ({ id: tagId, assessmentId: aid, tagId, score: 3, mod: 0, date: OLD, type: 'formative' });
-  seedClass(cid, {
-    students: [{ id: sid, firstName: 'S', lastName: sid }],
-    assessments: [{ id: aid, title: 'Lab', type: 'formative', scoreMode: 'proficiency', date: '', tagIds: [T1, T2] }],
-    scores: { [sid]: [mark(T1), mark(T2)] },
-  });
-  const session = signIn();
   const saved = tagId => {
     const { score, date } = getScores(cid)[sid].find(entry => entry.tagId === tagId);
     return [score, date];
   };
-  const cell = { classId: cid, studentId: sid, assessmentId: aid };
-  typeRowLevel(cell, T1, null);
-  clearScore(cell);
-  Grader.setLevel(cid, sid, aid, T2, 3); // on another device, which ⌘Z does not take back
-  const again = saved(T2);
-  expect(again[1] > OLD).toBe(true);
+  let session;
+  /** `paired`: they share the grade with a partner, who is Missing. */
+  function seed({ paired = false } = {}) {
+    const work = { id: aid, title: 'Lab', type: 'formative', scoreMode: 'proficiency', date: '', tagIds: [T1, T2] };
+    seedClass(cid, {
+      students: [sid, partner].map(id => ({ id, firstName: 'S', lastName: id })),
+      assessments: [paired ? { ...work, collaboration: 'pair', pairs: [[sid, partner]] } : work],
+      scores: { [sid]: [mark(T1), mark(T2)] },
+      statuses: paired ? { [partner + ':' + aid]: 'NS' } : {},
+    });
+    session = signIn();
+  }
+  afterEach(() => {
+    session.signOut();
+    clearClass(cid);
+    localStorage.clear();
+  });
 
-  expect(undoLast(cid)).toBe(null); // Clear Score: the newer mark stays
-  expect(undoLast(cid)).not.toBe(null);
-  expect(saved(T1)).toEqual([3, OLD]);
-  expect(saved(T2)).toEqual(again);
-  session.signOut();
-  clearClass(cid);
-  localStorage.clear();
+  it('leaves the day of another competency marked again since, at the same level', () => {
+    seed();
+    typeRowLevel(cell, T1, null);
+    clearScore(cell);
+    Grader.setLevel(cid, sid, aid, T2, 3); // on another device, which ⌘Z does not take back
+    const again = saved(T2);
+    expect(again[1] > OLD).toBe(true);
+
+    expect(undoLast(cid)).toBe(null); // Clear Score: the newer mark stays
+    expect(undoLast(cid)).not.toBe(null);
+    expect(saved(T1)).toEqual([3, OLD]);
+    expect(saved(T2)).toEqual(again);
+  });
+
+  // Without the Excused, a cleared mark given again keeps its day: undoing it leaves that so.
+  it('of Excused on shared work leaves cleared marks their day, for the next one', () => {
+    seed({ paired: true });
+    for (const row of [T1, T2]) typeRowLevel(cell, row, null);
+    typeStatus(cell, 'excused');
+    expect(undoLast(cid)).not.toBe(null);
+    typeRowLevel(cell, T1, 2);
+    expect(saved(T1)).toEqual([2, OLD]);
+  });
 });
