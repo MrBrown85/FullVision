@@ -288,7 +288,7 @@ test.describe('in Demo Mode', () => {
     });
   }
 
-  test('a double click on Late saves Late', async ({ page }) => {
+  test('a double click on Late saves Late', async ({ page, browserName }) => {
     // On Late nothing on the page moves, so the second press is on Late too. (On Excused the levels go, and the row with
     // Excused in it moves out from under it.)
     const statusNow = () =>
@@ -300,11 +300,11 @@ test.describe('in Demo Mode', () => {
     await openQuiz(page, PLANT);
     await who(page, 'Noor').click();
     expect(await statusNow()).toBeNull();
-    // On a slow computer the first press is still being handled as the second comes.
-    const slowed = await page.context().newCDPSession(page);
-    await slowed.send('Emulation.setCPUThrottlingRate', { rate: 12 });
+    // On a slow computer the first press is still being handled as the second comes. Only Chrome can be slowed.
+    const slowed = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+    await slowed?.send('Emulation.setCPUThrottlingRate', { rate: 12 });
     await button(page, 'Late').dblclick();
-    await slowed.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await slowed?.send('Emulation.setCPUThrottlingRate', { rate: 1 });
     await page.reload();
     expect(await statusNow()).toBe('LATE');
   });

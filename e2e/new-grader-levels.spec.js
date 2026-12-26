@@ -31,7 +31,8 @@ test.beforeEach(({ page }) => openDemo(page));
 const FIRST = 'Variable Identification';
 const NAMES = ['Emerging', 'Developing', 'Proficient', 'Extending'];
 const words = page => grader(page).getByText('Correctly identifies independent, dependent, and controlled variables');
-/** Where everything sits but this bar, and the words with Undo. */
+/** Where everything sits but this bar, and the words with Undo. Down is counted from the top of what scrolls, so a scroll
+    is no move: on a slow computer the browser scrolls a level clear of the message with Undo before it is pointed at. */
 const placesOutside = bar =>
   bar.evaluate(bar =>
     [...bar.closest('[role=dialog]').querySelectorAll('h2, h3, p, label, textarea, button')]
@@ -43,7 +44,9 @@ const placesOutside = bar =>
         const words = document.createRange();
         words.selectNodeContents(each);
         const { x, y, height } = (each.tagName === 'P' ? words : each).getBoundingClientRect();
-        return `${each.tagName} ${Math.round(x)} ${Math.round(y)} ${Math.round(height)}`;
+        let down = y;
+        for (let over = each.parentElement; over; over = over.parentElement) down += over.scrollTop;
+        return `${each.tagName} ${Math.round(x)} ${Math.round(down)} ${Math.round(height)}`;
       }),
   );
 
@@ -113,7 +116,9 @@ test('Undo goes once its score has changed again, and leaves that one alone (U4)
 const levelsOf = bar =>
   bar.evaluate(bar =>
     [...bar.children].map(each => {
-      const { x, y, width, height } = each.getBoundingClientRect();
+      const { x, y: top, width, height } = each.getBoundingClientRect();
+      let y = top;
+      for (let over = bar; over; over = over.parentElement) y += over.scrollTop;
       const isShort = each.querySelector('[data-name]').hasAttribute('data-short');
       return { place: [x, y, width, height].map(Math.round), isShort };
     }),
