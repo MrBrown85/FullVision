@@ -29,7 +29,11 @@ async function giveCard(course, enrollment) {
       tags: { code_hmac: await cardKey.codeTag(code), pw_hmac: await cardKey.passwordTag(code, drawPassword()) },
     })),
   );
-  const items = [{ enrollment_id: enrollment, replaces: null, candidates: candidates.map(({ tags }) => tags) }];
+  // An earlier test's card, which this one takes the place of.
+  const old = await ask(
+    `select id from public.student_card where enrollment_id = ${quoted(enrollment)} and stopped_at is null`,
+  );
+  const items = [{ enrollment_id: enrollment, replaces: old || null, candidates: candidates.map(({ tags }) => tags) }];
   const teacher = await ask(`select id from auth.users where email = ${quoted(TEACHER)}`);
   const answer = await ask(`begin; set local role service_role;
     select student_submit.issue_cards(${quoted(teacher)}, ${quoted(course)}, ${quoted(JSON.stringify(items))}, ${quoted(cardKey.id)}, gen_random_uuid()); commit;`);
