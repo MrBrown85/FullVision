@@ -1,11 +1,11 @@
 // One press as it is put together: the edits so far, and how the marks look with them.
 import { markKey } from './change.ts';
-import type { Edit, MarkState } from './change.ts';
+import type { MarkEdit, MarkState } from './change.ts';
 import type { Cell } from './work.ts';
 import { layEdit, movesIt } from './view.ts';
 
 export class Press {
-  readonly edits: Edit[] = [];
+  readonly edits: MarkEdit[] = [];
   /** Whether a teacher would see anything different. */
   hasMoved = false;
   readonly #before: (key: string) => MarkState;
@@ -20,7 +20,7 @@ export class Press {
     return this.#now.get(key) ?? this.#before(key);
   }
 
-  put(edit: Edit): void {
+  put(edit: MarkEdit): void {
     const mark = this.read(edit);
     this.hasMoved ||= movesIt(mark, edit);
     this.#now.set(markKey(edit), layEdit(mark, edit));

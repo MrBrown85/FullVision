@@ -1,7 +1,7 @@
 // The store in a browser: IndexedDB, one database for each account. Every tab reads and writes the same one, tells the
 // others when it has, and takes turns to send.
 import type { ClassId, TeacherId } from './ids.ts';
-import type { Change, MarkState } from './change.ts';
+import type { Change, ClassRow, MarkState } from './change.ts';
 import type { KeptClass, Landing, Store } from './store.ts';
 
 interface MarkRow {
@@ -104,6 +104,17 @@ class BrowserStore implements Store {
     }
     await written(work);
     this.#tabs.postMessage(classId);
+  }
+
+  async classes(): Promise<readonly ClassRow[]> {
+    const about = this.#database.transaction('about').objectStore('about');
+    return (await done<readonly ClassRow[] | undefined>(about.get('class list'))) ?? [];
+  }
+
+  async keepClasses(rows: readonly ClassRow[]): Promise<void> {
+    const work = this.#database.transaction('about', 'readwrite');
+    work.objectStore('about').put(rows, 'class list');
+    await written(work);
   }
 
   async classesWaiting(): Promise<readonly ClassId[]> {

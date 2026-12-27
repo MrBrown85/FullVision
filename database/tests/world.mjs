@@ -9,7 +9,7 @@ export const hoursAgo = hours => hours * HOUR;
 export async function addClass(owner) {
   const made = { owner, id: randomUUID(), ada: randomUUID(), ben: randomUUID() };
   Object.assign(made, { lab: randomUUID(), rubric: randomUUID(), method: randomUUID(), box: randomUUID() });
-  Object.assign(made, { results: randomUUID(), quiz: randomUUID() });
+  Object.assign(made, { results: randomUUID(), quiz: randomUUID(), competency: randomUUID() });
   await server.addClass(made);
   return made;
 }
@@ -56,6 +56,16 @@ export const level = (room, student, put) => ({
   put: put && { level: put, sign: 0 },
 });
 export const words = (room, student, part, put) => ({ student, work: room.lab, part, put });
+
+/** The edits that put these in a thing's fields. */
+export const fields = (thing, id, puts) => Object.entries(puts).map(([part, put]) => ({ thing, id, part, put }));
+
+/** One thing of a class as its owner finds it stored, or null when it is gone. */
+export async function storedThing(room, thing, id = room.id) {
+  const { things } = await deviceFor(room.owner, room).catchUp(null);
+  const found = things.find(each => each.thing === thing && each.id === id);
+  return found && !found.goneAt ? found.fields : null;
+}
 
 /** One part's value in an answer. `about` narrows it to one piece of work, criterion or competency. */
 export const putIn = ({ marks }, student, part, { work, ...about } = {}) =>

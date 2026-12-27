@@ -1,0 +1,95 @@
+// Everything of a class that isn't a mark, as a screen reads and changes it: the class itself, its categories, units,
+// courses, folders and competencies. What each holds is in fields.ts. Every command is one change, for Undo.
+import { partKey } from './change.ts';
+import type { Json, MarkState, ThingEdit } from './change.ts';
+import type { Changes } from './changes.ts';
+import { FIELDS } from './fields.ts';
+import type { FieldName, Fields, ThingIds, ThingName } from './fields.ts';
+import type { ClassId } from './ids.ts';
+
+type Thing<T extends ThingName> = Fields<T> & { readonly id: ThingIds[T] };
+
+interface Making<T extends ThingName> {
+  readonly thing: T;
+  readonly id: ThingIds[T];
+  readonly fields: Partial<Fields<T>>;
+}
+
+export interface Things {
+  /** Null: there is none, or it is deleted. */
+  read<T extends ThingName>(classId: ClassId, thing: T, id: ThingIds[T]): Thing<T> | null;
+  /** Every one the class has, in the teacher's order. */
+  list<T extends Exclude<ThingName, 'class'>>(classId: ClassId, thing: T): readonly Thing<T>[];
+  /** Those deleted, which can be put back. */
+  deleted<T extends ThingName>(classId: ClassId, thing: T): readonly Thing<T>[];
+  /** Makes these together, in this order: what another is in comes before it. A new class starts with itself. */
+  make(classId: ClassId, all: readonly Making<ThingName>[]): string;
+  set<T extends ThingName>(classId: ClassId, thing: T, id: ThingIds[T], fields: Partial<Fields<T>>): string;
+  remove<T extends ThingName>(classId: ClassId, thing: T, id: ThingIds[T]): string;
+  putBack<T extends ThingName>(classId: ClassId, thing: T, id: ThingIds[T]): string;
+}
+
+const keyOf = (thing: ThingName, id: string): string => `${thing}/${id}`;
+const heldIn = ({ parts }: MarkState, part: FieldName): Json | undefined => parts[partKey({ part })]?.put;
+
+/** Whether it was ever made, and isn't deleted. */
+export const isHere = (kept: MarkState): boolean => heldIn(kept, 'here') === true;
+
+/** What is kept of a thing, each field read as its kind. */
+export function fieldsIn<T extends ThingName>(thing: T, kept: MarkState): Fields<T> {
+  const readers: Readonly<Record<string, (put: Json | undefined) => unknown>> = FIELDS[thing];
+  const read = Object.keys(readers).map((field): [string, unknown] => [
+    field,
+    readers[field]?.(kept.parts[`${field}/`]?.put),
+  ]);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every field of the kind, each from its own reader
+  return Object.fromEntries(read) as Fields<T>;
+}
+
+const editsOf = (thing: ThingName, id: string, fields: Readonly<Record<string, unknown>>): readonly ThingEdit[] =>
+  Object.entries(fields).flatMap(([part, put]) =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the caller's type names only fields of this thing
+    put === undefined ? [] : [{ thing, id, part, put } as ThingEdit],
+  );
+
+const placeOf = (row: object): number => ('position' in row ? Number(row.position) : 0);
+
+export function openThings(changes: Changes): Things {
+  const read = <T extends ThingName>(classId: ClassId, thing: T, id: ThingIds[T]): Thing<T> => ({
+    ...fieldsIn(thing, changes.read(classId, keyOf(thing, id))),
+    id,
+  });
+  const idsOf = <T extends ThingName>(classId: ClassId, thing: T): readonly ThingIds[T][] =>
+    changes
+      .keys(classId)
+      .filter(key => key.startsWith(`${thing}/`))
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this thing's own key, made with its id
+      .map(key => key.slice(thing.length + 1) as ThingIds[T]);
+  const isThere = (classId: ClassId, thing: ThingName, id: string): boolean =>
+    isHere(changes.read(classId, keyOf(thing, id)));
+  const put = (classId: ClassId, thing: ThingName, id: string, fields: Readonly<Record<string, unknown>>): string =>
+    changes.add(classId, editsOf(thing, id, fields));
+  return {
+    read: (classId, thing, id) => (isThere(classId, thing, id) ? read(classId, thing, id) : null),
+    list: (classId, thing) =>
+      idsOf(classId, thing)
+        .filter(id => isThere(classId, thing, id))
+        .map(id => read(classId, thing, id))
+        .sort((one, other) => placeOf(one) - placeOf(other) || one.id.localeCompare(other.id)),
+    deleted: (classId, thing) =>
+      idsOf(classId, thing)
+        .filter(id => !isThere(classId, thing, id))
+        .map(id => read(classId, thing, id)),
+    make: (classId, all) =>
+      changes.add(
+        classId,
+        all.flatMap(({ thing, id, fields }) =>
+          // A new class holds grades back once its Student Page is on, until its teacher says otherwise.
+          editsOf(thing, id, { here: true, ...(thing === 'class' && { returns: 'on_return' }), ...fields }),
+        ),
+      ),
+    set: put,
+    remove: (classId, thing, id) => put(classId, thing, id, { here: false }),
+    putBack: (classId, thing, id) => put(classId, thing, id, { here: true }),
+  };
+}

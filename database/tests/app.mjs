@@ -3,12 +3,14 @@ import { randomUUID } from 'node:crypto';
 import { openChanges } from '../../layer/changes.ts';
 import { markKey } from '../../layer/change.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
+import { fineClock } from './fine-clock.mjs';
 import { server } from './server.mjs';
 
 /** The server as one person reaches it. `next` makes the next request fail: 'offline', or 'lost' once it has landed. */
 function serverFor(person) {
   const line = {
     next: null,
+    classes: () => server.classes(person),
     async exchange(sent) {
       const fault = line.next;
       line.next = null;
@@ -25,7 +27,7 @@ function serverFor(person) {
 export async function appFor(room, person = room.owner, store = memoryStore(randomUUID())) {
   const line = serverFor(person);
   const clock = { behind: 0 };
-  const changes = openChanges({ server: line, store, now: () => Date.now() - clock.behind, newId: randomUUID });
+  const changes = openChanges({ server: line, store, now: () => fineClock() - clock.behind, newId: randomUUID });
   await changes.open(room.id);
   const see = (student, part) =>
     Object.values(changes.read(room.id, markKey({ student, work: room.lab })).parts).find(each => each.part === part)

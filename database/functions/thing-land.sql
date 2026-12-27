@@ -1,0 +1,135 @@
+-- The edits of a change that are about a thing (a class, a category, a competency) and not a mark: each names the thing,
+-- its id, one field (fv.field) and what to put there. Answers those that were passed over, and why.
+create function fv.things_land(p_change fv.change, p_edits jsonb) returns jsonb
+language plpgsql set search_path = '' as $$
+declare
+    _t      record;
+    _was    jsonb;
+    _passed jsonb := '[]';
+begin
+    for _t in
+        select e->>'thing' as thing, (e->>'id')::uuid as id, jsonb_object_agg(e->>'part', e->'put' order by n) as puts
+          from jsonb_array_elements(p_edits) with ordinality x (e, n)
+         where e ? 'thing' group by 1, 2 order by min(n)
+    loop
+        if exists (select 1 from jsonb_object_keys(_t.puts) k
+                    where not exists (select 1 from fv.field f where f.thing = _t.thing and f.field = k))
+           or (_t.thing = 'class' and _t.id <> p_change.class_id) then
+            raise exception 'not something a device may change' using errcode = '22023';
+        end if;
+        _was := fv.thing_row(p_change.class_id, _t.thing, _t.id);
+        if _was is null and _t.puts->'here' is distinct from 'true' then
+            _passed := _passed || (select jsonb_agg(jsonb_build_object('thing', _t.thing, 'id', _t.id, 'part', k,
+                                                                       'why', 'gone')) from jsonb_object_keys(_t.puts) k);
+            continue;
+        end if;
+        if _was is not null then
+            perform fv.field_base(p_change.class_id, _t.thing, _t.id, _was, array(select jsonb_object_keys(_t.puts)));
+        end if;
+        insert into fv.field_line (class_id, change_id, made_at, thing, id, field, put)
+        select p_change.class_id, p_change.id, p_change.made_at, _t.thing, _t.id, p.key, nullif(p.value, 'null')
+          from jsonb_each(_t.puts) p
+            on conflict (change_id, thing, id, field) do update set put = excluded.put;
+        _passed := _passed || fv.thing_settle(p_change, _t.thing, _t.id, array(select jsonb_object_keys(_t.puts)));
+    end loop;
+    return _passed;
+end;
+$$;
+
+-- A thing's row, or null when the class has none with this id.
+create function fv.thing_row(p_class uuid, p_thing text, p_id uuid) returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare
+    _row jsonb;
+begin
+    execute format('select to_jsonb(t) from fv.%I t where t.id = $1 and t.class_id = $2', p_thing)
+       into _row using p_id, p_class;
+    return _row;
+end;
+$$;
+
+-- What a field holds, as a device reads it: the row's own value, and for 'here' whether it is not gone.
+create function fv.field_put(p_row jsonb, p_field fv.field) returns jsonb
+language sql immutable set search_path = '' as $$
+    select case when p_field.field = 'here' then to_jsonb(p_row->>'gone_at' is null)
+                else nullif(p_row->p_field.column_name, 'null') end
+$$;
+
+-- Keeps what these fields hold, before their first change.
+create function fv.field_base(p_class uuid, p_thing text, p_id uuid, p_row jsonb, p_fields text[]) returns void
+language sql set search_path = '' as $$
+    insert into fv.field_line (class_id, change_id, made_at, thing, id, field, put)
+    select p_class, null, '-infinity', p_thing, p_id, f.field, fv.field_put(p_row, f)
+      from fv.field f
+     where f.thing = p_thing and f.field = any (p_fields)
+       and not exists (select 1 from fv.field_line l where l.id = p_id and l.thing = p_thing and l.field = f.field)
+$$;
+
+-- Writes what stands in these fields to the row, making it if it isn't there. Answers those where something newer stands.
+-- With nothing left standing the thing is gone, and its other fields keep what they hold.
+create function fv.thing_settle(p_change fv.change, p_thing text, p_id uuid, p_fields text[]) returns jsonb
+language plpgsql set search_path = '' as $$
+declare
+    _row     jsonb := jsonb_build_object('id', p_id, 'class_id', p_change.class_id, 'number', p_change.number);
+    _columns text;
+    _older   jsonb;
+begin
+    select _row || coalesce(jsonb_object_agg(f.column_name, case when f.field <> 'here' then s.put
+                 when s.put is distinct from 'true' then to_jsonb(coalesce(s.made_at, p_change.made_at)) end)
+                 filter (where s.field is not null or f.field = 'here'), '{}'),
+           coalesce(jsonb_agg(jsonb_build_object('thing', p_thing, 'id', p_id, 'part', f.field, 'why', 'older'))
+                    filter (where s.change_id is distinct from p_change.id and p_change.undoes is null), '[]')
+      into _row, _older
+      from fv.field f
+      left join lateral (
+          select l.* from fv.field_line l left join fv.change c on c.id = l.change_id
+           where l.id = p_id and l.thing = p_thing and l.field = f.field and c.is_withdrawn is not true
+           order by l.made_at desc, l.change_id desc nulls last limit 1) s on true
+     where f.thing = p_thing and f.field = any (p_fields);
+
+    if fv.thing_row(p_change.class_id, p_thing, p_id) is null then
+        select string_agg(quote_ident(k), ', ') into _columns from jsonb_object_keys(_row) k;
+        execute format('insert into fv.%1$I (%2$s) select %2$s from jsonb_populate_record(null::fv.%1$I, $1)',
+                       p_thing, _columns) using _row;
+    else
+        select string_agg(format('%1$I = x.%1$I', k), ', ') into _columns
+          from jsonb_object_keys(_row) k where k not in ('id', 'class_id');
+        execute format('update fv.%1$I t set %2$s from jsonb_populate_record(null::fv.%1$I, $1) x where t.id = $2',
+                       p_thing, _columns) using _row, p_id;
+    end if;
+    return _older;
+end;
+$$;
+
+-- Settles again what a change did to things, after it was undone or brought back.
+create function fv.things_resettle(p_change fv.change, p_undone uuid) returns void
+language sql set search_path = '' as $$
+    select fv.thing_settle(p_change, l.thing, l.id, array_agg(l.field))
+      from fv.field_line l where l.change_id = p_undone and l.class_id = p_change.class_id
+     group by l.thing, l.id
+$$;
+
+-- Every thing of a class changed since a number, whole: what it leaves out is empty. Null: all of them.
+create function fv.things_since(p_class uuid, p_since bigint) returns jsonb
+language plpgsql stable set search_path = '' as $$
+declare
+    _thing text;
+    _some  jsonb;
+    _all   jsonb := '[]';
+begin
+    for _thing in select distinct f.thing from fv.field f loop
+        execute format('select jsonb_agg(fv.thing_out($1, to_jsonb(t))) from fv.%I t
+                         where t.class_id = $2 and t.number > $3', _thing)
+           into _some using _thing, p_class, coalesce(p_since, -1);
+        _all := _all || coalesce(_some, '[]');
+    end loop;
+    return _all;
+end;
+$$;
+
+create function fv.thing_out(p_thing text, p_row jsonb) returns jsonb
+language sql stable set search_path = '' as $$
+    select jsonb_strip_nulls(jsonb_build_object('thing', p_thing, 'id', p_row->'id', 'goneAt', p_row->'gone_at',
+               'fields', jsonb_object_agg(f.field, fv.field_put(p_row, f))))
+      from fv.field f where f.thing = p_thing
+$$;

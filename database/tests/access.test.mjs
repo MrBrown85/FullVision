@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { ask, askAs, makeDatabase } from '../throwaway.mjs';
 import { appFor } from './app.mjs';
-import { addAdult, change, deviceFor, level, makeWorld, putIn, stored } from './world.mjs';
+import { server } from './server.mjs';
+import { addAdult, change, deviceFor, fields, level, makeWorld, putIn, stored, storedThing } from './world.mjs';
 
 let stop = () => {};
 let mine, theirs, laptop;
@@ -19,9 +20,9 @@ test.beforeEach(async () => {
 const three = { level: 3, sign: 0 };
 
 test('a mark waiting on a device when its class was deleted is there when the class is put back', async () => {
-  await ask(`update fv.class set deleted_at = now() where id = '${mine.id}'`);
+  await ask(`update fv.class set gone_at = now() where id = '${mine.id}'`);
   await laptop.send([change([level(mine, mine.ada, 3)])]);
-  await ask(`update fv.class set deleted_at = null where id = '${mine.id}'`);
+  await ask(`update fv.class set gone_at = null where id = '${mine.id}'`);
   assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 3, sign: 0 });
 });
 
@@ -66,4 +67,45 @@ test('a mark the server refuses comes off, and what is stored shows again', asyn
   assert.deepEqual(viewer.see(mine.ada, 'level'), three);
   assert.equal(viewer.saving().hasProblem, true);
   assert.deepEqual(await stored(mine, mine.ada, 'level'), three);
+});
+
+test("a teacher can't see or take another's class, give themselves a place, or touch what is in it", async () => {
+  const theirName = (await storedThing(theirs, 'class')).name;
+  assert.deepEqual(
+    (await server.classes(mine.owner)).map(each => each.id),
+    [mine.id],
+  );
+  const take = change(fields('class', theirs.id, { here: true, name: 'Mine now' }));
+  await assert.rejects(deviceFor(mine.owner, theirs).send([take]), /42501/);
+  await assert.rejects(
+    askAs(mine.owner, `insert into fv.class_adult values ('${theirs.id}', '${mine.owner}', 'edit')`),
+  );
+  // Through a class of their own: another class's row, that class itself, and a part of a class no device may change.
+  const { outcomes } = await laptop.send([
+    change(fields('competency', theirs.competency, { name: 'Changed' })),
+    change(fields('competency', theirs.competency, { here: true, name: 'Changed' })),
+    change(fields('class', theirs.id, { name: 'Changed' })),
+    change(fields('class', mine.id, { created_at: '2020-01-01' })),
+    change(fields('class_adult', theirs.id, { role: 'owner' })),
+  ]);
+  assert.deepEqual(
+    outcomes.map(each => each.is),
+    ['done', 'refused', 'refused', 'refused', 'refused'],
+  );
+  assert.equal(outcomes[0].passedOver[0].why, 'gone');
+  assert.equal((await storedThing(theirs, 'class')).name, theirName);
+  assert.notEqual((await storedThing(theirs, 'competency', theirs.competency)).name, 'Changed');
+});
+
+test('a setting that is not possible is refused, and the one before it stays', async () => {
+  const unit = [...fields('category', mine.box, { here: true, name: 'Labs', weight: 140 })];
+  const terms = [{ number: 1, name: 'Term 1', starts: '2026-12-04', ends: '2026-09-08' }];
+  const bad = [unit, ...[{ name: ' ' }, { terms }, { returns: 'later' }].map(puts => fields('class', mine.id, puts))];
+  await laptop.send([change(fields('class', mine.id, { returns: 'on_return' }))]);
+  const { outcomes } = await laptop.send(bad.map(edits => change(edits)));
+  assert.deepEqual(
+    outcomes.map(each => each.is),
+    bad.map(() => 'refused'),
+  );
+  assert.equal((await storedThing(mine, 'class')).returns, 'on_return');
 });

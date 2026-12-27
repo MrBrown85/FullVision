@@ -9,6 +9,7 @@ import { markKey } from '../../layer/change.ts';
 import { openChanges } from '../../layer/changes.ts';
 import { openMarks } from '../../layer/marks.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
+import { fineClock } from './fine-clock.mjs';
 import { server } from './server.mjs';
 import { addStudent, addTeacher, addClass, stored } from './world.mjs';
 
@@ -26,7 +27,7 @@ async function groupWork({ eachStudent = [] } = {}) {
   const withdrawn = await addStudent(room, 'Eve');
   const changes = openChanges({
     store: memoryStore(randomUUID()),
-    now: Date.now,
+    now: fineClock,
     newId: randomUUID,
     server: { exchange: sent => server.exchange(room.owner, sent) },
   });

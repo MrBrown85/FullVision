@@ -1,12 +1,13 @@
 // A store that lasts as long as the page: for tests, and for Demo Mode.
 import type { ClassId } from './ids.ts';
-import type { Change } from './change.ts';
+import type { Change, ClassRow } from './change.ts';
 import type { KeptClass, Landing, Store } from './store.ts';
 
 const NOTHING: KeptClass = { number: null, marks: {}, waiting: [] };
 
 export function memoryStore(device: string): Store {
   const classes = new Map<ClassId, KeptClass>();
+  let listed: readonly ClassRow[] = [];
   let turn: Promise<unknown> = Promise.resolve();
   const at = (classId: ClassId): KeptClass => classes.get(classId) ?? NOTHING;
   return {
@@ -25,6 +26,10 @@ export function memoryStore(device: string): Store {
         marks: whole ? marks : { ...kept.marks, ...marks },
         waiting: kept.waiting.filter(change => !answered.includes(change.id)),
       });
+    },
+    classes: async () => listed,
+    async keepClasses(rows) {
+      listed = rows;
     },
     classesWaiting: async () => [...classes].filter(([, kept]) => kept.waiting.length).map(([id]) => id),
     asOnlySender(send) {

@@ -5,7 +5,8 @@ import { stripTypeScriptTypes } from 'node:module';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { chromium } from '@playwright/test';
-import { askAs, makeDatabase, quoted } from '../throwaway.mjs';
+import { makeDatabase } from '../throwaway.mjs';
+import { server } from './server.mjs';
 import { addAdult, level, makeWorld, stored } from './world.mjs';
 
 const LAYER = join(import.meta.dirname, '../../layer');
@@ -33,12 +34,8 @@ test.beforeEach(async () => {
   ({ mine } = await makeWorld());
   computer = await browser.newContext();
   await computer.route('**', serve);
-  await computer.exposeFunction('exchange', async (person, { device, classId, since, changes }) => {
-    const sent = `${quoted(JSON.stringify(changes))}::jsonb`;
-    return JSON.parse(
-      await askAs(person, `select public.exchange('${device}', '${classId}', ${since ?? 'null'}, ${sent})`),
-    );
-  });
+  await computer.exposeFunction('exchange', (person, sent) => server.exchange(person, sent));
+  await computer.exposeFunction('classes', person => server.classes(person));
 });
 test.afterEach(() => computer.close());
 
@@ -48,16 +45,18 @@ async function tabFor(person) {
   await page.goto(SITE);
   await page.evaluate(
     async ({ person, classId }) => {
-      const [{ openChanges }, { browserStore }] = await Promise.all(
-        ['/changes.ts', '/browser-store.ts'].map(file => import(file)),
+      const [{ openChanges }, { browserStore }, { openClassList }] = await Promise.all(
+        ['/changes.ts', '/browser-store.ts', '/class-list.ts'].map(file => import(file)),
       );
       const server = {
         exchange: ask => (window.isOffline ? Promise.reject(new Error('no internet')) : window.exchange(person, ask)),
+        classes: () => window.classes(person),
       };
       const store = await browserStore(person);
       const changes = openChanges({ server, store, now: () => Date.now(), newId: () => crypto.randomUUID() });
       await changes.open(classId);
       window.app = changes;
+      window.list = await openClassList({ server, store, changes });
     },
     { person, classId: mine.id },
   );
@@ -78,6 +77,8 @@ async function tabFor(person) {
           () => 'no answer',
         ),
       ),
+    refreshList: () => page.evaluate(() => window.list.refresh()),
+    listed: () => page.evaluate(() => window.list.read().map(each => each.id)),
     waiting: () => page.evaluate(() => window.app.saving().waiting),
   };
 }
@@ -85,11 +86,13 @@ const three = { level: 3, sign: 0 };
 
 test('a mark typed offline is there after the tab is closed, and is stored once the internet is back', async () => {
   const tab = await tabFor(mine.owner);
+  await tab.refreshList();
   await tab.setOffline(true);
   await tab.give(level(mine, mine.ada, 3));
   assert.equal(await tab.send(), 'no answer');
   await tab.page.close();
   const again = await tabFor(mine.owner);
+  assert.deepEqual(await again.listed(), [mine.id]);
   assert.deepEqual(await again.see(mine.ada), three);
   assert.equal(await again.send(), 'sent');
   assert.deepEqual(await stored(mine, mine.ada, 'level'), three);
