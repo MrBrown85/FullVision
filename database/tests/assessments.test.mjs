@@ -3,6 +3,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
+import { openNoSchool } from '../../layer/no-school.ts';
+import { editsOf } from '../../layer/things.ts';
 import { server } from './server.mjs';
 import { addClass, addTeacher, change, deviceFor, hoursAgo, stored } from './world.mjs';
 import { TODAY, workApp } from './work-app.mjs';
@@ -213,4 +215,25 @@ test('a grade on work with no date counts from the day it was first given, whate
   // Work with a day counts from its own.
   phone.work.set(mine.id, mine.quiz, { assigned: '2026-11-02' });
   assert.equal(phone.entries(mine.ada, mine.quiz)[0].date, '2026-11-02');
+});
+
+const datesOf = due => ({ due, late: 'keep', until: '' });
+
+test('a No School day marked on two devices offline is one day, kept with the due date it moved', async () => {
+  const day = '2026-12-07';
+  const move = { work: mine.lab, from: datesOf(day), to: datesOf('2026-12-08') };
+  const noSchoolOn = device => openNoSchool({ things: device.things });
+  for (const device of [laptop, phone])
+    device.app.add(mine.id, [
+      ...noSchoolOn(device).marking(mine.id, day, [move]),
+      ...editsOf('assessment', mine.lab, { due: move.to.due }),
+    ]);
+  await laptop.app.send();
+  await phone.app.send();
+  const other = await workApp(mine);
+  assert.deepEqual([...noSchoolOn(other).days(mine.id)], [[day, [move]]]);
+  assert.equal(other.work.read(mine.id, mine.lab).due, '2026-12-08');
+  other.app.add(mine.id, noSchoolOn(other).marking(mine.id, day, null));
+  await other.app.send();
+  assert.equal(noSchoolOn(await workApp(mine)).days(mine.id).size, 0);
 });

@@ -32,6 +32,7 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
     ('folder', 'name name, colour colour, isOne is_one, position position'),
     ('competency', 'name name, code code, words words, source source, iCan i_can, heading heading, bankId bank_id, '
                 || 'colour colour, course course_id, folder folder_id, position position'),
+    ('noschool', '^day day, moves moves'),
     ('person', 'firstName first_name, lastName last_name, preferred preferred_name, pronouns pronouns, '
             || 'schoolNumber school_number, born born'),
     ('student', 'person person_id, position position, designations designations, isFlagged is_flagged, '

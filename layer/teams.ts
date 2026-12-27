@@ -36,6 +36,8 @@ export interface Teams {
   answer(classId: ClassId, id: TeamId, said: 'ok' | 'no'): string | null;
   /** The teacher's groups, and then students' own of two or more. */
   on(classId: ClassId, work: AssessmentId): readonly Grouped[];
+  /** Whether something was given back on a student's work, or is waiting to be: Change Groups leaves them where they are. */
+  isBegun(classId: ClassId, student: StudentId, work: AssessmentId): boolean;
   /** Change Groups. A student whose marking has begun stays with those they were with: `stayed`. A group of students' own
       that is left as it was stays theirs. */
   regroup(
@@ -98,7 +100,7 @@ const areSame = (one: Group, other: Group): boolean =>
   one.length === other.length && one.every(student => other.includes(student));
 
 /** The groups a teacher asked for, with nobody in two, and each student `isHeld` back with those they were with. */
-function planned(was: readonly Group[], asked: readonly Group[], isHeld: (student: StudentId) => boolean) {
+export function planned(was: readonly Group[], asked: readonly Group[], isHeld: (student: StudentId) => boolean) {
   const seen = new Set<StudentId>();
   let groups = asked.map(group => group.filter(student => !seen.has(student) && seen.add(student)));
   const everyone = new Set([...was, ...groups].flat());
@@ -153,7 +155,7 @@ class OpenTeams implements Teams {
   regroup(classId: ClassId, work: AssessmentId, asked: readonly Group[]): ReturnType<Teams['regroup']> {
     if (!this.#needs.things.read(classId, 'assessment', work)) return null;
     const was = this.on(classId, work).map(({ members }) => members);
-    const { groups, stayed } = planned(was, asked, student => this.#isBegun(classId, student, work));
+    const { groups, stayed } = planned(was, asked, student => this.isBegun(classId, student, work));
     const own = this.#standing(classId, work);
     const isKept = ({ members }: { readonly members: Group }): boolean =>
       members.length < 2
@@ -174,6 +176,14 @@ class OpenTeams implements Teams {
     return { change, stayed };
   }
 
+  isBegun(classId: ClassId, student: StudentId, work: AssessmentId): boolean {
+    const { changes, things } = this.#needs;
+    const mark = changes.read(classId, markKey({ student, work }));
+    const own = things.list(classId, 'handin').filter(each => each.student === student && each.work === work);
+    const isInked = things.list(classId, 'markup').some(({ handin }) => own.some(({ id }) => id === handin));
+    return mark.returned.given !== undefined || copyOf(mark).length > 0 || isInked;
+  }
+
   #isOnRoster = (classId: ClassId) => (student: StudentId) =>
     this.#needs.things.read(classId, 'student', student) !== null;
 
@@ -182,15 +192,6 @@ class OpenTeams implements Teams {
 
   #standing = (classId: ClassId, work: AssessmentId) =>
     standing(this.#madeOn(classId, work), this.#isOnRoster(classId));
-
-  /** Whether something was given back on a student's work, or is waiting to be. */
-  #isBegun(classId: ClassId, student: StudentId, work: AssessmentId): boolean {
-    const { changes, things } = this.#needs;
-    const mark = changes.read(classId, markKey({ student, work }));
-    const own = things.list(classId, 'handin').filter(each => each.student === student && each.work === work);
-    const isInked = things.list(classId, 'markup').some(({ handin }) => own.some(({ id }) => id === handin));
-    return mark.returned.given !== undefined || copyOf(mark).length > 0 || isInked;
-  }
 }
 
 export const openTeams = (needs: Needs): Teams => new OpenTeams(needs);

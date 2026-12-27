@@ -61,6 +61,8 @@ function isRowHere(give: OnRow, { rows, scoring }: Work, isWholeAllowed: boolean
   const row = give.criterion ?? give.competency;
   return scoring === 'levels' && (row ? rows.includes(row) : isWholeAllowed && rows.length === 0);
 }
+const isBeside = ({ competency }: OnRow, { besides }: Work): boolean =>
+  competency !== undefined && besides.includes(competency);
 
 function problem(give: Give, work: Work): Why | null {
   switch (give.part) {
@@ -70,8 +72,10 @@ function problem(give: Give, work: Work): Why | null {
       return 'complete' in give.put || isPointsPossible(give.put, work.total) ? null : 'not possible';
     }
     case 'level': {
-      if (!isRowHere(give, work, true)) return 'not here';
-      return !give.put || isLevelPossible(give.put.level, give.put.sign, work.hasOwnLevels) ? null : 'not possible';
+      const isExtra = isBeside(give, work);
+      if (!isExtra && !isRowHere(give, work, true)) return 'not here';
+      const hasOwnLevels = work.hasOwnLevels && !isExtra;
+      return !give.put || isLevelPossible(give.put.level, give.put.sign, hasOwnLevels) ? null : 'not possible';
     }
     case 'line':
     case 'beyond':

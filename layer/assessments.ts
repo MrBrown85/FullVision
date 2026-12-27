@@ -46,7 +46,9 @@ export interface Assessments {
   set(classId: ClassId, id: AssessmentId, puts: Puts, quiz?: Questions): string | null;
   /** Gives out the Drafts among these. A day already past moves to today. Null: there were none. */
   assign(classId: ClassId, ids: readonly AssessmentId[]): string | null;
-  /** Null, and nothing is done: a student has a mark on it, or has handed something in. */
+  /** Whether a student has a mark on it, or has handed something in. */
+  isBegun(classId: ClassId, id: AssessmentId): boolean;
+  /** Null, and nothing is done: a student has begun it. */
   toDraft(classId: ClassId, id: AssessmentId): string | null;
   remove(classId: ClassId, ids: readonly AssessmentId[]): string;
   /** With its marks, and with its rubric if that was deleted after it. */
@@ -56,6 +58,8 @@ export interface Assessments {
 }
 
 interface NewWork extends Puts {
+  /** From a form, which has given it one so that saving twice makes one. */
+  readonly id?: AssessmentId;
   readonly title: string;
   readonly scoring: Fields<'assessment'>['scoring'];
 }
@@ -110,16 +114,26 @@ class OpenAssessments implements Assessments {
 
   questions = (classId: ClassId, id: AssessmentId): Questions => questionsOf(this.#needs.things, classId, id);
 
-  make(classId: ClassId, puts: NewWork, quiz?: Questions): ReturnType<Assessments['make']> {
-    if (isBlank(puts.title)) return null;
+  make(
+    classId: ClassId,
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a piece of work
-    const id = this.#needs.newId() as AssessmentId;
+    { id = this.#needs.newId() as AssessmentId, ...puts }: NewWork,
+    quiz?: Questions,
+  ): ReturnType<Assessments['make']> {
+    if (isBlank(puts.title)) return null;
     const dated = { ...puts, assigned: puts.assigned || this.#needs.today(classId) };
+    const position = this.#nextPlace(classId, puts.unit ?? null);
     const edits = [
-      ...editsOf('assessment', id, { here: true, ...dated }),
+      ...editsOf('assessment', id, { here: true, position, ...dated }),
       ...(quiz ? questionEdits(this.#needs, classId, id, quiz, puts.competencies ?? []) : []),
     ];
     return { id, change: this.#needs.changes.add(classId, edits) };
+  }
+
+  /** After the rest of its module. */
+  #nextPlace(classId: ClassId, unit: Assessment['unit']): number {
+    const beside = this.list(classId).filter(work => work.unit === unit);
+    return Math.max(-1, ...beside.map(({ position }) => position)) + 1;
   }
 
   set(classId: ClassId, id: AssessmentId, puts: Puts, quiz?: Questions): string | null {
@@ -143,12 +157,16 @@ class OpenAssessments implements Assessments {
     return edits.length ? this.#needs.changes.add(classId, edits) : null;
   }
 
-  toDraft(classId: ClassId, id: AssessmentId): string | null {
-    const isMarked = this.#marksOn(classId, id).some(({ parts }) => Object.keys(parts).length > 0);
+  isBegun(classId: ClassId, id: AssessmentId): boolean {
     const { things } = this.#needs;
-    const isIn = [...things.list(classId, 'handin'), ...things.list(classId, 'try')].some(({ work }) => work === id);
-    return isMarked || isIn ? null : this.set(classId, id, { isDraft: true });
+    return (
+      this.#marksOn(classId, id).some(({ parts }) => Object.keys(parts).length > 0) ||
+      [...things.list(classId, 'handin'), ...things.list(classId, 'try')].some(({ work }) => work === id)
+    );
   }
+
+  toDraft = (classId: ClassId, id: AssessmentId): string | null =>
+    this.isBegun(classId, id) ? null : this.set(classId, id, { isDraft: true });
 
   remove = (classId: ClassId, ids: readonly AssessmentId[]): string =>
     this.#needs.changes.add(
@@ -173,11 +191,13 @@ class OpenAssessments implements Assessments {
     const rubric = work.rubric && this.#needs.rubrics.read(classId, work.rubric);
     const rows = rubric ? rubric.rows.map(({ origin }) => origin) : work.competencies;
     const boxes = rubric ? rubric.rows.flatMap(row => row.boxes.map(box => [box.origin, row.origin] as const)) : [];
+    const scored = rubric ? [...rubric.competencies, ...rubric.rows.flatMap(row => row.competencies)] : [];
     return {
       scoring: work.scoring,
       total: work.outOf,
       hasOwnLevels: Boolean(rubric && rubric.levels),
       rows: work.scoring === 'levels' ? rows : [],
+      besides: rubric?.rows.length ? work.competencies.filter(id => !scored.includes(id)) : [],
       boxes: Object.fromEntries(boxes),
       groups: this.#needs.teams.on(classId, id).map(({ members }) => members),
       eachStudent: work.eachStudent,

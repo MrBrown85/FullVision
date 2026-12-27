@@ -1,11 +1,18 @@
 // What a class's work can be sorted by: its competencies, in their folders, and its modules.
 import type { ClassCompetencies, Module } from '../data-api/competencies.ts';
 import { cssColor } from '../shared/data-utilities.ts';
+import type { Fields } from '../layer/fields.ts';
 import { kept } from './changes.ts';
-import type { ClassId } from './ids.ts';
+import { shortHeadingOf } from './competencyNames.ts';
+import type { ClassId, CompetencyId } from './ids.ts';
 import { layer } from './parts.ts';
 
 export type { ClassCompetencies, Module } from '../data-api/competencies.ts';
+
+const asShown = (competency: Fields<'competency'> & { readonly id: CompetencyId }) => ({
+  id: competency.id,
+  name: shortHeadingOf(competency),
+});
 
 export const readCompetencies = kept((classId: ClassId): ClassCompetencies => {
   const { things } = layer();
@@ -13,12 +20,12 @@ export const readCompetencies = kept((classId: ClassId): ClassCompetencies => {
   const folders = things.list(classId, 'folder').map(({ id, name }) => ({
     id,
     name,
-    competencies: all.filter(({ folder }) => folder === id).map(({ id: own, name: its }) => ({ id: own, name: its })),
+    competencies: all.filter(({ folder }) => folder === id).map(asShown),
   }));
   const isIn = (folder: string | null): boolean => folders.some(({ id }) => id === folder);
   return {
     folders: folders.filter(({ competencies }) => competencies.length),
-    loose: all.filter(({ folder }) => !isIn(folder)).map(({ id, name }) => ({ id, name })),
+    loose: all.filter(({ folder }) => !isIn(folder)).map(asShown),
   };
 });
 

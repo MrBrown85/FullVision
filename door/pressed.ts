@@ -19,6 +19,8 @@ interface Press {
   readonly key?: string;
   /** Only its own message takes it back. */
   readonly isApart?: true;
+  /** What else has to hold for it to be taken back. */
+  readonly holds?: () => boolean;
 }
 
 export const isLocked = (cell: Cell): boolean => isWithheld(markOn(cell));
@@ -32,8 +34,8 @@ export const stand = (changes: readonly string[]): boolean => layer().changes.st
 
 /** Keeps the changes one press made, oldest first. */
 export function keepPress(press: Press, changes: readonly string[]): ChangeId {
-  const { classId, cell, isScore, key, isApart } = press;
-  const canTurn = (ids: readonly string[]): boolean => may(classId, 'edit') && stand(ids);
+  const { classId, cell, isScore, key, isApart, holds = () => true } = press;
+  const canTurn = (ids: readonly string[]): boolean => may(classId, 'edit') && stand(ids) && holds();
   return remember({
     classId,
     cell,

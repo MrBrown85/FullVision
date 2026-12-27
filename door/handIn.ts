@@ -2,6 +2,7 @@
 import type { PaperLevel, UnsubmitAsk } from '../data-api/handIn.ts';
 import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
 import type { Cell, LevelNumber, Saved } from '../data-api/marks.ts';
+import { hashOf } from '../layer/files.ts';
 import { signOn } from '../layer/grades/scale.ts';
 import { displayNameFirst } from '../shared/data-utilities.ts';
 import { may } from './access.ts';
@@ -32,11 +33,6 @@ const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 type Handins = ReturnType<typeof layer>['handins'];
 type NewFile = Parameters<Handins['add']>[2][number];
 type How = Parameters<Handins['add']>[3];
-
-async function hashOf(file: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
-  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-}
 
 function pageOf(made: unknown): readonly NewFile[] {
   const { blob, thumb, hash, width, height } = fieldsOf(made);

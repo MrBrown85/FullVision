@@ -7,6 +7,7 @@ import type { Assessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { WHOLE } from './classGrades.ts';
 import type { RubricColumns } from './gradebook.ts';
+import { headingOf, shortHeadingOf } from './competencyNames.ts';
 import type { AssessmentId, ClassId, CompetencyId, RowId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import { layer } from './parts.ts';
@@ -20,8 +21,8 @@ const competencyOf = (classId: ClassId, id: CompetencyId): Competency | null =>
 const competenciesOf = (classId: ClassId, ids: readonly CompetencyId[]): readonly Competency[] =>
   [...new Set(ids)].flatMap(id => competencyOf(classId, id) ?? []);
 
-/** The short code teachers know a competency by, or its name when it has none. */
-const codeOf = ({ code, name }: Competency): string => code || name;
+/** The short code teachers know a competency by, or its heading when it has none. */
+const codeOf = (competency: Competency): string => competency.code || shortHeadingOf(competency);
 const codesOf = (feeds: readonly Competency[]): readonly string[] => [...new Set(feeds.map(codeOf))];
 const colourOf = (feeds: readonly Competency[]): string => cssColor(feeds[0]?.colour);
 
@@ -80,7 +81,7 @@ const competencyColumn = (competency: Competency, isWorkedOut: boolean): Column 
   isCode: true,
   colour: cssColor(competency.colour),
   about: competency.words || competency.name,
-  folder: competency.name,
+  folder: headingOf(competency),
   iCan: competency.iCan,
 });
 

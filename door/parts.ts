@@ -8,11 +8,13 @@ import type { ClassList } from '../layer/class-list.ts';
 import { openFeedback } from '../layer/feedback.ts';
 import { openFiles } from '../layer/files.ts';
 import type { FileDoor } from '../layer/files.ts';
+import { openHandouts } from '../layer/handouts.ts';
 import { openHandins } from '../layer/handins.ts';
 import type { ClassId, TeacherId } from '../layer/ids.ts';
 import { openMarks } from '../layer/marks.ts';
 import { openMarkups } from '../layer/markups.ts';
 import { memoryStore } from '../layer/memory-store.ts';
+import { openNoSchool } from '../layer/no-school.ts';
 import { openOwn } from '../layer/own.ts';
 import { openProgress } from '../layer/progress.ts';
 import { openReports } from '../layer/reports.ts';
@@ -95,10 +97,12 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     teams,
     today,
     work,
+    noSchool: openNoSchool({ things }),
     students: openStudents({ changes, things, newId }),
     stickers: openStickers({ things, newId }),
     marks: openMarks({ changes, workOf: work.workOf, isOnRoster }),
     files,
+    handouts: openHandouts({ changes, things, files, newId }),
     handins: openHandins({ changes, things, files, teams, newId }),
     markups: openMarkups({ changes, things }),
     progress: openProgress({ changes, things, now: () => new Date() }),

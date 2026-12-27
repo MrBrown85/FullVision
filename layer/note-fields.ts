@@ -158,6 +158,7 @@ export const NOTE_FIELDS = {
 
 /** The things there is one of for each of these. Whatever is first written on it makes it. */
 export const KEYS: Readonly<Record<string, readonly string[]>> = {
+  noschool: ['day'],
   report: ['student', 'report'],
   progress: ['student', 'competency'],
   selfassessment: ['student', 'term'],

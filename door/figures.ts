@@ -13,6 +13,7 @@ import { readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
 import { readCompetencies } from './competencies.ts';
+import { shortHeadingOf } from './competencyNames.ts';
 import { readGrade } from './grades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { idsIn } from './overall.ts';
@@ -75,7 +76,7 @@ export const readFigures = kept((classId: ClassId): ClassFigures => {
     className: layer().things.read(classId, 'class', classId)?.name ?? '',
     showsLetter: grades.of.style !== 'proficiency',
     folders: folders.map(({ name }) => name),
-    competencies: competencies.map(({ name }) => name),
+    competencies: competencies.map(shortHeadingOf),
     students: readStudents(classId, 'lastName').map(({ id, firstName, lastName }) => ({
       name: `${firstName} ${lastName}`.trim(),
       folders: folders.map(folder => level(grades.folder(id, folder.id))),

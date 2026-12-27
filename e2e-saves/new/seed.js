@@ -25,8 +25,8 @@ export async function seed() {
   const id = randomUUID();
   const { things, rubrics, students, work, marks, returns, send } = await deviceOn(teacher, id);
   const [course, category, plan, ask] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
-  const competency = (name, colour, code, heading, position) => {
-    return { course, name, colour, code, heading, words: `I can ${heading.toLowerCase()}`, position };
+  const competency = (heading, colour, code, name, position) => {
+    return { course, name, colour, code, heading, words: `I can ${name.toLowerCase()}`, position };
   };
   things.make(id, [
     { thing: 'class', id, fields: CLASS },

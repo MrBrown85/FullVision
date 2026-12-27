@@ -15,6 +15,8 @@ export interface Work {
   readonly hasOwnLevels: boolean;
   /** The criteria of its rubric, or its competencies. */
   readonly rows: readonly string[];
+  /** On rubric work, the competencies no part of its rubric scores. Each takes a level, which no grade counts. */
+  readonly besides: readonly string[];
   /** The criterion each checkbox is under. */
   readonly boxes: Readonly<Record<string, string>>;
   /** Pairs or groups. None: each student works alone. */

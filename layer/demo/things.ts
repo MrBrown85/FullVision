@@ -30,7 +30,7 @@ export function checkThing({ thing, id, part }: ThingEdit, classId: ClassId): vo
 
 /** Whatever is made has one of these. */
 const NAMED = new Set(
-  `name title firstName person rubric criterion work handin student observation form bulletin words key`.split(' '),
+  `name title firstName person rubric criterion work handin student observation form bulletin words key day`.split(' '),
 );
 /** Those made for a student, and none for one deleted for good. */
 const FOR_ONE = new Set([

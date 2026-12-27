@@ -9,9 +9,17 @@ const ROOT = resolve(import.meta.dirname, '..');
 const TODAYS = resolve(ROOT, 'data-api') + sep;
 const NEW = resolve(ROOT, 'door') + sep;
 /** Today's files that serve either layer as they are, so what they ask for is the new one's. */
-const SERVE_BOTH = ['account', 'heldDraft', 'news', 'signIn', 'undo', 'useDoor', 'useUncovered'].map(
-  name => `${TODAYS}${name}.ts`,
-);
+const SERVE_BOTH = [
+  'account',
+  'deleteWords',
+  'heldDraft',
+  'news',
+  'returnSoon',
+  'signIn',
+  'undo',
+  'useDoor',
+  'useUncovered',
+].map(name => `${TODAYS}${name}.ts`);
 
 /** The new file for one of today's, or null. `asker`: who imports it. */
 export function twinOf(file, asker) {

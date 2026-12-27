@@ -35,8 +35,10 @@ const FUNCTIONS = {
     await send();
     return id;
   },
-  create_assessment: ({ p_course_id: id, p_title: title, p_score_mode: scoring, p_max_points: outOf }) =>
-    on(id, ({ work }) => work.make(id, { title, scoring, outOf }).id),
+  create_assessment: ({ p_course_id: id, p_title, p_score_mode, p_max_points, p_date_assigned }) => {
+    const about = { title: p_title, scoring: p_score_mode, outOf: p_max_points, assigned: p_date_assigned };
+    return on(id, ({ work }) => work.make(id, about).id);
+  },
   create_student_and_enroll: ({ p_course_id: id, p_first_name: firstName, p_last_name: lastName }) =>
     on(id, ({ students }) => ({ enrollment_id: students.add(id, [{ firstName, lastName }]).ids[0] })),
   set_course_send_work: ({ p_course_id: id, p_patch }) =>
