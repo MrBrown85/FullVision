@@ -162,8 +162,8 @@ test('more pages go on the end of what a student handed in, and Replace Them tak
   await expect(yes).toBeVisible();
   const newer = await handIn(place, 'Viktor');
   await yes.click();
-  // Over either way: he is asked about, or all three were added.
-  const asked = row(page, 'Viktor Webb').getByText('Work came in for this student meanwhile.');
+  // Over either way: his were not added, or all three were. What his row says before its own turn can be gone too soon to see.
+  const asked = row(page, 'Viktor Webb').getByText('Not added. Work from Viktor came in first.');
   await expect(asked.or(page.getByRole('heading', { name: 'Added Work for 3 Students' }))).toBeVisible({
     timeout: 30_000,
   });
