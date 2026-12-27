@@ -17,6 +17,23 @@
       "testHash": "dbd7fae5b6a83a29",
       "why": "A mark made offline yesterday wipes out the one the teacher has made since."
     },
+    "an assignment made with no internet lands with the scores typed on it": {
+      "commit": "f0a1badda",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-26",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 4; + Received  + 1; - Array [; -   17,; -   9,; - ]; + Array []; - Timeout 45000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "    _rekey(rec.cid, rec.kind, rec.localId, serverId, extra);",
+        "replace": "    if (rec.kind !== 'assessment') _rekey(rec.cid, rec.kind, rec.localId, serverId, extra);"
+      },
+      "line": 80,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "shared/data-created.ts",
+      "sourceHash": "08ef9698cf923107",
+      "testHash": "f5db85f5e6d7463e",
+      "why": "Scores typed on an assignment made offline never reach the server."
+    },
     "marks made with no internet all land, though the app was closed before it came back": {
       "commit": "6865f8e7d",
       "config": "playwright.saves.config.js",
