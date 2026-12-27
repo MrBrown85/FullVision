@@ -25,7 +25,7 @@ import { outOfFor } from '../layer/grades/piece.ts';
 import { whoHasWhat } from '../layer/grades/results.ts';
 import type { Level } from '../layer/grades/scale.ts';
 import type { GradedClass } from '../layer/grades/graded-class.ts';
-import { barOf, classWord, nameOf, percentText, pointsText } from '../layer/grades/words.ts';
+import { barOf, classWord, nameOf, pointsRead } from '../layer/grades/words.ts';
 import { shareOfCourse } from '../layer/grades/worth.ts';
 import type { Held } from '../layer/change.ts';
 import { text } from '../layer/reads.ts';
@@ -125,10 +125,7 @@ export const readBelow = kept((classId: ClassId, assessmentId: AssessmentId): re
         const cell = cellOf(grades, student, piece);
         const isMissing = cell.kind === 'missing';
         const total = outOfFor(piece, grades.mark(student, piece));
-        const shown =
-          cell.kind === 'points'
-            ? `${cell.text}/${pointsText(total)} · ${percentText((cell.points / total) * 100)}`
-            : 'text' in cell && cell.text;
+        const shown = cell.kind === 'points' ? pointsRead(cell.points, total) : 'text' in cell && cell.text;
         return { studentId: student, isMissing, text: isMissing ? 'M' : shown || '', level, name: nameOf(level) };
       });
   }),

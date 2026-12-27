@@ -125,7 +125,7 @@ test('a device that was away hears of the settings it missed and no others', asy
 /** A teacher's app on one device, with the list of classes beside the class that is open. */
 async function openApp(owner, store = memoryStore(randomUUID())) {
   const app = await appFor(mine, owner, store);
-  const list = await openClassList({ server: app.server, store, changes: app });
+  const list = await openClassList({ teacher: owner, server: app.server, store, changes: app });
   return { app, list, things: openThings(app), close: () => openApp(owner, store) };
 }
 

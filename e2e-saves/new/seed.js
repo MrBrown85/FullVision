@@ -24,30 +24,16 @@ export async function seed() {
   await askAs(teacher, `select public.me('Ms. Saves')`);
   const id = randomUUID();
   const { things, rubrics, students, work, marks, returns, send } = await deviceOn(teacher, id);
-  const [course, category, planning, questioning] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
-  const [plan, ask] = [randomUUID(), randomUUID()];
+  const [course, category, plan, ask] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+  const competency = (name, colour, code, heading, position) => {
+    return { course, name, colour, code, heading, words: `I can ${heading.toLowerCase()}`, position };
+  };
   things.make(id, [
     { thing: 'class', id, fields: CLASS },
     { thing: 'category', id: category, fields: { name: 'Class Work', weight: 100, position: 0 } },
     { thing: 'course', id: course, fields: { name: 'Science', position: 0 } },
-    { thing: 'folder', id: planning, fields: { name: 'Planning', colour: '#336699', position: 0 } },
-    { thing: 'folder', id: questioning, fields: { name: 'Questioning', colour: '#993366', position: 1 } },
-    {
-      thing: 'competency',
-      id: plan,
-      fields: {
-        course,
-        folder: planning,
-        name: 'Plan an Experiment',
-        code: 'PC1',
-        words: 'I can plan an experiment',
-      },
-    },
-    {
-      thing: 'competency',
-      id: ask,
-      fields: { course, folder: questioning, name: 'Ask Questions', code: 'QP1', words: 'I can ask questions' },
-    },
+    { thing: 'competency', id: plan, fields: competency('Planning', '#336699', 'PC1', 'Plan an Experiment', 0) },
+    { thing: 'competency', id: ask, fields: competency('Questioning', '#993366', 'QP1', 'Ask Questions', 1) },
   ]);
   const row = (name, words, competency) => ({
     ...rubrics.newRow(),

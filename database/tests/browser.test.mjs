@@ -58,7 +58,7 @@ async function tabFor(person) {
       await changes.open(classId);
       window.app = changes;
       window.store = store;
-      window.list = await openClassList({ server, store, changes });
+      window.list = await openClassList({ teacher: person, server, store, changes });
     },
     { person, classId: mine.id },
   );
