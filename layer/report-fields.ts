@@ -43,4 +43,6 @@ export const REPORT_FIELDS = {
 
 /** Given when the thing is made. The server refuses a change to one after that. */
 export const isFixed = (thing: string, part: string): boolean =>
-  (thing === 'printed' && part !== 'here') || (thing === 'try' && ['here', 'student', 'work', 'place'].includes(part));
+  (thing === 'printed' && part !== 'here') ||
+  (thing === 'handin' && part === 'writing') ||
+  (thing === 'try' && ['here', 'student', 'work', 'place'].includes(part));

@@ -71,6 +71,11 @@ export function demoFiles(open: (classId: ClassId) => Home | undefined, now: () 
 
   return {
     stored: name => files.get(name),
+    async get(name) {
+      const data = files.get(name);
+      if (!data) throw new Error('not a stored file');
+      return data;
+    },
     async put(name, data) {
       const [folder = '', file = ''] = name.split('/');
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a stored file's folder is its class

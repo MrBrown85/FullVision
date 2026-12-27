@@ -202,6 +202,27 @@ test('Replace takes the place of the work the teacher saw, and of nothing sent s
   );
 });
 
+test('a Word file a teacher adds is kept as the student’s writing, and never goes over what a student typed', async () => {
+  const typed = words => ({ v: 1, blocks: [{ t: 'p', c: [{ x: words }] }] });
+  const [words, theirs] = [randomUUID(), randomUUID()];
+  await laptop.handins.add(mine.id, cell(mine.ada), [picture()], { writing: typed(words) });
+  await laptop.files.send();
+  const [{ id, files }] = laptop.handins.of(mine.id, cell(mine.ada));
+  assert.deepEqual((await storedThing(mine, 'handin', id)).writing, typed(words));
+  assert.equal(files.length, 1);
+  // Theirs came in first: neither a new hand-in nor their own is written over.
+  const { handin } = await handIn(phone, mine, { student: mine.ben, writing: typed(theirs) });
+  await laptop.handins.add(mine.id, cell(mine.ben), [], { writing: typed(words) });
+  await laptop.files.send();
+  const over = change(fields('handin', handin, { writing: typed(words) }));
+  const { outcomes } = await deviceFor(mine.owner, mine).send([over]);
+  assert.equal(outcomes[0].is, 'refused');
+  assert.deepEqual(
+    laptop.handins.of(mine.id, cell(mine.ben)).map(({ writing }) => writing),
+    [typed(theirs)],
+  );
+});
+
 test('an Unsubmit is not undone over work that came in since', async () => {
   const { handin } = await handedIn(mine.ada);
   const unsubmit = laptop.handins.remove(mine.id, handin);

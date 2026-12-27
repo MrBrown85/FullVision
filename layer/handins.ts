@@ -31,8 +31,10 @@ interface NewFile extends Partial<Pick<Fields<'file'>, 'kind' | 'width' | 'heigh
   readonly sha256: string;
 }
 
-/** new: nothing is in. add: on the end of what is in. replace: in place of the work the teacher saw. */
-type How = 'new' | 'add' | { readonly replace: HandinId };
+/** new: nothing is in. writing: the same, for a Word file read as typed work, with its pictures as pages. add: on the
+    end of what is in. replace: in place of the work the teacher saw. */
+type How =
+  'new' | 'add' | { readonly writing: NonNullable<Fields<'handin'>['writing']> } | { readonly replace: HandinId };
 
 type Added =
   | { readonly change: string; readonly why?: undefined }
@@ -97,8 +99,8 @@ class OpenHandins implements Handins {
     const kept = files.map(file => ({ ...file, id: newId() as FileId }));
     await this.#needs.files.keep(kept.map(({ id, data, small = null }) => ({ id, classId, data, small })));
     const change = changes.add(classId, [
-      ...(typeof how === 'object' ? editsOf('handin', how.replace, { here: false }) : []),
-      ...(how === 'add' ? [] : this.#making(classId, handin, cell, { onPaper: false })),
+      ...(isReplacing(how) ? editsOf('handin', how.replace, { here: false }) : []),
+      ...(how === 'add' ? [] : this.#making(classId, handin, cell, { onPaper: false, ...typedIn(how) })),
       ...kept.flatMap(
         ({ id, data, small, kind = 'page', type, sha256, width = null, height = null, rotation = 0 }, place) =>
           editsOf('file', id, {
@@ -140,7 +142,7 @@ class OpenHandins implements Handins {
     return this.of(classId, cell).filter(({ version }) => !asked || asked.isDone || version > asked.version);
   }
 
-  #making(classId: ClassId, id: HandinId, { student, work }: Cell, more: { readonly onPaper: boolean }) {
+  #making(classId: ClassId, id: HandinId, { student, work }: Cell, more: Partial<Fields<'handin'>>) {
     const [newest] = this.of(classId, { student, work });
     const asked = this.#revision(classId, { student, work });
     const version = asked && !asked.isDone ? asked.version + 1 : (newest?.version ?? 1);
@@ -155,9 +157,13 @@ class OpenHandins implements Handins {
   }
 }
 
+const isReplacing = (how: How): how is { readonly replace: HandinId } => typeof how === 'object' && 'replace' in how;
+const typedIn = (how: How): Partial<Fields<'handin'>> =>
+  typeof how === 'object' && 'writing' in how ? { writing: how.writing } : {};
+
 function whyNot(latest: Handin | undefined, how: How) {
   if (how === 'add') return latest ? (latest.onPaper ? 'on paper' : null) : 'nothing in';
-  if (how === 'new') return latest ? 'already in' : null;
+  if (!isReplacing(how)) return latest ? 'already in' : null;
   if (!latest) return 'nothing in';
   return latest.id === how.replace ? null : 'already in';
 }

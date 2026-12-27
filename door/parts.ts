@@ -109,7 +109,7 @@ const NOBODY: Needs = {
   teacher: null,
   server: { exchange: nobody, classes: nobody },
   store: memoryStore('nobody'),
-  door: { put: nobody, arrived: nobody },
+  door: { put: nobody, arrived: nobody, get: nobody },
   changed: () => undefined,
 };
 

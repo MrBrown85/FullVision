@@ -37,9 +37,9 @@ export const server = {
     rooms.set(id, { things });
   },
   /** Work a student sends: one page, already stored. */
-  addHandin: async (room, { id, file, student, version = 1, work = room.lab }) =>
+  addHandin: async (room, { id, file, student, version = 1, work = room.lab, writing = null }) =>
     demo.take(room.id, [
-      { thing: 'handin', id, fields: { student, work, version, isByStudent: true } },
+      { thing: 'handin', id, fields: { student, work, version, writing, isByStudent: true } },
       {
         thing: 'file',
         id: file,

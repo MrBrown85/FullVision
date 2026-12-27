@@ -17,6 +17,12 @@ export interface SessionAnswer {
 /** What data-api/ asks of the Supabase client itself. */
 export interface SessionClient {
   rpc(name: string, asks: object): PromiseLike<{ data: unknown; error: Error | null }>;
+  readonly storage: {
+    from(bucket: string): {
+      upload(name: string, data: Blob, how: { contentType: string; upsert: boolean }): Promise<{ error: Error | null }>;
+      download(name: string): Promise<{ data: Blob | null; error: Error | null }>;
+    };
+  };
   readonly auth: {
     getSession(): Promise<{ data: { session: Session | null } }>;
     signOut(asks: { scope: 'local' }): Promise<unknown>;

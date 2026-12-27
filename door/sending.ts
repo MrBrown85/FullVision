@@ -61,7 +61,7 @@ async function sendAll(): Promise<void> {
     hasMet = true;
     do {
       isAskedAgain = false;
-      await layer().changes.send();
+      await layer().files.send();
       if (isListDue) await readList();
     } while (isAskedAgain);
     wait = FIRST_WAIT;
