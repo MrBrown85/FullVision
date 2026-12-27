@@ -79,7 +79,8 @@ begin
     if _f.answer is null then return fv.no('not_answered'); end if;
     if _f.followup <> _more then return fv.no('already_asked'); end if;
     update fv.feedback
-       set makes_sense_now = _is_clear, followup = coalesce(followup, _more), plan = coalesce(_plan, plan),
+       set makes_sense_now = _is_clear, followup = coalesce(followup, _more),
+           followup_at = case when followup is null and _more is not null then now() else followup_at end, plan = coalesce(_plan, plan),
            plan_at = case when _plan <> plan or plan is null and _plan is not null then now() else plan_at end, number = fv.class_turn(_v.class)
      where id = _f.id returning * into _f;
     return jsonb_build_object('ok', true, 'reflection', jsonb_build_object(

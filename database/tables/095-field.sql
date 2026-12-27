@@ -82,7 +82,7 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
     ('reply', '*form form_id, *student student_id, *answers answers, *sentAt sent_at'),
     ('feedback', '*student student_id, *work assessment_id, *makesSense makes_sense, *question question, *plan plan, '
               || '*planAt plan_at, *wentWell went_well, *sentAt sent_at, answer answer, *answerSeenAt answer_seen_at, '
-              || '*makesSenseNow makes_sense_now, *followUp followup, followUpAnswer followup_answer, '
+              || '*makesSenseNow makes_sense_now, *followUp followup, *followUpAt followup_at, followUpAnswer followup_answer, '
               || '*followUpSeenAt followup_seen_at'),
     ('bulletin', 'kind kind, words words, link link, linkTitle link_title, files files, isPinned is_pinned, '
               || 'pinnedUntil pinned_until, work assessment_id, reactionsOn reactions_on, editedAt edited_at, '

@@ -3,6 +3,9 @@
 
 const LIVE = 'novsfeqjhbleyyaztmlh';
 
+/** Whether the app is built on the new layer (scripts/new-door.mjs), and saves to the new database (new/). */
+export const IS_NEW = process.env.FV_LAYER === 'new';
+
 /** The made-up teacher (seed.sql). */
 export const TEACHER = 'teacher.saves@example.com';
 

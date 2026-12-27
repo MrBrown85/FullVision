@@ -20,7 +20,7 @@ export const isInTerm = ({ date }: Piece, { starts, ends }: Term): boolean =>
 
 const DAY = 86_400_000;
 /** 30 days before a day. */
-const monthBefore = (day: string): string => new Date(Date.parse(day) - 30 * DAY).toISOString().slice(0, 10);
+export const monthBefore = (day: string): string => new Date(Date.parse(day) - 30 * DAY).toISOString().slice(0, 10);
 
 /** A student's overall now and 30 days ago, from returned work alone: the level's word, or the letter where the class has
     one. Null: there was none then. */

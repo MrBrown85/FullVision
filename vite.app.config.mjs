@@ -11,6 +11,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { copyHelpMedia, helpArticles } from './scripts/new-app-help.mjs';
 import { headersAt, headersFile, NOT_HERE, REDIRECTS, settingsFile, siteFrom } from './scripts/new-app-site.mjs';
 import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
+import { newDoor } from './scripts/new-door.mjs';
 
 const ROOT = import.meta.dirname;
 const OUT = resolve(ROOT, 'dist-app');
@@ -127,6 +128,7 @@ const site = {
 export default defineConfig({
   publicDir: false,
   plugins: [
+    newDoor,
     onePage,
     site,
     helpArticles,

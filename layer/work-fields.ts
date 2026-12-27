@@ -116,6 +116,7 @@ export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
     'answerSeenAt',
     'makesSenseNow',
     'followUp',
+    'followUpAt',
     'followUpSeenAt',
   ],
   bulletin: ['postedAt'],

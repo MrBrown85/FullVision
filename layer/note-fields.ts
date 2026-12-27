@@ -127,6 +127,7 @@ export const NOTE_FIELDS = {
     /** Null: they haven't said since the answer. */
     makesSenseNow: (put: Put) => (typeof put === 'boolean' ? put : null),
     followUp: words,
+    followUpAt: words,
     followUpAnswer: said,
     followUpSeenAt: words,
   },

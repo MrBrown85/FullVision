@@ -5,8 +5,9 @@ import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
+import { filling } from '../database/filling.mjs';
 import { loginGrantsSql } from '../tests/db/login-grants.mjs';
-import { TEACHER } from './where.js';
+import { IS_NEW, TEACHER } from './where.js';
 
 const APP = 'Applications/Postgres.app/Contents/Versions/17/bin';
 /** Moves with the site's own (playwright.saves.config.js), so two runs can go at once. */
@@ -20,6 +21,28 @@ function bin() {
 }
 const run = (program, args, more = {}) =>
   execFileSync(join(bin(), program), args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'inherit'], ...more });
+
+const ACCOUNT = `insert into auth.users (id, email) values (gen_random_uuid(), '${TEACHER}')`;
+const sql = (...args) =>
+  run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', ...args], { stdio: ['ignore', 'ignore', 'inherit'] });
+
+function fillTodays() {
+  execFileSync(process.execPath, ['scripts/db-rebuild.mjs'], {
+    env: { ...process.env, DATABASE_URL: url('saves'), PATH: bin() + delimiter + process.env.PATH },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  // Migrations not applied to the live database yet, in order, as tests/db/run.mjs takes them.
+  for (const file of (process.env.FV_DB_TEST_APPLY || '').split(',').filter(Boolean)) sql('-f', file);
+  // The student page's function has a login of its own, with only the rights the migrations gave it (student.js).
+  run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
+    input: loginGrantsSql('migrations'),
+    stdio: ['pipe', 'ignore', 'inherit'],
+  });
+  sql('-c', ACCOUNT, '-f', 'e2e-saves/seed.sql');
+}
+
+/** The new database (database/). Its class is made on the new layer (new/seed.js). */
+const fillNew = () => sql(...filling('database'), '-f', 'e2e-saves/new/todays-names.sql', '-c', ACCOUNT);
 
 /** Starts one and fills it. Answers with what stops it and takes it away. */
 export function makeDatabase() {
@@ -38,24 +61,8 @@ export function makeDatabase() {
     // Sorted as the live database sorts (docs/migrations.md).
     const sorted = `locale_provider icu icu_locale 'en-US' lc_collate 'C' lc_ctype 'C'`;
     run('psql', [url('postgres'), '-Xqc', `create database saves template template0 ${sorted}`]);
-    execFileSync(process.execPath, ['scripts/db-rebuild.mjs'], {
-      env: { ...process.env, DATABASE_URL: url('saves'), PATH: bin() + delimiter + process.env.PATH },
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
-    // Migrations not applied to the live database yet, in order, as tests/db/run.mjs takes them.
-    for (const file of (process.env.FV_DB_TEST_APPLY || '').split(',').filter(Boolean))
-      run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-f', file], {
-        stdio: ['ignore', 'ignore', 'inherit'],
-      });
-    // The student page's function has a login of its own, with only the rights the migrations gave it (student.js).
-    run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
-      input: loginGrantsSql('migrations'),
-      stdio: ['pipe', 'ignore', 'inherit'],
-    });
-    const account = `insert into auth.users (id, email) values (gen_random_uuid(), '${TEACHER}')`;
-    run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-c', account, '-f', 'e2e-saves/seed.sql'], {
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
+    if (IS_NEW) fillNew();
+    else fillTodays();
   } catch (error) {
     stop();
     throw error;

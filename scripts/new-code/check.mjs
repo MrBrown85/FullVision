@@ -1,4 +1,4 @@
-// The rebuild's code rules, all of them (docs/new-code.md). They read app/, data-api/, features/, layer/ and ui/;
+// The rebuild's code rules, all of them (docs/new-code.md). They read app/, data-api/, door/, features/, layer/ and ui/;
 // the app in teacher/, teacher-mobile/, s/ and shared/ keeps its own checks.
 //
 //   node scripts/new-code/check.mjs          everything, as a pull request runs it
@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { structureProblems } from './structure.mjs';
 
 const REPO = path.resolve(import.meta.dirname, '../..');
-export const DIRS = ['app', 'data-api', 'features', 'layer', 'ui'];
+export const DIRS = ['app', 'data-api', 'door', 'features', 'layer', 'ui'];
 
 /** Every file under the new folders of `root`, as paths from it. */
 export function newFiles(root = REPO) {

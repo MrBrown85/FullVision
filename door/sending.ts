@@ -1,0 +1,118 @@
+// When what waits is sent, and the server asked for what is new: a moment after each change, again and again while there is
+// no answer, when the internet is back, when the page is looked at again, and now and then while it is open.
+import { note } from '../data-api/news.ts';
+import { layer } from './parts.ts';
+import { meet, Refused, savedTeacher } from './session.ts';
+
+/** Long enough for one press's changes to go together. */
+const SOON = 50;
+/** Milliseconds between tries with no answer: each twice the last, up to the longest. */
+const FIRST_WAIT = 1000;
+const LONGEST_WAIT = 30_000;
+/** While nothing is wrong, for what was done on another device. */
+const LOOK_AGAIN = 60_000;
+
+type Line = 'fine' | 'no answer' | 'signed out';
+let line: Line = 'fine';
+let isAllowed = false;
+let allow = (): void => undefined;
+let allowed = new Promise<void>(resolve => (allow = resolve));
+let hasMet = false;
+/** The class list is asked for at the start, and each time the server is looked at again. */
+let isListDue = true;
+let hasList = false;
+let sending: Promise<void> | null = null;
+let isAskedAgain = false;
+let wait = FIRST_WAIT;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+/** How the last try went. */
+export const readLine = (): Line => line;
+
+function setLine(now: Line): void {
+  if (line === now) return;
+  line = now;
+  note({ data: true, saving: true }); // a page says of its class whether it could be checked
+}
+
+function sendIn(milliseconds: number, go = tryAgain): void {
+  clearTimeout(timer);
+  timer = setTimeout(go, milliseconds);
+}
+
+/** Whether the class list has come from the server since FullVision opened. */
+export const hasListCome = (): boolean => hasList;
+
+async function readList(): Promise<void> {
+  isListDue = false;
+  try {
+    await layer().classes.refresh();
+  } catch (failure) {
+    isListDue = true;
+    throw failure;
+  }
+  hasList = true;
+  note({ data: true });
+}
+
+async function sendAll(): Promise<void> {
+  try {
+    if (!hasMet) await meet(savedTeacher()?.name ?? '');
+    hasMet = true;
+    do {
+      isAskedAgain = false;
+      await layer().changes.send();
+      if (isListDue) await readList();
+    } while (isAskedAgain);
+    wait = FIRST_WAIT;
+    setLine('fine');
+    sendIn(LOOK_AGAIN);
+  } catch (failure) {
+    const isOver = failure instanceof Refused;
+    setLine(isOver ? 'signed out' : 'no answer');
+    if (!isOver) sendIn(wait);
+    wait = Math.min(wait * 2, LONGEST_WAIT);
+    throw failure;
+  }
+}
+
+/** Sends now, and takes in what is new. Rejects when there was no answer; it is tried again all the same. Asked while it
+    is sending, it goes round once more, so what was just made is in it. */
+export async function sendNow(): Promise<void> {
+  await allowed; // nothing is sent until the sign-in is checked
+  isAskedAgain = true;
+  sending ??= sendAll().finally(() => (sending = null));
+  return sending;
+}
+
+/** After a change. While there is no answer the next try is already set. */
+export function sendSoon(): void {
+  if (isAllowed && line === 'fine' && !sending) sendIn(SOON, () => void sendNow().catch(() => undefined));
+  isAskedAgain = true;
+}
+
+/** The sign-in is good, so what waits may go. */
+export function startSending(): void {
+  isAllowed = true;
+  allow();
+  wait = FIRST_WAIT;
+  sendSoon();
+}
+
+/** Nothing more goes: the teacher is leaving, or the server has ended the sign-in. */
+export function stopSending(): void {
+  isAllowed = false;
+  allowed = new Promise<void>(resolve => (allow = resolve));
+  clearTimeout(timer);
+}
+
+/** Asks for the class list too, as it was asked for a while ago. */
+function tryAgain(): void {
+  if (!isAllowed) return;
+  isListDue = true;
+  sendNow().catch(() => undefined); // the sync dot says so
+}
+window.addEventListener('online', tryAgain);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') tryAgain();
+});

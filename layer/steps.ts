@@ -39,17 +39,18 @@ export class Steps {
   }
 
   /** Keeps a press as a step. `make` makes its change. Typing on in the same comment box goes on with the same step. */
-  add({ classId, box, ...made }: Omit<Step, 'changes' | 'at'>, make: () => string): void {
+  add({ classId, box, ...made }: Omit<Step, 'changes' | 'at'>, make: () => string): string {
     this.#undone = this.#undone.filter(step => step.classId !== classId);
     const last = this.#lastOf(this.#done, classId, this.#begun);
     const goesOn = last && box !== null && last.box === box && this.#stands(last);
     const change = make();
     if (goesOn) {
       this.#done = this.#done.map(step => (step === last ? { ...step, changes: [...step.changes, change] } : step));
-      return;
+      return change;
     }
     this.#count += 1;
     this.#done = [...this.#done, { classId, box, ...made, changes: [change], at: this.#count }].slice(-KEPT);
+    return change;
   }
 
   /** Takes back this class's last step made after `since`. Null: there is none, it waits, or newer work replaced it. */

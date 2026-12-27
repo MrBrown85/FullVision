@@ -21,6 +21,10 @@ The class is made up too (`seed.sql`): one teacher, four students, three assessm
 
 `offline.spec.js` makes marks with no internet, closes the app and opens it again, makes an assignment and marks it the same way, and settles one mark between two devices. `students.spec.js` withdraws a student, re-enrols them, and deletes one for good.
 
+## On the New Data Layer
+
+`npm run test:saves:new` runs the same tests, their steps and answers unchanged, on the app built on `layer/`, saving to the new database (`database/`). `package.json` names the ones that pass there; the rest join as their pages move. `new/` holds what differs: the class made on the new layer (`seed.js`), the new database's marks under today's table names (`todays-names.sql`), and what a test does to the database itself (`as-today.js`).
+
 ## In GitHub
 
 `.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. A failure opens or updates one issue, `real-saves-failing`.

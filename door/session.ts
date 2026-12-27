@@ -1,0 +1,57 @@
+// Who is signed in, and what is asked of the new database for them. The sign-in itself is today's until everyone has moved,
+// so this is the one file of door/ that touches it (shared/session-calls.ts).
+import '../data-api/layer.ts';
+import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
+import type { Answer, ClassRow, Server } from '../layer/change.ts';
+import type { FileDoor } from '../layer/files.ts';
+import type { FileId, StarterId, TeacherId } from '../layer/ids.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
+import { session } from '../shared/session-calls.ts';
+
+export { session };
+
+/** From the session this browser has saved, so with no internet too. */
+export function savedTeacher(): { readonly id: TeacherId; readonly name: string } | null {
+  const user = fieldsOf(v2Queue.savedUser());
+  const id = textOf(user['id']);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a teacher goes by the id of their sign-in
+  return id ? { id: id as TeacherId, name: textOf(fieldsOf(user['user_metadata'])['display_name']) } : null;
+}
+
+/** Not to be asked again as it is: the server heard, and won't. */
+export class Refused extends Error {}
+const NOT_ALLOWED = '42501';
+
+async function ask(name: string, asks: object): Promise<unknown> {
+  const answer = await session.client()?.rpc(name, asks);
+  if (!answer) throw new Error('There is no server to ask.');
+  if (!answer.error) return answer.data;
+  const { message } = answer.error;
+  throw fieldsOf(answer.error)['code'] === NOT_ALLOWED ? new Refused(message) : answer.error;
+}
+
+export const server: Server = {
+  exchange: async ({ device, classId, since, changes }) =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
+    (await ask('exchange', { p_device: device, p_class: classId, p_since: since, p_changes: changes })) as Answer,
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
+  classes: async () => (await ask('my_classes', {})) as readonly ClassRow[],
+};
+
+/** At every sign-in: a new teacher's row, and the place that holds what is their own. */
+export async function meet(name: string): Promise<void> {
+  await ask('me', { p_name: name });
+}
+
+export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>> =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
+  (await ask('starter_uses', {})) as Readonly<Record<StarterId, number>>;
+
+/** A file goes up from the pages that add one, which aren't moved yet. */
+export const files: FileDoor = {
+  put: async () => Promise.reject(new Error('Files are not sent from here yet.')),
+  arrived: async (classId, ids): Promise<readonly FileId[]> => {
+    const here = new Set(listOf(await ask('files_arrived', { p_class: classId, p_files: ids })).map(textOf));
+    return ids.filter(id => here.has(id));
+  },
+};

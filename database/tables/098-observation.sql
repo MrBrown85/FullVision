@@ -58,6 +58,7 @@ create table fv.feedback (
     answer_seen_at   timestamptz,
     makes_sense_now  boolean,
     followup         text,       -- one more question
+    followup_at      timestamptz,
     followup_answer  jsonb       check (char_length(btrim(followup_answer->>'words')) between 1 and 2000),
     followup_seen_at timestamptz,
     gone_at          timestamptz,

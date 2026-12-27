@@ -1,0 +1,128 @@
+// One student's mark on one assessment: reading it and saving it. A save here is done when the function returns: it is on
+// this device, and is sent, held with no internet and tried again. saving.ts says when the server has it.
+import type { Cell, Level, LevelNumber, Mark, Saved, Status } from '../data-api/marks.ts';
+import type { Marked } from '../layer/grades/marked.ts';
+import type { Give } from '../layer/limits.ts';
+import { isWithheld } from '../layer/limits.ts';
+import { text } from '../layer/reads.ts';
+import { refusedPointsText } from '../shared/points-typed.ts';
+import { may } from './access.ts';
+import { readAssessment } from './assessments.ts';
+import type { Scoring } from './assessments.ts';
+import { kept } from './changes.ts';
+import { keyOf, onPiece } from './classGrades.ts';
+import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
+import { layer } from './parts.ts';
+import { give } from './pressed.ts';
+import { markOn } from './separate.ts';
+import { readStudents } from './students.ts';
+
+export { refusedWords, statusFrom } from '../data-api/marks.ts';
+export type { Cell, Level, LevelNumber, Mark, Saved, Status } from '../data-api/marks.ts';
+
+type Refusal = Extract<Saved, { readonly saved: false }>['why'];
+
+const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
+
+function levelIn(marked: Marked | null, key: string): Level | null {
+  const given = marked?.levels.get(key);
+  const level = LEVELS.find(each => each === given?.level);
+  if (!given || !level) return null;
+  return { level, plusMinus: given.sign > 0 ? 1 : given.sign < 0 ? -1 : 0 };
+}
+
+const markedOn = ({ classId, studentId, assessmentId }: Cell): Marked | null =>
+  onPiece(classId, assessmentId, null, (grades, piece) => grades.mark(studentId, piece));
+
+/** The level stored on a row, whether or not it is one of the work's own rows. */
+export const levelOn = (cell: Cell, rowId: RowId): Level | null => levelIn(markedOn(cell), keyOf(rowId));
+
+const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Mark => {
+  const cell = { classId, studentId, assessmentId };
+  const piece = readAssessment(classId, assessmentId);
+  const [marked, mark] = [markedOn(cell), markOn(cell)];
+  const levels: Record<RowId, Level> = {};
+  for (const { id } of piece?.rows ?? []) {
+    const level = levelIn(marked, keyOf(id));
+    if (level) levels[id] = level;
+  }
+  const score = marked?.score ?? null;
+  return {
+    levels,
+    points: piece?.scoring === 'points' ? score : null,
+    complete: piece?.scoring === 'complete' && score !== null ? score > 0 : null,
+    status: marked?.status ?? null,
+    locked: isWithheld(mark),
+    comment: text(mark.parts['comment/']?.put),
+  };
+});
+
+export const readMark = (cell: Cell): Mark => readCell(cell.classId, cell.studentId, cell.assessmentId);
+
+/** Why this cell can't take a save, or null. `scoring` is the kind of mark being given; a status fits any. */
+export function refusal(cell: Cell, scoring?: Scoring): Refusal | null {
+  if (!may(cell.classId, 'edit')) return 'not allowed';
+  const piece = readAssessment(cell.classId, cell.assessmentId);
+  const student = readStudents(cell.classId, 'lastName').some(s => s.id === cell.studentId);
+  if (!piece || !student) return 'not found';
+  return scoring && piece.scoring !== scoring ? 'wrong kind of mark' : null;
+}
+
+/** Saves unless there is a reason not to. False from `write`: the work is locked. */
+export function save(cell: Cell, why: Refusal | null, write: () => unknown): Saved {
+  if (why) return { saved: false, why };
+  return write() === false ? { saved: false, why: 'locked' } : { saved: true };
+}
+
+/** Gives the student these, unless there is a reason not to. */
+export const giveTo = (cell: Cell, why: Refusal | null, parts: readonly Part[]): Saved =>
+  why
+    ? { saved: false, why }
+    : give(
+        cell,
+        parts.map(part => ({ student: cell.studentId, work: cell.assessmentId, ...part })),
+      );
+type Part = Give extends infer G ? (G extends Give ? Omit<G, 'student' | 'work'> : never) : never;
+
+/** Where a row's marks are kept: under its rubric's row, its competency, or neither for the whole of the work. */
+export function rowAt({ classId, assessmentId }: Cell, rowId: RowId): { criterion?: string; competency?: string } {
+  const key = keyOf(rowId);
+  if (!key) return {};
+  const rubric = layer().work.read(classId, assessmentId)?.rubric;
+  return rubric && layer().rubrics.read(classId, rubric)?.rows.length ? { criterion: key } : { competency: key };
+}
+
+/** Why these points can't be saved, in words for the teacher. '' when they can: 0 or more, and no more than extra credit
+    allows on this student's total. */
+export function pointsProblem(cell: Cell, points: number): string {
+  const { classId, assessmentId } = cell;
+  const marked = markedOn(cell);
+  const total = marked?.ownOutOf ?? readAssessment(classId, assessmentId)?.outOf ?? 0;
+  return refusedPointsText(points, total, marked?.score, '');
+}
+
+/** A level on one competency or rubric row. Null clears it. */
+export function setLevel(cell: Cell, rowId: RowId, level: Level | null): Saved {
+  const known = readAssessment(cell.classId, cell.assessmentId)?.rows.some(row => row.id === rowId);
+  const why = refusal(cell, 'levels') ?? (known ? null : 'not found');
+  const put = level && { level: level.level, sign: level.plusMinus };
+  return giveTo(cell, why, [{ part: 'level', ...rowAt(cell, rowId), put }]);
+}
+
+/** Points for the whole piece. 0 is a mark; null clears it. A total of the student's own stays theirs. */
+export function setPoints(cell: Cell, points: number | null): Saved {
+  const isPossible = points === null || (Number.isFinite(points) && !pointsProblem(cell, points));
+  const why = refusal(cell, 'points') ?? (isPossible ? null : 'not a possible mark');
+  const put = points === null ? null : { points, outOf: markedOn(cell)?.ownOutOf ?? null };
+  return giveTo(cell, why, [{ part: 'score', put }]);
+}
+
+export const setComplete = (cell: Cell, complete: boolean | null): Saved =>
+  giveTo(cell, refusal(cell, 'complete'), [{ part: 'score', put: complete === null ? null : { complete } }]);
+
+/** Missing, Excused or Late. Null takes it off. */
+export const setStatus = (cell: Cell, status: Status | null): Saved =>
+  giveTo(cell, refusal(cell), [{ part: 'status', put: status }]);
+
+export const setComment = (cell: Cell, comment: string): Saved =>
+  giveTo(cell, refusal(cell), [{ part: 'comment', put: comment }]);
