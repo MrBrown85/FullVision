@@ -2,7 +2,7 @@
 // is the one the server keeps: there is no second, temporary kind.
 
 declare const kind: unique symbol;
-type Id<K extends string> = string & { readonly [kind]: K };
+export type Id<K extends string> = string & { readonly [kind]: K };
 
 export type ClassId = Id<'class'>;
 /** A student in one class. */

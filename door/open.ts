@@ -1,0 +1,154 @@
+// Starting FullVision and opening a class. What this device has is on screen at once, and can be marked at once: the server
+// is asked for the rest behind it, and what was done meanwhile is not lost.
+import '../data-api/layer.ts';
+import { browserStore } from '../layer/browser-store.ts';
+import { openClassList } from '../layer/class-list.ts';
+import type { TeacherId } from '../layer/ids.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { startDemoMode } from '../shared/sign-in.ts';
+import { may } from './access.ts';
+import { noteChoice, tellPages } from './changes.ts';
+import type { ClassId } from './ids.ts';
+import { layer, openFor, putTogether } from './parts.ts';
+import { savedTeacher, server, files } from './session.ts';
+import { hasListCome, sendNow, sendSoon, startSending } from './sending.ts';
+
+/** The class last open, kept with the account and so the same on every device. */
+const LAST_OPEN = 'open_class';
+let opened: ClassId | null = null;
+
+const isListed = (id: ClassId | null): boolean =>
+  layer()
+    .classes.read()
+    .some(each => each.id === id);
+
+/** The class last open. Null when the teacher has none. */
+export function openClassId(): ClassId | null {
+  if (isListed(opened)) return opened;
+  const classes = layer().classes.read();
+  const inUse = classes.filter(({ isArchived }) => !isArchived);
+  const last = layer().own?.choice(LAST_OPEN);
+  return (inUse.find(({ id }) => id === last) ?? inUse[0] ?? classes[0])?.id ?? null;
+}
+
+/** The place that holds what is a teacher's own goes by the teacher's id. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as the comment above says
+const placeOf = (teacher: TeacherId): ClassId => teacher as string as ClassId;
+
+let stopTelling = (): void => undefined;
+
+async function openLayer(teacher: TeacherId): Promise<void> {
+  const store = await browserStore(teacher);
+  const parts = putTogether({ teacher, server, store, door: files, changed: sendSoon });
+  await parts.changes.open(placeOf(teacher));
+  const classes = await openClassList({ server, store, changes: parts.changes });
+  stopTelling();
+  openFor({ ...parts, classes });
+  stopTelling = tellPages(parts.changes);
+}
+
+/** The teacher's classes, and the one last open, ready to read. With `signInCheck`, the classes saved on this device open
+    at once, and nothing is sent until the check passes. */
+export async function openFullVision(signInCheck?: Promise<unknown>): Promise<ClassId | null> {
+  if (inDemoMode()) return null; // the sample class isn't on the new layer yet
+  const checked = Promise.resolve(signInCheck);
+  if (!savedTeacher()) await checked; // which goes to the sign-in page
+  const teacher = savedTeacher();
+  if (!teacher) throw new Error('Nobody is signed in.');
+  await openLayer(teacher.id);
+  const begun = checked.then(startSending);
+  if (!layer().classes.read().length) await begun.then(sendNow);
+  else begun.catch(reportError);
+  const first = openClassId();
+  if (first) await bring(first);
+  return openClassId();
+}
+
+const broken = new Set<ClassId>();
+
+/** Whether the last try to open it broke off. */
+export const couldNotOpen = (classId: ClassId): boolean => broken.has(classId);
+
+/** Whether the class list is the server's. Until it is, a class made on another device may be missing from it. */
+export const readListState = (): 'read' | 'on its way' | 'not read' => (hasListCome() ? 'read' : 'on its way');
+
+/** Whether there is anything of it here to read. */
+export const isHere = (classId: ClassId): boolean => layer().things.read(classId, 'class', classId) !== null;
+
+/** Has a class ready to read: from this device, or from the server when it has never been here. */
+export async function bring(classId: ClassId): Promise<void> {
+  broken.delete(classId);
+  await layer().changes.open(classId);
+  if (isHere(classId)) return sendSoon();
+  try {
+    await sendNow();
+    if (!isHere(classId)) throw new Error('The class did not come.');
+  } catch (failure) {
+    broken.add(classId);
+    throw failure;
+  }
+}
+
+/** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on
+    screen. Asked twice for the same class, both are true. */
+export async function openClass(classId: ClassId): Promise<boolean> {
+  return may(classId, 'view') && ((await arrive(classId)) || openClassId() === classId);
+}
+
+let arriving: symbol | null = null; // the last call to arrive, not its class: one class can be picked twice
+
+async function arrive(classId: ClassId): Promise<boolean> {
+  const call = Symbol();
+  arriving = call;
+  noteChoice();
+  try {
+    await bring(classId);
+    if (arriving !== call) return false;
+    keepOpen(classId);
+    return true;
+  } finally {
+    if (arriving === call) {
+      arriving = null;
+      noteChoice();
+    }
+  }
+}
+
+function keepOpen(classId: ClassId): void {
+  opened = classId;
+  const { own, classes } = layer();
+  // An archived one is open until another is, or FullVision closes.
+  const isArchived = classes.read().find(({ id }) => id === classId)?.isArchived;
+  if (isArchived || own?.choice(LAST_OPEN) === classId) return;
+  own?.choose(LAST_OPEN, classId);
+}
+
+/** For the Dashboard, which never shows an archived class: the one open before it is open again. */
+export function leaveArchived(): void {
+  const open = layer()
+    .classes.read()
+    .find(({ id }) => id === opened);
+  if (!open?.isArchived) return;
+  opened = null;
+  noteChoice();
+}
+
+/** Demo Mode. Its sample class isn't on the new layer yet, so it opens with none. */
+export async function openDemo(): Promise<ClassId | null> {
+  startDemoMode();
+  return openFullVision();
+}
+
+/** Whether the page must take no changes: only while a class with nothing here is on its way. */
+export const isLocked = (): boolean => isArriving();
+
+/** Whether any class picked is still on its way. */
+export const isSwitching = (): boolean => isArriving();
+
+/** Whether the class just picked is, with nothing of it to show. */
+export const isArriving = (): boolean => arriving !== null;
+
+export const isDemo = (): boolean => inDemoMode();
+
+/** Puts the sample class back as it was. Does nothing outside Demo Mode. */
+export const resetDemo = async (): Promise<void> => undefined;

@@ -13,6 +13,8 @@ import type { Cell, Work } from './work.ts';
 
 interface Given {
   readonly refused: readonly Refusal[];
+  /** Null: a teacher would see nothing different. */
+  readonly change: string | null;
 }
 
 type Row = Pick<Extract<Give, { part: 'level' }>, 'criterion' | 'competency'>;
@@ -106,12 +108,12 @@ class OpenMarks implements Marks {
       const why = group ? act(one, { group, work, press }) : 'not here';
       return why ? [{ ...cell, why }] : [];
     });
-    if (!press.edits.length) return { refused };
+    if (!press.edits.length) return { refused, change: null };
     const make = () => changes.add(classId, press.edits);
     const cells = asked.map(({ student, work }) => ({ student, work }));
-    if (press.hasMoved) this.#steps.add({ ...made, classId, cells }, make);
-    else make();
-    return { refused };
+    if (press.hasMoved) return { refused, change: this.#steps.add({ ...made, classId, cells }, make) };
+    make();
+    return { refused, change: null };
   }
 }
 

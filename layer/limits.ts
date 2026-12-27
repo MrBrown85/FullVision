@@ -41,6 +41,8 @@ export const MOST_CREDIT = 2;
 const MOST_IN_NOTE = 300;
 const LOCKED_PARTS = new Set(['score', 'level', 'line', 'beyond', 'own', 'tick']);
 
+export const isMissing = ({ parts }: MarkState): boolean => parts['status/']?.put === 'missing';
+
 /** Missing or Excused: the work takes no score, and a member of a group no group grade. */
 export const isWithheld = ({ parts }: MarkState): boolean =>
   ['missing', 'excused'].some(status => parts['status/']?.put === status);

@@ -1,0 +1,122 @@
+// Every part of the new layer, put together for whoever is signed in. Until someone is, they are there and empty, so a
+// read before sign-in finds nothing rather than failing.
+import { openAssessments } from '../layer/assessments.ts';
+import type { MarkState, Server } from '../layer/change.ts';
+import { openChanges } from '../layer/changes.ts';
+import type { Changes } from '../layer/changes.ts';
+import type { ClassList } from '../layer/class-list.ts';
+import { openFeedback } from '../layer/feedback.ts';
+import { openFiles } from '../layer/files.ts';
+import type { FileDoor } from '../layer/files.ts';
+import { openHandins } from '../layer/handins.ts';
+import type { ClassId, TeacherId } from '../layer/ids.ts';
+import { openMarks } from '../layer/marks.ts';
+import { openMarkups } from '../layer/markups.ts';
+import { memoryStore } from '../layer/memory-store.ts';
+import { openOwn } from '../layer/own.ts';
+import { openProgress } from '../layer/progress.ts';
+import { openReports } from '../layer/reports.ts';
+import { openRubrics } from '../layer/rubrics.ts';
+import type { Store } from '../layer/store.ts';
+import { openStudents } from '../layer/students.ts';
+import { openTeams } from '../layer/teams.ts';
+import { openThings } from '../layer/things.ts';
+import { openTries } from '../layer/tries.ts';
+import { starterUses } from './session.ts';
+
+interface Needs {
+  readonly teacher: TeacherId | null;
+  readonly server: Server;
+  readonly store: Store;
+  readonly door: FileDoor;
+  /** Something was changed here, and waits to be sent. */
+  readonly changed: () => void;
+}
+
+const newId = (): string => crypto.randomUUID();
+
+const EMPTY: MarkState = { parts: {}, returned: {} };
+
+/** A class that isn't open yet reads as an empty one, as a page may be drawn before its class is here. */
+function reading(changes: Changes, changed: () => void): Changes {
+  const isOpen = (classId: ClassId): boolean => changes.opened().includes(classId);
+  return {
+    open: classId => changes.open(classId),
+    read: (classId, key) => (isOpen(classId) ? changes.read(classId, key) : EMPTY),
+    readOver: (classId, key, stored) => changes.readOver(classId, key, stored),
+    keys: classId => (isOpen(classId) ? changes.keys(classId) : []),
+    opened: () => changes.opened(),
+    add(classId, edits, also) {
+      const id = changes.add(classId, edits, also);
+      changed();
+      return id;
+    },
+    stands: id => changes.stands(id),
+    undo(id) {
+      const back = changes.undo(id);
+      changed();
+      return back;
+    },
+    send: () => changes.send(),
+    saving: () => changes.saving(),
+    onNews: hear => changes.onNews(hear),
+  };
+}
+
+const days = new Map<string, Intl.DateTimeFormat>();
+/** The day it is, or was at a moment, in a time zone: "2026-10-16". */
+export function dayIn(timeZone: string, at = new Date()): string {
+  const day = days.get(timeZone) ?? new Intl.DateTimeFormat('sv-SE', { timeZone });
+  days.set(timeZone, day);
+  return day.format(at);
+}
+
+export function putTogether({ teacher, server, store, door, changed }: Needs) {
+  const changes = reading(openChanges({ server, store, now: () => Date.now(), newId }), changed);
+  const things = openThings(changes);
+  const rubrics = openRubrics({ changes, things, newId });
+  const teams = openTeams({ changes, things });
+  const today = (classId: ClassId): string =>
+    dayIn(things.read(classId, 'class', classId)?.timeZone ?? 'America/Vancouver');
+  const work = openAssessments({ changes, things, rubrics, teams, newId, today });
+  const isOnRoster = (classId: ClassId, student: Parameters<typeof things.read<'student'>>[2]) =>
+    things.read(classId, 'student', student) !== null;
+  const files = openFiles({ changes, store, door });
+  return {
+    teacher,
+    changes,
+    things,
+    rubrics,
+    teams,
+    today,
+    work,
+    students: openStudents({ changes, things, newId }),
+    marks: openMarks({ changes, workOf: work.workOf, isOnRoster }),
+    files,
+    handins: openHandins({ changes, things, files, teams, newId }),
+    markups: openMarkups({ changes, things }),
+    progress: openProgress({ changes, things, now: () => new Date() }),
+    tries: openTries({ changes, things, newId }),
+    reports: openReports({ changes, things, now: () => new Date() }),
+    feedback: openFeedback({ things, now: () => new Date() }),
+    own: teacher && openOwn({ changes, things, teacher, uses: starterUses, newId }),
+  };
+}
+type Parts = ReturnType<typeof putTogether> & { readonly classes: ClassList };
+
+const nobody = async (): Promise<never> => Promise.reject(new Error('Nobody is signed in.'));
+const NOBODY: Needs = {
+  teacher: null,
+  server: { exchange: nobody, classes: nobody },
+  store: memoryStore('nobody'),
+  door: { put: nobody, arrived: nobody },
+  changed: () => undefined,
+};
+
+let now: Parts = { ...putTogether(NOBODY), classes: { read: () => [], refresh: nobody } };
+
+/** The layer as it is open now. Never kept: signing in puts another in its place. */
+export const layer = (): Parts => now;
+export function openFor(parts: Parts): void {
+  now = parts;
+}

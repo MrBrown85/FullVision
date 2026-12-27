@@ -13,7 +13,8 @@ function placeOf(file, root) {
 
 /** Which folders each folder may import from, besides itself. */
 const MAY_IMPORT = {
-  'data-api': ['shared'],
+  'data-api': ['shared', 'layer'],
+  door: ['data-api', 'layer', 'shared'],
   ui: [],
   features: ['data-api', 'ui'],
   app: ['data-api', 'ui', 'features'],

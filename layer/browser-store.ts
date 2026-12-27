@@ -64,6 +64,8 @@ class BrowserStore implements Store {
     this.#database = database;
     this.#name = name;
     this.#tabs = new BroadcastChannel(name);
+    // Signing out in another tab deletes it, which waits for every tab to let go.
+    database.onversionchange = () => database.close();
   }
 
   async glance(classId: ClassId): Promise<Pick<KeptClass, 'number' | 'waiting'>> {
@@ -158,9 +160,17 @@ class BrowserStore implements Store {
   }
 }
 
+const nameFor = (teacherId: TeacherId): string => `fullvision ${teacherId}`;
+
 /** Opens this browser's store for one account. */
 export async function browserStore(teacherId: TeacherId): Promise<Store> {
-  const name = `fullvision ${teacherId}`;
+  const name = nameFor(teacherId);
   const database = await openDatabase(name);
   return new BrowserStore(database, name, await deviceId(database));
+}
+
+/** Takes an account's data off this browser, for Sign Out. What waits to be sent goes too, so ask first. */
+export async function forgetAccount(teacherId: TeacherId): Promise<void> {
+  // oxlint-disable-next-line eslint/no-restricted-globals -- it is this file's own database
+  await done(indexedDB.deleteDatabase(nameFor(teacherId)));
 }

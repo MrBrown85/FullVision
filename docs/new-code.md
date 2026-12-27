@@ -1,6 +1,6 @@
 # The Rebuild's Code Rules
 
-The rules for the new screens (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`): everything in `app/`, `data-api/`, `features/` and `ui/`. Each is an error, with no exceptions list. The app in `teacher/`, `teacher-mobile/`, `s/` and `shared/` keeps its own checks (`docs/testing.md`).
+The rules for the new screens (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`): everything in `app/`, `data-api/`, `door/`, `features/` and `ui/`. Each is an error, with no exceptions list. The app in `teacher/`, `teacher-mobile/`, `s/` and `shared/` keeps its own checks (`docs/testing.md`).
 
 ```bash
 npm run check:new              # every rule, as a pull request runs it
@@ -11,16 +11,17 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 
 ## Where Code Goes
 
-| Folder                   | Holds                                                                    | May import                           |
-| ------------------------ | ------------------------------------------------------------------------ | ------------------------------------ |
-| `data-api/`              | The door: typed reads and saves over the data layer (`docs/data-api.md`) | `shared/`                            |
-| `features/<page>/model/` | Page rules. No screen code, no React, no browser                         | `data-api/`                          |
-| `features/<page>/web/`   | The page's React screens                                                 | its own `model/`, `data-api/`, `ui/` |
-| `features/<page>/mac/`   | What the Mac app asks by name (`docs/data-api.md`): lists, no code       | its own page, `data-api/`            |
-| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what          | its own page, `data-api/`, `ui/`     |
-| `layer/`                 | The new data layer, not used by a page yet (`layer/README.md`)           | nothing else                         |
-| `ui/`                    | Shared React parts                                                       | nothing else                         |
-| `app/`                   | The frame that puts the pages together (`main.tsx`)                      | `features/`, `data-api/`, `ui/`      |
+| Folder                   | Holds                                                                                                                       | May import                           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `data-api/`              | The door: typed reads and saves over the data layer (`docs/data-api.md`)                                                    | `shared/`, `layer/`                  |
+| `door/`                  | The same door over the new data layer: a file here stands in for its namesake in `data-api/` when built with `FV_LAYER=new` | `data-api/`, `layer/`, `shared/`     |
+| `features/<page>/model/` | Page rules. No screen code, no React, no browser                                                                            | `data-api/`                          |
+| `features/<page>/web/`   | The page's React screens                                                                                                    | its own `model/`, `data-api/`, `ui/` |
+| `features/<page>/mac/`   | What the Mac app asks by name (`docs/data-api.md`): lists, no code                                                          | its own page, `data-api/`            |
+| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what                                                             | its own page, `data-api/`, `ui/`     |
+| `layer/`                 | The new data layer (`layer/README.md`)                                                                                      | nothing else                         |
+| `ui/`                    | Shared React parts                                                                                                          | nothing else                         |
+| `app/`                   | The frame that puts the pages together (`main.tsx`)                                                                         | `features/`, `data-api/`, `ui/`      |
 
 ## Lists Every Page Adds To
 
