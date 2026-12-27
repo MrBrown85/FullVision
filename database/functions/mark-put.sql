@@ -21,7 +21,7 @@ $$;
 -- On work with no date, the day a grade was first given: it counts from then, and stays there. Null: the work has a date.
 create function fv.mark_first_day(p_student uuid, p_assessment uuid) returns date
 language sql stable set search_path = '' as $$
-    select (min(l.made_at) at time zone c.time_zone)::date
+    select (min(l.made_at) at time zone fv.zone(c.time_zone))::date
       from fv.assessment a join fv.class c on c.id = a.class_id
       join fv.mark_line l on l.assessment_id = a.id and l.student_id = p_student and l.part in ('score', 'level')
      where a.id = p_assessment and a.assigned is null group by c.time_zone

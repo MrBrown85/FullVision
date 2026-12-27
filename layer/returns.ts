@@ -74,7 +74,7 @@ class OpenReturns implements Returns {
   revise(classId: ClassId, cell: Cell, ask: Parameters<Returns['revise']>[2]): string | null {
     const now = this.revisionOf(classId, cell);
     if (now && now.state !== 'returned') return null;
-    const [latest] = this.#needs.handins.of(classId, cell);
+    const [latest] = this.#own(classId, cell);
     const { whatToFix, reviseBy, criteria } = ask;
     const first = copyOf(this.#mark(classId, cell)).map(held => ({ ...held }));
     const put = { whatToFix, reviseBy, criteria, version: latest?.version ?? 1, first, isDone: false };
@@ -101,7 +101,11 @@ class OpenReturns implements Returns {
   #mark = (classId: ClassId, cell: Cell): MarkState => this.#needs.changes.read(classId, markKey(cell));
 
   #isIn = (classId: ClassId, cell: Cell, { version }: Revision): boolean =>
-    this.#needs.handins.of(classId, cell).some(each => each.version > version);
+    this.#own(classId, cell).some(each => each.version > version);
+
+  /** What this student sent themselves: in a group each is asked, and each answers for their own. */
+  #own = (classId: ClassId, cell: Cell) =>
+    this.#needs.handins.of(classId, cell).filter(({ student }) => student === cell.student);
 
   /** A revision that has come in is over once it is returned, whether or not the grade moved. */
   #ended(classId: ClassId, cell: Cell): readonly MarkEdit[] {

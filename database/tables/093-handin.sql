@@ -17,6 +17,7 @@ create table fv.handin (
     writing       jsonb       check (jsonb_typeof(writing) = 'object' and octet_length(writing::text) <= 600000),
     recording     jsonb       check (jsonb_typeof(recording) = 'object'),  -- its length and transcript; its parts are files
 
+    request_id    uuid,      -- the page's own for sending it, so a finish sent twice is answered as it was
     created_at    timestamptz not null default now(),  -- when it was handed in
     gone_at       timestamptz,
     number        bigint      not null default 0,

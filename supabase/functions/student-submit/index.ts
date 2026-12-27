@@ -28,6 +28,7 @@ import { dbLogin } from '../_shared/db-login.ts';
 import { makeReporter } from '../_shared/error-report.ts';
 import { storageRest } from '../_shared/storage-rest.ts';
 import { authUser } from '../_shared/teacher-auth.ts';
+import { workStore } from '../_shared/work-store.ts';
 // Built by scripts/build-student-math.mjs before a check or a deploy; not in Git.
 import * as math from '../_shared/student-math.gen.js';
 import { makeHandler } from './handler.ts';
@@ -73,11 +74,21 @@ const report = makeReporter({
   defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,
 });
 
+// The new database keeps every file in one bucket; today's, in one for each kind.
+const rest = supabaseUrl && serviceKey ? storageRest(fetch, supabaseUrl, serviceKey) : null;
+const store =
+  rest && Deno.env.get('STUDENT_FILES_IN_ONE_BUCKET')
+    ? workStore(rest, async names => {
+        const [row] = await sql().unsafe('select student_submit.stored_as($1::text[]) as r', [names as string[]]);
+        return row.r;
+      })
+    : rest;
+
 const handle = makeHandler({
   region: Deno.env.get('SB_REGION'),
   cardKey,
   report,
-  store: supabaseUrl && serviceKey ? storageRest(fetch, supabaseUrl, serviceKey) : null,
+  store,
   whoIs: supabaseUrl && anonKey ? authUser(fetch, supabaseUrl, anonKey) : null,
   defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,
   sweepSecret: photoSweepSecret,

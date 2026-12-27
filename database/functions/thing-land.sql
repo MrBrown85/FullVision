@@ -73,7 +73,7 @@ $$;
 -- Whether a thing would be made for a student, or on an observation, that was deleted for good.
 create function fv.is_for_nobody(p_class uuid, p_thing text, p_puts jsonb) returns boolean
 language sql stable set search_path = '' as $$
-    select case when p_thing in ('report', 'printed', 'observation', 'progress', 'selfassessment', 'reminder')
+    select case when p_thing in ('report', 'printed', 'observation', 'progress', 'selfassessment', 'reminder', 'try')
                 -- A reminder that names nobody is for everyone.
                 then not (p_thing = 'reminder' and p_puts->>'student' is null) and not exists (
                     select 1 from fv.student s where s.id = (p_puts->>'student')::uuid and s.class_id = p_class)

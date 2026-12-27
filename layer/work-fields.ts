@@ -23,6 +23,8 @@ export const WORK_FIELDS = {
     handin: idOf<HandinId>(),
     work: idOf<AssessmentId>(),
     bulletin: idOf<BulletinId>(),
+    /** For a page of a handout, that handout. */
+    partOf: idOf<FileId>(),
     kind: oneOf('page', 'original', 'audio', 'handout', 'link', 'picture'),
     position: number,
     /** 0, 90, 180 or 270. */
@@ -69,7 +71,7 @@ export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
   handin: ['isByStudent', 'isLate', 'note', 'followedPlan', 'link', 'writing', 'recording'],
   file: ['isByStudent', 'arrivedAt'],
   markup: ['isGiven', 'wasGiven'],
-  try: ['here', 'student', 'work', 'place', 'asked', 'answers', 'fixes', 'startedAt', 'sentAt'],
+  try: ['asked', 'answers', 'fixes', 'startedAt', 'sentAt'],
   reply: ['here', 'form', 'student', 'answers', 'sentAt'],
   feedback: [
     'here',

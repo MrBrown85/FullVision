@@ -33,7 +33,7 @@ const NAMED = new Set(
   `name title firstName person rubric criterion work handin student observation form bulletin words key`.split(' '),
 );
 /** Those made for a student, and none for one deleted for good. */
-const FOR_ONE = new Set(['report', 'printed', 'observation', 'progress', 'selfassessment', 'reminder']);
+const FOR_ONE = new Set(['report', 'printed', 'observation', 'progress', 'selfassessment', 'reminder', 'try']);
 /** Those whose time is kept. */
 const DATED = new Set(['assessment', 'handin', 'observation', 'followup', 'form', 'reminder']);
 
@@ -184,7 +184,8 @@ export class DemoThings {
   /** The day of this moment where the class is. */
   dayAt(classId: ClassId, moment: number): string {
     const kept = this.#rows.get(`class/${classId}`)?.kept.put('timeZone');
-    const timeZone = typeof kept === 'string' ? kept : 'America/Vancouver';
+    // British Columbia keeps UTC-7 all year: database/tables/026-zone.sql.
+    const timeZone = typeof kept === 'string' && kept !== 'America/Vancouver' ? kept : 'Etc/GMT+7';
     return new Intl.DateTimeFormat('en-CA', { timeZone }).format(moment);
   }
 

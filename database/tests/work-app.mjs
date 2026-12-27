@@ -67,7 +67,7 @@ function workOn(room, app) {
     handins,
     markups,
     toAssess,
-    tries: openTries({ changes: app, things }),
+    tries: openTries({ changes: app, things, newId: randomUUID }),
     returns: openReturns({ changes: app, handins, markups, hasToAssess }),
     /** Closed, and opened again on what the device kept. */
     reopen: async () => workOn(room, await app.reopen()),

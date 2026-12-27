@@ -1,4 +1,5 @@
--- One student's try at a quiz. All of it is the student's but is_reopened, which lets them go on with one already sent.
+-- One student's try at a quiz. All of it is the student's but is_reopened: their teacher lets them go on with one after the quiz
+-- has closed, or gives them another, empty until they open it. One reopened uses up none of the quiz's tries.
 -- How it is marked is in parts of their mark (110-mark-part.sql).
 create table fv.try (
     id            uuid        primary key,
@@ -12,6 +13,8 @@ create table fv.try (
     started_at    timestamptz,
     sent_at       timestamptz,
     is_reopened   boolean     not null default false,
+    shown         jsonb       not null default '{}',   -- the version of each question they first saw
+    answered      jsonb       not null default '{}',   -- and the one each answer was given to
     gone_at       timestamptz,
     number        bigint      not null default 0,
     unique (id, class_id),

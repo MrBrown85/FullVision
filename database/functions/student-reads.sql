@@ -16,7 +16,7 @@ language sql stable set search_path = '' as $$
                        'id', b.id, 'kind', b.kind, 'words', b.words, 'link', b.link, 'linkTitle', b.link_title,
                        'files', b.files, 'reactionsOn', b.reactions_on, 'editedAt', b.edited_at,
                        'isPinned', b.is_pinned and coalesce(
-                           b.pinned_until >= (clock_timestamp() at time zone c.time_zone)::date, true),
+                           b.pinned_until >= (clock_timestamp() at time zone fv.zone(c.time_zone))::date, true),
                        'pinnedUntil', b.pinned_until,
                        'work', (select a.id from fv.assessment a
                                  where a.id = b.assessment_id and a.gone_at is null and not a.is_draft),
