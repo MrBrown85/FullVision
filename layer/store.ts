@@ -1,6 +1,6 @@
 // Where a device keeps a teacher's classes and the changes waiting to be sent. One store for each account, so on a
 // shared computer nobody's changes are sent under another's name.
-import type { ClassId } from './ids.ts';
+import type { ClassId, FileId } from './ids.ts';
 import type { Change, ClassRow, MarkState } from './change.ts';
 
 export interface KeptClass {
@@ -22,6 +22,14 @@ export interface Landing {
   readonly answered: readonly string[];
 }
 
+/** A file the server hasn't said it has. */
+export interface KeptFile {
+  readonly id: FileId;
+  readonly classId: ClassId;
+  readonly data: Blob;
+  readonly small: Blob | null;
+}
+
 export interface Store {
   /** This device's own id for this account, the same every time. */
   readonly device: string;
@@ -36,6 +44,12 @@ export interface Store {
   keepClasses(rows: readonly ClassRow[]): Promise<void>;
   /** The classes with something waiting, open or not. */
   classesWaiting(): Promise<readonly ClassId[]>;
+  /** Rejects when the device has no room. */
+  keepFiles(files: readonly KeptFile[]): Promise<void>;
+  /** Every file kept here. */
+  files(): Promise<readonly Pick<KeptFile, 'id' | 'classId'>[]>;
+  file(id: FileId): Promise<KeptFile | null>;
+  dropFile(id: FileId): Promise<void>;
   /** Hears when another tab changed what is kept of a class. Answers with what stops it. */
   onOtherTab(hear: (classId: ClassId) => void): () => void;
   /** Runs it as the only sender on this device: another tab's turn waits. */

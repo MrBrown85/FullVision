@@ -39,6 +39,7 @@ const question = (prompt, more = {}) => ({
   prompt,
   points: 2,
   isMultiple: false,
+  forEveryone: null,
   choices: null,
   body: null,
   answer: { answer: 12, tolerance: 0.5 },

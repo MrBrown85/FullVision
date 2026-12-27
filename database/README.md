@@ -14,4 +14,6 @@ The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-
 4. **A new thing or setting is a table or column and its line in `tables/095-field.sql`.** Its times, Undo, delete and restore come with it (`functions/thing-land.sql`).
 5. **A student is a place in one class; a person is who they are.** `fv.person` is kept once for each teacher, so a name put right in one class is right in the others.
 6. **No mark is ever moved.** A mark on a rubric names its row, or in a copy the row it was first copied from (`copy_of`).
-7. **Only `functions/student.sql` deletes for good.** Everything else deleted is only gone, and can come back.
+7. **What a student sees is a copy.** A Return makes it, of the grade (`functions/mark-return.sql`) and of the marks on their work (`functions/markup-give.sql`). `functions/student-has.sql` is the one place it is read.
+8. **A stored file's row comes first.** A device may put a file up only for a row its class has, and never over one that has arrived (`functions/stored-file.sql`).
+9. **Only `functions/student.sql` deletes for good.** Everything else deleted is only gone, and can come back.

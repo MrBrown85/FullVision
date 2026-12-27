@@ -1,13 +1,15 @@
 -- What a device may change, thing by thing, and the column each is kept in. What isn't here can't be changed by a device
--- at all. Every thing also has 'here': made, deleted, or put back.
+-- at all. Every thing also has 'here': made, deleted, or put back. Read only (a * before it below): a student or the
+-- server writes it, and a device only reads it.
 create table fv.field (
     thing       text not null,
     field       text not null,
     column_name text not null,
+    read_only   boolean not null default false,
     primary key (thing, field)
 );
-insert into fv.field (thing, field, column_name)
-select t.thing, x.field, x.column_name
+insert into fv.field (thing, field, column_name, read_only)
+select t.thing, ltrim(x.field, '*'), x.column_name, x.field like '*%' or t.thing = 'try' and x.field = 'here'
   from (values
     ('class', 'name name, grade grade_level, block block, description description, lateWork late_work, colour colour, '
            || 'timeZone time_zone, isArchived is_archived, courses courses, terms terms, gradingStyle grading_style, '
@@ -36,10 +38,19 @@ select t.thing, x.field, x.column_name
                 || 'factor factor, showsFactored shows_factored, way way, groups groups, groupCount group_count, '
                 || 'leftOut left_out, eachStudent each_student, selfGroups self_groups, '
                 || 'selfGroupMax self_group_max, takes takes, afterDue after_due, acceptUntil accept_until, '
-                || 'groupWork group_work, showsMarkup shows_markup, quiz quiz'),
+                || 'groupWork group_work, showsMarkup shows_markup, quiz quiz, fixesClosed fixes_closed'),
     ('passage', 'work assessment_id, title title, words words'),
     ('question', 'work assessment_id, passage passage_id, competency competency_id, kind kind, prompt prompt, '
               || 'points points, isMultiple is_multiple, choices choices, body body, answer answer, '
-              || 'position position')) t (thing, list),
+              || 'forEveryone for_everyone, position position'),
+    ('handin', 'student student_id, work assessment_id, version version, onPaper on_paper, *isByStudent by_student, '
+            || '*isLate is_late, *note note, *followedPlan followed_plan, *link link, *writing writing, '
+            || '*recording recording'),
+    ('file', 'handin handin_id, work assessment_id, kind kind, position position, rotation rotation, title title, '
+          || 'url url, type type, bytes bytes, smallBytes small_bytes, sha256 sha256, width width, height height, '
+          || 'audio audio, *isByStudent by_student, *arrivedAt arrived_at'),
+    ('markup', 'handin handin_id, file file_id, put put, *isGiven is_given, *wasGiven was_given'),
+    ('try', '*student student_id, *work assessment_id, *place place, *asked asked, *answers answers, *fixes fixes, '
+         || '*startedAt started_at, *sentAt sent_at, isReopened is_reopened')) t (thing, list),
        lateral (select split_part(e, ' ', 1), split_part(e, ' ', 2)
                   from unnest(string_to_array(t.list || ', here gone_at', ', ')) e) x (field, column_name);

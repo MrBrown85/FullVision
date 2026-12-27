@@ -2,7 +2,7 @@
 // stands, unless a newer Clear that covers it does (database/functions/mark-stand.sql, mark-return.sql).
 import { isAlike, partKey } from '../change.ts';
 import type { Held, Json, MarkState } from '../change.ts';
-import { copyOf, isCleared } from '../view.ts';
+import { copyOf, isCleared, isEverGiven, openRevision } from '../view.ts';
 
 /** A change that has landed. */
 export interface Landed {
@@ -31,9 +31,6 @@ interface Given {
   readonly changeId: string;
   readonly number: number | null;
 }
-
-/** Parts a Return has nothing to do with. */
-const NEVER_GIVEN = new Set(['note', 'status', 'separate', 'reading']);
 
 const isClear = ({ part }: Held): boolean => part === 'cleared' || part === 'cleared_all';
 const seenIn = ({ seenAt }: MarkState['returned']): { seenAt?: string } => (seenAt ? { seenAt } : {});
@@ -70,8 +67,8 @@ export class DemoMark {
     this.#parts = new Map([...this.#parts].filter(([, { held }]) => isHere(held)));
   }
 
-  /** Return or Take Back. Answers why it was passed over, or null. */
-  press(isReturn: boolean, by: Landed, now: string): string | null {
+  /** Return or Take Back. Answers why it was passed over, or null. `hasMarks`: the student has marks on their work. */
+  press(isReturn: boolean, by: Landed, now: string, hasMarks: boolean): string | null {
     const last = this.#given;
     const isOlder = last && (last.pressedAt > by.madeAt || (last.pressedAt === by.madeAt && last.changeId > by.id));
     if (isOlder) return 'older';
@@ -79,25 +76,41 @@ export class DemoMark {
     if (isReturn) {
       // Something typed after the press was never looked at by whoever pressed it: it stays a Draft.
       const isChanged = [...this.#parts.values()].some(
-        ({ held, madeAt }) => madeAt > by.madeAt && !NEVER_GIVEN.has(held.part),
+        ({ held, madeAt }) => madeAt > by.madeAt && isEverGiven(held.part),
       );
       if (isChanged) return 'changed since';
       this.#write(this.#giveOver(returned, true, now), by.madeAt, by);
       return null;
     }
-    if (!returned.given) return 'not returned';
+    const isSentBack = hasMarks || this.put('revision') !== null;
+    if (returned.takenBackAt || (!returned.given && !isSentBack)) return 'not returned';
+    this.#cancelRevision(by);
     this.#write(
-      { before: returned.given, takenBackAt: new Date(by.madeAt).toISOString(), ...seenIn(returned) },
+      {
+        ...(returned.given && { before: returned.given }),
+        takenBackAt: new Date(by.madeAt).toISOString(),
+        ...seenIn(returned),
+      },
       by.madeAt,
       by,
     );
     return null;
   }
 
+  /** What the student was asked to do again is off with a Take Back, unless that is over. */
+  #cancelRevision(by: Landed): void {
+    const parts = Object.fromEntries(this.partsSince(null).map(held => [partKey(held), held]));
+    if (openRevision({ parts, returned: {} })) this.land({ part: 'revision', put: null }, by);
+  }
+
+  /** Whether it was taken back after this moment. */
+  isTakenBackSince = (moment: number): boolean =>
+    Boolean(this.#given?.returned.takenBackAt) && (this.#given?.pressedAt ?? -Infinity) > moment;
+
   /** In a class that doesn't hold grades, what a change touched is given at once. */
   giveOnSave(by: Landed, now: string): void {
     const isTouched = [...this.#parts.values()].some(
-      ({ held, number }) => number === by.number && !NEVER_GIVEN.has(held.part),
+      ({ held, number }) => number === by.number && isEverGiven(held.part),
     );
     if (!isTouched) return;
     const returned = this.#given?.returned ?? {};
@@ -129,8 +142,14 @@ export class DemoMark {
   /** When what stands in a part was put there. */
   putAt = (part: string): number => this.#parts.get(`${part}/`)?.madeAt ?? -Infinity;
 
+  /** What would stand in a part once it is settled again. */
+  standing = (part: string): Json =>
+    newestOf(this.#lines.filter(({ held, by }) => !by.isWithdrawn && partKey(held) === `${part}/`))?.held.put ?? null;
+
   /** What stands in a part. */
   put = (part: string): Json => this.#parts.get(`${part}/`)?.held.put ?? null;
+
+  returned = (): MarkState['returned'] => this.#given?.returned ?? {};
 
   returnedSince(since: number | null): MarkState['returned'] | null {
     return this.#given && (this.#given.number ?? 0) > (since ?? -1) ? this.#given.returned : null;

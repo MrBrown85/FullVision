@@ -8,6 +8,8 @@ const demo = demoServer({ now: fineClock, classIds: () => [...rooms.keys()], cla
 /** Sent and answered as text, as over the internet. */
 const asText = value => JSON.parse(JSON.stringify(value));
 
+const NOW = () => new Date().toISOString();
+
 export const server = {
   start: () => () => undefined,
   addTeacher: async () => undefined,
@@ -29,6 +31,37 @@ export const server = {
     owners.set(id, owner);
     rooms.set(id, { things });
   },
+  /** Work a student sends: one page, already stored. */
+  addHandin: async (room, { id, file, student, version = 1, work = room.lab }) =>
+    demo.take(room.id, [
+      { thing: 'handin', id, fields: { student, work, version, isByStudent: true } },
+      {
+        thing: 'file',
+        id: file,
+        fields: {
+          handin: id,
+          kind: 'page',
+          type: 'image/jpeg',
+          bytes: 9,
+          sha256: 'b'.repeat(64),
+          isByStudent: true,
+          arrivedAt: NOW(),
+        },
+      },
+    ]),
+  addTry: async (room, { id, student, place, answers }) =>
+    demo.take(room.id, [
+      {
+        thing: 'try',
+        id,
+        fields: { student, work: room.quiz, place, answers, fixes: {}, startedAt: NOW(), sentAt: NOW() },
+      },
+    ]),
+  /** What a student may see of one piece of their work. */
+  studentHas: async (room, student, work) => asText(demo.studentHas(room.id, student, work)),
+  door: () => demo.door,
+  /** How big the stored file is. */
+  fileOf: async (room, id) => demo.stored(`${room.id}/${id}`)?.size,
   async exchange(person, sent) {
     if (!owners.has(sent.classId)) owners.set(sent.classId, person);
     return asText(await demo.exchange(asText(sent)));

@@ -1,6 +1,5 @@
 // Everything of a class a device may change that isn't a mark, thing by thing, and how each field is read. The database
 // keeps the same list (database/tables/095-field.sql) and refuses anything else.
-import type { Json } from './change.ts';
 import type {
   AssessmentId,
   CategoryId,
@@ -9,16 +8,35 @@ import type {
   CompetencyId,
   CourseId,
   CriterionId,
+  FileId,
   FolderId,
+  HandinId,
+  MarkupId,
   PassageId,
   PersonId,
   QuestionId,
   RubricId,
   StudentId,
+  TryId,
   UnitId,
 } from './ids.ts';
-
-type Put = Json | undefined;
+import {
+  amount,
+  choice,
+  idOf,
+  idsOf,
+  isFields,
+  isOn,
+  isOnUnlessOff,
+  list,
+  number,
+  oneOf,
+  text,
+  whole,
+  words,
+} from './reads.ts';
+import type { Put } from './reads.ts';
+import { WORK_FIELDS } from './work-fields.ts';
 
 /** One reporting term. Days are YYYY-MM-DD. */
 interface Term {
@@ -27,36 +45,6 @@ interface Term {
   readonly starts: string;
   readonly ends: string;
 }
-
-const text = (put: Put): string => (typeof put === 'string' ? put : '');
-const words = (put: Put): string | null => (typeof put === 'string' ? put : null);
-const number = (put: Put): number => (typeof put === 'number' ? put : 0);
-const amount = (put: Put): number | null => (typeof put === 'number' ? put : null);
-const isOn = (put: Put): boolean => put === true;
-const isOnUnlessOff = (put: Put): boolean => put !== false;
-const choice = (put: Put): boolean | null => (typeof put === 'boolean' ? put : null);
-const list = (put: Put): readonly string[] => (Array.isArray(put) ? put.map((each: Put) => text(each)) : []);
-const isFields = (put: Put): put is { readonly [key: string]: Json } =>
-  typeof put === 'object' && put !== null && !Array.isArray(put);
-const whole = (put: Put): { readonly [key: string]: Json } | null => (isFields(put) ? put : null);
-/** One of these, else the first. */
-const oneOf =
-  <const T extends string>(first: T, ...others: readonly T[]) =>
-  (put: Put): T =>
-    others.find(each => each === put) ?? first;
-/** The id of a thing, kept as the id it is. */
-const idOf =
-  <T extends string>() =>
-  (put: Put): T | null =>
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an id is made on a device and only ever handed back
-    typeof put === 'string' ? (put as T) : null;
-
-/** A list of ids of one kind. */
-const idsOf =
-  <T extends string>() =>
-  (put: Put): readonly T[] =>
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as in idOf
-    list(put) as readonly T[];
 
 /** One of a rubric's own levels, the lowest first. `k` is its place, 1 to 6; `sign`: 1 for +, -1 for −. */
 interface OwnLevel {
@@ -241,6 +229,8 @@ export const FIELDS = {
     groupWork: oneOf('each', 'group'),
     showsMarkup: isOnUnlessOff,
     quiz,
+    /** Everyone has the answers, so corrections are over. */
+    fixesClosed: isOn,
   },
   passage: { work: idOf<AssessmentId>(), title: text, words: text },
   question: {
@@ -256,8 +246,11 @@ export const FIELDS = {
     body: whole,
     /** The right answer, how it is marked and why. Never sent to a student before the return. */
     answer: whole,
+    /** However each student answered. */
+    forEveryone: (put: Put) => (put === 'full_points' || put === 'dropped' ? put : null),
     position: number,
   },
+  ...WORK_FIELDS,
 } as const;
 
 export interface ThingIds {
@@ -275,6 +268,10 @@ export interface ThingIds {
   readonly assessment: AssessmentId;
   readonly passage: PassageId;
   readonly question: QuestionId;
+  readonly handin: HandinId;
+  readonly file: FileId;
+  readonly markup: MarkupId;
+  readonly try: TryId;
 }
 export type ThingName = keyof typeof FIELDS;
 type Readers<T extends ThingName> = (typeof FIELDS)[T];

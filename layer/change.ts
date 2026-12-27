@@ -5,15 +5,36 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json | undefined };
 
 type PartName =
-  'score' | 'status' | 'comment' | 'note' | 'level' | 'line' | 'beyond' | 'own' | 'tick' | 'separate' | 'reading';
+  | 'score'
+  | 'status'
+  | 'comment'
+  | 'note'
+  | 'level'
+  | 'line'
+  | 'beyond'
+  | 'own'
+  | 'tick'
+  | 'separate'
+  | 'reading'
+  // Of a quiz, and of work sent back for revision: database/tables/110-mark-part.sql says what each is.
+  | 'assessed'
+  | 'review'
+  | 'remark'
+  | 'quiz'
+  | 'wrote'
+  | 'writeOn'
+  | 'revision';
 
-/** Which part of a mark, or which field of a thing: its name, and the one row, box or period it is about. */
+/** Which part of a mark, or which field of a thing: its name, and the one row, box or period it is about, or the
+    one question of one try. */
 export interface PartOf {
   readonly part: PartName | 'cleared' | 'cleared_all' | 'return' | FieldName;
   readonly criterion?: string;
   readonly competency?: string;
   readonly checkbox?: string;
   readonly period?: string;
+  readonly try?: string;
+  readonly question?: string;
 }
 
 /** A part and what is in it. Put null: emptied. */
@@ -123,8 +144,8 @@ export const markKey = ({ student, work }: { student: StudentId; work: Assessmen
 /** What an edit is about: a mark, or a thing. */
 export const placeKey = (edit: Edit): string => ('thing' in edit ? `${edit.thing}/${edit.id}` : markKey(edit));
 
-export const partKey = ({ part, criterion, competency, checkbox, period }: PartOf): string =>
-  `${part}/${criterion ?? competency ?? checkbox ?? period ?? ''}`;
+export const partKey = ({ part, criterion, competency, checkbox, period, try: of, question }: PartOf): string =>
+  `${part}/${criterion ?? competency ?? checkbox ?? period ?? (question ? `${of}:${question}` : '')}`;
 
 const filled = (value: object): readonly [string, Json][] =>
   Object.entries(value).filter(([, each]) => (each ?? null) !== null);

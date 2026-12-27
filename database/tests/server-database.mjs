@@ -7,6 +7,12 @@ const student = (room, place, person, firstName) => {
     insert into fv.student (id, class_id, person_id) values ('${place}', '${room.id}', '${person}');`;
 };
 
+/** Takes the class's next number, as every write to it does. */
+const nextNumber = room => `
+  insert into fv.class_log (class_id, number) values ('${room.id}', 1)
+      on conflict (class_id) do update set number = fv.class_log.number + 1;`;
+const theNumber = room => `(select number from fv.class_log where class_id = '${room.id}')`;
+
 export const server = {
   start: makeDatabase,
   addTeacher: id =>
@@ -29,6 +35,37 @@ export const server = {
     insert into fv.assessment (id, class_id, title, scoring, max_points)
       values ('${room.quiz}', '${room.id}', 'Quiz 1', 'points', 10);`),
   addAdult: (room, id, role) => ask(`insert into fv.class_adult values ('${room.id}', '${id}', '${role}')`),
+  /** Work a student sends: one page, already stored. */
+  addHandin: (room, { id, file, student: by, version = 1, work = room.lab }) =>
+    ask(`begin; ${nextNumber(room)}
+    insert into fv.handin (id, class_id, student_id, assessment_id, version, by_student, number)
+      values ('${id}', '${room.id}', '${by}', '${work}', ${version}, true, ${theNumber(room)});
+    insert into fv.file (id, class_id, handin_id, kind, type, bytes, sha256, by_student, arrived_at, number)
+      values ('${file}', '${room.id}', '${id}', 'page', 'image/jpeg', 9, repeat('b', 64), true, now(), ${theNumber(room)});
+    commit;`),
+  addTry: (room, { id, student: by, place, answers }) =>
+    ask(`begin; ${nextNumber(room)}
+    insert into fv.try (id, class_id, student_id, assessment_id, place, started_at, sent_at, answers, number)
+      values ('${id}', '${room.id}', '${by}', '${room.quiz}', ${place}, now(), now(), ${quoted(JSON.stringify(answers))},
+              ${theNumber(room)});
+    commit;`),
+  /** What a student may see of one piece of their work. */
+  studentHas: async (_room, by, work) => JSON.parse(await ask(`select fv.student_has('${by}', '${work}')`)),
+  /** Storage, as a signed-in person reaches it. */
+  door: person => ({
+    put: async (name, data) =>
+      askAs(
+        person,
+        `insert into storage.objects (id, bucket_id, name, metadata)
+           values (md5(${quoted(name)})::uuid, 'work', ${quoted(name)}, '{"size": ${data.size}}')
+           on conflict (id) do update set metadata = excluded.metadata`,
+      ).then(() => undefined),
+    arrived: async (classId, files) =>
+      JSON.parse(await askAs(person, `select public.files_arrived('${classId}', '{${files.join(',')}}')`)),
+  }),
+  /** How big the stored file is. */
+  fileOf: async (room, id) =>
+    Number(await ask(`select metadata->>'size' from storage.objects where name = '${room.id}/${id}'`)),
   classes: async person => JSON.parse(await askAs(person, 'select public.my_classes()')),
   async exchange(person, { device, classId, since, changes }) {
     const sent = `${quoted(JSON.stringify(changes))}::jsonb`;

@@ -130,7 +130,8 @@ async function openApp(owner, store = memoryStore(randomUUID())) {
 }
 
 test('a class made offline is listed at once and after the app is closed, and on another device once it is sent', async () => {
-  const [id, labs, quizzes] = [randomUUID(), randomUUID(), randomUUID()];
+  // Their order is not that of their ids.
+  const [id, [quizzes, labs]] = [randomUUID(), [randomUUID(), randomUUID()].sort()];
   const name = `Science ${randomUUID()}`;
   const names = list => list.read().map(each => each.name);
   const here = await openApp(mine.owner);

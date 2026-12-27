@@ -6,6 +6,12 @@ declare
     _p fv.mark_part := fv.mark_from(p_change.class_id, p_edit);
 begin
     if not fv.mark_is_here(_p) then return 'gone'; end if;
+    -- Asked to do again what has been taken back since.
+    if _p.part = 'revision' and _p.put is not null and exists (
+        select 1 from fv.mark_return g where g.student_id = _p.student_id and g.assessment_id = _p.assessment_id
+           and g.taken_back_at > p_change.made_at) then
+        return 'older';
+    end if;
     _p.made_at   := p_change.made_at;
     _p.change_id := p_change.id;
     _p.number    := p_change.number;
@@ -14,7 +20,8 @@ begin
      where l.change_id = _p.change_id and l.student_id = _p.student_id and l.assessment_id = _p.assessment_id
        and l.part = _p.part and l.criterion_id is not distinct from _p.criterion_id
        and l.competency_id is not distinct from _p.competency_id
-       and l.checkbox_id is not distinct from _p.checkbox_id and l.period is not distinct from _p.period;
+       and l.checkbox_id is not distinct from _p.checkbox_id and l.period is not distinct from _p.period
+       and l.try_id is not distinct from _p.try_id and l.question_id is not distinct from _p.question_id;
     insert into fv.mark_line select _p.*;
     perform fv.mark_restand(_p);
     if _p.part in ('cleared', 'cleared_all') then return null; end if;
@@ -23,6 +30,7 @@ begin
                and m.criterion_id is not distinct from _p.criterion_id
                and m.competency_id is not distinct from _p.competency_id
                and m.checkbox_id is not distinct from _p.checkbox_id and m.period is not distinct from _p.period
+               and m.try_id is not distinct from _p.try_id and m.question_id is not distinct from _p.question_id
                and m.change_id <> _p.change_id);
 end;
 $$;

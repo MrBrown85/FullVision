@@ -1,12 +1,13 @@
 // A store that lasts as long as the page: for tests, and for Demo Mode.
-import type { ClassId } from './ids.ts';
+import type { ClassId, FileId } from './ids.ts';
 import type { Change, ClassRow } from './change.ts';
-import type { KeptClass, Landing, Store } from './store.ts';
+import type { KeptClass, KeptFile, Landing, Store } from './store.ts';
 
 const NOTHING: KeptClass = { number: null, marks: {}, waiting: [] };
 
 export function memoryStore(device: string): Store {
   const classes = new Map<ClassId, KeptClass>();
+  const files = new Map<FileId, KeptFile>();
   let listed: readonly ClassRow[] = [];
   let turn: Promise<unknown> = Promise.resolve();
   const at = (classId: ClassId): KeptClass => classes.get(classId) ?? NOTHING;
@@ -32,6 +33,12 @@ export function memoryStore(device: string): Store {
       listed = rows;
     },
     classesWaiting: async () => [...classes].filter(([, kept]) => kept.waiting.length).map(([id]) => id),
+    async keepFiles(more) {
+      for (const file of more) files.set(file.id, file);
+    },
+    files: async () => [...files.values()],
+    file: async id => files.get(id) ?? null,
+    dropFile: async id => void files.delete(id),
     asOnlySender(send) {
       const mine = turn.then(send, send);
       turn = mine.catch(() => undefined);

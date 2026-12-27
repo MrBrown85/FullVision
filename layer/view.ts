@@ -8,7 +8,14 @@ const EMPTY: MarkState = { parts: {}, returned: {} };
 
 const SCORES = new Set(['score', 'level', 'line', 'beyond', 'own']);
 const WORDS = new Set(['status', 'comment', 'note']);
-const COPIED = new Set([...SCORES, 'tick', 'comment']);
+const COPIED = new Set<string>([...SCORES, 'tick', 'comment', 'quiz', 'remark']);
+
+/** Whether a student is ever given this part. */
+export const isEverGiven = (part: string): boolean => COPIED.has(part);
+
+/** What a part holds under this name, or nothing. */
+export const fieldIn = (put: Json | undefined, name: string): Json | undefined =>
+  typeof put === 'object' && put ? Object.entries(put).find(([key]) => key === name)?.[1] : undefined;
 
 /** Whether a Clear of this kind empties this part. */
 export const isCleared = (clear: string, part: string): boolean =>
@@ -28,17 +35,31 @@ function heldIn(edit: Edit): Held {
 const without = (parts: MarkState['parts'], drop: (held: Held) => boolean): MarkState['parts'] =>
   Object.fromEntries(Object.entries(parts).filter(([, held]) => !drop(held)));
 
-/** The parts of a mark a student is ever given, in the order the server copies them. */
-export const copyOf = ({ parts }: MarkState): readonly Held[] =>
-  Object.keys(parts)
+/** What a student would be given of a mark, in the order the server copies it. Of the notes on a quiz's answers: those on
+    the try that was confirmed, and none only for the teacher. */
+export function copyOf({ parts }: MarkState): readonly Held[] {
+  const confirmed = fieldIn(parts['quiz/']?.put, 'try');
+  const isTheirs = ({ try: of, put }: Held): boolean =>
+    of !== undefined && of === confirmed && fieldIn(put, 'onlyMe') === false;
+  return Object.keys(parts)
     .sort()
     .flatMap(key => parts[key] ?? [])
-    .filter(held => COPIED.has(held.part));
+    .filter(held => isEverGiven(held.part) && (held.part !== 'remark' || isTheirs(held)));
+}
+
+/** What the student was asked to do again, while that isn't over. */
+export function openRevision({ parts }: MarkState): Json {
+  const asked = parts['revision/']?.put ?? null;
+  return fieldIn(asked, 'isDone') === false ? asked : null;
+}
 
 function layReturn(mark: MarkState, isReturn: boolean): MarkState {
   const { given } = mark.returned;
   if (isReturn) return { ...mark, returned: { ...mark.returned, given: copyOf(mark) } };
-  return given ? { ...mark, returned: { before: given } } : mark;
+  if (!given && !mark.parts['revision/']) return mark;
+  // Taken back, what they were asked to do again is off with it.
+  const parts = openRevision(mark) ? without(mark.parts, ({ part }) => part === 'revision') : mark.parts;
+  return { ...mark, parts, returned: given ? { before: given } : {} };
 }
 
 /** A mark with one edit laid over it. */

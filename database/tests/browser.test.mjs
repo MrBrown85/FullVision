@@ -1,5 +1,6 @@
 // Saves, in a real browser's storage: a tab closed offline, two tabs, and two teachers on one computer.
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { join } from 'node:path';
@@ -56,6 +57,7 @@ async function tabFor(person) {
       const changes = openChanges({ server, store, now: () => Date.now(), newId: () => crypto.randomUUID() });
       await changes.open(classId);
       window.app = changes;
+      window.store = store;
       window.list = await openClassList({ server, store, changes });
     },
     { person, classId: mine.id },
@@ -97,6 +99,21 @@ test('a mark typed offline is there after the tab is closed, and is stored once 
   assert.equal(await again.send(), 'sent');
   assert.deepEqual(await stored(mine, mine.ada, 'level'), three);
   assert.equal(await (await tabFor(mine.owner)).waiting(), 0);
+});
+
+test('a page added offline is still kept after the tab is closed, and is let go only when it is told to', async () => {
+  const tab = await tabFor(mine.owner);
+  const id = randomUUID();
+  const file = ([key, classId]) =>
+    window.store.keepFiles([{ id: key, classId, data: new Blob(['a page']), small: null }]);
+  await tab.page.evaluate(file, [id, mine.id]);
+  await tab.page.close();
+  const { page } = await tabFor(mine.owner);
+  const kept = () => page.evaluate(() => window.store.files());
+  assert.deepEqual(await kept(), [{ id, classId: mine.id }]);
+  assert.equal(await page.evaluate(key => window.store.file(key).then(({ data }) => data.text()), id), 'a page');
+  await page.evaluate(key => window.store.dropFile(key), id);
+  assert.deepEqual(await kept(), []);
 });
 
 test('two tabs show each other what was typed, and send it all', async () => {

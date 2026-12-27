@@ -48,7 +48,9 @@ export function makeDatabase() {
       throw new Error(`PostgreSQL did not start:\n${readFileSync(join(data, 'log'), 'utf8')}`);
     }
     run('createdb', ['-h', '127.0.0.1', '-p', String(PORT), '-U', 'postgres', 'fullvision']);
-    const files = [STUBS, ...parts()].flatMap(file => ['-f', file]);
+    // Supabase gives everyone signed in these rights on stored files: only the policies on them say no.
+    const rights = 'grant select, insert, update, delete on storage.objects to authenticated';
+    const files = ['-f', STUBS, '-c', rights, ...parts().flatMap(file => ['-f', file])];
     run('psql', [url, '-Xq1', '-v', 'ON_ERROR_STOP=1', ...files], { stdio: ['ignore', 'ignore', 'inherit'] });
   } catch (error) {
     stop();

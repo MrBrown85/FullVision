@@ -23,4 +23,10 @@ export type CriterionId = Id<'criterion'>;
 export type CheckboxId = Id<'checkbox'>;
 export type QuestionId = Id<'question'>;
 export type PassageId = Id<'passage'>;
+/** Work handed in: one version of it. */
+export type HandinId = Id<'handin'>;
+export type FileId = Id<'file'>;
+/** One mark a teacher made on a student's work. */
+export type MarkupId = Id<'markup'>;
+export type TryId = Id<'try'>;
 export type TeacherId = Id<'teacher'>;

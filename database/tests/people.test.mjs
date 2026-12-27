@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { ask, askAs, makeDatabase } from '../throwaway.mjs';
+import { server } from './server.mjs';
 import {
   addAdult,
   addClass,
@@ -55,6 +56,12 @@ test('deleted for good from one class they keep the other, and from the last not
     // Half of this can't land, so the database keeps what was sent.
     change([gone, { student: mine.ada, work: mine.lab, part: 'comment', put: words }]),
   ]);
+  const [handin, file, quizTry] = [randomUUID(), randomUUID(), randomUUID()];
+  await server.addHandin(mine, { id: handin, file, student: mine.ada, version: 1 });
+  await server.addTry(mine, { id: quizTry, student: mine.ada, place: 1, answers: { one: { said: words } } });
+  const note = { type: 'note', x: 0.5, y: 0.5, text: words };
+  await laptop.send([change(fields('try', quizTry, { isReopened: true }))]);
+  await laptop.send([change(fields('markup', randomUUID(), { here: true, handin, file, put: note }))]);
   await deviceFor(mine.owner, other).send([change([level(other, inOther, 3)])]);
   await deleteStudent(mine, mine.ada);
   assert.deepEqual(await stored(other, inOther, 'level'), three);
@@ -63,9 +70,10 @@ test('deleted for good from one class they keep the other, and from the last not
   const left = await ask(`select string_agg(t.name, ', ') from (
     select c.relname as name from pg_class c where c.relnamespace = 'fv'::regnamespace and c.relkind = 'r'
        and (xpath('count(//row)', query_to_xml(format('select 1 from fv.%I t where t::text ~ %L', c.relname,
-             '${name}|${words}|${mine.adaPerson}'), false, false, '')))[1]::text <> '0') t`);
-  // The record of the delete itself names no one.
+             '${name}|${words}|${mine.adaPerson}|${quizTry}'), false, false, '')))[1]::text <> '0') t`);
+  // The record of the delete itself names no one. Their stored files are listed, to be removed.
   assert.equal(left.trim(), '');
+  assert.equal(await ask(`select count(*) from fv.file_to_remove where file_id = '${file}'`), '1');
 });
 
 test("a teacher can't add, read or change another teacher's student", async () => {

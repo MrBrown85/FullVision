@@ -40,6 +40,7 @@ create table fv.assessment (
     group_work     text        not null default 'each' check (group_work in ('each', 'group')),
     shows_markup   boolean     not null default true,
     quiz           jsonb       check (fv.is_quiz(quiz)),  -- a quiz's settings; null: it is not one
+    fixes_closed   boolean     not null default false,    -- everyone has the answers, so corrections are over
 
     -- When the change that made it was made: of two on one day, the later made counts later in a grade.
     created_at     timestamptz not null default now(),

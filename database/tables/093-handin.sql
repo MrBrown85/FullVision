@@ -1,0 +1,34 @@
+-- Work a student has handed in, or that their teacher put in for them or has on paper. One stands for each version: the
+-- first, and then one for each time it was sent back for revision. What was replaced or unsubmitted is only gone.
+create table fv.handin (
+    id            uuid        primary key,
+    class_id      uuid        not null,
+    student_id    uuid        not null,
+    assessment_id uuid        not null,
+    version       smallint    not null default 1 check (version between 1 and 1000),
+    on_paper      boolean     not null default false,
+
+    -- What a student sent with it. No teacher's device writes these.
+    by_student    boolean     not null default false,
+    is_late       boolean     not null default false,
+    note          text        check (char_length(note) <= 1000),
+    followed_plan text        check (followed_plan in ('yes', 'partly', 'no')),
+    link          text        check (char_length(link) <= 2000 and link ~ '^https://[!-~]+$'),
+    writing       jsonb       check (jsonb_typeof(writing) = 'object' and octet_length(writing::text) <= 600000),
+    recording     jsonb       check (jsonb_typeof(recording) = 'object'),  -- its length and transcript; its parts are files
+
+    created_at    timestamptz not null default now(),  -- when it was handed in
+    gone_at       timestamptz,
+    number        bigint      not null default 0,
+    unique (id, class_id),
+    check (not (on_paper and by_student)),
+    -- So work sent while another device was sending some too can't stand beside it, or take its place unseen. Looked at
+    -- once the whole change has landed (fv.land_change): a Replace, or its Undo, takes one out and puts one in.
+    constraint already_in exclude (student_id with =, assessment_id with =, version with =) where (gone_at is null)
+        deferrable initially immediate,
+    foreign key (student_id, class_id) references fv.student (id, class_id) on delete cascade,
+    foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade
+);
+create index handin_by_student on fv.handin (student_id, class_id);
+create index handin_by_assessment on fv.handin (assessment_id, class_id);
+create index handin_by_class on fv.handin (class_id, number);

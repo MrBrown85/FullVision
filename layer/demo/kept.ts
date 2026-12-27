@@ -1,9 +1,14 @@
 // What the database would keep for an edit of a mark, and what it would refuse: fv.mark_from and the checks on
 // fv.mark_part.
 import type { Held, Json, MarkEdit } from '../change.ts';
+import { WORK_MARKS } from './work-marks.ts';
 
-/** The database refuses the whole change. */
-export class Refused extends Error {}
+/** The database refuses the whole change. Its message says why. */
+export class Refused extends Error {
+  constructor(why = 'not possible') {
+    super(why);
+  }
+}
 
 type Values = Readonly<Record<string, Json | undefined>>;
 
@@ -49,8 +54,10 @@ const POSSIBLE: Readonly<Record<string, ((held: Held) => boolean) | undefined>> 
   return: isOnOrOff,
 };
 
+const ON_ANSWERS = new Set<string>(['assessed', 'review', 'remark']);
+
 /** Whether the part names the one row, box or period it is about, and nothing else. */
-function isAboutRightly({ part, criterion, competency, checkbox, period }: Held): boolean {
+function isAboutRightly({ part, criterion, competency, checkbox, period, try: tried, question }: Held): boolean {
   const rows = Number(criterion !== undefined) + Number(competency !== undefined);
   const isRowRight = {
     level: rows <= 1,
@@ -62,14 +69,17 @@ function isAboutRightly({ part, criterion, competency, checkbox, period }: Held)
   return (
     (isRowRight ?? rows === 0) &&
     (part === 'tick') === (checkbox !== undefined) &&
-    (part === 'reading') === (period !== undefined)
+    (part === 'reading') === (period !== undefined) &&
+    ON_ANSWERS.has(part) === (tried !== undefined) &&
+    (tried === undefined) === (question === undefined)
   );
 }
 
 /** The part as it is kept. False and blank words are kept as nothing. */
 export function keptFrom({ student: _student, work: _work, ...held }: MarkEdit): Held {
   const isBlank = typeof held.put === 'string' && held.part !== 'status' && !held.put.trim();
-  const isPossible = held.put === null || isBlank || POSSIBLE[held.part]?.(held) === true;
+  const isPossible =
+    held.put === null || isBlank || (WORK_MARKS[held.part]?.(held.put) ?? POSSIBLE[held.part]?.(held)) === true;
   if (!isPossible || !isAboutRightly(held)) throw new Refused();
   return isBlank || (held.put === false && held.part !== 'return') ? { ...held, put: null } : held;
 }
