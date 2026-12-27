@@ -1,6 +1,6 @@
 // Beside the questions: how much evidence each competency has, and Quiz Settings, for the Mac.
 import type { QuizCompetency } from '../../../data-api/quizMaking.ts';
-import { madeDayWords } from '../../../data-api/quizMaking.ts';
+import { madeDayWords } from '../../../data-api/quizTyped.ts';
 import { plural } from '../model/card.ts';
 import type { Making } from '../model/making.ts';
 import type { MadeOn } from '../model/problems.ts';

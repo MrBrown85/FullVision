@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { AfterDue, QuizCorrections, QuizSettings } from '../../../../data-api/quizMade.ts';
 import type { QuizCompetency } from '../../../../data-api/quizMaking.ts';
-import { madeDayWords } from '../../../../data-api/quizMaking.ts';
+import { madeDayWords } from '../../../../data-api/quizTyped.ts';
 import { Field } from '../../../../ui/Field.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
 import { SwitchRow } from '../../../../ui/SwitchRow.tsx';

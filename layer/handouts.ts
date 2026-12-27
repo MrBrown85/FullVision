@@ -34,6 +34,8 @@ export interface Handouts {
     place: Place,
     handout: { readonly title: string; readonly file: NewFile | null; readonly pages: readonly NewFile[] },
   ): Promise<string>;
+  /** One on a quiz's question, which names it by this id. `title`: what it shows, in words. Rejects as `addFile` does. */
+  addPicture(place: Place, picture: NewFile & { readonly id: FileId; readonly title: string }): Promise<string>;
   remove(classId: ClassId, id: FileId): string;
   /** Copies of these for another piece: the edits that name them, and the new id of each. Rejects when one can't be had. */
   copied(
@@ -92,6 +94,12 @@ class OpenHandouts implements Handouts {
       place.classId,
       made.flatMap(({ id: own, fields }) => editsOf('file', own, { here: true, ...fields })),
     );
+  }
+
+  async addPicture({ classId, work }: Place, { id, title, ...file }: Parameters<Handouts['addPicture']>[1]) {
+    const { data, fields } = await this.#named(id, file, { kind: 'picture', work, ...(title && { title }) });
+    await this.#keep(classId, [{ id, data, small: null }]);
+    return this.#needs.changes.add(classId, editsOf('file', id, { here: true, ...fields }));
   }
 
   remove = (classId: ClassId, id: FileId): string => this.#needs.things.remove(classId, 'file', id);
