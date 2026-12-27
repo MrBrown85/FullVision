@@ -8,6 +8,8 @@ import TeacherKit
 final class CardOpening {
   /// What was pressed and is not drawn yet, by its key, and whether it is to be open.
   private(set) var turned: [String: Bool] = [:]
+  /// The same for a folder's cards, which follow its arrow: drawn with it, they hold it up.
+  private(set) var followed: [String: Bool] = [:]
   /// How wide the last open card was: the next is drawn to fit from the start.
   @ObservationIgnored var width: CGFloat = 0
   @ObservationIgnored private var early: [Door.AssessmentId: (Asked, Rules.OpenCard)] = [:]
@@ -24,8 +26,14 @@ final class CardOpening {
     }
   }
 
-  func press(_ key: String, isOpen: Bool) { turned[key] = !(turned[key] ?? isOpen) }
-  func isDrawn() { if !turned.isEmpty { turned = [:] } }
+  func press(_ key: String, isOpen: Bool) {
+    turned[key] = !(turned[key] ?? isOpen)
+    Task {
+      try? await Task.sleep(for: .milliseconds(8))
+      if let isOpen = turned[key] { followed[key] = isOpen }
+    }
+  }
+  func isDrawn() { if !turned.isEmpty { (turned, followed) = ([:], [:]) } }
 
   func keep(_ card: Rules.OpenCard, of id: Door.AssessmentId, for asked: Asked) { early = [id: (asked, card)] }
   func early(_ id: Door.AssessmentId, for asked: Asked) -> Rules.OpenCard? {
