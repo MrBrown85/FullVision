@@ -1,0 +1,136 @@
+-- The parts of a mark a student is ever given. Not the Note for the Report, which is the teacher's; nor the status, which
+-- they see as it is; nor a reading, which is a record and never returned. Null: there is nothing to give.
+create function fv.mark_copy(p_enrollment uuid, p_assessment uuid) returns jsonb
+language sql stable set search_path = '' as $$
+    select jsonb_agg(jsonb_build_object('part', m.part, 'put', fv.mark_put(m)) || fv.mark_about(m)
+                     order by m.part, m.criterion_id, m.competency_id, m.checkbox_id)
+      from fv.mark_part m
+     where m.enrollment_id = p_enrollment and m.assessment_id = p_assessment and fv.mark_put(m) is not null
+       and m.part in ('score', 'level', 'line', 'beyond', 'own', 'tick', 'comment')
+$$;
+
+-- Whether the class keeps grades back until its teacher returns them.
+create function fv.class_holds(p_class uuid) returns boolean
+language sql stable set search_path = '' as $$
+    select student_page and returns = 'on_return' from fv.class where id = p_class
+$$;
+
+-- Return, or Take Back, for one student. Answers why it was passed over, or null.
+create function fv.mark_return_press(p_change fv.change, p_edit jsonb) returns text
+language plpgsql set search_path = '' as $$
+declare
+    _p   fv.mark_part := fv.mark_from(p_change.class_id, p_edit - 'put' - 'part');
+    _g   fv.mark_return;
+    _now jsonb;
+begin
+    if not fv.mark_is_here(_p) then return 'gone'; end if;
+    if jsonb_typeof(p_edit->'put') is distinct from 'boolean' then
+        raise exception 'a return is true or false' using errcode = '22023';
+    end if;
+    if not fv.class_holds(p_change.class_id) then return 'not held'; end if;
+    select * into _g from fv.mark_return g
+     where g.enrollment_id = _p.enrollment_id and g.assessment_id = _p.assessment_id;
+    if (_g.pressed_at, _g.change_id) > (p_change.made_at, p_change.id) then return 'older'; end if;
+
+    _g.class_id      := _p.class_id;
+    _g.enrollment_id := _p.enrollment_id;
+    _g.assessment_id := _p.assessment_id;
+    if (p_edit->>'put')::boolean then
+        -- Something typed after the press was never looked at by whoever pressed it: it stays a Draft.
+        if exists (select 1 from fv.mark_part m
+                    where m.enrollment_id = _p.enrollment_id and m.assessment_id = _p.assessment_id
+                      and m.made_at > p_change.made_at and m.part not in ('note', 'status', 'reading')) then
+            return 'changed since';
+        end if;
+        _g := fv.mark_give(_g, fv.mark_copy(_p.enrollment_id, _p.assessment_id), true);
+    else
+        if _g.given is null then return 'not returned'; end if;
+        _g.before        := _g.given;
+        _g.given         := null;
+        _g.returned_at   := null;
+        _g.updated_at    := null;
+        _g.taken_back_at := p_change.made_at;
+    end if;
+    _g.pressed_at := p_change.made_at;
+    perform fv.mark_return_write(_g, p_change);
+    return null;
+end;
+$$;
+
+-- Gives the student a copy. p_always: a Return, which shows any change as Updated; a save shows one only when the student
+-- had looked at the grade it replaces.
+create function fv.mark_give(p fv.mark_return, p_copy jsonb, p_always boolean) returns fv.mark_return
+language plpgsql set search_path = '' as $$
+declare
+    _g   fv.mark_return := p;
+    _had jsonb          := coalesce(p.given, case when p.taken_back_at is not null then p.before end);
+begin
+    _g.taken_back_at := null;
+    if p.given is not distinct from p_copy and p.given is not null then return _g; end if;
+    _g.given       := p_copy;
+    _g.returned_at := case when p_copy is not null then clock_timestamp() end;
+    if p_copy is null or _had is null or _had = p_copy then
+        _g.before     := null;
+        _g.updated_at := null;
+    elsif p_always or p.seen_at >= p.returned_at then
+        _g.before     := _had;
+        _g.updated_at := clock_timestamp();
+    elsif p.before = p_copy then
+        _g.before     := null;
+        _g.updated_at := null;
+    elsif p.before is not null then
+        _g.updated_at := clock_timestamp();
+    end if;
+    return _g;
+end;
+$$;
+
+create function fv.mark_return_write(p fv.mark_return, p_change fv.change) returns void
+language plpgsql set search_path = '' as $$
+begin
+    p.change_id  := p_change.id;
+    p.number     := p_change.number;
+    p.pressed_at := coalesce(p.pressed_at, '-infinity');
+    insert into fv.mark_return select p.*
+    on conflict (enrollment_id, assessment_id) do update
+       set given = excluded.given, before = excluded.before, returned_at = excluded.returned_at,
+           updated_at = excluded.updated_at, taken_back_at = excluded.taken_back_at,
+           pressed_at = excluded.pressed_at, change_id = excluded.change_id, number = excluded.number;
+end;
+$$;
+
+-- In a class that doesn't hold grades, every mark a change touched is given at once.
+create function fv.mark_return_on_save(p_change fv.change) returns void
+language plpgsql set search_path = '' as $$
+declare
+    _touched record;
+    _g       fv.mark_return;
+begin
+    if fv.class_holds(p_change.class_id) then return; end if;
+    for _touched in
+        select distinct m.enrollment_id as student, m.assessment_id as work from fv.mark_part m
+          join fv.assessment a on a.id = m.assessment_id and a.scoring <> 'reading'
+         where m.class_id = p_change.class_id and m.number = p_change.number
+           and m.part not in ('note', 'status', 'reading')
+    loop
+        select * into _g from fv.mark_return g
+         where g.enrollment_id = _touched.student and g.assessment_id = _touched.work;
+        _g.class_id      := p_change.class_id;
+        _g.enrollment_id := _touched.student;
+        _g.assessment_id := _touched.work;
+        _g := fv.mark_give(_g, fv.mark_copy(_touched.student, _touched.work), _g.taken_back_at is not null);
+        _g.pressed_at := greatest(_g.pressed_at, p_change.made_at);
+        perform fv.mark_return_write(_g, p_change);
+    end loop;
+end;
+$$;
+
+create function fv.returns_since(p_class uuid, p_since bigint) returns jsonb
+language sql stable set search_path = '' as $$
+    select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+               'student', g.enrollment_id, 'work', g.assessment_id, 'given', g.given, 'before', g.before,
+               'returnedAt', g.returned_at, 'updatedAt', g.updated_at, 'seenAt', g.seen_at,
+               'takenBackAt', g.taken_back_at))), '[]')
+      from fv.mark_return g
+     where g.class_id = p_class and g.number > coalesce(p_since, -1)
+$$;

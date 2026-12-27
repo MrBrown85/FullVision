@@ -4,7 +4,19 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { ask, askAs, makeDatabase } from '../throwaway.mjs';
-import { addAdult, addClass, change, deviceFor, hoursAgo, level, makeWorld, stored, undoOf, words } from './world.mjs';
+import {
+  addAdult,
+  addClass,
+  change,
+  deviceFor,
+  hoursAgo,
+  level,
+  makeWorld,
+  putIn,
+  stored,
+  undoOf,
+  words,
+} from './world.mjs';
 
 let stop = () => {};
 let mine, theirs, laptop, phone;
@@ -146,7 +158,7 @@ test('a device that was away gets everything it missed and nothing it has', asyn
   await phone.send([change([level(mine, mine.ben, 4)])]);
   const news = await laptop.catchUp(number);
   assert.deepEqual(
-    news.parts.map(each => [each.student, each.put]),
+    news.marks.map(each => [each.student, each.parts[0].put]),
     [[mine.ben, { level: 4, sign: 0 }]],
   );
 });
@@ -171,6 +183,6 @@ test('an adult who may only view a class reads its marks and changes none', asyn
   const viewer = deviceFor(await addAdult(mine, 'view'), mine);
   const sent = await viewer.send([change([level(mine, mine.ada, 1)])]);
   assert.equal(sent.outcomes[0].is, 'refused');
-  assert.deepEqual(sent.parts.find(each => each.part === 'level').put, { level: 3, sign: 0 });
+  assert.deepEqual(putIn(sent, mine.ada, 'level'), { level: 3, sign: 0 });
   assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 3, sign: 0 });
 });

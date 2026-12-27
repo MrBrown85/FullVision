@@ -34,11 +34,13 @@ begin
         insert into fv.change select _c.*;
         if _c.undoes is not null then perform fv.mark_undo(_c); end if;
         for _edit in select * from jsonb_array_elements(coalesce(p_sent->'edits', '[]')) loop
-            _why := fv.mark_land(_c, _edit);
+            _why := case when _edit->>'part' = 'return' then fv.mark_return_press(_c, _edit)
+                         else fv.mark_land(_c, _edit) end;
             if _why is not null then
                 _passed := _passed || (_edit - 'put' || jsonb_build_object('why', _why));
             end if;
         end loop;
+        perform fv.mark_return_on_save(_c);
         if _passed <> '[]' then
             _c.outcome := _c.outcome || jsonb_build_object('passedOver', _passed);
             update fv.change set outcome = _c.outcome, kept_body = p_sent where id = _c.id;
@@ -80,13 +82,13 @@ begin
         end loop;
     end if;
 
-    -- The number first, the parts after: a change landing between the two is sent again, never missed.
+    -- The number first, the marks after: a change landing between the two is sent again, never missed.
     select * into _log from fv.class_log where class_id = p_class;
     _log.number := coalesce(_log.number, 0);
     _whole := p_since is null or p_since > _log.number or p_since < _log.whole_after;
-    return jsonb_build_object('number', _log.number, 'whole', _whole, 'outcomes', _outcomes, 'parts', coalesce((
-        select jsonb_agg(fv.mark_json(m) order by m.number) from fv.mark_part m
-         where m.class_id = p_class and m.number > case when _whole then -1 else p_since end), '[]'));
+    return jsonb_build_object('number', _log.number, 'whole', _whole, 'outcomes', _outcomes,
+                              'marks', fv.marks_since(p_class, case when not _whole then p_since end),
+                              'returns', fv.returns_since(p_class, case when not _whole then p_since end));
 end;
 $$;
 revoke all on function public.exchange(uuid, uuid, bigint, jsonb) from public, anon;

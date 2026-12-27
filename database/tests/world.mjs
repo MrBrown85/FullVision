@@ -69,8 +69,11 @@ export const level = (room, student, put) => ({
 });
 export const words = (room, student, part, put) => ({ student, work: room.lab, part, put });
 
+/** One part's value in an answer. */
+export const putIn = ({ marks }, student, part) =>
+  marks.find(each => each.student === student)?.parts.find(each => each.part === part)?.put ?? null;
+
 /** What the class's owner finds stored for one part, read back by a device that has never opened the class. */
 export async function stored(room, student, part) {
-  const { parts } = await deviceFor(room.owner, room).catchUp(null);
-  return parts.find(each => each.student === student && each.part === part)?.put ?? null;
+  return putIn(await deviceFor(room.owner, room).catchUp(null), student, part);
 }
