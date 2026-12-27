@@ -88,9 +88,17 @@ export const markKey = ({ student, work }: { student: StudentId; work: Assessmen
 export const partKey = ({ part, criterion, competency, checkbox, period }: PartOf): string =>
   `${part}/${criterion ?? competency ?? checkbox ?? period ?? ''}`;
 
-/** The same value, in whatever order its fields come: the database hands them back in an order of its own. */
+const filled = (value: object): readonly [string, Json][] =>
+  Object.entries(value).filter(([, each]) => (each ?? null) !== null);
+
+/** The same value, in whatever order its fields come and with its empty ones left out: so the database hands it back. */
 export function isSame(a: Json | undefined, b: Json | undefined): boolean {
   if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return (a ?? null) === (b ?? null);
-  const [mine, theirs] = [Object.entries(a), Object.entries(b)];
+  const [mine, theirs] = [filled(a), filled(b)];
   return mine.length === theirs.length && mine.every(([key, value]) => isSame(value, Object.fromEntries(theirs)[key]));
 }
+
+/** Whether two lots of parts hold the same. */
+export const isAlike = (some: readonly Held[], others: readonly Held[]): boolean =>
+  some.length === others.length &&
+  some.every(held => isSame(held.put, others.find(other => partKey(other) === partKey(held))?.put));

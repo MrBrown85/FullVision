@@ -1,7 +1,7 @@
 // Pair and group work is graded once: what is given to one member reaches everyone still graded with the group
 // (docs/decisions/2026-12-02-group-rows-and-student-rows.md). Each member keeps a mark of their own, so a grade reads
 // like anyone's. Their own are a status, the Note for the Report and the line for one student.
-import { isSame, partKey } from './change.ts';
+import { isAlike, isSame, partKey } from './change.ts';
 import type { Edit, Held, MarkState } from './change.ts';
 import type { StudentId } from './ids.ts';
 import { isWithheld } from './limits.ts';
@@ -16,10 +16,6 @@ const isShared = ({ part }: Held): boolean => GRADE.has(part) || part === 'tick'
 /** A student's rows graded apart from the group: `separate` on the row, or the whole work for no row. */
 const rowsApart = ({ parts }: MarkState): readonly string[] =>
   Object.values(parts).flatMap(held => (held.part === 'separate' ? [held.criterion ?? held.competency ?? ''] : []));
-
-const isAlike = (some: readonly Held[], others: readonly Held[]): boolean =>
-  some.length === others.length &&
-  some.every(held => isSame(held.put, others.find(other => partKey(other) === partKey(held))?.put));
 
 /** The work of one press on one piece, for the group `cell`'s student is in. */
 export class GroupPress {

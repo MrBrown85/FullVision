@@ -85,6 +85,7 @@ begin
     -- The number first, the marks after: a change landing between the two is sent again, never missed.
     select * into _log from fv.class_log where class_id = p_class;
     _log.number := coalesce(_log.number, 0);
+    _log.whole_after := coalesce(_log.whole_after, 0);
     _whole := p_since is null or p_since > _log.number or p_since < _log.whole_after;
     return jsonb_build_object('number', _log.number, 'whole', _whole, 'outcomes', _outcomes,
                               'marks', fv.marks_since(p_class, case when not _whole then p_since end),

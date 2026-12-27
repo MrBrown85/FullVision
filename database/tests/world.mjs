@@ -1,6 +1,6 @@
 // Two teachers, each with a class, as the tests' starting point. Every run makes new ids and new values.
 import { randomUUID } from 'node:crypto';
-import { ask, askAs, quoted } from '../throwaway.mjs';
+import { server } from './server.mjs';
 
 const HOUR = 3_600_000;
 export const hoursAgo = hours => hours * HOUR;
@@ -10,40 +10,20 @@ export async function addClass(owner) {
   const made = { owner, id: randomUUID(), ada: randomUUID(), ben: randomUUID() };
   Object.assign(made, { lab: randomUUID(), rubric: randomUUID(), method: randomUUID(), box: randomUUID() });
   Object.assign(made, { results: randomUUID(), quiz: randomUUID() });
-  const [adaPerson, benPerson] = [randomUUID(), randomUUID()];
-  await ask(`
-    insert into fv.class (id, name) values ('${made.id}', 'Science 8');
-    insert into fv.class_adult values ('${made.id}', '${owner}', 'owner');
-    insert into fv.student (id, teacher_id, first_name)
-      values ('${adaPerson}', '${owner}', 'Ada'), ('${benPerson}', '${owner}', 'Ben');
-    insert into fv.enrollment (id, class_id, student_id)
-      values ('${made.ada}', '${made.id}', '${adaPerson}'), ('${made.ben}', '${made.id}', '${benPerson}');
-    insert into fv.rubric (id, class_id, name) values ('${made.rubric}', '${made.id}', 'Lab');
-    insert into fv.criterion (id, class_id, rubric_id, name)
-      values ('${made.method}', '${made.id}', '${made.rubric}', 'Method'),
-             ('${made.results}', '${made.id}', '${made.rubric}', 'Results');
-    insert into fv.checkbox (id, class_id, criterion_id, level, label)
-      values ('${made.box}', '${made.id}', '${made.method}', 3, 'Labels every step');
-    insert into fv.assessment (id, class_id, title, scoring, rubric_id)
-      values ('${made.lab}', '${made.id}', 'Lab 1', 'levels', '${made.rubric}');
-    insert into fv.assessment (id, class_id, title, scoring, max_points)
-      values ('${made.quiz}', '${made.id}', 'Quiz 1', 'points', 10);`);
+  await server.addClass(made);
   return made;
 }
 
 /** One more student in a class. Answers with their place in it. */
 export async function addStudent(room, firstName) {
-  const [person, place] = [randomUUID(), randomUUID()];
-  await ask(`
-    insert into fv.student (id, teacher_id, first_name) values ('${person}', '${room.owner}', '${firstName}');
-    insert into fv.enrollment (id, class_id, student_id) values ('${place}', '${room.id}', '${person}');`);
+  const place = randomUUID();
+  await server.addStudent(room, place, firstName);
   return place;
 }
 
 export async function addTeacher() {
   const id = randomUUID();
-  await ask(`insert into auth.users (id, email) values ('${id}', '${id}@example.com');
-    insert into fv.teacher (id) values ('${id}');`);
+  await server.addTeacher(id);
   return id;
 }
 
@@ -55,24 +35,19 @@ export const makeWorld = async () => ({
 /** Another adult given a place in a class. */
 export async function addAdult(room, role) {
   const id = await addTeacher();
-  await ask(`insert into fv.class_adult values ('${room.id}', '${id}', '${role}')`);
+  await server.addAdult(room, id, role);
   return id;
 }
 
 /** A browser or phone a person is signed in on, open on one class. `as` is the same one with someone else signed in. */
 export function deviceFor(person, room, device = randomUUID()) {
-  const sendTo = async (to, changes, since = null) => {
-    const sent = `${quoted(JSON.stringify(changes))}::jsonb`;
-    return JSON.parse(
-      await askAs(person, `select public.exchange('${device}', '${to.id}', ${since ?? 'null'}, ${sent})`),
-    );
-  };
+  const sendTo = (to, changes, since = null) => server.exchange(person, { device, classId: to.id, since, changes });
   const send = (changes, since) => sendTo(room, changes, since);
   return { send, sendTo, catchUp: since => send([], since), as: other => deviceFor(other, room, device) };
 }
 
 export const change = (edits, age = 0, id = randomUUID()) => ({ id, age, edits });
-export const undoOf = (undoes, age = 0) => ({ id: randomUUID(), age, undoes });
+export const undoOf = (undoes, age = 0) => ({ id: randomUUID(), age, undoes, edits: [] });
 export const level = (room, student, put) => ({
   student,
   work: room.lab,

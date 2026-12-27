@@ -9,12 +9,12 @@ import { markKey } from '../../layer/change.ts';
 import { openChanges } from '../../layer/changes.ts';
 import { openMarks } from '../../layer/marks.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
-import { askAs, makeDatabase, quoted } from '../throwaway.mjs';
+import { server } from './server.mjs';
 import { addStudent, addTeacher, addClass, stored } from './world.mjs';
 
 let stop = () => {};
 before(() => {
-  stop = makeDatabase();
+  stop = server.start();
 });
 after(() => stop());
 
@@ -28,14 +28,7 @@ async function groupWork({ eachStudent = [] } = {}) {
     store: memoryStore(randomUUID()),
     now: Date.now,
     newId: randomUUID,
-    server: {
-      async exchange({ device, classId, since, changes: sent }) {
-        const list = `${quoted(JSON.stringify(sent))}::jsonb`;
-        return JSON.parse(
-          await askAs(room.owner, `select public.exchange('${device}', '${classId}', ${since ?? 'null'}, ${list})`),
-        );
-      },
-    },
+    server: { exchange: sent => server.exchange(room.owner, sent) },
   });
   await changes.open(room.id);
   const lab = {
@@ -212,6 +205,9 @@ test('Missing work takes no score and says why, while the rest of the press land
   assert.deepEqual(await held(), [null, 8]);
   marks.give(room.id, [points(ben, 20)]);
   assert.deepEqual(await held(), [null, 20]);
+  // Undo knows its own score again once the database has it.
+  marks.undo(room.id);
+  assert.deepEqual(await held(), [null, 8]);
 });
 
 test('a level off the scale, a row not on the work and a note over 300 characters are not taken', async () => {

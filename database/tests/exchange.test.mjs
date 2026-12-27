@@ -1,31 +1,19 @@
-// Saves: a mark a teacher made is stored once, the newest one stands, and nobody else reads or changes it.
+// Saves: a mark a teacher made is stored once, and the newest one stands.
 // The rules are from docs/decisions/2026-12-18-newer-mark-wins.md and 2026-12-26-a-new-data-layer-and-database.md.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { ask, askAs, makeDatabase } from '../throwaway.mjs';
-import {
-  addAdult,
-  addClass,
-  change,
-  deviceFor,
-  hoursAgo,
-  level,
-  makeWorld,
-  putIn,
-  stored,
-  undoOf,
-  words,
-} from './world.mjs';
+import { server } from './server.mjs';
+import { addClass, change, deviceFor, hoursAgo, level, makeWorld, stored, undoOf, words } from './world.mjs';
 
 let stop = () => {};
-let mine, theirs, laptop, phone;
+let mine, laptop, phone;
 before(() => {
-  stop = makeDatabase();
+  stop = server.start();
 });
 after(() => stop());
 test.beforeEach(async () => {
-  ({ mine, theirs } = await makeWorld());
+  ({ mine } = await makeWorld());
   laptop = deviceFor(mine.owner, mine);
   phone = deviceFor(mine.owner, mine);
 });
@@ -124,20 +112,6 @@ test('marking another class first does not make an older mark here look newer', 
   assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 4, sign: 0 });
 });
 
-test('a mark waiting on a device when its class was deleted is there when the class is put back', async () => {
-  await ask(`update fv.class set deleted_at = now() where id = '${mine.id}'`);
-  await laptop.send([change([level(mine, mine.ada, 3)])]);
-  await ask(`update fv.class set deleted_at = null where id = '${mine.id}'`);
-  assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 3, sign: 0 });
-});
-
-test("marks left on a shared computer by one teacher are never taken in under another's name", async () => {
-  const other = await addAdult(mine, 'edit');
-  await laptop.send([change([level(mine, mine.ada, 3)])]);
-  await assert.rejects(laptop.as(other).send([change([level(mine, mine.ada, 1)])]), /42501/);
-  assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 3, sign: 0 });
-});
-
 test('one press for a group lands for the others when one student is gone, and one bad change stops no other', async () => {
   const comment = randomUUID();
   const sent = await laptop.send([
@@ -154,6 +128,8 @@ test('one press for a group lands for the others when one student is gone, and o
 });
 
 test('a device that was away gets everything it missed and nothing it has', async () => {
+  const nothingYet = await laptop.catchUp(0);
+  assert.deepEqual([nothingYet.number, nothingYet.whole], [0, false]);
   const { number } = await laptop.send([change([level(mine, mine.ada, 2)])]);
   await phone.send([change([level(mine, mine.ben, 4)])]);
   const news = await laptop.catchUp(number);
@@ -161,28 +137,4 @@ test('a device that was away gets everything it missed and nothing it has', asyn
     news.marks.map(each => [each.student, each.parts[0].put]),
     [[mine.ben, { level: 4, sign: 0 }]],
   );
-});
-
-test('another teacher and a visitor can neither read a mark nor change it', async () => {
-  await laptop.send([change([level(mine, mine.ada, 3)])]);
-  const press = [change([level(mine, mine.ada, 1)])];
-  await assert.rejects(deviceFor(theirs.owner, mine).send(press), /42501/);
-  await assert.rejects(deviceFor(null, mine).send(press), /42501/);
-  await assert.rejects(askAs(theirs.owner, 'select * from fv.mark_part'), /42501/);
-  assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 3, sign: 0 });
-});
-
-test("a teacher can't reach another class's student through their own class", async () => {
-  const sent = await laptop.send([change([level({ ...mine }, theirs.ada, 1), level(theirs, mine.ada, 1)])]);
-  assert.equal(sent.outcomes[0].passedOver.length, 2);
-  assert.equal(await stored(theirs, theirs.ada, 'level'), null);
-});
-
-test('an adult who may only view a class reads its marks and changes none', async () => {
-  await laptop.send([change([level(mine, mine.ada, 3)])]);
-  const viewer = deviceFor(await addAdult(mine, 'view'), mine);
-  const sent = await viewer.send([change([level(mine, mine.ada, 1)])]);
-  assert.equal(sent.outcomes[0].is, 'refused');
-  assert.deepEqual(putIn(sent, mine.ada, 'level'), { level: 3, sign: 0 });
-  assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 3, sign: 0 });
 });

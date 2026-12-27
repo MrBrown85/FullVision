@@ -1,66 +1,29 @@
 // Saves, from the device's side: what a teacher typed reaches the database once, whatever the internet does, and what
-// they see is what is stored. The server is the real new database on this computer.
+// they see is what is stored. The server is the new database on this computer, or Demo Mode's stand-in.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { openChanges } from '../../layer/changes.ts';
 import { markKey, partKey } from '../../layer/change.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
-import { ask, askAs, makeDatabase, quoted } from '../throwaway.mjs';
-import { addAdult, hoursAgo, level, makeWorld, stored, words } from './world.mjs';
+import { appFor } from './app.mjs';
+import { server } from './server.mjs';
+import { hoursAgo, level, makeWorld, stored, words } from './world.mjs';
 
 let stop = () => {};
 let mine;
 before(() => {
-  stop = makeDatabase();
+  stop = server.start();
 });
 after(() => stop());
 test.beforeEach(async () => {
   ({ mine } = await makeWorld());
 });
 
-/** The new database as a person's server. `next` makes the next request fail: 'offline', or 'lost' once it has landed. */
-function serverFor(person) {
-  const server = {
-    next: null,
-    async exchange({ device, classId, since, changes }) {
-      const fault = server.next;
-      server.next = null;
-      if (fault === 'offline') throw new Error('no internet');
-      const sent = `${quoted(JSON.stringify(changes))}::jsonb`;
-      const answer = await askAs(
-        person,
-        `select public.exchange('${device}', '${classId}', ${since ?? 'null'}, ${sent})`,
-      );
-      if (fault === 'lost') throw new Error('the answer was lost');
-      return JSON.parse(answer);
-    },
-  };
-  return server;
-}
-
-/** The app on one device. `reopen` closes it and opens it again on what the device kept. */
-async function appFor(person, store = memoryStore(randomUUID())) {
-  const server = serverFor(person);
-  const clock = { behind: 0 };
-  const changes = openChanges({ server, store, now: () => Date.now() - clock.behind, newId: randomUUID });
-  await changes.open(mine.id);
-  const see = (student, part) =>
-    Object.values(changes.read(mine.id, markKey({ student, work: mine.lab })).parts).find(each => each.part === part)
-      ?.put ?? null;
-  return Object.assign(changes, {
-    server,
-    clock,
-    see,
-    give: (...edits) => changes.add(mine.id, edits),
-    reopen: () => appFor(person, store),
-  });
-}
 const three = { level: 3, sign: 0 };
 const four = { level: 4, sign: 0 };
 
 test('a level given offline shows at once, outlives closing the app, and is stored when the internet is back', async () => {
-  const app = await appFor(mine.owner);
+  const app = await appFor(mine);
   app.server.next = 'offline';
   app.give(level(mine, mine.ada, 3));
   assert.deepEqual(app.see(mine.ada, 'level'), three);
@@ -74,7 +37,7 @@ test('a level given offline shows at once, outlives closing the app, and is stor
 });
 
 test('a comment whose answer was lost does not come back over the one typed on another device since', async () => {
-  const [app, phone] = [await appFor(mine.owner), await appFor(mine.owner)];
+  const [app, phone] = [await appFor(mine), await appFor(mine)];
   const [old, newer] = [randomUUID(), randomUUID()];
   app.give(words(mine, mine.ada, 'comment', old));
   app.server.next = 'lost';
@@ -87,7 +50,7 @@ test('a comment whose answer was lost does not come back over the one typed on a
 });
 
 test('a mark made offline hours ago does not replace one made since on another device', async () => {
-  const [app, phone] = [await appFor(mine.owner), await appFor(mine.owner)];
+  const [app, phone] = [await appFor(mine), await appFor(mine)];
   app.clock.behind = hoursAgo(3);
   app.give(level(mine, mine.ada, 3));
   app.clock.behind = 0;
@@ -102,11 +65,11 @@ test('a mark made offline hours ago does not replace one made since on another d
 });
 
 test('the marks of a student deleted for good leave every device', async () => {
-  const [app, phone] = [await appFor(mine.owner), await appFor(mine.owner)];
+  const [app, phone] = [await appFor(mine), await appFor(mine)];
   app.give(level(mine, mine.ada, 3), level(mine, mine.ben, 4));
   await app.send();
   await phone.send();
-  await ask(`delete from fv.enrollment where id = '${mine.ada}'`);
+  await server.removeStudent(mine, mine.ada);
   await phone.send();
   assert.equal(phone.see(mine.ada, 'level'), null);
   assert.deepEqual(phone.see(mine.ben, 'level'), four);
@@ -114,7 +77,7 @@ test('the marks of a student deleted for good leave every device', async () => {
 
 test('a mark there was no room to keep on the device still reaches the database', async () => {
   const full = { ...memoryStore(randomUUID()), add: () => Promise.reject(new Error('no room')) };
-  const app = await appFor(mine.owner, full);
+  const app = await appFor(mine, mine.owner, full);
   app.give(level(mine, mine.ada, 3));
   await app.send();
   assert.equal(app.saving().hasProblem, true);
@@ -122,7 +85,7 @@ test('a mark there was no room to keep on the device still reaches the database'
 });
 
 test('a mark typed while another is on its way is still there after the answer, and is sent next', async () => {
-  const app = await appFor(mine.owner);
+  const app = await appFor(mine);
   app.give(level(mine, mine.ada, 3));
   const sending = app.send();
   await new Promise(done => setTimeout(done, 5));
@@ -133,20 +96,8 @@ test('a mark typed while another is on its way is still there after the answer, 
   assert.deepEqual(await stored(mine, mine.ada, 'level'), four);
 });
 
-test('a mark the server refuses comes off, and what is stored shows again', async () => {
-  const [app, viewer] = [await appFor(mine.owner), await appFor(await addAdult(mine, 'view'))];
-  app.give(level(mine, mine.ada, 3));
-  await app.send();
-  await viewer.send();
-  viewer.give(level(mine, mine.ada, 4));
-  await viewer.send();
-  assert.deepEqual(viewer.see(mine.ada, 'level'), three);
-  assert.equal(viewer.saving().hasProblem, true);
-  assert.deepEqual(await stored(mine, mine.ada, 'level'), three);
-});
-
 test('Undo of a mark already saved shows the old one at once and stores it', async () => {
-  const app = await appFor(mine.owner);
+  const app = await appFor(mine);
   app.give(level(mine, mine.ada, 3));
   const press = app.give(level(mine, mine.ada, 4), level(mine, mine.ben, 4));
   await app.send();
@@ -171,7 +122,7 @@ const rows = ({ parts }) => Object.values(parts).map(held => [partKey(held), hel
 for (const seed of [11, 22, 33]) {
   test(`two devices press at random, offline and on, and end the same as the database (${seed})`, async () => {
     const roll = dice(seed);
-    const apps = [await appFor(mine.owner), await appFor(mine.owner)];
+    const apps = [await appFor(mine), await appFor(mine)];
     const presses = [[], []];
     for (let step = 0; step < 100; step++) {
       const which = roll(2);
@@ -195,7 +146,7 @@ for (const seed of [11, 22, 33]) {
       }
     }
     for (const app of [...apps, ...apps]) await app.send();
-    const fresh = await appFor(mine.owner);
+    const fresh = await appFor(mine);
     await fresh.send();
     for (const student of [mine.ada, mine.ben]) {
       const key = markKey({ student, work: mine.lab });

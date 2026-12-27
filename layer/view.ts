@@ -10,7 +10,8 @@ const SCORES = new Set(['score', 'level', 'line', 'beyond', 'own']);
 const WORDS = new Set(['status', 'comment', 'note']);
 const COPIED = new Set([...SCORES, 'tick', 'comment']);
 
-const isCleared = (clear: string, part: string): boolean =>
+/** Whether a Clear of this kind empties this part. */
+export const isCleared = (clear: string, part: string): boolean =>
   SCORES.has(part) || (clear === 'cleared_all' && WORDS.has(part));
 
 /** Whether an edit empties the part instead of filling it. */
@@ -20,7 +21,7 @@ const without = (parts: MarkState['parts'], drop: (held: Held) => boolean): Mark
   Object.fromEntries(Object.entries(parts).filter(([, held]) => !drop(held)));
 
 /** The parts of a mark a student is ever given, in the order the server copies them. */
-const copyOf = ({ parts }: MarkState): readonly Held[] =>
+export const copyOf = ({ parts }: MarkState): readonly Held[] =>
   Object.keys(parts)
     .sort()
     .flatMap(key => parts[key] ?? [])

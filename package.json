@@ -19,6 +19,7 @@
     "local-db": "node scripts/local-db.mjs",
     "test:db": "node tests/db/run.mjs",
     "test:database": "node --test --test-concurrency=1 'database/tests/*.test.mjs'",
+    "test:demo-server": "FV_SERVER=demo node --test database/tests/exchange.test.mjs database/tests/returns.test.mjs database/tests/device.test.mjs database/tests/marks.test.mjs",
     "test:e2e": "npx playwright test",
     "test:e2e:headed": "npx playwright test --headed",
     "test:saves": "npx playwright test --config=playwright.saves.config.js",

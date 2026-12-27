@@ -3,17 +3,17 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { ask, makeDatabase } from '../throwaway.mjs';
+import { server } from './server.mjs';
 import { change, deviceFor, hoursAgo, level, makeWorld, stored, words } from './world.mjs';
 
 let stop = () => {};
 let mine, laptop, phone;
 before(() => {
-  stop = makeDatabase();
+  stop = server.start();
 });
 after(() => stop());
 
-const setReturns = when => ask(`update fv.class set student_page = true, returns = '${when}' where id = '${mine.id}'`);
+const setReturns = when => server.setReturns(mine, when);
 test.beforeEach(async () => {
   ({ mine } = await makeWorld());
   laptop = deviceFor(mine.owner, mine);
