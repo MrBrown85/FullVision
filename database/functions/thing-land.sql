@@ -22,10 +22,10 @@ begin
             raise exception 'not something a device may change' using errcode = '22023';
         end if;
         _was := fv.thing_row(p_change.class_id, _t.thing, _t.id);
-        -- Not there, and not being made. Whatever is made has a name, or whose place it is; without one it is being put
+        -- Not there, and not being made. Whatever is made has a name, or what it is in; without either it is being put
         -- back, and was deleted for good.
         if _was is null and (_t.puts->'here' is distinct from 'true'
-                             or not _t.puts ?| array['name', 'firstName', 'person']) then
+                             or not _t.puts ?| array['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work']) then
             _passed := _passed || (select jsonb_agg(jsonb_build_object('thing', _t.thing, 'id', _t.id, 'part', k,
                                                                        'why', 'gone')) from jsonb_object_keys(_t.puts) k);
             continue;
@@ -87,7 +87,8 @@ declare
     _row     jsonb := case when p_thing = 'person'
                            then jsonb_build_object('id', p_id, 'teacher_id', fv.class_owner(p_change.class_id))
                            else jsonb_build_object('id', p_id, 'class_id', p_change.class_id, 'number', p_change.number)
-                      end;
+                      end || case when p_thing = 'assessment'
+                                  then jsonb_build_object('created_at', p_change.made_at) else '{}' end;
     _columns text;
     _older   jsonb;
 begin
@@ -110,7 +111,7 @@ begin
                        p_thing, _columns) using _row;
     else
         select string_agg(format('%1$I = x.%1$I', k), ', ') into _columns
-          from jsonb_object_keys(_row) k where k not in ('id', 'class_id', 'teacher_id');
+          from jsonb_object_keys(_row) k where k not in ('id', 'class_id', 'teacher_id', 'created_at');
         execute format('update fv.%1$I t set %2$s from jsonb_populate_record(null::fv.%1$I, $1) x where t.id = $2',
                        p_thing, _columns) using _row, p_id;
     end if;
@@ -153,6 +154,7 @@ $$;
 create function fv.thing_out(p_thing text, p_row jsonb) returns jsonb
 language sql stable set search_path = '' as $$
     select jsonb_strip_nulls(jsonb_build_object('thing', p_thing, 'id', p_row->'id', 'goneAt', p_row->'gone_at',
+               'madeAt', p_row->'created_at',
                'fields', jsonb_object_agg(f.field, fv.field_put(p_row, f))))
       from fv.field f where f.thing = p_thing
 $$;

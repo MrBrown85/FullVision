@@ -11,6 +11,8 @@ interface Row {
   readonly thing: ThingEdit['thing'];
   readonly id: string;
   readonly kept: DemoMark;
+  /** When the change that made it was made. Null: it was there before any. */
+  readonly madeAt: number | null;
 }
 
 /** What was there before any change. */
@@ -23,7 +25,7 @@ export function checkThing({ thing, id, part }: ThingEdit, classId: ClassId): vo
   if (!isField || (thing === 'class' && id !== classId)) throw new Refused();
 }
 
-const NAMED = new Set(['name', 'firstName', 'person']);
+const NAMED = new Set(['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work']);
 
 export class DemoThings {
   /** How many students have been deleted for good. */
@@ -33,7 +35,7 @@ export class DemoThings {
 
   constructor(sample: readonly ThingRow[]) {
     for (const { thing, id, goneAt, fields } of sample) {
-      const { kept } = this.#add(thing, id);
+      const { kept } = this.#add(thing, id, null);
       const held = Object.entries({ ...fields, here: goneAt === undefined });
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a sample row's own fields, by their names
       for (const [part, put] of held) kept.land({ part, put } as Held, SAMPLE);
@@ -63,7 +65,7 @@ export class DemoThings {
       edits
         .filter(({ part, put }) => part === 'here' && put === true)
         .map(keyOf)
-        // Without a name, or whose place it is, it is being put back, and was deleted for good.
+        // Without a name, or what it is in, it is being put back, and was deleted for good.
         .filter(key => edits.some(edit => keyOf(edit) === key && NAMED.has(edit.part))),
     );
     const last = new Map(edits.map(edit => [`${keyOf(edit)}/${edit.part}`, edit]));
@@ -73,7 +75,7 @@ export class DemoThings {
         return kept ? [{ thing, id, part, why: kept }] : [];
       }
       const key = keyOf({ thing, id });
-      const row = this.#rows.get(key) ?? (isMade.has(key) ? this.#add(thing, id) : null);
+      const row = this.#rows.get(key) ?? (isMade.has(key) ? this.#add(thing, id, by.madeAt) : null);
       // Undone, what was made is gone, and still holds what it was made with.
       if (row && isMade.has(key) && part !== 'here') row.kept.confirm({ part, put }, SAMPLE);
       const why = row ? row.kept.land({ part, put }, by) : 'gone';
@@ -91,6 +93,17 @@ export class DemoThings {
     return row?.kept.put('studentPage') === true && row.kept.put('returns') === 'on_return';
   }
 
+  /** A reading benchmark is a record, and never returned. */
+  isReading = (work: string): boolean => this.#rows.get(`assessment/${work}`)?.kept.put('scoring') === 'reading';
+
+  /** On work with no date, the day of this moment where the class is. Null: the work has a date. */
+  dayOn(work: string, classId: ClassId, moment: number): string | null {
+    if (this.#rows.get(`assessment/${work}`)?.kept.put('assigned')) return null;
+    const kept = this.#rows.get(`class/${classId}`)?.kept.put('timeZone');
+    const timeZone = typeof kept === 'string' ? kept : 'America/Vancouver';
+    return new Intl.DateTimeFormat('en-CA', { timeZone }).format(moment);
+  }
+
   /** Whoever took a grade back saw a class that holds them: an older setting sent later can't undo it. */
   confirmHeld(classId: ClassId, by: Landed): void {
     const row = this.#rows.get(`class/${classId}`);
@@ -99,11 +112,14 @@ export class DemoThings {
   }
 
   /** Those changed since a number, whole. Null: all of them. */
-  since(number: number | null, now: string): readonly ThingRow[] {
-    return [...this.#rows.values()].flatMap(({ thing, id, kept }) => {
+  since(number: number | null): readonly ThingRow[] {
+    return [...this.#rows.values()].flatMap(({ thing, id, kept, madeAt }) => {
       if (number !== null && !kept.partsSince(number).length) return [];
       const { here, ...fields } = Object.fromEntries(kept.partsSince(null).map(({ part, put }) => [part, put]));
-      return [{ thing, id, fields, ...(here !== true && { goneAt: now }) }];
+      const made = thing === 'assessment' && madeAt !== null && { madeAt: finely(madeAt) };
+      return [
+        { thing, id, fields, ...made, ...(here !== true && { goneAt: finely(Math.max(0, kept.putAt('here'))) }) },
+      ];
     });
   }
 
@@ -112,12 +128,16 @@ export class DemoThings {
     this.#ids.delete(id);
   }
 
-  #add(thing: Row['thing'], id: string): Row {
-    const row = { thing, id, kept: new DemoMark() };
+  #add(thing: Row['thing'], id: string, madeAt: number | null): Row {
+    const row = { thing, id, kept: new DemoMark(), madeAt };
     this.#rows.set(`${thing}/${id}`, row);
     this.#ids.add(id);
     return row;
   }
 }
+
+/** The moment as the database writes it, to the millionth of a second. */
+const finely = (moment: number): string =>
+  `${new Date(moment).toISOString().slice(0, -1)}${String(Math.floor((moment % 1) * 1000)).padStart(3, '0')}Z`;
 
 const keyOf = ({ thing, id }: Pick<ThingEdit, 'thing' | 'id'>): string => `${thing}/${id}`;

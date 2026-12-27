@@ -7,9 +7,9 @@ import { FIELDS } from './fields.ts';
 import type { FieldName, Fields, ThingIds, ThingName } from './fields.ts';
 import type { ClassId } from './ids.ts';
 
-type Thing<T extends ThingName> = Fields<T> & { readonly id: ThingIds[T] };
+export type Thing<T extends ThingName> = Fields<T> & { readonly id: ThingIds[T] };
 
-interface Making<T extends ThingName> {
+export interface Making<T extends ThingName> {
   readonly thing: T;
   readonly id: ThingIds[T];
   readonly fields: Partial<Fields<T>>;

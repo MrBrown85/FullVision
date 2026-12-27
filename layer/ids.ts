@@ -16,4 +16,11 @@ export type UnitId = Id<'unit'>;
 export type CourseId = Id<'course'>;
 export type FolderId = Id<'folder'>;
 export type CompetencyId = Id<'competency'>;
+export type RubricId = Id<'rubric'>;
+/** A row of a rubric. */
+export type CriterionId = Id<'criterion'>;
+/** A box to tick in a row. */
+export type CheckboxId = Id<'checkbox'>;
+export type QuestionId = Id<'question'>;
+export type PassageId = Id<'passage'>;
 export type TeacherId = Id<'teacher'>;

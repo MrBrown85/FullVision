@@ -19,9 +19,9 @@ export const server = {
     ${student(room, room.ada, room.adaPerson, 'Ada')} ${student(room, room.ben, room.benPerson, 'Ben')}
     insert into fv.competency (id, class_id, name) values ('${room.competency}', '${room.id}', 'Planning');
     insert into fv.rubric (id, class_id, name) values ('${room.rubric}', '${room.id}', 'Lab');
-    insert into fv.criterion (id, class_id, rubric_id, name)
-      values ('${room.method}', '${room.id}', '${room.rubric}', 'Method'),
-             ('${room.results}', '${room.id}', '${room.rubric}', 'Results');
+    insert into fv.criterion (id, class_id, rubric_id, name, position)
+      values ('${room.method}', '${room.id}', '${room.rubric}', 'Method', 0),
+             ('${room.results}', '${room.id}', '${room.rubric}', 'Results', 1);
     insert into fv.checkbox (id, class_id, criterion_id, level, label)
       values ('${room.box}', '${room.id}', '${room.method}', 3, 'Labels every step');
     insert into fv.assessment (id, class_id, title, scoring, rubric_id)

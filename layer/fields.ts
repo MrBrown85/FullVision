@@ -1,7 +1,22 @@
 // Everything of a class a device may change that isn't a mark, thing by thing, and how each field is read. The database
 // keeps the same list (database/tables/095-field.sql) and refuses anything else.
 import type { Json } from './change.ts';
-import type { CategoryId, ClassId, CompetencyId, CourseId, FolderId, PersonId, StudentId, UnitId } from './ids.ts';
+import type {
+  AssessmentId,
+  CategoryId,
+  CheckboxId,
+  ClassId,
+  CompetencyId,
+  CourseId,
+  CriterionId,
+  FolderId,
+  PassageId,
+  PersonId,
+  QuestionId,
+  RubricId,
+  StudentId,
+  UnitId,
+} from './ids.ts';
 
 type Put = Json | undefined;
 
@@ -35,6 +50,63 @@ const idOf =
   (put: Put): T | null =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an id is made on a device and only ever handed back
     typeof put === 'string' ? (put as T) : null;
+
+/** A list of ids of one kind. */
+const idsOf =
+  <T extends string>() =>
+  (put: Put): readonly T[] =>
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as in idOf
+    list(put) as readonly T[];
+
+/** One of a rubric's own levels, the lowest first. `k` is its place, 1 to 6; `sign`: 1 for +, -1 for −. */
+interface OwnLevel {
+  readonly k: number;
+  readonly name: string;
+  readonly level: number;
+  readonly sign: number;
+}
+const ownLevels = (put: Put): readonly OwnLevel[] | null =>
+  Array.isArray(put)
+    ? put.filter(isFields).map(own => ({
+        k: number(own.k),
+        name: text(own.name),
+        level: number(own.level),
+        sign: number(own.sign),
+      }))
+    : null;
+
+/** Comments kept with a row, each at the level it was given. */
+const levelComments = (put: Put): readonly { readonly level: number; readonly text: string }[] =>
+  Array.isArray(put) ? put.filter(isFields).map(each => ({ level: number(each.level), text: text(each.text) })) : [];
+
+const byLevel =
+  <T>(read: (put: Put) => T) =>
+  (put: Put): Readonly<Record<string, T>> =>
+    Object.fromEntries(Object.entries(whole(put) ?? {}).map(([level, each]) => [level, read(each)]));
+const wordsByLevel = byLevel(text);
+const pointsByLevel = byLevel(number);
+
+const groups = (put: Put): readonly (readonly StudentId[])[] =>
+  Array.isArray(put) ? put.map((each: Put) => idsOf<StudentId>()(each)) : [];
+
+/** Null: it is not a quiz. */
+function quiz(put: Put) {
+  const set = whole(put);
+  return (
+    set && {
+      shufflesQuestions: isOn(set.shufflesQuestions),
+      shufflesChoices: isOn(set.shufflesChoices),
+      /** 1, 2, or 0 for as many as they like. */
+      tries: number(set.tries),
+      counts: oneOf('best', 'latest')(set.counts),
+      shows: oneOf('answers', 'right', 'grade')(set.shows),
+      showsTotal: isOn(set.showsTotal),
+      afterDue: oneOf('stop', 'until', 'keep', 'term')(set.afterDue),
+      openUntil: words(set.openUntil),
+      corrections: oneOf('nothing', 'half', 'all')(set.corrections),
+    }
+  );
+}
 
 const terms = (put: Put): readonly Term[] | null =>
   Array.isArray(put)
@@ -105,6 +177,87 @@ export const FIELDS = {
     showOverall: choice,
     pagePaused: isOn,
   },
+  /** `rubrics.ts` reads these three together. `copyOf`: the row or box it was first copied from, in this class. */
+  rubric: {
+    name: text,
+    style: oneOf('standard', 'advanced', 'single_point'),
+    /** Null: the four every class has. */
+    levels: ownLevels,
+    competencies: idsOf<CompetencyId>(),
+    comments: list,
+    copyGroup: words,
+  },
+  criterion: {
+    rubric: idOf<RubricId>(),
+    copyOf: idOf<CriterionId>(),
+    name: text,
+    words: wordsByLevel,
+    /** Null: 4, 3, 2 and 1. */
+    points: (put: Put) => (put ? pointsByLevel(put) : null),
+    weight: (put: Put) => amount(put) ?? 1,
+    competencies: idsOf<CompetencyId>(),
+    comments: levelComments,
+    isEach: isOn,
+    position: number,
+  },
+  checkbox: {
+    criterion: idOf<CriterionId>(),
+    copyOf: idOf<CheckboxId>(),
+    level: number,
+    label: text,
+    position: number,
+  },
+  assessment: {
+    title: text,
+    description: text,
+    category: idOf<CategoryId>(),
+    unit: idOf<UnitId>(),
+    /** '' only on work from before, which counts from the day a grade was first given. */
+    assigned: text,
+    due: words,
+    isDraft: isOn,
+    position: number,
+    copyGroup: words,
+    scoring: oneOf('levels', 'points', 'complete', 'reading'),
+    outOf: amount,
+    rubric: idOf<RubricId>(),
+    competencies: idsOf<CompetencyId>(),
+    core: list,
+    kind: text,
+    factor: (put: Put) => amount(put) ?? 1,
+    showsFactored: isOn,
+    way: oneOf('alone', 'pair', 'group'),
+    groups,
+    groupCount: amount,
+    leftOut: idsOf<StudentId>(),
+    /** Rows graded for each student: a competency, or a rubric row by what its marks are kept under. */
+    eachStudent: list,
+    selfGroups: oneOf('no', 'yes', 'ok'),
+    selfGroupMax: amount,
+    /** What students may send in: photos, files, writing, recording, link. */
+    takes: list,
+    afterDue: oneOf('keep', 'until', 'stop', 'term'),
+    acceptUntil: words,
+    groupWork: oneOf('each', 'group'),
+    showsMarkup: isOnUnlessOff,
+    quiz,
+  },
+  passage: { work: idOf<AssessmentId>(), title: text, words: text },
+  question: {
+    work: idOf<AssessmentId>(),
+    passage: idOf<PassageId>(),
+    competency: idOf<CompetencyId>(),
+    kind: oneOf('choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match', 'order'),
+    prompt: text,
+    points: (put: Put) => amount(put) ?? 1,
+    isMultiple: isOn,
+    choices: (put: Put) => put ?? null,
+    /** What else a student is shown. */
+    body: whole,
+    /** The right answer, how it is marked and why. Never sent to a student before the return. */
+    answer: whole,
+    position: number,
+  },
 } as const;
 
 export interface ThingIds {
@@ -116,6 +269,12 @@ export interface ThingIds {
   readonly competency: CompetencyId;
   readonly person: PersonId;
   readonly student: StudentId;
+  readonly rubric: RubricId;
+  readonly criterion: CriterionId;
+  readonly checkbox: CheckboxId;
+  readonly assessment: AssessmentId;
+  readonly passage: PassageId;
+  readonly question: QuestionId;
 }
 export type ThingName = keyof typeof FIELDS;
 type Readers<T extends ThingName> = (typeof FIELDS)[T];
@@ -124,4 +283,4 @@ export type Fields<T extends ThingName> = {
   readonly [F in keyof Readers<T>]: Readers<T>[F] extends (put: Put) => infer V ? V : never;
 };
 /** Any field of any thing. `here`: made, deleted or put back. `forever`: a withdrawn student, deleted for good. */
-export type FieldName = { [T in ThingName]: keyof Readers<T> }[ThingName] | 'here' | 'forever' | 'goneAt';
+export type FieldName = { [T in ThingName]: keyof Readers<T> }[ThingName] | 'here' | 'forever' | 'goneAt' | 'madeAt';

@@ -1,0 +1,207 @@
+// A class's work as a screen reads and changes it: assignments, quizzes and reading benchmarks, Drafts too. It also
+// answers what the marks and the grade math need to know of each piece.
+import type { Edit, Json, MarkEdit } from './change.ts';
+import type { Changes } from './changes.ts';
+import type { Fields } from './fields.ts';
+import type { WorkForMath } from './for-math.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { questionEdits, questionsOf } from './quizzes.ts';
+import type { Questions } from './quizzes.ts';
+import type { Rubrics } from './rubrics.ts';
+import { editsOf } from './things.ts';
+import type { Thing, Things } from './things.ts';
+import type { Work } from './work.ts';
+
+type Puts = Partial<Fields<'assessment'>>;
+
+interface Assessment extends Thing<'assessment'> {
+  /** By the server's clock: of two on one day, the later made counts later. Null: not sent yet. */
+  readonly madeAt: string | null;
+}
+
+interface Assessments {
+  /** A category, unit, rubric or competency since deleted is left out of each, and is there again once put back. */
+  list(classId: ClassId): readonly Assessment[];
+  read(classId: ClassId, id: AssessmentId): Assessment | null;
+  /** The latest first. */
+  deleted(classId: ClassId): readonly (Assessment & { readonly goneAt: string | null })[];
+  questions(classId: ClassId, id: AssessmentId): Questions;
+  /** Null, and nothing is done: its title is blank. With no day it is assigned today. */
+  make(
+    classId: ClassId,
+    puts: NewWork,
+    quiz?: Questions,
+  ): { readonly id: AssessmentId; readonly change: string } | null;
+  /** Null, and nothing is done: the title would be blank, or it is not in the class. */
+  set(classId: ClassId, id: AssessmentId, puts: Puts, quiz?: Questions): string | null;
+  /** Gives out the Drafts among these. A day already past moves to today. Null: there were none. */
+  assign(classId: ClassId, ids: readonly AssessmentId[]): string | null;
+  /** Null, and nothing is done: a student has a mark on it. */
+  toDraft(classId: ClassId, id: AssessmentId): string | null;
+  remove(classId: ClassId, ids: readonly AssessmentId[]): string;
+  /** With its marks, and with its rubric if that was deleted after it. */
+  putBack(classId: ClassId, id: AssessmentId): string;
+  /** For marks (`work.ts`). Null: it is not in the class. */
+  readonly workOf: (classId: ClassId, id: AssessmentId) => Work | null;
+  /** For the grade math (`for-math.ts`). A Draft counts toward no grade. */
+  forMath(classId: ClassId): readonly WorkForMath[];
+}
+
+interface NewWork extends Puts {
+  readonly title: string;
+  readonly scoring: Fields<'assessment'>['scoring'];
+}
+
+interface Needs {
+  readonly changes: Changes;
+  readonly things: Things;
+  readonly rubrics: Rubrics;
+  readonly newId: () => string;
+  /** The day it is where the class is, as YYYY-MM-DD. */
+  readonly today: (classId: ClassId) => string;
+}
+
+const isBlank = (title: string | undefined): boolean => title !== undefined && !title.trim();
+
+class OpenAssessments implements Assessments {
+  readonly #needs: Needs;
+
+  constructor(needs: Needs) {
+    this.#needs = needs;
+  }
+
+  list = (classId: ClassId): readonly Assessment[] =>
+    this.#needs.things.list(classId, 'assessment').map(work => this.#asItIs(classId, work));
+
+  read(classId: ClassId, id: AssessmentId): Assessment | null {
+    const work = this.#needs.things.read(classId, 'assessment', id);
+    return work && this.#asItIs(classId, work);
+  }
+
+  deleted = (classId: ClassId): ReturnType<Assessments['deleted']> =>
+    this.#needs.things
+      .deleted(classId, 'assessment')
+      .map(({ goneAt, ...work }) => ({ ...this.#asItIs(classId, work), goneAt }))
+      // One not sent yet is the latest: '~' comes after every date.
+      .sort((one, other) => (other.goneAt ?? '~').localeCompare(one.goneAt ?? '~'));
+
+  questions = (classId: ClassId, id: AssessmentId): Questions => questionsOf(this.#needs.things, classId, id);
+
+  make(classId: ClassId, puts: NewWork, quiz?: Questions): ReturnType<Assessments['make']> {
+    if (isBlank(puts.title)) return null;
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a piece of work
+    const id = this.#needs.newId() as AssessmentId;
+    const dated = { ...puts, assigned: puts.assigned || this.#needs.today(classId) };
+    const edits = [
+      ...editsOf('assessment', id, { here: true, ...dated }),
+      ...(quiz ? questionEdits(this.#needs, classId, id, quiz, puts.competencies ?? []) : []),
+    ];
+    return { id, change: this.#needs.changes.add(classId, edits) };
+  }
+
+  set(classId: ClassId, id: AssessmentId, puts: Puts, quiz?: Questions): string | null {
+    const before = this.read(classId, id);
+    if (!before || isBlank(puts.title)) return null;
+    const after = { ...before, ...puts };
+    const isUndated = puts.assigned !== undefined && !puts.assigned;
+    return this.#needs.changes.add(classId, [
+      ...editsOf('assessment', id, { ...puts, ...(isUndated && { assigned: this.#needs.today(classId) }) }),
+      ...(quiz ? questionEdits(this.#needs, classId, id, quiz, after.competencies) : []),
+      ...this.#carried(classId, before, after),
+    ]);
+  }
+
+  assign(classId: ClassId, ids: readonly AssessmentId[]): string | null {
+    const today = this.#needs.today(classId);
+    const drafts = this.list(classId).filter(({ id, isDraft }) => isDraft && ids.includes(id));
+    const edits = drafts.flatMap(({ id, assigned }) =>
+      editsOf('assessment', id, { isDraft: false, ...(assigned < today && { assigned: today }) }),
+    );
+    return edits.length ? this.#needs.changes.add(classId, edits) : null;
+  }
+
+  toDraft(classId: ClassId, id: AssessmentId): string | null {
+    const isMarked = this.#marksOn(classId, id).some(({ parts }) => Object.keys(parts).length > 0);
+    return isMarked ? null : this.set(classId, id, { isDraft: true });
+  }
+
+  remove = (classId: ClassId, ids: readonly AssessmentId[]): string =>
+    this.#needs.changes.add(
+      classId,
+      ids.flatMap(id => editsOf('assessment', id, { here: false })),
+    );
+
+  putBack(classId: ClassId, id: AssessmentId): string {
+    const { changes, things } = this.#needs;
+    const work = things.deleted(classId, 'assessment').find(each => each.id === id);
+    const rubric = things.deleted(classId, 'rubric').find(each => each.id === work?.rubric);
+    const isLater = rubric && (rubric.goneAt ?? '~') >= (work?.goneAt ?? '~');
+    return changes.add(classId, [
+      ...(isLater ? editsOf('rubric', rubric.id, { here: true }) : []),
+      ...editsOf('assessment', id, { here: true }),
+    ]);
+  }
+
+  workOf = (classId: ClassId, id: AssessmentId): Work | null => {
+    const work = this.read(classId, id);
+    if (!work) return null;
+    const rubric = work.rubric && this.#needs.rubrics.read(classId, work.rubric);
+    const rows = rubric ? rubric.rows.map(({ origin }) => origin) : work.competencies;
+    const boxes = rubric ? rubric.rows.flatMap(row => row.boxes.map(box => [box.origin, row.origin] as const)) : [];
+    return {
+      scoring: work.scoring,
+      total: work.outOf,
+      hasOwnLevels: Boolean(rubric && rubric.levels),
+      rows: work.scoring === 'levels' ? rows : [],
+      boxes: Object.fromEntries(boxes),
+      groups: work.way === 'alone' ? [] : work.groups,
+      eachStudent: work.eachStudent,
+    };
+  };
+
+  forMath = (classId: ClassId): readonly WorkForMath[] =>
+    this.list(classId)
+      .filter(({ isDraft }) => !isDraft)
+      .map(({ id, assigned, scoring, competencies, rubric }) => {
+        const rows = rubric && this.#needs.rubrics.read(classId, rubric)?.rows;
+        const rowIds = rows && Object.fromEntries(rows.map(row => [row.origin, row.id]));
+        return { id, date: assigned, scoring, competencies, ...(rowIds && { rowIds }) };
+      });
+
+  #asItIs<T extends Thing<'assessment'>>(classId: ClassId, work: T): T & Assessment {
+    const { things, changes } = this.#needs;
+    const { category, unit, rubric, competencies } = work;
+    const madeAt = changes.read(classId, `assessment/${work.id}`).parts['madeAt/']?.put;
+    return {
+      ...work,
+      category: category && things.read(classId, 'category', category) && category,
+      unit: unit && things.read(classId, 'unit', unit) && unit,
+      rubric: work.scoring === 'levels' && rubric && things.read(classId, 'rubric', rubric) ? rubric : null,
+      competencies: competencies.filter(id => things.read(classId, 'competency', id)),
+      madeAt: typeof madeAt === 'string' ? madeAt : null,
+    };
+  }
+
+  #marksOn = (classId: ClassId, id: AssessmentId) =>
+    this.#needs.changes
+      .keys(classId)
+      .filter(key => key.endsWith(`/${id}`) && key !== `assessment/${id}`)
+      .map(key => ({ key, parts: this.#needs.changes.read(classId, key).parts }));
+
+  /** Work graded with one level for the whole of it, then given competencies: that level goes on each of them, where the
+      student has none. It stays, for when they are taken off again. */
+  #carried(classId: ClassId, before: Assessment, after: Assessment): readonly Edit[] {
+    const isWhole = ({ scoring, rubric, competencies }: Assessment) =>
+      scoring === 'levels' && !rubric && !competencies.length;
+    if (!isWhole(before) || isWhole(after) || after.rubric || after.scoring !== 'levels') return [];
+    return this.#marksOn(classId, before.id).flatMap(({ key, parts }) => {
+      const put: Json = parts['level/']?.put ?? null;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark's key starts with its student
+      const student = key.split('/')[0] as StudentId;
+      const bare = after.competencies.filter(id => put && !parts[`level/${id}`]);
+      return bare.map((competency): MarkEdit => ({ student, work: before.id, part: 'level', competency, put }));
+    });
+  }
+}
+
+export const openAssessments = (needs: Needs): Assessments => new OpenAssessments(needs);

@@ -97,6 +97,25 @@ test("a teacher can't see or take another's class, give themselves a place, or t
   assert.notEqual((await storedThing(theirs, 'competency', theirs.competency)).name, 'Changed');
 });
 
+test("a teacher can't put another class's rubric, category or rubric row in their own work, or change its work", async () => {
+  const lab = puts => change(fields('assessment', mine.lab, puts));
+  const row = puts => change(fields('criterion', mine.method, puts));
+  const { outcomes } = await laptop.send([
+    lab({ rubric: theirs.rubric }),
+    lab({ category: theirs.competency }),
+    row({ copyOf: theirs.method }),
+    row({ rubric: theirs.rubric }),
+    change(fields('assessment', theirs.lab, { title: 'Changed' })),
+  ]);
+  assert.deepEqual(
+    outcomes.map(each => each.is),
+    ['refused', 'refused', 'refused', 'refused', 'done'],
+  );
+  assert.equal(outcomes[4].passedOver[0].why, 'gone');
+  assert.equal((await storedThing(theirs, 'assessment', theirs.lab)).title, 'Lab 1');
+  assert.equal((await storedThing(mine, 'assessment', mine.lab)).rubric, mine.rubric);
+});
+
 test('a setting that is not possible is refused, and the one before it stays', async () => {
   const unit = [...fields('category', mine.box, { here: true, name: 'Labs', weight: 140 })];
   const terms = [{ number: 1, name: 'Term 1', starts: '2026-12-04', ends: '2026-09-08' }];

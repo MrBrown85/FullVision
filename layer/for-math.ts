@@ -5,9 +5,12 @@ import type { AssessmentId } from './ids.ts';
 /** What the grade math's entries need to know of a piece of work. */
 export interface WorkForMath {
   readonly id: AssessmentId;
+  /** '' for work with no date: a mark on it counts from the day it was first given. */
   readonly date: string;
   readonly scoring: 'levels' | 'points' | 'complete' | 'reading';
   readonly competencies: readonly string[];
+  /** Each row of its rubric, by what the marks on it are kept under. None: it has no rubric. */
+  readonly rowIds?: Readonly<Record<string, string>>;
 }
 
 /** A criterion, a competency, or 'overall': the grade math tells them apart itself. */
@@ -61,13 +64,17 @@ function scoreEntries({ id, date, competencies }: WorkForMath, parts: readonly H
   return rows.map(tagId => ({ assessmentId: id, tagId, date, score, ...(outOf && { outOf }) }));
 }
 
-const rowOf = (held: Held): Row => held.criterion ?? held.competency ?? OVERALL;
+/** Null: a row that isn't on the work's rubric now. Its mark is kept, and counts for nothing. */
+const rowOf = ({ rowIds }: WorkForMath, { criterion, competency }: Held): Row | null =>
+  criterion !== undefined && rowIds ? (rowIds[criterion] ?? null) : (criterion ?? competency ?? OVERALL);
 
 /** One entry for each row with a level or a comment of its own. */
-function levelEntries({ id, date }: WorkForMath, parts: readonly Held[]): readonly Entry[] {
+function levelEntries(work: WorkForMath, parts: readonly Held[]): readonly Entry[] {
+  const { id, date } = work;
   const held = parts.filter(({ part }) => part === 'level' || part === 'line');
-  return [...new Set(held.map(rowOf))].map(tagId => {
-    const own = held.filter(each => rowOf(each) === tagId);
+  const rows = new Set(held.flatMap(each => rowOf(work, each) ?? []));
+  return [...rows].map(tagId => {
+    const own = held.filter(each => rowOf(work, each) === tagId);
     const put = own.find(({ part }) => part === 'level')?.put ?? null;
     const [mod, critNote] = [numberIn(put, 'sign'), wordsOf(own, 'line')];
     const score = numberIn(put, 'level') ?? 0;
@@ -93,14 +100,17 @@ export function marksForMath(
   works: readonly WorkForMath[],
   marks: Readonly<Record<string, MarkState>>,
   which: 'all' | 'returned',
+  /** YYYY-MM-DD, for a mark on undated work that the server hasn't dated yet. */
+  today: string,
 ): ForMath {
   const workById = new Map<string, WorkForMath>(works.map(work => [work.id, work]));
   const scores: Record<string, Entry[]> = {};
   const statuses: Record<string, string> = {};
-  for (const [key, { parts, returned }] of Object.entries(marks)) {
+  for (const [key, { parts, returned, firstDay }] of Object.entries(marks)) {
     const [student = '', workId = ''] = key.split('/');
-    const work = workById.get(workId);
-    if (!work || work.scoring === 'reading') continue;
+    const found = workById.get(workId);
+    if (!found || found.scoring === 'reading') continue;
+    const work = { ...found, date: found.date || firstDay || today };
     const now = Object.values(parts);
     const status = STATUSES.get(wordsOf(now, 'status'));
     if (status) statuses[`${student}:${workId}`] = status;

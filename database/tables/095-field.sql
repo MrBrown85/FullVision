@@ -24,6 +24,22 @@ select t.thing, x.field, x.column_name
     ('person', 'firstName first_name, lastName last_name, preferred preferred_name, pronouns pronouns, '
             || 'schoolNumber school_number, born born'),
     ('student', 'person person_id, position position, designations designations, isFlagged is_flagged, '
-             || 'showOverall show_overall, pagePaused page_paused')) t (thing, list),
+             || 'showOverall show_overall, pagePaused page_paused'),
+    ('rubric', 'name name, style style, levels levels, competencies competencies, comments comments, '
+            || 'copyGroup copy_group'),
+    ('criterion', 'rubric rubric_id, copyOf copy_of, name name, words words, points points, weight weight, '
+               || 'competencies competencies, comments comments, isEach is_each, position position'),
+    ('checkbox', 'criterion criterion_id, copyOf copy_of, level level, label label, position position'),
+    ('assessment', 'title title, description description, category category_id, unit unit_id, assigned assigned, '
+                || 'due due, isDraft is_draft, position position, copyGroup copy_group, scoring scoring, '
+                || 'outOf max_points, rubric rubric_id, competencies competencies, core core, kind kind, '
+                || 'factor factor, showsFactored shows_factored, way way, groups groups, groupCount group_count, '
+                || 'leftOut left_out, eachStudent each_student, selfGroups self_groups, '
+                || 'selfGroupMax self_group_max, takes takes, afterDue after_due, acceptUntil accept_until, '
+                || 'groupWork group_work, showsMarkup shows_markup, quiz quiz'),
+    ('passage', 'work assessment_id, title title, words words'),
+    ('question', 'work assessment_id, passage passage_id, competency competency_id, kind kind, prompt prompt, '
+              || 'points points, isMultiple is_multiple, choices choices, body body, answer answer, '
+              || 'position position')) t (thing, list),
        lateral (select split_part(e, ' ', 1), split_part(e, ' ', 2)
                   from unnest(string_to_array(t.list || ', here gone_at', ', ')) e) x (field, column_name);

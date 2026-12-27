@@ -120,6 +120,15 @@ export class DemoMark {
     return all.flatMap(({ held, number }) => ((number ?? 0) > since ? [held] : []));
   }
 
+  /** When a grade was first given on it. Null: none was. */
+  firstAt(): number | null {
+    const given = this.#lines.filter(({ held }) => held.part === 'score' || held.part === 'level');
+    return given.length ? Math.min(...given.map(({ by }) => by.madeAt)) : null;
+  }
+
+  /** When what stands in a part was put there. */
+  putAt = (part: string): number => this.#parts.get(`${part}/`)?.madeAt ?? -Infinity;
+
   /** What stands in a part. */
   put = (part: string): Json => this.#parts.get(`${part}/`)?.held.put ?? null;
 
