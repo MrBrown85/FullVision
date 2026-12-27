@@ -2,6 +2,7 @@
 import type { ClassDetails, DetailRefusal, TypedDetail } from '../data-api/classDetails.ts';
 import { courseBlockLabel, normalizeCourseBlock, sortCoursesByBlock } from '../shared/data-courses-terms.ts';
 import { may } from './access.ts';
+import { classEdits } from './asIf.ts';
 import { kept } from './changes.ts';
 import { readClassProblem, readClassState } from './classes.ts';
 import type { GradeMove } from './classMoves.ts';
@@ -72,4 +73,4 @@ export function saveClassDetail(classId: ClassId, detail: TypedDetail, typed: st
 
 /** Whose grades would change with this grade level: Show the % As follows it until a teacher sets it. */
 export const movesOfGradeLevel = (classId: ClassId, typed: string): readonly GradeMove[] | null =>
-  gradeMoves(classId, { grade: typed.trim() || null });
+  gradeMoves(classId, classEdits(classId, { grade: typed.trim() || null }));

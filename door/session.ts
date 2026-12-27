@@ -4,7 +4,8 @@ import '../data-api/layer.ts';
 import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
 import type { Answer, ClassRow, Server } from '../layer/change.ts';
 import type { FileDoor } from '../layer/files.ts';
-import type { FileId, StarterId, TeacherId } from '../layer/ids.ts';
+import type { ClassId, FileId, StarterId, TeacherId } from '../layer/ids.ts';
+import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';
 
@@ -46,6 +47,18 @@ export async function meet(name: string): Promise<void> {
 export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
   (await ask('starter_uses', {})) as Readonly<Record<StarterId, number>>;
+
+/** A class's printed cards. None of it waits on this device: a card is made, and read, only with the server there. */
+export const cards = {
+  read: (classId: ClassId) => ask('class_cards', { p_class: classId }),
+  printed: (classId: ClassId, ids: readonly string[]) => ask('cards_were_printed', { p_class: classId, p_cards: ids }),
+  unlock: (classId: ClassId, ids: readonly string[]) => ask('unlock_cards', { p_class: classId, p_cards: ids }),
+  /** Asks the function that draws the codes (supabase/functions/teacher-cards). Null: no answer came. */
+  async make(classId: ClassId, asks: readonly { enrollment_id: string; replaces: string | null }[]) {
+    const { results } = fieldsOf(fieldsOf(await _teacherCardsRequest(classId, [...asks]))['data']);
+    return Array.isArray(results) ? results.map(fieldsOf) : null;
+  },
+};
 
 function bucket() {
   const client = session.client();

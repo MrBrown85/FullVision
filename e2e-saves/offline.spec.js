@@ -78,6 +78,29 @@ test('marks made with no internet all land, though the app was closed before it 
   await expect.poll(marks, { timeout: 45_000 }).toEqual(after);
 });
 
+test('a mark typed just as the app closes is kept', async ({ page, database }) => {
+  const { marks } = await classOf(page, database, 'Closed at Once', [['Gwen', 'Hale', 4]]);
+  const context = page.context();
+  await context.setOffline(true);
+  // The app is gone before the browser has finished writing: from here on, no write of a new row ends.
+  await page.evaluate(() => {
+    const { add } = IDBObjectStore.prototype;
+    IDBObjectStore.prototype.add = function (...row) {
+      const hold = () => (this.count().onsuccess = hold);
+      const written = add.apply(this, row);
+      hold();
+      return written;
+    };
+  });
+  await type(page, 'Gwen Hale', 17);
+  await page.close();
+
+  await context.setOffline(false);
+  const later = await context.newPage();
+  await later.goto('/dashboard');
+  await expect.poll(marks, { timeout: 45_000 }).toEqual({ Gwen: [17, null, null] });
+});
+
 test('a mark made offline replaces an older one from another device, and never a newer one', async ({
   page,
   database,

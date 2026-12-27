@@ -6,6 +6,7 @@ import type { ClassId, FollowUpId, ObservationId, StudentId } from './ids.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
+import { newestFirst, oldestFirst } from './when.ts';
 
 interface FollowUp extends Pick<Thing<'followup'>, 'id' | 'kind' | 'words'> {
   /** By the server's clock. Null: not sent yet. */
@@ -46,8 +47,6 @@ interface Needs {
   readonly newId: () => string;
 }
 
-/** One not sent yet is the latest: '~' comes after every date. */
-const late = (written: string | null): string => written ?? '~';
 const isPrivate = ({ type, context }: Thing<'observation'>): boolean =>
   type === 'concern' || type === 'note' || context === 'reflection';
 const isBlank = ({ kind, words }: Done): boolean => !kind && !words.trim();
@@ -60,19 +59,16 @@ export function openObservations({ changes, things, newId }: Needs): Observation
         ...each,
         written: written(classId, `followup/${each.id}`),
       }));
-      const oldestFirst = [...all].sort((one, other) => late(one.written).localeCompare(late(other.written)));
+      const done = [...all].sort((one, other) => oldestFirst(one.written, other.written));
       return things
         .list(classId, 'observation')
         .map(note => ({
           ...note,
           written: written(classId, `observation/${note.id}`),
           isPrivate: isPrivate(note),
-          followUps: oldestFirst.filter(({ observation }) => observation === note.id),
+          followUps: done.filter(({ observation }) => observation === note.id),
         }))
-        .sort(
-          (one, other) =>
-            late(other.day).localeCompare(late(one.day)) || late(other.written).localeCompare(late(one.written)),
-        );
+        .sort((one, other) => newestFirst(one.day, other.day) || newestFirst(one.written, other.written));
     },
     add(classId, students, note) {
       if (!note.words.trim() || !students.length) return null;

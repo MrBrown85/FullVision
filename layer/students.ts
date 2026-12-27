@@ -5,6 +5,7 @@ import type { Fields } from './fields.ts';
 import type { ClassId, PersonId, StudentId } from './ids.ts';
 import { editsOf, fieldsIn } from './things.ts';
 import type { Things } from './things.ts';
+import { newestFirst } from './when.ts';
 
 type Person = Fields<'person'>;
 type Place = Omit<Fields<'student'>, 'person'>;
@@ -79,8 +80,7 @@ class OpenStudents implements Students {
     this.#needs.things
       .deleted(classId, 'student')
       .map(({ goneAt, ...place }) => ({ ...this.#joined(classId, place), withdrawnAt: goneAt }))
-      // One not sent yet is the latest: '~' comes after every date.
-      .sort((one, other) => (other.withdrawnAt ?? '~').localeCompare(one.withdrawnAt ?? '~'));
+      .sort((one, other) => newestFirst(one.withdrawnAt, other.withdrawnAt));
 
   add(classId: ClassId, all: readonly NewStudent[]): ReturnType<Students['add']> {
     if (all.some(({ firstName }) => isBlank(firstName))) return null;
@@ -134,11 +134,10 @@ class OpenStudents implements Students {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id is of the kind it is made for
     const [id, someone] = [had?.id ?? (newId() as StudentId), person ?? (newId() as PersonId)];
     const made = { here: true, ...(!had && { person: someone, position }), ...place };
-    const edits = [
-      ...editsOf('person', someone, { ...(!person && { here: true }), ...who }),
-      ...editsOf('student', id, made),
-    ];
-    return { id, edits };
+    const about = editsOf('person', someone, { ...(!person && { here: true }), ...who });
+    const placed = editsOf('student', id, made);
+    // Someone new is made before they have a place. Someone known can be written about from this class once they have one.
+    return { id, edits: person ? [...placed, ...about] : [...about, ...placed] };
   }
 }
 

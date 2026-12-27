@@ -7,6 +7,7 @@ import type { ClassId, TeacherId } from './ids.ts';
 import type { Store } from './store.ts';
 import { fieldsIn, isHere } from './things.ts';
 import { keptThing } from './view.ts';
+import { oldestFirst } from './when.ts';
 
 interface ListedClass extends Fields<'class'> {
   readonly id: ClassId;
@@ -47,7 +48,7 @@ export async function openClassList({ teacher, server, store, changes }: Needs):
         const its = { id, role: row?.role ?? ('owner' as const), madeAt: row?.madeAt ?? '' };
         return isHere(kept) ? [{ ...fieldsIn('class', kept), ...its }] : [];
       });
-      return all.sort((one, other) => (one.madeAt || '~').localeCompare(other.madeAt || '~'));
+      return all.sort((one, other) => oldestFirst(one.madeAt, other.madeAt));
     },
     async refresh() {
       rows = await server.classes();

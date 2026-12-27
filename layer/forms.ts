@@ -5,6 +5,7 @@ import type { Fields } from './fields.ts';
 import type { AskId, ClassId, FormId } from './ids.ts';
 import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
+import { oldestFirst } from './when.ts';
 import { editsTo } from './whole.ts';
 
 type Question = Omit<Thing<'ask'>, 'form' | 'position'>;
@@ -50,7 +51,7 @@ const askedIn = (things: Things, classId: ClassId, id: FormId): readonly Thing<'
 const asQuestion = ({ form: _form, position: _position, ...question }: Thing<'ask'>): Question => question;
 
 export function openForms({ changes, things, newId }: Needs): Forms {
-  const written = (classId: ClassId, id: FormId): string => madeAt(changes.read(classId, `form/${id}`)) ?? '~';
+  const written = (classId: ClassId, id: FormId): string | null => madeAt(changes.read(classId, `form/${id}`));
 
   function questionEdits(classId: ClassId, form: FormId, questions: readonly NewQuestion[]) {
     const wanted = questions.map(({ id, ...fields }, position) => ({
@@ -82,7 +83,7 @@ export function openForms({ changes, things, newId }: Needs): Forms {
       things
         .list(classId, 'form')
         .filter(({ parent }) => parent === null)
-        .sort((one, other) => written(classId, one.id).localeCompare(written(classId, other.id)))
+        .sort((one, other) => oldestFirst(written(classId, one.id), written(classId, other.id)))
         .map(form => whole(classId, form)),
     make(classId, { questions = [], ...settings }) {
       if (!settings.title.trim()) return null;

@@ -72,12 +72,13 @@ function placeIn(classId: ClassId, order: StudentOrder): (student: Student) => n
   }
 }
 
+/** The class's students as the layer keeps them, by name. */
+export const rowsByName = (classId: ClassId, order: 'firstName' | 'lastName') =>
+  [...layer().students.list(classId)].sort(order === 'firstName' ? byFirst : byLast);
+
 /** Students who tie keep last-name order. By grade, it goes by the grades in use: `readStudents` is the one to ask for. */
 export function studentsInOrder(classId: ClassId, order: StudentOrder): readonly Student[] {
-  const all = layer()
-    .students.list(classId)
-    .map(toStudent)
-    .sort(order === 'firstName' ? byFirst : byLast);
+  const all = rowsByName(classId, order === 'firstName' ? 'firstName' : 'lastName').map(toStudent);
   const place = placeIn(classId, order);
   const placed = all.map(student => ({ student, at: place(student) }));
   return placed.sort((one, other) => (one.at === other.at ? 0 : one.at - other.at)).map(({ student }) => student);

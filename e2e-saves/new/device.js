@@ -9,6 +9,7 @@ import { openHandins } from '../../layer/handins.ts';
 import { openMarks } from '../../layer/marks.ts';
 import { openMarkups } from '../../layer/markups.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
+import { openObservations } from '../../layer/observations.ts';
 import { openReturns } from '../../layer/returns.ts';
 import { openRubrics } from '../../layer/rubrics.ts';
 import { openStudents } from '../../layer/students.ts';
@@ -57,6 +58,7 @@ export async function deviceOn(teacher, classId) {
     students: openStudents({ changes, things, newId }),
     marks: openMarks({ changes, workOf: work.workOf, isOnRoster: () => true }),
     markups,
+    observations: openObservations({ changes, things, newId }),
     returns: openReturns({ changes, handins, markups, hasToAssess: () => false }),
     send: () => changes.send(),
   };

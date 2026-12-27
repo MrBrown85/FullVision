@@ -72,8 +72,19 @@ const FUNCTIONS = {
   },
   // The new database deletes no work for good yet: a test's own stays in Recently Deleted.
   delete_assessment_forever: () => null,
-  create_student_and_enroll: ({ p_course_id: id, p_first_name: firstName, p_last_name: lastName }) =>
-    on(id, ({ students }) => ({ enrollment_id: students.add(id, [{ firstName, lastName }]).ids[0] })),
+  create_student_and_enroll: ({ p_course_id: id, p_first_name: firstName, p_last_name: lastName, ...more }) => {
+    const { p_student_number: schoolNumber, p_preferred_name: preferred, p_date_of_birth: born } = more;
+    const who = { firstName, lastName, schoolNumber, preferred, born, person: more.p_existing_student_id };
+    return on(id, ({ students, things }) => {
+      const [enrollment_id] = students.add(id, [who]).ids;
+      return { enrollment_id, student_id: things.read(id, 'student', enrollment_id).person };
+    });
+  },
+  // One written about two students is one for each here: what they share is what it says (observation_student).
+  create_observation: async ({ p_course_id: id, p_body: words, p_enrollment_ids: about }) => {
+    await on(id, ({ observations }) => observations.add(id, about, { words }));
+    return ask(`select observation_id from observation_student where enrollment_id = ${quoted(about[0])}`);
+  },
   set_course_send_work: ({ p_course_id: id, p_patch }) =>
     on(id, ({ things }) => things.set(id, 'class', id, { sendWork: p_patch.send_work })),
   upsert_score: ({ p_value: points, ...cell }) => give(cell, 'score', points === null ? null : { points, outOf: null }),
@@ -115,6 +126,11 @@ function saveOf({ student: p_enrollment_id, work: p_assessment_id, part, put, ..
         name: 'upsert_rubric_score',
         body: { ...cell, p_criterion_id: about.criterion, p_value: put?.level ?? null },
       };
+    case 'here':
+      // A new student is a person first; someone in another class already is given their place first.
+      if (put && ['person', 'student'].includes(about.thing))
+        return { name: 'create_student_and_enroll', body: { id: about.id } };
+      return { name: `${about.thing} here`, body: { ...about, put } };
     case 'return':
       return { name: put ? 'return_grades' : 'take_back_grades', body: { p_assessment_id } };
     default:

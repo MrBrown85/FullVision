@@ -5,6 +5,7 @@ import { revisionIn } from '../layer/revision.ts';
 import type { StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { markOn } from './separate.ts';
+import { oldestFirst } from '../layer/when.ts';
 
 export type Handin = ReturnType<ReturnType<typeof layer>['handins']['of']>[number];
 
@@ -56,7 +57,7 @@ export function sentOf(cell: WorkCell, isFirst = false): readonly Handin[] {
   if (!isTogether(cell)) return ownOf(cell).slice(0, 1);
   const all = allOf(cell);
   const newest = all.filter((each, at) => all.findIndex(({ student }) => student === each.student) === at);
-  return newest.sort((one, other) => ((one.at ?? '~') < (other.at ?? '~') ? -1 : 1));
+  return newest.sort((one, other) => oldestFirst(one.at, other.at));
 }
 
 /** Their pages, in order: a group's in the group's own order. */

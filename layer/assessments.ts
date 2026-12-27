@@ -13,6 +13,7 @@ import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
 import type { Work } from './work.ts';
+import { newestFirst } from './when.ts';
 
 type Puts = Partial<Fields<'assessment'>>;
 
@@ -109,8 +110,7 @@ class OpenAssessments implements Assessments {
     this.#needs.things
       .deleted(classId, 'assessment')
       .map(({ goneAt, ...work }) => ({ ...this.#asItIs(classId, work), goneAt }))
-      // One not sent yet is the latest: '~' comes after every date.
-      .sort((one, other) => (other.goneAt ?? '~').localeCompare(one.goneAt ?? '~'));
+      .sort((one, other) => newestFirst(one.goneAt, other.goneAt));
 
   questions = (classId: ClassId, id: AssessmentId): Questions => questionsOf(this.#needs.things, classId, id);
 
@@ -178,7 +178,7 @@ class OpenAssessments implements Assessments {
     const { changes, things } = this.#needs;
     const work = things.deleted(classId, 'assessment').find(each => each.id === id);
     const rubric = things.deleted(classId, 'rubric').find(each => each.id === work?.rubric);
-    const isLater = rubric && (rubric.goneAt ?? '~') >= (work?.goneAt ?? '~');
+    const isLater = rubric && newestFirst(rubric.goneAt, work?.goneAt) <= 0;
     return changes.add(classId, [
       ...(isLater ? editsOf('rubric', rubric.id, { here: true }) : []),
       ...editsOf('assessment', id, { here: true }),

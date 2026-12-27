@@ -4,11 +4,12 @@
 import { randomBytes } from 'node:crypto';
 import { drawCode, drawPassword, readCardKey } from '../supabase/functions/_shared/card-key.ts';
 import { storageRest } from '../supabase/functions/_shared/storage-rest.ts';
+import { workStore } from '../supabase/functions/_shared/work-store.ts';
 import { makeHandler, REGION } from '../supabase/functions/student-submit/handler.ts';
 import { serverFetch } from './files.js';
 import { ask, quoted } from './local-database.js';
 import { CORS, expect, openFile } from './saves.js';
-import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 /** This run's own card key: no real card opens with it. */
@@ -19,6 +20,13 @@ async function call(statement, params) {
   const whole = statement.replace(/\$(\d+)/g, (_, n) => (params[n - 1] == null ? 'null' : quoted(params[n - 1])));
   return JSON.parse(await ask(`begin; set local role fv_student_submit; ${whole}; commit;`));
 }
+
+/** The files, under the names the server gives them. The new database says where each is kept. */
+const files = () => {
+  const store = storageRest(serverFetch, SERVER.url, 'made-up');
+  const named = names => call('select student_submit.stored_as($1::text[])', [`{${names.join(',')}}`]);
+  return IS_NEW ? workStore(store, named) : store;
+};
 
 /** A card for one student, as the teacher's Print Cards makes it. Answers with the code on it. */
 async function giveCard(course, enrollment) {
@@ -35,7 +43,7 @@ async function giveCard(course, enrollment) {
   );
   const items = [{ enrollment_id: enrollment, replaces: old || null, candidates: candidates.map(({ tags }) => tags) }];
   const teacher = await ask(`select id from auth.users where email = ${quoted(TEACHER)}`);
-  const answer = await ask(`begin; set local role service_role;
+  const answer = await ask(`begin; set local role ${IS_NEW ? 'fv_teacher_cards' : 'service_role'};
     select student_submit.issue_cards(${quoted(teacher)}, ${quoted(course)}, ${quoted(JSON.stringify(items))}, ${quoted(cardKey.id)}, gen_random_uuid()); commit;`);
   const [{ result, candidate }] = JSON.parse(answer).results;
   if (result !== 'made') throw new Error(`No card was made: ${answer}`);
@@ -66,7 +74,7 @@ export async function openStudent(browser, database, { first, number }) {
           throw error;
         }),
     },
-    store: storageRest(serverFetch, SERVER.url, 'made-up'),
+    store: files(),
     log: entry => said.push(JSON.stringify(entry)),
   });
   const permissions = ['microphone'];

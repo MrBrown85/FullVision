@@ -6,10 +6,16 @@ create function saves.copy_now(p_student uuid, p_work uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$ select fv.mark_copy(p_student, p_work) $$;
 
 create view public.course as select id, name from fv.class where gone_at is null;
-create view public.student as select id, first_name, last_name from fv.person;
+create view public.student as
+  select id, first_name, last_name, preferred_name, pronouns, born as date_of_birth, school_number as student_number
+    from fv.person;
 create view public.enrollment as
-  select id, class_id as course_id, person_id as student_id, position as roster_position, gone_at as withdrawn_at
+  select id, class_id as course_id, person_id as student_id, position as roster_position, designations,
+         gone_at as withdrawn_at
     from fv.student;
+-- One written about two students is one for each: the same words in the same class are the same one here.
+create view public.observation_student as
+  select md5(class_id || words)::uuid as observation_id, student_id as enrollment_id from fv.observation where gone_at is null;
 create view public.assessment as
   select id, class_id as course_id, title, rubric_id, max_points, assigned as date_assigned, due as date_due, is_draft,
          'recording' = any (takes) as takes_recording, category_id,
@@ -46,5 +52,7 @@ create view public.grade_return as
          case when now.copy is distinct from r.given then r.given end as returned_copy
     from fv.mark_return r, lateral (select saves.copy_now(r.student_id, r.assessment_id)) now(copy);
 
-grant select on public.course, public.student, public.enrollment, public.assessment, public.criterion,
+create view public.student_card as select id, student_id as enrollment_id, stopped_at from fv.card;
+
+grant select on public.course, public.student, public.enrollment, public.observation_student, public.assessment, public.criterion,
   public.criterion_check, public.score, public.rubric_score, public.rubric_check_score, public.score_audit, public.grade_return to authenticated;

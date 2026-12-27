@@ -9,6 +9,7 @@ import { openEachStudent } from '../layer/each-student.ts';
 import { openFeedback } from '../layer/feedback.ts';
 import { openFiles } from '../layer/files.ts';
 import type { FileDoor } from '../layer/files.ts';
+import { openForms } from '../layer/forms.ts';
 import { openHandouts } from '../layer/handouts.ts';
 import { openHandins } from '../layer/handins.ts';
 import type { ClassId, TeacherId } from '../layer/ids.ts';
@@ -111,6 +112,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     tries: openTries({ changes, things, newId }),
     reports: openReports({ changes, things, now: () => new Date() }),
     observations: openObservations({ changes, things, newId }),
+    forms: openForms({ changes, things, newId }),
     feedback: openFeedback({ things, now: () => new Date() }),
     own: teacher && openOwn({ changes, things, teacher, uses: starterUses, newId }),
   };
