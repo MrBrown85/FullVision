@@ -21,17 +21,30 @@ const given = name => {
   return file ? { status: 200, type: file.type, body: file.bytes } : missing();
 };
 
-async function keep(name, file) {
+/** `putRow` adds the file's row, for the rule on who may read it and the check on what came. False when that is refused. */
+async function keep(name, file, putRow) {
   if (files.has(name)) return said(409, { statusCode: '409', error: 'Duplicate', message: 'Already exists' });
-  files.set(name, file);
   const [bucket, ...path] = name.split('/');
-  // Its row, for the rule on who may read it and the check on what came.
   const about = { size: file.bytes.length, mimetype: file.type };
-  await ask(`grant select on storage.objects to authenticated;
-    insert into storage.buckets (id, name) values (${quoted(bucket)}, ${quoted(bucket)}) on conflict do nothing;
-    insert into storage.objects (bucket_id, name, metadata)
-      values (${quoted(bucket)}, ${quoted(path.join('/'))}, ${quoted(JSON.stringify(about))})`);
+  await ask(`grant select, insert on storage.objects to authenticated;
+    insert into storage.buckets (id, name) values (${quoted(bucket)}, ${quoted(bucket)}) on conflict do nothing`);
+  const row = `insert into storage.objects (bucket_id, name, metadata)
+    values (${quoted(bucket)}, ${quoted(path.join('/'))}, ${quoted(JSON.stringify(about))})`;
+  if (!(await putRow(row))) return said(400, { statusCode: '403', error: 'Unauthorized', message: 'Not allowed' });
+  files.set(name, file);
   return said(200, { Key: name });
+}
+
+/** What a stored file holds. @param {string} name "bucket/path" */
+export const stored = name => files.get(name)?.bytes ?? null;
+
+/** A teacher's own upload of one file, sent as a form. `putRow` asks the database as them. Null for anything else. */
+export async function uploadFromTeacher({ method, url, type, bytes }, putRow) {
+  const at = new URL(url).pathname.slice(API.length);
+  if (method !== 'POST' || !type?.startsWith('multipart/form-data') || !bytes) return null;
+  const form = await new Response(bytes, { headers: { 'content-type': type } }).formData();
+  const file = [...form.values()].find(value => value instanceof Blob);
+  return keep(at, { type: file.type, bytes: Buffer.from(await file.arrayBuffer()) }, putRow);
 }
 
 /** What a browser asks of a link it was given. Null when it is not one. */
@@ -39,7 +52,7 @@ export async function openLink({ method, url, type, bytes }) {
   const { pathname, searchParams } = new URL(url);
   const at = pathname.slice(API.length);
   if (!pathname.startsWith(API) || links.get(searchParams.get('token')) !== at) return null;
-  if (method === 'PUT') return keep(at.replace('upload/sign/', ''), { type, bytes });
+  if (method === 'PUT') return keep(at.replace('upload/sign/', ''), { type, bytes }, row => ask(row).then(() => true));
   return given(at.replace('sign/', ''));
 }
 

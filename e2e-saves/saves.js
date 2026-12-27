@@ -2,7 +2,7 @@
 // The app's own screens make every request, and `rows` reads what was stored as that teacher, never from the page.
 import { expect, test as base } from '@playwright/test';
 import { openLink } from './files.js';
-import { answerFor } from './local-api.js';
+import { answerFor, takeUpload } from './local-api.js';
 import { SERVER, TEACHER } from './where.js';
 
 const CLASS = 'Science 8 Saves';
@@ -71,6 +71,30 @@ export async function openFile(route) {
   return file !== null;
 }
 
+/** In the page: a form with a file in it goes up as bytes, since Playwright can't read a Blob that a page sends. */
+function sendForms() {
+  const { fetch } = window;
+  window.fetch = async (url, more) => {
+    if (!(more?.body instanceof FormData)) return fetch(url, more);
+    const whole = new Response(more.body);
+    const headers = new Headers(more.headers);
+    headers.set('content-type', whole.headers.get('content-type'));
+    return fetch(url, { ...more, headers, body: await whole.arrayBuffer() });
+  };
+}
+
+/** Takes a file the teacher's page uploads itself. False when the request isn't one. */
+async function takeFile(route, said) {
+  const request = route.request();
+  const headers = await request.allHeaders();
+  const sent = { method: request.method(), url: request.url(), type: headers['content-type'] };
+  const file = await takeUpload(SERVER, { ...sent, headers, bytes: request.postDataBuffer() });
+  if (!file) return false;
+  said.push(`${file.status} ${new URL(request.url()).pathname}`);
+  await route.fulfill({ status: file.status, headers: CORS, contentType: file.type, body: file.body });
+  return true;
+}
+
 /** Sends a request of the page's on, and answers the page with what the database said. */
 async function reach(route, unknown, said) {
   const request = route.request();
@@ -90,11 +114,13 @@ async function signIn(page, database, saves) {
   failuresOf.set(page, { unknown, failures, said });
   const context = page.context();
   page.on('pageerror', error => failures.push(error.message));
+  await context.addInitScript(sendForms);
   await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
   await context.route(SERVER.url + '/**', async route => {
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (await openFile(route)) return;
+    if (await takeFile(route, said)) return;
     const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
     const land = () => reach(route, unknown, said);
     if (!name) return (await land())();
