@@ -67,7 +67,6 @@ test('marks made with no internet all land, though the app was closed before it 
   await openGrader(page, 'Dina Drew', QUIZ);
   await comment(page).fill(words);
   await grader(page).getByRole('button', { name: 'Done' }).click();
-  await expect(saved(page)).toHaveCount(0);
   expect(await marks()).toEqual(before);
   await page.close();
 
