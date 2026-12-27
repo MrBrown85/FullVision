@@ -58,6 +58,8 @@ export function useCellMenu(
     if (!asked || asked.place.column === NAME) return;
     event.preventDefault();
     keys.choose(asked.place);
+    // The grid has the keyboard again once the menu closes, not the score box that was open, which has gone.
+    keys.refocus();
     setOpened(openedAt(sheet, asked.place, asked.at));
   };
   const choose = (action: CellAction) => {
