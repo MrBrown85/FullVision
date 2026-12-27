@@ -19,7 +19,7 @@ The class is made up too (`seed.sql`): one teacher, four students, three assessm
 
 `student.js` opens a student's phone beside the teacher: the real student page (`s/`), signed in with a card, answered by its real server function on the same database. `quiz.spec.js` uses it to take a quiz from the teacher making it to the printed scores, `reflect.spec.js` a reflection from its questions to its answers, and `groups.spec.js` work done in groups the students make with a code, a recorded podcast included. `files.js` stands in for the file storage. It keeps a teacher's own upload (`add-work.spec.js`) only where the database's own rule lets them put it.
 
-`offline.spec.js` makes marks with no internet, closes the app and opens it again, and settles one mark between two devices. `students.spec.js` withdraws a student, re-enrols them, and deletes one for good.
+`offline.spec.js` makes marks with no internet, closes the app and opens it again, makes an assignment and marks it the same way, and settles one mark between two devices. `students.spec.js` withdraws a student, re-enrols them, and deletes one for good.
 
 ## In GitHub
 

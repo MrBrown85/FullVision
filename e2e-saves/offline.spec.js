@@ -103,3 +103,38 @@ test('a mark made offline replaces an older one from another device, and never a
   await expect(saved(page)).toBeAttached({ timeout: 45_000 });
   expect(await marks()).toEqual({ Enzo: [14, null, null], Faye: [17, null, null] });
 });
+
+test('an assignment made with no internet lands with the scores typed on it', async ({ page, database }) => {
+  const { course } = await classOf(page, database, 'Offline Assignment', [
+    ['Gwen', 'Gale', null],
+    ['Hugo', 'Hart', null],
+  ]);
+  const title = `Made Offline ${Date.now().toString(36)}`;
+  // The form's own code is on the device from the first visit.
+  await page.getByRole('link', { name: 'Assignments', exact: true }).click();
+  await page.getByRole('link', { name: 'New Assessment', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Assignment Title' })).toBeVisible();
+  const context = page.context();
+  await context.setOffline(true);
+  await page.getByRole('textbox', { name: 'Assignment Title' }).fill(title);
+  await page.getByRole('button', { name: '25', exact: true }).click();
+  await page.getByRole('button', { name: 'Create Assessment', exact: true }).click();
+  await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
+  await chooseCell(await cell(page, 'Gwen Gale', title));
+  await page.keyboard.type('17');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('9');
+  await page.keyboard.press('Enter');
+  expect(await database.rows('assessment', { course_id: course, title })).toEqual([]);
+  await page.close();
+
+  await context.setOffline(false);
+  const later = await context.newPage();
+  await later.goto('/dashboard');
+  const scores = async () => {
+    const made = await database.rows('assessment', { course_id: course, title });
+    if (made.length !== 1) return made.length;
+    return (await database.rows('score', { assessment_id: made[0].id })).map(({ value }) => value).sort();
+  };
+  await expect.poll(scores, { timeout: 45_000 }).toEqual([17, 9]);
+});
