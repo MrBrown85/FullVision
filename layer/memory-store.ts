@@ -12,6 +12,8 @@ export function memoryStore(device: string): Store {
   return {
     device,
     load: async classId => at(classId),
+    glance: async classId => at(classId),
+    onOtherTab: () => () => undefined,
     async add(change: Change) {
       const kept = at(change.classId);
       classes.set(change.classId, { ...kept, waiting: [...kept.waiting, change] });

@@ -8,3 +8,4 @@ export type ClassId = Id<'class'>;
 /** A student in one class. */
 export type StudentId = Id<'student'>;
 export type AssessmentId = Id<'assessment'>;
+export type TeacherId = Id<'teacher'>;

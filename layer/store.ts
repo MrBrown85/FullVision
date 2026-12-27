@@ -26,11 +26,15 @@ export interface Store {
   /** This device's own id for this account, the same every time. */
   readonly device: string;
   load(classId: ClassId): Promise<KeptClass>;
+  /** Only what is needed to send: a year's marks stay where they are. */
+  glance(classId: ClassId): Promise<Pick<KeptClass, 'number' | 'waiting'>>;
   /** Rejects when the device has no room. */
   add(change: Change): Promise<void>;
   land(landing: Landing): Promise<void>;
   /** The classes with something waiting, open or not. */
   classesWaiting(): Promise<readonly ClassId[]>;
+  /** Hears when another tab changed what is kept of a class. Answers with what stops it. */
+  onOtherTab(hear: (classId: ClassId) => void): () => void;
   /** Runs it as the only sender on this device: another tab's turn waits. */
   asOnlySender<T>(send: () => Promise<T>): Promise<T>;
 }

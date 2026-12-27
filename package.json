@@ -18,7 +18,7 @@
     "test:watch": "vitest",
     "local-db": "node scripts/local-db.mjs",
     "test:db": "node tests/db/run.mjs",
-    "test:database": "node --test database/tests/",
+    "test:database": "node --test --test-concurrency=1 'database/tests/*.test.mjs'",
     "test:e2e": "npx playwright test",
     "test:e2e:headed": "npx playwright test --headed",
     "test:saves": "npx playwright test --config=playwright.saves.config.js",

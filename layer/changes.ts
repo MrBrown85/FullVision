@@ -54,11 +54,16 @@ class OneList implements Changes {
   readonly #classes = new Map<ClassId, Open>();
   readonly #made = new Map<string, Change>();
   readonly #ears = new Set<(news: News) => void>();
+  /** Changes not on the device yet, or that it had no room for. They are sent all the same. */
+  readonly #unkept = new Set<string>();
   #hasProblem = false;
   #keeping: Promise<unknown> = Promise.resolve();
 
   constructor(needs: Needs) {
     this.#needs = needs;
+    needs.store.onOtherTab(classId => {
+      this.#reload(classId).catch(() => (this.#hasProblem = true));
+    });
   }
 
   async open(classId: ClassId): Promise<boolean> {
@@ -136,15 +141,45 @@ class OneList implements Changes {
     const open = this.#at(change.classId);
     this.#made.set(change.id, change);
     open.kept = { ...open.kept, waiting: [...open.kept.waiting, change] };
-    this.#keeping = this.#keeping.then(() => this.#needs.store.add(change)).catch(() => (this.#hasProblem = true));
+    this.#unkept.add(change.id);
+    this.#keeping = this.#keeping
+      .then(() => this.#needs.store.add(change))
+      .then(() => this.#unkept.delete(change.id))
+      .catch(() => (this.#hasProblem = true));
     this.#tell(change.classId, [...new Set(shownKeys(change))]);
     return change.id;
+  }
+
+  #unkeptIn = (classId: ClassId): readonly Change[] =>
+    (this.#classes.get(classId)?.kept.waiting ?? []).filter(change => this.#unkept.has(change.id));
+
+  /** What the device holds of a class, with what it had no room for. The marks are read again only if a tab moved on. */
+  async #stored(classId: ClassId): Promise<KeptClass> {
+    const { store } = this.#needs;
+    const glance = await store.glance(classId);
+    const kept = this.#classes.get(classId)?.kept;
+    const isSameNumber = kept !== undefined && kept.number === glance.number;
+    const { marks } = isSameNumber ? kept : await store.load(classId);
+    const known = new Set(glance.waiting.map(change => change.id));
+    const more = this.#unkeptIn(classId).filter(change => !known.has(change.id));
+    return { number: glance.number, marks, waiting: [...glance.waiting, ...more] };
+  }
+
+  /** Another tab changed the class: takes what it kept, and holds on to what this tab has not kept yet. */
+  async #reload(classId: ClassId): Promise<void> {
+    if (!this.#classes.has(classId)) return;
+    await this.#keeping;
+    const loaded = await this.#needs.store.load(classId);
+    const open = this.#at(classId);
+    const before = this.keys(classId);
+    open.kept = { ...loaded, waiting: [...loaded.waiting, ...this.#unkeptIn(classId)] };
+    this.#tell(classId, [...new Set([...before, ...this.keys(classId)])]);
   }
 
   /** One request for a class. Answers whether there is more to send. */
   async #exchange(classId: ClassId): Promise<boolean> {
     const { server, store, now } = this.#needs;
-    const stored = await store.load(classId);
+    const stored = await this.#stored(classId);
     const sent = stored.waiting.slice(0, MOST_AT_ONCE);
     const changes = sent.map(({ id, madeAt, undoes, edits }) => {
       const age = Math.max(0, now() - madeAt);
@@ -160,6 +195,7 @@ class OneList implements Changes {
     const { number, whole, outcomes } = answer;
     const marks = mergeNews(stored.marks, answer);
     const answered = outcomes.map(outcome => outcome.id);
+    for (const id of answered) this.#unkept.delete(id);
     if (outcomes.some(outcome => outcome.is === 'refused')) this.#hasProblem = true;
     const changed = Object.fromEntries(Object.entries(marks).filter(([key, mark]) => stored.marks[key] !== mark));
     await this.#needs.store.land({ classId, number, whole, marks: changed, answered });
