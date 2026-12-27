@@ -7,6 +7,7 @@ create table fv.file (
     handin_id     uuid,       -- for a page, a document or a recording
     assessment_id uuid,       -- for a handout or a picture
     bulletin_id   uuid,       -- for a page of a file posted with it
+    part_of       uuid,       -- for a page of a handout, that handout
     kind          text        not null check (kind in ('page', 'original', 'audio', 'handout', 'link', 'picture')),
     position      integer     not null default 0,
     rotation      smallint    not null default 0 check (rotation in (0, 90, 180, 270)),
@@ -29,16 +30,20 @@ create table fv.file (
     unique (id, class_id),
     check (num_nonnulls(handin_id, assessment_id, bulletin_id) = 1),
     check (bulletin_id is null or kind = 'page'),
-    check ((kind in ('handout', 'link', 'picture')) = (assessment_id is not null)),
-    check ((kind = 'link') = (url is not null) and (kind = 'link') = (num_nulls(type, bytes, sha256) = 3)
-           and num_nulls(type, bytes, sha256) in (0, 3)),
+    check ((kind in ('handout', 'link', 'picture') or part_of is not null) = (assessment_id is not null)),
+    check (part_of is null or kind = 'page'),
+    -- A handout from before may be only its pages, with nothing kept of the document they were made from.
+    check ((kind = 'link') = (url is not null) and num_nulls(type, bytes, sha256) in (0, 3)
+           and case num_nulls(type, bytes, sha256) when 3 then kind in ('link', 'handout') else kind <> 'link' end),
     foreign key (handin_id, class_id) references fv.handin (id, class_id) on delete cascade,
     foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade,
-    foreign key (bulletin_id, class_id) references fv.bulletin (id, class_id) on delete cascade
+    foreign key (bulletin_id, class_id) references fv.bulletin (id, class_id) on delete cascade,
+    foreign key (part_of, class_id) references fv.file (id, class_id) on delete cascade
 );
 create index file_by_handin on fv.file (handin_id, class_id) where handin_id is not null;
 create index file_by_assessment on fv.file (assessment_id, class_id) where assessment_id is not null;
 create index file_by_bulletin on fv.file (bulletin_id, class_id) where bulletin_id is not null;
+create index file_by_whole on fv.file (part_of, class_id) where part_of is not null;
 create index file_by_class on fv.file (class_id, number);
 
 -- Stored files whose rows are gone for good, to be removed from the bucket. Nothing removes them yet.
@@ -57,6 +62,7 @@ create table fv.markup (
     put       jsonb   not null,
     -- What the student has: a copy, made when it was returned. They read this and never put.
     given     jsonb,
+    given_at  timestamptz,
     is_given  boolean generated always as (case when gone_at is null then put end is not distinct from given) stored,
     was_given boolean generated always as (given is not null) stored,
     gone_at   timestamptz,

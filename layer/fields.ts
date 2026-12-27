@@ -47,6 +47,7 @@ import {
   list,
   number,
   oneOf,
+  orNull,
   text,
   whole,
   words,
@@ -109,7 +110,8 @@ function quiz(put: Put) {
       showsTotal: isOn(set.showsTotal),
       afterDue: oneOf('stop', 'until', 'keep', 'term')(set.afterDue),
       openUntil: words(set.openUntil),
-      corrections: oneOf('nothing', 'half', 'all')(set.corrections),
+      /** What each answer put right gives back. Null: students don't correct it. */
+      corrections: orNull('nothing', 'half', 'all')(set.corrections),
     }
   );
 }

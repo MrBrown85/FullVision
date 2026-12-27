@@ -30,6 +30,8 @@ create table fv.question (
     answer        jsonb       check (jsonb_typeof(answer) = 'object'),
     for_everyone  text        check (for_everyone in ('full_points', 'dropped')),  -- however they answered
     position      integer     not null default 0,
+    -- One more each time what a student is shown of it changes (functions/student-quiz.sql), so they are told to look again.
+    version       integer     not null default 1,
     gone_at       timestamptz,
     number        bigint      not null default 0,
     unique (id, class_id),

@@ -71,3 +71,9 @@ language sql stable set search_path = '' as $$
     select exists (select 1 from storage.objects o
                     where o.bucket_id = 'work' and o.name = p_name and (o.metadata->>'size')::bigint = p_bytes)
 $$;
+
+-- A stored file's size and type. No row: it isn't there.
+create function fv.stored_file(p_name text) returns table (size bigint, type text)
+language sql stable set search_path = '' as $$
+    select (o.metadata->>'size')::bigint, o.metadata->>'mimetype' from storage.objects o where o.bucket_id = 'work' and o.name = p_name
+$$;

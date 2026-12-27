@@ -3,7 +3,7 @@
 create function fv.markup_give(p_change fv.change, p_student uuid, p_assessment uuid) returns void
 language sql set search_path = '' as $$
     update fv.markup m
-       set given = case when m.gone_at is null then m.put end, number = p_change.number
+       set given = case when m.gone_at is null then m.put end, given_at = clock_timestamp(), number = p_change.number
       from fv.handin h
      where h.id = m.handin_id and m.class_id = p_change.class_id and not m.is_given
        and (p_student is null

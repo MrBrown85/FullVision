@@ -171,6 +171,14 @@ test('one level for the whole work goes on each competency it is then given, and
   assert.deepEqual(await stored(mine, mine.ben, 'level', about), { level: 3, sign: 0 });
 });
 
+// BC keeps UTC-7 all year (migrations/2026112411): half past midnight there, where the old winter clock says the day before.
+test('a grade given just after midnight in December counts from that day', async () => {
+  const score = { student: mine.ada, work: mine.quiz, part: 'score', put: { points: 5, outOf: null } };
+  await deviceFor(mine.owner, mine).send([change([score], Date.now() - Date.parse('2026-12-20T07:30:00Z'))]);
+  await phone.app.send();
+  assert.equal(phone.entries(mine.ada, mine.quiz)[0].date, '2026-12-20');
+});
+
 test('a grade on work with no date counts from the day it was first given, whatever is typed later', async () => {
   const score = points => ({ student: mine.ada, work: mine.quiz, part: 'score', put: { points, outOf: null } });
   const device = deviceFor(mine.owner, mine);

@@ -5,7 +5,7 @@ language sql stable set search_path = '' as $$
         (select max((t->>'ends')::date) from jsonb_array_elements(coalesce(c.terms, '[]')) t
          having max((t->>'ends')::date) >= d.today),
         make_date(extract(year from d.today + interval '184 days')::integer, 6, 30))
-      from fv.class c, lateral (select (now() at time zone c.time_zone)::date as today) d
+      from fv.class c, lateral (select (now() at time zone fv.zone(c.time_zone))::date as today) d
      where c.id = p_class
 $$;
 
@@ -61,21 +61,28 @@ begin
 end;
 $$;
 
--- Whose page a card opens, from its code's tag: { card, student }, or { why } it opens none. Asked on every scan and by
--- every page already open, so a card that is stopped closes them too. Who is holding it is asked after this.
+-- Why a card opens no page, or null: it does. Asked on every scan and by every page already open, so a card that is
+-- stopped closes them too.
+create function fv.card_why(p_card uuid) returns text
+language sql stable set search_path = '' as $$
+    select case
+               when k.stopped_at is not null then 'stopped'
+               when c.gone_at is not null or s.gone_at is not null then 'not found'
+               when not c.student_page or s.page_paused then 'closed'
+               when (now() at time zone fv.zone(c.time_zone))::date > coalesce(c.cards_work_until, k.works_until) then 'expired'
+               when k.locked_at is not null then 'locked' end
+      from fv.card k join fv.student s on s.id = k.student_id join fv.class c on c.id = k.class_id
+     where k.id = p_card
+$$;
+
+-- Whose page a card opens, from its code's tag: { card, student }, or { why } it opens none. Who is holding it is asked
+-- after this.
 create function fv.card_opens(p_tag text) returns jsonb
 language sql stable set search_path = '' as $$
     select coalesce((
-        select case when x.why is null then jsonb_build_object('card', x.id, 'student', x.student_id)
-                    else jsonb_build_object('why', x.why) end
-          from (select k.id, k.student_id, case
-                    when k.stopped_at is not null then 'stopped'
-                    when c.gone_at is not null or s.gone_at is not null then 'not found'
-                    when not c.student_page or s.page_paused then 'closed'
-                    when (now() at time zone c.time_zone)::date > coalesce(c.cards_work_until, k.works_until) then 'expired'
-                    when k.locked_at is not null then 'locked' end as why
-                  from fv.card k join fv.student s on s.id = k.student_id join fv.class c on c.id = k.class_id
-                 where k.code_tag = p_tag) x), '{"why": "not found"}')
+        select case when w.why is null then jsonb_build_object('card', k.id, 'student', k.student_id)
+                    else jsonb_build_object('why', w.why) end
+          from fv.card k, lateral (select fv.card_why(k.id) as why) w where k.code_tag = p_tag), '{"why": "not found"}')
 $$;
 
 -- The live cards of a class, for its adults. Never a tag.

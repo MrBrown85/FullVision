@@ -51,8 +51,8 @@ interface Tries {
   assess(classId: ClassId, answer: Answer, put: Assessed | null): string | null;
   review(classId: ClassId, answer: Answer, put: Review | null): string | null;
   remark(classId: ClassId, answer: Answer, put: Remark | null): string | null;
-  /** Lets a student go on with a try they sent. */
-  reopen(classId: ClassId, id: TryId): string;
+  /** Lets a student write again, though the quiz has closed: the try they haven't sent, or one more, empty. */
+  reopen(classId: ClassId, cell: Cell): string;
   /** The day a student writes it, when it isn't the class's. Null: with the class. */
   writeOn(classId: ClassId, cell: Cell, day: string | null): string;
   /** confirm: scores for those with none. update: those Confirm wrote that have moved. Neither replaces one given by hand,
@@ -63,13 +63,16 @@ interface Tries {
 interface Needs {
   readonly changes: Changes;
   readonly things: Things;
+  readonly newId: () => string;
 }
 
 class OpenTries implements Tries {
   readonly #changes: Changes;
   readonly #things: Things;
+  readonly #newId: () => string;
 
-  constructor({ changes, things }: Needs) {
+  constructor({ changes, things, newId }: Needs) {
+    this.#newId = newId;
     this.#changes = changes;
     this.#things = things;
   }
@@ -85,8 +88,15 @@ class OpenTries implements Tries {
   remark = (classId: ClassId, answer: Answer, put: Remark | null) =>
     this.#put(classId, answer, 'remark', put?.text.trim() ? put : null);
 
-  reopen = (classId: ClassId, id: TryId): string =>
-    this.#changes.add(classId, editsOf('try', id, { isReopened: true }));
+  reopen(classId: ClassId, cell: Cell): string {
+    const all = this.of(classId, cell);
+    const open = all.find(({ sentAt }) => !sentAt);
+    const place = Math.max(0, ...all.map(each => each.place)) + 1;
+    const edits = open
+      ? editsOf('try', open.id, { isReopened: true })
+      : editsOf('try', this.#newId(), { here: true, ...cell, place, isReopened: true });
+    return this.#changes.add(classId, edits);
+  }
 
   writeOn = (classId: ClassId, cell: Cell, day: string | null): string =>
     this.#changes.add(classId, [{ ...cell, part: 'writeOn', put: day }]);

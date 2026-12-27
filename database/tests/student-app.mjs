@@ -1,0 +1,127 @@
+// A student's phone, for the tests: the page's own server (supabase/functions/student-submit) over the new database, signed
+// in as it will be there, with the files it links to in memory. The cards are made by the cards' own server.
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { workStore } from '../../supabase/functions/_shared/work-store.ts';
+import { readCardKey } from '../../supabase/functions/_shared/card-key.ts';
+import { makeHandler as makeStudentServer } from '../../supabase/functions/student-submit/handler.ts';
+import { makeHandler as makeCardServer } from '../../supabase/functions/teacher-cards/handler.ts';
+import { ask, quoted } from '../throwaway.mjs';
+
+const REGION = 'ca-central-1';
+const cardKey = await readCardKey('5a'.repeat(32));
+
+/** One statement as a server's login runs it: its parameters as text, as they are sent. */
+async function asLogin(login, sql, params) {
+  const given = params.map(put =>
+    Array.isArray(put) ? quoted(`{${put.map(each => `"${each}"`).join(',')}}`) : quoted(put),
+  );
+  const statement = `set role ${login}; prepare q as select to_jsonb(t.r)::text from (${sql}) t; execute q(${given.join(', ')});`;
+  const said = await ask(statement).catch(error => {
+    // The page is told only that something went wrong. What it was is the test's to show.
+    if (!error.message.includes('22023')) console.error(error.message);
+    throw error;
+  });
+  return said ? JSON.parse(said) : null;
+}
+
+const files = new Map();
+/** Storage, reached with the key that opens everything. */
+const bucket = {
+  signUpload: async path => `https://store.test/${path}`,
+  signDownloads: async paths => Object.fromEntries(paths.map(path => [path, `https://store.test/${path}`])),
+  async read(path, most, _bucket, head) {
+    const bytes = files.get(path);
+    if (!bytes) return 'missing';
+    if (head) return { bytes: bytes.slice(0, most) };
+    return bytes.length > most ? 'too_large' : { bytes };
+  },
+  overwrite: async (path, bytes) => putFile(`https://store.test/${path}`, bytes, 'image/jpeg'),
+  remove: async () => assert.fail('nothing is removed yet'),
+};
+
+/** What a link to put a file up does. */
+export async function putFile(url, bytes, type = 'image/jpeg') {
+  const name = url.replace('https://store.test/', '');
+  files.set(name, bytes);
+  await ask(`delete from storage.objects where bucket_id = 'work' and name = ${quoted(name)};
+    insert into storage.objects (bucket_id, name, metadata)
+      values ('work', ${quoted(name)}, jsonb_build_object('size', ${bytes.length}, 'mimetype', ${quoted(type)}))`);
+}
+/** What a link to a file opens. */
+export const fileAt = url => files.get(url.replace('https://store.test/', ''));
+
+const studentServer = makeStudentServer({
+  region: REGION,
+  ipKey: 'a-test-address-key',
+  cardKey,
+  store: workStore(bucket, names =>
+    asLogin('fv_student_submit', 'select student_submit.stored_as($1::text[]) as r', [names]),
+  ),
+  whoIs: async () => null,
+  sweepSecret: null,
+  log: () => undefined,
+  db: { call: (sql, params) => asLogin('fv_student_submit', sql, params) },
+});
+
+async function post(serve, body, headers = {}) {
+  const answer = await serve(
+    new Request('https://page.test/', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'cf-connecting-ip': '198.51.100.7', ...headers },
+      body: JSON.stringify(body),
+    }),
+  );
+  return { status: answer.status, ...(await answer.json()) };
+}
+
+/** Prints a card for a student, in place of the one they have. Answers with its code and its id. */
+export async function printCard(room, student, replaces = null, teacher = room.owner) {
+  const issue = (person, classId, items, keyId, request) =>
+    asLogin(
+      'fv_teacher_cards',
+      'select student_submit.issue_cards($1::uuid, $2::uuid, $3::jsonb, $4::text, $5::uuid) as r',
+      [person, classId, JSON.stringify(items), keyId, request],
+    );
+  const serve = makeCardServer({
+    region: REGION,
+    cardKey,
+    whoIs: async () => teacher,
+    log: () => undefined,
+    db: { issue },
+  });
+  const items = [{ enrollment_id: student, replaces }];
+  const { results } = await post(
+    serve,
+    { course_id: room.id, request_id: randomUUID(), items },
+    { authorization: 'Bearer a-teachers-sign-in-0123456789' },
+  );
+  return results?.[0] ?? null;
+}
+
+/** A phone with no page open yet. `send` is any route of the page's server; once in, for the student it is in as. */
+export function phone() {
+  let session = null;
+  const send = (route, body = {}) => post(studentServer, { route, session, ...body });
+  return {
+    send,
+    async open(code, answer) {
+      const said = await send('verify', { code, ...answer });
+      if (said.session_token) session = said.session_token;
+      return said;
+    },
+    async addCard(code, answer) {
+      return send('add-card', { code, ...answer });
+    },
+    /** The same, as one of the students this phone is open for. */
+    as: student => (route, body) => send(route, { enrollment_id: student, ...body }),
+  };
+}
+
+/** A student with their page open, by a card printed for them. */
+export async function openPage(room, student, answer) {
+  const { code } = await printCard(room, student);
+  const device = phone();
+  await device.open(code, answer);
+  return device.as(student);
+}

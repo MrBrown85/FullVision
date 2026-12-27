@@ -15,8 +15,8 @@ create table fv.field (
 );
 insert into fv.field (thing, field, column_name, read_only, is_fixed, is_apart, is_key)
 select t.thing, ltrim(x.field, '*~^'), x.column_name,
-       x.field like '*%' or t.thing in ('try', 'reply', 'feedback') and x.field = 'here',
-       t.thing = 'printed' and x.field <> 'here', x.field like '~%', x.field like '^%'
+       x.field like '*%' or t.thing in ('reply', 'feedback') and x.field = 'here',
+       t.thing = 'printed' and x.field <> 'here' or t.thing = 'try' and x.field in ('here', 'student', 'work', 'place'), x.field like '~%', x.field like '^%'
   from (values
     ('class', 'name name, grade grade_level, block block, description description, lateWork late_work, colour colour, '
            || 'timeZone time_zone, isArchived is_archived, courses courses, terms terms, gradingStyle grading_style, '
@@ -54,11 +54,12 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
     ('handin', 'student student_id, work assessment_id, version version, onPaper on_paper, *isByStudent by_student, '
             || '*isLate is_late, *note note, *followedPlan followed_plan, *link link, *writing writing, '
             || '*recording recording'),
-    ('file', 'handin handin_id, work assessment_id, bulletin bulletin_id, kind kind, position position, rotation rotation, title title, '
+    ('file', 'handin handin_id, work assessment_id, bulletin bulletin_id, partOf part_of, kind kind, position position, rotation rotation, title title, '
           || 'url url, type type, bytes bytes, smallBytes small_bytes, sha256 sha256, width width, height height, '
           || 'audio audio, *isByStudent by_student, *arrivedAt arrived_at'),
     ('markup', 'handin handin_id, file file_id, put put, *isGiven is_given, *wasGiven was_given'),
-    ('try', '*student student_id, *work assessment_id, *place place, *asked asked, *answers answers, *fixes fixes, '
+    -- A teacher may give a student another try, and no device touches one that is there but to let them go on with it.
+    ('try', 'student student_id, work assessment_id, place place, *asked asked, *answers answers, *fixes fixes, '
          || '*startedAt started_at, *sentAt sent_at, isReopened is_reopened'),
     ('report', '^student student_id, ^report report, words words, approved approved, record record, basis basis, '
             || 'deadline deadline, completes completes, ready ready, others others, part part, feedback feedback, '
