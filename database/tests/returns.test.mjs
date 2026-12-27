@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { server } from './server.mjs';
-import { change, deviceFor, hoursAgo, level, makeWorld, stored, words } from './world.mjs';
+import { change, deviceFor, fields, hoursAgo, level, makeWorld, stored, words } from './world.mjs';
 
 let stop = () => {};
 let mine, laptop, phone;
@@ -13,13 +13,23 @@ before(() => {
 });
 after(() => stop());
 
-const setReturns = when => server.setReturns(mine, when);
+/** From a device of its own, so that nothing the others send counts as made after it. */
+const setReturns = (returns, age) =>
+  deviceFor(mine.owner, mine).send([change(fields('class', mine.id, { studentPage: true, returns }), age)]);
 test.beforeEach(async () => {
   ({ mine } = await makeWorld());
   laptop = deviceFor(mine.owner, mine);
   phone = deviceFor(mine.owner, mine);
   await setReturns('on_return');
 });
+
+/** A class of its own whose settings were chosen this long ago. */
+async function ageOfClass(age) {
+  ({ mine } = await makeWorld());
+  laptop = deviceFor(mine.owner, mine);
+  phone = deviceFor(mine.owner, mine);
+  await setReturns('on_return', age);
+}
 
 const press = (student, isReturn) => ({ student, work: mine.lab, part: 'return', put: isReturn });
 /** What Ada has been given: the level and comment in her copy, the ones in the copy before it, and whether it is new. */
@@ -93,4 +103,29 @@ test('a class that returns on save gives each grade at once, and keeps them when
   await setReturns('on_return');
   await laptop.send([change([level(mine, mine.ada, 4)])]);
   assert.equal((await whatAdaHas()).level, 2);
+});
+
+test('a class that stops holding grades gives every one it held, once', async () => {
+  const off = { returns: { returns: 'on_save' }, 'the Student Page': { studentPage: false } };
+  for (const puts of Object.values(off)) {
+    await setReturns('on_return');
+    await laptop.send([change([level(mine, mine.ada, 2)]), change([press(mine.ada, true)])]);
+    await laptop.send([change([level(mine, mine.ada, 3)])]);
+    assert.equal((await whatAdaHas()).level, 2);
+    await laptop.send([change(fields('class', mine.id, puts))]);
+    assert.deepEqual(await whatAdaHas(), { ...nothing, level: 3, before: 2, isUpdated: true, parts: ['level'] });
+    await setReturns('on_return');
+    await laptop.send([change([level(mine, mine.ada, 1)])]);
+    assert.equal((await whatAdaHas()).level, 3);
+    await laptop.send([change([press(mine.ada, false)])]);
+  }
+});
+
+test('a setting made before a Take Back and sent after it does not give the grade out again', async () => {
+  await ageOfClass(hoursAgo(9));
+  await laptop.send([change([level(mine, mine.ada, 3)], hoursAgo(6)), change([press(mine.ada, true)], hoursAgo(5))]);
+  await laptop.send([change([press(mine.ada, false)], hoursAgo(1))]);
+  const late = await phone.send([change(fields('class', mine.id, { returns: 'on_save' }), hoursAgo(2))]);
+  assert.equal(late.outcomes[0].passedOver[0]?.why, 'older');
+  assert.equal((await whatAdaHas()).level, null);
 });

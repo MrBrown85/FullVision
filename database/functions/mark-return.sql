@@ -12,7 +12,7 @@ $$;
 -- Whether the class keeps grades back until its teacher returns them.
 create function fv.class_holds(p_class uuid) returns boolean
 language sql stable set search_path = '' as $$
-    select student_page and returns = 'on_return' from fv.class where id = p_class
+    select student_page and returns is not distinct from 'on_return' from fv.class where id = p_class
 $$;
 
 -- Return, or Take Back, for one student. Answers why it was passed over, or null.
@@ -50,6 +50,13 @@ begin
         _g.returned_at   := null;
         _g.updated_at    := null;
         _g.taken_back_at := p_change.made_at;
+        -- Whoever took it back saw a class that holds grades: a setting made before that and sent later can't undo it.
+        perform fv.field_base(_p.class_id, 'class', _p.class_id, fv.thing_row(_p.class_id, 'class', _p.class_id),
+                              array['studentPage', 'returns']);
+        insert into fv.field_line (class_id, change_id, made_at, thing, id, field, put)
+        values (_p.class_id, p_change.id, p_change.made_at, 'class', _p.class_id, 'studentPage', 'true'),
+               (_p.class_id, p_change.id, p_change.made_at, 'class', _p.class_id, 'returns', '"on_return"')
+            on conflict do nothing;
     end if;
     _g.pressed_at := p_change.made_at;
     perform fv.mark_return_write(_g, p_change);
@@ -96,6 +103,31 @@ begin
        set given = excluded.given, before = excluded.before, returned_at = excluded.returned_at,
            updated_at = excluded.updated_at, taken_back_at = excluded.taken_back_at,
            pressed_at = excluded.pressed_at, change_id = excluded.change_id, number = excluded.number;
+end;
+$$;
+
+-- A class that stops holding grades back gives every one it held, as a Return would.
+create function fv.mark_return_all(p_change fv.change) returns void
+language plpgsql set search_path = '' as $$
+declare
+    _each record;
+    _g    fv.mark_return;
+    _copy jsonb;
+begin
+    for _each in
+        select distinct m.enrollment_id as student, m.assessment_id as work from fv.mark_part m
+          join fv.assessment a on a.id = m.assessment_id and a.scoring <> 'reading' where m.class_id = p_change.class_id
+    loop
+        select * into _g from fv.mark_return g where g.enrollment_id = _each.student and g.assessment_id = _each.work;
+        _copy := fv.mark_copy(_each.student, _each.work);
+        continue when _g.given is not distinct from _copy and _g.taken_back_at is null;
+        _g.class_id      := p_change.class_id;
+        _g.enrollment_id := _each.student;
+        _g.assessment_id := _each.work;
+        _g := fv.mark_give(_g, _copy, true);
+        _g.pressed_at := greatest(_g.pressed_at, p_change.made_at);
+        perform fv.mark_return_write(_g, p_change);
+    end loop;
 end;
 $$;
 

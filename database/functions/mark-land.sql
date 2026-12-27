@@ -44,6 +44,7 @@ begin
             _part.number    := p_change.number;
             if fv.mark_is_here(_part) then perform fv.mark_restand(_part); end if;
         end loop;
+        perform fv.things_resettle(p_change, _id);
         select undoes into _id from fv.change where id = _id and class_id = p_change.class_id;
         _is_undone := not _is_undone;
     end loop;

@@ -19,6 +19,7 @@ export const server = {
     insert into fv.class (id, name) values ('${room.id}', 'Science 8');
     insert into fv.class_adult values ('${room.id}', '${room.owner}', 'owner');
     ${student(room, room.ada, 'Ada')} ${student(room, room.ben, 'Ben')}
+    insert into fv.competency (id, class_id, name) values ('${room.competency}', '${room.id}', 'Planning');
     insert into fv.rubric (id, class_id, name) values ('${room.rubric}', '${room.id}', 'Lab');
     insert into fv.criterion (id, class_id, rubric_id, name)
       values ('${room.method}', '${room.id}', '${room.rubric}', 'Method'),
@@ -32,8 +33,7 @@ export const server = {
   addStudent: (room, place, firstName) => ask(student(room, place, firstName)),
   removeStudent: (_room, place) => ask(`delete from fv.enrollment where id = '${place}'`),
   addAdult: (room, id, role) => ask(`insert into fv.class_adult values ('${room.id}', '${id}', '${role}')`),
-  setReturns: (room, when) =>
-    ask(`update fv.class set student_page = true, returns = '${when}' where id = '${room.id}'`),
+  classes: async person => JSON.parse(await askAs(person, 'select public.my_classes()')),
   async exchange(person, { device, classId, since, changes }) {
     const sent = `${quoted(JSON.stringify(changes))}::jsonb`;
     return JSON.parse(

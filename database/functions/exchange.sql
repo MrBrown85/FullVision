@@ -7,6 +7,7 @@ declare
     _edit   jsonb;
     _passed jsonb := '[]';
     _why    text;
+    _held   boolean := fv.class_holds(p_class);
 begin
     select * into _c from fv.change where id = (p_sent->>'id')::uuid;
     if found then
@@ -33,13 +34,15 @@ begin
         update fv.class_log set number = number + 1 where class_id = p_class returning number into _c.number;
         insert into fv.change select _c.*;
         if _c.undoes is not null then perform fv.mark_undo(_c); end if;
-        for _edit in select * from jsonb_array_elements(coalesce(p_sent->'edits', '[]')) loop
+        _passed := fv.things_land(_c, coalesce(p_sent->'edits', '[]'));
+        for _edit in select * from jsonb_array_elements(coalesce(p_sent->'edits', '[]')) e where not e ? 'thing' loop
             _why := case when _edit->>'part' = 'return' then fv.mark_return_press(_c, _edit)
                          else fv.mark_land(_c, _edit) end;
             if _why is not null then
                 _passed := _passed || (_edit - 'put' || jsonb_build_object('why', _why));
             end if;
         end loop;
+        if _held and not fv.class_holds(p_class) then perform fv.mark_return_all(_c); end if;
         perform fv.mark_return_on_save(_c);
         if _passed <> '[]' then
             _c.outcome := _c.outcome || jsonb_build_object('passedOver', _passed);
@@ -68,6 +71,7 @@ declare
     _whole    boolean;
 begin
     if _me is null then raise exception 'not signed in' using errcode = '42501'; end if;
+    perform fv.class_begin(p_class, _me, p_changes);
     if not fv.may(p_class, 'view') then raise exception 'not your class' using errcode = '42501'; end if;
 
     if jsonb_array_length(p_changes) > 0 then
@@ -88,6 +92,7 @@ begin
     _log.whole_after := coalesce(_log.whole_after, 0);
     _whole := p_since is null or p_since > _log.number or p_since < _log.whole_after;
     return jsonb_build_object('number', _log.number, 'whole', _whole, 'outcomes', _outcomes,
+                              'things', fv.things_since(p_class, case when not _whole then p_since end),
                               'marks', fv.marks_since(p_class, case when not _whole then p_since end),
                               'returns', fv.returns_since(p_class, case when not _whole then p_since end));
 end;
