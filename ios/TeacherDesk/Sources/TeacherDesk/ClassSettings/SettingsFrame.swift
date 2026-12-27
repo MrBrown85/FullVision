@@ -59,11 +59,15 @@ struct SettingsTabs: View {
   let chosen: String
   let choose: (String) -> Void
   @FocusState private var isIn: Bool
+  /// The tab just pressed, until its page is drawn.
+  @State private var pressed: String?
+
+  private var lit: String { pressed ?? chosen }
 
   var body: some View {
     Wrapping(across: Look.space1, down: 0) {
       ForEach(tabs) { tab in
-        SettingsTab(name: tab.name, isOn: tab.id == chosen, hasKeyboard: isIn && tab.id == chosen) { choose(tab.id) }
+        SettingsTab(name: tab.name, isOn: tab.id == lit, hasKeyboard: isIn && tab.id == lit) { press(tab.id) }
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -76,11 +80,22 @@ struct SettingsTabs: View {
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isTabBar)
     .accessibilityLabel(Labels.classSettings)
+    // The line is on screen by the time the task runs. Drawn with the page, it waited for all of it.
+    .onChange(of: pressed) { _, now in
+      guard let now else { return }
+      Task {
+        guard pressed == now else { return }
+        choose(now)
+        pressed = nil
+      }
+    }
   }
 
+  private func press(_ tab: String) { if tab == lit { choose(tab) } else { pressed = tab } }
+
   private func step(_ by: Int) -> KeyPress.Result {
-    guard let at = tabs.firstIndex(where: { $0.id == chosen }) else { return .ignored }
-    choose(tabs[(at + by + tabs.count) % tabs.count].id)
+    guard let at = tabs.firstIndex(where: { $0.id == lit }) else { return .ignored }
+    press(tabs[(at + by + tabs.count) % tabs.count].id)
     return .handled
   }
 }

@@ -14,14 +14,14 @@ struct WorkToolbar: View {
   @FocusState private var isOnFilter: Bool
 
   private var page: Rules.WorkPage? { model.page }
-  private var view: Door.AssignView { page?.view ?? .assess }
+  private var view: Door.AssignView { model.view }
 
   var body: some View {
     Wrapping(across: Look.space2, down: Look.space2, fillsLast: true) {
       Group {
         if desk.isListAway || !desk.isListOpen { ClassMenu(classId: model.classId).fixedSize() }
         if let sections = page?.sections, !sections.isEmpty { SectionSwitch(sections: sections, chosen: model.classId) }
-        ViewSwitch(view: view, isNarrow: isNarrow)
+        ViewSwitch(model: model, isNarrow: isNarrow)
         // Filter is the end of the search box.
         searchBox.overlay(alignment: .trailing) {
           if let page { WorkFilter(page: page, model: model).focused($isOnFilter) }
@@ -172,15 +172,14 @@ private struct SectionSwitch: View {
 
 /// Assess, Calendar and Bulk Edit: a switch with room, and with less a menu that names the view shown.
 private struct ViewSwitch: View {
-  let view: Door.AssignView
+  let model: AssignmentsModel
   let isNarrow: Bool
-  @Environment(Desk.self) private var desk
 
   var body: some View {
     let chosen = Binding {
-      view
-    } set: { next in
-      if next != view { Task { try? await desk.door.setAssignView(next) } }
+      model.chosenView
+    } set: {
+      model.choose($0)
     }
     let choices = Group {
       Text(Labels.assess).tag(Door.AssignView.assess)

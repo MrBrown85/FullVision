@@ -16,7 +16,7 @@ struct AssignmentsPage: View {
   init(desk: Desk, classId: Door.ClassId) { self.init(model: AssignmentsModel(desk, classId)) }
   init(model: AssignmentsModel) { _model = State(initialValue: model) }
 
-  private var view: Door.AssignView { model.page?.view ?? .assess }
+  private var view: Door.AssignView { model.view }
 
   var body: some View {
     VStack(spacing: 0) {
