@@ -55,7 +55,9 @@ async function workOf(page, { lab, ids }, first) {
       // A student's own page is only a row here.
       sheet[1] = bytes && (await widthOf(page, bytes));
     }
-  const [mark] = JSON.parse(await ask(`select json_agg(json_build_array(value, comment)) from score where ${holds}`));
+  const [mark] = JSON.parse(
+    await ask(`select coalesce(json_agg(json_build_array(value, comment)), '[]') from score where ${holds}`),
+  );
   return { work, mark };
 }
 const widthOf = (page, bytes) =>
