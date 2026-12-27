@@ -74,13 +74,14 @@ export function keepTranscriptOpen(isOpen: boolean): void {
 
 /** Keeps one an app has made itself, for the student it was begun for. '' once it is saved, or what to say. */
 export async function keepTranscript(
-  { classId, studentId, assessmentId }: Cell,
-  lang: Language,
+  cell: Cell,
+  language: Language,
   lines: readonly TranscriptLine[],
 ): Promise<string> {
-  const raw = rawRecording({ classId, studentId, assessmentId });
+  const { classId, assessmentId } = cell;
+  const raw = rawRecording(cell);
   if (!raw || !may(classId, 'edit')) return sayWhy('failed');
-  return maker.keep({ classId, assessmentId, owner: raw.owner }, { by: 'teacher', lang, lines });
+  return maker.keep({ classId, assessmentId, owner: raw.owner }, { by: 'teacher', lang: language, lines });
 }
 
 /** Why one couldn't be made: `code` is shared/transcribe.ts's. */
