@@ -10,6 +10,7 @@ create table fv.rubric (
     competencies uuid[]      not null default '{}',  -- those the whole rubric is about
     comments     text[]      not null default '{}',  -- the teacher's, to give again
     copy_group   uuid,                               -- shared with its copies in the teacher's other classes
+    position     integer     not null default 0,     -- the order they were made in
     gone_at      timestamptz,
     number       bigint      not null default 0,
     unique (id, class_id)

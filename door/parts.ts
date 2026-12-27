@@ -18,6 +18,7 @@ import { openMarkups } from '../layer/markups.ts';
 import { memoryStore } from '../layer/memory-store.ts';
 import { openNoSchool } from '../layer/no-school.ts';
 import { openOwn } from '../layer/own.ts';
+import { openPrinted } from '../layer/printed.ts';
 import { openProgress } from '../layer/progress.ts';
 import { openReports } from '../layer/reports.ts';
 import { openRubrics } from '../layer/rubrics.ts';
@@ -28,7 +29,7 @@ import { openStudents } from '../layer/students.ts';
 import { openTeams } from '../layer/teams.ts';
 import { openThings } from '../layer/things.ts';
 import { openTries } from '../layer/tries.ts';
-import { starterUses } from './session.ts';
+import { printedPages, starterUses } from './session.ts';
 
 interface Needs {
   readonly teacher: TeacherId | null;
@@ -110,6 +111,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     markups: openMarkups({ changes, things }),
     progress: openProgress({ changes, things, now: () => new Date() }),
     tries: openTries({ changes, things, newId }),
+    printed: openPrinted({ changes, things, pages: printedPages, now: () => new Date(), newId }),
     reports: openReports({ changes, things, now: () => new Date() }),
     observations: openObservations({ changes, things, newId }),
     forms: openForms({ changes, things, newId }),

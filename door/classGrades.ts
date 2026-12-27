@@ -14,14 +14,19 @@ import { layer } from './parts.ts';
 let at = -1;
 let had = new Map<string, Grades | null>();
 
-/** Its grades as they are for the term on screen, or as a report on the day `until` has them. Null: it isn't here. */
-export function classGrades(classId: ClassId, until = endShown(classId)): Grades | null {
+/** Its grades as they are for the term on screen, or as a report on the day `until` has them. `which`: returned is only what
+    students have been given. Null: it isn't here. */
+export function classGrades(
+  classId: ClassId,
+  until = endShown(classId),
+  which: 'all' | 'returned' = 'all',
+): Grades | null {
   if (at !== dataVersion()) {
     had = new Map();
     at = dataVersion();
   }
-  const key = `${classId} ${until}`;
-  const grades = had.get(key) ?? gradesOf(layer(), classId, { which: 'all', until });
+  const key = `${classId} ${until} ${which}`;
+  const grades = had.get(key) ?? gradesOf(layer(), classId, { which, until });
   had.set(key, grades);
   return grades;
 }

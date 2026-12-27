@@ -32,11 +32,10 @@ export interface WorkRubric {
   readonly comments: readonly string[];
 }
 
-/** Null: it has none, or none with a row. */
-export const rubricOf = kept((classId: ClassId, assessmentId: AssessmentId): WorkRubric | null => {
-  const id = layer().work.read(classId, assessmentId)?.rubric;
-  const rubric = id ? layer().rubrics.read(classId, id) : null;
-  if (!rubric?.rows.length) return null;
+/** Null when it is not in the class. */
+export const readRubric = kept((classId: ClassId, id: RubricId): WorkRubric | null => {
+  const rubric = layer().rubrics.read(classId, id);
+  if (!rubric) return null;
   return {
     id: rubric.id,
     name: rubric.name,
@@ -57,4 +56,11 @@ export const rubricOf = kept((classId: ClassId, assessmentId: AssessmentId): Wor
     })),
     comments: rubric.comments,
   };
+});
+
+/** The rubric a piece of work is on. Null: it has none, or none with a row. */
+export const rubricOf = kept((classId: ClassId, assessmentId: AssessmentId): WorkRubric | null => {
+  const id = layer().work.read(classId, assessmentId)?.rubric;
+  const rubric = id ? readRubric(classId, id) : null;
+  return rubric?.rows.length ? rubric : null;
 });
