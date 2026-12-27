@@ -4,38 +4,19 @@
 // (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 5 and 6).
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf } from './check.ts';
-import { readClass } from './classes.ts';
 import type { ClassId, LinkedTagId, RowId, RubricId } from './ids.ts';
-import { toClassId, toRubricId } from './ids.ts';
-import './layer.ts';
 import { matchTags, plain } from './matching.ts';
 import { readOtherClasses } from './otherClasses.ts';
 import { clonedTo, lookInClass } from './rubricElsewhere.ts';
 import { movesGrades } from './rubricMoves.ts';
 import { saveRubricBehind } from './rubricSave.ts';
+import type { RubricCopyThere } from './rubricsThere.ts';
+import { copiesIn, whereIs } from './rubricsThere.ts';
 import { isSame } from './same.ts';
 import type { RubricRow, WholeRubric } from './wholeRubric.ts';
 import { freeName, newBoxId, newRowId, readRowsScored, readStudentsScored, readWholeRubric } from './wholeRubric.ts';
-import { inDemoMode } from '../shared/data-demo.ts';
-import { listRubricCopies } from '../shared/data-rpc-wrappers.ts';
-import { getRubrics } from '../shared/data-rubrics.ts';
 
-export interface RubricCopyThere {
-  readonly classId: ClassId;
-  readonly rubricId: RubricId;
-  readonly className: string;
-}
-
-const copiesIn = (classId: ClassId, group: string): readonly RubricCopyThere[] =>
-  listOf(getRubrics(classId))
-    .map(fieldsOf)
-    .filter(rubric => group !== '' && rubric['copyGroup'] === group)
-    .map(rubric => ({
-      classId,
-      rubricId: toRubricId(rubric['id']),
-      className: readClass(classId)?.name ?? '',
-    }));
+export type { RubricCopyThere } from './rubricsThere.ts';
 
 /** The copies in the classes this device has. */
 export const readRubricCopies = kept((classId: ClassId, rubricId: RubricId): readonly RubricCopyThere[] => {
@@ -308,18 +289,6 @@ function changeThere(
     next,
     moved,
   };
-}
-
-/** Demo Mode has every class on this device. Signed in, the server says which have one. */
-async function whereIs(classId: ClassId, group: string): Promise<readonly RubricCopyThere[]> {
-  const others = readOtherClasses(classId).map(({ id }) => id);
-  const found = inDemoMode()
-    ? others
-    : listOf(fieldsOf(await listRubricCopies(group))['data'])
-        .map(row => toClassId(fieldsOf(row)['course_id']))
-        .filter(id => others.includes(id));
-  await Promise.all(found.map(lookInClass));
-  return found.flatMap(id => copiesIn(id, group));
 }
 
 /** What the same change would be in each class with a copy. None when nothing would change there. */

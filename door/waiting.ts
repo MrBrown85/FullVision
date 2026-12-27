@@ -1,6 +1,5 @@
 // What is waiting for the teacher in a class whose students have a page: work to grade, grades to return, and questions.
 import type { CameIn, CellWaiting, Count, Waiting } from '../data-api/waiting.ts';
-import { copyOf } from '../layer/view.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { readAssessments } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
@@ -11,7 +10,15 @@ import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
 import { isLocked } from './pressed.ts';
 import { markOn } from './separate.ts';
-import { holdsGrades, isReturnable, isUnassessed, revisionState, standOf, takesRevisions } from './standing.ts';
+import {
+  givenNow,
+  holdsGrades,
+  isReturnable,
+  isUnassessed,
+  revisionState,
+  standOf,
+  takesRevisions,
+} from './standing.ts';
 import { everyone } from './students.ts';
 import { wordsOf } from './whatCame.ts';
 
@@ -80,7 +87,7 @@ function stateOf(cell: Cell): WorkState {
   if (stands) return stands === 'draft' ? 'toReturn' : 'returned';
   if (!takesWork(classId, assessmentId) || layer().work.read(classId, assessmentId)?.quiz) return null;
   const all = layer().handins.of(classId, { student: studentId, work: assessmentId });
-  const hasBegun = copyOf(markOn(cell)).length > 0;
+  const hasBegun = givenNow(cell).length > 0;
   if (all.some(({ student }) => student === studentId)) return hasBegun ? null : 'toGrade';
   // A group-mate's work is the group's. Group grading leaves out a member marked Missing or Excused.
   if (all.length) return hasBegun || isLocked(cell) ? null : 'toGrade';

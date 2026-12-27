@@ -70,22 +70,39 @@ const madeFirst = (one: Work, other: Work): number => {
   return at(one) === at(other) ? one.id.localeCompare(other.id) : at(one) - at(other);
 };
 
-function rowOf({ origin, weight, points, competencies }: ReturnType<Rubrics['list']>[number]['rows'][number]): Row {
+type RowTold = Pick<
+  ReturnType<Rubrics['list']>[number]['rows'][number],
+  'origin' | 'weight' | 'points' | 'competencies'
+>;
+
+function rowOf({ origin, weight, points, competencies }: RowTold): Row {
   const worth = (level: number): number => points?.[level] ?? level;
   return { key: origin, weight, points: [worth(1), worth(2), worth(3), worth(4)], competencies };
 }
 
 /** What a quiz's questions dropped for everyone take off its total, unless they are all of it. */
-function outOfFor({ work }: Needs, classId: ClassId, { id, scoring, outOf, quiz }: Work): number {
+function outOfFor({ work }: Needs, classId: ClassId, { id, scoring, outOf, quiz }: Told): number {
   if (scoring === 'complete') return 1;
   const all = outOf ?? 0;
   const off = quiz ? droppedPoints(work.questions(classId, id).questions) : 0;
   return off > 0 && off < all ? onPaper(all - off) : all;
 }
 
-function pieceOf(needs: Needs, classId: ClassId, each: Work): Piece {
+/** What the grades need of a piece, saved or still being filled in. */
+type Told = Omit<Fields<'assessment'>, 'groups'> & Pick<Work, 'id'>;
+type RubricTold = {
+  readonly rows: readonly Parameters<typeof rowOf>[0][];
+  readonly competencies: Piece['competencies'];
+};
+
+/** A piece as the grades see it. `rubric`: its own, unless it is one not saved yet. */
+export function pieceOf(
+  needs: Needs,
+  classId: ClassId,
+  each: Told,
+  rubric: RubricTold | null = each.rubric && needs.rubrics.read(classId, each.rubric),
+): Piece {
   const { id, assigned, isDraft, scoring, factor, category, competencies } = each;
-  const rubric = each.rubric && needs.rubrics.read(classId, each.rubric);
   return {
     id,
     isDraft,

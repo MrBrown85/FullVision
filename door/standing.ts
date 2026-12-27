@@ -1,6 +1,6 @@
 // Where one student's grade on a piece of work stands: given to them, or waiting to be, and what holds it back.
 import { isAlike, markKey } from '../layer/change.ts';
-import type { MarkState } from '../layer/change.ts';
+import type { Held } from '../layer/change.ts';
 import { quizFor } from '../layer/grades/for-class.ts';
 import { suggest } from '../layer/grades/quiz-scores.ts';
 import { isWithheld } from '../layer/limits.ts';
@@ -12,7 +12,7 @@ import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
-import { markOn } from './separate.ts';
+import { isShownOn, markOn } from './separate.ts';
 
 const classIn = (classId: ClassId) => layer().things.read(classId, 'class', classId);
 
@@ -50,16 +50,19 @@ export function revisionState({ classId, studentId, assessmentId }: Cell): 'open
   return state === 'returned' ? null : (state ?? null);
 }
 
+/** What a Return would give of it now, as far as the work still has the rows. */
+export const givenNow = (cell: Cell): readonly Held[] => copyOf(markOn(cell)).filter(isShownOn(cell));
+
 /** What the student has been given of it is not what it now is. */
-const isChanged = (mark: MarkState): boolean => !isAlike(copyOf(mark), mark.returned.given ?? []);
+const isChanged = (cell: Cell): boolean =>
+  !isAlike(givenNow(cell), (markOn(cell).returned.given ?? []).filter(isShownOn(cell)));
 
 /** draft: it waits for a Return. Missing and Excused show, so that work never is. Null: it has no grade. */
 export function standOf(cell: Cell): 'draft' | 'returned' | null {
   const { classId, assessmentId } = cell;
   if (layer().work.read(classId, assessmentId)?.scoring === 'reading') return null;
-  const mark = markOn(cell);
-  if (holdsGrades(classId) && isChanged(mark)) return isWithheld(mark) ? null : 'draft';
-  return copyOf(mark).length ? 'returned' : null;
+  if (holdsGrades(classId) && isChanged(cell)) return isWithheld(markOn(cell)) ? null : 'draft';
+  return givenNow(cell).length ? 'returned' : null;
 }
 export const isDraft = (cell: Cell): boolean => standOf(cell) === 'draft';
 

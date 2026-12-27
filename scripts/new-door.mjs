@@ -12,9 +12,13 @@ const NEW = resolve(ROOT, 'door') + sep;
 const SERVE_BOTH = [
   'account',
   'deleteWords',
+  'gradeMoves',
   'heldDraft',
+  'linkedCopies',
+  'linkedRubrics',
   'news',
   'returnSoon',
+  'rubricLevels',
   'signIn',
   'undo',
   'useDoor',

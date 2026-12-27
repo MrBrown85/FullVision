@@ -35,10 +35,43 @@ const FUNCTIONS = {
     await send();
     return id;
   },
-  create_assessment: ({ p_course_id: id, p_title, p_score_mode, p_max_points, p_date_assigned }) => {
-    const about = { title: p_title, scoring: p_score_mode, outOf: p_max_points, assigned: p_date_assigned };
+  create_assessment: ({ p_course_id: id, p_title, p_score_mode = 'levels', p_max_points, ...more }) => {
+    const { p_date_assigned: assigned, p_category_id: category, p_rubric_id: rubric } = more;
+    const about = { title: p_title, scoring: p_score_mode, outOf: p_max_points, assigned, category, rubric };
     return on(id, ({ work }) => work.make(id, about).id);
   },
+  upsert_rubric: ({ p_course_id: id, p_name: name, p_style: style, p_criteria }) => {
+    const rubric = randomUUID();
+    const whole = { id: rubric, name, style, levels: null, competencies: [], comments: [], copyGroup: null };
+    return on(id, ({ rubrics }) => {
+      const rows = p_criteria.map(({ name: called, checks = [] }) => {
+        const boxes = checks.map(({ level, label }) => ({ ...rubrics.newBox(level), label }));
+        return { ...rubrics.newRow(), name: called, boxes };
+      });
+      rubrics.save(id, { ...whole, rows });
+      return rubric;
+    });
+  },
+  upsert_rubric_score: async ({
+    p_enrollment_id: student,
+    p_assessment_id: work,
+    p_criterion_id: criterion,
+    p_value,
+  }) => {
+    const id = await classOf(work);
+    const put = { level: p_value, sign: 0 };
+    await on(id, ({ marks }) => marks.give(id, [{ student, work, part: 'level', criterion, put }]));
+  },
+  set_rubric_check: async ({ p_enrollment_id: student, p_assessment_id: work, p_check_id: checkbox, p_on: put }) => {
+    const id = await classOf(work);
+    await on(id, ({ marks }) => marks.give(id, [{ student, work, part: 'tick', checkbox, put }]));
+  },
+  delete_assessment: async ({ p_id }) => {
+    const id = await classOf(p_id);
+    await on(id, ({ work }) => work.remove(id, [p_id]));
+  },
+  // The new database deletes no work for good yet: a test's own stays in Recently Deleted.
+  delete_assessment_forever: () => null,
   create_student_and_enroll: ({ p_course_id: id, p_first_name: firstName, p_last_name: lastName }) =>
     on(id, ({ students }) => ({ enrollment_id: students.add(id, [{ firstName, lastName }]).ids[0] })),
   set_course_send_work: ({ p_course_id: id, p_patch }) =>

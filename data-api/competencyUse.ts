@@ -3,6 +3,7 @@
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, textOf } from './check.ts';
+import { coreWordsOf } from './coreWords.ts';
 import type { AssessmentId, ClassId, CompetencyId } from './ids.ts';
 import { toCompetencyId } from './ids.ts';
 import './layer.ts';
@@ -12,6 +13,8 @@ import { getCompetencyGroupById, getLearningMap, getSections } from '../shared/d
 import { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { COURSES } from '../shared/data.ts';
+
+export { loadCoreWords } from './coreWords.ts';
 
 export interface UseSoFar {
   readonly count: number;
@@ -75,26 +78,15 @@ export interface CoreMore {
   readonly of: number;
 }
 
-let coreWords: Fields = {};
-
 export const readCoreMore = kept((classId: ClassId, code: string, but: readonly AssessmentId[]): CoreMore => {
   const work = othersOf(classId, but);
   return {
-    words: textOf(fieldsOf(coreWords[code])['description']),
+    words: coreWordsOf(code),
     group: CORE_COMPETENCIES.find(({ id }) => id === code)?.group ?? '',
     use: useIn(work.filter(piece => listOf(piece['coreCompetencyIds']).includes(code))),
     of: work.length,
   };
 });
-
-/** What each Core Competency means, fetched the first time one is asked about. A failed fetch is tried the next time. */
-export async function loadCoreWords(): Promise<void> {
-  if (Object.keys(coreWords).length) return;
-  const file = await import('../shared/bank-core-competencies.js').catch(() => null);
-  if (!file) return;
-  coreWords = fieldsOf(file.BANK_CORE_COMPETENCIES);
-  noteChoice();
-}
 
 /** How Choose Competencies shows them, kept on this device. */
 export type ChoosingView = 'list' | 'codes';

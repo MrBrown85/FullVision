@@ -5,6 +5,7 @@ import type { MarkState, Server } from '../layer/change.ts';
 import { openChanges } from '../layer/changes.ts';
 import type { Changes } from '../layer/changes.ts';
 import type { ClassList } from '../layer/class-list.ts';
+import { openEachStudent } from '../layer/each-student.ts';
 import { openFeedback } from '../layer/feedback.ts';
 import { openFiles } from '../layer/files.ts';
 import type { FileDoor } from '../layer/files.ts';
@@ -97,6 +98,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     teams,
     today,
     work,
+    eachStudent: openEachStudent({ changes, things, work }),
     noSchool: openNoSchool({ things }),
     students: openStudents({ changes, things, newId }),
     stickers: openStickers({ things, newId }),

@@ -79,7 +79,8 @@ export function createAssessment(classId: ClassId, work: NewAssessment, more: Al
   if (made.has(work.id)) return 'created';
   if (!may(classId, 'edit')) return 'not allowed';
   if (!hasAll(classId, work)) return 'not found';
-  const fields = pieceFrom(storedFrom(classId, work));
+  // Its place is the layer's to give: after the rest of its module.
+  const { position: _none, ...fields } = pieceFrom(storedFrom(classId, work));
   const { isDraft = false, copyGroup = null } = more;
   if (!layer().work.make(classId, { ...fields, id: work.id, isDraft, copyGroup })) return 'not found';
   made.add(work.id);
