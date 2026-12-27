@@ -35,6 +35,8 @@ create table fv.assessment (
     -- What students may send in, if anything.
     takes          text[]      not null default '{}'
                                check (takes <@ array['photos', 'files', 'writing', 'recording', 'link']),
+    recording_minutes smallint check (recording_minutes between 1 and 600),  -- how long one is to be, for a guide only
+    recording_per  text        not null default 'all' check (recording_per in ('all', 'each')),  -- the whole group, or each student
     after_due      text        not null default 'keep' check (after_due in ('keep', 'until', 'stop', 'term')),
     accept_until   date,
     group_work     text        not null default 'each' check (group_work in ('each', 'group')),

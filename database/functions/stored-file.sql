@@ -11,19 +11,40 @@ begin
                 group by f.handin_id having count(*) > 30) then
         raise exception 'too many pages' using errcode = 'FV001';
     end if;
-    if (select count(*) > 10000 or sum(f.bytes) > 5368709120 from fv.file f
-         where f.class_id = p_change.class_id and f.gone_at is null) then
+    if fv.is_class_full(p_change.class_id, 0, 0) then
         raise exception 'class full' using errcode = 'FV001';
     end if;
 end;
 $$;
 
--- The file a name in the bucket is for: <class>/<id>, or <class>/<id>-small. No row: the name is for none.
+-- What a class keeps, and what is on its way to it. Sound that is in more than one part is one file.
+create function fv.class_keeps(p_class uuid) returns table (files bigint, bytes numeric)
+language sql stable set search_path = '' as $$
+    select count(*) filter (where not x.is_sound), coalesce(sum(x.bytes), 0) from (
+        select false as is_sound, f.bytes + coalesce(f.small_bytes, 0) as bytes from fv.file f
+         where f.class_id = p_class and f.gone_at is null and f.kind <> 'audio'
+        union all
+        select false, f.bytes + coalesce(f.small_bytes, 0) from fv.sending_file f where f.class_id = p_class
+        union all
+        select true, max(s.bytes) from (
+            select f.stored_as as id, f.bytes from fv.file f where f.class_id = p_class and f.kind = 'audio' and f.gone_at is null
+            union all
+            select coalesce(p.plays, p.id), p.bytes from fv.recording_part p
+             where p.class_id = p_class and p.arrived_at is not null and p.gone_at is null) s group by s.id) x
+$$;
+
+create function fv.is_class_full(p_class uuid, p_pages integer, p_bytes bigint) returns boolean
+language sql stable set search_path = '' as $$
+    select k.files + p_pages > 10000 or k.bytes + p_bytes > 5368709120 from fv.class_keeps(p_class) k
+$$;
+
+-- The files a name in the bucket is for: <class>/<id>, or <class>/<id>-small. No row: the name is for none.
 create function fv.file_named(p_name text) returns setof fv.file
 language sql stable set search_path = '' as $$
-    select f.* from fv.file f
-     where p_name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}(-small)?$'
-       and f.class_id::text = split_part(p_name, '/', 1) and f.id::text = left(split_part(p_name, '/', 2), 36)
+    select f.*
+      from (select case when p_name ~ '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(-small)?$'
+                        then string_to_array(replace(p_name, '-small', ''), '/')::uuid[] end as ids) x
+      join fv.file f on f.class_id = x.ids[1] and (f.id = x.ids[2] or f.stored_as = x.ids[2])
 $$;
 
 -- Whether the person calling may put a file up by this name: its row is there first, and once it has come it stays as it is.

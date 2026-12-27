@@ -16,9 +16,9 @@ export async function addClass(owner) {
 }
 
 /** One more student in a class. Answers with their place in it. */
-export async function addStudent(room, firstName) {
+export async function addStudent(room, firstName, more = {}) {
   const [id, person] = [randomUUID(), randomUUID()];
-  await deviceFor(room.owner, room).send([change(newStudent(id, person, { firstName }))]);
+  await deviceFor(room.owner, room).send([change(newStudent(id, person, { firstName, ...more }))]);
   return id;
 }
 

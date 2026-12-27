@@ -64,13 +64,14 @@ create table fv.original_upload (
 );
 
 -- A file that went up for something never finished has no row to say it is there, so its name is left for whoever clears
--- the bucket.
+-- the bucket. So is a recording's, once nothing plays it.
 create function fv.upload_dropped() returns trigger
 language plpgsql set search_path = '' as $$
 declare
-    _file uuid := case when tg_table_name = 'original_upload' then (to_jsonb(old)->>'file_id')::uuid else (to_jsonb(old)->>'id')::uuid end;
+    _file uuid := coalesce(to_jsonb(old)->>'file_id', to_jsonb(old)->>'plays', to_jsonb(old)->>'id')::uuid;
 begin
-    if not exists (select 1 from fv.file where id = _file) then
+    if not exists (select 1 from fv.file where id = _file or stored_as = _file)
+       and not exists (select 1 from fv.recording_part where coalesce(plays, id) = _file) then
         insert into fv.file_to_remove (file_id, class_id) values (_file, old.class_id) on conflict do nothing;
     end if;
     return null;

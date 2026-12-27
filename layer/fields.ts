@@ -32,6 +32,7 @@ import type {
   SentenceId,
   StarterId,
   StudentId,
+  TeamId,
   TryId,
   UnitId,
   WordingId,
@@ -248,6 +249,10 @@ export const FIELDS = {
     selfGroupMax: amount,
     /** What students may send in: photos, files, writing, recording, link. */
     takes: list,
+    /** How long a recording is to be, in minutes. Only a guide. */
+    recordingMinutes: amount,
+    /** Whether that is for a whole group, or for each student. */
+    recordingPer: oneOf('all', 'each'),
     afterDue: oneOf('keep', 'until', 'stop', 'term'),
     acceptUntil: words,
     groupWork: oneOf('each', 'group'),
@@ -298,6 +303,7 @@ export interface ThingIds {
   readonly file: FileId;
   readonly markup: MarkupId;
   readonly try: TryId;
+  readonly team: TeamId;
   readonly report: ReportId;
   readonly printed: PrintedId;
   readonly observation: ObservationId;

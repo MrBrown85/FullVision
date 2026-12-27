@@ -15,7 +15,7 @@ create table fv.field (
 );
 insert into fv.field (thing, field, column_name, read_only, is_fixed, is_apart, is_key)
 select t.thing, ltrim(x.field, '*~^'), x.column_name,
-       x.field like '*%' or t.thing in ('reply', 'feedback') and x.field = 'here',
+       x.field like '*%' or t.thing in ('reply', 'feedback', 'team') and x.field = 'here',
        t.thing = 'printed' and x.field <> 'here' or t.thing = 'try' and x.field in ('here', 'student', 'work', 'place'), x.field like '~%', x.field like '^%'
   from (values
     ('class', 'name name, grade grade_level, block block, description description, lateWork late_work, colour colour, '
@@ -45,7 +45,8 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
                 || 'outOf max_points, rubric rubric_id, competencies competencies, core core, kind kind, '
                 || 'factor factor, showsFactored shows_factored, way way, groups groups, groupCount group_count, '
                 || 'leftOut left_out, eachStudent each_student, selfGroups self_groups, '
-                || 'selfGroupMax self_group_max, takes takes, afterDue after_due, acceptUntil accept_until, '
+                || 'selfGroupMax self_group_max, takes takes, recordingMinutes recording_minutes, '
+                || 'recordingPer recording_per, afterDue after_due, acceptUntil accept_until, '
                 || 'groupWork group_work, showsMarkup shows_markup, quiz quiz, fixesClosed fixes_closed'),
     ('passage', 'work assessment_id, title title, words words'),
     ('question', 'work assessment_id, passage passage_id, competency competency_id, kind kind, prompt prompt, '
@@ -53,14 +54,17 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
               || 'forEveryone for_everyone, position position'),
     ('handin', 'student student_id, work assessment_id, version version, onPaper on_paper, *isByStudent by_student, '
             || '*isLate is_late, *note note, *followedPlan followed_plan, *link link, *writing writing, '
-            || '*recording recording'),
+            || '*recording recording, transcript transcript'),
     ('file', 'handin handin_id, work assessment_id, bulletin bulletin_id, partOf part_of, kind kind, position position, rotation rotation, title title, '
           || 'url url, type type, bytes bytes, smallBytes small_bytes, sha256 sha256, width width, height height, '
-          || 'audio audio, *isByStudent by_student, *arrivedAt arrived_at'),
+          || '*audio audio, *storedAs stored_as, *isByStudent by_student, *arrivedAt arrived_at'),
     ('markup', 'handin handin_id, file file_id, put put, *isGiven is_given, *wasGiven was_given'),
     -- A teacher may give a student another try, and no device touches one that is there but to let them go on with it.
     ('try', 'student student_id, work assessment_id, place place, *asked asked, *answers answers, *fixes fixes, '
          || '*startedAt started_at, *sentAt sent_at, isReopened is_reopened'),
+    -- Students make these, and a teacher only answers.
+    ('team', '*work assessment_id, *code code, *startedBy started_by, *members members, *needsOk needs_ok, *askedAt asked_at, '
+          || 'answer answer'),
     ('report', '^student student_id, ^report report, words words, approved approved, record record, basis basis, '
             || 'deadline deadline, completes completes, ready ready, others others, part part, feedback feedback, '
             || 'devices devices, absences absences, lates lates, piece piece_id, quotes quotes'),

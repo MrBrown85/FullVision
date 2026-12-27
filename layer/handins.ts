@@ -1,12 +1,12 @@
 // Work that is handed in, as a screen reads it, and what a teacher does to it: Add Work, Replace, Handed In on Paper and
 // Unsubmit. A student's own work is never written over: the server refuses any that comes while other work is in.
-import type { Assessments } from './assessments.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { Files } from './files.ts';
 import type { AssessmentId, ClassId, FileId, HandinId, StudentId } from './ids.ts';
 import { markKey } from './change.ts';
 import { revisionIn } from './revision.ts';
+import type { Teams } from './teams.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
@@ -56,7 +56,7 @@ interface Needs {
   readonly changes: Changes;
   readonly things: Things;
   readonly files: Files;
-  readonly work: Pick<Assessments, 'read'>;
+  readonly teams: Pick<Teams, 'on'>;
   readonly newId: () => string;
 }
 
@@ -150,9 +150,8 @@ class OpenHandins implements Handins {
   #revision = (classId: ClassId, cell: Cell) => revisionIn(this.#needs.changes.read(classId, markKey(cell)));
 
   #senders(classId: ClassId, { student, work }: Cell): readonly StudentId[] {
-    const piece = this.#needs.work.read(classId, work);
-    if (piece?.groupWork !== 'group' || piece.way === 'alone') return [student];
-    return piece.groups.find(group => group.includes(student)) ?? [student];
+    const groups = this.#needs.teams.on(classId, work).filter(({ isTogether }) => isTogether);
+    return groups.find(({ members }) => members.includes(student))?.members ?? [student];
   }
 }
 

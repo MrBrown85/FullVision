@@ -47,8 +47,8 @@ language sql stable set search_path = '' as $$
               where m.student_id = p_student and m.assessment_id = p.id and m.part = 'separate' and m.is_on)))
     select coalesce(jsonb_build_object('row_owner', jsonb_build_object('mine', jsonb_agg(id order by id))), '{}')
       from mine
-     where p.way <> 'alone' and p.scoring = 'levels' and p_student <> all (p.left_out)
-       and exists (select 1 from jsonb_array_elements(p.groups) g where g ? p_student::text)
+     where p.scoring = 'levels' and p_student <> all (p.left_out)
+       and exists (select 1 from fv.groups_on(p) g where p_student = any (g.members))
        and not exists (select 1 from fv.mark_part m where m.student_id = p_student and m.assessment_id = p.id
                           and m.part = 'separate' and m.is_on and num_nonnulls(m.criterion_id, m.competency_id) = 0)
     having count(*) > 0

@@ -25,6 +25,7 @@ create function fv.sends_expired(p_class uuid) returns void
 language sql set search_path = '' as $$
     delete from fv.sending where class_id = p_class and started_at < now() - interval '2 hours';
     delete from fv.original_upload where class_id = p_class and started_at < now() - interval '2 hours';
+    delete from fv.recording_part where class_id = p_class and arrived_at is null and created_at < now() - interval '2 hours';
 $$;
 
 create function fv.class_lock(p_class uuid) returns void
@@ -59,15 +60,6 @@ language sql immutable set search_path = '' as $$
         select 1 from jsonb_array_elements(p_pages) p
          where not (case p->>'from' when 'photo' then 'photos' = any (p_takes) when 'pdf' then 'files' = any (p_takes)
                                     when 'word' then 'writing' = any (p_takes) else p_takes && array['photos', 'files'] end))
-$$;
-
-create function fv.is_class_full(p_class uuid, p_pages integer, p_bytes bigint) returns boolean
-language sql stable set search_path = '' as $$
-    select a.n + b.n + p_pages > 10000 or a.bytes + b.bytes + p_bytes > 5368709120
-      from (select count(*) as n, coalesce(sum(bytes + coalesce(small_bytes, 0)), 0) as bytes from fv.file
-             where class_id = p_class and gone_at is null) a,
-           (select count(*) as n, coalesce(sum(bytes + coalesce(small_bytes, 0)), 0) as bytes from fv.sending_file
-             where class_id = p_class) b
 $$;
 
 create function fv.sending_seen(p_sending uuid) returns jsonb

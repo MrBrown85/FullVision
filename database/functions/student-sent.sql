@@ -240,7 +240,8 @@ begin
 end;
 $$;
 
--- Takes out what a student sent, and answers how many pages of theirs it had. p_keeps: the teacher's pages stay behind.
+-- Takes out what a student sent, and answers how many pages of theirs it had. p_keeps: the teacher's pages stay behind, and
+-- so does a recording, which is its own to take back (student-sound.sql).
 create function fv.take_out(p_visit fv.visit, p_in fv.handin, p_keeps boolean) returns integer
 language plpgsql set search_path = '' as $$
 declare
@@ -253,7 +254,8 @@ begin
         return _pages;
     end if;
     perform fv.things_land(_c, coalesce((select jsonb_agg(fv.put_edit('file', f.id, 'here', 'false')) from fv.file f
-                                          where f.handin_id = p_in.id and f.gone_at is null and f.by_student), '[]'));
+                                          where f.handin_id = p_in.id and f.gone_at is null and f.by_student
+                                            and f.kind <> 'audio'), '[]'));
     if p_in.writing is not null then
         insert into fv.draft (student_id, assessment_id, class_id, body, chars)
         values (p_in.student_id, p_in.assessment_id, p_in.class_id, p_in.writing, char_length(fv.writing_words(p_in.writing)))
