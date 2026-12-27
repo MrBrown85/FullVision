@@ -17,11 +17,14 @@ function after(rows: Rows, thing: 'handin' | 'file', edits: readonly ThingEdit[]
   const ids = new Set([...rows(thing).map(({ id }) => id), ...own.map(({ id }) => id)]);
   const stored = new Map(rows(thing).map(row => [row.id, row.put]));
   return [...ids]
-    .map(id => (field: string): Json => {
-      const edit = own.filter(each => each.id === id && each.part === field).at(-1);
-      return edit ? edit.put : (stored.get(id)?.(field) ?? null);
-    })
-    .filter(put => put('here') === true);
+    .map(id => ({
+      id,
+      put: (field: string): Json => {
+        const edit = own.filter(each => each.id === id && each.part === field).at(-1);
+        return edit ? edit.put : (stored.get(id)?.(field) ?? null);
+      },
+    }))
+    .filter(({ put }) => put('here') === true);
 }
 
 /** Refuses a change that would put work where other work is, or more pages than a hand-in takes, or a page or a mark on
@@ -29,7 +32,7 @@ function after(rows: Rows, thing: 'handin' | 'file', edits: readonly ThingEdit[]
 export function checkWork(rows: Rows, edits: readonly ThingEdit[] | null): void {
   const has = (kind: ThingEdit['thing']) => !edits || edits.some(({ thing }) => thing === kind);
   if (has('handin')) {
-    const places = after(rows, 'handin', edits ?? []).map(put =>
+    const places = after(rows, 'handin', edits ?? []).map(({ put }) =>
       [put('student'), put('work'), put('version') ?? 1].map(String).join('/'),
     );
     if (new Set(places).size < places.length) throw new Refused('already in');
@@ -40,9 +43,12 @@ export function checkWork(rows: Rows, edits: readonly ThingEdit[] | null): void 
   const handins = [...rows('handin'), ...(edits ?? []).filter(({ thing }) => thing === 'handin')].map(({ id }) => id);
   if (homes.some(({ put }) => put !== null && !handins.some(id => id === put))) throw new Refused();
   if (!has('file')) return;
+  const standing = after(rows, 'handin', edits ?? []).map(({ id }) => id);
+  if (homes.some(({ thing, put }) => thing === 'file' && put !== null && !standing.some(id => id === put)))
+    throw new Refused('nothing in');
   const pages = after(rows, 'file', edits ?? [])
-    .filter(put => put('kind') === 'page' && put('handin') !== null)
-    .map(put => put('handin'));
+    .filter(({ put }) => put('kind') === 'page' && put('handin') !== null)
+    .map(({ put }) => put('handin'));
   if (pages.some(home => pages.filter(each => each === home).length > MOST_PAGES)) throw new Refused('too many pages');
 }
 

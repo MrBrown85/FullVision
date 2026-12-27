@@ -7,6 +7,7 @@ What the screens will read and save through, on the new database (`database/`). 
 - `changes.ts`: the one list of waiting changes and the one sender. Every part of the app saves through it.
 - `things.ts`: everything of a class that isn't a mark: the class and its settings, categories, units, courses, folders and competencies. `fields.ts` lists what each holds, with `work-fields.ts` for students' work; the database's list is `database/tables/095-field.sql`.
 - `students.ts`: a class's students. Each is a person, kept once for the teacher, in a place in the class.
+- `stickers.ts`: the codes on students' sticker sheets, which name their papers in a scanned pile.
 - `assessments.ts`: a class's work, Drafts and quizzes too, and what the marks need to know of each piece. `quizzes.ts` has a quiz's questions.
 - `handins.ts`: work handed in, and Add Work, Replace, Handed In on Paper and Unsubmit. `files.ts` sends its files: this device's copy goes only when the server has the file whole.
 - `teams.ts`: who works together on a piece: the teacher's pairs and groups, and those students make with a code, with the teacher's OK or No.
@@ -36,4 +37,4 @@ What the screens will read and save through, on the new database (`database/`). 
   - `group.ts`: who else a press reaches on pair and group work. `press.ts`: a press as it is put together.
   - `steps.ts`: the steps to undo and redo.
 
-A change comes off the list only when the server has answered for it. No answer, a fault or being signed out all mean: send it again.
+A change comes off the list only when the server has answered for it. One that put files in and was refused is kept beside it, with why, until the teacher has dealt with it. No answer, a fault or being signed out all mean: send it again.

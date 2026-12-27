@@ -2,7 +2,7 @@
 // is sent in the order made. It comes off the list only when the server has answered for it.
 import type { ClassId } from './ids.ts';
 import { isSame, placeKey } from './change.ts';
-import type { Answer, Change, Edit, Json, MarkState, Server } from './change.ts';
+import type { Answer, Change, Edit, Json, MarkState, Refusal, Server } from './change.ts';
 import type { KeptClass, Store } from './store.ts';
 import { layMark, mergeNews, touchedBy } from './view.ts';
 
@@ -21,6 +21,13 @@ interface Saving {
   readonly hasProblem: boolean;
 }
 
+interface More {
+  /** What else it will have done, for the screen until then. */
+  readonly also?: readonly Edit[];
+  /** The server's No doesn't end it: `refused` has it until `letGo`. */
+  readonly staysIfRefused?: true;
+}
+
 export interface Changes {
   /** Reads what the device has of a class. True when it had been here before; send() brings the rest. */
   open(classId: ClassId): Promise<boolean>;
@@ -31,14 +38,20 @@ export interface Changes {
   keys(classId: ClassId): readonly string[];
   /** The classes open here. */
   opened(): readonly ClassId[];
-  /** Makes a change, and answers with its id for Undo. `also`: what else it will have done, for the screen until then. */
-  add(classId: ClassId, edits: readonly Edit[], also?: readonly Edit[]): string;
+  /** Makes a change, and answers with its id for Undo. */
+  add(classId: ClassId, edits: readonly Edit[], more?: More): string;
+  /** Whether the server has yet to answer for it. */
+  isWaiting(classId: ClassId, id: string): boolean;
+  /** Those the server refused that stay until they are dealt with, the oldest first. */
+  refused(classId: ClassId): readonly Refusal[];
+  letGo(classId: ClassId, ids: readonly string[]): Promise<void>;
   /** Whether anything this change left is still there. */
   stands(id: string): boolean;
   /** Undoes a change made since the app opened; undoing an Undo brings it back. Null: there is no such change. */
   undo(id: string): string | null;
-  /** Sends what waits, for every class, and takes in what is new. Rejects when the server gave no answer. */
-  send(): Promise<void>;
+  /** Sends what waits, for every class, and takes in what is new: in every class open here, or only in those `about`.
+      Rejects when the server gave no answer. */
+  send(about?: readonly ClassId[]): Promise<void>;
   saving(): Saving;
   onNews(hear: (news: News) => void): () => void;
 }
@@ -95,7 +108,7 @@ class OneList implements Changes {
     return [...new Set([...Object.keys(marks), ...waiting.flatMap(shownKeys)])];
   }
 
-  add(classId: ClassId, edits: readonly Edit[], also: readonly Edit[] = []): string {
+  add(classId: ClassId, edits: readonly Edit[], { also = [], staysIfRefused }: More = {}): string {
     const touched = edits.flatMap(edit => touchedBy(this.read(classId, placeKey(edit)), edit));
     return this.#put({
       id: this.#needs.newId(),
@@ -104,7 +117,18 @@ class OneList implements Changes {
       edits,
       shows: [...edits, ...also],
       touched,
+      ...(staysIfRefused && { staysIfRefused }),
     });
+  }
+
+  isWaiting = (classId: ClassId, id: string): boolean => this.#at(classId).kept.waiting.some(each => each.id === id);
+  refused = (classId: ClassId): readonly Refusal[] => this.#at(classId).kept.refused;
+
+  async letGo(classId: ClassId, ids: readonly string[]): Promise<void> {
+    await this.#needs.store.dropRefused(classId, ids);
+    const open = this.#at(classId);
+    open.kept = { ...open.kept, refused: open.kept.refused.filter(({ change }) => !ids.includes(change.id)) };
+    this.#tell(classId, []);
   }
 
   opened = (): readonly ClassId[] => [...this.#classes.keys()];
@@ -127,19 +151,20 @@ class OneList implements Changes {
     return this.#put({ id: newId(), classId, madeAt: now(), undoes: id, edits: [], shows, touched });
   }
 
-  async send(): Promise<void> {
+  async send(about: readonly ClassId[] = this.opened()): Promise<void> {
     await this.#keeping;
     const { store } = this.#needs;
     await store.asOnlySender(async () => {
-      for (const classId of new Set([...this.#classes.keys(), ...(await store.classesWaiting())])) {
+      for (const classId of new Set([...about, ...this.#unkeptClasses(), ...(await store.classesWaiting())])) {
         while (await this.#exchange(classId));
       }
     });
   }
 
   saving(): Saving {
-    const waiting = [...this.#classes.values()].reduce((sum, { kept }) => sum + kept.waiting.length, 0);
-    return { waiting, hasProblem: this.#hasProblem };
+    const all = [...this.#classes.values()];
+    const waiting = all.reduce((sum, { kept }) => sum + kept.waiting.length, 0);
+    return { waiting, hasProblem: this.#hasProblem || all.some(({ kept }) => kept.refused.length > 0) };
   }
 
   onNews(hear: (news: News) => void): () => void {
@@ -175,6 +200,8 @@ class OneList implements Changes {
     return change.id;
   }
 
+  #unkeptClasses = (): readonly ClassId[] => this.opened().filter(classId => this.#unkeptIn(classId).length);
+
   #unkeptIn = (classId: ClassId): readonly Change[] =>
     (this.#classes.get(classId)?.kept.waiting ?? []).filter(change => this.#unkept.has(change.id));
 
@@ -187,7 +214,7 @@ class OneList implements Changes {
     const { marks } = isSameNumber ? kept : await store.load(classId);
     const known = new Set(glance.waiting.map(change => change.id));
     const more = this.#unkeptIn(classId).filter(change => !known.has(change.id));
-    return { number: glance.number, marks, waiting: [...glance.waiting, ...more] };
+    return { number: glance.number, marks, waiting: [...glance.waiting, ...more], refused: kept?.refused ?? [] };
   }
 
   /** Another tab changed the class: takes what it kept, and holds on to what this tab has not kept yet. */
@@ -221,18 +248,27 @@ class OneList implements Changes {
     const marks = mergeNews(stored.marks, answer);
     const answered = outcomes.map(outcome => outcome.id);
     for (const id of answered) this.#unkept.delete(id);
-    if (outcomes.some(outcome => outcome.is === 'refused')) this.#hasProblem = true;
+    const refusals = refusalsIn(sent, outcomes);
+    const refused = refusals.filter(({ change }) => change.staysIfRefused);
+    if (refusals.length > refused.length) this.#hasProblem = true;
     const changed = Object.fromEntries(Object.entries(marks).filter(([key, mark]) => stored.marks[key] !== mark));
-    await this.#needs.store.land({ classId, number, whole, marks: changed, answered });
+    await this.#needs.store.land({ classId, number, whole, marks: changed, answered, refused });
     const open = this.#classes.get(classId);
     if (!open) return;
     const isBehind = whole || open.kept.number !== stored.number;
     const waiting = open.kept.waiting.filter(change => !answered.includes(change.id));
-    open.kept = { number, marks, waiting };
+    open.kept = { number, marks, waiting, refused: [...open.kept.refused, ...refused] };
     const news = isBehind ? [...open.seen.keys(), ...Object.keys(marks)] : Object.keys(changed);
     this.#tell(classId, [...new Set([...news, ...sent.flatMap(shownKeys)])]);
   }
 }
+
+const refusalsIn = (sent: readonly Change[], outcomes: Answer['outcomes']): readonly Refusal[] =>
+  outcomes.flatMap(outcome => {
+    if (outcome.is !== 'refused') return [];
+    const change = sent.find(({ id }) => id === outcome.id);
+    return change ? [{ change, why: outcome.why }] : [];
+  });
 
 const shownKeys = (change: Change): readonly string[] => change.shows.map(placeKey);
 

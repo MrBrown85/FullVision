@@ -19,6 +19,7 @@ import { openReports } from '../layer/reports.ts';
 import { openRubrics } from '../layer/rubrics.ts';
 import type { Store } from '../layer/store.ts';
 import { openObservations } from '../layer/observations.ts';
+import { openStickers } from '../layer/stickers.ts';
 import { openStudents } from '../layer/students.ts';
 import { openTeams } from '../layer/teams.ts';
 import { openThings } from '../layer/things.ts';
@@ -47,18 +48,21 @@ function reading(changes: Changes, changed: () => void): Changes {
     readOver: (classId, key, stored) => changes.readOver(classId, key, stored),
     keys: classId => (isOpen(classId) ? changes.keys(classId) : []),
     opened: () => changes.opened(),
-    add(classId, edits, also) {
-      const id = changes.add(classId, edits, also);
+    add(classId, edits, more) {
+      const id = changes.add(classId, edits, more);
       changed();
       return id;
     },
+    isWaiting: (classId, id) => isOpen(classId) && changes.isWaiting(classId, id),
+    refused: classId => (isOpen(classId) ? changes.refused(classId) : []),
+    letGo: (classId, ids) => changes.letGo(classId, ids),
     stands: id => changes.stands(id),
     undo(id) {
       const back = changes.undo(id);
       changed();
       return back;
     },
-    send: () => changes.send(),
+    send: about => changes.send(about),
     saving: () => changes.saving(),
     onNews: hear => changes.onNews(hear),
   };
@@ -92,6 +96,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     today,
     work,
     students: openStudents({ changes, things, newId }),
+    stickers: openStickers({ things, newId }),
     marks: openMarks({ changes, workOf: work.workOf, isOnRoster }),
     files,
     handins: openHandins({ changes, things, files, teams, newId }),

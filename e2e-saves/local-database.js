@@ -7,11 +7,11 @@ import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { filling } from '../database/filling.mjs';
 import { loginGrantsSql } from '../tests/db/login-grants.mjs';
-import { IS_NEW, TEACHER } from './where.js';
+import { IS_NEW, PORT, TEACHER } from './where.js';
 
 const APP = 'Applications/Postgres.app/Contents/Versions/17/bin';
-/** Moves with the site's own (playwright.saves.config.js), so two runs can go at once. */
-const PG_PORT = (Number(process.env.PORT) || 9447) + 45000;
+/** Moves with the site's own, so two runs can go at once. */
+const PG_PORT = PORT + 45000;
 const url = name => `postgresql://postgres@127.0.0.1:${PG_PORT}/${name}`;
 
 function bin() {

@@ -52,6 +52,7 @@ export type ReplyId = Id<'reply'>;
 export type FeedbackId = Id<'feedback'>;
 export type BulletinId = Id<'bulletin'>;
 export type ReminderId = Id<'reminder'>;
+export type StickerId = Id<'sticker'>;
 export type StarterId = Id<'starter'>;
 export type SentenceId = Id<'sentence'>;
 export type WordingId = Id<'wording'>;

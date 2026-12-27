@@ -33,7 +33,16 @@ const NAMED = new Set(
   `name title firstName person rubric criterion work handin student observation form bulletin words key`.split(' '),
 );
 /** Those made for a student, and none for one deleted for good. */
-const FOR_ONE = new Set(['report', 'printed', 'observation', 'progress', 'selfassessment', 'reminder', 'try']);
+const FOR_ONE = new Set([
+  'report',
+  'printed',
+  'observation',
+  'progress',
+  'selfassessment',
+  'reminder',
+  'sticker',
+  'try',
+]);
 /** Those whose time is kept. */
 const DATED = new Set(['assessment', 'handin', 'observation', 'followup', 'form', 'reminder']);
 
@@ -76,7 +85,7 @@ export class DemoThings {
     const person = row.kept.put('person');
     this.#drop('student', id);
     this.#dropAll(['handin', 'try', 'report', 'printed', 'observation'], 'student');
-    this.#dropAll(['progress', 'selfassessment', 'reply', 'feedback', 'reminder'], 'student');
+    this.#dropAll(['progress', 'selfassessment', 'reply', 'feedback', 'reminder', 'sticker'], 'student');
     this.#dropAll(['file', 'markup'], 'handin');
     this.#dropAll(['followup'], 'observation');
     this.forgotten += 1;

@@ -17,8 +17,10 @@ export const SERVER = notLive({
   password: 'made-up-for-this-computer',
 });
 
-/** Where the student page is served from: one door past the web app's (playwright.saves.config.js). */
-export const STUDENT_PORT = (Number(process.env.PORT) || 9447) + 1;
+/** Where the web app is served from. Each layer has its own, so a run of each can go at once. */
+export const PORT = Number(process.env.PORT) || (IS_NEW ? 9457 : 9447);
+/** Where the student page is served from: one door past the web app's. */
+export const STUDENT_PORT = PORT + 1;
 export const STUDENT_PAGE = `http://localhost:${STUDENT_PORT}`;
 
 /** The same server, or an error that stops the run when it is the live project's. @template {{ url: string }} Server

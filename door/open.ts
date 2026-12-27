@@ -58,7 +58,7 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   if (!teacher) throw new Error('Nobody is signed in.');
   await openLayer(teacher.id);
   const begun = checked.then(startSending);
-  if (!layer().classes.read().length) await begun.then(sendNow);
+  if (!layer().classes.read().length) await begun.then(() => sendNow());
   else begun.catch(reportError);
   const first = openClassId();
   if (first) await bring(first);
@@ -80,9 +80,9 @@ export const isHere = (classId: ClassId): boolean => layer().things.read(classId
 export async function bring(classId: ClassId): Promise<void> {
   broken.delete(classId);
   await layer().changes.open(classId);
-  if (isHere(classId)) return sendSoon();
+  if (isHere(classId)) return sendSoon(classId);
   try {
-    await sendNow();
+    await sendNow(classId);
     if (!isHere(classId)) throw new Error('The class did not come.');
   } catch (failure) {
     broken.add(classId);

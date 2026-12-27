@@ -71,6 +71,14 @@ export interface Change {
   /** What it does to the screen until the server answers. For an Undo, the values it goes back to. */
   readonly shows: readonly Edit[];
   readonly touched: readonly Touched[];
+  /** Refused, it stays on the device for the teacher to deal with. */
+  readonly staysIfRefused?: true;
+}
+
+/** A change the server would not take, and why. */
+export interface Refusal {
+  readonly change: Change;
+  readonly why: string;
 }
 
 interface Returned {

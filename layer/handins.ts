@@ -1,18 +1,19 @@
 // Work that is handed in, as a screen reads it, and what a teacher does to it: Add Work, Replace, Handed In on Paper and
 // Unsubmit. A student's own work is never written over: the server refuses any that comes while other work is in.
+import { markKey, partKey } from './change.ts';
+import type { Edit, Refusal } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { Files } from './files.ts';
 import type { AssessmentId, ClassId, FileId, HandinId, StudentId } from './ids.ts';
-import { markKey } from './change.ts';
 import { revisionIn } from './revision.ts';
 import type { Teams } from './teams.ts';
-import { editsOf } from './things.ts';
+import { editsOf, fieldsFrom, fieldsIn } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
 import type { Cell } from './work.ts';
 
-const MOST_PAGES = 30;
+export const MOST_PAGES = 30;
 
 type HandinFile = Thing<'file'>;
 
@@ -41,11 +42,28 @@ type Added =
   /** `room`: how many more pages it takes. */
   | { readonly why: 'already in' | 'nothing in' | 'on paper' | 'too many pages'; readonly room: number };
 
+/** Files the server would not put in, and whose they were to be. */
+interface RefusedAdd {
+  readonly change: string;
+  readonly student: StudentId;
+  readonly work: AssessmentId;
+  readonly why: string;
+  /** In their order. This device has the pictures: `files.open`. */
+  readonly pages: readonly HandinFile[];
+}
+
 export interface Handins {
   /** One student's, the newest version first. On work a group hands in together, whichever member sent it. */
   of(classId: ClassId, cell: Cell): readonly Handin[];
-  /** Rejects when the device has no room for the files: nothing is done then. */
+  /** What more would go with: the newest version, or once it was sent back for revision, only what came after. */
+  latest(classId: ClassId, cell: Cell): Handin | null;
+  /** Rejects when the device has no room for the files: nothing is done then. Refused, they stay here: `refused`. */
   add(classId: ClassId, cell: Cell, files: readonly NewFile[], how: How): Promise<Added>;
+  /** Whether the server has the files a change made since the app opened put in. Never once it has refused them. */
+  isIn(classId: ClassId, change: string): boolean;
+  /** The oldest first. They stay on this device until the teacher has added them again, or doesn't want them. */
+  refused(classId: ClassId): readonly RefusedAdd[];
+  letGo(classId: ClassId, changes: readonly string[]): Promise<void>;
   /** For those of these with nothing in. Each is a change of its own, so one that is refused keeps no other back. */
   onPaper(classId: ClassId, work: AssessmentId, students: readonly StudentId[]): readonly string[];
   /** Turns a page for good: 0, 90, 180 or 270. */
@@ -64,6 +82,8 @@ interface Needs {
 
 class OpenHandins implements Handins {
   readonly #needs: Needs;
+  /** The files each change made since the app opened put in. */
+  readonly #sent = new Map<string, readonly FileId[]>();
 
   constructor(needs: Needs) {
     this.#needs = needs;
@@ -98,7 +118,7 @@ class OpenHandins implements Handins {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above, for a file
     const kept = files.map(file => ({ ...file, id: newId() as FileId }));
     await this.#needs.files.keep(kept.map(({ id, data, small = null }) => ({ id, classId, data, small })));
-    const change = changes.add(classId, [
+    const edits = [
       ...(isReplacing(how) ? editsOf('handin', how.replace, { here: false }) : []),
       ...(how === 'add' ? [] : this.#making(classId, handin, cell, { onPaper: false, ...typedIn(how) })),
       ...kept.flatMap(
@@ -117,8 +137,42 @@ class OpenHandins implements Handins {
             smallBytes: small?.size ?? null,
           }),
       ),
-    ]);
+    ];
+    const change = changes.add(classId, edits, { staysIfRefused: true });
+    this.#sent.set(
+      change,
+      kept.map(({ id }) => id),
+    );
     return { change };
+  }
+
+  latest = (classId: ClassId, cell: Cell): Handin | null => this.#latest(classId, cell)[0] ?? null;
+
+  isIn(classId: ClassId, change: string): boolean {
+    const { changes, files } = this.#needs;
+    if (changes.isWaiting(classId, change) || changes.refused(classId).some(each => each.change.id === change))
+      return false;
+    return this.#sent.get(change)?.every(id => !files.isLeft(id)) ?? false;
+  }
+
+  refused = (classId: ClassId): readonly RefusedAdd[] =>
+    this.#needs.changes.refused(classId).flatMap(refusal => this.#refusedAdd(classId, refusal) ?? []);
+
+  async letGo(classId: ClassId, changes: readonly string[]): Promise<void> {
+    const own = this.#needs.changes.refused(classId).filter(({ change }) => changes.includes(change.id));
+    await this.#needs.files.drop(own.flatMap(({ change }) => namedIn(change.edits, 'file').map(({ id }) => id)));
+    await this.#needs.changes.letGo(classId, changes);
+    for (const change of changes) this.#sent.delete(change);
+  }
+
+  #refusedAdd(classId: ClassId, { change, why }: Refusal): RefusedAdd | null {
+    const all = namedIn(change.edits, 'file');
+    // Added to work that was in, it says only which.
+    const [made] = namedIn(change.edits, 'handin').filter(({ student }) => student !== null);
+    const home = made ?? fieldsIn('handin', this.#needs.changes.read(classId, `handin/${all[0]?.handin}`));
+    if (!home.student || !home.work) return null;
+    const pages = all.filter(({ kind }) => kind === 'page').sort((one, other) => one.position - other.position);
+    return { change: change.id, student: home.student, work: home.work, why, pages };
   }
 
   onPaper = (classId: ClassId, work: AssessmentId, students: readonly StudentId[]): readonly string[] =>
@@ -155,6 +209,16 @@ class OpenHandins implements Handins {
     const groups = this.#needs.teams.on(classId, work).filter(({ isTogether }) => isTogether);
     return groups.find(({ members }) => members.includes(student))?.members ?? [student];
   }
+}
+
+/** The things of this kind that some edits are about, with what the edits put in them. */
+function namedIn<T extends 'file' | 'handin'>(edits: readonly Edit[], thing: T): readonly Thing<T>[] {
+  const own = edits.flatMap(edit => ('thing' in edit && edit.thing === thing ? [edit] : []));
+  return [...new Set(own.map(({ id }) => id))].map(id => {
+    const put = new Map(own.filter(edit => edit.id === id).map(edit => [partKey(edit), edit.put]));
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the id is of this kind, as the edits say
+    return { ...fieldsFrom(thing, field => put.get(`${field}/`)), id } as Thing<T>;
+  });
 }
 
 const isReplacing = (how: How): how is { readonly replace: HandinId } => typeof how === 'object' && 'replace' in how;

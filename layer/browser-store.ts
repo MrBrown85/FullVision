@@ -1,13 +1,18 @@
 // The store in a browser: IndexedDB, one database for each account. Every tab reads and writes the same one, tells the
 // others when it has, and takes turns to send.
 import type { ClassId, FileId, TeacherId } from './ids.ts';
-import type { Change, ClassRow, MarkState } from './change.ts';
+import type { Change, ClassRow, MarkState, Refusal } from './change.ts';
 import type { KeptClass, KeptFile, Landing, Store } from './store.ts';
 
 interface MarkRow {
   readonly classId: ClassId;
   readonly key: string;
   readonly mark: MarkState;
+}
+
+interface RefusalRow extends Refusal {
+  readonly classId: ClassId;
+  readonly id: string;
 }
 
 /** What a request finds. Only this file writes the store, so what comes back is the type that went in. */
@@ -36,6 +41,7 @@ function openDatabase(name: string): Promise<IDBDatabase> {
     // By class too, so the list of them can be read without the files themselves.
     database.createObjectStore('files', { keyPath: ['classId', 'id'] }).createIndex('id', 'id', { unique: true });
     database.createObjectStore('waiting', { autoIncrement: true }).createIndex('id', 'id', { unique: true });
+    database.createObjectStore('refused', { keyPath: ['classId', 'id'] });
   };
   return done(request);
 }
@@ -78,14 +84,19 @@ class BrowserStore implements Store {
   }
 
   async load(classId: ClassId): Promise<KeptClass> {
-    const work = this.#database.transaction(['classes', 'marks', 'waiting']);
-    const [number, rows, waiting] = await Promise.all([
+    const work = this.#database.transaction(['classes', 'marks', 'waiting', 'refused']);
+    const [number, rows, waiting, refused] = await Promise.all([
       done<number | undefined>(work.objectStore('classes').get(classId)),
       done<MarkRow[]>(work.objectStore('marks').getAll(ofClass(classId))),
       done<Change[]>(work.objectStore('waiting').getAll()),
+      done<RefusalRow[]>(work.objectStore('refused').getAll(ofClass(classId))),
     ]);
-    const marks = Object.fromEntries(rows.map(({ key, mark }) => [key, mark]));
-    return { number: number ?? null, marks, waiting: waiting.filter(change => change.classId === classId) };
+    return {
+      number: number ?? null,
+      marks: Object.fromEntries(rows.map(({ key, mark }) => [key, mark])),
+      waiting: waiting.filter(change => change.classId === classId),
+      refused: refused.sort((one, other) => one.change.madeAt - other.change.madeAt),
+    };
   }
 
   async add(change: Change): Promise<void> {
@@ -95,8 +106,9 @@ class BrowserStore implements Store {
     this.#tabs.postMessage(change.classId);
   }
 
-  async land({ classId, number, marks, whole, answered }: Landing): Promise<void> {
-    const work = this.#database.transaction(['classes', 'marks', 'waiting'], 'readwrite', { durability: 'strict' });
+  async land({ classId, number, marks, whole, answered, refused }: Landing): Promise<void> {
+    const stores = ['classes', 'marks', 'waiting', 'refused'];
+    const work = this.#database.transaction(stores, 'readwrite', { durability: 'strict' });
     const rows = work.objectStore('marks');
     if (whole) rows.delete(ofClass(classId));
     for (const [key, mark] of Object.entries(marks)) rows.put({ classId, key, mark } satisfies MarkRow);
@@ -106,6 +118,15 @@ class BrowserStore implements Store {
       const found = waiting.index('id').getKey(id);
       found.onsuccess = () => found.result !== undefined && waiting.delete(found.result);
     }
+    for (const { change, why } of refused)
+      work.objectStore('refused').put({ classId, id: change.id, change, why } satisfies RefusalRow);
+    await written(work);
+    this.#tabs.postMessage(classId);
+  }
+
+  async dropRefused(classId: ClassId, ids: readonly string[]): Promise<void> {
+    const work = this.#database.transaction('refused', 'readwrite');
+    for (const id of ids) work.objectStore('refused').delete([classId, id]);
     await written(work);
     this.#tabs.postMessage(classId);
   }

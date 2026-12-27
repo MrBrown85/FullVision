@@ -116,6 +116,24 @@ test('a page added offline is still kept after the tab is closed, and is let go 
   assert.deepEqual(await kept(), []);
 });
 
+test('what the server refused is still there to be dealt with after the tab is closed', async () => {
+  const tab = await tabFor(mine.owner);
+  const refused = page => page.evaluate(classId => window.app.refused(classId).map(({ change }) => change.id), mine.id);
+  const id = await tab.page.evaluate(
+    ([classId, handin]) => {
+      const edit = { thing: 'file', id: crypto.randomUUID(), part: 'handin', put: handin };
+      return window.app.add(classId, [{ ...edit, part: 'here', put: true }, edit], { staysIfRefused: true });
+    },
+    [mine.id, randomUUID()],
+  );
+  assert.equal(await tab.send(), 'sent');
+  await tab.page.close();
+  const { page } = await tabFor(mine.owner);
+  assert.deepEqual(await refused(page), [id]);
+  await page.evaluate(([classId, key]) => window.app.letGo(classId, [key]), [mine.id, id]);
+  assert.deepEqual([await refused(page), await refused((await tabFor(mine.owner)).page)], [[], []]);
+});
+
 test('two tabs show each other what was typed, and send it all', async () => {
   const [one, two] = [await tabFor(mine.owner), await tabFor(mine.owner)];
   await one.give(level(mine, mine.ada, 3));

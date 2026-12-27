@@ -1,13 +1,15 @@
 // Where a device keeps a teacher's classes and the changes waiting to be sent. One store for each account, so on a
 // shared computer nobody's changes are sent under another's name.
 import type { ClassId, FileId } from './ids.ts';
-import type { Change, ClassRow, MarkState } from './change.ts';
+import type { Change, ClassRow, MarkState, Refusal } from './change.ts';
 
 export interface KeptClass {
   readonly number: number | null;
   readonly marks: Readonly<Record<string, MarkState>>;
   /** Oldest first. */
   readonly waiting: readonly Change[];
+  /** Those refused that stay until they are dealt with, oldest first. */
+  readonly refused: readonly Refusal[];
 }
 
 /** What an answer changes, written all at once: were the change to come off first, its old value would show between. */
@@ -20,6 +22,8 @@ export interface Landing {
   readonly whole: boolean;
   /** The changes answered for. */
   readonly answered: readonly string[];
+  /** Those of them to keep. */
+  readonly refused: readonly Refusal[];
 }
 
 /** A file the server hasn't said it has. */
@@ -39,6 +43,8 @@ export interface Store {
   /** Rejects when the device has no room. */
   add(change: Change): Promise<void>;
   land(landing: Landing): Promise<void>;
+  /** The changes, by their ids, that were refused and are dealt with. */
+  dropRefused(classId: ClassId, ids: readonly string[]): Promise<void>;
   /** The server's list of this account's classes, as it last was. */
   classes(): Promise<readonly ClassRow[]>;
   keepClasses(rows: readonly ClassRow[]): Promise<void>;

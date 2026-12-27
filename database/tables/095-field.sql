@@ -17,7 +17,7 @@ insert into fv.field (thing, field, column_name, read_only, is_fixed, is_apart, 
 select t.thing, ltrim(x.field, '*~^'), x.column_name,
        x.field like '*%' or t.thing in ('reply', 'feedback', 'team') and x.field = 'here',
        t.thing = 'printed' and x.field <> 'here' or t.thing = 'try' and x.field in ('here', 'student', 'work', 'place')
-           or t.thing = 'handin' and x.field = 'writing', x.field like '~%', x.field like '^%'
+           or t.thing = 'handin' and x.field = 'writing' or t.thing = 'sticker' and x.field in ('student', 'code'), x.field like '~%', x.field like '^%'
   from (values
     ('class', 'name name, grade grade_level, block block, description description, lateWork late_work, colour colour, '
            || 'timeZone time_zone, isArchived is_archived, courses courses, terms terms, gradingStyle grading_style, '
@@ -36,6 +36,7 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
             || 'schoolNumber school_number, born born'),
     ('student', 'person person_id, position position, designations designations, isFlagged is_flagged, '
              || 'showOverall show_overall, pagePaused page_paused, note note'),
+    ('sticker', 'student student_id, code code, isRetired is_retired'),
     ('rubric', 'name name, style style, levels levels, competencies competencies, comments comments, '
             || 'copyGroup copy_group'),
     ('criterion', 'rubric rubric_id, copyOf copy_of, name name, words words, points points, weight weight, '
