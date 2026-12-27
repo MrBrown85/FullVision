@@ -11,7 +11,7 @@ begin
     _p.number    := p_change.number;
     -- Two edits of one part in one change: the last is the one meant.
     delete from fv.mark_line l
-     where l.change_id = _p.change_id and l.enrollment_id = _p.enrollment_id and l.assessment_id = _p.assessment_id
+     where l.change_id = _p.change_id and l.student_id = _p.student_id and l.assessment_id = _p.assessment_id
        and l.part = _p.part and l.criterion_id is not distinct from _p.criterion_id
        and l.competency_id is not distinct from _p.competency_id
        and l.checkbox_id is not distinct from _p.checkbox_id and l.period is not distinct from _p.period;
@@ -19,7 +19,7 @@ begin
     perform fv.mark_restand(_p);
     if _p.part in ('cleared', 'cleared_all') then return null; end if;
     return (select 'older' from fv.mark_part m
-             where m.enrollment_id = _p.enrollment_id and m.assessment_id = _p.assessment_id and m.part = _p.part
+             where m.student_id = _p.student_id and m.assessment_id = _p.assessment_id and m.part = _p.part
                and m.criterion_id is not distinct from _p.criterion_id
                and m.competency_id is not distinct from _p.competency_id
                and m.checkbox_id is not distinct from _p.checkbox_id and m.period is not distinct from _p.period

@@ -12,16 +12,26 @@ begin
           from jsonb_array_elements(p_edits) with ordinality x (e, n)
          where e ? 'thing' group by 1, 2 order by min(n)
     loop
+        if _t.thing = 'student' and _t.puts = '{"forever": true}' then
+            _passed := _passed || fv.student_forget(p_change, _t.id);
+            continue;
+        end if;
         if exists (select 1 from jsonb_object_keys(_t.puts) k
                     where not exists (select 1 from fv.field f where f.thing = _t.thing and f.field = k))
            or (_t.thing = 'class' and _t.id <> p_change.class_id) then
             raise exception 'not something a device may change' using errcode = '22023';
         end if;
         _was := fv.thing_row(p_change.class_id, _t.thing, _t.id);
-        if _was is null and _t.puts->'here' is distinct from 'true' then
+        -- Not there, and not being made. Whatever is made has a name, or whose place it is; without one it is being put
+        -- back, and was deleted for good.
+        if _was is null and (_t.puts->'here' is distinct from 'true'
+                             or not _t.puts ?| array['name', 'firstName', 'person']) then
             _passed := _passed || (select jsonb_agg(jsonb_build_object('thing', _t.thing, 'id', _t.id, 'part', k,
                                                                        'why', 'gone')) from jsonb_object_keys(_t.puts) k);
             continue;
+        end if;
+        if _t.thing = 'student' and _t.puts ? 'person' then
+            perform fv.person_check(p_change, (_t.puts->>'person')::uuid, (_was->>'person_id')::uuid);
         end if;
         if _was is not null then
             perform fv.field_base(p_change.class_id, _t.thing, _t.id, _was, array(select jsonb_object_keys(_t.puts)));
@@ -42,6 +52,10 @@ language plpgsql stable set search_path = '' as $$
 declare
     _row jsonb;
 begin
+    if p_thing = 'person' then
+        return (select to_jsonb(p) from fv.person p where p.id = p_id
+                   and exists (select 1 from fv.student s where s.person_id = p.id and s.class_id = p_class));
+    end if;
     execute format('select to_jsonb(t) from fv.%I t where t.id = $1 and t.class_id = $2', p_thing)
        into _row using p_id, p_class;
     return _row;
@@ -70,7 +84,10 @@ $$;
 create function fv.thing_settle(p_change fv.change, p_thing text, p_id uuid, p_fields text[]) returns jsonb
 language plpgsql set search_path = '' as $$
 declare
-    _row     jsonb := jsonb_build_object('id', p_id, 'class_id', p_change.class_id, 'number', p_change.number);
+    _row     jsonb := case when p_thing = 'person'
+                           then jsonb_build_object('id', p_id, 'teacher_id', fv.class_owner(p_change.class_id))
+                           else jsonb_build_object('id', p_id, 'class_id', p_change.class_id, 'number', p_change.number)
+                      end;
     _columns text;
     _older   jsonb;
 begin
@@ -93,10 +110,11 @@ begin
                        p_thing, _columns) using _row;
     else
         select string_agg(format('%1$I = x.%1$I', k), ', ') into _columns
-          from jsonb_object_keys(_row) k where k not in ('id', 'class_id');
+          from jsonb_object_keys(_row) k where k not in ('id', 'class_id', 'teacher_id');
         execute format('update fv.%1$I t set %2$s from jsonb_populate_record(null::fv.%1$I, $1) x where t.id = $2',
                        p_thing, _columns) using _row, p_id;
     end if;
+    if p_thing = 'person' then perform fv.person_tell(p_change, p_id); end if;
     return _older;
 end;
 $$;
@@ -118,8 +136,13 @@ declare
     _all   jsonb := '[]';
 begin
     for _thing in select distinct f.thing from fv.field f loop
-        execute format('select jsonb_agg(fv.thing_out($1, to_jsonb(t))) from fv.%I t
-                         where t.class_id = $2 and t.number > $3', _thing)
+        -- A person has no class of their own: they are sent with their place in this one.
+        execute format(case when _thing = 'person'
+                            then 'select jsonb_agg(fv.thing_out($1, to_jsonb(p))) from fv.person p where exists (
+                                      select 1 from fv.student t
+                                       where t.person_id = p.id and t.class_id = $2 and t.number > $3)'
+                            else 'select jsonb_agg(fv.thing_out($1, to_jsonb(t))) from fv.%I t
+                                   where t.class_id = $2 and t.number > $3' end, _thing)
            into _some using _thing, p_class, coalesce(p_since, -1);
         _all := _all || coalesce(_some, '[]');
     end loop;

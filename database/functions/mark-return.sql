@@ -5,7 +5,7 @@ language sql stable set search_path = '' as $$
     select jsonb_agg(jsonb_build_object('part', m.part, 'put', fv.mark_put(m)) || fv.mark_about(m)
                      order by m.part, m.criterion_id, m.competency_id, m.checkbox_id)
       from fv.mark_part m
-     where m.enrollment_id = p_enrollment and m.assessment_id = p_assessment and fv.mark_put(m) is not null
+     where m.student_id = p_enrollment and m.assessment_id = p_assessment and fv.mark_put(m) is not null
        and m.part in ('score', 'level', 'line', 'beyond', 'own', 'tick', 'comment')
 $$;
 
@@ -29,20 +29,20 @@ begin
     end if;
     if not fv.class_holds(p_change.class_id) then return 'not held'; end if;
     select * into _g from fv.mark_return g
-     where g.enrollment_id = _p.enrollment_id and g.assessment_id = _p.assessment_id;
+     where g.student_id = _p.student_id and g.assessment_id = _p.assessment_id;
     if (_g.pressed_at, _g.change_id) > (p_change.made_at, p_change.id) then return 'older'; end if;
 
     _g.class_id      := _p.class_id;
-    _g.enrollment_id := _p.enrollment_id;
+    _g.student_id := _p.student_id;
     _g.assessment_id := _p.assessment_id;
     if (p_edit->>'put')::boolean then
         -- Something typed after the press was never looked at by whoever pressed it: it stays a Draft.
         if exists (select 1 from fv.mark_part m
-                    where m.enrollment_id = _p.enrollment_id and m.assessment_id = _p.assessment_id
+                    where m.student_id = _p.student_id and m.assessment_id = _p.assessment_id
                       and m.made_at > p_change.made_at and m.part not in ('note', 'status', 'separate', 'reading')) then
             return 'changed since';
         end if;
-        _g := fv.mark_give(_g, fv.mark_copy(_p.enrollment_id, _p.assessment_id), true);
+        _g := fv.mark_give(_g, fv.mark_copy(_p.student_id, _p.assessment_id), true);
     else
         if _g.given is null then return 'not returned'; end if;
         _g.before        := _g.given;
@@ -99,7 +99,7 @@ begin
     p.number     := p_change.number;
     p.pressed_at := coalesce(p.pressed_at, '-infinity');
     insert into fv.mark_return select p.*
-    on conflict (enrollment_id, assessment_id) do update
+    on conflict (student_id, assessment_id) do update
        set given = excluded.given, before = excluded.before, returned_at = excluded.returned_at,
            updated_at = excluded.updated_at, taken_back_at = excluded.taken_back_at,
            pressed_at = excluded.pressed_at, change_id = excluded.change_id, number = excluded.number;
@@ -115,14 +115,14 @@ declare
     _copy jsonb;
 begin
     for _each in
-        select distinct m.enrollment_id as student, m.assessment_id as work from fv.mark_part m
+        select distinct m.student_id as student, m.assessment_id as work from fv.mark_part m
           join fv.assessment a on a.id = m.assessment_id and a.scoring <> 'reading' where m.class_id = p_change.class_id
     loop
-        select * into _g from fv.mark_return g where g.enrollment_id = _each.student and g.assessment_id = _each.work;
+        select * into _g from fv.mark_return g where g.student_id = _each.student and g.assessment_id = _each.work;
         _copy := fv.mark_copy(_each.student, _each.work);
         continue when _g.given is not distinct from _copy and _g.taken_back_at is null;
         _g.class_id      := p_change.class_id;
-        _g.enrollment_id := _each.student;
+        _g.student_id := _each.student;
         _g.assessment_id := _each.work;
         _g := fv.mark_give(_g, _copy, true);
         _g.pressed_at := greatest(_g.pressed_at, p_change.made_at);
@@ -140,15 +140,15 @@ declare
 begin
     if fv.class_holds(p_change.class_id) then return; end if;
     for _touched in
-        select distinct m.enrollment_id as student, m.assessment_id as work from fv.mark_part m
+        select distinct m.student_id as student, m.assessment_id as work from fv.mark_part m
           join fv.assessment a on a.id = m.assessment_id and a.scoring <> 'reading'
          where m.class_id = p_change.class_id and m.number = p_change.number
            and m.part not in ('note', 'status', 'separate', 'reading')
     loop
         select * into _g from fv.mark_return g
-         where g.enrollment_id = _touched.student and g.assessment_id = _touched.work;
+         where g.student_id = _touched.student and g.assessment_id = _touched.work;
         _g.class_id      := p_change.class_id;
-        _g.enrollment_id := _touched.student;
+        _g.student_id := _touched.student;
         _g.assessment_id := _touched.work;
         _g := fv.mark_give(_g, fv.mark_copy(_touched.student, _touched.work), _g.taken_back_at is not null);
         _g.pressed_at := greatest(_g.pressed_at, p_change.made_at);
@@ -160,7 +160,7 @@ $$;
 create function fv.returns_since(p_class uuid, p_since bigint) returns jsonb
 language sql stable set search_path = '' as $$
     select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
-               'student', g.enrollment_id, 'work', g.assessment_id, 'given', g.given, 'before', g.before,
+               'student', g.student_id, 'work', g.assessment_id, 'given', g.given, 'before', g.before,
                'returnedAt', g.returned_at, 'updatedAt', g.updated_at, 'seenAt', g.seen_at,
                'takenBackAt', g.taken_back_at))), '[]')
       from fv.mark_return g

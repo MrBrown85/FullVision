@@ -7,7 +7,7 @@ import { markKey, partKey } from '../../layer/change.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
 import { appFor } from './app.mjs';
 import { server } from './server.mjs';
-import { hoursAgo, level, makeWorld, stored, words } from './world.mjs';
+import { deleteStudent, hoursAgo, level, makeWorld, stored, words } from './world.mjs';
 
 let stop = () => {};
 let mine;
@@ -69,7 +69,7 @@ test('the marks of a student deleted for good leave every device', async () => {
   app.give(level(mine, mine.ada, 3), level(mine, mine.ben, 4));
   await app.send();
   await phone.send();
-  await server.removeStudent(mine, mine.ada);
+  await deleteStudent(mine, mine.ada);
   await phone.send();
   assert.equal(phone.see(mine.ada, 'level'), null);
   assert.deepEqual(phone.see(mine.ben, 'level'), four);

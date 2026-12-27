@@ -9,12 +9,12 @@ declare
     _now   fv.mark_part;
 begin
     select l.* into _top from fv.mark_line l join fv.change c on c.id = l.change_id and not c.is_withdrawn
-     where l.enrollment_id = p.enrollment_id and l.assessment_id = p.assessment_id and l.part = p.part
+     where l.student_id = p.student_id and l.assessment_id = p.assessment_id and l.part = p.part
        and l.criterion_id is not distinct from p.criterion_id and l.competency_id is not distinct from p.competency_id
        and l.checkbox_id is not distinct from p.checkbox_id and l.period is not distinct from p.period
      order by l.made_at desc, l.change_id desc limit 1;
     select l.* into _clear from fv.mark_line l join fv.change c on c.id = l.change_id and not c.is_withdrawn
-     where l.enrollment_id = p.enrollment_id and l.assessment_id = p.assessment_id
+     where l.student_id = p.student_id and l.assessment_id = p.assessment_id
        and l.part in ('cleared', 'cleared_all') and l.is_on and fv.mark_clears(l.part, p.part)
      order by l.made_at desc, l.change_id desc limit 1;
 
@@ -27,7 +27,7 @@ begin
     end if;
     _now.number := p.number;
     insert into fv.mark_part select _now.*
-    on conflict (enrollment_id, assessment_id, part, criterion_id, competency_id, checkbox_id, period) do update
+    on conflict (student_id, assessment_id, part, criterion_id, competency_id, checkbox_id, period) do update
        set points = excluded.points, out_of = excluded.out_of, complete = excluded.complete, status = excluded.status,
            level = excluded.level, sign = excluded.sign, words = excluded.words, is_on = excluded.is_on,
            reading = excluded.reading, made_at = excluded.made_at, change_id = excluded.change_id,
@@ -47,7 +47,7 @@ begin
     end if;
     for _each in
         select * from fv.mark_part m
-         where m.enrollment_id = p.enrollment_id and m.assessment_id = p.assessment_id and fv.mark_clears(p.part, m.part)
+         where m.student_id = p.student_id and m.assessment_id = p.assessment_id and fv.mark_clears(p.part, m.part)
     loop
         _each.change_id := p.change_id;
         _each.number    := p.number;
@@ -63,7 +63,7 @@ declare
     _p fv.mark_part;
 begin
     _p.class_id      := p.class_id;
-    _p.enrollment_id := p.enrollment_id;
+    _p.student_id := p.student_id;
     _p.assessment_id := p.assessment_id;
     _p.part          := p.part;
     _p.criterion_id  := p.criterion_id;

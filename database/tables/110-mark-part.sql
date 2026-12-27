@@ -9,7 +9,7 @@
 --   cleared, cleared_all             a Clear, kept only among the lines (mark_line)
 create table fv.mark_part (
     class_id      uuid not null,
-    enrollment_id uuid not null,
+    student_id uuid not null,
     assessment_id uuid not null,
     part          text not null check (part in ('score', 'status', 'comment', 'note', 'level', 'line', 'beyond', 'own',
                                                 'tick', 'separate', 'reading', 'cleared', 'cleared_all')),
@@ -32,8 +32,8 @@ create table fv.mark_part (
     change_id     uuid        not null,
     number        bigint      not null,
 
-    unique nulls not distinct (enrollment_id, assessment_id, part, criterion_id, competency_id, checkbox_id, period),
-    foreign key (enrollment_id, class_id) references fv.enrollment (id, class_id) on delete cascade,
+    unique nulls not distinct (student_id, assessment_id, part, criterion_id, competency_id, checkbox_id, period),
+    foreign key (student_id, class_id) references fv.student (id, class_id) on delete cascade,
     foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade,
     foreign key (criterion_id, class_id) references fv.criterion (id, class_id) on delete cascade,
     foreign key (competency_id, class_id) references fv.competency (id, class_id) on delete cascade,

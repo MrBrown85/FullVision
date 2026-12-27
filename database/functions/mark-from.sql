@@ -8,7 +8,7 @@ declare
     _want text;
 begin
     _p.class_id      := p_class;
-    _p.enrollment_id := (p_edit->>'student')::uuid;
+    _p.student_id := (p_edit->>'student')::uuid;
     _p.assessment_id := (p_edit->>'work')::uuid;
     _p.part          := p_edit->>'part';
     _p.criterion_id  := (p_edit->>'criterion')::uuid;
@@ -50,7 +50,7 @@ $$;
 -- Whether the student, the assessment and what the part is about are all still in the class.
 create function fv.mark_is_here(p fv.mark_part) returns boolean
 language sql stable set search_path = '' as $$
-    select exists (select 1 from fv.enrollment x where x.id = p.enrollment_id and x.class_id = p.class_id)
+    select exists (select 1 from fv.student x where x.id = p.student_id and x.class_id = p.class_id)
        and exists (select 1 from fv.assessment x where x.id = p.assessment_id and x.class_id = p.class_id)
        and (p.criterion_id is null
             or exists (select 1 from fv.criterion x where x.id = p.criterion_id and x.class_id = p.class_id))

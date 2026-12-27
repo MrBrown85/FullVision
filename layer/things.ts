@@ -20,8 +20,8 @@ export interface Things {
   read<T extends ThingName>(classId: ClassId, thing: T, id: ThingIds[T]): Thing<T> | null;
   /** Every one the class has, in the teacher's order. */
   list<T extends Exclude<ThingName, 'class'>>(classId: ClassId, thing: T): readonly Thing<T>[];
-  /** Those deleted, which can be put back. */
-  deleted<T extends ThingName>(classId: ClassId, thing: T): readonly Thing<T>[];
+  /** Those deleted, which can be put back, and when: null while it waits to be sent. */
+  deleted<T extends ThingName>(classId: ClassId, thing: T): readonly (Thing<T> & { readonly goneAt: string | null })[];
   /** Makes these together, in this order: what another is in comes before it. A new class starts with itself. */
   make(classId: ClassId, all: readonly Making<ThingName>[]): string;
   set<T extends ThingName>(classId: ClassId, thing: T, id: ThingIds[T], fields: Partial<Fields<T>>): string;
@@ -35,6 +35,14 @@ const heldIn = ({ parts }: MarkState, part: FieldName): Json | undefined => part
 /** Whether it was ever made, and isn't deleted. */
 export const isHere = (kept: MarkState): boolean => heldIn(kept, 'here') === true;
 
+/** Deleted, and not for good. */
+const isDeleted = (kept: MarkState): boolean => !isHere(kept) && heldIn(kept, 'forever') !== true;
+
+function goneAt(kept: MarkState): string | null {
+  const at = heldIn(kept, 'goneAt');
+  return typeof at === 'string' ? at : null;
+}
+
 /** What is kept of a thing, each field read as its kind. */
 export function fieldsIn<T extends ThingName>(thing: T, kept: MarkState): Fields<T> {
   const readers: Readonly<Record<string, (put: Json | undefined) => unknown>> = FIELDS[thing];
@@ -46,7 +54,12 @@ export function fieldsIn<T extends ThingName>(thing: T, kept: MarkState): Fields
   return Object.fromEntries(read) as Fields<T>;
 }
 
-const editsOf = (thing: ThingName, id: string, fields: Readonly<Record<string, unknown>>): readonly ThingEdit[] =>
+/** The edits that put these in its fields. */
+export const editsOf = (
+  thing: ThingName,
+  id: string,
+  fields: Readonly<Record<string, unknown>>,
+): readonly ThingEdit[] =>
   Object.entries(fields).flatMap(([part, put]) =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the caller's type names only fields of this thing
     put === undefined ? [] : [{ thing, id, part, put } as ThingEdit],
@@ -78,8 +91,8 @@ export function openThings(changes: Changes): Things {
         .sort((one, other) => placeOf(one) - placeOf(other) || one.id.localeCompare(other.id)),
     deleted: (classId, thing) =>
       idsOf(classId, thing)
-        .filter(id => !isThere(classId, thing, id))
-        .map(id => read(classId, thing, id)),
+        .filter(id => isDeleted(changes.read(classId, keyOf(thing, id))))
+        .map(id => ({ ...read(classId, thing, id), goneAt: goneAt(changes.read(classId, keyOf(thing, id))) })),
     make: (classId, all) =>
       changes.add(
         classId,

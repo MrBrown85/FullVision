@@ -11,16 +11,18 @@ const asText = value => JSON.parse(JSON.stringify(value));
 export const server = {
   start: () => () => undefined,
   addTeacher: async () => undefined,
-  async addClass({ id, owner, ada, ben, method, results, box, lab, quiz, competency }) {
+  async addClass({ id, owner, ada, ben, adaPerson, benPerson, method, results, box, lab, quiz, competency }) {
     const things = [
       { thing: 'class', id, fields: { name: 'Science 8' } },
       { thing: 'competency', id: competency, fields: { name: 'Planning' } },
+      { thing: 'person', id: adaPerson, fields: { firstName: 'Ada' } },
+      { thing: 'person', id: benPerson, fields: { firstName: 'Ben' } },
+      { thing: 'student', id: ada, fields: { person: adaPerson } },
+      { thing: 'student', id: ben, fields: { person: benPerson } },
     ];
     owners.set(id, owner);
-    rooms.set(id, { things, ids: new Set([ada, ben, method, results, box, lab, quiz]), readings: new Set() });
+    rooms.set(id, { things, ids: new Set([method, results, box, lab, quiz]), readings: new Set() });
   },
-  addStudent: async (room, place) => void rooms.get(room.id).ids.add(place),
-  removeStudent: async (room, place) => void rooms.get(room.id).ids.delete(place),
   async exchange(person, sent) {
     if (!owners.has(sent.classId)) owners.set(sent.classId, person);
     return asText(await demo.exchange(asText(sent)));
