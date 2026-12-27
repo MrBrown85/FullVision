@@ -1,7 +1,7 @@
 // A throwaway PostgreSQL 17 on this computer, filled from database/: its tables in order, then its functions. Gone after
 // the run. It never reaches Supabase: it knows only an address on this machine.
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -16,7 +16,9 @@ function program(name) {
   if (!bin) throw new Error('No PostgreSQL 17 found. Install Postgres.app, or name its folder in PG_BIN.');
   return join(bin, name);
 }
-const run = (name, args, more = {}) => execFileSync(program(name), args, { stdio: 'ignore', ...more });
+/** What it prints on failing is part of the error. pg_ctl's server would hold a pipe open, so it writes to its log. */
+const run = (name, args, more = {}) =>
+  execFileSync(program(name), args, { stdio: ['ignore', 'ignore', 'pipe'], ...more });
 
 /** The files that make the database, in order. */
 export const parts = () =>
@@ -40,7 +42,11 @@ export function makeDatabase() {
   run('initdb', ['-D', data, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C']);
   const options = `-p ${PORT} -c listen_addresses=127.0.0.1 -c unix_socket_directories='' -c fsync=off`;
   try {
-    run('pg_ctl', ['-D', data, '-l', join(data, 'log'), '-o', options, '-w', 'start']);
+    try {
+      run('pg_ctl', ['-D', data, '-l', join(data, 'log'), '-o', options, '-w', 'start'], { stdio: 'ignore' });
+    } catch {
+      throw new Error(`PostgreSQL did not start:\n${readFileSync(join(data, 'log'), 'utf8')}`);
+    }
     run('createdb', ['-h', '127.0.0.1', '-p', String(PORT), '-U', 'postgres', 'fullvision']);
     const files = [STUBS, ...parts()].flatMap(file => ['-f', file]);
     run('psql', [url, '-Xq1', '-v', 'ON_ERROR_STOP=1', ...files], { stdio: ['ignore', 'ignore', 'inherit'] });
