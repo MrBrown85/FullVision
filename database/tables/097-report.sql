@@ -25,6 +25,7 @@ create table fv.report (
     absences   integer     check (absences >= 0),  -- both the year's totals so far, as copied from MyEd
     lates      integer     check (lates >= 0),
     piece_id   uuid,       -- the work the teacher named as the best
+    quotes     uuid[],     -- the observations its comment quotes
 
     gone_at    timestamptz,
     number     bigint      not null default 0,

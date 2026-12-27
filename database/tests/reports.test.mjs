@@ -97,7 +97,7 @@ test('two devices each keep what they changed on one report, and the newer words
   kept = await found(adaIn(1));
   assert.deepEqual([kept.words, kept.habits.ready, kept.habits.others], ['Newer.', null, 4]);
   // And so when it was the one that started the report.
-  const started = laptop.reports.save(mine.id, adaIn(3), { habits: { part: 2 }, basis: 'ie' });
+  const started = laptop.reports.save(mine.id, adaIn(3), { habits: { part: 2 }, basis: 'ie', quotes: [randomUUID()] });
   await laptop.app.send();
   await phone.app.send();
   phone.reports.save(mine.id, adaIn(3), { words: 'Kept.' });
@@ -105,7 +105,7 @@ test('two devices each keep what they changed on one report, and the newer words
   laptop.app.undo(started);
   await laptop.app.send();
   kept = await found(adaIn(3));
-  assert.deepEqual([kept.words, kept.habits.part, kept.basis], ['Kept.', null, 'grade']);
+  assert.deepEqual([kept.words, kept.habits.part, kept.basis, kept.quotes], ['Kept.', null, 'grade', []]);
 });
 
 test('an approval is only of the words that were read: different ones, typed here or elsewhere, need a new one', async () => {

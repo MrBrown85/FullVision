@@ -66,6 +66,25 @@ test('deleted for good from one class they keep the other, and from the last not
   await laptop.send([change(fields('report', randomUUID(), { ...about, words }))]);
   const copy = { copy: randomUUID(), paper: 'letter', sheets: 1, hash: 'h', printedAt: '2026-12-01T00:00:00Z' };
   await laptop.send([change(fields('printed', randomUUID(), { ...about, ...copy, pages: `<p>${words}</p>` }))]);
+  // What was noted of them, and what they sent back.
+  const [noted, form, bulletin, ...ids] = Array.from({ length: 9 }, () => randomUUID());
+  const own = { here: true, student: mine.ada };
+  const asked = [
+    fields('observation', noted, { ...own, words }),
+    fields('followup', ids[0], { here: true, observation: noted, words }),
+    fields('progress', ids[1], { ...own, competency: mine.competency, goal: { words, at: '' } }),
+    fields('selfassessment', ids[2], { ...own, term: 1, COM: { step: 1, words, goal: '', at: '' } }),
+    fields('form', form, { here: true, title: 'About Me' }),
+    fields('bulletin', bulletin, { here: true, kind: 'reminder', words: 'Quiz Friday.' }),
+    fields('reminder', ids[3], { ...own, bulletin }),
+    fields('student', mine.ada, { note: words }),
+  ];
+  const sent = await laptop.send(asked.map(edits => change(edits)));
+  assert.ok(sent.outcomes.every(each => each.is === 'done' && !each.passedOver.length));
+  await server.addReply(mine, { id: ids[4], form, student: mine.ada, answers: { one: { text: words } } });
+  await server.addFeedback(mine, { id: ids[5], student: mine.ada, work: mine.lab, question: words });
+  await laptop.send([change(fields('feedback', ids[5], { answer: { words, at: '' } }))]);
+  await server.see(mine, { bulletin, student: mine.ada, reaction: 'heart' });
   await deviceFor(mine.owner, other).send([change([level(other, inOther, 3)])]);
   await deleteStudent(mine, mine.ada);
   assert.deepEqual(await stored(other, inOther, 'level'), three);
@@ -74,7 +93,7 @@ test('deleted for good from one class they keep the other, and from the last not
   const left = await ask(`select string_agg(t.name, ', ') from (
     select c.relname as name from pg_class c where c.relnamespace = 'fv'::regnamespace and c.relkind = 'r'
        and (xpath('count(//row)', query_to_xml(format('select 1 from fv.%I t where t::text ~ %L', c.relname,
-             '${name}|${words}|${mine.adaPerson}|${quizTry}'), false, false, '')))[1]::text <> '0') t`);
+             '${[name, words, mine.adaPerson, quizTry, noted, ...ids].join('|')}'), false, false, '')))[1]::text <> '0') t`);
   // The record of the delete itself names no one. Their stored files are listed, to be removed.
   assert.equal(left.trim(), '');
   assert.equal(await ask(`select count(*) from fv.file_to_remove where file_id = '${file}'`), '1');

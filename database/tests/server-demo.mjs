@@ -4,7 +4,12 @@ import { fineClock } from './fine-clock.mjs';
 
 const rooms = new Map();
 const owners = new Map();
-const demo = demoServer({ now: fineClock, classIds: () => [...rooms.keys()], classOf: id => rooms.get(id) });
+const demo = demoServer({
+  now: fineClock,
+  classIds: () => [...rooms.keys()],
+  classOf: id => rooms.get(id),
+  isOwn: id => [...owners.values()].includes(id),
+});
 /** Sent and answered as text, as over the internet. */
 const asText = value => JSON.parse(JSON.stringify(value));
 
@@ -57,6 +62,19 @@ export const server = {
         fields: { student, work: room.quiz, place, answers, fixes: {}, startedAt: NOW(), sentAt: NOW() },
       },
     ]),
+  signIn: async () => undefined,
+  addReply: async (room, { id, form, student, answers }) =>
+    demo.take(room.id, [{ thing: 'reply', id, fields: { form, student, answers, sentAt: NOW() } }]),
+  addFeedback: async (room, { id, student, work, question }) =>
+    demo.take(room.id, [
+      { thing: 'feedback', id, fields: { student, work, question, makesSense: false, sentAt: NOW() } },
+    ]),
+  see: async (room, { bulletin, student, reaction = null }) => demo.see(room.id, { bulletin, student, reaction }),
+  readers: async (_person, classId, ids) => asText(await demo.readers(classId, ids)),
+  starterUses: async person =>
+    asText(demo.starterUses([...owners].flatMap(([id, owner]) => (owner === person ? [id] : [])))),
+  /** What a student's page may read of all this. */
+  studentReads: async (room, student) => asText(demo.studentReads(room.id, student)),
   /** What a student may see of one piece of their work. */
   studentHas: async (room, student, work) => asText(demo.studentHas(room.id, student, work)),
   door: () => demo.door,

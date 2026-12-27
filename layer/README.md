@@ -14,6 +14,11 @@ What the screens will read and save through, on the new database (`database/`). 
 - `returns.ts`: Return, Take Back and Return for Revision. `revision.ts` reads what was asked for.
 - `reports.ts`: what a student's report says that isn't a mark: the comment and its approval, habits, attendance. `report-fields.ts` lists what is kept.
 - `printed.ts`: a copy of each report as it was printed, and which rubrics have gone out. A copy's pages are fetched when it is opened.
+- `observations.ts`: what a teacher notices about a student, and the follow-ups. One written about several students is one for each.
+- `progress.ts`: a student on one competency (their goal, what they say, a level the teacher set by hand) and their Core Competencies each term. `slot.ts` works out the id of a thing there is only one of.
+- `forms.ts`: reflection forms and what students sent. `feedback.ts`: what they say about feedback, and the teacher's one answer.
+- `bulletins.ts`: posts to a class. Students see one once every page of its files is stored.
+- `own.ts`: a teacher's own starters, sentences, wording and choices, in no class. `note-fields.ts` lists what all of these keep.
 - `rubrics.ts`: rubrics, each whole with its rows and boxes. A mark is kept under its row's `origin`, the same in every copy in the class, so a change to a rubric never moves a mark.
 - `whole.ts`: saving things that are edited together: only what differs is sent.
 - `class-list.ts`: a teacher's classes, opened here or not.

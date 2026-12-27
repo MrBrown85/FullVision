@@ -1,26 +1,40 @@
 // Everything of a class a device may change that isn't a mark, thing by thing, and how each field is read. The database
 // keeps the same list (database/tables/095-field.sql) and refuses anything else.
 import type {
+  AskId,
   AssessmentId,
+  BulletinId,
   CategoryId,
   CheckboxId,
   ClassId,
   CompetencyId,
   CourseId,
   CriterionId,
+  FeedbackId,
   FileId,
   FolderId,
+  FollowUpId,
+  FormId,
   HandinId,
   MarkupId,
+  ObservationId,
   PassageId,
   PersonId,
+  PreferenceId,
   PrintedId,
+  ProgressId,
   QuestionId,
+  ReminderId,
+  ReplyId,
   ReportId,
   RubricId,
+  SelfAssessmentId,
+  SentenceId,
+  StarterId,
   StudentId,
   TryId,
   UnitId,
+  WordingId,
 } from './ids.ts';
 import {
   amount,
@@ -38,6 +52,7 @@ import {
   words,
 } from './reads.ts';
 import type { Put } from './reads.ts';
+import { NOTE_FIELDS } from './note-fields.ts';
 import { REPORT_FIELDS } from './report-fields.ts';
 import { WORK_FIELDS } from './work-fields.ts';
 
@@ -169,6 +184,8 @@ export const FIELDS = {
     /** Show Overall Grade on their page. Null: as the class has it. */
     showOverall: choice,
     pagePaused: isOn,
+    /** The teacher's own, about them. */
+    note: text,
   },
   /** `rubrics.ts` reads these three together. `copyOf`: the row or box it was first copied from, in this class. */
   rubric: {
@@ -257,6 +274,7 @@ export const FIELDS = {
   },
   ...WORK_FIELDS,
   ...REPORT_FIELDS,
+  ...NOTE_FIELDS,
 } as const;
 
 export interface ThingIds {
@@ -280,6 +298,20 @@ export interface ThingIds {
   readonly try: TryId;
   readonly report: ReportId;
   readonly printed: PrintedId;
+  readonly observation: ObservationId;
+  readonly followup: FollowUpId;
+  readonly progress: ProgressId;
+  readonly selfassessment: SelfAssessmentId;
+  readonly form: FormId;
+  readonly ask: AskId;
+  readonly reply: ReplyId;
+  readonly feedback: FeedbackId;
+  readonly bulletin: BulletinId;
+  readonly reminder: ReminderId;
+  readonly starter: StarterId;
+  readonly sentence: SentenceId;
+  readonly wording: WordingId;
+  readonly preference: PreferenceId;
 }
 export type ThingName = keyof typeof FIELDS;
 type Readers<T extends ThingName> = (typeof FIELDS)[T];

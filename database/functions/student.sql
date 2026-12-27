@@ -35,8 +35,9 @@ end;
 $$;
 
 -- Delete Permanently: DELETES a withdrawn student from this class for good, with their marks, their work and the marks on
--- it, their reports and what was printed of them, the history of it all, their cards, and what was kept of changes that named them. SQL can't delete a stored file, so
--- the names of theirs are left in fv.file_to_remove. The person goes with their last class. There is no Undo. Answers
+-- it, their reports and what was printed of them, what was noted of them, their goals and what they sent back, the history
+-- of it all, their cards, and what was kept of changes that named them. SQL can't delete a stored file, so the names of
+-- theirs are left in fv.file_to_remove. The person goes with their last class. There is no Undo. Answers
 -- what was passed over: a student who is not there, or is not withdrawn.
 create function fv.student_forget(p_change fv.change, p_id uuid) returns jsonb
 language plpgsql set search_path = '' as $$
@@ -56,7 +57,15 @@ begin
                    || array(select id from fv.markup where handin_id = any (_work))
                    || array(select id from fv.try where student_id = _s.id)
                    || array(select id from fv.report where student_id = _s.id)
-                   || array(select id from fv.printed where student_id = _s.id);
+                   || array(select id from fv.printed where student_id = _s.id)
+                   || array(select id from fv.observation where student_id = _s.id)
+                   || array(select f.id from fv.followup f join fv.observation o on o.id = f.observation_id
+                             where o.student_id = _s.id)
+                   || array(select id from fv.progress where student_id = _s.id)
+                   || array(select id from fv.selfassessment where student_id = _s.id)
+                   || array(select id from fv.reply where student_id = _s.id)
+                   || array(select id from fv.feedback where student_id = _s.id)
+                   || array(select id from fv.reminder where student_id = _s.id);
     insert into fv.file_to_remove (class_id, file_id) select class_id, id from fv.file where id = any (_work);
     delete from fv.mark_line where student_id = _s.id;
     delete from fv.student where id = _s.id;

@@ -1,5 +1,5 @@
 // What is kept of the work students hand in, thing by thing, and how each field is read. fields.ts has the rest.
-import type { AssessmentId, FileId, HandinId, StudentId } from './ids.ts';
+import type { AssessmentId, BulletinId, FileId, HandinId, StudentId } from './ids.ts';
 import { amount, idOf, isOn, number, oneOf, text, whole, words } from './reads.ts';
 import type { Put } from './reads.ts';
 
@@ -19,9 +19,10 @@ export const WORK_FIELDS = {
     recording: whole,
   },
   file: {
-    /** What it was handed in with, or the assignment it is a handout or a quiz's picture of. */
+    /** What it was handed in with, the assignment it is a handout or a quiz's picture of, or what it was posted with. */
     handin: idOf<HandinId>(),
     work: idOf<AssessmentId>(),
+    bulletin: idOf<BulletinId>(),
     kind: oneOf('page', 'original', 'audio', 'handout', 'link', 'picture'),
     position: number,
     /** 0, 90, 180 or 270. */
@@ -69,4 +70,21 @@ export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
   file: ['isByStudent', 'arrivedAt'],
   markup: ['isGiven', 'wasGiven'],
   try: ['here', 'student', 'work', 'place', 'asked', 'answers', 'fixes', 'startedAt', 'sentAt'],
+  reply: ['here', 'form', 'student', 'answers', 'sentAt'],
+  feedback: [
+    'here',
+    'student',
+    'work',
+    'makesSense',
+    'question',
+    'plan',
+    'planAt',
+    'wentWell',
+    'sentAt',
+    'answerSeenAt',
+    'makesSenseNow',
+    'followUp',
+    'followUpSeenAt',
+  ],
+  bulletin: ['postedAt'],
 };
