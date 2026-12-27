@@ -18,6 +18,7 @@ import { openProgress } from '../layer/progress.ts';
 import { openReports } from '../layer/reports.ts';
 import { openRubrics } from '../layer/rubrics.ts';
 import type { Store } from '../layer/store.ts';
+import { openObservations } from '../layer/observations.ts';
 import { openStudents } from '../layer/students.ts';
 import { openTeams } from '../layer/teams.ts';
 import { openThings } from '../layer/things.ts';
@@ -98,6 +99,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     progress: openProgress({ changes, things, now: () => new Date() }),
     tries: openTries({ changes, things, newId }),
     reports: openReports({ changes, things, now: () => new Date() }),
+    observations: openObservations({ changes, things, newId }),
     feedback: openFeedback({ things, now: () => new Date() }),
     own: teacher && openOwn({ changes, things, teacher, uses: starterUses, newId }),
   };
@@ -109,7 +111,7 @@ const NOBODY: Needs = {
   teacher: null,
   server: { exchange: nobody, classes: nobody },
   store: memoryStore('nobody'),
-  door: { put: nobody, arrived: nobody },
+  door: { put: nobody, arrived: nobody, get: nobody },
   changed: () => undefined,
 };
 

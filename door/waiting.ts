@@ -13,6 +13,7 @@ import { isLocked } from './pressed.ts';
 import { markOn } from './separate.ts';
 import { holdsGrades, isReturnable, isUnassessed, revisionState, standOf, takesRevisions } from './standing.ts';
 import { everyone } from './students.ts';
+import { wordsOf } from './whatCame.ts';
 
 export { holdsGrades, takesRevisions };
 export type { CameIn, CellWaiting, Count, Waiting } from '../data-api/waiting.ts';
@@ -50,32 +51,6 @@ const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
     });
 });
 
-type Handin = ReturnType<ReturnType<typeof layer>['handins']['of']>[number];
-
-/** A document handed in as it is, by the end of its type. */
-const DOCUMENTS = [
-  ['vnd.apple.pages', 'Pages File'],
-  ['msword', 'Older Word File'],
-  ['presentationml.presentation', 'PowerPoint File'],
-  ['ms-powerpoint', 'Older PowerPoint File'],
-  ['spreadsheetml.sheet', 'Excel File'],
-  ['ms-excel', 'Older Excel File'],
-  ['vnd.apple.keynote', 'Keynote File'],
-  ['vnd.apple.numbers', 'Numbers File'],
-] as const;
-
-function whatCame({ files, writing, onPaper }: Handin): Pick<CameIn, 'photos' | 'what'> {
-  const photos = files.filter(({ kind }) => kind === 'page').length;
-  const isAsItIs = !photos && !writing;
-  const own = files.flatMap(({ kind, type }) => {
-    const name = DOCUMENTS.find(([ends]) => type.endsWith(ends))?.[1];
-    return isAsItIs && kind === 'original' && name ? [name] : [];
-  });
-  const said = [...(writing ? ['Writing'] : []), ...own];
-  const count = `${photos} ${photos === 1 ? 'photo' : 'photos'}`;
-  return { photos: onPaper ? 0 : photos, what: [...said, ...(photos || !said.length ? [count] : [])].join(' · ') };
-}
-
 /** What the student handed in themselves, the latest. */
 function ownWork({ classId, studentId, assessmentId }: Cell): CameIn | null {
   const sent = layer()
@@ -83,7 +58,13 @@ function ownWork({ classId, studentId, assessmentId }: Cell): CameIn | null {
     .find(({ student }) => student === studentId);
   if (!sent) return null;
   const by = sent.isByStudent ? 'student' : 'teacher';
-  return { how: sent.onPaper ? 'paper' : by, day: shortDay(classId, sent.at), ...whatCame(sent) };
+  const photos = sent.files.filter(({ kind }) => kind === 'page').length;
+  return {
+    how: sent.onPaper ? 'paper' : by,
+    day: shortDay(classId, sent.at),
+    photos: sent.onPaper ? 0 : photos,
+    what: wordsOf([sent]).join(' · ') || '0 photos',
+  };
 }
 
 /** Where a student's work is, for the counts: each is in at most one. Null: in none. */

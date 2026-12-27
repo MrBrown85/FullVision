@@ -41,8 +41,12 @@ function fillTodays() {
   sql('-c', ACCOUNT, '-f', 'e2e-saves/seed.sql');
 }
 
+/** Today's names for what the new database holds. */
+const NAMES = ['todays-names.sql', 'sent-work.sql'];
+
 /** The new database (database/). Its class is made on the new layer (new/seed.js). */
-const fillNew = () => sql(...filling('database'), '-f', 'e2e-saves/new/todays-names.sql', '-c', ACCOUNT);
+const fillNew = () =>
+  sql(...filling('database'), ...NAMES.flatMap(file => ['-f', `e2e-saves/new/${file}`]), '-c', ACCOUNT);
 
 /** Starts one and fills it. Answers with what stops it and takes it away. */
 export function makeDatabase() {

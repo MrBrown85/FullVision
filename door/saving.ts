@@ -13,25 +13,24 @@ const SYNCING: Saving = { state: 'saving', words: 'Syncing...' };
 const NOT_LOADED = "Couldn't load this class.";
 
 function problem(): string {
-  const { waiting, hasProblem } = layer().changes.saving();
+  const { hasProblem } = layer().changes.saving();
   if (hasProblem) return "Some changes couldn't be saved";
   const open = openClassId();
   if (open && couldNotOpen(open) && !isHere(open)) return NOT_LOADED;
-  if (!waiting) return '';
+  if (!countWaiting()) return '';
   if (isSignedOut()) return 'Signed out — changes are waiting until you sign in';
   return isOffline() ? 'Offline — changes are saved on this device' : '';
 }
+
+/** How much has yet to reach the server: changes, and files. */
+export const countWaiting = (): number => layer().changes.saving().waiting + layer().files.left();
 
 let last: Saving = SAVED;
 
 /** The same object until the answer changes, so React can compare it. */
 export function readSaving(): Saving {
   const words = problem();
-  const now: Saving = words
-    ? { state: 'problem', words }
-    : layer().changes.saving().waiting && !isDemo()
-      ? SYNCING
-      : SAVED;
+  const now: Saving = words ? { state: 'problem', words } : countWaiting() && !isDemo() ? SYNCING : SAVED;
   if (last.state !== now.state || last.words !== now.words) last = now;
   return last;
 }

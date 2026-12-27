@@ -16,7 +16,8 @@ create table fv.field (
 insert into fv.field (thing, field, column_name, read_only, is_fixed, is_apart, is_key)
 select t.thing, ltrim(x.field, '*~^'), x.column_name,
        x.field like '*%' or t.thing in ('reply', 'feedback', 'team') and x.field = 'here',
-       t.thing = 'printed' and x.field <> 'here' or t.thing = 'try' and x.field in ('here', 'student', 'work', 'place'), x.field like '~%', x.field like '^%'
+       t.thing = 'printed' and x.field <> 'here' or t.thing = 'try' and x.field in ('here', 'student', 'work', 'place')
+           or t.thing = 'handin' and x.field = 'writing', x.field like '~%', x.field like '^%'
   from (values
     ('class', 'name name, grade grade_level, block block, description description, lateWork late_work, colour colour, '
            || 'timeZone time_zone, isArchived is_archived, courses courses, terms terms, gradingStyle grading_style, '
@@ -53,7 +54,7 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
               || 'points points, isMultiple is_multiple, choices choices, body body, answer answer, '
               || 'forEveryone for_everyone, position position'),
     ('handin', 'student student_id, work assessment_id, version version, onPaper on_paper, *isByStudent by_student, '
-            || '*isLate is_late, *note note, *followedPlan followed_plan, *link link, *writing writing, '
+            || '*isLate is_late, *note note, *followedPlan followed_plan, *link link, writing writing, '
             || '*recording recording, transcript transcript'),
     ('file', 'handin handin_id, work assessment_id, bulletin bulletin_id, partOf part_of, kind kind, position position, rotation rotation, title title, '
           || 'url url, type type, bytes bytes, smallBytes small_bytes, sha256 sha256, width width, height height, '

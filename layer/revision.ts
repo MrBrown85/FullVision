@@ -1,5 +1,5 @@
 // What a student was asked to do again on one piece of work: a part of their mark, so there is only ever one.
-import type { Json, MarkState } from './change.ts';
+import type { Held, Json, MarkState } from './change.ts';
 import { number, list, text, whole, words } from './reads.ts';
 
 export interface Revision {
@@ -30,3 +30,8 @@ export function revisionIn({ parts }: MarkState): Revision | null {
     }
   );
 }
+
+/** What they had been given when they were asked. */
+export const copyIn = ({ first }: Pick<Revision, 'first'>): readonly Held[] =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a copy of a mark, as a Return keeps one
+  Array.isArray(first) ? (first as unknown as readonly Held[]) : [];

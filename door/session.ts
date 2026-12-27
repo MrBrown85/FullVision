@@ -47,9 +47,23 @@ export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
   (await ask('starter_uses', {})) as Readonly<Record<StarterId, number>>;
 
-/** A file goes up from the pages that add one, which aren't moved yet. */
+function bucket() {
+  const client = session.client();
+  if (!client) throw new Error('There is no server to ask.');
+  return client.storage.from('work');
+}
+
 export const files: FileDoor = {
-  put: async () => Promise.reject(new Error('Files are not sent from here yet.')),
+  async put(name, data) {
+    // One that came broken goes up again over itself. The server refuses any that it has whole.
+    const { error } = await bucket().upload(name, data, { contentType: data.type, upsert: true });
+    if (error) throw error;
+  },
+  async get(name) {
+    const { data, error } = await bucket().download(name);
+    if (!data) throw error ?? new Error('The file did not come.');
+    return data;
+  },
   arrived: async (classId, ids): Promise<readonly FileId[]> => {
     const here = new Set(listOf(await ask('files_arrived', { p_class: classId, p_files: ids })).map(textOf));
     return ids.filter(id => here.has(id));

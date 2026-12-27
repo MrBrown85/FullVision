@@ -36,10 +36,11 @@ export const server = {
       values ('${room.quiz}', '${room.id}', 'Quiz 1', 'points', 10);`),
   addAdult: (room, id, role) => ask(`insert into fv.class_adult values ('${room.id}', '${id}', '${role}')`),
   /** Work a student sends: one page, already stored. */
-  addHandin: (room, { id, file, student: by, version = 1, work = room.lab }) =>
+  addHandin: (room, { id, file, student: by, version = 1, work = room.lab, writing = null }) =>
     ask(`begin; ${nextNumber(room)}
-    insert into fv.handin (id, class_id, student_id, assessment_id, version, by_student, number)
-      values ('${id}', '${room.id}', '${by}', '${work}', ${version}, true, ${theNumber(room)});
+    insert into fv.handin (id, class_id, student_id, assessment_id, version, by_student, writing, number)
+      values ('${id}', '${room.id}', '${by}', '${work}', ${version}, true,
+              ${writing ? quoted(JSON.stringify(writing)) : 'null'}, ${theNumber(room)});
     insert into fv.file (id, class_id, handin_id, kind, type, bytes, sha256, by_student, arrived_at, number)
       values ('${file}', '${room.id}', '${id}', 'page', 'image/jpeg', 9, repeat('b', 64), true, now(), ${theNumber(room)});
     commit;`),

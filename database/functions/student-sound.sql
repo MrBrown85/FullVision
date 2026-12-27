@@ -189,7 +189,7 @@ declare
 begin
     if _ask.error is not null then return fv.no(_ask.error); end if;
     select id into _in from fv.sound_in(_ask);
-    select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'at', m.given->'at', 'crit', m.given->'criterion', 'text', m.given->'text',
+    select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'at', m.given->'at', 'crit', fv.row_here(fv.rubric_of(_ask.work), m.given->>'criterion'), 'text', m.given->'text',
                                                  'mark', coalesce(m.given->'isMark', 'false')) order by (m.given->>'at')::integer, m.id), '[]')
       into _said from fv.markup m where m.handin_id = _in and m.given ? 'at';
     if _in is null or not fv.sees_marks(p_student, _ask.work) or _said = '[]' and fv.class_holds((_ask.visit).class) and not exists (

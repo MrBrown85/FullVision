@@ -12,11 +12,14 @@ const LEVELS = ['intensive', 'strategic', 'core', 'above'] as const;
 type ReadingLevel = (typeof LEVELS)[number];
 const PERIODS = ['start', 'middle', 'end'] as const;
 
-/** Where strategic, core and above start. */
 const GOALS: Readonly<Record<'words' | 'maze', Readonly<Record<Period, readonly [number, number, number]>>>> = {
   words: { start: [110, 125, 142], middle: [116, 131, 156], end: [121, 135, 159] },
   maze: { start: [16.5, 20, 24.5], middle: [19.5, 26, 32], end: [24.5, 28, 38] },
 };
+
+/** Where strategic, core and above start. */
+export const goalsOf = (what: 'words' | 'maze', period: Period): readonly [number, number, number] =>
+  GOALS[what][period];
 
 export const readingLevel = (what: 'words' | 'maze', period: Period, score: number): ReadingLevel =>
   LEVELS[GOALS[what][period].filter(start => score >= start).length] ?? 'intensive';

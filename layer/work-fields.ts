@@ -28,6 +28,7 @@ export const WORK_FIELDS = {
     followedPlan: (put: Put) => (put === 'yes' || put === 'partly' || put === 'no' ? put : null),
     /** { url, by, at }. `by`: whoever in the group sent it. */
     link: whole,
+    /** What they typed, or a Word file their teacher added. Given as the hand-in is made. */
     writing: whole,
     /** { ms, by, at, isLate, transcript }: the transcript is the students' own. Its parts are files. */
     recording: whole,
@@ -97,7 +98,7 @@ export const WORK_FIELDS = {
 
 /** Those a student or the server writes. A device only reads them, and the server refuses a change to one. */
 export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
-  handin: ['isByStudent', 'isLate', 'note', 'followedPlan', 'link', 'writing', 'recording'],
+  handin: ['isByStudent', 'isLate', 'note', 'followedPlan', 'link', 'recording'],
   file: ['audio', 'storedAs', 'isByStudent', 'arrivedAt'],
   markup: ['isGiven', 'wasGiven'],
   try: ['asked', 'answers', 'fixes', 'startedAt', 'sentAt'],

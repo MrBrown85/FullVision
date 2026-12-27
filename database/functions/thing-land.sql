@@ -52,6 +52,11 @@ begin
                                                                        'why', 'gone')) from jsonb_object_keys(_t.puts) k);
             continue;
         end if;
+        -- A Word file a teacher adds. What a student types comes from their own page.
+        if _t.thing = 'handin' and _t.puts->>'writing' is not null
+           and char_length(fv.writing_words(_t.puts->'writing')) not between 1 and 60000 then
+            raise exception 'not writing' using errcode = '22023';
+        end if;
         if _t.thing = 'student' and _t.puts ? 'person' then
             perform fv.person_check(p_change, (_t.puts->>'person')::uuid, (_was->>'person_id')::uuid);
         end if;

@@ -1,8 +1,8 @@
 // What every save test starts from: the made-up teacher signed in to the new web app, and the database to read back from.
 // The app's own screens make every request, and `rows` reads what was stored as that teacher, never from the page.
 import { expect, test as base } from '@playwright/test';
-import { openLink } from './files.js';
-import { answerFor, takeUpload } from './local-api.js';
+import { openLink, placeOf } from './files.js';
+import { answerFor, moveFile } from './local-api.js';
 import { call as callNew, savesIn } from './new/as-today.js';
 import { IS_NEW, SERVER, TEACHER } from './where.js';
 
@@ -84,12 +84,12 @@ function sendForms() {
   };
 }
 
-/** Takes a file the teacher's page uploads itself. False when the request isn't one. */
+/** Takes a file the teacher's page uploads itself, or gives it one it asks for. False when the request isn't one. */
 async function takeFile(route, said) {
   const request = route.request();
   const headers = await request.allHeaders();
   const sent = { method: request.method(), url: request.url(), type: headers['content-type'] };
-  const file = await takeUpload(SERVER, { ...sent, headers, bytes: request.postDataBuffer() });
+  const file = await moveFile(SERVER, { ...sent, headers, bytes: request.postDataBuffer() });
   if (!file) return false;
   said.push(`${file.status} ${new URL(request.url()).pathname}`);
   await route.fulfill({ status: file.status, headers: CORS, contentType: file.type, body: file.body });
@@ -109,15 +109,31 @@ async function reach(route, unknown, said) {
 
 const failuresOf = new WeakMap();
 
+/** Whether a device has no internet. A request these tests answer would get through all the same. */
+function lineOf(context) {
+  const line = { isCut: false };
+  const { setOffline } = context;
+  context.setOffline = async isCut => {
+    line.isCut = isCut;
+    await setOffline.call(context, isCut);
+  };
+  return line;
+}
+
 /** Signs in on a page, whose every request goes to the database, and opens the class's Gradebook. */
 async function signIn(page, database, saves) {
   const [unknown, failures, said] = [[], [], []];
   failuresOf.set(page, { unknown, failures, said });
   const context = page.context();
   page.on('pageerror', error => failures.push(error.message));
+  const { route: stand } = page;
+  page.route = (address, ...rest) =>
+    stand.call(page, typeof address === 'string' ? placeOf(address) : address, ...rest);
   await context.addInitScript(sendForms);
   await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
+  const line = lineOf(context);
   await context.route(SERVER.url + '/**', async route => {
+    if (line.isCut) return route.abort('internetdisconnected');
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (await openFile(route)) return;

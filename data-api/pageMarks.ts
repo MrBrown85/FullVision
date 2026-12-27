@@ -2,80 +2,21 @@
 // the photo, which never changes, and the student has them once they are returned (shared/data-markup.ts).
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, MarkId, PageId } from './ids.ts';
-import { toMarkId } from './ids.ts';
+import { fieldsOf, numberOf } from './check.ts';
+import type { AssessmentId, ClassId, PageId } from './ids.ts';
 import './layer.ts';
 import { loadAssessmentMarkup } from '../shared/data-feedback-live.ts';
 import { getPageMarkup, saveMarkup } from '../shared/data-markup.ts';
 import { getAssessmentStudentWork, studentWorkLive } from '../shared/data-student-work.ts';
-import { MarkupDraw } from '../shared/markup-draw.ts';
-import { MarkupSnap } from '../shared/markup-snap.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
+import type { PageMark } from './markShapes.ts';
+import { marksOf, stored } from './markShapes.ts';
 import { holdsGrades } from './waiting.ts';
 
-/** A place on the page, across and down from its top left, each from 0 to 1. */
-export interface PagePoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-export type Ink = 'red' | 'green' | 'blue';
-export const INKS: Readonly<Record<Ink, string>> = MarkupDraw.COLORS;
-
-/** A line drawn by hand. `width` is a share of the page's. */
-export interface InkLine {
-  readonly id: MarkId;
-  readonly type: 'pen' | 'highlight';
-  readonly color: Ink;
-  readonly width: number;
-  readonly points: readonly PagePoint[];
-}
-
-interface PageSign {
-  readonly id: MarkId;
-  readonly type: 'tick' | 'cross';
-  readonly color: Ink;
-  readonly at: PagePoint;
-}
-
-export interface PageNote {
-  readonly id: MarkId;
-  readonly type: 'note';
-  readonly text: string;
-  readonly at: PagePoint;
-}
-
-export type PageMark = InkLine | PageSign | PageNote;
-
-export const LONGEST_NOTE = 500;
+export type { Ink, InkLine, PageMark, PageNote, PagePoint } from './markShapes.ts';
+export { INKS, LONGEST_NOTE, readLines, settled } from './markShapes.ts';
 
 const NO_MARKS: readonly PageMark[] = [];
-const within = (value: unknown, least: number, most: number) =>
-  Math.min(most, Math.max(least, numberOf(value) ?? least));
-const pointOf = (x: unknown, y: unknown): PagePoint => ({ x: within(x, 0, 1), y: within(y, 0, 1) });
-const inkOf = (value: unknown): Ink => (value === 'green' || value === 'blue' ? value : 'red');
-
-/** `place`: where it is among the page's, for one kept with no name of its own. */
-function markOf(stored: unknown, place: number): readonly PageMark[] {
-  const { id: name, type, color, width, points, x, y, text } = fieldsOf(stored);
-  const id = toMarkId(textOf(name) || `mark ${place}`);
-  if (type === 'pen' || type === 'highlight') {
-    const line = listOf(points).map(each => pointOf(listOf(each)[0], listOf(each)[1]));
-    return line.length ? [{ id, type, color: inkOf(color), width: within(width, 0.001, 0.08), points: line }] : [];
-  }
-  if (type === 'tick' || type === 'cross') return [{ id, type, color: inkOf(color), at: pointOf(x, y) }];
-  return type === 'note' ? [{ id, type, text: textOf(text), at: pointOf(x, y) }] : [];
-}
-
-const marksOf = (page: unknown): readonly PageMark[] => listOf(fieldsOf(page)['marks']).flatMap(markOf);
-
-/** As they are stored, for every screen that draws them. */
-function stored(mark: PageMark) {
-  if ('points' in mark) return { ...mark, points: mark.points.map(({ x, y }) => [x, y]) };
-  const { at, ...rest } = mark;
-  return { ...rest, ...at };
-}
 
 export const readPageMarks = kept((classId: ClassId, pageId: PageId): readonly PageMark[] => {
   const page = getPageMarkup(classId, pageId);
@@ -142,14 +83,4 @@ export function openPage(classId: ClassId, pageId: PageId): MarkedPage {
       return sent;
     },
   };
-}
-
-/** Reads the writing on a page, for a highlight to settle on. */
-export const readLines = (picture: HTMLImageElement): void => MarkupSnap.warm(picture);
-
-/** A highlight along a line of writing takes its place, tilt and height. Any other stays as it was drawn. */
-export function settled(line: InkLine, picture: HTMLImageElement): InkLine {
-  const drawn = { ...line, points: line.points.map(({ x, y }) => [x, y]) };
-  MarkupSnap.settle(drawn, picture);
-  return { ...line, width: drawn.width, points: drawn.points.map(([x, y]) => pointOf(x, y)) };
 }

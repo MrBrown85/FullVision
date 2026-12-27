@@ -1,11 +1,12 @@
 // What the tests ask of the database themselves, by the names today's functions have, done on the new layer as another
 // device of the teacher's. And what the page saves, told by those names too, so one test stands between either and its
 // database.
+import { randomUUID } from 'node:crypto';
 import { ask, quoted } from '../local-database.js';
 import { teacherId } from './database.js';
 import { deviceOn } from './device.js';
 
-const classOf = work => ask(`select class_id from fv.assessment where id = ${quoted(work)}`);
+const classOf = (id, table = 'assessment') => ask(`select class_id from fv.${table} where id = ${quoted(id)}`);
 async function on(classId, act) {
   const device = await deviceOn(await teacherId(), classId);
   await device.send();
@@ -14,7 +15,44 @@ async function on(classId, act) {
   return said;
 }
 
+/** One part of one student's mark. */
+const give = async ({ p_enrollment_id: student, p_assessment_id: work }, part, put) => {
+  const id = await classOf(work);
+  await on(id, ({ marks }) => marks.give(id, [{ student, work, part, put }]));
+};
+/** The teacher's comments on what a student sent, in place of any there. */
+const comment = async (handin, puts) => {
+  const id = await classOf(handin, 'handin');
+  const marks = puts.map(put => ({ id: randomUUID(), put }));
+  await on(id, ({ markups }) => markups.save(id, { handin }, marks));
+};
+
 const FUNCTIONS = {
+  create_course: async ({ p_name: name, p_grade_level: grade }) => {
+    const id = randomUUID();
+    const { things, send } = await deviceOn(await teacherId(), id);
+    things.make(id, [{ thing: 'class', id, fields: { name, grade } }]);
+    await send();
+    return id;
+  },
+  create_assessment: ({ p_course_id: id, p_title: title, p_score_mode: scoring, p_max_points: outOf }) =>
+    on(id, ({ work }) => work.make(id, { title, scoring, outOf }).id),
+  create_student_and_enroll: ({ p_course_id: id, p_first_name: firstName, p_last_name: lastName }) =>
+    on(id, ({ students }) => ({ enrollment_id: students.add(id, [{ firstName, lastName }]).ids[0] })),
+  set_course_send_work: ({ p_course_id: id, p_patch }) =>
+    on(id, ({ things }) => things.set(id, 'class', id, { sendWork: p_patch.send_work })),
+  upsert_score: ({ p_value: points, ...cell }) => give(cell, 'score', points === null ? null : { points, outOf: null }),
+  save_score_comment: ({ p_comment, ...cell }) => give(cell, 'comment', p_comment),
+  save_writing_comments: ({ p_submission_id, p_comments }) =>
+    comment(
+      p_submission_id,
+      p_comments.map(({ start, end, text }) => ({ start, end, text })),
+    ),
+  save_recording_comments: ({ p_submission_id, p_comments }) =>
+    comment(
+      p_submission_id,
+      p_comments.map(({ at, text, crit }) => ({ at, text, ...(crit && { criterion: crit }) })),
+    ),
   list_deleted_assessments: ({ p_course_id: id }) => on(id, ({ work }) => work.deleted(id)),
   restore_assessment: async ({ p_id }) => {
     const id = await classOf(p_id);
@@ -51,6 +89,7 @@ function saveOf({ student: p_enrollment_id, work: p_assessment_id, part, put, ..
 
 /** What one request saves, oldest first. The page sends every change that waits in one. */
 export function savesIn({ name, body }) {
+  if (name === 'files_arrived') return [{ name: 'finish_work_upload', body }];
   const edits = name === 'exchange' ? body.p_changes.flatMap(each => each.edits) : [];
   return edits.length ? edits.map(saveOf) : [{ name, body }];
 }
