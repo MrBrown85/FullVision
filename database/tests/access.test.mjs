@@ -101,6 +101,7 @@ test('a setting that is not possible is refused, and the one before it stays', a
   const unit = [...fields('category', mine.box, { here: true, name: 'Labs', weight: 140 })];
   const terms = [{ number: 1, name: 'Term 1', starts: '2026-12-04', ends: '2026-09-08' }];
   const bad = [unit, ...[{ name: ' ' }, { terms }, { returns: 'later' }].map(puts => fields('class', mine.id, puts))];
+  await laptop.send([change(fields('class', mine.id, { returns: 'on_return' }))]);
   const { outcomes } = await laptop.send(bad.map(edits => change(edits)));
   assert.deepEqual(
     outcomes.map(each => each.is),

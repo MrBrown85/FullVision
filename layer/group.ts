@@ -2,7 +2,7 @@
 // (docs/decisions/2026-12-02-group-rows-and-student-rows.md). Each member keeps a mark of their own, so a grade reads
 // like anyone's. Their own are a status, the Note for the Report and the line for one student.
 import { isAlike, isSame, partKey } from './change.ts';
-import type { Edit, Held, MarkState } from './change.ts';
+import type { Held, MarkEdit, MarkState } from './change.ts';
 import type { StudentId } from './ids.ts';
 import { isWithheld } from './limits.ts';
 import type { Press } from './press.ts';
@@ -32,7 +32,7 @@ export class GroupPress {
   }
 
   /** A part given to the student, and to everyone who shares it. */
-  give(edit: Edit): void {
+  give(edit: MarkEdit): void {
     const was = this.#read();
     this.#press.put(edit);
     if (edit.part === 'status') return this.#afterStatus(isWithheld(was));

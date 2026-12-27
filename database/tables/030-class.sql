@@ -29,7 +29,7 @@ create table fv.class (
 
     student_page     boolean     not null default false,
     -- When a student sees a grade: once the teacher returns it, or as soon as it is saved. Null: never chosen, on save.
-    returns          text        default 'on_return' check (returns in ('on_return', 'on_save')),
+    returns          text        check (returns in ('on_return', 'on_save')),
     cards_work_until date,
     send_work        boolean     not null default false,
     keep_photos      text        not null default 'end_of_year' check (keep_photos in ('end_of_year', 'end_of_term')),

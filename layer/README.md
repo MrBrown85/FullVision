@@ -5,6 +5,8 @@ What the screens will read and save through, on the new database (`database/`). 
 - `change.ts`: what a change is, and what the server is sent and answers.
 - `view.ts`: the server's copy with the waiting changes laid over it.
 - `changes.ts`: the one list of waiting changes and the one sender. Every part of the app saves through it.
+- `things.ts`: everything of a class that isn't a mark: the class and its settings, categories, units, courses, folders and competencies. `fields.ts` lists what each holds; the database's list is `database/tables/095-field.sql`.
+- `class-list.ts`: a teacher's classes, opened here or not.
 - `store.ts`: where a device keeps both. `browser-store.ts` is the browser's, `memory-store.ts` the tests' and Demo Mode's.
 - `demo/`: Demo Mode's server, in the page, by the database's rules. The database's own tests are run on it too (`npm run test:demo-server`), so a rule changed in one and not the other fails.
 - `for-math.ts`: marks as the grade math reads them, all of them or only what has been returned.

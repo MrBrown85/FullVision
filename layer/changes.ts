@@ -1,7 +1,7 @@
 // The one list of waiting changes, and the one sender. A change shows at once, is kept on the device a moment later, and
 // is sent in the order made. It comes off the list only when the server has answered for it.
 import type { ClassId } from './ids.ts';
-import { isSame, markKey } from './change.ts';
+import { isSame, placeKey } from './change.ts';
 import type { Answer, Change, Edit, Json, MarkState, Server } from './change.ts';
 import type { KeptClass, Store } from './store.ts';
 import { layMark, mergeNews, touchedBy } from './view.ts';
@@ -26,7 +26,11 @@ export interface Changes {
   open(classId: ClassId): Promise<boolean>;
   /** One mark as the teacher sees it. The same object until it changes. */
   read(classId: ClassId, key: string): MarkState;
+  /** The same, for what another list holds of a class that may not be open: this device's own changes over `stored`. */
+  readOver(classId: ClassId, key: string, stored: MarkState | undefined): MarkState;
   keys(classId: ClassId): readonly string[];
+  /** The classes open here. */
+  opened(): readonly ClassId[];
   /** Makes a change, and answers with its id for Undo. */
   add(classId: ClassId, edits: readonly Edit[]): string;
   /** Whether anything this change left is still there. */
@@ -74,6 +78,11 @@ class OneList implements Changes {
     return kept.number !== null;
   }
 
+  readOver(classId: ClassId, key: string, stored: MarkState | undefined): MarkState {
+    const { marks = {}, waiting = [] } = this.#classes.get(classId)?.kept ?? {};
+    return layMark(key, marks[key] ?? stored, waiting);
+  }
+
   read(classId: ClassId, key: string): MarkState {
     const { seen, kept } = this.#at(classId);
     const mark = seen.get(key) ?? layMark(key, kept.marks[key], kept.waiting);
@@ -87,9 +96,11 @@ class OneList implements Changes {
   }
 
   add(classId: ClassId, edits: readonly Edit[]): string {
-    const touched = edits.flatMap(edit => touchedBy(this.read(classId, markKey(edit)), edit));
+    const touched = edits.flatMap(edit => touchedBy(this.read(classId, placeKey(edit)), edit));
     return this.#put({ id: this.#needs.newId(), classId, madeAt: this.#needs.now(), edits, shows: edits, touched });
   }
+
+  opened = (): readonly ClassId[] => [...this.#classes.keys()];
 
   stands(id: string): boolean {
     const target = this.#made.get(id);
@@ -136,7 +147,7 @@ class OneList implements Changes {
   }
 
   #partNow(classId: ClassId, edit: Edit): Json {
-    return touchedBy(this.read(classId, markKey(edit)), edit)[0]?.was ?? null;
+    return touchedBy(this.read(classId, placeKey(edit)), edit)[0]?.was ?? null;
   }
 
   #tell(classId: ClassId, marks: readonly string[]): void {
@@ -216,6 +227,6 @@ class OneList implements Changes {
   }
 }
 
-const shownKeys = (change: Change): readonly string[] => change.shows.map(markKey);
+const shownKeys = (change: Change): readonly string[] => change.shows.map(placeKey);
 
 export const openChanges = (needs: Needs): Changes => new OneList(needs);

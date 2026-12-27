@@ -8,4 +8,10 @@ export type ClassId = Id<'class'>;
 /** A student in one class. */
 export type StudentId = Id<'student'>;
 export type AssessmentId = Id<'assessment'>;
+export type CategoryId = Id<'category'>;
+export type UnitId = Id<'unit'>;
+/** One BC course of a class. A combined class has several. */
+export type CourseId = Id<'course'>;
+export type FolderId = Id<'folder'>;
+export type CompetencyId = Id<'competency'>;
 export type TeacherId = Id<'teacher'>;

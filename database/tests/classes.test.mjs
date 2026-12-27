@@ -4,6 +4,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
+import { openClassList } from '../../layer/class-list.ts';
+import { memoryStore } from '../../layer/memory-store.ts';
+import { openThings } from '../../layer/things.ts';
+import { appFor } from './app.mjs';
 import { server } from './server.mjs';
 import {
   addTeacher,
@@ -53,10 +57,9 @@ test('a class made with all that is in it is stored whole, once, though its answ
   const device = deviceFor(room.owner, room);
   await device.send([made]);
   await device.send([made]);
-  const { name: storedName, grade, terms: storedTerms, method, returns } = await storedThing(room, 'class');
-  assert.deepEqual([storedName, grade, storedTerms, method, returns], [name, '8', terms, 'mostRecent', 'on_return']);
-  const { weight, counting } = await storedThing(room, 'category', category);
-  assert.deepEqual([weight, counting], [62.5, 'points']);
+  const { name: storedName, grade, terms: storedTerms, method } = await storedThing(room, 'class');
+  assert.deepEqual([storedName, grade, storedTerms, method], [name, '8', terms, 'mostRecent']);
+  assert.equal((await storedThing(room, 'category', category)).weight, 62.5);
   assert.equal((await storedThing(room, 'folder', folder)).isOne, false);
   const { iCan, course: under, folder: inside } = await storedThing(room, 'competency', asked);
   assert.deepEqual([iCan, under, inside], [['I can ask', 'I can plan'], course, folder]);
@@ -117,4 +120,83 @@ test('a device that was away hears of the settings it missed and no others', asy
     things.map(each => [each.thing, each.id, each.fields.code]),
     [['competency', mine.competency, 'Q1']],
   );
+});
+
+/** A teacher's app on one device, with the list of classes beside the class that is open. */
+async function openApp(owner, store = memoryStore(randomUUID())) {
+  const app = await appFor(mine, owner, store);
+  const list = await openClassList({ server: app.server, store, changes: app });
+  return { app, list, things: openThings(app), close: () => openApp(owner, store) };
+}
+
+test('a class made offline is listed at once and after the app is closed, and on another device once it is sent', async () => {
+  const [id, labs, quizzes] = [randomUUID(), randomUUID(), randomUUID()];
+  const name = `Science ${randomUUID()}`;
+  const names = list => list.read().map(each => each.name);
+  const here = await openApp(mine.owner);
+  await here.list.refresh();
+  await here.app.open(id);
+  here.things.make(id, [
+    { thing: 'class', id, fields: { name } },
+    { thing: 'category', id: quizzes, fields: { name: 'Quizzes', weight: 40, position: 2 } },
+    { thing: 'category', id: labs, fields: { name: 'Labs', weight: 60, position: 1 } },
+  ]);
+  here.app.server.next = 'offline';
+  await assert.rejects(here.app.send());
+  assert.ok(names(here.list).includes(name));
+  const again = await here.close();
+  const mineToo = again.list.read().map(each => [each.id === id, each.role, each.returns]);
+  assert.deepEqual(mineToo.sort(), [
+    [false, 'owner', null],
+    [true, 'owner', 'on_return'],
+  ]);
+  await again.app.send();
+  const other = await openApp(mine.owner);
+  await other.list.refresh();
+  assert.ok(names(other.list).includes(name));
+  await other.app.open(id);
+  await other.app.send();
+  const kept = other.things.list(id, 'category').map(each => [each.name, each.weight, each.counting]);
+  assert.deepEqual(kept, [
+    ['Labs', 60, 'points'],
+    ['Quizzes', 40, 'points'],
+  ]);
+  // Deleted on one device, it goes from the other.
+  other.things.remove(id, 'category', labs);
+  other.things.remove(id, 'class', id);
+  await other.app.send();
+  await again.app.send();
+  await again.list.refresh();
+  assert.deepEqual(
+    again.things.list(id, 'category').map(each => each.id),
+    [quizzes],
+  );
+  assert.ok(!names(again.list).includes(name));
+});
+
+test('a setting changed or a category deleted offline shows at once, Undo puts it back, and what is stored is the last', async () => {
+  const { app, things, list } = await openApp(mine.owner);
+  await app.send();
+  await list.refresh();
+  const shown = () =>
+    [things.read(mine.id, 'class', mine.id), ...list.read()].map(each => [each.studentPage, each.foldersAsOne]);
+  things.set(mine.id, 'class', mine.id, { studentPage: true });
+  const [on, off] = [
+    [true, true],
+    [false, false],
+  ];
+  assert.deepEqual(shown(), [on, on]);
+  await app.send();
+  const press = things.set(mine.id, 'class', mine.id, { studentPage: false, foldersAsOne: false });
+  assert.deepEqual(shown(), [off, off]);
+  app.undo(press);
+  assert.deepEqual(shown(), [on, on]);
+  const removed = things.remove(mine.id, 'competency', mine.competency);
+  assert.deepEqual(things.list(mine.id, 'competency'), []);
+  assert.equal(things.deleted(mine.id, 'competency').length, 1);
+  app.undo(removed);
+  await app.send();
+  assert.equal((await storedThing(mine, 'class')).studentPage, true);
+  assert.equal((await storedThing(mine, 'competency', mine.competency)).name, 'Planning');
+  assert.equal(things.list(mine.id, 'competency').length, 1);
 });

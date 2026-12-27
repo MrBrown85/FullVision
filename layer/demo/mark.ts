@@ -1,7 +1,7 @@
 // One mark as the database settles it, for Demo Mode: every edit is kept, and the newest whose change is not undone
 // stands, unless a newer Clear that covers it does (database/functions/mark-stand.sql, mark-return.sql).
 import { isAlike, partKey } from '../change.ts';
-import type { Held, MarkState } from '../change.ts';
+import type { Held, Json, MarkState } from '../change.ts';
 import { copyOf, isCleared } from '../view.ts';
 
 /** A change that has landed. */
@@ -54,6 +54,11 @@ export class DemoMark {
     return isClear(held) || this.#parts.get(key)?.changeId === by.id ? null : 'older';
   }
 
+  /** An edit that only says what already stands, so that an older one arriving after it doesn't count. */
+  confirm(held: Held, by: Landed): void {
+    this.#lines = [...this.#lines, { held, by }];
+  }
+
   /** Settles again what a change did here, after it was undone or brought back. */
   resettle(change: string, by: Landed): void {
     for (const line of this.#lines) if (line.by.id === change) this.#restand(line.held, by);
@@ -102,12 +107,23 @@ export class DemoMark {
     this.#write(this.#giveOver(returned, Boolean(returned.takenBackAt), now), pressedAt, by);
   }
 
+  /** When a class stops holding grades: what it held of this one is given, as a Return would. */
+  giveHeld(by: Landed, now: string): void {
+    const returned = this.#given?.returned ?? {};
+    const isGiven = !returned.takenBackAt && isAlike(returned.given ?? [], this.#copy());
+    if (isGiven) return;
+    this.#write(this.#giveOver(returned, true, now), Math.max(this.#given?.pressedAt ?? -Infinity, by.madeAt), by);
+  }
+
   /** Its parts changed since a number, the empty ones too. Null: every part with something in it. */
   partsSince(since: number | null): readonly Held[] {
     const all = [...this.#parts.values()];
     if (since === null) return all.flatMap(({ held }) => (held.put === null ? [] : [held]));
     return all.flatMap(({ held, number }) => ((number ?? 0) > since ? [held] : []));
   }
+
+  /** What stands in a part. */
+  put = (part: string): Json => this.#parts.get(`${part}/`)?.held.put ?? null;
 
   returnedSince(since: number | null): MarkState['returned'] | null {
     return this.#given && (this.#given.number ?? 0) > (since ?? -1) ? this.#given.returned : null;
@@ -141,11 +157,15 @@ export class DemoMark {
     this.#given = { returned, pressedAt, changeId: by.id, number: by.number };
   }
 
+  #copy(): readonly Held[] {
+    const parts = Object.fromEntries(this.partsSince(null).map(held => [partKey(held), held]));
+    return copyOf({ parts, returned: {} });
+  }
+
   /** A copy of the mark as it is now. A Return shows any change as Updated; a save, only one to a grade already seen. */
   #giveOver(had: MarkState['returned'], isReturn: boolean, now: string): MarkState['returned'] {
     const { takenBackAt, ...kept } = had;
-    const parts = Object.fromEntries(this.partsSince(null).map(held => [partKey(held), held]));
-    const copy = copyOf({ parts, returned: {} });
+    const copy = this.#copy();
     if (had.given && isAlike(had.given, copy)) return kept;
     if (!copy.length) return seenIn(had);
     const given = { given: copy, returnedAt: now, ...seenIn(had) };
