@@ -1,6 +1,7 @@
 // One device open on a class, with its work, rubrics and marks as the screens have them, for the tests.
 import { randomUUID } from 'node:crypto';
 import { openAssessments } from '../../layer/assessments.ts';
+import { openEachStudent } from '../../layer/each-student.ts';
 import { openFiles } from '../../layer/files.ts';
 import { gradesOf } from '../../layer/grades/for-class.ts';
 import { keysOf } from '../../layer/grades/graded-class.ts';
@@ -78,6 +79,7 @@ function workOn(room, app) {
     rubrics,
     work,
     teams,
+    eachStudent: openEachStudent({ changes: app, things, work }),
     marks,
     door,
     files,

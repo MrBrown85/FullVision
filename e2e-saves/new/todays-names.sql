@@ -12,9 +12,11 @@ create view public.enrollment as
     from fv.student;
 create view public.assessment as
   select id, class_id as course_id, title, rubric_id, max_points, assigned as date_assigned, due as date_due, is_draft,
-         'recording' = any (takes) as takes_recording
+         'recording' = any (takes) as takes_recording, category_id,
+         jsonb_build_object('excludedStudents', to_jsonb(left_out)) as collab_config
     from fv.assessment where gone_at is null;
 create view public.criterion as select id, rubric_id, name from fv.criterion where gone_at is null;
+create view public.criterion_check as select id, criterion_id, label from fv.checkbox where gone_at is null;
 
 create view public.score as
   select student_id as enrollment_id, assessment_id,
@@ -22,9 +24,19 @@ create view public.score as
          max(words) filter (where part = 'comment') as comment, max(words) filter (where part = 'note') as report_note,
          max(case status when 'missing' then 'NS' when 'excused' then 'EXC' when 'late' then 'LATE' end) as status
     from fv.mark_part where part in ('score', 'comment', 'note', 'status') group by 1, 2;
+-- A mark is kept under the first of a row's copies, and stays when the row is taken off, to come back with Undo. These are
+-- the marks on the rows and boxes the work's rubric has now, as the student's page reads them (fv.grade_rows).
 create view public.rubric_score as
-  select student_id as enrollment_id, assessment_id, criterion_id, level + sign * 0.5 as value
-    from fv.mark_part where part = 'level' and criterion_id is not null and level is not null;
+  select p.student_id as enrollment_id, p.assessment_id, r.id as criterion_id, p.level + p.sign * 0.5 as value
+    from fv.mark_part p join fv.assessment a on a.id = p.assessment_id
+    join fv.criterion r on r.rubric_id = a.rubric_id and r.gone_at is null and coalesce(r.copy_of, r.id) = p.criterion_id
+   where p.part = 'level' and p.level is not null;
+create view public.rubric_check_score as
+  select p.student_id as enrollment_id, p.assessment_id, b.id as check_id
+    from fv.mark_part p join fv.assessment a on a.id = p.assessment_id
+    join fv.checkbox b on b.gone_at is null and coalesce(b.copy_of, b.id) = p.checkbox_id
+    join fv.criterion r on r.id = b.criterion_id and r.rubric_id = a.rubric_id and r.gone_at is null
+   where p.part = 'tick' and p.is_on;
 create view public.score_audit as
   select student_id as enrollment_id, assessment_id, points as new_value from fv.mark_line where part = 'score';
 
@@ -34,5 +46,5 @@ create view public.grade_return as
          case when now.copy is distinct from r.given then r.given end as returned_copy
     from fv.mark_return r, lateral (select saves.copy_now(r.student_id, r.assessment_id)) now(copy);
 
-grant select on public.course, public.student, public.enrollment, public.assessment, public.criterion, public.score,
-  public.rubric_score, public.score_audit, public.grade_return to authenticated;
+grant select on public.course, public.student, public.enrollment, public.assessment, public.criterion,
+  public.criterion_check, public.score, public.rubric_score, public.rubric_check_score, public.score_audit, public.grade_return to authenticated;

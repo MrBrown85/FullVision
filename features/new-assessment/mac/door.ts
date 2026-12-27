@@ -1,4 +1,5 @@
-export { loadCoreWords, setChoosingView } from '../../../data-api/competencyUse.ts';
+export { setChoosingView } from '../../../data-api/competencyUse.ts';
+export { loadCoreWords } from '../../../data-api/coreWords.ts';
 export { lookForHandouts } from '../../../data-api/handouts.ts';
 export { assessmentIdNow } from '../../../data-api/ids.ts';
 export { loadWording } from '../../../data-api/levelWording.ts';

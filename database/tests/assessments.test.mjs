@@ -6,7 +6,7 @@ import { after, before, test } from 'node:test';
 import { openNoSchool } from '../../layer/no-school.ts';
 import { editsOf } from '../../layer/things.ts';
 import { server } from './server.mjs';
-import { addClass, addTeacher, change, deviceFor, hoursAgo, stored } from './world.mjs';
+import { addClass, addStudent, addTeacher, change, deviceFor, hoursAgo, stored } from './world.mjs';
 import { TODAY, workApp } from './work-app.mjs';
 
 let stop = () => {};
@@ -191,6 +191,30 @@ test('work given a rubric has each level on the rows about its competency, with 
   assert.equal(await has('line', { criterion: mine.method }), 'Clear steps');
   assert.deepEqual(await has('level', { criterion: mine.results }), { level: 2, sign: 0 });
   assert.deepEqual(await has('level', competency), { level: 3, sign: 1 });
+});
+
+test('a row set back to the group gives its mark to a member with none, but not to one who is Missing; differing marks stay, each apart; Undo takes it all back', async () => {
+  const { ada, ben, method, results } = mine;
+  const [cal, dee] = [await addStudent(mine, 'Cal'), await addStudent(mine, 'Dee')];
+  await laptop.app.send();
+  const group = { way: 'group', groups: [[ada, ben, cal, dee]], eachStudent: [method, results] };
+  const { id } = laptop.work.make(mine.id, { title: 'Dam', scoring: 'levels', rubric: mine.rubric, ...group });
+  const put = (student, criterion, level) => ({ student, work: id, part: 'level', criterion, put: { level, sign: 0 } });
+  laptop.app.add(mine.id, [put(ada, method, 3), put(ada, results, 4), put(ben, results, 2)]);
+  laptop.app.add(mine.id, [{ student: dee, work: id, part: 'status', put: 'missing' }]);
+  const all = async (part, criterion) => {
+    await laptop.app.send();
+    const puts = [ada, ben, cal, dee].map(student => stored(mine, student, part, { work: id, criterion }));
+    return (await Promise.all(puts)).map(each => each?.level ?? each);
+  };
+  const back = [method, results].map(row => ({ row, isEach: false }));
+  const { change: made } = laptop.eachStudent.set(mine.id, id, back);
+  assert.deepEqual(await all('level', method), [3, 3, 3, null]);
+  assert.deepEqual(await all('level', results), [4, 2, null, null]);
+  assert.deepEqual(await all('separate', results), [true, true, null, null]);
+  laptop.app.undo(made);
+  assert.deepEqual(await all('level', method), [3, null, null, null]);
+  assert.deepEqual(await all('separate', results), [null, null, null, null]);
 });
 
 // BC keeps UTC-7 all year (migrations/2026112411): half past midnight there, where the old winter clock says the day before.
