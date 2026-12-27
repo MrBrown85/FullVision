@@ -18,6 +18,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 | `features/<page>/web/`   | The page's React screens                                                 | its own `model/`, `data-api/`, `ui/` |
 | `features/<page>/mac/`   | What the Mac app asks by name (`docs/data-api.md`): lists, no code       | its own page, `data-api/`            |
 | `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what          | its own page, `data-api/`, `ui/`     |
+| `layer/`                 | The new data layer, not used by a page yet (`layer/README.md`)           | nothing else                         |
 | `ui/`                    | Shared React parts                                                       | nothing else                         |
 | `app/`                   | The frame that puts the pages together (`main.tsx`)                      | `features/`, `data-api/`, `ui/`      |
 

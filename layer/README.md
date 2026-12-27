@@ -1,0 +1,11 @@
+# The New Data Layer
+
+What the screens will read and save through, on the new database (`database/`). The design's decision is `docs/decisions/2026-12-26-a-new-data-layer-and-database.md`. Nothing in the app uses it yet.
+
+- `change.ts`: what a change is, and what the server is sent and answers.
+- `view.ts`: the server's copy with the waiting changes laid over it.
+- `changes.ts`: the one list of waiting changes and the one sender. Every part of the app saves through it.
+- `store.ts`: where a device keeps both. `memory-store.ts` is the tests'.
+- `marks.ts`: marks, as a screen reads and gives them.
+
+A change comes off the list only when the server has answered for it. No answer, a fault or being signed out all mean: send it again.

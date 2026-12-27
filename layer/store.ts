@@ -1,0 +1,36 @@
+// Where a device keeps a teacher's classes and the changes waiting to be sent. One store for each account, so on a
+// shared computer nobody's changes are sent under another's name.
+import type { ClassId } from './ids.ts';
+import type { Change, MarkState } from './change.ts';
+
+export interface KeptClass {
+  readonly number: number | null;
+  readonly marks: Readonly<Record<string, MarkState>>;
+  /** Oldest first. */
+  readonly waiting: readonly Change[];
+}
+
+/** What an answer changes, written all at once: were the change to come off first, its old value would show between. */
+export interface Landing {
+  readonly classId: ClassId;
+  readonly number: number;
+  /** The marks to write. */
+  readonly marks: Readonly<Record<string, MarkState>>;
+  /** Drop every other mark of the class. */
+  readonly whole: boolean;
+  /** The changes answered for. */
+  readonly answered: readonly string[];
+}
+
+export interface Store {
+  /** This device's own id for this account, the same every time. */
+  readonly device: string;
+  load(classId: ClassId): Promise<KeptClass>;
+  /** Rejects when the device has no room. */
+  add(change: Change): Promise<void>;
+  land(landing: Landing): Promise<void>;
+  /** The classes with something waiting, open or not. */
+  classesWaiting(): Promise<readonly ClassId[]>;
+  /** Runs it as the only sender on this device: another tab's turn waits. */
+  asOnlySender<T>(send: () => Promise<T>): Promise<T>;
+}

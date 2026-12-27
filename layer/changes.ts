@@ -1,0 +1,178 @@
+// The one list of waiting changes, and the one sender. A change shows at once, is kept on the device a moment later, and
+// is sent in the order made. It comes off the list only when the server has answered for it.
+import type { ClassId } from './ids.ts';
+import { isSame, markKey } from './change.ts';
+import type { Answer, Change, Edit, Json, MarkState, Server } from './change.ts';
+import type { KeptClass, Store } from './store.ts';
+import { layMark, mergeNews, touchedBy } from './view.ts';
+
+/** The most changes in one request, so a month offline goes in pieces. */
+const MOST_AT_ONCE = 100;
+
+interface News {
+  readonly classId: ClassId;
+  /** The marks that may look different, by key. */
+  readonly marks: readonly string[];
+}
+
+interface Saving {
+  readonly waiting: number;
+  /** Something was refused, or there was no room to keep it: the sync dot shows a problem. */
+  readonly hasProblem: boolean;
+}
+
+export interface Changes {
+  /** Reads what the device has of a class. True when it had been here before; send() brings the rest. */
+  open(classId: ClassId): Promise<boolean>;
+  /** One mark as the teacher sees it. The same object until it changes. */
+  read(classId: ClassId, key: string): MarkState;
+  keys(classId: ClassId): readonly string[];
+  /** Makes a change, and answers with its id for Undo. */
+  add(classId: ClassId, edits: readonly Edit[]): string;
+  /** Undoes a change made since the app opened; undoing an Undo brings it back. Null: there is no such change. */
+  undo(id: string): string | null;
+  /** Sends what waits, for every class, and takes in what is new. Rejects when the server gave no answer. */
+  send(): Promise<void>;
+  saving(): Saving;
+  onNews(hear: (news: News) => void): () => void;
+}
+
+interface Open {
+  kept: KeptClass;
+  readonly seen: Map<string, MarkState>;
+}
+
+interface Needs {
+  readonly server: Server;
+  readonly store: Store;
+  readonly now: () => number;
+  readonly newId: () => string;
+}
+
+class OneList implements Changes {
+  readonly #needs: Needs;
+  readonly #classes = new Map<ClassId, Open>();
+  readonly #made = new Map<string, Change>();
+  readonly #ears = new Set<(news: News) => void>();
+  #hasProblem = false;
+  #keeping: Promise<unknown> = Promise.resolve();
+
+  constructor(needs: Needs) {
+    this.#needs = needs;
+  }
+
+  async open(classId: ClassId): Promise<boolean> {
+    const kept = await this.#needs.store.load(classId);
+    if (!this.#classes.has(classId)) this.#classes.set(classId, { kept, seen: new Map() });
+    return kept.number !== null;
+  }
+
+  read(classId: ClassId, key: string): MarkState {
+    const { seen, kept } = this.#at(classId);
+    const mark = seen.get(key) ?? layMark(key, kept.marks[key], kept.waiting);
+    seen.set(key, mark);
+    return mark;
+  }
+
+  keys(classId: ClassId): readonly string[] {
+    const { marks, waiting } = this.#at(classId).kept;
+    return [...new Set([...Object.keys(marks), ...waiting.flatMap(shownKeys)])];
+  }
+
+  add(classId: ClassId, edits: readonly Edit[]): string {
+    const touched = edits.flatMap(edit => touchedBy(this.read(classId, markKey(edit)), edit));
+    return this.#put({ id: this.#needs.newId(), classId, madeAt: this.#needs.now(), edits, shows: edits, touched });
+  }
+
+  undo(id: string): string | null {
+    const target = this.#made.get(id);
+    if (!target) return null;
+    const { classId } = target;
+    // Only what still shows what the change left there. Newer work stays.
+    const shows = target.touched
+      .filter(({ edit }) => isSame(this.#partNow(classId, edit), edit.put))
+      .map(({ edit, was }) => ({ ...edit, put: was }));
+    const touched = shows.map(edit => ({ edit, was: this.#partNow(classId, edit) }));
+    const { newId, now } = this.#needs;
+    return this.#put({ id: newId(), classId, madeAt: now(), undoes: id, edits: [], shows, touched });
+  }
+
+  async send(): Promise<void> {
+    await this.#keeping;
+    const { store } = this.#needs;
+    await store.asOnlySender(async () => {
+      for (const classId of new Set([...this.#classes.keys(), ...(await store.classesWaiting())])) {
+        while (await this.#exchange(classId));
+      }
+    });
+  }
+
+  saving(): Saving {
+    const waiting = [...this.#classes.values()].reduce((sum, { kept }) => sum + kept.waiting.length, 0);
+    return { waiting, hasProblem: this.#hasProblem };
+  }
+
+  onNews(hear: (news: News) => void): () => void {
+    this.#ears.add(hear);
+    return () => void this.#ears.delete(hear);
+  }
+
+  #at(classId: ClassId): Open {
+    const open = this.#classes.get(classId);
+    if (!open) throw new Error('This class is not open yet.');
+    return open;
+  }
+
+  #partNow(classId: ClassId, edit: Edit): Json {
+    return touchedBy(this.read(classId, markKey(edit)), edit)[0]?.was ?? null;
+  }
+
+  #tell(classId: ClassId, marks: readonly string[]): void {
+    for (const key of marks) this.#classes.get(classId)?.seen.delete(key);
+    for (const hear of this.#ears) hear({ classId, marks });
+  }
+
+  #put(change: Change): string {
+    const open = this.#at(change.classId);
+    this.#made.set(change.id, change);
+    open.kept = { ...open.kept, waiting: [...open.kept.waiting, change] };
+    this.#keeping = this.#keeping.then(() => this.#needs.store.add(change)).catch(() => (this.#hasProblem = true));
+    this.#tell(change.classId, [...new Set(shownKeys(change))]);
+    return change.id;
+  }
+
+  /** One request for a class. Answers whether there is more to send. */
+  async #exchange(classId: ClassId): Promise<boolean> {
+    const { server, store, now } = this.#needs;
+    const stored = await store.load(classId);
+    const sent = stored.waiting.slice(0, MOST_AT_ONCE);
+    const changes = sent.map(({ id, madeAt, undoes, edits }) => {
+      const age = Math.max(0, now() - madeAt);
+      return undoes ? { id, age, undoes, edits } : { id, age, edits };
+    });
+    const answer = await server.exchange({ device: store.device, classId, since: stored.number, changes });
+    await this.#land(stored, classId, sent, answer);
+    return stored.waiting.length > sent.length;
+  }
+
+  /** Takes in an answer. It builds on what the store holds, since another tab may have sent and heard more than this. */
+  async #land(stored: KeptClass, classId: ClassId, sent: readonly Change[], answer: Answer): Promise<void> {
+    const { number, whole, outcomes } = answer;
+    const marks = mergeNews(stored.marks, answer);
+    const answered = outcomes.map(outcome => outcome.id);
+    if (outcomes.some(outcome => outcome.is === 'refused')) this.#hasProblem = true;
+    const changed = Object.fromEntries(Object.entries(marks).filter(([key, mark]) => stored.marks[key] !== mark));
+    await this.#needs.store.land({ classId, number, whole, marks: changed, answered });
+    const open = this.#classes.get(classId);
+    if (!open) return;
+    const isBehind = whole || open.kept.number !== stored.number;
+    const waiting = open.kept.waiting.filter(change => !answered.includes(change.id));
+    open.kept = { number, marks, waiting };
+    const news = isBehind ? [...open.seen.keys(), ...Object.keys(marks)] : Object.keys(changed);
+    this.#tell(classId, [...new Set([...news, ...sent.flatMap(shownKeys)])]);
+  }
+}
+
+const shownKeys = (change: Change): readonly string[] => change.shows.map(markKey);
+
+export const openChanges = (needs: Needs): Changes => new OneList(needs);
