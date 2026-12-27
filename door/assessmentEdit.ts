@@ -7,7 +7,7 @@ import { kept } from './changes.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { hasAll } from './newAssessment.ts';
 import { layer } from './parts.ts';
-import { markOn } from './separate.ts';
+import { isShownOn, markOn } from './separate.ts';
 import { everyone } from './students.ts';
 
 export type { Edit, Edited, OpenedWork } from '../data-api/assessmentEdit.ts';
@@ -17,9 +17,9 @@ const GIVEN = new Set(['score', 'level', 'line', 'beyond', 'own', 'comment', 're
 /** How many students have a score or feedback on it. */
 export const scoredOn = (classId: ClassId, assessmentId: AssessmentId): number =>
   everyone(classId).filter(({ id: studentId }) =>
-    Object.values(markOn({ classId, studentId, assessmentId }).parts).some(
-      ({ part, put }) => GIVEN.has(part) && put !== null,
-    ),
+    Object.values(markOn({ classId, studentId, assessmentId }).parts)
+      .filter(isShownOn({ classId, assessmentId }))
+      .some(({ part, put }) => GIVEN.has(part) && put !== null),
   ).length;
 
 /** Null when it is not in the class. */
