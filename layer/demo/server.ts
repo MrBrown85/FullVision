@@ -2,7 +2,6 @@
 // The database's own tests hold it to them. It keeps nothing: a page opened again starts from the sample class.
 import { markKey } from '../change.ts';
 import type { Answer, ClassRow, Edit, Held, Json, MarkEdit, PartOf, Server, ThingEdit, ThingRow } from '../change.ts';
-import { FIELDS } from '../fields.ts';
 import type { FileDoor } from '../files.ts';
 import type { AssessmentId, BulletinId, ClassId, PrintedId, StudentId } from '../ids.ts';
 import { DemoReaders, studentReads } from './notes.ts';
@@ -10,6 +9,8 @@ import { isFixed } from '../report-fields.ts';
 import { keptFrom, Refused } from './kept.ts';
 import { DemoMark } from './mark.ts';
 import type { Landed } from './mark.ts';
+import { groupsOn } from '../teams.ts';
+import { fieldsFrom } from '../things.ts';
 import { checkThing, DemoThings } from './things.ts';
 import { checkWork, demoFiles } from './work.ts';
 
@@ -268,10 +269,16 @@ class HeldClass {
 
   /** Those whose hand-ins are this student's too: on work a group hands in together, the group. */
   #sendersFor(student: StudentId, work: AssessmentId, piece: ((field: string) => Json) | undefined) {
-    const isTogether = piece?.('groupWork') === 'group' && FIELDS.assessment.way(piece('way')) !== 'alone';
-    return (
-      (isTogether && FIELDS.assessment.groups(piece('groups')).find(mates => mates.includes(student))) || [student]
+    if (!piece) return [student];
+    const teams = this.#things.rows('team').filter(({ put }) => put('work') === work);
+    const isOnRoster = (id: StudentId) =>
+      this.#things.rows('student').some(each => each.id === id && each.put('here') === true);
+    const on = groupsOn(
+      fieldsFrom('assessment', piece),
+      teams.map(({ put }) => fieldsFrom('team', put)),
+      isOnRoster,
     );
+    return on.find(({ members, isTogether }) => isTogether && members.includes(student))?.members ?? [student];
   }
 
   #markOf(edit: MarkEdit): DemoMark {

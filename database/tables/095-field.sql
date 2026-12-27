@@ -15,7 +15,7 @@ create table fv.field (
 );
 insert into fv.field (thing, field, column_name, read_only, is_fixed, is_apart, is_key)
 select t.thing, ltrim(x.field, '*~^'), x.column_name,
-       x.field like '*%' or t.thing in ('reply', 'feedback') and x.field = 'here',
+       x.field like '*%' or t.thing in ('reply', 'feedback', 'team') and x.field = 'here',
        t.thing = 'printed' and x.field <> 'here' or t.thing = 'try' and x.field in ('here', 'student', 'work', 'place'), x.field like '~%', x.field like '^%'
   from (values
     ('class', 'name name, grade grade_level, block block, description description, lateWork late_work, colour colour, '
@@ -61,6 +61,9 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
     -- A teacher may give a student another try, and no device touches one that is there but to let them go on with it.
     ('try', 'student student_id, work assessment_id, place place, *asked asked, *answers answers, *fixes fixes, '
          || '*startedAt started_at, *sentAt sent_at, isReopened is_reopened'),
+    -- Students make these, and a teacher only answers.
+    ('team', '*work assessment_id, *code code, *startedBy started_by, *members members, *needsOk needs_ok, *askedAt asked_at, '
+          || 'answer answer'),
     ('report', '^student student_id, ^report report, words words, approved approved, record record, basis basis, '
             || 'deadline deadline, completes completes, ready ready, others others, part part, feedback feedback, '
             || 'devices devices, absences absences, lates lates, piece piece_id, quotes quotes'),

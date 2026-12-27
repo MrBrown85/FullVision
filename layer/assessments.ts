@@ -8,6 +8,7 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { questionEdits, questionsOf } from './quizzes.ts';
 import type { Questions } from './quizzes.ts';
 import type { Rubrics } from './rubrics.ts';
+import type { Teams } from './teams.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
@@ -55,6 +56,7 @@ interface Needs {
   readonly changes: Changes;
   readonly things: Things;
   readonly rubrics: Rubrics;
+  readonly teams: Pick<Teams, 'on'>;
   readonly newId: () => string;
   /** The day it is where the class is, as YYYY-MM-DD. */
   readonly today: (classId: ClassId) => string;
@@ -166,7 +168,7 @@ class OpenAssessments implements Assessments {
       hasOwnLevels: Boolean(rubric && rubric.levels),
       rows: work.scoring === 'levels' ? rows : [],
       boxes: Object.fromEntries(boxes),
-      groups: work.way === 'alone' ? [] : work.groups,
+      groups: this.#needs.teams.on(classId, id).map(({ members }) => members),
       eachStudent: work.eachStudent,
     };
   };

@@ -1,7 +1,19 @@
 // What is kept of the work students hand in, thing by thing, and how each field is read. fields.ts has the rest.
 import type { AssessmentId, BulletinId, FileId, HandinId, StudentId } from './ids.ts';
-import { amount, idOf, isOn, number, oneOf, text, whole, words } from './reads.ts';
+import { amount, idOf, isFields, isOn, number, oneOf, text, whole, words } from './reads.ts';
 import type { Put } from './reads.ts';
+
+/** Everyone who was ever in it. `by`: who took them out; null, they left by themselves. */
+const members = (put: Put) =>
+  Array.isArray(put)
+    ? put.filter(isFields).flatMap(({ student: id, joined, left, by }) => {
+        const student = idOf<StudentId>()(id);
+        return student ? [{ student, joined: text(joined), left: words(left), by: idOf<StudentId>()(by) }] : [];
+      })
+    : [];
+/** The teacher's, and which asking it was to. */
+const answer = (put: Put) =>
+  isFields(put) ? { said: oneOf('ok', 'no', 'changed')(put.said), of: text(put.of) } : null;
 
 export const WORK_FIELDS = {
   handin: {
@@ -52,6 +64,16 @@ export const WORK_FIELDS = {
     /** The student has it, as it is now or as it was. */
     wasGiven: isOn,
   },
+  /** A group students made for a piece of work. `teams.ts` reads them. */
+  team: {
+    work: idOf<AssessmentId>(),
+    code: text,
+    startedBy: idOf<StudentId>(),
+    members,
+    needsOk: isOn,
+    askedAt: text,
+    answer,
+  },
   try: {
     student: idOf<StudentId>(),
     work: idOf<AssessmentId>(),
@@ -72,6 +94,7 @@ export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
   file: ['isByStudent', 'arrivedAt'],
   markup: ['isGiven', 'wasGiven'],
   try: ['asked', 'answers', 'fixes', 'startedAt', 'sentAt'],
+  team: ['here', 'work', 'code', 'startedBy', 'members', 'needsOk', 'askedAt'],
   reply: ['here', 'form', 'student', 'answers', 'sentAt'],
   feedback: [
     'here',

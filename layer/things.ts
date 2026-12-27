@@ -44,15 +44,14 @@ function goneAt(kept: MarkState): string | null {
 }
 
 /** What is kept of a thing, each field read as its kind. */
-export function fieldsIn<T extends ThingName>(thing: T, kept: MarkState): Fields<T> {
+export function fieldsFrom<T extends ThingName>(thing: T, held: (field: string) => Json | undefined): Fields<T> {
   const readers: Readonly<Record<string, (put: Json | undefined) => unknown>> = FIELDS[thing];
-  const read = Object.keys(readers).map((field): [string, unknown] => [
-    field,
-    readers[field]?.(kept.parts[`${field}/`]?.put),
-  ]);
+  const read = Object.keys(readers).map((field): [string, unknown] => [field, readers[field]?.(held(field))]);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every field of the kind, each from its own reader
   return Object.fromEntries(read) as Fields<T>;
 }
+export const fieldsIn = <T extends ThingName>(thing: T, kept: MarkState): Fields<T> =>
+  fieldsFrom(thing, field => kept.parts[`${field}/`]?.put);
 
 /** The edits that put these in its fields. */
 export const editsOf = (

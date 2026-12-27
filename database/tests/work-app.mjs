@@ -10,6 +10,7 @@ import { openMarkups } from '../../layer/markups.ts';
 import { openProgress } from '../../layer/progress.ts';
 import { openReturns } from '../../layer/returns.ts';
 import { openRubrics } from '../../layer/rubrics.ts';
+import { openTeams } from '../../layer/teams.ts';
 import { openThings } from '../../layer/things.ts';
 import { openTries } from '../../layer/tries.ts';
 import { appFor } from './app.mjs';
@@ -49,11 +50,12 @@ export async function workApp(room) {
 function workOn(room, app) {
   const things = openThings(app);
   const rubrics = openRubrics({ changes: app, things, newId: randomUUID });
-  const work = openAssessments({ changes: app, things, rubrics, newId: randomUUID, today: () => TODAY });
+  const teams = openTeams({ changes: app, things });
+  const work = openAssessments({ changes: app, things, rubrics, teams, newId: randomUUID, today: () => TODAY });
   const marks = openMarks({ changes: app, workOf: work.workOf, isOnRoster: () => true });
   const door = doorFor(room.owner);
   const files = openFiles({ changes: app, store: app.store, door });
-  const handins = openHandins({ changes: app, things, files, work, newId: randomUUID });
+  const handins = openHandins({ changes: app, things, files, teams, newId: randomUUID });
   const markups = openMarkups({ changes: app, things });
   const progress = openProgress({ changes: app, things, now: () => new Date() });
   const grades = view => gradesOf({ changes: app, things, rubrics, work, progress, today: () => TODAY }, room.id, view);
@@ -75,6 +77,7 @@ function workOn(room, app) {
     things,
     rubrics,
     work,
+    teams,
     marks,
     door,
     files,

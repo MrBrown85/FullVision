@@ -32,6 +32,7 @@ import type {
   SentenceId,
   StarterId,
   StudentId,
+  TeamId,
   TryId,
   UnitId,
   WordingId,
@@ -298,6 +299,7 @@ export interface ThingIds {
   readonly file: FileId;
   readonly markup: MarkupId;
   readonly try: TryId;
+  readonly team: TeamId;
   readonly report: ReportId;
   readonly printed: PrintedId;
   readonly observation: ObservationId;

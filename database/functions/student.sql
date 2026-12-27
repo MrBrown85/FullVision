@@ -35,10 +35,10 @@ end;
 $$;
 
 -- Delete Permanently: DELETES a withdrawn student from this class for good, with their marks, their work and the marks on
--- it, their reports and what was printed of them, what was noted of them, their goals and what they sent back, the history
--- of it all, their cards, and what was kept of changes that named them. SQL can't delete a stored file, so the names of
--- theirs are left in fv.file_to_remove. The person goes with their last class. There is no Undo. Answers
--- what was passed over: a student who is not there, or is not withdrawn.
+-- it, their place in groups students made, their reports and what was printed of them, what was noted of them, their goals
+-- and what they sent back, the history of it all, their cards, and what was kept of changes that named them. SQL can't
+-- delete a stored file, so the names of theirs are left in fv.file_to_remove. The person goes with their last class. There
+-- is no Undo. Answers what was passed over: a student who is not there, or is not withdrawn.
 create function fv.student_forget(p_change fv.change, p_id uuid) returns jsonb
 language plpgsql set search_path = '' as $$
 declare
@@ -68,6 +68,7 @@ begin
                    || array(select id from fv.reminder where student_id = _s.id);
     insert into fv.file_to_remove (class_id, file_id) select class_id, id from fv.file where id = any (_work);
     delete from fv.mark_line where student_id = _s.id;
+    perform fv.team_forget(_s.id, _s.class_id);
     delete from fv.student where id = _s.id;
     delete from fv.field_line where id = _s.id or id = any (_work);
     if not exists (select 1 from fv.student where person_id = _s.person_id) then
@@ -81,4 +82,16 @@ begin
     update fv.class_log set number = number + 1, whole_after = number + 1 where class_id = _s.class_id;
     return '[]';
 end;
+$$;
+
+-- Takes a student out of every group students made, as if they had never been in it. One with nobody else ever in it goes.
+create function fv.team_forget(p_student uuid, p_class uuid) returns void
+language sql set search_path = '' as $$
+    update fv.team t
+       set started_by = nullif(started_by, p_student),
+           members = (select coalesce(jsonb_agg(case when m->>'by' = p_student::text then m - 'by' else m end order by n), '[]')
+                        from jsonb_array_elements(t.members) with ordinality x (m, n) where m->>'student' <> p_student::text)
+     where t.class_id = p_class and strpos(t.members::text, p_student::text) > 0;
+    delete from fv.field_line l using fv.team t where l.thing = 'team' and l.id = t.id and t.class_id = p_class and t.members = '[]';
+    delete from fv.team where class_id = p_class and members = '[]';
 $$;
