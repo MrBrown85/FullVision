@@ -108,6 +108,7 @@ struct ClassStudentsOnPageTests {
     let page = try await PageInWindow.settings(mac, "students")
     defer { page.close() }
     let before = Set(try await rows(page).map(\.id))
+    try await TypingTurn.take(page.spoken.window)
     try await page.shows(Labels.addStudent)
     try page.spoken.press(Labels.addStudent)
     try await until { page.box("First name") != nil && page.isIn("First name") }

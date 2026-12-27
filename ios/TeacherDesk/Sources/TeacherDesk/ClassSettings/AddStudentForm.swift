@@ -47,11 +47,19 @@ struct AddStudentForm: View {
     .modifier(Paper())
     .onExitCommand(perform: close)
     .background(WindowFound { keys.window = $0 })
-    .onAppear { focus = .firstName }
+    .task { await takeKeyboard() }
     .onDisappear { keys.stay() }
     .task { codes = (try? await model.desk.door.readDesignations()) ?? [] }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.addStudent)
+  }
+
+  /// SwiftUI drops a request for a box it hasn't drawn yet, so it is asked again until the keyboard is in one.
+  private func takeKeyboard() async {
+    for _ in 0..<20 where focus == nil {
+      focus = .firstName
+      guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+    }
   }
 
   /// First Name first: it is the one that is needed.
@@ -66,6 +74,7 @@ struct AddStudentForm: View {
       TextField(box.says, text: bound(box.id), prompt: prompt(box.id))
         .labelsHidden()
         .textFieldStyle(.house)
+        .accessibilityLabel(box.says)
         .textInputSuggestions {
           if box.id == .pronouns { ForEach(model.pronouns, id: \.self) { Text($0).textInputCompletion($0) } }
         }

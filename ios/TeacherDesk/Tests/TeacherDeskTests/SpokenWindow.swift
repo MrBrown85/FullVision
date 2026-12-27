@@ -82,8 +82,10 @@ final class SpokenWindow {
     if held.isEmpty { front.sendEvent(event) } else { _ = front.performKeyEquivalent(with: event) }
   }
 
-  /// Keys through the app itself, as a keyboard's come, with this many milliseconds between them.
+  /// Keys through the app itself, as a keyboard's come, with this many milliseconds between them. An app that isn't in
+  /// front sends them to the window it last made key, whatever window they name.
   func typeFast(_ words: String, every gap: Int) async throws {
+    front.makeKey()
     for key in words.map(String.init) {
       let event = NSEvent.keyEvent(
         with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
