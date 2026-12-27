@@ -1,0 +1,127 @@
+// Grades and saves: a rubric is changed, copied, deleted and put back, and every mark given on it stays with its row. The
+// rules are from docs/DECISIONS.md: "a level on a removed competency or criterion is kept but counts nowhere; putting it
+// back restores it" (2026-11-10), and Edit a Copy keeps the marks of the work it was made for.
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { server } from './server.mjs';
+import { addClass, addTeacher, stored, storedThing } from './world.mjs';
+import { workApp } from './work-app.mjs';
+
+let stop = () => {};
+let mine, laptop, phone;
+before(() => {
+  stop = server.start();
+});
+after(() => stop());
+test.beforeEach(async () => {
+  mine = await addClass(await addTeacher());
+  [laptop, phone] = [await workApp(mine), await workApp(mine)];
+});
+const three = { level: 3, sign: 0 };
+const counted = entries => entries.map(({ tagId, score }) => [tagId, score]);
+/** What the server has, as a device that never opened the class reads it. */
+const readAgain = async () => (await workApp(mine)).lab();
+
+test('a rubric is stored whole, and two devices that changed different rows of it both keep their change', async () => {
+  const levels = [
+    { k: 1, name: 'Not Yet', level: 1, sign: 0 },
+    { k: 2, name: 'Meeting', level: 3, sign: 1 },
+  ];
+  const written = {
+    ...laptop.rubrics.newRow(),
+    name: 'Safety',
+    words: { 1: 'Reminded often', 2: 'Works safely' },
+    points: { 1: 2, 2: 5 },
+    weight: 2,
+    competencies: [mine.competency],
+    comments: [{ level: 2, text: 'Goggles on' }],
+    isEach: true,
+    boxes: [{ ...laptop.rubrics.newBox(2), label: 'Goggles' }],
+  };
+  const [method, results] = laptop.lab().rows;
+  const saved = {
+    ...laptop.lab(),
+    levels,
+    comments: ['Clear work'],
+    rows: [{ ...method, name: 'Plan' }, results, written],
+  };
+  laptop.rubrics.save(mine.id, saved);
+  const theirs = phone.lab().rows.map(row => (row.id === mine.results ? { ...row, name: 'Findings' } : row));
+  phone.rubrics.save(mine.id, { ...phone.lab(), rows: theirs });
+  await laptop.app.send();
+  await phone.app.send();
+  assert.deepEqual(await readAgain(), {
+    ...saved,
+    rows: [{ ...method, name: 'Plan' }, { ...results, name: 'Findings' }, written],
+  });
+});
+
+test('a level given offline on a row taken out meanwhile is kept, counts for nothing, and comes back with the row', async () => {
+  const was = laptop.lab();
+  phone.level(mine.ada, mine.results, 3);
+  laptop.rubrics.save(mine.id, { ...was, rows: was.rows.filter(({ id }) => id !== mine.results) });
+  await laptop.app.send();
+  await phone.app.send();
+  assert.equal((await readAgain()).rows.length, 1);
+  assert.deepEqual(await stored(mine, mine.ada, 'level', { criterion: mine.results }), three);
+  assert.deepEqual(counted(phone.entries(mine.ada)), []);
+  laptop.rubrics.save(mine.id, was);
+  await laptop.app.send();
+  await phone.app.send();
+  assert.deepEqual(counted(phone.entries(mine.ada)), [[mine.results, 3]]);
+});
+
+test('work moved to a copy of its rubric keeps every mark, one from a device that had not heard too, and moves back', async () => {
+  laptop.level(mine.ada, mine.method, 4);
+  laptop.marks.give(mine.id, [{ student: mine.ada, work: mine.lab, part: 'tick', checkbox: mine.box, put: true }]);
+  // A copy of a copy: it goes by the first.
+  const first = laptop.rubrics.copy(laptop.lab(), 'Lab (2)', 'this class');
+  laptop.rubrics.save(mine.id, first);
+  const copy = laptop.rubrics.copy(laptop.rubrics.read(mine.id, first.id), 'Lab (3)', 'this class');
+  laptop.rubrics.save(mine.id, copy);
+  const moved = laptop.work.set(mine.id, mine.lab, { rubric: copy.id });
+  phone.level(mine.ada, mine.results, 3);
+  await laptop.app.send();
+  await phone.app.send();
+  await laptop.app.send();
+  const [method, results] = copy.rows;
+  const byRow = (one, other) => one[1] - other[1];
+  assert.deepEqual(counted(laptop.entries(mine.ada)).sort(byRow), [
+    [results.id, 3],
+    [method.id, 4],
+  ]);
+  const { rows, boxes } = laptop.work.workOf(mine.id, mine.lab);
+  assert.deepEqual([rows, boxes], [[mine.method, mine.results], { [mine.box]: mine.method }]);
+  // A mark given on the copy is on the first's row when the work is moved back.
+  laptop.level(mine.ben, rubricRow(laptop, copy.id).origin, 2);
+  laptop.app.undo(moved);
+  await laptop.app.send();
+  await phone.app.send();
+  assert.deepEqual(counted(phone.entries(mine.ben)), [[mine.method, 2]]);
+});
+const rubricRow = (device, id) => device.rubrics.read(mine.id, id).rows[0];
+
+test('a copy for another class is stored there, with rows of its own', async () => {
+  const other = await addClass(mine.owner);
+  const there = await workApp(other);
+  const copy = there.rubrics.copy(laptop.lab(), 'Lab', 'another class');
+  there.rubrics.save(other.id, copy);
+  await there.app.send();
+  assert.equal(there.app.saving().hasProblem, false);
+  assert.equal((await storedThing(other, 'criterion', copy.rows[0].id)).copyOf, undefined);
+  assert.equal((await storedThing(other, 'checkbox', copy.rows[0].boxes[0].id)).label, 'Labels every step');
+});
+
+test('a rubric deleted is off its work, and put back is on it again with every mark', async () => {
+  laptop.level(mine.ada, mine.method, 3);
+  laptop.rubrics.remove(mine.id, mine.rubric);
+  await laptop.app.send();
+  await phone.app.send();
+  assert.equal(phone.work.read(mine.id, mine.lab).rubric, null);
+  assert.deepEqual(phone.work.workOf(mine.id, mine.lab).rows, []);
+  phone.rubrics.putBack(mine.id, mine.rubric);
+  await phone.app.send();
+  await laptop.app.send();
+  assert.deepEqual(laptop.work.workOf(mine.id, mine.lab).rows, [mine.method, mine.results]);
+  assert.deepEqual(counted(laptop.entries(mine.ada)), [[mine.method, 3]]);
+});

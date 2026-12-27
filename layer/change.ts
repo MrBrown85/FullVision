@@ -66,6 +66,8 @@ interface Returned {
 export interface MarkState {
   readonly parts: Readonly<Record<string, Held>>;
   readonly returned: Returned;
+  /** On work with no date: the day a grade was first given on it, which it counts from. */
+  readonly firstDay?: string;
 }
 
 interface Ask {
@@ -81,6 +83,8 @@ export interface ThingRow {
   readonly thing: ThingName;
   readonly id: string;
   readonly goneAt?: string;
+  /** By the server's clock, for a class or a piece of work. */
+  readonly madeAt?: string;
   readonly fields: Readonly<Partial<Record<FieldName, Json>>>;
 }
 
@@ -98,7 +102,12 @@ export interface Answer {
   readonly whole: boolean;
   readonly outcomes: readonly Outcome[];
   readonly things: readonly ThingRow[];
-  readonly marks: readonly { student: StudentId; work: AssessmentId; parts: readonly (PartOf & { put?: Json })[] }[];
+  readonly marks: readonly {
+    student: StudentId;
+    work: AssessmentId;
+    firstDay?: string;
+    parts: readonly (PartOf & { put?: Json })[];
+  }[];
   readonly returns: readonly (Returned & { student: StudentId; work: AssessmentId })[];
 }
 

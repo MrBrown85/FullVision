@@ -8,14 +8,9 @@ import { DemoMark } from './mark.ts';
 import type { Landed } from './mark.ts';
 import { checkThing, DemoThings } from './things.ts';
 
-/** The sample class, and what the stand-in needs to know of a class that it doesn't keep itself yet. */
+/** The class and everything in it that `fields.ts` has, as the page opens. */
 interface DemoClass {
-  /** The class and everything in it that `fields.ts` has, as the page opens. */
   readonly things: readonly ThingRow[];
-  /** Every assessment, criterion and checkbox in it, those in Recently Deleted too. */
-  readonly ids: ReadonlySet<string>;
-  /** The benchmark assessments, which are never returned. */
-  readonly readings: ReadonlySet<string>;
 }
 
 interface Needs {
@@ -102,10 +97,12 @@ class HeldClass {
   since(number: number | null): Pick<Answer, 'marks' | 'returns' | 'things'> {
     const all = [...this.#marks.values()];
     return {
-      things: this.#things.since(number, new Date(this.#needs.now()).toISOString()),
+      things: this.#things.since(number),
       marks: all.flatMap(({ student, work, mark }) => {
         const parts = mark.partsSince(number);
-        return parts.length ? [{ student, work, parts }] : [];
+        const first = mark.firstAt();
+        const firstDay = first === null ? null : this.#things.dayOn(work, this.#classId, first);
+        return parts.length ? [{ student, work, parts, ...(firstDay && { firstDay }) }] : [];
       }),
       returns: all.flatMap(({ student, work, mark }) => {
         const returned = mark.returnedSince(number);
@@ -114,7 +111,7 @@ class HeldClass {
     };
   }
 
-  #has = (id: string): boolean => this.#things.has(id) || Boolean(this.#needs.classOf(this.#classId)?.ids.has(id));
+  #has = (id: string): boolean => this.#things.has(id);
 
   /** What each edit would do. Null: the change is refused. */
   #read(edits: readonly Edit[]): Asked | null {
@@ -152,9 +149,8 @@ class HeldClass {
       }),
     ];
     if (this.#things.isHeld(this.#classId)) return passedOver;
-    const readings = this.#needs.classOf(this.#classId)?.readings;
     for (const { work, mark } of this.#marks.values()) {
-      if (readings?.has(work)) continue;
+      if (this.#things.isReading(work)) continue;
       if (wasHeld) mark.giveHeld(landed, now);
       mark.giveOnSave(landed, now);
     }

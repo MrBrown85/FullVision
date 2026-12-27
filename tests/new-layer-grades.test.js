@@ -39,7 +39,7 @@ function giveToMath(cid, marks, which = 'all') {
     scoring: { points: 'points', complete: 'complete' }[a.scoreMode] || 'levels',
     competencies: a.tagIds || [],
   }));
-  const { scores, statuses } = marksForMath(works, marks, which);
+  const { scores, statuses } = marksForMath(works, marks, which, courseToday(cid));
   _cache.scores[cid] = scores;
   _cache.statuses[cid] = statuses;
   clearProfCache();

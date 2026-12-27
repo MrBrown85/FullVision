@@ -4,7 +4,7 @@
     "app/main.tsx",
     "app/worker.ts",
     "features/*/tests/**/*.test.{ts,tsx}",
-    "database/tests/*.test.mjs",
+    "database/tests/*.mjs",
     "layer/browser-store.ts",
     "layer/demo/server.ts",
     "ui/*.stories.tsx",

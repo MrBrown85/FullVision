@@ -78,8 +78,8 @@ export const movesIt = (mark: MarkState, edit: Edit): boolean =>
   touchedBy(mark, edit).some(({ edit: { put }, was }) => !isSame(put, was));
 
 /** A thing as this device keeps it. `here` is whether it isn't deleted. */
-export function keptThing({ goneAt, fields }: ThingRow): MarkState {
-  const all = { ...fields, goneAt: goneAt ?? null, here: goneAt === undefined };
+export function keptThing({ goneAt, madeAt, fields }: ThingRow): MarkState {
+  const all = { ...fields, goneAt: goneAt ?? null, madeAt: madeAt ?? null, here: goneAt === undefined };
   const held = Object.entries(all).flatMap(([part, put]) =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a row's own fields, by their names
     put === null ? [] : [{ part, put } as Held],
@@ -95,10 +95,10 @@ export function mergeNews(
   const base = whole ? {} : stored;
   const changed: Record<string, MarkState> = {};
   for (const row of things) changed[`${row.thing}/${row.id}`] = keptThing(row);
-  for (const { student, work, parts } of marks) {
+  for (const { student, work, firstDay, parts } of marks) {
     const mark = base[markKey({ student, work })] ?? EMPTY;
     const edits = parts.map(({ put = null, ...of }) => ({ ...of, put, student, work }));
-    changed[markKey({ student, work })] = edits.reduce(layEdit, mark);
+    changed[markKey({ student, work })] = { ...edits.reduce(layEdit, mark), ...(firstDay && { firstDay }) };
   }
   for (const { student, work, ...returned } of returns) {
     const key = markKey({ student, work });
