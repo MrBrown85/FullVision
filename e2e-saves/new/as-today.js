@@ -89,6 +89,7 @@ function saveOf({ student: p_enrollment_id, work: p_assessment_id, part, put, ..
 
 /** What one request saves, oldest first. The page sends every change that waits in one. */
 export function savesIn({ name, body }) {
+  if (name === 'files_arrived') return [{ name: 'finish_work_upload', body }];
   const edits = name === 'exchange' ? body.p_changes.flatMap(each => each.edits) : [];
   return edits.length ? edits.map(saveOf) : [{ name, body }];
 }

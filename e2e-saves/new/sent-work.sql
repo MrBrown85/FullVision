@@ -23,7 +23,7 @@ create view public.submission as
   select h.id, h.class_id as course_id, h.assessment_id, h.student_id as enrollment_id, h.version, h.on_paper,
          case when h.by_student then 'student' else 'teacher' end as sent_by, h.created_at as sent_at, h.created_at,
          case when exists (select 1 from fv.file f where f.handin_id = h.id and f.gone_at is null and f.arrived_at is null)
-              then 'draft' else 'sent' end as state
+              then 'sending' else 'sent' end as state
     from fv.handin h where h.gone_at is null;
 create function saves.submission_in() returns trigger language plpgsql set search_path = '' as $$
 begin
@@ -35,6 +35,41 @@ begin
   return new;
 end $$;
 create trigger put_in instead of insert on public.submission for each row execute function saves.submission_in();
+create function saves.submission_changed() returns trigger language plpgsql set search_path = '' as $$
+declare
+  _c fv.change := saves.did(old.course_id, old.enrollment_id);
+begin
+  if tg_op = 'UPDATE' then
+    update fv.file set arrived_at = now(), number = _c.number where handin_id = old.id and arrived_at is null;
+    return new;
+  end if;
+  perform fv.things_land(_c, jsonb_build_array(fv.put_edit('handin', old.id, 'here', 'false')));
+  return old;
+end $$;
+create trigger change instead of update or delete on public.submission for each row execute function saves.submission_changed();
+
+create view public.submission_file as
+  select f.id, f.handin_id as submission_id, f.position as page, f.class_id || '/' || f.id as path,
+         f.class_id || '/' || f.id || '-small' as thumb_path, case when f.by_student then 'student' else 'teacher' end as added_by
+    from fv.file f join fv.handin h on h.id = f.handin_id
+   where f.kind = 'page' and num_nulls(f.gone_at, h.gone_at) = 2;
+-- A send of photos, begun. Each page is only a row until its file is put where it says.
+create function public._work_begin(p_course_id uuid, p_assessment_id uuid, p_enrollment_id uuid, p_sent_by text,
+  p_intent text, p_target_id uuid, p_pages jsonb, p_note text, p_followed_plan text, p_is_late boolean, p_card_id uuid,
+  p_request_id uuid) returns uuid language plpgsql set search_path = '' as $$
+declare
+  _id uuid;
+begin
+  insert into public.submission (course_id, assessment_id, enrollment_id, sent_by, sent_at)
+  values (p_course_id, p_assessment_id, p_enrollment_id, p_sent_by, now()) returning id into _id;
+  update fv.handin set note = nullif(p_note, '') where id = _id;
+  insert into fv.file (id, class_id, handin_id, kind, position, type, bytes, small_bytes, sha256, width, height, by_student, number)
+  select gen_random_uuid(), p_course_id, _id, 'page', n, 'image/jpeg', coalesce((e->>'bytes')::bigint, 1),
+         coalesce((e->>'thumb_bytes')::integer, 1), repeat('0', 64), (e->>'width')::integer, (e->>'height')::integer,
+         p_sent_by = 'student', (select number from fv.class_log where class_id = p_course_id)
+    from jsonb_array_elements(p_pages) with ordinality x (e, n);
+  return _id;
+end $$;
 
 create view public.submission_writing as
   select id as submission_id, writing as body, fv.writing_words(writing) as plain, length(fv.writing_words(writing)) as chars

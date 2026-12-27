@@ -3,7 +3,7 @@
 // argument name, a wrong type, a rule on a table, a row that isn't this teacher's. Only the web server before it is made
 // up, and only as far as the app uses it: anything else is an error that fails the test (`unknown`).
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { linkForTeacher, uploadFromTeacher } from './files.js';
+import { fileForTeacher, linkForTeacher, uploadFromTeacher } from './files.js';
 import { ask, quoted, Refused } from './local-database.js';
 import { TEACHER } from './where.js';
 
@@ -111,11 +111,15 @@ async function mayRead(claims, headers, bucket, path) {
   return status === 200 && body === 1;
 }
 
-/** A teacher's upload, kept only if the database's own rule lets them put it there. Null when it isn't one. */
-export function takeUpload(where, { headers, ...file }) {
+/** A teacher's own file, up or down, only as the database's own rule lets them. Null when it is neither. */
+export async function moveFile(where, { headers, ...file }) {
   const claims = claimsOf(headers, where.key);
   const putRow = async row => claims !== null && (await as(claims, headers, `${row};\nselect 'true'`)).status === 200;
-  return uploadFromTeacher(file, putRow);
+  const isAgain = headers['x-upsert'] === 'true';
+  return (
+    (await uploadFromTeacher({ ...file, isAgain }, putRow)) ??
+    fileForTeacher(file, (bucket, path) => mayRead(claims, headers, bucket, path))
+  );
 }
 
 let functions;
@@ -201,7 +205,7 @@ export async function answerFor(where, { method, url, headers, body }, unknown) 
   const [, service, , ...rest] = pathname.split('/');
   const claims = claimsOf(headers, where.key);
   if (service === 'storage') {
-    const link = await linkForTeacher({ method, url }, (bucket, path) => mayRead(claims, headers, bucket, path));
+    const link = await linkForTeacher({ method, url, body }, (bucket, path) => mayRead(claims, headers, bucket, path));
     if (link) return answer(link.status, JSON.parse(link.body));
   }
   // The rest of Supabase has nothing here: other files, the edge functions. The app says so and goes on.
