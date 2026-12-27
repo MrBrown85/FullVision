@@ -6,10 +6,12 @@ What the screens will read and save through, on the new database (`database/`). 
 - `view.ts`: the server's copy with the waiting changes laid over it.
 - `changes.ts`: the one list of waiting changes and the one sender. Every part of the app saves through it.
 - `things.ts`: everything of a class that isn't a mark: the class and its settings, categories, units, courses, folders and competencies. `fields.ts` lists what each holds, with `work-fields.ts` for students' work; the database's list is `database/tables/095-field.sql`.
+- `no-school.ts`: a class's No School days, and the dates each one moved.
 - `students.ts`: a class's students. Each is a person, kept once for the teacher, in a place in the class.
 - `stickers.ts`: the codes on students' sticker sheets, which name their papers in a scanned pile.
 - `assessments.ts`: a class's work, Drafts and quizzes too, and what the marks need to know of each piece. `quizzes.ts` has a quiz's questions.
 - `handins.ts`: work handed in, and Add Work, Replace, Handed In on Paper and Unsubmit. `files.ts` sends its files: this device's copy goes only when the server has the file whole.
+- `handouts.ts`: the files and links given out with a piece of work, and copying them with it.
 - `teams.ts`: who works together on a piece: the teacher's pairs and groups, and those students make with a code, with the teacher's OK or No.
 - `markups.ts`: marks on that work: ink on a page, comments on writing or a recording. Each is kept by itself.
 - `tries.ts`: students' tries at a quiz, what a teacher does to their answers, and Confirm.

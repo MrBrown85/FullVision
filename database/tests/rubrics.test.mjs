@@ -2,6 +2,7 @@
 // rules are from docs/DECISIONS.md: "a level on a removed competency or criterion is kept but counts nowhere; putting it
 // back restores it" (2026-11-10), and Edit a Copy keeps the marks of the work it was made for.
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { server } from './server.mjs';
 import { addClass, addTeacher, stored, storedThing } from './world.mjs';
@@ -69,6 +70,17 @@ test('a level given offline on a row taken out meanwhile is kept, counts for not
   await laptop.app.send();
   await phone.app.send();
   assert.deepEqual(counted(phone.entries(mine.ada)), [[mine.results, 3]]);
+});
+
+test('a level on a competency its rubric does not score is stored, and counts in no grade', async () => {
+  const extra = randomUUID();
+  laptop.things.make(mine.id, [{ thing: 'competency', id: extra, fields: { name: 'Teamwork' } }]);
+  laptop.work.set(mine.id, mine.lab, { competencies: [extra] });
+  const cell = { student: mine.ada, work: mine.lab, part: 'level' };
+  laptop.marks.give(mine.id, [{ ...cell, competency: extra, put: three }]);
+  await laptop.app.send();
+  assert.deepEqual(await stored(mine, mine.ada, 'level', { competency: extra }), three);
+  assert.deepEqual(counted(laptop.entries(mine.ada)), []);
 });
 
 test('work moved to a copy of its rubric keeps every mark, one from a device that had not heard too, and moves back', async () => {

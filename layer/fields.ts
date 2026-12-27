@@ -19,6 +19,7 @@ import type {
   MarkupId,
   ObservationId,
   PassageId,
+  NoSchoolId,
   PersonId,
   PreferenceId,
   PrintedId,
@@ -94,6 +95,31 @@ const byLevel =
     Object.fromEntries(Object.entries(whole(put) ?? {}).map(([level, each]) => [level, read(each)]));
 const wordsByLevel = byLevel(text);
 const pointsByLevel = byLevel(number);
+
+/** Until when late work is taken: for good, up to a day, not at all, or to the end of the term. */
+const afterDue = oneOf('keep', 'until', 'stop', 'term');
+/** When a piece is due, and until when late work is taken. */
+export interface DayDates {
+  readonly due: string;
+  readonly late: ReturnType<typeof afterDue>;
+  readonly until: string;
+}
+export interface DayMove {
+  readonly work: AssessmentId;
+  readonly from: DayDates;
+  readonly to: DayDates;
+}
+const dates = (put: Put): DayDates => {
+  const { due, late, until } = whole(put) ?? {};
+  return { due: text(due), late: afterDue(late), until: text(until) };
+};
+const moves = (put: Put): readonly DayMove[] =>
+  Array.isArray(put)
+    ? put.filter(isFields).flatMap(({ work: id, from, to }) => {
+        const work = idOf<AssessmentId>()(id);
+        return work ? [{ work, from: dates(from), to: dates(to) }] : [];
+      })
+    : [];
 
 const groups = (put: Put): readonly (readonly StudentId[])[] =>
   Array.isArray(put) ? put.map((each: Put) => idsOf<StudentId>()(each)) : [];
@@ -178,6 +204,8 @@ export const FIELDS = {
     folder: idOf<FolderId>(),
     position: number,
   },
+  /** A No School day. `no-school.ts` reads it. */
+  noschool: { day: text, moves },
   /** Who a student is. `students.ts` reads them with their place in a class. */
   person: { firstName: text, lastName: text, preferred: text, pronouns: text, schoolNumber: text, born: words },
   student: {
@@ -256,7 +284,7 @@ export const FIELDS = {
     recordingMinutes: amount,
     /** Whether that is for a whole group, or for each student. */
     recordingPer: oneOf('all', 'each'),
-    afterDue: oneOf('keep', 'until', 'stop', 'term'),
+    afterDue,
     acceptUntil: words,
     groupWork: oneOf('each', 'group'),
     showsMarkup: isOnUnlessOff,
@@ -294,6 +322,7 @@ export interface ThingIds {
   readonly course: CourseId;
   readonly folder: FolderId;
   readonly competency: CompetencyId;
+  readonly noschool: NoSchoolId;
   readonly person: PersonId;
   readonly student: StudentId;
   readonly sticker: StickerId;

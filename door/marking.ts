@@ -105,7 +105,8 @@ export const readMarking = kept((classId: ClassId, assessmentId: AssessmentId): 
   };
 });
 
-const ticksOf = (cell: Cell): CheckId[] =>
+/** The boxes ticked for a student. */
+export const ticksOf = (cell: Cell): CheckId[] =>
   Object.values(markOn(cell).parts).flatMap(({ part, checkbox, put }) =>
     part === 'tick' && put === true && checkbox ? [toCheckId(checkbox)] : [],
   );

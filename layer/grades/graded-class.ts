@@ -77,7 +77,7 @@ export interface Piece {
 export const hasPoints = ({ scoring }: Piece): boolean => scoring === 'points' || scoring === 'complete';
 
 /** Whether it counts toward any grade: work in a 0% category doesn't, and still shows as evidence. */
-export const isCounted = ({ category }: Piece, { categories }: GradedClass): boolean =>
+export const isCounted = ({ category }: Pick<Piece, 'category'>, { categories }: GradedClass): boolean =>
   !category || (categories.find(({ id }) => id === category)?.weight ?? 1) > 0;
 
 /** What its marks are kept under now, in its own order. '' is one level for the whole of it. */

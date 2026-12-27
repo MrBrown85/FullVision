@@ -7,6 +7,7 @@ import { levelRead } from '../layer/grades/scale.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { onPiece, WHOLE } from './classGrades.ts';
+import { shortHeadingOf } from './competencyNames.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import { idsIn } from './overall.ts';
@@ -24,8 +25,8 @@ function nameOf(classId: ClassId, assessmentId: AssessmentId, row: Result | OnCo
     const { rows = [] } = readAssessment(classId, assessmentId) ?? {};
     return rows.find(({ id }) => id === (row.row || WHOLE))?.name ?? 'Criterion';
   }
-  const { code = '', name = '' } = layer().things.read(classId, 'competency', row.competency) ?? {};
-  return [...new Set([code, name])].filter(Boolean).join(' ');
+  const competency = layer().things.read(classId, 'competency', row.competency);
+  return [...new Set(competency ? [competency.code, shortHeadingOf(competency)] : [])].filter(Boolean).join(' ');
 }
 
 /** Empty when the work isn't marked that way. */

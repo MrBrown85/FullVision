@@ -112,6 +112,10 @@ const readOwn = keptForStudent((classId: ClassId, studentId: StudentId): Readonl
   return Object.fromEntries(readAssessments(classId).map(({ id }) => [id, ownCell(id)]));
 });
 
+/** Where one student's work is. */
+export const workStateOf = (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): WorkState =>
+  readOwn(classId, studentId)[assessmentId]?.state ?? null;
+
 /** Those of `studentIds` with a draft on the work. */
 export function draftsAmong(classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]) {
   return studentIds.filter(id => readOwn(classId, id)[assessmentId]?.cell.draft);
@@ -139,7 +143,7 @@ function countOf(
 }
 
 /** A pair or group graded together counts once. */
-function unitsOf(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): number {
+export function unitsOf(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): number {
   const units = students.length ? readGradeUnits(classId, assessmentId) : null;
   return units?.filter(({ members }) => members.some(id => students.includes(id))).length ?? students.length;
 }

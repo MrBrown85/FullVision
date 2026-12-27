@@ -46,7 +46,7 @@ begin
         if _was is null and (_t.puts->'here' is distinct from 'true'
                              or not _t.puts ?| array['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work',
                                                      'handin', 'student', 'observation', 'form', 'bulletin', 'words',
-                                                     'key']
+                                                     'key', 'day']
                              or fv.is_for_nobody(p_change.class_id, _t.thing, _t.puts)) then
             _passed := _passed || (select jsonb_agg(jsonb_build_object('thing', _t.thing, 'id', _t.id, 'part', k,
                                                                        'why', 'gone')) from jsonb_object_keys(_t.puts) k);
