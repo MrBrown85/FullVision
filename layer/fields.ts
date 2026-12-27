@@ -14,7 +14,9 @@ import type {
   MarkupId,
   PassageId,
   PersonId,
+  PrintedId,
   QuestionId,
+  ReportId,
   RubricId,
   StudentId,
   TryId,
@@ -36,6 +38,7 @@ import {
   words,
 } from './reads.ts';
 import type { Put } from './reads.ts';
+import { REPORT_FIELDS } from './report-fields.ts';
 import { WORK_FIELDS } from './work-fields.ts';
 
 /** One reporting term. Days are YYYY-MM-DD. */
@@ -136,6 +139,8 @@ export const FIELDS = {
     keepPhotos: oneOf('end_of_year', 'end_of_term'),
     reflect: isOn,
     showOverall: isOn,
+    /** What Print Reports prints, and how: the page says what each part of it means. */
+    reportSetup: whole,
   },
   category: { name: text, weight: number, counting: oneOf('points', 'percent'), position: number },
   unit: { name: text, colour: words, position: number },
@@ -251,6 +256,7 @@ export const FIELDS = {
     position: number,
   },
   ...WORK_FIELDS,
+  ...REPORT_FIELDS,
 } as const;
 
 export interface ThingIds {
@@ -272,6 +278,8 @@ export interface ThingIds {
   readonly file: FileId;
   readonly markup: MarkupId;
   readonly try: TryId;
+  readonly report: ReportId;
+  readonly printed: PrintedId;
 }
 export type ThingName = keyof typeof FIELDS;
 type Readers<T extends ThingName> = (typeof FIELDS)[T];

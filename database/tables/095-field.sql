@@ -1,22 +1,27 @@
 -- What a device may change, thing by thing, and the column each is kept in. What isn't here can't be changed by a device
 -- at all. Every thing also has 'here': made, deleted, or put back. Read only (a * before it below): a student or the
--- server writes it, and a device only reads it.
+-- server writes it, and a device only reads it. Fixed: given when the thing is
+-- made and never changed. Apart (a ~ before it): too big to send with the class, so it is asked for by itself.
 create table fv.field (
     thing       text not null,
     field       text not null,
     column_name text not null,
     read_only   boolean not null default false,
+    is_fixed    boolean not null default false,
+    is_apart    boolean not null default false,
     primary key (thing, field)
 );
-insert into fv.field (thing, field, column_name, read_only)
-select t.thing, ltrim(x.field, '*'), x.column_name, x.field like '*%' or t.thing = 'try' and x.field = 'here'
+insert into fv.field (thing, field, column_name, read_only, is_fixed, is_apart)
+select t.thing, ltrim(x.field, '*~'), x.column_name, x.field like '*%' or t.thing = 'try' and x.field = 'here',
+       t.thing = 'printed' and x.field <> 'here', x.field like '~%'
   from (values
     ('class', 'name name, grade grade_level, block block, description description, lateWork late_work, colour colour, '
            || 'timeZone time_zone, isArchived is_archived, courses courses, terms terms, gradingStyle grading_style, '
            || 'method method, decay decay, recentLimit recent_limit, levelOrder level_order, '
            || 'foldersAsOne folders_as_one, coursesEqual courses_equal, scale scale, typeWeights type_weights, '
            || 'roundPercent round_percent, studentPage student_page, returns returns, cardsWorkUntil cards_work_until, '
-           || 'sendWork send_work, keepPhotos keep_photos, reflect reflect, showOverall show_overall'),
+           || 'sendWork send_work, keepPhotos keep_photos, reflect reflect, showOverall show_overall, '
+           || 'reportSetup report_setup'),
     ('category', 'name name, weight weight, counting counting, position position'),
     ('unit', 'name name, colour colour, position position'),
     ('course', 'name name, colour colour, position position'),
@@ -51,6 +56,11 @@ select t.thing, ltrim(x.field, '*'), x.column_name, x.field like '*%' or t.thing
           || 'audio audio, *isByStudent by_student, *arrivedAt arrived_at'),
     ('markup', 'handin handin_id, file file_id, put put, *isGiven is_given, *wasGiven was_given'),
     ('try', '*student student_id, *work assessment_id, *place place, *asked asked, *answers answers, *fixes fixes, '
-         || '*startedAt started_at, *sentAt sent_at, isReopened is_reopened')) t (thing, list),
+         || '*startedAt started_at, *sentAt sent_at, isReopened is_reopened'),
+    ('report', 'student student_id, report report, words words, approved approved, record record, basis basis, '
+            || 'deadline deadline, completes completes, ready ready, others others, part part, feedback feedback, '
+            || 'devices devices, absences absences, lates lates, piece piece_id'),
+    ('printed', 'student student_id, report report, work assessment_id, copy copy_id, paper paper, sheets sheets, '
+             || 'hash hash, printedAt printed_at, ~pages pages')) t (thing, list),
        lateral (select split_part(e, ' ', 1), split_part(e, ' ', 2)
                   from unnest(string_to_array(t.list || ', here gone_at', ', ')) e) x (field, column_name);

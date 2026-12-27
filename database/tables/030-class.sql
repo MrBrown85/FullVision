@@ -35,6 +35,7 @@ create table fv.class (
     keep_photos      text        not null default 'end_of_year' check (keep_photos in ('end_of_year', 'end_of_term')),
     reflect          boolean     not null default false,
     show_overall     boolean     not null default false,
+    report_setup     jsonb       check (jsonb_typeof(report_setup) = 'object'),  -- what Print Reports prints, and how
 
     created_at       timestamptz not null default now(),
     gone_at          timestamptz,

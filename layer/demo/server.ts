@@ -4,7 +4,8 @@ import { markKey } from '../change.ts';
 import type { Answer, ClassRow, Edit, Held, Json, MarkEdit, PartOf, Server, ThingEdit, ThingRow } from '../change.ts';
 import { FIELDS } from '../fields.ts';
 import type { FileDoor } from '../files.ts';
-import type { AssessmentId, ClassId, StudentId } from '../ids.ts';
+import type { AssessmentId, ClassId, PrintedId, StudentId } from '../ids.ts';
+import { isFixed } from '../report-fields.ts';
 import { keptFrom, Refused } from './kept.ts';
 import { DemoMark } from './mark.ts';
 import type { Landed } from './mark.ts';
@@ -133,6 +134,7 @@ class HeldClass {
       for (const edit of edits) {
         if ('thing' in edit) {
           checkThing(edit, this.#classId);
+          if (isFixed(edit.thing, edit.part) && this.#has(edit.id)) throw new Refused();
           things.push(edit);
         } else {
           const isHere = [edit.student, edit.work, ...namedIn(edit)].every(this.#has);
@@ -199,6 +201,8 @@ class HeldClass {
     for (const row of rows) this.#things.take(row, by);
   }
 
+  pages = (ids: readonly string[]) => this.#things.pages(ids);
+
   file = (id: string) => this.#things.rows('file').find(each => each.id === id);
 
   /** What a student may see of the marking of one piece of their work: fv.student_has. */
@@ -235,7 +239,7 @@ class HeldClass {
 
   /** Those whose hand-ins are this student's too: on work a group hands in together, the group. */
   #sendersFor(student: StudentId, work: AssessmentId, piece: ((field: string) => Json) | undefined) {
-    const isTogether = piece?.('groupWork') === 'group' && piece('way') !== 'alone';
+    const isTogether = piece?.('groupWork') === 'group' && FIELDS.assessment.way(piece('way')) !== 'alone';
     return (
       (isTogether && FIELDS.assessment.groups(piece('groups')).find(mates => mates.includes(student))) || [student]
     );
@@ -296,6 +300,8 @@ interface DemoServer extends Server {
   readonly door: FileDoor;
   /** A stored file. */
   stored(name: string): Blob | undefined;
+  /** The pages of what was printed, by their ids. */
+  pages(classId: ClassId, ids: readonly PrintedId[]): Promise<Readonly<Record<string, string>>>;
   /** Puts in what a student sends. */
   take(classId: ClassId, rows: readonly ThingRow[]): void;
   /** What a student may see of the marking of one piece of their work. */
@@ -313,6 +319,7 @@ export function demoServer(needs: Needs): DemoServer {
   return {
     door: files,
     stored: name => files.stored(name),
+    pages: async (classId, ids) => open(classId).pages(ids),
     take: (classId, rows) => open(classId).take(rows),
     studentHas: (classId, student, work) => open(classId).studentHas(student, work),
     async exchange({ device, classId, since, changes }) {

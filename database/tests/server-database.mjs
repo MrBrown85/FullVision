@@ -63,6 +63,8 @@ export const server = {
     arrived: async (classId, files) =>
       JSON.parse(await askAs(person, `select public.files_arrived('${classId}', '{${files.join(',')}}')`)),
   }),
+  pages: async (person, classId, ids) =>
+    JSON.parse(await askAs(person, `select public.printed_pages('${classId}', '{${ids.join(',')}}')`)),
   /** How big the stored file is. */
   fileOf: async (room, id) =>
     Number(await ask(`select metadata->>'size' from storage.objects where name = '${room.id}/${id}'`)),

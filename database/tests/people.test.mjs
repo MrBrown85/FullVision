@@ -62,6 +62,10 @@ test('deleted for good from one class they keep the other, and from the last not
   const note = { type: 'note', x: 0.5, y: 0.5, text: words };
   await laptop.send([change(fields('try', quizTry, { isReopened: true }))]);
   await laptop.send([change(fields('markup', randomUUID(), { here: true, handin, file, put: note }))]);
+  const about = { here: true, student: mine.ada, report: 1 };
+  await laptop.send([change(fields('report', randomUUID(), { ...about, words }))]);
+  const copy = { copy: randomUUID(), paper: 'letter', sheets: 1, hash: 'h', printedAt: '2026-12-01T00:00:00Z' };
+  await laptop.send([change(fields('printed', randomUUID(), { ...about, ...copy, pages: `<p>${words}</p>` }))]);
   await deviceFor(mine.owner, other).send([change([level(other, inOther, 3)])]);
   await deleteStudent(mine, mine.ada);
   assert.deepEqual(await stored(other, inOther, 'level'), three);
