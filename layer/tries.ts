@@ -1,5 +1,5 @@
 // Students' tries at a quiz, what a teacher does to their answers, and Confirm, the only thing that turns a quiz's
-// suggestions into scores. How answers are marked is the grade math's (shared/calc.ts): this keeps what it came to.
+// suggestions into scores. How answers are marked is the grades' (grades/quiz.ts): this keeps what it came to.
 import { isSame, markKey, partKey } from './change.ts';
 import type { Held, Json, MarkEdit } from './change.ts';
 import type { Changes } from './changes.ts';
@@ -113,7 +113,8 @@ class OpenTries implements Tries {
 
   /** The edits for one student. */
   #confirmed(classId: ClassId, work: AssessmentId, row: Confirming, how: How): readonly MarkEdit[] {
-    const { student, marked, scores } = row;
+    const { student, scores } = row;
+    const { earned, possible, questions } = row.marked;
     const mark = this.#changes.read(classId, markKey({ student, work }));
     if (isWithheld(mark)) return [];
     const wrote = whole(mark.parts['wrote/']?.put) ?? {};
@@ -123,7 +124,7 @@ class OpenTries implements Tries {
       return how === 'confirm' ? now === null : isOurs && !isSame(now, score.put);
     });
     const had = mark.parts['quiz/']?.put;
-    const quiz = { try: row.try, ...marked };
+    const quiz = { try: row.try, earned, possible, questions };
     const isDue = how === 'update' ? had !== undefined : had === undefined || takes.length > 0;
     const now = Object.fromEntries(takes.map(score => [partKey(score), score.put]));
     const held: readonly Held[] = [

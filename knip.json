@@ -16,6 +16,9 @@
     "features/*/mac/*.ts",
     "e2e-visual/gradebook-match/gradebook.match.js",
     "tests/gradebook-odd-*.test.js",
+    "tests/helpers/grades-shown.js",
+    "tests/helpers/odd-graded-class.js",
+    "tests/new-*-same-as-today.test.js",
     "tests/class-results-odd-classes.test.js",
     "tests/quizzes-*.test.js"
   ],

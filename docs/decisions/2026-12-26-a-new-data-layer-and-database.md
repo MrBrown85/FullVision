@@ -1,5 +1,7 @@
 # A New Data Layer and a New Database (2026-12-26)
 
+Point 1's grade code: superseded by `2026-12-27-grade-code-rewritten.md`.
+
 Colin: "rebuild the data layer from scratch, then map everything out for current users, bring all of their data into the new database, test the shit out of it, then replace the old database." Replaces "The data layer may be tidied, not rewritten" in `2026-12-21-rebuild-in-react-and-swift.md`, and brings points 1, 2 and 4 of `2026-12-17-five-structure-changes.md` into this work, ahead of the switch.
 
 1. **Kept:** the grade math (`shared/calc.ts`), the device before the server, a save sent twice counts once, the newer mark wins, and the database deciding who sees what.

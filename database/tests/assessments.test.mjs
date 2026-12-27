@@ -171,6 +171,26 @@ test('one level for the whole work goes on each competency it is then given, and
   assert.deepEqual(await stored(mine, mine.ben, 'level', about), { level: 3, sign: 0 });
 });
 
+test('work given a rubric has each level on the rows about its competency, with its comment, and never over a row’s own', async () => {
+  const { id } = laptop.work.make(mine.id, { title: 'Talk', scoring: 'levels', competencies: [mine.competency] });
+  const rows = laptop.lab().rows.map(row => ({ ...row, competencies: [mine.competency] }));
+  laptop.rubrics.save(mine.id, { ...laptop.lab(), rows });
+  const put = (part, about, value) => ({ student: mine.ada, work: id, part, ...about, put: value });
+  const competency = { competency: mine.competency };
+  laptop.app.add(mine.id, [
+    put('level', competency, { level: 3, sign: 1 }),
+    put('line', competency, 'Clear steps'),
+    put('level', { criterion: mine.results }, { level: 2, sign: 0 }),
+  ]);
+  laptop.work.set(mine.id, id, { rubric: mine.rubric });
+  await laptop.app.send();
+  const has = (part, about) => stored(mine, mine.ada, part, { work: id, ...about });
+  assert.deepEqual(await has('level', { criterion: mine.method }), { level: 3, sign: 1 });
+  assert.equal(await has('line', { criterion: mine.method }), 'Clear steps');
+  assert.deepEqual(await has('level', { criterion: mine.results }), { level: 2, sign: 0 });
+  assert.deepEqual(await has('level', competency), { level: 3, sign: 1 });
+});
+
 // BC keeps UTC-7 all year (migrations/2026112411): half past midnight there, where the old winter clock says the day before.
 test('a grade given just after midnight in December counts from that day', async () => {
   const score = { student: mine.ada, work: mine.quiz, part: 'score', put: { points: 5, outOf: null } };

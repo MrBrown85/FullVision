@@ -21,7 +21,7 @@ type Selves = Omit<Fields<'selfassessment'>, keyof TermOf>;
 type Core = keyof Selves;
 type Without<T> = Omit<NonNullable<T>, 'at'>;
 
-interface Progress {
+export interface Progress {
   read(classId: ClassId, place: Place): On;
   /** Null takes it off. `at`: when it was set, for one put back as it was. */
   setGoal(classId: ClassId, place: Place, words: string | null, at?: string): string;
