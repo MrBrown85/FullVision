@@ -47,7 +47,7 @@ export const byRow = (grades: Grades, students: readonly StudentId[], piece: Pie
   (piece.rubric?.rows ?? []).map(row => rowResult(grades, students, piece, row));
 
 /** The competencies a piece is graded on, each once: a rubric's rows' in their order, then the whole rubric's. */
-export function competenciesOn({ rubric, competencies }: Piece): readonly CompetencyId[] {
+function competenciesOn({ rubric, competencies }: Piece): readonly CompetencyId[] {
   return rubric
     ? [...new Set([...rubric.rows.flatMap(row => row.competencies), ...rubric.competencies])]
     : competencies;

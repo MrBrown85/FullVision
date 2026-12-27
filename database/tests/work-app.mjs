@@ -2,10 +2,12 @@
 import { randomUUID } from 'node:crypto';
 import { openAssessments } from '../../layer/assessments.ts';
 import { openFiles } from '../../layer/files.ts';
-import { marksForMath } from '../../layer/for-math.ts';
+import { gradesOf } from '../../layer/grades/for-class.ts';
+import { keysOf } from '../../layer/grades/graded-class.ts';
 import { openHandins } from '../../layer/handins.ts';
 import { openMarks } from '../../layer/marks.ts';
 import { openMarkups } from '../../layer/markups.ts';
+import { openProgress } from '../../layer/progress.ts';
 import { openReturns } from '../../layer/returns.ts';
 import { openRubrics } from '../../layer/rubrics.ts';
 import { openThings } from '../../layer/things.ts';
@@ -53,6 +55,18 @@ function workOn(room, app) {
   const files = openFiles({ changes: app, store: app.store, door });
   const handins = openHandins({ changes: app, things, files, work, newId: randomUUID });
   const markups = openMarkups({ changes: app, things });
+  const progress = openProgress({ changes: app, things, now: () => new Date() });
+  const grades = view => gradesOf({ changes: app, things, rubrics, work, progress, today: () => TODAY }, room.id, view);
+  // A copy's row says its own id, and its marks are kept under the first's.
+  const rowIds = piece => {
+    const rubric = work.read(room.id, piece.id).rubric;
+    return Object.fromEntries((rubric ? rubrics.read(room.id, rubric).rows : []).map(row => [row.origin, row.id]));
+  };
+  const entriesOn = ({ score, levels, day: date }, piece) => {
+    if (score !== null) return [{ score, date }];
+    const scored = keysOf(piece).filter(key => levels.has(key));
+    return scored.map(key => ({ tagId: rowIds(piece)[key] ?? key, score: levels.get(key).level, date }));
+  };
   // Which quizzes have an answer still to assess is worked out by the app's own marking.
   const toAssess = new Set();
   const hasToAssess = (_classId, { student }) => toAssess.has(student);
@@ -74,11 +88,12 @@ function workOn(room, app) {
     lab: () => rubrics.read(room.id, room.rubric),
     level: (student, criterion, level) =>
       marks.give(room.id, [{ student, work: room.lab, part: 'level', criterion, put: { level, sign: 0 } }]),
-    /** What the grade math is given of one student, on every piece of work or on one. */
+    progress,
+    grades,
+    /** What counts of one student, on every piece of work or on one. */
     entries(student, id) {
-      const all = Object.fromEntries(app.keys(room.id).map(key => [key, app.read(room.id, key)]));
-      const { scores } = marksForMath(work.forMath(room.id), all, 'all', TODAY);
-      return (scores[student] ?? []).filter(({ assessmentId }) => !id || assessmentId === id);
+      const pieces = grades().work.filter(piece => !id || piece.id === id);
+      return pieces.flatMap(piece => entriesOn(grades().mark(student, piece), piece));
     },
   };
 }

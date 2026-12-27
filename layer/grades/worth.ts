@@ -2,7 +2,7 @@
 import type { AssessmentId, CategoryId } from '../ids.ts';
 import { isCounted } from './graded-class.ts';
 import type { GradedClass, Piece } from './graded-class.ts';
-import { sum, wholeNumber } from './numbers.ts';
+import { sum } from './numbers.ts';
 import { pointsIn } from './piece.ts';
 
 type Worth =
@@ -64,5 +64,5 @@ export function shareOfCourse(of: GradedClass, work: readonly Piece[], piece: Pi
   const used = of.categories.filter(({ id, weight }) => weight > 0 && counted.some(({ category }) => category === id));
   const mine = used.find(({ id }) => id === piece.category)?.weight ?? 0;
   const ofCourse = used.length ? mine / sum(used.map(({ weight }) => weight)) : 1;
-  return ofCourse > 0 ? wholeNumber(ofCourse * (own / total) * 100) : null;
+  return ofCourse > 0 ? Math.round(ofCourse * (own / total) * 100) : null;
 }

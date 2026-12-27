@@ -77,7 +77,7 @@ function* bothOf(odd, grades, term) {
   for (const student of STUDENTS)
     yield [student, shown.todaysStudent(odd, student, term), shown.newStudent(odd, grades, student, term)];
   for (const { id } of odd.pieces) yield [id, shown.todaysPiece(id), shown.newPiece(grades, id)];
-  yield ['class', shown.todaysClass(odd), shown.newClass(odd, grades, term)];
+  yield ['class', shown.todaysClass(odd, term), shown.newClass(odd, grades, term)];
 }
 
 it('every figure and word shown of a class is the one today’s app shows', () => {

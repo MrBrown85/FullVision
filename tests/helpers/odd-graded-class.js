@@ -12,7 +12,17 @@ const TERMS = [
   { number: 1, starts: '2026-09-02', ends: '2026-11-27' },
   { number: 2, starts: '2026-11-30', ends: '2027-01-29' },
 ];
-const DAYS = ['', '2026-10-01', '2026-10-15', '2026-10-15', '2026-11-27', '2026-11-28', '2026-12-10', '2027-01-10'];
+const DAYS = [
+  '',
+  '2026-10-01',
+  '2026-10-15',
+  '2026-10-15',
+  '2026-11-27',
+  '2026-11-28',
+  '2026-11-30',
+  '2026-12-10',
+  '2027-01-10',
+];
 const BC = { 4: 100, '4-': 92, '3+': 86, 3: 80, '3-': 73, '2+': 67, 2: 63, '2-': 55, '1+': 50, 1: 45 };
 const PERCENTS = [{ 4: 100, 3: 75, 2: 50, 1: 25 }, BC, { 4: 98, 3: 82, 2: 65, 1: 48 }];
 const STARTS = [
@@ -77,12 +87,15 @@ const levelPart = (d, about) => ({
   put: { level: 1 + d.below(4), sign: d.of([0, 0, 1, -1]) },
 });
 
+/** 36.98 of 43 is 86% on paper, where Extending starts, and a hair under it to a computer. */
+const pointsOn = (d, outOf) => (outOf === 43 && d.chance(15) ? 36.98 : d.below(outOf * 24) / 20);
+
 /** Levels under the piece's own keys, and now and then under one it isn't about any more. */
 function partsOf(d, piece, competencies) {
   if (piece.scoring === 'complete') return d.chance(85) ? [{ part: 'score', put: { complete: d.chance(60) } }] : [];
   if (piece.scoring === 'points') {
     const own = d.chance(12) ? piece.outOf - piece.dropped - 1 : null;
-    return d.chance(88) ? [{ part: 'score', put: { points: d.below(piece.outOf * 24) / 20, outOf: own } }] : [];
+    return d.chance(88) ? [{ part: 'score', put: { points: pointsOn(d, piece.outOf), outOf: own } }] : [];
   }
   if (piece.scoring === 'reading') {
     const periods = ['start', 'middle', 'end'].filter(() => d.chance(60));

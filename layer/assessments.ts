@@ -1,9 +1,9 @@
 // A class's work as a screen reads and changes it: assignments, quizzes and reading benchmarks, Drafts too. It also
-// answers what the marks and the grade math need to know of each piece.
-import type { Edit, Json, MarkEdit } from './change.ts';
+// answers what the marks need to know of each piece.
+import { partKey } from './change.ts';
+import type { Edit, Json, MarkEdit, PartOf } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
-import type { WorkForMath } from './for-math.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { questionEdits, questionsOf } from './quizzes.ts';
 import type { Questions } from './quizzes.ts';
@@ -44,8 +44,6 @@ export interface Assessments {
   putBack(classId: ClassId, id: AssessmentId): string;
   /** For marks (`work.ts`). Null: it is not in the class. */
   readonly workOf: (classId: ClassId, id: AssessmentId) => Work | null;
-  /** For the grade math (`for-math.ts`). A Draft counts toward no grade. */
-  forMath(classId: ClassId): readonly WorkForMath[];
 }
 
 interface NewWork extends Puts {
@@ -60,6 +58,17 @@ interface Needs {
   readonly newId: () => string;
   /** The day it is where the class is, as YYYY-MM-DD. */
   readonly today: (classId: ClassId) => string;
+}
+
+/** What a row holds for a student: a level, and the comments on it. */
+const ON_ROW = ['level', 'line', 'beyond', 'own'] as const;
+type OnRow = (typeof ON_ROW)[number];
+type Row = Pick<PartOf, 'criterion' | 'competency'>;
+interface Move {
+  /** The first of these with a level. */
+  readonly from: readonly Row[];
+  readonly to: Row;
+  readonly takes: readonly OnRow[];
 }
 
 const isBlank = (title: string | undefined): boolean => title !== undefined && !title.trim();
@@ -162,15 +171,6 @@ class OpenAssessments implements Assessments {
     };
   };
 
-  forMath = (classId: ClassId): readonly WorkForMath[] =>
-    this.list(classId)
-      .filter(({ isDraft }) => !isDraft)
-      .map(({ id, assigned, scoring, competencies, rubric }) => {
-        const rows = rubric && this.#needs.rubrics.read(classId, rubric)?.rows;
-        const rowIds = rows && Object.fromEntries(rows.map(row => [row.origin, row.id]));
-        return { id, date: assigned, scoring, competencies, ...(rowIds && { rowIds }) };
-      });
-
   #asItIs<T extends Thing<'assessment'>>(classId: ClassId, work: T): T & Assessment {
     const { things, changes } = this.#needs;
     const { category, unit, rubric, competencies } = work;
@@ -190,19 +190,40 @@ class OpenAssessments implements Assessments {
       .filter(key => key.endsWith(`/${id}`) && key !== `assessment/${id}`)
       .map(key => ({ key, parts: this.#needs.changes.read(classId, key).parts }));
 
-  /** Work graded with one level for the whole of it, then given competencies: that level goes on each of them, where the
-      student has none. It stays, for when they are taken off again. */
+  /** What each student has under one thing, put under another as well where they have nothing. It stays where it was, for
+      when the work is changed back. */
   #carried(classId: ClassId, before: Assessment, after: Assessment): readonly Edit[] {
-    const isWhole = ({ scoring, rubric, competencies }: Assessment) =>
-      scoring === 'levels' && !rubric && !competencies.length;
-    if (!isWhole(before) || isWhole(after) || after.rubric || after.scoring !== 'levels') return [];
+    const moves = this.#moves(classId, before, after);
+    if (!moves.length) return [];
     return this.#marksOn(classId, before.id).flatMap(({ key, parts }) => {
-      const put: Json = parts['level/']?.put ?? null;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark's key starts with its student
       const student = key.split('/')[0] as StudentId;
-      const bare = after.competencies.filter(id => put && !parts[`level/${id}`]);
-      return bare.map((competency): MarkEdit => ({ student, work: before.id, part: 'level', competency, put }));
+      const put = (part: OnRow, about: Row): Json => parts[partKey({ part, ...about })]?.put ?? null;
+      return moves.flatMap(({ from, to, takes }) => {
+        const own = from.find(about => put('level', about) !== null);
+        if (!own || put('level', to) !== null) return [];
+        return takes.flatMap((part): readonly MarkEdit[] => {
+          const has = put(part, own);
+          return has === null ? [] : [{ student, work: before.id, part, ...to, put: has }];
+        });
+      });
     });
+  }
+
+  /** One level for the whole of the work goes on each competency it is given. A competency's goes on each row of a rubric
+      that is about it, with its comments: from the first of a row's competencies that has one. */
+  #moves(classId: ClassId, before: Assessment, after: Assessment): readonly Move[] {
+    if (before.scoring !== 'levels' || after.scoring !== 'levels' || before.rubric) return [];
+    if (after.rubric) {
+      const rows = this.#needs.rubrics.read(classId, after.rubric)?.rows ?? [];
+      return rows.map(({ origin, competencies }) => ({
+        from: competencies.map(competency => ({ competency })),
+        to: { criterion: origin },
+        takes: ON_ROW,
+      }));
+    }
+    if (before.competencies.length) return [];
+    return after.competencies.map(competency => ({ from: [{}], to: { competency }, takes: ['level'] }));
   }
 }
 

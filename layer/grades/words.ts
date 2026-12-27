@@ -15,7 +15,7 @@ export const codeOf = (level: Level): string => CODES[level];
 
 const signText = (sign: number): string => (sign > 0 ? '+' : sign < 0 ? '−' : '');
 /** "+0.2", "−5%", "0%". */
-export const signed = (change: number, amount: string): string => signText(change) + amount;
+const signed = (change: number, amount: string): string => signText(change) + amount;
 
 /** "2.0" */
 export function figure(value: number): string {
@@ -102,8 +102,8 @@ export const pointsRead = (points: number, outOf: number): string =>
   `${pointsText(points)} / ${pointsText(outOf)} · ${percentText((points / outOf) * 100)}`;
 
 /** A score times its Factor, beside the score: 5 of 6 at 4× is 20 of 24. Null: it counts once. */
-export const factored = ({ scoring, factor }: Piece, points: number, outOf: number) =>
-  scoring === 'points' && factor !== 1 ? { points: points * factor, outOf: outOf * factor } : null;
+export const factored = ({ factor }: Piece, points: number, outOf: number) =>
+  factor !== 1 ? { points: points * factor, outOf: outOf * factor } : null;
 
 /** A share of a whole: "70%", "< 1%". `isRough`: "≈ 70%" where it only rounds to it. */
 export function shareText(share: number, isRough: boolean): string {

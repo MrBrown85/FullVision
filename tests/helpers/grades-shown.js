@@ -4,13 +4,14 @@
  */
 import { CID, STUDENTS } from './odd-graded-class.js';
 import * as calc from '../../shared/calc.ts';
-import { cellOf } from '../../layer/grades/cell.ts';
+import { dibelsAccuracy, dibelsLevel, dibelsMazeAdjusted, factoredPoints } from '../../shared/constants.ts';
+import { cellOf, givenOn } from '../../layer/grades/cell.ts';
 import * as column from '../../layer/grades/column.ts';
 import { exampleOf } from '../../layer/grades/evidence.ts';
 import { keysOf } from '../../layer/grades/graded-class.ts';
 import * as overall from '../../layer/grades/overall.ts';
 import * as time from '../../layer/grades/over-time.ts';
-import { classReadings } from '../../layer/grades/reading.ts';
+import { accuracyOf, classReadings, mazeScore, readingLevel } from '../../layer/grades/reading.ts';
 import * as results from '../../layer/grades/results.ts';
 import * as words from '../../layer/grades/words.ts';
 import { sharesOfCategory, shareOfCourse, worthOf } from '../../layer/grades/worth.ts';
@@ -21,6 +22,7 @@ export const paper = value => (typeof value === 'number' ? Number(value.toPrecis
 const DAYS = ['2026-10-10', '2026-11-20', '2026-12-15'];
 const BASES = ['grade', 'ie', 'language_goals'];
 const LEVELS = [0, 0.8, 1, 1.65, 2.44, 2.5, 8 / 3, 3, 10 / 3, 3.87, 4];
+const shownPercent = value => Math.round(value * 230) / 10;
 const roster = STUDENTS.map(id => ({ id }));
 const bandsOf = by => Object.fromEntries([1, 2, 3, 4].map(level => [level, by(level)]));
 const levelIds = each =>
@@ -44,6 +46,12 @@ export const todaysWords = () =>
       bar: paper(calc.levelBarPercent(CID, value)),
       student: [calc.studentLevelText(CID, value), calc.studentMarkText(CID, value)],
       change: [calc.studentLevelChange(CID, value, next), calc.levelChangeAs(CID, value, next)],
+      percent: [
+        calc.coursePercentChange(shownPercent(value), shownPercent(next)),
+        calc.coursePercentChange(null, shownPercent(next)),
+      ],
+      share: [calc.formatShare(value / 7, true), calc.formatShare(value / 500, false)],
+      column: calc.formatColumnAverageLevel(CID, value, value * 23),
     };
   });
 
@@ -57,6 +65,12 @@ export const newWords = ({ of }) =>
       bar: paper(words.barOf(of, value)),
       student: [words.forStudents.level(of, value), words.forStudents.mark(of, value)],
       change: [words.forStudents.change(of, value, next), words.changeText(of, value, next)],
+      percent: [
+        words.percentChangeText(shownPercent(value), shownPercent(next)),
+        words.percentChangeText(null, shownPercent(next)),
+      ],
+      share: [words.shareText(value / 7, true), words.shareText(value / 500, false)],
+      column: column.averageLevelText(of, value, value * 23),
     };
   });
 
@@ -133,16 +147,16 @@ export function newStudent({ settings }, grades, student, viewed) {
 
 const TODAYS_KIND = { NS: 'missing', EXC: 'excused' };
 
-function todaysCell(piece, student) {
-  const cell = calc.assessmentCellValue(CID, student, piece);
+function todaysCell(piece, student, isWhatever) {
+  const cell = calc.assessmentCellValue(CID, student, piece, isWhatever);
   const kind = cell.kind === 'status' ? TODAYS_KIND[cell.status] : (cell.mark ?? cell.kind);
   if (kind === 'points') return [kind, paper(cell.value), cell.outOf, cell.level, cell.text];
   if (kind === 'level') return [kind, paper(cell.value), paper(cell.percent), cell.level, cell.text];
   return [kind === 'dibels' ? 'none' : kind];
 }
 
-function newCell(grades, piece, student) {
-  const cell = cellOf(grades, student, piece);
+function newCell(grades, piece, student, read = cellOf) {
+  const cell = read(grades, student, piece);
   if (cell.kind === 'points') return [cell.kind, paper(cell.points), cell.outOf, cell.level, cell.text];
   if (cell.kind === 'level') return [cell.kind, paper(cell.value), paper(cell.percent), cell.level, cell.text];
   return [cell.kind];
@@ -228,6 +242,14 @@ export function todaysPiece(id) {
   const bands = piece.scoreMode === 'points' ? calc.pointsBands(CID, roster, piece) : null;
   return {
     cells: STUDENTS.map(student => todaysCell(piece, student)),
+    given: STUDENTS.map(student => todaysCell(piece, student, true)),
+    points: STUDENTS.map(student => {
+      const { kind, value } = calc.assessmentCellValue(CID, student, piece);
+      if (kind !== 'points') return null;
+      const factored = factoredPoints(piece, value, calc.pointsPossibleFor(CID, student, piece));
+      const times = factored && { points: factored.points, outOf: factored.outOf };
+      return [calc.studentPointsReading(CID, student, piece, value).text, times];
+    }),
     average: todaysColumn(piece),
     // Today's gives no level to work outside the report in view.
     inLevels: calc._scopedAssessments(CID).includes(piece) ? todaysColumn(piece, { measure: 'level' }) : null,
@@ -254,6 +276,13 @@ export function newPiece(grades, id) {
   const row = key => newColumn(column.columnAverage(grades, STUDENTS, { piece, row: key }));
   return {
     cells: STUDENTS.map(student => newCell(grades, piece, student)),
+    given: STUDENTS.map(student => newCell(grades, piece, student, givenOn)),
+    points: STUDENTS.map(student => {
+      const cell = cellOf(grades, student, piece);
+      if (cell.kind !== 'points') return null;
+      const outOf = cell.outOf ?? piece.outOf;
+      return [words.pointsRead(cell.points, outOf), words.factored(piece, cell.points, outOf)];
+    }),
     average: newColumn(average),
     inLevels: grades.work.includes(piece)
       ? newColumn(column.columnAverage(grades, STUDENTS, { piece, isInLevels: true }))
@@ -276,7 +305,26 @@ export function newPiece(grades, id) {
 
 /* ── The whole class ── */
 
-export function todaysClass({ settings }) {
+const MOVES = [
+  [],
+  [{ before: 0, now: 2 }],
+  [{ before: 2, now: 2 }, { before: 3, now: 2.6 }, { before: 3.4, now: 3 }, { before: 0, now: 1 }], // prettier-ignore
+];
+const idsIn = (work, isIn) =>
+  work
+    .filter(isIn)
+    .map(({ id }) => id)
+    .sort();
+const spanOf = (...pairs) => pairs.map(([day, value]) => ({ day, value }));
+const SPANS = [
+  spanOf([5, 3]),
+  spanOf([1, 2], [14, 3]),
+  spanOf([1, 2], [15, 3], [8, 4]),
+  spanOf([1, 1], [29, 2], [30, 3], [70, 4], [41, 1]),
+];
+const WORDS_RIGHT = [90, 116, 131, 155, 156];
+
+export function todaysClass({ settings }, viewed) {
   const work = calc._scopedAssessments(CID);
   const spreadOn = which => {
     const { text, bands } = calc.competencyDistribution(CID, STUDENTS, which);
@@ -289,6 +337,16 @@ export function todaysClass({ settings }) {
     shown: calc.classGradeSummary(CID, STUDENTS),
     group: [group?.text ?? '', group?.level ?? 0],
     change: change && [change.text, change.dir, change.since],
+    inTerm: idsIn(work, piece => viewed === null || calc.assessmentInTermWindow(CID, piece)),
+    moved: MOVES.map(rows => [calc.biggestLevelChange(rows)?.row, calc.biggestLevelChange(rows)?.moved]),
+    startAndNow: SPANS.map(span => {
+      const said = calc.startAndNow(span.map(({ day, value }) => ({ t: day, v: value })));
+      return said && { start: said.start, now: said.now };
+    }),
+    reading: WORDS_RIGHT.map((right, i) => [
+      ...[dibelsAccuracy(right, i ? i : null), dibelsMazeAdjusted(right, i ? i * 7 : null)],
+      ...[dibelsLevel('orf', 'moy', right), dibelsLevel('maze', 'eoy', right / 4)],
+    ]),
     bands: calc.classGradeDistribution(CID, STUDENTS).map(({ label, level, ids }) => [label, level, ids]),
     on: [...settings.competencies.map(({ id }) => ({ sectionId: id })), { groupId: 'f1' }].map(spreadOn),
     method: calc.describeCalcMethod(CID),
@@ -302,6 +360,7 @@ export function todaysClass({ settings }) {
 
 export function newClass({ settings }, grades, viewed) {
   const { of } = grades;
+  const term = of.terms.find(({ number }) => number === viewed);
   const spreadOn = on => {
     const { levels, level, percent } = overall.classLevels(grades, STUDENTS, on);
     const each = levels.map(({ student, value }) => ({ student, level: words.wordLevel(value) }));
@@ -315,6 +374,13 @@ export function newClass({ settings }, grades, viewed) {
     shown: overall.classShown(grades, STUDENTS),
     group: [group.text, group.level],
     change: change && [change.text, change.dir, `Report ${before.number}`],
+    inTerm: idsIn(grades.work, piece => viewed === null || time.isInTerm(piece, term)),
+    moved: MOVES.map(rows => [time.biggestChange(rows)?.row, time.biggestChange(rows)?.hasMoved]),
+    startAndNow: SPANS.map(time.startAndNow),
+    reading: WORDS_RIGHT.map((right, i) => [
+      ...[accuracyOf(right, i ? i : null), mazeScore(right, i ? i * 7 : null)],
+      ...[readingLevel('words', 'middle', right), readingLevel('maze', 'end', right / 4)],
+    ]),
     bands: overall.classBands(grades, STUDENTS).map(({ text, level, students }) => [text, level, students]),
     on: [...settings.competencies.map(({ id }) => ({ competency: id })), { folder: 'f1' }].map(spreadOn),
     method: words.methodText(of),

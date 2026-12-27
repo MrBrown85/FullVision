@@ -37,7 +37,7 @@ export interface Refusal extends Cell {
 }
 
 /** Extra credit stops at twice the total. */
-const MOST_CREDIT = 2;
+export const MOST_CREDIT = 2;
 const MOST_IN_NOTE = 300;
 const LOCKED_PARTS = new Set(['score', 'level', 'line', 'beyond', 'own', 'tick']);
 

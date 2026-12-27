@@ -4,7 +4,7 @@ import type { AssessmentId, CategoryId, CompetencyId, CourseId, FolderId } from 
 import type { Scale } from './scale.ts';
 
 export type Style = 'proficiency' | 'letter' | 'both';
-export type Method = 'average' | 'median' | 'mostRecent' | 'highest' | 'mode' | 'decayingAvg';
+type Method = 'average' | 'median' | 'mostRecent' | 'highest' | 'mode' | 'decayingAvg';
 
 export interface GradedClass {
   readonly style: Style;

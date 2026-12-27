@@ -1,5 +1,6 @@
 // What one student's mark comes to on one piece of work: a level, and points in the course %.
 import type { CompetencyId } from '../ids.ts';
+import { MOST_CREDIT } from '../limits.ts';
 import { hasPoints, keysOf } from './graded-class.ts';
 import type { Piece, Row } from './graded-class.ts';
 import type { Given, Marked } from './marked.ts';
@@ -12,9 +13,6 @@ export interface Points {
   readonly possible: number;
 }
 
-/** Extra credit stops at twice the total. */
-export const MOST_CREDIT = 2;
-
 export const isOut = ({ status }: Marked): boolean => status === 'missing' || status === 'excused';
 
 /** What the piece is out of for this student. */
@@ -26,7 +24,7 @@ function worthOf({ points }: Row, { level, sign }: Given): number {
   return own + ((points[level - 1 + sign] ?? own) - own) / 3;
 }
 
-export const mostOn = ({ points }: Row): number => Math.max(0, ...points);
+const mostOn = ({ points }: Row): number => Math.max(0, ...points);
 const isUsual = ({ points }: Row): boolean => points.every((worth, at) => worth === at + 1);
 
 /** Each scored row's weight. Where none has any, they weigh the same. */
@@ -83,7 +81,7 @@ export function levelOn(piece: Piece, marked: Marked, scale: Scale): number | nu
 }
 
 /** Every row at the most it is worth. */
-export const rubricMost = (rows: readonly Row[]): number =>
+const rubricMost = (rows: readonly Row[]): number =>
   sum(weigh(rows.map(row => ({ row }))).map(({ row, weight }) => weight * mostOn(row)));
 
 /** What the piece is out of in the course %, before its Factor. */
