@@ -40,6 +40,8 @@ final class StudentModel {
   @ObservationIgnored var isOpening = false
   /// The tab the teacher is on, from one student to the next. '' until one is chosen: the last one opened then opens.
   private(set) var tab = ""
+  /// The tab just pressed, until its page is here.
+  private(set) var pressed: Rules.StudentTabId?
   private var answer: Rules.StudentPageRead?
   private var answeredFor: Door.StudentId?
   /// The open tab's answer that came with the page's, for a student or a tab just opened.
@@ -116,6 +118,7 @@ final class StudentModel {
       sendHeld()
     }
     (answer, answeredFor) = (now, id)
+    if pressed != nil { pressed = nil }
   }
 
   private func isAnother(_ id: Door.StudentId, was: Door.StudentId) -> Bool {
@@ -130,8 +133,8 @@ final class StudentModel {
   func look() async { try? await desk.door.lookForSent(classId) }
 
   func choose(_ chosen: Rules.StudentTabId) {
-    guard chosen != shown?.tab else { return }
-    tab = chosen.rawValue
+    guard chosen != pressed ?? shown?.tab else { return }
+    (tab, pressed) = (chosen.rawValue, chosen)
     Task { try? await desk.door.keepLastTab(chosen.rawValue) }
   }
 
@@ -155,7 +158,7 @@ final class StudentModel {
 
   func go(to student: Door.Student?) {
     guard let student, let shown else { return }
-    tab = shown.tab.rawValue
+    tab = (pressed ?? shown.tab).rawValue
     desk.place = .student(student.id)
   }
 }
