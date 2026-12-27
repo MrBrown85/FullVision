@@ -3,6 +3,7 @@
 import '../data-api/layer.ts';
 import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
 import type { Answer, ClassRow, Server } from '../layer/change.ts';
+import type { Bulletins } from '../layer/bulletins.ts';
 import type { FileDoor } from '../layer/files.ts';
 import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/ids.ts';
 import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
@@ -52,6 +53,11 @@ export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>
 export const printedPages = async (classId: ClassId, ids: readonly PrintedId[]): Promise<Record<PrintedId, string>> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
   (await ask('printed_pages', { p_class: classId, p_printed: ids })) as Record<PrintedId, string>;
+
+/** Who has seen each of these bulletins, when, and the reaction they left. */
+export const bulletinReaders: Bulletins['readers'] = async (classId, ids) =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
+  (await ask('bulletin_readers', { p_class: classId, p_bulletins: ids })) as Awaited<ReturnType<Bulletins['readers']>>;
 
 /** A class's printed cards. None of it waits on this device: a card is made, and read, only with the server there. */
 export const cards = {
