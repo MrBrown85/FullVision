@@ -21,6 +21,7 @@ storybook-static/
 .claude/*
 !.claude/settings.json
 !.claude/agents/
+!.claude/skills/
 mockups/
 test-*.html
 scratchpad/
