@@ -1,13 +1,12 @@
 // A throwaway PostgreSQL 17 on this computer, filled from database/: its tables in order, then its functions. Gone after
 // the run. It never reaches Supabase: it knows only an address on this machine.
 import { execFile, execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { filling } from './filling.mjs';
 
 const APP = 'Applications/Postgres.app/Contents/Versions/17/bin';
-const HERE = import.meta.dirname;
-const STUBS = join(HERE, '../migrations/baseline/00-supabase-stubs.sql');
 const PORT = Number(process.env.FV_DATABASE_PORT) || 55317;
 const url = `postgresql://postgres@127.0.0.1:${PORT}/fullvision`;
 
@@ -19,15 +18,6 @@ function program(name) {
 /** What it prints on failing is part of the error. pg_ctl's server would hold a pipe open, so it writes to its log. */
 const run = (name, args, more = {}) =>
   execFileSync(program(name), args, { stdio: ['ignore', 'ignore', 'pipe'], ...more });
-
-/** The files that make the database, in order. */
-export const parts = () =>
-  ['tables', 'functions'].flatMap(folder =>
-    readdirSync(join(HERE, folder))
-      .filter(name => name.endsWith('.sql'))
-      .sort()
-      .map(name => join(HERE, folder, name)),
-  );
 
 /** Starts one and fills it. Answers with what takes it away. */
 export function makeDatabase() {
@@ -48,10 +38,9 @@ export function makeDatabase() {
       throw new Error(`PostgreSQL did not start:\n${readFileSync(join(data, 'log'), 'utf8')}`);
     }
     run('createdb', ['-h', '127.0.0.1', '-p', String(PORT), '-U', 'postgres', 'fullvision']);
-    // Supabase gives everyone signed in these rights on stored files: only the policies on them say no.
-    const rights = 'grant select, insert, update, delete on storage.objects to authenticated';
-    const files = ['-f', STUBS, '-c', rights, ...parts().flatMap(file => ['-f', file])];
-    run('psql', [url, '-Xq1', '-v', 'ON_ERROR_STOP=1', ...files], { stdio: ['ignore', 'ignore', 'inherit'] });
+    run('psql', [url, '-Xq1', '-v', 'ON_ERROR_STOP=1', ...filling(import.meta.dirname)], {
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
   } catch (error) {
     stop();
     throw error;

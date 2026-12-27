@@ -71,3 +71,7 @@ export async function restoreDeleted(classId: ClassId, id: AssessmentId): Promis
   work.putBack(classId, id);
   return Promise.resolve(work.read(classId, id) !== null);
 }
+
+/** Colin hasn't said what goes for good in the new database, so nothing does. */
+export const deleteForever = async (_classId: ClassId, _work: DeletedWork): Promise<void> =>
+  Promise.reject(new Error('Delete Forever is not in the new layer yet.'));

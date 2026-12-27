@@ -3,7 +3,8 @@
 import { expect, test as base } from '@playwright/test';
 import { openLink } from './files.js';
 import { answerFor, takeUpload } from './local-api.js';
-import { SERVER, TEACHER } from './where.js';
+import { call as callNew, savesIn } from './new/as-today.js';
+import { IS_NEW, SERVER, TEACHER } from './where.js';
 
 const CLASS = 'Science 8 Saves';
 
@@ -33,7 +34,7 @@ async function openDatabase() {
     const filters = Object.entries(holds).map(([column, value]) => `${column}=eq.${encodeURIComponent(value)}`);
     return good('GET', `/rest/v1/${table}?${['select=*', ...filters].join('&')}`);
   };
-  const call = (name, args) => good('POST', `/rest/v1/rpc/${name}`, args);
+  const call = IS_NEW ? callNew : (name, args) => good('POST', `/rest/v1/rpc/${name}`, args);
   const only = async (table, holds) => {
     const found = await rows(table, holds);
     if (found.length !== 1) throw new Error(`${table} has ${found.length} rows like ${JSON.stringify(holds)}, not one`);
@@ -124,8 +125,8 @@ async function signIn(page, database, saves) {
     const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
     const land = () => reach(route, unknown, said);
     if (!name) return (await land())();
-    const save = { name, body: request.postDataJSON() ?? {} };
-    saves.sent.push(save);
+    const [save, ...more] = savesIn({ name, body: request.postDataJSON() ?? {} });
+    saves.sent.push(save, ...more);
     if (saves.onSave) return saves.onSave({ ...save, route, land });
     return (await land())();
   });
