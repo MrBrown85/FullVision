@@ -27,7 +27,7 @@ export function checkThing({ thing, id, part }: ThingEdit, classId: ClassId): vo
   if (!isField || READ_ONLY[thing]?.includes(part) || (thing === 'class' && id !== classId)) throw new Refused();
 }
 
-const NAMED = new Set(['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work', 'handin']);
+const NAMED = new Set(['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work', 'handin', 'student']);
 
 export class DemoThings {
   /** How many students have been deleted for good. */
@@ -46,6 +46,12 @@ export class DemoThings {
 
   has = (id: string): boolean => this.#ids.has(id);
 
+  /** The pages of these, which are too big to come with the class: public.printed_pages. */
+  pages(ids: readonly string[]): Readonly<Record<string, string>> {
+    const own = ids.map(id => [id, this.#rows.get(`printed/${id}`)?.kept.put('pages')] as const);
+    return Object.fromEntries(own.filter((each): each is [string, string] => typeof each[1] === 'string'));
+  }
+
   /** Drops those of these kinds whose own student or hand-in has gone. */
   #dropAll(kinds: readonly ThingRow['thing'][], owner: 'student' | 'handin'): void {
     for (const { thing, id, kept } of this.#rows.values()) {
@@ -61,7 +67,7 @@ export class DemoThings {
     if (row.kept.put('here') === true) return 'not withdrawn';
     const person = row.kept.put('person');
     this.#drop('student', id);
-    this.#dropAll(['handin', 'try'], 'student');
+    this.#dropAll(['handin', 'try', 'report', 'printed'], 'student');
     this.#dropAll(['file', 'markup'], 'handin');
     this.forgotten += 1;
     const isElsewhere = [...this.#rows.values()].some(
@@ -78,7 +84,9 @@ export class DemoThings {
         .filter(({ part, put }) => part === 'here' && put === true)
         .map(keyOf)
         // Without a name, or what it is in, it is being put back, and was deleted for good.
-        .filter(key => edits.some(edit => keyOf(edit) === key && NAMED.has(edit.part))),
+        .filter(key => edits.some(edit => keyOf(edit) === key && NAMED.has(edit.part)))
+        // Nor is a report made for a student who was: the rest of the class's still is.
+        .filter(key => !edits.some(edit => keyOf(edit) === key && this.#isForNobody(edit))),
     );
     const last = new Map(edits.map(edit => [`${keyOf(edit)}/${edit.part}`, edit]));
     return [...last.values()].flatMap(({ thing, id, part, put }): readonly Json[] => {
@@ -89,11 +97,18 @@ export class DemoThings {
       const key = keyOf({ thing, id });
       const row = this.#rows.get(key) ?? (isMade.has(key) ? this.#add(thing, id, by.madeAt) : null);
       // Undone, what was made is gone, and still holds what it was made with.
-      if (row && isMade.has(key) && part !== 'here') row.kept.confirm({ part, put }, SAMPLE);
+      // A report is made by whatever is first written on it, so that field is empty again.
+      const isOwn = thing !== 'report' || part === 'student' || part === 'report';
+      if (row && isMade.has(key) && part !== 'here') row.kept.confirm({ part, put: isOwn ? put : null }, SAMPLE);
       const why = row ? row.kept.land({ part, put }, by) : 'gone';
       return why ? [{ thing, id, part, why }] : [];
     });
   }
+
+  #isForNobody = ({ thing, part, put }: ThingEdit): boolean =>
+    (thing === 'report' || thing === 'printed') &&
+    part === 'student' &&
+    !(typeof put === 'string' && this.#rows.has(`student/${put}`));
 
   resettle(change: string, by: Landed): void {
     for (const { kept } of this.#rows.values()) kept.resettle(change, by);
@@ -165,6 +180,7 @@ export class DemoThings {
       const {
         here,
         given: _given,
+        pages: _pages,
         ...held
       } = Object.fromEntries(kept.partsSince(null).map(({ part, put }): [string, Json] => [part, put]));
       const fields =

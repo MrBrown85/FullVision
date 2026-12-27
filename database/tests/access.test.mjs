@@ -1,6 +1,7 @@
 // Who can see what: nobody but a class's own adults reads or changes a mark. The new database only: Demo Mode has one
 // teacher. The rules are from docs/decisions/2026-12-26-a-new-data-layer-and-database.md.
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { ask, askAs, makeDatabase } from '../throwaway.mjs';
 import { appFor } from './app.mjs';
@@ -55,6 +56,36 @@ test('an adult who may only view a class reads its marks and changes none', asyn
   assert.equal(sent.outcomes[0].is, 'refused');
   assert.deepEqual(putIn(sent, mine.ada, 'level'), { level: 3, sign: 0 });
   assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 3, sign: 0 });
+});
+
+test("a student's report and its printed pages are read by the class's adults, written by those who may edit, and by nobody else", async () => {
+  const [report, printed] = [randomUUID(), randomUUID()];
+  const about = { here: true, student: mine.ada, report: 1 };
+  const pages = `<p>${randomUUID()}</p>`;
+  const copy = {
+    copy: randomUUID(),
+    paper: 'letter',
+    sheets: 1,
+    hash: 'h',
+    printedAt: new Date().toISOString(),
+    pages,
+  };
+  const words = put => change(fields('report', report, { ...about, words: put }));
+  await laptop.send([words('Ada’s.'), change(fields('printed', printed, { ...about, ...copy }))]);
+  const viewer = await addAdult(mine, 'view');
+  assert.deepEqual(await server.pages(viewer, mine.id, [printed]), { [printed]: pages });
+  for (const person of [theirs.owner, null]) {
+    await assert.rejects(server.pages(person, mine.id, [printed]), /42501/);
+    await assert.rejects(deviceFor(person, mine).send([words('Mine.')]), /42501/);
+  }
+  // Nor through a class of their own.
+  assert.deepEqual(await server.pages(theirs.owner, theirs.id, [printed]), {});
+  await deviceFor(theirs.owner, theirs).send([words('Mine.')]);
+  const moved = await laptop.send([change(fields('report', report, { student: theirs.ada }))]);
+  assert.equal(moved.outcomes[0].is, 'refused');
+  const sent = await deviceFor(viewer, mine).send([words('Mine.')]);
+  assert.equal(sent.outcomes[0].is, 'refused');
+  assert.equal((await storedThing(mine, 'report', report)).words, 'Ada’s.');
 });
 
 test('a mark the server refuses comes off, and what is stored shows again', async () => {

@@ -23,11 +23,17 @@ begin
             raise exception 'not something a device may change' using errcode = '22023';
         end if;
         _was := fv.thing_row(p_change.class_id, _t.thing, _t.id);
+        if _was is not null and exists (select 1 from fv.field f where f.thing = _t.thing and f.is_fixed and _t.puts ? f.field) then
+            raise exception 'not something that changes' using errcode = '22023';
+        end if;
         -- Not there, and not being made. Whatever is made has a name, or what it is in; without either it is being put
-        -- back, and was deleted for good.
+        -- back, and was deleted for good. Nor is a report made for a student who was: the rest of the class's still is.
         if _was is null and (_t.puts->'here' is distinct from 'true'
                              or not _t.puts ?| array['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work',
-                                                                   'handin']) then
+                                                                   'handin', 'student']
+                             or _t.thing in ('report', 'printed') and not exists (
+                                 select 1 from fv.student s
+                                  where s.id = (_t.puts->>'student')::uuid and s.class_id = p_change.class_id)) then
             _passed := _passed || (select jsonb_agg(jsonb_build_object('thing', _t.thing, 'id', _t.id, 'part', k,
                                                                        'why', 'gone')) from jsonb_object_keys(_t.puts) k);
             continue;
@@ -37,6 +43,11 @@ begin
         end if;
         if _was is not null then
             perform fv.field_base(p_change.class_id, _t.thing, _t.id, _was, array(select jsonb_object_keys(_t.puts)));
+        elsif _t.thing = 'report' then
+            -- Whatever is first written on a report makes it. That undone, what others wrote stays, and its own fields are
+            -- empty again: with nothing kept from before, they would hold what was undone.
+            perform fv.field_base(p_change.class_id, _t.thing, _t.id, '{}', array(
+                select k from jsonb_object_keys(_t.puts) k where k not in ('here', 'student', 'report')));
         end if;
         insert into fv.field_line (class_id, change_id, made_at, thing, id, field, put)
         select p_change.class_id, p_change.id, p_change.made_at, _t.thing, _t.id, p.key, nullif(p.value, 'null')
@@ -130,7 +141,7 @@ language sql set search_path = '' as $$
      group by l.thing, l.id
 $$;
 
--- Every thing of a class changed since a number, whole: what it leaves out is empty. Null: all of them.
+-- Every thing of a class changed since a number, whole: what it leaves out is empty, or is asked for by itself. Null: all of them.
 create function fv.things_since(p_class uuid, p_since bigint) returns jsonb
 language plpgsql stable set search_path = '' as $$
 declare
@@ -158,5 +169,5 @@ language sql stable set search_path = '' as $$
     select jsonb_strip_nulls(jsonb_build_object('thing', p_thing, 'id', p_row->'id', 'goneAt', p_row->'gone_at',
                'madeAt', p_row->'created_at',
                'fields', jsonb_object_agg(f.field, fv.field_put(p_row, f))))
-      from fv.field f where f.thing = p_thing
+      from fv.field f where f.thing = p_thing and not f.is_apart
 $$;

@@ -12,6 +12,8 @@ What the screens will read and save through, on the new database (`database/`). 
 - `markups.ts`: marks on that work: ink on a page, comments on writing or a recording. Each is kept by itself.
 - `tries.ts`: students' tries at a quiz, what a teacher does to their answers, and Confirm.
 - `returns.ts`: Return, Take Back and Return for Revision. `revision.ts` reads what was asked for.
+- `reports.ts`: what a student's report says that isn't a mark: the comment and its approval, habits, attendance. `report-fields.ts` lists what is kept.
+- `printed.ts`: a copy of each report as it was printed, and which rubrics have gone out. A copy's pages are fetched when it is opened.
 - `rubrics.ts`: rubrics, each whole with its rows and boxes. A mark is kept under its row's `origin`, the same in every copy in the class, so a change to a rubric never moves a mark.
 - `whole.ts`: saving things that are edited together: only what differs is sent.
 - `class-list.ts`: a teacher's classes, opened here or not.

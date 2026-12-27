@@ -60,6 +60,7 @@ export const server = {
   /** What a student may see of one piece of their work. */
   studentHas: async (room, student, work) => asText(demo.studentHas(room.id, student, work)),
   door: () => demo.door,
+  pages: async (_person, classId, ids) => asText(await demo.pages(classId, ids)),
   /** How big the stored file is. */
   fileOf: async (room, id) => demo.stored(`${room.id}/${id}`)?.size,
   async exchange(person, sent) {

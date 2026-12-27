@@ -29,4 +29,10 @@ export type FileId = Id<'file'>;
 /** One mark a teacher made on a student's work. */
 export type MarkupId = Id<'markup'>;
 export type TryId = Id<'try'>;
+/** What one student's report says that isn't a mark. */
+export type ReportId = Id<'report'>;
+/** What was printed for one student. */
+export type PrintedId = Id<'printed'>;
+/** The reports printed together. */
+export type CopyId = Id<'copy'>;
 export type TeacherId = Id<'teacher'>;
