@@ -230,6 +230,7 @@ export const FIELDS = {
     competencies: idsOf<CompetencyId>(),
     comments: list,
     copyGroup: words,
+    position: number,
   },
   criterion: {
     rubric: idOf<RubricId>(),

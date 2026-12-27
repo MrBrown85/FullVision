@@ -39,7 +39,7 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
              || 'showOverall show_overall, pagePaused page_paused, note note'),
     ('sticker', 'student student_id, code code, isRetired is_retired'),
     ('rubric', 'name name, style style, levels levels, competencies competencies, comments comments, '
-            || 'copyGroup copy_group'),
+            || 'copyGroup copy_group, position position'),
     ('criterion', 'rubric rubric_id, copyOf copy_of, name name, words words, points points, weight weight, '
                || 'competencies competencies, comments comments, isEach is_each, position position'),
     ('checkbox', 'criterion criterion_id, copyOf copy_of, level level, label label, position position'),

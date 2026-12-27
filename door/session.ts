@@ -4,7 +4,7 @@ import '../data-api/layer.ts';
 import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
 import type { Answer, ClassRow, Server } from '../layer/change.ts';
 import type { FileDoor } from '../layer/files.ts';
-import type { ClassId, FileId, StarterId, TeacherId } from '../layer/ids.ts';
+import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/ids.ts';
 import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';
@@ -47,6 +47,11 @@ export async function meet(name: string): Promise<void> {
 export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
   (await ask('starter_uses', {})) as Readonly<Record<StarterId, number>>;
+
+/** The pages of these reports as they were printed. */
+export const printedPages = async (classId: ClassId, ids: readonly PrintedId[]): Promise<Record<PrintedId, string>> =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
+  (await ask('printed_pages', { p_class: classId, p_printed: ids })) as Record<PrintedId, string>;
 
 /** A class's printed cards. None of it waits on this device: a card is made, and read, only with the server there. */
 export const cards = {

@@ -22,11 +22,12 @@ interface RubricRow extends Omit<Fields<'criterion'>, 'rubric' | 'copyOf' | 'pos
   readonly boxes: readonly Box[];
 }
 
-interface Rubric extends Thing<'rubric'> {
+interface Rubric extends Omit<Thing<'rubric'>, 'position'> {
   readonly rows: readonly RubricRow[];
 }
 
 export interface Rubrics {
+  /** In the order they were made. */
   list(classId: ClassId): readonly Rubric[];
   /** Null: there is none, or it is deleted. */
   read(classId: ClassId, id: RubricId): Rubric | null;
@@ -69,12 +70,14 @@ class OpenRubrics implements Rubrics {
     if (!fields.name.trim()) return null;
     const { changes } = this.#needs;
     const boxes = rows.flatMap(row => row.boxes.filter(({ label }) => label.trim()).map(box => ({ row, box })));
-    const had = this.read(classId, id)?.rows ?? [];
+    const before = this.read(classId, id);
+    const had = before?.rows ?? [];
+    const place = before ? {} : { position: this.#nextPlace(classId) };
     const edits = editsTo(
       changes,
       classId,
       [
-        { thing: 'rubric', id, fields: { ...fields, comments: comments.filter(text => text.trim()) } },
+        { thing: 'rubric', id, fields: { ...fields, ...place, comments: comments.filter(text => text.trim()) } },
         ...rows.map(({ id: row, origin, boxes: _boxes, ...puts }, position) => ({
           thing: 'criterion' as const,
           id: row,
@@ -126,7 +129,11 @@ class OpenRubrics implements Rubrics {
   remove = (classId: ClassId, id: RubricId): string => this.#needs.things.remove(classId, 'rubric', id);
   putBack = (classId: ClassId, id: RubricId): string => this.#needs.things.putBack(classId, 'rubric', id);
 
-  #whole(classId: ClassId, rubric: Thing<'rubric'>): Rubric {
+  #nextPlace(classId: ClassId): number {
+    return Math.max(-1, ...this.#needs.things.list(classId, 'rubric').map(({ position }) => position)) + 1;
+  }
+
+  #whole(classId: ClassId, { position: _place, ...rubric }: Thing<'rubric'>): Rubric {
     const { things } = this.#needs;
     const boxes = things.list(classId, 'checkbox');
     const rows = things.list(classId, 'criterion').filter(row => row.rubric === rubric.id);
