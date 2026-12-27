@@ -56,6 +56,7 @@ export async function deviceOn(teacher, classId) {
     work,
     students: openStudents({ changes, things, newId }),
     marks: openMarks({ changes, workOf: work.workOf, isOnRoster: () => true }),
+    markups,
     returns: openReturns({ changes, handins, markups, hasToAssess: () => false }),
     send: () => changes.send(),
   };

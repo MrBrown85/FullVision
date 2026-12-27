@@ -11,16 +11,17 @@ create view public.enrollment as
   select id, class_id as course_id, person_id as student_id, position as roster_position, gone_at as withdrawn_at
     from fv.student;
 create view public.assessment as
-  select id, class_id as course_id, title, rubric_id, max_points, assigned as date_assigned, due as date_due, is_draft
+  select id, class_id as course_id, title, rubric_id, max_points, assigned as date_assigned, due as date_due, is_draft,
+         'recording' = any (takes) as takes_recording
     from fv.assessment where gone_at is null;
 create view public.criterion as select id, rubric_id, name from fv.criterion where gone_at is null;
 
 create view public.score as
   select student_id as enrollment_id, assessment_id,
          max(points) filter (where part = 'score') as value,
-         max(words) filter (where part = 'comment') as comment,
-         max(status) filter (where part = 'status') as status
-    from fv.mark_part where part in ('score', 'comment', 'status') group by 1, 2;
+         max(words) filter (where part = 'comment') as comment, max(words) filter (where part = 'note') as report_note,
+         max(case status when 'missing' then 'NS' when 'excused' then 'EXC' when 'late' then 'LATE' end) as status
+    from fv.mark_part where part in ('score', 'comment', 'note', 'status') group by 1, 2;
 create view public.rubric_score as
   select student_id as enrollment_id, assessment_id, criterion_id, level + sign * 0.5 as value
     from fv.mark_part where part = 'level' and criterion_id is not null and level is not null;

@@ -109,6 +109,17 @@ async function reach(route, unknown, said) {
 
 const failuresOf = new WeakMap();
 
+/** Whether a device has no internet. A request these tests answer would get through all the same. */
+function lineOf(context) {
+  const line = { isCut: false };
+  const { setOffline } = context;
+  context.setOffline = async isCut => {
+    line.isCut = isCut;
+    await setOffline.call(context, isCut);
+  };
+  return line;
+}
+
 /** Signs in on a page, whose every request goes to the database, and opens the class's Gradebook. */
 async function signIn(page, database, saves) {
   const [unknown, failures, said] = [[], [], []];
@@ -117,7 +128,9 @@ async function signIn(page, database, saves) {
   page.on('pageerror', error => failures.push(error.message));
   await context.addInitScript(sendForms);
   await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
+  const line = lineOf(context);
   await context.route(SERVER.url + '/**', async route => {
+    if (line.isCut) return route.abort('internetdisconnected');
     const request = route.request();
     if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (await openFile(route)) return;
