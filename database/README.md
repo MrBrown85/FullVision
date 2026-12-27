@@ -1,6 +1,6 @@
 # The New Database
 
-The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). It runs only on a throwaway PostgreSQL on this computer until Colin says otherwise.
+The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). It runs only on a throwaway PostgreSQL, on this computer and on GitHub, until Colin says otherwise.
 
 - `tables/`: one file per table, loaded in the order of their numbers. Each carries its own rules.
 - `functions/`: one file per function.
