@@ -61,7 +61,6 @@ language sql stable set search_path = '' as $$
                                 'answer', f.answer, 'makesSenseNow', f.makes_sense_now, 'followUp', f.followup,
                                 'followUpAnswer', f.followup_answer) order by f.id), '[]')
                        from fv.feedback f join fv.assessment a on a.id = f.assessment_id and a.gone_at is null
-                      where f.student_id = p_student and f.gone_at is null and not exists (
-                          select 1 from fv.mark_return g where g.student_id = f.student_id
-                             and g.assessment_id = f.assessment_id and g.taken_back_at is not null)))
+                      where f.student_id = p_student and f.gone_at is null
+                         and not fv.is_taken_back(p_student, f.assessment_id)))
 $$;

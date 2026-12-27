@@ -19,10 +19,12 @@ create table fv.try (
     number        bigint      not null default 0,
     unique (id, class_id),
     unique (id, student_id, assessment_id),
-    unique (student_id, assessment_id, place),
+    -- Once a student has opened it, it is never taken away.
+    check (started_at is null or gone_at is null),
     foreign key (student_id, class_id) references fv.student (id, class_id) on delete cascade,
     foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade
 );
+create unique index try_in_its_place on fv.try (student_id, assessment_id, place) where gone_at is null;
 create index try_by_student on fv.try (student_id, class_id);
 create index try_by_assessment on fv.try (assessment_id, class_id);
 create index try_by_class on fv.try (class_id, number);

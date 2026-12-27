@@ -46,6 +46,7 @@ test('a card opens its page to the student it is for, five wrong answers lock it
   // Knowing the code isn't enough, and a try from before the right one counts for nothing.
   assert.equal((await device.open(ada.code, NUMBER)).tries_left, 4);
   assert.equal((await device.open(ada.code, BORN)).enrollment_id, mine.ada);
+  assert.equal((await phone().open(ada.code, NUMBER)).tries_left, 4);
   const page = device.as(mine.ada);
   assert.equal((await page('page')).student.first_name, 'Ada');
   // One device's page is no other student's, and with no session it is nobody's.

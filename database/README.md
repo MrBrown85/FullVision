@@ -14,9 +14,11 @@ The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-
 4. **A new thing or setting is a table or column and its line in `tables/095-field.sql`.** Its times, Undo, delete and restore come with it (`functions/thing-land.sql`). Fields marked `^` there say what there is one of it for, as one goal for a student on a competency; its id is worked out from them (`layer/slot.ts`).
 5. **A student is a place in one class; a person is who they are.** `fv.person` is kept once for each teacher, so a name put right in one class is right in the others.
 6. **No mark is ever moved.** A mark on a rubric names its row, or in a copy the row it was first copied from (`copy_of`).
-7. **What a student sees is a copy.** A Return makes it, of the grade (`functions/mark-return.sql`) and of the marks on their work (`functions/markup-give.sql`). `functions/student-has.sql` is the one place it is read.
+7. **What a student sees is a copy.** A Return makes it, of the grade (`functions/mark-return.sql`) and of the marks on their work (`functions/markup-give.sql`). `functions/student-grade.sql` and `student-marks.sql` are the one place it is read.
 8. **A stored file's row comes first.** A device may put a file up only for a row its class has, and never over one that has arrived (`functions/stored-file.sql`).
 9. **A printed copy never changes.** Its fields are fixed once it is made, and its pages come only when asked for (`functions/printed-pages.sql`).
 10. **What a teacher notes never reaches a student.** `functions/student-reads.sql` is the one place a student's page reads bulletins, forms and feedback, and it reads no observation, goal, level set by hand or note.
 11. **A teacher's own things are in their own place.** Starters, kept sentences, wording and choices sit under the teacher's id, as a class's things do under the class's (`functions/me.sql`). No other adult reaches them.
-12. **Only `functions/student.sql` deletes for good.** Everything else deleted is only gone, and can come back.
+12. **A student's page has functions of its own.** They are in the schema `student_submit` (`functions/student-*.sql`), with the names and answers the page's server and the iPhone app already use. Only that server's login runs them, and each asks `fv.visit_of` first whose page it is.
+13. **Work a student sends is a hand-in only once every file of it is stored.** Until then it is in `fv.sending`, for two hours (`functions/student-send.sql`).
+14. **Only `functions/student.sql` deletes for good.** Everything else deleted is only gone, and can come back.

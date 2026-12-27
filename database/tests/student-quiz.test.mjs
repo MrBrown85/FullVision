@@ -8,7 +8,7 @@ import { makeDatabase } from '../throwaway.mjs';
 import { noteApp } from './note-app.mjs';
 import { server } from './server.mjs';
 import { openPage } from './student-app.mjs';
-import { addClass, addTeacher, change, deviceFor, fields, level } from './world.mjs';
+import { addClass, addTeacher, change, deviceFor, fields, level, undoOf } from './world.mjs';
 import { workApp } from './work-app.mjs';
 
 const BORN = { birthday: '2011-02-03' };
@@ -136,12 +136,20 @@ test('a question changed after it was answered is named, and a teacher gives ano
   device.tries.reopen(mine.id, cell);
   await device.app.send();
   assert.equal((await save(first, 'Ada')).ok, true);
-  await page('quiz-send', quiz);
+  // It uses up none of the quiz's tries.
+  assert.equal((await page('quiz-send', quiz)).tries_left, 1);
   // One more, empty, for a student who has sent theirs.
   await device.app.send();
-  device.tries.reopen(mine.id, cell);
+  const given = device.tries.reopen(mine.id, cell);
+  await device.app.send();
+  // Undo takes it back while it is empty. Once the student has it open, it is theirs.
+  assert.equal((await laptop.send([undoOf(given)])).outcomes[0].is, 'done');
+  assert.equal((await page('quiz', { ...quiz, new_try: true })).error, 'quiz_closed');
+  await device.app.send();
+  const last = device.tries.reopen(mine.id, cell);
   await device.app.send();
   const again = await page('quiz', quiz);
+  assert.equal((await laptop.send([undoOf(last)])).outcomes[0].is, 'refused');
   assert.deepEqual([again.try.number, again.can_answer, again.answers], [2, true, {}]);
   assert.deepEqual(
     (await triesOf()).map(each => each.answers),

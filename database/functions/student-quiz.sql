@@ -168,7 +168,7 @@ begin
     end if;
     insert into fv.try as t (id, class_id, student_id, assessment_id, place, asked, started_at, number)
     values (coalesce(_t.id, gen_random_uuid()), p.class_id, p_visit.student, p.id,
-            coalesce(_t.place, (select max(place) + 1 from fv.try where student_id = p_visit.student and assessment_id = p.id), 1),
+            coalesce(_t.place, (select max(place) + 1 from fv.try where student_id = p_visit.student and assessment_id = p.id and gone_at is null), 1),
             fv.quiz_order(p), now(), fv.class_turn(p.class_id))
         on conflict (id) do update set asked = excluded.asked, started_at = excluded.started_at, number = excluded.number
     returning * into _t;

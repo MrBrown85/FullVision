@@ -62,11 +62,20 @@ language sql stable set search_path = '' as $$
                select g.given from fv.mark_return g where g.student_id = p.student_id and g.assessment_id = p.assessment_id)
 $$;
 
+-- When it was asked for. The Return that ends it writes that it is done, which is later.
+create function fv.asked_again_at(p fv.mark_part) returns timestamptz
+language sql stable set search_path = '' as $$
+    select coalesce(max(l.made_at), p.made_at)
+      from fv.mark_line l left join fv.change c on c.id = l.change_id
+     where l.student_id = p.student_id and l.assessment_id = p.assessment_id and l.part = 'revision'
+       and l.put->>'isDone' = 'false' and l.made_at <= p.made_at and c.is_withdrawn is not true
+$$;
+
 -- What a student was asked to do again, and how far it has got: open, sent, grading or returned.
 create function fv.revision_of(p_student uuid, p_assessment uuid) returns jsonb
 language sql stable set search_path = '' as $$
     select r.put || jsonb_build_object(
-               'askedAt', r.made_at, 'in', v.id, 'inVersion', v.version, 'inBy', v.by_student, 'inAt', v.created_at,
+               'askedAt', fv.asked_again_at(r), 'in', v.id, 'inVersion', v.version, 'inBy', v.by_student, 'inAt', v.created_at,
                'state', case when (r.put->>'isDone')::boolean then 'returned' when v.id is null then 'open'
                              when g.returned_at > v.created_at then 'returned'
                              when fv.is_marked_since(v) then 'grading' else 'sent' end)
@@ -134,6 +143,23 @@ begin
              where f.student_id = p_student and f.gone_at is null and f.plan is not null and _class.reflect
                and not fv.is_taken_back(p_student, f.assessment_id) order by f.plan_at desc, f.id limit 1));
 end;
+$$;
+
+-- All of it for one piece of work, as Demo Mode's stand-in answers it too: the grade, the marks and what was asked again.
+create function fv.student_has(p_student uuid, p_assessment uuid) returns jsonb
+language sql stable set search_path = '' as $$
+    select jsonb_build_object(
+        'given', g.given, 'before', case when g.updated_at is not null then g.before end,
+        'returnedAt', g.returned_at, 'updatedAt', g.updated_at,
+        'marks', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'handin', m.handin_id, 'file', m.file_id, 'put', m.given)
+                                            order by m.id), '[]')
+                    from fv.markup m join fv.handin h on h.id = m.handin_id and h.gone_at is null
+                   where fv.sees_marks(p_student, a) and h.assessment_id = a.id and m.given is not null
+                     and h.student_id = any (fv.seen_mates(p_student, a))),
+        'revision', (select r.put from fv.mark_part r where r.assessment_id = a.id and r.student_id = p_student
+                        and r.part = 'revision' and not fv.is_taken_back(p_student, a.id)))
+      from fv.assessment a left join fv.mark_return g on g.assessment_id = a.id and g.student_id = p_student
+     where a.id = p_assessment
 $$;
 
 grant execute on function student_submit.markup(text, uuid, uuid, text), student_submit.feedback(text, uuid, text) to fv_student_submit;

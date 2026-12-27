@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 import { ask, makeDatabase } from '../throwaway.mjs';
 import { server } from './server.mjs';
 import { fileAt, openPage, putFile } from './student-app.mjs';
-import { addClass, addTeacher, change, deviceFor, fields, level, undoOf } from './world.mjs';
+import { addClass, addTeacher, change, deleteStudent, deviceFor, fields, level, undoOf } from './world.mjs';
 import { picture, workApp } from './work-app.mjs';
 
 const sample = name => new Uint8Array(readFileSync(new URL(`../../assets/sample-work/${name}`, import.meta.url)));
@@ -70,6 +70,9 @@ test('photos are handed in once all of them are stored, and once however often t
   assert.deepEqual((await page('send-finish', finish)).missing, [started.files[1].file_id]);
   assert.deepEqual([await inNow(), await inFor()], [null, []]);
   await upload(started.files);
+  // Nobody else can finish it, or open it.
+  const ben = await openPage(mine, mine.ben, BORN);
+  assert.equal((await ben('send-finish', finish)).error, 'not_found');
   assert.equal((await page('send-finish', finish)).ok, true);
   assert.equal((await page('send-finish', finish)).replayed, true);
   const [handin, ...more] = await inFor();
@@ -79,9 +82,6 @@ test('photos are handed in once all of them are stored, and once however often t
   const { files } = await page('file-links', lab);
   assert.deepEqual(fileAt(files[0].url), PAGE);
   assert.ok(files[0].url.endsWith(`${mine.id}/${handin.files[0].id}`));
-  // Nobody else can finish it, or open it.
-  const ben = await openPage(mine, mine.ben, BORN);
-  assert.equal((await ben('send-finish', finish)).error, 'not_found');
   assert.deepEqual((await ben('file-links', lab)).files, []);
 });
 
@@ -119,6 +119,7 @@ test('a revision goes in as the next version, is over once it is returned, and a
   await device.app.send();
   const asked = async () => (await page('feedback')).assessments[0].revision;
   assert.deepEqual([(await asked()).state, (await asked()).what_to_fix], ['open', 'Label the graph.']);
+  const { asked_at: when } = await asked();
   assert.equal((await send('revise-start')).version, 2);
   assert.equal((await page('revise-unsend', lab)).unsent, true);
   assert.deepEqual([(await asked()).state, (await inFor()).length], ['open', 1]);
@@ -129,7 +130,7 @@ test('a revision goes in as the next version, is over once it is returned, and a
   await device.app.send();
   device.returns.give(mine.id, mine.lab, [mine.ada]);
   await device.app.send();
-  assert.equal((await asked()).state, 'returned');
+  assert.deepEqual([(await asked()).state, (await asked()).asked_at], ['returned', when]);
   assert.equal((await asked()).first_grade.criteria[mine.method].value, 2);
   assert.equal((await send('revise-start')).error, 'no_revision');
 });
@@ -199,4 +200,41 @@ test('work is late after its due date, closed after its last day, and never take
   await press(fields('class', mine.id, { sendWork: false }));
   assert.equal((await send()).error, 'send_off');
   assert.deepEqual(await inFor(), []);
+});
+
+test('in a group each is asked for their own revision, and a classmate’s is not theirs', async () => {
+  await press(fields('assessment', mine.lab, { way: 'group', groupWork: 'group', groups: [[mine.ada, mine.ben]] }));
+  const ben = await openPage(mine, mine.ben, BORN);
+  await send();
+  await send('send-start', {}, ben);
+  await device.app.send();
+  const cellOf = student => ({ student, work: mine.lab });
+  const ask = { whatToFix: 'Label it.', reviseBy: null, criteria: [] };
+  device.returns.revise(mine.id, cellOf(mine.ben), ask);
+  await device.app.send();
+  assert.equal((await send('revise-start', {}, ben)).version, 2);
+  await device.app.send();
+  // Ada has sent one, and Ben two. It is her first she is asked to do again, and his second is not hers.
+  device.returns.revise(mine.id, cellOf(mine.ada), ask);
+  await device.app.send();
+  const { first_version, state } = (await page('feedback')).assessments[0].revision;
+  assert.deepEqual([first_version, state], [1, 'open']);
+  const states = [mine.ada, mine.ben].map(student => device.returns.revisionOf(mine.id, cellOf(student)).state);
+  assert.deepEqual(states, ['open', 'sent']);
+});
+
+test('a student deleted for good leaves nothing they were writing or sending, and their page opens no more', async () => {
+  const words = said('Not sent yet.');
+  await page('writing-save', { ...lab, body: { v: 1, blocks: [{ t: 'p', c: [{ x: words }] }] }, base_rev: 0 });
+  const started = await page('send-start', { ...lab, request_id: randomUUID(), pages: [photo], note: words });
+  await upload(started.files);
+  await deleteStudent(mine, mine.ada);
+  assert.equal((await page('page')).error, 'not_found');
+  const left = await ask(`select string_agg(c.relname, ', ') from pg_class c
+    where c.relnamespace = 'fv'::regnamespace and c.relkind = 'r' and (xpath('count(//row)', query_to_xml(format(
+      'select 1 from fv.%I t where t::text ~ %L', c.relname, '${words}|${started.submission_id}'), false, false, '')))[1]::text <> '0'`);
+  assert.equal(left.trim(), '');
+  assert.equal(await ask(`select count(*) from fv.student_session_place where student_id = '${mine.ada}'`), '0');
+  const [{ file_id: file }] = started.files;
+  assert.equal(await ask(`select count(*) from fv.file_to_remove where file_id = '${file}'`), '1');
 });
