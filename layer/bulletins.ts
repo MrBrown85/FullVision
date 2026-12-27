@@ -6,6 +6,7 @@ import type { Files } from './files.ts';
 import type { BulletinId, ClassId, FileId, StudentId } from './ids.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
+import { newestFirst } from './when.ts';
 
 interface Bulletin extends Thing<'bulletin'> {
   /** Students can see it. */
@@ -74,7 +75,7 @@ class OpenBulletins implements Bulletins {
       .list(classId, 'bulletin')
       .map(bulletin => ({ ...bulletin, postedAt: this.#postedAt(classId, bulletin) }))
       .map(bulletin => ({ ...bulletin, isPosted: bulletin.postedAt !== null }))
-      .sort((one, other) => (other.postedAt ?? '~').localeCompare(one.postedAt ?? '~'));
+      .sort((one, other) => newestFirst(one.postedAt, other.postedAt));
 
   async post(classId: ClassId, bulletin: Written, papers: readonly Paper[]): ReturnType<Bulletins['post']> {
     if (!bulletin.words?.trim() && !bulletin.link && !papers.length) return null;

@@ -1,7 +1,7 @@
 // New Class: what a class made from BC courses, or from none, starts with, and the one half made, kept on this device.
 import type { NewClass } from '../data-api/newClass.ts';
 import { startsOnBands } from '../data-api/newClass.ts';
-import { stored, toScale } from '../data-api/percentSetup.ts';
+import { stored, toScale } from './percentSetup.ts';
 import type { Fields } from '../layer/fields.ts';
 import { BC_LETTER_BAND_PERCENTS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
 import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/data-curriculum-index.ts';

@@ -26,7 +26,7 @@ What the screens will read and save through, on the new database (`database/`). 
 - `rubrics.ts`: rubrics, each whole with its rows and boxes. A mark is kept under its row's `origin`, the same in every copy in the class, so a change to a rubric never moves a mark.
 - `whole.ts`: saving things that are edited together: only what differs is sent.
 - `class-list.ts`: a teacher's classes, opened here or not.
-- `store.ts`: where a device keeps both. `browser-store.ts` is the browser's, `memory-store.ts` the tests' and Demo Mode's.
+- `store.ts`: where a device keeps both. `browser-store.ts` is the browser's (`at-once.ts` keeps a change safe while it is being written), `memory-store.ts` the tests' and Demo Mode's.
 - `demo/`: Demo Mode's server, in the page, by the database's rules. The database's own tests are run on it too (`npm run test:demo-server`), so a rule changed in one and not the other fails.
 - `grades/`: every grade, by the rules of `shared/calc.ts`, which today's app keeps (`docs/decisions/2026-12-27-grade-code-rewritten.md`). Nothing else computes or writes out a grade.
   - `for-class.ts`: where a screen starts. `gradesOf` gives a class's grades as they are now; when anything changes, ask again.

@@ -1,5 +1,7 @@
 // The store in a browser: IndexedDB, one database for each account. Every tab reads and writes the same one, tells the
 // others when it has, and takes turns to send.
+import { openNotes } from './at-once.ts';
+import type { Notes } from './at-once.ts';
 import type { ClassId, FileId, TeacherId } from './ids.ts';
 import type { Change, ClassRow, MarkState, Refusal } from './change.ts';
 import type { KeptClass, KeptFile, Landing, Store } from './store.ts';
@@ -64,12 +66,14 @@ class BrowserStore implements Store {
   readonly #database: IDBDatabase;
   readonly #name: string;
   readonly #tabs: BroadcastChannel;
+  readonly #notes: Notes;
 
   constructor(database: IDBDatabase, name: string, device: string) {
     this.device = device;
     this.#database = database;
     this.#name = name;
     this.#tabs = new BroadcastChannel(name);
+    this.#notes = openNotes(name);
     // Signing out in another tab deletes it, which waits for every tab to let go.
     database.onversionchange = () => database.close();
   }
@@ -100,10 +104,23 @@ class BrowserStore implements Store {
   }
 
   async add(change: Change): Promise<void> {
-    const work = this.#database.transaction('waiting', 'readwrite', { durability: 'strict' });
-    work.objectStore('waiting').add(change);
-    await written(work);
+    this.#notes.note(change); // before anything waits
+    await this.#write(change);
     this.#tabs.postMessage(change.classId);
+  }
+
+  async #write(change: Change): Promise<void> {
+    const work = this.#database.transaction('waiting', 'readwrite', { durability: 'strict' });
+    const row = work.objectStore('waiting').add(change);
+    // It has it already: another tab opened, and found the note.
+    row.onerror = event => row.error?.name === 'ConstraintError' && event.preventDefault();
+    await written(work);
+    this.#notes.drop(change.id);
+  }
+
+  /** What the app was closed on last time, before it was written. */
+  async takeNotes(): Promise<void> {
+    await Promise.all(this.#notes.left().map(change => this.#write(change)));
   }
 
   async land({ classId, number, marks, whole, answered, refused }: Landing): Promise<void> {
@@ -187,11 +204,14 @@ const nameFor = (teacherId: TeacherId): string => `fullvision ${teacherId}`;
 export async function browserStore(teacherId: TeacherId): Promise<Store> {
   const name = nameFor(teacherId);
   const database = await openDatabase(name);
-  return new BrowserStore(database, name, await deviceId(database));
+  const store = new BrowserStore(database, name, await deviceId(database));
+  await store.takeNotes().catch(() => undefined); // no room now: the notes stay for the next time
+  return store;
 }
 
 /** Takes an account's data off this browser, for Sign Out. What waits to be sent goes too, so ask first. */
 export async function forgetAccount(teacherId: TeacherId): Promise<void> {
   // oxlint-disable-next-line eslint/no-restricted-globals -- it is this file's own database
   await done(indexedDB.deleteDatabase(nameFor(teacherId)));
+  openNotes(nameFor(teacherId)).forget();
 }

@@ -7,6 +7,7 @@ import { classGrades } from './classGrades.ts';
 import { headingOf, shortHeadingOf } from './competencyNames.ts';
 import type { ClassId, CompetencyId } from './ids.ts';
 import { layer } from './parts.ts';
+import { newestFirst } from '../layer/when.ts';
 
 export { readMapColours } from '../data-api/classMap.ts';
 export type * from '../data-api/classMap.ts';
@@ -62,8 +63,7 @@ export const readClassMap = kept((classId: ClassId): ClassMap => {
 /** Those the teacher removed from the class, the newest first. Their scores are kept. */
 export const readRemoved = kept((classId: ClassId): readonly ClassCompetency[] =>
   [...layer().things.deleted(classId, 'competency')]
-    // One not sent yet has no day, and is the newest.
-    .sort((one, other) => (other.goneAt ?? '~').localeCompare(one.goneAt ?? '~'))
+    .sort((one, other) => newestFirst(one.goneAt, other.goneAt))
     .map(toClassCompetency),
 );
 

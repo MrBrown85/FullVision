@@ -9,7 +9,8 @@ import { sendNow } from './sending.ts';
 import { isDraft } from './standing.ts';
 import { everyone } from './students.ts';
 
-export { releasesDrafts } from '../data-api/pageSwitches.ts';
+// Preview as Student is today's until it moves: on the new layer it opens with nothing in it.
+export { previewLearning, releasesDrafts } from '../data-api/pageSwitches.ts';
 export type * from '../data-api/pageSwitches.ts';
 
 /** Pictures and files that were handed in, of one student or of anyone. */

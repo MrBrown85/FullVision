@@ -22,7 +22,7 @@ import type { CategoryId, ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { isSame } from '../data-api/same.ts';
 
-export { bcBands, defaultScale, letterAt, levelAt, stepPercents } from '../data-api/percentSetup.ts';
+export { bcBands, defaultScale, letterAt, levelAt, stepPercents, stored, toScale } from '../data-api/percentSetup.ts';
 export type * from '../data-api/percentSetup.ts';
 
 export const readPercentSetup = kept((classId: ClassId): PercentSetup => ({

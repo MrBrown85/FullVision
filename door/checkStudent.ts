@@ -1,7 +1,7 @@
 // Check With a Student: one student's grade laid out, as the class is or as it would be under a scale not saved. It is the
 // year so far, whatever term is on screen.
 import type { CheckedCompetency, CheckedStudent, LetterChange } from '../data-api/checkStudent.ts';
-import { stored } from '../data-api/percentSetup.ts';
+import { stored } from './percentSetup.ts';
 import type { Json } from '../layer/change.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { overallShown } from '../layer/grades/overall.ts';

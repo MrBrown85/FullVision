@@ -14,9 +14,18 @@ const question = (phone, words) => phone.locator('[data-qbox]').filter({ hasText
 
 /** The student's page, read again, and what it was sent about reflections. */
 async function openReflect(phone) {
-  const sent = phone.waitForResponse(answer => answer.request().postData()?.includes('"route":"forms"'));
+  // The page asks for this after Submit too, so only a request made once the reload has committed counts.
+  const fresh = new Set();
+  let committed = false;
+  const navigated = frame => (committed ||= frame === phone.mainFrame());
+  const asked = request => committed && fresh.add(request);
+  phone.on('framenavigated', navigated).on('request', asked);
+  const sent = phone.waitForResponse(
+    answer => fresh.has(answer.request()) && answer.request().postData()?.includes('"route":"forms"'),
+  );
   await phone.reload();
   const words = await (await sent).text();
+  phone.off('framenavigated', navigated).off('request', asked);
   await phone.locator('.sp-tab[data-tab="questionnaires"]').locator('visible=true').first().click();
   await expect(phone.getByRole('heading', { level: 1, name: 'Reflect', exact: true })).toBeVisible();
   return words;

@@ -11,7 +11,7 @@ import { noteChoice, tellPages } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { layer, openFor, putTogether } from './parts.ts';
 import { savedTeacher, server, files } from './session.ts';
-import { hasListCome, sendNow, sendSoon, startSending } from './sending.ts';
+import { hasListCome, readLine, sendNow, sendSoon, startSending } from './sending.ts';
 
 /** The class last open, kept with the account and so the same on every device. */
 const LAST_OPEN = 'open_class';
@@ -71,7 +71,8 @@ const broken = new Set<ClassId>();
 export const couldNotOpen = (classId: ClassId): boolean => broken.has(classId);
 
 /** Whether the class list is the server's. Until it is, a class made on another device may be missing from it. */
-export const readListState = (): 'read' | 'on its way' | 'not read' => (hasListCome() ? 'read' : 'on its way');
+export const readListState = (): 'read' | 'on its way' | 'not read' =>
+  hasListCome() ? 'read' : readLine() === 'fine' ? 'on its way' : 'not read';
 
 /** Whether there is anything of it here to read. */
 export const isHere = (classId: ClassId): boolean => layer().things.read(classId, 'class', classId) !== null;

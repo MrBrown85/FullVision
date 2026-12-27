@@ -192,10 +192,12 @@ class OneList implements Changes {
     this.#made.set(change.id, change);
     open.kept = { ...open.kept, waiting: [...open.kept.waiting, change] };
     this.#unkept.add(change.id);
-    this.#keeping = this.#keeping
-      .then(() => this.#needs.store.add(change))
+    // Asked now, not once the one before it is kept: the app may close before that.
+    const kept = this.#needs.store
+      .add(change)
       .then(() => this.#unkept.delete(change.id))
       .catch(() => (this.#hasProblem = true));
+    this.#keeping = Promise.all([this.#keeping, kept]);
     this.#tell(change.classId, [...new Set(shownKeys(change))]);
     return change.id;
   }

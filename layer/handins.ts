@@ -12,6 +12,7 @@ import { editsOf, fieldsFrom, fieldsIn } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
 import type { Cell } from './work.ts';
+import { newestFirst } from './when.ts';
 
 export const MOST_PAGES = 30;
 
@@ -101,7 +102,7 @@ class OpenHandins implements Handins {
         at: madeAt(changes.read(classId, `handin/${each.id}`)),
         files: files.filter(({ handin }) => handin === each.id),
       }))
-      .sort((one, other) => other.version - one.version || (other.at ?? '~').localeCompare(one.at ?? '~'));
+      .sort((one, other) => other.version - one.version || newestFirst(one.at, other.at));
   }
 
   async add(classId: ClassId, cell: Cell, files: readonly NewFile[], how: How): Promise<Added> {

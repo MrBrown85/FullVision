@@ -11,6 +11,7 @@ import { readModules } from './competencies.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
 import { layer } from './parts.ts';
+import { newestFirst } from '../layer/when.ts';
 
 export { cleanKind, CORE, KIND_LENGTH, kindName, KINDS, OLD_KINDS } from '../data-api/newAssessment.ts';
 export type { AlsoNew, CoreChoice, Created, FormStart, Rubric } from '../data-api/newAssessment.ts';
@@ -37,7 +38,7 @@ export const newAssessmentId = (): AssessmentId => toAssessmentId(crypto.randomU
 /** The scoring of the assessment made last. */
 function lastScoring(classId: ClassId): NewScoring | null {
   const work = layer().work.list(classId);
-  const [last] = [...work].sort((one, other) => (other.madeAt ?? '~').localeCompare(one.madeAt ?? '~'));
+  const [last] = [...work].sort((one, other) => newestFirst(one.madeAt, other.madeAt));
   if (!last) return null;
   const mode = formScoring(classId, { ...last });
   if (mode === 'dibels') return offersDibels(classId) ? mode : null;
