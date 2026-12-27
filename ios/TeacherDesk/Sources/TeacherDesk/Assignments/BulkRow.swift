@@ -11,8 +11,14 @@ struct BulkRow: View {
   let widths: BulkWidths
   let beside: (above: Door.AssessmentId?, below: Door.AssessmentId?)
   let model: BulkModel
+  let turns: BulkTurns
   @State private var height: CGFloat = 0
   @State private var isGiving = false
+  /// Its menus and boxes are made. Until then their words show in the same places.
+  @State private var hasControls = false
+  @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
+
+  private var isWhole: Bool { hasControls || hasVoiceOver }
 
   /// Every box of a row is this tall, so that they line up.
   private static let line: CGFloat = 32
@@ -59,6 +65,10 @@ struct BulkRow: View {
       height = $0
     }
     .onDrop(of: [MovedWork.type], delegate: BulkDrop(id: row.id, height: height, model: model))
+    .task {
+      await turns.mine()
+      hasControls = true
+    }
   }
 
   /// The row is dragged by this, or moved a place by ↑ and ↓ on it. Not while the list is sorted.
@@ -84,29 +94,75 @@ struct BulkRow: View {
     case "title":
       HStack(spacing: Look.space1) {
         if row.isDraft { Chip(words: Labels.draft) }
-        LeftBox(name: Labels.title, saved: row.title, again: model.refused, isTitle: true) {
-          let title = String($0.trimmingCharacters(in: .whitespaces).prefix(200))
-          if title.isEmpty { return false }
-          model.change(row.id, .title, to: title)
-          return true
-        }
-        .help(row.title)
+        if isWhole { title } else { BoxWords(words: row.title, isTitle: true) }
       }
     case "module": pick(Labels.module, table.rowModules, row.module) { model.change(row.id, .module, to: $0) }
     case "category": category
     case "assigned":
       under(row.seen) {
-        DayBox(name: Labels.dateAssigned, day: row.assigned) { model.change(row.id, .assigned, to: $0) }
+        if row.assigned.isEmpty {
+          noDay(Labels.dateAssigned, .assigned)
+        } else {
+          day(Labels.dateAssigned, row.assigned) {
+            DayBox(name: Labels.dateAssigned, day: row.assigned) { model.change(row.id, .assigned, to: $0) }
+          }
+        }
       }
     case "due":
       under(row.early, isWarning: true) {
-        DayBox(name: Labels.dueDate, day: row.due, canClear: true) { model.change(row.id, .due, to: $0) }
+        if row.due.isEmpty {
+          noDay(Labels.dueDate, .due)
+        } else {
+          day(Labels.dueDate, row.due) {
+            DayBox(name: Labels.dueDate, day: row.due, canClear: true) { model.change(row.id, .due, to: $0) }
+          }
+        }
       }
     case "factor": under(row.share) { factor }
     case "scoring": Text(row.scoring).lineLimit(1).help(row.scoring)
     case "sends": pick(Labels.studentsSend, table.sends, row.sends) { model.change(row.id, .sends, to: $0) }
     default: late
     }
+  }
+
+  private var title: some View {
+    LeftBox(name: Labels.title, saved: row.title, again: model.refused, isTitle: true) {
+      let title = String($0.trimmingCharacters(in: .whitespaces).prefix(200))
+      if title.isEmpty { return false }
+      model.change(row.id, .title, to: title)
+      return true
+    }
+    .help(row.title)
+  }
+
+  private func day(_ name: String, _ day: String, @ViewBuilder _ box: () -> some View) -> some View {
+    LiveCell(name: name, value: day) {
+      box()
+    } rest: {
+      dayFace(day)
+    }
+  }
+
+  private func noDay(_ name: String, _ field: Rules.BulkBox) -> some View {
+    EmptyDay(name: name) {
+      model.change(row.id, field, to: $0)
+    } face: {
+      dayFace("yyyy-mm-dd")
+    }
+  }
+
+  private func dayFace(_ words: String) -> some View {
+    HStack(spacing: 0) {
+      // Never cut: without its last figures a day says nothing.
+      Text(words).font(Font(Typeface.figures(Look.textSm))).fixedSize()
+      Spacer(minLength: 2)
+      Image(systemName: "calendar").foregroundStyle(Look.text2)
+    }
+    .lineLimit(1)
+    .padding(.leading, 11)
+    .padding(.trailing, Look.space2)
+    .frame(maxWidth: .infinity, minHeight: 28)
+    .contentShape(.rect)
   }
 
   private var category: some View {
@@ -122,15 +178,7 @@ struct BulkRow: View {
   private func pick(
     _ name: String, _ offers: [Rules.BulkOffer], _ chosen: String, _ choose: @escaping (String) -> Void
   ) -> some View {
-    HousePicker(
-      name,
-      selection: Binding {
-        chosen
-      } set: {
-        if $0 != chosen { choose($0) }
-      }
-    ) { ForEach(offers) { Text($0.name).tag($0.id) } }
-    .labelsHidden()
+    RowPick(name: name, offers: offers, chosen: chosen, isTicked: row.isTicked, isWhole: isWhole, choose: choose)
   }
 
   private func under(_ words: String, isWarning: Bool = false, @ViewBuilder _ box: () -> some View) -> some View {
@@ -147,9 +195,15 @@ struct BulkRow: View {
     if !row.factor.isEmpty {
       HStack(spacing: 0) {
         step("−", Labels.lowerFactor, by: -1)
-        LeftBox(name: Labels.factor, saved: row.factor, again: model.refused, isBare: true) {
-          model.typed($0, factorOf: row)
-          return true
+        Group {
+          if isWhole {
+            LeftBox(name: Labels.factor, saved: row.factor, again: model.refused, isBare: true) {
+              model.typed($0, factorOf: row)
+              return true
+            }
+          } else {
+            BoxWords(words: row.factor, isBare: true)
+          }
         }
         .multilineTextAlignment(.center)
         .frame(minWidth: 18, maxWidth: 34)
@@ -178,14 +232,27 @@ struct BulkRow: View {
           if let day = $0 { model.change(row.id, .until, to: day) }
         }
       } else if !row.late.isEmpty {
-        HouseMenu(row.late) {
-          ForEach(row.lateChoices) { choice in
-            Button(choice.name) {
-              if choice.id == "until" { isGiving = true } else { model.change(row.id, .late, to: choice.id) }
-            }
-          }
+        if isWhole { lateMenu } else { shutLate }
+      }
+    }
+  }
+
+  private var lateMenu: some View {
+    HouseMenu(row.late) {
+      ForEach(row.lateChoices) { choice in
+        Button(choice.name) {
+          if choice.id == "until" { isGiving = true } else { model.change(row.id, .late, to: choice.id) }
         }
-        .accessibilityLabel(row.lateSpoken)
+      }
+    }
+    .accessibilityLabel(row.lateSpoken)
+  }
+
+  private var shutLate: some View {
+    DeskButtonFace(kind: .outline, isPressed: false) {
+      HStack(spacing: 5) {
+        Text(row.late)
+        MenuArrow()
       }
     }
   }
@@ -224,9 +291,25 @@ struct LeftBox: View {
   private func end() { if typed != saved, !leave(typed) { typed = saved } }
 }
 
+/// What such a box shows, before it is made.
+private struct BoxWords: View {
+  let words: String
+  var isTitle = false
+  var isBare = false
+
+  var body: some View {
+    Text(words)
+      .font(.system(size: isTitle ? Look.textBase : Look.textSm, weight: isTitle ? .semibold : .regular))
+      .lineLimit(1)
+      .frame(maxWidth: .infinity, alignment: isBare ? .center : .leading)
+      .padding(.horizontal, isBare ? 0 : 6)
+      .frame(height: isBare ? 28 : 30)
+  }
+}
+
 /// A box among many has an edge only under the pointer, and a blue one while it is typed in
 /// (web/bulk/BulkEdit.module.css, `.title` and `.factor`).
-private struct QuietEdge: ViewModifier {
+struct QuietEdge: ViewModifier {
   let isIn: Bool
   var isOff = false
   @State private var isOver = false

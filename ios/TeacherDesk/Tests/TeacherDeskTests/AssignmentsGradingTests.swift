@@ -99,6 +99,18 @@ struct AssignmentsGradingTests {
     #expect(try await mark(model, model.cell(card.id, other.studentId)).points == was.points)
   }
 
+  // Assess goes from the page at the press, and its boxes with it.
+  @Test func aScoreStillBeingTypedIsSavedAsBulkEditIsPressed() async throws {
+    let page = try await opened(.points)
+    let (model, card) = (page.model, page.card)
+    let one = try #require(page.open.blocks.first { !$0.isLocked && !$0.isGroup && $0.score != "7" })
+    let cell = model.cell(card.id, one.studentId)
+    model.boxes.type("7", in: CardBox(cell: cell, what: .score(called: one.called)), saved: one.score)
+    model.choose(.bulk)
+    try await until { try await mark(model, cell).points == 7 }
+    try await until { model.view == .bulk }
+  }
+
   @Test func aScoreThatCannotBeOneIsNotSavedAndSaysWhy() async throws {
     let page = try await opened(.points)
     let (model, card) = (page.model, page.card)
