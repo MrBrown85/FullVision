@@ -7,25 +7,7 @@ import { RecordingModel } from '../shared/recording-model.ts';
 import type { Cell } from './marks.ts';
 import type { RawPart } from './recordings.ts';
 import { rawFirst, rawRecording } from './recordings.ts';
-
-/** Quieter than this, out of 100, for this long, is silence. */
-const QUIET = 6;
-const LONG = 1500;
-
-/** The quiet stretches of a part's file. */
-export function silencesOf({ peaks, ms }: RawPart): number[][] {
-  const each = peaks.length ? ms / peaks.length : 0;
-  const found: number[][] = [];
-  let from = -1;
-  for (const [i, loud] of [...peaks, Infinity].entries()) {
-    if (loud < QUIET && from < 0) from = i;
-    if (loud >= QUIET && from >= 0) {
-      if ((i - from) * each >= LONG) found.push([Math.round(from * each), Math.round(i * each)]);
-      from = -1;
-    }
-  }
-  return found;
-}
+import { silencesOf } from './soundParts.ts';
 
 const partsOf = (cell: Cell, isFirst: boolean): readonly RawPart[] => {
   const raw = rawRecording(cell);

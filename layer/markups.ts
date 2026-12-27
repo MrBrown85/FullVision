@@ -4,6 +4,7 @@
 import type { Edit, Json } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { AssessmentId, ClassId, FileId, HandinId, MarkupId, StudentId } from './ids.ts';
+import { number } from './reads.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { editsTo } from './whole.ts';
@@ -21,9 +22,13 @@ interface Markup {
 }
 
 export interface Markups {
+  /** In the order they were made. */
   read(classId: ClassId, place: Place): readonly Markup[];
-  /** Leaves the place with these, and sends only what differs. Null: nothing does. */
-  save(classId: ClassId, place: Place, marks: readonly Markup[]): string | null;
+  /** Leaves the place with these, and sends only what differs. Null: nothing does. `seen`: what the page had, so any made
+      on another device since stays. */
+  save(classId: ClassId, place: Place, marks: readonly Markup[], seen?: readonly MarkupId[]): string | null;
+  /** Whether any was ever made there, those rubbed out too. */
+  isBegun(classId: ClassId, place: Place): boolean;
   /** Whether any mark on this student's work, or any rubbed out, waits for a Return. */
   isWaiting(classId: ClassId, work: AssessmentId, student: StudentId): boolean;
   /** Whether the student has any mark on their work. */
@@ -32,9 +37,20 @@ export interface Markups {
   asGiven(classId: ClassId, work: AssessmentId, student: StudentId): readonly Edit[];
 }
 
-export function openMarkups({ changes, things }: { readonly changes: Changes; readonly things: Things }): Markups {
-  const at = (classId: ClassId, { handin, file }: Place) =>
-    things.list(classId, 'markup').filter(each => each.handin === handin && each.file === (file ?? null));
+const placeOf = ({ put }: Pick<Thing<'markup'>, 'put'>): number => number(put?.place);
+
+/** Those there are, by where they are and by whose work it is. */
+function markupsIn(things: Things) {
+  const isAt =
+    ({ handin, file }: Place) =>
+    (each: Thing<'markup'>): boolean =>
+      each.handin === handin && each.file === (file ?? null);
+  const at = (classId: ClassId, place: Place) =>
+    things
+      .list(classId, 'markup')
+      .filter(isAt(place))
+      .sort((one, other) => placeOf(one) - placeOf(other));
+  const goneFrom = (classId: ClassId, place: Place) => things.deleted(classId, 'markup').filter(isAt(place));
 
   /** Every mark on this student's work, those rubbed out too. */
   function allOn(classId: ClassId, work: AssessmentId, student: StudentId): readonly Thing<'markup'>[] {
@@ -46,16 +62,32 @@ export function openMarkups({ changes, things }: { readonly changes: Changes; re
       ({ handin }) => handin && handins.includes(handin),
     );
   }
+  return { at, goneFrom, allOn };
+}
 
+export function openMarkups({ changes, things }: { readonly changes: Changes; readonly things: Things }): Markups {
+  const { at, goneFrom, allOn } = markupsIn(things);
   return {
-    read: (classId, place) => at(classId, place).map(({ id, put }) => ({ id, put: put ?? {} })),
-    save(classId, place, marks) {
+    read: (classId, place) =>
+      at(classId, place).map(({ id, put }) => {
+        const { place: _place, ...drawn } = put ?? {};
+        return { id, put: drawn };
+      }),
+    isBegun: (classId, place) => at(classId, place).length > 0 || goneFrom(classId, place).length > 0,
+    save(classId, place, marks, seen) {
       const { handin, file = null } = place;
+      const now = at(classId, place);
+      // One put back takes the place it had.
+      const places = new Map([...now, ...goneFrom(classId, place)].map(each => [each.id, placeOf(each)]));
+      let last = Math.max(0, ...places.values());
       const edits = editsTo(
         changes,
         classId,
-        marks.map(({ id, put }) => ({ thing: 'markup' as const, id, fields: { handin, file, put } })),
-        at(classId, place).map(({ id }) => ({ thing: 'markup' as const, id })),
+        marks.map(({ id, put }) => {
+          const fields = { handin, file, put: { ...put, place: places.get(id) ?? (last += 1) } };
+          return { thing: 'markup' as const, id, fields };
+        }),
+        now.filter(({ id }) => !seen || seen.includes(id)).map(({ id }) => ({ thing: 'markup' as const, id })),
       );
       const touched = new Set(edits.map(({ id }) => id));
       // The student hasn't what was only just made or rubbed out.

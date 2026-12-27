@@ -14,7 +14,8 @@ $$;
 -- The given marks on pages, page by page: { file, marks }.
 create function fv.marks_seen(p_student uuid, p fv.assessment) returns setof jsonb
 language sql stable set search_path = '' as $$
-    select jsonb_build_object('file', m.file_id, 'at', max(m.given_at), 'marks', jsonb_agg(m.given || jsonb_build_object('id', m.id) order by m.id))
+    select jsonb_build_object('file', m.file_id, 'at', max(m.given_at), 'marks', jsonb_agg(m.given || jsonb_build_object('id', m.id)
+                                                                                            order by (m.given->>'place')::integer, m.id))
       from fv.markup m
       join fv.file f on f.id = m.file_id and f.gone_at is null
       join fv.handin h on h.id = m.handin_id and h.gone_at is null
@@ -90,7 +91,9 @@ $$;
 create function fv.page_revision(p_student uuid, p fv.assessment) returns jsonb
 language sql stable set search_path = '' as $$
     select jsonb_build_object(
-               'state', r->'state', 'what_to_fix', r->'whatToFix', 'revise_by', r->'reviseBy', 'criterion_ids', r->'criteria',
+               'state', r->'state', 'what_to_fix', r->'whatToFix', 'revise_by', r->'reviseBy', 'criterion_ids', (
+                   select coalesce(jsonb_agg(fv.row_here(fv.rubric_of(p), x.key) order by x.n), '[]')
+                     from jsonb_array_elements_text(r->'criteria') with ordinality x(key, n)),
                'keep_grade', true, 'grade_hidden', false, 'first_version', r->'version',
                'first_sent_at', (select h.created_at from fv.handin h where h.student_id = p_student and h.assessment_id = p.id
                                     and h.version = (r->>'version')::integer and h.gone_at is null
@@ -152,7 +155,7 @@ language sql stable set search_path = '' as $$
         'given', g.given, 'before', case when g.updated_at is not null then g.before end,
         'returnedAt', g.returned_at, 'updatedAt', g.updated_at,
         'marks', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'handin', m.handin_id, 'file', m.file_id, 'put', m.given)
-                                            order by m.id), '[]')
+                                            order by (m.given->>'place')::integer, m.id), '[]')
                     from fv.markup m join fv.handin h on h.id = m.handin_id and h.gone_at is null
                    where fv.sees_marks(p_student, a) and h.assessment_id = a.id and m.given is not null
                      and h.student_id = any (fv.seen_mates(p_student, a))),

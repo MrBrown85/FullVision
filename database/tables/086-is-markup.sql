@@ -1,10 +1,11 @@
 -- Whether this is a teacher's mark on a page (ink, a tick, a cross, a note), or a comment pinned to a piece of writing
 -- (from one character to another) or to a moment of a recording (in milliseconds), where a level given at that moment
--- (isMark) needs no words. Places on a page are 0 to 1, across and down.
+-- (isMark) needs no words. Places on a page are 0 to 1, across and down. place: when it was made among those beside it, so
+-- notes are numbered alike for the teacher and the student.
 create function fv.is_markup(p jsonb, p_on_page boolean) returns boolean
 language plpgsql immutable set search_path = '' as $$
 begin
-    if jsonb_typeof(p) <> 'object' or octet_length(p::text) > 262144 then return false; end if;
+    if jsonb_typeof(p) <> 'object' or octet_length(p::text) > 262144 or (p->>'place')::integer < 0 then return false; end if;
     if not p_on_page then
         return coalesce(char_length(btrim(p->>'text')) between case when p->>'at' <> '' and p->>'isMark' = 'true' then 0 else 1 end and 2000
            and ((p->>'start')::integer >= 0 and (p->>'end')::integer > (p->>'start')::integer

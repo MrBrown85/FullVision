@@ -30,7 +30,7 @@ type Cell =
     };
 
 /** The grade given, Missing or Excused as well. */
-export function givenOn(grades: Grades, student: StudentId, piece: Piece): Cell {
+export function givenOn(grades: Pick<Grades, 'of' | 'mark'>, student: StudentId, piece: Piece): Cell {
   const { of } = grades;
   const marked = grades.mark(student, piece);
   const { score, ownOutOf } = marked;

@@ -48,6 +48,13 @@ language sql stable set search_path = '' as $$
      where x.entry is not null
 $$;
 
+-- The row of this rubric that goes by a key a mark or a comment is kept under. A competency's is its own.
+create function fv.row_here(p_rubric uuid, p_key text) returns text
+language sql stable set search_path = '' as $$
+    select coalesce((select r.id::text from fv.criterion r
+                      where r.rubric_id = p_rubric and r.gone_at is null and coalesce(r.copy_of, r.id)::text = p_key limit 1), p_key)
+$$;
+
 create function fv.grade_ticks(p_given jsonb, p_rubric uuid) returns jsonb
 language sql stable set search_path = '' as $$
     select coalesce(jsonb_agg(b.id order by b.id::text collate "C"), '[]')
