@@ -1,7 +1,7 @@
 {
   "proofs": {
     "a pile of files goes to the students it names, its pages in order, once each though the connection drops (F11 R2 U3 U5)": {
-      "commit": "d7c220157",
+      "commit": "f62270434",
       "config": "playwright.saves.config.js",
       "date": "2026-12-26",
       "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 5; + Received  + 1; -           330,; -         ],; -         Array [; -           \"teacher\",; -           310,; +           320,",
@@ -14,11 +14,11 @@
       "runner": "playwright",
       "source": "data-api/sendWork.ts",
       "sourceHash": "4f9e6eb2e9d5aeec",
-      "testHash": "8dce37be7f11b83d",
+      "testHash": "137d64a1e0c7557e",
       "why": "Two students’ pages are swapped."
     },
     "more pages go on the end of what a student handed in, and Replace Them takes only the work the teacher saw (D1 D7 V7)": {
-      "commit": "d7c220157",
+      "commit": "f62270434",
       "config": "playwright.saves.config.js",
       "date": "2026-12-26",
       "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 3; -       \"by\": \"student\",; +       \"by\": \"teacher\",; -           \"student\",; -           null,; +           \"teacher\",; +           440,",
@@ -31,7 +31,7 @@
       "runner": "playwright",
       "source": "data-api/sendWork.ts",
       "sourceHash": "4f9e6eb2e9d5aeec",
-      "testHash": "8dce37be7f11b83d",
+      "testHash": "137d64a1e0c7557e",
       "why": "Work the student handed in meanwhile is deleted, and nobody has seen it."
     }
   },
