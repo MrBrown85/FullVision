@@ -1,0 +1,13 @@
+# The New Database
+
+The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). It runs only on a throwaway PostgreSQL, on this computer and on GitHub, until Colin says otherwise.
+
+- `tables/`: one file per table, loaded in the order of their numbers. Each carries its own rules.
+- `functions/`: one file per function.
+- `tests/`: run with `npm run test:database`, and on Demo Mode's stand-in with `npm run test:demo-server`. They make a database from these files, use it as a signed-in person would, and throw it away.
+
+## Rules
+
+1. **Nobody touches a table.** Tables are in the schema `fv`, where signed-in people and visitors have no rights at all. What the app may do is a function in `public`, which asks who is calling first.
+2. **A row cannot point outside its class.** A row under a class carries `class_id`, and its keys to other rows include it.
+3. **Ids are made on the device.** No table makes its own id.

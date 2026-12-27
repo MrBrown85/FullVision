@@ -1,5 +1,7 @@
 # The Screens Are Rebuilt in React and Swift (2026-12-21)
 
+"May be tidied, not rewritten" (point 2) superseded by `2026-12-26-a-new-data-layer-and-database.md`.
+
 Point 4's words "and Apple's controls" superseded for the Mac by `2026-12-25-mac-app-follows-the-react-look.md`. That one point only; the rest stands.
 
 FullVision is for teachers across BC, and its screens grew out of a spreadsheet. They are rebuilt to the shape wanted now, on the parts that already work.

@@ -4,6 +4,9 @@
     "app/main.tsx",
     "app/worker.ts",
     "features/*/tests/**/*.test.{ts,tsx}",
+    "database/tests/*.test.mjs",
+    "layer/browser-store.ts",
+    "layer/demo/server.ts",
     "ui/*.stories.tsx",
     "scripts/teacher-pack/door.mjs",
     "scripts/teacher-pack/rules.mjs",
@@ -16,7 +19,7 @@
     "tests/class-results-odd-classes.test.js",
     "tests/quizzes-*.test.js"
   ],
-  "project": ["{app,data-api,features,ui}/**/*.{ts,tsx,css}"],
+  "project": ["{app,data-api,features,layer,ui}/**/*.{ts,tsx,css}"],
   "ignoreDependencies": [
     "@playwright/test",
     "acorn",

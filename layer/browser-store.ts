@@ -1,0 +1,130 @@
+// The store in a browser: IndexedDB, one database for each account. Every tab reads and writes the same one, tells the
+// others when it has, and takes turns to send.
+import type { ClassId, TeacherId } from './ids.ts';
+import type { Change, MarkState } from './change.ts';
+import type { KeptClass, Landing, Store } from './store.ts';
+
+interface MarkRow {
+  readonly classId: ClassId;
+  readonly key: string;
+  readonly mark: MarkState;
+}
+
+/** What a request finds. Only this file writes the store, so what comes back is the type that went in. */
+const done = <T>(request: IDBRequest): Promise<T> =>
+  new Promise((resolve, reject) => {
+    // oxlint-disable-next-line typescript/no-unsafe-argument -- IndexedDB types everything it reads as any
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+/** Settles once everything asked of it is on the device, or none of it is. */
+const written = (work: IDBTransaction): Promise<void> =>
+  new Promise((resolve, reject) => {
+    work.oncomplete = () => resolve();
+    work.onabort = () => reject(work.error);
+  });
+
+function openDatabase(name: string): Promise<IDBDatabase> {
+  // oxlint-disable-next-line eslint/no-restricted-globals -- this is the one place the new layer keeps data
+  const request = indexedDB.open(name, 1);
+  request.onupgradeneeded = () => {
+    const database = request.result;
+    database.createObjectStore('about');
+    database.createObjectStore('classes');
+    database.createObjectStore('marks', { keyPath: ['classId', 'key'] });
+    database.createObjectStore('waiting', { autoIncrement: true }).createIndex('id', 'id', { unique: true });
+  };
+  return done(request);
+}
+
+async function deviceId(database: IDBDatabase): Promise<string> {
+  const work = database.transaction('about', 'readwrite', { durability: 'strict' });
+  const about = work.objectStore('about');
+  const known: unknown = await done(about.get('device'));
+  if (typeof known === 'string') return known;
+  const made = crypto.randomUUID();
+  about.put(made, 'device');
+  await written(work);
+  return made;
+}
+
+const ofClass = (classId: ClassId): IDBKeyRange => IDBKeyRange.bound([classId], [classId, []]);
+
+class BrowserStore implements Store {
+  readonly device: string;
+  readonly #database: IDBDatabase;
+  readonly #name: string;
+  readonly #tabs: BroadcastChannel;
+
+  constructor(database: IDBDatabase, name: string, device: string) {
+    this.device = device;
+    this.#database = database;
+    this.#name = name;
+    this.#tabs = new BroadcastChannel(name);
+  }
+
+  async glance(classId: ClassId): Promise<Pick<KeptClass, 'number' | 'waiting'>> {
+    const work = this.#database.transaction(['classes', 'waiting']);
+    const [number, waiting] = await Promise.all([
+      done<number | undefined>(work.objectStore('classes').get(classId)),
+      done<Change[]>(work.objectStore('waiting').getAll()),
+    ]);
+    return { number: number ?? null, waiting: waiting.filter(change => change.classId === classId) };
+  }
+
+  async load(classId: ClassId): Promise<KeptClass> {
+    const work = this.#database.transaction(['classes', 'marks', 'waiting']);
+    const [number, rows, waiting] = await Promise.all([
+      done<number | undefined>(work.objectStore('classes').get(classId)),
+      done<MarkRow[]>(work.objectStore('marks').getAll(ofClass(classId))),
+      done<Change[]>(work.objectStore('waiting').getAll()),
+    ]);
+    const marks = Object.fromEntries(rows.map(({ key, mark }) => [key, mark]));
+    return { number: number ?? null, marks, waiting: waiting.filter(change => change.classId === classId) };
+  }
+
+  async add(change: Change): Promise<void> {
+    const work = this.#database.transaction('waiting', 'readwrite', { durability: 'strict' });
+    work.objectStore('waiting').add(change);
+    await written(work);
+    this.#tabs.postMessage(change.classId);
+  }
+
+  async land({ classId, number, marks, whole, answered }: Landing): Promise<void> {
+    const work = this.#database.transaction(['classes', 'marks', 'waiting'], 'readwrite', { durability: 'strict' });
+    const rows = work.objectStore('marks');
+    if (whole) rows.delete(ofClass(classId));
+    for (const [key, mark] of Object.entries(marks)) rows.put({ classId, key, mark } satisfies MarkRow);
+    work.objectStore('classes').put(number, classId);
+    const waiting = work.objectStore('waiting');
+    for (const id of answered) {
+      const found = waiting.index('id').getKey(id);
+      found.onsuccess = () => found.result !== undefined && waiting.delete(found.result);
+    }
+    await written(work);
+    this.#tabs.postMessage(classId);
+  }
+
+  async classesWaiting(): Promise<readonly ClassId[]> {
+    const waiting = await done<Change[]>(this.#database.transaction('waiting').objectStore('waiting').getAll());
+    return [...new Set(waiting.map(change => change.classId))];
+  }
+
+  onOtherTab(hear: (classId: ClassId) => void): () => void {
+    const heard = ({ data }: MessageEvent<ClassId>) => hear(data);
+    this.#tabs.addEventListener('message', heard);
+    return () => this.#tabs.removeEventListener('message', heard);
+  }
+
+  asOnlySender<T>(send: () => Promise<T>): Promise<T> {
+    return navigator.locks.request(`${this.#name} sender`, send);
+  }
+}
+
+/** Opens this browser's store for one account. */
+export async function browserStore(teacherId: TeacherId): Promise<Store> {
+  const name = `fullvision ${teacherId}`;
+  const database = await openDatabase(name);
+  return new BrowserStore(database, name, await deviceId(database));
+}

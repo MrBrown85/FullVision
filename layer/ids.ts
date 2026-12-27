@@ -1,0 +1,11 @@
+// An id for each kind of thing, so a class's id can't be handed over as a student's. Every id is made on the device and
+// is the one the server keeps: there is no second, temporary kind.
+
+declare const kind: unique symbol;
+type Id<K extends string> = string & { readonly [kind]: K };
+
+export type ClassId = Id<'class'>;
+/** A student in one class. */
+export type StudentId = Id<'student'>;
+export type AssessmentId = Id<'assessment'>;
+export type TeacherId = Id<'teacher'>;
