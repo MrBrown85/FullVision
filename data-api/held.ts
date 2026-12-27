@@ -220,13 +220,15 @@ const hasOwnUnder = (was: Held, { cell, parts }: Member): boolean =>
     ([part, says]) => part.startsWith(ROW) || says === 'ticked' || (part === 'comment' && says !== ''),
   );
 
-/** The scores of their own under Missing or Excused that are cleared by now. Where the group's was the same, the save that
-    took the status off did not change them. With no one else sharing it then, the score cleared was their own. */
+/** The scores, and the comment, of their own under Missing or Excused that are cleared by now. Where the group's was the
+    same, the save that took the status off did not change them. With no one else sharing it then, what was cleared was
+    their own. */
 function ownCleared(was: Held, left: Held, member: Member, changed: readonly string[]): readonly string[] {
   const tookGroups = left.shares.includes(member.cell.studentId) && left.shares.length > 1;
   if (!tookGroups || !changed.includes('status') || !hasOwnUnder(was, member)) return [];
   const now = partsOf(member.cell);
-  return Object.keys(member.parts).filter(part => part.startsWith(ROW) && now[part] === undefined);
+  const scores = Object.keys(member.parts).filter(part => part.startsWith(ROW) && now[part] === undefined);
+  return member.parts['comment'] && !now['comment'] ? [...scores, 'comment'] : scores;
 }
 
 /** The same student, as a save left them. */

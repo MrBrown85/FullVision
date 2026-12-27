@@ -250,19 +250,19 @@ describe('⌘Z of Missing taken off a mark of their own, with the Overall Commen
     clearClass(cid);
     localStorage.clear();
   });
-  /** The student's own rows, under Missing, which comes off, then `since`, then ⌘Z. */
-  function offAndUndone(own, since = () => {}) {
+  /** The student's own rows, under Missing, which comes off, then `since`, then ⌘Z. `says`: the partner's comment. */
+  function offAndUndone(own, since = () => {}, says = '') {
     const work = { id: aid, title: 'Lab', type: 'formative', scoreMode: 'proficiency', date: '', tagIds: [T1, T2] };
     seedClass(cid, {
       students: [sid, partner].map(id => ({ id, firstName: 'S', lastName: id })),
       assessments: [{ ...work, collaboration: 'pair', pairs: [[sid, partner]] }],
-      scores: { [sid]: own, [partner]: [level(T2)] },
+      scores: { [sid]: own, [partner]: [level(T2, says)] },
       statuses: { [sid + ':' + aid]: 'NS' },
     });
     session = signIn();
     const had = rowsNow();
     typeStatus(cell, null);
-    expect(rowsNow(), 'KNOWN FAULT: their own mark is lost').toEqual([[T2, 4, -1, '']]);
+    expect(rowsNow(), 'KNOWN FAULT: their own mark is lost').toEqual([[T2, 4, -1, says]]);
     since();
     expect(undoLast(cid)).not.toBe(null);
     expect(getAssignmentStatus(cid, sid, aid)).toBe('NS');
@@ -293,6 +293,17 @@ describe('⌘Z of Missing taken off a mark of their own, with the Overall Commen
     offAndUndone([level(T2, SAYS)], () => Grader.setLevel(cid, partner, aid, T2, 0));
     expect(rowsNow()).toEqual([[T2, 4, -1, SAYS]]);
     expect(getScores(cid)[partner].filter(({ score }) => score)).toEqual([]);
+    expect(onServer()).toMatchObject({ [T2]: [4, -1], comment: SAYS });
+  });
+
+  it('puts their own comment back too when the partner’s, the same, has been cleared since', () => {
+    const clears = () => {
+      Grader.setLevel(cid, partner, aid, T2, 0);
+      Grader.setOverallComment(cid, partner, aid, '');
+    };
+    offAndUndone([level(T2, SAYS)], clears, SAYS);
+    expect(rowsNow()).toEqual([[T2, 4, -1, SAYS]]);
+    expect(getScoreComment(cid, partner, aid)).toBe('');
     expect(onServer()).toMatchObject({ [T2]: [4, -1], comment: SAYS });
   });
 
