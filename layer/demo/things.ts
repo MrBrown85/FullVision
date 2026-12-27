@@ -1,7 +1,9 @@
 // A class's settings, categories and competencies as Demo Mode's server holds them: every edit kept, and the newest not
 // undone stands (database/functions/thing-land.sql). A thing is settled as a mark is, each field a part.
 import type { Held, Json, ThingEdit, ThingRow } from '../change.ts';
+import { isSame } from '../change.ts';
 import { FIELDS } from '../fields.ts';
+import { READ_ONLY } from '../work-fields.ts';
 import type { ClassId } from '../ids.ts';
 import { Refused } from './kept.ts';
 import { DemoMark } from './mark.ts';
@@ -22,10 +24,10 @@ const SAMPLE: Landed = { id: '', madeAt: -Infinity, undoes: undefined, number: 0
 export function checkThing({ thing, id, part }: ThingEdit, classId: ClassId): void {
   const isField =
     part === 'here' || (thing === 'student' && part === 'forever') || (thing in FIELDS && part in FIELDS[thing]);
-  if (!isField || (thing === 'class' && id !== classId)) throw new Refused();
+  if (!isField || READ_ONLY[thing]?.includes(part) || (thing === 'class' && id !== classId)) throw new Refused();
 }
 
-const NAMED = new Set(['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work']);
+const NAMED = new Set(['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work', 'handin']);
 
 export class DemoThings {
   /** How many students have been deleted for good. */
@@ -44,6 +46,14 @@ export class DemoThings {
 
   has = (id: string): boolean => this.#ids.has(id);
 
+  /** Drops those of these kinds whose own student or hand-in has gone. */
+  #dropAll(kinds: readonly ThingRow['thing'][], owner: 'student' | 'handin'): void {
+    for (const { thing, id, kept } of this.#rows.values()) {
+      const of = kept.put(owner);
+      if (kinds.includes(thing) && typeof of === 'string' && !this.#rows.has(`${owner}/${of}`)) this.#drop(thing, id);
+    }
+  }
+
   /** Deletes a withdrawn student for good, and the person with their last place. Null, or why it was passed over. */
   #forget(id: string): string | null {
     const row = this.#rows.get(`student/${id}`);
@@ -51,6 +61,8 @@ export class DemoThings {
     if (row.kept.put('here') === true) return 'not withdrawn';
     const person = row.kept.put('person');
     this.#drop('student', id);
+    this.#dropAll(['handin', 'try'], 'student');
+    this.#dropAll(['file', 'markup'], 'handin');
     this.forgotten += 1;
     const isElsewhere = [...this.#rows.values()].some(
       ({ thing, kept }) => thing === 'student' && kept.put('person') === person,
@@ -87,6 +99,41 @@ export class DemoThings {
     for (const { kept } of this.#rows.values()) kept.resettle(change, by);
   }
 
+  /** Those of a kind, deleted ones too. */
+  rows = (thing: ThingEdit['thing']): readonly { readonly id: string; readonly put: DemoMark['put'] }[] =>
+    [...this.#rows.values()].filter(row => row.thing === thing).map(({ id, kept }) => ({ id, put: kept.put }));
+
+  /** The same, as they would be once settled again. */
+  standing = (thing: ThingEdit['thing']): readonly { readonly id: string; readonly put: DemoMark['put'] }[] =>
+    [...this.#rows.values()].filter(row => row.thing === thing).map(({ id, kept }) => ({ id, put: kept.standing }));
+
+  /** What a student sends, or the server itself writes: no device's change. */
+  take({ thing, id, fields }: ThingRow, by: Landed): void {
+    const { kept } = this.#rows.get(`${thing}/${id}`) ?? this.#add(thing, id, by.madeAt);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a row's own fields, by their names
+    for (const [part, put] of Object.entries({ here: true, ...fields })) kept.land({ part, put } as Held, by);
+  }
+
+  /** Gives students the marks on these hand-ins as they are now: fv.markup_give. Null: on every one. */
+  giveMarkups(handins: readonly string[] | null, by: Landed): void {
+    // The copy is the server's own: it goes by the order things landed in, and an Undo of what gave it doesn't take it.
+    const own: Landed = { ...by, id: '', madeAt: by.number ?? 0 };
+    for (const { thing, kept } of this.#rows.values()) {
+      const isTheirs = thing === 'markup' && (!handins || handins.some(id => id === kept.put('handin')));
+      const isLater = handins && (kept.putAt('put') > by.madeAt || kept.putAt('here') > by.madeAt);
+      if (!isTheirs || isLater || isGiven(kept)) continue;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the student's copy, a part no device can name
+      kept.land({ part: 'given', put: shownIn(kept) } as unknown as Held, own);
+    }
+  }
+
+  /** Whether a student was given any mark on these hand-ins. */
+  hasMarks = (handins: readonly string[]): boolean =>
+    [...this.#rows.values()].some(
+      ({ thing, kept }) =>
+        thing === 'markup' && handins.some(id => id === kept.put('handin')) && kept.put('given') !== null,
+    );
+
   /** Whether the class keeps grades back until they are returned. */
   isHeld(classId: ClassId): boolean {
     const row = this.#rows.get(`class/${classId}`);
@@ -115,8 +162,14 @@ export class DemoThings {
   since(number: number | null): readonly ThingRow[] {
     return [...this.#rows.values()].flatMap(({ thing, id, kept, madeAt }) => {
       if (number !== null && !kept.partsSince(number).length) return [];
-      const { here, ...fields } = Object.fromEntries(kept.partsSince(null).map(({ part, put }) => [part, put]));
-      const made = thing === 'assessment' && madeAt !== null && { madeAt: finely(madeAt) };
+      const {
+        here,
+        given: _given,
+        ...held
+      } = Object.fromEntries(kept.partsSince(null).map(({ part, put }): [string, Json] => [part, put]));
+      const fields =
+        thing === 'markup' ? { ...held, isGiven: isGiven(kept), wasGiven: kept.put('given') !== null } : held;
+      const made = (thing === 'assessment' || thing === 'handin') && madeAt !== null && { madeAt: finely(madeAt) };
       return [
         { thing, id, fields, ...made, ...(here !== true && { goneAt: finely(Math.max(0, kept.putAt('here'))) }) },
       ];
@@ -135,6 +188,11 @@ export class DemoThings {
     return row;
   }
 }
+
+/** What a student would be given of a mark on their work now. */
+const shownIn = (kept: DemoMark): Json => (kept.put('here') === true ? kept.put('put') : null);
+
+const isGiven = (kept: DemoMark): boolean => isSame(shownIn(kept), kept.put('given'));
 
 /** The moment as the database writes it, to the millionth of a second. */
 const finely = (moment: number): string =>

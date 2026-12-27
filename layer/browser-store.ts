@@ -1,8 +1,8 @@
 // The store in a browser: IndexedDB, one database for each account. Every tab reads and writes the same one, tells the
 // others when it has, and takes turns to send.
-import type { ClassId, TeacherId } from './ids.ts';
+import type { ClassId, FileId, TeacherId } from './ids.ts';
 import type { Change, ClassRow, MarkState } from './change.ts';
-import type { KeptClass, Landing, Store } from './store.ts';
+import type { KeptClass, KeptFile, Landing, Store } from './store.ts';
 
 interface MarkRow {
   readonly classId: ClassId;
@@ -33,6 +33,8 @@ function openDatabase(name: string): Promise<IDBDatabase> {
     database.createObjectStore('about');
     database.createObjectStore('classes');
     database.createObjectStore('marks', { keyPath: ['classId', 'key'] });
+    // By class too, so the list of them can be read without the files themselves.
+    database.createObjectStore('files', { keyPath: ['classId', 'id'] }).createIndex('id', 'id', { unique: true });
     database.createObjectStore('waiting', { autoIncrement: true }).createIndex('id', 'id', { unique: true });
   };
   return done(request);
@@ -120,6 +122,29 @@ class BrowserStore implements Store {
   async classesWaiting(): Promise<readonly ClassId[]> {
     const waiting = await done<Change[]>(this.#database.transaction('waiting').objectStore('waiting').getAll());
     return [...new Set(waiting.map(change => change.classId))];
+  }
+
+  async keepFiles(files: readonly KeptFile[]): Promise<void> {
+    const work = this.#database.transaction('files', 'readwrite', { durability: 'strict' });
+    for (const file of files) work.objectStore('files').put(file);
+    await written(work);
+  }
+
+  async files(): Promise<readonly Pick<KeptFile, 'id' | 'classId'>[]> {
+    const kept = this.#database.transaction('files').objectStore('files');
+    return (await done<[ClassId, FileId][]>(kept.getAllKeys())).map(([classId, id]) => ({ classId, id }));
+  }
+
+  async file(id: FileId): Promise<KeptFile | null> {
+    const kept = this.#database.transaction('files').objectStore('files').index('id');
+    return (await done<KeptFile | undefined>(kept.get(id))) ?? null;
+  }
+
+  async dropFile(id: FileId): Promise<void> {
+    const work = this.#database.transaction('files', 'readwrite');
+    const found = work.objectStore('files').index('id').getKey(id);
+    found.onsuccess = () => found.result !== undefined && work.objectStore('files').delete(found.result);
+    await written(work);
   }
 
   onOtherTab(hear: (classId: ClassId) => void): () => void {

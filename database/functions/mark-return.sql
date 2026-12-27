@@ -1,12 +1,21 @@
--- The parts of a mark a student is ever given. Not the Note for the Report, which is the teacher's; nor the status, which
--- they see as it is; nor a reading, which is a record and never returned. Null: there is nothing to give.
+-- Whether a student is ever given this part. Not the Note for the Report, which is the teacher's; nor the status, which
+-- they see as it is; nor a reading, which is a record and never returned.
+create function fv.mark_is_given(p_part text) returns boolean
+language sql immutable set search_path = '' as $$
+    select p_part in ('score', 'level', 'line', 'beyond', 'own', 'tick', 'comment', 'quiz', 'remark')
+$$;
+
+-- What a student would be given now. Of the notes on a quiz's answers, those on the try that was confirmed, and never one
+-- only for the teacher. Null: there is nothing to give.
 create function fv.mark_copy(p_enrollment uuid, p_assessment uuid) returns jsonb
 language sql stable set search_path = '' as $$
     select jsonb_agg(jsonb_build_object('part', m.part, 'put', fv.mark_put(m)) || fv.mark_about(m)
-                     order by m.part, m.criterion_id, m.competency_id, m.checkbox_id)
+                     order by m.part, m.criterion_id, m.competency_id, m.checkbox_id, m.question_id)
       from fv.mark_part m
+      left join fv.mark_part q on q.student_id = m.student_id and q.assessment_id = m.assessment_id and q.part = 'quiz'
      where m.student_id = p_enrollment and m.assessment_id = p_assessment and fv.mark_put(m) is not null
-       and m.part in ('score', 'level', 'line', 'beyond', 'own', 'tick', 'comment')
+       and fv.mark_is_given(m.part)
+       and (m.part <> 'remark' or q.put->>'try' = m.try_id::text and m.put->>'onlyMe' = 'false')
 $$;
 
 -- Whether the class keeps grades back until its teacher returns them.
@@ -39,17 +48,22 @@ begin
         -- Something typed after the press was never looked at by whoever pressed it: it stays a Draft.
         if exists (select 1 from fv.mark_part m
                     where m.student_id = _p.student_id and m.assessment_id = _p.assessment_id
-                      and m.made_at > p_change.made_at and m.part not in ('note', 'status', 'separate', 'reading')) then
+                      and m.made_at > p_change.made_at and fv.mark_is_given(m.part)) then
             return 'changed since';
         end if;
         _g := fv.mark_give(_g, fv.mark_copy(_p.student_id, _p.assessment_id), true);
+        perform fv.markup_give(p_change, _p.student_id, _p.assessment_id);
     else
-        if _g.given is null then return 'not returned'; end if;
+        if _g.taken_back_at is not null
+           or _g.given is null and not fv.is_sent_back(_p.student_id, _p.assessment_id) then
+            return 'not returned';
+        end if;
         _g.before        := _g.given;
         _g.given         := null;
         _g.returned_at   := null;
         _g.updated_at    := null;
         _g.taken_back_at := p_change.made_at;
+        perform fv.revision_cancel(p_change, _p);
         -- Whoever took it back saw a class that holds grades: a setting made before that and sent later can't undo it.
         perform fv.field_base(_p.class_id, 'class', _p.class_id, fv.thing_row(_p.class_id, 'class', _p.class_id),
                               array['studentPage', 'returns']);
@@ -114,6 +128,7 @@ declare
     _g    fv.mark_return;
     _copy jsonb;
 begin
+    perform fv.markup_give(p_change, null, null);
     for _each in
         select distinct m.student_id as student, m.assessment_id as work from fv.mark_part m
           join fv.assessment a on a.id = m.assessment_id and a.scoring <> 'reading' where m.class_id = p_change.class_id
@@ -139,11 +154,14 @@ declare
     _g       fv.mark_return;
 begin
     if fv.class_holds(p_change.class_id) then return; end if;
+    if exists (select 1 from fv.markup where class_id = p_change.class_id and number = p_change.number) then
+        perform fv.markup_give(p_change, null, null);
+    end if;
     for _touched in
         select distinct m.student_id as student, m.assessment_id as work from fv.mark_part m
           join fv.assessment a on a.id = m.assessment_id and a.scoring <> 'reading'
          where m.class_id = p_change.class_id and m.number = p_change.number
-           and m.part not in ('note', 'status', 'separate', 'reading')
+           and fv.mark_is_given(m.part)
     loop
         select * into _g from fv.mark_return g
          where g.student_id = _touched.student and g.assessment_id = _touched.work;

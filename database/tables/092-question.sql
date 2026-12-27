@@ -28,6 +28,7 @@ create table fv.question (
     body          jsonb       check (jsonb_typeof(body) = 'object'),  -- what else a student is shown
     -- The right answer, how it is marked and why. The teacher's alone until it is returned.
     answer        jsonb       check (jsonb_typeof(answer) = 'object'),
+    for_everyone  text        check (for_everyone in ('full_points', 'dropped')),  -- however they answered
     position      integer     not null default 0,
     gone_at       timestamptz,
     number        bigint      not null default 0,

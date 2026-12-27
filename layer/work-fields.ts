@@ -1,0 +1,72 @@
+// What is kept of the work students hand in, thing by thing, and how each field is read. fields.ts has the rest.
+import type { AssessmentId, FileId, HandinId, StudentId } from './ids.ts';
+import { amount, idOf, isOn, number, oneOf, text, whole, words } from './reads.ts';
+import type { Put } from './reads.ts';
+
+export const WORK_FIELDS = {
+  handin: {
+    student: idOf<StudentId>(),
+    work: idOf<AssessmentId>(),
+    /** 1, then one more each time it was sent back for revision. */
+    version: (put: Put) => amount(put) ?? 1,
+    onPaper: isOn,
+    isByStudent: isOn,
+    isLate: isOn,
+    note: text,
+    followedPlan: (put: Put) => (put === 'yes' || put === 'partly' || put === 'no' ? put : null),
+    link: words,
+    writing: whole,
+    recording: whole,
+  },
+  file: {
+    /** What it was handed in with, or the assignment it is a handout or a quiz's picture of. */
+    handin: idOf<HandinId>(),
+    work: idOf<AssessmentId>(),
+    kind: oneOf('page', 'original', 'audio', 'handout', 'link', 'picture'),
+    position: number,
+    /** 0, 90, 180 or 270. */
+    rotation: number,
+    title: text,
+    url: words,
+    type: text,
+    bytes: number,
+    smallBytes: amount,
+    sha256: words,
+    width: amount,
+    height: amount,
+    audio: whole,
+    isByStudent: isOn,
+    /** When the server had it whole. Null: it is still on the device it was added on. */
+    arrivedAt: words,
+  },
+  /** One mark on a page, or one comment on a piece of writing or a recording. `markups.ts` reads them. */
+  markup: {
+    handin: idOf<HandinId>(),
+    file: idOf<FileId>(),
+    put: whole,
+    /** The student has it as it is now. */
+    isGiven: isOn,
+    /** The student has it, as it is now or as it was. */
+    wasGiven: isOn,
+  },
+  try: {
+    student: idOf<StudentId>(),
+    work: idOf<AssessmentId>(),
+    /** The first is 1. */
+    place: number,
+    asked: whole,
+    answers: whole,
+    fixes: whole,
+    startedAt: words,
+    sentAt: words,
+    isReopened: isOn,
+  },
+} as const;
+
+/** Those a student or the server writes. A device only reads them, and the server refuses a change to one. */
+export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
+  handin: ['isByStudent', 'isLate', 'note', 'followedPlan', 'link', 'writing', 'recording'],
+  file: ['isByStudent', 'arrivedAt'],
+  markup: ['isGiven', 'wasGiven'],
+  try: ['here', 'student', 'work', 'place', 'asked', 'answers', 'fixes', 'startedAt', 'sentAt'],
+};

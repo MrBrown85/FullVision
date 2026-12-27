@@ -31,8 +31,8 @@ export interface Changes {
   keys(classId: ClassId): readonly string[];
   /** The classes open here. */
   opened(): readonly ClassId[];
-  /** Makes a change, and answers with its id for Undo. */
-  add(classId: ClassId, edits: readonly Edit[]): string;
+  /** Makes a change, and answers with its id for Undo. `also`: what else it will have done, for the screen until then. */
+  add(classId: ClassId, edits: readonly Edit[], also?: readonly Edit[]): string;
   /** Whether anything this change left is still there. */
   stands(id: string): boolean;
   /** Undoes a change made since the app opened; undoing an Undo brings it back. Null: there is no such change. */
@@ -95,9 +95,16 @@ class OneList implements Changes {
     return [...new Set([...Object.keys(marks), ...waiting.flatMap(shownKeys)])];
   }
 
-  add(classId: ClassId, edits: readonly Edit[]): string {
+  add(classId: ClassId, edits: readonly Edit[], also: readonly Edit[] = []): string {
     const touched = edits.flatMap(edit => touchedBy(this.read(classId, placeKey(edit)), edit));
-    return this.#put({ id: this.#needs.newId(), classId, madeAt: this.#needs.now(), edits, shows: edits, touched });
+    return this.#put({
+      id: this.#needs.newId(),
+      classId,
+      madeAt: this.#needs.now(),
+      edits,
+      shows: [...edits, ...also],
+      touched,
+    });
   }
 
   opened = (): readonly ClassId[] => [...this.#classes.keys()];

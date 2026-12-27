@@ -12,6 +12,7 @@ begin
      where l.student_id = p.student_id and l.assessment_id = p.assessment_id and l.part = p.part
        and l.criterion_id is not distinct from p.criterion_id and l.competency_id is not distinct from p.competency_id
        and l.checkbox_id is not distinct from p.checkbox_id and l.period is not distinct from p.period
+       and l.try_id is not distinct from p.try_id and l.question_id is not distinct from p.question_id
      order by l.made_at desc, l.change_id desc limit 1;
     select l.* into _clear from fv.mark_line l join fv.change c on c.id = l.change_id and not c.is_withdrawn
      where l.student_id = p.student_id and l.assessment_id = p.assessment_id
@@ -27,10 +28,11 @@ begin
     end if;
     _now.number := p.number;
     insert into fv.mark_part select _now.*
-    on conflict (student_id, assessment_id, part, criterion_id, competency_id, checkbox_id, period) do update
+    on conflict (student_id, assessment_id, part, criterion_id, competency_id, checkbox_id, period, try_id,
+                 question_id) do update
        set points = excluded.points, out_of = excluded.out_of, complete = excluded.complete, status = excluded.status,
            level = excluded.level, sign = excluded.sign, words = excluded.words, is_on = excluded.is_on,
-           reading = excluded.reading, made_at = excluded.made_at, change_id = excluded.change_id,
+           reading = excluded.reading, put = excluded.put, made_at = excluded.made_at, change_id = excluded.change_id,
            number = excluded.number;
 end;
 $$;
@@ -70,6 +72,8 @@ begin
     _p.competency_id := p.competency_id;
     _p.checkbox_id   := p.checkbox_id;
     _p.period        := p.period;
+    _p.try_id        := p.try_id;
+    _p.question_id   := p.question_id;
     return _p;
 end;
 $$;

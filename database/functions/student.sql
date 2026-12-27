@@ -34,14 +34,16 @@ begin
 end;
 $$;
 
--- Delete Permanently: DELETES a withdrawn student from this class for good, with their marks, the history of them, their
--- cards, and what was kept of changes that named them. The person goes with their last class. There is no Undo. Answers
+-- Delete Permanently: DELETES a withdrawn student from this class for good, with their marks, their work and the marks on
+-- it, the history of them, their cards, and what was kept of changes that named them. SQL can't delete a stored file, so
+-- the names of theirs are left in fv.file_to_remove. The person goes with their last class. There is no Undo. Answers
 -- what was passed over: a student who is not there, or is not withdrawn.
 create function fv.student_forget(p_change fv.change, p_id uuid) returns jsonb
 language plpgsql set search_path = '' as $$
 declare
-    _s   fv.student;
-    _ids uuid[];
+    _s    fv.student;
+    _ids  uuid[];
+    _work uuid[];
 begin
     select * into _s from fv.student where id = p_id and class_id = p_change.class_id;
     if _s.gone_at is null then
@@ -49,15 +51,21 @@ begin
                                                     'why', case when _s.id is null then 'gone' else 'not withdrawn' end));
     end if;
     _ids := array[_s.id, _s.person_id];
+    _work := array(select id from fv.handin where student_id = _s.id);
+    _work := _work || array(select id from fv.file where handin_id = any (_work))
+                   || array(select id from fv.markup where handin_id = any (_work))
+                   || array(select id from fv.try where student_id = _s.id);
+    insert into fv.file_to_remove (class_id, file_id) select class_id, id from fv.file where id = any (_work);
     delete from fv.mark_line where student_id = _s.id;
     delete from fv.student where id = _s.id;
-    delete from fv.field_line where id = _s.id;
+    delete from fv.field_line where id = _s.id or id = any (_work);
     if not exists (select 1 from fv.student where person_id = _s.person_id) then
         delete from fv.person where id = _s.person_id;
         delete from fv.field_line where id = _s.person_id;
     end if;
     update fv.change set kept_body = null
-     where class_id = _s.class_id and exists (select 1 from unnest(_ids) i where strpos(kept_body::text, i::text) > 0);
+     where class_id = _s.class_id
+       and exists (select 1 from unnest(_ids || _work) i where strpos(kept_body::text, i::text) > 0);
     -- Nothing is left to tell a device of, so every device takes the class again.
     update fv.class_log set number = number + 1, whole_after = number + 1 where class_id = _s.class_id;
     return '[]';

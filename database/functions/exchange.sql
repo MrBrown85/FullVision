@@ -8,6 +8,7 @@ declare
     _passed jsonb := '[]';
     _why    text;
     _held   boolean := fv.class_holds(p_class);
+    _rule   text;
 begin
     select * into _c from fv.change where id = (p_sent->>'id')::uuid;
     if found then
@@ -33,8 +34,11 @@ begin
         if not p_may_edit then raise exception 'not allowed' using errcode = '22023'; end if;
         update fv.class_log set number = number + 1 where class_id = p_class returning number into _c.number;
         insert into fv.change select _c.*;
+        set constraints fv.already_in deferred;
         if _c.undoes is not null then perform fv.mark_undo(_c); end if;
         _passed := fv.things_land(_c, coalesce(p_sent->'edits', '[]'));
+        set constraints fv.already_in immediate;
+        perform fv.files_fit(_c);
         for _edit in select * from jsonb_array_elements(coalesce(p_sent->'edits', '[]')) e where not e ? 'thing' loop
             _why := case when _edit->>'part' = 'return' then fv.mark_return_press(_c, _edit)
                          else fv.mark_land(_c, _edit) end;
@@ -48,11 +52,14 @@ begin
             _c.outcome := _c.outcome || jsonb_build_object('passedOver', _passed);
             update fv.change set outcome = _c.outcome, kept_body = p_sent where id = _c.id;
         end if;
-    exception when integrity_constraint_violation or data_exception then
+    exception when integrity_constraint_violation or data_exception or sqlstate 'FV001' then
+        get stacked diagnostics _rule = constraint_name;
         _c.number    := null;
         _c.kept_body := p_sent;
         _c.outcome   := jsonb_build_object('id', _c.id, 'is', 'refused',
-                                           'why', case when p_may_edit then 'not possible' else 'not allowed' end);
+                                           'why', case when not p_may_edit then 'not allowed'
+                                                       when _rule = 'already_in' then 'already in'
+                                                       when sqlstate = 'FV001' then sqlerrm else 'not possible' end);
         insert into fv.change select _c.*;
     end;
     return _c.outcome;

@@ -34,6 +34,7 @@ export async function appFor(room, person = room.owner, store = memoryStore(rand
       ?.put ?? null;
   return Object.assign(changes, {
     server: line,
+    store,
     clock,
     see,
     give: (...edits) => changes.add(room.id, edits),

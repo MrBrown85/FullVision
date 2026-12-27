@@ -19,7 +19,7 @@ interface Assessment extends Thing<'assessment'> {
   readonly madeAt: string | null;
 }
 
-interface Assessments {
+export interface Assessments {
   /** A category, unit, rubric or competency since deleted is left out of each, and is there again once put back. */
   list(classId: ClassId): readonly Assessment[];
   read(classId: ClassId, id: AssessmentId): Assessment | null;
@@ -36,7 +36,7 @@ interface Assessments {
   set(classId: ClassId, id: AssessmentId, puts: Puts, quiz?: Questions): string | null;
   /** Gives out the Drafts among these. A day already past moves to today. Null: there were none. */
   assign(classId: ClassId, ids: readonly AssessmentId[]): string | null;
-  /** Null, and nothing is done: a student has a mark on it. */
+  /** Null, and nothing is done: a student has a mark on it, or has handed something in. */
   toDraft(classId: ClassId, id: AssessmentId): string | null;
   remove(classId: ClassId, ids: readonly AssessmentId[]): string;
   /** With its marks, and with its rubric if that was deleted after it. */
@@ -122,7 +122,9 @@ class OpenAssessments implements Assessments {
 
   toDraft(classId: ClassId, id: AssessmentId): string | null {
     const isMarked = this.#marksOn(classId, id).some(({ parts }) => Object.keys(parts).length > 0);
-    return isMarked ? null : this.set(classId, id, { isDraft: true });
+    const { things } = this.#needs;
+    const isIn = [...things.list(classId, 'handin'), ...things.list(classId, 'try')].some(({ work }) => work === id);
+    return isMarked || isIn ? null : this.set(classId, id, { isDraft: true });
   }
 
   remove = (classId: ClassId, ids: readonly AssessmentId[]): string =>

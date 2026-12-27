@@ -1,0 +1,25 @@
+-- One student's try at a quiz. All of it is the student's but is_reopened, which lets them go on with one already sent.
+-- How it is marked is in parts of their mark (110-mark-part.sql).
+create table fv.try (
+    id            uuid        primary key,
+    class_id      uuid        not null,
+    student_id    uuid        not null,
+    assessment_id uuid        not null,
+    place         smallint    not null check (place >= 1),  -- the first, the second
+    asked         jsonb       check (jsonb_typeof(asked) = 'object'),  -- the questions and choices, in the order shown
+    answers       jsonb       not null default '{}' check (jsonb_typeof(answers) = 'object'),  -- by question
+    fixes         jsonb       not null default '{}' check (jsonb_typeof(fixes) = 'object'),    -- corrections, by question
+    started_at    timestamptz,
+    sent_at       timestamptz,
+    is_reopened   boolean     not null default false,
+    gone_at       timestamptz,
+    number        bigint      not null default 0,
+    unique (id, class_id),
+    unique (id, student_id, assessment_id),
+    unique (student_id, assessment_id, place),
+    foreign key (student_id, class_id) references fv.student (id, class_id) on delete cascade,
+    foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade
+);
+create index try_by_student on fv.try (student_id, class_id);
+create index try_by_assessment on fv.try (assessment_id, class_id);
+create index try_by_class on fv.try (class_id, number);

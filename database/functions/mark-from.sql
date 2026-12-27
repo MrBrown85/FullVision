@@ -15,9 +15,12 @@ begin
     _p.competency_id := (p_edit->>'competency')::uuid;
     _p.checkbox_id   := (p_edit->>'checkbox')::uuid;
     _p.period        := p_edit->>'period';
+    _p.try_id        := (p_edit->>'try')::uuid;
+    _p.question_id   := (p_edit->>'question')::uuid;
     if _put is null then return _p; end if;
 
-    _want := case when _p.part in ('score', 'level') then 'object' when _p.part = 'reading' then 'array'
+    _want := case when _p.part in ('score', 'level', 'assessed', 'review', 'remark', 'quiz', 'wrote', 'revision')
+                       then 'object' when _p.part = 'reading' then 'array'
                   when _p.part in ('tick', 'separate', 'cleared', 'cleared_all') then 'boolean' else 'string' end;
     if _kind <> _want then
         raise exception 'a % is not a %', _kind, _p.part using errcode = '22023';
@@ -37,6 +40,7 @@ begin
                 raise exception 'a level has a level and a sign' using errcode = '22023';
             end if;
         when 'status' then _p.status := _put #>> '{}';
+        when 'assessed', 'review', 'remark', 'quiz', 'wrote', 'revision', 'writeOn' then _p.put := _put;
         when 'reading' then
             select array_agg((x.n)::integer order by x.i) into _p.reading
               from jsonb_array_elements_text(_put) with ordinality x (n, i);
@@ -58,6 +62,10 @@ language sql stable set search_path = '' as $$
             or exists (select 1 from fv.competency x where x.id = p.competency_id and x.class_id = p.class_id))
        and (p.checkbox_id is null
             or exists (select 1 from fv.checkbox x where x.id = p.checkbox_id and x.class_id = p.class_id))
+       and (p.try_id is null
+            or exists (select 1 from fv.try x where x.id = p.try_id and x.class_id = p.class_id))
+       and (p.question_id is null
+            or exists (select 1 from fv.question x where x.id = p.question_id and x.class_id = p.class_id))
 $$;
 
 -- Whether a Clear of this kind empties this part. A Clear never touches a tick or a reading.

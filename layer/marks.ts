@@ -46,6 +46,8 @@ function boxOf([give, ...more]: readonly Give[]): string | null {
   return [markKey(give), give.part, row].join('/');
 }
 
+const cellOf = ({ student, work }: Cell): Cell => ({ student, work });
+
 class OpenMarks implements Marks {
   readonly #needs: Needs;
   readonly #steps: Steps;
@@ -60,8 +62,12 @@ class OpenMarks implements Marks {
     const made = { isScore: gives.some(give => !NOT_SCORES.has(give.part)), box: boxOf(gives) };
     return this.#press(classId, gives, made, (give, { group, work, press }) => {
       const why = refusal(give, work, press.read(give));
-      if (!why) group.give(give);
-      return why;
+      if (why) return why;
+      group.give(give);
+      // Whoever is Missing or Excused has no day to write it.
+      const hasDay = give.part === 'status' && press.read(give).parts['writeOn/'] !== undefined;
+      if (hasDay && isWithheld(press.read(give))) press.put({ ...cellOf(give), part: 'writeOn', put: null });
+      return null;
     });
   }
 

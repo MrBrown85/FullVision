@@ -2,11 +2,14 @@
 // The database's own tests hold it to them. It keeps nothing: a page opened again starts from the sample class.
 import { markKey } from '../change.ts';
 import type { Answer, ClassRow, Edit, Held, Json, MarkEdit, PartOf, Server, ThingEdit, ThingRow } from '../change.ts';
+import { FIELDS } from '../fields.ts';
+import type { FileDoor } from '../files.ts';
 import type { AssessmentId, ClassId, StudentId } from '../ids.ts';
 import { keptFrom, Refused } from './kept.ts';
 import { DemoMark } from './mark.ts';
 import type { Landed } from './mark.ts';
 import { checkThing, DemoThings } from './things.ts';
+import { checkWork, demoFiles } from './work.ts';
 
 /** The class and everything in it that `fields.ts` has, as the page opens. */
 interface DemoClass {
@@ -32,6 +35,8 @@ interface Asked {
   readonly things: readonly ThingEdit[];
   /** `held`: what a mark's edit would keep. Null: what it is about is gone. */
   readonly marks: readonly { readonly edit: MarkEdit; readonly held: Held | null }[];
+  /** The changes that this one's Undo takes away, or brings back. */
+  readonly withdrawn: readonly string[];
 }
 interface Placed {
   readonly student: StudentId;
@@ -68,12 +73,19 @@ class HeldClass {
     const madeAt = Math.max((this.#lastMadeAt.get(device) ?? -Infinity) + STEP, now - waited);
     this.#lastMadeAt.set(device, madeAt);
 
-    const asked = this.#read(edits);
-    if (asked) this.number += 1;
-    const landed: Landed = { id, madeAt, undoes, number: asked ? this.number : null, isWithdrawn: false };
-    const outcome: Outcome = asked
-      ? { id, is: 'done', passedOver: this.#apply(asked, landed, new Date(now).toISOString()) }
-      : { id, is: 'refused', why: 'not possible' };
+    const asked = this.#read(edits, undoes);
+    if (typeof asked !== 'string') this.number += 1;
+    const landed: Landed = {
+      id,
+      madeAt,
+      undoes,
+      number: typeof asked === 'string' ? null : this.number,
+      isWithdrawn: false,
+    };
+    const outcome: Outcome =
+      typeof asked === 'string'
+        ? { id, is: 'refused', why: asked }
+        : { id, is: 'done', passedOver: this.#apply(asked, landed, new Date(now).toISOString()) };
     this.#changes.set(id, { landed, outcome });
     return outcome;
   }
@@ -113,8 +125,9 @@ class HeldClass {
 
   #has = (id: string): boolean => this.#things.has(id);
 
-  /** What each edit would do. Null: the change is refused. */
-  #read(edits: readonly Edit[]): Asked | null {
+  /** What each edit would do, or why the change is refused. */
+  #read(edits: readonly Edit[], undoes: string | undefined): Asked | string {
+    let withdrawn: readonly string[] = [];
     const [things, marks]: [ThingEdit[], Asked['marks'][number][]] = [[], []];
     try {
       for (const edit of edits) {
@@ -126,17 +139,19 @@ class HeldClass {
           marks.push({ edit, held: isHere ? keptFrom(edit) : null });
         }
       }
+      checkWork(this.#things.rows, things);
+      if (undoes) withdrawn = this.#withdraw(undoes);
     } catch (error) {
-      if (error instanceof Refused) return null;
+      if (error instanceof Refused) return error.message;
       throw error;
     }
-    return { things, marks };
+    return { things, marks, withdrawn };
   }
 
   /** Does what a change asks. Answers the edits that were passed over, and why. */
-  #apply({ things, marks }: Asked, landed: Landed, now: string): readonly Json[] {
+  #apply({ things, marks, withdrawn }: Asked, landed: Landed, now: string): readonly Json[] {
     const wasHeld = this.#things.isHeld(this.#classId);
-    if (landed.undoes) this.#undo(landed.undoes, landed);
+    for (const change of withdrawn) this.#resettle(change, landed);
     const before = this.#things.forgotten;
     const thingsPassed = this.#things.land(things, landed);
     if (this.#things.forgotten > before) this.#forget();
@@ -149,6 +164,7 @@ class HeldClass {
       }),
     ];
     if (this.#things.isHeld(this.#classId)) return passedOver;
+    this.#things.giveMarkups(null, landed);
     for (const { work, mark } of this.#marks.values()) {
       if (this.#things.isReading(work)) continue;
       if (wasHeld) mark.giveHeld(landed, now);
@@ -158,11 +174,71 @@ class HeldClass {
   }
 
   #landMark(edit: MarkEdit, held: Held, by: Landed, now: string): string | null {
+    const isOver = held.part === 'revision' && held.put !== null && this.#markOf(edit).isTakenBackSince(by.madeAt);
+    if (isOver) return 'older';
     if (held.part !== 'return') return this.#markOf(edit).land(held, by);
     if (!this.#things.isHeld(this.#classId)) return 'not held';
-    const why = this.#markOf(edit).press(held.put === true, by, now);
+    const why = this.#markOf(edit).press(held.put === true, by, now, this.#things.hasMarks(this.#handinsOf(edit)));
+    if (!why && held.put === true) this.#things.giveMarkups(this.#handinsOf(edit), by);
     if (!why && held.put !== true) this.#things.confirmHeld(this.#classId, by);
     return why;
+  }
+
+  #handinsOf = ({ student, work }: Pick<MarkEdit, 'student' | 'work'>): readonly string[] =>
+    this.#things
+      .rows('handin')
+      .filter(({ put }) => put('student') === student && put('work') === work)
+      .map(({ id }) => id);
+
+  /** What a student sends, or the server itself writes. */
+  take(rows: readonly ThingRow[]): void {
+    const now = Math.max(this.#clock + STEP, this.#needs.now());
+    this.#clock = now;
+    this.number += 1;
+    const by: Landed = { id: '', madeAt: now, undoes: undefined, number: this.number, isWithdrawn: false };
+    for (const row of rows) this.#things.take(row, by);
+  }
+
+  file = (id: string) => this.#things.rows('file').find(each => each.id === id);
+
+  /** What a student may see of the marking of one piece of their work: fv.student_has. */
+  studentHas(student: StudentId, work: AssessmentId): StudentHas {
+    const mark = this.#marks.get(markKey({ student, work }))?.mark;
+    const { given = null, before = null, returnedAt = null, updatedAt = null, takenBackAt } = mark?.returned() ?? {};
+    const piece = this.#things.rows('assessment').find(({ id }) => id === work)?.put;
+    const isHidden = Boolean(takenBackAt) || piece?.('showsMarkup') === false || this.#isWithheld(student, work);
+    const senders = this.#sendersFor(student, work, piece).filter(
+      each => each === student || !this.#isWithheld(each, work),
+    );
+    const isIn = (id: string) => this.#things.rows('handin').some(each => each.id === id && each.put('here') === true);
+    const handins = senders.flatMap(each => this.#handinsOf({ student: each, work })).filter(isIn);
+    const marks = this.#things.rows('markup').flatMap(({ id, put }): StudentHas['marks'] => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the student's copy, a part no device can name
+      const theirs = put('given' as Held['part']);
+      const isTheirs = theirs !== null && handins.some(id => id === put('handin'));
+      return isTheirs ? [{ id, handin: put('handin'), file: put('file'), put: theirs }] : [];
+    });
+    return {
+      given,
+      before: updatedAt ? before : null,
+      returnedAt,
+      updatedAt,
+      marks: isHidden ? [] : marks,
+      revision: takenBackAt ? null : (mark?.put('revision') ?? null),
+    };
+  }
+
+  #isWithheld(student: StudentId, work: AssessmentId): boolean {
+    const status = this.#marks.get(markKey({ student, work }))?.mark.put('status');
+    return status === 'missing' || status === 'excused';
+  }
+
+  /** Those whose hand-ins are this student's too: on work a group hands in together, the group. */
+  #sendersFor(student: StudentId, work: AssessmentId, piece: ((field: string) => Json) | undefined) {
+    const isTogether = piece?.('groupWork') === 'group' && piece('way') !== 'alone';
+    return (
+      (isTogether && FIELDS.assessment.groups(piece('groups')).find(mates => mates.includes(student))) || [student]
+    );
   }
 
   #markOf(edit: MarkEdit): DemoMark {
@@ -172,38 +248,73 @@ class HeldClass {
     return placed.mark;
   }
 
-  /** Withdraws a change. If that was itself an Undo, what it had withdrawn stands again, and so on back. */
-  #undo(first: string, by: Landed): void {
-    let isWithdrawn = true;
+  /** Withdraws a change. If that was itself an Undo, what it had withdrawn stands again, and so on back. Refused, and
+      nothing is withdrawn, when work that came in since is in the place of what would be put back. */
+  #withdraw(first: string): readonly string[] {
+    const chain: Landed[] = [];
     let change = this.#changes.get(first);
     while (change) {
-      const { id, undoes } = change.landed;
-      change.landed.isWithdrawn = isWithdrawn;
-      for (const { mark } of this.#marks.values()) mark.resettle(id, by);
-      this.#things.resettle(id, by);
-      change = undoes ? this.#changes.get(undoes) : undefined;
-      isWithdrawn = !isWithdrawn;
+      chain.push(change.landed);
+      change = change.landed.undoes ? this.#changes.get(change.landed.undoes) : undefined;
     }
+    const was = chain.map(({ isWithdrawn }) => isWithdrawn);
+    for (const [place, landed] of chain.entries()) landed.isWithdrawn = place % 2 === 0;
+    try {
+      checkWork(this.#things.standing, null);
+    } catch (error) {
+      for (const [place, landed] of chain.entries()) landed.isWithdrawn = was[place] === true;
+      throw error;
+    }
+    return chain.map(({ id }) => id);
+  }
+
+  #resettle(change: string, by: Landed): void {
+    for (const { mark } of this.#marks.values()) mark.resettle(change, by);
+    this.#things.resettle(change, by);
   }
 }
 
-/** The row or box a part is about. */
-const namedIn = ({ criterion, competency, checkbox }: PartOf): readonly string[] =>
-  [criterion, competency, checkbox].filter(id => id !== undefined);
+/** The row or box a part is about, or the question and the try. */
+const namedIn = ({ criterion, competency, checkbox, try: tried, question }: PartOf): readonly string[] =>
+  [criterion, competency, checkbox, tried, question].filter(id => id !== undefined);
 
 const makesIt = (classId: ClassId, changes: readonly Sent[]): boolean =>
   changes.some(({ edits }) =>
     edits.some(edit => 'thing' in edit && edit.id === classId && edit.part === 'here' && edit.put === true),
   );
 
-export function demoServer(needs: Needs): Server {
+interface StudentHas {
+  readonly given: Json | readonly Held[];
+  readonly before: Json | readonly Held[];
+  readonly returnedAt: string | null;
+  readonly updatedAt: string | null;
+  readonly marks: readonly { readonly id: string; readonly handin: Json; readonly file: Json; readonly put: Json }[];
+  readonly revision: Json;
+}
+
+interface DemoServer extends Server {
+  readonly door: FileDoor;
+  /** A stored file. */
+  stored(name: string): Blob | undefined;
+  /** Puts in what a student sends. */
+  take(classId: ClassId, rows: readonly ThingRow[]): void;
+  /** What a student may see of the marking of one piece of their work. */
+  studentHas(classId: ClassId, student: StudentId, work: AssessmentId): StudentHas;
+}
+
+export function demoServer(needs: Needs): DemoServer {
   const classes = new Map<ClassId, HeldClass>();
   const open = (classId: ClassId): HeldClass => {
     const held = classes.get(classId) ?? new HeldClass(classId, needs);
     classes.set(classId, held);
     return held;
   };
+  const files = demoFiles(id => classes.get(id), needs.now);
   return {
+    door: files,
+    stored: name => files.stored(name),
+    take: (classId, rows) => open(classId).take(rows),
+    studentHas: (classId, student, work) => open(classId).studentHas(student, work),
     async exchange({ device, classId, since, changes }) {
       if (!classes.has(classId) && !needs.classOf(classId) && !makesIt(classId, changes)) {
         throw new Error('not your class');

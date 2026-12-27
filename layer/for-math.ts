@@ -1,6 +1,7 @@
 // Marks as the grade math reads them (shared/calc.ts): each student's entries, and each mark's status.
 import type { Held, Json, MarkState } from './change.ts';
 import type { AssessmentId } from './ids.ts';
+import { fieldIn } from './view.ts';
 
 /** What the grade math's entries need to know of a piece of work. */
 export interface WorkForMath {
@@ -40,11 +41,8 @@ const STATUSES = new Map([
   ['late', 'LATE'],
 ]);
 
-const field = (put: Json, name: string): Json | undefined =>
-  typeof put === 'object' && put ? Object.entries(put).find(([key]) => key === name)?.[1] : undefined;
-
 function numberIn(put: Json, name: string): number | null {
-  const value = field(put, name);
+  const value = fieldIn(put, name);
   return typeof value === 'number' ? value : null;
 }
 
@@ -56,7 +54,7 @@ const wordsOf = (parts: readonly Held[], part: Held['part']): string => {
 /** One score, counting for every competency on the work: it is kept once, whichever of them a screen shows. */
 function scoreEntries({ id, date, competencies }: WorkForMath, parts: readonly Held[]): readonly Entry[] {
   const put = parts.find(held => held.part === 'score')?.put ?? null;
-  const complete = field(put, 'complete');
+  const complete = fieldIn(put, 'complete');
   const score = typeof complete === 'boolean' ? Number(complete) : numberIn(put, 'points');
   const outOf = numberIn(put, 'outOf');
   if (score === null) return [];

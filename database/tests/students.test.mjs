@@ -113,6 +113,8 @@ test('a student deleted for good goes from every device with their marks, and no
   const [here, away] = [await openApp(), await openApp()];
   await laptop.send([change([level(mine, mine.ada, 3), level(mine, mine.ben, 3)])]);
   await Promise.all([here.app.send(), away.app.send()]);
+  await server.addHandin(mine, { id: randomUUID(), file: randomUUID(), student: mine.ada });
+  await server.addTry(mine, { id: randomUUID(), student: mine.ada, place: 1, answers: {} });
   // One with no marks.
   const { ids } = here.students.add(mine.id, [{ firstName: 'Cal' }]);
   await here.app.send();
@@ -144,4 +146,9 @@ test('a student deleted for good goes from every device with their marks, and no
   );
   assert.equal(await storedThing(mine, 'student', mine.ada), null);
   assert.deepEqual(await stored(mine, mine.ben, 'level'), three);
+  const { things } = await laptop.catchUp(null);
+  assert.deepEqual(
+    things.filter(({ thing }) => ['handin', 'file', 'try'].includes(thing)),
+    [],
+  );
 });
