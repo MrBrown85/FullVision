@@ -35,7 +35,6 @@ export type {
   Moment,
   RawPart,
   Recording,
-  RecordingLink,
   RecordingPart,
   RecordingPerson,
 } from '../data-api/soundParts.ts';

@@ -29,7 +29,6 @@ export type {
   Moment,
   RawPart,
   Recording,
-  RecordingLink,
   RecordingPart,
   RecordingPerson,
 } from './soundParts.ts';
