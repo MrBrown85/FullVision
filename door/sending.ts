@@ -1,6 +1,7 @@
 // When what waits is sent, and the server asked for what is new: a moment after each change, again and again while there is
 // no answer, when the internet is back, when the page is looked at again, and now and then while it is open.
 import { note } from '../data-api/news.ts';
+import type { ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { meet, Refused, savedTeacher } from './session.ts';
 
@@ -22,7 +23,9 @@ let hasMet = false;
 let isListDue = true;
 let hasList = false;
 let sending: Promise<void> | null = null;
-let isAskedAgain = false;
+type About = readonly ClassId[] | 'every class';
+/** What the next round is to ask for news of, beside those with something to send. Null: nobody has asked for a round. */
+let asked: About | null = null;
 let wait = FIRST_WAIT;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -60,10 +63,11 @@ async function sendAll(): Promise<void> {
     if (!hasMet) await meet(savedTeacher()?.name ?? '');
     hasMet = true;
     do {
-      isAskedAgain = false;
-      await layer().files.send();
+      const about = asked;
+      asked = null;
+      await layer().files.send(about === 'every class' ? undefined : (about ?? []));
       if (isListDue) await readList();
-    } while (isAskedAgain);
+    } while (asked);
     wait = FIRST_WAIT;
     setLine('fine');
     sendIn(LOOK_AGAIN);
@@ -73,22 +77,31 @@ async function sendAll(): Promise<void> {
     if (!isOver) sendIn(wait);
     wait = Math.min(wait * 2, LONGEST_WAIT);
     throw failure;
+  } finally {
+    sending = null; // at once, so nobody joins a round that has ended
   }
 }
 
-/** Sends now, and takes in what is new. Rejects when there was no answer; it is tried again all the same. Asked while it
-    is sending, it goes round once more, so what was just made is in it. */
-export async function sendNow(): Promise<void> {
+function ask(about: About): void {
+  asked = about === 'every class' || asked === 'every class' ? 'every class' : [...(asked ?? []), ...about];
+}
+
+async function send(about: About): Promise<void> {
   await allowed; // nothing is sent until the sign-in is checked
-  isAskedAgain = true;
-  sending ??= sendAll().finally(() => (sending = null));
+  ask(about);
+  sending ??= sendAll();
   return sending;
 }
 
-/** After a change. While there is no answer the next try is already set. */
-export function sendSoon(): void {
-  if (isAllowed && line === 'fine' && !sending) sendIn(SOON, () => void sendNow().catch(() => undefined));
-  isAskedAgain = true;
+/** Sends now, and takes in what is new, in this class or in every one open. Rejects when there was no answer; it is tried
+    again all the same. Asked while it is sending, it goes round once more, so what was just made is in it. */
+export const sendNow = (classId?: ClassId): Promise<void> => send(classId ? [classId] : 'every class');
+
+/** After a change, or to hear what is new in a class. While there is no answer the next try is already set. */
+export function sendSoon(classId?: ClassId): void {
+  const about = classId ? [classId] : [];
+  if (isAllowed && line === 'fine' && !sending) sendIn(SOON, () => void send(about).catch(() => undefined));
+  ask(about);
 }
 
 /** The sign-in is good, so what waits may go. */
@@ -96,6 +109,7 @@ export function startSending(): void {
   isAllowed = true;
   allow();
   wait = FIRST_WAIT;
+  ask('every class');
   sendSoon();
 }
 

@@ -78,6 +78,7 @@ jobs:
           # The repository is public: pictures of the made-up class and the tests' own words, nothing else.
           path: |
             test-results/**/*.png
+            test-results-new/**/*.png
             test-results/saves.json
           if-no-files-found: ignore
           retention-days: 14

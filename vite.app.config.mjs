@@ -14,7 +14,8 @@ import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
 import { newDoor } from './scripts/new-door.mjs';
 
 const ROOT = import.meta.dirname;
-const OUT = resolve(ROOT, 'dist-app');
+/** The save tests build both data layers side by side (playwright.saves.config.js). */
+const OUT = resolve(ROOT, process.env.FV_APP_OUT || 'dist-app');
 
 /** The files that are asked for by address. */
 const AS_WRITTEN = [

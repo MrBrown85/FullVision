@@ -17,8 +17,8 @@ export interface FileDoor {
 export interface Files {
   /** Rejects when the device has no room for them: then nothing that names them is to be made. */
   keep(files: readonly KeptFile[]): Promise<void>;
-  /** Sends the changes that wait, and then every file. Rejects when any didn't get an answer. */
-  send(): Promise<void>;
+  /** Sends the changes that wait, and then every file. Rejects when any didn't get an answer. `about`: as for changes. */
+  send(about?: readonly ClassId[]): Promise<void>;
   /** From this device while it is still here, else from where it is kept. Rejects when it can't be had. */
   open(classId: ClassId, file: Opened, size: 'whole' | 'small'): Promise<Blob>;
   /** How many have yet to go up, of those that can, as last looked at. */
@@ -82,9 +82,9 @@ class OpenFiles implements Files {
     return this.#needs.door.get(size === 'small' ? smallName(classId, name) : fileName(classId, name));
   }
 
-  async send(): Promise<void> {
+  async send(about?: readonly ClassId[]): Promise<void> {
     const { changes } = this.#needs;
-    await changes.send();
+    await changes.send(about);
     const ready = (await this.waiting()).filter(file => !file.isHeld);
     if (!ready.length) return;
     const faults: Error[] = [];
@@ -94,7 +94,7 @@ class OpenFiles implements Files {
     }
     await this.waiting();
     if (faults[0]) throw faults[0];
-    await changes.send();
+    await changes.send([...new Set(ready.map(({ classId }) => classId))]);
   }
 
   /** The server has no row for it, and no change that would make one waits. */

@@ -62,7 +62,7 @@ function reading(changes: Changes, changed: () => void): Changes {
       changed();
       return back;
     },
-    send: () => changes.send(),
+    send: about => changes.send(about),
     saving: () => changes.saving(),
     onNews: hear => changes.onNews(hear),
   };

@@ -13,7 +13,7 @@ import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
 import type { Cell } from './work.ts';
 
-const MOST_PAGES = 30;
+export const MOST_PAGES = 30;
 
 type HandinFile = Thing<'file'>;
 
@@ -59,7 +59,7 @@ export interface Handins {
   latest(classId: ClassId, cell: Cell): Handin | null;
   /** Rejects when the device has no room for the files: nothing is done then. Refused, they stay here: `refused`. */
   add(classId: ClassId, cell: Cell, files: readonly NewFile[], how: How): Promise<Added>;
-  /** Whether the server has the files a change put in. Never once it has refused them. */
+  /** Whether the server has the files a change made since the app opened put in. Never once it has refused them. */
   isIn(classId: ClassId, change: string): boolean;
   /** The oldest first. They stay on this device until the teacher has added them again, or doesn't want them. */
   refused(classId: ClassId): readonly RefusedAdd[];
@@ -152,7 +152,7 @@ class OpenHandins implements Handins {
     const { changes, files } = this.#needs;
     if (changes.isWaiting(classId, change) || changes.refused(classId).some(each => each.change.id === change))
       return false;
-    return !this.#sent.get(change)?.some(id => files.isLeft(id));
+    return this.#sent.get(change)?.every(id => !files.isLeft(id)) ?? false;
   }
 
   refused = (classId: ClassId): readonly RefusedAdd[] =>
@@ -162,6 +162,7 @@ class OpenHandins implements Handins {
     const own = this.#needs.changes.refused(classId).filter(({ change }) => changes.includes(change.id));
     await this.#needs.files.drop(own.flatMap(({ change }) => namedIn(change.edits, 'file').map(({ id }) => id)));
     await this.#needs.changes.letGo(classId, changes);
+    for (const change of changes) this.#sent.delete(change);
   }
 
   #refusedAdd(classId: ClassId, { change, why }: Refusal): RefusedAdd | null {

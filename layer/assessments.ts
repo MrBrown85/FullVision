@@ -21,8 +21,16 @@ interface Assessment extends Thing<'assessment'> {
   readonly madeAt: string | null;
 }
 
+/** Those not sent yet are the last made. The server's times are compared as written: a Date would drop the microseconds
+    that tell apart what went in one send. */
+function madeFirst({ madeAt: one }: Assessment, { madeAt: other }: Assessment): number {
+  if (one === other) return 0;
+  return other === null || (one !== null && one < other) ? -1 : 1;
+}
+
 export interface Assessments {
   /** A category, unit, rubric or competency since deleted is left out of each, and is there again once put back. */
+  /** As the teacher put them, then the first made first. */
   list(classId: ClassId): readonly Assessment[];
   read(classId: ClassId, id: AssessmentId): Assessment | null;
   /** The latest first. */
@@ -83,7 +91,10 @@ class OpenAssessments implements Assessments {
   }
 
   list = (classId: ClassId): readonly Assessment[] =>
-    this.#needs.things.list(classId, 'assessment').map(work => this.#asItIs(classId, work));
+    this.#needs.things
+      .list(classId, 'assessment')
+      .map(work => this.#asItIs(classId, work))
+      .sort((one, other) => one.position - other.position || madeFirst(one, other));
 
   read(classId: ClassId, id: AssessmentId): Assessment | null {
     const work = this.#needs.things.read(classId, 'assessment', id);

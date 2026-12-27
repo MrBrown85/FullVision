@@ -49,8 +49,9 @@ export interface Changes {
   stands(id: string): boolean;
   /** Undoes a change made since the app opened; undoing an Undo brings it back. Null: there is no such change. */
   undo(id: string): string | null;
-  /** Sends what waits, for every class, and takes in what is new. Rejects when the server gave no answer. */
-  send(): Promise<void>;
+  /** Sends what waits, for every class, and takes in what is new: in every class open here, or only in those `about`.
+      Rejects when the server gave no answer. */
+  send(about?: readonly ClassId[]): Promise<void>;
   saving(): Saving;
   onNews(hear: (news: News) => void): () => void;
 }
@@ -150,11 +151,11 @@ class OneList implements Changes {
     return this.#put({ id: newId(), classId, madeAt: now(), undoes: id, edits: [], shows, touched });
   }
 
-  async send(): Promise<void> {
+  async send(about: readonly ClassId[] = this.opened()): Promise<void> {
     await this.#keeping;
     const { store } = this.#needs;
     await store.asOnlySender(async () => {
-      for (const classId of new Set([...this.#classes.keys(), ...(await store.classesWaiting())])) {
+      for (const classId of new Set([...about, ...this.#unkeptClasses(), ...(await store.classesWaiting())])) {
         while (await this.#exchange(classId));
       }
     });
@@ -198,6 +199,8 @@ class OneList implements Changes {
     this.#tell(change.classId, [...new Set(shownKeys(change))]);
     return change.id;
   }
+
+  #unkeptClasses = (): readonly ClassId[] => this.opened().filter(classId => this.#unkeptIn(classId).length);
 
   #unkeptIn = (classId: ClassId): readonly Change[] =>
     (this.#classes.get(classId)?.kept.waiting ?? []).filter(change => this.#unkept.has(change.id));
