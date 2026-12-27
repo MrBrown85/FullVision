@@ -9,6 +9,7 @@ What the screens will read and save through, on the new database (`database/`). 
 - `students.ts`: a class's students. Each is a person, kept once for the teacher, in a place in the class.
 - `assessments.ts`: a class's work, Drafts and quizzes too, and what the marks need to know of each piece. `quizzes.ts` has a quiz's questions.
 - `handins.ts`: work handed in, and Add Work, Replace, Handed In on Paper and Unsubmit. `files.ts` sends its files: this device's copy goes only when the server has the file whole.
+- `teams.ts`: who works together on a piece: the teacher's pairs and groups, and those students make with a code, with the teacher's OK or No.
 - `markups.ts`: marks on that work: ink on a page, comments on writing or a recording. Each is kept by itself.
 - `tries.ts`: students' tries at a quiz, what a teacher does to their answers, and Confirm.
 - `returns.ts`: Return, Take Back and Return for Revision. `revision.ts` reads what was asked for.

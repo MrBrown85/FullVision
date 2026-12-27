@@ -21,7 +21,10 @@ create table fv.file (
     sha256        text        check (sha256 ~ '^[0-9a-f]{64}$'),
     width         integer     check (width between 1 and 20000),
     height        integer     check (height between 1 and 20000),
-    audio         jsonb       check (jsonb_typeof(audio) = 'object'),  -- its length, what of it is kept, its waveform
+    -- For a part of a recording: { part, name, by, speakers, ms, keep, peaks }, as it was when it was sent. stored_as: what
+    -- it is in the bucket, in place of its id, since the same sound can be in two parts, or be sent again.
+    audio         jsonb       check (jsonb_typeof(audio) = 'object'),
+    stored_as     uuid,
 
     by_student    boolean     not null default false,
     arrived_at    timestamptz,
@@ -33,7 +36,9 @@ create table fv.file (
     check ((kind in ('handout', 'link', 'picture') or part_of is not null) = (assessment_id is not null)),
     check (part_of is null or kind = 'page'),
     -- A handout from before may be only its pages, with nothing kept of the document they were made from.
-    check ((kind = 'link') = (url is not null) and num_nulls(type, bytes, sha256) in (0, 3)
+    check ((kind = 'audio') = (num_nonnulls(audio, stored_as) = 2) and num_nonnulls(audio, stored_as) <> 1),
+    check (kind <> 'audio' or type is not null and bytes is not null),  -- a long one has no sha256
+    check (kind = 'audio' or (kind = 'link') = (url is not null) and num_nulls(type, bytes, sha256) in (0, 3)
            and case num_nulls(type, bytes, sha256) when 3 then kind in ('link', 'handout') else kind <> 'link' end),
     foreign key (handin_id, class_id) references fv.handin (id, class_id) on delete cascade,
     foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade,
@@ -45,11 +50,13 @@ create index file_by_assessment on fv.file (assessment_id, class_id) where asses
 create index file_by_bulletin on fv.file (bulletin_id, class_id) where bulletin_id is not null;
 create index file_by_whole on fv.file (part_of, class_id) where part_of is not null;
 create index file_by_class on fv.file (class_id, number);
+create index file_by_stored on fv.file (stored_as) where stored_as is not null;
 
 -- Stored files whose rows are gone for good, to be removed from the bucket. Nothing removes them yet.
 create table fv.file_to_remove (
     file_id  uuid        primary key,
     class_id uuid        not null,
+    folder   text,       -- for a take (158-recording.sql): every piece of it, in the bucket "student-takes"
     asked_at timestamptz not null default now()
 );
 

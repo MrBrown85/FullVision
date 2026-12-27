@@ -26,9 +26,13 @@ export const WORK_FIELDS = {
     isLate: isOn,
     note: text,
     followedPlan: (put: Put) => (put === 'yes' || put === 'partly' || put === 'no' ? put : null),
-    link: words,
+    /** { url, by, at }. `by`: whoever in the group sent it. */
+    link: whole,
     writing: whole,
+    /** { ms, by, at, isLate, transcript }: the transcript is the students' own. Its parts are files. */
     recording: whole,
+    /** One the teacher made: { lang, lines: [{ at, part, text }] }. Students never see it. */
+    transcript: whole,
   },
   file: {
     /** What it was handed in with, the assignment it is a handout or a quiz's picture of, or what it was posted with. */
@@ -49,7 +53,10 @@ export const WORK_FIELDS = {
     sha256: words,
     width: amount,
     height: amount,
+    /** A part of a recording: { part, name, by, speakers, ms, keep, peaks }. Only the ranges in `keep` are heard. */
     audio: whole,
+    /** What a part's sound is called in the bucket, in place of its own id. */
+    storedAs: words,
     isByStudent: isOn,
     /** When the server had it whole. Null: it is still on the device it was added on. */
     arrivedAt: words,
@@ -91,7 +98,7 @@ export const WORK_FIELDS = {
 /** Those a student or the server writes. A device only reads them, and the server refuses a change to one. */
 export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
   handin: ['isByStudent', 'isLate', 'note', 'followedPlan', 'link', 'writing', 'recording'],
-  file: ['isByStudent', 'arrivedAt'],
+  file: ['audio', 'storedAs', 'isByStudent', 'arrivedAt'],
   markup: ['isGiven', 'wasGiven'],
   try: ['asked', 'answers', 'fixes', 'startedAt', 'sentAt'],
   team: ['here', 'work', 'code', 'startedBy', 'members', 'needsOk', 'askedAt'],

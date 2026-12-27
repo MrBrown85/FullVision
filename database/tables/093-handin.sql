@@ -13,10 +13,13 @@ create table fv.handin (
     is_late       boolean     not null default false,
     note          text        check (char_length(note) <= 1000),
     followed_plan text        check (followed_plan in ('yes', 'partly', 'no')),
-    link          text        check (char_length(link) <= 2000 and link ~ '^https://[!-~]+$'),
+    -- { url, by, at }. by: whoever in the group sent it. at: it can come after the work itself. The same goes for the recording.
+    link          jsonb       check (char_length(link->>'url') between 12 and 2000 and link->>'url' ~ '^https://[!-~]+$'),
     writing       jsonb       check (jsonb_typeof(writing) = 'object' and octet_length(writing::text) <= 600000),
-    recording     jsonb       check (jsonb_typeof(recording) = 'object'),  -- its length and transcript; its parts are files
-
+    -- { ms, by, at, isLate, transcript }: what is heard of it, and the students' own transcript. Its parts are files.
+    recording     jsonb       check ((recording->>'ms')::bigint > 0 and (recording->>'transcript' is null
+                                                                         or fv.is_transcript(recording->'transcript'))),
+    transcript    jsonb       check (fv.is_transcript(transcript)),  -- one their teacher made, that students never see
     request_id    uuid,      -- the page's own for sending it, so a finish sent twice is answered as it was
     created_at    timestamptz not null default now(),  -- when it was handed in
     gone_at       timestamptz,

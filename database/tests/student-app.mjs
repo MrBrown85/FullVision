@@ -26,30 +26,32 @@ async function asLogin(login, sql, params) {
 }
 
 const files = new Map();
+/** Where a file is linked to: by its name alone in the one bucket nearly everything is in. */
+const linkTo = (path, bucket) => `https://store.test/${bucket === 'work' ? '' : `${bucket}/`}${path}`;
 /** Storage, reached with the key that opens everything. */
 const bucket = {
-  signUpload: async path => `https://store.test/${path}`,
-  signDownloads: async paths => Object.fromEntries(paths.map(path => [path, `https://store.test/${path}`])),
-  async read(path, most, _bucket, head) {
-    const bytes = files.get(path);
+  signUpload: async (path, bucket) => linkTo(path, bucket),
+  signDownloads: async (paths, _seconds, bucket) => Object.fromEntries(paths.map(path => [path, linkTo(path, bucket)])),
+  async read(path, most, bucket, head) {
+    const bytes = files.get(linkTo(path, bucket));
     if (!bytes) return 'missing';
     if (head) return { bytes: bytes.slice(0, most) };
     return bytes.length > most ? 'too_large' : { bytes };
   },
-  overwrite: async (path, bytes) => putFile(`https://store.test/${path}`, bytes, 'image/jpeg'),
+  overwrite: async (path, bytes) => putFile(linkTo(path, 'work'), bytes, 'image/jpeg'),
   remove: async () => assert.fail('nothing is removed yet'),
 };
 
 /** What a link to put a file up does. */
 export async function putFile(url, bytes, type = 'image/jpeg') {
-  const name = url.replace('https://store.test/', '');
-  files.set(name, bytes);
-  await ask(`delete from storage.objects where bucket_id = 'work' and name = ${quoted(name)};
+  const [, bucket = 'work', name] = /^https:\/\/store\.test\/(?:(student-takes)\/)?(.+)$/.exec(url);
+  files.set(url, bytes);
+  await ask(`delete from storage.objects where bucket_id = '${bucket}' and name = ${quoted(name)};
     insert into storage.objects (bucket_id, name, metadata)
-      values ('work', ${quoted(name)}, jsonb_build_object('size', ${bytes.length}, 'mimetype', ${quoted(type)}))`);
+      values ('${bucket}', ${quoted(name)}, jsonb_build_object('size', ${bytes.length}, 'mimetype', ${quoted(type)}))`);
 }
 /** What a link to a file opens. */
-export const fileAt = url => files.get(url.replace('https://store.test/', ''));
+export const fileAt = url => files.get(url);
 
 const studentServer = makeStudentServer({
   region: REGION,

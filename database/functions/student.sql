@@ -35,7 +35,7 @@ end;
 $$;
 
 -- Delete Permanently: DELETES a withdrawn student from this class for good, with their marks, their work and the marks on
--- it, their place in groups students made, their reports and what was printed of them, what was noted of them, their goals
+-- it, the parts of recordings they made, their place in groups students made, their reports and what was printed of them, what was noted of them, their goals
 -- and what they sent back, the history of it all, their cards, and what was kept of changes that named them. SQL can't
 -- delete a stored file, so the names of theirs are left in fv.file_to_remove. The person goes with their last class. There
 -- is no Undo. Answers what was passed over: a student who is not there, or is not withdrawn.
@@ -53,7 +53,7 @@ begin
     end if;
     _ids := array[_s.id, _s.person_id];
     _work := array(select id from fv.handin where student_id = _s.id);
-    _work := _work || array(select id from fv.file where handin_id = any (_work))
+    _work := _work || array(select id from fv.file where handin_id = any (_work) or class_id = _s.class_id and audio->>'by' = _s.id::text)
                    || array(select id from fv.markup where handin_id = any (_work))
                    || array(select id from fv.try where student_id = _s.id)
                    || array(select id from fv.report where student_id = _s.id)
@@ -66,7 +66,8 @@ begin
                    || array(select id from fv.reply where student_id = _s.id)
                    || array(select id from fv.feedback where student_id = _s.id)
                    || array(select id from fv.reminder where student_id = _s.id);
-    insert into fv.file_to_remove (class_id, file_id) select class_id, id from fv.file where id = any (_work);
+    insert into fv.file_to_remove (class_id, file_id) select class_id, id from fv.file where id = any (_work) and kind <> 'audio';
+    perform fv.sound_forget(_s.id, _s.class_id);
     delete from fv.mark_line where student_id = _s.id;
     perform fv.team_forget(_s.id, _s.class_id);
     delete from fv.student where id = _s.id;
@@ -94,4 +95,20 @@ language sql set search_path = '' as $$
      where t.class_id = p_class and strpos(t.members::text, p_student::text) > 0;
     delete from fv.field_line l using fv.team t where l.thing = 'team' and l.id = t.id and t.class_id = p_class and t.members = '[]';
     delete from fv.team where class_id = p_class and members = '[]';
+$$;
+
+-- Takes a student out of every recording: the parts they made, wherever they were sent, and their name on others'. The parts
+-- themselves go with the student, and each file nobody plays any more is listed (fv.upload_dropped).
+create function fv.sound_forget(p_student uuid, p_class uuid) returns void
+language plpgsql set search_path = '' as $$
+begin
+    delete from fv.file f using fv.handin h
+     where h.id = f.handin_id and f.class_id = p_class and f.kind = 'audio' and (h.student_id = p_student or f.audio->>'by' = p_student::text);
+    update fv.file set audio = jsonb_set(audio, '{speakers}', (audio->'speakers') - p_student::text)
+     where class_id = p_class and kind = 'audio' and audio->'speakers' ? p_student::text;
+    update fv.recording_part set speakers = coalesce(nullif(array_remove(speakers, p_student), '{}'), array[student_id])
+     where class_id = p_class and p_student = any (speakers);
+    update fv.handin set recording = recording - 'by' where class_id = p_class and recording->>'by' = p_student::text;
+    update fv.handin set link = link - 'by' where class_id = p_class and link->>'by' = p_student::text;
+end;
 $$;
