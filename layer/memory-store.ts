@@ -3,7 +3,7 @@ import type { ClassId, FileId } from './ids.ts';
 import type { Change, ClassRow } from './change.ts';
 import type { KeptClass, KeptFile, Landing, Store } from './store.ts';
 
-const NOTHING: KeptClass = { number: null, marks: {}, waiting: [] };
+const NOTHING: KeptClass = { number: null, marks: {}, waiting: [], refused: [] };
 
 export function memoryStore(device: string): Store {
   const classes = new Map<ClassId, KeptClass>();
@@ -20,13 +20,18 @@ export function memoryStore(device: string): Store {
       const kept = at(change.classId);
       classes.set(change.classId, { ...kept, waiting: [...kept.waiting, change] });
     },
-    async land({ classId, number, marks, whole, answered }: Landing) {
+    async land({ classId, number, marks, whole, answered, refused }: Landing) {
       const kept = at(classId);
       classes.set(classId, {
         number,
         marks: whole ? marks : { ...kept.marks, ...marks },
         waiting: kept.waiting.filter(change => !answered.includes(change.id)),
+        refused: [...kept.refused, ...refused],
       });
+    },
+    async dropRefused(classId, ids) {
+      const kept = at(classId);
+      classes.set(classId, { ...kept, refused: kept.refused.filter(({ change }) => !ids.includes(change.id)) });
     },
     classes: async () => listed,
     async keepClasses(rows) {

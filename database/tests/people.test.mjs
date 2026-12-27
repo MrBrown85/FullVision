@@ -67,7 +67,7 @@ test('deleted for good from one class they keep the other, and from the last not
   const copy = { copy: randomUUID(), paper: 'letter', sheets: 1, hash: 'h', printedAt: '2026-12-01T00:00:00Z' };
   await laptop.send([change(fields('printed', randomUUID(), { ...about, ...copy, pages: `<p>${words}</p>` }))]);
   // What was noted of them, and what they sent back.
-  const [noted, form, bulletin, ...ids] = Array.from({ length: 9 }, () => randomUUID());
+  const [noted, form, bulletin, ...ids] = Array.from({ length: 10 }, () => randomUUID());
   const own = { here: true, student: mine.ada };
   const asked = [
     fields('observation', noted, { ...own, words }),
@@ -78,6 +78,7 @@ test('deleted for good from one class they keep the other, and from the last not
     fields('bulletin', bulletin, { here: true, kind: 'reminder', words: 'Quiz Friday.' }),
     fields('reminder', ids[3], { ...own, bulletin }),
     fields('student', mine.ada, { note: words }),
+    fields('sticker', ids[6], { ...own, code: '23456789ABCD' }),
   ];
   const sent = await laptop.send(asked.map(edits => change(edits)));
   assert.ok(sent.outcomes.every(each => each.is === 'done' && !each.passedOver.length));

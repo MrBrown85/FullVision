@@ -23,6 +23,10 @@ export interface Files {
   open(classId: ClassId, file: Opened, size: 'whole' | 'small'): Promise<Blob>;
   /** How many have yet to go up, of those that can, as last looked at. */
   left(): number;
+  /** Whether it has yet to go up, or can't, as last looked at. */
+  isLeft(id: FileId): boolean;
+  /** Takes these off the device, though the server never had them. */
+  drop(ids: readonly FileId[]): Promise<void>;
   /** Those still here. `isHeld`: the change that named it was refused, so it can't go up and stays here. */
   waiting(): Promise<readonly { readonly id: FileId; readonly classId: ClassId; readonly isHeld: boolean }[]>;
 }
@@ -41,8 +45,8 @@ const smallName = (classId: ClassId, id: FileId): string => `${fileName(classId,
 
 class OpenFiles implements Files {
   readonly #needs: Needs;
-  /** How many could go up when last looked at. */
-  #ready = 0;
+  /** Those here when last looked at. */
+  #here: Awaited<ReturnType<Files['waiting']>> = [];
 
   constructor(needs: Needs) {
     this.#needs = needs;
@@ -50,18 +54,23 @@ class OpenFiles implements Files {
 
   async keep(files: readonly KeptFile[]): Promise<void> {
     await this.#needs.store.keepFiles(files);
-    this.#ready += files.length;
+    this.#here = [...this.#here, ...files.map(({ id, classId }) => ({ id, classId, isHeld: false }))];
   }
 
-  left = (): number => this.#ready;
+  left = (): number => this.#here.filter(({ isHeld }) => !isHeld).length;
+  isLeft = (id: FileId): boolean => this.#here.some(each => each.id === id);
+
+  async drop(ids: readonly FileId[]): Promise<void> {
+    for (const id of ids) await this.#needs.store.dropFile(id);
+    await this.waiting();
+  }
 
   async waiting(): ReturnType<Files['waiting']> {
     const { changes, store } = this.#needs;
     const all = await store.files();
     for (const classId of new Set(all.map(file => file.classId))) await changes.open(classId);
-    const found = all.map(({ id, classId }) => ({ id, classId, isHeld: this.#isHeld(classId, id) }));
-    this.#ready = found.filter(({ isHeld }) => !isHeld).length;
-    return found;
+    this.#here = all.map(({ id, classId }) => ({ id, classId, isHeld: this.#isHeld(classId, id) }));
+    return this.#here;
   }
 
   async open(classId: ClassId, { id, storedAs }: Opened, size: 'whole' | 'small'): Promise<Blob> {

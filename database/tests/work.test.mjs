@@ -161,8 +161,9 @@ test('a page added with no internet stays on the device until the server has it,
   assert.ok((await storedThing(mine, 'file', id)).arrivedAt);
 });
 
-test('pages for a student who has just handed in are not put in, and stay on the device', async () => {
-  await laptop.handins.add(mine.id, cell(mine.ada), [picture()], 'new');
+test('pages for a student who has just handed in are not put in, and stay on the device until the teacher lets them go', async () => {
+  const page = picture();
+  await laptop.handins.add(mine.id, cell(mine.ada), [page], 'new');
   const theirs = randomUUID();
   await server.addHandin(mine, { id: theirs, file: randomUUID(), student: mine.ada, version: 1 });
   await laptop.files.send();
@@ -174,6 +175,25 @@ test('pages for a student who has just handed in are not put in, and stay on the
     (await laptop.files.waiting()).map(({ isHeld }) => isHeld),
     [true],
   );
+  const app = await laptop.reopen();
+  const [kept, ...others] = app.handins.refused(mine.id);
+  assert.deepEqual([kept.student, kept.work, kept.why, others], [mine.ada, mine.lab, 'already in', []]);
+  const opened = await app.files.open(mine.id, { id: kept.pages[0].id, storedAs: null }, 'whole');
+  assert.equal(await opened.text(), await page.data.text());
+  await app.handins.letGo(mine.id, [kept.change]);
+  assert.deepEqual([app.handins.refused(mine.id), await app.files.waiting()], [[], []]);
+  assert.deepEqual((await app.reopen()).handins.refused(mine.id), []);
+});
+
+test('pages put on work that was taken back meanwhile are refused, not lost with it', async () => {
+  const { handin } = await handedIn(mine.ada);
+  await phone.app.send();
+  laptop.handins.remove(mine.id, handin);
+  await laptop.app.send();
+  await phone.handins.add(mine.id, cell(mine.ada), [picture()], 'add');
+  await phone.files.send();
+  const [kept] = phone.handins.refused(mine.id);
+  assert.deepEqual([kept.student, kept.work, kept.why], [mine.ada, mine.lab, 'nothing in']);
 });
 
 test('Replace takes the place of the work the teacher saw, and of nothing sent since', async () => {

@@ -31,6 +31,7 @@ import type {
   SelfAssessmentId,
   SentenceId,
   StarterId,
+  StickerId,
   StudentId,
   TeamId,
   TryId,
@@ -190,6 +191,8 @@ export const FIELDS = {
     /** The teacher's own, about them. */
     note: text,
   },
+  /** The code on a student's sticker sheet. `stickers.ts` reads it. */
+  sticker: { student: idOf<StudentId>(), code: text, isRetired: isOn },
   /** `rubrics.ts` reads these three together. `copyOf`: the row or box it was first copied from, in this class. */
   rubric: {
     name: text,
@@ -293,6 +296,7 @@ export interface ThingIds {
   readonly competency: CompetencyId;
   readonly person: PersonId;
   readonly student: StudentId;
+  readonly sticker: StickerId;
   readonly rubric: RubricId;
   readonly criterion: CriterionId;
   readonly checkbox: CheckboxId;

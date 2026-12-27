@@ -92,7 +92,7 @@ export function openMarkups({ changes, things }: { readonly changes: Changes; re
       const touched = new Set(edits.map(({ id }) => id));
       // The student hasn't what was only just made or rubbed out.
       const also = [...touched].flatMap(id => editsOf('markup', id, { isGiven: false }));
-      return edits.length ? changes.add(classId, edits, also) : null;
+      return edits.length ? changes.add(classId, edits, { also }) : null;
     },
     isWaiting: (classId, work, student) => allOn(classId, work, student).some(({ isGiven }) => !isGiven),
     hasAny: (classId, work, student) => allOn(classId, work, student).some(({ wasGiven }) => wasGiven),

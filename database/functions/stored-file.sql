@@ -1,4 +1,5 @@
--- After a change that put files in: raises when a hand-in has more pages than it can, or the class more than it may keep.
+-- After a change that put files in: raises when a hand-in has more pages than it can, or was taken back meanwhile, where
+-- nobody would see them, or when the class has more than it may keep.
 create function fv.files_fit(p_change fv.change) returns void
 language plpgsql stable set search_path = '' as $$
 begin
@@ -10,6 +11,11 @@ begin
                                        where t.class_id = p_change.class_id and t.number = p_change.number)
                 group by f.handin_id having count(*) > 30) then
         raise exception 'too many pages' using errcode = 'FV001';
+    end if;
+    if exists (select 1 from fv.field_line l join fv.file f on f.id = l.id join fv.handin h on h.id = f.handin_id
+                where l.change_id = p_change.id and l.thing = 'file' and l.field = 'handin'
+                  and f.gone_at is null and h.gone_at is not null) then
+        raise exception 'nothing in' using errcode = 'FV001';
     end if;
     if fv.is_class_full(p_change.class_id, 0, 0) then
         raise exception 'class full' using errcode = 'FV001';

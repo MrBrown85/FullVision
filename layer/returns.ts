@@ -119,7 +119,7 @@ class OpenReturns implements Returns {
     return this.#needs.changes.add(
       classId,
       [...students.map((student): MarkEdit => ({ student, work, part: 'return', put: true })), ...more],
-      students.flatMap(student => this.#needs.markups.asGiven(classId, work, student)),
+      { also: students.flatMap(student => this.#needs.markups.asGiven(classId, work, student)) },
     );
   }
 }

@@ -49,11 +49,13 @@ test('what is noted in a class is read by its adults, written by those who may e
     change(fields('observation', randomUUID(), { ...own, student: mine.ada })),
     change(fields('observation', randomUUID(), { ...own, student: theirs.ada, work: mine.lab })),
     change(fields('reminder', randomUUID(), { here: true, bulletin })),
+    // A sticker naming another teacher's student would put a scanned paper under them.
+    change(fields('sticker', randomUUID(), { here: true, student: mine.ada, code: 'ABCDEFGH2345' })),
   ]);
-  assert.deepEqual(isDone(reach), ['done', 'done', 'refused', 'refused']);
+  assert.deepEqual(isDone(reach), ['done', 'done', 'refused', 'refused', 'done']);
   assert.deepEqual(
-    [reach.outcomes[0], reach.outcomes[1]].map(each => each.passedOver[0].why),
-    ['gone', 'gone'],
+    [0, 1, 4].map(at => reach.outcomes[at].passedOver[0].why),
+    ['gone', 'gone', 'gone'],
   );
   assert.equal((await storedThing(mine, 'observation', note)).words, words);
 });

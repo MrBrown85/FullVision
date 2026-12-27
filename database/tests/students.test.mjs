@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { memoryStore } from '../../layer/memory-store.ts';
+import { openStickers } from '../../layer/stickers.ts';
 import { openStudents } from '../../layer/students.ts';
 import { openThings } from '../../layer/things.ts';
 import { appFor } from './app.mjs';
@@ -38,10 +39,12 @@ const adaIs = puts => fields('student', mine.ada, puts);
 
 async function openApp(store = memoryStore(randomUUID())) {
   const app = await appFor(mine, mine.owner, store);
-  const students = openStudents({ changes: app, things: openThings(app), newId: randomUUID });
+  const things = openThings(app);
+  const students = openStudents({ changes: app, things, newId: randomUUID });
   return {
     app,
     students,
+    stickers: openStickers({ things, newId: randomUUID }),
     names: () => students.list(mine.id).map(each => each.firstName),
     close: () => openApp(store),
   };
@@ -151,4 +154,23 @@ test('a student deleted for good goes from every device with their marks, and no
     things.filter(({ thing }) => ['handin', 'file', 'try'].includes(thing)),
     [],
   );
+});
+
+test('a sticker names the same student on every device, and one from a sheet that was replaced still says whose it was', async () => {
+  const [here, there] = [await openApp(), await openApp()];
+  await here.app.send();
+  const printed = here.stickers.forEach(mine.id, [mine.ada, mine.ben]);
+  await here.app.send();
+  await there.app.send();
+  // A second sheet has the same codes, printed on either.
+  assert.deepEqual(there.stickers.forEach(mine.id, [mine.ada, mine.ben]), printed);
+  const old = printed.get(mine.ada);
+  const now = there.stickers.replace(mine.id, mine.ada);
+  await there.app.send();
+  await here.app.send();
+  const said = code => here.stickers.list(mine.id).find(each => each.code === code);
+  assert.deepEqual([said(old).student, said(old).isRetired], [mine.ada, true]);
+  assert.deepEqual([said(now).student, said(now).isRetired], [mine.ada, false]);
+  assert.deepEqual(here.stickers.forEach(mine.id, [mine.ada]), new Map([[mine.ada, now]]));
+  assert.equal(new Set([old, now, printed.get(mine.ben)]).size, 3);
 });
