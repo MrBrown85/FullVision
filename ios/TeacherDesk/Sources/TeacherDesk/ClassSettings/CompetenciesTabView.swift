@@ -243,7 +243,7 @@ struct SavedField: View {
       .labelsHidden()
       .textFieldStyle(.house)
       .focused(focus, equals: box)
-      .modifier(TakesKeyboard(model: model, box: box, focus: focus))
+      .modifier(TakesNewBoxKeyboard(model: model, box: box, focus: focus))
       .onSubmit { model.boxes.leave(box) }
       .onExitCommand {
         model.boxes.putBack(box)
@@ -255,7 +255,7 @@ struct SavedField: View {
 
 /// Just made, its box takes the keyboard once it is on screen. SwiftUI drops a request for a box it hasn't drawn yet, so
 /// the box itself asks, and again until it has it or the teacher is in another.
-struct TakesKeyboard: ViewModifier {
+struct TakesNewBoxKeyboard: ViewModifier {
   let model: CompetenciesModel
   let box: CompetenciesModel.Box
   let focus: FocusState<CompetenciesModel.Box?>.Binding
