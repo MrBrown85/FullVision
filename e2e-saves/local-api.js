@@ -3,7 +3,7 @@
 // argument name, a wrong type, a rule on a table, a row that isn't this teacher's. Only the web server before it is made
 // up, and only as far as the app uses it: anything else is an error that fails the test (`unknown`).
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
-import { linkForTeacher } from './files.js';
+import { linkForTeacher, uploadFromTeacher } from './files.js';
 import { ask, quoted, Refused } from './local-database.js';
 import { TEACHER } from './where.js';
 
@@ -109,6 +109,13 @@ async function mayRead(claims, headers, bucket, path) {
   const holds = `bucket_id = ${quoted(bucket)} and name = ${quoted(path)}`;
   const { status, body } = await as(claims, headers, `select count(*) from storage.objects where ${holds}`);
   return status === 200 && body === 1;
+}
+
+/** A teacher's upload, kept only if the database's own rule lets them put it there. Null when it isn't one. */
+export function takeUpload(where, { headers, ...file }) {
+  const claims = claimsOf(headers, where.key);
+  const putRow = async row => claims !== null && (await as(claims, headers, `${row};\nselect 'true'`)).status === 200;
+  return uploadFromTeacher(file, putRow);
 }
 
 let functions;
