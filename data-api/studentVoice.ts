@@ -181,12 +181,17 @@ function reflectionOf(entry: Fields): Reflection {
   };
 }
 
-export const readVoice = kept((classId: ClassId, studentId: StudentId): Voice => {
-  const { about, checkin, reflections } = StudentVoice.profile(StudentVoice.entries(classId, studentId));
+/** `sent`: the student's answers as StudentVoice.entries has them, the newest first. */
+export function voiceIn(sent: Parameters<typeof StudentVoice.profile>[0], isAboutOn: boolean): Voice {
+  const { about, checkin, reflections } = StudentVoice.profile(sent);
   return {
-    isAboutOn: hasAsked(classId, 'about_me'),
+    isAboutOn,
     about: about ? aboutOf(fieldsOf(about)) : null,
     checkIn: checkin ? checkInOf(fieldsOf(checkin)) : null,
     reflections: listOf(reflections).map(entry => reflectionOf(fieldsOf(entry))),
   };
-});
+}
+
+export const readVoice = kept((classId: ClassId, studentId: StudentId): Voice =>
+  voiceIn(StudentVoice.entries(classId, studentId), hasAsked(classId, 'about_me')),
+);

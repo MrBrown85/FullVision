@@ -3,7 +3,7 @@ import '../data-api/layer.ts';
 import { leaveDemo, unsentWords } from '../data-api/account.ts';
 import { sendHeld } from '../data-api/heldSave.ts';
 import { forgetAccount } from '../layer/browser-store.ts';
-import { deleteForGood } from '../data-api/deletedObservation.ts';
+import { deleteForGood } from './deletedObservation.ts';
 import { isDemo } from './open.ts';
 import { layer } from './parts.ts';
 import { takeBackNow } from './returns.ts';
