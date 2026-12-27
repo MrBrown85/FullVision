@@ -118,9 +118,12 @@ final class SoundPage: NSObject, WKNavigationDelegate, WKScriptMessageHandlerWit
 }
 
 extension SoundPage {
-  /// Puts a recording on, each part's file fetched as it is needed. False when it is gone.
-  func open(_ cell: Door.Cell, isFirst: Bool, _ door: Door) async -> Bool {
-    guard let play = try? await door.readSound(cell, isFirst: isFirst), !play.isEmpty else { return false }
+  /// Puts a recording on, each part's file fetched as it is needed. False when it is gone, or no longer wanted once it is
+  /// read: another's may be on by then, under that student's name.
+  func open(
+    _ cell: Door.Cell, isFirst: Bool, _ door: Door, isWanted: () -> Bool = { true }
+  ) async -> Bool {
+    guard let play = try? await door.readSound(cell, isFirst: isFirst), !play.isEmpty, isWanted() else { return false }
     file = { part in
       let part = Door.SoundPartId(rawValue: part)
       guard let address = (try? await door.openSound(cell, isFirst: isFirst, partId: part)) ?? nil else { return nil }
