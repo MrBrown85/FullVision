@@ -162,6 +162,30 @@ test('a question changed after it was answered is named, and a teacher gives ano
   }
 });
 
+// save_quiz's own rule: kind_locked and choices_locked (migrations/2026120506_quiz_types.sql).
+test('once an answer to it is sent, a question keeps its kind and its choices, so the answer is marked as it was given', async () => {
+  const [north, south] = [randomUUID(), randomUUID()];
+  const choices = [
+    { id: north, text: 'North' },
+    { id: south, text: 'South' },
+  ];
+  await press(fields('question', first, { kind: 'choice', choices, answer: { answer: [north] } }));
+  await page('quiz', quiz);
+  await save(first, [north]);
+  await page('quiz-send', quiz);
+  const other = { id: randomUUID(), text: 'East' };
+  for (const puts of [{ kind: 'short', choices: null }, { isMultiple: true }, { choices: [other, choices[1]] }]) {
+    const { outcomes } = await press(fields('question', first, puts));
+    assert.equal(outcomes[0].is, 'refused');
+  }
+  // Reworded, moved and marked by another key, it is still the same question.
+  const moved = [choices[1], { id: north, text: 'To the north' }];
+  const { outcomes } = await press(fields('question', first, { choices: moved, answer: { answer: [south] } }));
+  assert.equal(outcomes[0].is, 'done');
+  const kept = (await workApp(mine)).things.read(mine.id, 'question', first);
+  assert.deepEqual([kept.kind, kept.isMultiple, kept.choices], ['choice', false, moved]);
+});
+
 test('a question about feedback goes to the teacher once it is returned, is answered once, and is replied to', async () => {
   const lab = { assessment_id: mine.lab };
   const reflection = { makes_sense: 'not_sure', question: `Which graph? ${randomUUID()}` };

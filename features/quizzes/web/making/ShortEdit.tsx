@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { MadeShort } from '../../../../data-api/quizMade.ts';
-import { testAnswer } from '../../../../data-api/quizMaking.ts';
+import { testAnswer } from '../../../../data-api/quizTyped.ts';
 import { Field } from '../../../../ui/Field.tsx';
 import { TEST_WORDS } from '../../model/kindWords.ts';
 import { MOST } from '../../model/kinds.ts';

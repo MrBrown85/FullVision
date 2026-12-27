@@ -17,6 +17,7 @@ const SERVE_BOTH = [
   'linkedCopies',
   'linkedRubrics',
   'news',
+  'quizMadeSave',
   'returnSoon',
   'rubricLevels',
   'signIn',

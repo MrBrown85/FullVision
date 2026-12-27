@@ -290,7 +290,8 @@ export const FIELDS = {
     showsMarkup: isOnUnlessOff,
     quiz,
     /** Everyone has the answers, so corrections are over. */
-    fixesClosed: isOn,
+    /** The day Show Answers to Everyone was pressed: from then on nothing is corrected. */
+    fixesClosed: words,
   },
   passage: { work: idOf<AssessmentId>(), title: text, words: text },
   question: {

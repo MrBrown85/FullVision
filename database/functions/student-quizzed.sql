@@ -141,7 +141,7 @@ $$;
 create function fv.quiz_fixable(p_student uuid, p fv.assessment, p_back jsonb) returns uuid[]
 language sql stable set search_path = '' as $$
     select coalesce(array_agg(q.id), '{}') from fv.question q
-     where q.assessment_id = p.id and q.gone_at is null and not p.fixes_closed and q.kind in ('choice', 'true_false', 'number', 'short')
+     where q.assessment_id = p.id and q.gone_at is null and p.fixes_closed is null and q.kind in ('choice', 'true_false', 'number', 'short')
        and p_back->'questions'->q.id::text->>'result' = 'wrong' and q.points > 0 and q.for_everyone is null
        and not exists (select 1 from fv.mark_part m where m.student_id = p_student and m.try_id = (p_back->>'try')::uuid and m.question_id = q.id
                           and m.put is not null and (m.part = 'assessed' and m.put ? 'points' or m.part = 'review' and (
@@ -176,7 +176,7 @@ begin
     return jsonb_build_object('ok', true, 'returned', true, 'shows', _shows)
         || case when _is_wait then '{"wait": true}' else '{}'::jsonb end
         || case when _fixable is not null then jsonb_build_object('corrections', jsonb_build_object(
-               'back', case _a.quiz->>'corrections' when 'nothing' then 'none' else _a.quiz->>'corrections' end, 'sent', _t.fixes <> '{}', 'closed', _a.fixes_closed)) else '{}' end
+               'back', case _a.quiz->>'corrections' when 'nothing' then 'none' else _a.quiz->>'corrections' end, 'sent', _t.fixes <> '{}', 'closed', _a.fixes_closed is not null)) else '{}' end
         || case when _a.quiz->>'showsTotal' = 'true'
                 then jsonb_build_object('total', jsonb_build_object('earned', _back->'earned', 'possible', _back->'possible')) else '{}' end
         || case when _shows = 'grade' then '{}' else jsonb_build_object('questions', (

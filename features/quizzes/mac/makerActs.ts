@@ -3,7 +3,7 @@
 import type { PictureId } from '../../../data-api/ids.ts';
 import type { PickedFile } from '../../../data-api/pickedFiles.ts';
 import type { AfterDue, QuizCorrections, QuizSettings } from '../../../data-api/quizMade.ts';
-import { testAnswer } from '../../../data-api/quizMaking.ts';
+import { testAnswer } from '../../../data-api/quizTyped.ts';
 import { keepPicture, PICTURE_LIMITS, pictureRefused } from '../../../data-api/quizPictures.ts';
 import { loadLevelWording } from '../../../data-api/quizWording.ts';
 import type { Talk } from '../../../data-api/talk.ts';

@@ -16,7 +16,7 @@ export type { OwnWords } from '../data-api/levelWording.ts';
 const LEVELS = [4, 3, 2, 1] as const;
 
 /** A competency as the shared rules for wording read one. */
-function tagOf(classId: ClassId, tagId: LinkedTagId) {
+export function tagOf(classId: ClassId, tagId: LinkedTagId) {
   const own = layer().things.read(classId, 'competency', toCompetencyId(tagId));
   if (!own) return null;
   const { id, name, code, words, iCan, bankId } = own;
@@ -30,7 +30,7 @@ function tagOf(classId: ClassId, tagId: LinkedTagId) {
   };
 }
 
-const ownAt = (key: string, level: number): string => (key && layer().own?.wording(key, level)) || '';
+export const ownAt = (key: string, level: number): string => (key && layer().own?.wording(key, level)) || '';
 const ownFor = (key: string) => Object.fromEntries(LEVELS.map(level => [level, ownAt(key, level)]));
 
 /** `tagId` is what the competency is stored as. */

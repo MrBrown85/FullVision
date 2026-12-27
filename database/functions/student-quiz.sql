@@ -18,9 +18,23 @@ language sql immutable set search_path = '' as $$
         'body', nullif(fv.question_body(p) - array['items', 'bank'] - case when p.kind = 'text' and p.body->'long' = 'true' then 'long' else '' end, '{}'))
 $$;
 
+-- What answers are kept by: the kind, and the ids of the choices, blanks and items they name.
+create function fv.question_shape(p fv.question) returns jsonb
+language sql immutable set search_path = '' as $$
+    select jsonb_build_array(p.kind, p.is_multiple, (
+        select jsonb_agg(e->'id' order by e->>'id' collate "C")
+          from (select jsonb_array_elements(p.choices) union all select jsonb_array_elements(p.body->'items')
+                union all select jsonb_array_elements(p.body->'parts')) x (e) where jsonb_typeof(e) = 'object'))
+$$;
+
 create function fv.question_changed() returns trigger
 language plpgsql set search_path = '' as $$
 begin
+    -- An answer already sent would be marked as something the student never said.
+    if fv.question_shape(new) <> fv.question_shape(old)
+       and exists (select 1 from fv.try t where t.assessment_id = old.assessment_id and t.sent_at is not null and t.answers ? old.id::text) then
+        raise exception 'an answered question keeps its kind and its choices' using errcode = '22023';
+    end if;
     if fv.question_seen(new) is distinct from fv.question_seen(old) then new.version := old.version + 1; end if;
     return new;
 end;
