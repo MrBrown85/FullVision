@@ -15,7 +15,7 @@ export type { Assessment, Category, Scoring, Together } from '../data-api/assess
 
 type Work = ReturnType<ReturnType<typeof layer>['work']['list']>[number];
 
-export const scoringOf = ({ scoring }: Pick<Fields<'assessment'>, 'scoring'>): Scoring =>
+export const scoringIn = ({ scoring }: Pick<Fields<'assessment'>, 'scoring'>): Scoring =>
   scoring === 'reading' ? 'dibels' : scoring;
 
 function rowsOf(classId: ClassId, { rubric, competencies }: Work): Assessment['rows'] {
@@ -43,7 +43,7 @@ function isAnySeparate(classId: ClassId, { id }: Work): boolean {
 }
 
 function toAssessment(classId: ClassId, work: Work): Assessment {
-  const scoring = scoringOf(work);
+  const scoring = scoringIn(work);
   const { id, competencies, assigned, due, factor } = work;
   const [first] = competencies;
   return {

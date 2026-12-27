@@ -2,15 +2,15 @@
 // member graded separately, and one for each student in none. On work whose rows split between the group and each student,
 // whose line each row has (docs/decisions/2026-12-02-group-rows-and-student-rows.md).
 import type { Block, RowLines } from '../data-api/blocks.ts';
-import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';
+import { may } from './access.ts';
 import { groupsAmong } from './groups.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
-import { isLocked } from './pressed.ts';
-import { markOn, rowsSeparate } from './separate.ts';
+import { isLocked, separate } from './pressed.ts';
+import { rowsSeparate } from './separate.ts';
 import { everyone } from './students.ts';
 
 export type { Block, RowLines } from '../data-api/blocks.ts';
@@ -66,12 +66,10 @@ export function readRowLines(
   return { isForEach: false, group: group ?? null, own: block.graded.filter(isApart) };
 }
 
-const separate = ({ classId, studentId, assessmentId }: Cell, isApart: boolean): void => {
-  if (may(classId, 'edit')) layer().marks.separate(classId, { student: studentId, work: assessmentId }, isApart);
-};
-
 /** Gives a member of a group a grade of their own. It starts as the group's. */
-export const gradeSeparately = (cell: Cell): void => separate(cell, true);
+export function gradeSeparately(cell: Cell): void {
+  if (may(cell.classId, 'edit')) separate(cell, true);
+}
 
 /** Whether going back would replace marks of their own, so it asks first. */
 export function isReplacedByGroup(cell: Cell): boolean {
@@ -81,7 +79,6 @@ export function isReplacedByGroup(cell: Cell): boolean {
   return !isLocked(cell) && mates.some(id => id !== studentId && !isLocked({ ...cell, studentId: id }));
 }
 
-export const backToGroup = (cell: Cell): void => separate(cell, false);
-
-/** A cell with no score, status, tick or comment that a mark on the row or the column would replace. */
-export const hasNothing = (cell: Cell): boolean => Object.keys(markOn(cell).parts).length === 0;
+export function backToGroup(cell: Cell): void {
+  if (may(cell.classId, 'edit')) separate(cell, false);
+}

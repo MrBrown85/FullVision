@@ -68,6 +68,14 @@ export function clear(cell: Cell): Saved {
   return saidOf(change, refused[0]?.why);
 }
 
+/** Graded on their own, or with their group again: on the whole work, or one row of it. */
+export function separate(cell: Cell, isApart: boolean, row: Row = {}): Saved {
+  const at = { student: cell.studentId, work: cell.assessmentId };
+  const { refused, change } = layer().marks.separate(cell.classId, at, isApart, row);
+  return saidOf(change, refused[0]?.why);
+}
+type Row = { readonly criterion?: string; readonly competency?: string };
+
 function saidOf(change: string | null, why: keyof typeof WHY | undefined): Saved {
   if (change) made.push(change);
   return why ? { saved: false, why: WHY[why] } : { saved: true };
