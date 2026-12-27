@@ -20,7 +20,7 @@ interface Place {
 }
 
 type Row = Fields<'report'>;
-interface Said extends Pick<Row, 'words' | 'record' | 'basis' | 'deadline' | 'absences' | 'lates'> {
+interface Said extends Pick<Row, 'words' | 'record' | 'basis' | 'deadline' | 'absences' | 'lates' | 'quotes'> {
   readonly habits: Habits;
   /** The work the teacher named as the best. */
   readonly piece: AssessmentId | null;
@@ -60,12 +60,24 @@ const idFor = ({ student, report }: Place): ReportId =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a report
   `${student.slice(0, 14)}${(9 + report).toString(16)}${student.slice(15)}` as ReportId;
 
-function read({ words, record, basis, deadline, absences, lates, piece, report, approved, ...row }: Row): Report {
+function read({
+  words,
+  record,
+  basis,
+  deadline,
+  absences,
+  lates,
+  piece,
+  quotes,
+  report,
+  approved,
+  ...row
+}: Row): Report {
   const isApproved = approved !== null && approved.words === words && (basis !== 'ie' || deadline !== null);
   const { completes, ready, others, part, feedback, devices } = row;
   const habits = { completes, ready, others, part, feedback, devices };
   const approvedAt = isApproved ? text(approved.at) : null;
-  return { report, words, record, basis, deadline, absences, lates, piece, habits, approvedAt };
+  return { report, words, record, basis, deadline, absences, lates, piece, quotes, habits, approvedAt };
 }
 
 export function openReports({ changes, things, now }: Needs): Reports {

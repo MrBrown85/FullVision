@@ -1,4 +1,4 @@
--- A file: a page, the document its pages were made from, a part of a recording, a handout, a picture in a quiz. The row is
+-- A file: a page of work or of a bulletin, the document pages were made from, a part of a recording, a handout, a picture in a quiz. The row is
 -- made by a change; the file itself goes up on its own, to the bucket "work" as <class>/<id> (and <class>/<id>-small). The
 -- device that has it keeps it until arrived_at is set.
 create table fv.file (
@@ -6,6 +6,7 @@ create table fv.file (
     class_id      uuid        not null,
     handin_id     uuid,       -- for a page, a document or a recording
     assessment_id uuid,       -- for a handout or a picture
+    bulletin_id   uuid,       -- for a page of a file posted with it
     kind          text        not null check (kind in ('page', 'original', 'audio', 'handout', 'link', 'picture')),
     position      integer     not null default 0,
     rotation      smallint    not null default 0 check (rotation in (0, 90, 180, 270)),
@@ -26,15 +27,18 @@ create table fv.file (
     gone_at       timestamptz,
     number        bigint      not null default 0,
     unique (id, class_id),
-    check ((kind in ('page', 'original', 'audio')) = (handin_id is not null)),
+    check (num_nonnulls(handin_id, assessment_id, bulletin_id) = 1),
+    check (bulletin_id is null or kind = 'page'),
     check ((kind in ('handout', 'link', 'picture')) = (assessment_id is not null)),
     check ((kind = 'link') = (url is not null) and (kind = 'link') = (num_nulls(type, bytes, sha256) = 3)
            and num_nulls(type, bytes, sha256) in (0, 3)),
     foreign key (handin_id, class_id) references fv.handin (id, class_id) on delete cascade,
-    foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade
+    foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade,
+    foreign key (bulletin_id, class_id) references fv.bulletin (id, class_id) on delete cascade
 );
 create index file_by_handin on fv.file (handin_id, class_id) where handin_id is not null;
 create index file_by_assessment on fv.file (assessment_id, class_id) where assessment_id is not null;
+create index file_by_bulletin on fv.file (bulletin_id, class_id) where bulletin_id is not null;
 create index file_by_class on fv.file (class_id, number);
 
 -- Stored files whose rows are gone for good, to be removed from the bucket. Nothing removes them yet.

@@ -36,3 +36,21 @@ export type PrintedId = Id<'printed'>;
 /** The reports printed together. */
 export type CopyId = Id<'copy'>;
 export type TeacherId = Id<'teacher'>;
+/** What a teacher noticed about one student. */
+export type ObservationId = Id<'observation'>;
+export type FollowUpId = Id<'followup'>;
+/** One student on one competency, beside their marks. */
+export type ProgressId = Id<'progress'>;
+export type SelfAssessmentId = Id<'selfassessment'>;
+/** A reflection form students answer. */
+export type FormId = Id<'form'>;
+export type AskId = Id<'ask'>;
+export type ReplyId = Id<'reply'>;
+/** What a student said about their feedback. */
+export type FeedbackId = Id<'feedback'>;
+export type BulletinId = Id<'bulletin'>;
+export type ReminderId = Id<'reminder'>;
+export type StarterId = Id<'starter'>;
+export type SentenceId = Id<'sentence'>;
+export type WordingId = Id<'wording'>;
+export type PreferenceId = Id<'preference'>;

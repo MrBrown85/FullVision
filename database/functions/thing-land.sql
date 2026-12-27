@@ -5,6 +5,7 @@ language plpgsql set search_path = '' as $$
 declare
     _t      record;
     _was    jsonb;
+    _given  jsonb;
     _passed jsonb := '[]';
 begin
     for _t in
@@ -19,21 +20,30 @@ begin
         if exists (select 1 from jsonb_object_keys(_t.puts) k
                     where not exists (select 1 from fv.field f
                                        where f.thing = _t.thing and f.field = k and not f.read_only))
-           or (_t.thing = 'class' and _t.id <> p_change.class_id) then
+           -- Nor is a teacher's own place a class to change.
+           or (_t.thing = 'class' and (_t.id <> p_change.class_id or _t.id = p_change.made_by)) then
             raise exception 'not something a device may change' using errcode = '22023';
         end if;
         _was := fv.thing_row(p_change.class_id, _t.thing, _t.id);
         if _was is not null and exists (select 1 from fv.field f where f.thing = _t.thing and f.is_fixed and _t.puts ? f.field) then
             raise exception 'not something that changes' using errcode = '22023';
         end if;
-        -- Not there, and not being made. Whatever is made has a name, or what it is in; without either it is being put
-        -- back, and was deleted for good. Nor is a report made for a student who was: the rest of the class's still is.
+        -- A student is answered once: whoever was second is told, and the first answer stands.
+        if _t.thing = 'feedback' then
+            select jsonb_object_agg(f.field, _t.puts->f.field) into _given from fv.field f
+             where f.thing = 'feedback' and _t.puts ? f.field and _was->>f.column_name is not null;
+            _passed := _passed || (select coalesce(jsonb_agg(jsonb_build_object(
+                'thing', _t.thing, 'id', _t.id, 'part', k, 'why', 'answered')), '[]') from jsonb_object_keys(_given) k);
+            _t.puts := _t.puts - array(select jsonb_object_keys(_given));
+            if _t.puts = '{}' then continue; end if;
+        end if;
+        -- Not there, and not being made. Whatever is made has something in it; with nothing it is being put back, and was
+        -- deleted for good. Nor is anything made for a student who was: the rest of the class's still is.
         if _was is null and (_t.puts->'here' is distinct from 'true'
                              or not _t.puts ?| array['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work',
-                                                                   'handin', 'student']
-                             or _t.thing in ('report', 'printed') and not exists (
-                                 select 1 from fv.student s
-                                  where s.id = (_t.puts->>'student')::uuid and s.class_id = p_change.class_id)) then
+                                                     'handin', 'student', 'observation', 'form', 'bulletin', 'words',
+                                                     'key']
+                             or fv.is_for_nobody(p_change.class_id, _t.thing, _t.puts)) then
             _passed := _passed || (select jsonb_agg(jsonb_build_object('thing', _t.thing, 'id', _t.id, 'part', k,
                                                                        'why', 'gone')) from jsonb_object_keys(_t.puts) k);
             continue;
@@ -43,11 +53,12 @@ begin
         end if;
         if _was is not null then
             perform fv.field_base(p_change.class_id, _t.thing, _t.id, _was, array(select jsonb_object_keys(_t.puts)));
-        elsif _t.thing = 'report' then
-            -- Whatever is first written on a report makes it. That undone, what others wrote stays, and its own fields are
+        elsif exists (select 1 from fv.field f where f.thing = _t.thing and f.is_key) then
+            -- Whatever is first written on it makes it. That undone, what others wrote stays, and its own fields are
             -- empty again: with nothing kept from before, they would hold what was undone.
             perform fv.field_base(p_change.class_id, _t.thing, _t.id, '{}', array(
-                select k from jsonb_object_keys(_t.puts) k where k not in ('here', 'student', 'report')));
+                select f.field from fv.field f
+                 where f.thing = _t.thing and _t.puts ? f.field and f.field <> 'here' and not f.is_key));
         end if;
         insert into fv.field_line (class_id, change_id, made_at, thing, id, field, put)
         select p_change.class_id, p_change.id, p_change.made_at, _t.thing, _t.id, p.key, nullif(p.value, 'null')
@@ -57,6 +68,18 @@ begin
     end loop;
     return _passed;
 end;
+$$;
+
+-- Whether a thing would be made for a student, or on an observation, that was deleted for good.
+create function fv.is_for_nobody(p_class uuid, p_thing text, p_puts jsonb) returns boolean
+language sql stable set search_path = '' as $$
+    select case when p_thing in ('report', 'printed', 'observation', 'progress', 'selfassessment', 'reminder')
+                -- A reminder that names nobody is for everyone.
+                then not (p_thing = 'reminder' and p_puts->>'student' is null) and not exists (
+                    select 1 from fv.student s where s.id = (p_puts->>'student')::uuid and s.class_id = p_class)
+                when p_thing = 'followup' then not exists (
+                    select 1 from fv.observation o where o.id = (p_puts->>'observation')::uuid and o.class_id = p_class)
+                else false end
 $$;
 
 -- A thing's row, or null when the class has none with this id.
@@ -100,7 +123,7 @@ declare
     _row     jsonb := case when p_thing = 'person'
                            then jsonb_build_object('id', p_id, 'teacher_id', fv.class_owner(p_change.class_id))
                            else jsonb_build_object('id', p_id, 'class_id', p_change.class_id, 'number', p_change.number)
-                      end || case when p_thing in ('assessment', 'handin')
+                      end || case when p_thing in ('assessment', 'handin', 'observation', 'followup', 'form', 'reminder')
                                   then jsonb_build_object('created_at', p_change.made_at) else '{}' end;
     _columns text;
     _older   jsonb;

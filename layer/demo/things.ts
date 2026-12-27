@@ -3,6 +3,7 @@
 import type { Held, Json, ThingEdit, ThingRow } from '../change.ts';
 import { isSame } from '../change.ts';
 import { FIELDS } from '../fields.ts';
+import { KEYS } from '../note-fields.ts';
 import { READ_ONLY } from '../work-fields.ts';
 import type { ClassId } from '../ids.ts';
 import { Refused } from './kept.ts';
@@ -27,7 +28,14 @@ export function checkThing({ thing, id, part }: ThingEdit, classId: ClassId): vo
   if (!isField || READ_ONLY[thing]?.includes(part) || (thing === 'class' && id !== classId)) throw new Refused();
 }
 
-const NAMED = new Set(['name', 'title', 'firstName', 'person', 'rubric', 'criterion', 'work', 'handin', 'student']);
+/** Whatever is made has one of these. */
+const NAMED = new Set(
+  `name title firstName person rubric criterion work handin student observation form bulletin words key`.split(' '),
+);
+/** Those made for a student, and none for one deleted for good. */
+const FOR_ONE = new Set(['report', 'printed', 'observation', 'progress', 'selfassessment', 'reminder']);
+/** Those whose time is kept. */
+const DATED = new Set(['assessment', 'handin', 'observation', 'followup', 'form', 'reminder']);
 
 export class DemoThings {
   /** How many students have been deleted for good. */
@@ -36,8 +44,8 @@ export class DemoThings {
   readonly #ids = new Set<string>();
 
   constructor(sample: readonly ThingRow[]) {
-    for (const { thing, id, goneAt, fields } of sample) {
-      const { kept } = this.#add(thing, id, null);
+    for (const { thing, id, goneAt, madeAt, fields } of sample) {
+      const { kept } = this.#add(thing, id, madeAt === undefined ? null : Date.parse(madeAt));
       const held = Object.entries({ ...fields, here: goneAt === undefined });
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a sample row's own fields, by their names
       for (const [part, put] of held) kept.land({ part, put } as Held, SAMPLE);
@@ -52,8 +60,8 @@ export class DemoThings {
     return Object.fromEntries(own.filter((each): each is [string, string] => typeof each[1] === 'string'));
   }
 
-  /** Drops those of these kinds whose own student or hand-in has gone. */
-  #dropAll(kinds: readonly ThingRow['thing'][], owner: 'student' | 'handin'): void {
+  /** Drops those of these kinds whose own student, hand-in or observation has gone. */
+  #dropAll(kinds: readonly ThingRow['thing'][], owner: 'student' | 'handin' | 'observation'): void {
     for (const { thing, id, kept } of this.#rows.values()) {
       const of = kept.put(owner);
       if (kinds.includes(thing) && typeof of === 'string' && !this.#rows.has(`${owner}/${of}`)) this.#drop(thing, id);
@@ -67,8 +75,10 @@ export class DemoThings {
     if (row.kept.put('here') === true) return 'not withdrawn';
     const person = row.kept.put('person');
     this.#drop('student', id);
-    this.#dropAll(['handin', 'try', 'report', 'printed'], 'student');
+    this.#dropAll(['handin', 'try', 'report', 'printed', 'observation'], 'student');
+    this.#dropAll(['progress', 'selfassessment', 'reply', 'feedback', 'reminder'], 'student');
     this.#dropAll(['file', 'markup'], 'handin');
+    this.#dropAll(['followup'], 'observation');
     this.forgotten += 1;
     const isElsewhere = [...this.#rows.values()].some(
       ({ thing, kept }) => thing === 'student' && kept.put('person') === person,
@@ -77,15 +87,15 @@ export class DemoThings {
     return null;
   }
 
-  /** Lands the edits of one change. Answers those passed over, and why. */
-  land(edits: readonly ThingEdit[], by: Landed): readonly Json[] {
+  /** Lands the edits of one change. Answers those passed over, and why. `now`: when the server had it. */
+  land(edits: readonly ThingEdit[], by: Landed, now: number): readonly Json[] {
     const isMade = new Set(
       edits
         .filter(({ part, put }) => part === 'here' && put === true)
         .map(keyOf)
-        // Without a name, or what it is in, it is being put back, and was deleted for good.
+        // With nothing in it, it is being put back, and was deleted for good.
         .filter(key => edits.some(edit => keyOf(edit) === key && NAMED.has(edit.part)))
-        // Nor is a report made for a student who was: the rest of the class's still is.
+        // Nor is anything made for a student who was: the rest of the class's still is.
         .filter(key => !edits.some(edit => keyOf(edit) === key && this.#isForNobody(edit))),
     );
     const last = new Map(edits.map(edit => [`${keyOf(edit)}/${edit.part}`, edit]));
@@ -95,10 +105,13 @@ export class DemoThings {
         return kept ? [{ thing, id, part, why: kept }] : [];
       }
       const key = keyOf({ thing, id });
-      const row = this.#rows.get(key) ?? (isMade.has(key) ? this.#add(thing, id, by.madeAt) : null);
+      const had = this.#rows.get(key);
+      if (had && thing === 'feedback' && had.kept.put(part) !== null) return [{ thing, id, part, why: 'answered' }];
+      const row = had ?? (isMade.has(key) ? this.#add(thing, id, by.madeAt) : null);
+      if (row && !had && thing === 'bulletin') row.kept.land({ part: 'postedAt', put: finely(now) }, SAMPLE);
       // Undone, what was made is gone, and still holds what it was made with.
-      // A report is made by whatever is first written on it, so that field is empty again.
-      const isOwn = thing !== 'report' || part === 'student' || part === 'report';
+      // What there is one of is made by whatever is first written on it, so that field is empty again.
+      const isOwn = KEYS[thing]?.includes(part) ?? true;
       if (row && isMade.has(key) && part !== 'here') row.kept.confirm({ part, put: isOwn ? put : null }, SAMPLE);
       const why = row ? row.kept.land({ part, put }, by) : 'gone';
       return why ? [{ thing, id, part, why }] : [];
@@ -106,17 +119,21 @@ export class DemoThings {
   }
 
   #isForNobody = ({ thing, part, put }: ThingEdit): boolean =>
-    (thing === 'report' || thing === 'printed') &&
-    part === 'student' &&
-    !(typeof put === 'string' && this.#rows.has(`student/${put}`));
+    typeof put === 'string' &&
+    ((FOR_ONE.has(thing) && part === 'student') || (thing === 'followup' && part === 'observation')) &&
+    !this.#rows.has(`${part}/${put}`);
 
   resettle(change: string, by: Landed): void {
     for (const { kept } of this.#rows.values()) kept.resettle(change, by);
   }
 
   /** Those of a kind, deleted ones too. */
-  rows = (thing: ThingEdit['thing']): readonly { readonly id: string; readonly put: DemoMark['put'] }[] =>
-    [...this.#rows.values()].filter(row => row.thing === thing).map(({ id, kept }) => ({ id, put: kept.put }));
+  rows = (
+    thing: ThingEdit['thing'],
+  ): readonly { readonly id: string; readonly put: DemoMark['put']; readonly madeAt: number | null }[] =>
+    [...this.#rows.values()]
+      .filter(row => row.thing === thing)
+      .map(({ id, kept, madeAt }) => ({ id, put: kept.put, madeAt }));
 
   /** The same, as they would be once settled again. */
   standing = (thing: ThingEdit['thing']): readonly { readonly id: string; readonly put: DemoMark['put'] }[] =>
@@ -161,6 +178,11 @@ export class DemoThings {
   /** On work with no date, the day of this moment where the class is. Null: the work has a date. */
   dayOn(work: string, classId: ClassId, moment: number): string | null {
     if (this.#rows.get(`assessment/${work}`)?.kept.put('assigned')) return null;
+    return this.dayAt(classId, moment);
+  }
+
+  /** The day of this moment where the class is. */
+  dayAt(classId: ClassId, moment: number): string {
     const kept = this.#rows.get(`class/${classId}`)?.kept.put('timeZone');
     const timeZone = typeof kept === 'string' ? kept : 'America/Vancouver';
     return new Intl.DateTimeFormat('en-CA', { timeZone }).format(moment);
@@ -185,7 +207,7 @@ export class DemoThings {
       } = Object.fromEntries(kept.partsSince(null).map(({ part, put }): [string, Json] => [part, put]));
       const fields =
         thing === 'markup' ? { ...held, isGiven: isGiven(kept), wasGiven: kept.put('given') !== null } : held;
-      const made = (thing === 'assessment' || thing === 'handin') && madeAt !== null && { madeAt: finely(madeAt) };
+      const made = DATED.has(thing) && madeAt !== null && { madeAt: finely(madeAt) };
       return [
         { thing, id, fields, ...made, ...(here !== true && { goneAt: finely(Math.max(0, kept.putAt('here'))) }) },
       ];
@@ -211,7 +233,7 @@ const shownIn = (kept: DemoMark): Json => (kept.put('here') === true ? kept.put(
 const isGiven = (kept: DemoMark): boolean => isSame(shownIn(kept), kept.put('given'));
 
 /** The moment as the database writes it, to the millionth of a second. */
-const finely = (moment: number): string =>
+export const finely = (moment: number): string =>
   `${new Date(moment).toISOString().slice(0, -1)}${String(Math.floor((moment % 1) * 1000)).padStart(3, '0')}Z`;
 
 const keyOf = ({ thing, id }: Pick<ThingEdit, 'thing' | 'id'>): string => `${thing}/${id}`;

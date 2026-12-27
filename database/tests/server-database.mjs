@@ -49,6 +49,26 @@ export const server = {
       values ('${id}', '${room.id}', '${by}', '${room.quiz}', ${place}, now(), now(), ${quoted(JSON.stringify(answers))},
               ${theNumber(room)});
     commit;`),
+  /** A teacher's first sign-in, which gives them a place of their own. */
+  signIn: person => askAs(person, `select public.me('Ms Owner')`),
+  addReply: (room, { id, form, student: by, answers }) =>
+    ask(`begin; ${nextNumber(room)}
+    insert into fv.reply (id, class_id, form_id, student_id, answers, sent_at, number)
+      values ('${id}', '${room.id}', '${form}', '${by}', ${quoted(JSON.stringify(answers))}, now(), ${theNumber(room)});
+    commit;`),
+  addFeedback: (room, { id, student: by, work, question }) =>
+    ask(`begin; ${nextNumber(room)}
+    insert into fv.feedback (id, class_id, student_id, assessment_id, makes_sense, question, sent_at, number)
+      values ('${id}', '${room.id}', '${by}', '${work}', false, ${quoted(question)}, now(), ${theNumber(room)});
+    commit;`),
+  see: (room, { bulletin, student: by, reaction = null }) =>
+    ask(`insert into fv.bulletin_reader (class_id, bulletin_id, student_id, seen_at, reaction)
+      values ('${room.id}', '${bulletin}', '${by}', now(), ${reaction ? quoted(reaction) : 'null'})`),
+  readers: async (person, classId, ids) =>
+    JSON.parse(await askAs(person, `select public.bulletin_readers('${classId}', '{${ids.join(',')}}')`)),
+  starterUses: async person => JSON.parse(await askAs(person, 'select public.starter_uses()')),
+  /** What a student's page may read of all this. */
+  studentReads: async (_room, by) => JSON.parse(await ask(`select fv.student_reads('${by}')`)),
   /** What a student may see of one piece of their work. */
   studentHas: async (_room, by, work) => JSON.parse(await ask(`select fv.student_has('${by}', '${work}')`)),
   /** Storage, as a signed-in person reaches it. */

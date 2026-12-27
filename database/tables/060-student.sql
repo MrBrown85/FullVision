@@ -10,6 +10,7 @@ create table fv.student (
     is_flagged   boolean     not null default false,
     show_overall boolean,                            -- Show Overall Grade on their page; null: as the class has it
     page_paused  boolean     not null default false,
+    note         text,                               -- the teacher's own, about them
     enrolled_at  timestamptz not null default now(),
     gone_at      timestamptz,
     number       bigint      not null default 0,

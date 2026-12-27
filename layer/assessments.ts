@@ -10,6 +10,7 @@ import type { Questions } from './quizzes.ts';
 import type { Rubrics } from './rubrics.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
+import { madeAt } from './view.ts';
 import type { Work } from './work.ts';
 
 type Puts = Partial<Fields<'assessment'>>;
@@ -173,14 +174,13 @@ class OpenAssessments implements Assessments {
   #asItIs<T extends Thing<'assessment'>>(classId: ClassId, work: T): T & Assessment {
     const { things, changes } = this.#needs;
     const { category, unit, rubric, competencies } = work;
-    const madeAt = changes.read(classId, `assessment/${work.id}`).parts['madeAt/']?.put;
     return {
       ...work,
       category: category && things.read(classId, 'category', category) && category,
       unit: unit && things.read(classId, 'unit', unit) && unit,
       rubric: work.scoring === 'levels' && rubric && things.read(classId, 'rubric', rubric) ? rubric : null,
       competencies: competencies.filter(id => things.read(classId, 'competency', id)),
-      madeAt: typeof madeAt === 'string' ? madeAt : null,
+      madeAt: madeAt(changes.read(classId, `assessment/${work.id}`)),
     };
   }
 

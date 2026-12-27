@@ -4,6 +4,7 @@ import type { Json, ThingEdit, ThingRow } from '../change.ts';
 import type { FileDoor } from '../files.ts';
 import type { ClassId } from '../ids.ts';
 import { Refused } from './kept.ts';
+import { finely } from './things.ts';
 
 const MOST_PAGES = 30;
 
@@ -40,7 +41,7 @@ export function checkWork(rows: Rows, edits: readonly ThingEdit[] | null): void 
   if (homes.some(({ put }) => put !== null && !handins.some(id => id === put))) throw new Refused();
   if (!has('file')) return;
   const pages = after(rows, 'file', edits ?? [])
-    .filter(put => put('kind') === 'page')
+    .filter(put => put('kind') === 'page' && put('handin') !== null)
     .map(put => put('handin'));
   if (pages.some(home => pages.filter(each => each === home).length > MOST_PAGES)) throw new Refused('too many pages');
 }
@@ -78,7 +79,7 @@ export function demoFiles(open: (classId: ClassId) => Home | undefined, now: () 
       files.set(name, data);
     },
     async arrived(classId, ids) {
-      const arrivedAt = new Date(now()).toISOString();
+      const arrivedAt = finely(now());
       const rows = ids
         .filter(id => isMissing(classId, id) && isWhole(classId, id))
         .map(id => ({ thing: 'file' as const, id, fields: { arrivedAt } }));

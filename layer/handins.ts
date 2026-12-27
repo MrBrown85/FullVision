@@ -9,6 +9,7 @@ import { markKey } from './change.ts';
 import { revisionIn } from './revision.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
+import { madeAt } from './view.ts';
 import type { Cell } from './work.ts';
 
 const MOST_PAGES = 30;
@@ -73,14 +74,11 @@ class OpenHandins implements Handins {
     return things
       .list(classId, 'handin')
       .filter(each => each.work === work && each.student !== null && senders.includes(each.student))
-      .map(each => {
-        const at = changes.read(classId, `handin/${each.id}`).parts['madeAt/']?.put;
-        return {
-          ...each,
-          at: typeof at === 'string' ? at : null,
-          files: files.filter(({ handin }) => handin === each.id),
-        };
-      })
+      .map(each => ({
+        ...each,
+        at: madeAt(changes.read(classId, `handin/${each.id}`)),
+        files: files.filter(({ handin }) => handin === each.id),
+      }))
       .sort((one, other) => other.version - one.version || (other.at ?? '~').localeCompare(one.at ?? '~'));
   }
 

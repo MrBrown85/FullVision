@@ -98,6 +98,12 @@ export function touchedBy(mark: MarkState, edit: Edit): readonly { edit: Edit; w
 export const movesIt = (mark: MarkState, edit: Edit): boolean =>
   touchedBy(mark, edit).some(({ edit: { put }, was }) => !isSame(put, was));
 
+/** When a thing was made, by the server's clock. Null: it isn't sent yet, or its time isn't kept. */
+export function madeAt({ parts }: MarkState): string | null {
+  const at = parts['madeAt/']?.put;
+  return typeof at === 'string' ? at : null;
+}
+
 /** A thing as this device keeps it. `here` is whether it isn't deleted. */
 export function keptThing({ goneAt, madeAt, fields }: ThingRow): MarkState {
   const all = { ...fields, goneAt: goneAt ?? null, madeAt: madeAt ?? null, here: goneAt === undefined };

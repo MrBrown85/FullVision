@@ -1,6 +1,6 @@
 // What is kept for reports, thing by thing, and how each field is read. fields.ts has the rest.
-import type { AssessmentId, CopyId, StudentId } from './ids.ts';
-import { amount, idOf, number, oneOf, text, whole, words } from './reads.ts';
+import type { AssessmentId, CopyId, ObservationId, StudentId } from './ids.ts';
+import { amount, idOf, idsOf, number, oneOf, text, whole, words } from './reads.ts';
 
 export const REPORT_FIELDS = {
   /** What one student's report says that isn't a mark. `reports.ts` reads it. */
@@ -23,6 +23,8 @@ export const REPORT_FIELDS = {
     absences: amount,
     lates: amount,
     piece: idOf<AssessmentId>(),
+    /** The observations its comment quotes. */
+    quotes: idsOf<ObservationId>(),
   },
   /** What was printed for one student: a report's pages, or a finished rubric. `printed.ts` reads it. */
   printed: {

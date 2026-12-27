@@ -19,6 +19,11 @@ export const oneOf =
   <const T extends string>(first: T, ...others: readonly T[]) =>
   (put: Put): T =>
     others.find(each => each === put) ?? first;
+/** One of these, or null. */
+export const orNull =
+  <const T extends string>(...all: readonly T[]) =>
+  (put: Put): T | null =>
+    all.find(each => each === put) ?? null;
 /** The id of a thing, kept as the id it is. */
 export const idOf =
   <T extends string>() =>

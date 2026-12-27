@@ -4,7 +4,8 @@ import { markKey } from '../change.ts';
 import type { Answer, ClassRow, Edit, Held, Json, MarkEdit, PartOf, Server, ThingEdit, ThingRow } from '../change.ts';
 import { FIELDS } from '../fields.ts';
 import type { FileDoor } from '../files.ts';
-import type { AssessmentId, ClassId, PrintedId, StudentId } from '../ids.ts';
+import type { AssessmentId, BulletinId, ClassId, PrintedId, StudentId } from '../ids.ts';
+import { DemoReaders, studentReads } from './notes.ts';
 import { isFixed } from '../report-fields.ts';
 import { keptFrom, Refused } from './kept.ts';
 import { DemoMark } from './mark.ts';
@@ -20,6 +21,8 @@ interface DemoClass {
 interface Needs {
   readonly classIds: () => readonly ClassId[];
   readonly classOf: (classId: ClassId) => DemoClass | undefined;
+  /** Whether this is a teacher's own place, and no class: layer/own.ts. */
+  readonly isOwn: (id: string) => boolean;
   /** In milliseconds, and finer than one: two saves can come in the same millisecond here, with no internet between. */
   readonly now: () => number;
 }
@@ -53,6 +56,7 @@ class HeldClass {
   readonly #classId: ClassId;
   readonly #needs: Needs;
   readonly #things: DemoThings;
+  readonly #readers = new DemoReaders();
   #clock = 0;
   readonly #marks = new Map<string, Placed>();
   readonly #changes = new Map<string, { readonly landed: Landed; readonly outcome: Outcome }>();
@@ -86,13 +90,14 @@ class HeldClass {
     const outcome: Outcome =
       typeof asked === 'string'
         ? { id, is: 'refused', why: asked }
-        : { id, is: 'done', passedOver: this.#apply(asked, landed, new Date(now).toISOString()) };
+        : { id, is: 'done', passedOver: this.#apply(asked, landed, now) };
     this.#changes.set(id, { landed, outcome });
     return outcome;
   }
 
   /** Takes away the marks of what is gone for good, and every device takes the class again. */
   #forget(): void {
+    this.#readers.forget(this.#has);
     for (const [key, { student, work, mark }] of this.#marks) {
       const isHere = this.#has(student) && this.#has(work);
       mark.forget(held => isHere && namedIn(held).every(this.#has));
@@ -134,6 +139,7 @@ class HeldClass {
       for (const edit of edits) {
         if ('thing' in edit) {
           checkThing(edit, this.#classId);
+          if (edit.thing === 'class' && this.#needs.isOwn(edit.id)) throw new Refused();
           if (isFixed(edit.thing, edit.part) && this.#has(edit.id)) throw new Refused();
           things.push(edit);
         } else {
@@ -151,11 +157,12 @@ class HeldClass {
   }
 
   /** Does what a change asks. Answers the edits that were passed over, and why. */
-  #apply({ things, marks, withdrawn }: Asked, landed: Landed, now: string): readonly Json[] {
+  #apply({ things, marks, withdrawn }: Asked, landed: Landed, moment: number): readonly Json[] {
+    const now = new Date(moment).toISOString();
     const wasHeld = this.#things.isHeld(this.#classId);
     for (const change of withdrawn) this.#resettle(change, landed);
     const before = this.#things.forgotten;
-    const thingsPassed = this.#things.land(things, landed);
+    const thingsPassed = this.#things.land(things, landed, moment);
     if (this.#things.forgotten > before) this.#forget();
     const passedOver = [
       ...thingsPassed,
@@ -202,6 +209,28 @@ class HeldClass {
   }
 
   pages = (ids: readonly string[]) => this.#things.pages(ids);
+
+  see(bulletin: BulletinId, student: StudentId, reaction: string | null): void {
+    this.#readers.see(bulletin, student, { seenAt: new Date(this.#needs.now()).toISOString(), reaction });
+  }
+
+  readers = (bulletins: readonly BulletinId[]) => this.#readers.all(bulletins);
+
+  /** What a student's page may read that isn't their marks: fv.student_reads. */
+  studentReads = (student: StudentId) =>
+    studentReads(student, {
+      rows: this.#things.rows,
+      readers: this.#readers,
+      today: this.#things.dayAt(this.#classId, this.#needs.now()),
+      isTakenBack: work => Boolean(this.#marks.get(`${student}/${work}`)?.mark.returned().takenBackAt),
+    });
+
+  /** The starters its observations began with. */
+  starters = (): readonly Json[] =>
+    this.#things
+      .rows('observation')
+      .filter(({ put }) => put('here') === true && put('starter') !== null)
+      .map(({ put }) => put('starter'));
 
   file = (id: string) => this.#things.rows('file').find(each => each.id === id);
 
@@ -297,6 +326,13 @@ interface StudentHas {
 }
 
 interface DemoServer extends Server {
+  /** A student has seen a bulletin, and may have left a reaction. */
+  see(classId: ClassId, seen: { bulletin: BulletinId; student: StudentId; reaction: string | null }): void;
+  readers(classId: ClassId, bulletins: readonly BulletinId[]): Promise<ReturnType<DemoReaders['all']>>;
+  /** How many observations in these classes began with each starter. */
+  starterUses(classIds: readonly ClassId[]): Readonly<Record<string, number>>;
+  /** What a student's page may read that isn't their marks. */
+  studentReads(classId: ClassId, student: StudentId): ReturnType<typeof studentReads>;
   readonly door: FileDoor;
   /** A stored file. */
   stored(name: string): Blob | undefined;
@@ -320,10 +356,20 @@ export function demoServer(needs: Needs): DemoServer {
     door: files,
     stored: name => files.stored(name),
     pages: async (classId, ids) => open(classId).pages(ids),
+    see: (classId, { bulletin, student, reaction }) => open(classId).see(bulletin, student, reaction),
+    readers: async (classId, bulletins) => open(classId).readers(bulletins),
+    starterUses(classIds) {
+      const uses: Record<string, number> = {};
+      for (const id of classIds.flatMap(classId => open(classId).starters().map(String)))
+        uses[id] = (uses[id] ?? 0) + 1;
+      return uses;
+    },
+    studentReads: (classId, student) => open(classId).studentReads(student),
     take: (classId, rows) => open(classId).take(rows),
     studentHas: (classId, student, work) => open(classId).studentHas(student, work),
     async exchange({ device, classId, since, changes }) {
-      if (!classes.has(classId) && !needs.classOf(classId) && !makesIt(classId, changes)) {
+      const isKnown = classes.has(classId) || needs.classOf(classId) || needs.isOwn(classId);
+      if (!isKnown && !makesIt(classId, changes)) {
         throw new Error('not your class');
       }
       const held = open(classId);
