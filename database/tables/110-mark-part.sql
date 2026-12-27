@@ -4,6 +4,7 @@
 --   level                            one criterion or competency, or the whole piece when it has neither
 --   line, beyond, own                one criterion or competency (line: its comment)
 --   tick                             one checkbox
+--   separate                         graded apart from the group: on the whole work, or on one criterion or competency
 --   reading                          one benchmark period: words right, errors, maze right, maze wrong
 --   cleared, cleared_all             a Clear, kept only among the lines (mark_line)
 create table fv.mark_part (
@@ -11,7 +12,7 @@ create table fv.mark_part (
     enrollment_id uuid not null,
     assessment_id uuid not null,
     part          text not null check (part in ('score', 'status', 'comment', 'note', 'level', 'line', 'beyond', 'own',
-                                                'tick', 'reading', 'cleared', 'cleared_all')),
+                                                'tick', 'separate', 'reading', 'cleared', 'cleared_all')),
     criterion_id  uuid,
     competency_id uuid,
     checkbox_id   uuid,
@@ -39,7 +40,7 @@ create table fv.mark_part (
     foreign key (checkbox_id, class_id) references fv.checkbox (id, class_id) on delete cascade,
 
     constraint part_is_about_the_right_thing check (
-        case when part = 'level' then num_nonnulls(criterion_id, competency_id) <= 1
+        case when part in ('level', 'separate') then num_nonnulls(criterion_id, competency_id) <= 1
              when part = 'line' then num_nonnulls(criterion_id, competency_id) = 1
              when part in ('beyond', 'own') then criterion_id is not null and competency_id is null
              else num_nonnulls(criterion_id, competency_id) = 0 end
@@ -51,7 +52,7 @@ create table fv.mark_part (
         and (part = 'status' or status is null)
         and (part = 'level' or num_nonnulls(level, sign) = 0) and num_nonnulls(level, sign) <> 1
         and (part in ('comment', 'note', 'line', 'beyond', 'own') or words is null)
-        and (part in ('tick', 'cleared', 'cleared_all') or is_on is null)
+        and (part in ('tick', 'separate', 'cleared', 'cleared_all') or is_on is null)
         and (part = 'reading' or reading is null)),
     -- Only a rubric with levels of its own has a step above Extending or below Emerging.
     constraint level_is_on_the_scale check (criterion_id is not null or level is null or level + sign * 0.5 between 1 and 4),

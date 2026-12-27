@@ -18,7 +18,7 @@ begin
     if _put is null then return _p; end if;
 
     _want := case when _p.part in ('score', 'level') then 'object' when _p.part = 'reading' then 'array'
-                  when _p.part in ('tick', 'cleared', 'cleared_all') then 'boolean' else 'string' end;
+                  when _p.part in ('tick', 'separate', 'cleared', 'cleared_all') then 'boolean' else 'string' end;
     if _kind <> _want then
         raise exception 'a % is not a %', _kind, _p.part using errcode = '22023';
     end if;
@@ -40,7 +40,7 @@ begin
         when 'reading' then
             select array_agg((x.n)::integer order by x.i) into _p.reading
               from jsonb_array_elements_text(_put) with ordinality x (n, i);
-        when 'tick', 'cleared', 'cleared_all' then _p.is_on := nullif((_put #>> '{}')::boolean, false);
+        when 'tick', 'separate', 'cleared', 'cleared_all' then _p.is_on := nullif((_put #>> '{}')::boolean, false);
         else _p.words := case when btrim(_put #>> '{}') <> '' then _put #>> '{}' end;
     end case;
     return _p;

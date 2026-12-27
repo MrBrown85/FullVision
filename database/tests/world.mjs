@@ -9,6 +9,7 @@ export const hoursAgo = hours => hours * HOUR;
 export async function addClass(owner) {
   const made = { owner, id: randomUUID(), ada: randomUUID(), ben: randomUUID() };
   Object.assign(made, { lab: randomUUID(), rubric: randomUUID(), method: randomUUID(), box: randomUUID() });
+  Object.assign(made, { results: randomUUID(), quiz: randomUUID() });
   const [adaPerson, benPerson] = [randomUUID(), randomUUID()];
   await ask(`
     insert into fv.class (id, name) values ('${made.id}', 'Science 8');
@@ -19,15 +20,27 @@ export async function addClass(owner) {
       values ('${made.ada}', '${made.id}', '${adaPerson}'), ('${made.ben}', '${made.id}', '${benPerson}');
     insert into fv.rubric (id, class_id, name) values ('${made.rubric}', '${made.id}', 'Lab');
     insert into fv.criterion (id, class_id, rubric_id, name)
-      values ('${made.method}', '${made.id}', '${made.rubric}', 'Method');
+      values ('${made.method}', '${made.id}', '${made.rubric}', 'Method'),
+             ('${made.results}', '${made.id}', '${made.rubric}', 'Results');
     insert into fv.checkbox (id, class_id, criterion_id, level, label)
       values ('${made.box}', '${made.id}', '${made.method}', 3, 'Labels every step');
     insert into fv.assessment (id, class_id, title, scoring, rubric_id)
-      values ('${made.lab}', '${made.id}', 'Lab 1', 'levels', '${made.rubric}');`);
+      values ('${made.lab}', '${made.id}', 'Lab 1', 'levels', '${made.rubric}');
+    insert into fv.assessment (id, class_id, title, scoring, max_points)
+      values ('${made.quiz}', '${made.id}', 'Quiz 1', 'points', 10);`);
   return made;
 }
 
-async function addTeacher() {
+/** One more student in a class. Answers with their place in it. */
+export async function addStudent(room, firstName) {
+  const [person, place] = [randomUUID(), randomUUID()];
+  await ask(`
+    insert into fv.student (id, teacher_id, first_name) values ('${person}', '${room.owner}', '${firstName}');
+    insert into fv.enrollment (id, class_id, student_id) values ('${place}', '${room.id}', '${person}');`);
+  return place;
+}
+
+export async function addTeacher() {
   const id = randomUUID();
   await ask(`insert into auth.users (id, email) values ('${id}', '${id}@example.com');
     insert into fv.teacher (id) values ('${id}');`);
@@ -69,11 +82,14 @@ export const level = (room, student, put) => ({
 });
 export const words = (room, student, part, put) => ({ student, work: room.lab, part, put });
 
-/** One part's value in an answer. */
-export const putIn = ({ marks }, student, part) =>
-  marks.find(each => each.student === student)?.parts.find(each => each.part === part)?.put ?? null;
+/** One part's value in an answer. `about` narrows it to one piece of work, criterion or competency. */
+export const putIn = ({ marks }, student, part, { work, ...about } = {}) =>
+  marks
+    .find(each => each.student === student && (!work || each.work === work))
+    ?.parts.find(each => each.part === part && Object.entries(about).every(([name, id]) => each[name] === id))?.put ??
+  null;
 
 /** What the class's owner finds stored for one part, read back by a device that has never opened the class. */
-export async function stored(room, student, part) {
-  return putIn(await deviceFor(room.owner, room).catchUp(null), student, part);
+export async function stored(room, student, part, about) {
+  return putIn(await deviceFor(room.owner, room).catchUp(null), student, part, about);
 }

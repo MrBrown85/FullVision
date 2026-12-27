@@ -39,7 +39,7 @@ begin
         -- Something typed after the press was never looked at by whoever pressed it: it stays a Draft.
         if exists (select 1 from fv.mark_part m
                     where m.enrollment_id = _p.enrollment_id and m.assessment_id = _p.assessment_id
-                      and m.made_at > p_change.made_at and m.part not in ('note', 'status', 'reading')) then
+                      and m.made_at > p_change.made_at and m.part not in ('note', 'status', 'separate', 'reading')) then
             return 'changed since';
         end if;
         _g := fv.mark_give(_g, fv.mark_copy(_p.enrollment_id, _p.assessment_id), true);
@@ -111,7 +111,7 @@ begin
         select distinct m.enrollment_id as student, m.assessment_id as work from fv.mark_part m
           join fv.assessment a on a.id = m.assessment_id and a.scoring <> 'reading'
          where m.class_id = p_change.class_id and m.number = p_change.number
-           and m.part not in ('note', 'status', 'reading')
+           and m.part not in ('note', 'status', 'separate', 'reading')
     loop
         select * into _g from fv.mark_return g
          where g.enrollment_id = _touched.student and g.assessment_id = _touched.work;

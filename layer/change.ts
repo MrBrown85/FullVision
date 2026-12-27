@@ -3,7 +3,8 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json | undefined };
 
-type PartName = 'score' | 'status' | 'comment' | 'note' | 'level' | 'line' | 'beyond' | 'own' | 'tick' | 'reading';
+type PartName =
+  'score' | 'status' | 'comment' | 'note' | 'level' | 'line' | 'beyond' | 'own' | 'tick' | 'separate' | 'reading';
 
 /** Which part of a mark: its name, and the one row, box or period it is about. */
 export interface PartOf {

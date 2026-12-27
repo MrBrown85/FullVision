@@ -1,7 +1,7 @@
 // What a teacher sees: the server's copy of a mark with this device's waiting changes laid over it, oldest first. The
 // database settles the same edits by the same rules (database/functions/mark-stand.sql); here every waiting change is
 // newer than the copy under it, so laying them in order is enough.
-import { markKey, partKey } from './change.ts';
+import { isSame, markKey, partKey } from './change.ts';
 import type { Answer, Change, Edit, Held, Json, MarkState } from './change.ts';
 
 const EMPTY: MarkState = { parts: {}, returned: {} };
@@ -32,7 +32,8 @@ function layReturn(mark: MarkState, isReturn: boolean): MarkState {
   return given ? { ...mark, returned: { before: given } } : mark;
 }
 
-function layEdit(mark: MarkState, edit: Edit): MarkState {
+/** A mark with one edit laid over it. */
+export function layEdit(mark: MarkState, edit: Edit): MarkState {
   const { student: _student, work: _work, ...held } = edit;
   if (held.part === 'return') return layReturn(mark, held.put === true);
   if (held.part === 'cleared' || held.part === 'cleared_all') {
@@ -54,13 +55,18 @@ export const layMark = (key: string, stored: MarkState | undefined, waiting: rea
 export function touchedBy(mark: MarkState, edit: Edit): readonly { edit: Edit; was: Json }[] {
   if (edit.part === 'return') return [];
   if (edit.part !== 'cleared' && edit.part !== 'cleared_all') {
-    return [{ edit, was: mark.parts[partKey(edit)]?.put ?? null }];
+    // Emptied is one thing, however it was asked for: Undo goes by what the part then holds.
+    return [{ edit: isEmpty(edit.put) ? { ...edit, put: null } : edit, was: mark.parts[partKey(edit)]?.put ?? null }];
   }
   const { student, work, part } = edit;
   return Object.values(mark.parts)
     .filter(held => isCleared(part, held.part))
     .map(held => ({ edit: { ...held, student, work, put: null }, was: held.put }));
 }
+
+/** Whether an edit changes anything a teacher sees. */
+export const movesIt = (mark: MarkState, edit: Edit): boolean =>
+  touchedBy(mark, edit).some(({ edit: { put }, was }) => !isSame(put, was));
 
 /** The server's copy after an answer: the marks it names, changed. */
 export function mergeNews(

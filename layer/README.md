@@ -7,6 +7,9 @@ What the screens will read and save through, on the new database (`database/`). 
 - `changes.ts`: the one list of waiting changes and the one sender. Every part of the app saves through it.
 - `store.ts`: where a device keeps both. `browser-store.ts` is the browser's, `memory-store.ts` the tests'.
 - `for-math.ts`: marks as the grade math reads them, all of them or only what has been returned.
-- `marks.ts`: marks, as a screen reads and gives them.
+- `marks.ts`: marks as a screen gives them. One press is one change and one step to undo, however many it reaches.
+  - `work.ts`: what it needs to know of the work. `limits.ts`: what may be given, and why not.
+  - `group.ts`: who else a press reaches on pair and group work. `press.ts`: a press as it is put together.
+  - `steps.ts`: the steps to undo and redo.
 
 A change comes off the list only when the server has answered for it. No answer, a fault or being signed out all mean: send it again.

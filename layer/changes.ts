@@ -29,6 +29,8 @@ export interface Changes {
   keys(classId: ClassId): readonly string[];
   /** Makes a change, and answers with its id for Undo. */
   add(classId: ClassId, edits: readonly Edit[]): string;
+  /** Whether anything this change left is still there. */
+  stands(id: string): boolean;
   /** Undoes a change made since the app opened; undoing an Undo brings it back. Null: there is no such change. */
   undo(id: string): string | null;
   /** Sends what waits, for every class, and takes in what is new. Rejects when the server gave no answer. */
@@ -87,6 +89,11 @@ class OneList implements Changes {
   add(classId: ClassId, edits: readonly Edit[]): string {
     const touched = edits.flatMap(edit => touchedBy(this.read(classId, markKey(edit)), edit));
     return this.#put({ id: this.#needs.newId(), classId, madeAt: this.#needs.now(), edits, shows: edits, touched });
+  }
+
+  stands(id: string): boolean {
+    const target = this.#made.get(id);
+    return Boolean(target?.touched.some(({ edit }) => isSame(this.#partNow(target.classId, edit), edit.put)));
   }
 
   undo(id: string): string | null {
