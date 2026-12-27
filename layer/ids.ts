@@ -7,6 +7,8 @@ type Id<K extends string> = string & { readonly [kind]: K };
 export type ClassId = Id<'class'>;
 /** A student in one class. */
 export type StudentId = Id<'student'>;
+/** Who a student is, the same in every class of one teacher's. */
+export type PersonId = Id<'person'>;
 export type AssessmentId = Id<'assessment'>;
 export type CategoryId = Id<'category'>;
 export type UnitId = Id<'unit'>;

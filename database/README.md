@@ -12,3 +12,5 @@ The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-
 2. **A row cannot point outside its class.** A row under a class carries `class_id`, and its keys to other rows include it.
 3. **Ids are made on the device.** No table makes its own id.
 4. **A new thing or setting is a table or column and its line in `tables/095-field.sql`.** Its times, Undo, delete and restore come with it (`functions/thing-land.sql`).
+5. **A student is a place in one class; a person is who they are.** `fv.person` is kept once for each teacher, so a name put right in one class is right in the others.
+6. **Only `functions/student.sql` deletes for good.** Everything else deleted is only gone, and can come back.

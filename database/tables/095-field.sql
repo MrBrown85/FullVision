@@ -20,6 +20,10 @@ select t.thing, x.field, x.column_name
     ('course', 'name name, colour colour, position position'),
     ('folder', 'name name, colour colour, isOne is_one, position position'),
     ('competency', 'name name, code code, words words, source source, iCan i_can, heading heading, bankId bank_id, '
-                || 'colour colour, course course_id, folder folder_id, position position')) t (thing, list),
+                || 'colour colour, course course_id, folder folder_id, position position'),
+    ('person', 'firstName first_name, lastName last_name, preferred preferred_name, pronouns pronouns, '
+            || 'schoolNumber school_number, born born'),
+    ('student', 'person person_id, position position, designations designations, isFlagged is_flagged, '
+             || 'showOverall show_overall, pagePaused page_paused')) t (thing, list),
        lateral (select split_part(e, ' ', 1), split_part(e, ' ', 2)
                   from unnest(string_to_array(t.list || ', here gone_at', ', ')) e) x (field, column_name);

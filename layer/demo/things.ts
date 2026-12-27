@@ -18,11 +18,16 @@ const SAMPLE: Landed = { id: '', madeAt: -Infinity, undoes: undefined, number: 0
 
 /** Refuses what no device may change. */
 export function checkThing({ thing, id, part }: ThingEdit, classId: ClassId): void {
-  const isField = part === 'here' || (thing in FIELDS && part in FIELDS[thing]);
+  const isField =
+    part === 'here' || (thing === 'student' && part === 'forever') || (thing in FIELDS && part in FIELDS[thing]);
   if (!isField || (thing === 'class' && id !== classId)) throw new Refused();
 }
 
+const NAMED = new Set(['name', 'firstName', 'person']);
+
 export class DemoThings {
+  /** How many students have been deleted for good. */
+  forgotten = 0;
   readonly #rows = new Map<string, Row>();
   readonly #ids = new Set<string>();
 
@@ -37,13 +42,40 @@ export class DemoThings {
 
   has = (id: string): boolean => this.#ids.has(id);
 
+  /** Deletes a withdrawn student for good, and the person with their last place. Null, or why it was passed over. */
+  #forget(id: string): string | null {
+    const row = this.#rows.get(`student/${id}`);
+    if (!row) return 'gone';
+    if (row.kept.put('here') === true) return 'not withdrawn';
+    const person = row.kept.put('person');
+    this.#drop('student', id);
+    this.forgotten += 1;
+    const isElsewhere = [...this.#rows.values()].some(
+      ({ thing, kept }) => thing === 'student' && kept.put('person') === person,
+    );
+    if (!isElsewhere && typeof person === 'string') this.#drop('person', person);
+    return null;
+  }
+
   /** Lands the edits of one change. Answers those passed over, and why. */
   land(edits: readonly ThingEdit[], by: Landed): readonly Json[] {
-    const isMade = new Set(edits.filter(({ part, put }) => part === 'here' && put === true).map(keyOf));
+    const isMade = new Set(
+      edits
+        .filter(({ part, put }) => part === 'here' && put === true)
+        .map(keyOf)
+        // Without a name, or whose place it is, it is being put back, and was deleted for good.
+        .filter(key => edits.some(edit => keyOf(edit) === key && NAMED.has(edit.part))),
+    );
     const last = new Map(edits.map(edit => [`${keyOf(edit)}/${edit.part}`, edit]));
-    return [...last.values()].flatMap(({ thing, id, part, put }) => {
+    return [...last.values()].flatMap(({ thing, id, part, put }): readonly Json[] => {
+      if (part === 'forever') {
+        const kept = this.#forget(id);
+        return kept ? [{ thing, id, part, why: kept }] : [];
+      }
       const key = keyOf({ thing, id });
       const row = this.#rows.get(key) ?? (isMade.has(key) ? this.#add(thing, id) : null);
+      // Undone, what was made is gone, and still holds what it was made with.
+      if (row && isMade.has(key) && part !== 'here') row.kept.confirm({ part, put }, SAMPLE);
       const why = row ? row.kept.land({ part, put }, by) : 'gone';
       return why ? [{ thing, id, part, why }] : [];
     });
@@ -73,6 +105,11 @@ export class DemoThings {
       const { here, ...fields } = Object.fromEntries(kept.partsSince(null).map(({ part, put }) => [part, put]));
       return [{ thing, id, fields, ...(here !== true && { goneAt: now }) }];
     });
+  }
+
+  #drop(thing: Row['thing'], id: string): void {
+    this.#rows.delete(`${thing}/${id}`);
+    this.#ids.delete(id);
   }
 
   #add(thing: Row['thing'], id: string): Row {

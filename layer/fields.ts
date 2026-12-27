@@ -1,7 +1,7 @@
 // Everything of a class a device may change that isn't a mark, thing by thing, and how each field is read. The database
 // keeps the same list (database/tables/095-field.sql) and refuses anything else.
 import type { Json } from './change.ts';
-import type { CategoryId, ClassId, CompetencyId, CourseId, FolderId, UnitId } from './ids.ts';
+import type { CategoryId, ClassId, CompetencyId, CourseId, FolderId, PersonId, StudentId, UnitId } from './ids.ts';
 
 type Put = Json | undefined;
 
@@ -94,6 +94,17 @@ export const FIELDS = {
     folder: idOf<FolderId>(),
     position: number,
   },
+  /** Who a student is. `students.ts` reads them with their place in a class. */
+  person: { firstName: text, lastName: text, preferred: text, pronouns: text, schoolNumber: text, born: words },
+  student: {
+    person: idOf<PersonId>(),
+    position: number,
+    designations: list,
+    isFlagged: isOn,
+    /** Show Overall Grade on their page. Null: as the class has it. */
+    showOverall: choice,
+    pagePaused: isOn,
+  },
 } as const;
 
 export interface ThingIds {
@@ -103,6 +114,8 @@ export interface ThingIds {
   readonly course: CourseId;
   readonly folder: FolderId;
   readonly competency: CompetencyId;
+  readonly person: PersonId;
+  readonly student: StudentId;
 }
 export type ThingName = keyof typeof FIELDS;
 type Readers<T extends ThingName> = (typeof FIELDS)[T];
@@ -110,5 +123,5 @@ type Readers<T extends ThingName> = (typeof FIELDS)[T];
 export type Fields<T extends ThingName> = {
   readonly [F in keyof Readers<T>]: Readers<T>[F] extends (put: Put) => infer V ? V : never;
 };
-/** Any field of any thing. `here`: made, deleted or put back. */
-export type FieldName = { [T in ThingName]: keyof Readers<T> }[ThingName] | 'here' | 'goneAt';
+/** Any field of any thing. `here`: made, deleted or put back. `forever`: a withdrawn student, deleted for good. */
+export type FieldName = { [T in ThingName]: keyof Readers<T> }[ThingName] | 'here' | 'forever' | 'goneAt';

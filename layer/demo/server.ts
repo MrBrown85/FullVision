@@ -12,7 +12,7 @@ import { checkThing, DemoThings } from './things.ts';
 interface DemoClass {
   /** The class and everything in it that `fields.ts` has, as the page opens. */
   readonly things: readonly ThingRow[];
-  /** Every student, assessment, criterion and checkbox in it, those in Recently Deleted too. */
+  /** Every assessment, criterion and checkbox in it, those in Recently Deleted too. */
   readonly ids: ReadonlySet<string>;
   /** The benchmark assessments, which are never returned. */
   readonly readings: ReadonlySet<string>;
@@ -83,15 +83,13 @@ class HeldClass {
     return outcome;
   }
 
-  /** Takes away the marks of what is gone for good. */
-  forget(): void {
-    let isAnyGone = false;
+  /** Takes away the marks of what is gone for good, and every device takes the class again. */
+  #forget(): void {
     for (const [key, { student, work, mark }] of this.#marks) {
       const isHere = this.#has(student) && this.#has(work);
-      isAnyGone = mark.forget(held => isHere && namedIn(held).every(this.#has)) || isAnyGone;
+      mark.forget(held => isHere && namedIn(held).every(this.#has));
       if (!isHere) this.#marks.delete(key);
     }
-    if (!isAnyGone) return;
     this.number += 1;
     this.wholeAfter = this.number;
   }
@@ -142,8 +140,11 @@ class HeldClass {
   #apply({ things, marks }: Asked, landed: Landed, now: string): readonly Json[] {
     const wasHeld = this.#things.isHeld(this.#classId);
     if (landed.undoes) this.#undo(landed.undoes, landed);
+    const before = this.#things.forgotten;
+    const thingsPassed = this.#things.land(things, landed);
+    if (this.#things.forgotten > before) this.#forget();
     const passedOver = [
-      ...this.#things.land(things, landed),
+      ...thingsPassed,
       ...marks.flatMap(({ edit, held }) => {
         const why = held ? this.#landMark(edit, held, landed, now) : 'gone';
         const { put: _put, ...named } = edit;
@@ -212,7 +213,6 @@ export function demoServer(needs: Needs): Server {
         throw new Error('not your class');
       }
       const held = open(classId);
-      held.forget();
       const outcomes = changes.map(change => held.land(change, device));
       const { number, wholeAfter } = held;
       const whole = since === null || since > number || since < wholeAfter;

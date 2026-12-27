@@ -65,11 +65,9 @@ export class DemoMark {
   }
 
   /** Takes away the parts about a row that is gone for good. Answers whether there were any. */
-  forget(isHere: (held: Held) => boolean): boolean {
-    const before = this.#parts.size;
+  forget(isHere: (held: Held) => boolean): void {
     this.#lines = this.#lines.filter(line => isHere(line.held));
     this.#parts = new Map([...this.#parts].filter(([, { held }]) => isHere(held)));
-    return this.#parts.size < before;
   }
 
   /** Return or Take Back. Answers why it was passed over, or null. */

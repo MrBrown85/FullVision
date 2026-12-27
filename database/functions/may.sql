@@ -7,3 +7,9 @@ language sql stable set search_path = '' as $$
          where a.class_id = p_class and a.teacher_id = (select auth.uid())
            and (p_what = 'view' or p_what = 'edit' and a.role in ('owner', 'edit')))
 $$;
+
+-- Whose the class is, and so whose its students are.
+create function fv.class_owner(p_class uuid) returns uuid
+language sql stable set search_path = '' as $$
+    select teacher_id from fv.class_adult where class_id = p_class and role = 'owner'
+$$;

@@ -9,6 +9,7 @@ export const hoursAgo = hours => hours * HOUR;
 export async function addClass(owner) {
   const made = { owner, id: randomUUID(), ada: randomUUID(), ben: randomUUID() };
   Object.assign(made, { lab: randomUUID(), rubric: randomUUID(), method: randomUUID(), box: randomUUID() });
+  Object.assign(made, { adaPerson: randomUUID(), benPerson: randomUUID() });
   Object.assign(made, { results: randomUUID(), quiz: randomUUID(), competency: randomUUID() });
   await server.addClass(made);
   return made;
@@ -16,9 +17,23 @@ export async function addClass(owner) {
 
 /** One more student in a class. Answers with their place in it. */
 export async function addStudent(room, firstName) {
-  const place = randomUUID();
-  await server.addStudent(room, place, firstName);
-  return place;
+  const [id, person] = [randomUUID(), randomUUID()];
+  await deviceFor(room.owner, room).send([change(newStudent(id, person, { firstName }))]);
+  return id;
+}
+
+/** The edits that put a new person in a class. */
+export const newStudent = (id, person, puts, place = {}) => [
+  ...fields('person', person, { here: true, ...puts }),
+  ...fields('student', id, { here: true, person, ...place }),
+];
+
+/** Withdrawn, and then deleted for good. */
+export async function deleteStudent(room, id) {
+  await deviceFor(room.owner, room).send([
+    change(fields('student', id, { here: false })),
+    change(fields('student', id, { forever: true })),
+  ]);
 }
 
 export async function addTeacher() {

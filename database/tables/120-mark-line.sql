@@ -6,8 +6,8 @@ create table fv.mark_line (
     like fv.mark_part including constraints,
     foreign key (change_id) references fv.change (id) on delete cascade,
     foreign key (class_id) references fv.class (id) on delete cascade,
-    unique nulls not distinct (change_id, enrollment_id, assessment_id, part, criterion_id, competency_id, checkbox_id,
+    unique nulls not distinct (change_id, student_id, assessment_id, part, criterion_id, competency_id, checkbox_id,
                                period)
 );
-create index mark_line_by_mark on fv.mark_line (enrollment_id, assessment_id, part);
+create index mark_line_by_mark on fv.mark_line (student_id, assessment_id, part);
 create index mark_line_by_class on fv.mark_line (class_id);
