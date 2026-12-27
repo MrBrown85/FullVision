@@ -158,7 +158,7 @@ Do not touch the code until step 3.
 2. Reproduce it on the Mac at that commit.
 3. Sort it:
    - **This change broke it.** Fix the code and add a test.
-   - **The test is wrong.** Fix the test and say why in the commit.
+   - **The test is wrong.** Say so and stop. Someone who wrote neither the test nor the change fixes it, says why in the commit, and sees it fail again on the fault it guards.
    - **It fails on `origin/main` too.** Stop and tell whoever keeps the list. Change nothing.
    - **It cannot be reproduced and passes on one re-run.** Add `@flaky` to its title (unit tests: `it.skipIf(!process.env.FV_FLAKY)`) and open a `flaky-test` issue with the log and your search for the cause. The fix is its own branch.
 4. Never re-run until green, raise a timeout, weaken or delete an assertion, or tag `@flaky` before looking for the cause.
