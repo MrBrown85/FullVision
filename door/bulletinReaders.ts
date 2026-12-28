@@ -39,14 +39,16 @@ export const isNewToReaders = (classId: ClassId): boolean => {
   return asked !== undefined && postedIn(classId).some(id => !asked.includes(id));
 };
 
-/** Tells the pages when what it hears is new. Never fails: with no answer the last stands. */
-export async function askReaders(classId: ClassId): Promise<void> {
+/** Tells the pages when what it hears is new. False when there was no answer, and the last stands. */
+export async function askReaders(classId: ClassId): Promise<boolean> {
   const now = await ask(classId).catch(() => null);
   const had = said.get(classId);
   const plain = ({ cardWorksUntil, seen, asked }: Said) => [[...cardWorksUntil], seen, asked];
-  if (!now || (had && isSame(plain(had), plain(now)))) return;
+  if (!now) return false;
+  if (had && isSame(plain(had), plain(now))) return true;
   said.set(classId, now);
   noteChoice();
+  return true;
 }
 
 /** Each of these in the class list's order. A student whose page is paused, or who has no card that works, is not among

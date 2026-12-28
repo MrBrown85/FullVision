@@ -21,13 +21,15 @@ const said = (put: Put) => (isFields(put) ? { words: text(put.words), at: text(p
 const selfSaid = (put: Put) =>
   isFields(put) ? { step: amount(put.step), words: text(put.words), goal: text(put.goal), at: text(put.at) } : null;
 
-/** The files posted with a bulletin. Each page is a stored file of its own. */
+/** A bulletin's files. Each page is a stored file of its own. `isAdded`: put on it once it was posted, so it is shown when it
+    is stored, and the bulletin doesn't wait for it. */
 const papers = (put: Put) =>
   Array.isArray(put)
-    ? put.filter(isFields).map(({ name, kind, pages }) => ({
+    ? put.filter(isFields).map(({ name, kind, pages, isAdded }) => ({
         name: text(name),
         kind: oneOf('photo', 'pdf')(kind),
         pages: idsOf<FileId>()(pages),
+        ...(isAdded === true && { isAdded }),
       }))
     : [];
 

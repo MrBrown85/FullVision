@@ -62,15 +62,18 @@ const inOrder = (rows: readonly Row[]): readonly Row[] =>
 
 const latest = (moments: readonly string[]): string => moments.reduce((last, each) => (each > last ? each : last), '');
 
-/** When students could first see it. Null: a page of its files isn't stored yet. */
-function postedAt(bulletin: Row, files: readonly Row[]): string | null {
-  const pages = FIELDS.bulletin.files(bulletin.put('files')).flatMap(paper => paper.pages);
-  const came = pages.map(id => {
-    const file = has(files, id);
-    return file?.put('bulletin') === bulletin.id ? file.put('arrivedAt') : null;
+/** When students could first see it, and its files that are stored. Null: they can't yet, for a page it was posted with. */
+function postedNow(bulletin: Row, files: readonly Row[]) {
+  const papers = FIELDS.bulletin.files(bulletin.put('files')).map(paper => {
+    const pages = paper.pages.map(id => has(files, id));
+    const came = pages.map(file => (file?.put('bulletin') === bulletin.id ? file.put('arrivedAt') : null));
+    return { paper, came, isWhole: came.every(at => at !== null) };
   });
-  if (came.some(at => at === null)) return null;
-  return latest([bulletin.put('postedAt'), ...came].map(String));
+  const own = papers.filter(({ paper }) => !paper.isAdded);
+  const shown = papers.filter(({ isWhole }) => isWhole).map(({ paper }) => paper);
+  const saysMore = Boolean(FIELDS.bulletin.words(bulletin.put('words')).trim() || bulletin.put('link'));
+  if (own.some(({ isWhole }) => !isWhole) || !(saysMore || shown.length)) return null;
+  return { at: latest([bulletin.put('postedAt'), ...own.flatMap(({ came }) => came)].map(String)), files: shown };
 }
 
 function bulletinsFor(student: StudentId, rows: Rows, readers: DemoReaders, today: string): readonly Json[] {
@@ -78,7 +81,7 @@ function bulletinsFor(student: StudentId, rows: Rows, readers: DemoReaders, toda
   const shown = rows('bulletin')
     .filter(isHere)
     .flatMap(row => {
-      const posted = postedAt(row, files);
+      const posted = postedNow(row, files);
       if (posted === null) return [];
       const seen = readers.of(row.id, student);
       const own = reminders.filter(
@@ -93,18 +96,18 @@ function bulletinsFor(student: StudentId, rows: Rows, readers: DemoReaders, toda
           'words',
           'link',
           'linkTitle',
-          'files',
           'reactionsOn',
           'editedAt',
           'pinnedUntil',
         ]),
+        files: posted.files,
         isPinned: row.put('isPinned') === true && (until === null || until >= today),
         work: work && work.put('isDraft') !== true ? work.id : null,
         seenAt: seen?.seenAt ?? null,
         reaction: seen?.reaction ?? null,
-        postedAt: posted,
+        postedAt: posted.at,
       };
-      return [{ id: row.id, at: latest([posted, ...again]), put }];
+      return [{ id: row.id, at: latest([posted.at, ...again]), put }];
     });
   return shown
     .sort((one, other) => one.at.localeCompare(other.at) || (one.id < other.id ? -1 : 1))

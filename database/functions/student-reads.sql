@@ -2,8 +2,9 @@
 -- and what they said about their feedback with its answers. Observations, goals, levels set by hand and notes are the
 -- teacher's: nothing here reads them, and nothing a student can reach may.
 
--- A class's bulletins, for one student: each once every page of its files is stored. The oldest first, but one shown again
--- comes back at that time for whoever hasn't seen it.
+-- A class's bulletins, for one student: each once every page of the files it was posted with is stored. A file added since is
+-- there once it is stored, and moves nothing. The oldest first, but one shown again comes back at that time for whoever
+-- hasn't seen it.
 create function fv.student_bulletins(p_student uuid) returns jsonb
 language sql stable set search_path = '' as $$
     select coalesce(jsonb_agg(x.put || jsonb_build_object('postedAt', x.posted_at) order by x.at, x.id), '[]')
@@ -14,7 +15,7 @@ language sql stable set search_path = '' as $$
                           and (m.student_id is null or m.student_id = p_student)) end) as at,
                    jsonb_build_object(
                        'id', b.id, 'kind', b.kind, 'words', b.words, 'link', b.link, 'linkTitle', b.link_title,
-                       'files', b.files, 'reactionsOn', b.reactions_on, 'editedAt', b.edited_at,
+                       'files', p.files, 'reactionsOn', b.reactions_on, 'editedAt', b.edited_at,
                        'isPinned', b.is_pinned and coalesce(
                            b.pinned_until >= (clock_timestamp() at time zone fv.zone(c.time_zone))::date, true),
                        'pinnedUntil', b.pinned_until,
@@ -26,10 +27,17 @@ language sql stable set search_path = '' as $$
               join fv.bulletin b on b.class_id = s.class_id and b.gone_at is null
               left join fv.bulletin_reader r on r.bulletin_id = b.id and r.student_id = s.id
               cross join lateral (
-                  select greatest(b.posted_at, max(f.arrived_at)) as posted_at, count(*) = count(f.arrived_at) as is_whole
-                    from jsonb_path_query(b.files, 'lax $[*].pages[*]') n
-                    left join fv.file f on f.id = (n #>> '{}')::uuid and f.bulletin_id = b.id and f.gone_at is null) p
-             where s.id = p_student and p.is_whole) x
+                  select greatest(b.posted_at, max(e.arrived_at) filter (where not e.is_added)) as posted_at,
+                         coalesce(bool_and(e.is_whole or e.is_added), true) as is_whole,
+                         coalesce(jsonb_agg(e.paper order by e.n) filter (where e.is_whole), '[]') as files
+                    from (select w.paper, w.n, coalesce(w.paper->'isAdded' = 'true', false) as is_added,
+                                 max(f.arrived_at) as arrived_at, count(*) = count(f.arrived_at) as is_whole
+                            from jsonb_array_elements(b.files) with ordinality w (paper, n)
+                            cross join jsonb_array_elements_text(w.paper->'pages') g (page)
+                            left join fv.file f on f.id = g.page::uuid and f.bulletin_id = b.id and f.gone_at is null
+                           group by w.paper, w.n) e) p
+             where s.id = p_student and p.is_whole
+               and (btrim(b.words) <> '' or b.link is not null or p.files <> '[]')) x
 $$;
 
 -- The forms that are on, and those they have sent. Whether one is open today is the page's to say, by its two days.

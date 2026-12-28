@@ -1,7 +1,7 @@
 // Everything of a class that isn't a mark, as a screen reads and changes it: the class itself, its categories, units,
 // courses, folders and competencies. What each holds is in fields.ts. Every command is one change, for Undo.
 import { partKey } from './change.ts';
-import type { Json, MarkState, ThingEdit } from './change.ts';
+import type { Edit, Json, MarkState, ThingEdit } from './change.ts';
 import type { Changes } from './changes.ts';
 import { FIELDS } from './fields.ts';
 import type { FieldName, Fields, ThingIds, ThingName } from './fields.ts';
@@ -63,6 +63,16 @@ export const editsOf = (
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the caller's type names only fields of this thing
     put === undefined ? [] : [{ thing, id, part, put } as ThingEdit],
   );
+
+/** The things of one kind that these edits write, as far as they say. */
+export function namedIn<T extends ThingName>(edits: readonly Edit[], thing: T): readonly Thing<T>[] {
+  const own = edits.flatMap(edit => ('thing' in edit && edit.thing === thing ? [edit] : []));
+  return [...new Set(own.map(({ id }) => id))].map(id => {
+    const put = new Map(own.filter(edit => edit.id === id).map(edit => [partKey(edit), edit.put]));
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the id is of this kind, as the edits say
+    return { ...fieldsFrom(thing, field => put.get(`${field}/`)), id } as Thing<T>;
+  });
+}
 
 const placeOf = (row: object): number => ('position' in row ? Number(row.position) : 0);
 
