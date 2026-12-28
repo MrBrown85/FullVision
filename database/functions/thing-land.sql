@@ -133,7 +133,7 @@ declare
     _row     jsonb := case when p_thing = 'person'
                            then jsonb_build_object('id', p_id, 'teacher_id', fv.class_owner(p_change.class_id))
                            else jsonb_build_object('id', p_id, 'class_id', p_change.class_id, 'number', p_change.number)
-                      end || case when p_thing in ('assessment', 'handin', 'observation', 'followup', 'form', 'reminder')
+                      end || case when p_thing in ('assessment', 'handin', 'observation', 'followup', 'form', 'reminder', 'student', 'sentence')
                                   then jsonb_build_object('created_at', p_change.made_at) else '{}' end;
     _columns text;
     _older   jsonb;

@@ -40,10 +40,10 @@ export const readCompetencyRows = kept((classId: ClassId, assessmentId: Assessme
   const piece = pieceOf(classId, assessmentId);
   const loose = (rubricOf(classId, assessmentId)?.rows ?? [])
     .filter(({ competencies }) => !competencies.length)
-    .map(({ id, name }) => ({ id, name, words: '' }));
+    .map(({ id, name }) => ({ id, name, words: `${name}: counts toward the overall grade only` }));
   const ids = piece ? (piece.rubric ? fedBy(piece) : piece.competencies) : [];
   const rows = [...ids.flatMap(id => rowOf(classId, id)), ...loose];
-  return rows.length ? rows : [{ id: WHOLE, name: 'Overall', words: '' }];
+  return rows.length ? rows : [{ id: WHOLE, name: 'Overall', words: 'Not linked to a competency' }];
 });
 
 /** The competencies on the work that no part of its rubric scores: "Competencies Not in the Rubric". Each has a level of its

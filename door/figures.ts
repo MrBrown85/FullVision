@@ -47,7 +47,7 @@ function finalOf(grades: Grades, studentId: StudentId) {
   const { percent, letter } = grades.course(studentId);
   const overall = grades.overall(studentId);
   const isProficiency = grades.of.style === 'proficiency';
-  const own = isProficiency ? (overall > 0 ? grades.shown(percentOf(overall, grades.of.scale)) : null) : percent;
+  const own = percent ?? (isProficiency && overall > 0 ? grades.shown(percentOf(overall, grades.of.scale)) : null);
   return {
     finalPercent: own === null ? '' : `${own}%`,
     letter: !isProficiency && letter ? `${letter} (${percent}%)` : '',

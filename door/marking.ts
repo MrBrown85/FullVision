@@ -80,7 +80,7 @@ function competencyRow(classId: ClassId, id: RowId, competency: CompetencyId | u
   const {
     name = 'Overall',
     code = '',
-    words = '',
+    words = 'Not linked to a competency',
   } = (competency && layer().things.read(classId, 'competency', competency)) || {};
   const levels = keys.map(key => ({ key, words: '', checks: [] }));
   return { id, name, codes: code ? [code] : [], words: words === name ? '' : (words ?? ''), levels };

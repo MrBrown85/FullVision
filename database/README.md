@@ -22,3 +22,9 @@ The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-
 12. **A student's page has functions of its own.** They are in the schema `student_submit` (`functions/student-*.sql`), with the names and answers the page's server and the iPhone app already use. Only that server's login runs them, and each asks `fv.visit_of` first whose page it is.
 13. **Work a student sends is a hand-in only once every file of it is stored.** Until then it is in `fv.sending`, for two hours (`functions/student-send.sql`). A recording's parts are the group's in `fv.recording_part`, before it is handed in and after; the hand-in has a copy of them as they were sent (`functions/student-soundsend.sql`). One cut off is in `fv.take`, its pieces in a bucket of their own, `student-takes`.
 14. **Only `functions/student.sql` deletes for good.** Everything else deleted is only gone, and can come back. Files left in storage are listed in `fv.file_to_remove`; nothing clears them yet.
+
+## Beside today's database, and the move
+
+The new database goes inside today's Supabase project, in schemas of its own (`fv`, and `student_new` until the switch). `node scripts/beside-today.mjs` prints the SQL that adds it; `beside-undo.sql` takes it out. Neither touches today's tables or functions.
+
+`move/` moves one class whole from today's tables, which it only reads: `select fv_move.move('<class>')`. It stops at anything the new tables have no place for (`900-whole.sql`), and until every stored file is copied. Then `select * from fv_move.missing('<class>')` must be empty: each value in today's rows is in the new ones, or named in `fv_move.left_behind` with why (`910-check.sql`).

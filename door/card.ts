@@ -69,8 +69,7 @@ function categoriesOf(grades: Grades, classId: ClassId, student: StudentId): rea
   return weighed.map(({ id, name, weight, counting }) => {
     const inIt = grades.work.filter(({ category }) => category === id);
     const grade = gradeOn(grades, student, inIt, counting);
-    const isLevel = grades.of.style === 'proficiency' || grade.percent === null;
-    const full = isLevel ? ((grade.level ?? 0) / 4) * 100 : (grade.percent ?? 0);
+    const full = grade.percent ?? ((grade.level ?? 0) / 4) * 100;
     return { name, share: weight, grade: groupShown(grades, grade), fill: Math.max(0, Math.min(100, full)) };
   });
 }

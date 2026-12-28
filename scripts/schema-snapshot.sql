@@ -4,6 +4,9 @@
 -- answer. Function bodies are left out; signatures (functions and
 -- procedures), SECURITY DEFINER, tables, columns, constraints, indexes,
 -- triggers, RLS policies and the app's event triggers are in.
+-- The new database's own functions in public, on the live one since Dec 28 2026. They come from database/, not from here
+-- (database/README.md, "Beside today's database"), until the switch.
+\set new_database 'array[''bulletin_readers'', ''cards_were_printed'', ''class_cards'', ''exchange'', ''files_arrived'', ''may_put_file'', ''may_read_file'', ''me'', ''my_classes'', ''printed_pages'', ''starter_uses'', ''unlock_cards'']'
 with t as (
   select n.nspname, c.relname, c.oid, c.relrowsecurity
   from pg_class c
@@ -58,6 +61,7 @@ lines as (
   join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public', 'student_submit')
     and p.prokind in ('f', 'p')
+    and not (n.nspname = 'public' and p.proname = any (:new_database))
     and not exists (select 1 from pg_depend dep where dep.objid = p.oid and dep.deptype = 'e')
   union all
   -- Event triggers that run an app function (ensure_rls). Supabase's own,
