@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// What came in, on the card: the pages, the writing, the recording or the kept file, or Nothing Handed In.
 struct WorkOnCard: View {
@@ -74,8 +75,8 @@ private struct NothingIn: View {
   @Environment(Grading.self) private var grading
   @State private var adding = false
 
-  private var person: GradeCard.More.Status? {
-    grading.cards[page.id]?.more.statuses.first { $0.sid == page.sid }
+  private var person: Rules.PhonePerson? {
+    grading.cards[page.id]?.people.first { $0.studentId == page.student }
   }
 
   var body: some View {
@@ -87,13 +88,15 @@ private struct NothingIn: View {
           Text(notIn.late).font(.subheadline.weight(.semibold)).foregroundStyle(Color.missing)
         }
         BigButton(notIn.add, systemImage: "camera") { adding = true }
-        if let person, person.may {
+        if let person {
           Switcher(
             name: "Status",
             chosen: Binding(
               get: { person.status },
-              set: { grading.setStatus(page.aid, person.sid, $0.isEmpty ? person.status : $0) }),
-            choices: [("None", ""), ("Missing", "NS"), ("Excused", "EXC")])
+              set: { status in
+                if let now = status ?? person.status { grading.setStatus(page, person.studentId, now) }
+              }),
+            choices: [("None", nil), ("Missing", Door.Status.missing), ("Excused", .excused)])
         }
         if let paper = notIn.paper, paper.can { fromPaper(paper) }
       }
@@ -110,8 +113,8 @@ private struct NothingIn: View {
         ForEach(paper.levels, id: \.value) { level in
           Button(level.title) {
             Task {
-              guard let done = await teacher.mark("setFromPaper", page.aid, page.sid, level.value) else { return }
-              grading.say(done) { await grading.teacher.mark("undoFromPaper") }
+              guard let cell = grading.cell(page) else { return }
+              grading.say((try? await grading.rules.setToPicked(cell, level: level.value)) ?? nil)
             }
           }
         }
@@ -195,25 +198,29 @@ private struct MarksOver: View {
 struct FirstPage: View {
   let page: GradePage
   @Environment(Teacher.self) private var teacher
-  @State private var card: GradeCard?
+  @State private var work: CardWork?
+  @State private var isRead = false
 
   var body: some View {
     Group {
-      if let file = card?.work?.files?.first {
+      if let file = work?.files?.first {
         WorkPicture(page: page, file: file.id, marks: file.marks ?? [])
-      } else if let writing = card?.work?.writing {
+      } else if let writing = work?.writing {
         VStack(alignment: .leading, spacing: 8) {
           Text(writing.title).font(.headline)
           ForEach(writing.rest, id: \.self) { Text($0) }
         }
       } else {
-        Text(card?.work?.line ?? (card == nil ? "" : "Nothing Handed In"))
+        Text(work?.line ?? (isRead ? "Nothing Handed In" : ""))
       }
     }
     .padding(16)
     .frame(width: 300)
     .frame(minHeight: 120)
-    .task { card = await teacher.grade("card", page.aid, page.sid, false) }
+    .task {
+      work = await teacher.grade("cardWork", page.aid, page.sid)
+      isRead = true
+    }
   }
 }
 

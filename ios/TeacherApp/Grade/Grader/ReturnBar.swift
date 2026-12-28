@@ -1,10 +1,11 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// The bar under a card: where its grade stands, For Revision or Take Back, and the button that returns it and goes on.
 struct ReturnBar: View {
   let page: GradePage
-  let card: GradeCard
+  let card: Rules.PhoneGradeCard
   @Environment(Teacher.self) private var teacher
   @Environment(Grading.self) private var grading
   @Environment(\.dynamicTypeSize) private var size
@@ -12,15 +13,12 @@ struct ReturnBar: View {
   @State private var busy = false
 
   private var isLast: Bool { grading.pages.last == page }
-  /// A return held for Undo already reads as returned.
-  private var held: Grading.Held.Kind? { grading.held?.page == page.id ? grading.held?.kind : nil }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      let state = held == .returning ? "Returned" : held == .takingBack ? "Taking Back…" : card.bar.state
-      if !state.isEmpty { Text(state).font(.subheadline.weight(.semibold)) }
-      if !card.bar.still.isEmpty, held == nil { Text(card.bar.still).font(.subheadline).foregroundStyle(Color.ink2) }
-      if held == nil { buttons }
+      if !card.bar.words.isEmpty { Text(card.bar.words).font(.subheadline.weight(.semibold)) }
+      if !card.bar.stillSees.isEmpty { Text(card.bar.stillSees).font(.subheadline).foregroundStyle(Color.ink2) }
+      if !card.bar.isOnItsWay { buttons }
     }
     .buttonBorderShape(.roundedRectangle(radius: 12))
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -28,7 +26,7 @@ struct ReturnBar: View {
     .padding(.vertical, 12)
     .background(.bar)
     .overlay(alignment: .top) { Color.hairline.frame(height: 0.5) }
-    .sheet(isPresented: $revising) { RevisionSheet(page: page) }
+    .sheet(isPresented: $revising) { RevisionSheet(page: page).environment(grading) }
   }
 
   private var buttons: some View {
@@ -40,7 +38,7 @@ struct ReturnBar: View {
   }
 
   @ViewBuilder private var lead: some View {
-    if card.bar.revise {
+    if card.bar.mayRevise {
       button("For Revision") {
         Task {
           await grading.saveTyped()
@@ -48,17 +46,17 @@ struct ReturnBar: View {
         }
       }
     }
-    if let revision = card.bar.revision {
+    if card.bar.isRevising {
       button(busy ? "Taking Back…" : "Take Back") {
         Task {
           busy = true
-          grading.say(await teacher.mark("cancelRevision", page.aid, page.sid, revision.id))
+          if let cell = grading.cell(page) { grading.say((try? await teacher.door.takeBackRevision(cell)) ?? "") }
           busy = false
         }
       }
       .disabled(busy)
     }
-    if card.bar.takeBack { button("Take Back") { Task { await grading.takeBack() } } }
+    if card.bar.mayTakeBack { button("Take Back") { Task { await grading.takeBack() } } }
   }
 
   @ViewBuilder private var main: some View {
@@ -91,15 +89,15 @@ struct ReturnBar: View {
 
 /// Return for Revision: what to fix, by when, and which part of the work (teacher-mobile/revision-sheet.ts).
 private struct RevisionSheet: View {
-  struct Row: Decodable, Sendable { let id: String, name: String }
   let page: GradePage
   @Environment(Teacher.self) private var teacher
+  @Environment(Grading.self) private var grading
   @Environment(\.dismiss) private var dismiss
   @State private var fix = ""
   @State private var dated = false
   @State private var by = Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
-  @State private var row = ""
-  @State private var rows: [Row] = []
+  @State private var row: Door.RowId?
+  @State private var rows: [Rules.ReviseChoice] = []
   @State private var said = ""
   @State private var busy = false
 
@@ -115,8 +113,7 @@ private struct RevisionSheet: View {
           if dated { DatePicker("Day", selection: $by, displayedComponents: .date) }
           if !rows.isEmpty {
             Picker("Revise", selection: $row) {
-              Text("The Whole Assignment").tag("")
-              ForEach(rows, id: \.id) { Text($0.name).tag($0.id) }
+              ForEach(rows, id: \.rowId) { Text($0.name).tag($0.rowId) }
             }
           }
         }
@@ -132,13 +129,17 @@ private struct RevisionSheet: View {
       }
     }
     .halfSheet()
-    .task { rows = (try? await teacher.read("revisionRows", page.aid)) ?? rows }
+    .task {
+      guard let cell = grading.cell(page) else { return }
+      rows = (try? await grading.rules.reviseChoices(cell)) ?? rows
+    }
   }
 
   private func send() async {
+    guard let cell = grading.cell(page) else { return }
     busy = true
-    let day = dated ? by.formatted(.iso8601.year().month().day().dateSeparator(.dash)) : nil
-    let answer = await teacher.mark("returnForRevision", page.aid, page.sid, fix, day, row)
+    let day = dated ? by.formatted(.iso8601.year().month().day().dateSeparator(.dash)) : ""
+    let answer = try? await teacher.door.askForRevision(cell, asks: .init(whatToFix: fix, reviseBy: day, rowId: row))
     busy = false
     said = answer ?? ""
     if answer == "" { dismiss() }

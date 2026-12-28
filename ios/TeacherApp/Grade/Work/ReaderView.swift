@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// What opens full screen: the pages at one of them, or the writing.
 enum Reading: Identifiable {
@@ -17,8 +18,8 @@ struct ReaderView: View {
   @State private var at = 0
   @State private var marking: MarkUp?
 
-  private var card: GradeCard? { grading.cards[page.id] }
-  private var files: [CardWork.File] { card?.work?.files ?? [] }
+  private var card: Rules.PhoneGradeCard? { grading.cards[page.id] }
+  private var files: [CardWork.File] { grading.works[page.id]?.files ?? [] }
 
   var body: some View {
     NavigationStack {
@@ -90,7 +91,7 @@ private struct ReadPage: View {
 /// (Colin, Dec 19: it moved on before he could tap them); ‹ and › before the name, a sideways swipe or the name's menu moves.
 private struct ScoreBar: View {
   let page: GradePage
-  let card: GradeCard
+  let card: Rules.PhoneGradeCard
   @Environment(Grading.self) private var grading
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var on: String?
@@ -98,18 +99,18 @@ private struct ScoreBar: View {
   @State private var from = 1
 
   private struct Place: Identifiable {
-    let part: GradeCard.Part
-    let row: GradeRow
-    var id: String { row.sid + " " + row.id }
+    let part: Rules.PhonePart
+    let row: Rules.PhoneRow
+    var id: String { row.studentId.rawValue + " " + row.rowId.rawValue }
   }
   private var places: [Place] { card.parts.flatMap { part in part.rows.map { Place(part: part, row: $0) } } }
 
   var body: some View {
     VStack(spacing: 10) {
       if let points = card.points {
-        PointsView(page: page, points: points, locked: card.locked)
-      } else if let completion = card.completion {
-        CompletionView(page: page, mark: completion.mark, locked: card.locked)
+        PointsView(page: page, points: points, called: card.called, locked: card.isLocked)
+      } else if let mark = card.complete {
+        CompletionView(page: page, mark: mark, locked: card.isLocked)
       } else if let place = places.first(where: { $0.id == on }) ?? places.first {
         row(place)
       }
@@ -133,11 +134,11 @@ private struct ScoreBar: View {
         name(place).id(place.id).transition(push)
         Spacer(minLength: 8)
         HStack(spacing: 8) {
-          FineTune(page: page, row: place.row).disabled(card.locked || place.part.held == true)
+          FineTune(page: page, row: place.row).disabled(place.row.isLocked)
         }
       }
       LevelButtons(page: page, row: place.row)
-        .disabled(card.locked || place.part.held == true)
+        .disabled(place.row.isLocked)
         .id(place.id)
         .transition(push)
     }
@@ -159,7 +160,7 @@ private struct ScoreBar: View {
           on = other.id
         } label: {
           Text([other.part.name, other.row.name].filter { !$0.isEmpty }.joined(separator: " · "))
-          Text(other.row.level?.said ?? "Not scored")
+          Text(other.row.level?.spoken ?? "Not scored")
         }
       }
     } label: {
@@ -170,7 +171,7 @@ private struct ScoreBar: View {
       .foregroundStyle(Color.ink)
       .frame(minHeight: 44)
     }
-    .accessibilityLabel("\(place.row.name), \(place.row.level?.said ?? "Not scored")")
+    .accessibilityLabel("\(place.row.name), \(place.row.level?.spoken ?? "Not scored")")
     .accessibilityHint("Chooses another row")
   }
 

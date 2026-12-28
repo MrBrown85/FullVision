@@ -1,21 +1,14 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// A level held: what it looks like, what Proficient means, and the next step (teacher-mobile/level-sheet.ts).
 struct LevelSheet: View {
-  private struct Words: Decodable, Sendable {
-    let title: String
-    let level: String
-    let tone: Int
-    let text: String
-    let means: [String]
-    let next: String
-  }
-  let tag: String
-  let level: Int
+  let competency: Door.RowId
+  let level: Rules.PhoneLevel
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
-  @State private var words: Words?
+  @State private var words: Door.LevelExplained?
 
   var body: some View {
     NavigationStack {
@@ -23,8 +16,9 @@ struct LevelSheet: View {
         if let words {
           VStack(alignment: .leading, spacing: 16) {
             Text(words.title).font(.title2.bold())
-            Text(words.level).font(.headline).foregroundStyle(LevelLook(words.tone).text)
-            if !words.text.isEmpty { Text(words.text) }
+            Text("\(Int(level.level)) · \(level.spoken)").font(.headline)
+              .foregroundStyle(LevelLook(level.level).text)
+            if !words.words.isEmpty { Text(words.words) }
             if !words.means.isEmpty {
               VStack(alignment: .leading, spacing: 8) {
                 Text("Proficient Means").font(.headline)
@@ -47,6 +41,10 @@ struct LevelSheet: View {
       .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }
     .halfSheet()
-    .task { words = await teacher.grade("levelSheet", tag, level) }
+    .task {
+      guard let openClass = teacher.openClass else { return }
+      let tag = Door.LinkedTagId(rawValue: competency.rawValue)
+      words = (try? await teacher.door.findLevelMeaning(openClass, tagId: tag, level: level.level)) ?? nil
+    }
   }
 }

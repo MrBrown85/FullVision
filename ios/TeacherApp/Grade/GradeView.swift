@@ -30,7 +30,7 @@ struct GradeView: View {
     }
     .onChange(of: teacher.classID) {
       (mode, list) = (nil, nil)
-      Task { await teacher.clearUndo(undo) }
+      undo?.removeAllActions()
     }
     .navigationDestination(item: $opened) { open in
       if open.wall {

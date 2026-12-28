@@ -1,7 +1,7 @@
 // What each level of a competency means, in words: the teacher's own, else the curriculum bank's, else the BC scale's.
 // The teacher's own is kept for them, in every class.
 import { textOf } from '../data-api/check.ts';
-import type { OwnWords } from '../data-api/levelWording.ts';
+import type { LevelExplained, OwnWords } from '../data-api/levelWording.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { RubricDraft } from '../shared/rubric-draft.ts';
 import { noteChoice } from './changes.ts';
@@ -11,7 +11,7 @@ import { layer } from './parts.ts';
 import type { WholeRubric, WordsByLevel } from './wholeRubric.ts';
 import { toStored } from './wholeRubric.ts';
 
-export type { OwnWords } from '../data-api/levelWording.ts';
+export type { LevelExplained, OwnWords } from '../data-api/levelWording.ts';
 
 const LEVELS = [4, 3, 2, 1] as const;
 
@@ -47,6 +47,25 @@ export function readOwnWords(classId: ClassId, tagId: LinkedTagId): readonly Own
 /** Its words at each of the four levels. */
 export const wordsFor = (classId: ClassId, tagId: LinkedTagId): WordsByLevel =>
   Object.fromEntries(readOwnWords(classId, tagId).map(({ level, own, bank }) => [level, own.trim() || bank]));
+
+/** Null once the competency is gone. The bank is read first. */
+export async function findLevelMeaning(
+  classId: ClassId,
+  tagId: LinkedTagId,
+  level: number,
+): Promise<LevelExplained | null> {
+  await CompetencyWording.loadBank();
+  const tag = tagOf(classId, tagId);
+  const lines = CompetencyWording.lines(tag, level);
+  if (!tag || !lines) return null;
+  const own = textOf(CompetencyWording.sentence(ownAt(RubricDraft.competencyKey(tag), level)));
+  return {
+    title: tag.label || tag.code,
+    words: own || lines.descriptor,
+    means: tag.i_can_statements.map(each => each.trim()).filter(Boolean),
+    next: CompetencyWording.nextStep(tag, level),
+  };
+}
 
 /** Empty words go back to the bank's. */
 export function saveOwnWords(

@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// The Work Wall (shared/work-wall.ts): everyone's work on one piece, sorted, filtered, and opened in that order.
 struct WorkWallView: View {
@@ -182,7 +183,9 @@ private struct WallCardView: View {
       .accessibilityHidden(true)
     } else if let file = card.file {
       WorkPicture(
-        page: GradePage(aid: assessment, sid: card.sid, name: card.name, graded: false, piece: nil), file: file,
+        page: GradePage(
+          assessment: Door.AssessmentId(rawValue: assessment), student: Door.StudentId(rawValue: card.sid),
+          name: card.name), file: file,
         which: "thumb")
     } else {
       Text(card.bare).font(.subheadline).foregroundStyle(Color.ink2)
