@@ -41,7 +41,7 @@ struct StudentPage: View {
               VStack(spacing: Look.space3) {
                 if let notice = page?.notice { StudentNotice(says: notice) }
                 StudentHeader(shown: shown, writeComments: model.writeComments)
-                StudentTabs(shown: shown, choose: model.choose) {
+                StudentTabs(shown: shown, pressed: model.pressed, choose: model.choose) {
                   StudentTabPart(shown: shown, model: model, scroll: scroll) {
                     fullScreen.open(model, over: NSApp.keyWindow)
                   }

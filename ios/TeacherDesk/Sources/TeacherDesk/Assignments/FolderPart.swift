@@ -12,8 +12,8 @@ struct FolderPart<Card: View>: View {
   let count: Int
   let head: FoldHead
   @ViewBuilder let card: (Rules.WorkCard) -> Card
-  /// At the press: the page has its cards already, and the rules' answer comes after.
-  private var isOpen: Bool { model.opening.turned[folder.key] ?? folder.isOpen }
+  /// Right behind its arrow: the page has its cards already, and the rules' answer comes after.
+  private var isOpen: Bool { model.opening.followed[folder.key] ?? folder.isOpen }
   @Environment(\.colorScheme) private var scheme
 
   private var colour: Color? { Look.given(folder.colour).map { Color(nsColor: $0) } }

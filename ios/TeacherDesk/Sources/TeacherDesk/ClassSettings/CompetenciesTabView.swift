@@ -33,9 +33,7 @@ struct CompetenciesTabView: View {
     .task { await model.load() }
     .task(id: model.classId) { isMine = (try? await model.desk.door.accessTo(model.classId)) == .manage }
     .onChange(of: focus) { left, _ in if let left { model.boxes.leave(left) } }
-    .onChange(of: model.fresh) {
-      if let fresh = model.fresh { (focus, model.fresh) = (fresh, nil) }
-    }
+    .onDisappear { model.fresh = nil }
     .fileImporter(isPresented: $isChoosing, allowedContentTypes: [.commaSeparatedText, .plainText]) { chosen in
       if case .success(let file) = chosen { Task { await model.take(file) } }
     }
@@ -245,12 +243,33 @@ struct SavedField: View {
       .labelsHidden()
       .textFieldStyle(.house)
       .focused(focus, equals: box)
+      .modifier(TakesNewBoxKeyboard(model: model, box: box, focus: focus))
       .onSubmit { model.boxes.leave(box) }
       .onExitCommand {
         model.boxes.putBack(box)
         focus.wrappedValue = nil
       }
       .accessibilityLabel(name)
+  }
+}
+
+/// Just made, its box takes the keyboard once it is on screen. SwiftUI drops a request for a box it hasn't drawn yet, so
+/// the box itself asks, and again until it has it or the teacher is in another.
+struct TakesNewBoxKeyboard: ViewModifier {
+  let model: CompetenciesModel
+  let box: CompetenciesModel.Box
+  let focus: FocusState<CompetenciesModel.Box?>.Binding
+
+  func body(content: Content) -> some View {
+    content.task(id: model.fresh == box) {
+      guard model.fresh == box else { return }
+      for _ in 0..<20 {
+        focus.wrappedValue = box
+        guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+        if focus.wrappedValue != nil { break }
+      }
+      if model.fresh == box { model.fresh = nil }
+    }
   }
 }
 
