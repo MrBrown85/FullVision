@@ -174,6 +174,7 @@ class DemoStandIn implements StandIn {
   async #play({ classId, at, ...entry }: Entry): Promise<unknown> {
     this.#moment = Math.max(this.#moment, at);
     if ('sent' in entry) return this.#server.exchange({ ...entry.sent, classId, since: null });
+    if ('took' in entry) return this.#server.take(classId, as<ThingRow[]>(entry['took'])); // scratch only: the translator's
     if ('arrived' in entry) return this.#server.door.arrived(classId, entry.arrived);
     return this.#cardsOf(classId).press(entry.cards, at);
   }

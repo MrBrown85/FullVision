@@ -2,7 +2,7 @@
 // the new layer makes come here, to the server Demo Mode runs on, holding the classes the test left in localStorage.
 import { randomUUID } from 'node:crypto';
 import { demoServer } from '../../layer/demo/server.ts';
-import { newFrom } from './to-new.js';
+import { changesFrom } from './to-new.js';
 import { fieldsIn } from './small.js';
 
 const OWN = 'demo';
@@ -26,7 +26,8 @@ export const goPast = calls => {
     client.rpc = function (name, asks) {
       if (!calls.includes(name)) return rpc.call(this, name, asks);
       const kept = Object.fromEntries(Object.entries({ ...localStorage }).filter(([key]) => key.startsWith('gb-')));
-      if (window.__e2eFailReads)
+      const failing = window.__e2eFailReads;
+      if (Array.isArray(failing) ? failing.includes(asks?.p_class) : failing)
         return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } });
       return window.__newServer(name, asks ?? {}, kept).then(
         data => ({ data, error: null }),
@@ -48,6 +49,7 @@ export class SignedIn {
   kept = null;
   first = null;
   #reader;
+  #refusal;
   #rooms = new Map();
   #server = demoServer({
     now: () => Date.now(),
@@ -56,8 +58,9 @@ export class SignedIn {
     isOwn: id => !this.#rooms.has(id),
   });
 
-  constructor(reader) {
+  constructor(reader, refusal) {
     this.#reader = reader;
+    this.#refusal = refusal;
   }
 
   /** Every class as it stands. */
@@ -70,7 +73,8 @@ export class SignedIn {
     );
   }
 
-  play({ classId, sent }) {
+  play({ classId, sent, took }) {
+    if (took) return this.#server.take(classId, took);
     return this.#server.exchange({ ...structuredClone(sent), classId, since: null });
   }
 
@@ -79,24 +83,26 @@ export class SignedIn {
     const classes = Object.keys(fieldsIn(kept['gb-courses'], {}));
     for (const id of classes) this.#rooms.set(id, {});
     const planRestore = await this.#reader();
-    for (const id of classes) {
-      const edits = [...newFrom(kept, id, planRestore).values()]
-        .filter(({ put }) => put !== null && put !== false)
-        .map(({ edit, put }) => ({ ...edit, put }));
-      const [given, rest] = [
-        edits.filter(({ part }) => part === 'return'),
-        edits.filter(({ part }) => part !== 'return'),
-      ];
-      for (const those of [rest, given]) {
-        const { outcomes } = await this.play({
-          classId: id,
-          sent: { device: 'a-test', changes: [{ id: randomUUID(), age: 0, edits: those }] },
-        });
-        if (outcomes[0].is !== 'done')
-          throw new Error(`translator: the class a test left was refused: ${outcomes[0].why}`);
+    for (const { classId, edits, took, returned } of changesFrom(
+      { 'gb-courses': '{"none":{"name":"None"}}' },
+      kept,
+      planRestore,
+    )) {
+      if (classId === 'none') continue;
+      for (const those of [edits, null, returned]) {
+        if (!those) this.play({ classId, took });
+        else if (those.length) await this.#land(classId, those);
       }
     }
     this.first = await this.all();
+  }
+
+  async #land(classId, edits) {
+    const { outcomes } = await this.play({
+      classId,
+      sent: { device: 'a-test', changes: [{ id: randomUUID(), age: 0, edits }] },
+    });
+    if (outcomes[0].is !== 'done') throw await this.#refusal(this, classId, edits, outcomes[0].why);
   }
 
   async ask(name, asks, kept) {
