@@ -107,12 +107,8 @@ test('nobody signed in can run any of it', async () => {
 });
 
 test('today’s own structure is untouched by all this, and by taking it away again', async () => {
-  const lines = text => text.split('\n').filter(line => line.trim());
-  const now = new Set(lines(await ask(`drop schema rls_test cascade; ${TODAY_IS}`)));
-  assert.deepEqual(
-    lines(alone).filter(line => !now.has(line)),
-    [],
-  );
+  await ask('drop schema rls_test cascade');
+  assert.equal((await ask(TODAY_IS)).trimEnd(), alone.trimEnd());
   await undoBeside();
   assert.equal((await ask(TODAY_IS)).trimEnd(), alone.trimEnd());
 });
