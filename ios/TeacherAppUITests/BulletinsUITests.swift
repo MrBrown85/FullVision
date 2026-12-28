@@ -13,7 +13,8 @@ final class BulletinsUITests: XCTestCase {
     app.launch()
     app.buttons["Try Demo Mode"].tap()
     XCTAssertTrue(app.tabBars.buttons["Bulletins"].waitForExistence(timeout: 20))
-    app.tabBars.buttons["Bulletins"].firstMatch.tap()
+    // The tabs are there before they have faded in, and a tap on one then is lost.
+    whenReady(app.tabBars.buttons["Bulletins"].firstMatch).tap()
     // The app keeps the tab it was left on, for the next test too.
     addTeardownBlock { app.tabBars.buttons["Students"].firstMatch.tap() }
     XCTAssertTrue(app.buttons["Write a Bulletin"].waitForExistence(timeout: 10))

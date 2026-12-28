@@ -1,5 +1,6 @@
 import Foundation
 import FullVisionKit
+import TeacherKit
 
 /// A bulletin half written is still in the box when the app is closed and opened again, as in Messages. It is kept with
 /// everything else on this phone, so signing out takes it too.
@@ -13,7 +14,8 @@ extension BulletinDraft {
   var kept: Kept? {
     guard editing == nil, !isEmpty || isReminder else { return nil }
     return Kept(
-      isReminder: isReminder, words: words, hasUntil: hasUntil, until: hasUntil ? until : .distantPast, piece: piece,
+      isReminder: isReminder, words: words, hasUntil: hasUntil, until: hasUntil ? until : .distantPast,
+      piece: piece?.rawValue ?? "",
       linkOn: linkOn, linkURL: linkURL, linkName: linkName, reactions: reactions)
   }
 
@@ -21,7 +23,8 @@ extension BulletinDraft {
     self.init()
     if let kept {
       (isReminder, words, reactions) = (kept.isReminder, kept.words, kept.reactions)
-      (linkOn, linkURL, linkName, piece) = (kept.linkOn, kept.linkURL, kept.linkName, kept.piece)
+      (linkOn, linkURL, linkName) = (kept.linkOn, kept.linkURL, kept.linkName)
+      piece = kept.piece.isEmpty ? nil : Door.AssessmentId(rawValue: kept.piece)
       if kept.hasUntil { (hasUntil, until) = (true, kept.until) }
     }
     self.files = files.map { file in NewFile(kind: file.kind, title: file.title, pages: file.pages.map(\.page)) }
@@ -47,35 +50,34 @@ extension BulletinDraft {
 }
 
 extension Bulletins {
-  private func key(_ cid: String) -> String { "fv-phone-bulletin-draft-" + cid }
-  private func filesKey(_ cid: String) -> String { "fv-phone-bulletin-files-" + cid }
+  private func key(_ classId: Door.ClassId) -> String { "fv-phone-bulletin-draft-" + classId.rawValue }
+  private func filesKey(_ classId: Door.ClassId) -> String { "fv-phone-bulletin-files-" + classId.rawValue }
 
   /// The box as it was left when the app closed.
-  func kept(_ cid: String) -> BulletinDraft {
-    BulletinDraft(teacher.kept(key(cid)), files: teacher.kept(filesKey(cid)) ?? [])
+  func kept(_ classId: Door.ClassId) -> BulletinDraft {
+    BulletinDraft(teacher.kept(key(classId)), files: teacher.kept(filesKey(classId)) ?? [])
   }
 
   /// Once typing rests. An emptied box is let go of at once.
   func keep(_ draft: BulletinDraft) async {
-    let cid = cid
-    guard draft.editing == nil, written[cid] === draft else { return }
+    guard let classId, draft.editing == nil, written[classId] === draft else { return }
     let kept = draft.kept
     if kept != nil {
       try? await Task.sleep(for: .milliseconds(400))
       if Task.isCancelled { return }
     }
-    teacher.keep(kept, as: key(cid))
+    teacher.keep(kept, as: key(classId))
   }
 
   func keepFiles(_ draft: BulletinDraft) {
-    guard draft.editing == nil, written[cid] === draft else { return }
-    teacher.keep(draft.files.isEmpty ? nil : draft.files.map(BulletinDraft.KeptFile.init), as: filesKey(cid))
+    guard let classId, draft.editing == nil, written[classId] === draft else { return }
+    teacher.keep(draft.files.isEmpty ? nil : draft.files.map(BulletinDraft.KeptFile.init), as: filesKey(classId))
   }
 
   /// Posted, so a box opened again does not hold it.
-  func letGo(_ cid: String) {
-    teacher.keep(BulletinDraft.Kept?.none, as: key(cid))
-    teacher.keep([BulletinDraft.KeptFile]?.none, as: filesKey(cid))
+  func letGo(_ classId: Door.ClassId) {
+    teacher.keep(BulletinDraft.Kept?.none, as: key(classId))
+    teacher.keep([BulletinDraft.KeptFile]?.none, as: filesKey(classId))
   }
 }
 

@@ -67,9 +67,6 @@ export async function packTeacherPack() {
     'shared/rubric-draft.ts',
     'shared/competency-wording.ts',
     'ios/TeacherApp/Grade/Pack/grade.mjs',
-    'teacher-mobile/bulletins-model.ts',
-    'teacher-mobile/bulletins-pin-done.ts',
-    's/bulletins-view.ts',
     // Add Work (Stage 6): how a scan is split, named and staged.
     'shared/name-match.ts',
     'shared/add-work-files.ts',

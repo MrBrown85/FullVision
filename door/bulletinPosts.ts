@@ -2,7 +2,15 @@
 // before it is sent. Each is kept on this device at once and goes to the server by itself, files and all, with the internet
 // or without it. Null, or a sentence why not, is only for what can't be kept.
 import type { NewBulletinFile } from '../data-api/bulletinFiles.ts';
-import type { Answer, BulletinWords, Editable, FilesLeft, LinkableWork, Returned } from '../data-api/bulletinPosts.ts';
+import type {
+  Answer,
+  BulletinWords,
+  Editable,
+  FilesLeft,
+  LinkableWork,
+  Returned,
+  TakeBackStands,
+} from '../data-api/bulletinPosts.ts';
 import { fieldsOf, oneOf, textOf } from '../data-api/check.ts';
 import { hashOf } from '../layer/files.ts';
 import type { FileId } from '../layer/ids.ts';
@@ -245,6 +253,14 @@ export function takeBack(classId: ClassId, key: string): boolean {
   const own = bulletins.list(classId).find(({ id, isPosted }) => id === key && !isPosted);
   if (own) bulletins.remove(classId, own.id);
   return Boolean(own);
+}
+
+export function readTakeBack(classId: ClassId, key: string): TakeBackStands {
+  const own = layer()
+    .bulletins.list(classId)
+    .find(({ id }) => id === key);
+  if (!own) return 'none';
+  return own.isPosted ? 'sent' : 'waiting';
 }
 
 /** The oldest first. Kept on this device until dropped. */

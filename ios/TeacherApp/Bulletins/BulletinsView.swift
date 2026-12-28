@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// The Bulletins tab (teacher-mobile/tab-bulletins.ts): the class's feed, written to from the composer at its foot,
 /// as a conversation in Messages is.
@@ -13,11 +14,11 @@ struct BulletinsView: View {
 
 /// What is open over the feed.
 enum BulletinSheet: Identifiable {
-  case seen(BulletinItem)
+  case seen(Rules.PhoneBulletin)
 
   var id: String {
     switch self {
-    case .seen(let item): "seen " + item.id
+    case .seen(let item): "seen " + item.id.rawValue
     }
   }
 }
@@ -26,8 +27,8 @@ private struct BulletinFeedView: View {
   @Bindable var model: Bulletins
   @Environment(Teacher.self) private var teacher
   @Environment(\.scenePhase) private var phase
-  @State private var deleting: BulletinItem?
-  @State private var takingBack: BulletinItem?
+  @State private var deleting: Rules.PhoneBulletin?
+  @State private var takingBack: Rules.PhoneBulletin?
   /// Whether the post being taken back had reached students when it was asked.
   @State private var reached = false
   /// The feed stays on the newest, at the bottom, while pictures arrive; until the teacher scrolls.
@@ -41,6 +42,11 @@ private struct BulletinFeedView: View {
   @State private var rides = 0
   @Environment(\.accessibilityReduceMotion) private var still
 
+  private struct Following: Equatable {
+    let classId: Door.ClassId?
+    let isActive: Bool
+  }
+
   /// How tall the bulletins are, and the page that holds them.
   private struct Laid: Equatable {
     let tall: CGFloat
@@ -52,28 +58,23 @@ private struct BulletinFeedView: View {
   /// Whether there are more than the screen holds. A feed that fits is never scrolled.
   private var overflows: Bool { laid.tall > laid.room + 1 }
 
-  private var feed: BulletinFeed? { model.feed }
+  private var feed: Rules.PhoneBulletins? { model.feed }
 
   var body: some View {
     Group {
-      if let feed, feed.offered || feed.state == "missing" {
+      if let feed, feed.state != .coming || !feed.bulletins.isEmpty {
         bulletins(feed).transition(.opacity)
       } else {
         ProgressView("Loading Bulletins…").frame(maxWidth: .infinity, maxHeight: .infinity).transition(.opacity)
       }
     }
-    .animation(.smooth(duration: 0.2), value: feed == nil || feed?.offered == false)
+    .animation(.smooth(duration: 0.2), value: feed == nil || feed?.state == .coming)
     .background(.white)
-    .onChange(of: model.cid) { model.looked = "" }
+    .onChange(of: model.classId) { model.looked = "" }
     .task(id: teacher.version) { await model.read() }
-    // Read when the tab shows, then every 15 seconds while it shows.
-    .task(id: "\(model.cid) \(phase == .active)") {
-      guard phase == .active else { return }
-      while !Task.isCancelled {
-        await model.refresh()
-        await model.read()
-        try? await Task.sleep(for: .seconds(15))
-      }
+    // Kept fresh while the tab shows.
+    .task(id: Following(classId: model.classId, isActive: phase == .active)) {
+      if phase == .active { await model.follow() }
     }
     .onDisappear { model.release() }
     .sheet(item: $model.sheet) { which in
@@ -98,7 +99,7 @@ private struct BulletinFeedView: View {
     }
   }
 
-  private func bulletins(_ feed: BulletinFeed) -> some View {
+  private func bulletins(_ feed: Rules.PhoneBulletins) -> some View {
     ScrollViewReader { scroller in
       // The room is read as the page is laid out, so the feed rides on the keyboard with the box.
       GeometryReader { page in feedScroll(feed, page, scroller) }
@@ -108,14 +109,14 @@ private struct BulletinFeedView: View {
           pinned(feed, scroller)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-          if feed.offered {
+          if feed.state != .missing {
             VStack(spacing: 0) {
               if !model.isWriting {
                 SearchAndWrite(words: $model.looked, isOn: $model.isLooking, name: "Write a Bulletin") {
                   model.composer.calling = true
                 }
               }
-              BulletinComposer(model: model, draft: model.composing, pieces: feed.pieces, today: feed.today)
+              BulletinComposer(model: model, draft: model.composing, pieces: feed.work, today: feed.firstLastDay)
             }
           }
         }
@@ -124,8 +125,8 @@ private struct BulletinFeedView: View {
   }
 
   /// The bulletins Search finds, the newest by the words looked for.
-  private func found(_ feed: BulletinFeed) -> some View {
-    let items = feed.items.filter { isFound(model.looked, in: $0.searched) }
+  private func found(_ feed: Rules.PhoneBulletins) -> some View {
+    let items = feed.bulletins.filter { isFound(model.looked, in: $0.sought) }
     return ScrollView {
       VStack(alignment: .leading, spacing: 6) { days(items) }.padding(.horizontal, 16).padding(.vertical, 12)
     }
@@ -135,9 +136,10 @@ private struct BulletinFeedView: View {
     .background(.white)
   }
 
-  private func feedScroll(_ feed: BulletinFeed, _ page: GeometryProxy, _ scroller: ScrollViewProxy) -> some View {
+  private func feedScroll(_ feed: Rules.PhoneBulletins, _ page: GeometryProxy, _ scroller: ScrollViewProxy) -> some View
+  {
     let (room, foot) = (page.size.height, page.frame(in: .global).maxY)
-    let count = feed.items.count
+    let count = feed.bulletins.count
     return ScrollView {
       // Not a lazy one: that guesses how tall the bulletins off the screen are, and each new guess moved the feed.
       VStack(alignment: .leading, spacing: 6) { rows(feed) }
@@ -176,7 +178,7 @@ private struct BulletinFeedView: View {
         }
       }
     }
-    .onChange(of: feed.items.last?.id) { toNewest() }
+    .onChange(of: feed.bulletins.last?.id) { toNewest() }
     // As Messages does, writing shows the newest bulletin above the composer, or the one being edited.
     .onChange(of: model.composer.writing) { _, writing in
       guard writing, model.editing == nil else { return }
@@ -186,18 +188,17 @@ private struct BulletinFeedView: View {
       if let editing {
         following = false
         if overflows { withAnimation(move) { scroller.scrollTo(editing, anchor: .bottom) } }
-      } else if was == feed.items.last?.id {
+      } else if was == feed.bulletins.last?.id {
         toNewest()
       }
     }
   }
 
-  private func pinned(_ feed: BulletinFeed, _ scroller: ScrollViewProxy) -> some View {
+  private func pinned(_ feed: Rules.PhoneBulletins, _ scroller: ScrollViewProxy) -> some View {
     ZStack {
       if let reminder = feed.reminder {
         PinnedBar(
-          body: reminder.body,
-          until: BulletinDraft.day.date(from: reminder.until).map { "Until " + $0.formatted(.dateTime.weekday(.wide)) }
+          body: reminder.words, until: reminder.until.isEmpty ? nil : reminder.until
         ) {
           following = false
           if overflows { withAnimation(move) { scroller.scrollTo(reminder.id, anchor: .top) } }
@@ -246,21 +247,26 @@ private struct BulletinFeedView: View {
     }
   }
 
-  @ViewBuilder private func rows(_ feed: BulletinFeed) -> some View {
-    if feed.state == "missing" {
+  @ViewBuilder private func rows(_ feed: Rules.PhoneBulletins) -> some View {
+    if feed.state == .missing {
       note("Bulletins are not ready for this class yet.")
     } else {
-      if !feed.pageOn {
+      if !feed.isPageOn {
         note("Students cannot see Bulletins until the Student Page is turned on in Class Settings.")
       }
-      if feed.items.isEmpty {
-        ContentUnavailableView("Nothing Posted Yet", systemImage: "megaphone")
+      if feed.bulletins.isEmpty {
+        if feed.state == .failed {
+          ContentUnavailableView(
+            "Bulletins Didn’t Load", systemImage: "megaphone", description: Text("Try again in a moment."))
+        } else {
+          ContentUnavailableView("Nothing Posted Yet", systemImage: "megaphone")
+        }
       }
-      days(feed.items)
+      days(feed.bulletins)
     }
   }
 
-  private func days(_ items: [BulletinItem]) -> some View {
+  private func days(_ items: [Rules.PhoneBulletin]) -> some View {
     ForEach(Array(items.enumerated()), id: \.element.id) { at, item in
       VStack(alignment: .leading, spacing: 6) {
         if at == 0 || items[at - 1].day != item.day { day(item.day) }
@@ -284,21 +290,21 @@ private struct BulletinFeedView: View {
   private func act(_ action: BulletinRow.Action) {
     switch action {
     case .seen(let item): model.sheet = .seen(item)
-    case .edit(let item): model.editing = model.box(editing: item)
+    case .edit(let item): Task { await model.edit(item.id) }
     case .delete(let item): deleting = item
     case .takeBack(let item): Task { await ask(item) }
     }
   }
 
-  private func ask(_ item: BulletinItem) async {
-    reached = await model.takeBackState(item.key) == "sent"
+  private func ask(_ item: Rules.PhoneBulletin) async {
+    reached = await model.takeBackStands(item.key) == .sent
     takingBack = item
   }
 
   /// The words asked are true when OK is pressed: if the post moved on meanwhile, it asks again.
-  private func takeBack(_ item: BulletinItem) async {
-    let now = await model.takeBackState(item.key)
-    if (now == "sent") != reached, now != "none" {
+  private func takeBack(_ item: Rules.PhoneBulletin) async {
+    let now = await model.takeBackStands(item.key)
+    if (now == .sent) != reached, now != .none {
       try? await Task.sleep(for: .milliseconds(400))
       await ask(item)
     } else {

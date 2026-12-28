@@ -86,7 +86,7 @@ const shortDay = new Intl.DateTimeFormat('en-US', short);
 const dayAndYear = new Intl.DateTimeFormat('en-US', { ...short, year: 'numeric' });
 
 /** "Today", "Yesterday", the weekday for the last six days, then "Mon, Nov 9", with the year when it is not this one. */
-function dayName(at: Date, today: string): string {
+export function dayName(at: Date, today: string): string {
   const day = isoDay.format(at);
   const back = (Date.parse(today) - Date.parse(day)) / 86_400_000;
   if (back === 0) return 'Today';
