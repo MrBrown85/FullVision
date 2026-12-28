@@ -28,7 +28,9 @@ struct AssignmentsView: View {
                 if opened.contains(group.kind) { opened.remove(group.kind) } else { opened.insert(group.kind) }
               }
               if !group.kind.folds || opened.contains(group.kind) {
-                ForEach(group.pieces) { AssignmentCard(piece: $0, page: page).id($0.id) }
+                ForEach(group.pieces) {
+                  AssignmentCard(piece: $0, page: page).id(Place(piece: $0.id, group: group.kind))
+                }
               }
             }
             if groups.isEmpty || groups.allSatisfy(\.kind.folds) { nothing }
@@ -44,11 +46,12 @@ struct AssignmentsView: View {
           path = []
           words = ""
           comingUp = page.comingUp.contains { $0.id == id }
-          opened.insert(page.group(of: piece, waiting: session.quizzes?.offer(piece) == .see))
+          let group = page.group(of: piece, waiting: session.quizzes?.offer(piece) == .see)
+          opened.insert(group)
           // After the tab, the switch and the group have changed and the column is laid out again.
           Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(350))
-            withAnimation { scroller.scrollTo(id, anchor: .top) }
+            withAnimation { scroller.scrollTo(Place(piece: id, group: group), anchor: .top) }
           }
           session.bringUp = nil
         }
@@ -116,6 +119,9 @@ struct GroupHeader: View {
     }
   }
 }
+
+/// A card is a new one in each group. As the same one, it moved to Handed In with its old look and buttons.
+private struct Place: Hashable { let piece: String, group: AssignmentGroup }
 
 struct AssignmentCard: View {
   enum Stop: Hashable { case feedback(String), work(String), rubric(String), recording(String) }

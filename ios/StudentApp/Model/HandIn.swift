@@ -12,7 +12,7 @@ final class HandIn: Identifiable {
     /// No connection. It goes by itself when there is one.
     case waiting
     case pageFailed(Int)
-    /// The server holds a send for two hours from its first start.
+    /// The server holds a send for two hours from its first start. Said only when a second one ran out too.
     case expired
     case done(Date)
   }
@@ -39,7 +39,6 @@ final class HandIn: Identifiable {
   private let ended: (Refusal) -> Void, changed: () async -> Void
   private var request: String?
   private var submission: String?
-  private var startedAt = Date()
   private var sentNote = ""
   /// The draft that goes with this send.
   private var keptDraft: Int?
@@ -58,7 +57,7 @@ final class HandIn: Identifiable {
 
   /// Work that was on its way when the app closed.
   func pickUp(_ kept: Outbox.Kept, _ pages: [WorkPage]) {
-    (request, submission, finishBy, startedAt) = (kept.request, kept.submission, kept.finishBy, kept.startedAt)
+    (request, submission, finishBy) = (kept.request, kept.submission, kept.finishBy)
     (note, sentNote, keptDraft, self.pages) = (kept.note, kept.note, kept.draft, pages)
     followed = kept.followed
   }
@@ -122,7 +121,8 @@ final class HandIn: Identifiable {
     if let alone { await go(alone) } else { await send() }
   }
 
-  private func send() async {
+  /// `again`: a send the server has let go of starts over by itself, once.
+  private func send(again: Bool = true) async {
     if let writing, writing.hasWords {
       step = .sending
       await writing.save()
@@ -137,7 +137,6 @@ final class HandIn: Identifiable {
     // A page added, or a note changed, after the server named this send: a new send. One only taken out is the same.
     let named = pages.contains { $0.file != nil }
     if request == nil || named && (pages.contains { $0.file == nil } || note != sentNote) { renew() }
-    if let finishBy, finishBy < Date() { return expire() }
     step = .sending
     sentNote = note
     keep()
@@ -158,6 +157,10 @@ final class HandIn: Identifiable {
       await changed()
     } catch {
       guard !isStopped else { return }
+      if error.code == "expired", again {
+        renew()
+        return await send(again: false)
+      }
       Live.move(live, up: pages.count { $0.isUp }, waiting: ["network", "server"].contains(error.code))
       if !["network", "server"].contains(error.code) {
         Live.end(live, done: false)
@@ -255,8 +258,10 @@ final class HandIn: Identifiable {
     }
   }
 
+  /// The pages stay on the device, for the next press or the next time the app opens.
   private func expire() {
-    renew(for: nil)
+    renew()
+    if alone == nil { keep() }
     step = .expired
     Live.end(live, done: false)
     live = nil
@@ -265,7 +270,7 @@ final class HandIn: Identifiable {
   /// A new send, with two hours of its own. nil: none until the next press.
   private func renew(for next: String? = UUID().uuidString.lowercased()) {
     drop()
-    (request, submission, finishBy, startedAt) = (next, nil, nil, Date())
+    (request, submission, finishBy) = (next, nil, nil)
     for at in pages.indices { (pages[at].file, pages[at].isUp) = (nil, false) }
   }
 
@@ -273,7 +278,7 @@ final class HandIn: Identifiable {
     guard let outbox, let request, !isStopped else { return }
     let kept = Outbox.Kept(
       request: request, enrollment: me.enrollment, piece: piece, title: title, way: way, note: note, draft: keptDraft,
-      followed: followed, startedAt: startedAt, submission: submission, finishBy: finishBy,
+      followed: followed, submission: submission, finishBy: finishBy,
       pages: pages.map {
         .init(id: $0.id, width: $0.width, height: $0.height, from: $0.from, file: $0.file, isUp: $0.isUp)
       })
