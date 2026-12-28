@@ -165,6 +165,8 @@ export const FIELDS = {
     timeZone: (put: Put) => text(put) || 'America/Vancouver',
     isArchived: isOn,
     courses: list,
+    /** The teacher's own, to tag an observation with. */
+    tags: list,
     terms,
     gradingStyle: oneOf('proficiency', 'letter', 'both'),
     method: oneOf('average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'),

@@ -42,7 +42,7 @@ export interface Worked {
 }
 
 /** On pair or group work, a student's own line follows the group's comment. */
-function commentsOn(parts: readonly Held[], rowId: string): Pick<SheetRow, 'comment' | 'beyond'> {
+export function commentsOn(parts: readonly Held[], rowId: string): Pick<SheetRow, 'comment' | 'beyond'> {
   const said = (kind: 'line' | 'own' | 'beyond'): string =>
     text(parts.find(({ part, criterion, competency }) => part === kind && (criterion ?? competency) === rowId)?.put);
   return { comment: [said('line'), said('own')].filter(Boolean).join(' '), beyond: said('beyond') };

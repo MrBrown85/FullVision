@@ -20,7 +20,7 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
            or t.thing = 'handin' and x.field = 'writing' or t.thing = 'sticker' and x.field in ('student', 'code'), x.field like '~%', x.field like '^%'
   from (values
     ('class', 'name name, grade grade_level, block block, description description, lateWork late_work, colour colour, '
-           || 'timeZone time_zone, isArchived is_archived, courses courses, terms terms, gradingStyle grading_style, '
+           || 'timeZone time_zone, isArchived is_archived, courses courses, tags tags, terms terms, gradingStyle grading_style, '
            || 'method method, decay decay, recentLimit recent_limit, levelOrder level_order, '
            || 'foldersAsOne folders_as_one, coursesEqual courses_equal, scale scale, typeWeights type_weights, '
            || 'roundPercent round_percent, studentPage student_page, returns returns, cardsWorkUntil cards_work_until, '

@@ -13,6 +13,8 @@ create table fv.class (
     is_archived      boolean     not null default false,
     -- The BC courses it teaches, by their short names in the bank.
     courses          text[]      not null default '{}',
+    -- The teacher's own words to tag an observation with, beside FullVision's.
+    tags             text[]      not null default '{}',
     terms            jsonb       check (fv.are_terms(terms)),
 
     grading_style    text        not null default 'proficiency' check (grading_style in ('proficiency', 'letter', 'both')),

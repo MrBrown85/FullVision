@@ -1,7 +1,5 @@
 // What the card on a student's name says: their grade and how it has moved, their categories, and their missing work.
 import type { CategoryGrade, LinePoint, StudentCard } from '../data-api/card.ts';
-import { cellOf } from '../layer/grades/cell.ts';
-import { isCounted } from '../layer/grades/graded-class.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { gradeOn as gradeOnDays, monthBefore } from '../layer/grades/over-time.ts';
@@ -11,25 +9,15 @@ import { formatShortDate } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
 import { basisOf, classGrades } from './classGrades.ts';
 import type { ClassId, StudentId } from './ids.ts';
+import { outlookOf } from './outlook.ts';
 import { layer } from './parts.ts';
 
 export type { CategoryGrade, LinePoint, StudentCard } from '../data-api/card.ts';
 
-/** A grade guessed from less of the work than this misleads. */
-const THIN = 1 / 3;
 /** Lines of missing work on the card. */
 const MOST = 5;
 
-/** What counts toward this student's grade, and what they have on it. */
-function workOf(grades: Grades, student: StudentId) {
-  const counted = grades.work.filter(piece => piece.scoring !== 'reading' && isCounted(piece, grades.of));
-  const statusOf = (piece: Piece) => grades.mark(student, piece).status;
-  const assigned = counted.filter(piece => statusOf(piece) !== 'excused');
-  const missing = assigned.filter(piece => statusOf(piece) === 'missing');
-  const marked = assigned.filter(piece => !['none', 'missing'].includes(cellOf(grades, student, piece).kind));
-  return { assigned, missing, marked };
-}
-type Work = ReturnType<typeof workOf>;
+type Work = ReturnType<typeof outlookOf>;
 
 /** The grade on each day work counted, to the last day in view: today, or the end of the term in view when that has
     passed. `monthAgo` is the grade a month before it. */
@@ -87,27 +75,9 @@ function categoriesOf(grades: Grades, classId: ClassId, student: StudentId): rea
   });
 }
 
-/** What handing in each missing piece adds, in whole points of the course %, and the grades with them all in. Null where
-    that can't be told: a Proficiency class, or too little work graded. */
-function ifHandedIn(grades: Grades, student: StudentId, { assigned, missing, marked }: Work) {
-  if (grades.of.style === 'proficiency' || !missing.length || marked.length / assigned.length < THIN) return null;
-  const now = grades.course(student).percent;
-  const all = grades.as({ leftOut: () => true });
-  const withAll = all.course(student).percent;
-  if (now === null || withAll === null || withAll <= now) return null;
-  const gains = new Map(
-    missing.map(({ id }) => {
-      const one = grades.as({ leftOut: (_, work) => work === id }).course(student).percent;
-      return [id, one === null ? 0 : Math.max(0, Math.round(one - now))];
-    }),
-  );
-  return { all, gains };
-}
-
 /** The work that adds most first, then the oldest. Each has the date its column shows. */
 function missingOf(grades: Grades, classId: ClassId, student: StudentId, work: Work) {
-  const { missing } = work;
-  const ifIn = ifHandedIn(grades, student, work);
+  const { missing, ifIn } = work;
   const gainOf = ({ id }: Piece): number => ifIn?.gains.get(id) ?? 0;
   const pieces = missing.map(piece => {
     const { title = '', assigned = '', due = null } = layer().work.read(classId, piece.id) ?? {};
@@ -144,7 +114,7 @@ const NOTHING: StudentCard = {
 export const readStudentCard = kept((classId: ClassId, studentId: StudentId): StudentCard => {
   const grades = classGrades(classId);
   if (!grades) return NOTHING;
-  const work = workOf(grades, studentId);
+  const work = outlookOf(grades, studentId);
   const history = historyOf(grades, studentId, work);
   const grade = overallShown(grades, studentId, basisOf(classId, studentId));
   return {
