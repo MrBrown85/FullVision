@@ -1,11 +1,11 @@
 -- Every stored file the class needs, where it is now, and what it is to be: the row, and its name in the bucket "work",
--- <class>/<id>. scripts copy them first and write what they found in fv_move.stored, so a row is made only for a file that is
--- there, with the size and hash it really has.
+-- <class>/<id>. scripts/copy-class-files.mjs copies them first, and fv_move.stored has each that arrived just as it was, so a
+-- row is made only for a file that is there, with the size and hash it really has.
 create table fv_move.stored (
     bucket text   not null,
     path   text   not null,
     bytes  bigint not null,
-    sha256 text   not null,
+    sha256 text,             -- null: a small copy, or a sound, which need none
     primary key (bucket, path)
 );
 
@@ -73,18 +73,44 @@ language sql stable set search_path = '' as $$
       from public.quiz_picture p where p.course_id = p_class and p.status = 'ready'
 $$;
 
--- What is to be copied, and the name each goes by. A sound in two parts is one file.
-create function fv_move.to_copy(p_class uuid) returns table (bucket text, path text, name text, sha256 text)
+-- What is to be copied, and the name each goes by. A sound in two parts is one file. needs_hash: its row must have one, and
+-- today keeps none.
+create function fv_move.to_copy(p_class uuid) returns table (bucket text, path text, name text, sha256 text, needs_hash boolean)
 language sql stable set search_path = '' as $$
     select distinct on (2, 1) * from (
-        select bucket, path, p_class || '/' || coalesce(stored_as, id), sha256 from fv_move.files(p_class) where bucket is not null
+        select bucket, path, p_class || '/' || coalesce(stored_as, id), sha256, sha256 is null and kind <> 'audio' from fv_move.files(p_class) where bucket is not null
         union all
-        select bucket, small_path, p_class || '/' || id || '-small', null from fv_move.files(p_class) where small_path is not null
+        select bucket, small_path, p_class || '/' || id || '-small', null, false from fv_move.files(p_class) where small_path is not null
         union all
-        select 'student-audio', p.path, p_class || '/' || p.id, p.sha256 from public.recording_part p
-         where p.course_id = p_class and p.status = 'ready' and p.removed_at is null and p.file_id is null) x (bucket, path, name, sha256)
+        select 'student-audio', p.path, p_class || '/' || p.id, p.sha256, false from public.recording_part p
+         where p.course_id = p_class and p.status = 'ready' and p.removed_at is null and p.file_id is null) x (bucket, path, name, sha256, needs_hash)
      order by 2, 1, 4 nulls last
 $$;
+
+-- The script's two calls, for the storage key alone. What is left to copy:
+create function public.move_files_left(p_class uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+    select coalesce(jsonb_agg(to_jsonb(c)), '[]') from fv_move.to_copy(p_class) c
+     where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path))
+$$;
+-- and what it says it copied: [{ bucket, path, name, sha256 }]. A copy is taken as arrived when storage has it at the size and
+-- with the fingerprint (md5) of the one it was made from. Answers those that aren't.
+create function public.move_files_came(p_files jsonb) returns jsonb
+language sql security definer set search_path = '' as $$
+    with said as (select * from jsonb_to_recordset(p_files) x (bucket text, path text, name text, sha256 text)),
+    same as (
+        select s.*, (f.metadata->>'size')::bigint as bytes
+          from said s join storage.objects f on (f.bucket_id, f.name) = (s.bucket, s.path)
+          join storage.objects t on t.bucket_id = 'work' and t.name = s.name
+         where f.metadata->>'size' = t.metadata->>'size' and f.metadata->>'eTag' = t.metadata->>'eTag'
+           and trim(both '"' from f.metadata->>'eTag') ~ '^[0-9a-f]{32}$'),
+    kept as (
+        insert into fv_move.stored (bucket, path, bytes, sha256) select bucket, path, bytes, sha256 from same
+            on conflict (bucket, path) do update set bytes = excluded.bytes, sha256 = excluded.sha256)
+    select coalesce(jsonb_agg(to_jsonb(s)), '[]') from said s where not exists (select 1 from same x where (x.bucket, x.path) = (s.bucket, s.path))
+$$;
+revoke all on function public.move_files_left(uuid), public.move_files_came(jsonb) from public, anon, authenticated;
+grant execute on function public.move_files_left(uuid), public.move_files_came(jsonb) to service_role;
 
 -- Work handed in. One on its way isn't moved: the page starts it again.
 create function fv_move.handins(p_class uuid) returns void
@@ -93,7 +119,7 @@ declare
     _missing bigint;
 begin
     select count(*) into _missing from fv_move.to_copy(p_class) c
-     where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path) and s.sha256 = coalesce(c.sha256, s.sha256));
+     where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path) and s.sha256 is not distinct from coalesce(c.sha256, s.sha256));
     if _missing > 0 then raise exception '% of the class''s stored files are not copied, or not as they were', _missing; end if;
 
     insert into fv.handin (id, class_id, student_id, assessment_id, version, on_paper, by_student, is_late, note, followed_plan,
