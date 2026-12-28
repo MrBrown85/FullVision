@@ -4,6 +4,7 @@
 type Same<Own extends Partial<Today>, Today> = Own;
 
 export type Checked = [
+  Same<typeof import('./allMyDataFile.ts'), typeof import('../data-api/allMyDataFile.ts')>,
   Same<typeof import('./access.ts'), typeof import('../data-api/access.ts')>,
   Same<typeof import('./account.ts'), typeof import('../data-api/account.ts')>,
   Same<typeof import('./addWork.ts'), typeof import('../data-api/addWork.ts')>,
@@ -78,6 +79,7 @@ export type Checked = [
   Same<typeof import('./handIn.ts'), typeof import('../data-api/handIn.ts')>,
   Same<typeof import('./handouts.ts'), typeof import('../data-api/handouts.ts')>,
   Same<typeof import('./ids.ts'), typeof import('../data-api/ids.ts')>,
+  Same<typeof import('./iconCount.ts'), typeof import('../data-api/iconCount.ts')>,
   Same<typeof import('./importRoster.ts'), typeof import('../data-api/importRoster.ts')>,
   Same<typeof import('./inbox.ts'), typeof import('../data-api/inbox.ts')>,
   Same<typeof import('./keptComments.ts'), typeof import('../data-api/keptComments.ts')>,

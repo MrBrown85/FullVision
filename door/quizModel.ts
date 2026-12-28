@@ -58,6 +58,7 @@ function tryRow(sent: Sent, mark: MarkState): Fields {
   return {
     attempt_id: sent.id,
     try: sent.place,
+    started_at: sent.startedAt,
     sent_at: sent.sentAt,
     answers: Object.entries(sent.answers ?? {}).map(([id, answer]) => ({
       question_id: id,

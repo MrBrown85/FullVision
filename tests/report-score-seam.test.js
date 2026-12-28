@@ -303,7 +303,7 @@ const DOORS = {
     names: ['headerGrade', 'notHandedIn', 'missingAndLate', '_basisHtml', '_requiredSource'],
   },
   'teacher/grades-print.ts': { surface: 'printGrades', names: ['buildModel', 'cellText', 'columnAverageText'] },
-  'shared/all-my-data.ts': { surface: 'exportData', names: ['rows'] },
+  'shared/all-my-data.ts': { surface: 'exportData', names: ['rows', 'classRows'] },
   /* The rubric handout's doors (S2-F1): what prints and its preview, who
      prints, the dialog's list and Already Printed box, who the question
      asks about, what a print records, and the Printed marks. Not the
