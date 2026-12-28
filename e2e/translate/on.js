@@ -2,19 +2,24 @@
 // each worker reads that before it opens a browser.
 import { chromium } from '@playwright/test';
 
+async function between(context) {
+  const { between, fullToo, reader } = await import('./page.js');
+  const { goPast, NEW_CALLS, SignedIn } = await import('./signed.js');
+  const signed = new SignedIn(reader);
+  await context.exposeFunction('__newServer', (name, asks, kept) => signed.ask(name, asks, kept));
+  await context.addInitScript(fullToo);
+  await context.addInitScript(goPast, NEW_CALLS);
+  const newPage = context.newPage.bind(context);
+  context.newPage = async () => between(await newPage(), signed);
+  return context;
+}
+
 if (process.env.FV_LAYER === 'new' && process.env.FV_TODAYS_DEMO) {
   const launch = chromium.launch.bind(chromium);
   chromium.launch = async options => {
-    const { between, fullToo } = await import('./page.js');
     const browser = await launch(options);
     const newContext = browser.newContext.bind(browser);
-    browser.newContext = async asks => {
-      const context = await newContext(asks);
-      await context.addInitScript(fullToo);
-      const newPage = context.newPage.bind(context);
-      context.newPage = async () => between(await newPage());
-      return context;
-    };
+    browser.newContext = async asks => between(await newContext(asks));
     return browser;
   };
 }

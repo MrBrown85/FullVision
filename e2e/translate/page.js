@@ -22,7 +22,7 @@ const NOT_A_CLASS = /^gb-(demo|owner|data-wiped|report-zoom|nav|sidebar)/;
 
 let planRestore = null;
 /** The backup's reader is a page's script: it looks for a window as it loads. */
-async function reader() {
+export async function reader() {
   if (planRestore) return planRestore;
   const had = Object.getOwnPropertyDescriptor(globalThis, 'window');
   globalThis.window = globalThis;
@@ -136,6 +136,12 @@ const readThere = names =>
       .filter(([, text]) => text !== null),
   );
 
+/** The same for a teacher signed in, whose server is in Node. */
+async function signedToday(signed) {
+  await signed.begun;
+  return { at: signed, kept: todayFrom(signed.kept, await signed.all(), signed.first, isDraftOf) };
+}
+
 async function plant(evaluate, at, was, now, moment) {
   for (const { classId, edits, returned } of changesFrom(was, now, await reader())) {
     for (const those of [edits, returned]) {
@@ -153,6 +159,7 @@ async function plant(evaluate, at, was, now, moment) {
         );
       if (passedOver?.length && process.env.FV_TRANSLATE_LOUD)
         console.log('passed over', JSON.stringify(passedOver).slice(0, 300));
+      if (moment === undefined) continue; // signed in: the server has it now
       await evaluate(async entry_ => {
         const done = asked =>
           new Promise(
@@ -197,7 +204,7 @@ export const fullToo = () => {
 const isAbout = (what, arg) =>
   TODAYS.test(String(what)) || (arg !== undefined && /"gb-/.test(JSON.stringify(arg) ?? ''));
 
-export function between(page) {
+export function between(page, signed) {
   const evaluate = page.evaluate.bind(page);
   page.evaluate = async (what, arg) => {
     if (!isAbout(what, arg)) return evaluate(what, arg);
@@ -205,8 +212,8 @@ export function between(page) {
     const log = await evaluate(logIn).catch(() => null);
     if (process.env.FV_TRANSLATE_LOUD)
       console.log('read', Date.now() - began, String(what).slice(0, 60).replace(/\s+/g, ' '));
-    if (!log) return evaluate(what, arg);
-    const { at, kept } = await asToday(log);
+    if (!log && !signed.begun) return evaluate(what, arg);
+    const { at, kept } = log ? await asToday(log) : await signedToday(signed);
     await evaluate(writeThere, kept);
     const names = Object.keys(kept);
     const before = await evaluate(readThere, names);
@@ -215,7 +222,7 @@ export function between(page) {
     const isChanged = [...new Set([...Object.keys(before), ...Object.keys(after)])].some(
       name => before[name] !== after[name] && !NOT_A_CLASS.test(name),
     );
-    if (isChanged) await plant(evaluate, at, before, after, log.now);
+    if (isChanged) await plant(evaluate, at, before, after, log?.now);
     if (process.env.FV_TRANSLATE_LOUD) console.log('whole', Date.now() - began, isChanged);
     return said;
   };
