@@ -1,9 +1,9 @@
 // A class's stored files, copied before it moves: each is there just as it was, or the class does not move.
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
-import { copyFiles, supabase } from '../../../scripts/copy-class-files.mjs';
+import { copyFiles, copyFilesBack, supabase } from '../../../scripts/copy-class-files.mjs';
 import { ask, askAs, quoted } from '../../throwaway.mjs';
 import { makeBoth, makeClasses } from './both.mjs';
 
@@ -26,6 +26,7 @@ async function put(bucket, path, bytes) {
 async function answer(path, body) {
   const [, name] = /^\/rest\/v1\/rpc\/(\w+)$/.exec(path) ?? [];
   if (name === 'move_files_left') return [200, await ask(`select public.move_files_left(${quoted(body.p_class)})`)];
+  if (name === 'move_files_back') return [200, await ask(`select public.move_files_back(${quoted(body.p_class)})`)];
   if (name === 'move_files_came')
     return [200, await ask(`select public.move_files_came(${quoted(JSON.stringify(body.p_files))})`)];
   if (path === '/storage/v1/object/copy') {
@@ -105,9 +106,31 @@ test('run again it copies the rest, and every file the new rows name is there wi
   }
 });
 
+test('going back, a page added since the switch is where today’s app looks, with its small copy', async () => {
+  // A page a student sent on the new side: its row, and both files as the new app stores them.
+  const [handin, position] = (
+    await ask(`select handin_id || ' ' || max(position) + 1 from fv.file where class_id = ${quoted(classId)} and kind = 'page' and handin_id is not null
+      group by handin_id limit 1`)
+  ).split(' ');
+  const [id, bytes, small] = [randomUUID(), Buffer.from('a new page'), Buffer.from('small')];
+  await put('work', `${classId}/${id}`, bytes);
+  await put('work', `${classId}/${id}-small`, small);
+  await ask(`insert into fv.file (id, class_id, handin_id, kind, position, type, bytes, small_bytes, sha256, width, height, by_student, arrived_at)
+    values ('${id}', ${quoted(classId)}, '${handin}', 'page', ${position}, 'image/jpeg', ${bytes.length}, ${small.length}, '${hashOf('sha256', bytes)}', 10, 10, true, now());
+    select fv_move.back(${quoted(classId)})`);
+  assert.deepEqual(await copyFilesBack(door, classId), { copied: 2, failed: 0 });
+  const [path, thumb] = (
+    await ask(
+      `select path || ' ' || thumb_path from public.submission_file where id = '${id}' and submission_id = '${handin}'`,
+    )
+  ).split(' ');
+  assert.deepEqual([files.get(`student-photos/${path}`), files.get(`student-photos/${thumb}`)], [bytes, small]);
+});
+
 test('nobody but the storage key may ask what is left, or say what came', async () => {
   for (const who of ['00000000-0000-4000-8000-00000000000a', null]) {
     await assert.rejects(askAs(who, `select public.move_files_left(${quoted(classId)})`), /permission denied/);
     await assert.rejects(askAs(who, `select public.move_files_came('[]')`), /permission denied/);
+    await assert.rejects(askAs(who, `select public.move_files_back(${quoted(classId)})`), /permission denied/);
   }
 });

@@ -33,6 +33,22 @@ begin
                  order by l.made_at desc limit 1) was
              where case when _p.part like 'cleared%' then was.made_at >= _p.made_at
                         else fv.mark_put(was::fv.mark_part) is not distinct from fv.mark_put(_p) end);
+        -- On the new side already: it is what stands, as when it came from there (290-keep.sql), or was brought over before.
+        -- One older than what stands is still kept in the mark's history.
+        continue when case when _p.part like 'cleared%' then exists (
+                select 1 from fv.mark_line l where l.student_id = _p.student_id and l.assessment_id = _p.assessment_id and l.part = _p.part and l.made_at >= _p.made_at)
+            else exists (
+                select 1 from fv.mark_part m where m.student_id = _p.student_id and m.assessment_id = _p.assessment_id and m.part = _p.part
+                   and m.criterion_id is not distinct from _p.criterion_id and m.competency_id is not distinct from _p.competency_id
+                   and m.checkbox_id is not distinct from _p.checkbox_id and m.period is not distinct from _p.period
+                   and m.try_id is not distinct from _p.try_id and m.question_id is not distinct from _p.question_id
+                   and fv.mark_put(m) is not distinct from fv.mark_put(_p))
+              or exists (
+                select 1 from fv.mark_line l where l.student_id = _p.student_id and l.assessment_id = _p.assessment_id and l.part = _p.part
+                   and l.criterion_id is not distinct from _p.criterion_id and l.competency_id is not distinct from _p.competency_id
+                   and l.checkbox_id is not distinct from _p.checkbox_id and l.period is not distinct from _p.period
+                   and l.try_id is not distinct from _p.try_id and l.question_id is not distinct from _p.question_id
+                   and l.made_at >= _p.made_at and fv.mark_put(row(l.*)::fv.mark_part) is not distinct from fv.mark_put(_p)) end;
         -- Never there, and nothing now.
         continue when fv.mark_put(_p) is null and not exists (select 1 from fv.mark_part m where m.student_id = _p.student_id
                                                                  and m.assessment_id = _p.assessment_id and m.part = _p.part);
@@ -71,6 +87,7 @@ declare
     _things  bigint;
     _marks   integer;
     _reports integer;
+    _files   bigint;
 begin
     if not exists (select 1 from fv.class where id = p_class) then raise exception 'this class has not moved'; end if;
     if _stops is not null then raise exception 'not brought over: %', _stops; end if;
@@ -82,7 +99,10 @@ begin
             fv_move.quizzes(p_class);
     _marks := fv_move.late_marks(p_class);
     perform fv.mark_return_on_save((select c from fv.change c where c.id = fv_move.change_of(p_class)));
-    perform fv_move.returns(p_class), fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class);
+    perform fv_move.returns(p_class);
+    -- Work handed in late waits for its files to be copied (scripts/copy-class-files.mjs). The marks don't.
+    _files := (select count(*) from fv_move.to_copy(p_class) c where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path)));
+    if _files = 0 then perform fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class); end if;
     _reports := fv_move.late_reports(p_class);
     _things := (select count(*) from fv.assessment where class_id = p_class and number = fv_move.turn(p_class))
              + (select count(*) from fv.student where class_id = p_class and number = fv_move.turn(p_class))

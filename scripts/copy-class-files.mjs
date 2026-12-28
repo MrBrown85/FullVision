@@ -2,7 +2,9 @@
 // copied inside Supabase and never changed or taken away: only a file with no hash yet is read here, to work one out. Run
 // again, it goes on with what is left.
 //
-//   node scripts/copy-class-files.mjs <class id> [--count]
+//   node scripts/copy-class-files.mjs <class id> [--count | --back]
+//
+// --back: the other way, for files added since the switch, so today's app finds them if it is opened again.
 //
 // The storage key is read from the file FV_SERVICE_KEY_FILE names, else ~/.fullvision-service-key, and is never printed.
 import { createHash } from 'node:crypto';
@@ -35,9 +37,12 @@ export function supabase(url, key) {
   return {
     left: classId => call('move_files_left', { p_class: classId }),
     came: files => call('move_files_came', { p_files: files }),
+    leftBack: classId => call('move_files_back', { p_class: classId }),
     /** True: it is there now, by this copy or one before. */
-    async copy({ bucket, path, name }) {
-      const to = { bucketId: bucket, sourceKey: path, destinationBucket: 'work', destinationKey: name };
+    async copy({ bucket, path, name }, isBack = false) {
+      const to = isBack
+        ? { bucketId: 'work', sourceKey: name, destinationBucket: bucket, destinationKey: path }
+        : { bucketId: bucket, sourceKey: path, destinationBucket: 'work', destinationKey: name };
       const { ok, status, said } = await post('/storage/v1/object/copy', to);
       return ok || status === 409 || said?.statusCode === '409' || said?.error === 'Duplicate';
     },
@@ -84,16 +89,28 @@ export async function copyFiles(door, classId, tell = (_done, _all) => {}) {
   return { copied, failed };
 }
 
-async function run([classId, count]) {
+/** The other way. Asked again after, storage itself says what did not arrive.
+    @param {ReturnType<typeof supabase>} door @param {string} classId */
+export async function copyFilesBack(door, classId) {
+  const all = await door.leftBack(classId);
+  await each(all, file => door.copy(file, true).catch(() => false));
+  const failed = (await door.leftBack(classId)).length;
+  return { copied: all.length - failed, failed };
+}
+
+async function run([classId, how]) {
   if (!/^[0-9a-f-]{36}$/.test(classId ?? ''))
-    throw new Error('Which class? node scripts/copy-class-files.mjs <class id> [--count]');
+    throw new Error('Which class? node scripts/copy-class-files.mjs <class id> [--count | --back]');
   const key = readFileSync(
     process.env.FV_SERVICE_KEY_FILE ?? join(homedir(), '.fullvision-service-key'),
     'utf8',
   ).trim();
   const door = supabase(PROJECT, key);
-  if (count) return console.log(`${(await door.left(classId)).length} files left to copy.`);
-  const { copied, failed } = await copyFiles(door, classId, (done, all) => console.log(`${done} of ${all}`));
+  if (how === '--count') return console.log(`${(await door.left(classId)).length} files left to copy.`);
+  const { copied, failed } =
+    how === '--back'
+      ? await copyFilesBack(door, classId)
+      : await copyFiles(door, classId, (done, all) => console.log(`${done} of ${all}`));
   console.log(`${copied} files copied, each just as it was.${failed ? ` ${failed} were not: run it again.` : ''}`);
   if (failed) process.exitCode = 1;
 }

@@ -6,7 +6,7 @@ drop policy work_put_again on storage.objects;
 drop policy work_read on storage.objects;
 drop function public.bulletin_readers, public.cards_were_printed, public.class_cards, public.exchange, public.files_arrived,
     public.may_put_file, public.may_read_file, public.me, public.my_classes, public.printed_pages, public.starter_uses, public.unlock_cards;
-drop function if exists public.move_files_left, public.move_files_came, public.move_read;
+drop function if exists public.move_files_back, public.move_files_left, public.move_files_came, public.move_read;
 drop schema student_new cascade;
 drop schema if exists fv_move cascade;
 drop schema fv cascade;
