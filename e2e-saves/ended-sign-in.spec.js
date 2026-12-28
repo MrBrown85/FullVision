@@ -21,7 +21,7 @@ const kept = page =>
 test('no class stays on the computer, and a mark not sent yet goes at the next sign-in', async ({ page, database }) => {
   const context = page.context();
   await context.setOffline(true);
-  await chooseCell(await cell(page, 'Dev Elm', 'Points Quiz'));
+  await chooseCell(await cell(page, 'Ben Cedar', 'Points Quiz'));
   await page.keyboard.type('13');
   await page.keyboard.press('Enter');
   await expect.poll(() => kept(page)).toMatchObject({ waiting: 1 });
@@ -45,6 +45,6 @@ test('no class stays on the computer, and a mark not sent yet goes at the next s
   await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL(/dashboard/);
-  const mark = { enrollment_id: await database.student('Dev'), assessment_id: await database.work('Points Quiz') };
+  const mark = { enrollment_id: await database.student('Ben'), assessment_id: await database.work('Points Quiz') };
   await expect.poll(async () => (await database.rows('score', mark))[0]?.value).toBe(13);
 });
