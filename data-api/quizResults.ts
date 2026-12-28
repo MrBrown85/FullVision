@@ -9,14 +9,12 @@ import { toPictureId, toQuestionId } from './ids.ts';
 import './layer.ts';
 import { quizBlanksRight, quizByLevel, quizMatchRight, quizOrderRight, quizSpelled } from '../shared/calc.ts';
 import { scoreLevelText } from '../shared/constants.ts';
-import { getQuiz } from '../shared/data-quizzes.ts';
 import { quizBlankIds } from '../shared/quiz-blanks.ts';
 import { quizMatchItems, quizMatchWords } from '../shared/quiz-match.ts';
-import { QuizModel } from '../shared/quiz-model.ts';
 import { quizOrderForm, quizOrderText } from '../shared/quiz-order.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
-import { pieceOf } from './piece.ts';
 import { questionsOf } from './quizMarks.ts';
+import { modelOf, passagesOf, plainMark } from './quizModel.ts';
 import type { Entry, Row } from './quizRows.ts';
 import { layoutOf } from './quizRows.ts';
 
@@ -63,8 +61,8 @@ const resultOf = ({ mark }: Entry): string => textOf(mark['result']);
 function plainly(question: Fields, entry: Entry): Entry {
   if (question['for_everyone'] !== 'full_points' || resultOf(entry) === 'out') return entry;
   const tries = listOf(fieldsOf(entry.student['row'])['tries']).map(fieldsOf);
-  const own = tries.filter(each => each['attempt_id'] === entry.attemptId);
-  return { ...entry, mark: fieldsOf(QuizModel.markPlain(question, own)) };
+  const own = tries.find(each => each['attempt_id'] === entry.attemptId);
+  return { ...entry, mark: plainMark(question, fieldsOf(own)) };
 }
 
 /** The first of the most. */
@@ -143,14 +141,13 @@ function resultFor(model: Fields, question: Fields, place: number): QuestionResu
     listOf(list)
       .map(fieldsOf)
       .find(each => id && each['id'] === id) ?? {};
-  const { passages } = getQuiz(textOf(model['cid']), textOf(model['aid'])) ?? {};
   const { picture } = fieldsOf(question['body']);
   const assessed = right + partly + wrong;
   return {
     id: toQuestionId(question['id']),
     number: place + 1,
     prompt: textOf(question['prompt']),
-    passage: textOf(named(passages, question['passage_id'])['title']),
+    passage: textOf(named(passagesOf(model), question['passage_id'])['title']),
     picture: picture ? toPictureId(picture) : null,
     competency: textOf(named(model['tags'], question['tag_id'])['name']),
     isDropped: question['for_everyone'] === 'dropped',
@@ -167,6 +164,6 @@ function resultFor(model: Fields, question: Fields, place: number): QuestionResu
 
 /** None for work with no quiz, and until its answers are here (`loadQuizAnswers`). */
 export const readQuestionResults = kept((classId: ClassId, assessmentId: AssessmentId): readonly QuestionResult[] => {
-  const model = fieldsOf(pieceOf(classId, assessmentId) && QuizModel.model(classId, assessmentId));
+  const model = fieldsOf(modelOf(classId, assessmentId));
   return questionsOf(model).map((question, place) => resultFor(model, question, place));
 });

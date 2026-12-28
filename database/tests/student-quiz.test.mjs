@@ -136,8 +136,14 @@ test('a question changed after it was answered is named, and a teacher gives ano
   device.tries.reopen(mine.id, cell);
   await device.app.send();
   assert.equal((await save(first, 'Ada')).ok, true);
+  await press(fields('question', first, { prompt: 'Who was it, then?' }));
   // It uses up none of the quiz's tries.
   assert.equal((await page('quiz-send', quiz)).tries_left, 1);
+  // The teacher is told of an answer the student gave before the question changed, but not of a change made since.
+  await press(fields('question', second, { prompt: 'And where?' }));
+  await device.app.send();
+  const sent = device.tries.of(mine.id, cell).filter(({ sentAt }) => sentAt);
+  assert.deepEqual(sent.at(-1).changed, [first]);
   // One more, empty, for a student who has sent theirs.
   await device.app.send();
   const given = device.tries.reopen(mine.id, cell);

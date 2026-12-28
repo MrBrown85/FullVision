@@ -9,9 +9,9 @@ import { quizByLevel } from '../shared/calc.ts';
 import { formatPoints, scoreLevelText } from '../shared/constants.ts';
 import { quizBlanksWords } from '../shared/quiz-blanks.ts';
 import { quizMatchWords } from '../shared/quiz-match.ts';
-import { QuizModel } from '../shared/quiz-model.ts';
 import { quizNumberWords } from '../shared/quiz-number.ts';
 import { quizOrderWords } from '../shared/quiz-order.ts';
+import { plainMark } from './quizModel.ts';
 
 const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'] as const;
 /** level: a written answer given a level, not points. out: it doesn't count for this student, or for anyone. */
@@ -131,7 +131,7 @@ function keyWords(question: Fields): string {
 }
 
 /** With Full Points for everyone every answer counts as right, so this one is marked again without them. */
-const plainResult = (question: Fields, sent: Fields): unknown => fieldsOf(QuizModel.markPlain(question, [sent])).result;
+const plainResult = (question: Fields, sent: Fields): unknown => plainMark(question, sent)['result'];
 
 function markOf(question: Fields, sent: Fields, { questions, fixed }: Fields): AnswerMark {
   const id = textOf(question['id']);

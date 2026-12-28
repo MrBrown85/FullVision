@@ -5,11 +5,11 @@ import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { CompetencyId, QuestionId } from './ids.ts';
 import { toCompetencyId } from './ids.ts';
 import './layer.ts';
-import { quizCompetencyEvidence, quizSuggestions } from '../shared/calc.ts';
+import { quizCompetencyEvidence } from '../shared/calc.ts';
 import { scoreLevelText } from '../shared/constants.ts';
-import { getGradingScale } from '../shared/data-courses-terms.ts';
 import type { QuizAnswer } from './quizMarks.ts';
 import { answersOf, outOf, questionsOf } from './quizMarks.ts';
+import { aloneOn } from './quizModel.ts';
 
 type QuizLevelState = 'notSent' | 'waiting' | 'tooFew' | 'level';
 export interface QuizTry {
@@ -85,17 +85,9 @@ export const isWaiting = ({ mark }: QuizAnswer): boolean => mark.result === 'wai
 /** What one try comes to by itself, as if it were the only one sent. */
 function levelsAlone(model: Fields, sent: Fields, waitsOn: WaitsOn): readonly QuizLevel[] {
   const tags = listOf(model['tags']).map(fieldsOf);
-  const settings = {
-    tries: 1,
-    scoring: 'competencies',
-    tagIds: tags.map(({ id }) => id),
-    back: fieldsOf(model['quiz'])['corrections'] ?? null,
-  };
-  const scale: unknown = getGradingScale(textOf(model['cid']));
-  const alone = fieldsOf(quizSuggestions([...listOf(model['questions'])].map(fieldsOf), null, [sent], settings, scale));
-  return listOf(alone['competencies'])
-    .map(fieldsOf)
-    .map(one => levelOf(tags, { ...one, held: null, suggested: one['state'] === 'level' ? one : null }, waitsOn));
+  return aloneOn(model, sent).map(one =>
+    levelOf(tags, { ...one, held: null, suggested: one['state'] === 'level' ? one : null }, waitsOn),
+  );
 }
 
 /** The first answer to assess on a try: one of this competency's, if any is, else the try's. */

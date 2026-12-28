@@ -6,11 +6,11 @@ import './layer.ts';
 import { quizByLevel, quizResult, quizSpelled } from '../shared/calc.ts';
 import { quizBlankIds, quizBlanksForm } from '../shared/quiz-blanks.ts';
 import { quizMatchForm } from '../shared/quiz-match.ts';
-import { QuizModel } from '../shared/quiz-model.ts';
 import { quizNumberRead, quizNumberUnit } from '../shared/quiz-number.ts';
 import { quizOrderForm } from '../shared/quiz-order.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
 import { reviewOf, wordsOf } from './quizMarks.ts';
+import { plainMark } from './quizModel.ts';
 
 /** One student's answer, on the try that is read first. */
 export interface Entry {
@@ -149,7 +149,7 @@ function formOf({ kind, body, choices }: Fields, answer: Fields | null): unknown
 function plainOf(question: Fields, answer: Fields | null): string {
   const answers = answer ? [{ question_id: question['id'], answer: answer['answer'] }] : [];
   const sent = { attempt_id: '', try: 1, sent_at: 'key', reviews: [], answers };
-  return textOf(fieldsOf(QuizModel.markPlain(question, [sent]))['result']);
+  return textOf(plainMark(question, sent)['result']);
 }
 
 const NO_ANSWER = 'No Answer';

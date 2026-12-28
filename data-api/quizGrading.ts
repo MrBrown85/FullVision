@@ -5,27 +5,20 @@
 // Each shows at once. One the server refuses shows on the sync dot alone.
 import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
-import { numberOf, textOf } from './check.ts';
-import type { AssessmentId, AttemptId, ClassId, QuestionId, StudentId } from './ids.ts';
+import { numberOf } from './check.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import { quizGivenPoints } from '../shared/calc.ts';
-import { QuizFixData } from '../shared/data-quiz-fix.ts';
-import { quizLaterDay, setQuizWriteLater } from '../shared/data-quiz-later.ts';
-import { QuizOverrides } from '../shared/data-quiz-overrides.ts';
-import { levelQuizAnswer, markQuizAnswer, reopenQuiz } from '../shared/data-quiz-tries.ts';
-import { courseToday } from '../shared/data.ts';
+import { readToday } from './classObservations.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark } from './marks.ts';
 import type { AnswerNote } from './quizMarks.ts';
+import { laterDayOf } from './quizModel.ts';
+import type { AnswerAt } from './quizSaves.ts';
+import { keepDay, keepLevel, keepNote, keepPoints, keepReopened, keepReview, keepShown } from './quizSaves.ts';
 import { typeStatus } from './typed.ts';
 
-/** One answer: whose try, and which question. */
-export interface AnswerAt {
-  readonly classId: ClassId;
-  readonly assessmentId: AssessmentId;
-  readonly attemptId: AttemptId;
-  readonly questionId: QuestionId;
-}
+export type { AnswerAt } from './quizSaves.ts';
 
 /** Shows what was kept here at once, and what the server says of it once it does. */
 export async function shown(classId: ClassId, saving: () => unknown): Promise<void> {
@@ -62,45 +55,37 @@ export const quizPointsStepped = (typed: string, worth: number, by: 1 | -1): num
 
 /** Points for an answer the key can't mark. Null takes them away, and it waits again. */
 export const giveAnswerPoints = (at: AnswerAt, points: number | null): Promise<void> =>
-  shown(at.classId, () => markQuizAnswer(at.classId, at.assessmentId, at.attemptId, at.questionId, points, null));
+  shown(at.classId, () => keepPoints(at, points));
 
 /** A level for an answer assessed by level. */
 export const giveAnswerLevel = (at: AnswerAt, level: LevelNumber | null): Promise<void> =>
-  shown(at.classId, () => levelQuizAnswer(at.classId, at.assessmentId, at.attemptId, at.questionId, level));
+  shown(at.classId, () => keepLevel(at, level));
 
 /** changed: this student has points of their own on it, in place of the key's. out: it doesn't count for them. key:
     neither. */
 export type AnswerChange = 'changed' | 'out' | 'key';
 
 export const changeAnswer = (at: AnswerAt, to: AnswerChange, points: number | null = null): Promise<void> =>
-  shown(at.classId, () => {
-    const [reason, own] = [to === 'key' ? null : to, to === 'changed' ? points : null];
-    return QuizOverrides.review(at.classId, at.assessmentId, at.attemptId, at.questionId, reason, own);
-  });
+  shown(at.classId, () => keepReview(at, to === 'key' ? null : to, to === 'changed' ? points : null));
 
 /** A comment on an answer. '' takes it away. */
 export const commentOnAnswer = (at: AnswerAt, note: AnswerNote): Promise<void> =>
-  shown(at.classId, () =>
-    QuizOverrides.note(at.classId, at.assessmentId, at.attemptId, at.questionId, note.text, note.onlyMe),
-  );
+  shown(at.classId, () => keepNote(at, note));
 
 /** One more try for a student, even after the quiz closes. */
 export const reopenFor = (classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): Promise<void> =>
-  shown(classId, () => reopenQuiz(classId, assessmentId, studentId));
+  shown(classId, () => keepReopened({ classId, assessmentId, studentId }));
 
 /** Show Answers to Everyone: nobody can send fixes after this, and it can't be taken back. */
 export const showAnswers = (classId: ClassId, assessmentId: AssessmentId): Promise<void> =>
-  shown(classId, () => QuizFixData.close(classId, assessmentId));
-
-const dayOf = ({ classId, assessmentId, studentId }: Cell): string =>
-  textOf(quizLaterDay(classId, assessmentId, studentId));
+  shown(classId, () => keepShown(classId, assessmentId));
 
 const setDay = (cell: Cell, day: string | null): void => {
-  shown(cell.classId, () => setQuizWriteLater(cell.classId, cell.assessmentId, cell.studentId, day)).catch(reportError);
+  shown(cell.classId, () => keepDay(cell, day)).catch(reportError);
 };
 
 /** The class's day today, "2026-12-09": the first day a later writer can be given. */
-export const classToday = (classId: ClassId): string => textOf(courseToday(classId));
+export const classToday = (classId: ClassId): string => readToday(classId);
 
 function tomorrow(classId: ClassId): string {
   const day = new Date(`${classToday(classId)}T12:00:00Z`);
@@ -111,7 +96,7 @@ function tomorrow(classId: ClassId): string {
 /** Missing, Excused or Late on a quiz. A student who is Missing or Excused has no day to write it: that goes first, so it
     doesn't come back when the status is taken off. */
 export function giveQuizStatus(cell: Cell, status: Status | null): Saved {
-  if (status && status !== 'late' && dayOf(cell)) setDay(cell, null);
+  if (status && status !== 'late' && laterDayOf(cell)) setDay(cell, null);
   return typeStatus(cell, status);
 }
 
@@ -123,7 +108,7 @@ export function giveLaterDay(cell: Cell, isOn: boolean): Saved {
     const saved = typeStatus(cell, null);
     if (!saved.saved) return saved;
   }
-  setDay(cell, isOn ? dayOf(cell) || tomorrow(cell.classId) : null);
+  setDay(cell, isOn ? laterDayOf(cell) || tomorrow(cell.classId) : null);
   return { saved: true };
 }
 

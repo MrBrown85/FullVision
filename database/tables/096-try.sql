@@ -15,6 +15,7 @@ create table fv.try (
     is_reopened   boolean     not null default false,
     shown         jsonb       not null default '{}',   -- the version of each question they first saw
     answered      jsonb       not null default '{}',   -- and the one each answer was given to
+    changed       uuid[]      not null default '{}',   -- those answered before the teacher last changed them, when it was sent
     gone_at       timestamptz,
     number        bigint      not null default 0,
     unique (id, class_id),

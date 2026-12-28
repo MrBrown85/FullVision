@@ -87,8 +87,9 @@ test('Confirm and Update never replace a level given by hand, Update moves one C
     change(fields('assessment', mine.quiz, { scoring: 'levels', outOf: null, competencies: [mine.competency] })),
   ]);
   await laptop.app.send();
-  const confirm = (level, how) => {
-    const scores = [{ part: 'level', competency: mine.competency, put: { level, sign: 0 } }];
+  const confirm = (level, how, sign = 0) => {
+    const from = { level, sign: 0 };
+    const scores = [{ part: 'level', competency: mine.competency, put: { level, sign }, from }];
     return laptop.tries.confirm(mine.id, mine.quiz, [{ ...sent, marked: marked(sent, level), scores }], how);
   };
   confirm(2, 'confirm');
@@ -98,6 +99,12 @@ test('Confirm and Update never replace a level given by hand, Update moves one C
   laptop.app.undo(moved);
   await laptop.app.send();
   assert.deepEqual(await stored(mine, mine.ada, 'level', about), { level: 2, sign: 0 });
+  // One the teacher moved before confirming it stays while its answers come to what they did (shared/grader.ts, Confirm).
+  laptop.marks.give(mine.id, [{ ...cell(mine.ada, mine.quiz), part: 'level', competency: mine.competency, put: null }]);
+  confirm(2, 'confirm', 1);
+  confirm(2, 'update');
+  await laptop.app.send();
+  assert.deepEqual(await stored(mine, mine.ada, 'level', about), { level: 2, sign: 1 });
   laptop.marks.give(mine.id, [
     { ...cell(mine.ada, mine.quiz), part: 'level', competency: mine.competency, put: three },
   ]);
