@@ -2,7 +2,7 @@
 // in as it will be there, with the files it links to in memory. The cards are made by the cards' own server.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { workStore } from '../../supabase/functions/_shared/work-store.ts';
+import { dataOf } from '../../supabase/functions/_shared/which-data.ts';
 import { readCardKey } from '../../supabase/functions/_shared/card-key.ts';
 import { makeHandler as makeStudentServer } from '../../supabase/functions/student-submit/handler.ts';
 import { makeHandler as makeCardServer } from '../../supabase/functions/teacher-cards/handler.ts';
@@ -53,17 +53,22 @@ export async function putFile(url, bytes, type = 'image/jpeg') {
 /** What a link to a file opens. */
 export const fileAt = url => files.get(url);
 
+/** As the servers are once they are switched over. Here the new schema has the name it takes in the end. */
+const data = dataOf(
+  'new',
+  { call: (sql, params) => asLogin('fv_student_submit', sql.replaceAll('student_new.', 'student_submit.'), params) },
+  bucket,
+);
+
 const studentServer = makeStudentServer({
   region: REGION,
   ipKey: 'a-test-address-key',
   cardKey,
-  store: workStore(bucket, names =>
-    asLogin('fv_student_submit', 'select student_submit.stored_as($1::text[]) as r', [names]),
-  ),
+  store: data.store,
   whoIs: async () => null,
   sweepSecret: null,
   log: () => undefined,
-  db: { call: (sql, params) => asLogin('fv_student_submit', sql, params) },
+  db: data.db,
 });
 
 async function post(serve, body, headers = {}) {

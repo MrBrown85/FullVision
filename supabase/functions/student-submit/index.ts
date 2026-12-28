@@ -28,6 +28,7 @@ import { dbLogin } from '../_shared/db-login.ts';
 import { makeReporter } from '../_shared/error-report.ts';
 import { storageRest } from '../_shared/storage-rest.ts';
 import { authUser } from '../_shared/teacher-auth.ts';
+import { dataOf } from '../_shared/which-data.ts';
 // Built by scripts/build-student-math.mjs before a check or a deploy; not in Git.
 import * as math from '../_shared/student-math.gen.js';
 import { makeHandler } from './handler.ts';
@@ -73,23 +74,29 @@ const report = makeReporter({
   defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,
 });
 
+const data = dataOf(
+  Deno.env.get('FV_DATA'),
+  {
+    // Every route: one statement, written in its own route file.
+    async call(text: string, params: unknown[]) {
+      const [row] = await sql().unsafe(text, params);
+      return row.r;
+    },
+  },
+  supabaseUrl && serviceKey ? storageRest(fetch, supabaseUrl, serviceKey) : null,
+);
+
 const handle = makeHandler({
   region: Deno.env.get('SB_REGION'),
   cardKey,
   report,
-  store: supabaseUrl && serviceKey ? storageRest(fetch, supabaseUrl, serviceKey) : null,
+  store: data.store,
   whoIs: supabaseUrl && anonKey ? authUser(fetch, supabaseUrl, anonKey) : null,
   defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,
   sweepSecret: photoSweepSecret,
   math: math as unknown as StudentMath,
   ipKey,
-  db: {
-    // Every route: one statement, written in its own route file.
-    async call(text, params) {
-      const [row] = await sql().unsafe(text, params);
-      return row.r;
-    },
-  },
+  db: data.db,
 });
 
 Deno.serve(handle);
