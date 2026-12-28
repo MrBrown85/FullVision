@@ -10,7 +10,7 @@ select t, 't.course_id = $1' from unnest(array['assessment', 'assessment_resourc
     'bulletin', 'bulletin_file', 'category', 'competency_group', 'course_opened', 'course_sync_cursor', 'custom_tag', 'enrollment',
     'feedback_reflection', 'grade_return_repair_log', 'grade_return_take_back', 'markup', 'markup_kept', 'mark_audit', 'module', 'no_school_day',
     'observation', 'photo_check_log', 'photo_keep_check', 'questionnaire', 'quiz_picture', 'quiz_write_later', 'recording_part', 'recording_take',
-    'report_config', 'report_issue', 'revision_request', 'rubric', 'score_audit', 'subject', 'submission_file_removal',
+    'report_config', 'report_issue', 'rubric', 'score_audit', 'subject', 'submission_file_removal',
     'submission_link', 'submission_original', 'submission_recording', 'writing_draft']) t
 union all select t, 't.enrollment_id in (select id from public.enrollment where course_id = $1)' from unnest(array['attendance', 'bank_offer',
     'core_self_assessment', 'dibels_score', 'goal', 'grade_return', 'mark_change', 'note', 'note_state', 'reflection', 'rubric_check_score',
@@ -38,7 +38,8 @@ union all values ('submission', 't.course_id = $1 and t.state = ''sent'''),
     ('quiz_key', 't.question_id in (select q.id from public.quiz_question q join public.assessment a on a.id = q.assessment_id where a.course_id = $1)'),
     ('report_issue_student', 't.issue_id in (select id from public.report_issue where course_id = $1)'),
     ('tag', 't.section_id in (select id from public.section where course_id = $1)'),
-    ('section', 't.course_id = $1 and exists (select 1 from public.tag g where g.section_id = t.id)'), ('fv_newer_wins_marker', 'false'), ('questionnaire_template', 'false');
+    -- A cancelled request asks for nothing.
+    ('revision_request', 't.course_id = $1 and t.state <> ''cancelled'''), ('section', 't.course_id = $1 and exists (select 1 from public.tag g where g.section_id = t.id)'), ('fv_newer_wins_marker', 'false'), ('questionnaire_template', 'false');
 
 create table if not exists fv_move.left_behind (
     table_name  text not null,
@@ -62,8 +63,12 @@ select split_part(x, '.', 1), split_part(x, '.', 2), g.why from (values
            'course.categories_version_xact', 'course.categories_version', 'course.setting_changed', 'course.updated_at', 'course.display_order',
            'bank_offer.items_changed_at', 'bank_offer.updated_at', 'bank_review.changed_at', 'core_self_assessment.changed_at', 'goal.changed_at',
            'reflection.changed_at', 'no_school_day.changed_at', 'note.created_at', 'note_state.changed_at', 'rubric.deleted_changed_at',
-           'assessment.deleted_changed_at', 'term_rating.field_changed', 'rubric.created_at', 'submission_file.link_dies_at', 'submission_writing.chars', 'bulletin_file.bytes',
+           'assessment.deleted_changed_at', 'quiz_answer.saved_at', 'recording_part.status', 'revision_request.closed_at', 'revision_request.grade_mark',
+           'submission_writing.plain', 'markup.given_at', 'term_rating.field_changed', 'rubric.created_at', 'submission_file.link_dies_at', 'submission_writing.chars', 'bulletin_file.bytes',
            'report_config.changed_at', 'recording_take.sizes']),
+    ('its place in a list, numbered afresh in the same order',
+     array['assessment.display_order', 'section.display_order', 'tag.display_order', 'question.display_order', 'criterion.display_order',
+           'criterion_check.display_order', 'enrollment.roster_position', 'quiz_question.position', 'observation_template.display_order']),
     ('kept as yes or no, as a day, or in a later time of the same mark',
      array['enrollment.page_paused_at', 'quiz.fixes_closed_at', 'quiz_attempt.reopened_at', 'scan_label.retired_at', 'quiz_written_mark.changed_at',
            'assessment_resource.original_started_at', 'revision_request.first_returned_at', 'tag_score.updated_at', 'score.updated_at', 'rubric_score.updated_at']),

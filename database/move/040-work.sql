@@ -29,7 +29,7 @@ language sql set search_path = '' as $$
                                recording_minutes, recording_per, after_due, accept_until, group_work, shows_markup, quiz,
                                fixes_closed, created_at, gone_at, number)
     select a.id, a.course_id, a.title, a.description, a.category_id, a.module_id, a.date_assigned, a.due_date, a.is_draft,
-           row_number() over (order by a.display_order, a.created_at, a.id), a.copy_group,
+           row_number() over (order by a.display_order, a.date_assigned desc nulls last, a.created_at, a.id), a.copy_group,
            case a.score_mode when 'proficiency' then 'levels' when 'dibels' then 'reading' else a.score_mode end,
            a.max_points, coalesce(a.rubric_id, (select m.rubric_id from public.rubric_deleted_mark m
                                                  join public.rubric r on r.id = m.rubric_id and r.deleted_at is not null

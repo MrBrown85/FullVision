@@ -92,6 +92,12 @@ test('a class whose files are not all copied is not moved', async () => {
   );
 });
 
+test('a teacher whose choices are a JSON null has their class moved all the same', async () => {
+  const [, , id] = classes;
+  await ask(`begin; select fv_move.take_out('${id}');
+    update public.teacher_preference set dashboard_prefs = 'null'; select fv_move.move('${id}'); rollback;`);
+});
+
 test('taken out and moved again, it is the same', async () => {
   const [, id] = classes;
   const marks = `select md5(string_agg(m::text, '' order by m::text)) from (select student_id, assessment_id, part, criterion_id, competency_id, points, level, sign, words, made_at from fv.mark_part where class_id = '${id}') m`;
