@@ -127,7 +127,8 @@ function waitForNews(page, line, saves, course) {
   page.goto = async (address, ...rest) => {
     const isNews = answer => answer.url().endsWith('/rpc/exchange') && answer.request().postData()?.includes(course);
     const isAsked = address.includes(course) && !line.isCut && !saves.onSave;
-    const news = isAsked ? page.waitForResponse(isNews, { timeout: 5000 }).catch(() => null) : null;
+    const news = isAsked ? page.waitForResponse(isNews, { timeout: 15_000 }) : null;
+    news?.catch(() => null); // said below, once the page is open
     const shown = await goto.call(page, address, ...rest);
     await news;
     return shown;
