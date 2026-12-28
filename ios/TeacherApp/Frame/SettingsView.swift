@@ -6,7 +6,8 @@ import SwiftUI
 struct SettingsView: View {
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
-  @State private var unsent: Int?
+  /// What signing out now would lose.
+  @State private var unsent: String?
   @State private var resetting = false
 
   var body: some View {
@@ -30,12 +31,12 @@ struct SettingsView: View {
       }
     }
     .alert(
-      "\(unsent ?? 0) changes haven't been sent", isPresented: .constant(unsent != nil),
+      "Unsaved Changes", isPresented: .constant(unsent != nil),
       actions: {
         Button("Sign Out Anyway", role: .destructive) { Task { _ = await teacher.signOut(force: true) } }
         Button("Cancel", role: .cancel) { unsent = nil }
       },
-      message: { Text("Signing out now deletes them from this phone. Wait until the sync dot is green to keep them.") })
+      message: { Text(unsent ?? "") })
   }
 
   @ViewBuilder private var demo: some View {

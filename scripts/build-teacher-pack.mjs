@@ -90,9 +90,12 @@ export async function packTeacherPack() {
     'teacher/add-work-class.ts',
     'teacher-mobile/split-scan-model.ts',
     'scripts/teacher-pack/add-work.mjs',
-    // New Assessment: the web's own form, as the Mac app asks for it.
-    'scripts/teacher-pack/new-assessment.mjs',
     'shared/seed-data.js',
+    // The door and the page rules, which the Mac and iPad ask too (docs/data-api.md): the phone's screens are crossing to
+    // them, and what is above and only the phone's goes as they do.
+    'scripts/teacher-pack/door.mjs',
+    'scripts/teacher-pack/rules.mjs',
+    'scripts/teacher-pack/new-assessment.mjs',
     'scripts/teacher-pack/start.mjs',
   ]);
   const mark = `\nglobalThis.FullVisionTeacher.fingerprint = '${packed.fingerprint}';\n`;
