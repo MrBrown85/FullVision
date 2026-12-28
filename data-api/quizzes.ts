@@ -1,5 +1,5 @@
 // A quiz's answers as its card reads them: each student's tries, how each answer is marked, and the levels or score they
-// suggest beside what is saved. Everything is shared/quiz-model.ts's and calc.ts's. quizLoads.ts brings them.
+// suggest beside what is saved. quizModel.ts reads them, and quizLoads.ts brings them.
 //
 // Nothing here saves. Whoever adds a save: shared/ gives a mark on an answer without a word to anyone, so call
 // `noteChoice` (changes.ts) after each, or `readQuiz` goes on saying what it said.
@@ -7,22 +7,26 @@ import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { studentPointsReading } from '../shared/calc.ts';
-import { isCompletionScored } from '../shared/constants.ts';
-import { quizLaterDay, quizLaterOn, quizLaterWaiting, quizLaterWord } from '../shared/data-quiz-later.ts';
-import { GradeState } from '../shared/grade-state.ts';
-import { QuizModel } from '../shared/quiz-model.ts';
+import { toAssessmentId, toStudentId } from './ids.ts';
 import type { Status } from './marks.ts';
 import { statusFrom } from './marks.ts';
-import { pieceOf } from './piece.ts';
 import type { QuizAnswer } from './quizMarks.ts';
 import { outOf } from './quizMarks.ts';
+import type { QuizScoring } from './quizModel.ts';
+import {
+  laterDayOf,
+  laterWord,
+  modelOf,
+  pointsRead,
+  scoringOf,
+  standsAt,
+  takesLater,
+  waitsForIn,
+} from './quizModel.ts';
 import type { QuizLevel, QuizPlace, QuizTry } from './quizTries.ts';
 import { isWaiting, triesOf } from './quizTries.ts';
 
-export type QuizScoring = 'levels' | 'points' | 'complete';
+export type { QuizScoring } from './quizModel.ts';
 export type TryThatCounts = 'best' | 'latest';
 /** 'nothing', not 'none': Swift reads `.none` as no value. */
 export type PointsBack = 'nothing' | 'half' | 'all';
@@ -119,12 +123,12 @@ const totalOf = ({ counted, total }: Fields): string => {
 };
 
 /** A saved score is out of the student's own total. A suggestion brings its own. */
-function scoreOf(classId: ClassId, piece: Fields, { sid, sug, heldPoints }: Fields): QuizScores {
+function scoreOf(model: Fields, { sid, sug, heldPoints }: Fields): QuizScores {
   const { score: suggested, outOf: own } = fieldsOf(sug);
   const read = (value: number | null, total?: number | null): ScoreRead | null => {
     if (value === null) return null;
-    const { score, outOf: all, percent } = fieldsOf(studentPointsReading(classId, textOf(sid), piece, value, total));
-    return { score: textOf(score), outOf: textOf(all), percent: textOf(percent) };
+    const { score, outOf: all, percent } = pointsRead(model, sid, value, total);
+    return { score, outOf: all, percent };
   };
   return { saved: read(numberOf(fieldsOf(heldPoints)['value'])), suggested: read(numberOf(suggested), numberOf(own)) };
 }
@@ -162,16 +166,15 @@ function studentOf(classId: ClassId, model: Fields, scoring: QuizScoring, studen
   const { answers, ...tried } = triesOf(model, scoring === 'levels', student);
   const state = stateOf(student, answers);
   const first = state === 'waiting' && locked !== true ? answers.find(isWaiting) : null;
-  const assessmentId = textOf(model['aid']);
-  const laterDay =
-    quizLaterOn(classId) && !tried.tries.length ? textOf(quizLaterDay(classId, assessmentId, textOf(sid))) : '';
-  const isReturned = GradeState.stateOf(classId, textOf(sid), assessmentId) === GradeState.RETURNED;
+  const cell = { classId, studentId: toStudentId(sid), assessmentId: toAssessmentId(model['aid']) };
+  const laterDay = takesLater(classId) && !tried.tries.length ? laterDayOf(cell) : '';
+  const isReturned = standsAt(cell) === 'returned';
   return {
-    id: toStudentId(sid),
+    id: cell.studentId,
     name: textOf(name),
     first: textOf(firstName),
     status: statusFrom(status),
-    writesLater: laterDay && quizLaterWord(classId, laterDay),
+    writesLater: laterDay && laterWord(classId, laterDay),
     laterDay,
     isSetAside: locked === true,
     isReopened: reopened === true,
@@ -183,26 +186,24 @@ function studentOf(classId: ClassId, model: Fields, scoring: QuizScoring, studen
     state,
     toAssess: first ? { id: first.id, number: first.number } : null,
     total: status === 'EXC' || state === 'waiting' ? '' : totalOf(fieldsOf(sug)),
-    score: scoring === 'points' ? scoreOf(classId, fieldsOf(model['a']), student) : null,
+    score: scoring === 'points' ? scoreOf(model, student) : null,
     complete: scoring === 'complete' ? completeOf(student) : null,
   };
 }
 
 /** Null until its answers are here (`loadQuizAnswers`), and for an assessment with no quiz. */
 export const readQuiz = kept((classId: ClassId, assessmentId: AssessmentId): Quiz | null => {
-  const found: unknown = pieceOf(classId, assessmentId) && QuizModel.model(classId, assessmentId);
-  if (!found) return null;
-  const model = fieldsOf(found);
+  const model = modelOf(classId, assessmentId);
+  if (!model) return null;
   const { tries, counts, corrections, fixes_closed_at: fixesClosed } = fieldsOf(model['quiz']);
-  const scoring = !model['points'] ? 'levels' : isCompletionScored(fieldsOf(model['a'])) ? 'complete' : 'points';
-  const takesLater = Boolean(quizLaterOn(classId));
+  const scoring = scoringOf(model);
   return {
     scoring,
     counts: tries !== 1 && counts === 'best' ? 'best' : 'latest',
     pointsBack: corrections === 'none' ? 'nothing' : oneOf(corrections, ['half', 'all']),
     canShowAnswers: Boolean(corrections && !fixesClosed && model['sent']),
-    takesLater,
-    waitsFor: takesLater ? listOf(quizLaterWaiting(classId, assessmentId)).map(toStudentId) : [],
+    takesLater: takesLater(classId),
+    waitsFor: takesLater(classId) ? waitsForIn(classId, assessmentId) : [],
     sent: numberOf(model['sent']) ?? 0,
     toAssess: numberOf(model['toAssess']) ?? 0,
     students: listOf(model['students']).map(student => studentOf(classId, model, scoring, fieldsOf(student))),

@@ -1,13 +1,14 @@
 // Students' tries at a quiz, what a teacher does to their answers, and Confirm, the only thing that turns a quiz's
 // suggestions into scores. How answers are marked is the grades' (grades/quiz.ts): this keeps what it came to.
 import { isSame, markKey, partKey } from './change.ts';
-import type { Held, Json, MarkEdit } from './change.ts';
+import type { Held, Json, MarkEdit, MarkState } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { AssessmentId, ClassId, QuestionId, StudentId, TryId } from './ids.ts';
 import { isWithheld } from './limits.ts';
 import { whole } from './reads.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
+import { fieldIn } from './view.ts';
 import type { Cell } from './work.ts';
 
 /** One question of one try. */
@@ -32,13 +33,16 @@ type Marked = {
   >;
 };
 
+/** A score to confirm. `from`: what its answers came to, when the teacher moved it from that first. */
+export type Confirmed = Held & { readonly part: 'score' | 'level'; readonly from?: Json };
+
 interface Confirming {
   readonly student: StudentId;
   /** The try that counts. */
   readonly try: TryId;
   readonly marked: Marked;
   /** The scores it suggests. */
-  readonly scores: readonly (Held & { readonly part: 'score' | 'level' })[];
+  readonly scores: readonly Confirmed[];
 }
 
 type Remark = { readonly text: string; readonly onlyMe: boolean };
@@ -58,6 +62,17 @@ interface Tries {
   /** confirm: scores for those with none. update: those Confirm wrote that have moved. Neither replaces one given by hand,
       or gives one to a student who is Missing or Excused. Null: there is nothing to do. */
   confirm(classId: ClassId, work: AssessmentId, rows: readonly Confirming[], how: How): string | null;
+}
+
+/** What confirming a score would do to what is there. new: there is none. moved: Confirm wrote the one there, and the answers
+    have come to something else since. same: it is as it was confirmed. own: the teacher gave it by hand, and it stays. */
+export function confirmOf({ parts }: Pick<MarkState, 'parts'>, score: Confirmed): 'new' | 'moved' | 'same' | 'own' {
+  const key = partKey(score);
+  const now = parts[key]?.put ?? null;
+  if (now === null) return 'new';
+  const wrote = fieldIn(parts['wrote/']?.put, key);
+  if (!isSame(now, fieldIn(wrote, 'put'))) return 'own';
+  return isSame(fieldIn(wrote, 'from'), score.from ?? score.put) || isSame(now, score.put) ? 'same' : 'moved';
 }
 
 interface Needs {
@@ -118,17 +133,15 @@ class OpenTries implements Tries {
     const mark = this.#changes.read(classId, markKey({ student, work }));
     if (isWithheld(mark)) return [];
     const wrote = whole(mark.parts['wrote/']?.put) ?? {};
-    const takes = scores.filter(score => {
-      const now = mark.parts[partKey(score)]?.put ?? null;
-      const isOurs = now !== null && isSame(now, wrote[partKey(score)]);
-      return how === 'confirm' ? now === null : isOurs && !isSame(now, score.put);
-    });
+    const takes = scores.filter(score => confirmOf(mark, score) === (how === 'confirm' ? 'new' : 'moved'));
     const had = mark.parts['quiz/']?.put;
     const quiz = { try: row.try, earned, possible, questions };
     const isDue = how === 'update' ? had !== undefined : had === undefined || takes.length > 0;
-    const now = Object.fromEntries(takes.map(score => [partKey(score), score.put]));
+    const now = Object.fromEntries(
+      takes.map(({ from, ...score }) => [partKey(score), { put: score.put, from: from ?? score.put }]),
+    );
     const held: readonly Held[] = [
-      ...takes,
+      ...takes.map(({ from: _from, ...score }) => score),
       ...(isDue && !isSame(had, quiz) ? [{ part: 'quiz' as const, put: quiz }] : []),
       ...(takes.length ? [{ part: 'wrote' as const, put: { ...wrote, ...now } }] : []),
     ];

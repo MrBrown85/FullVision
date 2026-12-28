@@ -1,6 +1,6 @@
 // What is kept of the work students hand in, thing by thing, and how each field is read. fields.ts has the rest.
 import type { AssessmentId, BulletinId, FileId, HandinId, StudentId } from './ids.ts';
-import { amount, idOf, isFields, isOn, number, oneOf, text, whole, words } from './reads.ts';
+import { amount, idOf, isFields, isOn, list, number, oneOf, text, whole, words } from './reads.ts';
 import type { Put } from './reads.ts';
 
 /** Everyone who was ever in it. `by`: who took them out; null, they left by themselves. */
@@ -92,6 +92,8 @@ export const WORK_FIELDS = {
     fixes: whole,
     startedAt: words,
     sentAt: words,
+    /** Its questions that were answered before the teacher last changed them. */
+    changed: list,
     isReopened: isOn,
   },
 } as const;
@@ -101,7 +103,7 @@ export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
   handin: ['isByStudent', 'isLate', 'note', 'followedPlan', 'link', 'recording'],
   file: ['audio', 'storedAs', 'isByStudent', 'arrivedAt'],
   markup: ['isGiven', 'wasGiven'],
-  try: ['asked', 'answers', 'fixes', 'startedAt', 'sentAt'],
+  try: ['asked', 'answers', 'fixes', 'startedAt', 'sentAt', 'changed'],
   team: ['here', 'work', 'code', 'startedBy', 'members', 'needsOk', 'askedAt'],
   reply: ['here', 'form', 'student', 'answers', 'sentAt'],
   feedback: [

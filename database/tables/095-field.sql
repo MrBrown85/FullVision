@@ -64,7 +64,7 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
     ('markup', 'handin handin_id, file file_id, put put, *isGiven is_given, *wasGiven was_given'),
     -- A teacher may give a student another try, and no device touches one that is there but to let them go on with it.
     ('try', 'student student_id, work assessment_id, place place, *asked asked, *answers answers, *fixes fixes, '
-         || '*startedAt started_at, *sentAt sent_at, isReopened is_reopened'),
+         || '*startedAt started_at, *sentAt sent_at, *changed changed, isReopened is_reopened'),
     -- Students make these, and a teacher only answers.
     ('team', '*work assessment_id, *code code, *startedBy started_by, *members members, *needsOk needs_ok, *askedAt asked_at, '
           || 'answer answer'),

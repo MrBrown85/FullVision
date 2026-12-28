@@ -101,7 +101,9 @@ begin
     _no := fv.card_may(_v.card, 'quiz', 600);
     if _no is not null then return _no; end if;
     _c := fv.student_change(_v);
-    update fv.try set sent_at = _c.made_at, number = _c.number where id = _t.id returning * into _t;
+    update fv.try set sent_at = _c.made_at, number = _c.number,
+                      changed = array(select e::uuid from jsonb_array_elements_text(fv.try_changed(_t)) e)
+     where id = _t.id returning * into _t;
     _left := fv.tries_left(p_student, _on.a);
     return jsonb_build_object('ok', true, 'try', _t.place, 'sent_at', _t.sent_at, 'tries_left', _left, 'can_try_again',
                               fv.quiz_window(_on.a, p_student, _v.today)->>'open' = 'true' and coalesce(_left > 0, true));
