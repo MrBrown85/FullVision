@@ -19,6 +19,8 @@ interface Saving {
   readonly waiting: number;
   /** Something was refused, or there was no room to keep it: the sync dot shows a problem. */
   readonly hasProblem: boolean;
+  /** Something was not kept on this device: it has no room, or won't take it. */
+  readonly isDeviceFull: boolean;
 }
 
 interface More {
@@ -79,6 +81,7 @@ class OneList implements Changes {
   /** Changes not on the device yet, or that it had no room for. They are sent all the same. */
   readonly #unkept = new Set<string>();
   #hasProblem = false;
+  #isDeviceFull = false;
   #keeping: Promise<unknown> = Promise.resolve();
 
   constructor(needs: Needs) {
@@ -169,7 +172,8 @@ class OneList implements Changes {
   saving(): Saving {
     const all = [...this.#classes.values()];
     const waiting = all.reduce((sum, { kept }) => sum + kept.waiting.length, 0);
-    return { waiting, hasProblem: this.#hasProblem || all.some(({ kept }) => kept.refused.length > 0) };
+    const hasProblem = this.#hasProblem || all.some(({ kept }) => kept.refused.length > 0);
+    return { waiting, hasProblem, isDeviceFull: this.#isDeviceFull };
   }
 
   onNews(hear: (news: News) => void): () => void {
@@ -201,7 +205,7 @@ class OneList implements Changes {
     const kept = this.#needs.store
       .add(change)
       .then(() => this.#unkept.delete(change.id))
-      .catch(() => (this.#hasProblem = true));
+      .catch(() => (this.#hasProblem = this.#isDeviceFull = true));
     this.#keeping = Promise.all([this.#keeping, kept]);
     this.#tell(change.classId, [...new Set(shownKeys(change))]);
     return change.id;
