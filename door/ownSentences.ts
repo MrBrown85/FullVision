@@ -18,6 +18,7 @@ import { keepHere, readHere } from './device.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { keepAnswer, keepOffer, keepStatus } from './reviewSheet.ts';
+import { sendNow } from './sending.ts';
 
 export type * from '../data-api/ownSentences.ts';
 
@@ -166,5 +167,7 @@ export function endReview(of: Reviewed, status: 'later' | 'done'): void {
 export const isReviewDue = (of: Reviewed, isJustDone: boolean): boolean =>
   bank().shouldOffer(of.classId, termOf(of), isJustDone);
 
-/** The answers given on other devices come with the teacher's own things, which are here before any class is. */
-export const onReviewRead = (_of: Reviewed, then: () => void): void => then();
+/** Once what was answered on another device is here, or can't be asked for now. */
+export function onReviewRead(_of: Reviewed, then: () => void): void {
+  sendNow().then(then, then);
+}

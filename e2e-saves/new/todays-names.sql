@@ -5,7 +5,8 @@ grant usage on schema saves to authenticated;
 create function saves.copy_now(p_student uuid, p_work uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$ select fv.mark_copy(p_student, p_work) $$;
 
-create view public.course as select id, name from fv.class where gone_at is null;
+create view public.course as select id, name, late_work from fv.class where gone_at is null;
+create view public.report_config as select id as course_id, report_setup as config from fv.class where gone_at is null;
 create view public.student as
   select id, first_name, last_name, preferred_name, pronouns, born as date_of_birth, school_number as student_number
     from fv.person;
@@ -49,10 +50,25 @@ create view public.score_audit as
 create view public.grade_return as
   select r.student_id as enrollment_id, r.assessment_id, r.returned_at, r.taken_back_at, now.copy as working_copy,
          r.given is not null and now.copy is distinct from r.given as is_draft,
-         case when now.copy is distinct from r.given then r.given end as returned_copy
+         case when now.copy is distinct from r.given then r.given end as returned_copy,
+         case when now.copy is distinct from r.given then r.note end as held_note
     from fv.mark_return r, lateral (select saves.copy_now(r.student_id, r.assessment_id)) now(copy);
+
+create view public.term_rating as
+  select student_id as enrollment_id, report as term, words as narrative_html, absences, lates, record as draft_meta,
+         case when approved->>'words' = words then approved->>'at' end as approved_at,
+         jsonb_strip_nulls(jsonb_build_object('completes', completes, 'ready', ready, 'others', others, 'part', part,
+                                              'feedback', feedback, 'devices', devices)) as habits
+    from fv.report where gone_at is null;
+-- A copy keeps no setup of its own here: the parts are the ones its pages have.
+create view public.report_issue as
+  select copy_id as id, class_id as course_id,
+         jsonb_build_object('one', jsonb_build_object('parts', jsonb_agg(distinct part[1]))) as form
+    from fv.printed, regexp_matches(pages, 'data-part="([^"]+)"', 'g') part
+   where copy_id is not null and gone_at is null group by 1, 2;
 
 create view public.student_card as select id, student_id as enrollment_id, stopped_at from fv.card;
 
 grant select on public.course, public.student, public.enrollment, public.observation_student, public.assessment, public.criterion,
-  public.criterion_check, public.score, public.rubric_score, public.rubric_check_score, public.score_audit, public.grade_return to authenticated;
+  public.criterion_check, public.score, public.rubric_score, public.rubric_check_score, public.score_audit, public.grade_return,
+  public.report_config, public.term_rating, public.report_issue to authenticated;

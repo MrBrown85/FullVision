@@ -112,11 +112,14 @@ begin
     p.change_id  := p_change.id;
     p.number     := p_change.number;
     p.pressed_at := coalesce(p.pressed_at, '-infinity');
+    p.note       := (select m.words from fv.mark_part m
+                      where m.student_id = p.student_id and m.assessment_id = p.assessment_id and m.part = 'note');
     insert into fv.mark_return select p.*
     on conflict (student_id, assessment_id) do update
        set given = excluded.given, before = excluded.before, returned_at = excluded.returned_at,
            updated_at = excluded.updated_at, taken_back_at = excluded.taken_back_at,
-           pressed_at = excluded.pressed_at, change_id = excluded.change_id, number = excluded.number;
+           pressed_at = excluded.pressed_at, change_id = excluded.change_id, number = excluded.number,
+           note = excluded.note;
 end;
 $$;
 
@@ -175,12 +178,22 @@ begin
 end;
 $$;
 
+-- A Note for the Report typed while the student has the grade as it is now goes with that grade.
+create function fv.mark_return_note(p_change fv.change) returns void
+language sql set search_path = '' as $$
+    update fv.mark_return g set note = m.words, number = p_change.number
+      from fv.mark_part m
+     where m.class_id = p_change.class_id and m.number = p_change.number and m.part = 'note'
+       and g.student_id = m.student_id and g.assessment_id = m.assessment_id
+       and g.given = fv.mark_copy(g.student_id, g.assessment_id)
+$$;
+
 create function fv.returns_since(p_class uuid, p_since bigint) returns jsonb
 language sql stable set search_path = '' as $$
     select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
                'student', g.student_id, 'work', g.assessment_id, 'given', g.given, 'before', g.before,
                'returnedAt', g.returned_at, 'updatedAt', g.updated_at, 'seenAt', g.seen_at,
-               'takenBackAt', g.taken_back_at))), '[]')
+               'takenBackAt', g.taken_back_at, 'note', g.note))), '[]')
       from fv.mark_return g
      where g.class_id = p_class and g.number > coalesce(p_since, -1)
 $$;

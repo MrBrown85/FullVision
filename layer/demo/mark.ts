@@ -2,7 +2,7 @@
 // stands, unless a newer Clear that covers it does (database/functions/mark-stand.sql, mark-return.sql).
 import { isAlike, partKey } from '../change.ts';
 import type { Held, Json, MarkState } from '../change.ts';
-import { copyOf, isCleared, isEverGiven, openRevision } from '../view.ts';
+import { copyOf, isCleared, isEverGiven, openRevision, withNote } from '../view.ts';
 
 /** A change that has landed. */
 export interface Landed {
@@ -99,8 +99,7 @@ export class DemoMark {
 
   /** What the student was asked to do again is off with a Take Back, unless that is over. */
   #cancelRevision(by: Landed): void {
-    const parts = Object.fromEntries(this.partsSince(null).map(held => [partKey(held), held]));
-    if (openRevision({ parts, returned: {} })) this.land({ part: 'revision', put: null }, by);
+    if (openRevision({ parts: this.#partsNow(), returned: {} })) this.land({ part: 'revision', put: null }, by);
   }
 
   /** Whether it was taken back after this moment. */
@@ -124,6 +123,14 @@ export class DemoMark {
     const isGiven = !returned.takenBackAt && isAlike(returned.given ?? [], this.#copy());
     if (isGiven) return;
     this.#write(this.#giveOver(returned, true, now), Math.max(this.#given?.pressedAt ?? -Infinity, by.madeAt), by);
+  }
+
+  /** A Note for the Report typed while the student has the grade as it is now goes with that grade. */
+  noteReturned(by: Landed): void {
+    if (this.#given && this.#parts.get('note/')?.number === by.number) {
+      const returned = this.#withNote(this.#given.returned);
+      if (returned.note !== this.#given.returned.note) this.#given = { ...this.#given, returned, number: by.number };
+    }
   }
 
   /** Its parts changed since a number, the empty ones too. Null: every part with something in it. */
@@ -180,12 +187,16 @@ export class DemoMark {
   }
 
   #write(returned: MarkState['returned'], pressedAt: number, by: Landed): void {
-    this.#given = { returned, pressedAt, changeId: by.id, number: by.number };
+    this.#given = { returned: this.#withNote(returned), pressedAt, changeId: by.id, number: by.number };
   }
 
+  #withNote = (returned: MarkState['returned']): MarkState['returned'] =>
+    withNote({ parts: this.#partsNow(), returned }).returned;
+
+  #partsNow = (): MarkState['parts'] => Object.fromEntries(this.partsSince(null).map(held => [partKey(held), held]));
+
   #copy(): readonly Held[] {
-    const parts = Object.fromEntries(this.partsSince(null).map(held => [partKey(held), held]));
-    return copyOf({ parts, returned: {} });
+    return copyOf({ parts: this.#partsNow(), returned: {} });
   }
 
   /** A copy of the mark as it is now. A Return shows any change as Updated; a save, only one to a grade already seen. */

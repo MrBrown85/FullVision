@@ -17,11 +17,14 @@ import { reportGrades, termOf } from './reportGrades.ts';
 import type { Reported } from './reportStandings.ts';
 import { inOrder, standingsOf } from './reportStandings.ts';
 import { markOn } from './separate.ts';
+import { noteReturned } from './standing.ts';
 import { attendanceOf } from './termAttendance.ts';
 import { entriesOf } from './voiceEntries.ts';
 
 interface Of extends Reported {
   readonly classId: ClassId;
+  /** The teacher's own page: marks not yet returned count too. */
+  readonly isAllMarks: boolean;
 }
 
 const DAY = 86_400_000;
@@ -96,12 +99,12 @@ function percentOn({ grades, student }: Of, piece: Piece): number | null {
 }
 
 function workOf(of: Of): CbRead['work'] {
-  const { classId, grades, student } = of;
+  const { classId, grades, student, isAllMarks } = of;
   return piecesOf(of).flatMap(piece => {
     const v = piece.scoring === 'complete' ? null : grades.levelOn(student, piece);
     if (!v) return [];
-    const { parts } = markOn({ classId, studentId: student, assessmentId: piece.id });
-    const note = text(parts['note/']?.put);
+    const cell = { classId, studentId: student, assessmentId: piece.id };
+    const note = isAllMarks ? text(markOn(cell).parts['note/']?.put) : noteReturned(cell);
     return { id: piece.id, title: titleOf(of, piece), d: piece.date, v, pct: percentOn(of, piece), note };
   });
 }
@@ -258,5 +261,5 @@ export function studentRead(classId: ClassId, student: StudentId, report: number
   const { reports } = layer();
   const basisOf = (number: number) => reports.read(classId, { student, report: number }).basis;
   const term = report === null ? readTermShown(classId) : (termOf(classId, report)?.number ?? null);
-  return grades ? readOf({ classId, grades, student, report: term, basisOf }) : NOTHING;
+  return grades ? readOf({ classId, grades, student, report: term, basisOf, isAllMarks: report === null }) : NOTHING;
 }

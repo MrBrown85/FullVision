@@ -120,6 +120,20 @@ function lineOf(context) {
   return line;
 }
 
+/** On the new layer a class opens as this device last had it, and what other devices did comes a moment later. Today's app
+    waits for the server, and the tests' steps are written for that, so opening a class's page here waits for its news. */
+function waitForNews(page, line, saves, course) {
+  const { goto } = page;
+  page.goto = async (address, ...rest) => {
+    const isNews = answer => answer.url().endsWith('/rpc/exchange') && answer.request().postData()?.includes(course);
+    const isAsked = address.includes(course) && !line.isCut && !saves.onSave;
+    const news = isAsked ? page.waitForResponse(isNews, { timeout: 5000 }).catch(() => null) : null;
+    const shown = await goto.call(page, address, ...rest);
+    await news;
+    return shown;
+  };
+}
+
 /** Signs in on a page, whose every request goes to the database, and opens the class's Gradebook. */
 async function signIn(page, database, saves) {
   const [unknown, failures, said] = [[], [], []];
@@ -132,6 +146,7 @@ async function signIn(page, database, saves) {
   await context.addInitScript(sendForms);
   await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
   const line = lineOf(context);
+  if (IS_NEW) waitForNews(page, line, saves, database.course);
   await context.route(SERVER.url + '/**', async route => {
     if (line.isCut) return route.abort('internetdisconnected');
     const request = route.request();
