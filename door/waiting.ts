@@ -129,6 +129,12 @@ export const thoseAt = (
   state: WorkState,
 ): readonly StudentId[] => studentIds.filter(id => readOwn(classId, id)[assessmentId]?.state === state);
 
+/** How many of a quiz's students have an answer to grade. 0 for other work. */
+export const readQuizToGrade = kept(
+  (classId: ClassId, assessmentId: AssessmentId): number =>
+    everyone(classId).filter(({ id }) => quizWaiting(classId, assessmentId, id)).length,
+);
+
 /** Adds up one kind: `find` gives the students waiting on an assessment, and how many that counts as. */
 function countOf(
   assessmentIds: readonly AssessmentId[],

@@ -157,8 +157,3 @@ export async function keptFile(cid, aid, sid) {
   const got = await KeptFile.link(cid, String(sub.id), KeptFile.kindOf(sub));
   return got && { url: got.url, name: got.name };
 }
-
-/* ── App Icon Count ── */
-
-/** To Grade over every class on the phone, or null before any has loaded. */
-export const iconCount = _cid => AppBadgeTeacher.toGrade();

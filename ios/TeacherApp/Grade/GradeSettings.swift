@@ -1,6 +1,7 @@
 import BackgroundTasks
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 import UserNotifications
 
 /// App Icon Count in Settings: To Grade over every class, on the app's icon.
@@ -38,8 +39,8 @@ struct GradeSettings: View {
 
   static func show(_ teacher: Teacher) async {
     let isOn = UserDefaults.standard.bool(forKey: key)
-    guard let count: Int = isOn ? await teacher.grade("iconCount") : 0 else { return }
-    try? await UNUserNotificationCenter.current().setBadgeCount(count)
+    guard let count = isOn ? (try? await teacher.door.countToGrade()) ?? nil : 0 else { return }
+    try? await UNUserNotificationCenter.current().setBadgeCount(Int(count))
     if isOn {
       let next = BGAppRefreshTaskRequest(identifier: refresh)
       next.earliestBeginDate = Date(timeIntervalSinceNow: 2 * 60 * 60)

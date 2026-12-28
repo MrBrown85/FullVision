@@ -4,7 +4,7 @@ import { counts, first, holdsGrades, isGraded, pieceOf, pieces, roster, studentO
 import { workFor } from './work.mjs';
 
 /** { st, label, view, separateFrom }: `view` on a group's card only, its members and the ones its grade goes to. */
-export function unitsOf(cid, a) {
+function unitsOf(cid, a) {
   const units = groupGradingUnits(cid, a, roster(cid));
   if (!units) return roster(cid).map(sid => ({ st: studentOf(cid, sid) }));
   return units.map(u =>
@@ -66,14 +66,6 @@ function studentPages(cid, aid, sid) {
     name: displayName(studentOf(cid, sid)),
     piece: a.title + (workFor(cid, sid, a.id) ? '' : getAssignmentStatus(cid, sid, a.id) === 'NS' ? ' · Missing' : ' · Not In'),
   }));
-}
-
-/** The first card with a draft on it, for a To Return row. */
-export function firstDraft(cid, aid) {
-  const a = pieceOf(cid, aid);
-  if (!a || !holdsGrades(cid)) return null;
-  const unit = unitsOf(cid, a).find(u => GraderWork.draftsIn(cid, aid, returnIds(u)).length);
-  return unit ? unit.st.id : null;
 }
 
 /**

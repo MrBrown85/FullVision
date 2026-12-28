@@ -1,10 +1,11 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// What a piece is, in a word or two: its category, its rubric or how it is scored, and whether it is done together.
 /// Drawn as the Mac's Assignments page draws it (TeacherDesk, ChipPart).
 struct WorkChip: View {
-  let chip: GradeList.Chip
+  let chip: Rules.PhoneChip
 
   private struct Style {
     var words = Color.ink
@@ -30,9 +31,9 @@ struct WorkChip: View {
       Text(chip.name).lineLimit(1)
     }
     .font(.caption.weight(.semibold))
-    .foregroundStyle(chip.text.map { Color(hex: $0) } ?? style.words)
+    .foregroundStyle(chip.text.map { Color(hex: UInt32($0)) } ?? style.words)
     .padding(.horizontal, 7).padding(.vertical, 3)
-    .background(chip.fill.map { Color(hex: $0) } ?? style.fill, in: shape)
+    .background(chip.fill.map { Color(hex: UInt32($0)) } ?? style.fill, in: shape)
     .overlay { shape.strokeBorder(style.edge) }
   }
 }
@@ -40,7 +41,7 @@ struct WorkChip: View {
 /// When it is due, and at the far edge how its grading stands, so that lines up down the list. Where the two don't fit
 /// side by side, as in the largest text, one goes under the other.
 struct WorkStanding: View {
-  let row: GradeList.Row
+  let piece: Rules.PhonePiece
   /// On To Grade, where the number beside the row says what waits.
   let toGrade: Bool
 
@@ -53,17 +54,17 @@ struct WorkStanding: View {
   /// Statuses are coloured words, not chips (docs/decisions/2026-12-06-phone-apps-one-family.md).
   private var said: [Said] {
     let all = [
-      Said(words: toGrade ? "" : row.toGrade, color: .action),
-      Said(words: row.toReturn, color: LevelLook(2).text),
-      Said(words: row.missing, color: .missing),
-      Said(words: row.notIn, color: .ink2, weight: .regular),
-      Said(words: row.graded, color: .ink2, weight: .regular),
+      Said(words: toGrade ? "" : piece.waiting, color: .action),
+      Said(words: piece.toReturn, color: LevelLook(2).text),
+      Said(words: piece.missing, color: .missing),
+      Said(words: piece.notIn, color: .ink2, weight: .regular),
+      Said(words: piece.graded, color: .ink2, weight: .regular),
     ]
     return all.filter { !$0.words.isEmpty }
   }
 
   var body: some View {
-    if !row.due.isEmpty || !said.isEmpty {
+    if !piece.due.isEmpty || !said.isEmpty {
       ViewThatFits(in: .horizontal) {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
           due
@@ -81,7 +82,7 @@ struct WorkStanding: View {
   }
 
   @ViewBuilder private var due: some View {
-    if !row.due.isEmpty { Text(row.due).foregroundStyle(Color.ink2) }
+    if !piece.due.isEmpty { Text(piece.due).foregroundStyle(Color.ink2) }
   }
 
   /// One text, never a ForEach: SwiftUI asks ViewThatFits for what is in it off the main thread, and a ForEach's

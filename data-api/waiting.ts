@@ -231,6 +231,11 @@ export const readWaiting = kept(
   },
 );
 
+/** How many of a quiz's students have an answer to grade, which today's phone leaves to the computer. 0 for other work. */
+export const readQuizToGrade = kept((classId: ClassId, assessmentId: AssessmentId): number =>
+  GraderQuiz.work(classId, assessmentId) ? GraderWork.workCounts(classId, assessmentId).tograde : 0,
+);
+
 const NOTHING: CellWaiting = { draft: false, toGrade: false, revising: false, asked: null, cameIn: null };
 
 export const readCellWaiting = kept(
