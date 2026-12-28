@@ -27,6 +27,7 @@ What the screens will read and save through, on the new database (`database/`). 
 - `whole.ts`: saving things that are edited together: only what differs is sent.
 - `class-list.ts`: a teacher's classes, opened here or not.
 - `store.ts`: where a device keeps both. `browser-store.ts` is the browser's (`at-once.ts` keeps a change safe while it is being written), `memory-store.ts` the tests' and Demo Mode's.
+- `app/`: the same files for the iPhone app's pack, which has no browser: the store, Demo Mode's log and a file's hash, over what the app keeps (`app/shelf.ts`; `scripts/new-door.mjs` puts them in place).
 - `demo/`: Demo Mode's server, in the page, by the database's rules. The database's own tests are run on it too (`npm run test:demo-server`), so a rule changed in one and not the other fails.
 - `grades/`: every grade, by the rules of `shared/calc.ts`, which today's app keeps (`docs/decisions/2026-12-27-grade-code-rewritten.md`). Nothing else computes or writes out a grade.
   - `for-class.ts`: where a screen starts. `gradesOf` gives a class's grades as they are now; when anything changes, ask again.

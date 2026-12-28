@@ -6,6 +6,7 @@
  * runPack({ now, storage }) gives the context. `now` fixes its clock; `storage` is the Map localStorage keeps, so a
  * second run with the same Map is the app opened again.
  */
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import * as acorn from 'acorn';
@@ -21,6 +22,30 @@ const packs = new Map();
    the app keeps on the disk (ios/TeacherKit/Sources/TeacherKit/Engine/Store+Files.swift), so it outlives a run as `storage` does. */
 export const TEACHER = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 'teacher@example.ca' };
 
+/** The app's rows (ios/TeacherKit/Sources/TeacherKit/Engine/Store+Rows.swift), on the disk too. `isFull`: no room. */
+function fakeRows() {
+  let kept = new Map();
+  const at = ({ space, key }) => JSON.stringify([space, key]);
+  return {
+    isFull: false,
+    read: space =>
+      `[${[...kept.values()].filter(r => r.space === space).map(r => `[${JSON.stringify(r.key)},${r.value}]`)}]`,
+    write(json) {
+      if (this.isFull) return 'full';
+      const next = new Map(kept);
+      for (const one of JSON.parse(json)) {
+        if ('value' in one) next.set(at(one), one);
+        else if ('key' in one) next.delete(at(one));
+        else
+          for (const [id, r] of next)
+            if (one.start ? r.space.startsWith(one.start) : r.space === one.space) next.delete(id);
+      }
+      kept = next;
+      return '';
+    },
+  };
+}
+
 function fakeFiles() {
   const bytes = new Map();
   const rows = new Map();
@@ -34,6 +59,7 @@ function fakeFiles() {
       return name;
     },
     release() {},
+    hash: name => (bytes.has(name) ? createHash('sha256').update(bytes.get(name).bytes).digest('hex') : null),
     text: name => (bytes.has(name) ? bytes.get(name).bytes.toString() : null),
     read: name => (bytes.has(name) ? bytes.get(name).bytes.toString('base64') : null),
     waiting: () => JSON.stringify([...rows.values()].map(r => r.meta)),
@@ -79,6 +105,7 @@ export function fakeHost(answers = {}) {
     changed: (from, to) => host.changes.push([from, to]),
     pictures: {}, // address → what fetch answers
     files: fakeFiles(),
+    rows: fakeRows(),
     copies: fakeCopies(),
     live: { open: () => 0, say() {}, hangUp() {} }, // a line that never opens
     online: true,
@@ -105,10 +132,21 @@ export function fakeHost(answers = {}) {
       if (file) req.file = host.files.bytes.get(file).bytes.toString();
       host.requests.push(req);
       if (!host.online) return setTimeout(() => done(0, ''), 0);
+      if (file && host.upload) {
+        const kept = host.upload(req.path, req.file);
+        return kept.then(
+          () => done(200, '{}'),
+          () => done(400, '{}'),
+        );
+      }
       const rpc = /^\/rest\/v1\/rpc\/(.+)$/.exec(req.path);
       const answer = rpc && host.answers[rpc[1]];
       const body = answer ? answer(req.body || {}) : rpc ? null : [];
-      setTimeout(() => done(200, body == null ? '' : JSON.stringify(body)), 0);
+      // An answer may take its time (tests/phone-new-layer.test.js).
+      setTimeout(async () => {
+        const said = await body;
+        done(200, said == null ? '' : JSON.stringify(said));
+      }, 0);
     },
   };
   return host;

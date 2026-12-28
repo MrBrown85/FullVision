@@ -6,6 +6,7 @@
     "features/*/tests/**/*.test.{ts,tsx}",
     "database/tests/*.mjs",
     "door/*.ts",
+    "layer/app/**/*.ts",
     "layer/demo/server.ts",
     "ui/*.stories.tsx",
     "scripts/teacher-pack/door.mjs",

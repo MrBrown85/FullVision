@@ -112,8 +112,7 @@ final class Teacher {
           try await door.openFullVision()
         } else { try await door.openDemo() }
       classID = opened?.rawValue
-      // Bulletins written offline go on where they stopped.
-      _ = try? await engine.call("resumeBulletinUploads()")
+      _ = try? await engine.call("FullVisionTeacher.opened()")
       await read()
       phase = .open
       watch()

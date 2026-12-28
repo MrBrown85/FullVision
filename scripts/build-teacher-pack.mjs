@@ -1,13 +1,11 @@
 // The teacher's data layer and grade math, packed into one file for the iPhone teacher app
 // (docs/plans/swift-teacher-app-plan.md, Stage 1; docs/decisions/2026-12-19-teacher-app-web-data-layer.md).
 //
-// The app runs this file in Apple's JavaScript engine, so shared/calc.ts stays the only place a grade is worked out
-// and the phone reads, saves and queues exactly as the web page does. calc.ts asks the data layer for everything it reads
-// (getAssessments, getScores and the rest), so the pack holds the phone page's own files from the first up to the
-// grade math and the rubric scale, in teacher-mobile/entry.js's order, with Demo Mode's seed. Screens are not in it.
-// scripts/teacher-pack/window.mjs stands in for what a browser has and the phone's engine doesn't, host.mjs is what
-// the app gives it (the network, the session, the connection, the curriculum bank), and start.mjs starts it as the
-// phone page starts.
+// The app runs this file in Apple's JavaScript engine, so grades are worked out, read, saved and queued exactly as on the
+// web. It holds the door (data-api/) and the page rules (features/*/model) with all they ask for, and Demo Mode's class.
+// Screens are not in it. scripts/teacher-pack/window.mjs stands in for what a browser has and the phone's engine doesn't,
+// host.mjs is what the app gives it (the network, the session, the connection, the curriculum bank), and start.mjs is what
+// the app asks of it beside the door.
 //
 // Built, never committed, like scripts/build-student-math.mjs's: pull requests that touch calc.ts would all collide on
 // it. ios/test.sh builds it before the app.
@@ -23,27 +21,13 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync, cpSync, readdirSy
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
+import { layerInApp, newDoor } from './new-door.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // The app's build (ios/TeacherApp.xcodeproj, Pack the Web's Data Layer) writes it into the app with --out.
 export const OUT = 'ios/build/teacher-pack';
 const BANK = 'curriculum_by_course.json';
-const ORDER = 'teacher-mobile/entry.js';
-const LAST = '../shared/rubric-scale.ts';
 const ENTRY = '\0teacher-pack-entry';
-
-/** The phone page's own imports, in order, up to the rubric scale, as paths from the repo's root. */
-export function packedFiles(root = ROOT) {
-  const text = readFileSync(resolve(root, ORDER), 'utf8');
-  const all = [...text.matchAll(/^import '([^']+)';$/gm)].map(m => m[1]);
-  const end = all.indexOf(LAST);
-  if (end < 0) throw new Error('teacher-mobile/entry.js no longer imports ' + LAST + ': say where the pack ends.');
-  // The phone page's own files (./) are its screens; the shared and desktop files before them are the data layer.
-  return all
-    .slice(0, end + 1)
-    .filter(p => p.startsWith('../'))
-    .map(p => p.slice(3));
-}
 
 /** The packed file's text, its fingerprint, and every file the app's copy is made from but the sample class's (assets/sample-*). */
 export async function packTeacherPack() {
@@ -51,27 +35,15 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/window.mjs',
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
-    ...packedFiles(),
-    // What a student told their teacher in a questionnaire.
-    'shared/questionnaire-templates.ts',
-    'shared/questionnaires.ts',
-    'shared/student-voice.ts',
-    // The words for work a student sent.
-    'shared/writing-work.ts',
-    'shared/kept-file.ts',
-    // A competency's Now and Next Step wording; the bank's two files come with it.
-    'shared/rubric-draft.ts',
-    'shared/competency-wording.ts',
-    'shared/seed-data.js',
-    // The door and the page rules, which the Mac and iPad ask too (docs/data-api.md): the phone's screens are crossing to
-    // them, and what is above and only the phone's goes as they do.
+    // The door and the page rules, which the web, the Mac and the iPad ask too (docs/data-api.md), and all they ask for.
     'scripts/teacher-pack/door.mjs',
     'scripts/teacher-pack/rules.mjs',
     'scripts/teacher-pack/new-assessment.mjs',
     'scripts/teacher-pack/start.mjs',
+    'shared/seed-data.js',
   ]);
   const mark = `\nglobalThis.FullVisionTeacher.fingerprint = '${packed.fingerprint}';\n`;
-  return { ...packed, text: packed.text + mark, sources: [...packed.sources, ORDER, BANK] };
+  return { ...packed, text: packed.text + mark, sources: [...packed.sources, BANK] };
 }
 
 /** `files`, run in that order, as one file's text, with the styles they use, the fingerprint and the source files behind it. */
@@ -83,6 +55,8 @@ export async function pack(files) {
     logLevel: 'error',
     publicDir: false,
     plugins: [
+      newDoor,
+      layerInApp,
       {
         name: 'teacher-pack',
         resolveId: id => (id === ENTRY ? ENTRY : null),
