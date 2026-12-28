@@ -1,5 +1,9 @@
 // The cards of the iPhone's Students tab: how each student stands, what of theirs waits to be graded, handed in or
 // returned, and their newest results.
+import type { Assessment } from '../../../data-api/assessments.ts';
+import { readAssessments } from '../../../data-api/assessments.ts';
+import { keptForStudent } from '../../../data-api/changes.ts';
+import { readLevelNames } from '../../../data-api/classColumns.ts';
 import { readClassObservations } from '../../../data-api/classObservations.ts';
 import type { CellShown, Shown } from '../../../data-api/grades.ts';
 import { readCellShown, readGrade } from '../../../data-api/grades.ts';
@@ -9,14 +13,12 @@ import { readOverall } from '../../../data-api/overall.ts';
 import { readRecording } from '../../../data-api/recordings.ts';
 import { readReturnLists, readToReturn, returnWords } from '../../../data-api/returns.ts';
 import type { StudentPiece } from '../../../data-api/studentPieces.ts';
-import { readOutlook, readPieces } from '../../../data-api/studentPieces.ts';
+import { readPieces } from '../../../data-api/studentPieces.ts';
 import { readStudentWork } from '../../../data-api/studentWork.ts';
 import type { Designation, Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { readCellWaiting } from '../../../data-api/waiting.ts';
 import { LABELS } from './labels.ts';
-import { newestFirst } from './pieces.ts';
-import { shortDay } from './words.ts';
 
 type PhoneOrder = 'name' | 'proficiency' | 'missing' | 'lastObserved';
 
@@ -99,10 +101,10 @@ export const badgesFor = (designations: readonly Designation[]): readonly string
 
 const CREDIT = { complete: { text: LABELS.complete, level: 3 }, incomplete: { text: LABELS.incomplete, level: 1 } };
 
-function resultOf(piece: StudentPiece, { kind, text, level }: CellShown): Shown | null {
+function resultOf({ outOf: most }: Assessment, { kind, text, level, outOf }: CellShown): Shown | null {
   if (kind === 'missing' || kind === 'excused') return { text: LABELS[kind], level: 0 };
   if (kind === 'complete' || kind === 'incomplete') return CREDIT[kind];
-  if (kind === 'points') return { text: piece.points, level };
+  if (kind === 'points') return { text: `${text} / ${outOf ?? most ?? 100}`, level };
   return kind === 'none' || text === '—' ? null : { text, level };
 }
 
@@ -111,11 +113,14 @@ export const scoreLine = (piece: StudentPiece, { kind, text }: CellShown): strin
   kind === 'points' ? `${piece.points.replace(' / ', '/')} · ${piece.score}` : text;
 
 function standingOf(classId: ClassId, studentId: StudentId): PhoneStanding | null {
-  const { level, showsLevel } = readOutlook(classId, studentId);
+  const names = readLevelNames(classId);
   const grade = readGrade(classId, studentId);
-  const word = showsLevel ? level.word : grade.text;
-  const bars = showsLevel ? level.level : 0;
-  return word ? { word, bars, level: grade.level || bars } : null;
+  // A Letter class has no levels, and its grade is the word.
+  if (!names.length) return grade.text ? { word: grade.text, bars: 0, level: grade.level } : null;
+  const { grades, sortsBy } = readOverall(classId, studentId);
+  const bars = sortsBy ? (grades[0]?.level ?? 0) : 0;
+  const word = names.find(({ level }) => level === bars)?.name ?? '';
+  return bars && word ? { word, bars, level: grade.level || bars } : null;
 }
 
 /** "Priya S.", for whoever sent a group's work. */
@@ -137,48 +142,70 @@ function sentLine(classId: ClassId, studentId: StudentId, id: AssessmentId): str
   return [[who, sent.day].filter(Boolean).join(sent.forGroup ? ', ' : ' '), what].filter(Boolean).join(' · ');
 }
 
-const notInLine = ({ status, wasDue }: StudentPiece): string =>
-  [status === 'missing' ? LABELS.missing : LABELS.notIn, wasDue && `${LABELS.due} ${shortDay(wasDue)}`]
+const notInLine = ({ dueShort, assignedShort }: Assessment, isMissing: boolean): string =>
+  [
+    isMissing ? LABELS.missing : LABELS.notIn,
+    (dueShort || assignedShort) && `${LABELS.due} ${dueShort || assignedShort}`,
+  ]
     .filter(Boolean)
     .join(' · ');
 
 /** What is in and not graded, then what is not in, each by its day. */
-function toGradeOf(classId: ClassId, studentId: StudentId, pieces: readonly StudentPiece[]): PhoneCard['toGrade'] {
-  const rows = newestFirst(pieces).flatMap((piece): PhoneToGrade | readonly PhoneToGrade[] => {
-    const { id, title, status } = piece;
+function toGradeOf(classId: ClassId, studentId: StudentId, pieces: readonly Assessment[]): PhoneCard['toGrade'] {
+  const rows = pieces.flatMap((piece): PhoneToGrade | readonly PhoneToGrade[] => {
+    const { id, title } = piece;
     const lists = readReturnLists(classId, id);
     if (!lists?.takesWork) return [];
     if (lists.toGrade.includes(studentId))
       return { id, title, line: sentLine(classId, studentId, id), isIn: true, isMissing: false };
     if (!lists.notIn.includes(studentId)) return [];
-    return { id, title, line: notInLine(piece), isIn: false, isMissing: status === 'missing' };
+    const isMissing = readCellShown(classId, studentId, id).kind === 'missing';
+    return { id, title, line: notInLine(piece, isMissing), isIn: false, isMissing };
   });
   return [...rows.filter(({ isIn }) => isIn), ...rows.filter(({ isIn }) => !isIn)];
 }
 
 /** What the student can't see yet. A status is not one of them. */
-function givenOn(piece: StudentPiece, cell: CellShown): string {
+function givenOn(classId: ClassId, studentId: StudentId, id: AssessmentId): string {
+  const cell = readCellShown(classId, studentId, id);
   if (cell.kind === 'complete' || cell.kind === 'incomplete') return LABELS[cell.kind];
-  return cell.kind === 'points' || cell.kind === 'level' ? scoreLine(piece, cell) : '';
+  if (cell.kind === 'level') return cell.text;
+  const piece = cell.kind === 'points' && readPieces(classId, studentId).find(each => each.id === id);
+  return piece ? scoreLine(piece, cell) : '';
 }
 
-function draftsOf(classId: ClassId, student: Student, pieces: readonly StudentPiece[]): PhoneCard['drafts'] {
-  return newestFirst(pieces)
+function draftsOf(classId: ClassId, student: Student, pieces: readonly Assessment[]): PhoneCard['drafts'] {
+  const hidden = `${student.shortName || student.name} can’t see it yet`;
+  return pieces
     .filter(({ id }) => readCellWaiting(classId, student.id, id).draft)
-    .map(piece => {
-      const cell = readCellShown(classId, student.id, piece.id);
-      const hidden = `${student.shortName || student.name} can’t see it yet`;
-      return { id: piece.id, title: piece.title, line: [givenOn(piece, cell), hidden].filter(Boolean).join(' · ') };
-    });
+    .map(({ id, title }) => ({
+      id,
+      title,
+      line: [givenOn(classId, student.id, id), hidden].filter(Boolean).join(' · '),
+    }));
 }
 
-function cardOf(classId: ClassId, student: Student): PhoneCard {
-  const { id, name, initials, pronouns, firstName, lastName, designations } = student;
-  const pieces = readPieces(classId, id);
-  const results = newestFirst(pieces).flatMap(piece => {
-    const result = resultOf(piece, readCellShown(classId, id, piece.id));
+const newest = (classId: ClassId): readonly Assessment[] =>
+  [...readAssessments(classId)].sort((a, b) => b.assigned.localeCompare(a.assigned));
+
+/** Kept until something of the student's own changes, or something for the whole class. */
+const marksOf = keptForStudent((classId: ClassId, studentId: StudentId) => {
+  const cells = newest(classId).map(piece => ({ piece, cell: readCellShown(classId, studentId, piece.id) }));
+  const results = cells.flatMap(({ piece, cell }) => {
+    const result = resultOf(piece, cell);
     return result ? [{ id: piece.id, title: piece.title, ...result }] : [];
   });
+  return {
+    missing: cells.filter(({ cell }) => cell.kind === 'missing').length,
+    grades: readOverall(classId, studentId).grades,
+    standing: standingOf(classId, studentId),
+    results: results.slice(0, MOST_RESULTS),
+    resultCount: results.length,
+  };
+});
+
+function cardOf(classId: ClassId, student: Student, pieces: readonly Assessment[]): PhoneCard {
+  const { id, name, initials, pronouns, firstName, lastName, designations } = student;
   return {
     id,
     name,
@@ -186,13 +213,9 @@ function cardOf(classId: ClassId, student: Student): PhoneCard {
     pronouns,
     badges: badgesFor(designations),
     search: [firstName, lastName, name, `${lastName}, ${firstName}`].join(' ').toLowerCase(),
-    missing: pieces.filter(({ status }) => status === 'missing').length,
-    grades: readOverall(classId, id).grades,
-    standing: standingOf(classId, id),
+    ...marksOf(classId, id),
     toGrade: toGradeOf(classId, id, pieces),
     drafts: draftsOf(classId, student, pieces),
-    results: results.slice(0, MOST_RESULTS),
-    resultCount: results.length,
   };
 }
 
@@ -207,10 +230,10 @@ function inOrder(classId: ClassId, order: PhoneOrder): readonly Student[] {
 }
 
 export function readPhoneCards(classId: ClassId, order: PhoneOrder): PhoneCards {
-  const going = readOldPhotos(classId);
+  const [going, pieces] = [readOldPhotos(classId), newest(classId)];
   const more = going.length - MOST_CLASSES;
   return {
-    cards: inOrder(classId, order).map(student => cardOf(classId, student)),
+    cards: inOrder(classId, order).map(student => cardOf(classId, student, pieces)),
     photosGoing: going.slice(0, MOST_CLASSES).map(({ classId: id, words }) => ({ classId: id, words })),
     moreGoing: more > 0 ? `And ${more} more ${more === 1 ? 'class' : 'classes'}.` : '',
   };

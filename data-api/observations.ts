@@ -158,8 +158,8 @@ export interface NewObservation extends NewStarter {
   readonly starterId: StarterId | null;
 }
 
-/** no room: this device is full, so it may be lost when FullVision closes. */
-export type Added = 'added' | 'not allowed' | 'not found' | 'no words' | 'no room';
+/** no room: this device is full, so it may be lost when FullVision closes. failed: it wasn't kept. */
+export type Added = 'added' | 'not allowed' | 'not found' | 'no words' | 'no room' | 'failed';
 
 export function addObservation(classId: ClassId, observation: NewObservation): Added {
   const { studentId, assessmentId, mapLineId, type, context, tagIds, starterId } = observation;
@@ -170,8 +170,13 @@ export function addObservation(classId: ClassId, observation: NewObservation): A
   if (!observation.text.trim()) return 'no words';
   const work = piece ? { assessmentId: piece.id, assessmentTitle: piece.title } : null;
   const link = mapLineId && { competencyId: mapLineId };
-  const isKept = addQuickOb(classId, studentId, observation.text, [...tagIds], type, context, work, link, starterId);
-  return isKept === false ? 'no room' : 'added';
+  try {
+    const isKept = addQuickOb(classId, studentId, observation.text, [...tagIds], type, context, work, link, starterId);
+    return isKept === false ? 'no room' : 'added';
+  } catch (error) {
+    reportError(error); // the others it is for still get theirs
+    return 'failed';
+  }
 }
 
 export type Changed = 'changed' | 'not allowed' | 'not found' | 'no words' | 'no room';

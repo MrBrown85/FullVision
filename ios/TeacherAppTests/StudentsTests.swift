@@ -24,6 +24,10 @@ struct StudentsTests {
   static let truth = """
     (() => Object.fromEntries(getStudents('sci8').map(s => {
       const cid = 'sci8', badges = studentGradeBadges(cid, s.id);
+      const points = (a, c) => {
+        const most = c.outOf || pieceTotal(a) || 100;
+        return `${formatPoints(c.value)}/${formatPoints(most)} · ${formatPointsPercent(c.value, most)}`;
+      };
       const cells = getAssignedAssessments(cid).map(a => [a, assessmentCellValue(cid, s.id, a)]);
       const sections = getSections(cid);
       return [s.id, {
@@ -31,7 +35,7 @@ struct StudentsTests {
           ? studentGradeSummary(cid, s.id).text || '' : levelWord(cid, getOverallProficiency(cid, s.id)),
         pills: [badges.prof, badges.letter].filter(Boolean).map(b => b.text),
         levels: Object.fromEntries(cells.map(([a, c]) => [a.id, c.level || 0])),
-        work: Object.fromEntries(cells.map(([a, c]) => [a.id, MStudentDetail.cellText(c, a)])),
+        work: Object.fromEntries(cells.map(([a, c]) => [a.id, c.kind === 'points' ? points(a, c) : c.text])),
         sections: Object.fromEntries(
           sections.map(x => [x.id, formatLevel(cid, getSectionProficiency(cid, s.id, x.id))])),
         points: Object.fromEntries(sections.map(x => [x.id, x.tags.flatMap(t => getTagScores(cid, s.id, t.id))
@@ -118,15 +122,15 @@ struct StudentsTests {
     #expect(await note()?.followUps.list.count == watched.followUps.list.count)
 
     // Deleted then Undone: off the Profile while it waits, and there again after.
-    await model.delete(teacher, watched)
+    await model.undo.delete(watched, teacher)
     #expect(await note() == nil)
-    await model.undoDelete(teacher)
+    await model.undo.undo(teacher)
     #expect(await note() != nil)
 
     // Deleted and the app leaves the screen: it stands from then, not six seconds later, and Undo has nothing to undo.
-    await model.delete(teacher, watched)
-    await model.endUndo(teacher)
-    await model.undoDelete(teacher)
+    await model.undo.delete(watched, teacher)
+    await model.undo.end(teacher)
+    await model.undo.undo(teacher)
     #expect(await note() == nil)
     teacher.account.signOutHere()
   }

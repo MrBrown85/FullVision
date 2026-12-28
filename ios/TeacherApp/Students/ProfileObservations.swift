@@ -28,7 +28,7 @@ struct ProfileObservations: View {
         deleting?.ask.title ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
       ) {
         Button("Delete", role: .destructive) {
-          if let note = deleting?.note { Task { await model.delete(teacher, note) } }
+          if let note = deleting?.note { Task { await model.undo.delete(note, teacher) } }
         }
         Button("Cancel", role: .cancel) {}
       } message: {
@@ -46,7 +46,7 @@ struct ProfileObservations: View {
   /// A delete asks first only when the observation has follow-ups.
   private func ask(_ note: Rules.NoteCard) async {
     let asked = try? await teacher.door.rules.deleteQuestion(Double(note.followUps.list.count))
-    if let question = asked ?? nil { deleting = (note, question) } else { await model.delete(teacher, note) }
+    if let question = asked ?? nil { deleting = (note, question) } else { await model.undo.delete(note, teacher) }
   }
 }
 

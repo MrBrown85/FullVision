@@ -35,7 +35,9 @@ struct ProfileView: View {
       if let profile { ConcernsSheet(seen: profile.seen, model: model) }
     }
     .safeAreaInset(edge: .bottom) {
-      if model.deleted != nil { UndoBar(words: "Observation Deleted") { Task { await model.undoDelete(teacher) } } }
+      if model.undo.deleted != nil {
+        UndoBar(words: "Observation Deleted") { Task { await model.undo.undo(teacher) } }
+      }
     }
   }
 }

@@ -1,24 +1,26 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// One observation in the feed (teacher-mobile/tab-observe.ts, cardHtml): the kind, the student, the words, and under
 /// them the context, the assessment, the tags and "Quoted in Report N".
 struct ObservationRow: View {
-  let card: ObsCard
+  let note: Rules.PhoneFeedNote
+  private var card: Rules.NoteCard { note.card }
   @Environment(\.dynamicTypeSize) private var size
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       ObsBeside {
-        TypeBlock(kind: card.sentiment, word: card.kindLabel)
+        TypeBlock(kind: card.type?.rawValue, word: card.typeName)
         Pair {
           Text(card.name).font(.headline).foregroundStyle(Color.ink)
         } trailing: {
-          Text(ObsWhen.time(card.created)).font(.subheadline).foregroundStyle(Color.ink2)
+          Text(card.time).font(.subheadline).foregroundStyle(Color.ink2)
         }
         if !size.isAccessibilitySize { Chevron() }
       }
-      if !card.withText.isEmpty { Text(card.withText).font(.subheadline).foregroundStyle(Color.ink2) }
+      if !card.others.isEmpty { Text(card.others).font(.subheadline).foregroundStyle(Color.ink2) }
       Text(card.text).foregroundStyle(Color.ink)
       meta
     }
@@ -29,16 +31,16 @@ struct ObservationRow: View {
   }
 
   @ViewBuilder private var meta: some View {
-    if card.isPrivate || !card.context.isEmpty || !card.assessment.isEmpty || !card.tags.isEmpty || card.quoted != nil {
+    if ![card.privacy, card.context, card.work, card.quoted].allSatisfy(\.isEmpty) || !card.tags.isEmpty {
       Flow(spacing: 6) {
-        if card.isPrivate {
-          Label(card.fromReflection ? "From a reflection. Not used in reports." : "Private", systemImage: "lock")
+        if !card.privacy.isEmpty {
+          Label(card.privacy, systemImage: "lock")
             .labelStyle(.titleAndIcon).font(.caption).foregroundStyle(Color.ink2)
         }
         if !card.context.isEmpty { Text(card.context).font(.caption).foregroundStyle(Color.ink2) }
-        if !card.assessment.isEmpty { TagChip(label: card.assessment) }
-        ForEach(card.tags, id: \.key) { TagChip(label: $0.label) }
-        if let quoted = card.quoted { Text(quoted).font(.caption.bold()).foregroundStyle(Color.action) }
+        if !card.work.isEmpty { TagChip(label: card.work) }
+        ForEach(card.tags) { TagChip(label: $0.name) }
+        if !card.quoted.isEmpty { Text(card.quoted).font(.caption.bold()).foregroundStyle(Color.action) }
       }
     }
   }

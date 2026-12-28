@@ -39,6 +39,33 @@ const scoreOf = (ctx, cid, { sid, aid, tid }) =>
   (ctx.getScores(cid)[sid] || []).find(e => e.assessmentId === aid && e.tagId === tid);
 
 describe('the teacher app engine', () => {
+  it('keeps an observation for those it was saved for when one fails, and sends only the rest again', async () => {
+    const { ctx } = await runPack({ host: demoHost() });
+    const told = [];
+    ctx.Sentry = { captureException: failure => told.push(failure) }; // as the app gives it (Engine+Host.swift)
+    await ctx.FullVisionTeacher.startDemo();
+    const cid = 'sci8';
+    const [one, two] = ctx.getStudents(cid).map(student => student.id);
+    const theirs = sid => ctx.getStudentQuickObs(cid, sid).filter(({ text }) => text === 'Led the lab');
+    const note = { type: null, context: null, tagIds: [], assessmentId: null, mapLineId: null, sentence: null };
+    const about = { classId: cid, studentIds: [], workId: null, canChange: true };
+    const { phoneSent, readPhoneStarters } = ctx.FullVisionRules;
+
+    // The second student's list can't be added to.
+    const whole = ctx.getQuickObs(cid)[two];
+    ctx.getQuickObs(cid)[two] = Object.freeze([...whole]);
+    const sent = phoneSent({ about, text: 'Led the lab', note, studentIds: [one, two] }, true);
+    expect(sent).toMatchObject({ isDone: false, keepsStarter: false, draft: { text: 'Led the lab' } });
+    expect([...sent.draft.studentIds]).toEqual([two]);
+    expect(sent.problem).not.toBe('');
+    expect(told).toHaveLength(1);
+
+    ctx.getQuickObs(cid)[two] = whole;
+    expect(phoneSent(sent.draft, sent.keepsStarter)).toMatchObject({ isDone: true, problem: '', draft: { text: '' } });
+    expect([theirs(one).length, theirs(two).length]).toEqual([1, 1]);
+    expect(readPhoneStarters(null).starters.filter(({ starter }) => starter.text === 'Led the lab')).toHaveLength(1);
+  });
+
   it('asks for the students’ answers when a Profile opens, and shows About Me once they arrive', async () => {
     const bundle = syntheticClass();
     const cid = bundle.gradebook.course.id;

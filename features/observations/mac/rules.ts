@@ -20,3 +20,6 @@ export { readObservations } from '../model/page.ts';
 export { noteLists } from '../model/panel.ts';
 export { readLastObserved } from '../model/roster.ts';
 export { readPhoneNotes } from '../model/onStudent.ts';
+export { readPhoneFeed } from '../model/phoneFeed.ts';
+export { phonePosted, phoneSent, phoneStarterTook, readPhoneBox, readPhoneStarters } from '../model/phoneBox.ts';
+export { nextInSweep, readSweep, skippedInSweep, sweepOrdered } from '../model/sweep.ts';
