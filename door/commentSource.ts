@@ -50,5 +50,5 @@ export const source: CommentSource = {
       condition: { ...condition },
       uses,
     })),
-  reviewSheet: (cid, termId) => readSheet(toClassId(cid), termId),
+  sheetState: (cid, termId) => readSheet(toClassId(cid), termId),
 };

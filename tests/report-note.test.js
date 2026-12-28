@@ -424,8 +424,9 @@ describe('the comment engine', () => {
 
   it('reads the note from the data layer in facts()', () => {
     const src = appSource(resolve(root, 'teacher/comment-bank.ts'));
-    const facts = src.slice(src.indexOf('function factsBare('), src.indexOf('function focusOptions('));
-    expect(facts).toContain('getScoreReportNote(cid, sid, a.id)');
+    const facts = src.slice(src.indexOf('function facts('), src.indexOf('function focusOptions('));
+    expect(facts).toContain('CommentToday.read(cid, student, termId)');
+    expect(appSource(resolve(root, 'teacher/comment-today.ts'))).toContain('getScoreReportNote(cid, sid, a.id)');
     expect(facts).toContain('pronounsOnFile');
   });
 });

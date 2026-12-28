@@ -17,19 +17,15 @@
    (teacher/comment-lint.js) flags it; or when it is nearly a sentence the
    shared bank, the teacher's bank or another suggestion already has.
 
-   Nothing enters the bank until the teacher keeps it in "Suggested for Your
-   Bank", shown once after a class's last comment is approved. The bank
-   fills only from comments approved in FullVision; there is no import of
-   past comments. Kept sentences are installed into COMMENT_BANK marked
-   `mine`, so Generate ranks them above the shared bank when their condition
-   holds (CommentBank.draft), verify() checks them like any bank sentence,
-   and Browse Sentences marks them "Yours".
+   Nothing enters the bank until the teacher keeps it in "Suggested for Your Bank", shown once after a class's last
+   comment is approved. The bank fills only from comments approved in FullVision; there is no import of past comments.
+   Kept sentences are installed into COMMENT_BANK marked `mine`, so Generate ranks them above the shared bank when
+   their condition holds (CommentBank.draft), verify() checks them like any bank sentence, and Browse Sentences marks
+   them "Yours".
 
-   Storage: the device copy (gb-comment-templates) and the server table
-   through window.v2 (save and delete go through the outbox with an
-   idempotency key). In Demo Mode everything stays on this computer. A
-   failed list (no table yet, offline, signed out) leaves the device copy,
-   which is empty until something is kept. */
+   Storage: the device copy (gb-comment-templates) and the server table through window.v2 (save and delete go
+   through the outbox with an idempotency key). In Demo Mode everything stays on this computer. A failed list (no
+   table yet, offline, signed out) leaves the device copy, which is empty until something is kept. */
 import { BankReview } from '../shared/data-bank-review.ts';
 import { commentSource } from '../shared/comment-source.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
@@ -265,10 +261,9 @@ export const PersonalBank = (function () {
   ): CpStudent[] {
     if (Array.isArray(opts.classmates)) return opts.classmates;
     var cid = f && f.cid;
-    const from = commentSource();
-    if (!cid || (!from && typeof getStudents !== 'function')) return [];
+    if (!cid) return [];
     var sid = student && student.id;
-    return (from ? from.classmates(cid) : ((getStudents(cid) || []) as CpStudent[])).filter(function (s) {
+    return ((commentSource()?.classmates(cid) ?? getStudents(cid) ?? []) as CpStudent[]).filter(function (s) {
       return s && s.id !== sid;
     });
   }
@@ -1346,8 +1341,7 @@ export const PersonalBank = (function () {
 
   var _list: CpKept[] | null = null;
   function list(): CpKept[] {
-    const from = commentSource();
-    if (from) return from.ownSentences();
+    if (commentSource()) return commentSource()!.ownSentences();
     if (!_list) {
       var x = ClassCopies.parsed('comment-templates', _demo() ? 'demo' : null, []);
       _list = Array.isArray(x) ? x : [];
@@ -1593,8 +1587,7 @@ export const PersonalBank = (function () {
 
   /* The sheet's state and its sends are in shared/data-bank-review.js. */
   function _state(cid: string, termId: string): CpState {
-    const from = commentSource();
-    return from ? from.reviewSheet(cid, termId) : BankReview.sheetState(cid, termId);
+    return (commentSource() ?? BankReview).sheetState(cid, termId);
   }
 
   /* After a comment is approved: its sentences as suggestions, kept on this
