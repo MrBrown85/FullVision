@@ -91,7 +91,7 @@ export function keepReflection(cell: Cell): boolean {
 }
 
 /** What a mark can hold with nothing scored or said on it. */
-const NO_SCORE: ReadonlySet<string> = new Set(['note', 'separate', 'revision']);
+const NO_SCORE: ReadonlySet<string> = new Set(['note', 'separate', 'revision', 'status']);
 
 /** Null where no report quotes one: Complete/Incomplete work, a reading benchmark, and a grade a group shares. */
 export const readReportNote = kept(

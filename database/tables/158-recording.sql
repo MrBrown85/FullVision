@@ -67,7 +67,8 @@ $$;
 create trigger take_dropped after delete on fv.take for each row execute function fv.take_dropped();
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('student-takes', 'student-takes', false, 262144, array['application/octet-stream']);
+values ('student-takes', 'student-takes', false, 262144, array['application/octet-stream'])
+    on conflict (id) do nothing;  -- today's app has one by this name, for the same
 
 -- What each of the page's calls about a recording asks first. refusal: why nothing may be sent, though it may be read.
 create type fv.sound_call as (error text, refusal text, visit fv.visit, work fv.assessment, members uuid[],

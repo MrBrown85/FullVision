@@ -11,7 +11,7 @@ create table fv.student (
     show_overall boolean,                            -- Show Overall Grade on their page; null: as the class has it
     page_paused  boolean     not null default false,
     note         text,                               -- the teacher's own, about them
-    enrolled_at  timestamptz not null default now(),
+    created_at   timestamptz not null default now(),  -- when they were put in the class
     gone_at      timestamptz,
     number       bigint      not null default 0,
     unique (id, class_id)

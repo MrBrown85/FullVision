@@ -39,7 +39,7 @@ export const readScoreSpread = kept((classId: ClassId, assessmentId: AssessmentI
         studentId: student,
         level,
         at: placeOf(value),
-        words: `${pointsText(value)}/${pointsText(outOf)}`,
+        words: `${pointsText(value)} / ${pointsText(outOf)}`,
       })),
       // Out of 4, two of the six fall on 2.
       ticks: [...new Set([0, 0.2, 0.4, 0.6, 0.8, 1].map(part => Math.round(most * part)))].map(points => ({

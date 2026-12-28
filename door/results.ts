@@ -125,7 +125,12 @@ export const readBelow = kept((classId: ClassId, assessmentId: AssessmentId): re
         const cell = cellOf(grades, student, piece);
         const isMissing = cell.kind === 'missing';
         const total = outOfFor(piece, grades.mark(student, piece));
-        const shown = cell.kind === 'points' ? pointsRead(cell.points, total) : 'text' in cell && cell.text;
+        const shown =
+          cell.kind === 'points'
+            ? pointsRead(cell.points, total)
+            : cell.kind === 'incomplete'
+              ? '✗'
+              : 'text' in cell && cell.text;
         return { studentId: student, isMissing, text: isMissing ? 'M' : shown || '', level, name: nameOf(level) };
       });
   }),

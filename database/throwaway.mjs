@@ -19,8 +19,14 @@ function program(name) {
 const run = (name, args, more = {}) =>
   execFileSync(program(name), args, { stdio: ['ignore', 'ignore', 'pipe'], ...more });
 
-/** Starts one and fills it. Answers with what takes it away. */
-export function makeDatabase() {
+const fillNew = () =>
+  run('psql', [url, '-Xq1', '-v', 'ON_ERROR_STOP=1', ...filling(import.meta.dirname)], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+
+/** Starts one and fills it: with the new database, unless told how. Answers with what takes it away.
+    @param {(database: { url: string, psql: string }) => void} fill */
+export function makeDatabase(fill = fillNew) {
   const data = mkdtempSync(join(tmpdir(), 'fv-new-'));
   const stop = () => {
     try {
@@ -38,9 +44,7 @@ export function makeDatabase() {
       throw new Error(`PostgreSQL did not start:\n${readFileSync(join(data, 'log'), 'utf8')}`);
     }
     run('createdb', ['-h', '127.0.0.1', '-p', String(PORT), '-U', 'postgres', 'fullvision']);
-    run('psql', [url, '-Xq1', '-v', 'ON_ERROR_STOP=1', ...filling(import.meta.dirname)], {
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
+    fill({ url, psql: program('psql') });
   } catch (error) {
     stop();
     throw error;

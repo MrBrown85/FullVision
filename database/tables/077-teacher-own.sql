@@ -24,6 +24,7 @@ create table fv.sentence (
     slots     text[]  not null default '{}',
     condition jsonb   not null default '{}' check (jsonb_typeof(condition) = 'object'),
     uses      integer not null default 0 check (uses >= 0),
+    created_at timestamptz not null default now(),
     gone_at   timestamptz,
     number    bigint  not null default 0
 );
