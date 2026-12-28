@@ -364,5 +364,5 @@ type Readers<T extends ThingName> = (typeof FIELDS)[T];
 export type Fields<T extends ThingName> = {
   readonly [F in keyof Readers<T>]: Readers<T>[F] extends (put: Put) => infer V ? V : never;
 };
-/** Any field of any thing. `here`: made, deleted or put back. `forever`: a withdrawn student, deleted for good. */
+/** Any field of any thing. `here`: made, deleted or put back. `forever`: a withdrawn student, or deleted work or a rubric, deleted for good. */
 export type FieldName = { [T in ThingName]: keyof Readers<T> }[ThingName] | 'here' | 'forever' | 'goneAt' | 'madeAt';

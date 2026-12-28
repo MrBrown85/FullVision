@@ -75,6 +75,8 @@ export type Options = {
   // The student-photos bucket with the service key, for send-routes.ts. Without it those routes answer a
   // server error and ask the database nothing; every other route carries on.
   store?: Store | null;
+  // Today's, once the page is on the new database: the removal worker clears both (send-routes.ts).
+  before?: { db: Db; store: Store | null } | null;
   // Who a teacher's sign-in token belongs to (Supabase Auth), for sweep.
   whoIs?: ((token: string) => Promise<string | null>) | null;
   now?: () => number;
@@ -272,6 +274,7 @@ export function makeHandler(opts: Options) {
   const removal = makeRemoval({
     db: opts.db,
     store: opts.store || null,
+    before: opts.before || null,
     log,
     now: opts.now || Date.now,
     defer: opts.defer || null,

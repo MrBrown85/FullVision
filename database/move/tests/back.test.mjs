@@ -199,6 +199,36 @@ test('a class that takes long keeps no other class’s saves waiting', async () 
   await Promise.all([held, kept]);
 });
 
+test('what is due to go for good goes from both sides the same night, and neither brings it back', async () => {
+  const [, , , gone] = classes;
+  const work = await ask(`select id from fv.assessment where class_id = '${classId}' and gone_at is null
+    and id <> all (array[${cells.map(cell => `'${cell.work}'::uuid`).join()}]) limit 1`);
+  const days = (id, table, count) =>
+    `update fv.${table} set gone_at = now() - interval '${count} days' where id = '${id}'`;
+  await onNew([{ thing: 'assessment', id: work, part: 'here', put: false }]);
+  await onNew([{ thing: 'class', id: gone, part: 'here', put: false }], gone);
+  await ask(`${days(work, 'assessment', 29)}; ${days(gone, 'class', 29)}`);
+  await keep();
+  const left = async () =>
+    JSON.parse(
+      await ask(`select jsonb_build_array(
+        (select count(*) from fv.assessment where id = '${work}'), (select count(*) from public.assessment where id = '${work}'),
+        (select count(*) from fv.class where id = '${gone}'), (select count(*) from public.course where id = '${gone}'))`),
+    );
+  assert.deepEqual(await left(), [1, 1, 1, 1]);
+  await ask(`${days(work, 'assessment', 31)}; ${days(gone, 'class', 31)};
+    update public.assessment set deleted_at = now() - interval '31 days' where id = '${work}';
+    update public.course set deleted_at = now() - interval '31 days' where id = '${gone}'`);
+  const wholeAgain = `update fv_move.watch set looked_at = null`;
+  await ask('select public.fv_retention_cleanup()');
+  await ask(wholeAgain);
+  await keep();
+  await ask('call fv.clear_out()');
+  await ask(wholeAgain);
+  await keep();
+  assert.deepEqual(await left(), [0, 0, 0, 0]);
+});
+
 test('one class in trouble stops no other', async () => {
   const [, , cell] = cells;
   await ask(
@@ -208,4 +238,20 @@ test('one class in trouble stops no other', async () => {
   await ask('call fv_move.keep_all()');
   assert.equal((await today(cell)).points, cell.points + 4);
   assert.equal(await ask('select class_id from fv_move.watch where trouble is not null'), classes[2]);
+});
+
+test('an account deleted in either app goes for good from both sides, 30 days on and not before', async () => {
+  const deleted = days =>
+    ask(`update public.teacher set deleted_at = now() - interval '${days} days' where id = '${TEACHER}'`);
+  const night = async () => {
+    for (const each of ['call fv_move.keep_all()', 'select public.fv_retention_cleanup()', 'call fv_move.keep_all()'])
+      await ask(`${each}; update fv_move.watch set looked_at = null`);
+    await ask('call fv.clear_out()');
+    await ask('call fv_move.keep_all()');
+    return ask(`select (select count(*) from fv.class) || ' and ' || (select count(*) from public.course)`);
+  };
+  await deleted(29);
+  assert.notEqual(await night(), '0 and 0');
+  await deleted(31);
+  assert.equal(await night(), '0 and 0');
 });
