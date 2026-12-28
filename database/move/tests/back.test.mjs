@@ -1,5 +1,5 @@
 // The way back: for a month after the switch today's tables get everything made on the new side, and what a device still sends
-// to them is brought over, by the clock (fv_move.keep). Going back then loses no mark, comment or work.
+// to them is brought over, by the clock (fv_move.keep_all). Going back then loses no mark, comment or work.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
@@ -17,7 +17,7 @@ before(async () => {
   classes = await makeClasses();
   [, classId] = classes;
   for (const id of classes) await ask(`select fv_move.move('${id}')`);
-  await ask('select fv_move.keep()');
+  await ask('call fv_move.keep_all()');
   cells = JSON.parse(
     await ask(`select jsonb_agg(x) from (select s.enrollment_id as student, s.assessment_id as work, s.value::float as points from public.score s
       join public.assessment a on a.id = s.assessment_id and a.score_mode = 'points' and not a.is_draft
@@ -51,9 +51,11 @@ const comment = (put, cell) => ({ student: cell.student, work: cell.work, part: 
 
 /** By the clock. Whatever went wrong fails the test. */
 async function keep() {
-  await ask('select fv_move.keep()');
+  await ask('call fv_move.keep_all()');
   assert.equal(await ask('select string_agg(trouble, chr(10)) from fv_move.watch'), '');
 }
+/** Whether it is over by now. */
+const isDone = work => Promise.race([work.then(() => true), new Promise(done => setTimeout(done, 50, false))]);
 const today = async ({ student, work }) =>
   JSON.parse(
     await ask(`select jsonb_build_object('points', s.value, 'comment', s.comment, 'isDraft', g.is_draft, 'had', g.returned_copy->'value') from public.score s
@@ -177,13 +179,33 @@ test('a group students made is theirs on the new side, not the teacher’s too, 
   );
 });
 
+test('a class that takes long keeps no other class’s saves waiting', async () => {
+  const [slow, cell] = [classes[0], cells[3]];
+  await onNew([points(cell.points + 6, cell)]);
+  await ask(
+    `update fv_move.watch set looked_at = now() - interval '1 hour' * case class_id when '${classId}' then 4 when '${slow}' then 3 else 0 end`,
+  );
+  let isHeld = true;
+  const held = ask(
+    `begin; select 1 from fv.class_log where class_id = '${slow}' for update; select pg_sleep(6); rollback;`,
+  );
+  await new Promise(done => setTimeout(done, 500));
+  const kept = keep();
+  while (isHeld && (await today(cell)).points !== cell.points + 6) isHeld = !(await isDone(held));
+  assert.ok(isHeld, 'the first class waited for the slow one');
+  // Its lock is let go too, so a teacher marking in it is not held up.
+  await onNew([points(cell.points + 7, cell)]);
+  assert.ok(!(await isDone(held)), 'a save waited for the slow class');
+  await Promise.all([held, kept]);
+});
+
 test('one class in trouble stops no other', async () => {
   const [, , cell] = cells;
   await ask(
     `update public.assessment set weight = 0 where id = (select id from public.assessment where course_id = '${classes[2]}' limit 1)`,
   );
   await onNew([points(cell.points + 4, cell)]);
-  await ask('select fv_move.keep()');
+  await ask('call fv_move.keep_all()');
   assert.equal((await today(cell)).points, cell.points + 4);
   assert.equal(await ask('select class_id from fv_move.watch where trouble is not null'), classes[2]);
 });

@@ -39,6 +39,14 @@ const NEW = `select case when criterion_id is not null then 'c' || criterion_id 
    where part = 'level' and level is not null and num_nonnulls(criterion_id, competency_id) = 1
   union all select 'points', student_id, assessment_id, coalesce(points, case when complete then 1 else 0 end), 0 from fv.mark_part where part = 'score' and num_nonnulls(points, complete) = 1`;
 
+test('an Excused that arrived as Late is found', async () => {
+  const [, id] = classes;
+  const found =
+    await ask(`begin; update fv.mark_part set status = 'late' where class_id = '${id}' and status = 'excused';
+    select table_name || '.' || column_name || ' ' || example from fv_move.missing('${id}'); rollback;`);
+  assert.equal(found, 'score.status EXC');
+});
+
 test('each student’s levels and points are the same on both sides, and the time each was given', async () => {
   const marks = Number(await ask(`select count(*) from (${TODAY}) t`));
   assert.ok(marks > 2500, `only ${marks} marks to compare`);
