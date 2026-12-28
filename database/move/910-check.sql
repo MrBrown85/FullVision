@@ -146,5 +146,11 @@ begin
                and not exists (select 1 from pg_temp.new_value n where md5(n.value) = md5(v)
                                   and not (n.is_copy and %1$L in ('score', 'tag_score', 'rubric_score'))) group by e.key $q$, _t.name, _t.is_in) using p_class, _teacher;
     end loop;
+    -- A status is kept in another word, so it is looked for by what it means: an Excused that came as Late changes a grade.
+    return query select 'score', 'status', count(*), min(s.status) from public.score s join public.enrollment e on e.id = s.enrollment_id
+        left join fv.mark_part p on p.student_id = s.enrollment_id and p.assessment_id = s.assessment_id and p.part = 'status'
+        where e.course_id = p_class and s.status is not null
+          and p.status is distinct from case s.status when 'NS' then 'missing' when 'EXC' then 'excused' when 'LATE' then 'late' end
+       having count(*) > 0;
 end;
 $$;

@@ -15,7 +15,7 @@ private func picture(_ width: CGFloat, _ height: CGFloat) -> Data {
 }
 
 /// A signed-in student on the fake server, with an outbox of the test's own.
-@MainActor private struct Desk {
+@MainActor struct HandInDesk {
   let server: FakeServer, store = FakeStore()
   let outbox = Outbox(folder: .temporaryDirectory.appending(path: UUID().uuidString))
   let session: Session
@@ -44,7 +44,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
 
 @MainActor @Suite struct HandInTests {
   @Test func photosGoInAndTheCardSaysHandedInUntilItIsTakenBack() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     #expect(desk.session.page?.comingUpCount == 2)
     let handIn = try await desk.handIn(fair, pages: 4)
     handIn.note = "Page 2 is the back."
@@ -65,7 +65,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func aLostConnectionIsFinishedAfterTheAppIsOpenedAgainAsTheSameHandIn() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     await desk.server.refuse("finish", "network")
     let handIn = try await desk.handIn(poster, pages: 2)
     await handIn.go()
@@ -85,7 +85,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func signOutLeavesNothingOnTheDevice() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     await desk.server.refuse("start", "network")
     await (try await desk.handIn(poster, pages: 1)).go()
     #expect(desk.kept.count == 1 && !desk.outbox.isEmpty)
@@ -95,7 +95,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func aPageThatWillNotGoIsNamedAndTakingItOutFinishesTheRest() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     await desk.server.refusePut(0, "refused")
     let handIn = try await desk.handIn(poster, pages: 1)
     await handIn.go()
@@ -108,7 +108,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func aPageTheServerDoesNotHaveGoesAgain() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     await desk.server.refuse("missing", "missing_pages")
     let handIn = try await desk.handIn(poster, pages: 2)
     await handIn.go()
@@ -117,7 +117,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func aPageAddedAfterAStartIsANewHandInAndOneTakenOutIsNot() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     await desk.server.refuse("finish", "too_many")
     let handIn = try await desk.handIn(poster, pages: 2)
     await handIn.go()
@@ -131,7 +131,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func whatTheServerRefusesIsSaidAndKeepsThePages() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     for (code, words) in [
       ("not_found", "This assignment cannot accept work now. Ask your teacher."),
       ("class_full", "The class has no space for more photos. Ask your teacher."),
@@ -147,7 +147,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func photosWaitOnTheCardUntilTheStudentComesBackToIt() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     let handIn = try await desk.handIn(poster, pages: 1)
     desk.session.handIns?.showing = nil
     let again = try await desk.handIn(poster, pages: 0)
@@ -158,7 +158,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func aRevisionGoesItsOwnWayAndKeepsTheFirstVersion() async throws {
-    let desk = await Desk(revising: true)
+    let desk = await HandInDesk(revising: true)
     let piece = try desk.piece(lab)
     #expect(piece.stand == .revise && desk.session.page?.toDo.first?.title == lab && piece.hasFeedback)
     #expect(desk.session.page?.toRevise(piece) == ["Labelled Drawing"])
@@ -183,7 +183,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func thePageOpensWithNoHandInWhenTheServerDoesNotSayWhatItTakes() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     await desk.server.refuse("work", "network")
     let again = Session(live: desk.server, store: desk.store, outbox: desk.outbox)
     await again.resume()
@@ -333,7 +333,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func writingAloneIsHandedInAtTheDraftSavedLast() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     let handIn = try await desk.handIn(poster, pages: 0)
     let writing = try #require(handIn.writing)
     try await until { writing.status == .saved }
@@ -348,7 +348,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func aWordFilesWritingIsHandedInAndTheFileGoesToTheTeacher() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     let handIn = try await desk.handIn(poster, pages: 0)
     let writing = try #require(handIn.writing)
     try await until { writing.status == .saved }
@@ -363,7 +363,7 @@ private let poster = "Disease Research Poster", fair = "Science Fair Proposal", 
   }
 
   @Test func writingThatWouldNotSaveIsNotHandedIn() async throws {
-    let desk = await Desk()
+    let desk = await HandInDesk()
     let handIn = try await desk.handIn(poster, pages: 1)
     let writing = try #require(handIn.writing)
     try await until { writing.status == .saved }

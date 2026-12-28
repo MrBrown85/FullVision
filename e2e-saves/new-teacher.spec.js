@@ -21,7 +21,7 @@ async function newAccount() {
 const cellOf = page =>
   page
     .getByRole('row')
-    .filter({ has: page.getByRole('rowheader', { name: /Ada Birch/ }) })
+    .filter({ has: page.getByRole('rowheader', { name: /Nia Frost/ }) })
     .locator('[data-column]')
     .last();
 
@@ -44,8 +44,8 @@ test('a new account makes its first class, and a score in it is stored and is th
 
   await button(page, 'Add Student').click();
   const form = page.getByRole('form', { name: 'Add Student' });
-  await form.getByLabel('First name', { exact: true }).fill('Ada');
-  await form.getByLabel('Last name').fill('Birch');
+  await form.getByLabel('First name', { exact: true }).fill('Nia');
+  await form.getByLabel('Last name').fill('Frost');
   await button(form, 'Save').click();
   await expect(form).toBeHidden();
 

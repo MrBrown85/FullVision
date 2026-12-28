@@ -70,3 +70,19 @@ A new dialog grows from what opened it by joining `shared/open-glide.ts`'s list.
 - **A screen fits the window it opens in.** Spare height goes to the tile with more to show; the rest goes behind a count ("+ 2 More") or a link, never a scrollbar or fade inside a tile on a first view. The Dashboard's Students bar is always below the fold. Check at 1366 × 640, 910 × 427, 1536 × 740 and 1920 × 950.
 - **Keep what works.** A redesign keeps every function unless Colin removes it.
 - **Ask first and offer Undo** whenever a teacher's action moves a grade: the question names the piece and what moves, Cancel sends nothing, Undo puts it back. Actions that move no grade don't ask.
+
+## The two apps side by side
+
+`scripts/look/boards.mjs` lays the new web app and the Mac app beside each other, page by page and part by part, with what
+differs by number. It is to judge by, not a test: it passes and fails nothing. It can't see motion, or how a page feels.
+Everything goes to `~/FullVision-notes/look-boards-2026-12-25/` (`FV_LOOK_OUT` names another folder): `index.html` is for
+Colin, `builders.html` has every measurement, `values.html` the colours, sizes and movements that differ in the code.
+
+```bash
+node scripts/look/boards.mjs web --only new-assessment            # the web's pictures, in Demo Mode; no --only is all
+FV_PICTURES=/tmp/mine m5-test GradebookPictures/takesTheGrader    # the Mac's: one test, or the whole suite
+node scripts/look/boards.mjs board --only grader --mac claude/my-branch --from /tmp/mine   # their boards; starts no Swift
+```
+
+The states, and the Mac picture each is beside, are listed in `scripts/look/states.mjs`. A part's Mac picture has its web
+picture's name: `segments--tabs.png`, `button-main--resting-hover.png`.
