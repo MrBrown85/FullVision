@@ -1,7 +1,7 @@
 import FullVisionKit
 import SwiftUI
 
-/// Add Work (teacher-mobile/add-work.ts, split-scan.ts; teacher/add-work-class.ts) on one assessment: for one student,
+/// Add Work on one assessment: for one student,
 /// or the class when none is named. A sheet that Students and Grade open.
 struct AddWorkView: View {
   let assessment: String

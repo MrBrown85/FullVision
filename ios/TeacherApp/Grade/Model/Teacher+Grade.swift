@@ -6,7 +6,11 @@ extension Teacher {
   /// A page's picture, whole or small, which the engine then lets go of.
   func picture(_ page: GradePage, _ id: Door.PageId, _ size: Door.PictureSize) async -> UIImage? {
     guard let openClass else { return nil }
-    let cell = Door.Cell(classId: openClass, studentId: page.student, assessmentId: page.assessment)
+    return await picture(
+      Door.Cell(classId: openClass, studentId: page.student, assessmentId: page.assessment), id, size)
+  }
+
+  func picture(_ cell: Door.Cell, _ id: Door.PageId, _ size: Door.PictureSize) async -> UIImage? {
     guard let address = (try? await door.openPicture(cell, pageId: id, size: size)) ?? nil else { return nil }
     let data = door.picture(address)
     try? await door.letGo(address)
