@@ -1,7 +1,7 @@
 -- For the storage key alone: what one teacher's app would be told, so both databases can be compared class by class with no
--- one signed in. It asks a function the apps already use, or for the rows of a table ("rows":
--- { from, where, in }), as that teacher and with no more than their rights. The first thing it does is hold its transaction to reading: PostgreSQL then refuses every
--- write in it, whatever is asked, and will not let that be taken back.
+-- one signed in. It asks a function the apps already use, or for the rows of a table ("rows": { from, where, in }), as that
+-- teacher and with no more than their rights. The first thing it does is hold its transaction to reading: PostgreSQL then
+-- refuses every write in it, whatever is asked, and will not let that be taken back.
 create or replace function public.move_read(p_teacher uuid, p_call text, p_args jsonb) returns jsonb
 language plpgsql stable set search_path = '' as $$
 declare

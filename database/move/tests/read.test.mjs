@@ -1,5 +1,5 @@
-// The storage key asks as a class's teacher, to compare both sides: it is told what that teacher
-// would be, can change nothing, and no one signed in can use it.
+// The storage key asks as a class's teacher, to compare both sides: it is told what that teacher would be, can change nothing,
+// and no one signed in can use it.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { ask, askAs, quoted } from '../../throwaway.mjs';
