@@ -67,7 +67,7 @@ select split_part(x, '.', 1), split_part(x, '.', 2), g.why from (values
            'submission_writing.plain', 'markup.given_at', 'term_rating.field_changed', 'rubric.created_at', 'submission_file.link_dies_at', 'submission_writing.chars', 'bulletin_file.bytes',
            'report_config.changed_at', 'recording_take.sizes']),
     ('its place in a list, numbered afresh in the same order',
-     array['assessment.display_order', 'section.display_order', 'tag.display_order', 'question.display_order', 'criterion.display_order',
+     array['section.display_order', 'tag.display_order', 'question.display_order', 'criterion.display_order',
            'criterion_check.display_order', 'enrollment.roster_position', 'quiz_question.position', 'observation_template.display_order']),
     ('kept as yes or no, as a day, or in a later time of the same mark',
      array['enrollment.page_paused_at', 'quiz.fixes_closed_at', 'quiz_attempt.reopened_at', 'scan_label.retired_at', 'quiz_written_mark.changed_at',
