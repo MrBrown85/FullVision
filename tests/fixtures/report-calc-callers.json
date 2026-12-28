@@ -1,6 +1,17 @@
 {
-  "teacher/comment-bank.ts": ["_inTerm", "_inYtd", "compsOfBare", "factsBare", "markedCountsBare"],
   "shared/all-my-data.ts": ["criterionLevelText", "rowsBare"],
+  "teacher/comment-today.ts": [
+    "_inTerm",
+    "_inYtd",
+    "_lastReportOf",
+    "_letterOf",
+    "_recordOf",
+    "_savedFor",
+    "_workOf",
+    "compsOfBare",
+    "markedCountsBare",
+    "readBare"
+  ],
   "teacher/grade-report.ts": ["_entries", "_levelRow", "_termHtmlBare", "categorySummaryBare", "rowsBare"],
   "teacher/grades-print.ts": ["buildModelBare", "cellTextBare", "columnAverageTextBare"],
   "teacher/page-reports.ts": ["_draftsInPrintBare"],

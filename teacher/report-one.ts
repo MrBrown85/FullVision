@@ -47,11 +47,7 @@ export const ReportOne = (function () {
   function _clone(x: unknown) {
     return JSON.parse(JSON.stringify(x));
   }
-  function _mode(cid: string) {
-    const from = commentSource();
-    if (from) return from.course(cid).mode;
-    return typeof courseGradeMode === 'function' ? courseGradeMode(cid) : 'proficiency';
-  }
+  const _mode = (cid: string) => commentSource()?.course(cid).mode ?? courseGradeMode(cid);
 
   var GROUPS = ['Top of the Page', 'Grades', 'Comments and Student Voice', 'For Home'];
 

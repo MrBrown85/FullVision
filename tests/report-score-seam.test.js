@@ -297,7 +297,7 @@ const DOORS = {
     surface: 'progress',
     names: ['renderReportPreview', 'renderStudioPanels', '_classSummary', '_draftsInPrint'],
   },
-  'teacher/comment-bank.ts': { surface: 'questionnaire', names: ['facts', 'compsOf', 'markedCounts'] },
+  'teacher/comment-today.ts': { surface: 'questionnaire', names: ['compsOf', 'markedCounts', 'read'] },
   'teacher/report-questionnaire.ts': {
     surface: 'questionnaire',
     names: ['headerGrade', 'notHandedIn', 'missingAndLate', '_basisHtml', '_requiredSource'],

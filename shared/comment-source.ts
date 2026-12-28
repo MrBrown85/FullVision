@@ -60,11 +60,13 @@ export interface CommentSource {
   /** The sentences the teacher keeps. */
   ownSentences(): CpKept[];
   /** The ones offered to them from a report's approved comments, and their answers. */
-  reviewSheet(cid: string, termId: string): CpState;
+  sheetState(cid: string, termId: string): CpState;
 }
 
-let source: CommentSource | null = null;
-export const giveCommentSource = (given: CommentSource): void => {
-  source = given;
-};
-export const commentSource = (): CommentSource | null => source;
+const _given: { source: CommentSource | null } = { source: null };
+export function giveCommentSource(source: CommentSource): void {
+  _given.source = source;
+}
+export function commentSource(): CommentSource | null {
+  return _given.source;
+}
