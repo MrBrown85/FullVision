@@ -139,8 +139,8 @@ function setupOf(value: unknown): SavedSetup {
 const fieldsOrNull = (value: unknown): Fields | null =>
   typeof value === 'object' && value !== null ? fieldsOf(value) : null;
 
-export const readClassSetup = kept((classId: ClassId): ClassSetup => {
-  const config = fieldsOf(getReportConfig(classId));
+/** From all that is kept of a class's reports. */
+export function classSetupIn(config: Fields): ClassSetup {
   const [quick, form] = [fieldsOrNull(config['gradeReport']), fieldsOrNull(config['form'])];
   const mode = config['progressMode'];
   const isBuilt = form !== null && (mode === 'build' || (mode !== 'grade' && !quick));
@@ -148,15 +148,22 @@ export const readClassSetup = kept((classId: ClassId): ClassSetup => {
     saved: config['one'] ? setupOf(config['one']) : null,
     old: { quick, form: isBuilt ? form : null },
   };
-});
+}
+
+export const readClassSetup = kept((classId: ClassId): ClassSetup => classSetupIn(fieldsOf(getReportConfig(classId))));
+
+/** All that is to be kept of them once the setup is this one. */
+export function withSetup(config: Fields, setup: SavedSetup | null): Fields {
+  const { one: _was, ...others } = config;
+  // `v`: today's app has it on every setup it saves.
+  return setup ? { ...others, one: { v: 1, ...setup } } : others;
+}
 
 /** Null puts back what the class had before anything was changed. Everything else kept with the class's reports stays. */
 export function saveClassSetup(classId: ClassId, setup: SavedSetup | null): void {
   if (!may(classId, 'edit')) return;
   passOn('saveClassSetup', classId, setup);
-  const { one: _was, ...others } = fieldsOf(getReportConfig(classId));
-  // `v`: today's app has it on every setup it saves.
-  saveReportConfig(classId, setup ? { ...others, one: { v: 1, ...setup } } : others);
+  saveReportConfig(classId, withSetup(fieldsOf(getReportConfig(classId)), setup));
 }
 
 /** The teacher's other classes, without the archived ones. */

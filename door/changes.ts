@@ -12,8 +12,13 @@ function onlyStudentIn(marks: readonly string[]): string | undefined {
   return !first || others.length || first in FIELDS ? undefined : first;
 }
 
+let ofReports = 0;
+/** How many of the changes `dataVersion` counts were to what reports say, and to nothing else. */
+export const reportChanges = (): number => ofReports;
+
 /** Tells every page what this layer hears, until the function it answers with is called. */
 export const tellPages = (changes: Changes): (() => void) =>
-  changes.onNews(({ marks }) =>
-    note({ saving: true, ...(marks.length && { data: true, onlyStudent: onlyStudentIn(marks) }) }),
-  );
+  changes.onNews(({ marks }) => {
+    if (marks.length && marks.every(key => key.startsWith('report/'))) ofReports += 1;
+    note({ saving: true, ...(marks.length && { data: true, onlyStudent: onlyStudentIn(marks) }) });
+  });

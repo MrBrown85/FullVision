@@ -15,6 +15,8 @@
    sentence's provenance with the comment; verify() re-checks a draft's
    claims against the facts. */
 import { ReportScores } from '../shared/report-scores.ts';
+import type { CbRead } from '../shared/comment-source.ts';
+import { commentSource } from '../shared/comment-source.ts';
 import { BANK_COMMENT } from '../shared/bank-comment.js';
 import {
   _assessmentDate,
@@ -87,7 +89,7 @@ export const CommentBank = (function () {
   var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
     return ReportScores.scoped('questionnaire', fn);
   };
-  var facts = _inReportScores(factsBare);
+  var readToday = _inReportScores(readTodayBare);
   var compsOf = _inReportScores(compsOfBare);
   var markedCounts = _inReportScores(markedCountsBare);
 
@@ -1836,8 +1838,9 @@ export const CommentBank = (function () {
      wrote, each student's own pick per report ({ termId: { sid: line id or
      'none' } }), and the closing sentence. The late-work line is the class's Late Work Policy. */
   function classSettings(cid: string) {
-    var rc = getReportConfig(cid) || {};
-    var cs = (rc && rc.commentSettings) || {};
+    var from = commentSource();
+    var rc = from ? null : getReportConfig(cid);
+    var cs = (from ? from.course(cid).settings : rc && rc.commentSettings) || {};
     return {
       supportChosen: Array.isArray(cs.supportChosen) ? cs.supportChosen.map(String) : [],
       supportOwn: Array.isArray(cs.supportOwn)
@@ -1900,9 +1903,13 @@ export const CommentBank = (function () {
      them (a line id or null), closing, late }. Teacher text is
      used exactly as typed. */
   /** @type {(cid: string, sid: string, termId: string, family: string) => CbClassLines} */
+  function _lateLine(cid: string) {
+    var from = commentSource();
+    var course = from ? from.course(cid) : COURSES[cid] || {};
+    return String(course.lateWorkPolicy || '').trim();
+  }
   function classLines(cid: string, sid: string, termId: string, family: string): CbClassLines {
     var cs = classSettings(cid);
-    var course = COURSES[cid] || {};
     var picks = (termId && cs.supportFor[termId]) || {};
     var pick = picks[sid] != null ? String(picks[sid]) : null;
     var goalPicks = (termId && cs.languageGoalsFor[termId]) || {};
@@ -1917,7 +1924,7 @@ export const CommentBank = (function () {
       }),
       goalPick: goalPick,
       closing: cs.closing,
-      late: String(course.lateWorkPolicy || '').trim(),
+      late: _lateLine(cid),
     };
   }
 
@@ -2368,7 +2375,7 @@ export const CommentBank = (function () {
   /* The work labelled Missing, oldest first: { count, titles, groups }.
      A group is three or more titles sharing the words before a colon
      ("Current Events: Week 3"), as { name, count }, largest first. */
-  function notHandedIn(list: FvAssessment[], dateOf: (a: FvAssessment) => string) {
+  function notHandedIn<T extends { title?: string }>(list: T[], dateOf: (a: T) => string) {
     var sorted = list.slice().sort(function (x, y) {
       return (
         String(dateOf(x)).localeCompare(String(dateOf(y))) || String(x.title || '').localeCompare(String(y.title || ''))
@@ -2528,10 +2535,8 @@ export const CommentBank = (function () {
   /* One student's report, from the data layer: the year to date as of the
      report's end (Colin, 2026-11-03), with the term's own movement for the
      trend. Reads no DOM. */
-  function factsBare(cid: string, student: FvStudent, termId: string): CbFacts {
-    loadSets();
+  function readTodayBare(cid: string, student: FvStudent, termId: string): CbRead {
     var sid = student.id;
-    var course = COURSES[cid] || ({} as FvCourse);
     var assessments = (getAssignedAssessments(cid) || []) as FvAssessment[];
     var inYtd = function (a: FvAssessment | undefined) {
       return _inYtd(cid, a);
@@ -2619,23 +2624,6 @@ export const CommentBank = (function () {
       ? { label: lastRep.label || reportName(lastRep), endsOn: lastRep.ends_on || lastRep.endsOn || '' }
       : null;
 
-    // Student Voice.
-    var entries = StudentVoice.entries(cid, sid) || [];
-    var prof = (entries.length ? StudentVoice.profile(entries) : null) as unknown as CbProfile | null;
-    var about = prof && prof.about;
-    var checkin = prof && prof.checkin;
-    var aboutGoal = about ? _answer(about.goal).split(/\n\s*\n/)[0] : '';
-    var voice = {
-      entries: entries,
-      profile: prof,
-      good: about ? _answer(about.goodAt) : '',
-      hard: about ? _answer(about.hard) : '',
-      goal: (checkin && _answer(checkin.coreGoal)) || aboutGoal,
-      goalStatus: checkin && checkin.status ? _answer(checkin.status) : '',
-      plan: checkin ? _answer(checkin.next) : '',
-      private: about ? _answer(about.note) : '',
-    };
-
     // The student's confidence per competency (Reflections), strongest and least.
     var refl = (getReflections(cid) || {})[sid] || {};
     var conf = (
@@ -2652,32 +2640,94 @@ export const CommentBank = (function () {
       return b.c - a.c;
     });
 
-    var overall = getOverallProficiency(cid, sid);
     var mode = courseGradeMode(cid);
     var letter = mode !== 'proficiency' ? getCourseLetterData(cid, sid) : null;
     // The report's own Focus Area before any pick (the biggest change), so
     // the choices keep their order when the teacher picks one.
     var focus = ReportBlocks.focusArea(cid, student, { termId: termId }, 'change');
-    var att = (getTermAttendance(cid, sid, termId) || {}) as CbAttendance;
+    var focusId = (focus && focus.sec && focus.sec.id) || null;
     var rating = getStudentTermRating(cid, sid, termId) || {};
-    // What the report prints for the grade (calc.js reportingBasis) and the
-    // IE's deadline; the student's marks against the class's marked work,
-    // for the teacher's IE choice; the designations that offer language or
-    // IEP goals.
-    var marked = markedCounts(cid, sid, assessments.filter(inYtd));
-    var des = student.designations || [];
-    // When the student joined the class (enrollment.enrolled_at), and the
-    // class's first enrolment, for the new-to-the-class story (angle()).
-    var day = function (v: unknown) {
-      return v ? String(v).slice(0, 10) : '';
-    };
+    // The class's first enrolment, for the new-to-the-class story (angle()).
     var classStart = (getStudents(cid) || [])
       .map(function (s: FvStudent) {
-        return day(s.enrolledDate);
+        return _dayOf(s.enrolledDate);
       })
       .filter(Boolean)
       .sort()[0];
+    return {
+      comps: comps,
+      work: work,
+      record: rec,
+      notIn: notIn.map(function (a) {
+        return { title: a.title, d: dateOf(a) };
+      }),
+      missingOutsideTerm: missingOutsideTerm,
+      pieces: pieces,
+      termPieces: termPieces,
+      lastReport: lastReport,
+      entries: StudentVoice.entries(cid, sid) || [],
+      confidence: conf,
+      overall: getOverallProficiency(cid, sid),
+      letter:
+        letter && letter.S && letter.R != null
+          ? { letter: percentageToLetter(letter.R, cid) || letter.S, percent: letter.R }
+          : null,
+      basis: reportingBasis(cid, sid, termId),
+      ieDeadline: String(rating.ieDeadline || '').slice(0, 10),
+      marked: markedCounts(cid, sid, assessments.filter(inYtd)),
+      defaultFocusId: focusId,
+      focusId: rating.focusSectionId || focusId,
+      // The teacher's picks for this report (Term Questionnaire, Pick the
+      // Piece and Pick the Skill): the first assessment the report mentions
+      // is the best piece, the first strength tag is the competency named
+      // as the strength. Both are saved with the term rating as they are
+      // today (mention_assessments, strength_tags).
+      bestPickId: (rating.mentionAssessments || [])[0] || null,
+      strengthPickId: (rating.strengths || [])[0] || null,
+      attendance: (getTermAttendance(cid, sid, termId) || {}) as CbAttendance,
+      habits: rating.habits || {},
+      classStart: classStart || '',
+      termStart: (term && term.startsOn) || '',
+    };
+  }
 
+  function _dayOf(v: unknown) {
+    return v ? String(v).slice(0, 10) : '';
+  }
+
+  /* The student's own words. */
+  function _voiceOf(entries: unknown[]): CbVoice {
+    var prof = (entries.length
+      ? StudentVoice.profile(entries as Parameters<typeof StudentVoice.profile>[0])
+      : null) as unknown as CbProfile | null;
+    var about = prof && prof.about;
+    var checkin = prof && prof.checkin;
+    var aboutGoal = about ? _answer(about.goal).split(/\n\s*\n/)[0] : '';
+    return {
+      entries: entries,
+      profile: prof,
+      good: about ? _answer(about.goodAt) : '',
+      hard: about ? _answer(about.hard) : '',
+      goal: (checkin && _answer(checkin.coreGoal)) || aboutGoal,
+      goalStatus: checkin && checkin.status ? _answer(checkin.status) : '',
+      plan: checkin ? _answer(checkin.next) : '',
+      private: about ? _answer(about.note) : '',
+    };
+  }
+
+  /* What the comment says about a student, from what the gradebook has for
+     them (CbRead): today's data layer's, or the source given in its place
+     (shared/comment-source.ts). */
+  function facts(cid: string, student: FvStudent, termId: string): CbFacts {
+    loadSets();
+    var from = commentSource();
+    var has = from ? from.read(cid, student, termId) : readToday(cid, student, termId);
+    var mode = from ? from.course(cid).mode : courseGradeMode(cid);
+    var course = from ? from.course(cid).name : (COURSES[cid] || ({} as FvCourse)).name;
+    var att = has.attendance;
+    var grade = has.letter;
+    // The designations that offer language or IEP goals.
+    var des = student.designations || [];
     // The class's support lines, closing sentence and late-work line, and
     // this student's own support pick for this report (plan PR 8).
     var family = familyOf(cid);
@@ -2685,43 +2735,46 @@ export const CommentBank = (function () {
 
     return {
       cid: cid,
-      sid: sid,
+      sid: student.id,
       name: displayNameFirst(student),
       first: student.firstName || displayNameFirst(student),
-      course: course.name || '',
+      course: course || '',
       family: family,
       pronouns: pronouns,
       pronounsOnFile: pronouns.onFile,
-      comps: comps,
-      work: work,
-      record: rec,
-      notHandedIn: notHandedIn(notIn, dateOf),
+      comps: has.comps,
+      work: has.work,
+      record: has.record,
+      notHandedIn: notHandedIn(has.notIn, function (a) {
+        return a.d;
+      }),
       // How many of the missing pieces fall outside the term: the comment
       // then says no "this term" about them.
-      missingOutsideTerm: missingOutsideTerm,
-      lastReport: lastReport,
-      voice: voice,
-      confidence: conf,
-      overall: overall,
-      standing: mode !== 'letter' && overall > 0 ? word(overall) : '',
-      letter: letter && letter.S ? (/^[AFI]/.test(letter.S) ? 'an ' : 'a ') + letter.S + ' (' + letter.R + '%)' : '',
-      // The course grade for the grade sentence, all from calc.js: the class's
-      // grading style, the letter and % as shown, the band above, and the
-      // scored pieces (gradeOf).
+      missingOutsideTerm: has.missingOutsideTerm,
+      lastReport: has.lastReport,
+      voice: _voiceOf(has.entries),
+      confidence: has.confidence,
+      overall: has.overall,
+      standing: mode !== 'letter' && has.overall > 0 ? word(has.overall) : '',
+      letter: grade ? (/^[AFI]/.test(grade.letter) ? 'an ' : 'a ') + grade.letter + ' (' + grade.percent + '%)' : '',
+      // The course grade for the grade sentence: the class's grading style,
+      // the letter and % as shown, the band above, and the scored pieces
+      // (gradeOf).
       grade: {
         mode: mode,
-        letter: letter && letter.R != null ? percentageToLetter(letter.R, cid) : null,
-        pct: letter && letter.R != null ? letter.R : null,
-        next: letter && letter.R != null ? nextLetterBand(letter.R) : null,
-        pieces: pieces,
-        termPieces: termPieces,
-        basis: reportingBasis(cid, sid, termId),
-        ieDeadline: String(rating.ieDeadline || '').slice(0, 10),
+        letter: grade && grade.letter,
+        pct: grade && grade.percent,
+        next: grade && nextLetterBand(grade.percent),
+        pieces: has.pieces,
+        termPieces: has.termPieces,
+        // What the report prints for the grade and the IE's deadline.
+        basis: has.basis,
+        ieDeadline: has.ieDeadline,
         // false while no date is picked or the saved one has passed or falls
         // after the school year: the comment says no deadline until one is.
-        ieDeadlineOk: deadlineOk(cid, rating.ieDeadline),
+        ieDeadlineOk: deadlineOk(cid, has.ieDeadline),
         ieAllowed: ieAllowed(cid),
-        marked: marked,
+        marked: has.marked,
         ell: des.indexOf('ELL') >= 0,
         iep: des.some(function (c) {
           return (
@@ -2730,15 +2783,10 @@ export const CommentBank = (function () {
           );
         }),
       },
-      defaultFocusId: (focus && focus.sec && focus.sec.id) || null,
-      focusId: rating.focusSectionId || (focus && focus.sec && focus.sec.id) || null,
-      // The teacher's picks for this report (Term Questionnaire, Pick the
-      // Piece and Pick the Skill): the first assessment the report mentions
-      // is the best piece, the first strength tag is the competency named
-      // as the strength. Both are saved with the term rating as they are
-      // today (mention_assessments, strength_tags).
-      bestPickId: (rating.mentionAssessments || [])[0] || null,
-      strengthPickId: (rating.strengths || [])[0] || null,
+      defaultFocusId: has.defaultFocusId,
+      focusId: has.focusId,
+      bestPickId: has.bestPickId,
+      strengthPickId: has.strengthPickId,
       // The year's totals, as the teacher typed them (Colin, 2026-11-25: "the
       // year's total", "so far this year"). absentTerm and lateTerm are this
       // term's share, which only a retired "this term" sentence is checked
@@ -2747,19 +2795,21 @@ export const CommentBank = (function () {
       late: att.lates,
       absentTerm: att.termUnknown ? att.absences : att.absencesThisTerm,
       lateTerm: att.termUnknown ? att.lates : att.latesThisTerm,
-      habits: rating.habits || {},
-      enrolled: day(student.enrolledDate),
-      classStart: classStart || '',
-      termStart: (term && term.startsOn) || '',
-      classLines: classLines(cid, sid, termId, family),
+      habits: has.habits,
+      // When the student joined the class (enrollment.enrolled_at).
+      enrolled: _dayOf(student.enrolledDate),
+      classStart: has.classStart,
+      termStart: has.termStart,
+      classLines: classLines(cid, student.id, termId, family),
     };
   }
 
   /* Whether a class can report IE: a Letter or Both class (grades 10–12);
      a class whose grade level is set and below 10 cannot. */
   function ieAllowed(cid: string) {
-    if (courseGradeMode(cid) === 'proficiency') return false;
-    var course = COURSES[cid] || {};
+    var from = commentSource();
+    if ((from ? from.course(cid).mode : courseGradeMode(cid)) === 'proficiency') return false;
+    var course = from ? from.course(cid) : COURSES[cid] || {};
     var grades = String(course.gradeLevel || '').match(/\d+/g);
     return (
       !grades ||
@@ -2864,7 +2914,8 @@ export const CommentBank = (function () {
   function workMark(f: CbFacts, w: CbWork | null | undefined): string {
     if (!w) return '';
     if (f.grade && f.grade.mode === 'letter' && w.pct != null) return wholePercent(w.pct) + '%';
-    return levelText(f.cid, w.v);
+    var from = commentSource();
+    return from ? from.levelText(f.cid, w.v) : levelText(f.cid, w.v);
   }
 
   function evidenceOf(f: CbFacts) {
@@ -2988,7 +3039,8 @@ export const CommentBank = (function () {
      term's start to its last term's end; with no terms, September 1 to June
      30 of the school year today falls in. { start, end } as YYYY-MM-DD. */
   function schoolYear(cid: string, today: string) {
-    var terms = getReportingTerms(cid);
+    var from = commentSource();
+    var terms = from ? from.terms(cid) : getReportingTerms(cid);
     var starts = terms
       .map(function (t: { starts_on?: string }) {
         return t.starts_on;
@@ -3007,7 +3059,8 @@ export const CommentBank = (function () {
     return { start: (fall ? y : y - 1) + '-09-01', end: (fall ? y + 1 : y) + '-06-30' };
   }
   function _todayFor(cid: string) {
-    return courseToday(cid);
+    var from = commentSource();
+    return from ? from.today(cid) : courseToday(cid);
   }
   /* The days a deadline can fall on: from today (or the year's start) to
      the end of the school year. { min, max } as YYYY-MM-DD. */
@@ -6946,8 +6999,7 @@ export const CommentBank = (function () {
       languageGoalsChecklist(cid).forEach(function (l) {
         texts.push(l.text);
       });
-      var course = COURSES[cid] || {};
-      texts.push(course.lateWorkPolicy); // null or undefined when the class has no late work policy; _sentencesOf reads that as ''
+      texts.push(_lateLine(cid));
     }
     var out: Record<string, boolean> = {};
     texts.forEach(function (t) {
@@ -8058,14 +8110,23 @@ export const CommentBank = (function () {
     return JSON.stringify(v === undefined ? null : v);
   }
 
+  /* Every piece given out in the class. */
+  function _pieces(cid: string) {
+    var from = commentSource();
+    if (from) return from.pieces(cid);
+    return ((getAssignedAssessments(cid) || []) as FvAssessment[]).map(function (a) {
+      return { id: a.id, title: a.title || '', hasPoints: isPointsScored(a) };
+    });
+  }
+
   /* Each piece's mark in the report, by piece: 'work:<id>' { t: title, m: its
      level and % }, and 'missing:<title>' for work labelled Missing. What
      names the pieces that changed ("“Lab 3” was marked …"). */
   function marksOf(f: CbFacts) {
     var out: CbMarks = {};
     var titles: Record<string, string> = {};
-    ((f && getAssignedAssessments(f.cid)) || []).forEach(function (a: FvAssessment) {
-      titles[a.id] = a.title || '';
+    (f ? _pieces(f.cid) : []).forEach(function (a) {
+      titles[a.id] = a.title;
     });
     ((f && f.work) || []).forEach(function (w) {
       out['work:' + w.id] = { t: w.title || '', m: [w.v, w.pct == null ? '' : w.pct].join('|') };
@@ -8222,16 +8283,16 @@ export const CommentBank = (function () {
     var out: string[] = [];
     was = was || {};
     now = now || {};
-    var byId: Record<string, FvAssessment> = {};
+    var byId: Record<string, { hasPoints: boolean }> = {};
     if (cid != null) {
-      (getAssignedAssessments(cid) || []).forEach(function (a: FvAssessment) {
+      _pieces(cid).forEach(function (a) {
         byId[a.id] = a;
       });
     }
     var sameMark = function (k: string, a: { m: unknown }, b: { m: unknown }) {
       if (k.indexOf('work:') !== 0) return false;
       var piece = byId[k.slice(5)];
-      if (!piece || isPointsScored(piece)) return false;
+      if (!piece || piece.hasPoints) return false;
       return String(a.m).split('|')[0] === String(b.m).split('|')[0];
     };
     Object.keys(was)

@@ -8,6 +8,8 @@ import type { ClassId, SentenceId, StarterId, TeacherId } from './ids.ts';
 import { slotId } from './slot.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
+import { madeAt } from './view.ts';
+import { newestFirst } from './when.ts';
 
 type Starter = Omit<Thing<'starter'>, 'position'>;
 type Sentence = Thing<'sentence'>;
@@ -27,11 +29,13 @@ interface Own {
   removeStarter(id: StarterId): string;
   /** How many observations began with each, in every class. Rejects when there is no answer. */
   uses(): Promise<Readonly<Record<StarterId, number>>>;
+  /** The last kept first. */
   sentences(): readonly Sentence[];
   /** Null, and nothing is done: it has no words. */
   keepSentence(sentence: Written<Fields<'sentence'>>): { readonly id: SentenceId; readonly change: string } | null;
   setSentence(id: SentenceId, puts: Partial<Fields<'sentence'>>): string;
   dropSentence(id: SentenceId): string;
+  putBackSentence(id: SentenceId): string;
   /** The teacher's words for one level of a competency, by the name the page gives it. Null: none. */
   wording(key: string, level: number): string | null;
   setWording(key: string, level: number, words: string | null): string;
@@ -46,6 +50,30 @@ interface Needs {
   readonly teacher: TeacherId;
   readonly uses: Own['uses'];
   readonly newId: () => string;
+}
+
+type Sentences = Pick<Own, 'sentences' | 'keepSentence' | 'setSentence' | 'dropSentence' | 'putBackSentence'>;
+function sentencesIn(
+  { changes, things, newId }: Pick<Needs, 'changes' | 'things' | 'newId'>,
+  place: ClassId,
+): Sentences {
+  return {
+    sentences: () =>
+      things
+        .list(place, 'sentence')
+        .map(sentence => ({ sentence, at: madeAt(changes.read(place, `sentence/${sentence.id}`)) }))
+        .sort((one, other) => newestFirst(one.at, other.at))
+        .map(({ sentence }) => sentence),
+    keepSentence(sentence) {
+      if (!sentence.words.trim()) return null;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a sentence
+      const id = newId() as SentenceId;
+      return { id, change: changes.add(place, editsOf('sentence', id, { here: true, ...sentence })) };
+    },
+    setSentence: (id, puts) => things.set(place, 'sentence', id, puts),
+    dropSentence: id => things.remove(place, 'sentence', id),
+    putBackSentence: id => things.putBack(place, 'sentence', id),
+  };
 }
 
 export function openOwn({ changes, things, teacher, uses, newId }: Needs): Own {
@@ -78,15 +106,7 @@ export function openOwn({ changes, things, teacher, uses, newId }: Needs): Own {
       );
     },
     removeStarter: id => things.remove(place, 'starter', id),
-    sentences: () => things.list(place, 'sentence'),
-    keepSentence(sentence) {
-      if (!sentence.words.trim()) return null;
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a sentence
-      const id = newId() as SentenceId;
-      return { id, change: changes.add(place, editsOf('sentence', id, { here: true, ...sentence })) };
-    },
-    setSentence: (id, puts) => things.set(place, 'sentence', id, puts),
-    dropSentence: id => things.remove(place, 'sentence', id),
+    ...sentencesIn({ changes, things, newId }, place),
     wording: (key, level) =>
       things.list(place, 'wording').find(each => each.key === key && each.level === level)?.words ?? null,
     setWording: (key, level, words) =>

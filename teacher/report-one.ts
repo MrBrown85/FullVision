@@ -23,6 +23,8 @@
    block's id where a block draws it. removed.assessments and removed.fb
    hold assessment ids; a block's removed rows are the row's name as it
    prints. perStudent holds what was changed for one student only. */
+import { commentSource } from '../shared/comment-source.ts';
+
 export const ReportOne = (function () {
   'use strict';
 
@@ -46,6 +48,8 @@ export const ReportOne = (function () {
     return JSON.parse(JSON.stringify(x));
   }
   function _mode(cid: string) {
+    var from = commentSource();
+    if (from) return from.course(cid).mode;
     return typeof courseGradeMode === 'function' ? courseGradeMode(cid) : 'proficiency';
   }
 

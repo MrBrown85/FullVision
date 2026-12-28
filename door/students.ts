@@ -2,6 +2,7 @@
 import type { Student, StudentOrder } from '../data-api/students.ts';
 import { colourOf, toDesignations } from '../data-api/students.ts';
 import type { Fields } from '../layer/fields.ts';
+import type { Grades } from '../layer/grades/grades.ts';
 import { overallValue } from '../layer/grades/overall.ts';
 import { markKey } from '../layer/change.ts';
 import { isMissing } from '../layer/limits.ts';
@@ -55,8 +56,7 @@ function missingOf(classId: ClassId, student: StudentId): number {
 }
 
 /** What a list goes by, the least first. */
-function placeIn(classId: ClassId, order: StudentOrder): (student: Student) => number {
-  const grades = classGrades(classId);
+function placeIn(classId: ClassId, order: StudentOrder, grades: Grades | null): (student: Student) => number {
   switch (order) {
     case 'proficiency':
       return ({ id }) => -(grades?.overall(id) ?? 0);
@@ -76,10 +76,14 @@ function placeIn(classId: ClassId, order: StudentOrder): (student: Student) => n
 export const rowsByName = (classId: ClassId, order: 'firstName' | 'lastName') =>
   [...layer().students.list(classId)].sort(order === 'firstName' ? byFirst : byLast);
 
-/** Students who tie keep last-name order. By grade, it goes by the grades in use: `readStudents` is the one to ask for. */
-export function studentsInOrder(classId: ClassId, order: StudentOrder): readonly Student[] {
+/** Students who tie keep last-name order. `grades`: those an order by grade goes by. `readStudents` is the one to ask for. */
+export function studentsInOrder(
+  classId: ClassId,
+  order: StudentOrder,
+  grades = classGrades(classId),
+): readonly Student[] {
   const all = rowsByName(classId, order === 'firstName' ? 'firstName' : 'lastName').map(toStudent);
-  const place = placeIn(classId, order);
+  const place = placeIn(classId, order, grades);
   const placed = all.map(student => ({ student, at: place(student) }));
   return placed.sort((one, other) => (one.at === other.at ? 0 : one.at - other.at)).map(({ student }) => student);
 }

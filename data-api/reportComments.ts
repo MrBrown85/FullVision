@@ -89,7 +89,8 @@ export function showReport(classId: ClassId, report: number | null): void {
   noteChoice();
 }
 
-function dayOf(moment: unknown): string {
+/** "Dec 9" */
+export function dayOf(moment: unknown): string {
   const at = new Date(textOf(moment));
   return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }

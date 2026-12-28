@@ -31,6 +31,7 @@
    failed list (no table yet, offline, signed out) leaves the device copy,
    which is empty until something is kept. */
 import { BankReview } from '../shared/data-bank-review.ts';
+import { commentSource } from '../shared/comment-source.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
 import { SkillWords } from '../shared/comment-skill-words.ts';
 
@@ -264,9 +265,10 @@ export const PersonalBank = (function () {
   ): CpStudent[] {
     if (Array.isArray(opts.classmates)) return opts.classmates;
     var cid = f && f.cid;
-    if (!cid || typeof getStudents !== 'function') return [];
+    var from = commentSource();
+    if (!cid || (!from && typeof getStudents !== 'function')) return [];
     var sid = student && student.id;
-    return ((getStudents(cid) || []) as CpStudent[]).filter(function (s) {
+    return (from ? from.classmates(cid) : ((getStudents(cid) || []) as CpStudent[])).filter(function (s) {
       return s && s.id !== sid;
     });
   }
@@ -1344,6 +1346,8 @@ export const PersonalBank = (function () {
 
   var _list: CpKept[] | null = null;
   function list(): CpKept[] {
+    var from = commentSource();
+    if (from) return from.ownSentences();
     if (!_list) {
       var x = ClassCopies.parsed('comment-templates', _demo() ? 'demo' : null, []);
       _list = Array.isArray(x) ? x : [];
@@ -1589,7 +1593,8 @@ export const PersonalBank = (function () {
 
   /* The sheet's state and its sends are in shared/data-bank-review.js. */
   function _state(cid: string, termId: string): CpState {
-    return BankReview.sheetState(cid, termId);
+    var from = commentSource();
+    return from ? from.reviewSheet(cid, termId) : BankReview.sheetState(cid, termId);
   }
 
   /* After a comment is approved: its sentences as suggestions, kept on this

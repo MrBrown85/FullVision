@@ -1,5 +1,6 @@
 import { getLearningMap } from '../shared/data-learning-map.ts';
 import { COURSES } from '../shared/data.ts';
+import { commentSource } from '../shared/comment-source.ts';
 
 /* The kind of class, for the bank's subject wording: one of adst, arts,
    career, ela, languages, math, pe, science, socials, or '' when
@@ -54,13 +55,16 @@ var NAME_FAMILIES: [RegExp, string][] = [
   ],
 ];
 function familyOf(cid: string) {
+  var from = commentSource();
+  if (from) return familyIn(from.course(cid).subject, from.course(cid).name);
   var map = getLearningMap(cid);
   var sub = map && map.subjects && map.subjects[0];
   if (sub && sub.family && FAMILIES[sub.family]) return FAMILIES[sub.family];
-  var tag = sub && String(sub.id || '');
+  return familyIn((sub && String(sub.id || '')) || '', (COURSES[cid] && COURSES[cid].name) || '');
+}
+function familyIn(tag: string, name: string): string {
   for (var i = 0; tag && i < TAG_FAMILIES.length; i++)
     if ((TAG_FAMILIES[i][0] as RegExp).test(tag)) return TAG_FAMILIES[i][1];
-  var name = (COURSES[cid] && COURSES[cid].name) || '';
   for (var k = 0; name && k < NAME_FAMILIES.length; k++)
     if ((NAME_FAMILIES[k][0] as RegExp).test(name)) return NAME_FAMILIES[k][1];
   return '';

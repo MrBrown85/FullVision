@@ -11,8 +11,10 @@ const NEW = resolve(ROOT, 'door') + sep;
 /** Today's files that serve either layer as they are, so what they ask for is the new one's. */
 const SERVE_BOTH = [
   'account',
+  'commentShown',
   'curriculum',
   'deleteWords',
+  'devicePrefs',
   'gradeMoves',
   'heldDraft',
   'linkedCopies',
