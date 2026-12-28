@@ -44,6 +44,7 @@ interface Needs {
 const newId = (): string => crypto.randomUUID();
 
 const EMPTY: MarkState = { parts: {}, returned: {} };
+const NONE: readonly string[] = [];
 
 /** A class that isn't open yet reads as an empty one, as a page may be drawn before its class is here. */
 function reading(changes: Changes, changed: () => void): Changes {
@@ -52,7 +53,7 @@ function reading(changes: Changes, changed: () => void): Changes {
     open: classId => changes.open(classId),
     read: (classId, key) => (isOpen(classId) ? changes.read(classId, key) : EMPTY),
     readOver: (classId, key, stored) => changes.readOver(classId, key, stored),
-    keys: classId => (isOpen(classId) ? changes.keys(classId) : []),
+    keys: classId => (isOpen(classId) ? changes.keys(classId) : NONE),
     opened: () => changes.opened(),
     add(classId, edits, more) {
       const id = changes.add(classId, edits, more);

@@ -19,7 +19,7 @@ interface Row {
 }
 
 /** What was there before any change. */
-const SAMPLE: Landed = { id: '', madeAt: -Infinity, undoes: undefined, number: 0, isWithdrawn: false };
+export const SAMPLE: Landed = { id: '', madeAt: -Infinity, undoes: undefined, number: 0, isWithdrawn: false };
 
 /** Refuses what no device may change. */
 export function checkThing({ thing, id, part }: ThingEdit, classId: ClassId): void {

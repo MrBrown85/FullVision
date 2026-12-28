@@ -10,8 +10,8 @@ import { may } from './access.ts';
 import { noteChoice, tellPages } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { layer, openFor, putTogether } from './parts.ts';
-import { savedTeacher, server, files } from './session.ts';
-import { hasListCome, readLine, sendNow, sendSoon, startSending } from './sending.ts';
+import { files, savedTeacher, server, standFor } from './session.ts';
+import { hasListCome, readLine, sendNow, sendSoon, startSending, stopSending } from './sending.ts';
 
 /** The class last open, kept with the account and so the same on every device. */
 const LAST_OPEN = 'open_class';
@@ -51,7 +51,7 @@ async function openLayer(teacher: TeacherId): Promise<void> {
 /** The teacher's classes, and the one last open, ready to read. With `signInCheck`, the classes saved on this device open
     at once, and nothing is sent until the check passes. */
 export async function openFullVision(signInCheck?: Promise<unknown>): Promise<ClassId | null> {
-  if (inDemoMode()) return null; // the sample class isn't on the new layer yet
+  if (inDemoMode()) standFor(await (await import('./demo.ts')).openStandIn());
   const checked = Promise.resolve(signInCheck);
   if (!savedTeacher()) await checked; // which goes to the sign-in page
   const teacher = savedTeacher();
@@ -135,7 +135,7 @@ export function leaveArchived(): void {
   noteChoice();
 }
 
-/** Demo Mode. Its sample class isn't on the new layer yet, so it opens with none. */
+/** Demo Mode, with its sample class. */
 export async function openDemo(): Promise<ClassId | null> {
   startDemoMode();
   return openFullVision();
@@ -153,4 +153,11 @@ export const isArriving = (): boolean => arriving !== null;
 export const isDemo = (): boolean => inDemoMode();
 
 /** Puts the sample class back as it was. Does nothing outside Demo Mode. */
-export const resetDemo = async (): Promise<void> => undefined;
+export async function resetDemo(): Promise<void> {
+  if (!isDemo()) return;
+  stopSending();
+  await (await import('./demo.ts')).forgetDemo();
+  opened = null;
+  await openFullVision();
+  noteChoice();
+}

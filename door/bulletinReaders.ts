@@ -5,6 +5,7 @@ import { isSame } from '../data-api/same.ts';
 import { noteChoice } from './changes.ts';
 import type { BulletinId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
+import { isDemo } from './open.ts';
 import { layer } from './parts.ts';
 import { cards } from './session.ts';
 
@@ -29,7 +30,12 @@ async function ask(classId: ClassId): Promise<Said> {
   const posted = postedIn(classId);
   const [rows, seen] = await Promise.all([cards.read(classId), layer().bulletins.readers(classId, posted)]);
   if (!Array.isArray(rows)) throw new Error('The cards did not come.');
-  const all = rows.map(fieldsOf).map(row => [toStudentId(row['student']), textOf(row['worksUntil'])] as const);
+  // Demo Mode's students read theirs without a card.
+  const all = isDemo()
+    ? layer()
+        .students.list(classId)
+        .map(({ id }) => [id, '9999-12-31'] as const)
+    : rows.map(fieldsOf).map(row => [toStudentId(row['student']), textOf(row['worksUntil'])] as const);
   return { cardWorksUntil: new Map(all), seen, asked: posted };
 }
 

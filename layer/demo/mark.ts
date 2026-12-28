@@ -43,6 +43,14 @@ export class DemoMark {
   #parts: ReadonlyMap<string, Stood> = new Map();
   #given: Given | null = null;
 
+  /** One that was there before any change, with what its student has been given. */
+  static from(parts: readonly Held[], returned: MarkState['returned'] | null, by: Landed): DemoMark {
+    const mark = new DemoMark();
+    for (const held of parts) mark.land(held, by);
+    if (returned) mark.#given = { returned, pressedAt: by.madeAt, changeId: by.id, number: by.number };
+    return mark;
+  }
+
   /** One edit. Answers why it was passed over, or null. */
   land(held: Held, by: Landed): 'older' | null {
     const key = partKey(held);
