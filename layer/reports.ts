@@ -100,11 +100,17 @@ export function openReports({ changes, things, now }: Needs): Reports {
         .map(read)
         .sort((one, other) => one.report - other.report),
     save(classId, place, change) {
-      const { habits, isApproved: _isApproved, ...said } = change;
-      const approved = approvalOf(rowOf(classId, place), change);
+      const { habits, isApproved, words, ...said } = change;
+      const row = rowOf(classId, place);
+      const approved = approvalOf(row, change);
+      // Approving types nothing: words from another device, not here yet, are not replaced by the ones that were read.
+      const isTyped = words !== undefined && !(isApproved && words === row.words);
       // Whose it is goes with every change: were the first one undone, the report would go, and the rest with it.
       const made = { here: true, student: place.student, report: place.report };
-      return changes.add(classId, editsOf('report', idFor(place), { ...made, ...said, ...habits, approved }));
+      return changes.add(
+        classId,
+        editsOf('report', idFor(place), { ...made, ...said, ...(isTyped && { words }), ...habits, approved }),
+      );
     },
   };
 }

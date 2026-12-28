@@ -88,6 +88,8 @@ interface Returned {
   readonly updatedAt?: string;
   readonly seenAt?: string;
   readonly takenBackAt?: string;
+  /** The Note for the Report `given` goes with. It stays as it was while a returned grade is being changed. */
+  readonly note?: string;
 }
 
 /** One student's mark on one assessment, as kept: its parts by key, and what the student has been given. A thing is kept

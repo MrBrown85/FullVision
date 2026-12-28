@@ -14,6 +14,9 @@ create table fv.mark_return (
     pressed_at    timestamptz not null default '-infinity',
     change_id     uuid        not null,
     number        bigint      not null,
+    -- The Note for the Report the copy goes with. It stays as it was from the first change to a returned grade until the
+    -- next Return, for the report's comment. No student is ever given it.
+    note          text,
     primary key (student_id, assessment_id),
     foreign key (student_id, class_id) references fv.student (id, class_id) on delete cascade,
     foreign key (assessment_id, class_id) references fv.assessment (id, class_id) on delete cascade,

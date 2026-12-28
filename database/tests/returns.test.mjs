@@ -57,6 +57,24 @@ test('a student has nothing until Return, then the grade, never the Note for the
   assert.deepEqual(await whatAdaHas(), { ...nothing, level: 3, comment, parts: ['comment', 'level'] });
 });
 
+// docs/plans/reporting-parity.md, G30.
+test('while a returned grade is being changed, the note it was returned with is still known', async () => {
+  const noteReturned = async () => {
+    const { returns } = await deviceFor(mine.owner, mine).catchUp(null);
+    return returns.find(each => each.student === mine.ada)?.note ?? null;
+  };
+  const note = text => words(mine, mine.ada, 'note', text);
+  const [first, second, third] = [randomUUID(), randomUUID(), randomUUID()];
+  await laptop.send([change([level(mine, mine.ada, 2), note(first)]), change([press(mine.ada, true)])]);
+  assert.equal(await noteReturned(), first);
+  await laptop.send([change([note(second)])]);
+  assert.equal(await noteReturned(), second);
+  await laptop.send([change([level(mine, mine.ada, 4)]), change([note(third)])]);
+  assert.equal(await noteReturned(), second);
+  await laptop.send([change([press(mine.ada, true)])]);
+  assert.equal(await noteReturned(), third);
+});
+
 test('a returned grade changed after stays as it was for the student until the next Return', async () => {
   await laptop.send([change([level(mine, mine.ada, 2)]), change([press(mine.ada, true)])]);
   await laptop.send([change([level(mine, mine.ada, 4)])]);

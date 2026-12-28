@@ -27,6 +27,19 @@ const comment = async (handin, puts) => {
   await on(id, ({ markups }) => markups.save(id, { handin }, marks));
 };
 
+/** One student's report. */
+const onReport = async ({ p_enrollment_id: student, p_term: report }, change) => {
+  const id = await classOf(student, 'student');
+  await on(id, ({ reports }) => reports.save(id, { student, report }, change));
+};
+const NOT_RATED = { completes: null, ready: null, others: null, part: null, feedback: null, devices: null };
+const listOf = async statement => JSON.parse(await ask(`select coalesce(jsonb_agg(x), '[]') from (${statement}) x`));
+/** What the teacher chose, by its name. */
+const choice = async key => {
+  const [row] = await listOf(`select put from fv.preference where key = ${quoted(key)} and gone_at is null`);
+  return row?.put ?? {};
+};
+
 const FUNCTIONS = {
   create_course: async ({ p_name: name, p_grade_level: grade }) => {
     const id = randomUUID();
@@ -99,6 +112,25 @@ const FUNCTIONS = {
       p_submission_id,
       p_comments.map(({ at, text, crit }) => ({ at, text, ...(crit && { criterion: crit }) })),
     ),
+  save_term_rating: ({ p_payload, ...place }) => {
+    const { habits, narrative_html: words, approved: isApproved, draft_meta: record } = p_payload;
+    const said = { words, isApproved, record, habits: habits && { ...NOT_RATED, ...habits } };
+    return onReport(place, Object.fromEntries(Object.entries(said).filter(([, put]) => put !== undefined)));
+  },
+  save_term_attendance: ({ p_absences: absences, p_lates: lates, ...place }) => onReport(place, { absences, lates }),
+  get_report_issue: async ({ p_issue_id: copy }) => ({
+    students: await listOf(
+      `select student_id as enrollment_id, pages as html from fv.printed where copy_id = ${quoted(copy)}`,
+    ),
+  }),
+  list_comment_templates: () => listOf('select id, words as text from fv.sentence where gone_at is null'),
+  // door/reviewSheet.ts keeps each student's offer by itself, and whether the class's is done.
+  list_bank_review: async ({ p_course_id: id, p_term_key: term }) => {
+    const students = await listOf(`select id from fv.student where class_id = ${quoted(id)}`);
+    const offers = await Promise.all(students.map(({ id: student }) => choice(`gb-bank-offer-${student}-${term}`)));
+    const { status, isDone: done } = await choice(`gb-bank-suggest-${id}-${term}`);
+    return { offers, status, done };
+  },
   list_deleted_assessments: ({ p_course_id: id }) => on(id, ({ work }) => work.deleted(id)),
   restore_assessment: async ({ p_id }) => {
     const id = await classOf(p_id);
@@ -130,6 +162,8 @@ function saveOf({ student: p_enrollment_id, work: p_assessment_id, part, put, ..
       // A new student is a person first; someone in another class already is given their place first.
       if (put && ['person', 'student'].includes(about.thing))
         return { name: 'create_student_and_enroll', body: { id: about.id } };
+      if (about.thing === 'sentence')
+        return { name: put ? 'save_comment_template' : 'delete_comment_template', body: { p_id: about.id } };
       return { name: `${about.thing} here`, body: { ...about, put } };
     case 'return':
       return { name: put ? 'return_grades' : 'take_back_grades', body: { p_assessment_id } };
@@ -138,9 +172,18 @@ function saveOf({ student: p_enrollment_id, work: p_assessment_id, part, put, ..
   }
 }
 
+/** One change's. All it puts on a student's report is one save. */
+function savesOf({ edits }) {
+  const report = edits.filter(({ thing }) => thing === 'report');
+  if (!report.length) return edits.map(saveOf);
+  const isAttendance = report.some(({ part }) => part === 'absences');
+  const body = Object.fromEntries(report.map(({ part, put }) => [part, put]));
+  return [{ name: isAttendance ? 'save_term_attendance' : 'save_term_rating', body }];
+}
+
 /** What one request saves, oldest first. The page sends every change that waits in one. */
 export function savesIn({ name, body }) {
   if (name === 'files_arrived') return [{ name: 'finish_work_upload', body }];
-  const edits = name === 'exchange' ? body.p_changes.flatMap(each => each.edits) : [];
-  return edits.length ? edits.map(saveOf) : [{ name, body }];
+  const saves = name === 'exchange' ? body.p_changes.flatMap(savesOf) : [];
+  return saves.length ? saves : [{ name, body }];
 }

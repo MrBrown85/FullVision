@@ -173,14 +173,18 @@ class HeldClass {
         return why ? [{ ...named, why }] : [];
       }),
     ];
-    if (this.#things.isHeld(this.#classId)) return passedOver;
+    if (!this.#things.isHeld(this.#classId)) this.#giveAll(wasHeld, landed, now);
+    for (const { mark } of this.#marks.values()) mark.noteReturned(landed);
+    return passedOver;
+  }
+
+  #giveAll(wasHeld: boolean, landed: Landed, now: string): void {
     this.#things.giveMarkups(null, landed);
     for (const { work, mark } of this.#marks.values()) {
       if (this.#things.isReading(work)) continue;
       if (wasHeld) mark.giveHeld(landed, now);
       mark.giveOnSave(landed, now);
     }
-    return passedOver;
   }
 
   #landMark(edit: MarkEdit, held: Held, by: Landed, now: string): string | null {

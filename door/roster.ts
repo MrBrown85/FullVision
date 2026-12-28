@@ -1,6 +1,7 @@
 // The student list beside every page: its order, what shows beside each name, and whether it is open. Each choice is the
 // teacher's own, kept with their account.
 import type { RosterBadge, RosterOrder, RosterRow, RosterShow } from '../data-api/roster.ts';
+import type { Grades } from '../layer/grades/grades.ts';
 import { rosterParts } from '../layer/grades/overall.ts';
 import { orNull } from '../layer/reads.ts';
 import { kept } from './changes.ts';
@@ -41,8 +42,12 @@ export const setRosterShow = (classId: ClassId, show: RosterShow): void =>
 /** The class's students, in the teacher's order. */
 export const readRoster = (classId: ClassId): readonly Student[] => readStudents(classId, readRosterOrder(classId));
 
-export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): readonly RosterBadge[] => {
-  const [show, grades] = [readRosterShow(classId), classGrades(classId)];
+export function badgesOf(
+  classId: ClassId,
+  studentId: StudentId,
+  grades: Grades | null = classGrades(classId),
+): readonly RosterBadge[] {
+  const show = readRosterShow(classId);
   if (show === 'none' || !grades) return [];
   const { level, letter, name } = rosterParts(grades, studentId);
   const course = grades.course(studentId);
@@ -52,7 +57,11 @@ export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): r
     ...(level && show !== 'percent' ? [{ ...level, title: level.level ? name : 'Insufficient Evidence' }] : []),
     ...(letter ? [{ text: words, level: letter.level, title: '' }] : []),
   ];
-});
+}
+
+export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): readonly RosterBadge[] =>
+  badgesOf(classId, studentId),
+);
 
 /** The whole list in one read, for the Mac, where every read crosses into the engine and back. */
 export const readRosterRows = (classId: ClassId): readonly RosterRow[] =>

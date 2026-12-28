@@ -6,6 +6,7 @@ import { suggest } from '../layer/grades/quiz-scores.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { openReturns } from '../layer/returns.ts';
 import { copyOf } from '../layer/view.ts';
+import { text } from '../layer/reads.ts';
 import type { Cell as Place } from '../layer/work.ts';
 import type { Cell } from '../data-api/marks.ts';
 import { kept } from './changes.ts';
@@ -63,6 +64,14 @@ export function standOf(cell: Cell): 'draft' | 'returned' | null {
   if (layer().work.read(classId, assessmentId)?.scoring === 'reading') return null;
   if (holdsGrades(classId) && isChanged(cell)) return isWithheld(markOn(cell)) ? null : 'draft';
   return givenNow(cell).length ? 'returned' : null;
+}
+
+/** The Note for the Report that goes with what the student has: while a returned grade is being changed, the one it was
+    returned with. */
+export function noteReturned(cell: Cell): string {
+  const { parts, returned } = markOn(cell);
+  const isHeld = returned.given !== undefined && holdsGrades(cell.classId) && isChanged(cell);
+  return text(isHeld ? returned.note : parts['note/']?.put);
 }
 export const isDraft = (cell: Cell): boolean => standOf(cell) === 'draft';
 

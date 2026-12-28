@@ -1,7 +1,7 @@
 // What a teacher sees: the server's copy of a mark with this device's waiting changes laid over it, oldest first. The
 // database settles the same edits by the same rules (database/functions/mark-stand.sql); here every waiting change is
 // newer than the copy under it, so laying them in order is enough.
-import { isSame, markKey, partKey, placeKey } from './change.ts';
+import { isAlike, isSame, markKey, partKey, placeKey } from './change.ts';
 import type { Answer, Change, Edit, Held, Json, MarkState, ThingRow } from './change.ts';
 
 const EMPTY: MarkState = { parts: {}, returned: {} };
@@ -53,9 +53,17 @@ export function openRevision({ parts }: MarkState): Json {
   return fieldIn(asked, 'isDone') === false ? asked : null;
 }
 
+/** The Note for the Report goes with what the student has, until that is being changed. */
+export function withNote(mark: MarkState): MarkState {
+  const { note: _was, ...returned } = mark.returned;
+  if (!returned.given || !isAlike(returned.given, copyOf(mark))) return mark;
+  const note = mark.parts['note/']?.put;
+  return { ...mark, returned: { ...returned, ...(typeof note === 'string' && { note }) } };
+}
+
 function layReturn(mark: MarkState, isReturn: boolean): MarkState {
   const { given } = mark.returned;
-  if (isReturn) return { ...mark, returned: { ...mark.returned, given: copyOf(mark) } };
+  if (isReturn) return withNote({ ...mark, returned: { ...mark.returned, given: copyOf(mark) } });
   if (!given && !mark.parts['revision/']) return mark;
   // Taken back, what they were asked to do again is off with it.
   const parts = openRevision(mark) ? without(mark.parts, ({ part }) => part === 'revision') : mark.parts;
@@ -70,8 +78,8 @@ export function layEdit(mark: MarkState, edit: Edit): MarkState {
     return held.put === true ? { ...mark, parts: without(mark.parts, each => isCleared(held.part, each.part)) } : mark;
   }
   const key = partKey(held);
-  if (isEmpty(edit)) return { ...mark, parts: without(mark.parts, each => partKey(each) === key) };
-  return { ...mark, parts: { ...mark.parts, [key]: held } };
+  const parts = isEmpty(edit) ? without(mark.parts, each => partKey(each) === key) : { ...mark.parts, [key]: held };
+  return held.part === 'note' ? withNote({ ...mark, parts }) : { ...mark, parts };
 }
 
 /** One mark as the teacher sees it. */
@@ -125,7 +133,11 @@ export function mergeNews(
   for (const { student, work, firstDay, parts } of marks) {
     const mark = base[markKey({ student, work })] ?? EMPTY;
     const edits = parts.map(({ put = null, ...of }) => ({ ...of, put, student, work }));
-    changed[markKey({ student, work })] = { ...edits.reduce(layEdit, mark), ...(firstDay && { firstDay }) };
+    changed[markKey({ student, work })] = {
+      ...edits.reduce(layEdit, mark),
+      returned: mark.returned,
+      ...(firstDay && { firstDay }),
+    };
   }
   for (const { student, work, ...returned } of returns) {
     const key = markKey({ student, work });

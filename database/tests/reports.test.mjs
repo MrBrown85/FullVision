@@ -126,7 +126,8 @@ test('an approval is only of the words that were read: different ones, typed her
   // The phone types other words while the laptop, which hasn't seen them, approves its own.
   phone.reports.save(mine.id, adaIn(1), { words: 'Typed on the phone.' });
   await phone.app.send();
-  laptop.reports.save(mine.id, adaIn(1), { isApproved: true });
+  // The page says the words it approves too.
+  laptop.reports.save(mine.id, adaIn(1), { words: 'Read and approved.', isApproved: true });
   await laptop.app.send();
   const kept = await found(adaIn(1));
   assert.deepEqual([kept.words, kept.approvedAt], ['Typed on the phone.', null]);

@@ -28,8 +28,8 @@ const WHERE: Readonly<Record<AnswerKey, readonly ['about' | 'checkin', string]>>
 };
 
 /** The newest of each, whichever report is open. */
-export const readAnswers = kept((classId: ClassId, studentId: StudentId): readonly Answer[] => {
-  const profile = fieldsOf(StudentVoice.profile(StudentVoice.entries(classId, studentId)));
+export function answersIn(entries: ReturnType<typeof StudentVoice.entries>): readonly Answer[] {
+  const profile = fieldsOf(StudentVoice.profile(entries));
   const status = fieldsOf(fieldsOf(fieldsOf(profile['checkin'])['status'])['v']);
   return ANSWERS.flatMap(key => {
     const [from, name] = WHERE[key];
@@ -39,7 +39,11 @@ export const readAnswers = kept((classId: ClassId, studentId: StudentId): readon
     const standing = key === 'goal' ? textOf(status['text']) : '';
     return text ? [{ key, text, standing, isPrivate }] : [];
   });
-});
+}
+
+export const readAnswers = kept((classId: ClassId, studentId: StudentId): readonly Answer[] =>
+  answersIn(StudentVoice.entries(classId, studentId)),
+);
 
 /** Asks for the class's answers, which don't come with it. */
 export const loadAnswers = (classId: ClassId): Promise<unknown> => StudentVoice.load(classId, noteChoice);
