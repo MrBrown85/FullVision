@@ -42,7 +42,7 @@ const firstLines = (writing: Handin['writing']): readonly string[] =>
 const NOTHING: HandedInWork = { pages: [], writing: [], links: [], isOnPaper: false };
 
 function handedInOf(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): HandedInWork | null {
-  const cell = { classId, studentId, assessmentId };
+  const cell = { classId, studentId, assessmentId, isOwn: true };
   const sent = sentOf(cell);
   if (!sent.length) return null;
   return {
