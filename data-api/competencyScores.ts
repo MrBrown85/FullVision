@@ -31,6 +31,8 @@ export interface EvidenceScore {
   readonly criterion: string;
   /** "3−". */
   readonly score: string;
+  /** The score itself, to place it on a chart, never to show. */
+  readonly value: number;
   readonly level: number;
   /** "2026-10-16", and "Oct 16, 2026". '' when undated. */
   readonly date: string;
@@ -77,6 +79,7 @@ function scoreOf(classId: ClassId, entry: Fields): EvidenceScore {
     title: piece ? textOf(piece['title']) : 'Unknown',
     criterion: textOf(criterionName),
     score: given ? formatScoreLevel(given, mod) : textOf(score) || '—',
+    value: numberOf(score) ?? 0,
     level: roundLevel(given ?? numberOf(score) ?? 0),
     date: textOf(date).slice(0, 10),
     day: textOf(formatDate(textOf(date))),

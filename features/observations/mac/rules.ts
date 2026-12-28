@@ -19,3 +19,4 @@ export { flaggedWords, refusedWords } from '../model/note.ts';
 export { readObservations } from '../model/page.ts';
 export { noteLists } from '../model/panel.ts';
 export { readLastObserved } from '../model/roster.ts';
+export { readPhoneNotes } from '../model/onStudent.ts';

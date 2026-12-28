@@ -230,7 +230,9 @@ const FRESH = 15_000;
 export function lookForSent(classId: ClassId): void {
   noteLoad('work', classId, refreshStudentWork(classId));
   noteLoad('feedback', classId, refreshCourseFeedback(classId, {}));
-  if (StudentVoice.loaded(classId)) StudentVoice.refreshIfStale(classId, FRESH, noteChoice);
+  // The data layer files an ask that fails as no answers, which would empty those already here.
+  if (navigator.onLine === false) noteLoad('answers', classId, Promise.reject(new Error('No internet')));
+  else if (StudentVoice.loaded(classId)) StudentVoice.refreshIfStale(classId, FRESH, noteChoice);
   else noteLoad('answers', classId, StudentVoice.load(classId, noteChoice));
 }
 

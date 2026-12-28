@@ -28,6 +28,7 @@ function scoreOf(classId: ClassId, { piece, row, value }: Evidence): EvidenceSco
     title: layer().work.read(classId, piece.id)?.title ?? '',
     criterion: rows?.find(({ id }) => id === toRowId(row))?.name ?? '',
     score: stepText(value),
+    value,
     level: levelRead(value),
     date: piece.date,
     day: formatDate(piece.date),

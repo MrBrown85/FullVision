@@ -8,3 +8,5 @@ export { readOverviewTab } from './overviewTab.ts';
 export { readProfileTab } from './profileTab.ts';
 export { readWorkPicked } from './workTab.ts';
 export { asksToShow, readNotesShown } from './notesTab.ts';
+export { askPhoneReturn, readPhoneCards } from '../model/phoneCards.ts';
+export { readPhoneProfile } from '../model/phoneProfile.ts';
