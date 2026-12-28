@@ -97,6 +97,12 @@ class AppStore implements Store {
     ...new Set(all<Change>(this.#waiting).map(change => change.classId)),
   ];
 
+  classesHeld = async (): Promise<readonly ClassId[]> =>
+    shelf()
+      .read<number>(this.#numbers)
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a class's own id is what its number is kept under
+      .map(([id]) => id as ClassId);
+
   async keepFiles(files: readonly KeptFile[]): Promise<void> {
     if (!files.length || !open.has(this)) return;
     await shelf().files.putAll(

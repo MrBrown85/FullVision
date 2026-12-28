@@ -33,16 +33,19 @@ interface Needs {
 
 export async function openClassList({ teacher, server, store, changes }: Needs): Promise<ClassList> {
   let rows = await store.classes();
-  // Opened, so that a class with something waiting shows it.
-  await Promise.all((await store.classesWaiting()).map(id => changes.open(id)));
+  // Opened, so that a class with something waiting shows it, and one made since the list was last read is in it.
+  const listed = new Set(rows.map(({ id }) => id));
+  const isNew = (id: ClassId): boolean => !listed.has(id);
+  const [waiting, held] = await Promise.all([store.classesWaiting(), store.classesHeld()]);
+  await Promise.all([...new Set([...waiting, ...held.filter(isNew)])].map(id => changes.open(id)));
   return {
     read() {
-      const listed = new Map(rows.map(row => [row.id, row]));
+      const rowOf = new Map(rows.map(row => [row.id, row]));
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a class's row is under the class's own id
-      const ids = new Set([...(listed.keys() as Iterable<ClassId>), ...changes.opened()]);
+      const ids = new Set([...(rowOf.keys() as Iterable<ClassId>), ...changes.opened()]);
       const all = [...ids].flatMap(id => {
         if (String(id) === String(teacher)) return [];
-        const row = listed.get(id);
+        const row = rowOf.get(id);
         const kept = changes.readOver(id, `class/${id}`, row && keptThing(row));
         // One only this device has was made here.
         const its = { id, role: row?.role ?? ('owner' as const), madeAt: row?.madeAt ?? '' };

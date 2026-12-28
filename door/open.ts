@@ -45,7 +45,8 @@ async function openLayer(teacher: TeacherId): Promise<void> {
   const classes = await openClassList({ teacher, server, store, changes: parts.changes });
   stopTelling();
   openFor({ ...parts, classes });
-  stopTelling = tellPages(parts.changes);
+  const stops = [tellPages(parts.changes), parts.changes.onNews(bringShown)];
+  stopTelling = () => stops.forEach(stop => stop());
 }
 
 /** The teacher's classes, and the one last open, ready to read. With `signInCheck`, the classes saved on this device open
@@ -61,11 +62,23 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   if (!layer().classes.read().length) await begun.then(() => sendNow());
   else begun.catch(reportError);
   const first = openClassId();
-  if (first) await bring(first);
+  if (first) {
+    await bring(first);
+    // The account may still say another, opened on another device since. This page stays on the one it has.
+    if (!opened && isListed(first)) opened = first;
+  }
   return openClassId();
 }
 
+/** The one on screen can go while it is open, deleted on another device. The one shown in its place is brought. */
+function bringShown(): void {
+  const shown = openClassId();
+  if (shown && !arriving && !coming.has(shown) && !broken.has(shown) && !isHere(shown))
+    bring(shown).catch(() => undefined);
+}
+
 const broken = new Set<ClassId>();
+const coming = new Set<ClassId>();
 
 /** Whether the last try to open it broke off. */
 export const couldNotOpen = (classId: ClassId): boolean => broken.has(classId);
@@ -80,14 +93,17 @@ export const isHere = (classId: ClassId): boolean => layer().things.read(classId
 /** Has a class ready to read: from this device, or from the server when it has never been here. */
 export async function bring(classId: ClassId): Promise<void> {
   broken.delete(classId);
-  await layer().changes.open(classId);
-  if (isHere(classId)) return sendSoon(classId);
+  coming.add(classId);
   try {
+    await layer().changes.open(classId);
+    if (isHere(classId)) return sendSoon(classId);
     await sendNow(classId);
     if (!isHere(classId)) throw new Error('The class did not come.');
   } catch (failure) {
     broken.add(classId);
     throw failure;
+  } finally {
+    coming.delete(classId);
   }
 }
 

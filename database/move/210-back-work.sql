@@ -1,8 +1,22 @@
+-- Students' own groups of two or more that stand, which today lists with the teacher's.
+create or replace function fv_move.in_team(p_members jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+    select jsonb_agg(m->'student' order by m->>'joined') from jsonb_array_elements(p_members) m where m->>'left' is null
+$$;
+create or replace function fv_move.is_standing(t fv.team) returns boolean
+language sql immutable set search_path = '' as $$
+    select t.gone_at is null and coalesce(t.answer->>'said' = 'ok', true) and coalesce(jsonb_array_length(fv_move.in_team(t.members)), 0) > 1
+$$;
+create or replace function fv_move.standing_teams(p_work uuid) returns jsonb
+language sql stable set search_path = '' as $$
+    select coalesce(jsonb_agg(fv_move.in_team(t.members) order by t.created_at, t.id), '[]') from fv.team t where t.assessment_id = p_work and fv_move.is_standing(t)
+$$;
+
 -- Work, as today keeps it. What it was filed under and is now deleted, it is under no more.
 create or replace function fv_move.back_groups(a fv.assessment, p_was jsonb) returns jsonb
 language sql stable set search_path = '' as $$
     select jsonb_strip_nulls(coalesce(p_was, '{}') - array['pairs', 'groups', 'groupCount', 'excludedStudents', 'eachStudent', 'gradedSeparately', 'apart']
-        || jsonb_build_object(case a.way when 'pair' then 'pairs' else 'groups' end, a.groups, 'groupCount', a.group_count,
+        || jsonb_build_object(case a.way when 'pair' then 'pairs' else 'groups' end, coalesce(a.groups, '[]') || fv_move.standing_teams(a.id), 'groupCount', a.group_count,
                'excludedStudents', nullif(to_jsonb(a.left_out), '[]'), 'eachStudent', nullif(to_jsonb(a.each_student), '[]'),
                'gradedSeparately', (select jsonb_agg(m.student_id order by m.student_id) from fv.mark_part m where m.assessment_id = a.id and m.part = 'separate'
                                        and m.is_on and num_nonnulls(m.criterion_id, m.competency_id) = 0),

@@ -10,8 +10,8 @@ export type { DeletedRubric } from '../data-api/deletedRubrics.ts';
 
 /** Newest first. */
 export async function readDeletedRubrics(classId: ClassId): Promise<readonly DeletedRubric[]> {
-  const { things, work } = layer();
-  const needed = new Set(work.deleted(classId).map(({ rubric }) => rubric));
+  const { things } = layer();
+  const needed = new Set(things.deleted(classId, 'assessment').map(({ rubric }) => rubric));
   return Promise.resolve(
     things
       .deleted(classId, 'rubric')
