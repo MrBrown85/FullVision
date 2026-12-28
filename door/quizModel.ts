@@ -37,7 +37,7 @@ type Sent = ReturnType<ReturnType<typeof layer>['tries']['of']>[number];
 
 /* ── A question and a try, as the screens read them ───────────── */
 
-const questionOf = ({ id, competency, passage, isMultiple, answer, forEveryone, ...rest }: Asked) => ({
+export const questionOf = ({ id, competency, passage, isMultiple, answer, forEveryone, ...rest }: Asked) => ({
   ...rest,
   id,
   tag_id: competency,
@@ -52,7 +52,7 @@ const ofTry = ({ parts }: Pick<MarkState, 'parts'>, id: TryId): readonly Held[] 
 const putOn = (held: readonly Held[], part: Held['part'], question: string): Json | undefined =>
   held.find(each => each.part === part && each.question === question)?.put;
 
-function tryRow(sent: Sent, mark: MarkState): Fields {
+export function tryRow(sent: Sent, mark: MarkState): Fields {
   const held = ofTry(mark, sent.id);
   const reviewed = new Set(held.flatMap(({ part, question }) => (part === 'assessed' || !question ? [] : [question])));
   return {
@@ -184,7 +184,7 @@ function studentRow(classId: ClassId, assessmentId: AssessmentId, quiz: Quiz, mo
 
 /* ── The quiz ─────────────────────────────────────────────────── */
 
-const settingsOf = (
+export const settingsOf = (
   { corrections, ...quiz }: NonNullable<ReturnType<typeof settingsIn>>,
   fixesClosed: string | null,
 ) => ({

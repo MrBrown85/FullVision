@@ -216,8 +216,7 @@ export class DemoThings {
         pages: _pages,
         ...held
       } = Object.fromEntries(kept.partsSince(null).map(({ part, put }): [string, Json] => [part, put]));
-      const fields =
-        thing === 'markup' ? { ...held, isGiven: isGiven(kept), wasGiven: kept.put('given') !== null } : held;
+      const fields = thing === 'markup' ? { ...held, ...givenIn(kept) } : held;
       const made = DATED.has(thing) && madeAt !== null && { madeAt: finely(madeAt) };
       return [
         { thing, id, fields, ...made, ...(here !== true && { goneAt: finely(Math.max(0, kept.putAt('here'))) }) },
@@ -242,6 +241,10 @@ export class DemoThings {
 const shownIn = (kept: DemoMark): Json => (kept.put('here') === true ? kept.put('put') : null);
 
 const isGiven = (kept: DemoMark): boolean => isSame(shownIn(kept), kept.put('given'));
+function givenIn(kept: DemoMark) {
+  const given = kept.put('given');
+  return { isGiven: isGiven(kept), wasGiven: given !== null, givenBefore: isGiven(kept) ? null : given };
+}
 
 /** The moment as the database writes it, to the millionth of a second. */
 export const finely = (moment: number): string =>

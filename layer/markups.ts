@@ -21,6 +21,8 @@ interface Markup {
   readonly put: Readonly<Record<string, Json>>;
 }
 
+interface Given extends Place, Markup {}
+
 export interface Markups {
   /** In the order they were made. */
   read(classId: ClassId, place: Place): readonly Markup[];
@@ -33,11 +35,18 @@ export interface Markups {
   isWaiting(classId: ClassId, work: AssessmentId, student: StudentId): boolean;
   /** Whether the student has any mark on their work. */
   hasAny(classId: ClassId, work: AssessmentId, student: StudentId): boolean;
+  /** What the student has on their work: each as it was given, and where. */
+  given(classId: ClassId, work: AssessmentId, student: StudentId): readonly Given[];
   /** What a Return does to those on this student's work, for the screen until the server answers. */
   asGiven(classId: ClassId, work: AssessmentId, student: StudentId): readonly Edit[];
 }
 
 const placeOf = ({ put }: Pick<Thing<'markup'>, 'put'>): number => number(put?.place);
+
+type Held = Thing<'markup'>['put'];
+/** What the student has of it. Null: nothing. */
+const copyIn = ({ isGiven, wasGiven, givenBefore, put }: Thing<'markup'>): Held =>
+  wasGiven && isGiven ? put : givenBefore;
 
 /** Those there are, by where they are and by whose work it is. */
 function markupsIn(things: Things) {
@@ -90,15 +99,25 @@ export function openMarkups({ changes, things }: { readonly changes: Changes; re
         now.filter(({ id }) => !seen || seen.includes(id)).map(({ id }) => ({ thing: 'markup' as const, id })),
       );
       const touched = new Set(edits.map(({ id }) => id));
-      // The student hasn't what was only just made or rubbed out.
-      const also = [...touched].flatMap(id => editsOf('markup', id, { isGiven: false }));
+      // The student hasn't what was only just made or rubbed out: they have what they were given.
+      const had = new Map<string, Held>(now.map(each => [each.id, copyIn(each)]));
+      const also = [...touched].flatMap(id =>
+        editsOf('markup', id, { isGiven: false, ...(had.get(id) && { givenBefore: had.get(id) }) }),
+      );
       return edits.length ? changes.add(classId, edits, { also }) : null;
     },
     isWaiting: (classId, work, student) => allOn(classId, work, student).some(({ isGiven }) => !isGiven),
     hasAny: (classId, work, student) => allOn(classId, work, student).some(({ wasGiven }) => wasGiven),
+    given: (classId, work, student) =>
+      allOn(classId, work, student).flatMap(each => {
+        const put = copyIn(each);
+        return put && each.handin
+          ? [{ id: each.id, handin: each.handin, ...(each.file && { file: each.file }), put }]
+          : [];
+      }),
     asGiven: (classId, work, student) =>
       allOn(classId, work, student)
         .filter(({ isGiven }) => !isGiven)
-        .flatMap(({ id }) => editsOf('markup', id, { isGiven: true, wasGiven: true })),
+        .flatMap(({ id }) => editsOf('markup', id, { isGiven: true, wasGiven: true, givenBefore: null })),
   };
 }

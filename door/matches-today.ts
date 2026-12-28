@@ -112,6 +112,7 @@ export type Checked = [
   Same<typeof import('./pieceFeedback.ts'), typeof import('../data-api/pieceFeedback.ts')>,
   Same<typeof import('./pieceGroups.ts'), typeof import('../data-api/pieceGroups.ts')>,
   Same<typeof import('./pins.ts'), typeof import('../data-api/pins.ts')>,
+  Same<typeof import('./preview.ts'), typeof import('../data-api/preview.ts')>,
   Same<typeof import('./printable.ts'), typeof import('../data-api/printable.ts')>,
   Same<typeof import('./printGrades.ts'), typeof import('../data-api/printGrades.ts')>,
   Same<typeof import('./quizAnswers.ts'), typeof import('../data-api/quizAnswers.ts')>,
