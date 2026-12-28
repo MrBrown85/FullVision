@@ -72,20 +72,24 @@ test('a new account makes its first class, and a score in it is stored and is th
   await context.close();
 });
 
+/** A score kept to be sent as today's app keeps it, by the file both share, with no internet. */
+async function leaveWaiting(page, p_enrollment_id, p_assessment_id) {
+  await expect(page.getByRole('link', { name: 'Create a Class' })).toBeVisible();
+  await page.waitForFunction(() => window.v2Queue?.stats().loaded);
+  await page.context().setOffline(true);
+  await page.evaluate(asks => window.v2Queue.enqueue('upsert_score', { ...asks, p_value: 7 }), {
+    p_enrollment_id,
+    p_assessment_id,
+  });
+  await expect.poll(() => page.evaluate(() => window.v2Queue.stats().queued)).toBe(1);
+}
+
 test('a score today’s app had waiting on this device is sent when the new one opens', async ({ page }) => {
   const { teacher } = await newAccount();
   const [student, work] = [randomUUID(), randomUUID()];
   const sent = [];
   await signInAs(page, teacher, { sent: [], onSave: null });
-  await page.waitForFunction(() => window.v2Queue?.stats().loaded);
-  await page.context().setOffline(true);
-  // Kept as today's app keeps it, by the file both share.
-  await page.evaluate(
-    ([p_enrollment_id, p_assessment_id]) =>
-      window.v2Queue.enqueue('upsert_score', { p_enrollment_id, p_assessment_id, p_value: 7 }),
-    [student, work],
-  );
-  await expect.poll(() => page.evaluate(() => window.v2Queue.stats().queued)).toBe(1);
+  await leaveWaiting(page, student, work);
   await page.goto('about:blank');
   page.on('request', request => request.url().endsWith('/rpc/upsert_score') && sent.push(request.postDataJSON()));
   await page.context().setOffline(false);
@@ -93,4 +97,16 @@ test('a score today’s app had waiting on this device is sent when the new one 
   await expect
     .poll(() => sent)
     .toContainEqual(expect.objectContaining({ p_enrollment_id: student, p_assessment_id: work, p_value: 7 }));
+});
+
+test('signing out asks first while a score of today’s app has yet to be sent', async ({ page }) => {
+  const { teacher } = await newAccount();
+  await signInAs(page, teacher, { sent: [], onSave: null });
+  await leaveWaiting(page, randomUUID(), randomUUID());
+  await button(page, 'Account menu').click();
+  await page.getByRole('menuitem', { name: 'Sign Out' }).click();
+  const box = page.getByRole('alertdialog', { name: 'Unsaved Changes' });
+  await expect(box).toContainText('1 change hasn’t reached the server yet.');
+  await button(box, 'Cancel').click();
+  expect(await page.evaluate(() => window.v2Queue.stats().queued)).toBe(1);
 });

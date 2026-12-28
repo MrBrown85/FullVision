@@ -3,6 +3,10 @@ import '../data-api/layer.ts';
 import { leaveDemo, unsentWords } from '../data-api/account.ts';
 import { sendHeld } from '../data-api/heldSave.ts';
 import { forgetAccount } from '../layer/browser-store.ts';
+import { fieldsOf, numberOf } from '../data-api/check.ts';
+import { countUnsent } from '../data-api/signIn.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
+import { PhotoQueue } from '../shared/photo-queue.ts';
 import { deleteForGood } from './deletedObservation.ts';
 import { isDemo } from './open.ts';
 import { layer } from './parts.ts';
@@ -25,10 +29,18 @@ export async function signOut(force: boolean): Promise<string | null> {
   takeBackNow();
   const { teacher } = layer();
   if (countWaiting()) await sendNow().catch(() => undefined); // what couldn't go is counted next
-  const problem = force ? null : unsentWords(countWaiting());
+  const problem = force ? null : unsentWords(countWaiting() + (await countTodays()));
   if (problem) return problem;
   stopSending();
   if (teacher) await forgetAccount(teacher);
   await session.signOut({ force: true });
   return null;
+}
+
+/** What today's app had yet to send from this device before the switch, once it has been tried: marks and other changes, and
+    photos. Signing out would lose them. */
+async function countTodays(): Promise<number> {
+  await v2Queue.ready();
+  if (countUnsent()) await v2Queue.flush().catch(() => undefined);
+  return countUnsent() + (numberOf(fieldsOf(PhotoQueue.stats())['queued']) ?? 0);
 }
