@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// A box the teacher writes in. It saves a moment after the last key, and before anything leaves the card. With a
 /// `bank`, From the Bank fills it from the rubric's own comments, most used first.
@@ -82,50 +83,56 @@ struct BankSheet: View {
   }
 }
 
-/// A criterion's comment, and the line for one student alone under it (teacher-mobile/crit-own.ts).
+/// A criterion's comment, and the lines for one student alone under it.
 struct RowComment: View {
   let page: GradePage
-  let row: GradeRow
+  let row: Rules.PhoneRow
+  let comment: Rules.PhoneRowComment
   let open: Bool
-  @Environment(Teacher.self) private var teacher
-  @State private var ownOpen: Set<String> = []
+  @Environment(Grading.self) private var grading
+  @State private var ownOpen: Set<Door.StudentId> = []
 
   var body: some View {
-    let lines = row.own.filter { !$0.text.isEmpty || ownOpen.contains($0.sid) || ($0.label.isEmpty && open) }
-    // On a member's own row the line is theirs alone, so it is the only box.
-    let alone = row.own.count == 1 && row.own[0].label.isEmpty
-    if !alone, open || !row.comment.isEmpty {
+    let lines = row.alone.filter { !$0.text.isEmpty || ownOpen.contains($0.studentId) }
+    if open || !comment.text.isEmpty {
       TypedField(
-        key: "\(page.id)/\(row.sid)/\(row.id)", label: "Comment on \(row.name)", saved: row.comment, limit: 500,
-        bank: { try? await teacher.read("bank", page.aid, row.sid, row.id) },
-        save: { await teacher.mark("setCriterionComment", page.aid, row.sid, row.id, $0) != nil })
-      if row.comment.isEmpty, !row.suggest.isEmpty {
-        Button(row.suggest, systemImage: "arrow.counterclockwise") {
-          Task { await teacher.mark("setCriterionComment", page.aid, row.sid, row.id, row.suggest) }
+        key: "\(page.id)/\(row.studentId.rawValue)/\(row.rowId.rawValue)", label: comment.label, saved: comment.text,
+        limit: 500, bank: { await grading.bank(page, row) },
+        save: { await save($0, row.studentId, comment.which) })
+      if comment.text.isEmpty, !comment.last.isEmpty {
+        Button(comment.last, systemImage: "arrow.counterclockwise") {
+          Task { await save(comment.last, row.studentId, comment.which) }
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.roundedRectangle(radius: 10))
         .accessibilityHint("Uses the last comment you wrote here")
       }
     }
-    ForEach(lines, id: \.sid) { own in
-      if !own.label.isEmpty { Text(own.label).font(.subheadline.weight(.semibold)) }
+    ForEach(lines, id: \.studentId) { own in
+      Text(own.label).font(.subheadline.weight(.semibold))
       TypedField(
-        key: "\(page.id)/\(own.sid)/\(row.id)/own", label: own.label.isEmpty ? "Comment for \(own.name)" : own.label,
-        saved: own.text, limit: 500
-      ) { await teacher.mark("setOwnLine", page.aid, own.sid, row.id, $0) != nil }
+        key: "\(page.id)/\(own.studentId.rawValue)/\(row.rowId.rawValue)/own", label: own.label, saved: own.text,
+        limit: 500
+      ) { await save($0, own.studentId, own.which) }
     }
-    let rest = row.own.filter { own in !own.label.isEmpty && !lines.contains { $0.sid == own.sid } }
-    if open || !row.comment.isEmpty, !rest.isEmpty {
+    let rest = row.alone.filter { own in !lines.contains { $0.studentId == own.studentId } }
+    if open || !comment.text.isEmpty, !rest.isEmpty {
       Text("Line for One Student").font(.subheadline).foregroundStyle(Color.ink2)
       Flow {
-        ForEach(rest, id: \.sid) { own in
-          Button(own.name) { ownOpen.insert(own.sid) }
+        ForEach(rest, id: \.studentId) { own in
+          Button(own.called) { ownOpen.insert(own.studentId) }
             .buttonStyle(.bordered)
             .buttonBorderShape(.roundedRectangle(radius: 10))
             .accessibilityLabel(own.label)
         }
       }
     }
+  }
+
+  @discardableResult
+  private func save(_ text: String, _ student: Door.StudentId, _ which: Door.RowComment) async -> Bool {
+    await grading.save(page, student) { rules, cell, _ in
+      try await rules.phoneRowCommentLeft(cell, rowId: row.rowId, which: which, text: text)
+    } != nil
   }
 }

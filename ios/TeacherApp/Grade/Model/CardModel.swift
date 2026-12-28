@@ -1,134 +1,37 @@
 import Foundation
 import FullVisionKit
+import TeacherKit
 
 /// A card in the grader's order: a student, or a pair or group, on one assessment.
-struct GradePage: Decodable, Hashable, Identifiable, Sendable {
-  let aid: String
-  let sid: String
+struct GradePage: Hashable, Identifiable, Sendable {
+  let assessment: Door.AssessmentId
+  let student: Door.StudentId
+  /// Everyone it grades.
+  var students: [Door.StudentId] = []
   let name: String
-  let graded: Bool
+  var graded = false
   /// One student's pieces: which this is, with Not In or Missing after it.
-  let piece: String?
+  var piece = ""
   var id: String { aid + " " + sid }
+  /// The ids as the work on the card asks for them (Pack/work.mjs).
+  var aid: String { assessment.rawValue }
+  var sid: String { student.rawValue }
 }
 
-/// One card, as Pack/card.mjs gives it.
-struct GradeCard: Decodable, Equatable, Sendable {
-  struct Chip: Decodable, Hashable, Sendable { let text: String, sid: String?, status: String? }
-
-  /// The rows of one student, or of the group when the piece is split between them.
-  struct Part: Decodable, Equatable, Sendable {
-    struct Overall: Decodable, Equatable, Sendable { let text: String, tone: Int }
-    let name: String
-    let sid: String
-    let overall: Overall?
-    let held: Bool?
-    let rows: [GradeRow]
+extension GradePage {
+  init(_ page: Rules.PhoneGradePage) {
+    self.init(
+      assessment: page.assessmentId, student: page.studentId, students: page.students, name: page.name,
+      graded: page.isGraded, piece: page.piece)
   }
+}
 
-  struct Points: Decodable, Equatable, Sendable {
-    let max: Double
-    /// The total as the page writes it (formatPoints).
-    let maxText: String
-    let text: String
-    let percent: String
-    let bonus: Bool
-    let factored: String
-    let names: [String]
-  }
-  struct Completion: Decodable, Equatable, Sendable { let mark: String }
-  struct Comment: Decodable, Equatable, Sendable { let label: String, text: String, bank: Bool }
-
-  struct Bar: Decodable, Equatable, Sendable {
-    struct Revision: Decodable, Equatable, Sendable { let id: String }
-    enum Act: String, Decodable, Sendable { case none, next, waiting, `return` }
-    let act: Act
-    let state: String
-    let still: String
-    let revise: Bool
-    let revision: Revision?
-    let takeBack: Bool
-  }
-
-  struct More: Decodable, Equatable, Sendable {
-    struct Status: Decodable, Equatable, Identifiable, Sendable {
-      let sid: String
-      let name: String
-      let status: String
-      /// Whether Missing and Excused can be picked.
-      let may: Bool
-      let hint: String
-      var id: String { sid }
-    }
-    struct Rejoin: Decodable, Equatable, Sendable { let message: String }
-    let statuses: [Status]
-    let rejoin: Rejoin?
-    let view: String?
-    let unsubmit: Asks?
-  }
-
-  let sid: String
-  let title: String
-  let name: String
-  let locked: Bool
-  let chips: [Chip]
-  let work: CardWork?
-  let note: String
-  let parts: [Part]
-  let points: Points?
-  let completion: Completion?
-  let comment: Comment
-  let bar: Bar
-  let more: More
+extension Rules.PhoneRow {
+  var level: Rules.PhoneLevel? { levels.first(where: \.isOn) }
 }
 
 /// A question, in the web page's words.
-struct Asks: Decodable, Equatable, Sendable { let title: String, message: String }
-
-/// A criterion or a competency, and its level.
-struct GradeRow: Decodable, Equatable, Identifiable, Sendable {
-  struct Level: Decodable, Equatable, Sendable {
-    let value: Int
-    let code: String
-    let tone: Int
-    let on: Bool
-    let said: String
-  }
-  struct Mod: Decodable, Equatable, Sendable { let value: Int, on: Bool, can: Bool, said: String }
-  struct Word: Decodable, Equatable, Sendable { let name: String, tone: Int, text: String }
-  struct Own: Decodable, Equatable, Sendable { let sid: String, name: String, label: String, text: String }
-
-  struct Checks: Decodable, Equatable, Sendable {
-    struct Check: Decodable, Equatable, Sendable { let id: String, label: String, on: Bool }
-    struct Level: Decodable, Equatable, Sendable { let name: String, tone: Int, checks: [Check] }
-    let ticked: Int
-    let suggested: String
-    let tone: Int
-    let hint: String
-    let levels: [Level]
-  }
-
-  /// What ⋯ on a split card's row moves: each member off the group's row, or one member back.
-  enum More: String, Decodable, Sendable { case group, member }
-
-  let id: String
-  let sid: String
-  let criterion: Bool
-  let name: String
-  let buttons: [Level]
-  let mods: [Mod]
-  let mixed: Bool
-  /// A Six-Point row's score in words.
-  let now: String
-  let checks: Checks?
-  let words: [Word]
-  let comment: String
-  let suggest: String
-  let own: [Own]
-  let more: More?
-
-  var level: Level? { buttons.first(where: \.on) }
-}
+struct Asks: Equatable, Sendable { let title: String, message: String }
 
 /// A level Grade From Paper can set.
 struct PaperLevel: Decodable, Equatable, Sendable { let value: Int, title: String, tone: Int }

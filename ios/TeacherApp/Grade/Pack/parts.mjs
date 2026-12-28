@@ -8,7 +8,7 @@ import '../../../../shared/rubric-comments.ts';
 import '../../../../shared/competency-wording.ts';
 import '../../../../teacher-mobile/grade-audio-model.ts';
 
-export const pieces = cid => getAssignedAssessments(cid) || [];
+const pieces = cid => getAssignedAssessments(cid) || [];
 export const pieceOf = (cid, aid) => pieces(cid).find(a => a.id === aid) || null;
 export const studentOf = (cid, sid) => getStudents(cid).find(s => s.id === sid) || null;
 export const first = st => (st && (displayNameFirst(st) || displayName(st))) || '';
@@ -18,11 +18,8 @@ export const shortName = st => {
   return first(st) + (last ? ' ' + last.charAt(0) + '.' : '');
 };
 export const roster = (cid, how) => sortStudents(getStudents(cid).slice(), how || 'alpha').map(s => s.id);
-export const holdsGrades = cid => !!getReturnSettings(cid).student_page && GradeState.holds(getReturnSettings(cid));
 export const takesWork = (cid, a) => !!a && GraderWork.workOn(cid, a);
 export const workDay = ts => (ts ? formatShortDate(String(ts).slice(0, 10)) : '');
-export const isGraded = (cid, sid, a) =>
-  (getScores(cid)[sid] || []).some(s => s.assessmentId === a.id && isScoreEntered(a, s));
 export const counts = (cid, a) => (takesWork(cid, a) ? GraderWork.workCounts(cid, a.id, roster(cid)) : null);
 
 export const levelName = lv => PROF_LABELS[lv] || '';

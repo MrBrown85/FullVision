@@ -1,7 +1,7 @@
 // What each level of a competency means, in words: the teacher's own, else the curriculum bank's, else the BC scale's.
 // The teacher's own is kept for them, in every class.
 import { noteChoice } from './changes.ts';
-import { fieldsOf, textOf } from './check.ts';
+import { fieldsOf, listOf, textOf } from './check.ts';
 import type { ClassId, LinkedTagId } from './ids.ts';
 import { toLinkedTagId } from './ids.ts';
 import './layer.ts';
@@ -65,6 +65,31 @@ export function saveOwnWords(
 /** A rubric teaches the next one: the teacher's own words in a row with one competency are kept for it. */
 export function learnFrom(classId: ClassId, rubric: WholeRubric): void {
   send(RubricDraft.savedEntries(toStored(rubric), id => tagOf(classId, toLinkedTagId(id)), getCompetencyDescriptor));
+}
+
+/** What one level of a competency looks like. */
+export interface LevelExplained {
+  /** The competency's name. */
+  readonly title: string;
+  readonly words: string;
+  /** The competency's I Can statements: what Proficient means. */
+  readonly means: readonly string[];
+  /** The bank's. '' for none. */
+  readonly next: string;
+}
+
+/** Null once the competency is gone. The bank is read first. */
+export async function findLevelMeaning(
+  classId: ClassId,
+  tagId: LinkedTagId,
+  level: number,
+): Promise<LevelExplained | null> {
+  await CompetencyWording.loadBank();
+  const tag = tagOf(classId, tagId);
+  const { descriptor, iCans, next } = fieldsOf(CompetencyWording.lines(tag, level));
+  if (!tag['id']) return null;
+  const title = textOf(tag['label']) || textOf(tag['code']);
+  return { title, words: textOf(descriptor), means: listOf(iCans).map(textOf), next: textOf(next) };
 }
 
 /** Fetches the bank's words and the teacher's own, once each. The words change when they come. */

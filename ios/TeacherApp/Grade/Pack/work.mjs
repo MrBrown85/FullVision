@@ -1,6 +1,6 @@
 // What came in for a card (teacher-mobile/grade-photos.ts): the pages, the writing, the recording, a kept file, the
 // note, and the card with nothing in.
-import { first, shortName, studentOf, takesWork, workDay } from './parts.mjs';
+import { first, pieceOf, roster, shortName, studentOf, takesWork, workDay } from './parts.mjs';
 
 /** The work shown for a student: their own, or on a One per Group piece the whole group's, whoever sent it. */
 export function workFor(cid, sid, aid) {
@@ -51,16 +51,25 @@ function levelled(cid, a) {
   return a.rubricId ? !!((getRubricById(cid, a.rubricId) || {}).criteria || []).length : scoreTagIds(a, cid).length > 0;
 }
 
+/** { st, view }: a student, or a group drawn from the member its grade comes from. */
+function unitFor(cid, a, sid) {
+  const units = groupGradingUnits(cid, a, roster(cid)) || [];
+  const group = units.find(u => u.linked && u.linked.includes(sid));
+  return { st: studentOf(cid, group ? group.source : sid), view: group ? { members: group.members } : null };
+}
+
 /** The card's work; `notIn` when there is none; null when the card shows neither. */
-export function workOn(cid, a, unit) {
-  if (!shows(cid, a, unit)) return null;
-  const sid = unit.st.id;
-  const sub = workFor(cid, sid, a.id);
+export function cardWork(cid, aid, sid) {
+  const a = pieceOf(cid, aid);
+  const unit = a && unitFor(cid, a, sid);
+  if (!unit || !unit.st || !shows(cid, a, unit)) return null;
+  const at = unit.st.id;
+  const sub = workFor(cid, at, a.id);
   if (!sub) {
-    if (getAssignmentStatus(cid, sid, a.id) === 'EXC') return null;
+    if (getAssignmentStatus(cid, at, a.id) === 'EXC') return null;
     const paper = levelled(cid, a) && {
       title: 'Set ' + first(unit.st) + ' To',
-      can: !isScoreLocked(cid, sid, a.id),
+      can: !isScoreLocked(cid, at, a.id),
       levels: levelOrderFor(cid).map(lv => ({ value: lv, title: PROF_LABELS[lv], tone: lv })),
     };
     return { notIn: { add: 'Add Work for ' + first(unit.st), late: daysLate(cid, a), paper: paper || null } };
@@ -78,13 +87,13 @@ export function workOn(cid, a, unit) {
     })),
     note: sub.note || '',
     writing: WritingWork.has(sub) ? WritingWork.firstLines(sub, 4) : null,
-    recording: !!recordingOf(cid, sid, a.id),
+    recording: !!recordingOf(cid, at, a.id),
     kept: kept ? keptWords(kept) : null,
   };
 }
 
 /** A page's marks; null when it can't be marked up. */
-export const marksOn = (cid, fileId) => {
+const marksOn = (cid, fileId) => {
   const page = getPageMarkup(cid, fileId);
   return page && ((page.marks && page.marks.marks) || []);
 };
@@ -92,27 +101,4 @@ export const marksOn = (cid, fileId) => {
 function keptWords(kind) {
   const says = KeptFile.KINDS[kind];
   return { kind, what: says.what, app: says.app, button: says.button };
-}
-
-/** Unsubmit is on one student's own work, not a group's. */
-export function unsubmitOf(cid, a, unit) {
-  const sub = shows(cid, a, unit) && workFor(cid, unit.st.id, a.id);
-  if (!sub || sub.group) return null;
-  const { title, message } = GraderWork.unsubmitAsk(a, unit.st, sub);
-  return { title, message };
-}
-
-export const unsubmit = (cid, aid, sid) => GraderWork.deleteWork(cid, sid, aid).then(() => true);
-
-/** Set Logan To: every row with no level takes this one, and the work is kept as handed in on paper. */
-let before = null;
-export function setFromPaper(cid, aid, sid, level) {
-  const was = structuredClone(getScores(cid));
-  const done = GraderWork.setToFromPaper(cid, aid, sid, level);
-  before = { cid, was, now: structuredClone(getScores(cid)) };
-  return done.set ? first(studentOf(cid, sid)) + ' set to ' + PROF_LABELS[level] : '';
-}
-export function undoFromPaper() {
-  if (before) Grader.undo(before.cid, before.was, before.now);
-  before = null;
 }
