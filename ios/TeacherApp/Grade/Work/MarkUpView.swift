@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// The page to mark, its tools under it, and who sees the marks over it.
 struct MarkUpView: View {
@@ -86,7 +87,7 @@ private struct ToolRow: View {
         }
       }
       HStack(spacing: 20) {
-        ForEach(WorkMark.Ink.allCases, id: \.self) { ink in
+        ForEach(Door.Ink.allCases, id: \.self) { ink in
           Button {
             work.color = ink
           } label: {

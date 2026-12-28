@@ -91,3 +91,11 @@ export { layWork, turnedOn, zoomPicked, zoomStepped } from '../model/workLaid.ts
 export { lineAt } from '../model/transcript.ts';
 export { readWords, writingOut } from '../model/wordsSession.ts';
 export { nextLoop } from '../model/listening.ts';
+export {
+  phoneMarkingBegun,
+  phoneMarksKept,
+  phonePinLeft,
+  phoneWritingOpened,
+  readPhoneWork,
+} from '../model/phoneWork.ts';
+export { phoneMomentLeft, readPhoneMoment, readPhoneRecording } from '../model/phoneRecording.ts';

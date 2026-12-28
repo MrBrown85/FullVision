@@ -5,8 +5,13 @@ import TeacherKit
 /// What opens full screen: the pages at one of them, or the writing.
 enum Reading: Identifiable {
   case page(Int)
-  case writing
-  var id: String { if case .page(let at) = self { "page \(at)" } else { "writing" } }
+  case writing(Door.HandInId)
+  var id: String {
+    switch self {
+    case .page(let at): "page \(at)"
+    case .writing(let id): "writing " + id.rawValue
+    }
+  }
 }
 
 /// The work full screen, with the marks under it one row at a time (teacher-mobile/grade-reader.ts).
@@ -19,19 +24,20 @@ struct ReaderView: View {
   @State private var marking: MarkUp?
 
   private var card: Rules.PhoneGradeCard? { grading.cards[page.id] }
-  private var files: [CardWork.File] { grading.works[page.id]?.files ?? [] }
+  private var work: Rules.PhoneCardWork? { grading.works[page.id] }
+  private var files: [Rules.PhoneWorkPage] { work?.pages ?? [] }
 
   var body: some View {
     NavigationStack {
       Group {
-        if case .writing = start { WritingView(page: page) } else { pages }
+        if case .writing(let id) = start { WritingView(page: page, id: id) } else { pages }
       }
       .background(Color.page)
       .navigationTitle(page.name)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } }
-        if files.indices.contains(at), files[at].marks != nil, case .page = start {
+        if files.indices.contains(at), work?.takesMarks == true, case .page = start {
           ToolbarItem(placement: .primaryAction) {
             Button("Mark Up", systemImage: "pencil.tip.crop.circle") {
               marking = MarkUp(page: page, files: files, at: at)
@@ -59,7 +65,7 @@ struct ReaderView: View {
 /// One page, zoomed with two fingers, its notes under it.
 private struct ReadPage: View {
   let page: GradePage
-  let file: CardWork.File
+  let file: Rules.PhoneWorkPage
   @Environment(Teacher.self) private var teacher
   @State private var image: UIImage?
   @State private var zoom = 1.0
@@ -69,7 +75,7 @@ private struct ReadPage: View {
     GeometryReader { box in
       ScrollView(zoom > 1 ? [.horizontal, .vertical] : .vertical) {
         if let image {
-          MarkedPage(image: image, marking: Marking((file.marks ?? []).map(\.kit)), label: file.label)
+          MarkedPage(image: image, marking: Marking(file.marks.map(\.kit)), label: file.name)
             .padding(12)
             .frame(width: box.size.width * min(5, max(1, zoom * pinch)))
             .padding(.bottom, 32)
@@ -83,7 +89,7 @@ private struct ReadPage: View {
       )
       .onTapGesture(count: 2) { zoom = zoom > 1 ? 1 : 2.5 }
     }
-    .task { image = await teacher.workPicture(page, file.id, "page") }
+    .task { image = await teacher.picture(page, file.id, .page) }
   }
 }
 

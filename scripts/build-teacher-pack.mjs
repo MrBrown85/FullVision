@@ -52,10 +52,6 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/files.mjs',
     'scripts/teacher-pack/host.mjs',
     ...packedFiles(),
-    // A recording as the phone page grades it, for the Grade tab.
-    'teacher-mobile/grade-audio-model.ts',
-    'teacher-mobile/grade-audio-player.ts',
-    'teacher-mobile/grade-audio-moments.ts',
     // What a student told their teacher in a questionnaire.
     'shared/questionnaire-templates.ts',
     'shared/questionnaires.ts',
@@ -66,7 +62,6 @@ export async function packTeacherPack() {
     // A competency's Now and Next Step wording; the bank's two files come with it.
     'shared/rubric-draft.ts',
     'shared/competency-wording.ts',
-    'ios/TeacherApp/Grade/Pack/grade.mjs',
     // Add Work (Stage 6): how a scan is split, named and staged.
     'shared/name-match.ts',
     'shared/add-work-files.ts',

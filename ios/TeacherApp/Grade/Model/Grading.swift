@@ -29,7 +29,7 @@ final class Grading {
   var at: GradePage.ID?
   private(set) var cards: [GradePage.ID: Rules.PhoneGradeCard] = [:]
   /// What came in for each card.
-  private(set) var works: [GradePage.ID: CardWork] = [:]
+  private(set) var works: [GradePage.ID: Rules.PhoneCardWork] = [:]
   /// The pieces graded by competency, not by the rubric.
   private(set) var byCompetency: Set<Door.AssessmentId> = []
   private(set) var said: Said?
@@ -59,7 +59,7 @@ final class Grading {
 
   /// Whose mark is saved: the card's own, or on a split card the student whose row it is.
   func cell(_ page: GradePage, _ student: Door.StudentId? = nil) -> Rules.Cell? {
-    teacher.openClass.map { Rules.Cell(classId: $0, studentId: student ?? page.student, assessmentId: page.assessment) }
+    teacher.openClass.map { Door.Cell(classId: $0, studentId: student ?? page.student, assessmentId: page.assessment) }
   }
 
   // MARK: The cards
@@ -114,9 +114,10 @@ final class Grading {
       openClass, assessmentId: page.assessment, studentId: page.student,
       byCompetency: byCompetency.contains(page.assessment))
     if let card = card ?? nil, cards[page.id] != card { cards[page.id] = card }
+    guard let cell = cell(page) else { return }
     // A failed read keeps what the card shows; nil is a card that shows no work.
     do {
-      let work: CardWork? = try await teacher.read("cardWork", page.aid, page.sid)
+      let work = try await rules.readPhoneWork(cell)
       if works[page.id] != work { works[page.id] = work }
     } catch { return }
   }

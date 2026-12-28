@@ -1,5 +1,6 @@
 import PencilKit
 import SwiftUI
+import TeacherKit
 
 /// The page under Apple's drawing canvas, with the ticks, crosses and notes over it. One finger draws; two move and zoom.
 struct PageCanvas: UIViewRepresentable {
@@ -25,7 +26,7 @@ final class CanvasView: PKCanvasView {
   let work: MarkUp
   private let sheet: UIImageView
   private let size: CGSize
-  private var pins: [String: UIButton] = [:]
+  private var pins: [Door.MarkId: UIButton] = [:]
   private let tap = UITapGestureRecognizer()
   private var fitted = false
 
@@ -37,7 +38,7 @@ final class CanvasView: PKCanvasView {
     (isOpaque, backgroundColor, overrideUserInterfaceStyle) = (false, .clear, .light)
     (drawingPolicy, contentSize, contentInsetAdjustmentBehavior) = (.anyInput, size, .always)
     insertSubview(sheet, at: 0)
-    (sheet.isAccessibilityElement, sheet.accessibilityLabel) = (true, work.files[work.at].label)
+    (sheet.isAccessibilityElement, sheet.accessibilityLabel) = (true, work.files[work.at].name)
     drawing = PageDrawing(picture: image.size).drawing(work.marks)
     tap.addTarget(self, action: #selector(tapped))
     addGestureRecognizer(tap)
@@ -62,13 +63,14 @@ final class CanvasView: PKCanvasView {
     sheet.frame = CGRect(x: 0, y: 0, width: size.width * zoomScale, height: size.height * zoomScale)
     sendSubviewToBack(sheet)
     for sign in work.signs {
-      pins[sign.id]?.center = CGPoint(x: (sign.x ?? 0) * sheet.bounds.width, y: (sign.y ?? 0) * sheet.bounds.height)
+      pins[sign.id]?.center = CGPoint(
+        x: (sign.at?.x ?? 0) * sheet.bounds.width, y: (sign.at?.y ?? 0) * sheet.bounds.height)
     }
   }
 
   // MARK: The tools
 
-  private func use(_ tool: MarkUp.Tool, _ color: WorkMark.Ink) {
+  private func use(_ tool: MarkUp.Tool, _ color: Door.Ink) {
     let drawn = tool.tool(color)
     if let drawn { self.tool = drawn }
     (drawingGestureRecognizer.isEnabled, tap.isEnabled) = (drawn != nil, drawn == nil)
@@ -90,14 +92,14 @@ final class CanvasView: PKCanvasView {
     }
     var number = 0
     for sign in work.signs {
-      if sign.type == .note { number += 1 }
+      if sign.kind == .note { number += 1 }
       let pin = pins[sign.id] ?? newPin(sign)
       look(pin, sign, number)
     }
     place()
   }
 
-  private func newPin(_ sign: WorkMark) -> UIButton {
+  private func newPin(_ sign: Rules.PhonePageMark) -> UIButton {
     let pin = UIButton(type: .system, primaryAction: UIAction { [weak work] _ in work?.press(sign.id) })
     pin.bounds = CGRect(x: 0, y: 0, width: 44, height: 44)
     addSubview(pin)
@@ -105,15 +107,15 @@ final class CanvasView: PKCanvasView {
     return pin
   }
 
-  private func look(_ pin: UIButton, _ sign: WorkMark, _ number: Int) {
-    let color = PageDrawing.color(sign.type == .note ? .red : sign.color ?? (sign.type == .tick ? .green : .red))
-    let name = sign.type == .tick ? "checkmark" : sign.type == .cross ? "xmark" : "\(number).circle.fill"
+  private func look(_ pin: UIButton, _ sign: Rules.PhonePageMark, _ number: Int) {
+    let color = PageDrawing.color(sign.ink)
+    let name = sign.kind == .tick ? "checkmark" : sign.kind == .cross ? "xmark" : "\(number).circle.fill"
     pin.setImage(
       UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 24, weight: .heavy)),
       for: .normal)
     pin.tintColor = color
     pin.accessibilityLabel =
-      sign.type == .note ? "Note \(number): \(sign.text ?? "")" : sign.type == .tick ? "Tick" : "Cross"
-    pin.accessibilityHint = sign.type == .note ? "Edits the note" : "Takes it off"
+      sign.kind == .note ? "Note \(number): \(sign.text)" : sign.kind == .tick ? "Tick" : "Cross"
+    pin.accessibilityHint = sign.kind == .note ? "Edits the note" : "Takes it off"
   }
 }

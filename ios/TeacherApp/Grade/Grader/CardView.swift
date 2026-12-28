@@ -29,7 +29,7 @@ struct CardView: View {
     if !card.notYet.isEmpty { Text(card.notYet).foregroundStyle(Color.ink2) }
     if let points = card.points { PointsView(page: page, points: points, called: card.called, locked: card.isLocked) }
     if let mark = card.complete { CompletionView(page: page, mark: mark, locked: card.isLocked) }
-    let closed = grading.works[page.id]?.notIn != nil && !grading.opened.contains(page.id)
+    let closed = grading.works[page.id]?.nothingIn != nil && !grading.opened.contains(page.id)
     ForEach(card.parts, id: \.name) { part in
       if closed {
         NotScored(page: page, rows: part.rows)

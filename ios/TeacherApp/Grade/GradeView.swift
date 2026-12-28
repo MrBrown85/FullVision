@@ -47,7 +47,13 @@ struct GradeView: View {
       }
     }
     .task(id: teacher.toGrade) { await IconCount.show(teacher) }
-    .sheet(isPresented: $filtering) { FilterSheet { mode = mode == .recent && $0 ? .all : mode } }
+    .sheet(isPresented: $filtering) { FilterSheet { filtered($0) } }
+  }
+
+  /// The list on screen stays while its filter changes. Recent is a range of its own, so a filter turns it to All.
+  private func filtered(_ isOn: Bool) {
+    let here = mode ?? list?.at
+    mode = here == .recent && isOn ? .all : here
   }
 
   private func content(_ list: Rules.PhoneList) -> some View {
