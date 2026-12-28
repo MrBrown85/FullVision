@@ -1,9 +1,10 @@
 -- The check after a move, on any class, a real one too: nothing in today's rows is missing from the new ones, but for what is
 -- named in fv_move.left_behind with why. It knows nothing of how the move works, only where each of today's rows belongs.
-create table fv_move.source (
+create table if not exists fv_move.source (
     table_name text primary key,
     is_in      text not null   -- which of its rows are the class's: $1 is the class, $2 its teacher
 );
+delete from fv_move.source;
 insert into fv_move.source (table_name, is_in)
 select t, 't.course_id = $1' from unnest(array['assessment', 'assessment_resource', 'assessment_team', 'assessment_team_member', 'bank_review',
     'bulletin', 'bulletin_file', 'category', 'competency_group', 'course_opened', 'course_sync_cursor', 'custom_tag', 'enrollment',
@@ -39,13 +40,14 @@ union all values ('submission', 't.course_id = $1 and t.state = ''sent'''),
     ('tag', 't.section_id in (select id from public.section where course_id = $1)'),
     ('section', 't.course_id = $1 and exists (select 1 from public.tag g where g.section_id = t.id)'), ('fv_newer_wins_marker', 'false'), ('questionnaire_template', 'false');
 
-create table fv_move.left_behind (
+create table if not exists fv_move.left_behind (
     table_name  text not null,
     column_name text not null,   -- '*': all of it
     why         text not null,
     primary key (table_name, column_name)
 );
 
+delete from fv_move.left_behind;
 insert into fv_move.left_behind (table_name, column_name, why)
 select split_part(x, '.', 1), split_part(x, '.', 2), g.why from (values
     ('a teacher sees it on no screen of the new app, by a decision: no student or family email is kept (2026-12-23), and daily attendance, a report''s '
@@ -91,7 +93,7 @@ select split_part(x, '.', 1), split_part(x, '.', 2), g.why from (values
            'submission_file.thumb_path', 'submission_original.path'])) g (why, those) cross join lateral unnest(g.those) x;
 
 -- The values in some JSON: words, numbers, ids and times. With its keys, for the new rows, where answers go by question.
-create function fv_move.values_in(p jsonb, p_with_keys boolean) returns setof text
+create or replace function fv_move.values_in(p jsonb, p_with_keys boolean) returns setof text
 language sql immutable set search_path = '' as $$
     select case jsonb_typeof(v) when 'number' then trim_scale((v #>> '{}')::numeric)::text else btrim(v #>> '{}') end
       from jsonb_path_query(p, 'strict $.**') v where jsonb_typeof(v) in ('string', 'number') and btrim(v #>> '{}') <> ''
@@ -100,7 +102,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- Everything the new tables hold for a class. is_copy: found only in a mark's history or in what a student was given of it.
-create function fv_move.new_values(p_class uuid) returns table (value text, is_copy boolean)
+create or replace function fv_move.new_values(p_class uuid) returns table (value text, is_copy boolean)
 language plpgsql stable set search_path = '' as $$
 declare
     _t record;
@@ -118,7 +120,7 @@ end;
 $$;
 
 -- What of today's rows is not in the new ones. None is what a move must come to.
-create function fv_move.missing(p_class uuid) returns table (table_name text, column_name text, rows bigint, example text)
+create or replace function fv_move.missing(p_class uuid) returns table (table_name text, column_name text, rows bigint, example text)
 language plpgsql set search_path = '' as $$
 declare
     _teacher uuid := (select teacher_id from public.course where id = p_class);

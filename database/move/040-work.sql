@@ -1,4 +1,4 @@
-create function fv_move.takes(a public.assessment) returns text[]
+create or replace function fv_move.takes(a public.assessment) returns text[]
 language sql immutable set search_path = '' as $$
     select case when a.students_send = 'nothing' then '{}' else array_remove(array[
         case when a.takes_photos then 'photos' end, case when a.students_send = 'photos_files' then 'files' end,
@@ -6,7 +6,7 @@ language sql immutable set search_path = '' as $$
         case when a.takes_link then 'link' end], null) end
 $$;
 
-create function fv_move.quiz(q public.quiz) returns jsonb
+create or replace function fv_move.quiz(q public.quiz) returns jsonb
 language sql immutable set search_path = '' as $$
     select case when q.assessment_id is not null then jsonb_build_object(
         'shufflesQuestions', q.shuffle_questions, 'shufflesChoices', q.shuffle_choices, 'tries', q.tries,
@@ -14,14 +14,14 @@ language sql immutable set search_path = '' as $$
         'openUntil', q.accept_until, 'corrections', case q.corrections when 'none' then 'nothing' else q.corrections end) end
 $$;
 
-create function fv_move.ids(p jsonb) returns uuid[]
+create or replace function fv_move.ids(p jsonb) returns uuid[]
 language sql immutable set search_path = '' as $$
     select array(select value::uuid from jsonb_array_elements_text(case when jsonb_typeof(p) = 'array' then p else '[]' end)
                   where pg_input_is_valid(value, 'uuid'))
 $$;
 
 -- Work deleted lately moves as deleted. A rubric deleted lately is still its rubric, as nothing took it off (020-rubric.sql).
-create function fv_move.work(p_class uuid) returns void
+create or replace function fv_move.work(p_class uuid) returns void
 language sql set search_path = '' as $$
     insert into fv.assessment (id, class_id, title, description, category_id, unit_id, assigned, due, is_draft, position,
                                copy_group, scoring, max_points, rubric_id, competencies, core, kind, factor, shows_factored,
@@ -42,7 +42,8 @@ language sql set search_path = '' as $$
            (a.collab_config->>'groupCount')::smallint, fv_move.ids(a.collab_config->'excludedStudents'),
            fv_move.ids(a.collab_config->'eachStudent'), a.self_groups, a.self_group_max, fv_move.takes(a),
            a.recording_minutes, a.recording_minutes_per, a.after_due, a.accept_until, a.group_work, a.students_see_markup,
-           fv_move.quiz(q), (q.fixes_closed_at at time zone c.timezone)::date, a.created_at, a.deleted_at, 1
+           fv_move.quiz(q), (q.fixes_closed_at at time zone c.timezone)::date, a.created_at, a.deleted_at, fv_move.turn(p_class)
       from public.assessment a join public.course c on c.id = a.course_id left join public.quiz q on q.assessment_id = a.id
-     where a.course_id = p_class;
+     where a.course_id = p_class
+        on conflict do nothing;
 $$;
