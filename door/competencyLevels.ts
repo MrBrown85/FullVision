@@ -31,6 +31,10 @@ export function levelOf(classId: ClassId, value: number): CompetencyLevel {
   return grades ? levelIn(grades.of, value) : { value: 0, level: 0, text: NONE, word: '' };
 }
 
+/** How a folder counts. '' when it is one grade. */
+export const folderNote = ({ foldersAsOne }: GradedClass, isOne: boolean): string =>
+  foldersAsOne && isOne ? '' : 'Each competency counts on its own.';
+
 const DAY = 86_400_000;
 /** Where a run of scores began, and where it is now. One with no day has no place in time. */
 export function movedIn(
@@ -95,7 +99,7 @@ export const readCompetencyStandings = kept((classId: ClassId, studentId: Studen
   const folders = named.map(({ id, name, isOne }) => ({
     name,
     now: levelIn(grades.of, grades.folder(studentId, id)),
-    note: grades.of.foldersAsOne && isOne ? '' : 'Each competency counts on its own.',
+    note: folderNote(grades.of, isOne),
     competencies: idsIn(folder => folder === id),
   }));
   return {

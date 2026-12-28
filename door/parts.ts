@@ -2,6 +2,7 @@
 // read before sign-in finds nothing rather than failing.
 import { openAssessments } from '../layer/assessments.ts';
 import type { MarkState, Server } from '../layer/change.ts';
+import { openBulletins } from '../layer/bulletins.ts';
 import { openChanges } from '../layer/changes.ts';
 import type { Changes } from '../layer/changes.ts';
 import type { ClassList } from '../layer/class-list.ts';
@@ -29,7 +30,7 @@ import { openStudents } from '../layer/students.ts';
 import { openTeams } from '../layer/teams.ts';
 import { openThings } from '../layer/things.ts';
 import { openTries } from '../layer/tries.ts';
-import { printedPages, starterUses } from './session.ts';
+import { bulletinReaders, printedPages, starterUses } from './session.ts';
 
 interface Needs {
   readonly teacher: TeacherId | null;
@@ -115,6 +116,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     reports: openReports({ changes, things, now: () => new Date() }),
     observations: openObservations({ changes, things, newId }),
     forms: openForms({ changes, things, newId }),
+    bulletins: openBulletins({ changes, things, files, readers: bulletinReaders, now: () => new Date(), newId }),
     feedback: openFeedback({ things, now: () => new Date() }),
     own: teacher && openOwn({ changes, things, teacher, uses: starterUses, newId }),
   };

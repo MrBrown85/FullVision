@@ -31,7 +31,7 @@ type Written = Partial<Omit<Fields<'bulletin'>, 'files' | 'editedAt' | 'postedAt
 /** The students who have seen a bulletin, and the reaction each left. */
 type Readers = Readonly<Record<StudentId, { readonly seenAt: string; readonly reaction: string | null }>>;
 
-interface Bulletins {
+export interface Bulletins {
   /** The newest first, those waiting to be sent before any. */
   list(classId: ClassId): readonly Bulletin[];
   /** Null, and nothing is done: it says nothing. Rejects when the device has no room for its files: nothing is done then. */

@@ -10,7 +10,7 @@ import { sendNow } from './sending.ts';
 
 export type { GroupAnswered, GroupAsking } from '../data-api/groupsAsking.ts';
 
-const asking = (classId: ClassId) =>
+export const asking = (classId: ClassId) =>
   layer()
     .teams.list(classId)
     .filter(({ state, work }) => state === 'asking' && !hasQuiz(classId, work)); // a quiz is done alone

@@ -31,11 +31,20 @@ const inForce = ({ late }: WorkDates, termEnd: string): LateWork => (late === 't
 const lastDay = (dates: WorkDates, termEnd: string): string =>
   ({ keep: '', term: termEnd, until: dates.until, stop: dates.due })[inForce(dates, termEnd)];
 
+const isOver = (last: string, today: string): boolean => last !== '' && today > last;
+
+/** Whether students can send to it now, and the last day they can: '' for none. */
+export function takingNow(classId: ClassId, id: AssessmentId): { readonly isOpen: boolean; readonly closes: string } {
+  const dates = storedDates(classId, id);
+  const closes = dates ? lastDay(dates, termEndOf(classId, dates.due)) : '';
+  return { isOpen: dates !== null && !isOver(closes, layer().today(classId)), closes };
+}
+
 function shownOf(classId: ClassId, dates: WorkDates, takes: boolean): LateShown {
   const today = layer().today(classId);
   const [termEnd, dayText] = [termEndOf(classId, dates.due), (day: string) => formatShortDate(day, today)];
   const [late, last] = [inForce(dates, termEnd), lastDay(dates, termEnd)];
-  const isClosed = takes && last !== '' && today > last;
+  const isClosed = takes && isOver(last, today);
   const nameOf = (id: LateWork): string => CHOICES.find(each => each.id === id)?.name ?? '';
   const words =
     late === 'until' && dates.until ? `Until ${dayText(dates.until)}` : nameOf(late === 'until' ? 'keep' : late);

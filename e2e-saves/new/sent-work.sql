@@ -65,7 +65,7 @@ begin
   update fv.handin set note = nullif(p_note, '') where id = _id;
   insert into fv.file (id, class_id, handin_id, kind, position, type, bytes, small_bytes, sha256, width, height, by_student, number)
   select gen_random_uuid(), p_course_id, _id, 'page', n, 'image/jpeg', coalesce((e->>'bytes')::bigint, 1),
-         coalesce((e->>'thumb_bytes')::integer, 1), repeat('0', 64), (e->>'width')::integer, (e->>'height')::integer,
+         coalesce((e->>'thumb_bytes')::integer, 1), encode(sha256(convert_to(_id || '/' || n, 'UTF8')), 'hex'), (e->>'width')::integer, (e->>'height')::integer,
          p_sent_by = 'student', (select number from fv.class_log where class_id = p_course_id)
     from jsonb_array_elements(p_pages) with ordinality x (e, n);
   return _id;

@@ -9,16 +9,9 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
 import { isLocked } from './pressed.ts';
+import { quizWaiting } from './quizWaiting.ts';
 import { markOn } from './separate.ts';
-import {
-  givenNow,
-  holdsGrades,
-  isReturnable,
-  isUnassessed,
-  revisionState,
-  standOf,
-  takesRevisions,
-} from './standing.ts';
+import { givenNow, holdsGrades, isReturnable, revisionState, standOf, takesRevisions } from './standing.ts';
 import { everyone } from './students.ts';
 import { wordsOf } from './whatCame.ts';
 
@@ -82,7 +75,7 @@ function stateOf(cell: Cell): WorkState {
   // Sent back, it is with the student, and its grade is kept.
   const revision = revisionState(cell);
   if (revision) return ({ open: 'returned', sent: 'toGrade', grading: 'toReturn' } as const)[revision];
-  if (isUnassessed(classId, assessmentId, studentId)) return 'toGrade';
+  if (quizWaiting(classId, assessmentId, studentId)) return 'toGrade';
   const stands = standOf(cell);
   if (stands) return stands === 'draft' ? 'toReturn' : 'returned';
   if (!takesWork(classId, assessmentId) || layer().work.read(classId, assessmentId)?.quiz) return null;

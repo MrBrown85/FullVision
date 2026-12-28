@@ -15,7 +15,7 @@ export const classTakesWork = takesRevisions;
 const NONE: ShowLists = { submitted: [], toGrade: [], toGradeCount: 0, toReturn: [], notIn: [] };
 
 /** Their own work is in, or their group's: one marked Missing or Excused is not part of that. */
-function isIn(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): boolean {
+export function isIn(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): boolean {
   const all = layer().handins.of(classId, { student: studentId, work: assessmentId });
   return (
     all.some(({ student }) => student === studentId) ||
