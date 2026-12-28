@@ -42,7 +42,7 @@ struct CardPlayer: View {
       .padding(.horizontal, Look.space4)
       .padding(.vertical, Look.space3)
       .overlay { RoundedRectangle(cornerRadius: Look.radiusLg).strokeBorder(Look.dividerMedium) }
-      if deck.reel == reel, !deck.failed.isEmpty {
+      if deck.isOn(reel), !deck.failed.isEmpty {
         Text(deck.failed).font(.system(size: Look.textSm)).foregroundStyle(Look.score1Text).spoken(deck.failed)
       }
       if !sound.also.isEmpty {

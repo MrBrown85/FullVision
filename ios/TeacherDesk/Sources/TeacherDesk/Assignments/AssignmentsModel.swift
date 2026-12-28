@@ -39,6 +39,7 @@ final class AssignmentsModel {
   let desk: Desk
   let classId: Door.ClassId
   private(set) var page: Rules.WorkPage?
+  let views = WorkViews()
   /// What waits in each quiz.
   private(set) var quizzes: [Door.AssessmentId: Rules.QuizCardLine] = [:]
   /// Each open card's grading, by its work.
@@ -190,6 +191,7 @@ final class AssignmentsModel {
 
   private func show(_ now: Rules.WorkPage) {
     if page != now { page = now }
+    views.hasRead(now.view)
     if waiting.isEmpty { opening.isDrawn() }
   }
 
