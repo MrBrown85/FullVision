@@ -185,6 +185,38 @@ test('a document is kept as it was sent, and one the server can’t take is not 
   assert.equal(await ask(`select count(*) from fv.file_to_remove where class_id = '${mine.id}'`), '1');
 });
 
+test('the Word file writing came from is kept with it, once, for the teacher, and one that is no Word file is not', async () => {
+  const bytes = new Uint8Array(
+    readFileSync(new URL('../../tests/fixtures/docx/mac-word-letter.docx', import.meta.url)),
+  );
+  const words = { v: 1, blocks: [{ t: 'p', c: [{ x: said('My letter.') }] }] };
+  await page('writing-save', { ...lab, body: words, base_rev: 0 });
+  const sent = await page('writing-send', { ...lab, intent: 'new', pages: [], draft_rev: 1, request_id: randomUUID() });
+  const about = { submission_id: sent.submission_id };
+  const start = (as = page) => as('original-start', { ...about, bytes: bytes.length });
+  const finish = (as = page) => as('original-finish', about);
+  const originals = async () => (await inFor())[0].files.filter(({ kind }) => kind === 'original');
+  const toClear = () => ask(`select count(*) from fv.file_to_remove where class_id = '${mine.id}'`);
+
+  await putFile((await start()).upload_url, new Uint8Array(bytes.length), 'application/msword');
+  assert.equal((await finish()).error, 'not_word');
+  assert.deepEqual([await originals(), await toClear()], [[], '1']);
+
+  const { upload_url: url } = await start();
+  assert.equal((await finish()).error, 'missing');
+  await putFile(url, bytes, 'application/msword');
+  // A classmate can neither begin one on it nor finish it.
+  const ben = await openPage(mine, mine.ben, BORN);
+  assert.deepEqual([(await start(ben)).error, (await finish(ben)).error], ['not_found', 'not_found']);
+  assert.equal((await finish()).bytes, bytes.length);
+  assert.equal((await start()).error, 'has_original');
+  const [kept, ...more] = await originals();
+  assert.deepEqual([kept.bytes, more], [bytes.length, []]);
+  assert.deepEqual(fileAt(`https://store.test/${mine.id}/${kept.id}`), bytes);
+  // What is kept is not among what is to be cleared.
+  assert.equal(await toClear(), '1');
+});
+
 test('work is late after its due date, closed after its last day, and never taken where none was asked for', async () => {
   const set = puts => press(fields('assessment', mine.lab, puts));
   await set({ due: '2026-12-01', afterDue: 'keep' });
