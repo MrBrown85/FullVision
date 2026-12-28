@@ -1,10 +1,11 @@
 // Bulletins: posts to a class. One written with no internet waits like any change, and students see it once every page of
 // its files is stored. Who has seen it isn't kept on the device: the server is asked.
+import type { Refusal } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { Files } from './files.ts';
 import type { BulletinId, ClassId, FileId, StudentId } from './ids.ts';
-import { editsOf } from './things.ts';
+import { editsOf, namedIn } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { newestFirst } from './when.ts';
 
@@ -24,6 +25,16 @@ interface Paper {
   readonly name: string;
   readonly kind: 'photo' | 'pdf';
   readonly pages: readonly (NewPage | FileId)[];
+  /** It came once the bulletin was posted. */
+  readonly isAdded?: true;
+}
+
+/** One the server turned down. It stays on this device until it is let go. */
+interface RefusedPost {
+  readonly change: string;
+  /** By this device's clock. */
+  readonly writtenAt: number;
+  readonly bulletin: Thing<'bulletin'>;
 }
 
 type Written = Partial<Omit<Fields<'bulletin'>, 'files' | 'editedAt' | 'postedAt'>>;
@@ -40,7 +51,10 @@ export interface Bulletins {
     bulletin: Written,
     files: readonly Paper[],
   ): Promise<{ readonly id: BulletinId; readonly change: string } | null>;
-  /** `files`: these, in place of those it has. Other words, another link or other files show as edited. Null, and nothing is
+  /** The oldest first. */
+  refused(classId: ClassId): readonly RefusedPost[];
+  letGo(classId: ClassId, change: string): Promise<void>;
+  /** `files`: these, in place of those it has. It stays posted while a new one is on its way. Other words, another link or other files show as edited. Null, and nothing is
       done: it would say nothing. Rejects as `post` does. */
   set(classId: ClassId, id: BulletinId, puts: Written, files?: readonly Paper[]): Promise<string | null>;
   remove(classId: ClassId, id: BulletinId): string;
@@ -83,7 +97,20 @@ class OpenBulletins implements Bulletins {
     const id = this.#needs.newId() as BulletinId;
     const { files, edits } = await this.#filed(classId, id, papers);
     const made = editsOf('bulletin', id, { here: true, kind: 'announcement', ...bulletin, files });
-    return { id, change: this.#needs.changes.add(classId, [...made, ...edits]) };
+    return { id, change: this.#needs.changes.add(classId, [...made, ...edits], { staysIfRefused: true }) };
+  }
+
+  refused = (classId: ClassId): readonly RefusedPost[] =>
+    this.#needs.changes.refused(classId).flatMap(({ change }: Refusal) => {
+      const [bulletin] = namedIn(change.edits, 'bulletin');
+      return bulletin ? [{ change: change.id, writtenAt: change.madeAt, bulletin }] : [];
+    });
+
+  async letGo(classId: ClassId, id: string): Promise<void> {
+    const { changes, files } = this.#needs;
+    const own = changes.refused(classId).filter(({ change }) => change.id === id);
+    await files.drop(own.flatMap(({ change }) => namedIn(change.edits, 'file').map(file => file.id)));
+    await changes.letGo(classId, [id]);
   }
 
   async set(...[classId, id, puts, papers]: Parameters<Bulletins['set']>): Promise<string | null> {
@@ -91,7 +118,9 @@ class OpenBulletins implements Bulletins {
     const had = things.read(classId, 'bulletin', id);
     const { words, link } = { words: '', link: null, ...had, ...puts };
     if (!words.trim() && !link && !(papers ?? had?.files ?? []).length) return null;
-    const { files, edits } = papers ? await this.#filed(classId, id, papers) : { files: undefined, edits: [] };
+    const { files, edits } = papers
+      ? await this.#filed(classId, id, papers.map(addedTo))
+      : { files: undefined, edits: [] };
     const pages = files?.flatMap(paper => paper.pages);
     const gone = pages ? (had?.files.flatMap(paper => paper.pages) ?? []).filter(page => !pages.includes(page)) : [];
     const isEdited = Boolean(papers) || Object.keys(puts).some(field => EDITED.includes(field));
@@ -133,9 +162,14 @@ class OpenBulletins implements Bulletins {
   /** When students could first see it. Null: they can't yet. */
   #postedAt(classId: ClassId, { postedAt, files }: Thing<'bulletin'>): string | null {
     const { things } = this.#needs;
-    const came = files.flatMap(({ pages }) => pages.map(id => things.read(classId, 'file', id)?.arrivedAt ?? null));
+    const own = files.filter(({ isAdded }) => !isAdded);
+    const came = own.flatMap(({ pages }) => pages.map(id => things.read(classId, 'file', id)?.arrivedAt ?? null));
     return came.reduce((last, each) => (last && each ? (last > each ? last : each) : null), postedAt);
   }
 }
+
+/** One with new pages joins a bulletin that students have. */
+const addedTo = (paper: Paper): Paper =>
+  paper.pages.some(page => typeof page !== 'string') ? { ...paper, isAdded: true } : paper;
 
 export const openBulletins = (needs: Needs): Bulletins => new OpenBulletins(needs);

@@ -105,22 +105,40 @@ test('an edit made on one device and a pin on another are both kept, and work st
   assert.deepEqual([theirs.isPinned, theirs.work], [false, mine.lab]);
   await deviceFor(mine.owner, mine).send([change(fields('assessment', mine.lab, { isDraft: true }))]);
   assert.equal((await onPage(mine.ada))[0].work ?? null, null);
-  // A file added later is not seen before it is stored, and one taken off is seen no more.
+  // A file added later is not seen before it is stored, and one taken off is seen no more. Meanwhile the bulletin stays,
+  // with its other files, its first posted time and its place (finish_bulletin_file, migrations/2026121001).
   const paper = name => ({ name, kind: 'photo', pages: [page()] });
+  const papers = () => laptop.bulletins.list(mine.id).find(each => each.id === id).files;
+  const shown = async () => (await onPage(mine.ada)).map(each => [each.words, ...each.files.map(({ name }) => name)]);
+  await laptop.bulletins.post(mine.id, { words: 'Library today.' }, []);
   await laptop.bulletins.set(mine.id, id, {}, [paper('Map')]);
-  await laptop.app.send();
-  assert.deepEqual(await onPage(mine.ada), []);
   await laptop.files.send();
-  const [{ files }] = laptop.bulletins.list(mine.id);
-  await laptop.bulletins.set(mine.id, id, {}, [...files, paper('Route')]);
-  await laptop.files.send();
-  await laptop.bulletins.set(mine.id, id, {}, laptop.bulletins.list(mine.id)[0].files.slice(1));
+  await laptop.bulletins.set(mine.id, id, {}, [...papers(), paper('Route')]);
   await laptop.app.send();
-  assert.deepEqual(
-    (await onPage(mine.ada))[0].files.map(each => each.name),
-    ['Route'],
-  );
+  assert.deepEqual(await shown(), [['Quiz Monday.', 'Map'], ['Library today.']]);
+  await laptop.files.send();
+  await laptop.bulletins.set(mine.id, id, {}, papers().slice(1));
+  await laptop.app.send();
+  assert.deepEqual(await shown(), [['Quiz Monday.', 'Route'], ['Library today.']]);
+  assert.equal((await onPage(mine.ada))[0].postedAt, theirs.postedAt);
   // Nothing to say is no bulletin.
   assert.equal(await laptop.bulletins.set(mine.id, id, { words: '' }, []), null);
   assert.equal(await laptop.bulletins.post(mine.id, { words: ' ' }, []), null);
+});
+
+// As today: "one refused comes back in `readReturned`" (data-api/bulletinPosts.ts). Here it says when it was posted,
+// which is the server's to say.
+test('one the server turns down keeps its words on the device until the teacher has dealt with it', async () => {
+  const device = await noteApp(mine);
+  const words = said('Bring goggles.');
+  const { id } = await device.bulletins.post(mine.id, { words, postedAt: new Date().toISOString() }, [
+    { name: 'Map', kind: 'photo', pages: [page()] },
+  ]);
+  await device.app.send();
+  const again = await device.close();
+  assert.deepEqual(again.bulletins.list(mine.id), []);
+  const [back, ...more] = again.bulletins.refused(mine.id);
+  assert.deepEqual([back.bulletin.id, back.bulletin.words, more], [id, words, []]);
+  await again.bulletins.letGo(mine.id, back.change);
+  assert.deepEqual((await again.close()).bulletins.refused(mine.id), []);
 });

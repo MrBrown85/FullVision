@@ -1,14 +1,14 @@
 // Work that is handed in, as a screen reads it, and what a teacher does to it: Add Work, Replace, Handed In on Paper and
 // Unsubmit. A student's own work is never written over: the server refuses any that comes while other work is in.
-import { markKey, partKey } from './change.ts';
-import type { Edit, Refusal } from './change.ts';
+import { markKey } from './change.ts';
+import type { Refusal } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { Files } from './files.ts';
 import type { AssessmentId, ClassId, FileId, HandinId, StudentId } from './ids.ts';
 import { revisionIn } from './revision.ts';
 import type { Teams } from './teams.ts';
-import { editsOf, fieldsFrom, fieldsIn } from './things.ts';
+import { editsOf, fieldsIn, namedIn } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { madeAt } from './view.ts';
 import type { Cell } from './work.ts';
@@ -213,15 +213,6 @@ class OpenHandins implements Handins {
 }
 
 /** The things of this kind that some edits are about, with what the edits put in them. */
-function namedIn<T extends 'file' | 'handin'>(edits: readonly Edit[], thing: T): readonly Thing<T>[] {
-  const own = edits.flatMap(edit => ('thing' in edit && edit.thing === thing ? [edit] : []));
-  return [...new Set(own.map(({ id }) => id))].map(id => {
-    const put = new Map(own.filter(edit => edit.id === id).map(edit => [partKey(edit), edit.put]));
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the id is of this kind, as the edits say
-    return { ...fieldsFrom(thing, field => put.get(`${field}/`)), id } as Thing<T>;
-  });
-}
-
 const isReplacing = (how: How): how is { readonly replace: HandinId } => typeof how === 'object' && 'replace' in how;
 const typedIn = (how: How): Partial<Fields<'handin'>> =>
   typeof how === 'object' && 'writing' in how ? { writing: how.writing } : {};
