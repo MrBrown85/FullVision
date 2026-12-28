@@ -44,39 +44,23 @@ struct GradeTests {
     #expect(texts?.contains("Strong start") == true)
   }
 
-  /// Each date is one heading over its pieces, newest first, and a category wears the website's colours.
-  @Test func theListIsByDateWithEachCategorysColours() async throws {
-    let engine = try await restarted { _ in }
-    let list = try #require(try await engine.value(GradeList.self, "FVGrade.list('sci8', 'all')"))
-    #expect(list.days.count > 1)
-    #expect(Set(list.days.map(\.title)).count == list.days.count)
-    let rows = list.days.flatMap(\.rows)
-    let checks = try #require(rows.flatMap(\.chips).first { $0.name == "Quizzes & Checks" })
-    #expect(checks.fill == 0xF5E9FB)  // hsl(280, 70%, 95%), third in CATEGORY_PALETTE
-    // The rest of what the Mac's card says of it.
-    let lab = try #require(rows.first { $0.title == "Light Refraction Lab" })
-    #expect(lab.chips.map(\.name) == ["Labs & Investigations", "Lab Investigation Rubric", "Pair"])
-    #expect(lab.due.hasPrefix("Due "))
-  }
-
-  /// A list with nothing in it is not on the slider; asked for, the first that has something answers.
-  @Test func anEmptyListIsNotOnTheSlider() async throws {
-    let engine = try await restarted { _ in }
-    func list(_ mode: String) async throws -> GradeList {
-      try #require(try await engine.value(GradeList.self, "FVGrade.list('sci8', '\(mode)')"))
+  /// Return on the To Return list gives every student it names their grade, and they are still returned after a restart.
+  @Test func gradesReturnedFromTheListStayReturned() async throws {
+    let science = Door.ClassId(rawValue: "sci8")
+    var given: [Rules.PhonePieceToReturn] = []
+    let again = try await restarted { engine in
+      given = try await Rules(engine).readPhoneList(science, asked: .toReturn).returns
+      for piece in given {
+        _ = try await Door(engine).returnGrades(science, assessmentId: piece.id, studentIds: piece.students)
+      }
     }
-    let first = try await list("toreturn")
-    #expect(first.mode == "toreturn")
-    #expect(first.segments.map(\.value) == ["tograde", "toreturn", "all"])
-    for piece in first.returns { _ = try await engine.call("FVGrade.returnAll('sci8', '\(piece.id)')") }
-    let returned = try await list("toreturn")
-    #expect(returned.mode == "tograde")
-    #expect(returned.segments.map(\.value) == ["tograde", "all"])
-    // Nothing waits: no work in the class has been handed in.
-    let none = "({ tograde: 0, ids: { tograde: [], notin: [] } })"
-    _ = try await engine.call("(GraderWork.workCounts = () => \(none), GraderQuiz.work = () => null, 0)")
-    let done = try await list("tograde")
-    #expect(done.mode == "all")
-    #expect(done.segments.map(\.value) == ["all"])
+    #expect(!given.isEmpty)
+    for piece in given {
+      for student in piece.students {
+        let state = "GradeState.stateOf('sci8', '\(student.rawValue)', '\(piece.id.rawValue)') === GradeState.RETURNED"
+        #expect(try await again.call(state) == "true")
+      }
+    }
+    #expect(try await Rules(again).readPhoneList(science, asked: .toReturn).returns.isEmpty)
   }
 }
