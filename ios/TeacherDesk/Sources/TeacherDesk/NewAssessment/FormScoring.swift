@@ -46,6 +46,17 @@ struct FormScoring: View {
     }
   }
 
+  /// Each letter goes to the form as it comes (FormText).
+  private var heardAtOnce: Binding<String> {
+    Binding {
+      factor
+    } set: { now in
+      guard now != factor else { return }
+      factor = now
+      model.did(.factor, now)
+    }
+  }
+
   private var factorPart: some View {
     HStack(spacing: Look.space2) {
       FormLabel(words: Labels.factor)
@@ -56,11 +67,10 @@ struct FormScoring: View {
         isInFactor = false
         model.did(.factorStep, "-1")
       } middle: {
-        TextField(Labels.factor, text: $factor)
+        TextField(Labels.factor, text: heardAtOnce)
           .labelsHidden()
           .frame(width: 48)
           .focused($isInFactor)
-          .onChange(of: factor) { if factor != scoring.factor { model.did(.factor, factor) } }
           .onChange(of: scoring.factor, initial: true) { if !isInFactor { factor = scoring.factor } }
           .onChange(of: isInFactor) { _, now in if !now { model.did(.factorLeft) } }
           .onChange(of: model.shown.scoring) { if !isInFactor { factor = scoring.factor } }
