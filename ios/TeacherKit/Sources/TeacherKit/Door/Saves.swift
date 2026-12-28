@@ -33,7 +33,7 @@ enum Saves {
     "markPicked", "markRemoved", "marksSaved", "marksStepped", "moduleDeleteChosen", "momentsSaved", "nameChose",
     "noSchoolPressed", "noteKept", "numberLeft", "ownDropped", "ownKept", "paperDid", "pinBanked", "pinKept",
     "phoneBulletinChanged", "phoneBulletinPosted", "phoneGroupAnswered", "phoneGroupsOked", "phoneLevelPicked",
-    "phoneMarkPicked",
+    "phoneMarkPicked", "phoneMarksKept", "phoneMomentLeft", "phonePinLeft",
     "phoneReturned", "phoneRowCommentLeft", "phoneScoreLeft", "phoneScoreStepped", "phoneSignPicked",
     "phoneStatusPicked", "phoneStudentMoved", "phoneTakenBack",
     "phonePosted", "phoneSent", "pinRemoved", "pinsSaved", "plusMinusPicked", "pronounsDismissed", "pronounsSettled",

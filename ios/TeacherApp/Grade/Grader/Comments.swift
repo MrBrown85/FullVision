@@ -47,7 +47,12 @@ struct TypedField: View {
 }
 
 /// One of the rubric's kept comments, with the student's name in it.
-struct BankComment: Decodable, Equatable, Sendable { let text: String, label: String, tone: Int }
+struct BankComment: Equatable, Sendable {
+  let text: String
+  /// Its level, or Overall. '' for none said.
+  let label: String
+  let tone: Int
+}
 
 struct BankSheet: View {
   let load: () async -> [BankComment]?
@@ -63,7 +68,9 @@ struct BankSheet: View {
           dismiss()
         } label: {
           VStack(alignment: .leading, spacing: 4) {
-            Text(comment.label).font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(comment.tone).text)
+            if !comment.label.isEmpty {
+              Text(comment.label).font(.subheadline.weight(.semibold)).foregroundStyle(LevelLook(comment.tone).text)
+            }
             Text(comment.text).foregroundStyle(Color.ink)
           }
         }

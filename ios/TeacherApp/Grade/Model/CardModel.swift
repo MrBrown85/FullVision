@@ -13,7 +13,7 @@ struct GradePage: Hashable, Identifiable, Sendable {
   /// One student's pieces: which this is, with Not In or Missing after it.
   var piece = ""
   var id: String { aid + " " + sid }
-  /// The ids as the work on the card asks for them (Pack/work.mjs).
+  /// The ids as Add Work asks for them.
   var aid: String { assessment.rawValue }
   var sid: String { student.rawValue }
 }
@@ -33,63 +33,47 @@ extension Rules.PhoneRow {
 /// A question, in the web page's words.
 struct Asks: Equatable, Sendable { let title: String, message: String }
 
-/// A level Grade From Paper can set.
-struct PaperLevel: Decodable, Equatable, Sendable { let value: Int, title: String, tone: Int }
+extension Rules.PhonePageMark {
+  /// Where a tick, a cross or a note is.
+  var at: Door.PagePoint? { points.first }
+  var isLine: Bool { kind == .pen || kind == .highlight }
 
-struct CardWork: Decodable, Equatable, Sendable {
-  struct NotIn: Decodable, Equatable, Sendable {
-    struct Paper: Decodable, Equatable, Sendable {
-      let title: String
-      let can: Bool
-      let levels: [PaperLevel]
-    }
-    let add: String
-    let late: String
-    let paper: Paper?
+  /// As the shared drawing takes one.
+  var kit: PageMark {
+    let kinds: [Rules.PhoneMarkKind: PageMark.Kind] = [
+      .pen: .pen, .highlight: .highlight, .note: .note, .tick: .tick, .cross: .cross,
+    ]
+    return PageMark(
+      kind: kinds[kind] ?? .pen, points: isLine ? points.map { [$0.x, $0.y] } : nil, x: isLine ? nil : at?.x,
+      y: isLine ? nil : at?.y, text: text, color: ink.kit)
   }
-  struct File: Decodable, Equatable, Identifiable, Sendable {
-    let id: String
-    let label: String
-    /// nil when the page can't be marked up.
-    let marks: [WorkMark]?
-  }
-  struct Lines: Decodable, Equatable, Sendable { let title: String, rest: [String] }
-  struct Kept: Decodable, Equatable, Sendable { let kind: String, what: String, app: String, button: String }
-
-  let notIn: NotIn?
-  let line: String?
-  let files: [File]?
-  let note: String?
-  let writing: Lines?
-  let recording: Bool?
-  let kept: Kept?
 }
 
-/// One of the teacher's marks, as the web page keeps it (shared/markup-draw.ts).
-struct WorkMark: Codable, Equatable, Sendable {
-  enum Kind: String, Codable, Sendable { case pen, highlight, note, tick, cross }
-  enum Ink: String, Codable, CaseIterable, Sendable {
-    case red, green, blue
-    var kit: Marking.Ink { self == .red ? .red : self == .green ? .green : .blue }
-  }
-  var id: String
-  var type: Kind
-  var color: Ink?
-  var width: Double?
-  var points: [[Double]]?
-  var x: Double?
-  var y: Double?
-  var text: String?
+extension Door.Ink {
+  var kit: Marking.Ink { self == .red ? .red : self == .green ? .green : .blue }
+}
 
-  var kit: PageMark {
-    let kind: PageMark.Kind =
-      switch type {
-      case .pen: .pen
-      case .highlight: .highlight
-      case .note: .note
-      case .tick: .tick
-      case .cross: .cross
-      }
-    return PageMark(kind: kind, points: points, x: x, y: y, text: text, color: color?.kit)
+extension WritingBody {
+  /// The door's writing, as the shared page draws one.
+  init(_ writing: Door.OpenedWriting) {
+    let item = { (line: Door.WritingLine) in WritingItem(c: line.runs.map(WritingRun.init), lvl: Int(line.depth)) }
+    self.init(
+      v: 1,
+      blocks: writing.blocks.map { block in
+        switch block.kind {
+        case .ul, .ol: WritingBlock(t: block.kind.rawValue, items: block.lines.map(item))
+        case .table: WritingBlock(t: block.kind.rawValue, rows: block.rows.map { $0.map(item) })
+        case .p, .h1, .h2: WritingBlock(t: block.kind.rawValue, c: block.lines.first.map { item($0).c } ?? [])
+        }
+      })
+  }
+}
+
+extension WritingRun {
+  init(_ run: Door.WritingRun) {
+    self.init(x: run.text)
+    (b, i, u) = (run.isBold ? true : nil, run.isItalic ? true : nil, run.isUnderlined ? true : nil)
+    (sup, sub) = (run.raised == .sup ? true : nil, run.raised == .sub ? true : nil)
+    h = run.highlight == .none ? nil : run.highlight.rawValue
   }
 }

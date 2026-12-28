@@ -1,64 +1,18 @@
 import Foundation
 import TeacherKit
-import os
-
-private let log = Logger(subsystem: "ca.fullvision.teacher", category: "grade")
+import UIKit
 
 extension Teacher {
-  /// One of the functions for the work on a card (Pack/grade.mjs), on the class on screen: its answer, or nil when it has none or
-  /// it failed. Every string, in arrays and dictionaries too, goes through `current`, so an id the server has replaced
-  /// since is never sent.
-  func grade<Answer: Decodable & Sendable>(_ name: String, _ arguments: Any?...) async -> Answer? {
-    try? await call(name, arguments)
-  }
-
-  /// The same, but a failed read throws, so the screen keeps what it shows instead of taking it for nothing there.
-  func read<Answer: Decodable & Sendable>(_ name: String, _ arguments: Any?...) async throws -> Answer? {
-    try await call(name, arguments)
-  }
-
-  /// A change, after which the screens read again. Its answer is what to say when it was refused, or what was done;
-  /// nil when it failed, so the screen keeps what the teacher entered. The sync dot shows a failed change (grade.mjs).
-  @discardableResult
-  func mark(_ name: String, _ arguments: Any?...) async -> String? {
-    defer { changed() }
-    do {
-      let said: String? = try await call(name, arguments)
-      return said ?? ""
-    } catch {
-      return nil
-    }
-  }
-
-  private func call<Answer: Decodable & Sendable>(_ name: String, _ arguments: [Any?]) async throws -> Answer? {
-    guard let classID else { throw GradeError.noClass }
-    let all = [classID] + arguments.map(fresh)
-    guard let list = String(bytes: try JSONSerialization.data(withJSONObject: all), encoding: .utf8) else {
-      throw GradeError.unreadable
-    }
-    do {
-      guard let text = try await engine.call("FVGrade.\(name)(...\(list))"), text != "null" else { return nil }
-      return try JSONDecoder().decode(Answer.self, from: Data(text.utf8))
-    } catch {
-      log.error("\(name, privacy: .public): \(String(describing: error), privacy: .public)")
-      throw error
-    }
+  /// A page's picture, whole or small, which the engine then lets go of.
+  func picture(_ page: GradePage, _ id: Door.PageId, _ size: Door.PictureSize) async -> UIImage? {
+    guard let openClass else { return nil }
+    let cell = Door.Cell(classId: openClass, studentId: page.student, assessmentId: page.assessment)
+    guard let address = (try? await door.openPicture(cell, pageId: id, size: size)) ?? nil else { return nil }
+    let data = door.picture(address)
+    try? await door.letGo(address)
+    return data.flatMap(UIImage.init(data:))
   }
 }
-
-extension Teacher {
-  fileprivate func fresh(_ value: Any?) -> Any {
-    switch value {
-    case let text as String: current(text)
-    case let list as [Any]: list.map(fresh)
-    case let map as [String: Any]: map.mapValues(fresh)
-    case let value?: value
-    case nil: NSNull()
-    }
-  }
-}
-
-private enum GradeError: Error { case noClass, unreadable }
 
 extension Grading {
   /// After a level, + or −, points or completion mark is set: a shake offers to put it back, newest first. A cell changed

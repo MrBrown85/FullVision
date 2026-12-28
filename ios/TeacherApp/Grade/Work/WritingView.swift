@@ -1,25 +1,23 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// A student's writing to read, with the teacher's comments on it: select words and choose Comment. Each comment is
 /// numbered, tinted where it is and written out under the writing.
 struct WritingView: View {
-  struct Comment: Decodable, Equatable, Identifiable, Sendable {
-    let id: String
-    let start: Int
-    let end: Int
+  /// A comment being written: `id` is nil for a new one.
+  struct Comment: Identifiable, Equatable {
+    let pin: Door.PinId?
+    let place: Range<Int>
     let text: String
-  }
-  private struct Loaded: Decodable, Equatable, Sendable {
-    let body: WritingBody
-    let plain: String
-    let comments: [Comment]
-    let rev: Int
+    var id: String { pin?.rawValue ?? "new \(place)" }
   }
 
   let page: GradePage
+  let id: Door.HandInId
   @Environment(Teacher.self) private var teacher
-  @State private var loaded: Loaded?
+  @Environment(Grading.self) private var grading
+  @State private var loaded: Rules.PhoneWriting?
   @State private var failed = false
   @State private var open: Comment?
 
@@ -40,38 +38,37 @@ struct WritingView: View {
       if let loaded {
         CommentSheet(
           title: "Comment \(number(of: comment, in: loaded))", comment: comment,
-          quote: WritingMap(loaded.body, plain: loaded.plain).quote(comment.start..<comment.end),
-          bank: { try? await teacher.read("wholeBank", page.aid, page.sid) },
-          save: { await save(comment, $0, loaded.rev) })
+          quote: map(loaded).quote(comment.place), bank: { await bank() }, save: { await save(comment, $0) })
       }
     }
   }
 
-  private func content(_ loaded: Loaded, width: CGFloat) -> some View {
-    let map = WritingMap(loaded.body, plain: loaded.plain)
+  private func content(_ loaded: Rules.PhoneWriting, width: CGFloat) -> some View {
+    let map = map(loaded)
     return VStack(alignment: .leading, spacing: 16) {
       Card {
         CommentedText(
-          text: RichText.string(loaded.body, width: width), marks: loaded.comments.map { map.shown($0.start..<$0.end) }
+          text: RichText.string(WritingBody(loaded.writing), width: width),
+          marks: loaded.pins.map { map.shown($0.place) }, takesComments: loaded.takesPins
         ) { picked in
           guard let at = map.plain(picked) else { return }
-          open = Comment(id: "", start: at.lowerBound, end: at.upperBound, text: "")
+          open = Comment(pin: nil, place: at, text: "")
         }
       }
-      if loaded.comments.isEmpty {
+      if loaded.pins.isEmpty, loaded.takesPins {
         Text("Select words in the writing, then choose Comment.").font(.subheadline).foregroundStyle(Color.ink2)
       }
-      ForEach(Array(loaded.comments.enumerated()), id: \.element.id) { at, comment in
+      ForEach(Array(loaded.pins.enumerated()), id: \.element.id) { at, pin in
         Button {
-          open = comment
+          open = Comment(pin: pin.id, place: pin.place, text: pin.text)
         } label: {
           HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text("\(at + 1)").font(.footnote.bold()).foregroundStyle(.white).frame(minWidth: 24, minHeight: 24)
               .background(Color.action, in: .rect(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 4) {
-              Text("“\(map.quote(comment.start..<comment.end))”").font(.subheadline).foregroundStyle(Color.ink2)
+              Text("“\(map.quote(pin.place))”").font(.subheadline).foregroundStyle(Color.ink2)
                 .lineLimit(2)
-              Text(comment.text).foregroundStyle(Color.ink)
+              Text(pin.text).foregroundStyle(Color.ink)
             }
             .multilineTextAlignment(.leading)
             Spacer(minLength: 0)
@@ -86,33 +83,56 @@ struct WritingView: View {
     .padding(16)
   }
 
-  private func number(of comment: Comment, in loaded: Loaded) -> Int {
-    loaded.comments.filter { $0.id != comment.id && ($0.start, $0.end) < (comment.start, comment.end) }.count + 1
+  private func map(_ loaded: Rules.PhoneWriting) -> WritingMap {
+    WritingMap(WritingBody(loaded.writing), plain: loaded.writing.words)
+  }
+
+  private func number(of comment: Comment, in loaded: Rules.PhoneWriting) -> Int {
+    let place = (comment.place.lowerBound, comment.place.upperBound)
+    return loaded.pins.filter { $0.id != comment.pin && ($0.place.lowerBound, $0.place.upperBound) < place }.count + 1
   }
 
   private func read() async {
-    loaded = await teacher.grade("writing", page.aid, page.sid) ?? loaded
+    guard let cell = grading.cell(page) else { return }
+    loaded = (try? await grading.rules.phoneWritingOpened(cell, id: id)) ?? loaded
     failed = loaded == nil
   }
 
-  private func save(_ comment: Comment, _ text: String, _ rev: Int) async -> Bool {
-    let new: [String: Any] = ["id": comment.id, "start": comment.start, "end": comment.end, "text": text]
-    return await teacher.mark("saveWritingComment", page.aid, page.sid, new, rev) != nil
+  /// Every comment the rubric keeps, the most used first.
+  private func bank() async -> [BankComment]? {
+    guard let cell = grading.cell(page), let all = try? await grading.rules.wholeBank(cell) else { return nil }
+    return all.map { BankComment(text: $0.text, label: "", tone: 0) }
   }
+
+  private func save(_ comment: Comment, _ text: String) async -> Bool {
+    let typed = Rules.PhonePinTyped(
+      id: comment.pin, start: Double(comment.place.lowerBound), end: Double(comment.place.upperBound), text: text)
+    let new = Door.PinId(rawValue: "c" + UUID().uuidString.lowercased().prefix(12))
+    return (try? await grading.rules.phonePinLeft(id, pin: typed, newId: new)) != nil
+  }
+}
+
+extension Door.Pin {
+  /// Where it is in the writing's words.
+  var place: Range<Int> { Int(start)..<max(Int(start), Int(end)) }
 }
 
 /// The writing, read only, with Comment beside Copy when words are selected.
 private struct CommentedText: UIViewRepresentable {
   let text: NSAttributedString
   let marks: [NSRange]
+  /// False when its comments can't be read, so none can be made.
+  let takesComments: Bool
   let comment: (NSRange) -> Void
 
   final class Coordinator: NSObject, UITextViewDelegate {
     var comment: (NSRange) -> Void = { _ in }
+    var takesComments = false
 
     func textView(
       _ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]
     ) -> UIMenu? {
+      guard takesComments else { return UIMenu(children: suggestedActions) }
       let action = UIAction(title: "Comment", image: UIImage(systemName: "text.bubble")) { [comment] _ in comment(range)
       }
       return UIMenu(children: [action] + suggestedActions)
@@ -131,7 +151,7 @@ private struct CommentedText: UIViewRepresentable {
   }
 
   func updateUIView(_ view: UITextView, context: Context) {
-    context.coordinator.comment = comment
+    (context.coordinator.comment, context.coordinator.takesComments) = (comment, takesComments)
     let shown = NSMutableAttributedString(attributedString: text)
     for mark in marks where mark.upperBound <= shown.length {
       shown.addAttributes(
@@ -173,7 +193,7 @@ private struct CommentSheet: View {
         } header: {
           Text("“\(quote)”").textCase(nil)
         }
-        if !comment.id.isEmpty {
+        if comment.pin != nil {
           Button("Delete Comment", systemImage: "trash", role: .destructive) { done("") }
         }
       }
@@ -190,7 +210,7 @@ private struct CommentSheet: View {
   }
 
   private func done(_ words: String) {
-    guard !comment.id.isEmpty || !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    guard comment.pin != nil || !words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
       return dismiss()
     }
     Task { if await save(words) { dismiss() } }
