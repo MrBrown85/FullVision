@@ -92,6 +92,37 @@ test('a group’s recording is handed in once every part is stored, in the order
   assert.deepEqual([(await inFor()).length, (await ben('rec', lab)).parts.length], [0, 3]);
 });
 
+test('a link sent in place of a recording is the group’s work, once, and a new one takes its place until marking begins', async () => {
+  await laptop.send([change(fields('assessment', mine.lab, { takes: ['recording', 'link'] }))]);
+  const url = `https://example.test/${randomUUID()}`;
+  const link = (as, more = {}) => as('rec-link', { ...lab, url, request_id: randomUUID(), ...more });
+  assert.equal((await link(ada, { url: 'http://example.test/a' })).error, 'https_only');
+  assert.equal((await link(ada, { url: 'javascript:alert(1)' })).ok, false);
+  assert.deepEqual(await inFor(), []);
+  const request = { request_id: randomUUID() };
+  const sent = await link(ada, request);
+  assert.deepEqual([sent.ok, sent.url], [true, url]);
+  assert.equal((await link(ada, request)).submission_id, sent.submission_id);
+  const inNow = async () => (await inFor()).map(({ link: { url: at, by } }) => [at, by]);
+  assert.deepEqual(await inNow(), [[url, mine.ada]]);
+  // One of the group sees it. A classmate outside it doesn't.
+  assert.ok(JSON.stringify(await ben('rec', lab)).includes(url));
+  assert.ok(!JSON.stringify([await carl('rec', lab), await carl('work')]).includes(url));
+  assert.equal((await ben('rec-unsend', lab)).unsent, true);
+  assert.deepEqual(await inFor(), []);
+  await link(ada);
+  const newer = `${url}/again`;
+  const bens = { url: newer, request_id: randomUUID() };
+  await link(ben, bens);
+  assert.deepEqual(await inNow(), [[newer, mine.ben]]);
+  device.level(mine.ada, mine.method, 3);
+  await device.app.send();
+  assert.equal((await link(ada)).error, 'grading_started');
+  // Ben’s phone never heard the first answer, and asks again: it is in.
+  assert.equal((await link(ben, bens)).ok, true);
+  assert.deepEqual(await inNow(), [[newer, mine.ben]]);
+});
+
 test('a recording is heard by its group and their teacher, and what the teacher says of it only once it is returned', async () => {
   const theirs = await addClass(await addTeacher());
   const part = await record(ada, sound());
