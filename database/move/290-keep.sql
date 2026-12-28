@@ -69,28 +69,30 @@ begin
 end;
 $$;
 
--- Run by the clock. A class with trouble stops no other; what is wrong is kept in fv_move.watch, with no one's words in it.
-create or replace function fv_move.keep() returns integer
-language plpgsql set search_path = '' as $$
+-- Run by the clock: `call fv_move.keep_all()`. Each class is kept before the next is begun, so a save never waits for more than its
+-- own class. A class with trouble stops no other; what is wrong is kept in fv_move.watch, with no one's words in it.
+-- A procedure that keeps as it goes can have no search_path of its own, so every name here says its schema.
+drop function if exists fv_move.keep();
+create or replace procedure fv_move.keep_all()
+language plpgsql as $$
 declare
-    _c     record;
-    _count integer := 0;
+    _c record;
 begin
-    if not pg_try_advisory_xact_lock(hashtext('fv_move.keep')) then return 0; end if;
     for _c in
         select l.class_id, coalesce(w.looked_at < now() - interval '1 hour', true) as is_whole from fv.class_log l left join fv_move.watch w using (class_id)
          where w.class_id is null or w.sent is distinct from l.number or w.seen is distinct from fv_move.today_at(l.class_id)
             or coalesce(w.looked_at < now() - interval '1 hour', true)
          order by w.looked_at nulls first
     loop
+        -- Held until this class is kept. Someone else has it: they are doing the rest.
+        if not pg_try_advisory_xact_lock(hashtext('fv_move.keep')) then exit; end if;
         begin
             perform fv_move.keep_one(_c.class_id, _c.is_whole);
-            _count := _count + 1;
         exception when others then
             insert into fv_move.watch as w (class_id, trouble) values (_c.class_id, sqlstate || case when sqlstate = 'P0001' then ' ' || sqlerrm else '' end)
                 on conflict (class_id) do update set trouble = excluded.trouble;
         end;
+        commit;
     end loop;
-    return _count;
 end;
 $$;

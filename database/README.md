@@ -29,9 +29,9 @@ The new database goes inside today's Supabase project, in schemas of its own (`f
 
 `move/` moves one class whole from today's tables, which it only reads: `select fv_move.move('<class>')`. It stops at anything the new tables have no place for (`900-whole.sql`), and until every stored file is copied. Then `select * from fv_move.missing('<class>')` must be empty: each value in today's rows is in the new ones, or named in `fv_move.left_behind` with why (`910-check.sql`).
 
-For a month after the switch, `fv_move.keep()` runs by the clock (pg_cron, each minute). For each class with something new it does two things in one transaction (`290-keep.sql`):
+For a month after the switch, `call fv_move.keep_all()` runs by the clock (pg_cron, each minute). It takes each class with something new in a transaction of its own (`290-keep.sql`), so a save waits for no class but its own, and does two things:
 
 - **Late marks:** what a device still sends to today's tables is brought to the new ones, by the time it was really made (`130-late.sql`).
 - **The way back:** what is made on the new side is copied to today's tables (`2*-back-*.sql`), deletions too. Today's triggers are held off meanwhile, so only a device's own save moves today's `course_sync_cursor`.
 
-`select * from fv_move.watch where trouble is not null` names a class it could not do, and why. **To go back:** run `fv_move.keep()` once more, stop the clock, `node scripts/copy-class-files.mjs <class> --back` for each class, and serve today's app again. Not copied back: handouts of a kind today can't hold, and a student deleted for good on the new side is still in today's tables.
+`select * from fv_move.watch where trouble is not null` names a class it could not do, and why. **To go back:** run `call fv_move.keep_all()` once more, stop the clock, `node scripts/copy-class-files.mjs <class> --back` for each class, and serve today's app again. Not copied back: handouts of a kind today can't hold, and a student deleted for good on the new side is still in today's tables.
