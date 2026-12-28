@@ -27,6 +27,7 @@ const cell = { classId, studentId: 'st2', assessmentId: 'sci8a1' };
 const plain = value => JSON.parse(JSON.stringify(value));
 
 let host, server, sent;
+let close = () => undefined;
 
 beforeEach(() => {
   server = demoServer({
@@ -49,9 +50,12 @@ beforeEach(() => {
   host.upload = (path, file) => server.door.put(path.replace('/storage/v1/object/work/', ''), new Blob([file]));
 });
 
-/** The app opened. What it kept is in `host`, as it is on the phone's disk. */
+/** The app opened, the one before it closed first. What it kept is in `host`, as it is on the phone's disk. */
 async function open() {
-  const { ctx } = await runPack({ host, storage: host.storage, pack: packOnNewLayer });
+  close();
+  const run = await runPack({ host, storage: host.storage, pack: packOnNewLayer });
+  const { ctx } = run;
+  close = run.close;
   ctx.crypto.randomUUID = () => randomUUID(); // as the app gives it
   ctx.FullVisionTeacher.setOnline(host.online);
   expect(await ctx.FullVisionDoor.openSignedIn()).toBe(classId);
@@ -93,6 +97,7 @@ it('keeps a mark typed with no internet though the app is closed at once, and se
   await comeBackOnline(await open());
   expect(sent).toHaveLength(1);
   // Another device, with nothing kept on it, has it from the server.
+  close();
   host.rows = fakeHost().rows;
   const other = await open();
   await comeBackOnline(other);
