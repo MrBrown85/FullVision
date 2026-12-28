@@ -1,5 +1,6 @@
 // Files on their way up. A file is kept on this device first, then the change that names it is made, and then it goes up on
 // its own. This device's copy goes only when the server says it has the file whole.
+import { wasAnswered } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { ClassId, FileId } from './ids.ts';
@@ -84,16 +85,20 @@ class OpenFiles implements Files {
 
   async send(about?: readonly ClassId[]): Promise<void> {
     const { changes } = this.#needs;
-    await changes.send(about);
+    const faults: unknown[] = [];
+    await changes.send(about).catch((failure: unknown) => {
+      if (!wasAnswered(failure)) throw failure;
+      faults.push(failure);
+    });
     const ready = (await this.waiting()).filter(file => !file.isHeld);
+    if (!ready.length && faults.length) throw faults[0];
     if (!ready.length) return;
-    const faults: Error[] = [];
     for (const { id, classId } of ready) {
       // One that can't go up keeps none of the others back.
-      await this.#sendOne(classId, id).catch((error: Error) => faults.push(error));
+      await this.#sendOne(classId, id).catch((error: unknown) => faults.push(error));
     }
     await this.waiting();
-    if (faults[0]) throw faults[0];
+    if (faults.length) throw faults[0];
     await changes.send([...new Set(ready.map(({ classId }) => classId))]);
   }
 

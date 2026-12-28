@@ -60,10 +60,13 @@ export class GroupPress {
     const sharing = this.#isLinked() && !isWithheld(was) ? this.#receivers() : [];
     const alike = sharing.filter(peer => this.#isAsMine(peer, was));
     this.#edit(student, { part, put: true });
+    // The server's Clear knows no boxes: a rubric's ticks come off with the score, one by one.
+    for (const held of Object.values(was.parts)) if (held.part === 'tick') this.#edit(student, { ...held, put: null });
     for (const peer of alike) {
       const apart = this.#apartFrom(peer);
       for (const held of this.#shared(this.#read(peer), apart)) {
-        const goes = SCORES.has(held.part) || (part === 'cleared_all' && held.part === 'comment');
+        const goes =
+          SCORES.has(held.part) || held.part === 'tick' || (part === 'cleared_all' && held.part === 'comment');
         if (goes) this.#edit(peer, { ...held, put: null });
       }
     }

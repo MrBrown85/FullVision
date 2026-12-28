@@ -13,7 +13,8 @@ const SYNCING: Saving = { state: 'saving', words: 'Syncing...' };
 const NOT_LOADED = "Couldn't load this class.";
 
 function problem(): string {
-  const { hasProblem } = layer().changes.saving();
+  const { hasProblem, isDeviceFull } = layer().changes.saving();
+  if (isDeviceFull) return "This device's storage is full, so recent changes may not be saved";
   if (hasProblem) return "Some changes couldn't be saved";
   const open = openClassId();
   if (open && couldNotOpen(open) && !isHere(open)) return NOT_LOADED;

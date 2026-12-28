@@ -1,6 +1,7 @@
 // When what waits is sent, and the server asked for what is new: a moment after each change, again and again while there is
 // no answer, when the internet is back, when the page is looked at again, and now and then while it is open.
 import { note } from '../data-api/news.ts';
+import { wasAnswered } from '../layer/change.ts';
 import type { ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { meet, Refused, savedTeacher } from './session.ts';
@@ -62,12 +63,20 @@ async function sendAll(): Promise<void> {
   try {
     if (!hasMet) await meet(savedTeacher()?.name ?? '');
     hasMet = true;
+    const faults: unknown[] = [];
     do {
       const about = asked;
       asked = null;
-      await layer().files.send(about === 'every class' ? undefined : (about ?? []));
+      await layer()
+        .files.send(about === 'every class' ? undefined : (about ?? []))
+        .catch((failure: unknown) => {
+          // One class the server can't do: the list, and the rest of what was asked, still come.
+          if (!wasAnswered(failure)) throw failure;
+          faults.push(failure);
+        });
       if (isListDue) await readList();
     } while (asked);
+    if (faults.length) throw faults[0];
     wait = FIRST_WAIT;
     setLine('fine');
     sendIn(LOOK_AGAIN);
