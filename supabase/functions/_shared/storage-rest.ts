@@ -187,6 +187,7 @@ export function quizPicturePathParts(
 /** The new database's one bucket (work-store.ts): <class>/<file>, or <class>/<file>-small. */
 export const WORK_BUCKET = 'work';
 const WORK_PATH = new RegExp(`^${ID}/${ID}(-small)?$`);
+export const isWorkPath = (path: unknown): boolean => typeof path === 'string' && WORK_PATH.test(path);
 
 /** A path's parts, or null when it is not one of the bucket's two shapes. */
 export function pathParts(path: unknown): PathParts | null {

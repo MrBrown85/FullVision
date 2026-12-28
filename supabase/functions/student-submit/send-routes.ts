@@ -66,8 +66,10 @@ import {
   ORIGINAL_BUCKET,
   QUIZ_PICTURE_BUCKET,
   TAKE_BUCKET,
+  WORK_BUCKET,
   audioPathParts,
   bulletinPathParts,
+  isWorkPath,
   originalPathParts,
   handoutFilePathParts,
   handoutPathParts,
@@ -86,6 +88,9 @@ export type SendOptions = {
   // The removal worker to share with Batch C's revision routes (revision-routes.ts), so one runs at a time in
   // this instance; absent, these routes make their own.
   removal?: Removal | null;
+  // Today's database and buckets, once the page is on the new one (_shared/which-data.ts): what is deleted there is taken
+  // out of storage too.
+  before?: { db: SendOptions['db']; store: Store | null } | null;
   // The student-photos bucket with the service key, or null when it is not set up: then every route that
   // needs it answers a server error and asks the database nothing.
   store: Store | null;
@@ -465,9 +470,20 @@ export type Removal = {
 /* The removal worker, made once per handler and shared by every route that
    can queue a file (send-routes.ts and revision-routes.ts), so "one run at
    a time in this instance" holds across both. */
-export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'now' | 'defer'>): Removal {
-  const { db, store, log } = opts;
+export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'before' | 'log' | 'now' | 'defer'>): Removal {
+  const { log } = opts;
   let sweeping = false;
+
+  async function worker(route: string, budget: { ms: number; rounds: number }): Promise<void> {
+    if (sweeping) return;
+    sweeping = true;
+    try {
+      await clear(opts, route, budget);
+      if (opts.before) await clear(opts.before, route, budget);
+    } finally {
+      sweeping = false;
+    }
+  }
 
   /* The removal worker (the contract, 5): files queued for deletion are
      handed out, deleted from storage by their exact names, and reported
@@ -477,9 +493,12 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
      it. A failure is logged and never reaches the caller's answer: the
      queue keeps every file for the next run. An item whose bucket or path is
      not the bucket's own is not deleted and not reported: it stays queued. */
-  async function worker(route: string, budget: { ms: number; rounds: number }): Promise<void> {
-    if (!store || sweeping) return;
-    sweeping = true;
+  async function clear(
+    { db, store }: Pick<SendOptions, 'db' | 'store'>,
+    route: string,
+    budget: { ms: number; rounds: number },
+  ): Promise<void> {
+    if (!store) return;
     const until = opts.now() + budget.ms;
     let removed = 0;
     let skipped = 0;
@@ -496,6 +515,7 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
         const audio: { id: string; path: string }[] = [];
         const takes: { id: string; path: string }[] = [];
         const pictures: { id: string; path: string }[] = [];
+        const work: { id: string; path: string }[] = [];
         for (const it of list(r.items)) {
           const x = isObject(it) ? it : {};
           const id = typeof x.id === 'number' && Number.isSafeInteger(x.id) && x.id > 0 ? String(x.id) : null;
@@ -520,6 +540,9 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
           } else if (id && x.bucket === QUIZ_PICTURE_BUCKET && quizPicturePathParts(x.path)) {
             // A picture on a quiz question, in its own bucket (2026120804).
             pictures.push({ id, path: x.path as string });
+          } else if (id && x.bucket === WORK_BUCKET && isWorkPath(x.path)) {
+            // Anything of the new database's, in its one bucket.
+            work.push({ id, path: x.path as string });
           } else skipped++;
         }
         // Each bucket's files deleted, then reported done, before the next bucket is
@@ -532,6 +555,7 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
           [audio, AUDIO_BUCKET],
           [takes, TAKE_BUCKET],
           [pictures, QUIZ_PICTURE_BUCKET],
+          [work, WORK_BUCKET],
         ] as const) {
           if (!batch.length) continue;
           if (bucket)
@@ -549,8 +573,6 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
       log({ route, worker: 'ran', removed, skipped, left });
     } catch (e) {
       log({ route, worker: 'error', kind: e instanceof Error ? e.name : typeof e, removed, skipped });
-    } finally {
-      sweeping = false;
     }
   }
 

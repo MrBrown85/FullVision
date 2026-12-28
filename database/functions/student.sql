@@ -67,7 +67,6 @@ begin
                    || array(select id from fv.feedback where student_id = _s.id)
                    || array(select id from fv.reminder where student_id = _s.id)
                    || array(select id from fv.sticker where student_id = _s.id);
-    insert into fv.file_to_remove (class_id, file_id) select class_id, id from fv.file where id = any (_work) and kind <> 'audio';
     perform fv.sound_forget(_s.id, _s.class_id);
     delete from fv.mark_line where student_id = _s.id;
     perform fv.team_forget(_s.id, _s.class_id);

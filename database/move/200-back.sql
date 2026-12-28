@@ -37,6 +37,11 @@ language sql immutable set search_path = '' as $$
     select case when coalesce(btrim(p_new), '') = '' and coalesce(btrim(p_was), '') = '' then p_was else p_new end
 $$;
 
+-- Deleted 30 days ago: due to go for good, on both sides the same night (fv.clear_out, and today's fv_retention_cleanup half an
+-- hour before it). So it isn't copied back in between.
+create or replace function fv_move.is_over(p_gone timestamptz) returns boolean
+language sql stable set search_path = '' as $$ select coalesce(p_gone < now() - interval '30 days', false) $$;
+
 create or replace function fv_move.owner(p_class uuid) returns uuid
 language sql stable set search_path = '' as $$ select teacher_id from fv.class_adult where class_id = p_class and role = 'owner' limit 1 $$;
 
@@ -179,7 +184,7 @@ begin
                (select jsonb_agg(jsonb_build_object('k', l->'k', 'name', l->'name', 'level', l->'level', 'mod', l->'sign') order by i)
                   from jsonb_array_elements(n.levels) with ordinality x (l, i)) as scale,
                to_jsonb(n.comments) as overall_comments, n.copy_group, n.gone_at as deleted_at, coalesce(t.created_at, now() + n.position * interval '1 millisecond') as created_at
-          from fv.rubric n left join public.rubric t on t.id = n.id where n.class_id = p_class) r));
+          from fv.rubric n left join public.rubric t on t.id = n.id where n.class_id = p_class and not fv_move.is_over(n.gone_at)) r));
     delete from public.rubric_tag x using fv.rubric n where n.id = x.rubric_id and n.class_id = p_class and x.tag_id <> all (n.competencies);
     insert into public.rubric_tag (rubric_id, tag_id)
     select n.id, c from fv.rubric n cross join lateral unnest(n.competencies) c where n.class_id = p_class on conflict do nothing;

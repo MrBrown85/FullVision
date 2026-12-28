@@ -78,10 +78,13 @@ language plpgsql as $$
 declare
     _c record;
 begin
+    -- Delete My Account marks today's teacher, and signing in again within 30 days takes that back.
+    update fv.teacher n set gone_at = t.deleted_at from public.teacher t where t.id = n.id and t.deleted_at is distinct from n.gone_at;
+    commit;
     for _c in
         select l.class_id, coalesce(w.looked_at < now() - interval '1 hour', true) as is_whole from fv.class_log l left join fv_move.watch w using (class_id)
-         where w.class_id is null or w.sent is distinct from l.number or w.seen is distinct from fv_move.today_at(l.class_id)
-            or coalesce(w.looked_at < now() - interval '1 hour', true)
+         where not fv.class_is_over(l.class_id) and (w.class_id is null or w.sent is distinct from l.number or w.seen is distinct from fv_move.today_at(l.class_id)
+            or coalesce(w.looked_at < now() - interval '1 hour', true))
          order by w.looked_at nulls first
     loop
         -- Held until this class is kept. Someone else has it: they are doing the rest.
