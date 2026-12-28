@@ -11,6 +11,9 @@ const all = <T>(space: string): readonly T[] =>
     .read<T>(space)
     .map(([, value]) => value);
 
+/** Those open. One whose teacher has signed out keeps nothing more: an answer may still be on its way to it. */
+const open = new Set<AppStore>();
+
 class AppStore implements Store {
   readonly device: string;
   readonly #name: string;
@@ -21,6 +24,7 @@ class AppStore implements Store {
   readonly onOtherTab = () => () => undefined;
 
   constructor(name: string) {
+    open.add(this);
     this.#name = name;
     this.#about = `${name} about`;
     this.#numbers = `${name} classes`;
@@ -28,11 +32,17 @@ class AppStore implements Store {
     this.device = this.#deviceId();
   }
 
+  isFor = (name: string): boolean => this.#name === name;
+
+  #write(writes: Parameters<ReturnType<typeof shelf>['write']>[0]): void {
+    if (open.has(this)) shelf().write(writes);
+  }
+
   #deviceId(): string {
     const known = this.#in<string>(this.#about, 'device');
     if (known) return known;
     const made = crypto.randomUUID();
-    shelf().write([row(this.#about, 'device', made)]);
+    this.#write([row(this.#about, 'device', made)]);
     return made;
   }
 
@@ -60,12 +70,12 @@ class AppStore implements Store {
   }
 
   async add(change: Change): Promise<void> {
-    shelf().write([row(this.#waiting, change.id, change)]); // before anything waits
+    this.#write([row(this.#waiting, change.id, change)]); // before anything waits
   }
 
   async land({ classId, number, marks, whole, answered, refused }: Landing): Promise<void> {
     const space = this.#marks(classId);
-    shelf().write([
+    this.#write([
       ...(whole ? [{ space }] : []),
       ...Object.entries(marks).map(([key, mark]) => row(space, key, mark)),
       row(this.#numbers, classId, number),
@@ -75,12 +85,12 @@ class AppStore implements Store {
   }
 
   async dropRefused(classId: ClassId, ids: readonly string[]): Promise<void> {
-    shelf().write(ids.map(key => ({ space: this.#refused(classId), key })));
+    this.#write(ids.map(key => ({ space: this.#refused(classId), key })));
   }
 
   classes = async (): Promise<readonly ClassRow[]> => this.#in<readonly ClassRow[]>(this.#about, 'class list') ?? [];
   async keepClasses(rows: readonly ClassRow[]): Promise<void> {
-    shelf().write([row(this.#about, 'class list', rows)]);
+    this.#write([row(this.#about, 'class list', rows)]);
   }
 
   classesWaiting = async (): Promise<readonly ClassId[]> => [
@@ -88,7 +98,7 @@ class AppStore implements Store {
   ];
 
   async keepFiles(files: readonly KeptFile[]): Promise<void> {
-    if (!files.length) return;
+    if (!files.length || !open.has(this)) return;
     await shelf().files.putAll(
       files.map(({ id, classId, data, small }) => ({
         meta: { id, owner: this.#name, file: { id, classId } },
@@ -119,6 +129,7 @@ export async function browserStore(teacherId: TeacherId): Promise<Store> {
 /** Takes an account's data off the phone, for Sign Out. What waits to be sent goes too, so ask first. */
 export async function forgetAccount(teacherId: TeacherId): Promise<void> {
   const name = nameFor(teacherId);
+  for (const store of open) if (store.isFor(name)) open.delete(store);
   shelf().write([{ start: `${name} ` }]);
   const theirs = (await shelf().files.list()).filter(({ owner }) => owner === name);
   if (theirs.length) await shelf().files.remove(theirs.map(({ id }) => id));

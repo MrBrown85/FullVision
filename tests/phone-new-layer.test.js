@@ -125,3 +125,27 @@ it('keeps a page of work added with no internet though the app is closed, and th
   // The phone lets go of its own copy only now.
   expect(host.files.waiting()).toBe('[]');
 });
+
+it('keeps nothing of a class on the phone when its answer comes after the teacher signed out', async () => {
+  const ctx = await open();
+  await comeBackOnline(ctx);
+  expect(host.rows.read(`fullvision ${TEACHER.id} marks ${classId}`)).toContain('sci8a1');
+  const answered = host.answers.exchange;
+  let answer = () => undefined;
+  const signedOut = new Promise(resolve => (answer = resolve));
+  let asked = 0;
+  host.answers.exchange = async given => {
+    const said = await answered(given);
+    asked += 1;
+    await signedOut;
+    return said;
+  };
+  ctx.FullVisionTeacher.shown(); // the app is looked at again, so it asks for news
+  for (let i = 0; i < 100 && !asked; i++) await settle(20);
+  expect(asked).toBeGreaterThan(0);
+  expect(await ctx.FullVisionDoor.signOut(true)).toBe(null);
+  answer();
+  await settle(50);
+  const spaces = ['about', 'classes', 'waiting', `marks ${classId}`, `marks ${TEACHER.id}`];
+  for (const space of spaces) expect(host.rows.read(`fullvision ${TEACHER.id} ${space}`), space).toBe('[]');
+});
