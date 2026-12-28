@@ -20,6 +20,15 @@ language sql immutable set search_path = '' as $$
                   where pg_input_is_valid(value, 'uuid'))
 $$;
 
+-- The teacher's own pairs or groups. Today lists students' own with them, as it last wrote them (synced); those move as teams.
+create or replace function fv_move.teachers_groups(a public.assessment) returns jsonb
+language sql stable set search_path = '' as $$
+    select case when a.collab_mode in ('pairs', 'groups') then (
+        select coalesce(jsonb_agg(g order by i), '[]') from jsonb_array_elements(case when jsonb_typeof(a.collab_config->a.collab_mode) = 'array'
+                                                                                      then a.collab_config->a.collab_mode else '[]' end) with ordinality x (g, i)
+         where not exists (select 1 from public.assessment_team t where t.assessment_id = a.id and t.synced @> g and t.synced <@ g)) end
+$$;
+
 -- Work deleted lately moves as deleted. A rubric deleted lately is still its rubric, as nothing took it off (020-rubric.sql).
 create or replace function fv_move.work(p_class uuid) returns void
 language sql set search_path = '' as $$
@@ -38,7 +47,7 @@ language sql set search_path = '' as $$
                   where x.assessment_id = a.id order by t.display_order, t.label, t.id),
            a.core_competency_ids, a.evidence_type, a.weight, a.students_see_factored,
            case a.collab_mode when 'pairs' then 'pair' when 'groups' then 'group' else 'alone' end,
-           case a.collab_mode when 'pairs' then a.collab_config->'pairs' when 'groups' then a.collab_config->'groups' end,
+           fv_move.teachers_groups(a),
            (a.collab_config->>'groupCount')::smallint, fv_move.ids(a.collab_config->'excludedStudents'),
            fv_move.ids(a.collab_config->'eachStudent'), a.self_groups, a.self_group_max, fv_move.takes(a),
            a.recording_minutes, a.recording_minutes_per, a.after_due, a.accept_until, a.group_work, a.students_see_markup,

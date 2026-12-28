@@ -2,6 +2,7 @@
 import type { BlankStatus } from '../data-api/blanks.ts';
 import type { RowKind } from '../data-api/rowMarks.ts';
 import { forget } from '../data-api/undo.ts';
+import { orNull } from '../layer/reads.ts';
 import type { Cell as Place } from '../layer/work.ts';
 import { may } from './access.ts';
 import { readGivenTo } from './blocks.ts';
@@ -38,8 +39,40 @@ export function takesStatus(cell: Cell, status: BlankStatus | null): boolean {
   return readGivenTo(classId, assessmentId).includes(studentId) && !(status === 'missing' && isToWrite(cell));
 }
 
-/** The last marking under each name, on this device, since the app opened. */
+/** The last marking under each name since the app opened: the change that made it. */
 const last = new Map<string, readonly string[]>();
+
+type Status = 'missing' | 'excused' | 'late' | null;
+/** One cell of a marking, with the status before and after. It is kept on this device too, so the menu still offers to take
+    the marking back after the page is opened again. Signing out takes everything named gb_ off the device. */
+interface Filled {
+  readonly cell: Cell;
+  readonly was: Status;
+  readonly now: Status;
+}
+const nameOf = (key: string): string => `gb_filled ${key}`;
+
+function filled(key: string): readonly Filled[] {
+  try {
+    // oxlint-disable-next-line eslint/no-restricted-globals -- what this device alone remembers
+    const kept = localStorage.getItem(nameOf(key)) ?? '[]';
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- written by keepFilled
+    return (JSON.parse(kept) as readonly Filled[]).filter(({ cell, now }) => statusOn(cell) === now);
+  } catch {
+    return [];
+  }
+}
+
+function keepFilled(key: string, cells: readonly Filled[]): void {
+  try {
+    // oxlint-disable-next-line eslint/no-restricted-globals -- what this device alone remembers
+    localStorage.setItem(nameOf(key), JSON.stringify(cells));
+  } catch {
+    // Storage is off or full: the marks are saved, and only this menu line is lost with the page.
+  }
+}
+
+const statusOn = (cell: Cell): Status => orNull('missing', 'excused', 'late')(markOn(cell).parts['status/']?.put);
 
 const placeOf = ({ studentId, assessmentId }: Cell): Place => ({ student: studentId, work: assessmentId });
 
@@ -47,21 +80,32 @@ const placeOf = ({ studentId, assessmentId }: Cell): Place => ({ student: studen
 export function fill(classId: ClassId, key: string, cells: readonly Cell[], status: BlankStatus | null): number {
   if (!may(classId, 'edit') || !cells.length) return 0;
   const gives = cells.map(cell => ({ ...placeOf(cell), part: 'status' as const, put: status }));
+  const before = cells.map(cell => ({ cell, was: statusOn(cell), now: status }));
   const { change, refused } = layer().marks.give(classId, gives);
   if (!change) return 0;
   last.set(key, [change]);
+  keepFilled(key, before);
   keepPress({ classId, cell: null, key }, [change]);
   return cells.length - refused.length;
 }
 
 /** Whether the last marking under this name is still to be taken back. */
-export const isFilled = (key: string): boolean => stand(last.get(key) ?? []);
+export const isFilled = (key: string): boolean => {
+  const made = last.get(key);
+  return made ? stand(made) : filled(key).length > 0;
+};
 
 /** Takes it back, except where a cell has changed since. */
 export function unfill(classId: ClassId, key: string): void {
   if (!may(classId, 'edit')) return;
-  turnBack(last.get(key) ?? []);
+  const made = last.get(key);
+  if (made) turnBack(made);
+  else {
+    const gives = filled(key).map(({ cell, was }) => ({ ...placeOf(cell), part: 'status' as const, put: was }));
+    if (gives.length) layer().marks.give(classId, gives);
+  }
   last.delete(key);
+  keepFilled(key, []);
   forget(key);
   noteChoice();
 }

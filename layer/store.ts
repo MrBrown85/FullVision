@@ -51,6 +51,8 @@ export interface Store {
   keepClasses(rows: readonly ClassRow[]): Promise<void>;
   /** The classes with something waiting, open or not. */
   classesWaiting(): Promise<readonly ClassId[]>;
+  /** Those this device has taken from the server, whether or not `classes` has heard of them yet. */
+  classesHeld(): Promise<readonly ClassId[]>;
   /** Rejects when the device has no room. */
   keepFiles(files: readonly KeptFile[]): Promise<void>;
   /** Every file kept here. */

@@ -184,6 +184,7 @@ begin
 
     perform fv_move.put_back('public.assessment_team', 'id', (select jsonb_agg(to_jsonb(r)) from (
         select t.id, t.class_id as course_id, t.assessment_id, t.code, t.started_by, t.created_at, t.asked_at,
+               case when fv_move.is_standing(t) then fv_move.in_team(t.members) end as synced,
                case when t.gone_at is not null then 'ended' when t.answer is not null then t.answer->>'said' when t.needs_ok then 'asking' else 'ok' end as state,
                case when t.gone_at is not null then coalesce(o.answered_at, t.gone_at) when t.answer is not null then coalesce(o.answered_at, now()) end as answered_at
           from fv.team t left join public.assessment_team o on o.id = t.id where t.class_id = p_class) r));

@@ -152,6 +152,31 @@ test('what is deleted on the new side goes from today’s, with only what hung o
   assert.equal(await others(), first);
 });
 
+test('a group students made is theirs on the new side, not the teacher’s too, and today lists both again on going back', async () => {
+  const [work, ...students] = (
+    await ask(`select concat_ws(' ', (select id from public.assessment where course_id = '${classId}' and not is_draft order by id limit 1),
+      (select string_agg(id::text, ' ') from (select id from public.enrollment where course_id = '${classId}' and withdrawn_at is null order by id limit 4) x))`)
+  ).split(' ');
+  const [mine, theirs] = [students.slice(0, 2), students.slice(2)].map(each => JSON.stringify(each));
+  const said = await ask(`begin; set local session_replication_role = replica;
+    update public.assessment set collab_mode = 'groups', collab_config = '{"groups": [${mine}, ${theirs}]}' where id = '${work}';
+    with t as (insert into public.assessment_team (assessment_id, course_id, code, state, started_by, synced)
+      values ('${work}', '${classId}', 'BCDF', 'ok', '${students[2]}', '${theirs}') returning id)
+    insert into public.assessment_team_member (team_id, assessment_id, course_id, enrollment_id, joined_at)
+      select t.id, '${work}', '${classId}', e::uuid, now() + n * interval '1 second' from t, jsonb_array_elements_text('${theirs}') with ordinality x (e, n);
+    set local session_replication_role = origin;
+    select fv_move.take_out('${classId}') \\g /dev/null
+    select fv_move.move('${classId}') \\g /dev/null
+    select groups from fv.assessment where id = '${work}';
+    select fv_move.back('${classId}') \\g /dev/null
+    select collab_config->'groups' || jsonb_build_array(t.synced) from public.assessment a join public.assessment_team t on t.assessment_id = a.id where a.id = '${work}';
+    rollback;`);
+  assert.deepEqual(
+    said.split('\n').map(each => JSON.parse(each)),
+    [[JSON.parse(mine)], [JSON.parse(mine), JSON.parse(theirs), JSON.parse(theirs)]],
+  );
+});
+
 test('one class in trouble stops no other', async () => {
   const [, , cell] = cells;
   await ask(

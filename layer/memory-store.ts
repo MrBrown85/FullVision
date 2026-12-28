@@ -38,6 +38,7 @@ export function memoryStore(device: string): Store {
       listed = rows;
     },
     classesWaiting: async () => [...classes].filter(([, kept]) => kept.waiting.length).map(([id]) => id),
+    classesHeld: async () => [...classes].filter(([, kept]) => kept.number !== null).map(([id]) => id),
     async keepFiles(more) {
       for (const file of more) files.set(file.id, file);
     },

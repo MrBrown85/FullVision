@@ -164,6 +164,12 @@ class BrowserStore implements Store {
     return [...new Set(waiting.map(change => change.classId))];
   }
 
+  async classesHeld(): Promise<readonly ClassId[]> {
+    const held = await done<IDBValidKey[]>(this.#database.transaction('classes').objectStore('classes').getAllKeys());
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a class's own id is what its number is kept under
+    return held as ClassId[];
+  }
+
   async keepFiles(files: readonly KeptFile[]): Promise<void> {
     const work = this.#database.transaction('files', 'readwrite', { durability: 'strict' });
     for (const file of files) work.objectStore('files').put(file);

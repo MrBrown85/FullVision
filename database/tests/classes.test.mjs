@@ -152,6 +152,8 @@ test('a class made offline is listed at once and after the app is closed, and on
     [true, 'owner', 'on_return'],
   ]);
   await again.app.send();
+  // Sent, and the app closed before the list was read again: it is on this device, so it is in the list.
+  assert.ok(names((await again.close()).list).includes(name));
   const other = await openApp(mine.owner);
   await other.list.refresh();
   assert.ok(names(other.list).includes(name));
