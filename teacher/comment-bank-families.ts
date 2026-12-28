@@ -55,7 +55,7 @@ var NAME_FAMILIES: [RegExp, string][] = [
   ],
 ];
 function familyOf(cid: string) {
-  var from = commentSource();
+  const from = commentSource();
   if (from) return familyIn(from.course(cid).subject, from.course(cid).name);
   var map = getLearningMap(cid);
   var sub = map && map.subjects && map.subjects[0];

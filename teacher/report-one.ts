@@ -48,7 +48,7 @@ export const ReportOne = (function () {
     return JSON.parse(JSON.stringify(x));
   }
   function _mode(cid: string) {
-    var from = commentSource();
+    const from = commentSource();
     if (from) return from.course(cid).mode;
     return typeof courseGradeMode === 'function' ? courseGradeMode(cid) : 'proficiency';
   }

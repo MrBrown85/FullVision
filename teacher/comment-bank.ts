@@ -89,7 +89,7 @@ export const CommentBank = (function () {
   var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
     return ReportScores.scoped('questionnaire', fn);
   };
-  var readToday = _inReportScores(readTodayBare);
+  const readToday = _inReportScores(readTodayBare);
   var compsOf = _inReportScores(compsOfBare);
   var markedCounts = _inReportScores(markedCountsBare);
 
@@ -1838,9 +1838,9 @@ export const CommentBank = (function () {
      wrote, each student's own pick per report ({ termId: { sid: line id or
      'none' } }), and the closing sentence. The late-work line is the class's Late Work Policy. */
   function classSettings(cid: string) {
-    var from = commentSource();
-    var rc = from ? null : getReportConfig(cid);
-    var cs = (from ? from.course(cid).settings : rc && rc.commentSettings) || {};
+    const from = commentSource();
+    const rc = from ? null : getReportConfig(cid);
+    const cs = (from ? from.course(cid).settings : rc && rc.commentSettings) || {};
     return {
       supportChosen: Array.isArray(cs.supportChosen) ? cs.supportChosen.map(String) : [],
       supportOwn: Array.isArray(cs.supportOwn)
@@ -1904,8 +1904,8 @@ export const CommentBank = (function () {
      used exactly as typed. */
   /** @type {(cid: string, sid: string, termId: string, family: string) => CbClassLines} */
   function _lateLine(cid: string) {
-    var from = commentSource();
-    var course = from ? from.course(cid) : COURSES[cid] || {};
+    const from = commentSource();
+    const course = from ? from.course(cid) : COURSES[cid] || {};
     return String(course.lateWorkPolicy || '').trim();
   }
   function classLines(cid: string, sid: string, termId: string, family: string): CbClassLines {
@@ -2720,12 +2720,12 @@ export const CommentBank = (function () {
      (shared/comment-source.ts). */
   function facts(cid: string, student: FvStudent, termId: string): CbFacts {
     loadSets();
-    var from = commentSource();
-    var has = from ? from.read(cid, student, termId) : readToday(cid, student, termId);
-    var mode = from ? from.course(cid).mode : courseGradeMode(cid);
-    var course = from ? from.course(cid).name : (COURSES[cid] || ({} as FvCourse)).name;
-    var att = has.attendance;
-    var grade = has.letter;
+    const from = commentSource();
+    const has = from ? from.read(cid, student, termId) : readToday(cid, student, termId);
+    const mode = from ? from.course(cid).mode : courseGradeMode(cid);
+    const course = from ? from.course(cid).name : (COURSES[cid] || ({} as FvCourse)).name;
+    const att = has.attendance;
+    const grade = has.letter;
     // The designations that offer language or IEP goals.
     var des = student.designations || [];
     // The class's support lines, closing sentence and late-work line, and
@@ -2807,9 +2807,9 @@ export const CommentBank = (function () {
   /* Whether a class can report IE: a Letter or Both class (grades 10–12);
      a class whose grade level is set and below 10 cannot. */
   function ieAllowed(cid: string) {
-    var from = commentSource();
+    const from = commentSource();
     if ((from ? from.course(cid).mode : courseGradeMode(cid)) === 'proficiency') return false;
-    var course = from ? from.course(cid) : COURSES[cid] || {};
+    const course = from ? from.course(cid) : COURSES[cid] || {};
     var grades = String(course.gradeLevel || '').match(/\d+/g);
     return (
       !grades ||
@@ -2914,7 +2914,7 @@ export const CommentBank = (function () {
   function workMark(f: CbFacts, w: CbWork | null | undefined): string {
     if (!w) return '';
     if (f.grade && f.grade.mode === 'letter' && w.pct != null) return wholePercent(w.pct) + '%';
-    var from = commentSource();
+    const from = commentSource();
     return from ? from.levelText(f.cid, w.v) : levelText(f.cid, w.v);
   }
 
@@ -3039,8 +3039,8 @@ export const CommentBank = (function () {
      term's start to its last term's end; with no terms, September 1 to June
      30 of the school year today falls in. { start, end } as YYYY-MM-DD. */
   function schoolYear(cid: string, today: string) {
-    var from = commentSource();
-    var terms = from ? from.terms(cid) : getReportingTerms(cid);
+    const from = commentSource();
+    const terms = from ? from.terms(cid) : getReportingTerms(cid);
     var starts = terms
       .map(function (t: { starts_on?: string }) {
         return t.starts_on;
@@ -3059,7 +3059,7 @@ export const CommentBank = (function () {
     return { start: (fall ? y : y - 1) + '-09-01', end: (fall ? y + 1 : y) + '-06-30' };
   }
   function _todayFor(cid: string) {
-    var from = commentSource();
+    const from = commentSource();
     return from ? from.today(cid) : courseToday(cid);
   }
   /* The days a deadline can fall on: from today (or the year's start) to
@@ -8112,7 +8112,7 @@ export const CommentBank = (function () {
 
   /* Every piece given out in the class. */
   function _pieces(cid: string) {
-    var from = commentSource();
+    const from = commentSource();
     if (from) return from.pieces(cid);
     return ((getAssignedAssessments(cid) || []) as FvAssessment[]).map(function (a) {
       return { id: a.id, title: a.title || '', hasPoints: isPointsScored(a) };

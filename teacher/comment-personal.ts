@@ -265,7 +265,7 @@ export const PersonalBank = (function () {
   ): CpStudent[] {
     if (Array.isArray(opts.classmates)) return opts.classmates;
     var cid = f && f.cid;
-    var from = commentSource();
+    const from = commentSource();
     if (!cid || (!from && typeof getStudents !== 'function')) return [];
     var sid = student && student.id;
     return (from ? from.classmates(cid) : ((getStudents(cid) || []) as CpStudent[])).filter(function (s) {
@@ -1346,7 +1346,7 @@ export const PersonalBank = (function () {
 
   var _list: CpKept[] | null = null;
   function list(): CpKept[] {
-    var from = commentSource();
+    const from = commentSource();
     if (from) return from.ownSentences();
     if (!_list) {
       var x = ClassCopies.parsed('comment-templates', _demo() ? 'demo' : null, []);
@@ -1593,7 +1593,7 @@ export const PersonalBank = (function () {
 
   /* The sheet's state and its sends are in shared/data-bank-review.js. */
   function _state(cid: string, termId: string): CpState {
-    var from = commentSource();
+    const from = commentSource();
     return from ? from.reviewSheet(cid, termId) : BankReview.sheetState(cid, termId);
   }
 
