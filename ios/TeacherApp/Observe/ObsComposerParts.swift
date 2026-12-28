@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// A list the composer opens over the feed.
 enum ObsPicking: String, Identifiable {
@@ -10,9 +11,9 @@ enum ObsPicking: String, Identifiable {
 /// The list, in a sheet of its own: ticked ones close with Done, a single choice or a starter closes itself.
 struct ObsPickSheet: View {
   let picking: ObsPicking
-  @Binding var draft: ObsDraft
-  let roster: [ObsStudent]
-  let options: ObsOptions
+  @Binding var draft: Rules.Draft
+  let roster: [Door.Student]
+  let box: Rules.PhoneBox?
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
@@ -22,15 +23,15 @@ struct ObsPickSheet: View {
         case .students:
           PickList(
             title: "Students",
-            groups: [ChoiceGroup(label: "", items: roster.map { Choice(id: $0.id, title: $0.name) })],
-            chosen: $draft.students, multiple: true)
-        case .starters: StartersView(draft: draft, pick: apply)
+            groups: [ChoiceGroup(label: "", items: roster.map { Choice(id: $0.id.rawValue, title: $0.name) })],
+            chosen: raw($draft.studentIds), multiple: true)
+        case .starters: StartersView(draft: $draft)
         case .tags:
-          PickList(title: "Tags", groups: options.tags, chosen: $draft.tags, multiple: true, searchable: false)
+          PickList(title: "Tags", groups: tags, chosen: raw($draft.note.tagIds), multiple: true, searchable: false)
         case .assessment:
           PickList(
-            title: "Assessments", groups: [ChoiceGroup(label: "", items: options.assessments)], chosen: assessment)
-        case .competency: PickList(title: "Competencies", groups: options.competencies, chosen: competency)
+            title: "Assessments", groups: [ChoiceGroup(label: "", items: work)], chosen: one($draft.note.assessmentId))
+        case .competency: PickList(title: "Competencies", groups: competencies, chosen: one($draft.note.mapLineId))
         }
       }
       .toolbar {
@@ -44,35 +45,42 @@ struct ObsPickSheet: View {
     .presentationDetents([.medium, .large])
   }
 
-  private var assessment: Binding<[String]> {
-    Binding(
-      get: { draft.assessment.map { [$0.id] } ?? [] },
-      set: { ids in
-        let found = options.assessments.first { $0.id == ids.first }
-        draft.assessment = found.map { ObsDraft.Linked(id: $0.id, title: $0.title) }
-      })
+  private var tags: [ChoiceGroup] {
+    (box?.tags ?? []).map { group in
+      ChoiceGroup(label: group.name, items: group.tags.map { Choice(id: $0.id.rawValue, title: $0.name) })
+    }
   }
 
-  private var competency: Binding<[String]> {
-    Binding(get: { draft.competency.map { [$0] } ?? [] }, set: { draft.competency = $0.first })
+  private var work: [Choice] {
+    (box?.work ?? []).map { Choice(id: $0.id.rawValue, title: $0.name, detail: $0.day) }
   }
 
-  /// A starter puts its words in the box, sets the kind and context where none is chosen, and adds its tags.
-  private func apply(_ starter: Starter) {
-    draft.text = joined(draft.text, starter.text)
-    draft.sentiment = draft.sentiment ?? starter.sentiment
-    draft.context = draft.context ?? starter.context
-    draft.tags += starter.dims.filter { !draft.tags.contains($0) }
-    draft.starter = starter.key.hasPrefix("suggested-") ? nil : starter.key
+  private var competencies: [ChoiceGroup] {
+    (box?.map ?? []).map { section in
+      ChoiceGroup(label: section.name, items: section.lines.map { Choice(id: $0.id.rawValue, title: $0.name) })
+    }
+  }
+
+  /// The list's own names for what is picked.
+  private func raw<Id: DoorId>(_ ids: Binding<[Id]>) -> Binding<[String]> {
+    Binding<[String]>(
+      get: { ids.wrappedValue.map { $0.rawValue } },
+      set: { (names: [String]) in ids.wrappedValue = names.compactMap { Id(rawValue: $0) } })
+  }
+
+  private func one<Id: DoorId>(_ id: Binding<Id?>) -> Binding<[String]> {
+    Binding<[String]>(
+      get: { [id.wrappedValue?.rawValue].compactMap { $0 } },
+      set: { (names: [String]) in id.wrappedValue = names.first.flatMap { Id(rawValue: $0) } })
   }
 }
 
 /// Who an observation is about, as a message's To: a chip each, and + Student.
 struct ObsWho: View {
-  let students: [ObsStudent]
+  let students: [Door.Student]
   /// A saved observation stays with its student.
   let fixed: Bool
-  let remove: (String) -> Void
+  let remove: (Door.StudentId) -> Void
   let add: () -> Void
 
   var body: some View {
@@ -111,34 +119,34 @@ struct ObsWho: View {
 /// What is set besides the words, each as a chip with ✕: the context, the tags, the assessment and competency, and
 /// Also Save as Starter.
 struct ObsSet: View {
-  @Binding var draft: ObsDraft
-  let options: ObsOptions
-  let kinds: [Choice]
+  @Binding var draft: Rules.Draft
+  @Binding var keepsStarter: Bool
+  let box: Rules.PhoneBox?
   let fromReflection: Bool
 
   var body: some View {
     // The dots have no words: the chosen kind says its own here, as the feed's block does.
-    let kind = kinds.first { $0.id == draft.sentiment }
-    let context = options.contexts.first { $0.id == draft.context }?.title
-    let competency = options.competencies.lazy.flatMap(\.items).first { $0.id == draft.competency }?.title
-    if kind != nil || fromReflection || context != nil || !draft.tags.isEmpty || draft.assessment != nil
+    let note = draft.note
+    let kind = box?.types.first { $0.id == note.type }
+    let context = box?.contexts.first { $0.id == note.context }?.name
+    let tags = (box?.tags ?? []).flatMap(\.tags).filter { note.tagIds.contains($0.id) }
+    let work = box?.work.first { $0.id == note.assessmentId }?.name
+    let competency = (box?.map ?? []).lazy.flatMap(\.lines).first { $0.id == note.mapLineId }?.name
+    if kind != nil || fromReflection || keepsStarter || !tags.isEmpty || context != nil || work != nil
       || competency != nil
-      || draft.saveStarter
     {
       ScrollView(.horizontal) {
         HStack(spacing: 6) {
-          if let kind { TypeBlock(kind: kind.id, word: kind.title) }
+          if let kind { TypeBlock(kind: kind.id.rawValue, word: kind.name) }
           if fromReflection {
             chip("arrow.uturn.left", "From a Reflection", nil)
           } else if let context {
-            chip("mappin", context) { draft.context = nil }
+            chip("mappin", context) { draft.note.context = nil }
           }
-          ForEach(draft.tags, id: \.self) { key in
-            chip(nil, options.tagLabel(key)) { draft.tags.removeAll { $0 == key } }
-          }
-          if let assessment = draft.assessment { chip("doc.text", assessment.title) { draft.assessment = nil } }
-          if let competency { chip("star", competency) { draft.competency = nil } }
-          if draft.saveStarter { chip("text.badge.plus", "Also Save as Starter") { draft.saveStarter = false } }
+          ForEach(tags) { tag in chip(nil, tag.name) { draft.note.tagIds.removeAll { $0 == tag.id } } }
+          if let work { chip("doc.text", work) { draft.note.assessmentId = nil } }
+          if let competency { chip("star", competency) { draft.note.mapLineId = nil } }
+          if keepsStarter { chip("text.badge.plus", "Also Save as Starter") { keepsStarter = false } }
         }
       }
       .scrollIndicators(.hidden)
@@ -165,8 +173,8 @@ struct ObsSet: View {
 /// Strength, Growth, Concern and Note as four dots in their colours; the chosen one is larger with a tick, and a tap
 /// on it again takes it off.
 struct ObsKindDots: View {
-  @Binding var kind: String?
-  let kinds: [Choice]
+  @Binding var kind: Door.ObservationType?
+  let kinds: [Rules.TypeNamed]
 
   var body: some View {
     HStack(spacing: 2) {
@@ -176,16 +184,17 @@ struct ObsKindDots: View {
           kind = on ? nil : choice.id
         } label: {
           ZStack {
-            Circle().fill(TypeBlock.fills[choice.id] ?? Color.ink2).frame(width: on ? 26 : 18, height: on ? 26 : 18)
+            Circle().fill(TypeBlock.fills[choice.id.rawValue] ?? Color.ink2).frame(
+              width: on ? 26 : 18, height: on ? 26 : 18)
             if on {
               Image(systemName: "checkmark").font(.caption2.weight(.heavy))
-                .foregroundStyle(choice.id == "note" ? Color.ink : .white)
+                .foregroundStyle(choice.id == .note ? Color.ink : .white)
             }
           }
           .frame(width: 34, height: 38).contentShape(.rect)
         }
-        .accessibilityLabel(choice.title)
-        .accessibilityIdentifier("kind-\(choice.id)")
+        .accessibilityLabel(choice.name)
+        .accessibilityIdentifier("kind-\(choice.id.rawValue)")
         .accessibilityAddTraits(on ? .isSelected : [])
         .animation(.snappy(duration: 0.2), value: on)
       }
@@ -195,7 +204,7 @@ struct ObsKindDots: View {
 
 /// Concern Added: the students not flagged yet, each to flag so the concern stays in view.
 struct FlagOffer: View {
-  @State var students: [ObsStudent]
+  @State var students: [Door.Student]
   let done: () -> Void
   @Environment(Teacher.self) private var teacher
 
@@ -203,9 +212,11 @@ struct FlagOffer: View {
     Screen {
       Text("Flag the student so the concern stays in view?").foregroundStyle(Color.ink)
       ForEach(students) { student in
-        BigButton("Flag \(student.first)", systemImage: "flag", prominent: true) {
+        BigButton("Flag \(student.shortName)", systemImage: "flag", prominent: true) {
           Task {
-            await teacher.flagStudent(student.id)
+            if let openClass = teacher.openClass {
+              try? await teacher.door.setFlagged(openClass, studentId: student.id, flagged: true)
+            }
             students.removeAll { $0.id == student.id }
             if students.isEmpty { done() }
           }

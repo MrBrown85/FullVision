@@ -46,6 +46,10 @@ final class Teacher {
   @ObservationIgnored private var online: Bool?
 
   var isDemo: Bool { account.state == .demo }
+  /// The class on screen, for the door.
+  var openClass: Door.ClassId? { classID.map(Door.ClassId.init(rawValue:)) }
+  /// Words begun in Observe and not sent. Signing out drops them.
+  var unsent = ""
   var className: String { classes.first { $0.id == classID }?.name ?? "" }
 
   init(account: Account, store: Store, resources: Bundle = .main) {
@@ -186,7 +190,7 @@ final class Teacher {
   func reset() {
     watching?.cancel()
     engine = makeEngine()
-    rekeyed = [:]
+    (rekeyed, unsent) = ([:], "")
     version += 1
     (classes, listed) = ([], [])
     classID = nil

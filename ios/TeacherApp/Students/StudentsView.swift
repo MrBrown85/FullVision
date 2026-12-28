@@ -29,7 +29,7 @@ struct StudentsView: View {
         }
       }
       // A delete waiting out its Undo is sent when the app leaves the screen.
-      .onChange(of: scene) { if scene == .background { Task { await model.endUndo(teacher) } } }
+      .onChange(of: scene) { if scene == .background { Task { await model.undo.end(teacher) } } }
       .sheet(isPresented: $everyone) {
         if let list = model.list {
           AllStudentsView(students: list.cards) { id in
