@@ -70,6 +70,7 @@ function bulletinOf(classId: ClassId, own: Kept, audience: Audience | null): Bul
     isPinned: isPinned && !(pinnedUntil && pinnedUntil < layer().today(classId)),
     pinnedUntil: pinnedUntil ?? '',
     posted: postedAt ?? new Date().toISOString(), // one not sent yet was written just now
+    isEdited: own.editedAt !== null,
     state: isPosted ? 'posted' : 'waiting',
     takeBackKey: isPosted ? '' : id,
     reactionsOn,

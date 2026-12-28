@@ -39,6 +39,8 @@ final class Teacher {
   @ObservationIgnored let store: Store
   @ObservationIgnored private let resources: Bundle
   @ObservationIgnored private var watching: Task<Void, Never>?
+  /// Signing in, or starting Demo Mode, opens the app itself, so the loading screen it shows meanwhile must not.
+  @ObservationIgnored private var isStarting = false
   /// The picker's list as it was last read.
   @ObservationIgnored private var listed: [Door.ClassChoice] = []
   @ObservationIgnored private let connection = NWPathMonitor()
@@ -94,7 +96,7 @@ final class Teacher {
 
   /// Opens the app once, when it first shows.
   func openOnce() async {
-    guard phase == .opening, classID == nil else { return }
+    guard phase == .opening, classID == nil, !isStarting else { return }
     await open()
   }
 
@@ -121,6 +123,8 @@ final class Teacher {
   }
 
   func signedIn(_ session: TeacherSession) async {
+    isStarting = true
+    defer { isStarting = false }
     account.signedIn(session)
     phase = .opening
     if let day = await deletionDay() {
@@ -131,6 +135,8 @@ final class Teacher {
   }
 
   func startDemo() async {
+    isStarting = true
+    defer { isStarting = false }
     account.startDemo()
     await open()
   }

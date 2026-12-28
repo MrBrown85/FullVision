@@ -27,6 +27,9 @@ export interface WhoHasSeen {
   readonly reactions: readonly ReactionGiven[];
   readonly paused: number;
   readonly withoutCard: number;
+  /** Those of them still in the class. */
+  readonly pausedStudents: readonly Person[];
+  readonly studentsWithoutCard: readonly Person[];
 }
 
 /** The six a student can give, in their order. */
@@ -53,5 +56,7 @@ export async function whoHasSeen(classId: ClassId, id: BulletinId): Promise<WhoH
     })).filter(({ by }) => by.length > 0),
     paused: answer.paused.length,
     withoutCard: answer.no_card.length,
+    pausedStudents: people(answer.paused),
+    studentsWithoutCard: people(answer.no_card),
   };
 }

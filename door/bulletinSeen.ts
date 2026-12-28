@@ -32,5 +32,7 @@ export async function whoHasSeen(classId: ClassId, id: BulletinId): Promise<WhoH
     })).filter(({ by: gave }) => gave.length > 0),
     paused: audience.paused.length,
     withoutCard: audience.withoutCard.length,
+    pausedStudents: people(audience.paused),
+    studentsWithoutCard: people(audience.withoutCard),
   };
 }

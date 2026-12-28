@@ -10,7 +10,7 @@ g.PhotoQueue.configure({ store: g.FullVisionTeacher.photoStore });
 // screens still to cross to it.
 g.__MOBILE = true;
 const changed = () => g.FullVisionHost && g.FullVisionHost.changed('', '');
-for (const type of ['fv:bulletins-changed', 'fv:resources-changed', 'fv:follow-ups-changed']) {
+for (const type of ['fv:resources-changed', 'fv:follow-ups-changed']) {
   g.document.addEventListener(type, () => changed());
 }
 
