@@ -343,9 +343,11 @@ extension GridScroll {
   func lockChanged() {
     guard let window else { return }
     if isLocked {
-      guard let part = window.firstResponder as? NSView, part.isDescendant(of: self) else { return }
-      window.makeFirstResponder(nil)
-      hadKeyboard = part
+      let part = (window.firstResponder as? NSView).flatMap { $0.isDescendant(of: self) ? $0 : nil }
+      if part != nil { window.makeFirstResponder(nil) }
+      hadKeyboard = part ?? field
+      // A box another window has taken the keyboard from is still open, with a score in it.
+      field?.leave()
     } else if let part = hadKeyboard {
       hadKeyboard = nil
       if window.firstResponder === window { window.makeFirstResponder(part.window == nil ? self : part) }
