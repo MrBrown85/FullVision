@@ -34,6 +34,15 @@ class AppStore implements Store {
 
   isFor = (name: string): boolean => this.#name === name;
 
+  /** What an account opens with. What waits to be sent, and its files, stay. */
+  forgetClasses(): void {
+    this.#write([
+      { space: this.#numbers },
+      { start: `${this.#name} marks ` },
+      { space: this.#about, key: 'class list' },
+    ]);
+  }
+
   #write(writes: Parameters<ReturnType<typeof shelf>['write']>[0]): void {
     if (open.has(this)) shelf().write(writes);
   }
@@ -139,4 +148,11 @@ export async function forgetAccount(teacherId: TeacherId): Promise<void> {
   shelf().write([{ start: `${name} ` }]);
   const theirs = (await shelf().files.list()).filter(({ owner }) => owner === name);
   if (theirs.length) await shelf().files.remove(theirs.map(({ id }) => id));
+}
+
+/** Nobody is signed in: the classes of whoever was go from the phone, and an answer still on its way brings none back. What had
+    yet to be sent stays for that teacher's next sign-in. */
+export async function forgetClasses(): Promise<void> {
+  for (const store of open) store.forgetClasses();
+  open.clear();
 }
