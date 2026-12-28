@@ -17,31 +17,30 @@ final class Teacher {
     case failed(String)
   }
 
-  struct Course: Codable, Equatable, Identifiable, Sendable {
+  struct Course: Equatable, Identifiable, Sendable {
     let id: String
     let name: String
-  }
-
-  struct Dot: Codable, Equatable, Sendable {
-    var status = "idle"
-    var title = "All changes saved"
   }
 
   let account: Account
   private(set) var phase: Phase = .opening
   private(set) var classes: [Course] = []
   private(set) var classID: String?
-  private(set) var dot = Dot()
+  /// Where the saves are, which the sync dot shows. Nil until it has been read.
+  private(set) var saving: Door.Saving?
   private(set) var toGrade = 0
-  private(set) var bulletinsOn = false
   /// Goes up whenever what the data layer holds has changed. A screen reads in `.task(id: teacher.version)`.
   private(set) var version = 0
   /// Local ids the server has given its own ids for. A screen that keeps an id asks `current` before using it.
   private var rekeyed: [String: String] = [:]
   @ObservationIgnored private(set) var engine: Engine!
+  /// The one way in to the teacher's classes (docs/data-api.md). The screens still asking `engine` themselves are crossing to it.
+  var door: Door { Door(engine) }
   @ObservationIgnored let store: Store
   @ObservationIgnored private let resources: Bundle
   @ObservationIgnored private var watching: Task<Void, Never>?
+  /// The picker's list as it was last read.
+  @ObservationIgnored private var listed: [Door.ClassChoice] = []
   @ObservationIgnored private let connection = NWPathMonitor()
   /// Whether the phone is online, once it has said. An engine started after that is told as it opens.
   @ObservationIgnored private var online: Bool?
@@ -69,6 +68,7 @@ final class Teacher {
     Engine(
       store: store, host: account, resources: resources,
       changed: { [weak self] from, to in Task { @MainActor in self?.changed(from, to) } },
+      savesMoved: { [weak self] in Task { @MainActor in await self?.read() } },
       failed: CrashReports.engineError)
   }
 
@@ -101,7 +101,13 @@ final class Teacher {
       try await engine.start()
       // Without setOnline's event: nothing waiting is sent before the classes are open.
       if let online { _ = try await engine.call("navigator.onLine = \(online)") }
-      classID = try await engine.value(String.self, "FullVisionTeacher.open()")
+      let opened =
+        if !isDemo { try await door.openSignedIn() } else if try await door.isDemo() {
+          try await door.openFullVision()
+        } else { try await door.openDemo() }
+      classID = opened?.rawValue
+      // Bulletins written offline go on where they stopped.
+      _ = try? await engine.call("resumeBulletinUploads()")
       await read()
       phase = .open
       watch()
@@ -122,48 +128,47 @@ final class Teacher {
 
   func startDemo() async {
     account.startDemo()
-    do {
-      try await engine.start()
-      _ = try await engine.call("FullVisionTeacher.startDemo()")
-    } catch {
-      phase = .failed("Demo Mode couldn't start. Close the app and open it again.")
-      return
-    }
     await open()
   }
 
   func switchClass(_ id: String) async {
     guard id != classID else { return }
-    let quoted = Self.quote(id)
-    _ = try? await engine.call("(setActiveCourse(\(quoted)), initData(\(quoted)))")
+    guard (try? await door.openClass(Door.ClassId(rawValue: id))) == true else { return }
     classID = id
     changed()
     await read()
   }
 
-  /// Pull to refresh: the class read again from the server, as the phone page's pull does.
+  /// Pull to refresh: the class read again from the server.
   func refresh() async {
     guard let classID else { return }
-    _ = try? await engine.call("initData(\(Self.quote(classID)), { force: true })")
+    try? await door.readClassAgain(Door.ClassId(rawValue: classID))
     await read()
   }
 
-  /// A tap on the sync dot: a red one tries again at once (shared/data.ts, retryFromSyncDot).
+  /// A tap on the sync dot: a red one tries again at once.
   func tapDot() async {
-    _ = try? await engine.call("retryFromSyncDot()")
+    try? await door.trySavingAgain()
     await read()
   }
 
   /// What the screens show, read again.
   func read() async {
-    classes = (try? await engine.value([Course].self, Self.classList)) ?? []
-    dot = (try? await engine.value(Dot.self, "getSyncDotState()")) ?? Dot()
-    bulletinsOn = (try? await engine.value(Bool.self, "BuildFlags.on('bulletins')")) ?? false
+    guard let frame = try? await door.readFrame() else { return }
+    await take(frame.classes ?? [])
+    if saving != frame.saving { saving = frame.saving }
     // Opened the first time with no internet, the app had no classes to open one of.
-    if classID == nil, !classes.isEmpty { classID = try? await engine.value(String.self, "getActiveCourse()") }
-    if let classID {
-      toGrade = (try? await engine.value(Int.self, "GraderWork.classWorkCounts(\(Self.quote(classID))).tograde")) ?? 0
-    }
+    if classID == nil { classID = frame.classId?.rawValue }
+    guard let classID else { return }
+    let work = try? await door.readWorkSummary(Door.ClassId(rawValue: classID))
+    toGrade = (work ?? nil).map { Int($0.toGrade) } ?? 0
+  }
+
+  /// The classes in use, by their own names: the bar has no room for the block before each.
+  private func take(_ choices: [Door.ClassChoice]) async {
+    guard choices != listed, let all = try? await door.readEveryClass() else { return }
+    classes = all.filter { !$0.archived }.map { Course(id: $0.id.rawValue, name: $0.name) }
+    listed = choices
   }
 
   /// The sync dot and To Grade kept current while the app is on screen.
@@ -183,17 +188,12 @@ final class Teacher {
     engine = makeEngine()
     rekeyed = [:]
     version += 1
-    classes = []
+    (classes, listed) = ([], [])
     classID = nil
     toGrade = 0
-    dot = Dot()
+    saving = nil
     phase = account.state == .signedOut ? .signIn : .opening
   }
-
-  static let classList = """
-    Object.values(COURSES || {}).filter(c => c && !c.archived && !c.deletedAt)
-      .map(c => ({ id: String(c.id), name: String(c.name || 'Untitled class') }))
-    """
 
   nonisolated static func quote(_ text: String) -> String {
     let data = (try? JSONSerialization.data(withJSONObject: [text])) ?? Data()

@@ -289,5 +289,5 @@ onChange(news => {
   if (!host || !host.changed) return;
   if (!news.data && !news.moved.length && host.savesMoved) return host.savesMoved();
   news.moved.forEach(({ from, to }) => host.changed(from, to));
-  host.changed('', '');
+  if (!news.moved.length) host.changed('', '');
 });
