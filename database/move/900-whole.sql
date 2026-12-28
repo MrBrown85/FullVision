@@ -1,5 +1,5 @@
 -- What the new tables have no place for, and nobody has today: found, it stops the move, so it is never lost unseen.
-create function fv_move.stops(p_class uuid) returns table (what text, found bigint)
+create or replace function fv_move.stops(p_class uuid) returns table (what text, found bigint)
 language sql stable set search_path = '' as $$
     select * from (values
         ('headings with no competency', (select count(*) from public.section s where s.course_id = p_class and not exists (select 1 from public.tag t where t.section_id = s.id)
@@ -37,7 +37,7 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- One class, whole. All of it lands, or none.
-create function fv_move.move(p_class uuid) returns void
+create or replace function fv_move.move(p_class uuid) returns void
 language plpgsql set search_path = '' as $$
 declare
     _teacher uuid := (select teacher_id from public.course where id = p_class);
@@ -68,5 +68,5 @@ end;
 $$;
 
 -- Takes a moved class out of the new tables again, to move it afresh. Today's are never touched.
-create function fv_move.take_out(p_class uuid) returns void
+create or replace function fv_move.take_out(p_class uuid) returns void
 language sql set search_path = '' as $$ delete from fv.class where id = p_class and id <> all (select id from fv.teacher) $$;

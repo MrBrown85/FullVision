@@ -1,9 +1,10 @@
 -- The check after a move, on any class, a real one too: nothing in today's rows is missing from the new ones, but for what is
 -- named in fv_move.left_behind with why. It knows nothing of how the move works, only where each of today's rows belongs.
-create table fv_move.source (
+create table if not exists fv_move.source (
     table_name text primary key,
     is_in      text not null   -- which of its rows are the class's: $1 is the class, $2 its teacher
 );
+delete from fv_move.source;
 insert into fv_move.source (table_name, is_in)
 select t, 't.course_id = $1' from unnest(array['assessment', 'assessment_resource', 'assessment_team', 'assessment_team_member', 'bank_review',
     'bulletin', 'bulletin_file', 'category', 'competency_group', 'course_opened', 'course_sync_cursor', 'custom_tag', 'enrollment',
@@ -39,24 +40,25 @@ union all values ('submission', 't.course_id = $1 and t.state = ''sent'''),
     ('tag', 't.section_id in (select id from public.section where course_id = $1)'),
     ('section', 't.course_id = $1 and exists (select 1 from public.tag g where g.section_id = t.id)'), ('fv_newer_wins_marker', 'false'), ('questionnaire_template', 'false');
 
-create table fv_move.left_behind (
+create table if not exists fv_move.left_behind (
     table_name  text not null,
     column_name text not null,   -- '*': all of it
     why         text not null,
     primary key (table_name, column_name)
 );
 
+delete from fv_move.left_behind;
 insert into fv_move.left_behind (table_name, column_name, why)
 select split_part(x, '.', 1), split_part(x, '.', 2), g.why from (values
     ('a teacher sees it on no screen of the new app, by a decision: no student or family email is kept (2026-12-23), and daily attendance, a report''s '
         || 'saved setups and the old ratings are shown nowhere',
      array['guardian.*', 'student.email', 'attendance.*', 'report_template.*', 'report_config.preset', 'term_rating.work_habits_rating',
-           'term_rating.participation_rating', 'term_rating.social_traits', 'report_issue.term_label', 'report_issue.form', 'teacher.email']),
+           'term_rating.participation_rating', 'term_rating.social_traits', 'report_issue.term_label', 'report_issue.form', 'teacher.email', 'teacher_preference.card_widget_config']),
     ('a record of changes, which no screen shows',
      array['mark_audit.*', 'score_audit.*', 'term_rating_audit.*', 'grade_return_take_back.*', 'grade_return_repair_log.*', 'photo_check_log.*',
            'photo_keep_check.*', 'support_report.*']),
     ('how today''s app keeps its saves in order; the new one has its own way',
-     array['fv_idempotency.*', 'course_sync_cursor.*', 'course_opened.*', 'fv_owner.*', 'push_subscription.*', 'submission_file_removal.*',
+     array['fv_idempotency.*', 'bulletin.idempotency_key', 'course_sync_cursor.*', 'course_opened.*', 'fv_owner.*', 'push_subscription.*', 'submission_file_removal.*',
            'course.categories_version_xact', 'course.categories_version', 'course.setting_changed', 'course.updated_at', 'course.display_order',
            'bank_offer.items_changed_at', 'bank_offer.updated_at', 'bank_review.changed_at', 'core_self_assessment.changed_at', 'goal.changed_at',
            'reflection.changed_at', 'no_school_day.changed_at', 'note.created_at', 'note_state.changed_at', 'rubric.deleted_changed_at',
@@ -65,6 +67,18 @@ select split_part(x, '.', 1), split_part(x, '.', 2), g.why from (values
     ('kept as yes or no, as a day, or in a later time of the same mark',
      array['enrollment.page_paused_at', 'quiz.fixes_closed_at', 'quiz_attempt.reopened_at', 'scan_label.retired_at', 'quiz_written_mark.changed_at',
            'assessment_resource.original_started_at', 'revision_request.first_returned_at', 'tag_score.updated_at', 'score.updated_at', 'rubric_score.updated_at']),
+    ('when today''s app made or last saved a row, which no screen shows and no grade uses: what is shown has its own time, and moves',
+     array['assessment.updated_at', 'assessment_resource.created_at', 'assessment_resource.updated_at', 'bulletin.created_at', 'bulletin.updated_at',
+           'bulletin_file.created_at', 'bulletin_reaction.updated_at', 'category.created_at', 'category.updated_at', 'comment_template.updated_at',
+           'competency_descriptor.updated_at', 'competency_group.created_at', 'competency_group.updated_at', 'criterion.created_at',
+           'criterion.updated_at', 'criterion_check.created_at', 'criterion_check.updated_at', 'custom_tag.created_at', 'enrollment.updated_at',
+           'markup.created_at', 'markup.working_at', 'module.created_at', 'module.updated_at', 'observation.updated_at', 'observation_template.created_at',
+           'observation_template.updated_at', 'question.created_at', 'question.updated_at', 'questionnaire.updated_at', 'quiz.created_at', 'quiz.updated_at',
+           'quiz_attempt.created_at', 'quiz_question.created_at', 'quiz_question.updated_at', 'quiz_picture.created_at', 'quiz_picture.updated_at',
+           'report_config.updated_at', 'rubric.updated_at', 'scan_label.created_at', 'score.scored_at', 'section.created_at', 'section.updated_at',
+           'student.updated_at', 'subject.created_at', 'subject.updated_at', 'submission.created_at', 'submission.updated_at', 'submission_file.created_at',
+           'submission_file.declared_bytes', 'submission_file.declared_thumb_bytes', 'tag.created_at', 'tag.updated_at', 'term_rating.created_at',
+           'term_rating.updated_at', 'writing_draft.created_at']),
     ('an id nothing goes by any more: the thing is found by what it is about',
      array['answer.id', 'bulletin_file.id', 'core_self_assessment.id', 'custom_tag.id', 'observation_custom_tag.custom_tag_id', 'dibels_score.id', 'goal.id',
            'goal.section_id', 'note.id', 'reflection.id', 'reflection.section_id', 'revision_request.id', 'rubric_score.id', 'score.id', 'section.id',
@@ -72,14 +86,14 @@ select split_part(x, '.', 1), split_part(x, '.', 2), g.why from (values
            'term_rating_observation.term_rating_id', 'markup.working', 'markup.given', 'writing_comments.working', 'writing_comments.given', 'recording_comments.comments',
            'rubric_deleted_mark.levels']),
     ('kept in another word or shape, which the comparison of screens checks',
-     array['assessment.collab_mode', 'assessment.score_mode', 'assessment.students_send', 'assessment_team.state', 'bank_offer.term_key', 'bank_review.term_key',
+     array['assessment.collab_mode', 'assessment.score_mode', 'assessment_resource.kind', 'assessment.students_send', 'assessment_team.state', 'bank_offer.term_key', 'bank_review.term_key',
            'core_self_assessment.term_key', 'dibels_score.period', 'feedback_reflection.makes_sense', 'feedback_reflection.sense_now', 'mark_change.part',
            'no_school_day.moves', 'quiz_written_mark.target', 'revision_request.state', 'score.status', 'submission.intent', 'submission.sent_by',
            'submission_file.added_by', 'submission.state', 'teacher_preference.dashboard_prefs', 'recording_part.path', 'submission_file.path',
            'submission_file.thumb_path', 'submission_original.path'])) g (why, those) cross join lateral unnest(g.those) x;
 
 -- The values in some JSON: words, numbers, ids and times. With its keys, for the new rows, where answers go by question.
-create function fv_move.values_in(p jsonb, p_with_keys boolean) returns setof text
+create or replace function fv_move.values_in(p jsonb, p_with_keys boolean) returns setof text
 language sql immutable set search_path = '' as $$
     select case jsonb_typeof(v) when 'number' then trim_scale((v #>> '{}')::numeric)::text else btrim(v #>> '{}') end
       from jsonb_path_query(p, 'strict $.**') v where jsonb_typeof(v) in ('string', 'number') and btrim(v #>> '{}') <> ''
@@ -88,7 +102,7 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- Everything the new tables hold for a class. is_copy: found only in a mark's history or in what a student was given of it.
-create function fv_move.new_values(p_class uuid) returns table (value text, is_copy boolean)
+create or replace function fv_move.new_values(p_class uuid) returns table (value text, is_copy boolean)
 language plpgsql stable set search_path = '' as $$
 declare
     _t record;
@@ -106,7 +120,7 @@ end;
 $$;
 
 -- What of today's rows is not in the new ones. None is what a move must come to.
-create function fv_move.missing(p_class uuid) returns table (table_name text, column_name text, rows bigint, example text)
+create or replace function fv_move.missing(p_class uuid) returns table (table_name text, column_name text, rows bigint, example text)
 language plpgsql set search_path = '' as $$
 declare
     _teacher uuid := (select teacher_id from public.course where id = p_class);

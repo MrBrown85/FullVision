@@ -1,5 +1,5 @@
 -- The levels of a rubric that has its own, the lowest first.
-create function fv_move.levels(p_scale jsonb) returns jsonb
+create or replace function fv_move.levels(p_scale jsonb) returns jsonb
 language sql immutable set search_path = '' as $$
     select jsonb_agg(jsonb_build_object('k', l->'k', 'name', l->'name', 'level', l->'level', 'sign', coalesce(l->'mod', '0'))
                      order by i)
@@ -7,15 +7,16 @@ language sql immutable set search_path = '' as $$
 $$;
 
 -- A rubric deleted lately moves as deleted. Its work still names it, so putting it back brings both.
-create function fv_move.rubrics(p_class uuid) returns void
+create or replace function fv_move.rubrics(p_class uuid) returns void
 language sql set search_path = '' as $$
     insert into fv.rubric (id, class_id, name, style, levels, competencies, comments, copy_group, position, gone_at, number)
     select r.id, r.course_id, r.name, r.style, fv_move.levels(r.scale),
            array(select x.tag_id from public.rubric_tag x join public.tag t on t.id = x.tag_id
                   where x.rubric_id = r.id order by t.display_order, t.label, t.id),
            array(select jsonb_array_elements_text(r.overall_comments)), r.copy_group,
-           row_number() over (order by r.created_at, r.id) - 1, r.deleted_at, 1
-      from public.rubric r where r.course_id = p_class;
+           row_number() over (order by r.created_at, r.id) - 1, r.deleted_at, fv_move.turn(p_class)
+      from public.rubric r where r.course_id = p_class
+        on conflict do nothing;
 
     insert into fv.criterion (id, class_id, rubric_id, name, words, points, weight, competencies, comments, is_each,
                               position, number)
@@ -30,12 +31,14 @@ language sql set search_path = '' as $$
            array(select x.tag_id from public.criterion_tag x join public.tag t on t.id = x.tag_id
                   where x.criterion_id = c.id order by t.display_order, t.label, t.id),
            c.comments, c.grade_individually,
-           row_number() over (partition by r.id order by c.display_order, c.id) - 1, 1
-      from public.criterion c join public.rubric r on r.id = c.rubric_id where r.course_id = p_class;
+           row_number() over (partition by r.id order by c.display_order, c.id) - 1, fv_move.turn(p_class)
+      from public.criterion c join public.rubric r on r.id = c.rubric_id where r.course_id = p_class
+        on conflict do nothing;
 
     insert into fv.checkbox (id, class_id, criterion_id, level, label, position, number)
     select k.id, r.course_id, c.id, k.level, k.label,
-           row_number() over (partition by c.id order by k.display_order, k.id) - 1, 1
+           row_number() over (partition by c.id order by k.display_order, k.id) - 1, fv_move.turn(p_class)
       from public.criterion_check k join public.criterion c on c.id = k.criterion_id join public.rubric r on r.id = c.rubric_id
-     where r.course_id = p_class;
+     where r.course_id = p_class
+        on conflict do nothing;
 $$;

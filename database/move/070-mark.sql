@@ -1,6 +1,6 @@
 -- Marks. Each part of one is written as a device would send it, with the time it was really made, so a mark still waiting on
 -- a device on the day of the move is judged as it would have been before.
-create function fv_move.held(p_student uuid, p_work uuid, p_part text, p_row_at timestamptz) returns timestamptz
+create or replace function fv_move.held(p_student uuid, p_work uuid, p_part text, p_row_at timestamptz) returns timestamptz
 language sql stable set search_path = '' as $$
     select case when at = (select max(m.changed_at) from public.mark_change m
                             where m.enrollment_id = p_student and m.assessment_id = p_work and m.part in ('all', 'marks'))
@@ -10,7 +10,7 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- Every part of every mark of the class: what it is about, what it holds, and when it was made.
-create function fv_move.marks_now(p_class uuid) returns table (student uuid, work uuid, part text, about jsonb, put jsonb, made_at timestamptz)
+create or replace function fv_move.marks_now(p_class uuid) returns table (student uuid, work uuid, part text, about jsonb, put jsonb, made_at timestamptz)
 language sql stable set search_path = '' as $$
     with s as (select s.*, a.score_mode, a.rubric_id,
                       exists (select 1 from public.tag_score t where t.enrollment_id = s.enrollment_id
@@ -128,7 +128,7 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- What was emptied, and when, so nothing older that arrives late can fill it again.
-create function fv_move.marks_emptied(p_class uuid) returns table (student uuid, work uuid, part text, about jsonb, made_at timestamptz)
+create or replace function fv_move.marks_emptied(p_class uuid) returns table (student uuid, work uuid, part text, about jsonb, made_at timestamptz)
 language sql stable set search_path = '' as $$
     select m.enrollment_id, a.id, p.part, p.about, m.changed_at
       from public.mark_change m join public.assessment a on a.id = m.assessment_id
@@ -146,19 +146,19 @@ language sql stable set search_path = '' as $$
      where a.course_id = p_class
 $$;
 
-create function fv_move.part(p_class uuid, p_change uuid, p_edit jsonb, p_at timestamptz) returns fv.mark_part
+create or replace function fv_move.part(p_class uuid, p_change uuid, p_edit jsonb, p_at timestamptz) returns fv.mark_part
 language plpgsql stable set search_path = '' as $$
 declare
     _p fv.mark_part := fv.mark_from(p_class, p_edit);
 begin
     _p.made_at := p_at;
     _p.change_id := p_change;
-    _p.number := 1;
+    _p.number := fv_move.turn(p_class);
     return _p;
 end;
 $$;
 
-create function fv_move.marks(p_class uuid) returns void
+create or replace function fv_move.marks(p_class uuid) returns void
 language plpgsql set search_path = '' as $$
 declare
     _change uuid := fv_move.change_of(p_class);

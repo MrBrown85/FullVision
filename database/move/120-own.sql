@@ -1,26 +1,26 @@
 -- What is a teacher's own and in no class.
-create function fv_move.own(p_teacher uuid) returns void
+create or replace function fv_move.own(p_teacher uuid) returns void
 language sql set search_path = '' as $$
     insert into fv.starter (id, class_id, words, type, context, tags, position, number)
     select id, teacher_id, body, default_sentiment, default_context_type, default_dims,
-           row_number() over (order by display_order, created_at, id) - 1, 1
+           row_number() over (order by display_order, created_at, id) - 1, fv_move.turn(p_teacher)
       from public.observation_template where teacher_id = p_teacher on conflict do nothing;
     insert into fv.sentence (id, class_id, words, slots, condition, uses, created_at, number)
-    select id, teacher_id, text, array(select jsonb_array_elements_text(slots)), condition, uses, created_at, 1
+    select id, teacher_id, text, array(select jsonb_array_elements_text(slots)), condition, uses, created_at, fv_move.turn(p_teacher)
       from public.comment_template where teacher_id = p_teacher on conflict do nothing;
     insert into fv.wording (id, class_id, key, level, words, number)
-    select fv.slot_id(jsonb_build_array('wording', teacher_id, competency_key, level)), teacher_id, competency_key, level, text, 1
+    select fv.slot_id(jsonb_build_array('wording', teacher_id, competency_key, level)), teacher_id, competency_key, level, text, fv_move.turn(p_teacher)
       from public.competency_descriptor where teacher_id = p_teacher on conflict do nothing;
 $$;
 
-create function fv_move.chosen(p_teacher uuid, p_key text, p_put jsonb) returns void
+create or replace function fv_move.chosen(p_teacher uuid, p_key text, p_put jsonb) returns void
 language sql set search_path = '' as $$
     insert into fv.preference (id, class_id, key, put, number)
     values (fv_move.slot('preference', p_teacher::text, p_key), p_teacher, p_key, p_put, 1) on conflict do nothing;
 $$;
 
 -- How the teacher likes each screen. Two are kept another way now: the printing options as they are, and the list as on or off.
-create function fv_move.choices(p_teacher uuid) returns void
+create or replace function fv_move.choices(p_teacher uuid) returns void
 language sql set search_path = '' as $$
     select fv_move.chosen(p_teacher, x.key, x.put) from (
         select v.key, case when v.key like 'grades-print-options-%' and pg_input_is_valid(v.value #>> '{}', 'jsonb') then (v.value #>> '{}')::jsonb

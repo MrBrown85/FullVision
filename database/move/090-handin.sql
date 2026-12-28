@@ -1,7 +1,7 @@
 -- Every stored file the class needs, where it is now, and what it is to be: the row, and its name in the bucket "work",
 -- <class>/<id>. scripts/copy-class-files.mjs copies them first, and fv_move.stored has each that arrived just as it was, so a
 -- row is made only for a file that is there, with the size and hash it really has.
-create table fv_move.stored (
+create table if not exists fv_move.stored (
     bucket text   not null,
     path   text   not null,
     bytes  bigint not null,
@@ -9,7 +9,7 @@ create table fv_move.stored (
     primary key (bucket, path)
 );
 
-create function fv_move.type_of(p_path text) returns text
+create or replace function fv_move.type_of(p_path text) returns text
 language sql immutable set search_path = '' as $$
     select case lower(substring(p_path from '\.([a-z0-9]+)$'))
         when 'jpg' then 'image/jpeg' when 'webp' then 'image/webp' when 'pdf' then 'application/pdf' when 'html' then 'text/html'
@@ -23,7 +23,7 @@ language sql immutable set search_path = '' as $$
         when 'key' then 'application/vnd.apple.keynote' when 'numbers' then 'application/vnd.apple.numbers' end
 $$;
 
-create function fv_move.files(p_class uuid) returns table (
+create or replace function fv_move.files(p_class uuid) returns table (
     id uuid, handin_id uuid, assessment_id uuid, bulletin_id uuid, part_of uuid, kind text, place integer, rotation smallint,
     title text, url text, type text, width integer, height integer, audio jsonb, stored_as uuid, by_student boolean,
     arrived_at timestamptz, gone_at timestamptz, bucket text, path text, small_path text, sha256 text)
@@ -75,7 +75,7 @@ $$;
 
 -- What is to be copied, and the name each goes by. A sound in two parts is one file. needs_hash: its row must have one, and
 -- today keeps none.
-create function fv_move.to_copy(p_class uuid) returns table (bucket text, path text, name text, sha256 text, needs_hash boolean)
+create or replace function fv_move.to_copy(p_class uuid) returns table (bucket text, path text, name text, sha256 text, needs_hash boolean)
 language sql stable set search_path = '' as $$
     select distinct on (2, 1) * from (
         select bucket, path, p_class || '/' || coalesce(stored_as, id), sha256, sha256 is null and kind <> 'audio' from fv_move.files(p_class) where bucket is not null
@@ -88,14 +88,14 @@ language sql stable set search_path = '' as $$
 $$;
 
 -- The script's two calls, for the storage key alone. What is left to copy:
-create function public.move_files_left(p_class uuid) returns jsonb
+create or replace function public.move_files_left(p_class uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
     select coalesce(jsonb_agg(to_jsonb(c)), '[]') from fv_move.to_copy(p_class) c
      where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path))
 $$;
 -- and what it says it copied: [{ bucket, path, name, sha256 }]. A copy is taken as arrived when storage has it at the size and
 -- with the fingerprint (md5) of the one it was made from. Answers those that aren't.
-create function public.move_files_came(p_files jsonb) returns jsonb
+create or replace function public.move_files_came(p_files jsonb) returns jsonb
 language sql security definer set search_path = '' as $$
     with said as (select * from jsonb_to_recordset(p_files) x (bucket text, path text, name text, sha256 text)),
     same as (
@@ -113,7 +113,7 @@ revoke all on function public.move_files_left(uuid), public.move_files_came(json
 grant execute on function public.move_files_left(uuid), public.move_files_came(jsonb) to service_role;
 
 -- Work handed in. One on its way isn't moved: the page starts it again.
-create function fv_move.handins(p_class uuid) returns void
+create or replace function fv_move.handins(p_class uuid) returns void
 language plpgsql set search_path = '' as $$
 declare
     _missing bigint;
@@ -130,28 +130,30 @@ begin
            w.body,
            case when r.submission_id is not null then jsonb_build_object('ms', r.ms, 'by', r.sent_by, 'at', r.sent_at, 'isLate', r.is_late,
                                                                          'request', r.request_id, 'transcript', r.transcript) end,
-           t.transcript, s.request_id, s.sent_at, 1
+           t.transcript, s.request_id, s.sent_at, fv_move.turn(p_class)
       from public.submission s
       left join public.submission_link l on l.submission_id = s.id
       left join public.submission_writing w on w.submission_id = s.id
       left join public.submission_recording r on r.submission_id = s.id
       left join public.recording_transcript t on t.submission_id = s.id
-     where s.course_id = p_class and s.state = 'sent';
+     where s.course_id = p_class and s.state = 'sent'
+        on conflict (id) do nothing;
 
     insert into fv.file (id, class_id, handin_id, assessment_id, bulletin_id, part_of, kind, position, rotation, title, url, type, bytes,
                          small_bytes, sha256, width, height, audio, stored_as, by_student, arrived_at, gone_at, number)
     select f.id, p_class, f.handin_id, f.assessment_id, f.bulletin_id, f.part_of, f.kind, f.place, f.rotation, f.title, f.url, f.type,
            s.bytes, t.bytes, s.sha256, f.width, f.height, f.audio, f.stored_as, f.by_student,
-           case when s.path is not null then coalesce(f.arrived_at, now()) end, f.gone_at, 1
+           case when s.path is not null then coalesce(f.arrived_at, now()) end, f.gone_at, fv_move.turn(p_class)
       from fv_move.files(p_class) f
       left join fv_move.stored s on (s.bucket, s.path) = (f.bucket, f.path)
       left join fv_move.stored t on (t.bucket, t.path) = (f.bucket, f.small_path)
-     where f.bulletin_id is null or exists (select 1 from fv.bulletin b where b.id = f.bulletin_id);
+     where f.bulletin_id is null or exists (select 1 from fv.bulletin b where b.id = f.bulletin_id)
+        on conflict do nothing;
 end;
 $$;
 
 -- The teacher's marks on it, one row each. What a student was given stays as they were given it.
-create function fv_move.markups(p_class uuid) returns void
+create or replace function fv_move.markups(p_class uuid) returns void
 language sql set search_path = '' as $$
     insert into fv.markup (id, class_id, handin_id, file_id, put, given, given_at, gone_at, number)
     with page as (
@@ -171,12 +173,12 @@ language sql set search_path = '' as $$
     select fv_move.slot('markup', home::text, key), p_class, handin, file,
            coalesce(k.put, k.given) || jsonb_build_object('place', place),
            k.given || jsonb_build_object('place', place), case when k.given is not null then given_at end,
-           case when k.put is null then coalesce(working_at, given_at) end, 1
+           case when k.put is null then coalesce(working_at, given_at) end, fv_move.turn(p_class)
       from mark k join page using (home)
     union all
     -- A comment at a moment is seen as soon as the grade is the student's, so it is given when that is.
     select fv_move.slot('markup', s.id::text, c.m->>'id'), p_class, s.id, null, p.put, case when g.is_given then p.put end,
-           case when g.is_given then r.updated_at end, null, 1
+           case when g.is_given then r.updated_at end, null, fv_move.turn(p_class)
       from public.recording_comments r join public.submission s on s.id = r.submission_id
      cross join lateral jsonb_array_elements(r.comments) with ordinality c (m, i)
      cross join lateral (select jsonb_build_object('at', c.m->'at', 'text', c.m->'text', 'place', c.i)
@@ -185,24 +187,28 @@ language sql set search_path = '' as $$
      cross join lateral (select not public._grade_return_holds(s.enrollment_id)
                or exists (select 1 from public.grade_return x where x.enrollment_id = s.enrollment_id and x.assessment_id = s.assessment_id
                              and x.returned_at is not null) as is_given) g
-     where s.course_id = p_class and s.state = 'sent';
+     where s.course_id = p_class and s.state = 'sent'
+        on conflict do nothing;
 $$;
 
 -- What students are in the middle of: writing, recordings, and the groups they made.
-create function fv_move.under_way(p_class uuid) returns void
+create or replace function fv_move.under_way(p_class uuid) returns void
 language sql set search_path = '' as $$
     insert into fv.draft (student_id, assessment_id, class_id, body, chars, rev, saved_at)
-    select enrollment_id, assessment_id, course_id, body, chars, rev, saved_at from public.writing_draft where course_id = p_class;
+    select enrollment_id, assessment_id, course_id, body, chars, rev, saved_at from public.writing_draft where course_id = p_class
+        on conflict do nothing;
 
     insert into fv.recording_part (id, class_id, student_id, assessment_id, request_id, position, name, ms, keep, peaks, speakers, type,
                                    bytes, sha256, plays, created_at, updated_at, arrived_at, gone_at)
     select id, course_id, enrollment_id, assessment_id, request_id, position, name, ms, keep, peaks, speakers, mime,
            coalesce(bytes, declared_bytes), sha256, file_id, created_at, updated_at, ready_at, removed_at
-      from public.recording_part where course_id = p_class and status = 'ready';
+      from public.recording_part where course_id = p_class and status = 'ready'
+        on conflict do nothing;
 
     insert into fv.take (id, class_id, student_id, assessment_id, type, device, lengths, named, named_at, started_at)
     select id, course_id, enrollment_id, assessment_id, mime, device_hash, piece_ms, links_to, links_at, started_at
-      from public.recording_take where course_id = p_class and device_hash is not null;
+      from public.recording_take where course_id = p_class and device_hash is not null
+        on conflict do nothing;
 
     insert into fv.team (id, class_id, assessment_id, code, started_by, members, needs_ok, asked_at, answer, created_at, gone_at, number)
     select t.id, t.course_id, t.assessment_id, t.code, t.started_by,
@@ -212,6 +218,7 @@ language sql set search_path = '' as $$
            a.self_groups = 'ok' or t.answered_at is not null, t.asked_at,
            case when t.state in ('ok', 'no', 'changed') and (t.answered_at is not null or t.state <> 'ok')
                 then jsonb_build_object('said', t.state, 'of', t.asked_at) end,
-           t.created_at, case when t.state = 'ended' then coalesce(t.answered_at, t.asked_at) end, 1
-      from public.assessment_team t join public.assessment a on a.id = t.assessment_id where t.course_id = p_class;
+           t.created_at, case when t.state = 'ended' then coalesce(t.answered_at, t.asked_at) end, fv_move.turn(p_class)
+      from public.assessment_team t join public.assessment a on a.id = t.assessment_id where t.course_id = p_class
+        on conflict do nothing;
 $$;
