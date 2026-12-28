@@ -506,11 +506,7 @@ export const { Grader, GraderWork } = (function () {
             : { attempt_id: row.attemptId, marked: null },
       });
     });
-    plan.ask = quizAsk(
-      a.title || '',
-      plan,
-      typeof GradeState !== 'undefined' && GradeState.holds(getReturnSettings(cid)),
-    );
+    plan.ask = quizAsk(a.title || '', plan, GradeState.holds(getReturnSettings(cid)));
     return plan;
   }
 

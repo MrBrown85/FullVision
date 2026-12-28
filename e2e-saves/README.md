@@ -23,7 +23,7 @@ The class is made up too (`seed.sql`): one teacher, four students, three assessm
 
 ## On the New Data Layer
 
-`npm run test:saves:new` runs the same tests, their steps and answers unchanged, on the app built on `layer/`, saving to the new database (`database/`). `package.json` names the ones that pass there; the rest join as their pages move. `new/` holds what differs: the class made on the new layer (`seed.js`), the new database's marks under today's table names (`todays-names.sql`), and what a test does to the database itself (`as-today.js`). On the new layer a class opens as the device last had it and hears of other devices a moment later, so `page.goto` to a class waits for that news (`waitForNews` in `saves.js`): the steps were written for today's app, which waits for the server. What a teacher does before the news is not covered by these tests. Each layer builds into a folder of its own and has its own port, so both runs can go at once.
+`npm run test:saves:new` runs the same tests, their steps and answers unchanged, on the app built on `layer/`, saving to the new database (`database/`). `new/` holds what differs: the class made on the new layer (`seed.js`), the new database's marks under today's table names (`todays-names.sql`), and what a test does to the database itself (`as-today.js`). On the new layer a class opens as the device last had it and hears of other devices a moment later, so `page.goto` to a class waits for that news (`waitForNews` in `saves.js`): the steps were written for today's app, which waits for the server. What a teacher does before the news is not covered by these tests. Each layer builds into a folder of its own and has its own port, so both runs can go at once.
 
 ## In GitHub
 
