@@ -62,9 +62,10 @@ function sessionFor(id) {
 
 async function signIn(where, path, params, body, claims) {
   if (path === 'token' && params.get('grant_type') === 'password') {
-    if (body.email !== TEACHER || body.password !== where.password)
+    const id = await ask(`select id from auth.users where email = ${quoted(String(body.email))}`);
+    if (!id || body.password !== where.password)
       return answer(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
-    return sessionFor(await ask(`select id from auth.users where email = ${quoted(TEACHER)}`));
+    return sessionFor(id);
   }
   if (path === 'token' && params.get('grant_type') === 'refresh_token') {
     const id = tokens.get(body.refresh_token);

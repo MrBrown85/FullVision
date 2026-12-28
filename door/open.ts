@@ -63,7 +63,8 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   else begun.catch(reportError);
   const first = openClassId();
   if (first) {
-    await bring(first);
+    // One that can't come is said on its page. The teacher's other classes can still be opened.
+    await bring(first).catch(() => undefined);
     // The account may still say another, opened on another device since. This page stays on the one it has.
     if (!opened && isListed(first)) opened = first;
   }
@@ -97,8 +98,10 @@ export async function bring(classId: ClassId): Promise<void> {
   try {
     await layer().changes.open(classId);
     if (isHere(classId)) return sendSoon(classId);
-    await sendNow(classId);
-    if (!isHere(classId)) throw new Error('The class did not come.');
+    let failure = new Error('The class did not come.');
+    // Another class can be what failed.
+    await sendNow(classId).catch((error: Error) => (failure = error));
+    if (!isHere(classId)) throw failure;
   } catch (failure) {
     broken.add(classId);
     throw failure;

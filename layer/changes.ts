@@ -1,7 +1,7 @@
 // The one list of waiting changes, and the one sender. A change shows at once, is kept on the device a moment later, and
 // is sent in the order made. It comes off the list only when the server has answered for it.
 import type { ClassId } from './ids.ts';
-import { isSame, placeKey } from './change.ts';
+import { isSame, placeKey, wasAnswered } from './change.ts';
 import type { Answer, Change, Edit, Json, MarkState, Refusal, Server } from './change.ts';
 import type { KeptClass, Store } from './store.ts';
 import { layMark, mergeNews, touchedBy } from './view.ts';
@@ -19,6 +19,8 @@ interface Saving {
   readonly waiting: number;
   /** Something was refused, or there was no room to keep it: the sync dot shows a problem. */
   readonly hasProblem: boolean;
+  /** Something was not kept on this device: it has no room, or won't take it. */
+  readonly isDeviceFull: boolean;
 }
 
 interface More {
@@ -79,6 +81,7 @@ class OneList implements Changes {
   /** Changes not on the device yet, or that it had no room for. They are sent all the same. */
   readonly #unkept = new Set<string>();
   #hasProblem = false;
+  #isDeviceFull = false;
   #keeping: Promise<unknown> = Promise.resolve();
 
   constructor(needs: Needs) {
@@ -159,17 +162,26 @@ class OneList implements Changes {
   async send(about: readonly ClassId[] = this.opened()): Promise<void> {
     await this.#keeping;
     const { store } = this.#needs;
+    const faults: unknown[] = [];
     await store.asOnlySender(async () => {
       for (const classId of new Set([...about, ...this.#unkeptClasses(), ...(await store.classesWaiting())])) {
-        while (await this.#exchange(classId));
+        try {
+          while (await this.#exchange(classId));
+        } catch (failure) {
+          // A class the server can't do keeps none of the others back.
+          if (!wasAnswered(failure)) throw failure;
+          faults.push(failure);
+        }
       }
     });
+    if (faults.length) throw faults[0];
   }
 
   saving(): Saving {
     const all = [...this.#classes.values()];
     const waiting = all.reduce((sum, { kept }) => sum + kept.waiting.length, 0);
-    return { waiting, hasProblem: this.#hasProblem || all.some(({ kept }) => kept.refused.length > 0) };
+    const hasProblem = this.#hasProblem || all.some(({ kept }) => kept.refused.length > 0);
+    return { waiting, hasProblem, isDeviceFull: this.#isDeviceFull };
   }
 
   onNews(hear: (news: News) => void): () => void {
@@ -201,7 +213,7 @@ class OneList implements Changes {
     const kept = this.#needs.store
       .add(change)
       .then(() => this.#unkept.delete(change.id))
-      .catch(() => (this.#hasProblem = true));
+      .catch(() => (this.#hasProblem = this.#isDeviceFull = true));
     this.#keeping = Promise.all([this.#keeping, kept]);
     this.#tell(change.classId, [...new Set(shownKeys(change))]);
     return change.id;

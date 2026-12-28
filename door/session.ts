@@ -36,6 +36,8 @@ export function savedTeacher(): { readonly id: TeacherId; readonly name: string 
 /** Not to be asked again as it is: the server heard, and won't. */
 export class Refused extends Error {}
 const NOT_ALLOWED = '42501';
+/** Of one class alone (database/functions/exchange.sql), so the sign-in is good. */
+const NOT_THIS_CLASS = 'not your class';
 
 async function ask(name: string, asks: object): Promise<unknown> {
   if (standIn) return standIn.ask(name, asks);
@@ -43,7 +45,9 @@ async function ask(name: string, asks: object): Promise<unknown> {
   if (!answer) throw new Error('There is no server to ask.');
   if (!answer.error) return answer.data;
   const { message } = answer.error;
-  throw fieldsOf(answer.error)['code'] === NOT_ALLOWED ? new Refused(message) : answer.error;
+  throw fieldsOf(answer.error)['code'] === NOT_ALLOWED && message !== NOT_THIS_CLASS
+    ? new Refused(message)
+    : answer.error;
 }
 
 export const server: Server = {

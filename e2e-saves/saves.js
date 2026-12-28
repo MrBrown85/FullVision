@@ -135,8 +135,8 @@ function waitForNews(page, line, saves, course) {
   };
 }
 
-/** Signs in on a page, whose every request goes to the database, and opens the class's Gradebook. */
-async function signIn(page, database, saves) {
+/** Signs in on a page, whose every request goes to the database. `course`: the class whose news to wait for. */
+export async function signInAs(page, teacher, saves, course = null) {
   const [unknown, failures, said] = [[], [], []];
   failuresOf.set(page, { unknown, failures, said });
   const context = page.context();
@@ -147,7 +147,7 @@ async function signIn(page, database, saves) {
   await context.addInitScript(sendForms);
   await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
   const line = lineOf(context);
-  if (IS_NEW) waitForNews(page, line, saves, database.course);
+  if (IS_NEW && course) waitForNews(page, line, saves, course);
   await context.route(SERVER.url + '/**', async route => {
     if (line.isCut) return route.abort('internetdisconnected');
     const request = route.request();
@@ -163,16 +163,21 @@ async function signIn(page, database, saves) {
     return (await land())();
   });
   await page.goto('/login.html');
-  await page.getByLabel('Email').fill(TEACHER);
+  await page.getByLabel('Email').fill(teacher);
   await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
+}
+
+/** The made-up teacher, signed in, on the class's Gradebook. */
+async function signIn(page, database, saves) {
+  await signInAs(page, TEACHER, saves, database.course);
   await page.goto(`/gradebook?course=${database.course}`);
   await expect(page.getByRole('grid', { name: 'Scores' })).toBeVisible();
 }
 
 /** After a test: nothing the page did failed, and it asked for nothing the stand-in doesn't know. */
-async function signOut(page, testInfo) {
+export async function signOut(page, testInfo) {
   const { unknown, failures, said } = failuresOf.get(page);
   await page.context().unrouteAll({ behavior: 'ignoreErrors' });
   if (testInfo.status !== testInfo.expectedStatus) console.log(`What the database answered:\n  ${said.join('\n  ')}`);

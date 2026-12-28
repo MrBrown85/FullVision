@@ -4,10 +4,11 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { markKey, partKey } from '../../layer/change.ts';
+import { openChanges } from '../../layer/changes.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
 import { appFor } from './app.mjs';
 import { server } from './server.mjs';
-import { deleteStudent, hoursAgo, level, makeWorld, stored, words } from './world.mjs';
+import { addClass, deleteStudent, hoursAgo, level, makeWorld, stored, words } from './world.mjs';
 
 let stop = () => {};
 let mine;
@@ -82,6 +83,26 @@ test('a mark there was no room to keep on the device still reaches the database'
   await app.send();
   assert.equal(app.saving().hasProblem, true);
   assert.deepEqual(await stored(mine, mine.ada, 'level'), three);
+});
+
+test('a class the server can’t answer for holds up no other class’s marks', async () => {
+  const other = await addClass(mine.owner);
+  const changes = openChanges({
+    store: memoryStore(randomUUID()),
+    now: Date.now,
+    newId: randomUUID,
+    server: {
+      exchange: sent =>
+        sent.classId === mine.id
+          ? Promise.reject(Object.assign(new Error('it broke'), { code: 'XX000' }))
+          : server.exchange(mine.owner, sent),
+    },
+  });
+  for (const room of [mine, other]) await changes.open(room.id);
+  for (const room of [mine, other]) changes.add(room.id, [level(room, room.ada, 3)]);
+  await assert.rejects(changes.send(), /it broke/);
+  assert.deepEqual(await stored(other, other.ada, 'level'), three);
+  assert.equal(changes.saving().waiting, 1);
 });
 
 test('a mark typed while another is on its way is still there after the answer, and is sent next', async () => {

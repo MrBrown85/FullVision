@@ -171,3 +171,7 @@ export function isSame(a: Json | undefined, b: Json | undefined): boolean {
 export const isAlike = (some: readonly Held[], others: readonly Held[]): boolean =>
   some.length === others.length &&
   some.every(held => isSame(held.put, others.find(other => partKey(other) === partKey(held))?.put));
+
+/** Whether the server was there and couldn't do what it was asked: the database's errors have a code, and no internet has none. */
+export const wasAnswered = (failure: unknown): boolean =>
+  typeof failure === 'object' && failure !== null && 'code' in failure && Boolean(failure.code);

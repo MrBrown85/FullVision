@@ -22,9 +22,22 @@
 import { loadCardKey } from '../_shared/card-key.ts';
 import { dbLogin } from '../_shared/db-login.ts';
 import { makeReporter } from '../_shared/error-report.ts';
+import { dataOf } from '../_shared/which-data.ts';
 import { authUser, makeHandler } from './handler.ts';
 
 const sql = dbLogin(Deno.env.get('TEACHER_CARDS_DB_URL'));
+const { db } = dataOf(
+  Deno.env.get('FV_DATA'),
+  {
+    async call(text: string, params: unknown[]) {
+      const [row] = await sql().unsafe(text, params);
+      return row.r;
+    },
+  },
+  null,
+);
+// The items as JSON text: a jsonb parameter would be made into JSON again.
+const ISSUE = 'select student_submit.issue_cards($1::uuid, $2::uuid, $3::text::jsonb, $4::text, $5::uuid) as r';
 
 // The card key: exactly 64 hex characters, or no key. No fallback, and
 // nothing derived from another secret. Each time the function starts, one
@@ -51,12 +64,8 @@ const handle = makeHandler({
   whoIs: authUser(fetch, Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!),
   db: {
     // One statement. The items are tags and ids; no code is among them.
-    async issue(teacherId, courseId, items, keyId, requestId) {
-      const [row] = await sql()`
-        select student_submit.issue_cards(
-          ${teacherId}::uuid, ${courseId}::uuid, ${sql().json(items)}::jsonb, ${keyId}::text, ${requestId}::uuid) as r`;
-      return row.r;
-    },
+    issue: (teacherId, courseId, items, keyId, requestId) =>
+      db.call(ISSUE, [teacherId, courseId, JSON.stringify(items), keyId, requestId]),
   },
 });
 

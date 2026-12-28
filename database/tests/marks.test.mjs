@@ -151,9 +151,12 @@ test('Clear Score on one clears everyone who shares the grade; one with their ow
   const { room, team, marks, cell, changes, level, comment, all } = await groupWork();
   const [ada, ben] = team;
   level(ada, 'method', 3);
+  marks.give(room.id, [{ ...cell(ada), part: 'tick', checkbox: room.box, put: true }]);
   comment(ada, 'Clear steps');
   changes.add(room.id, [{ ...cell(ben), part: 'comment', put: 'Your graph is sharp' }]);
   marks.clear(room.id, [cell(ada)], 'score');
+  // A rubric's boxes come off with the score.
+  assert.deepEqual(await all('tick'), [null, true, null, null]);
   assert.deepEqual(await all('level', 'method'), [null, 3, null, null]);
   assert.deepEqual(await all('comment'), ['Clear steps', 'Your graph is sharp', 'Clear steps', 'Clear steps']);
   assert.deepEqual(await all('separate'), [null, null, null, null]);

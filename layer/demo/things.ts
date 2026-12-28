@@ -51,9 +51,12 @@ export class DemoThings {
   forgotten = 0;
   readonly #rows = new Map<string, Row>();
   readonly #ids = new Set<string>();
+  /** The day the sample gave each piece of work: its marks are from then, whatever became of the date. */
+  readonly #sampleDays = new Map<string, string>();
 
   constructor(sample: readonly ThingRow[]) {
     for (const { thing, id, goneAt, madeAt, fields } of sample) {
+      if (typeof fields['assigned'] === 'string') this.#sampleDays.set(id, fields['assigned']);
       const { kept } = this.#add(thing, id, madeAt === undefined ? null : Date.parse(madeAt));
       const held = Object.entries({ ...fields, here: goneAt === undefined });
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a sample row's own fields, by their names
@@ -188,7 +191,7 @@ export class DemoThings {
   /** On work with no date, the day of this moment where the class is. Null: the work has a date. */
   dayOn(work: string, classId: ClassId, moment: number): string | null {
     if (this.#rows.get(`assessment/${work}`)?.kept.put('assigned')) return null;
-    return this.dayAt(classId, moment);
+    return moment === SAMPLE.madeAt ? (this.#sampleDays.get(work) ?? null) : this.dayAt(classId, moment);
   }
 
   /** The day of this moment where the class is. */
