@@ -23,6 +23,7 @@ const score = (title: string, date: string) => ({
   title,
   criterion: '',
   score: '3',
+  value: 3,
   level: 3,
   date,
   day: date,

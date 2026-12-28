@@ -70,7 +70,6 @@ export async function packTeacherPack() {
     // A competency's Now and Next Step wording on the Profile (Stage 3); the bank's two files come with it.
     'shared/rubric-draft.ts',
     'shared/competency-wording.ts',
-    'scripts/teacher-pack/students.mjs',
     'ios/TeacherApp/Grade/Pack/grade.mjs',
     // Observe and Sweep's lists and order (Stage 4): the screens are Swift, these only work things out.
     'shared/obs-capture.ts',

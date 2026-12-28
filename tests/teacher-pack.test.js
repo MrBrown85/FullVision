@@ -57,19 +57,21 @@ describe('the teacher app engine', () => {
     });
     const asked = () => host.requests.filter(r => r.path.endsWith('/list_course_responses')).length;
 
+    const profileOf = () => ctx.FullVisionRules.readPhoneProfile(cid, sid);
     ctx.navigator.onLine = false;
-    ctx.Students.profile(cid, sid);
+    ctx.FullVisionDoor.lookForSent(cid);
     expect(asked()).toBe(0);
 
     ctx.navigator.onLine = true;
-    expect(ctx.Students.profile(cid, sid).about).toEqual([]);
-    const told = host.changes.length;
-    for (let i = 0; i < 60 && host.changes.length === told; i++) await settle(50);
-    expect(host.changes.length).toBeGreaterThan(told);
-    const profile = ctx.Students.profile(cid, sid);
-    expect(JSON.parse(JSON.stringify(profile.about))).toEqual([{ label: 'Good At', text: 'Drawing' }]);
-    expect(profile.aboutWhen).toContain('Sep');
-    // Drawn again, it asks no more: an answer that tells the screens to read must not ask itself again.
+    ctx.FullVisionDoor.lookForSent(cid);
+    expect(profileOf().about.said).toHaveLength(0);
+    for (let i = 0; i < 60 && !profileOf().about.said.length; i++) await settle(50);
+    expect(host.changes.length).toBeGreaterThan(0);
+    const { about } = profileOf();
+    expect(JSON.parse(JSON.stringify(about.said))).toEqual([{ label: 'Good At', text: 'Drawing', isChip: false }]);
+    expect(about.day).toContain('Sep');
+    // Asked again as soon as it has them, it asks the server no more.
+    ctx.FullVisionDoor.lookForSent(cid);
     expect(asked()).toBe(1);
   });
 

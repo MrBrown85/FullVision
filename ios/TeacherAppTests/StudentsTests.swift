@@ -10,7 +10,7 @@ import Testing
 @MainActor
 @Suite(.serialized, .noInternet)
 struct StudentsTests {
-  /// What the engine's own functions answer for one student, asked apart from the Students module and with nothing
+  /// What the engine's own functions answer for one student, asked apart from the page rules and with nothing
   /// worked out here: the same grade-math and phone-page functions, called by name.
   struct Truth: Decodable {
     let word: String
@@ -67,27 +67,27 @@ struct StudentsTests {
     let truth = try #require(try await teacher.engine.value([String: Truth].self, Self.truth))
     let model = StudentsModel()
     await model.read(teacher)
-    let cards = try #require(model.list?.students)
+    let cards = try #require(model.list?.cards)
     #expect(cards.count == truth.count)
 
     for card in cards {
-      let want = try #require(truth[card.id])
-      #expect((card.level?.word ?? "") == want.word, "\(card.name)")
-      #expect(card.gradePills.map(\.text) == want.pills, "\(card.name)")
+      let want = try #require(truth[card.id.rawValue])
+      #expect((card.standing?.word ?? "") == want.word, "\(card.name)")
+      #expect(card.grades.map(\.text) == want.pills, "\(card.name)")
       // A Complete or Incomplete piece has no level of its own; every other piece shows the engine's.
-      for piece in card.pieces where !["Complete", "Incomplete"].contains(piece.text) {
-        #expect(piece.level == want.levels[piece.aid], "\(card.name) \(piece.title)")
+      for piece in card.results where !["Complete", "Incomplete"].contains(piece.text) {
+        #expect(Int(piece.level) == want.levels[piece.id.rawValue], "\(card.name) \(piece.title)")
       }
 
-      let profile = try #require(await model.profile(teacher, card.id), "\(card.name)")
+      let profile = try #require(await model.profile(teacher, card.id)?.student, "\(card.name)")
       #expect(!profile.work.isEmpty)
-      for row in profile.work { #expect(row.text == want.work[row.aid], "\(card.name) \(row.title)") }
-      for section in profile.competencies.flatMap(\.sections) {
-        #expect(section.text == want.sections[section.id], "\(card.name) \(section.name)")
+      for row in profile.work { #expect(row.score == want.work[row.id.rawValue], "\(card.name) \(row.title)") }
+      for section in profile.folders.flatMap(\.competencies) {
+        #expect(section.text == want.sections[section.id.rawValue], "\(card.name) \(section.name)")
         // The sparkline draws the newest five of the section's own scores, unrounded.
-        let all = try #require(want.points[section.id])
-        #expect(section.recent.count == min(5, all.count), "\(card.name) \(section.name)")
-        #expect(section.recent.allSatisfy { all.contains($0.score) }, "\(card.name) \(section.name)")
+        let all = try #require(want.points[section.id.rawValue])
+        #expect(section.scores.count == min(5, all.count), "\(card.name) \(section.name)")
+        #expect(section.scores.allSatisfy { all.contains($0.value) }, "\(card.name) \(section.name)")
       }
     }
     teacher.account.signOutHere()
@@ -97,37 +97,37 @@ struct StudentsTests {
     let teacher = try await openDemo()
     let model = StudentsModel()
     await model.read(teacher)
-    let card = try #require(model.list?.students.first { !$0.drafts.isEmpty })
+    let card = try #require(model.list?.cards.first { !$0.drafts.isEmpty })
     let draft = card.drafts[0]
-    await model.returnGrades(teacher, aid: draft.aid, sid: card.id)
+    await model.returnGrades(teacher, draft.id, for: card.id)
     await model.read(teacher)
-    let after = try #require(model.list?.students.first { $0.id == card.id })
-    #expect(!after.drafts.contains { $0.aid == draft.aid })
+    let after = try #require(model.list?.cards.first { $0.id == card.id })
+    #expect(!after.drafts.contains { $0.id == draft.id })
 
-    let watched = try #require(await model.profile(teacher, card.id)?.observations.first)
-    func observation() async -> StudentProfile.Observation? {
-      await model.profile(teacher, card.id)?.observations.first { $0.id == watched.id }
+    let watched = try #require(await model.profile(teacher, card.id)?.seen.notes.first?.card)
+    func note() async -> Rules.NoteCard? {
+      await model.profile(teacher, card.id)?.seen.notes.map(\.card).first { $0.id == watched.id }
     }
-    await model.saveFollowUp(teacher, obID: watched.id, followUp: nil, kind: "called_home", text: "Spoke to Mum")
-    let added = try #require(await observation()?.follow.items.last)
-    #expect((added.kindLabel, added.text) == ("Called Home", "Spoke to Mum"))
-    await model.saveFollowUp(teacher, obID: watched.id, followUp: added.id, kind: "resolved", text: "Sorted")
-    let changed = try #require(await observation()?.follow.items.last)
-    #expect((changed.kind, changed.text) == ("resolved", "Sorted"))
-    await model.deleteFollowUp(teacher, obID: watched.id, followUp: added.id)
-    #expect(await observation()?.follow.items.count == watched.follow.items.count)
+    await model.saveFollowUp(teacher, on: watched, id: nil, kind: .calledHome, text: "Spoke to Mum")
+    let added = try #require(await note()?.followUps.list.last)
+    #expect((added.name, added.text) == ("Called Home", "Spoke to Mum"))
+    await model.saveFollowUp(teacher, on: watched, id: added.id, kind: .resolved, text: "Sorted")
+    let changed = try #require(await note()?.followUps.list.last)
+    #expect((changed.kind, changed.text) == (.resolved, "Sorted"))
+    await model.deleteFollowUp(teacher, on: watched, id: added.id)
+    #expect(await note()?.followUps.list.count == watched.followUps.list.count)
 
-    // Deleted then Undone: hidden while it waits, and still there after.
-    model.deleteObservation(teacher, sid: card.id, id: watched.id)
-    #expect(await observation() == nil)
-    model.undoDelete(teacher, id: watched.id)
-    #expect(await observation() != nil)
+    // Deleted then Undone: off the Profile while it waits, and there again after.
+    await model.delete(teacher, watched)
+    #expect(await note() == nil)
+    await model.undoDelete(teacher)
+    #expect(await note() != nil)
 
-    // Deleted and the app leaves the screen: the delete is sent then, not six seconds later, and Undo has nothing to undo.
-    model.deleteObservation(teacher, sid: card.id, id: watched.id)
-    await model.flush(teacher)
-    model.undoDelete(teacher, id: watched.id)
-    #expect(await observation() == nil)
+    // Deleted and the app leaves the screen: it stands from then, not six seconds later, and Undo has nothing to undo.
+    await model.delete(teacher, watched)
+    await model.endUndo(teacher)
+    await model.undoDelete(teacher)
+    #expect(await note() == nil)
     teacher.account.signOutHere()
   }
 }

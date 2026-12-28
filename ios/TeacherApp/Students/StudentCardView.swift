@@ -1,10 +1,11 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// One student's card (teacher-mobile/student-card.ts): the name, the level and its bars, + Observe and Profile, what is
 /// still to grade or return, then the five newest pieces with a result and All N Pieces.
 struct StudentCardView: View {
-  let student: StudentCard
+  let student: Rules.PhoneCard
   let model: StudentsModel
   let open: (Stop) -> Void
   /// Room for the top bar, when the cards run up under it.
@@ -19,10 +20,10 @@ struct StudentCardView: View {
           } label: {
             who
           }.buttonStyle(.plain)
-          if let level = student.level { levelLine(level) }
+          if let level = student.standing { levelLine(level) }
           Beside {
             Button {
-              UserDefaults.standard.set(student.id, forKey: "td-observe-for")
+              UserDefaults.standard.set(student.id.rawValue, forKey: "td-observe-for")
               UserDefaults.standard.set("observe", forKey: "td-mobile-tab")
             } label: {
               Text("+ Observe").frame(maxWidth: .infinity, minHeight: 28)
@@ -41,7 +42,7 @@ struct StudentCardView: View {
       }
       if !student.toGrade.isEmpty { ToGradeBox(student: student, open: open) }
       if !student.drafts.isEmpty { ToReturnBox(student: student, model: model) }
-      if !student.pieces.isEmpty { work }
+      if !student.results.isEmpty { work }
     }
     .safeAreaPadding(.top, 12 + top)
     .contentMargins(.bottom, 80, for: .scrollContent)
@@ -50,7 +51,7 @@ struct StudentCardView: View {
   private var who: some View {
     HStack(spacing: 12) {
       Beside {
-        Avatar(id: student.id, initials: student.initials, size: 44)
+        Avatar(id: student.id.rawValue, initials: student.initials, size: 44)
         Text(student.name).font(.title2.bold()).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
         DesignationBadges(badges: student.badges)
       }
@@ -63,24 +64,24 @@ struct StudentCardView: View {
     .accessibilityAddTraits(.isButton)
   }
 
-  private func levelLine(_ level: StudentCard.Level) -> some View {
+  private func levelLine(_ level: Rules.PhoneStanding) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(level.word).font(.largeTitle.bold()).foregroundStyle(LevelLook(level.level).text)
-      if level.bars > 0 { LevelBars(bars: level.bars, level: level.level) }
+      Text(level.word).font(.largeTitle.bold()).foregroundStyle(LevelLook(Int(level.level)).text)
+      if level.bars > 0 { LevelBars(bars: Int(level.bars), level: Int(level.level)) }
     }
     .accessibilityElement(children: .combine)
   }
 
   private var work: some View {
     Card(padding: 0) {
-      ForEach(student.pieces) { piece in
+      ForEach(student.results) { piece in
         Button {
-          open(.grade(piece.aid, student.id))
+          open(.grade(piece.id, student.id))
         } label: {
           HStack(spacing: 12) {
             Text(piece.title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            LevelPill(text: piece.text, level: piece.level)
+            LevelPill(text: piece.text, level: Int(piece.level))
             Chevron()
           }
           .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 52).contentShape(.rect)
@@ -88,12 +89,12 @@ struct StudentCardView: View {
         .buttonStyle(CellPress())
         Divider().padding(.leading, 16)
       }
-      if student.pieceCount > student.pieces.count {
+      if Int(student.resultCount) > student.results.count {
         Button {
           open(.profile(student.id))
         } label: {
           HStack {
-            Text("All \(student.pieceCount) Pieces").foregroundStyle(Color.action)
+            Text("All \(Int(student.resultCount)) Pieces").foregroundStyle(Color.action)
             Spacer()
             Chevron()
           }
@@ -107,16 +108,16 @@ struct StudentCardView: View {
 
 /// Where a card sends the teacher.
 enum Stop: Hashable {
-  case profile(String)
-  case grade(String, String)
+  case profile(Door.StudentId)
+  case grade(Door.AssessmentId, Door.StudentId)
   case everyone
 }
 
 /// Work that came in or is not in, with Grade or Add Work on each piece (teacher-mobile/grade-photos.ts, studentListHtml).
 struct ToGradeBox: View {
-  let student: StudentCard
+  let student: Rules.PhoneCard
   let open: (Stop) -> Void
-  @State private var adding: StudentCard.ToGrade?
+  @State private var adding: Rules.PhoneToGrade?
 
   var body: some View {
     Card(padding: 0) {
@@ -126,12 +127,12 @@ struct ToGradeBox: View {
           VStack(alignment: .leading, spacing: 2) {
             Text(row.title).foregroundStyle(Color.ink)
             Text(row.line).font(.subheadline).foregroundStyle(
-              row.missing ? Color.missing : row.grade ? Color.handedIn : Color.ink2)
+              row.isMissing ? Color.missing : row.isIn ? Color.handedIn : Color.ink2)
           }
           Spacer(minLength: 8)
           Group {
-            if row.grade {
-              Button("Grade") { open(.grade(row.aid, student.id)) }.buttonStyle(.borderedProminent)
+            if row.isIn {
+              Button("Grade") { open(.grade(row.id, student.id)) }.buttonStyle(.borderedProminent)
             } else {
               Button("Add Work", systemImage: "camera") { adding = row }.buttonStyle(.bordered).tint(.paleButton)
             }
@@ -142,16 +143,16 @@ struct ToGradeBox: View {
         .accessibilityElement(children: .contain)
       }
     }
-    .sheet(item: $adding) { row in AddWorkView(assessment: row.aid, student: student.id) }
+    .sheet(item: $adding) { row in AddWorkView(assessment: row.id.rawValue, student: student.id.rawValue) }
   }
 }
 
 /// A student's drafts: the grade, a Draft mark, and Return (teacher-mobile/student-card.ts, _toReturnHtml).
 struct ToReturnBox: View {
   @Environment(Teacher.self) private var teacher
-  let student: StudentCard
+  let student: Rules.PhoneCard
   let model: StudentsModel
-  @State private var asking: (aid: String, ask: ReturnQuestion)?
+  @State private var asking: (id: Door.AssessmentId, ask: Rules.PhoneReturn)?
 
   var body: some View {
     Card(padding: 0) {
@@ -162,12 +163,11 @@ struct ToReturnBox: View {
             Text(draft.title).foregroundStyle(Color.ink)
             HStack(spacing: 6) {
               Text("Draft").font(.caption.bold()).foregroundStyle(Color.revise)
-              Text((draft.grade.isEmpty ? "" : draft.grade + " · ") + "\(student.first) can’t see it yet")
-                .font(.subheadline).foregroundStyle(Color.ink2)
+              Text(draft.line).font(.subheadline).foregroundStyle(Color.ink2)
             }
           }
           Spacer(minLength: 8)
-          Button("Return") { Task { await ret(draft.aid) } }
+          Button("Return") { Task { await giveBack(draft.id) } }
             .buttonStyle(.borderedProminent)
             .modifier(RowAction())
             .accessibilityLabel("Return, \(draft.title)")
@@ -177,7 +177,7 @@ struct ToReturnBox: View {
     }
     .alert(asking?.ask.question ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {
       Button(asking?.ask.button ?? "Return") {
-        if let aid = asking?.aid { Task { await model.returnGrades(teacher, aid: aid, sid: student.id) } }
+        if let id = asking?.id { Task { await model.returnGrades(teacher, id, for: student.id) } }
       }
       Button("Cancel", role: .cancel) {}
     } message: {
@@ -186,11 +186,11 @@ struct ToReturnBox: View {
   }
 
   /// A Return of more than the one grade on the card asks first, in the grader's words.
-  private func ret(_ aid: String) async {
-    if let ask = await model.returnQuestion(teacher, aid: aid, sid: student.id) {
-      asking = (aid, ask)
+  private func giveBack(_ id: Door.AssessmentId) async {
+    if let ask = await model.asks(teacher, id, for: student.id) {
+      asking = (id, ask)
     } else {
-      await model.returnGrades(teacher, aid: aid, sid: student.id)
+      await model.returnGrades(teacher, id, for: student.id)
     }
   }
 }

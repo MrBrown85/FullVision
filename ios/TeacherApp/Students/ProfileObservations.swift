@@ -1,101 +1,89 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// What You've Noticed (shared/obs-card.ts, shared/obs-follow-ups.ts): the newest observation, then all of them.
 struct ProfileObservations: View {
   @Environment(Teacher.self) private var teacher
-  let profile: StudentProfile
+  let profile: Profile
   let model: StudentsModel
-  @Binding var undo: String?
-  @State private var deleting: StudentProfile.Observation?
+  @State private var deleting: (note: Rules.NoteCard, ask: Rules.DeleteAsked)?
+
+  private var notes: [Rules.PhoneNote] { profile.seen.notes }
 
   var body: some View {
-    if let newest = profile.observations.first {
+    if let newest = notes.first {
       Card {
         CardTitle("What You’ve Noticed")
-        ObservationCard(observation: newest, who: profile.name, model: model, ask: ask)
-        if profile.observations.count > 1 {
-          DisclosureGroup("All \(profile.observations.count) Observations") {
-            ForEach(profile.observations.dropFirst()) {
-              ObservationCard(observation: $0, who: profile.name, model: model, ask: ask)
-            }
+        card(newest)
+        if notes.count > 1 {
+          DisclosureGroup("All \(notes.count) Observations") {
+            ForEach(notes.dropFirst(), id: \.card.key) { card($0) }
           }
           .frame(minHeight: 44)
           .padding(.top, 8)
         }
       }
       .alert(
-        deleting.map(title) ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
+        deleting?.ask.title ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } })
       ) {
-        Button("Delete", role: .destructive) { if let deleting { remove(deleting) } }
+        Button("Delete", role: .destructive) {
+          if let note = deleting?.note { Task { await model.delete(teacher, note) } }
+        }
         Button("Cancel", role: .cancel) {}
       } message: {
-        if let deleting { Text(deleting.follow.items.isEmpty ? "" : many(deleting) + " deleted with it.") }
+        Text(deleting?.ask.message ?? "")
       }
     }
   }
 
+  private func card(_ note: Rules.PhoneNote) -> some View {
+    ObservationCard(note: note, who: profile.student.name, kinds: profile.seen.kinds, model: model) {
+      Task { await ask(note.card) }
+    }
+  }
+
   /// A delete asks first only when the observation has follow-ups.
-  private func ask(_ observation: StudentProfile.Observation) {
-    if observation.follow.items.isEmpty { remove(observation) } else { deleting = observation }
-  }
-
-  private func remove(_ observation: StudentProfile.Observation) {
-    undo = observation.id
-    model.deleteObservation(teacher, sid: observation.sid, id: observation.id)
-  }
-
-  private func many(_ observation: StudentProfile.Observation) -> String {
-    observation.follow.items.count == 1 ? "Its follow-up is" : "Its follow-ups are"
-  }
-
-  private func title(_ observation: StudentProfile.Observation) -> String {
-    let n = observation.follow.items.count
-    return "Delete this observation and its \(n == 1 ? "follow-up" : "\(n) follow-ups")?"
+  private func ask(_ note: Rules.NoteCard) async {
+    let asked = try? await teacher.door.rules.deleteQuestion(Double(note.followUps.list.count))
+    if let question = asked ?? nil { deleting = (note, question) } else { await model.delete(teacher, note) }
   }
 }
 
 /// One observation with its follow-ups.
 struct ObservationCard: View {
-  let observation: StudentProfile.Observation
+  let note: Rules.PhoneNote
   let who: String
+  let kinds: [Rules.FollowUpNamed]
   let model: StudentsModel
-  let ask: (StudentProfile.Observation) -> Void
+  let delete: () -> Void
   @State private var editing: FollowUpEdit?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
         Beside {
-          Kind(kind: observation.kind, label: observation.kindLabel)
-          Text(observation.withText.isEmpty ? observation.when : "\(observation.withText) · \(observation.when)")
+          Kind(kind: note.card.type?.rawValue ?? "", label: note.card.typeName)
+          Text(note.card.others.isEmpty ? note.when : "\(note.card.others) · \(note.when)")
             .font(.subheadline).foregroundStyle(Color.ink2)
         }
         Menu {
-          Button("Delete Observation", systemImage: "trash", role: .destructive) { ask(observation) }
+          Button("Delete Observation", systemImage: "trash", role: .destructive, action: delete)
         } label: {
           Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44)
         }
         .accessibilityLabel("Observation Actions")
       }
-      Text(observation.text).foregroundStyle(Color.ink)
-      meta
-      FollowUps(
-        observation: observation, edit: { editing = FollowUpEdit(who: who, observation: observation, item: $0) })
+      Text(note.card.text).foregroundStyle(Color.ink)
+      if !note.about.isEmpty {
+        Flow(spacing: 6) { ForEach(note.about, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.ink2) } }
+      }
+      FollowUps(followUps: note.card.followUps) {
+        editing = FollowUpEdit(who: who, note: note, kinds: kinds, item: $0)
+      }
     }
     .padding(.vertical, 8)
     .sheet(item: $editing) { FollowUpSheet(edit: $0, model: model) }
-  }
-
-  @ViewBuilder private var meta: some View {
-    let words =
-      [
-        observation.private, observation.context, observation.assessment, observation.competency, observation.quoted,
-      ]
-      .filter { !$0.isEmpty } + observation.tags
-    if !words.isEmpty {
-      Flow(spacing: 6) { ForEach(words, id: \.self) { Text($0).font(.caption).foregroundStyle(Color.ink2) } }
-    }
   }
 }
 
@@ -123,38 +111,36 @@ struct Kind: View {
 
 /// The strip at the foot of an observation: how many follow-ups, each opening to edit, and + Follow Up.
 struct FollowUps: View {
-  let observation: StudentProfile.Observation
-  let edit: (StudentProfile.Follow.Item?) -> Void
+  let followUps: Rules.FollowUpsShown
+  let edit: (Rules.FollowUpShown?) -> Void
   @State private var open = false
-
-  private var items: [StudentProfile.Follow.Item] { observation.follow.items }
 
   var body: some View {
     Beside {
-      if !items.isEmpty {
+      if !followUps.list.isEmpty {
         Button {
           open.toggle()
         } label: {
           Label(
-            observation.follow.summary,
+            followUps.summary,
             systemImage: open ? "chevron.down" : "chevron.right"
           )
           .font(.subheadline)
         }
         .frame(minHeight: 44)
       }
-      if observation.follow.resolved { Text("Resolved").font(.caption.bold()).foregroundStyle(LevelLook(3).text) }
+      if followUps.isResolved { Text("Resolved").font(.caption.bold()).foregroundStyle(LevelLook(3).text) }
       Spacer(minLength: 0)
       Button("+ Follow Up") { edit(nil) }
         .font(.subheadline).frame(minHeight: 44)
     }
     if open {
-      ForEach(items) { item in
+      ForEach(followUps.list) { item in
         Button {
           edit(item)
         } label: {
           VStack(alignment: .leading, spacing: 2) {
-            Text([item.date, item.kindLabel].filter { !$0.isEmpty }.joined(separator: " · "))
+            Text([item.day, item.name].filter { !$0.isEmpty }.joined(separator: " · "))
               .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
             if !item.text.isEmpty { Text(item.text).font(.subheadline).foregroundStyle(Color.ink2) }
           }
@@ -162,7 +148,7 @@ struct FollowUps: View {
           .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Edit Follow-Up from \(item.date)")
+        .accessibilityLabel("Edit Follow-Up from \(item.day)")
       }
     }
   }

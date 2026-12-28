@@ -1,21 +1,23 @@
 import Charts
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// All Work: a row for each piece, each opening the grader on this student.
 struct WorkRows: View {
-  let profile: StudentProfile
+  let profile: Rules.PhoneProfile
   let open: (Stop) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       if profile.missing > 0 {
-        Text("\(profile.missing) missing").font(.subheadline.bold()).foregroundStyle(Color.missing).padding(.bottom, 8)
+        Text("\(Int(profile.missing)) missing").font(.subheadline.bold()).foregroundStyle(Color.missing).padding(
+          .bottom, 8)
       }
       if profile.work.isEmpty { Text("No assessments yet").foregroundStyle(Color.ink2) }
       ForEach(profile.work) { piece in
         Button {
-          open(.grade(piece.aid, profile.id))
+          open(.grade(piece.id, profile.id))
         } label: {
           row(piece)
         }
@@ -26,19 +28,18 @@ struct WorkRows: View {
     }
   }
 
-  private func row(_ piece: StudentProfile.Work) -> some View {
+  private func row(_ piece: Rules.PhoneWork) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Pair {
         HStack(spacing: 6) {
           Text(piece.title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
-          if piece.status == "NS" { Text("M").font(.caption.bold()).foregroundStyle(Color.missing) }
-          if piece.status == "EXC" { Text("EXC").font(.caption.bold()).foregroundStyle(Color.action) }
+          if piece.status == .missing { Text("M").font(.caption.bold()).foregroundStyle(Color.missing) }
+          if piece.status == .excused { Text("EXC").font(.caption.bold()).foregroundStyle(Color.action) }
         }
       } trailing: {
-        Text(piece.text).foregroundStyle(LevelLook(piece.level).text).fontWeight(.semibold)
+        Text(piece.score).foregroundStyle(LevelLook(Int(piece.level)).text).fontWeight(.semibold)
       }
-      Text([piece.date, piece.category].filter { !$0.isEmpty }.joined(separator: " · "))
-        .font(.subheadline).foregroundStyle(Color.ink2)
+      Text(piece.line).font(.subheadline).foregroundStyle(Color.ink2)
     }
     .padding(.vertical, 8).frame(minHeight: 44).contentShape(.rect)
   }
@@ -46,60 +47,60 @@ struct WorkRows: View {
 
 /// Competencies, by folder, each opening in place.
 struct CompetencyList: View {
-  let groups: [StudentProfile.Group]
+  let folders: [Rules.PhoneFolder]
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      ForEach(groups) { group in
-        if !group.name.isEmpty {
+      ForEach(folders, id: \.self) { folder in
+        if !folder.name.isEmpty {
           Pair {
             VStack(alignment: .leading, spacing: 0) {
-              Text(group.name).font(.subheadline.bold()).foregroundStyle(Color.ink2)
-              if !group.note.isEmpty { Text(group.note).font(.caption).foregroundStyle(Color.ink2) }
+              Text(folder.name).font(.subheadline.bold()).foregroundStyle(Color.ink2)
+              if !folder.note.isEmpty { Text(folder.note).font(.caption).foregroundStyle(Color.ink2) }
             }
           } trailing: {
-            Text(group.text).font(.subheadline.bold()).foregroundStyle(LevelLook(group.level).text)
+            Text(folder.text).font(.subheadline.bold()).foregroundStyle(LevelLook(Int(folder.level)).text)
           }
         }
-        ForEach(group.sections) { CompetencyRow(section: $0) }
+        ForEach(folder.competencies) { CompetencyRow(competency: $0) }
       }
     }
   }
 }
 
 private struct CompetencyRow: View {
-  let section: StudentProfile.Section
+  let competency: Rules.PhoneCompetency
 
   var body: some View {
     DisclosureGroup {
       VStack(alignment: .leading, spacing: 10) {
-        if !section.now.isEmpty { line(section.nowLabel, section.now) }
-        if !section.next.isEmpty { line("Next step", section.next) }
-        if section.recent.count > 1 { Sparkline(evidence: section.recent) }
-        if section.recent.isEmpty { Text("No evidence scored yet").foregroundStyle(Color.ink2) }
-        ForEach(section.recent) { item in
+        if !competency.now.isEmpty { line(competency.nowLabel, competency.now) }
+        if !competency.next.isEmpty { line("Next step", competency.next) }
+        if competency.scores.count > 1 { Sparkline(evidence: competency.scores) }
+        if competency.scores.isEmpty { Text("No evidence scored yet").foregroundStyle(Color.ink2) }
+        ForEach(competency.scores, id: \.self) { item in
           HStack(spacing: 12) {
-            Text(item.dot).font(.caption.bold()).foregroundStyle(LevelLook(item.level).text)
-              .frame(width: 36, height: 36).background(LevelLook(item.level).tint, in: .circle)
-              .overlay { Circle().stroke(LevelLook(item.level).line) }
+            Text(item.score).font(.caption.bold()).foregroundStyle(LevelLook(Int(item.level)).text)
+              .frame(width: 36, height: 36).background(LevelLook(Int(item.level)).tint, in: .circle)
+              .overlay { Circle().stroke(LevelLook(Int(item.level)).line) }
             VStack(alignment: .leading, spacing: 0) {
               Text(item.title).foregroundStyle(Color.ink)
-              Text("\(item.shortDate) · \(item.word)").font(.subheadline).foregroundStyle(Color.ink2)
+              Text(item.line).font(.subheadline).foregroundStyle(Color.ink2)
             }
           }
           .accessibilityElement(children: .combine)
         }
-        if let insight = section.insight {
-          Text(LocalizedStringKey(insight.text)).font(.subheadline)
-            .foregroundStyle(insight.kind == "down" || insight.kind == "alert" ? LevelLook(2).text : Color.ink)
+        if !competency.said.isEmpty {
+          Text(competency.said).font(.subheadline)
+            .foregroundStyle(competency.isWorry ? LevelLook(2).text : Color.ink)
         }
       }
       .padding(.vertical, 8)
     } label: {
       Pair {
-        Text(section.name).foregroundStyle(Color.ink)
+        Text(competency.name).foregroundStyle(Color.ink)
       } trailing: {
-        Text(section.text).fontWeight(.semibold).foregroundStyle(LevelLook(section.level).text)
+        Text(competency.text).fontWeight(.semibold).foregroundStyle(LevelLook(Int(competency.level)).text)
       }
       .frame(minHeight: 44)
     }
@@ -113,14 +114,14 @@ private struct CompetencyRow: View {
 /// How a competency's scores moved, one point for each of the same scores the list under it names (the five newest).
 /// The points are the data layer's own numbers; nothing is rounded or worded here.
 struct Sparkline: View {
-  let evidence: [StudentProfile.Evidence]
+  let evidence: [Rules.PhoneScore]
 
   var body: some View {
     Chart(Array(evidence.enumerated()), id: \.offset) { index, item in
-      LineMark(x: .value("Assessment", index), y: .value("Level", item.score))
+      LineMark(x: .value("Assessment", index), y: .value("Level", item.value))
         .foregroundStyle(Color.ink2)
-      PointMark(x: .value("Assessment", index), y: .value("Level", item.score))
-        .foregroundStyle(LevelLook(item.level).line)
+      PointMark(x: .value("Assessment", index), y: .value("Level", item.value))
+        .foregroundStyle(LevelLook(Int(item.level)).line)
     }
     // Room for the end dots, and for one at Emerging or Extending.
     .chartXScale(range: .plotDimension(padding: 6))

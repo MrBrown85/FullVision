@@ -15,6 +15,13 @@ interface QuestionAnswered {
   readonly answer: string;
 }
 
+const ABOUT_PARTS = ['learns', 'goodAt', 'hard', 'outside', 'languages'] as const;
+
+interface AboutAnswered extends QuestionAnswered {
+  /** Which of the questions every class is asked it answers. Null for another. */
+  readonly part: (typeof ABOUT_PARTS)[number] | null;
+}
+
 export interface AboutMe {
   /** The moment it was sent. */
   readonly at: string;
@@ -22,7 +29,7 @@ export interface AboutMe {
   readonly sayName: string;
   /** For the teacher alone. '' for none. */
   readonly note: string;
-  readonly answers: readonly QuestionAnswered[];
+  readonly answers: readonly AboutAnswered[];
   /** What they want to get better at. '' for none. */
   readonly goal: string;
 }
@@ -31,6 +38,8 @@ export interface CheckIn {
   readonly at: string;
   /** "Working On It". '' when not said. */
   readonly status: string;
+  /** What they will do next. '' when not said. */
+  readonly next: string;
   /** The Core Competency they picked, and their goal for it. */
   readonly core: string;
   readonly coreGoal: string;
@@ -99,13 +108,13 @@ function wordsOf(item: Fields): string {
 }
 
 /** Every answer in the order today's page has them, but the name, the goal and the note, which have their own places. */
-function aboutAnswers(about: Fields): readonly QuestionAnswered[] {
-  const named = ['learns', 'goodAt', 'hard', 'outside', 'languages'].map(part => fieldsOf(about[part]));
+function aboutAnswers(about: Fields): AboutMe['answers'] {
+  const named = ABOUT_PARTS.map(part => ({ part, item: fieldsOf(about[part]) }));
   const rest = listOf(about['rest'])
-    .map(fieldsOf)
-    .filter(item => !fieldsOf(item['q'])['teacher_only']);
+    .map(row => ({ part: null, item: fieldsOf(row) }))
+    .filter(({ item }) => !fieldsOf(item['q'])['teacher_only']);
   return [...named, ...rest]
-    .map(item => ({ question: promptOf(item), answer: saidIn(item) }))
+    .map(({ part, item }) => ({ part, question: promptOf(item), answer: saidIn(item) }))
     .filter(({ answer }) => answer);
 }
 
@@ -120,6 +129,7 @@ const aboutOf = (about: Fields): AboutMe => ({
 const checkInOf = (checkIn: Fields): CheckIn => ({
   at: textOf(checkIn['at']),
   status: saidIn(checkIn['status']),
+  next: saidIn(checkIn['next']),
   core: coreNameOf(saidIn(checkIn['core'])),
   coreGoal: saidIn(checkIn['coreGoal']),
 });
