@@ -107,6 +107,7 @@ export function sendSoon(classId?: ClassId): void {
 /** The sign-in is good, so what waits may go. */
 export function startSending(): void {
   isAllowed = true;
+  isListDue = true;
   allow();
   wait = FIRST_WAIT;
   ask('every class');

@@ -35,6 +35,7 @@ export interface Changes {
   read(classId: ClassId, key: string): MarkState;
   /** The same, for what another list holds of a class that may not be open: this device's own changes over `stored`. */
   readOver(classId: ClassId, key: string, stored: MarkState | undefined): MarkState;
+  /** The same list until something in the class changes. */
   keys(classId: ClassId): readonly string[];
   /** The classes open here. */
   opened(): readonly ClassId[];
@@ -57,6 +58,7 @@ export interface Changes {
 }
 
 interface Open {
+  /** Replaced, never written to, whenever anything in the class changes. */
   kept: KeptClass;
   readonly seen: Map<string, MarkState>;
 }
@@ -73,6 +75,7 @@ class OneList implements Changes {
   readonly #classes = new Map<ClassId, Open>();
   readonly #made = new Map<string, Change>();
   readonly #ears = new Set<(news: News) => void>();
+  readonly #keys = new WeakMap<KeptClass, readonly string[]>();
   /** Changes not on the device yet, or that it had no room for. They are sent all the same. */
   readonly #unkept = new Set<string>();
   #hasProblem = false;
@@ -104,8 +107,10 @@ class OneList implements Changes {
   }
 
   keys(classId: ClassId): readonly string[] {
-    const { marks, waiting } = this.#at(classId).kept;
-    return [...new Set([...Object.keys(marks), ...waiting.flatMap(shownKeys)])];
+    const { kept } = this.#at(classId);
+    const keys = this.#keys.get(kept) ?? [...new Set([...Object.keys(kept.marks), ...kept.waiting.flatMap(shownKeys)])];
+    this.#keys.set(kept, keys);
+    return keys;
   }
 
   add(classId: ClassId, edits: readonly Edit[], { also = [], staysIfRefused }: More = {}): string {

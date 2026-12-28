@@ -80,7 +80,7 @@ export const server = {
   door: () => demo.door,
   pages: async (_person, classId, ids) => asText(await demo.pages(classId, ids)),
   /** How big the stored file is. */
-  fileOf: async (room, id) => demo.stored(`${room.id}/${id}`)?.size,
+  fileOf: async (room, id) => (await demo.stored(`${room.id}/${id}`))?.size,
   async exchange(person, sent) {
     if (!owners.has(sent.classId)) owners.set(sent.classId, person);
     return asText(await demo.exchange(asText(sent)));

@@ -58,27 +58,40 @@ interface Home {
   take(rows: readonly ThingRow[]): void;
 }
 
-interface DemoStorage extends FileDoor {
-  /** A stored file. */
-  stored(name: string): Blob | undefined;
+/** Where stored files are kept, by name. */
+export interface Shelf {
+  get(name: string): Promise<Blob | undefined>;
+  put(name: string, data: Blob): Promise<void>;
+}
+function openPageShelf(): Shelf {
+  const files = new Map<string, Blob>();
+  return { get: async name => files.get(name), put: async (name, data) => void files.set(name, data) };
 }
 
-/** The files of a page that keeps nothing: they last as long as it is open. */
-export function demoFiles(open: (classId: ClassId) => Home | undefined, now: () => number): DemoStorage {
-  const files = new Map<string, Blob>();
+interface DemoStorage extends FileDoor {
+  /** A stored file. */
+  stored(name: string): Promise<Blob | undefined>;
+}
+
+/** Left without a shelf, files last as long as the page is open. */
+export function demoFiles(
+  open: (classId: ClassId) => Home | undefined,
+  now: () => number,
+  shelf: Shelf = openPageShelf(),
+): DemoStorage {
   const isMissing = (classId: ClassId, id: string) => open(classId)?.file(id)?.put('arrivedAt') === null;
 
-  function isWhole(classId: ClassId, id: string): boolean {
+  async function isWhole(classId: ClassId, id: string): Promise<boolean> {
     const name = `${classId}/${id}`;
     const row = open(classId)?.file(id);
-    if (!row || files.get(name)?.size !== row.put('bytes')) return false;
-    return row.put('smallBytes') === null || files.get(`${name}-small`)?.size === row.put('smallBytes');
+    if (!row || (await shelf.get(name))?.size !== row.put('bytes')) return false;
+    return row.put('smallBytes') === null || (await shelf.get(`${name}-small`))?.size === row.put('smallBytes');
   }
 
   return {
-    stored: name => files.get(name),
+    stored: name => shelf.get(name),
     async get(name) {
-      const data = files.get(name);
+      const data = await shelf.get(name);
       if (!data) throw new Error('not a stored file');
       return data;
     },
@@ -87,13 +100,12 @@ export function demoFiles(open: (classId: ClassId) => Home | undefined, now: () 
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a stored file's folder is its class
       const classId = folder as ClassId;
       if (!isMissing(classId, file.replace(/-small$/, ''))) throw new Error('not a file this class waits for');
-      files.set(name, data);
+      await shelf.put(name, data);
     },
     async arrived(classId, ids) {
       const arrivedAt = finely(now());
-      const rows = ids
-        .filter(id => isMissing(classId, id) && isWhole(classId, id))
-        .map(id => ({ thing: 'file' as const, id, fields: { arrivedAt } }));
+      const whole = await Promise.all(ids.map(async id => isMissing(classId, id) && (await isWhole(classId, id))));
+      const rows = ids.filter((_, at) => whole[at]).map(id => ({ thing: 'file' as const, id, fields: { arrivedAt } }));
       if (rows.length) open(classId)?.take(rows);
       return ids.filter(id => open(classId)?.file(id) && !isMissing(classId, id));
     },

@@ -17,7 +17,11 @@ export * from '../data-api/account.ts';
 export async function signOut(force: boolean): Promise<string | null> {
   deleteForGood();
   sendHeld();
-  if (isDemo()) return leaveDemo('/login.html', force);
+  if (isDemo()) {
+    stopSending();
+    await (await import('./demo.ts')).forgetDemo();
+    return leaveDemo('/login.html', force);
+  }
   takeBackNow();
   const { teacher } = layer();
   if (countWaiting()) await sendNow().catch(() => undefined); // what couldn't go is counted next

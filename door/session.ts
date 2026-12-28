@@ -12,8 +12,21 @@ import { session } from '../shared/session-calls.ts';
 
 export { session };
 
+/** What answers in the server's place in Demo Mode (demo.ts). */
+export interface StandIn {
+  readonly teacher: TeacherId;
+  /** Answers what the database's function of this name would. */
+  ask(name: string, asks: object): Promise<unknown>;
+  put(name: string, data: Blob): Promise<void>;
+  get(name: string): Promise<Blob>;
+  makeCards(classId: ClassId, asks: readonly CardWanted[]): Promise<readonly Readonly<Record<string, unknown>>[]>;
+}
+let standIn: StandIn | null = null;
+export const standFor = (own: StandIn): void => void (standIn = own);
+
 /** From the session this browser has saved, so with no internet too. */
 export function savedTeacher(): { readonly id: TeacherId; readonly name: string } | null {
+  if (standIn) return { id: standIn.teacher, name: '' };
   const user = fieldsOf(v2Queue.savedUser());
   const id = textOf(user['id']);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a teacher goes by the id of their sign-in
@@ -25,6 +38,7 @@ export class Refused extends Error {}
 const NOT_ALLOWED = '42501';
 
 async function ask(name: string, asks: object): Promise<unknown> {
+  if (standIn) return standIn.ask(name, asks);
   const answer = await session.client()?.rpc(name, asks);
   if (!answer) throw new Error('There is no server to ask.');
   if (!answer.error) return answer.data;
@@ -59,13 +73,18 @@ export const bulletinReaders: Bulletins['readers'] = async (classId, ids) =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
   (await ask('bulletin_readers', { p_class: classId, p_bulletins: ids })) as Awaited<ReturnType<Bulletins['readers']>>;
 
+export interface CardWanted {
+  readonly enrollment_id: string;
+  readonly replaces: string | null;
+}
 /** A class's printed cards. None of it waits on this device: a card is made, and read, only with the server there. */
 export const cards = {
   read: (classId: ClassId) => ask('class_cards', { p_class: classId }),
   printed: (classId: ClassId, ids: readonly string[]) => ask('cards_were_printed', { p_class: classId, p_cards: ids }),
   unlock: (classId: ClassId, ids: readonly string[]) => ask('unlock_cards', { p_class: classId, p_cards: ids }),
   /** Asks the function that draws the codes (supabase/functions/teacher-cards). Null: no answer came. */
-  async make(classId: ClassId, asks: readonly { enrollment_id: string; replaces: string | null }[]) {
+  async make(classId: ClassId, asks: readonly CardWanted[]) {
+    if (standIn) return standIn.makeCards(classId, asks);
     const { results } = fieldsOf(fieldsOf(await _teacherCardsRequest(classId, [...asks]))['data']);
     return Array.isArray(results) ? results.map(fieldsOf) : null;
   },
@@ -79,11 +98,13 @@ function bucket() {
 
 export const files: FileDoor = {
   async put(name, data) {
+    if (standIn) return standIn.put(name, data);
     // One that came broken goes up again over itself. The server refuses any that it has whole.
     const { error } = await bucket().upload(name, data, { contentType: data.type, upsert: true });
     if (error) throw error;
   },
   async get(name) {
+    if (standIn) return standIn.get(name);
     const { data, error } = await bucket().download(name);
     if (!data) throw error ?? new Error('The file did not come.');
     return data;
