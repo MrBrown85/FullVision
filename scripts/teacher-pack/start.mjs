@@ -1,18 +1,11 @@
-// How the app starts the data layer: the data steps of the phone page's own start (teacher-mobile/shell.ts,
-// _bootApp), in its order, so a class opens on the phone exactly as on the phone page. Loaded last, after every file
-// it calls. Drawing, tabs and gestures are the app's own.
+// What the app asks of the data layer beside the door: that it is on screen again, and that it has opened. The tests open
+// today's layer by its own names here (open, startDemo). Loaded last, after every file it calls.
 const g = globalThis;
 
-// Photos waiting to send are kept by the app (files.mjs), where the web page keeps them in IndexedDB.
-g.PhotoQueue.configure({ store: g.FullVisionTeacher.photoStore });
-
-// The door tells the app of a change (door.mjs), and its screens read again. These it doesn't hear of: they are for the
-// screens still to cross to it.
+// Photos waiting to send are kept by the app (files.mjs), where the web page keeps them in IndexedDB. The new layer has no
+// photo queue: its files go as its changes do.
+g.PhotoQueue?.configure({ store: g.FullVisionTeacher.photoStore });
 g.__MOBILE = true;
-const changed = () => g.FullVisionHost && g.FullVisionHost.changed('', '');
-for (const type of ['fv:resources-changed', 'fv:follow-ups-changed']) {
-  g.document.addEventListener(type, () => changed());
-}
 
 g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
   /** The teacher's classes and the one last open (or `cid`), ready to read. Gives that class's id. */
@@ -22,9 +15,13 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
     await g.initData(active);
     await g.loadSeedIfNeeded();
     g.migrateAllStudents();
-    // Bulletins written offline go on where they stopped (teacher-mobile/tab-bulletins.ts, boot).
-    g.resumeBulletinUploads();
+    g.FullVisionTeacher.opened();
     return active;
+  },
+
+  /** The classes are open. Bulletins written offline go on where they stopped, which the new layer does by itself. */
+  opened() {
+    g.resumeBulletinUploads?.();
   },
 
   /** The app is on screen again: the open class is checked for news, as when a browser's tab is shown. */

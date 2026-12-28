@@ -1,0 +1,125 @@
+// The store in the iPhone app, in the browser's place (../browser-store.ts): rows in the app's own database, by account.
+import type { Change, ClassRow, MarkState, Refusal } from '../change.ts';
+import type { ClassId, FileId, TeacherId } from '../ids.ts';
+import type { KeptClass, KeptFile, Landing, Store } from '../store.ts';
+import { inTurn, row, shelf } from './shelf.ts';
+
+const nameFor = (teacherId: TeacherId): string => `fullvision ${teacherId}`;
+
+const all = <T>(space: string): readonly T[] =>
+  shelf()
+    .read<T>(space)
+    .map(([, value]) => value);
+
+class AppStore implements Store {
+  readonly device: string;
+  readonly #name: string;
+  readonly #about: string;
+  readonly #numbers: string;
+  readonly #waiting: string;
+  readonly asOnlySender = inTurn();
+  readonly onOtherTab = () => () => undefined;
+
+  constructor(name: string) {
+    this.#name = name;
+    this.#about = `${name} about`;
+    this.#numbers = `${name} classes`;
+    this.#waiting = `${name} waiting`;
+    this.device = this.#deviceId();
+  }
+
+  #deviceId(): string {
+    const known = this.#in<string>(this.#about, 'device');
+    if (known) return known;
+    const made = crypto.randomUUID();
+    shelf().write([row(this.#about, 'device', made)]);
+    return made;
+  }
+
+  #in<T>(space: string, key: string): T | undefined {
+    return shelf()
+      .read<T>(space)
+      .find(([each]) => each === key)?.[1];
+  }
+  #marks = (classId: ClassId): string => `${this.#name} marks ${classId}`;
+  #refused = (classId: ClassId): string => `${this.#name} refused ${classId}`;
+
+  async glance(classId: ClassId): Promise<Pick<KeptClass, 'number' | 'waiting'>> {
+    const waiting = all<Change>(this.#waiting).filter(change => change.classId === classId);
+    return { number: this.#in<number>(this.#numbers, classId) ?? null, waiting };
+  }
+
+  async load(classId: ClassId): Promise<KeptClass> {
+    const { number, waiting } = await this.glance(classId);
+    return {
+      number,
+      waiting,
+      marks: Object.fromEntries(shelf().read<MarkState>(this.#marks(classId))),
+      refused: [...all<Refusal>(this.#refused(classId))].sort((a, b) => a.change.madeAt - b.change.madeAt),
+    };
+  }
+
+  async add(change: Change): Promise<void> {
+    shelf().write([row(this.#waiting, change.id, change)]); // before anything waits
+  }
+
+  async land({ classId, number, marks, whole, answered, refused }: Landing): Promise<void> {
+    const space = this.#marks(classId);
+    shelf().write([
+      ...(whole ? [{ space }] : []),
+      ...Object.entries(marks).map(([key, mark]) => row(space, key, mark)),
+      row(this.#numbers, classId, number),
+      ...answered.map(key => ({ space: this.#waiting, key })),
+      ...refused.map(refusal => row(this.#refused(classId), refusal.change.id, refusal)),
+    ]);
+  }
+
+  async dropRefused(classId: ClassId, ids: readonly string[]): Promise<void> {
+    shelf().write(ids.map(key => ({ space: this.#refused(classId), key })));
+  }
+
+  classes = async (): Promise<readonly ClassRow[]> => this.#in<readonly ClassRow[]>(this.#about, 'class list') ?? [];
+  async keepClasses(rows: readonly ClassRow[]): Promise<void> {
+    shelf().write([row(this.#about, 'class list', rows)]);
+  }
+
+  classesWaiting = async (): Promise<readonly ClassId[]> => [
+    ...new Set(all<Change>(this.#waiting).map(change => change.classId)),
+  ];
+
+  async keepFiles(files: readonly KeptFile[]): Promise<void> {
+    if (!files.length) return;
+    await shelf().files.putAll(
+      files.map(({ id, classId, data, small }) => ({
+        meta: { id, owner: this.#name, file: { id, classId } },
+        photo: data,
+        thumb: small,
+      })),
+    );
+  }
+
+  async files(): Promise<readonly Pick<KeptFile, 'id' | 'classId'>[]> {
+    const kept = await shelf().files.list();
+    return kept.flatMap(({ owner, file }) => (owner === this.#name && file ? file : []));
+  }
+
+  async file(id: FileId): Promise<KeptFile | null> {
+    const classId = (await this.files()).find(each => each.id === id)?.classId;
+    const kept = classId && (await shelf().files.blobs(id));
+    return kept ? { id, classId, data: kept.photo, small: kept.thumb } : null;
+  }
+
+  dropFile = async (id: FileId): Promise<void> => shelf().files.remove([id]);
+}
+
+export async function browserStore(teacherId: TeacherId): Promise<Store> {
+  return new AppStore(nameFor(teacherId));
+}
+
+/** Takes an account's data off the phone, for Sign Out. What waits to be sent goes too, so ask first. */
+export async function forgetAccount(teacherId: TeacherId): Promise<void> {
+  const name = nameFor(teacherId);
+  shelf().write([{ start: `${name} ` }]);
+  const theirs = (await shelf().files.list()).filter(({ owner }) => owner === name);
+  if (theirs.length) await shelf().files.remove(theirs.map(({ id }) => id));
+}

@@ -30,11 +30,13 @@ public final class Store: @unchecked Sendable {
     self.url = url
     self.locksWithScreen = locksWithScreen
     guard open() else { return nil }
-    let answer = load() & 0xff
-    if [SQLITE_CORRUPT, SQLITE_NOTADB].contains(answer) {
+    let answers = [load() & 0xff, rowsAnswer() & 0xff]
+    if answers.contains(where: [SQLITE_CORRUPT, SQLITE_NOTADB].contains) {
+      let rows = readableRows().rows
       putAside()
       guard open() else { return nil }
       for (key, value) in values { write(key, value) }
+      for row in rows { put(row) }
     }
     #if os(macOS)
       // One that can't be read, or can't be begun on a full disk, would look empty, and hide what waits in it to be sent.
@@ -51,6 +53,7 @@ public final class Store: @unchecked Sendable {
     exec("PRAGMA journal_mode = WAL")
     exec("CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     exec(Self.fileTables)
+    exec(Self.rowTables)
     var place = folder
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
@@ -138,7 +141,7 @@ public final class Store: @unchecked Sendable {
     lock.withLock {
       values = [:]
       order = []
-      exec("DELETE FROM kept; DELETE FROM copies")
+      exec("DELETE FROM kept; DELETE FROM copies; DELETE FROM rows")
       for file in Self.files(aside) { try? FileManager.default.removeItem(at: file) }
       tell(nil)
     }
@@ -155,6 +158,9 @@ public final class Store: @unchecked Sendable {
       order.append(key)
     }
   }
+
+  /// Whether the new layer's rows can all be read.
+  private func rowsAnswer() -> Int32 { query("SELECT length(value) FROM rows") { _ in } }
 
   private func exec(_ sql: String) { sqlite3_exec(db, sql, nil, nil, nil) }
 

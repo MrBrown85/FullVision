@@ -2,7 +2,7 @@
 import type { PaperLevel, UnsubmitAsk } from '../data-api/handIn.ts';
 import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
 import type { Cell, LevelNumber, Saved } from '../data-api/marks.ts';
-import { hashOf } from '../layer/files.ts';
+import { hashOf } from '../layer/hash.ts';
 import { signOn } from '../layer/grades/scale.ts';
 import { displayNameFirst } from '../shared/data-utilities.ts';
 import { may } from './access.ts';

@@ -41,6 +41,25 @@ struct StoreTests {
     #expect(again.get("new") == "1")
   }
 
+  /// The new layer's marks and waiting changes (layer/app/): several writes are one, and a damaged file gives up none that
+  /// can be read.
+  @Test func rowsAreWrittenTogetherOrNotAtAll() throws {
+    var store = Store(url: url, locksWithScreen: false)
+    let first = #"[{"space":"waiting","key":"b","value":"{\"level\":3}"},{"space":"waiting","key":"a","value":"2"}]"#
+    #expect(store?.write(rows: first) == "")
+    // The second of these can't be done, so the first isn't either.
+    #expect(store?.write(rows: #"[{"space":"waiting"},{"key":"a"}]"#) != "")
+    #expect(
+      store?.write(rows: #"[{"space":"waiting","key":"a","value":"4"},{"space":"marks 1","key":"\"","value":"1"}]"#)
+        == "")
+    store = nil
+    let again = try #require(Store(url: url, locksWithScreen: false))
+    #expect(again.rows(in: "waiting") == #"[["b",{"level":3}],["a",4]]"#)
+    #expect(again.rows(in: "marks 1") == #"[["\"",1]]"#)
+    #expect(again.write(rows: #"[{"start":"marks "},{"space":"waiting","key":"b"}]"#) == "")
+    #expect(again.rows(in: "marks 1") == "[]" && again.rows(in: "waiting") == #"[["a",4]]"#)
+  }
+
   /// Held by another, the file takes nothing. The data layer hears no, as it does of a full disk, and nothing looks kept.
   @Test func aWriteThatFailsIsNotKept() throws {
     let store = try #require(Store(url: url, locksWithScreen: false))

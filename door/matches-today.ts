@@ -127,6 +127,7 @@ export type Checked = [
   Same<typeof import('./recentlyDeleted.ts'), typeof import('../data-api/recentlyDeleted.ts')>,
   Same<typeof import('./recentWork.ts'), typeof import('../data-api/recentWork.ts')>,
   Same<typeof import('./recordingPlayer.ts'), typeof import('../data-api/recordingPlayer.ts')>,
+  Same<typeof import('./recordingSound.ts'), typeof import('../data-api/recordingSound.ts')>,
   Same<typeof import('./recordings.ts'), typeof import('../data-api/recordings.ts')>,
   Same<typeof import('./reflectAnswers.ts'), typeof import('../data-api/reflectAnswers.ts')>,
   Same<typeof import('./reflection.ts'), typeof import('../data-api/reflection.ts')>,

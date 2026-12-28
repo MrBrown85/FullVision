@@ -3,7 +3,7 @@
 import type { Edit } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
-import { hashOf } from './files.ts';
+import { hashOf } from './hash.ts';
 import type { Files } from './files.ts';
 import type { AssessmentId, ClassId, FileId } from './ids.ts';
 import type { KeptFile } from './store.ts';

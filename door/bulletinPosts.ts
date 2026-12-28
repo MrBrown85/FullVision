@@ -12,7 +12,7 @@ import type {
   TakeBackStands,
 } from '../data-api/bulletinPosts.ts';
 import { fieldsOf, oneOf, textOf } from '../data-api/check.ts';
-import { hashOf } from '../layer/files.ts';
+import { hashOf } from '../layer/hash.ts';
 import type { FileId } from '../layer/ids.ts';
 import { BULLETIN_WORDS_MAX, bulletinDraftProblem } from '../shared/data-bulletins.ts';
 import { may } from './access.ts';
