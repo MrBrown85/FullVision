@@ -155,6 +155,12 @@ export async function signInAs(page, teacher, saves, course = null) {
     if (await openFile(route)) return;
     if (await takeFile(route, said)) return;
     const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
+    // Whether the account is to be deleted is today's server's to know, which isn't here on the new layer.
+    if (IS_NEW && (name === 'bootstrap_teacher' || name === 'restore_teacher')) {
+      if (name === 'restore_teacher') saves.deletedAt = null;
+      const body = JSON.stringify({ deleted_at: saves.deletedAt ?? null });
+      return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body });
+    }
     const land = () => reach(route, unknown, said);
     if (!name) return (await land())();
     const [save, ...more] = savesIn({ name, body: request.postDataJSON() ?? {} });

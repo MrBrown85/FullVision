@@ -170,6 +170,7 @@ export type Checked = [
   Same<typeof import('./sendWork.ts'), typeof import('../data-api/sendWork.ts')>,
   Same<typeof import('./setLevel.ts'), typeof import('../data-api/setLevel.ts')>,
   Same<typeof import('./showLists.ts'), typeof import('../data-api/showLists.ts')>,
+  Same<typeof import('./signIn.ts'), typeof import('../data-api/signIn.ts')>,
   Same<typeof import('./starters.ts'), typeof import('../data-api/starters.ts')>,
   Same<typeof import('./stickers.ts'), typeof import('../data-api/stickers.ts')>,
   Same<typeof import('./stickerSheets.ts'), typeof import('../data-api/stickerSheets.ts')>,
