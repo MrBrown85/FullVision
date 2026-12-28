@@ -6,7 +6,28 @@ on:
 permissions:
   contents: read
 jobs:
+  today:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install chromium
+      - name: Today
+        env:
+          TZ: America/Vancouver
+          FV_TODAYS_DEMO: ${{ github.workspace }}/todays-demo.json
+        run: npx playwright test e2e/translate/take.spec.js --project=chromium --reporter=line
+      - uses: actions/upload-artifact@v4
+        with: { name: todays-demo, path: todays-demo.json, retention-days: 3 }
   run:
+    needs: today
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -23,11 +44,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install chromium
-      - name: Today
-        env:
-          TZ: America/Vancouver
-          FV_TODAYS_DEMO: ${{ github.workspace }}/todays-demo.json
-        run: npx playwright test e2e/translate/take.spec.js --project=chromium --reporter=line
+      - uses: actions/download-artifact@v4
+        with: { name: todays-demo }
       - name: Run
         env:
           TZ: America/Vancouver
@@ -36,6 +54,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: out.json
         run: npx playwright test $(grep -l "from './new-app" e2e/*.spec.js) --project=chromium --retries=0 --timeout=45000 --reporter=json,line --shard=${{ matrix.shard }}/12 || true
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: out-${{ matrix.shard }}
           path: out.json
