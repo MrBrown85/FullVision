@@ -1,0 +1,84 @@
+// The App Icon Count: To Grade over every class that isn't archived, on the installed app's icon, as the Dashboard counts
+// it. The switch is kept on this device. The icon keeps its last number while the app is closed: no server counts for the
+// new layer yet.
+import { AppBadge } from '../shared/app-badge.ts';
+import { noteChoice, onChange } from './changes.ts';
+import { keepHere, readHere } from './device.ts';
+import { bring, isDemo, isHere } from './open.ts';
+import { layer } from './parts.ts';
+import { classCounts } from './workCounts.ts';
+
+const KEY = 'fv-app-badge';
+/** Long enough for many changes in a row to count once. */
+const SOON = 1500;
+
+const isOn = (): boolean => AppBadge.canBadge() && AppBadge.isOn(readHere(KEY) === '1');
+
+/** Whether it is on. Null where an icon can't have a number, as in a browser tab. */
+export const readIconCount = (): boolean | null => (AppBadge.offered('teacher') ? isOn() : null);
+
+/** Why it can't be turned on, or what it can't do. Often ''. */
+export const readIconCountLimit = (): string => AppBadge.line({ demo: isDemo(), computer: true });
+
+const inUse = () =>
+  layer()
+    .classes.read()
+    .filter(({ isArchived }) => !isArchived)
+    .map(({ id }) => id);
+
+/** Null while no class is here. */
+function toGrade(): number | null {
+  const here = inUse().filter(isHere);
+  const counts = here.flatMap(id => classCounts(id).map(each => each.toGrade));
+  return here.length ? counts.reduce((sum, each) => sum + each, 0) : null;
+}
+
+let timer: ReturnType<typeof setTimeout> | undefined;
+let isWatching = false;
+
+function show(): void {
+  clearTimeout(timer);
+  timer = undefined;
+  const count = isOn() ? toGrade() : null;
+  if (count !== null) AppBadge.set(count);
+}
+
+/** Counted again a moment after anything changes, and at once as the app goes into the background, when the icon is what
+    is seen. */
+function watch(): void {
+  if (isWatching) return;
+  isWatching = true;
+  onChange(() => {
+    if (isOn()) timer ??= setTimeout(show, SOON);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') show();
+  });
+}
+
+const bringAll = async (): Promise<void> => {
+  for (const id of inUse()) await bring(id).catch(() => undefined); // one that won't come isn't counted
+};
+
+/** Loads the classes not opened yet, which count only then. */
+export async function countEveryClass(): Promise<void> {
+  if (!isOn()) return AppBadge.clear();
+  watch();
+  await bringAll();
+  show();
+}
+
+/** Turning it on asks to allow notifications, so only a press may. */
+export async function turnIconCount(to: boolean): Promise<void> {
+  const isAllowed = to && (await AppBadge.turnOn()) === 'on';
+  keepHere(KEY, isAllowed ? '1' : '');
+  if (!to) await AppBadge.turnOff();
+  noteChoice();
+  await countEveryClass();
+}
+
+/** The number itself, once every class has loaded. Null while none has. */
+export async function countToGrade(): Promise<number | null> {
+  await bringAll();
+  return toGrade();
+}

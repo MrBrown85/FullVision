@@ -1,5 +1,5 @@
 {
-  "shared/all-my-data.ts": ["criterionLevelText", "rowsBare"],
+  "shared/all-my-data.ts": ["_addMarks", "_addSummary", "_gridOf", "criterionLevelText"],
   "teacher/comment-today.ts": [
     "_inTerm",
     "_inYtd",
