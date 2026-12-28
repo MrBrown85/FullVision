@@ -247,6 +247,55 @@ test('a student opens the files that are theirs: handouts on a piece they have, 
   assert.equal(fileAt('https://store.test/none'), undefined);
 });
 
+test('the PDF behind a handout, and a quiz question’s picture, open for a student who has the piece and for no one else', async () => {
+  const [handout, old, first, second, shown, unused, question] = Array.from({ length: 7 }, () => randomUUID());
+  const file = { here: true, bytes: 5, sha256: 'a'.repeat(64), type: 'image/jpeg' };
+  const quiz = { tries: 1, counts: 'best', shows: 'answers', showsTotal: true, afterDue: 'keep' };
+  await press(
+    fields('file', handout, { ...file, work: mine.lab, kind: 'handout', title: 'Chapter 1', type: 'application/pdf' }),
+    fields('file', first, { ...file, work: mine.lab, partOf: handout, kind: 'page' }),
+    // An older handout has its pages and no PDF.
+    fields('file', old, { here: true, work: mine.lab, kind: 'handout', title: 'Chapter 0' }),
+    fields('file', second, { ...file, work: mine.lab, partOf: old, kind: 'page' }),
+    fields('assessment', mine.quiz, { quiz }),
+    fields('file', shown, { ...file, work: mine.quiz, kind: 'picture', title: 'A cell, cut open' }),
+    fields('file', unused, { ...file, work: mine.quiz, kind: 'picture', title: 'Not on a question yet' }),
+    fields('question', question, {
+      here: true,
+      work: mine.quiz,
+      kind: 'short',
+      prompt: 'What is this?',
+      points: 1,
+      answer: { answer: ['A cell'] },
+      body: { picture: shown },
+    }),
+  );
+  const door = server.door(mine.owner);
+  const ids = [handout, first, second, shown, unused];
+  for (const id of ids) await door.put(`${mine.id}/${id}`, new Blob(['bytes']));
+  await door.arrived(mine.id, ids);
+  const page = await openPage(mine, mine.ada, BORN);
+  const picture = (id, as = page) => as('quiz-picture', { assessment_id: mine.quiz, picture_id: id });
+  const pdf = await page('handout-original', { resource_id: handout });
+  assert.deepEqual([pdf.original, pdf.title, pdf.url.endsWith(`${mine.id}/${handout}`)], [true, 'Chapter 1', true]);
+  assert.deepEqual(await page('handout-original', { resource_id: old }), { status: 200, ok: true, original: false });
+  const seen = await picture(shown);
+  assert.deepEqual([seen.description, seen.url.endsWith(`${mine.id}/${shown}`)], ['A cell, cut open', true]);
+  assert.equal((await picture(unused)).error, 'not_found');
+
+  const other = await addClass(mine.owner);
+  await deviceFor(mine.owner, other).send([
+    change(fields('class', other.id, { studentPage: true })),
+    change(fields('person', other.adaPerson, { born: BORN.birthday })),
+  ]);
+  const theirs = await openPage(other, other.ada, BORN);
+  assert.equal((await theirs('handout-original', { resource_id: handout })).error, 'not_found');
+  assert.equal((await picture(shown, theirs)).error, 'not_found');
+  await press(fields('assessment', mine.lab, { isDraft: true }), fields('assessment', mine.quiz, { isDraft: true }));
+  assert.equal((await page('handout-original', { resource_id: handout })).error, 'not_found');
+  assert.equal((await picture(shown)).error, 'not_found');
+});
+
 test('the page’s server may run its own functions, and reach no table and nothing of a teacher’s', async () => {
   const may = async what =>
     (await ask(`set role fv_student_submit; select ${what}`).catch(error => error.message)).includes('42501');
