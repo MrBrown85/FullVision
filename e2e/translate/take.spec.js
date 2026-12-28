@@ -3,11 +3,12 @@
 import { writeFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { NEW_APP } from '../new-app.js';
+import { openDemo } from '../new-app-demo.js';
 
 test.skip(!process.env.FV_TODAYS_DEMO || process.env.FV_LAYER === 'new', 'Only before a run on the new layer');
 
 test('today’s Demo Mode, as it is kept', async ({ page }) => {
-  await page.goto(NEW_APP + '/login.html?demo=1');
+  await openDemo(page);
   await page.goto(NEW_APP + '/gradebook');
   await page.getByRole('grid').first().waitFor();
   // Whole once it has the curriculum's competencies in place of the built-in six.

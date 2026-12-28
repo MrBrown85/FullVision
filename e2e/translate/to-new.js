@@ -49,13 +49,15 @@ export function newFrom(kept, cls, planRestore) {
       all.set(`${kind}/${id}/${part}`, { edit: { thing: kind, id, part }, put });
   };
   const mark = ({ put, ...about }) => all.set(`${about.student}/${about.work}/${partKey(about)}`, { edit: about, put });
-  const info = read('courses', {})[cls] ?? (cls === 'sci8' ? SCIENCE : null);
+  const courses = read('courses', {});
+  // Science 8 is not in the list until something of the class itself is changed.
+  const info = courses[cls] ?? (cls === 'sci8' && !Object.keys(courses).length ? SCIENCE : null);
   if (!info) return all;
 
   const [students, assessments, config, work] = [
     ours('students', []),
     ours('assessments', []),
-    ours('courseconfig'),
+    ours('courseconfig', ours('courseConfigs')),
     ours('student-work'),
   ];
   const file = {
@@ -71,15 +73,15 @@ export function newFrom(kept, cls, planRestore) {
     rubrics: ours('rubrics', []),
     rubricChecks: ours('rubric-checks'),
     statuses: ours('statuses'),
-    observations: ours('quick-obs'),
-    termRatings: ours('term-ratings'),
-    reportConfig: ours('report-config', null),
+    observations: ours('quick-obs', ours('observations')),
+    termRatings: ours('term-ratings', ours('termRatings')),
+    reportConfig: ours('report-config', ours('reportConfig', null)),
     notes: ours('notes'),
     goals: ours('goals'),
     reflections: ours('reflections'),
     overrides: ours('overrides'),
     flags: ours('flags'),
-    customTags: ours('custom-tags', []),
+    customTags: ours('custom-tags', ours('customTags', [])),
   };
   const about = { classId: cls, newId: randomUUID, personOf: () => null, dayOf, now: '2026-01-01T00:00:00.000Z' };
   for (const edit of editsFromRows(rowsOf(file, planRestore), about, words => words)) {
@@ -187,6 +189,8 @@ export function changesFrom(was, now, planRestore) {
   const names = new Set(['sci8', ...[was, now].flatMap(kept => Object.keys(fieldsIn(kept['gb-courses'], {})))]);
   const byClass = [...names].map(cls => {
     const [before, after] = [was, now].map(kept => newFrom(kept, cls, planRestore));
+    if (before.size && !after.size)
+      return { classId: cls, edits: [{ thing: 'class', id: cls, part: 'here', put: false }], returned: [] };
     const same = key => JSON.stringify(before.get(key)?.put) === JSON.stringify(after.get(key)?.put);
     const put = [...after]
       .filter(([key, { put: is }]) => !same(key) && !(is === null && !before.has(key)))
