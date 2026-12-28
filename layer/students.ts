@@ -25,7 +25,7 @@ interface NewStudent extends Partial<Omit<Person, 'firstName'>>, Partial<Omit<Pl
   readonly person?: PersonId;
 }
 
-interface Students {
+export interface Students {
   /** Those in the class, in its order. */
   list(classId: ClassId): readonly Student[];
   /** The latest first. */

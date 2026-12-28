@@ -61,7 +61,7 @@ select t.thing, ltrim(x.field, '*~^'), x.column_name,
     ('file', 'handin handin_id, work assessment_id, bulletin bulletin_id, partOf part_of, kind kind, position position, rotation rotation, title title, '
           || 'url url, type type, bytes bytes, smallBytes small_bytes, sha256 sha256, width width, height height, '
           || '*audio audio, *storedAs stored_as, *isByStudent by_student, *arrivedAt arrived_at'),
-    ('markup', 'handin handin_id, file file_id, put put, *isGiven is_given, *wasGiven was_given'),
+    ('markup', 'handin handin_id, file file_id, put put, *isGiven is_given, *wasGiven was_given, *givenBefore given_before'),
     -- A teacher may give a student another try, and no device touches one that is there but to let them go on with it.
     ('try', 'student student_id, work assessment_id, place place, *asked asked, *answers answers, *fixes fixes, '
          || '*startedAt started_at, *sentAt sent_at, *changed changed, isReopened is_reopened'),

@@ -27,8 +27,7 @@
    a signed-in class that holds grades has not loaded its Draft and
    Returned rows, the answer is "not ready" ({ ready: false }), never a
    throw into a draw and never every score.
-
-   Pure: no DOM, no network, no storage, no clock. Nothing uses it yet. */
+   Pure: no DOM, no network, no storage, no clock. */
 export const StudentView = (function () {
   'use strict';
 
@@ -1843,6 +1842,7 @@ export const StudentView = (function () {
     build: build,
     fromCache: fromCache,
     fromPage: fromPage,
+    unopened: unopened,
     feedbackReply: feedbackReply,
     learningOn: learningOn,
   };

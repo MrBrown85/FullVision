@@ -49,7 +49,7 @@ type Remark = { readonly text: string; readonly onlyMe: boolean };
 
 type How = 'confirm' | 'update';
 
-interface Tries {
+export interface Tries {
   /** The first try first. One that is under way too: `sentAt` is null. */
   of(classId: ClassId, cell: Cell): readonly Thing<'try'>[];
   assess(classId: ClassId, answer: Answer, put: Assessed | null): string | null;

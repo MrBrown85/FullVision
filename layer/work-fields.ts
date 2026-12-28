@@ -71,6 +71,8 @@ export const WORK_FIELDS = {
     isGiven: isOn,
     /** The student has it, as it is now or as it was. */
     wasGiven: isOn,
+    /** What the student has, where it isn't what is here now. */
+    givenBefore: whole,
   },
   /** A group students made for a piece of work. `teams.ts` reads them. */
   team: {
@@ -102,7 +104,7 @@ export const WORK_FIELDS = {
 export const READ_ONLY: Readonly<Record<string, readonly string[]>> = {
   handin: ['isByStudent', 'isLate', 'note', 'followedPlan', 'link', 'recording'],
   file: ['audio', 'storedAs', 'isByStudent', 'arrivedAt'],
-  markup: ['isGiven', 'wasGiven'],
+  markup: ['isGiven', 'wasGiven', 'givenBefore'],
   try: ['asked', 'answers', 'fixes', 'startedAt', 'sentAt', 'changed'],
   team: ['here', 'work', 'code', 'startedBy', 'members', 'needsOk', 'askedAt'],
   reply: ['here', 'form', 'student', 'answers', 'sentAt'],

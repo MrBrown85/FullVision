@@ -11,7 +11,7 @@ import type { Revision } from './revision.ts';
 import { copyOf } from './view.ts';
 import type { Cell } from './work.ts';
 
-interface Returns {
+export interface Returns {
   /** An answer still to assess keeps a quiz back from its student, unless the teacher was asked and said so. */
   give(
     classId: ClassId,

@@ -72,6 +72,8 @@ create table fv.markup (
     given_at  timestamptz,
     is_given  boolean generated always as (case when gone_at is null then put end is not distinct from given) stored,
     was_given boolean generated always as (given is not null) stored,
+    -- What the student has, where it isn't what is there now.
+    given_before jsonb generated always as (case when case when gone_at is null then put end is distinct from given then given end) stored,
     gone_at   timestamptz,
     number    bigint  not null default 0,
     unique (id, class_id),
