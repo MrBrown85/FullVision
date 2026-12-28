@@ -98,6 +98,15 @@ test('a teacher whose choices are a JSON null has their class moved all the same
     update public.teacher_preference set dashboard_prefs = 'null'; select fv_move.move('${id}'); rollback;`);
 });
 
+test('work never dragged still shares one place, which each page orders its own way', async () => {
+  const [id] = classes;
+  const places = await ask(`begin; update public.assessment set display_order = 0 where course_id = '${id}';
+    select fv_move.take_out('${id}') \\g /dev/null
+    select fv_move.move('${id}') \\g /dev/null
+    select string_agg(distinct position::text, ',') from fv.assessment where class_id = '${id}'; rollback;`);
+  assert.equal(places, '0');
+});
+
 test('taken out and moved again, it is the same', async () => {
   const [, id] = classes;
   const marks = `select md5(string_agg(m::text, '' order by m::text)) from (select student_id, assessment_id, part, criterion_id, competency_id, points, level, sign, words, made_at from fv.mark_part where class_id = '${id}') m`;
