@@ -186,6 +186,7 @@ actor FakeServer: StudentServer {
   func start(_ sending: Sending, _ me: SignedIn) async throws(Refusal) -> StartReply {
     sent.append(sending)
     try note("start", sending.way.rawValue)
+    if let refusal = refusals[sending.request] { throw refusal }
     return try await demo.start(sending, me)
   }
   func put(_ jpeg: Data, at url: URL) async throws(Refusal) {
