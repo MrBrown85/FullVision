@@ -14,6 +14,7 @@ struct AddStudentForm: View {
   @State private var codes: [Door.Designation] = []
   /// One save at a time, so two quick ones never add a student twice.
   @State private var isSaving = false
+  @State private var keys = KeysOnTheWay()
   @FocusState private var focus: Door.StudentDetail?
 
   private static let nobody = Door.NewStudent(
@@ -45,10 +46,20 @@ struct AddStudentForm: View {
     .padding(Look.space4)
     .modifier(Paper())
     .onExitCommand(perform: close)
-    .onAppear { focus = .firstName }
+    .background(WindowFound { keys.window = $0 })
+    .task { await takeKeyboard() }
+    .onDisappear { keys.stay() }
     .task { codes = (try? await model.desk.door.readDesignations()) ?? [] }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.addStudent)
+  }
+
+  /// SwiftUI drops a request for a box it hasn't drawn yet, so it is asked again until the keyboard is in one.
+  private func takeKeyboard() async {
+    for _ in 0..<20 where focus == nil {
+      focus = .firstName
+      guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+    }
   }
 
   /// First Name first: it is the one that is needed.
@@ -63,6 +74,7 @@ struct AddStudentForm: View {
       TextField(box.says, text: bound(box.id), prompt: prompt(box.id))
         .labelsHidden()
         .textFieldStyle(.house)
+        .accessibilityLabel(box.says)
         .textInputSuggestions {
           if box.id == .pronouns { ForEach(model.pronouns, id: \.self) { Text($0).textInputCompletion($0) } }
         }
@@ -114,21 +126,28 @@ struct AddStudentForm: View {
     let born = typed.born.trimmingCharacters(in: .whitespaces)
     guard born.isEmpty || ClassStudentsModel.isDay(born) else { return focus = .born }
     isSaving = true
+    let (door, student, was) = (model.desk.door, typed, focus)
+    keys.leave()
     Task {
       defer { isSaving = false }
-      let (door, student) = (model.desk.door, typed)
       do {
         if let why = try await door.addStudent(model.classId, typed: student) {
           problem = why == .blankFirstName ? Labels.needsFirstName : Labels.cantChange
+          keys.stay()
           return focus = .firstName
         }
       } catch {
+        keys.stay()
         return problem = Labels.notSaved
       }
       guard another else { return close() }
       said = (try? await door.rules.addedSays(student)) ?? ""
       typed = Self.nobody
-      focus = .firstName
+      keys.go {
+        focus = .firstName
+      } isThere: {
+        focus == .firstName && keys.isInEmptyBox && (was == .firstName || keys.hasMoved)
+      }
     }
   }
 }

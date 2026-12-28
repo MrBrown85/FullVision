@@ -83,11 +83,16 @@ extension Desk {
   /// The app is quitting: the score still in its box is saved, and a grade on its way back goes now, as the web does when
   /// its page goes.
   public func quit() async {
+    (isQuitting, lastKept) = (true, .now)
+    defer { isQuitting = false }
     await finish()
     try? await door.sendHeld()
     try? await door.deleteForGood()
     try? await door.takeBackNow()
   }
+
+  /// Quitting has kept nothing more for three seconds: it is done but for what waits on the server, or it is stuck.
+  public var hasStoppedKeeping: Bool { lastKept.duration(to: .now) > .seconds(3) }
 
   /// Quitting has something to ask first.
   public var asksToQuit: Bool { work != nil || !unsaved.isEmpty || holding?.asksToQuit == true }
