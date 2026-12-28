@@ -221,3 +221,20 @@ export async function forgetAccount(teacherId: TeacherId): Promise<void> {
   await done(indexedDB.deleteDatabase(nameFor(teacherId)));
   openNotes(nameFor(teacherId)).forget();
 }
+
+/** Nobody is signed in here: every account's classes go from this browser, so none is left on a shared computer. What had yet
+    to be sent stays for that teacher's next sign-in. */
+export async function forgetClasses(): Promise<void> {
+  // oxlint-disable-next-line eslint/no-restricted-globals -- they are this file's own databases
+  const names = (await indexedDB.databases()).flatMap(({ name }) => (name && isAccounts(name) ? [name] : []));
+  for (const name of names) {
+    const database = await openDatabase(name);
+    const work = database.transaction(['classes', 'marks', 'about'], 'readwrite');
+    for (const store of ['classes', 'marks']) work.objectStore(store).clear();
+    work.objectStore('about').delete('class list');
+    await written(work);
+    database.close();
+  }
+}
+/** Not Demo Mode's, which are nobody's. */
+const isAccounts = (name: string): boolean => /^fullvision [\da-f]{8}-/.test(name);
