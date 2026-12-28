@@ -56,7 +56,7 @@ interface Needs {
 
 /** The student's own id with one digit changed: the one that is 4 in every id made at random. So every device gives a
     report the same id, and no other thing has it. */
-const idFor = ({ student, report }: Place): ReportId =>
+export const reportIdOf = ({ student, report }: Place): ReportId =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a report
   `${student.slice(0, 14)}${(9 + report).toString(16)}${student.slice(15)}` as ReportId;
 
@@ -82,7 +82,10 @@ function read({
 
 export function openReports({ changes, things, now }: Needs): Reports {
   const rowOf = (classId: ClassId, place: Place): Row =>
-    things.read(classId, 'report', idFor(place)) ?? { ...fieldsIn('report', { parts: {}, returned: {} }), ...place };
+    things.read(classId, 'report', reportIdOf(place)) ?? {
+      ...fieldsIn('report', { parts: {}, returned: {} }),
+      ...place,
+    };
 
   /** What becomes of the approval. Undefined: nothing. */
   function approvalOf(row: Row, { words = row.words, isApproved }: ReportChange) {
@@ -109,7 +112,7 @@ export function openReports({ changes, things, now }: Needs): Reports {
       const made = { here: true, student: place.student, report: place.report };
       return changes.add(
         classId,
-        editsOf('report', idFor(place), { ...made, ...said, ...(isTyped && { words }), ...habits, approved }),
+        editsOf('report', reportIdOf(place), { ...made, ...said, ...(isTyped && { words }), ...habits, approved }),
       );
     },
   };

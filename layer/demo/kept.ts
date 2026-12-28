@@ -1,6 +1,6 @@
 // What the database would keep for an edit of a mark, and what it would refuse: fv.mark_from and the checks on
 // fv.mark_part.
-import type { Held, Json, MarkEdit } from '../change.ts';
+import type { Held, Json, MarkEdit, PartOf } from '../change.ts';
 import { WORK_MARKS } from './work-marks.ts';
 
 /** The database refuses the whole change. Its message says why. */
@@ -83,3 +83,7 @@ export function keptFrom({ student: _student, work: _work, ...held }: MarkEdit):
   if (!isPossible || !isAboutRightly(held)) throw new Refused();
   return isBlank || (held.put === false && held.part !== 'return') ? { ...held, put: null } : held;
 }
+
+/** The row or box a part is about, or the question and the try. */
+export const namedIn = ({ criterion, competency, checkbox, try: tried, question }: PartOf): readonly string[] =>
+  [criterion, competency, checkbox, tried, question].filter(id => id !== undefined);

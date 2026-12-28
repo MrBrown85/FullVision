@@ -39,18 +39,20 @@ interface Needs {
 }
 
 const NOTHING = { parts: {}, returned: {} };
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for one student on one competency
-const idFor = ({ student, competency }: Place): ProgressId => slotId('progress', student, competency) as ProgressId;
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above, for one student in one term
-const selfId = ({ student, term }: TermOf): SelfAssessmentId => slotId('self', student, term) as SelfAssessmentId;
+export const progressIdOf = ({ student, competency }: Place): ProgressId =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for one student on one competency
+  slotId('progress', student, competency) as ProgressId;
+export const selfIdOf = ({ student, term }: TermOf): SelfAssessmentId =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for one student in one term
+  slotId('self', student, term) as SelfAssessmentId;
 
 export function openProgress({ changes, things, now }: Needs): Progress {
   // Whose it is goes with every change: were the first one undone, the rest would go with it.
   const put = (classId: ClassId, place: Place, fields: Partial<On>): string =>
-    changes.add(classId, editsOf('progress', idFor(place), { here: true, ...place, ...fields }));
+    changes.add(classId, editsOf('progress', progressIdOf(place), { here: true, ...place, ...fields }));
   const at = (): string => now().toISOString();
   return {
-    read: (classId, place) => things.read(classId, 'progress', idFor(place)) ?? fieldsIn('progress', NOTHING),
+    read: (classId, place) => things.read(classId, 'progress', progressIdOf(place)) ?? fieldsIn('progress', NOTHING),
     setGoal: (classId, place, words, when = at()) =>
       put(classId, place, { goal: words?.trim() ? { words: words.trim(), at: when } : null }),
     setSaid: (classId, place, said) => put(classId, place, { said: said && { ...said, at: at() } }),
@@ -58,11 +60,12 @@ export function openProgress({ changes, things, now }: Needs): Progress {
       if (level && !level.reason.trim()) return null;
       return put(classId, place, { level: level && { ...level, at: at() } });
     },
-    selfOf: (classId, of) => things.read(classId, 'selfassessment', selfId(of)) ?? fieldsIn('selfassessment', NOTHING),
+    selfOf: (classId, of) =>
+      things.read(classId, 'selfassessment', selfIdOf(of)) ?? fieldsIn('selfassessment', NOTHING),
     setSelf: (classId, of, core, said) =>
       changes.add(
         classId,
-        editsOf('selfassessment', selfId(of), { here: true, ...of, [core]: said && { ...said, at: at() } }),
+        editsOf('selfassessment', selfIdOf(of), { here: true, ...of, [core]: said && { ...said, at: at() } }),
       ),
   };
 }
