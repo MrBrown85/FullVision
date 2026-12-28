@@ -14,6 +14,7 @@ import {
   perStudentSet,
   pieceNamed,
 } from '../model/scan.ts';
+import type { Changed, Matched } from '../model/scanMoves.ts';
 import { matchedPieces, movedPage } from '../model/scanMoves.ts';
 import { startedFresh } from '../model/scanSetup.ts';
 import type { PieceShown } from '../model/split.ts';
@@ -144,7 +145,7 @@ export function splitDid(does: SplitDoes, at: number, to: number): void {
   lookForStickers(own);
 }
 
-const splitNow = () => {
+export const splitNow = () => {
   const now = heldWork();
   const cut = now?.scan?.cut;
   if (!now?.scan || !cut) return null;
@@ -197,16 +198,18 @@ export interface PieceMove {
 
 export const movesOff = (at: number): readonly PieceMove[] => pageMoves(splitNow()?.page.pieces ?? [], at);
 
-/** The named pieces go to their students. Answers whether the scan is done with. */
-export function piecesMatched(): boolean {
+/** What a piece is called once it is a file on its student. */
+export const pieceFileId = ({ name }: HeldScan, { nos }: Pick<Matched, 'nos'>): string => `${name}-${nos[0] ?? 0}`;
+
+/** These pieces go to their students, and leave the scan as `scan` has it. */
+export function piecesTaken(matched: readonly Matched[], { scan, said }: Changed): void {
   const split = splitNow();
-  if (!split?.page.mayMatch || split.cut.turning.length || split.cut.every.step) return false;
-  const { matched, left, scan, said } = matchedPieces(split.ask);
+  if (!split) return;
   const [place] = split.places;
   if (place) setupKept(place, split.cut);
-  const made = matched.map((piece, at) => ({
+  const made = matched.map(piece => ({
     ...piece,
-    id: `piece-${split.cut.scan.sheets.length}-${piece.nos[0] ?? at}-${Date.now()}`,
+    id: pieceFileId(split.own, piece),
     pages: piece.nos.flatMap(no => split.cut.pages.get(no) ?? []),
   }));
   const gone = new Set(matched.flatMap(({ nos }) => nos));
@@ -222,6 +225,14 @@ export function piecesMatched(): boolean {
     said,
     pages: new Map([...pages].filter(([no]) => !gone.has(no))),
   }));
+}
+
+/** The named pieces go to their students. Answers whether the scan is done with. */
+export function piecesMatched(): boolean {
+  const split = splitNow();
+  if (!split?.page.mayMatch || split.cut.turning.length || split.cut.every.step) return false;
+  const { matched, left, scan, said } = matchedPieces(split.ask);
+  piecesTaken(matched, { scan, said });
   if (!left) scanClosed();
   return !left;
 }

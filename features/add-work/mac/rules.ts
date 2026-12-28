@@ -26,4 +26,13 @@ export {
   scanStepped,
   splitDid,
 } from './scanActs.ts';
+export {
+  phoneCheckedAdded,
+  phoneFileMoved,
+  phoneFileOff,
+  phoneNameRead,
+  phoneWorkChosen,
+  readPhoneAddWork,
+} from './phone.ts';
+export { phoneOneSaved, readPhoneNotIn, readPhoneOffers, readPhoneOne } from './phoneOne.ts';
 export { readAddWorkShown } from './shown.ts';

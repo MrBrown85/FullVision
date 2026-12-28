@@ -62,18 +62,6 @@ export async function packTeacherPack() {
     // A competency's Now and Next Step wording; the bank's two files come with it.
     'shared/rubric-draft.ts',
     'shared/competency-wording.ts',
-    // Add Work (Stage 6): how a scan is split, named and staged.
-    'shared/name-match.ts',
-    'shared/add-work-files.ts',
-    'shared/data-scan-labels.ts',
-    'shared/scan-label-look.js',
-    'shared/scan-label-read.ts',
-    'teacher/add-work-stage.ts',
-    'teacher/add-work-split-model.ts',
-    'teacher/add-work-split-stickers.ts',
-    'teacher/add-work-class.ts',
-    'teacher-mobile/split-scan-model.ts',
-    'scripts/teacher-pack/add-work.mjs',
     'shared/seed-data.js',
     // The door and the page rules, which the Mac and iPad ask too (docs/data-api.md): the phone's screens are crossing to
     // them, and what is above and only the phone's goes as they do.

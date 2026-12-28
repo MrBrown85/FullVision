@@ -1,6 +1,7 @@
 import FullVisionKit
 import PhotosUI
 import SwiftUI
+import TeacherKit
 import VisionKit
 
 /// Where pages come from: Apple's document camera, photos or files.
@@ -97,12 +98,12 @@ private struct PagePicker: ViewModifier {
 
 /// A page's small picture.
 struct Thumb: View {
-  let page: WorkPage?
+  let image: UIImage?
   var width: CGFloat = 44
 
   var body: some View {
     Group {
-      if let image = page.flatMap({ UIImage(data: $0.thumb) }) {
+      if let image {
         Image(uiImage: image).resizable().scaledToFit()
       } else {
         Color.page.aspectRatio(0.75, contentMode: .fit)
@@ -115,25 +116,25 @@ struct Thumb: View {
   }
 }
 
-/// Replace Them deletes what the student handed in, so it asks first, in the phone page's words.
+/// Replace Them deletes what the student handed in, so it asks first.
 struct ReplaceAsk: ViewModifier {
-  @Binding var about: Waiting.Conflict?
+  @Binding var about: Rules.ReplaceQuestion?
   let replace: () -> Void
 
   func body(content: Content) -> some View {
     content.confirmationDialog(
-      about?.line ?? "",
+      about?.title ?? "",
       isPresented: Binding {
         about != nil
       } set: {
         if !$0 { about = nil }
       },
       titleVisibility: .visible, presenting: about
-    ) { _ in
-      Button("Replace Them", role: .destructive, action: replace)
+    ) { asked in
+      Button(asked.yes, role: .destructive, action: replace)
       Button("Cancel", role: .cancel) {}
-    } message: { conflict in
-      Text(conflict.warning)
+    } message: { asked in
+      Text(asked.message)
     }
   }
 }
