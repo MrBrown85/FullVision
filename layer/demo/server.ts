@@ -1,12 +1,12 @@
 // Demo Mode's server: answers `exchange` in the page by the rules of the new database (database/functions/exchange.sql).
 // The database's own tests hold it to them. It keeps nothing: a page opened again starts from the sample class.
 import { markKey } from '../change.ts';
-import type { Answer, ClassRow, Edit, Held, Json, MarkEdit, PartOf, Server, ThingEdit, ThingRow } from '../change.ts';
+import type { Answer, ClassRow, Edit, Held, Json, MarkEdit, Server, ThingEdit, ThingRow } from '../change.ts';
 import type { FileDoor } from '../files.ts';
 import type { AssessmentId, BulletinId, ClassId, PrintedId, StudentId } from '../ids.ts';
 import { DemoReaders, studentReads } from './notes.ts';
 import { isFixed } from '../report-fields.ts';
-import { keptFrom, Refused } from './kept.ts';
+import { keptFrom, namedIn, Refused } from './kept.ts';
 import { DemoMark } from './mark.ts';
 import type { Landed } from './mark.ts';
 import { groupsOn } from '../teams.ts';
@@ -132,10 +132,11 @@ class HeldClass {
 
   #has = (id: string): boolean => this.#things.has(id);
 
-  /** What each edit would do, or why the change is refused. */
+  /** What each edit would do, or why the change is refused. Things land first: a mark can be on work the change makes. */
   #read(edits: readonly Edit[], undoes: string | undefined): Asked | string {
     let withdrawn: readonly string[] = [];
     const [things, marks]: [ThingEdit[], Asked['marks'][number][]] = [[], []];
+    const made = new Set(edits.flatMap(edit => ('thing' in edit && edit.part === 'here' && edit.put ? edit.id : [])));
     try {
       for (const edit of edits) {
         if ('thing' in edit) {
@@ -144,7 +145,7 @@ class HeldClass {
           if (isFixed(edit.thing, edit.part) && this.#has(edit.id)) throw new Refused();
           things.push(edit);
         } else {
-          const isHere = [edit.student, edit.work, ...namedIn(edit)].every(this.#has);
+          const isHere = [edit.student, edit.work, ...namedIn(edit)].every(id => made.has(id) || this.#has(id));
           marks.push({ edit, held: isHere ? keptFrom(edit) : null });
         }
       }
@@ -317,10 +318,6 @@ class HeldClass {
     this.#things.resettle(change, by);
   }
 }
-
-/** The row or box a part is about, or the question and the try. */
-const namedIn = ({ criterion, competency, checkbox, try: tried, question }: PartOf): readonly string[] =>
-  [criterion, competency, checkbox, tried, question].filter(id => id !== undefined);
 
 const makesIt = (classId: ClassId, changes: readonly Sent[]): boolean =>
   changes.some(({ edits }) =>

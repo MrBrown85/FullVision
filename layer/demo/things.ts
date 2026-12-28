@@ -98,14 +98,13 @@ export class DemoThings {
 
   /** Lands the edits of one change. Answers those passed over, and why. `now`: when the server had it. */
   land(edits: readonly ThingEdit[], by: Landed, now: number): readonly Json[] {
+    const here = new Set(edits.filter(({ part, put }) => part === 'here' && put === true).map(keyOf));
     const isMade = new Set(
-      edits
-        .filter(({ part, put }) => part === 'here' && put === true)
-        .map(keyOf)
+      [...here]
         // With nothing in it, it is being put back, and was deleted for good.
         .filter(key => edits.some(edit => keyOf(edit) === key && NAMED.has(edit.part)))
         // Nor is anything made for a student who was: the rest of the class's still is.
-        .filter(key => !edits.some(edit => keyOf(edit) === key && this.#isForNobody(edit))),
+        .filter(key => !edits.some(edit => keyOf(edit) === key && this.#isForNobody(edit, here))),
     );
     const last = new Map(edits.map(edit => [`${keyOf(edit)}/${edit.part}`, edit]));
     return [...last.values()].flatMap(({ thing, id, part, put }): readonly Json[] => {
@@ -127,9 +126,11 @@ export class DemoThings {
     });
   }
 
-  #isForNobody = ({ thing, part, put }: ThingEdit): boolean =>
+  /** `here`: what the same change makes. */
+  #isForNobody = ({ thing, part, put }: ThingEdit, here: ReadonlySet<string>): boolean =>
     typeof put === 'string' &&
     ((FOR_ONE.has(thing) && part === 'student') || (thing === 'followup' && part === 'observation')) &&
+    !here.has(`${part}/${put}`) &&
     !this.#rows.has(`${part}/${put}`);
 
   resettle(change: string, by: Landed): void {
