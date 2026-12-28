@@ -95,6 +95,7 @@ function serverOf({ opened, entries }) {
     async play(entry) {
       moment = Math.max(moment, entry.at);
       if (entry.sent) return server.exchange({ ...structuredClone(entry.sent), classId: entry.classId, since: null });
+      if (entry.took) return void server.take(entry.classId, entry.took);
       if (entry.arrived) return server.door.arrived(entry.classId, entry.arrived).catch(() => null);
       return null;
     },
@@ -142,21 +143,29 @@ async function signedToday(signed) {
   return { at: signed, kept: todayFrom(signed.kept, await signed.all(), signed.first, isDraftOf) };
 }
 
+/** Names each change the server turned down. */
+export async function refusal(at, classId, edits, why) {
+  const bad = [];
+  for (const edit of edits) {
+    const sent = { device: 'a-look', changes: [{ id: randomUUID(), age: 0, edits: [edit] }] };
+    if ((await at.play({ classId, at: Date.now(), sent })).outcomes[0].is !== 'done') bad.push(edit);
+  }
+  return new Error(
+    `translator: planted in ${classId}, refused: ${why}: ${JSON.stringify(bad.slice(0, 4)).slice(0, 600)}`,
+  );
+}
+
 async function plant(evaluate, at, was, now, moment) {
-  for (const { classId, edits, returned } of changesFrom(was, now, await reader())) {
-    for (const those of [edits, returned]) {
+  for (const { classId, edits, took, returned } of changesFrom(was, now, await reader())) {
+    for (const [what, those] of Object.entries({ edits, took, returned })) {
       if (!those.length) continue;
-      const entry = {
-        classId,
-        at: moment,
-        sent: { device: 'a-test', changes: [{ id: randomUUID(), age: 0, edits: those }] },
-      };
-      const { outcomes } = await at.play(entry);
-      const [{ is, why, passedOver }] = outcomes;
-      if (is !== 'done')
-        throw new Error(
-          `translator: what the test planted in ${classId} was refused: ${why} (${JSON.stringify(those).slice(0, 300)})`,
-        );
+      const about = { classId, at: moment };
+      const entry =
+        what === 'took'
+          ? { ...about, took: those }
+          : { ...about, sent: { device: 'a-test', changes: [{ id: randomUUID(), age: 0, edits: those }] } };
+      const [{ is, why, passedOver }] = (await at.play(entry))?.outcomes ?? [{ is: 'done' }];
+      if (is !== 'done') throw await refusal(at, classId, those, why);
       if (passedOver?.length && process.env.FV_TRANSLATE_LOUD)
         console.log('passed over', JSON.stringify(passedOver).slice(0, 300));
       if (moment === undefined) continue; // signed in: the server has it now

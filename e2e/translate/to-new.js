@@ -184,13 +184,24 @@ export function newFrom(kept, cls, planRestore) {
   return all;
 }
 
+/** What a student sent comes in by a door of its own, never as a teacher's change. */
+const isStudents = edit => edit.thing === 'handin' || edit.thing === 'file';
+const tookOf = (edits, after) =>
+  [...new Set(edits.map(({ thing, id }) => `${thing}/${id}`))].map(key => {
+    const [thing, ...id] = key.split('/');
+    const fields = [...after].flatMap(([own, { edit, put }]) =>
+      own === `${key}/${edit.part}` ? [[edit.part, put]] : [],
+    );
+    return { thing, id: id.join('/'), fields: fields.length ? Object.fromEntries(fields) : { here: false } };
+  });
+
 /** The changes that make the first into the second, a class at a time. */
 export function changesFrom(was, now, planRestore) {
   const names = new Set(['sci8', ...[was, now].flatMap(kept => Object.keys(fieldsIn(kept['gb-courses'], {})))]);
   const byClass = [...names].map(cls => {
     const [before, after] = [was, now].map(kept => newFrom(kept, cls, planRestore));
     if (before.size && !after.size)
-      return { classId: cls, edits: [{ thing: 'class', id: cls, part: 'here', put: false }], returned: [] };
+      return { classId: cls, edits: [{ thing: 'class', id: cls, part: 'here', put: false }], took: [], returned: [] };
     const same = key => JSON.stringify(before.get(key)?.put) === JSON.stringify(after.get(key)?.put);
     const put = [...after]
       .filter(([key, { put: is }]) => !same(key) && !(is === null && !before.has(key)))
@@ -213,8 +224,13 @@ export function changesFrom(was, now, planRestore) {
     const returned = [...cells]
       .filter(([key]) => after.get(`${key}/given`)?.put !== false)
       .map(([, cell]) => ({ ...cell, part: 'return', put: true }));
-    const edits = [...put, ...gone].filter(edit => !(edit.part === 'return' && edit.put === false));
-    return { classId: cls, edits, returned };
+    const all = [...put, ...gone].filter(edit => !(edit.part === 'return' && edit.put === false));
+    return {
+      classId: cls,
+      edits: all.filter(edit => !isStudents(edit)),
+      took: tookOf(all.filter(isStudents), after),
+      returned,
+    };
   });
   const open = fieldsIn(now['gb-config'], {}).activeCourse;
   if (open && open !== fieldsIn(was['gb-config'], {}).activeCourse) {
@@ -223,8 +239,9 @@ export function changesFrom(was, now, planRestore) {
     byClass.push({
       classId: OWN,
       edits: Object.entries(say).map(([part, put]) => ({ thing: 'preference', id, part, put })),
+      took: [],
       returned: [],
     });
   }
-  return byClass.filter(({ edits }) => edits.length);
+  return byClass.filter(({ edits, took }) => edits.length || took?.length);
 }

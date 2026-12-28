@@ -3,10 +3,15 @@
 import { chromium } from '@playwright/test';
 
 async function between(context) {
-  const { between, fullToo, reader } = await import('./page.js');
+  const { between, fullToo, reader, refusal } = await import('./page.js');
   const { goPast, NEW_CALLS, SignedIn } = await import('./signed.js');
-  const signed = new SignedIn(reader);
-  await context.exposeFunction('__newServer', (name, asks, kept) => signed.ask(name, asks, kept));
+  const signed = new SignedIn(reader, refusal);
+  await context.exposeFunction('__newServer', (name, asks, kept) =>
+    signed.ask(name, asks, kept).catch(error => {
+      console.log(`translator: ${name}: ${error.stack}`);
+      throw error;
+    }),
+  );
   await context.addInitScript(fullToo);
   await context.addInitScript(goPast, NEW_CALLS);
   const newPage = context.newPage.bind(context);
