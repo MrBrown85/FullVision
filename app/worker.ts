@@ -9,6 +9,8 @@ import './pushed.ts';
 
 declare const FILES: Parameters<typeof precacheAndRoute>[0];
 declare const PAGE: string;
+/** Which addresses are this app's, as a pattern. Every one, where it has the site to itself (scripts/new-app-site.mjs). */
+declare const PAGES_KEPT: string;
 declare function skipWaiting(): Promise<void>;
 
 /** School Wi-Fi can be joined and still answer nothing. */
@@ -22,18 +24,28 @@ clientsClaim();
 
 precacheAndRoute(FILES);
 cleanupOutdatedCaches();
+// What the app before this one kept at the same address (sw.js), which nothing asks for now.
+addEventListener('activate', () => {
+  caches
+    .keys()
+    .then(names => Promise.all(names.filter(name => name.startsWith('fullvision-')).map(name => caches.delete(name))))
+    .catch(reportError);
+});
 
 const savedPage = createHandlerBoundToURL(PAGE);
 registerRoute(
-  new NavigationRoute(async asked => {
-    try {
-      // oxlint-disable-next-line no-restricted-globals -- the page itself, not a teacher's data
-      const answer = await fetch(asked.request, { signal: AbortSignal.timeout(LONGEST_WAIT_MS) });
-      // Every address has a page, so anything else is the host out of order.
-      if (answer.ok || answer.type === 'opaqueredirect') return answer;
-    } catch {
-      // No answer: the page kept here.
-    }
-    return savedPage(asked);
-  }),
+  new NavigationRoute(
+    async asked => {
+      try {
+        // oxlint-disable-next-line no-restricted-globals -- the page itself, not a teacher's data
+        const answer = await fetch(asked.request, { signal: AbortSignal.timeout(LONGEST_WAIT_MS) });
+        // Every address has a page, so anything else is the host out of order.
+        if (answer.ok || answer.type === 'opaqueredirect') return answer;
+      } catch {
+        // No answer: the page kept here.
+      }
+      return savedPage(asked);
+    },
+    { allowlist: [new RegExp(PAGES_KEPT)] },
+  ),
 );

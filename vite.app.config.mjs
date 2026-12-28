@@ -9,13 +9,25 @@ import babel from '@rolldown/plugin-babel';
 import react, { reactCompilerPreset } from '@vitejs/plugin-react';
 import { defineConfig, loadEnv } from 'vite';
 import { copyHelpMedia, helpArticles } from './scripts/new-app-help.mjs';
-import { headersAt, headersFile, NOT_HERE, REDIRECTS, settingsFile, siteFrom } from './scripts/new-app-site.mjs';
+import {
+  headersAt,
+  headersFile,
+  NOT_HERE,
+  ONE_SITE_REDIRECTS,
+  REDIRECTS,
+  settingsFile,
+  siteFrom,
+} from './scripts/new-app-site.mjs';
 import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
 import { newDoor } from './scripts/new-door.mjs';
 
 const ROOT = import.meta.dirname;
 /** The save tests build both data layers side by side (playwright.saves.config.js). */
 const OUT = resolve(ROOT, process.env.FV_APP_OUT || 'dist-app');
+
+/** Beside today's pages on one site (scripts/build-new-site.sh), its files go where that site keeps a file for a year and
+    says so when one is gone (netlify.toml, /bundle/). */
+const FILES_IN = process.env.FV_SITE === 'new' ? 'bundle' : 'assets';
 
 /** The files that are asked for by address. */
 const AS_WRITTEN = [
@@ -119,7 +131,7 @@ const site = {
     const files = {
       'env.js': settingsFile(settings()),
       _headers: headersFile(settings()),
-      _redirects: REDIRECTS,
+      _redirects: FILES_IN === 'bundle' ? ONE_SITE_REDIRECTS : REDIRECTS,
       '404.html': NOT_HERE,
     };
     for (const [fileName, source] of Object.entries(files)) this.emitFile({ type: 'asset', fileName, source });
@@ -138,5 +150,11 @@ export default defineConfig({
     copyAsWritten,
   ],
   server: { port: 8350, strictPort: true },
-  build: { outDir: OUT, emptyOutDir: true, sourcemap: true, rolldownOptions: { input: 'app/index.html' } },
+  build: {
+    outDir: OUT,
+    assetsDir: FILES_IN,
+    emptyOutDir: true,
+    sourcemap: true,
+    rolldownOptions: { input: 'app/index.html' },
+  },
 });

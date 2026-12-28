@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'vite';
+import { pagesKept } from './new-app-site.mjs';
 
 const PAGE = '/app/index.html';
 /** Read by Netlify or by a developer, or (curriculum_data.js) only where the other copy of it can't be fetched. Or 100 MB
@@ -32,7 +33,7 @@ export function filesToKeep(folder) {
       // An address that changes with its file needs no revision beside it.
       const named = `${path}?v=${revision}`;
       if (page.includes(`"${named}"`)) return { url: named, revision: null, integrity };
-      return { url: path, revision: path.startsWith('/assets/') ? null : revision, integrity };
+      return { url: path, revision: /^\/(?:assets|bundle)\//.test(path) ? null : revision, integrity };
     });
 }
 
@@ -46,6 +47,7 @@ export async function buildWorker(root, folder) {
     define: {
       FILES: JSON.stringify(filesToKeep(folder)),
       PAGE: JSON.stringify(PAGE),
+      PAGES_KEPT: JSON.stringify(pagesKept(process.env.FV_SITE === 'new')),
       'process.env.NODE_ENV': '"production"',
     },
     build: {

@@ -72,5 +72,42 @@ export const headersFile = site =>
     is the one page, whose router reads it. */
 export const REDIRECTS = '/assets/*  /404.html  404\n/*  /app/index.html  200\n';
 
+/** The new app's own addresses (app/pages.ts, app/routes.tsx), for the day it is served at fullvision.ca beside what stays
+    there: the front page, the student page, Help, Privacy and the owner's page. */
+export const APP_PAGES = [
+  '/login.html',
+  '/dashboard',
+  '/assignments',
+  '/assignments/new',
+  '/bulletins',
+  '/observations',
+  '/observations/starters',
+  '/gradebook',
+  '/reports',
+  '/student',
+  '/settings',
+  '/class-settings',
+  '/quizzes',
+  '/add-work',
+];
+/** Where a copy of today's app on a Home Screen opens, and today's own two pages. Sent on with 302, which no browser keeps, so
+    today's app can be served again. */
+export const LEFT_PAGES = ['/launch.html', '/teacher/app.html', '/teacher-mobile', '/teacher-mobile/index.html'];
+
+/** fullvision.ca's _redirects once the new app is there. Netlify reads these before the rules in netlify.toml, which still
+    say what every other address is. */
+export const ONE_SITE_REDIRECTS =
+  [
+    ...APP_PAGES.map(page => `${page}  /app/index.html  200`),
+    ...LEFT_PAGES.map(page => `${page}  /dashboard  302`),
+  ].join('\n') + '\n';
+
+/** The page addresses the new app's service worker answers for. Beside other pages it leaves theirs alone: with no internet, or
+    a slow line, a student would else be shown the teacher's app at /s/. @param {boolean} isOneSite */
+export const pagesKept = isOneSite =>
+  isOneSite
+    ? `^(?:${[...APP_PAGES, ...LEFT_PAGES].map(page => page.replaceAll('.', '\\.')).join('|')})/?(?:\\?|$)`
+    : '';
+
 /** For a built file that is gone. No page is ever answered with this. */
 export const NOT_HERE = '<!doctype html><title>Not Found</title>\n';
