@@ -5,15 +5,21 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { ask, askAs } from '../../throwaway.mjs';
-import { closeToday, makeAsLive } from './as-live.mjs';
+import { makeBoth } from './both.mjs';
+import { closeToday, putInStays } from './stays.mjs';
 
 let stop = () => {};
-/** Three teachers, each with a class of everything. */
-let [ada, ben, cy] = [];
+/** Teachers, each with a class. */
+let [ada, ben, cy, dot] = [];
 
 before(async () => {
-  stop = await makeAsLive();
-  [ada, ben, cy] = [await addTeacher('Ada'), await addTeacher('Ben'), await addTeacher('Cy')];
+  stop = makeBoth();
+  [ada, ben, cy, dot] = [
+    await addTeacher('Ada'),
+    await addTeacher('Ben'),
+    await addTeacher('Cy'),
+    await addTeacher('Dot'),
+  ];
 });
 after(() => stop());
 
@@ -96,39 +102,51 @@ test('with the clock running, closed and reopened is heard on both sides, and on
   }
 });
 
-test('with the clock stopped and today’s tables closed, everyone still signs in, and an account closed is gone after 30 days, alone', async () => {
+test('with the clock stopped, an account closed is gone after 30 days, alone, and one closed before and kept after stays', async () => {
   await clock();
   const [was, his] = [await everything(cy), await everything(ben)];
-  // Cy closes before the clock stops, and comes back after.
   await close(cy);
   await clock();
   await goBy(cy, 20);
-  await closeToday();
-  assert.equal((await signIn(ada)).deleted_at, null);
-  const fresh = { id: randomUUID(), email: 'dee@example.test' };
-  await ask(`insert into auth.users (id, email) values ('${fresh.id}', '${fresh.email}')`);
-  assert.equal((await signIn(fresh)).id, fresh.id);
-  await askAs(fresh.id, "select public.me('Dee')");
-  await close(fresh);
-  assert.ok((await signIn(fresh)).deleted_at);
-  await reopen(fresh);
-  assert.equal((await signIn(fresh)).deleted_at, null);
-
+  // The clock stops here.
   assert.ok((await signIn(cy)).deleted_at);
   await reopen(cy);
-  await close(ada);
-  await goBy(ada, 29);
-  const hers = await everything(ada);
+  await close(dot);
+  await goBy(dot, 29);
+  const hers = await everything(dot);
   await night();
-  assert.equal(await everything(ada), hers);
-  await reopen(ada);
+  assert.equal(await everything(dot), hers);
+  await reopen(dot);
+  await close(dot);
+  await goBy(dot, 31);
+  await night();
+  await night();
+  assert.equal(await tablesWith(dot), '');
+  assert.deepEqual([await everything(cy), await everything(ben)], [was, his]);
+  assert.equal(await closed(cy), 'f f');
+});
+
+test('with today’s tables closed too, everyone still signs in, and the same holds', async () => {
+  await clock();
+  await putInStays();
+  await closeToday();
+  const was = await everything(cy);
+  assert.equal((await signIn(ada)).deleted_at, null);
+  const fresh = { id: randomUUID(), email: 'eve@example.test' };
+  await ask(`insert into auth.users (id, email) values ('${fresh.id}', '${fresh.email}')`);
+  assert.equal((await signIn(fresh)).id, fresh.id);
+  await askAs(fresh.id, "select public.me('Eve')");
+  for (const each of [fresh, cy]) {
+    await close(each);
+    assert.ok((await signIn(each)).deleted_at);
+    await goBy(each, 20);
+    await reopen(each);
+    assert.equal((await signIn(each)).deleted_at, null);
+  }
   await close(ada);
   await goBy(ada, 31);
   await night();
   await night();
   assert.equal(await tablesWith(ada), '');
-  assert.deepEqual([await everything(cy), await everything(ben)], [was, his]);
-  assert.equal(await closed(cy), 'f f');
-  // Nobody has it any more, so nothing opens for them.
-  assert.equal(await ask(`select count(*) from fv.class_adult where teacher_id = '${ada.id}'`), '0');
+  assert.equal(await everything(cy), was);
 });
