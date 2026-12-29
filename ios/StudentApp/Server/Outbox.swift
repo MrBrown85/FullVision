@@ -39,7 +39,8 @@ struct Outbox: Sendable {
       to: place.appending(path: "job"), options: [.atomic, .completeFileProtection])
   }
 
-  /// What is waiting for this class, with its pages, however long it has waited. Anything not whole is let go.
+  /// What is waiting for this class, with its pages, however long it has waited. One with a page's file gone is
+  /// let go; one with a page that can't be read, as when the phone locks meanwhile, waits.
   func waiting(_ enrollment: String) -> [(Kept, [WorkPage])] {
     let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
     return all.compactMap { place in
@@ -59,11 +60,16 @@ struct Outbox: Sendable {
           isUp: page.isUp)
       }
       guard pages.count == kept.pages.count else {
-        drop(kept.request)
+        if !isWhole(kept, in: place) { drop(kept.request) }
         return nil
       }
       return (kept, pages)
     }
+  }
+
+  private func isWhole(_ kept: Kept, in place: URL) -> Bool {
+    kept.pages.flatMap { [$0.id.uuidString, $0.id.uuidString + "-thumb"] }
+      .allSatisfy { FileManager.default.fileExists(atPath: place.appending(path: $0).path) }
   }
 
   var isEmpty: Bool { ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).isEmpty }

@@ -470,7 +470,7 @@ window.v2.deleteReportTemplate = function (id: string) {
 
 /* ── The personal comment bank (migrations/20261031_comment_template.sql) ──
    A teacher's own comment sentences, kept from "Suggested for Your Bank"
-   (teacher/comment-personal.js, plan PR 10). Saves and deletes go through
+   (shared/comment-personal.ts, plan PR 10). Saves and deletes go through
    the outbox with an idempotency key; the list is one small read on the
    Term Questionnaire. In Demo Mode, signed out, offline or before the
    table exists, the list comes back null and the device copy stands. */

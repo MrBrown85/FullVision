@@ -17,7 +17,7 @@
    page-2.jpg … as soon as it is read.
 
    Two parts:
-   - The model (teacher/add-work-split-model.js, AddWorkSplitModel): the
+   - The model (shared/add-work-split-model.ts, AddWorkSplitModel): the
      scan's pages, which are blank, which are kept, where the cuts are, and
      the names. No HTML and no DOM.
    - This file: reading the scan, and the screen, a page over whatever is
@@ -29,13 +29,13 @@
        Named Pieces; opts.onClose() once the page has closed.
    AddWorkSplit.close()                   closes at once (no asking).
    AddWorkSplit.isOpen() */
-import { AddWorkSplitModel } from './add-work-split-model.ts';
+import { AddWorkSplitModel } from '../shared/add-work-split-model.ts';
 import { esc } from '../shared/html.ts';
 
 export const AddWorkSplit = (function () {
   'use strict';
 
-  // The model and the name box's matching (teacher/add-work-split-model.js).
+  // The model and the name box's matching (shared/add-work-split-model.ts).
   var M = AddWorkSplitModel;
   var MAX_SCAN_PAGES = M.MAX_SCAN_PAGES;
   var model = M.model;

@@ -24,8 +24,10 @@
   inset: -4px -6px -4px -4px;
 }
 
-:is(tr, div):hover > * > .takeOff,
-:is(tr, div):hover > .takeOff,
+/* Its own row's alone. A table's is in the row's heading; a list's is in the row itself, and the box round the rows is
+   pointed at too. */
+tr:hover > th > .takeOff,
+div:hover > .takeOff,
 .takeOff:focus-visible {
   opacity: 1;
 }

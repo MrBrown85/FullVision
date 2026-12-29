@@ -42,9 +42,9 @@ export var Router = (function () {
     '/reports': {
       page: 'PageReports',
       scripts: [
-        '/teacher/report-sheets.ts',
-        '/teacher/report-issues.ts',
-        '/teacher/report-qn-browse-cases.ts',
+        '/shared/report-sheets.ts',
+        '/shared/report-issues.ts',
+        '/shared/report-qn-browse-cases.ts',
         '/teacher/report-qn-voice-observations.ts',
         '/teacher/report-qn-motion.ts',
         ...'parts look boxes-more boxes habits draw comment class card host env act'
@@ -52,10 +52,10 @@ export var Router = (function () {
           .map(n => '/teacher/report-wc-' + n + '.ts'),
         '/teacher/report-wc.ts',
         '/teacher/report-questionnaire.ts',
-        '/teacher/grade-report.ts',
+        '/shared/grade-report.ts',
         '/teacher/report-preview.ts',
         ...['', '-cards', '-recording'].map(n => '/teacher/report-feedback' + n + '.ts'),
-        '/teacher/report-one.ts',
+        '/shared/report-one.ts',
         '/teacher/report-one-panel.ts',
         '/teacher/report-one-page.ts',
         '/teacher/report-one-comment.ts',

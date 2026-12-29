@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 globalThis.StudentQuestionKinds = globalThis.StudentQuestionKinds || {};
-// The module teacher/preview-student.ts imports, not a second copy run as text: a stub set on it reaches the preview.
+// The module shared/preview-student.ts imports, not a second copy run as text: a stub set on it reaches the preview.
 await import('../s/quiz-model.ts');
 runInThisContext(appSource('s/quiz-view.ts') + '\nglobalThis.StudentQuizView = StudentQuizView;');
 

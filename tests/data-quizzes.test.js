@@ -326,7 +326,7 @@ describe('in Demo Mode', () => {
       's/app.ts',
       's/student-data.ts',
       's/page-view.ts',
-      'teacher/preview-student.ts',
+      'shared/preview-student.ts',
     ]) {
       const src = readFileSync(resolve(root, file), 'utf-8');
       expect(src, file).not.toMatch(/gb-quiz|QuizData|quiz_key|list_quiz/);

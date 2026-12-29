@@ -63,7 +63,7 @@ extension Account {
   }
 
   private struct NothingKept: SessionKeeper {
-    func read() -> TeacherSession? { nil }
+    func look() -> KeptSession { .nothing }
     func write(_ session: TeacherSession?) {}
   }
 }

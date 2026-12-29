@@ -11,8 +11,8 @@
    change event the same way, and fitHtml(api) for the line over the pages.
    Which options are open, which sections are folded and whether the Setup
    menu is open are this module's own, kept across redraws. */
-import { ReportOne } from './report-one.ts';
-import { ReportResponse } from './report-response.ts';
+import { ReportOne } from '../shared/report-one.ts';
+import { ReportResponse } from '../shared/report-response.ts';
 
 export const ReportOnePanel = (function () {
   'use strict';

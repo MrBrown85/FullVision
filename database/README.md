@@ -1,6 +1,6 @@
 # The New Database
 
-The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). It runs only on a throwaway PostgreSQL, on this computer and on GitHub, until Colin says otherwise.
+The live database since December 29 2026 (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). It is inside the Supabase project `gradebook-prod`, beside the old tables, which this page calls today's. The files here make an empty one, on a throwaway PostgreSQL on this computer and on GitHub, and that is the only place the tests run. Changing a file here changes nothing live: how a change gets there is in `docs/migrations.md`.
 
 - `tables/`: one file per table, loaded in the order of their numbers. Each carries its own rules.
 - `functions/`: one file per function.
@@ -25,11 +25,11 @@ The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-
 
 ## Beside today's database, and the move
 
-The new database goes inside today's Supabase project, in schemas of its own (`fv`, and `student_new` until the switch). `node scripts/beside-today.mjs` prints the SQL that adds it; `beside-undo.sql` takes it out. Neither touches today's tables or functions.
+The new database is in schemas of its own: `fv`, and `student_new` for what the page's server calls (`student_submit` in these files). `node scripts/beside-today.mjs` prints the SQL that added it; `beside-undo.sql` takes it out. Neither touches today's tables or functions.
 
 `move/` moves one class whole from today's tables, which it only reads: `select fv_move.move('<class>')`. It stops at anything the new tables have no place for (`900-whole.sql`), and until every stored file is copied. Then `select * from fv_move.missing('<class>')` must be empty: each value in today's rows is in the new ones, or named in `fv_move.left_behind` with why (`910-check.sql`).
 
-For a month after the switch, `call fv_move.keep_all()` runs by the clock (pg_cron, each minute). It takes each class with something new in a transaction of its own (`290-keep.sql`), so a save waits for no class but its own, and does two things:
+**The clock was stopped for good on December 29, 2026.** Nothing saved to today's tables reaches the new ones now. Until then `call fv_move.keep_all()` ran by it (`fv-move-keep` in pg_cron, each minute). It takes each class with something new in a transaction of its own (`290-keep.sql`), so a save waits for no class but its own, and does two things:
 
 - **Late marks:** what a device still sends to today's tables is brought to the new ones, by the time it was really made (`130-late.sql`).
 - **Late changes:** what a teacher adds, changes or deletes in today's app lands on the new side as an edit of its own time, so the newer stands (`125-take.sql`). Today's rows don't say what was changed in them, so each field is compared with a fingerprint of what it said when both sides were last the same (`fv_move.agreed`). An old edit a device sends late counts from when it arrived, as it does in today's app.

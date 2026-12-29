@@ -43,7 +43,7 @@ function measureBar(page, selector) {
 }
 
 // --divider-medium in light mode, read from the page: it is firmer on a
-// standard-resolution screen (teacher/styles.css), as these tests run.
+// standard-resolution screen (shared/styles.css), as these tests run.
 const hairline = page =>
   page.evaluate(() => {
     const probe = document.createElement('div');

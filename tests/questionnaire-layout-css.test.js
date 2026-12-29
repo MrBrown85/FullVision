@@ -9,7 +9,7 @@
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync('teacher/reports.css', 'utf-8');
+const css = readFileSync('shared/reports.css', 'utf-8');
 /* The declarations of one rule inside a media block, as { prop: value }. */
 function rule(media, selector) {
   const at = css.indexOf('@media (' + media + ') {\n  ' + selector + ' {');

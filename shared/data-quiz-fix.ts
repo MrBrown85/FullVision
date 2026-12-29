@@ -54,8 +54,10 @@ export function closeQuizFixes(cid: string, aid: string) {
     .then((r: { ok: boolean }) => {
       if (!r.ok) {
         _qfPut(cid, aid, null);
+        // old-app-only: start
         const card = window.QuizCardGrade;
         if (card && card.redraw) card.redraw(aid);
+        // old-app-only: end
       }
       return r;
     });

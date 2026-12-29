@@ -34,6 +34,7 @@ export function _isSessionExpiredRpcError(err: RpcError) {
   );
 }
 
+// old-app-only: start
 export function _handledSessionExpiredError(
   sourceError: { message?: string; code?: string; handledSessionExpired?: boolean } | null | undefined,
 ) {
@@ -78,6 +79,7 @@ export function _queueLongFormSessionRetry<N extends RpcName>(
   });
   return Promise.resolve({ data: null, error: _handledSessionExpiredError(sourceError) });
 }
+// old-app-only: end
 
 /* A write RPC the server doesn't have means a migration never reached
    production, and every call to it is silently lost. Report it once per name

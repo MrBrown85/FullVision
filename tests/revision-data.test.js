@@ -908,7 +908,7 @@ describe('signed in: nothing yet', () => {
 
   it('no family-facing file reads the teacher’s requests', () => {
     const family = [
-      'teacher/report-blocks.ts',
+      'shared/report-blocks.ts',
       'teacher/report-questionnaire.ts',
       'teacher/page-reports.ts',
       'teacher/myed-input.js',

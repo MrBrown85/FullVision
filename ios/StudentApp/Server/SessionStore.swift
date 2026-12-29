@@ -2,8 +2,10 @@ import FullVisionKit
 
 /// Where the device keeps who is signed in.
 protocol SessionStore: Sendable {
-  func read() -> SignedIn?
+  func look() -> Kept<SignedIn>
   func write(_ signedIn: SignedIn?)
+  /// Signed out. False when the sign-in is still there.
+  func forget() -> Bool
 }
 
 /// The shared Keychain (FullVisionKit), holding the student's sign-in under this app's own service name.

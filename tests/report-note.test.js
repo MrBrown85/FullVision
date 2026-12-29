@@ -254,7 +254,7 @@ describe('the best-piece sentence', () => {
   });
 });
 
-describe('the past-tense check (teacher/comment-lint.ts, shared by the grader card and the engine)', () => {
+describe('the past-tense check (shared/comment-lint.ts, shared by the grader card and the engine)', () => {
   const ok = CommentLint.startsPastTense;
   it('passes a first word ending in -ed, or an irregular past form, whatever its case', () => {
     expect(ok('linked Animal Farm to false equality')).toBe(true);
@@ -423,10 +423,10 @@ describe('the comment engine', () => {
   });
 
   it('reads the note from the data layer in facts()', () => {
-    const src = appSource(resolve(root, 'teacher/comment-bank.ts'));
+    const src = appSource(resolve(root, 'shared/comment-bank-engine.ts'));
     const facts = src.slice(src.indexOf('function facts('), src.indexOf('function focusOptions('));
     expect(facts).toContain('CommentToday.read(cid, student, termId)');
-    expect(appSource(resolve(root, 'teacher/comment-today.ts'))).toContain('getScoreReportNote(cid, sid, a.id)');
+    expect(appSource(resolve(root, 'shared/comment-today.ts'))).toContain('getScoreReportNote(cid, sid, a.id)');
     expect(facts).toContain('pronounsOnFile');
   });
 });

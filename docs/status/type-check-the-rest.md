@@ -1,6 +1,6 @@
 # Type-Checking, and Cutting the Big Files
 
-Every app file is type-checked and strict mode is at 0 errors (Dec 2026); the files are `.ts`. `shared/data.ts` is cut into its parts (`docs/plans/data-split-map.md`). What is left is cutting the other big files where the cut is clean. The rebuild deletes the old `teacher/` screens at the switch (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`), so a cut there pays only until then.
+Every app file is type-checked and strict mode is at 0 errors (Dec 2026); the files are `.ts`. `shared/data.ts` is cut into its parts (`docs/plans/data-split-map.md`). What is left is cutting the other big files where the cut is clean. The old `teacher/` screens are out of use since December 29 2026 and are to be deleted (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`), so what is below for them matters only for a file a live app still imports.
 
 ## Rules for Every Pull Request Here
 
@@ -13,15 +13,14 @@ Every app file is type-checked and strict mode is at 0 errors (Dec 2026); the fi
 
 A section leaves its file when it is loosely tied: 150 lines or more, sharing 12 or fewer names with the rest (`node scripts/split/map.mjs <file>`; measured Dec 2 2026, measure again first). A piece cut from a closure file is handed the main file's functions through `configure(h)`, and the checker no longer catches a wrong call across the cut.
 
-| File                          | Lines that leave | Sections                                                                  |
-| ----------------------------- | ---------------: | ------------------------------------------------------------------------- |
-| `teacher/comment-bank.ts`     |            1,894 | Competencies as Skills, The Class's Lines, Generate, the top of the file  |
-| `teacher/ui.ts`               |            1,302 | Colour Popover, Help Panel, Report a Problem, Sidebar, Roster Annotations |
-| `teacher-mobile/tab-grade.ts` |     940 or 2,595 | The List and The Grader part company; four names cross                    |
-| `s/app.ts`                    |              745 | Demo Mode's three answers                                                 |
-| `teacher/report-blocks.ts`    |              650 | Curricular Competencies table, Proficiency                                |
-| `teacher/page-student.ts`     |              497 | Overview tab                                                              |
-| `s/send.ts`                   |              309 | Demo Mode's sample, Unsend and Replace                                    |
+| File                            | Lines that leave | Sections                                                                  |
+| ------------------------------- | ---------------: | ------------------------------------------------------------------------- |
+| `shared/comment-bank-engine.ts` |            1,894 | Competencies as Skills, The Class's Lines, Generate, the top of the file  |
+| `teacher/ui.ts`                 |            1,302 | Colour Popover, Help Panel, Report a Problem, Sidebar, Roster Annotations |
+| `s/app.ts`                      |              745 | Demo Mode's three answers                                                 |
+| `shared/report-blocks.ts`       |              650 | Curricular Competencies table, Proficiency                                |
+| `teacher/page-student.ts`       |              497 | Overview tab                                                              |
+| `s/send.ts`                     |              309 | Demo Mode's sample, Unsend and Replace                                    |
 
 `teacher/page-gradebook.ts` (177 lines) and `s/page-view.ts` (153) have one loose section each; they leave when someone next works in the file. `teacher/page-reports.ts` is too tangled to cut without changing running code.
 

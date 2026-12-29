@@ -256,8 +256,8 @@ describe('the Quick Report’s columns', () => {
 
   it('measures the print font the sheet prints in (styles.css, @media print)', () => {
     const read = f => readFileSync(resolve(HERE, '..', f), 'utf8');
-    const print = read('teacher/styles.css').match(/@media print\s*{\s*:root\s*{[^}]*?--font-base:\s*([^;]+);/);
-    const fit = read('teacher/reports.css').match(/\.gr-print-font\s*{\s*font-family:\s*([^;]+);/);
+    const print = read('shared/styles.css').match(/@media print\s*{\s*:root\s*{[^}]*?--font-base:\s*([^;]+);/);
+    const fit = read('shared/reports.css').match(/\.gr-print-font\s*{\s*font-family:\s*([^;]+);/);
     expect(print && fit).toBeTruthy();
     expect(fit[1]).toBe(print[1]);
   });

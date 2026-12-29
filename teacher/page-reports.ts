@@ -1,6 +1,6 @@
 // @ts-check
 /* == page-reports.js -- Reports page module ================ */
-import { ReportIssues } from './report-issues.ts';
+import { ReportIssues } from '../shared/report-issues.ts';
 import { ReportOneHead } from './report-one-head.ts';
 import { ReportOneUndo } from './report-one-undo.ts';
 import { ReportOneZoom } from './report-one-zoom.ts';

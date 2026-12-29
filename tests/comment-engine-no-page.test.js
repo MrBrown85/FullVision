@@ -9,7 +9,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { codeOf } from '../scripts/source-code.mjs';
 import { draftClass, dropClasses, seedClasses } from './helpers/comment-engine-classes.js';
 
-const FILES = ['comment-realiser', 'comment-lint', 'comment-bank-families', 'comment-bank-habits', 'comment-bank'];
+const FILES = [
+  'comment-realiser',
+  'comment-lint',
+  'comment-bank-families',
+  'comment-bank-habits',
+  'comment-bank-engine',
+];
 const was = globalThis.courseToday;
 const page = { window: globalThis.window, document: globalThis.document };
 let cids, onPage, engine;
@@ -17,14 +23,14 @@ let cids, onPage, engine;
 beforeAll(async () => {
   localStorage.clear();
   cids = seedClasses();
-  onPage = (await import('../teacher/comment-bank.ts?on-page')).CommentBank;
+  onPage = (await import('../shared/comment-bank-engine.ts?on-page')).CommentBank;
   delete globalThis.window;
   delete globalThis.document;
-  await import('../teacher/report-blocks.ts?no-page');
-  await import('../teacher/comment-realiser.ts?no-page');
-  await import('../teacher/comment-lint.ts?no-page');
-  await import('../teacher/comment-bank-habits.ts?no-page');
-  engine = (await import('../teacher/comment-bank.ts?no-page')).CommentBank;
+  await import('../shared/report-blocks.ts?no-page');
+  await import('../shared/comment-realiser.ts?no-page');
+  await import('../shared/comment-lint.ts?no-page');
+  await import('../shared/comment-bank-habits.ts?no-page');
+  engine = (await import('../shared/comment-bank-engine.ts?no-page')).CommentBank;
 });
 afterAll(() => {
   Object.assign(globalThis, page);
@@ -35,7 +41,7 @@ afterAll(() => {
 describe('the comment engine with no page', () => {
   it('imports every name it reads, so none is found on window', () => {
     for (const name of FILES) {
-      const code = codeOf(name + '.ts', readFileSync(new URL(`../teacher/${name}.ts`, import.meta.url), 'utf-8'));
+      const code = codeOf(name + '.ts', readFileSync(new URL(`../shared/${name}.ts`, import.meta.url), 'utf-8'));
       const found = new Linter().verify(code, { rules: { 'no-undef': ['error', { typeof: true }] } });
       expect(found.map(m => `${name}:${m.line} ${m.message}`)).toEqual([]);
     }

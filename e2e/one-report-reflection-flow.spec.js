@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { reportPagesStill } from './helpers.js';
 import { appBooted } from './app-booted.js';
 
-/* A reflection on One Report flows down the page (teacher/report-one.ts,
+/* A reflection on One Report flows down the page (shared/report-one.ts,
    report-sheets.js pack) and its rows can be reached and dragged
    (teacher/report-one-words.ts). Demo Mode's Science 8. What teachers
    reported (Colin, 2026-11-25):

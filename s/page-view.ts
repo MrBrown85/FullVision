@@ -5,7 +5,7 @@
    Whole Rubric" and "Your Feedback on a Chromebook").
 
    One drawing for two places. The student page (s/assignments.js) and the
-   teacher's Preview as Student (teacher/preview-student.js) both hand this
+   teacher's Preview as Student (shared/preview-student.ts) both hand this
    file the view shared/student-view.js builds (StudentView.fromPage on the
    student's phone, StudentView.fromCache in the preview) and get the same
    HTML back, so what a teacher previews is what the student sees.
@@ -1461,7 +1461,7 @@ export const StudentPageView = (function () {
     return '<p class="sp-fb-comment">' + esc(p.comment) + '</p>';
   }
 
-  /* The top of a returned quiz (s/quiz.js, teacher/preview-student.js): Your Result and the teacher's comment, as
+  /* The top of a returned quiz (s/quiz.js, shared/preview-student.ts): Your Result and the teacher's comment, as
      Your Feedback draws them, so the quiz's own view says the grade in the class's words and cannot differ from it. */
   function quizTopHtml(p: SvPiece) {
     if (!p || !p.result || p.result.kind === 'none') return '';

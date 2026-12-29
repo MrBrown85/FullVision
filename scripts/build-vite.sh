@@ -29,7 +29,7 @@ copy shared/scan-label-{worker,look}.js shared/transcribe-worker.js
 copy shared/{sentry-init,motion-safety,device,entry-guard}.js
 
 # Stylesheets the pages link as files (vite.config.mjs says why), and what the three copied pages load besides.
-copy shared/{fonts,loading-screen,tokens}.css teacher/{qr-slips,styles}.css shared/link-nav.js
+copy shared/{fonts,loading-screen,styles,tokens}.css teacher/qr-slips.css shared/link-nav.js
 
 # The transcript engine's runtime (vendor/transformers/README.md): 14 MB of WebAssembly, too big for git, so it comes
 # from the pinned npm package. (The model is fetched on Netlify only.)
