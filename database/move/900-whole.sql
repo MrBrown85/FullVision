@@ -32,6 +32,8 @@ language sql stable set search_path = '' as $$
         ('marks with no word of whether they were returned', (select count(*) from public.assessment a join public.enrollment e on e.course_id = a.course_id
             where a.course_id = p_class and a.score_mode <> 'dibels' and public._grade_copy(e.id, a.id) is not null
               and not exists (select 1 from public.grade_return g where g.enrollment_id = e.id and g.assessment_id = a.id))),
+        -- They would come back with it.
+        ('things deleted for good and still here', (select count(*) from fv_move.forgotten f where f.class_id = p_class and f.thing <> 'class' and f.done_at is null)),
         ('students whose id is of another kind', (select count(*) from public.enrollment e where e.course_id = p_class and substr(e.id::text, 15, 1) <> '4'))
     ) x (what, found) where found > 0
 $$;
@@ -74,4 +76,7 @@ $$;
 
 -- Takes a moved class out of the new tables again, to move it afresh. Today's are never touched.
 create or replace function fv_move.take_out(p_class uuid) returns void
-language sql set search_path = '' as $$ delete from fv.class where id = p_class and id <> all (select id from fv.teacher) $$;
+language sql set search_path = '' as $$
+    delete from fv.class where id = p_class and id <> all (select id from fv.teacher);
+    delete from fv_move.forgotten where thing = 'class' and id = p_class;
+$$;
