@@ -49,7 +49,11 @@ jobs:
           ok=''
           for try in 1 2 3; do
             if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
-            sleep 20
+            # What the stopped try left running keeps the package lock, and PostgreSQL's install then fails: ci.yml's Safari job says more.
+            sudo timeout 20 killall -q -w apt-get || sudo killall -q -9 apt-get || true
+            sudo dpkg --configure -a || true
+            sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            sleep 5
           done
           if [ -z "$ok" ]; then npx playwright install chromium; fi
 
