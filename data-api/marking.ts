@@ -101,7 +101,7 @@ const keptIn = (value: unknown) => {
 const criterionIn = (value: unknown) => {
   const { id, name, tagIds, levels, checks, comments } = fieldsOf(value);
   return {
-    id,
+    id: textOf(id),
     name: textOf(name),
     tagIds: listOf(tagIds).map(textOf),
     words: fieldsOf(levels),

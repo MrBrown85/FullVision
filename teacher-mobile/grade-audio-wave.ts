@@ -16,20 +16,20 @@ export const MGradeAudioWave = (function () {
    * The wave in its place on the card.
    *@param s the card's session
    */
-  function mount(box: GaBox, s: GaSession) {
+  function mount(box: GaBox, s: GaSession, comments: RecComment[]) {
     var el = box.querySelector('.m-ra-wave');
     if (!el || !window.AudioWave) return;
     el.innerHTML = window.AudioWave.html(M.peaksOf(s.rec.parts, BARS), { height: HEIGHT }); // html-safe: AudioWave's bars, numbers only
-    pins(box, s);
+    pins(box, s, comments);
   }
 
   /**
-   * The pins drawn again from the card's comments.
+   * The pins drawn again from the recording's comments.
    **/
-  function pins(box: GaBox, s: GaSession) {
+  function pins(box: GaBox, s: GaSession, comments: RecComment[]) {
     var el = box.querySelector('.m-ra-wave');
     if (el && window.AudioWave) {
-      window.AudioWave.paint(el, { pins: window.MGradeAudioMoments.pinList(s.comments, s.total, s.names) });
+      window.AudioWave.paint(el, { pins: window.MGradeAudioMoments.pinList(comments, s.total, s.names) });
     }
   }
 
