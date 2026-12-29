@@ -384,7 +384,9 @@ Object.assign(window, {
   _gw,
   _dayNum,
   _className,
+  // old-app-only: start
   _toast,
+  // old-app-only: end
   _piece,
   obDay,
   _el,

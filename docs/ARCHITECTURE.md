@@ -228,7 +228,7 @@ The phone loads the same list with these differences: it leaves out `shared/link
 
 ### Other shared modules
 
-Loaded after that list, or only by the page that needs them. Nothing live outside `teacher/` loads a file from it (`tests/nothing-borrows-from-teacher.test.js`). Before that folder is deleted, the names its files put on `window` (`UI`, `Router`, `ReportFeedback` and more), which some of `shared/` and `types/` still ask for, have to be cleared:
+Loaded after that list, or only by the page that needs them. Nothing live outside `teacher/` loads a file from it (`tests/nothing-borrows-from-teacher.test.js`). What a shared file does only for that app sits between `old-app-only: start` and `old-app-only: end`, and goes when `teacher/` does:
 
 - Recordings: `shared/recording-model.ts`, `shared/data-recordings.ts` with its signed-in half `shared/data-recordings-live.ts`, `shared/recording-over.ts`, and the audio engine `shared/audio-*.ts`.
 - Quizzes: `shared/data-quizzes.ts` and `shared/data-quiz-*.ts` (questions, passages, pictures, tries, overrides, corrections, Writes Later). The question kinds both sides read are `shared/quiz-blanks.ts`, `shared/quiz-match.ts`, `shared/quiz-order.ts` and `shared/quiz-number.ts`; marking is in `shared/calc.ts`.
