@@ -10,13 +10,10 @@ struct GradeTests {
   private func restarted(_ work: (Engine) async throws -> Void) async throws -> Engine {
     let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
     let first = Engine(store: store, host: nil)
-    try await first.start()
-    _ = try await first.call("FullVisionTeacher.startDemo()")
-    _ = try await first.call("FullVisionTeacher.open()")
+    try await first.beginDemo()
     try await work(first)
     let again = Engine(store: store, host: nil)
-    try await again.start()
-    _ = try await again.call("FullVisionTeacher.open()")
+    try await again.openAgain()
     return again
   }
 
@@ -77,10 +74,8 @@ struct GradeTests {
     }
     #expect(!given.isEmpty)
     for piece in given {
-      for student in piece.students {
-        let state = "GradeState.stateOf('sci8', '\(student.rawValue)', '\(piece.id.rawValue)') === GradeState.RETURNED"
-        #expect(try await again.call(state) == "true")
-      }
+      let returned = try await Door(again).readReturned(science, assessmentId: piece.id, studentIds: piece.students)
+      #expect(Set(returned.students) == Set(piece.students), "\(piece.id.rawValue)")
     }
     #expect(try await Rules(again).readPhoneList(science, asked: .toReturn).returns.isEmpty)
   }
