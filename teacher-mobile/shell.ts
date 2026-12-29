@@ -21,11 +21,12 @@ import { keepOnDevice } from '../data-api/devicePrefs.ts';
 import { countEveryClass } from '../data-api/iconCount.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { toClassId } from '../data-api/ids.ts';
-import { bringOthers, isDemo, openClass, openClassId, openFullVision, resetDemo } from '../data-api/open.ts';
+import { bringOthers, isDemo, openClass, openClassId, resetDemo } from '../data-api/open.ts';
 import { readClassAgain } from '../data-api/readAgain.ts';
 import { readLastSynced } from '../data-api/saving.ts';
 import { whoIsIn } from '../data-api/signIn.ts';
 import { html as markup } from '../shared/html.ts';
+import { openOrSay } from './not-open.ts';
 
 (function () {
   'use strict';
@@ -41,10 +42,8 @@ import { html as markup } from '../shared/html.ts';
   // The student whose page opened the current grading screen (Grade button).
   var _gradeReturnSid: string | null = null;
   var _teacher = { name: '', email: '' };
-  // Set when Back here calls history.back(), so that popstate is not a second Back.
-  var _ignorePop = false;
-  // A swipe back in progress.
-  var _swipeActive = false;
+  var _ignorePop = false; // set when Back here calls history.back(), so that popstate is not a second Back
+  var _swipeActive = false; // a swipe back in progress
 
   /* ── Boot ───────────────────────────────────────────────────── */
   async function boot() {
@@ -62,8 +61,9 @@ import { html as markup } from '../shared/html.ts';
   }
 
   async function _bootApp() {
-    _cid = (await openFullVision()) as ClassId;
-
+    const opened = await openOrSay();
+    if (opened === undefined) return;
+    _cid = opened as ClassId;
     MC.setupOfflineDetection();
     // The tab the teacher last used on this device; Students the first time.
     _activeTab = MTabBar.saved();
