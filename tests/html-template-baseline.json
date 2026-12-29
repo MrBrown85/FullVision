@@ -96,6 +96,7 @@
     "teacher-mobile/grade-audio.ts",
     "teacher-mobile/grade-card-criteria.ts",
     "teacher-mobile/grade-card-rows.ts",
+    "teacher-mobile/grade-card.ts",
     "teacher-mobile/grade-group-moves.ts",
     "teacher-mobile/grade-group-rows.ts",
     "teacher-mobile/grade-kept.ts",
