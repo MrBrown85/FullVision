@@ -63,11 +63,6 @@ const FUNCTIONS = {
     };
     return on(id, ({ work }) => work.make(id, about).id);
   },
-  // Done in groups, some of its rows for each student.
-  save_collab: async ({ p_id, p_config }) => {
-    const id = await classOf(p_id);
-    await on(id, ({ work }) => work.set(id, p_id, { way: 'group', ...p_config }));
-  },
   upsert_rubric: ({ p_course_id: id, p_name: name, p_style: style, p_criteria }) => {
     const rubric = randomUUID();
     const whole = { id: rubric, name, style, levels: null, competencies: [], comments: [], copyGroup: null };
@@ -118,10 +113,11 @@ const FUNCTIONS = {
   upsert_score: ({ p_value: points, ...cell }) => give(cell, 'score', points === null ? null : { points, outOf: null }),
   save_score_comment: ({ p_comment, ...cell }) => give(cell, 'comment', p_comment),
   set_score_status: ({ p_status, ...cell }) => give(cell, 'status', STATUSES[p_status] ?? null),
-  save_collab: async ({ p_id: work, p_mode, p_config: { pairs, groups = pairs } }) => {
-    const id = await classOf(work);
+  // Done in pairs or groups, some of its rows for each student.
+  save_collab: async ({ p_id, p_mode, p_config: { pairs, groups = pairs, ...rows } }) => {
+    const id = await classOf(p_id);
     const way = p_mode === 'pairs' ? 'pair' : 'group';
-    await on(id, ({ things }) => things.set(id, 'assessment', work, { way, groups }));
+    await on(id, ({ work }) => work.set(id, p_id, { way, groups, ...rows }));
   },
   save_writing_comments: ({ p_submission_id, p_comments }) =>
     comment(

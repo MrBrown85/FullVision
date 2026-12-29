@@ -1,6 +1,6 @@
 // Marks given on the phone app's grading screen, read back from the database: a level, a points score and a rubric level
 // are each there once however the app is left, a group's mark is each member's, and a student sees a grade only once it is
-// returned. Today's database only, until the phone app is built on the new layer.
+// returned.
 import { expect, test as base } from './saves.js';
 import { answerPage, signOut } from './saves.js';
 import { openStudent } from './student.js';
@@ -40,7 +40,6 @@ const test = base.extend({
       if (made.includes(id)) await database.call('delete_assessment_forever', { p_id: id, p_deleted_at: deleted_at });
   },
 });
-test.skip(IS_NEW, 'Today’s database only');
 
 const fresh = () => Date.now().toString(36);
 const anyBut = (before, values) => {

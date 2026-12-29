@@ -36,6 +36,13 @@ const test = base.extend({
            update assessment set students_send = 'photos' where id = ${quoted(lab)}`,
     );
     await use({ name, course, lab, ids });
+    // The account opens the class last opened: the next test is given the usual one.
+    const usual = quoted(database.course);
+    await ask(
+      IS_NEW
+        ? `update fv.preference set put = to_jsonb(${usual}::text) where key = 'open_class'`
+        : `update public.teacher_preference set active_course_id = ${usual}`,
+    );
   },
   /** The phone, signed in, on the class's Grade tab. */
   phone: async ({ browser, contextOptions, saves, place }, use, info) => {
