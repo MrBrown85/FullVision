@@ -133,9 +133,6 @@ const photoStore = {
   clear: async () => files().clear(),
 };
 
-/* Read before shared/offline-queue.ts loads, which lets go of some of what it had failed to save as it does. */
-const [queue, dead] = ['fv-sync-queue-v1', 'fv-sync-dead-letter-v1'].map(key => g.localStorage?.getItem(key));
-
 /* What the new data layer keeps (layer/app/shelf.ts). In the app's database before write() returns. */
 const shelf = {
   read(space) {
@@ -149,7 +146,6 @@ const shelf = {
   },
   files: photoStore,
   hashOf: blob => files().hash(nameOf(blob)),
-  outboxAtStart: () => [...JSON.parse(dead || '[]'), ...(JSON.parse(queue || '{}').entries || [])],
 };
 
 g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, { file, photoStore, shelf });

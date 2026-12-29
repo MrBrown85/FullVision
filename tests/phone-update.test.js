@@ -1,7 +1,7 @@
 /**
  * The iPhone teacher app updated on a phone whose app, from before FullVision moved, still had a mark and a page of work to
- * send. The updated app sends each once to today's tables, whence the move brings them over. Where those take nothing any
- * more, the dot and Sign Out say so however often the app is opened, and what was refused is still on the phone.
+ * send. The updated app sends each once to today's tables, whence a job on the server brings them over. Where those take
+ * nothing any more, the dot and Sign Out say so however often the app is opened, and what was refused is still on the phone.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -35,8 +35,8 @@ function bothDatabases() {
   const moved = demoServer({
     now: () => Date.now(),
     classIds: () => [sample.id],
-    classOf: id => (id === sample.id ? sampleOf(sample) : id === TEACHER.id ? { things: sample.own } : undefined),
-    isOwn: id => id === TEACHER.id,
+    classOf: id => (id === sample.id ? sampleOf(sample) : { things: sample.own }),
+    isOwn: id => id !== sample.id,
   });
   const both = serverWith(bundle);
   Object.assign(both.answers, {
@@ -52,6 +52,17 @@ function bothDatabases() {
     finish_work_upload: () => ({ result: 'sent' }),
   });
   return both;
+}
+
+/** Today's tables refuse the saves `isBad` says, as one of their own rules does, and take the rest. */
+function refuse(isBad) {
+  const { request } = host;
+  host.request = (json, done, file) => {
+    const asked = JSON.parse(json);
+    if (!host.online || !isBad(asked)) return request(json, done, file);
+    host.requests.push(asked);
+    setTimeout(() => done(400, JSON.stringify({ code: '22023', message: 'refused' })), 0);
+  };
 }
 
 /** From now on today's tables take no save, as once they are locked. */
@@ -207,4 +218,134 @@ it('does not go on about a refused mark once a newer one in its place is saved',
   await expect.poll(() => sent('upsert_tag_score').map(({ p_value }) => p_value), { timeout: 4000 }).toEqual([3]);
   await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(SAVED);
   expect(kept('upsert_tag_score')).toEqual([]);
+});
+
+it('goes on saying so for a refused mark when the same work’s other competency is saved', async () => {
+  let work;
+  await usedBefore(ctx => {
+    goOffline(ctx);
+    work = ctx.getAssessments(classId).find(each => !each.rubricId && !ctx.isPointsScored(each) && each.tagIds[1]);
+    [2, 3].forEach((level, i) =>
+      ctx.upsertScore(classId, cell.sid, work.id, work.tagIds[i], level, '2026-12-19', 'summative', ''),
+    );
+  });
+  host.online = true;
+  refuse(({ path, body }) => path.endsWith('/upsert_tag_score') && body.p_tag_id === work.tagIds[0]);
+  for (let time = 0; time < 2; time++) {
+    const ctx = await open();
+    await expect.poll(() => sent('upsert_tag_score').length, { timeout: 4000 }).toBe(2 + time);
+    await settle(200);
+    expect(saving(ctx)).toEqual(NOT_SAVED);
+    expect(kept('upsert_tag_score')).toMatchObject([{ p_tag_id: work.tagIds[0], p_value: 2 }]);
+  }
+});
+
+it('goes on saying so for a refused observation when the student’s next one is saved', async () => {
+  const observe = words => ctx => ctx.addQuickOb(classId, cell.sid, words, [], 'strength', 'whole-class');
+  refuse(({ path, body }) => path.endsWith('/create_observation') && body.p_body === 'Led the lab');
+  await refusedBefore(observe('Led the lab'), ['create_observation'], ctx => {
+    goOffline(ctx);
+    observe('Cleaned up')(ctx);
+  });
+  host.online = true;
+  const ctx = await open();
+  await expect.poll(() => sent('create_observation').map(each => each.p_body)).toContain('Cleaned up');
+  await settle(500);
+  expect(saving(ctx)).toEqual(NOT_SAVED);
+  expect(kept('create_observation')).toMatchObject([{ p_body: 'Led the lab' }]);
+});
+
+it('keeps a refused comment that a newer level for the same work left alone', async () => {
+  refuse(({ body }) => body?.p_comment === 'Show your working');
+  const save = (ctx, p_value, p_comment) =>
+    ctx._writeRpc('upsert_tag_score', {
+      p_enrollment_id: cell.sid,
+      p_assessment_id: cell.aid,
+      p_tag_id: cell.tid,
+      p_value,
+      p_modifier: 0,
+      p_comment,
+    });
+  await refusedBefore(
+    ctx => save(ctx, 2, 'Show your working'),
+    ['upsert_tag_score'],
+    ctx => {
+      goOffline(ctx);
+      save(ctx, 3, null);
+    },
+  );
+  host.online = true;
+  const ctx = await open();
+  await expect.poll(() => sent('upsert_tag_score').some(each => each.p_value === 3)).toBe(true);
+  await settle(500);
+  expect(saving(ctx)).toEqual(NOT_SAVED);
+  expect(kept('upsert_tag_score')).toMatchObject([{ p_comment: 'Show your working' }]);
+});
+
+it('opens on a phone that is full, still says the mark waits, and sends it', async () => {
+  await usedBefore(ctx => {
+    goOffline(ctx);
+    mark(ctx, 3);
+  });
+  host.online = true;
+  const { request } = host;
+  host.request = (json, done, file) =>
+    JSON.parse(json).path.endsWith('/upsert_tag_score')
+      ? setTimeout(() => done(503, '{}'), 0) // today's server is down, so it goes on waiting
+      : request(json, done, file);
+  // The first time, the new layer has no class kept and no room for one. The app says it couldn't open, and nothing is lost.
+  host.rows.isFull = true;
+  await expect(open()).rejects.toMatchObject({ name: 'QuotaExceededError' });
+  host.rows.isFull = false;
+  await open();
+  host.rows.isFull = true;
+  const ctx = await open();
+  await settle(200);
+  expect(saving(ctx)).toMatchObject({ state: 'saving' });
+  host.request = request;
+  await ctx.FullVisionDoor.trySavingAgain();
+  await expect.poll(() => sent('upsert_tag_score'), { timeout: 4000 }).toMatchObject([{ p_value: 3 }]);
+});
+
+it('keeps what one teacher left apart from the next one’s, and sends it when they are back', async () => {
+  await usedBefore(markAndPage);
+  host.online = true;
+  const { session } = host;
+  const user = { id: 'bbbbbbbb-0000-4000-8000-00000000000b', email: 'b@example.ca' };
+  host.session = () => JSON.stringify({ access_token: 't', expires_at: Date.now() / 1000 + 3600, user });
+  const theirs = await open();
+  await settle(1000);
+  expect(saving(theirs)).toEqual(SAVED);
+  expect(sent('upsert_tag_score')).toEqual([]);
+  expect(await theirs.FullVisionDoor.signOut(false)).toBe(null);
+
+  // Demo Mode begun and left in between, with nobody signed in.
+  host.session = () => null;
+  const demo = await runPack({ host, storage, pack: updated });
+  demo.ctx.crypto.randomUUID = () => randomUUID();
+  await demo.ctx.FullVisionDoor.openDemo();
+  await demo.ctx.FullVisionDoor.signOut(true);
+  demo.close();
+
+  [host.session, host.signedIn] = [session, true];
+  const ctx = await open();
+  await expect.poll(() => sent('finish_work_upload').length, { timeout: 8000 }).toBe(1);
+  await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(SAVED);
+  expect(sent('upsert_tag_score')).toMatchObject([{ p_value: 3 }]);
+});
+
+it('sends what waited when the phone says it is online only as it opens', async () => {
+  await usedBefore(ctx => {
+    goOffline(ctx);
+    mark(ctx, 3);
+  });
+  host.online = true;
+  const { ctx, close: closeIt } = await runPack({ host, storage, pack: updated });
+  close = closeIt;
+  ctx.crypto.randomUUID = () => randomUUID();
+  await settle(50);
+  ctx.navigator.onLine = true; // as Teacher.open() sets it, with no event
+  await ctx.FullVisionDoor.openSignedIn();
+  ctx.FullVisionTeacher.opened();
+  await expect.poll(() => sent('upsert_tag_score').length, { timeout: 4000 }).toBe(1);
 });

@@ -34,6 +34,7 @@ export async function packTeacherPack() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
     'scripts/teacher-pack/files.mjs',
+    'scripts/teacher-pack/waiting.mjs',
     'scripts/teacher-pack/host.mjs',
     // The door and the page rules, which the web, the Mac and the iPad ask too (docs/data-api.md), and all they ask for.
     'scripts/teacher-pack/door.mjs',

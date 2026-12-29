@@ -1,5 +1,5 @@
 // The saves the app had waiting when it was updated to the new database, kept until today's tables have each. Today's outbox
-// sends them, but lets go of one refused twice, and they will all be refused once those tables are locked.
+// sends them, but lets go of one refused twice.
 import type { Before } from '../before.ts';
 import type { TeacherId } from '../ids.ts';
 import { row, shelf } from './shelf.ts';
@@ -8,8 +8,6 @@ import { row, shelf } from './shelf.ts';
 interface Save {
   readonly id: string;
   readonly owner?: string | null;
-  /** The record it is about. */
-  readonly key?: string | null;
   readonly endpoint: string;
   readonly payload?: Readonly<Record<string, unknown>> | null;
 }
@@ -20,13 +18,28 @@ const SAVES_NOTHING = 'note_course_opened';
 /** Goes with the account at Sign Out (browser-store.ts, forgetAccount). */
 const spaceOf = (teacher: TeacherId): string => `fullvision ${teacher} from before`;
 
-/** Whether the newer sets all that the older does. */
-const replaces = (newer: Save, older: Save): boolean =>
-  newer !== older &&
-  Boolean(newer.key) &&
-  newer.key === older.key &&
-  newer.endpoint === older.endpoint &&
-  Object.keys(older.payload ?? {}).every(field => field in (newer.payload ?? {}));
+/** The writes to one cell, each of which takes the place of the one before it (offline-queue.ts, COALESCE_ENDPOINTS). Any
+    other may add something of its own: two bulletins name the same class, and two photos the same student and work. */
+const TAKES_THE_PLACE = new Set([
+  'upsert_score',
+  'upsert_tag_score',
+  'upsert_rubric_score',
+  'set_score_status',
+  'save_score_comment',
+  'save_score_report_note',
+  'set_rubric_printed',
+  'save_markup',
+]);
+const NAMES_A_RECORD = /^p_(.+_)?ids?$/;
+
+/** Whether the newer is about the same records and sets all that the older did. A comment it leaves null stays as it was. */
+function replaces(newer: Save, older: Save): boolean {
+  if (newer.endpoint !== older.endpoint || !TAKES_THE_PLACE.has(older.endpoint)) return false;
+  const [now, then] = [newer.payload ?? {}, older.payload ?? {}];
+  return Object.entries(then).every(([name, was]) =>
+    NAMES_A_RECORD.test(name) ? now[name] === was : was === null || (now[name] ?? null) !== null,
+  );
+}
 
 export function openBefore(teacher: TeacherId): Before {
   const space = spaceOf(teacher);
@@ -35,24 +48,24 @@ export function openBefore(teacher: TeacherId): Before {
     .outboxAtStart<Save>()
     .filter(({ owner, endpoint }) => (!owner || owner === teacher) && endpoint !== SAVES_NOTHING);
   for (const save of theirs) kept.set(save.id, save);
+  try {
+    shelf().write(theirs.map(save => row(space, save.id, save)));
+  } catch (error) {
+    reportError(error); // a full phone: today's outbox still has them, and this goes by what is in memory
+  }
 
   function drop(gone: readonly Save[]): void {
     for (const { id } of gone) kept.delete(id);
     shelf().write(gone.map(({ id }) => ({ space, key: id })));
   }
-  shelf().write(theirs.map(save => row(space, save.id, save)));
 
   return {
     left: () => [...kept.keys()],
     taken(id) {
       const save = kept.get(id);
-      if (save) drop([...kept.values()].filter(each => each === save || (isOlder(each, save) && replaces(save, each))));
+      if (!save) return;
+      const all = [...kept.values()]; // in the order they were made
+      drop([...all.slice(0, all.indexOf(save)).filter(each => replaces(save, each)), save]);
     },
   };
-
-  /** They are kept in the order they were made. */
-  function isOlder(one: Save, other: Save): boolean {
-    const ids = [...kept.keys()];
-    return ids.indexOf(one.id) < ids.indexOf(other.id);
-  }
 }

@@ -1,5 +1,5 @@
-// What waited on this device when FullVision moved to the new database, photos and files too: today's code sends it, as it
-// did, and the copy between the two databases brings it over. This goes when today's database does.
+// What waited on this device when FullVision moved to the new database, photos and files too: today's code sends it to
+// today's tables, as it did, and a job on the server brings it over from there. This goes when today's database does.
 import '../data-api/layer.ts';
 import { resumeBulletinUploads } from '../shared/data-bulletins-queue.ts';
 import { _scopeLocalDataToTeacher } from '../shared/data-landing.ts';
@@ -24,6 +24,7 @@ export function sendTodays(): void {
   if (!teacher || teacher.id === sendsFor) return;
   sendsFor = teacher.id;
   _scopeLocalDataToTeacher(teacher.id); // what another teacher left here is not sent as this one's
+  PhotoQueue.configure({ owner: () => sendsFor }); // so it counts no other teacher's
   keepBefore(teacher.id);
   _sendOnlyFor(teacher.id);
   if (document.readyState !== 'complete') {
@@ -39,7 +40,7 @@ function keepBefore(teacher: TeacherId): void {
   try {
     before = openBefore(teacher);
   } catch (error) {
-    reportError(error); // a full phone: today's outbox still has it, and sends it
+    reportError(error); // what the phone kept can't be read: today's outbox still has its own, and sends it
   }
   if (!before) return;
   v2Queue.subscribe((event: unknown) => {
@@ -64,7 +65,7 @@ export function countGivenUp(): number {
   return before?.left().filter(id => !v2Queue.has(id) && !failed.has(id)).length ?? 0;
 }
 
-/** Tries again now, not when its next try is due. */
+/** What today's outbox still has goes now, not when its next try is due. One it has given up on is not sent again. */
 export function sendBeforeAgain(): void {
   if (before) v2Queue.resume().catch(() => undefined); // the dot says so
 }
