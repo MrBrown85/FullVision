@@ -12,26 +12,27 @@ import { openDemo } from './student-screens.js';
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
+/* No shadows, which nothing here looks at: Linux WebKit draws in software, and with them each frame of a move took a third
+   of a second, each tap five, and a test 57 to 84 s of its 90 (issue 2671). On a Mac a frame takes 17 ms either way. */
+const NO_SHADOWS = '*, *::before, *::after { box-shadow: none !important; }';
+
 async function sampleOn(page, wide) {
-  await page.addInitScript(
-    ([css, on]) => {
-      try {
-        localStorage.setItem('fv-build-quizzes', '1');
-        localStorage.setItem('fv-build-quizTypes', '1');
-      } catch (e) {
-        /* about:blank has no storage */
-      }
-      if (!on) return;
-      const put = () => {
-        const t = document.createElement('style');
-        t.textContent = css;
-        document.documentElement.appendChild(t);
-      };
-      if (document.documentElement) put();
-      else document.addEventListener('DOMContentLoaded', put);
-    },
-    [WIDE, wide],
-  );
+  const css = (process.env.QUIZ_SHOTS ? '' : NO_SHADOWS) + (wide ? WIDE : '');
+  await page.addInitScript(css => {
+    try {
+      localStorage.setItem('fv-build-quizzes', '1');
+      localStorage.setItem('fv-build-quizTypes', '1');
+    } catch (e) {
+      /* about:blank has no storage */
+    }
+    const put = () => {
+      const t = document.createElement('style');
+      t.textContent = css;
+      document.documentElement.appendChild(t);
+    };
+    if (document.documentElement) put();
+    else document.addEventListener('DOMContentLoaded', put);
+  }, css);
 }
 
 const STEPS = ['Ask a question', 'Make a prediction', 'Run the test', 'Record the results', 'Draw a conclusion'];
