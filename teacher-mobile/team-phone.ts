@@ -71,7 +71,7 @@ export const TeamPhone = (function () {
   function changed(cid: string) {
     document.querySelectorAll('.m-tg-row[data-aid]').forEach(function (row) {
       var had = row.querySelector('.m-tg-team');
-      var aid = row.getAttribute('data-aid') || '';
+      const aid = row.getAttribute('data-aid') || '';
       var html = pillHtml(cid, aid);
       // The same count stays as it is: swapped under a finger, the tap on it would be lost.
       if (had && html && had.textContent === label(readGroupsAsking(toClassId(cid))[aid])) return;
