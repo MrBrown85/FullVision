@@ -83,6 +83,8 @@ import { _cardReturnIds, _drawnUnits, _lastCard, _swiperUnits, studentCardIndex 
 
 import { _noteReturnBar, _returnBarHtml, _returnBarParts, _syncReturnBar } from './grade-return-bar.ts';
 
+import { _studentTabsHtml } from './grade-work-tabs.ts';
+
 export const MGrade = (function () {
   'use strict';
 
@@ -111,38 +113,6 @@ export const MGrade = (function () {
 
   /* ══ The grader ══════════════════════════════════════════════ */
   var Speed = (function () {
-    // html-safe: titles go through MC.esc; ids are ours
-    function _studentTabsHtml(cid: string, st: FvStudent) {
-      var first = displayNameFirst(st) || displayName(st);
-      return (
-        '<div class="m-work-tabs" role="tablist" aria-label="' +
-        MC.esc(first + '\u2019s work to grade') +
-        '">' +
-        (Grading._student as GradeSwiperStudent).aids
-          .map(function (aid, i) {
-            var a = _assessmentById(cid, aid);
-            if (!a) return '';
-            var on = aid === Grading._swiperAid;
-            var tail = '';
-            if ((Grading._student as GradeSwiperStudent).kinds[i] === 'notin')
-              tail = ' \u00b7 ' + (getAssignmentStatus(cid, st.id, aid) === 'NS' ? 'Missing' : 'Not In');
-            return (
-              '<button type="button" role="tab" class="m-work-tab' +
-              (on ? ' m-work-tab-on' : '') +
-              '" aria-selected="' +
-              on +
-              '" data-action="m-grade-student-piece" data-aid="' +
-              aid +
-              '">' +
-              MC.esc(a.title + tail) +
-              '</button>'
-            );
-          })
-          .join('') +
-        '</div>'
-      );
-    }
-
     // Draw the swiper's cards and the progress line again in place, on the same card.
     function _redrawSwiper(cid: string, aid: string) {
       var swiper = document.getElementById('m-swiper');

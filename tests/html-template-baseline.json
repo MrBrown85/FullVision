@@ -110,6 +110,7 @@
     "teacher-mobile/grade-reader.ts",
     "teacher-mobile/grade-return-bar.ts",
     "teacher-mobile/grade-revision-bar.ts",
+    "teacher-mobile/grade-work-tabs.ts",
     "teacher-mobile/grade-writing-comments.ts",
     "teacher-mobile/grade-writing.ts",
     "teacher-mobile/level-sheet.ts",

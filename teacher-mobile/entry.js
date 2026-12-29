@@ -239,6 +239,7 @@ import './grade-card.ts';
 import './grade-units.ts';
 import './grade-revision-bar.ts';
 import './grade-return-bar.ts';
+import './grade-work-tabs.ts';
 import './tab-grade.ts';
 import './level-sheet.ts';
 import './pull-refresh.ts';
