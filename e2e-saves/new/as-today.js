@@ -172,8 +172,24 @@ function saveOf({ student: p_enrollment_id, work: p_assessment_id, part, put, ..
   }
 }
 
-/** One change's. All it puts on a student's report is one save. */
+/** A bulletin's fields as today's database calls them. */
+const BULLETIN = {
+  ...{ kind: 'kind', words: 'body', link: 'link_url', linkTitle: 'link_title', isPinned: 'pinned' },
+  ...{ pinnedUntil: 'pinned_until', work: 'assessment_id', reactionsOn: 'reactions_on' },
+};
+
+/** One posted, changed or deleted is one save. */
+function bulletinSave(edits) {
+  const here = edits.find(({ part }) => part === 'here');
+  if (here) return { name: here.put ? 'post_bulletin' : 'delete_bulletin', body: { p_bulletin_id: here.id } };
+  const patch = edits.filter(({ part }) => part in BULLETIN).map(({ part, put }) => [BULLETIN[part], put]);
+  return { name: 'edit_bulletin', body: { p_bulletin_id: edits[0].id, p_patch: Object.fromEntries(patch) } };
+}
+
+/** One change's. All it puts on a student's report is one save, and so is all it does to a bulletin. */
 function savesOf({ edits }) {
+  const bulletin = edits.filter(({ thing }) => thing === 'bulletin');
+  if (bulletin.length) return [bulletinSave(bulletin)];
   const report = edits.filter(({ thing }) => thing === 'report');
   if (!report.length) return edits.map(saveOf);
   const isAttendance = report.some(({ part }) => part === 'absences');

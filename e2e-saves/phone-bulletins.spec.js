@@ -3,7 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base } from './saves.js';
 import { ask, quoted } from './local-database.js';
-import { answerPage, CORS, signOut } from './saves.js';
+import { answerPage, signOut } from './saves.js';
 import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
@@ -23,6 +23,15 @@ const test = base.extend({
     await signOut(page, info);
     await context.close();
     await ask(`delete from public.bulletin where course_id = ${quoted(database.course)}`);
+  },
+  /** The database itself turns down a bulletin that says these words, for a while. */
+  refusal: async ({}, use) => {
+    const [table, says] = IS_NEW ? ['fv.bulletin', 'words'] : ['public.bulletin', 'body'];
+    const stop = () => ask(`alter table ${table} drop constraint if exists refused_by_the_test`);
+    const start = words =>
+      ask(`alter table ${table} add constraint refused_by_the_test check (${says} <> ${quoted(words)}) not valid`);
+    await use({ start, stop });
+    await stop();
   },
 });
 test.skip(IS_NEW, 'Today’s database only');
@@ -106,7 +115,7 @@ test('an edit changes what was typed, and nothing else of the one bulletin', asy
   expect(await stored(database.course)).toEqual([{ ...reminder, body: words }]);
   // Another device's change to anything else would stand: only the words were sent.
   const [edit, ...more] = saves.sent.filter(({ name }) => name === 'edit_bulletin');
-  expect([edit.body.p_patch ?? { body: edit.body.put }, more]).toEqual([{ body: words }, []]);
+  expect([edit.body.p_patch, more]).toEqual([{ body: words }, []]);
 });
 
 test('a reminder is unpinned, and pinned again with no last day', async ({ phone, database }) => {
@@ -134,21 +143,17 @@ test('a deleted bulletin is gone, and the other one stays', async ({ phone, data
 test('one the server refuses comes back into the box, and is there once when it is posted again', async ({
   phone,
   database,
-  saves,
+  refusal,
 }) => {
   const words = `Refused once ${randomUUID()}`;
-  const no = JSON.stringify({ code: '42501', message: 'permission denied' });
-  saves.onSave = async ({ name, route, land }) =>
-    name === 'post_bulletin'
-      ? route.fulfill({ status: 403, headers: CORS, contentType: 'application/json', body: no })
-      : (await land())();
+  await refusal.start(words);
   await write(phone, words);
   await post(phone);
   await expect(bubble(phone, words)).toHaveCount(0);
   expect(await said(database.course)).toEqual([]);
-  saves.onSave = null;
   await phone.locator('[data-m-bulletin="write"]').click();
   await expect(sheet(phone).locator('#m-bulletin-words')).toHaveValue(words);
+  await refusal.stop();
   await post(phone);
   await expect.poll(() => said(database.course)).toEqual([words]);
 });
