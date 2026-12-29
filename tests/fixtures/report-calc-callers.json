@@ -13,8 +13,6 @@
     "readBare"
   ],
   "shared/grade-report.ts": ["_entries", "_levelRow", "_termHtmlBare", "categorySummaryBare", "rowsBare"],
-  "teacher/grades-print.ts": ["buildModelBare", "cellTextBare", "columnAverageTextBare"],
-  "teacher/page-reports.ts": ["_draftsInPrintBare"],
   "shared/report-blocks.ts": [
     "_areaRows",
     "_coursePct",
@@ -43,6 +41,8 @@
     "row",
     "shown"
   ],
+  "teacher/grades-print.ts": ["buildModelBare", "cellTextBare", "columnAverageTextBare"],
+  "teacher/page-reports.ts": ["_draftsInPrintBare"],
   "teacher/report-feedback.ts": ["_grade", "_item", "forStudentBare"],
   "teacher/report-questionnaire.ts": [
     "_basisHtmlBare",

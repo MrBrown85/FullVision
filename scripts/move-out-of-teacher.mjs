@@ -1,4 +1,4 @@
-// Moves what live code still borrows from teacher/ into shared/, so teacher/ can be deleted whole (the switch, step 7).
+// Moves what live code still borrows from teacher/ into shared/, a step towards deleting teacher/ (the switch, step 7).
 // It moves files and changes the paths that name them; no code in them changes. Re-runnable: it moves only what is still
 // in teacher/, so a branch that has met a newer main runs it again, with everything committed.
 //
@@ -9,7 +9,7 @@
 //
 // What it changes: every import (read by a parser, so `import type`, `import()` and a test's mock count too), then every
 // other place that writes a path out as teacher/<name>: pages, lists, tests, comments and today's docs. Plans, decisions,
-// status and release notes are history and keep the names they were written with.
+// status and release notes are history and keep the names they were written with. A list that was in order stays in order.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -101,6 +101,41 @@ const withPaths = text =>
     return now ? now.replace('/', `${slash}/`).replace(/\.(?=\w+$)/, `${dot}.`) : whole;
   });
 
+const sorted = list => list.length > 1 && list.every((one, i) => !i || list[i - 1] <= one);
+const byFirst = ([a], [b]) => (a < b ? -1 : a > b ? 1 : 0);
+
+/** `now` with every list that was in order in `old` put back in order: a JSON file's lists and keys, and a CSV's rows by
+    their file. A list in code is left, since most there are in the order they run. */
+function inOrder(file, old, now) {
+  if (file.endsWith('.csv')) {
+    const rows = text => text.trimEnd().split('\n').slice(1).map(row => [row.split(',')[0], row]); // prettier-ignore
+    if (!sorted(rows(old).map(([name]) => name))) return now;
+    return [
+      now.split('\n')[0],
+      ...rows(now)
+        .sort(byFirst)
+        .map(([, row]) => row),
+      '',
+    ].join('\n');
+  }
+  if (!file.endsWith('.json')) return now;
+  let moved = false;
+  const put = (was, is) => {
+    if (!was || typeof was !== 'object') return is;
+    const isList = Array.isArray(was);
+    const [before, after] = [was, is].map(each => (isList ? each.map(one => [one, one]) : Object.entries(each)));
+    const kept = after.map(([name, one], i) => [name, put(before[i][1], one)]);
+    const names = before.map(([name]) => name);
+    if (names.every(name => typeof name === 'string') && sorted(names) && !sorted(kept.map(([name]) => name))) {
+      moved = true;
+      kept.sort(byFirst);
+    }
+    return isList ? kept.map(([, one]) => one) : Object.fromEntries(kept);
+  };
+  const out = put(JSON.parse(old), JSON.parse(now));
+  return moved ? JSON.stringify(out, null, 2) + '\n' : now;
+}
+
 if (git('status', '--porcelain', '--untracked-files=no')) throw new Error('Commit your work first.');
 const wasAt = new Map([...MOVES].map(([from, to]) => [to, from]).filter(([, from]) => fs.existsSync(at(from))));
 for (const [from, to] of MOVES) {
@@ -118,6 +153,7 @@ for (const file of git('ls-files').split('\n')) {
   text = withPaths(text);
   for (const [where, from, to] of BY_HAND) if (where === file) text = text.replace(from, () => to);
   if (text === old) continue;
+  text = inOrder(file, old, text);
   fs.writeFileSync(at(file), text);
   changed.push(file);
 }
