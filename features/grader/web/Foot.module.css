@@ -214,6 +214,12 @@
     row-gap: var(--space-1);
   }
 
+  /* Never less than this once it is drawn. Safari first lays a new Return out as in a wide foot, on one line, and the page
+     over it would lose its place by the difference. */
+  .row:has(> .return) {
+    min-height: 56px;
+  }
+
   .row:has(> .return) > .stands[data-returned],
   .row:has(> .return) > .grade:has(+ [data-returned]) {
     min-height: 24px;

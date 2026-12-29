@@ -1,6 +1,7 @@
 // The lines a teacher writes or ticks once for a class's comments: support, language goals and the closing sentence, kept
 // with the class's report settings, and the late work line, which is the class's Late Work Policy.
 import { may } from './access.ts';
+import type { Fields } from './check.ts';
 import { fieldsOf, listOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import './layer.ts';
@@ -18,46 +19,51 @@ const KEPT = {
 const settingsOf = (classId: ClassId) => fieldsOf(fieldsOf(getReportConfig(classId))['commentSettings']);
 
 /** Changes only what is given: the rest of the class's report setup stays. */
-function saveSettings(classId: ClassId, change: Readonly<Record<string, unknown>>): boolean {
+function saveSettings(classId: ClassId, change: Fields): boolean {
   if (!may(classId, 'edit')) return false;
   const setup = fieldsOf(getReportConfig(classId));
   saveReportConfig(classId, { ...setup, commentSettings: { ...settingsOf(classId), ...change } });
   return true;
 }
 
+/** What each of these changes of a class's settings. */
+export const lineChanges = {
+  tick(settings: Fields, kind: LineKind, line: string, isOn: boolean): Fields {
+    const { chosen } = KEPT[kind];
+    const others = listOf(settings[chosen]).filter(each => each !== line);
+    return { [chosen]: isOn ? [...others, line] : others };
+  },
+  add(settings: Fields, kind: LineKind, text: string): Fields {
+    const { chosen, own } = KEPT[kind];
+    const id = `own-${Date.now().toString(36)}`;
+    return { [own]: [...listOf(settings[own]), { id, text }], [chosen]: [...listOf(settings[chosen]), id] };
+  },
+  pick(settings: Fields, kind: LineKind, studentId: StudentId, report: number, line: string): Fields {
+    const { picks } = KEPT[kind];
+    const all = fieldsOf(settings[picks]);
+    const term = `term-${report}`;
+    // A language goal is left out until one is picked, so none is no pick.
+    const pick = kind === 'language' && line === 'none' ? null : line;
+    return { [picks]: { ...all, [term]: { ...fieldsOf(all[term]), [studentId]: pick } } };
+  },
+};
+
 /** Ticks a line for the class, or takes the tick off. */
-export function tickLine(classId: ClassId, kind: LineKind, line: string, isOn: boolean): boolean {
-  const { chosen } = KEPT[kind];
-  const others = listOf(settingsOf(classId)[chosen]).filter(each => each !== line);
-  return saveSettings(classId, { [chosen]: isOn ? [...others, line] : others });
-}
+export const tickLine = (classId: ClassId, kind: LineKind, line: string, isOn: boolean): boolean =>
+  saveSettings(classId, lineChanges.tick(settingsOf(classId), kind, line, isOn));
 
 /** Adds a line of the teacher's own, ticked. */
-export function addLine(classId: ClassId, kind: LineKind, text: string): boolean {
-  const { chosen, own } = KEPT[kind];
-  const settings = settingsOf(classId);
-  const id = `own-${Date.now().toString(36)}`;
-  return saveSettings(classId, {
-    [own]: [...listOf(settings[own]), { id, text }],
-    [chosen]: [...listOf(settings[chosen]), id],
-  });
-}
+export const addLine = (classId: ClassId, kind: LineKind, text: string): boolean =>
+  saveSettings(classId, lineChanges.add(settingsOf(classId), kind, text));
 
 /** One student's line in one report. 'none' leaves the sentence out for them. */
-export function pickLine(
+export const pickLine = (
   classId: ClassId,
   kind: LineKind,
   studentId: StudentId,
   report: number,
   line: string,
-): boolean {
-  const { picks } = KEPT[kind];
-  const all = fieldsOf(settingsOf(classId)[picks]);
-  const term = `term-${report}`;
-  // A language goal is left out until one is picked, so none is no pick.
-  const pick = kind === 'language' && line === 'none' ? null : line;
-  return saveSettings(classId, { [picks]: { ...all, [term]: { ...fieldsOf(all[term]), [studentId]: pick } } });
-}
+): boolean => saveSettings(classId, lineChanges.pick(settingsOf(classId), kind, studentId, report, line));
 
 export const saveClosing = (classId: ClassId, closing: string): boolean => saveSettings(classId, { closing });
 

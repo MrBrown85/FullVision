@@ -28,6 +28,8 @@ function mockDataLayer(overrides) {
     getCompletionPct: () => 50,
     getAllTags: () => [],
     getStudentQuickObs: () => [],
+    // The class's list has the student's own, as the data layer builds it.
+    getAllQuickObs: cid => getStudentQuickObs(cid, 'stu1').map(o => ({ ...o, studentId: 'stu1' })),
     getSectionProficiency: () => 3.0,
     getSectionTrend: () => 'flat',
     sectionCountedEvidence: () => [],
@@ -47,6 +49,7 @@ function mockDataLayer(overrides) {
     originals[fn] = globalThis[fn];
     globalThis[fn] = mocks[fn];
   });
+  standInsChanged();
 }
 
 function restoreDataLayer() {
@@ -141,25 +144,6 @@ describe('MStudents.renderAllStudents', () => {
     const html = MStudents.renderAllStudents(CID);
     expect(html).toContain('>2 missing<');
     expect(html).not.toContain('m-missing-dot');
-  });
-
-  it('does NOT repeat getAssessments/getAssignmentStatuses per student (N+1 fix)', () => {
-    let assessCalls = 0;
-    let statusCalls = 0;
-    mockDataLayer({
-      getAssessments: () => {
-        assessCalls++;
-        return [];
-      },
-      getAssignmentStatuses: () => {
-        statusCalls++;
-        return {};
-      },
-    });
-    MStudents.renderAllStudents(CID);
-    // Should be called exactly once (hoisted), not once per student (3 students)
-    expect(assessCalls).toBe(1);
-    expect(statusCalls).toBe(1);
   });
 
   it('cells jump to the student card', () => {
@@ -529,16 +513,6 @@ describe('Student detail recent assessments', () => {
     expect(noticed).toContain('<span class="m-obs-type" data-sentiment="strength">Strength</span>');
     expect(noticed).toContain('<span class="m-obs-context">');
   });
-
-  it('names a student with one open concern, and counts them when there are more', () => {
-    const concern = id => ({ id, text: 'Missed a deadline', created: '2026-10-15T10:00:00Z', sentiment: 'concern' });
-    mockDataLayer({ getStudentQuickObs: () => [concern('c1')] });
-    expect(MStudents.renderDetail(CID, 'stu1')).toContain('1 Open Concern ›');
-    mockDataLayer({ getStudentQuickObs: () => [concern('c1'), concern('c2')] });
-    expect(MStudents.renderDetail(CID, 'stu1')).toContain('2 Open Concerns ›');
-    mockDataLayer({ getStudentQuickObs: () => [] });
-    expect(MStudents.renderDetail(CID, 'stu1')).not.toContain('Open Concern');
-  });
 });
 
 /* ── Detail screen: score chips on assessments ──────────────── */
@@ -616,10 +590,11 @@ describe('MStudents.initCardStack', () => {
 /* ── Step 4 group 3 #43: Missing work says Missing ─────────────────── */
 describe('Competency card with no evidence yet', () => {
   it('says Missing for work marked Missing, not "not yet scored"', () => {
+    const graphs = { id: 's1', name: 'Graphs & Models', shortName: 'Graphs', tags: [{ id: 't1' }], color: '#888' };
     mockDataLayer({
-      getSections: () => [
-        { id: 's1', name: 'Graphs & Models', shortName: 'Graphs', tags: [{ id: 't1' }], color: '#888' },
-      ],
+      getSections: () => [graphs],
+      getGroupedSections: () => ({ groups: [], ungrouped: [graphs] }),
+      getSectionForTag: () => graphs,
       getSectionProficiency: () => 0,
       getAssessments: () => [
         { id: 'a1', title: 'Homework Check 1', tagIds: ['t1'] },

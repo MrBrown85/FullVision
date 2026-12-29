@@ -42,12 +42,12 @@
 @media (prefers-reduced-motion: no-preference) {
   .grid[data-glides] .slot {
     transition:
-      width var(--duration-normal) var(--ease-out),
-      height var(--duration-normal) var(--ease-out);
+      width 180ms var(--ease-out),
+      height 180ms var(--ease-out);
   }
 
   .grid[data-glides] .paper {
-    transition: transform var(--duration-normal) var(--ease-out);
+    transition: transform 180ms var(--ease-out);
   }
 }
 

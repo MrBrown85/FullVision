@@ -19,6 +19,8 @@ extension GraderTests {
     #expect(try await page.saved(0, Self.points).points == 5)
     #expect(grader.shown.isLocked)
     try page.press("9")
+    // Sooner than this it is the second press of a double one, which counts for nothing.
+    try await Task.sleep(for: .milliseconds(320))
     try page.spoken.press(Rules.GraderLabels.missing)
     try await until { try await page.saved(0, Self.points).status == nil }
     try await page.settle()

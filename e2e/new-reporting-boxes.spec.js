@@ -51,10 +51,7 @@ async function start(page, { rating = {}, isLetter = false } = {}) {
 
 const bank = page => page.getByRole('dialog', { name: 'Comment Bank for Cece' });
 /** The teacher's own bank, as this device has it stored. */
-const keptOwn = page =>
-  page.evaluate(() =>
-    JSON.parse(Object.entries(localStorage).find(([key]) => key.includes('comment-templates'))?.[1] ?? '[]'),
-  );
+const keptOwn = page => page.evaluate(() => JSON.parse(localStorage.getItem('gb-comment-templates-demo') ?? '[]'));
 const CLASS_LINES = { supportChosen: ['sl-missing', 'sl-revise'], closing: 'Come by.' };
 /** The class's own lines, before the page opens. */
 const withLines = page =>

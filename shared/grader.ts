@@ -24,6 +24,7 @@
  */
 import { GradeState } from './grade-state.ts';
 import { KeptFile } from './kept-file.ts';
+import { quizAsk } from './quiz-ask.ts';
 import { _modAndOwnTotal, _ownTotalOf, _quizSuggMoved, _quizWant, _quizWithOwn } from './score-own-total.ts';
 
 export const { Grader, GraderWork } = (function () {
@@ -505,63 +506,8 @@ export const { Grader, GraderWork } = (function () {
             : { attempt_id: row.attemptId, marked: null },
       });
     });
-    plan.ask = _quizAsk(cid, a, plan);
+    plan.ask = quizAsk(a.title || '', plan, GradeState.holds(getReturnSettings(cid)));
     return plan;
-  }
-
-  /* What Confirm asks: { title, message, button }. */
-  function _quizAsk(cid: string, a: FvAssessment, plan: QuizPlan) {
-    var n = plan.cells.length;
-    var title = a.title || 'this quiz';
-    var unit = plan.points ? ['score', 'scores', 'Score', 'Scores'] : ['level', 'levels', 'Level', 'Levels'];
-    if (!n)
-      return {
-        title: 'Nothing to Confirm',
-        message: plan.points
-          ? 'Every student who sent this quiz already has a score on it, is waiting for a short answer to be assessed, or is marked Missing or Excused.'
-          : 'Every suggested level is already set, is waiting for a short answer to be assessed, or is for a student marked Missing or Excused.',
-        button: 'OK',
-        none: true,
-      };
-    var held = typeof GradeState !== 'undefined' && GradeState.holds(getReturnSettings(cid));
-    var parts = [
-      'Confirm ' +
-        _plural(n, unit[0], unit[1]) +
-        ' for ' +
-        _plural(plan.students, 'student', 'students') +
-        ' on ' +
-        title +
-        (plan.replaced
-          ? ', ' + (n === 1 ? 'replacing' : plan.replaced + ' of them replacing') + ' what you confirmed before?'
-          : '?'),
-      n === 1 ? 'It counts toward the student’s grade.' : 'They count toward each student’s grade.',
-      held
-        ? (n === 1 ? 'It stays a draft' : 'They stay drafts') + ' until you return ' + (n === 1 ? 'it.' : 'them.')
-        : 'Students see ' + (n === 1 ? 'it' : 'them') + ' at once.',
-    ];
-    if (plan.kept)
-      parts.push(
-        (plan.points ? _plural(plan.kept, 'score', 'scores') : _plural(plan.kept, 'level', 'levels')) +
-          ' you set on this piece ' +
-          (plan.kept === 1 ? 'stays as it is.' : 'stay as they are.'),
-      );
-    if (plan.locked)
-      parts.push(
-        (plan.locked === 1 ? '1 student is' : plan.locked + ' students are') +
-          ' marked Missing or Excused and left out.',
-      );
-    if (plan.waiting)
-      parts.push(
-        _plural(plan.waiting, 'student waits', 'students wait') +
-          ' for a short answer to be assessed and ' +
-          (plan.waiting === 1 ? 'is' : 'are') +
-          ' left out.',
-      );
-    return {
-      title: 'Confirm ' + _plural(n, unit[2], unit[3]),
-      message: parts.join(' '),
-      button: 'Confirm ' + _plural(n, unit[2], unit[3]),
-    };
   }
 
   /* Confirm: the plan's cells, each looked at again just before it is

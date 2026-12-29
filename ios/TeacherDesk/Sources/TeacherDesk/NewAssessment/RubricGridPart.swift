@@ -10,61 +10,92 @@ struct RubricGridPart: View {
   var each: ((Door.RowId) -> Void)?
 
   var body: some View {
-    Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
+    Grid(alignment: .topLeading, horizontalSpacing: RubricLines.gap, verticalSpacing: 0) {
       GridRow {
-        cell { Text(Labels.criterion).bold() }.frame(width: 170)
+        RubricCorner()
         ForEach(look.heads, id: \.key) { head in
           LevelHeading(name: head.name, number: head.number, tone: head.tone)
         }
       }
-      ForEach(look.rows, id: \.id) { row in
-        Divider()
-        GridRow { line(row) }
-      }
+      ForEach(look.rows, id: \.id) { row in GridRow { line(row) } }
     }
-    .font(.system(size: Look.textSm))
-    .background(Look.surface)
-    .clipShape(.rect(cornerRadius: Look.radius))
-    .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.border) }
+    .modifier(RubricLines())
   }
 
   @ViewBuilder private func line(_ row: Rules.RubricLine) -> some View {
-    cell {
-      VStack(alignment: .leading, spacing: Look.space1) {
-        Text(row.name).bold()
-        ForEach(row.tags, id: \.self) { Text($0).font(.system(size: Look.textXs)).foregroundStyle(Look.link) }
-        if let isOn = row.each, let each {
-          Toggle(
-            Labels.gradeEach,
-            isOn: Binding {
-              isOn
-            } set: { _ in
-              each(row.id)
-            }
-          )
-          .toggleStyle(.checkbox)
-          .accessibilityLabel("\(Labels.gradeEach): \(row.name)")
-        }
-      }
-    }
-    .frame(width: 170)
-    ForEach(row.cells, id: \.key) { at in
-      cell {
-        VStack(alignment: .leading, spacing: Look.space1) {
-          if !at.words.isEmpty { Text(at.words) }
-          ForEach(Array(at.boxes.enumerated()), id: \.offset) { _, box in
-            Label(box, systemImage: "square").labelStyle(.titleAndIcon)
+    VStack(alignment: .leading, spacing: Look.space2) {
+      Text(row.name).font(.system(size: Look.textBase, weight: .semibold))
+      if !row.tags.isEmpty {
+        VStack(alignment: .leading, spacing: Look.space3) {
+          ForEach(row.tags, id: \.self) { tag in
+            Text(tag).font(.system(size: Look.textXs)).foregroundStyle(Look.text2).lineLimit(1)
+              .padding(.horizontal, Look.space2)
+              .frame(minHeight: 21)
+              .background(Look.bgSecondary, in: .capsule)
           }
         }
       }
+      if let isOn = row.each, let each {
+        FormTick(symbol: "person", name: Labels.gradeEach, spoken: "\(Labels.gradeEach): \(row.name)", isOn: isOn) {
+          each(row.id)
+        }
+      }
+    }
+    .modifier(RubricCell(wide: RubricLines.first))
+    ForEach(row.cells, id: \.key) { at in
+      VStack(alignment: .leading, spacing: Look.space1) {
+        if !at.words.isEmpty { Text(at.words) }
+        ForEach(Array(at.boxes.enumerated()), id: \.offset) { _, box in
+          HStack(alignment: .firstTextBaseline, spacing: 6) {
+            EmptyTick()
+            Text(box)
+          }
+        }
+      }
+      .modifier(RubricCell())
     }
   }
+}
 
-  private func cell(@ViewBuilder _ words: () -> some View) -> some View {
-    words()
+/// What a rubric's grid looks like, to read and to type in (web/rubric/Grid.module.css).
+struct RubricLines: ViewModifier {
+  static let gap: CGFloat = 6
+  static let first: CGFloat = 180
+
+  func body(content: Content) -> some View {
+    content.font(.system(size: Look.textSm)).lineSpacing(3).padding(.horizontal, Self.gap)
+  }
+}
+
+/// "Criterion", over the rows' names.
+struct RubricCorner: View {
+  var body: some View {
+    Text(Labels.criterion).fontWeight(.semibold).foregroundStyle(Look.text2)
+      .padding(.horizontal, Look.space3)
+      .padding(.vertical, Look.space2)
+      .frame(width: RubricLines.first, alignment: .leading)
+  }
+}
+
+/// A cell of the grid, with a line over it. The lines stop between the columns.
+struct RubricCell: ViewModifier {
+  var wide: CGFloat?
+
+  func body(content: Content) -> some View {
+    content
       .fixedSize(horizontal: false, vertical: true)
-      .padding(Look.space2)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .padding(Look.space3)
+      .frame(maxWidth: wide == nil ? .infinity : nil, maxHeight: .infinity, alignment: .topLeading)
+      .frame(width: wide, alignment: .leading)
+      .overlay(alignment: .top) { Look.dividerMedium.frame(height: 1) }
+  }
+}
+
+/// A box to tick, on a rubric that is only read.
+struct EmptyTick: View {
+  var body: some View {
+    RoundedRectangle(cornerRadius: 3).strokeBorder(Look.text3, lineWidth: 1.5).frame(width: 11, height: 11)
+      .accessibilityHidden(true)
   }
 }
 
@@ -76,14 +107,34 @@ struct LevelHeading: View {
 
   var body: some View {
     HStack(spacing: Look.space1) {
-      Text(name).bold().lineLimit(2)
+      Text(name).lineLimit(2)
       Spacer(minLength: 0)
       Text(number)
     }
-    .foregroundStyle(Look.markWords(tone))
-    .padding(Look.space2)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    .background(Look.markSoft(tone))
+    .fontWeight(.semibold)
+    .modifier(LevelGround(tone: tone))
+  }
+}
+
+struct LevelGround: ViewModifier {
+  let tone: Double
+
+  func body(content: Content) -> some View {
+    content
+      .foregroundStyle(Look.text)
+      .padding(.horizontal, Look.space3)
+      .padding(.vertical, Look.space2)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+      .background(colour, in: .rect(cornerRadius: 6))
+  }
+
+  private var colour: Color {
+    switch tone {
+    case 1: Look.score1Bg
+    case 2: Look.score2Bg
+    case 3: Look.score3Bg
+    default: Look.score4Bg
+    }
   }
 }
 
@@ -115,29 +166,32 @@ struct RubricPick: View {
 
   var body: some View {
     let name = from == nil ? Labels.chooseRubric : Labels.copyFrom
-    VStack(alignment: .leading, spacing: Look.space2) {
-      HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-        Text(shown?.look?.name ?? name).bold()
-        Text(shown?.meta ?? "").foregroundStyle(Look.text2)
-        Spacer(minLength: 0)
-        Button(Labels.close) { model.start = nil }
-        if from == nil, model.shown.scoring.rubric != nil { Button(Labels.useNone) { model.use(nil) } }
-        Button(from == nil ? Labels.useRubric : Labels.copyAndUse, action: use)
-          .buttonStyle(.borderedProminent)
-          .disabled(shown?.chosen == nil)
-      }
+    RubricCard(label: name) {
+      Text(shown?.look?.name ?? name).bold()
+      Text(shown?.meta ?? "").font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(1)
+    } buttons: {
+      if from == nil, model.shown.scoring.rubric != nil { Button(Labels.useNone) { model.use(nil) } }
+      Button(Labels.close) { model.start = nil }
+      Button(from == nil ? Labels.useRubric : Labels.copyAndUse, action: use)
+        .buttonStyle(.main)
+        .disabled(shown?.chosen == nil)
+    } content: {
       HStack(alignment: .top, spacing: Look.space3) {
         VStack(alignment: .leading, spacing: Look.space2) {
           over
-          ScrollView { list }.frame(height: 260)
+          ScrollView { list }.frame(maxHeight: 320)
         }
-        .frame(width: 230)
+        .frame(width: 260)
         ScrollView { if let look = shown?.look { RubricGridPart(look: look) } }
           .frame(maxWidth: .infinity)
-          .frame(height: 290)
+          .frame(maxHeight: 380)
           .accessibilityLabel(Labels.preview)
       }
-      Text("\(shown?.foot ?? "") \(from == nil ? Labels.pickKeys : "")").font(.callout).foregroundStyle(Look.text2)
+      .padding(Look.space3)
+      // As tall as its longest list, so nothing jumps as one is picked.
+      .frame(height: 380 + 2 * Look.space3, alignment: .top)
+    } foot: {
+      Text("\(shown?.foot ?? "") \(from == nil ? Labels.pickKeys : "")")
     }
     .task(id: fromClass) {
       if from != nil, classes.isEmpty {
@@ -166,7 +220,7 @@ struct RubricPick: View {
     if from == nil {
       TextField(Labels.findRubric, text: $search, prompt: Text(Labels.findRubric))
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.search)
         .focused($isIn)
         .onAppear { isIn = true }
         .onKeyPress(.downArrow) { step(1) }
@@ -174,32 +228,26 @@ struct RubricPick: View {
         .onSubmit(use)
         .onExitCommand { model.start = nil }
     } else {
-      Picker(Labels.from, selection: $fromClass) { ForEach(classes) { Text($0.name).tag(Optional($0.id)) } }
+      HousePicker(Labels.from, selection: $fromClass) { ForEach(classes) { Text($0.name).tag(Optional($0.id)) } }
         .onChange(of: fromClass) { picked = nil }
     }
   }
 
   private var list: some View {
-    VStack(alignment: .leading, spacing: 2) {
+    VStack(alignment: .leading, spacing: 0) {
       ForEach(shown?.groups ?? [], id: \.name) { group in
-        Text(group.name).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.text2)
-          .padding(.top, Look.space2)
+        if !group.name.isEmpty { ListHeading(words: group.name) }
         ForEach(group.rows) { row in
           let isChosen = row.id == shown?.chosen
-          Button {
+          ListLine(isLit: isChosen) {
             picked = row.id
-          } label: {
-            VStack(alignment: .leading, spacing: 1) {
-              Text(row.name).fontWeight(.medium)
-              let about = [row.codes, row.last].filter { !$0.isEmpty }.joined(separator: " · ")
-              if !about.isEmpty { Text(about).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) }
+          } content: {
+            VStack(alignment: .leading, spacing: 0) {
+              Text(row.name).bold().foregroundStyle(isChosen ? Look.link : Look.text)
+              if !row.codes.isEmpty { Text(row.codes).foregroundStyle(Look.text2) }
+              if !row.last.isEmpty { Text(row.last).foregroundStyle(Look.text2) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(6)
-            .background(isChosen ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
-            .contentShape(.rect)
           }
-          .buttonStyle(.plain)
           .accessibilityAddTraits(isChosen ? .isSelected : [])
         }
       }
@@ -219,5 +267,39 @@ struct RubricPick: View {
   private func use() {
     guard let chosen = shown?.chosen else { return }
     if let fromClass, from != nil { model.copy(chosen, from: fromClass) } else { model.use(chosen) }
+  }
+}
+
+/// A group's name in a list to pick from (ui/Options.module.css).
+struct ListHeading: View {
+  let words: String
+
+  var body: some View {
+    Text(words).font(.system(size: Look.textXs, weight: .semibold)).foregroundStyle(Look.text3)
+      .padding(EdgeInsets(top: Look.space2, leading: Look.space3, bottom: 2, trailing: Look.space3))
+      .frame(maxWidth: .infinity, alignment: .leading)
+  }
+}
+
+/// A line to pick, grey under the pointer or where the arrows are.
+struct ListLine<Content: View>: View {
+  let isLit: Bool
+  let pick: () -> Void
+  @ViewBuilder let content: Content
+  @State private var isOver = false
+
+  var body: some View {
+    Button(action: pick) {
+      content
+        .font(.system(size: Look.textSm))
+        .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Look.space3)
+        .padding(.vertical, 6)
+        .background(isLit || isOver ? Look.overlayHover : .clear)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.bare)
+    .onHover { isOver = $0 }
   }
 }

@@ -1,10 +1,10 @@
 // A class's assessments and its categories, as every screen lists them: read only.
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId } from './ids.ts';
 import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
 import './layer.ts';
-import { getAssessmentWeight, pieceTotal } from '../shared/calc.ts';
+import { getAssessmentWeight, pieceTotal, samePieceDateOrder } from '../shared/calc.ts';
 import {
   categoryTintByIndex,
   formatFactor,
@@ -88,9 +88,10 @@ export function scoringOf(piece: Readonly<Record<string, unknown>>): Scoring {
 function rowsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): readonly Row[] {
   const rubric = piece['rubricId'] ? fieldsOf(getRubricById(classId, textOf(piece['rubricId']))) : {};
   const criteria = listOf(rubric['criteria']);
-  const nameOf = (id: unknown) => textOf(fieldsOf(scoreKeyInfo(classId, piece, textOf(id)))['label']);
+  const nameOf = (id: unknown) => textOf(fieldsOf(scoreKeyInfo(classId, handBack(piece), textOf(id)))['label']);
   // Work whose rubric is gone can still list a competency the class no longer has.
-  const linked = () => listOf(scoreTagIds(piece, classId)).filter(id => scoreKeyInfo(classId, piece, textOf(id)));
+  const linked = () =>
+    listOf(scoreTagIds(piece, classId)).filter(id => scoreKeyInfo(classId, handBack(piece), textOf(id)));
   const ids = criteria.length ? criteria.map(c => fieldsOf(c)['id']) : linked();
   return (ids.length ? ids : [UNLINKED_TAG_ID]).map(id => ({ id: toRowId(id), name: nameOf(id) }));
 }
@@ -103,6 +104,15 @@ function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
 
 const sectionsOf = (classId: ClassId, piece: Readonly<Record<string, unknown>>) =>
   listOf(piece['tagIds']).map(id => fieldsOf(getSectionForTag(classId, textOf(id))));
+
+const shortDays = new Map<string, string>();
+/** "Oct 10". Kept, for the class's work is read again after every tap of a level, and these were most of that time. */
+function shortDay(day: string): string {
+  const key = `${day} on ${new Date().toDateString()}`; // which school year it is decides whether the year is said
+  const words = shortDays.get(key) ?? textOf(formatShortDate(day));
+  shortDays.set(key, words);
+  return words;
+}
 
 function toAssessment(classId: ClassId, value: unknown): Assessment {
   const piece = fieldsOf(value);
@@ -120,10 +130,10 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
     competencyIds: [...new Set(sections.flatMap(({ id }) => (id ? [toCompetencyId(id)] : [])))],
     assigned: textOf(piece['date']),
     due: textOf(piece['dueDate']),
-    assignedShort: textOf(formatShortDate(textOf(piece['date']))),
-    dueShort: textOf(formatShortDate(textOf(piece['dueDate']))),
+    assignedShort: shortDay(textOf(piece['date'])),
+    dueShort: shortDay(textOf(piece['dueDate'])),
     together: togetherOf(piece),
-    needsCategory: Boolean(assessmentNeedsCategory(classId, piece)),
+    needsCategory: Boolean(assessmentNeedsCategory(classId, handBack(piece))),
     colour: textOf(sections.find(section => section['id'])?.['color']),
     someSeparate: listOf(piece['gradedSeparately']).length > 0,
     factor: getAssessmentWeight(piece) === 1 ? '' : formatFactor(getAssessmentWeight(piece)),
@@ -135,12 +145,28 @@ export const readAssessments = kept((classId: ClassId): readonly Assessment[] =>
   listOf(getAssignedAssessments(classId)).map(piece => toAssessment(classId, piece)),
 );
 
+/** The same, the newest first. Of two on one day, the one made later comes first. */
+export const readNewestFirst = kept((classId: ClassId): readonly Assessment[] =>
+  [...readAssessments(classId)].sort(
+    (a, b) => b.assigned.localeCompare(a.assigned) || samePieceDateOrder(classId, b.id, a.id),
+  ),
+);
+
 /** How many there are, with the drafts `readAssessments` leaves out. */
 export const readAssessmentCount = kept((classId: ClassId): number => listOf(getAssessments(classId)).length);
 
 export const readAssessment = kept(
   (classId: ClassId, assessmentId: AssessmentId): Assessment | null =>
     readAssessments(classId).find(piece => piece.id === assessmentId) ?? null,
+);
+
+/** How many lines of the class's map each is linked to, which the phone app's list says. Two can be one competency's. */
+export const readLinesLinked = kept((classId: ClassId): Readonly<Record<AssessmentId, number>> =>
+  Object.fromEntries(
+    listOf(getAssignedAssessments(classId))
+      .map(fieldsOf)
+      .map(piece => [toAssessmentId(piece['id']), listOf(piece['tagIds']).length]),
+  ),
 );
 
 /** As the teacher put them, then by name. */

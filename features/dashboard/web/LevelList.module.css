@@ -1,4 +1,5 @@
 .list {
+  composes: menu from '../../../ui/Motion.module.css';
   width: 320px;
   max-width: calc(100vw - 16px);
   overflow-y: auto;

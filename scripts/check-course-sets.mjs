@@ -39,7 +39,7 @@ vm.createContext(ctx);
 vm.runInContext(appSource(REPO + '/teacher/comment-realiser.ts'), ctx); // modules: without import and export words
 vm.runInContext(appSource(REPO + '/teacher/comment-lint.ts'), ctx);
 vm.runInContext(appSource(REPO + '/shared/comment-bank.js') + ';this.CB=COMMENT_BANK;', ctx);
-const lint = ctx.window.CommentLint;
+const lint = ctx.CommentLint;
 
 const fill = t =>
   String(t || '')

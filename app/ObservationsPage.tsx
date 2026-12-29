@@ -27,7 +27,7 @@ interface Asks {
 }
 
 function ClassObservations({ classId, asks }: { readonly classId: ClassId; readonly asks: Asks | null }) {
-  const { picked, pressed, setPicked, press } = usePicking(classId);
+  const { picked, pressed, setPicked, press } = usePicking(classId, true);
   const navigate = useNavigate();
   const student = useDoor(() => readStudents(classId, 'lastName').find(({ id }) => id === asks?.student));
   /** A link that names a student does what a press on the name does, once the class is here. */

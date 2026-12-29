@@ -51,6 +51,22 @@ struct LeavingTests {
     try await until { grid.field?.text.stringValue == "4" }
   }
 
+  @Test("A score in its box is saved as the page locks, though another window has taken the keyboard")
+  func lockedWithNoKeyboard() async throws {
+    let (page, cell) = try await typing()
+    defer { page.close() }
+    let (grid, window) = (try #require(page.grid), try #require(page.grid?.window))
+    // SwiftUI has one editor for every box in the app: another window's takes it, and this box is never told.
+    grid.field?.text.abortEditing()
+    window.makeFirstResponder(nil)
+    #expect(grid.field?.text.stringValue == "1")
+    page.desk.isLeaving = true
+    try await until { grid.isLocked && grid.field == nil && !grid.isBusy }
+    #expect(try await !page.desk.door.readMark(cell).levels.isEmpty)
+    page.desk.isLeaving = false
+    try await until { window.firstResponder === grid }
+  }
+
   /// How often the score has gone to the server.
   private func sent(_ cell: Door.Cell) -> Int {
     mac.server.requests.count { request in

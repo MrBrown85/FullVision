@@ -4,6 +4,7 @@
 
 /* As small as a school laptop's window, 1366 by 657, without scrolling. */
 .box {
+  composes: box from './Motion.module.css';
   width: 960px;
   max-width: calc(100vw - var(--space-8));
   height: min(720px, calc(100vh - var(--space-6)));

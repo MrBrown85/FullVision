@@ -48,8 +48,8 @@ struct AsksPassword: ViewModifier {
       // Only an answer closes it.
     }
     content
-      .sheet(isPresented: isAsking) {
-        if let expired = desk.expired { PasswordAsked(expired: expired, desk: desk).interactiveDismissDisabled() }
+      .box(isPresented: isAsking) {
+        if let expired = desk.expired { PasswordAsked(expired: expired, desk: desk).boxMustAnswer() }
       }
       .overlay(alignment: .bottom) {
         if desk.isRestored, !isOverSheet {
@@ -76,7 +76,7 @@ private struct PasswordAsked: View {
       LabeledContent("Email", value: expired.email)
       SecureField("Password", text: $expired.password, prompt: Text("Current password"))
         .textContentType(.password)
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .focused($isAtPassword)
         .accessibilityLabel("Password")
         .accessibilityHint(expired.problem)

@@ -294,18 +294,23 @@ describe('GradeState.returnQuestion and returnNGraded: the confirm’s words', (
 });
 
 describe('the gradebook and the phone keep no copy', () => {
-  it('neither file defines the helpers or writes the question’s words itself', async () => {
-    const { readFileSync } = await import('node:fs');
+  it('neither defines the helpers or writes the question’s words itself', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
-    ['teacher/page-gradebook.ts', 'teacher-mobile/tab-grade.ts'].forEach(file => {
-      const src = readFileSync(resolve(__dirname, '..', file), 'utf8');
+    const read = file => readFileSync(resolve(__dirname, '..', file), 'utf8');
+    const phone = readdirSync(resolve(__dirname, '../teacher-mobile')).filter(f =>
+      /^(tab-grade|grade-.*)\.ts$/.test(f),
+    );
+    ['teacher/page-gradebook.ts', ...phone.map(f => 'teacher-mobile/' + f)].forEach(file => {
+      const src = read(file);
       expect(src, file).not.toMatch(/function _(returnTogether|draftsReturned|draftsSentence|draftNames)\b/);
       expect(src, file).not.toMatch(/Grades?' \+|' Grades? Now|Now\?'/);
       expect(src, file).not.toMatch(/can(’|\\u2019)t see (it|them) yet/);
-      // GraderWork.draftsReturned is GradeState's, less the work out for revision (S11).
-      expect(src, file).toMatch(/(GradeState|GraderWork)\.draftsReturned\(/);
-      expect(src, file).toMatch(/GradeState\.returnTogether\(/);
-      expect(src, file).toMatch(/GradeState\.returnQuestion\(/);
     });
+    const src = read('teacher/page-gradebook.ts');
+    // GraderWork.draftsReturned is GradeState's, less the work out for revision (S11).
+    expect(src).toMatch(/(GradeState|GraderWork)\.draftsReturned\(/);
+    expect(src).toMatch(/GradeState\.returnTogether\(/);
+    expect(src).toMatch(/GradeState\.returnQuestion\(/);
   });
 });

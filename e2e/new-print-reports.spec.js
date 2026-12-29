@@ -1,7 +1,7 @@
 // Print Reports in the rebuilt Reporting page (features/print-reports/), in Demo Mode: whose report is on each page, what
 // is kept out of it, and what is saved. It names the lines of docs/plans/reporting-print-parity.md it holds.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP, NO_WORKER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import {
   roster,
@@ -16,6 +16,7 @@ import {
   visit,
   student,
   pick,
+  tick,
   isPrinting,
   printed,
   close,
@@ -25,7 +26,7 @@ import {
 import qrcode from '../vendor/qrcode.js';
 import { ALICE, CID, id, server, workSeed } from './work-stand-in.js';
 
-test.use({ viewport: { width: 1440, height: 900 } });
+test.use({ viewport: { width: 1440, height: 900 }, ...NO_WORKER });
 
 test('prints everyone picked, each on pages of their own with the grade the class list has, and nobody else (AB1 Z2 Z19)', async ({
   page,
@@ -359,7 +360,7 @@ test('a kept copy shows the student its row names, and never another’s report 
 }) => {
   await open(page, ['header', 'course-grade', 'legend']);
   await pick(page, 'Priya Kaur');
-  await student(page, 'Noor Al-Rashid').click({ modifiers: ['Shift'] });
+  await tick(page, 'Noor Al-Rashid');
   await button(page, 'Everyone').click();
   await bar(page).click();
   await box(page).getByRole('button', { name: 'Print 4 Pages' }).click();
@@ -522,7 +523,7 @@ test('a comment left unsaved stops Print Reports on its own student, picked or n
   await button(page, 'Edit Priya’s comment').click();
   await page.keyboard.type(' She leads.');
   await pick(page, 'Liv Zhao');
-  await student(page, 'Noor Al-Rashid').click({ modifiers: ['Shift'] });
+  await tick(page, 'Noor Al-Rashid');
   await bar(page).click();
   const question = page.getByRole('group', { name: 'Save your changes to Priya’s comment?' });
   await expect(question).toContainText('Save or discard before printing. 2 words added');
@@ -549,8 +550,7 @@ test('a new day alone is no change since the last print (Z4)', async ({ page }) 
   await pick(page, name);
   await expect(asOf).not.toHaveText(before);
   // One who has never printed is the only change.
-  const other = roster(page).getByRole('listitem').filter({ hasNotText: name }).first();
-  await other.getByRole('link').click({ modifiers: ['Shift'] });
+  await tick(page, name === 'Priya Kaur' ? 'Noor Al-Rashid' : 'Priya Kaur');
   await bar(page).click();
   await expect(box(page).getByLabel('Which Students').locator('option')).toHaveText([
     /^This Student · /,
@@ -629,7 +629,7 @@ for (const [name, tab, words] of [
 ])
   test(`${name}, opened by its address, waits to hear which grades are returned`, async ({ page }) => {
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => isBrowsersOwn(error) || errors.push(error.message));
     await server(page, workSeed(1), 0);
     await page.addInitScript(
       ([cid, student, piece, tag]) => {
@@ -654,8 +654,11 @@ for (const [name, tab, words] of [
       expect(errors).toEqual([]);
     };
     // A class opened before is drawn from its saved copy, before the server has said.
+    // Its inbox's picture is waited for: Safari reports one cut off as the page is left as an error.
+    const picture = page.waitForResponse(/\/storage\/sign\/.*(?<!thumb)\.jpg$/).then(answer => answer.finished());
     await page.goto(`${NEW_APP}/dashboard`);
     await expect.poll(() => page.evaluate(cid => window._savedCopyUsable?.(cid), CID)).toBe(true);
+    await picture;
     await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'yes'));
     await page.goto(`${NEW_APP}/reports?course=${CID}&tab=${tab}`);
     await waits();

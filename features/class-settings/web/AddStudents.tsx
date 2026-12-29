@@ -1,8 +1,7 @@
-import { useRef, useState } from 'react';
+import type { Ref } from 'react';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './AddStudents.module.css';
-import { AddStudentForm } from './AddStudentForm.tsx';
 import { ImportAgain, ImportFirst, useClassList } from './ImportRoster.tsx';
 import type { Imported } from './useImport.ts';
 
@@ -10,28 +9,29 @@ interface Props {
   readonly site: string;
   readonly classId: ClassId;
   readonly onDone: (imported: Imported) => void;
+  /** Opens Add Student's form. The tab draws it, so it stays open as the first student ends the empty class. */
+  readonly onAdd: () => void;
 }
 
 /** The two ways to add students. */
-export function AddButtons({ site, classId, onDone }: Props) {
+export function AddButtons({
+  site,
+  classId,
+  onDone,
+  onAdd,
+  addRef,
+}: Props & { readonly addRef: Ref<HTMLButtonElement> }) {
   const list = useClassList();
-  const [isAdding, setIsAdding] = useState(false);
-  const add = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setIsAdding(false);
-    add.current?.focus();
-  };
   return (
     <>
       <div className={css['buttons']}>
         <button ref={list.opener} type="button" className={css['import']} onClick={list.read ? list.choose : list.open}>
           {LABELS.importRoster}
         </button>
-        <button ref={add} type="button" className={css['add']} onClick={() => setIsAdding(true)}>
+        <button ref={addRef} type="button" className={css['add']} onClick={onAdd}>
           {LABELS.addStudent}
         </button>
       </div>
-      {isAdding && <AddStudentForm classId={classId} onClose={close} />}
       {list.isOpen && <ImportAgain {...{ classId, list, site, onDone }} />}
       {list.picker}
     </>
@@ -39,13 +39,11 @@ export function AddButtons({ site, classId, onDone }: Props) {
 }
 
 /** A class with no students yet. */
-export function AddStudents({ site, classId, onDone }: Props) {
+export function AddStudents({ site, classId, onDone, onAdd }: Props) {
   const list = useClassList();
-  const [isAdding, setIsAdding] = useState(false);
   return (
     <>
-      {isAdding && <AddStudentForm classId={classId} onClose={() => setIsAdding(false)} />}
-      <ImportFirst {...{ classId, list, site, onDone }} onType={() => setIsAdding(true)} />
+      <ImportFirst {...{ classId, list, site, onDone }} onType={onAdd} />
       {list.picker}
     </>
   );

@@ -22,7 +22,11 @@ struct StudentPageTabView: View {
             VStack(spacing: Look.space4) {
               pageSwitch(now)
               if now.switches.isOn {
-                on(now) { withAnimation(isStill ? nil : .default) { scroll.scrollTo(Self.list, anchor: .top) } }
+                on(now) {
+                  withAnimation(isStill ? nil : Look.motionEase(Look.motionBase)) {
+                    scroll.scrollTo(Self.list, anchor: .top)
+                  }
+                }
               } else if !now.students.isEmpty {
                 SettingsCard(title: Labels.stickers) { StickerRow(model: model) }
               }
@@ -31,11 +35,15 @@ struct StudentPageTabView: View {
           }
         }
         if let panel = model.now?.panel, model.now?.switches.isOn == true {
-          PagePanelView(model: model, panel: panel, print: print).frame(width: 340)
+          PagePanelView(model: model, panel: panel, print: print).frame(width: 400)
             .transition(isStill ? .opacity : .move(edge: .trailing).combined(with: .opacity))
         }
       }
-      .animation(.easeOut(duration: Look.durationNormal), value: isOpen)
+      // --motion-panel in, 200 ms out (ui/SidePanel.module.css).
+      .animation(
+        isStill
+          ? Look.easeOut(Look.motionFast) : isOpen ? Look.motionEase(Look.motionPanel) : Look.motionEaseIn(0.2),
+        value: isOpen)
     }
     .onGeometryChange(for: CGSize.self, of: \.size) { room = $0 }
     .reads(model.asked) { try await model.read() }
@@ -44,9 +52,9 @@ struct StudentPageTabView: View {
     .onDisappear { model.left() }
     // Turned off, here or on another device, there is no page to preview.
     .onChange(of: model.now?.switches.isOn) { if model.now?.switches.isOn == false { model.preview = nil } }
-    .sheet(item: $model.preview) { StudentPreviewSheet(preview: $0, room: room) }
-    .sheet(isPresented: $model.isStickering) { StickerSheets(desk: model.desk, classId: model.classId) }
-    .sheet(isPresented: $model.isShowing) { if let held = model.held { ShowCards(faces: held.faces) } }
+    .box(item: $model.preview) { StudentPreviewSheet(preview: $0, room: room) }
+    .box(isPresented: $model.isStickering) { StickerSheets(desk: model.desk, classId: model.classId) }
+    .box(isPresented: $model.isShowing) { if let held = model.held { ShowCards(faces: held.faces) } }
   }
 
   private func print(_ faces: [Rules.CardFaceNow]) async {
@@ -70,7 +78,7 @@ struct StudentPageTabView: View {
             Task { await model.change(.page, Door.PageChange(isOn: isOn, returns: nil)) }
           }
         )
-        .toggleStyle(.switch).labelsHidden().disabled(model.said[.page] == Labels.changing)
+        .toggleStyle(.houseSwitch).labelsHidden().disabled(model.said[.page] == Labels.changing)
       }
       if let said = model.said[.page] { Hint(said) }
     }
@@ -106,7 +114,7 @@ struct StudentPageTabView: View {
     let chosen = model.previewed ?? now.students[0].id
     return SettingsCard(title: Labels.preview) {
       Hint(Labels.aboutPreview)
-      Picker(
+      HousePicker(
         Labels.student,
         selection: Binding {
           chosen
@@ -115,7 +123,7 @@ struct StudentPageTabView: View {
         }
       ) { ForEach(now.students) { Text($0.name).tag($0.id) } }
       .labelsHidden()
-      Button(Labels.openPreview) { model.openPreview(of: chosen) }
+      Button(Labels.openPreview) { model.openPreview(of: chosen) }.buttonStyle(.tinted)
     }
   }
 }
@@ -151,17 +159,17 @@ private struct PageSwitchesCard: View {
         row(Labels.reflectOnFeedback, Labels.aboutReflect, .reflect, extras.reflect)
         Divider()
         row(Labels.showOverall, Labels.aboutOverall, .overall, extras.overall)
-        if !now.exceptions.isEmpty { Button(now.exceptions) { model.filter = .exceptions }.buttonStyle(.link) }
+        if !now.exceptions.isEmpty { Button(now.exceptions) { model.filter = .exceptions }.buttonStyle(.blueWords) }
         HStack {
           Hint(now.wouldSee)
           if let id = model.previewed ?? now.students.first?.id {
-            Button(Labels.seeWhat) { model.openPreview(of: id, isLearning: true) }.buttonStyle(.link)
+            Button(Labels.seeWhat) { model.openPreview(of: id, isLearning: true) }.buttonStyle(.blueWords)
           }
         }
       }
       Divider()
       VStack(alignment: .leading, spacing: 2) {
-        Text(Labels.reflections).fontWeight(.medium)
+        Text(Labels.reflections).fontWeight(.semibold)
         Hint(Labels.aboutReflections)
       }
     }
@@ -177,13 +185,13 @@ private struct PageSwitchesCard: View {
           model.set(extra, $0)
         }
       )
-      .toggleStyle(.switch).labelsHidden()
+      .toggleStyle(.houseSwitch).labelsHidden()
     }
   }
 
   @ViewBuilder private var returns: some View {
     SettingsChoice(name: Labels.returnGrades, hint: Labels.aboutReturns) {
-      Picker(
+      Segments(
         Labels.returnGrades,
         selection: Binding {
           now.switches.returns
@@ -195,7 +203,6 @@ private struct PageSwitchesCard: View {
         Text(Labels.whenReturned).tag(Door.ReturnWay?.some(.onReturn))
         Text(Labels.whenSaved).tag(Door.ReturnWay?.some(.onSave))
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       .disabled(model.said[.returns] == Labels.changing)

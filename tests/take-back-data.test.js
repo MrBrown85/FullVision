@@ -11,7 +11,7 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -123,26 +123,35 @@ describe('Demo Mode', () => {
 });
 
 describe('ChangeAge', () => {
-  // Flaky (#2805): compares ages, which differ by 1 ms when the clock ticks between sends.
-  it.skipIf(!process.env.FV_FLAKY)(
-    'gives a Return and a Take Back of one cell one slot, whichever of the four calls each is @flaky',
-    async () => {
-      ChangeAge.placed.clear();
-      const sent = [];
-      const send = (endpoint, payload) => (sent.push([endpoint, payload.p_made_ms_ago]), Promise.resolve({}));
-      const made = new Date(Date.now() - 60000).toISOString();
-      const key = 'cell:s:a';
-      await ChangeAge.send({ endpoint: 'take_back_return', created_at: made, key }, {}, null, send);
-      await ChangeAge.send({ endpoint: 'return_grades', created_at: made, key }, {}, null, send);
-      await ChangeAge.send({ endpoint: 'return_for_revision', created_at: made, key }, {}, null, send);
-      expect([...ChangeAge.placed.keys()]).toEqual(['return ' + key]);
-      expect(sent.map(s => s[0])).toEqual(['take_back_return', 'return_grades', 'return_for_revision']);
-      sent.forEach(s => expect(typeof s[1]).toBe('number'));
-      // The later sends are placed no earlier than the Take Back.
-      expect(sent[1][1]).toBeLessThanOrEqual(sent[0][1]);
-      ChangeAge.placed.clear();
-    },
-  );
+  // The clock is the test's own: a real one can tick between two sends (issue 2805).
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'] }));
+  afterEach(() => {
+    vi.useRealTimers();
+    ChangeAge.placed.clear();
+  });
+
+  it('gives a Return and a Take Back of one cell one slot, whichever of the four calls each is', async () => {
+    ChangeAge.placed.clear();
+    const sent = [];
+    // Each takes 5 seconds to answer, so the server can have placed it up to 5 seconds late.
+    const send = (endpoint, payload) => {
+      sent.push([endpoint, payload.p_made_ms_ago]);
+      vi.setSystemTime(Date.now() + 5000);
+      return Promise.resolve({});
+    };
+    const made = new Date(Date.now() - 60000).toISOString();
+    const key = 'cell:s:a';
+    for (const endpoint of ['take_back_return', 'return_grades', 'return_work', 'return_for_revision'])
+      await ChangeAge.send({ endpoint, created_at: made, key }, {}, null, send);
+    expect([...ChangeAge.placed.keys()]).toEqual(['return ' + key]);
+    // Alone, each would say 5 seconds more than the last, and could be placed before it.
+    expect(sent).toEqual([
+      ['take_back_return', 60000],
+      ['return_grades', 60000],
+      ['return_work', 60000],
+      ['return_for_revision', 60000],
+    ]);
+  });
 });
 
 describe('signed in', () => {

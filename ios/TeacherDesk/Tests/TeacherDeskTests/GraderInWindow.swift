@@ -6,7 +6,7 @@ import Testing
 @testable import TeacherDesk
 @testable import TeacherKit
 
-/// The Grader in its sheet over the Gradebook, opened on a score as a teacher opens it. Keys go in through the app, as
+/// The Grader in its window over the Gradebook, opened on a score as a teacher opens it. Keys go in through the app, as
 /// the keyboard's do.
 @MainActor
 final class GraderInWindow {
@@ -72,7 +72,8 @@ final class GraderInWindow {
     return try #require(grader)
   }
 
-  var sheet: NSWindow? { window.attachedSheet }
+  /// The Grader's own window, over the page.
+  var sheet: NSWindow? { window.grader }
 
   /// Waits for all that was asked to be done and on screen.
   func settle() async throws {
@@ -122,8 +123,9 @@ final class GraderInWindow {
   }
 
   func place(of name: String, _ along: CGFloat = 0.5) throws -> NSPoint {
-    let box = try #require(spoken.places[name])
-    return try #require(sheet).convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
+    let sheet = try #require(sheet)
+    let box = try #require(spoken.places(in: sheet)[name])
+    return sheet.convertPoint(fromScreen: NSPoint(x: box.minX + box.width * along, y: box.midY))
   }
 
   /// Whether the Grader refuses this press, as the second of a double click. For what AppKit draws: it would wait for a
@@ -158,7 +160,7 @@ final class GraderInWindow {
   var spoken: SpokenWindow { SpokenWindow(reading: window) }
 
   /// The question over the Grader.
-  var question: SpokenWindow? { sheet?.attachedSheet.map { SpokenWindow(reading: $0) } }
+  var question: SpokenWindow? { sheet?.over.map { SpokenWindow(reading: $0) } }
 
   /// The Grader's menu with this line in it. SwiftUI writes a menu's lines as it is about to show.
   func menu(with line: String) -> NSMenu? { menuButton(with: line)?.menu }

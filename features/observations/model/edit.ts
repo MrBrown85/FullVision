@@ -27,7 +27,7 @@ export interface OpenNote {
   readonly notice: readonly string[] | null;
 }
 
-function noticeOf(quoted: string): OpenNote['notice'] {
+export function noticeOf(quoted: string): OpenNote['notice'] {
   if (!quoted) return null;
   const lead = quoted === 'Quoted' ? 'Quoted in a report.' : `${quoted}.`;
   return [lead, `Changes here show in ${quoted.includes('Reports ') ? 'those reports' : 'that report'}.`];

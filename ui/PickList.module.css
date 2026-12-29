@@ -3,7 +3,8 @@
   z-index: 60;
   display: flex;
   flex-direction: column;
-  max-width: 100%;
+  /* As wide as what it hangs from, unless that is only its button, which says how wide it may be. */
+  max-width: var(--list-most, 100%);
   max-height: clamp(140px, 90vh - 330px, 340px);
   overflow: hidden;
   border: 1px solid var(--border);

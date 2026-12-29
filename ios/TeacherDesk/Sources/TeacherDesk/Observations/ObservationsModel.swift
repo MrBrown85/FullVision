@@ -15,13 +15,24 @@ final class ObservationsModel {
     let staying: Set<String>
   }
 
+  /// The page as a visit starts, every private note covered, for the next one to show at once. Not once anything has
+  /// changed: a note made private since would have its words on screen.
+  private struct Kept {
+    let version: Int
+    let page: Rules.ObservationsPage
+    let observed: [Door.StudentId: Rules.LastObserved]
+  }
+
+  private static let allNotes = Rules.NoteFilters(
+    search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
+  private static let asAVisitStarts = Asked(version: 0, limit: nil, uncovered: [], filters: allNotes, staying: [])
+
   let desk: Desk
   let classId: Door.ClassId
   private(set) var shown: Rules.ObservationsPage?
   /// How many show, once Show More has been pressed. Nil is as many as the page opens with.
   private(set) var limit: Double?
-  private(set) var filters = Rules.NoteFilters(
-    search: "", openConcerns: false, students: [], tags: [], types: [], contexts: [], date: nil, from: "", to: "")
+  private(set) var filters = allNotes
   /// The pointer or the keyboard rests on Open Concerns while it is off: the cards it would hide fade.
   var isPreviewing = false
   /// What is done to the notes: private ones shown, changing, deleting and follow-ups.
@@ -51,6 +62,8 @@ final class ObservationsModel {
   init(_ desk: Desk, _ classId: Door.ClassId) {
     (self.desk, self.classId, acts) = (desk, classId, NoteActs(desk, classId))
     acts.heard = { [weak self] in self?.heard($0) }
+    guard let last = desk.pages.last(Kept.self, in: classId), last.version == desk.version else { return }
+    (shown, observed) = (last.page, last.observed)
   }
 
   var asked: Asked { asked(at: desk.version) }
@@ -75,13 +88,16 @@ final class ObservationsModel {
     try await askForOlder()
     await acts.followNames()
     if !staying.isEmpty, let names = try? await rules.keysNow(Array(staying)) { staying = Set(names) }
-    let choice = asked(at: 0)
+    let (choice, version) = (asked(at: 0), desk.version)
     let now = try await rules.readObservations(classId, asked: try await toAsk(rules))
     guard !Task.isCancelled else { return }
     if shown != now { shown = now }
     let days = try await rules.readLastObserved(classId)
     guard !Task.isCancelled else { return }
     observed = Dictionary(days.map { ($0.studentId, $0) }) { first, _ in first }
+    if choice == Self.asAVisitStarts, version == desk.version {
+      desk.pages.keep(Kept(version: version, page: now, observed: observed), in: classId)
+    }
     if overdue == 0 { isOverdueOnly = false }
     if let pressed, pressed.asked != choice {
       self.pressed = nil

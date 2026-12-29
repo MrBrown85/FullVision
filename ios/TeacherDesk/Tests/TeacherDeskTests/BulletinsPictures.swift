@@ -16,6 +16,22 @@ extension GradebookPictures {
     try take(page.spoken.window, "bulletins-\(Int(width))-\(look.rawValue)")
   }
 
+  /// The box open to write one, and Observations with its list: both to lay beside the web's.
+  @Test(.enabled(if: folder != nil)) func takesWritingAndObservations() async throws {
+    let desk = try await PageInWindow.demoDesk(OneMac())
+    let page = PageInWindow(desk, at: .page(.bulletins), size: NSSize(width: 1440, height: 900))
+    defer { page.close() }
+    try await page.shows("Lab safety form")
+    desk.openBulletins(.write)
+    try await until { page.spoken.canPress(Rules.BulletinsLabels.cancel) }
+    try await Task.sleep(for: .milliseconds(600))
+    try take(page.spoken.window, "bulletins-writing-light")
+    desk.place = .page(.observations)
+    try await page.shows("lab skills check")
+    try await Task.sleep(for: .milliseconds(600))
+    try take(page.spoken.window, "observations-page-light")
+  }
+
   /// What it says when they didn't load, with none posted, and with the Student Page off.
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
   func takesBulletinsWithNothingToShow(_ look: NSAppearance.Name) async throws {

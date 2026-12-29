@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { runInContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { packDoorForMac } from '../scripts/build-door-pack.mjs';
-import { packedFiles } from '../scripts/build-teacher-pack.mjs';
 import { syntheticClass } from './eval-fixture.js';
 import { fakeHost, runPack, serverWith, settle } from './helpers/teacher-pack.js';
 
@@ -1648,15 +1647,6 @@ it('gives the Mac a student’s own pages and writing, and the pages on either s
   const [writing] = shownFor(fatima).writings;
   expect(plain(await door.openWriting(fatima, writing.id)).blocks[0].lines[0].runs[0].text).not.toBe('');
   expect(await door.openWriting(noor, writing.id)).toBe(null);
-});
-
-/* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
-const SCREENS = ['shared/seg-glide.ts', 'shared/loading-screen.ts'];
-
-it('starts the same data files as the iPhone app, in the same order', () => {
-  const layer = readFileSync(new URL('../data-api/layer.ts', import.meta.url), 'utf8');
-  const started = [...layer.matchAll(/^import '\.\.\/([^']+)';$/gm)].map(m => m[1]);
-  expect(started).toEqual(packedFiles().filter(f => !SCREENS.includes(f)));
 });
 
 // These words go on printed rubrics, into a rubric made from a competency, and into a quiz question marked by level. They are

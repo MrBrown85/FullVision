@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import JavaScriptCore
 
@@ -45,9 +46,12 @@ extension Engine {
     let of: @convention(block) (String) -> Any = { store.files(of: $0) ?? NSNull() }
     let drop: @convention(block) (String) -> Void = { store.drop($0) }
     let clear: @convention(block) () -> Void = { store.clearFiles() }
+    let hash: @convention(block) (String) -> Any = { name in
+      store.file(name).map { SHA256.hash(data: $0.data).map { String(format: "%02x", $0) }.joined() } ?? NSNull()
+    }
     let parts: [String: Any] = [
       "put": put, "read": read, "text": text, "release": release, "waiting": waiting, "keep": keep, "save": save,
-      "of": of, "drop": drop, "clear": clear,
+      "of": of, "drop": drop, "clear": clear, "hash": hash,
     ]
     let files = JSValue(newObjectIn: context)
     for (name, block) in parts { files?.setObject(block, forKeyedSubscript: name as NSString) }
@@ -55,6 +59,19 @@ extension Engine {
     host?.setObject(files, forKeyedSubscript: "files" as NSString)
     host?.setObject(fetch(), forKeyedSubscript: "fetch" as NSString)
     host?.setObject(copies(), forKeyedSubscript: "copies" as NSString)
+    host?.setObject(rows(), forKeyedSubscript: "rows" as NSString)
+  }
+
+  /// FullVisionHost.rows: what the new data layer keeps (Store+Rows.swift).
+  private func rows() -> JSValue? {
+    let store = self.store
+    let read: @convention(block) (String) -> Any = { store.rows(in: $0) ?? NSNull() }
+    let write: @convention(block) (String) -> String = { store.write(rows: $0) }
+    let rows = JSValue(newObjectIn: context)
+    for (name, block) in ["read": read, "write": write] as [String: Any] {
+      rows?.setObject(block, forKeyedSubscript: name as NSString)
+    }
+    return rows
   }
 
   /// FullVisionHost.copies: the pages of printed reports (scripts/teacher-pack/mac.mjs).

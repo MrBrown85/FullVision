@@ -21,16 +21,23 @@ struct BulletinTests {
       let first = try await opened(store, server, online: true)
       server.online.withLock { $0 = false }
       _ = try await first.call("FullVisionTeacher.setOnline(false)")
-      let post =
-        "postBulletin('\(BulletinServer.course)', \(draft.script), \(draft.filesScript(first)), { queue: true })"
-      _ = try await first.call(post + ".then(o => { if (!o.ok) throw new Error(o.message) })")
+      let door = Door(first)
+      let files = try await draft.handOver(to: door)
+      let answer = try await door.rules.phoneBulletinPosted(BulletinServer.classId, words: draft.asWords, files: files)
+      #expect(answer.isDone, "\(answer.why)")
+      try await door.letGoOfFiles(files)
     }
 
     // The app closed with no connection, and opened again: the bulletin is still there, Not Sent Yet.
     let again = try await opened(store, server, online: false)
-    let waiting = try await again.value(BulletinFeed.self, BulletinScript.feed(BulletinServer.course))
-    #expect(waiting?.items.map(\.body) == ["Lab goggles tomorrow"])
-    #expect(waiting?.items.first?.seen.text == "Not Sent Yet")
+    let waiting = try await Door(again).rules.readPhoneBulletins(BulletinServer.classId).bulletins
+    #expect(waiting.map(\.words) == ["Lab goggles tomorrow"])
+    #expect(waiting.first?.problem == "Not Sent Yet")
+    // Its photo is there to look at, though no server has it.
+    let shown = try #require(waiting.first)
+    let address = try await Door(again).bulletinPicture(
+      BulletinServer.classId, bulletinId: shown.id, fileId: #require(shown.files.first?.id), page: 0)
+    #expect(address.flatMap { Door(again).picture($0) } == photo.jpeg)
     #expect(server.count("post_bulletin") == 0)
 
     server.online.withLock { $0 = true }
@@ -47,13 +54,39 @@ struct BulletinTests {
     #expect(server.uploads.withLock { $0 } == [photo.jpeg])
   }
 
-  /// An edit of a bulletin deleted from another device meanwhile gives nothing to send, rather than an error.
-  @Test func editingABulletinDeletedMeanwhileGivesNoPatch() async throws {
-    let engine = try await opened(EngineTests().freshStore(), BulletinServer(), online: true)
+  /// An edit of a bulletin deleted from another device meanwhile is not sent, and says so rather than failing.
+  @Test func editingABulletinDeletedMeanwhileSendsNothing() async throws {
+    let server = BulletinServer()
+    let engine = try await opened(EngineTests().freshStore(), server, online: true)
     let draft = BulletinDraft()
     draft.words = "Changed words"
-    let patch = try await engine.call(draft.patch(BulletinServer.course))
-    #expect(patch == nil)
+    let answer = try await Door(engine).rules.phoneBulletinChanged(
+      BulletinServer.classId, id: Door.BulletinId(rawValue: "gone"), words: draft.asWords, added: [], removed: [])
+    #expect(!answer.isDone && !answer.why.isEmpty)
+    #expect(server.count("edit_bulletin") == 0)
+  }
+
+  /// One half written is in the box when the app is opened again, with its photo, and signing out takes it.
+  @Test func oneHalfWrittenIsKeptUntilSigningOut() async throws {
+    let store = EngineTests().freshStore()
+    let photo = try #require(WorkPage.photo(Self.board()))
+    let first = Teacher(account: .nobody(), store: store)
+    await first.startDemo()
+    let writing = Bulletins(teacher: first)
+    let draft = writing.box()
+    (draft.words, draft.isReminder) = ("Bring your lab", true)
+    draft.files = [BulletinDraft.NewFile(kind: "photo", title: "Photo", pages: [photo])]
+    await writing.keep(draft)
+    writing.keepFiles(draft)
+
+    let again = Teacher(account: first.account, store: store)
+    await again.open()
+    let box = Bulletins(teacher: again).box()
+    #expect(box.words == "Bring your lab" && box.isReminder)
+    #expect(box.files.first?.pages.first?.jpeg == photo.jpeg)
+
+    await again.leaveDemo()
+    #expect(!store.has("fv-phone-bulletin"))
   }
 
   private func opened(_ store: Store, _ server: BulletinServer, online: Bool) async throws -> Engine {
@@ -76,6 +109,7 @@ struct BulletinTests {
 /// A signed-in teacher's server with one class, keeping the calls made and the photos sent up.
 private final class BulletinServer: EngineHost {
   static let course = "11111111-1111-4111-8111-111111111111"
+  static let classId = Door.ClassId(rawValue: course)
   private static let bulletin = "22222222-2222-4222-8222-222222222222"
   private static let file = "33333333-3333-4333-8333-333333333333"
 

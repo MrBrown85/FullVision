@@ -1,6 +1,6 @@
 // Work done in pairs or groups: whose grade is given together.
 import { kept } from './changes.ts';
-import { fieldsOf, textOf } from './check.ts';
+import { fieldsOf, handBack, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -25,11 +25,11 @@ export interface GradeUnit {
 export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId): readonly GradeUnit[] | null => {
   const units = groupGradingUnits(
     classId,
-    pieceOf(classId, assessmentId),
+    handBack(pieceOf(classId, assessmentId)),
     everyone(classId).map(({ id }) => id),
   );
   if (!units) return null;
-  const found: unknown = _groupRowSplit(classId, pieceOf(classId, assessmentId));
+  const found: unknown = _groupRowSplit(classId, handBack(pieceOf(classId, assessmentId)));
   const split = fieldsOf(found);
   return units.map(unit => {
     if (!unit.group) return { studentId: toStudentId(unit.sid), group: '', members: [toStudentId(unit.sid)] };
@@ -44,3 +44,7 @@ export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId
 /** Everyone a save or a Return for this student reaches: the group still graded with them, or the student alone. */
 export const gradedWith = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
   readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];
+
+/** Whether their grade is a group's, though everyone else in it is graded separately. */
+export const isWithGroup = ({ classId, studentId, assessmentId }: Cell): boolean =>
+  Boolean(readGradeUnits(classId, assessmentId)?.some(({ group, members }) => group && members.includes(studentId)));

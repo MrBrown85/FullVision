@@ -4,8 +4,10 @@
  * window, document, network or storage of its own.
  *
  * runPack({ now, storage }) gives the context. `now` fixes its clock; `storage` is the Map localStorage keeps, so a
- * second run with the same Map is the app opened again.
+ * second run with the same Map is the app opened again. Call the first run's `close()` before that: a phone has one app
+ * at a time.
  */
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 import * as acorn from 'acorn';
@@ -21,6 +23,30 @@ const packs = new Map();
    the app keeps on the disk (ios/TeacherKit/Sources/TeacherKit/Engine/Store+Files.swift), so it outlives a run as `storage` does. */
 export const TEACHER = { id: 'aaaaaaaa-0000-4000-8000-00000000000a', email: 'teacher@example.ca' };
 
+/** The app's rows (ios/TeacherKit/Sources/TeacherKit/Engine/Store+Rows.swift), on the disk too. `isFull`: no room. */
+function fakeRows() {
+  let kept = new Map();
+  const at = ({ space, key }) => JSON.stringify([space, key]);
+  return {
+    isFull: false,
+    read: space =>
+      `[${[...kept.values()].filter(r => r.space === space).map(r => `[${JSON.stringify(r.key)},${r.value}]`)}]`,
+    write(json) {
+      if (this.isFull) return 'full';
+      const next = new Map(kept);
+      for (const one of JSON.parse(json)) {
+        if ('value' in one) next.set(at(one), one);
+        else if ('key' in one) next.delete(at(one));
+        else
+          for (const [id, r] of next)
+            if (one.start ? r.space.startsWith(one.start) : r.space === one.space) next.delete(id);
+      }
+      kept = next;
+      return '';
+    },
+  };
+}
+
 function fakeFiles() {
   const bytes = new Map();
   const rows = new Map();
@@ -34,6 +60,7 @@ function fakeFiles() {
       return name;
     },
     release() {},
+    hash: name => (bytes.has(name) ? createHash('sha256').update(bytes.get(name).bytes).digest('hex') : null),
     text: name => (bytes.has(name) ? bytes.get(name).bytes.toString() : null),
     read: name => (bytes.has(name) ? bytes.get(name).bytes.toString('base64') : null),
     waiting: () => JSON.stringify([...rows.values()].map(r => r.meta)),
@@ -79,6 +106,7 @@ export function fakeHost(answers = {}) {
     changed: (from, to) => host.changes.push([from, to]),
     pictures: {}, // address → what fetch answers
     files: fakeFiles(),
+    rows: fakeRows(),
     copies: fakeCopies(),
     live: { open: () => 0, say() {}, hangUp() {} }, // a line that never opens
     online: true,
@@ -105,13 +133,43 @@ export function fakeHost(answers = {}) {
       if (file) req.file = host.files.bytes.get(file).bytes.toString();
       host.requests.push(req);
       if (!host.online) return setTimeout(() => done(0, ''), 0);
+      if (file && host.upload) {
+        const kept = host.upload(req.path, req.file);
+        return kept.then(
+          () => done(200, '{}'),
+          () => done(400, '{}'),
+        );
+      }
       const rpc = /^\/rest\/v1\/rpc\/(.+)$/.exec(req.path);
       const answer = rpc && host.answers[rpc[1]];
       const body = answer ? answer(req.body || {}) : rpc ? null : [];
-      setTimeout(() => done(200, body == null ? '' : JSON.stringify(body)), 0);
+      // An answer may take its time (tests/phone-new-layer.test.js).
+      setTimeout(async () => {
+        const said = await body;
+        done(200, said == null ? '' : JSON.stringify(said));
+      }, 0);
     },
   };
   return host;
+}
+
+/** What one run of the app is given, until it is closed as a phone ends it: from then on it reads and writes nothing, sends
+    nothing, and hears from no timer and no answer still on its way. */
+function untilClosed() {
+  let isClosed = false;
+  const act =
+    does =>
+    (...given) =>
+      isClosed ? undefined : does(...given.map(one => (typeof one === 'function' ? act(one) : one)));
+  const all = given =>
+    new Proxy(given, {
+      get(from, name) {
+        const one = from[name];
+        if (typeof one === 'function') return act((...args) => from[name](...args));
+        return one && typeof one === 'object' ? all(one) : one;
+      },
+    });
+  return { act, all, close: () => void (isClosed = true) };
 }
 
 /** `pack` makes the text to run: the iPhone app's, or the door's (scripts/build-door-pack.mjs). */
@@ -125,9 +183,10 @@ export async function runPack({
   if (!packs.has(pack)) packs.set(pack, await pack());
   const packed = packs.get(pack);
   const quiet = () => {};
+  const { act, all, close } = untilClosed();
   const ctx = vm.createContext({
     console: { log: quiet, info: quiet, warn: quiet, error: quiet, debug: quiet },
-    localStorage: {
+    localStorage: all({
       getItem: k => (storage.has(k) ? storage.get(k) : null),
       setItem: (k, v) => storage.set(k, String(v)),
       removeItem: k => storage.delete(k),
@@ -136,18 +195,18 @@ export async function runPack({
       get length() {
         return storage.size;
       },
-    },
-    setTimeout,
+    }),
+    setTimeout: act(setTimeout),
     clearTimeout,
-    setInterval,
+    setInterval: act(setInterval),
     clearInterval,
     crypto: { getRandomValues: a => globalThis.crypto.getRandomValues(a) },
-    FullVisionHost: host,
+    FullVisionHost: all(host),
     __ENV: env ? { SUPABASE_URL: 'https://example.supabase.co', SUPABASE_KEY: 'public-key' } : undefined,
   });
   if (now) pinClock(ctx, now);
   vm.runInContext(packed.text, ctx, { filename: 'teacher-pack.gen.js' });
-  return { ctx, storage, host, fingerprint: packed.fingerprint };
+  return { ctx, storage, host, close, fingerprint: packed.fingerprint };
 }
 
 /** The app opened, as the app opens it (scripts/teacher-pack/start.mjs), on the class `cid`. */

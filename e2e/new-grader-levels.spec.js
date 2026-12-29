@@ -15,6 +15,7 @@ import {
   foot,
   grader,
   level,
+  nameShown,
   openGrader,
   openGradebook,
   saved,
@@ -31,7 +32,8 @@ test.beforeEach(({ page }) => openDemo(page));
 const FIRST = 'Variable Identification';
 const NAMES = ['Emerging', 'Developing', 'Proficient', 'Extending'];
 const words = page => grader(page).getByText('Correctly identifies independent, dependent, and controlled variables');
-/** Where everything sits but this bar, and the words with Undo. */
+/** Where everything sits but this bar, and the words with Undo. Down is counted from the top of what scrolls, so a scroll
+    is no move: on a slow computer the browser scrolls a level clear of the message with Undo before it is pointed at. */
 const placesOutside = bar =>
   bar.evaluate(bar =>
     [...bar.closest('[role=dialog]').querySelectorAll('h2, h3, p, label, textarea, button')]
@@ -43,7 +45,9 @@ const placesOutside = bar =>
         const words = document.createRange();
         words.selectNodeContents(each);
         const { x, y, height } = (each.tagName === 'P' ? words : each).getBoundingClientRect();
-        return `${each.tagName} ${Math.round(x)} ${Math.round(y)} ${Math.round(height)}`;
+        let down = y;
+        for (let over = each.parentElement; over; over = over.parentElement) down += over.scrollTop;
+        return `${each.tagName} ${Math.round(x)} ${Math.round(down)} ${Math.round(height)}`;
       }),
   );
 
@@ -113,7 +117,9 @@ test('Undo goes once its score has changed again, and leaves that one alone (U4)
 const levelsOf = bar =>
   bar.evaluate(bar =>
     [...bar.children].map(each => {
-      const { x, y, width, height } = each.getBoundingClientRect();
+      const { x, y: top, width, height } = each.getBoundingClientRect();
+      let y = top;
+      for (let over = bar; over; over = over.parentElement) y += over.scrollTop;
       const isShort = each.querySelector('[data-name]').hasAttribute('data-short');
       return { place: [x, y, width, height].map(Math.round), isShort };
     }),
@@ -136,15 +142,21 @@ for (const [work, criterion, isBeside] of [
     // Changed, a returned grade is a Draft, and says so in room the foot already had.
     const returned = await placesOutside(bar);
     await comment(page).fill('Drafted');
-    await comment(page).blur();
+    const offered = foot(page).getByRole('group', { name: 'Bank', exact: true });
+    // They are its rubric's own, and a piece marked on competencies has none.
+    if (work !== COMPETENCIES) await expect(offered).toBeVisible();
+    // Left with a press, as a teacher does. With blur() the keyboard goes nowhere, and an open Grader puts it back.
+    await nameShown(page).click();
     await expect(foot(page)).toContainText('Draft');
+    await expect(offered).toHaveCount(0);
     expect(await placesOutside(bar)).toEqual(expect.arrayContaining(returned));
     /** What isn't in this bar, then the bar. Which names are short may change, with their places the same (L31). */
     const all = async () => [await placesOutside(bar), (await levelsOf(bar)).map(({ place }) => place)];
     for (const width of [1440, 1024, 800, 400])
       for (const font of FONTS) {
-        await useFont(page, font);
+        // Before the font, which waits a moment: a slow Mac was still laying the page out for its new width.
         await page.setViewportSize({ width, height: 900 });
+        await useFont(page, font);
         await chosen.press('Enter');
         await expect(chosen).toHaveCount(0);
         // Whole in view, or pointing at it would scroll the page, and a scroll is no move.
@@ -317,11 +329,20 @@ test('a rubric’s own six levels are numbered, say what they count as, and take
   await expect(levels).toHaveCount(6);
   const { scores, signs } = await saved(page, NOOR, RUBRIC);
   expect([scores[0], signs[0]]).toEqual([3, 1]);
-  // On a phone's width too, nothing runs out of its button.
+  // On a phone's width too, nothing runs out of its button. By where each part is: Firefox's scrollWidth has the button's
+  // padding in it as well.
   await page.setViewportSize({ width: 400, height: 900 });
   for (const font of FONTS) {
     await useFont(page, font);
-    const out = () => levels.evaluateAll(all => all.filter(each => each.scrollWidth > each.clientWidth + 1).length);
+    const out = () =>
+      levels.evaluateAll(all => {
+        const isOut = each => {
+          const { left, right } = each.getBoundingClientRect();
+          const parts = [...each.children].map(part => part.getBoundingClientRect());
+          return parts.some(part => part.left < left - 1 || part.right > right + 1);
+        };
+        return all.filter(isOut).length;
+      });
     await expect.poll(out, font).toBe(0);
   }
 });

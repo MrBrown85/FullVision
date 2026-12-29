@@ -47,13 +47,13 @@ extension GraderTests {
     for sends in [false, true] {
       grader.give(.revise, on: grader.place)
       try await until { page.question?.canPress(Labels.returnForRevision) == true }
-      let boxes = page.sheet?.attachedSheet?.contentView?.all(NSTextField.self).filter(\.isEditable) ?? []
+      let boxes = page.sheet?.over?.contentView?.all(NSTextField.self).filter(\.isEditable) ?? []
       let box = try #require(boxes.first)
-      page.sheet?.attachedSheet?.makeFirstResponder(box)
+      page.sheet?.over?.makeFirstResponder(box)
       (box.currentEditor() as? NSTextView)?.insertText("Label both", replacementRange: NSRange(location: 0, length: 0))
       try await page.settle()
       try page.question?.press(sends ? Labels.returnForRevision : Labels.cancel)
-      try await until { page.sheet?.attachedSheet == nil }
+      try await until { page.sheet?.over == nil }
       try await page.settle()
       #expect((try await asked() == none) == !sends)
       #expect((grader.shown.returning?.mark == Labels.draft) == !sends)
@@ -64,7 +64,7 @@ extension GraderTests {
     grader.give(.takeBackRevision, on: grader.place)
     try await until { grader.shown.returning?.menu.contains { $0.action == .takeBackRevision } == false }
     #expect(
-      page.sheet?.attachedSheet == nil,
+      page.sheet?.over == nil,
       "\(String(describing: grader.shown.returning)) \(String(describing: grader.told))")
   }
 
@@ -83,7 +83,10 @@ extension GraderTests {
         "JSON.stringify(RecordingData.comments('sci8', 'sci8a5', '\(student)'))")
     }
     let was = try await kept()
-    let boxes = try #require(page.sheet?.contentView).all(NSTextField.self).filter { $0.isEditable && $0.isBezeled }
+    // The time and the comment, on the line with Add.
+    let add = try page.place(of: Labels.add)
+    let boxes = try #require(page.sheet?.contentView).all(NSTextField.self)
+      .filter { $0.isEditable && abs($0.convert($0.bounds, to: nil).midY - add.y) < 12 }
     try #require(boxes.count == 2)
     let type = { (words: String, box: NSTextField) in
       page.sheet?.makeFirstResponder(box)
@@ -106,7 +109,7 @@ extension GraderTests {
     try await until { page.spoken.canPress("Delete the comment at 2:14") }
     try page.spoken.press("Delete the comment at 2:14")
     try await until { grader.work.listening.shown?.moments.isEmpty == true }
-    #expect(page.sheet?.attachedSheet == nil)
+    #expect(page.sheet?.over == nil)
     #expect(try await kept() == was)
   }
 
@@ -238,5 +241,60 @@ extension GraderTests {
     let card = try #require(grader.shown.cards.first)
     grader.pick(try #require(card.levels.first { !$0.isChosen }).key, on: card.rowId, for: grader.shown.cell)
     try await until { try await stored() == moved.map(\.text) }
+  }
+
+  @Test("A level clicked in the same place just after an arrow is the next student's, and is stored for them")
+  func clicksForTheNextStudent() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.rubric)
+    let row = try #require(grader.shown.cards.first).rowId
+    let next = try page.at(1, Self.rubric).cell
+    let stored = { try await page.desk.door.readMark(next).levels[row]?.level }
+    let was = try await stored()
+    let level = try #require(grader.shown.cards.first?.levels.first { !$0.isChosen && Int($0.level) != was })
+    try page.click(level.name)
+    try await until { grader.shown.cards.first?.levels.first { $0.key == level.key }?.isChosen == true }
+    try page.press("ArrowRight")
+    try await until { grader.shown.cell == next && grader.stepping == 0 }
+    try await page.settle()
+    // macOS still calls it the second click of a double one.
+    try page.click(level.name, count: 2)
+    try await until { try await stored() == Int(level.level) }
+  }
+  @Test(
+    "A level shows as it is pressed, and one that is refused or fails comes off again, says so, and stores nothing",
+    arguments: [false, true])
+  func takesOffARefusedLevel(fails: Bool) async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open(0, Self.rubric)
+    let cell = grader.shown.cell
+    let row = try #require(grader.shown.cards.first).rowId
+    let on = { grader.shown.cards.first?.levels.first(where: \.isChosen)?.level }
+    let stored = { try await page.desk.door.readMark(cell).levels[row].map { Double($0.level) } }
+    let pick = {
+      let level = try #require(grader.shown.cards.first?.levels.first { !$0.isChosen })
+      grader.pick(level.key, on: row, for: cell)
+      return level.level
+    }
+    let given = try pick()
+    #expect(on() == given)
+    try await until { try await stored() == given }
+    if fails {
+      try await page.run("void (FullVisionRules.levelPicked = () => { throw new Error('No room.'); })")
+    } else {
+      // Excused work takes no level, as when another device has just excused it.
+      grader.pick(.excused, for: cell)
+      try await until { try await page.desk.door.readMark(cell).status == .excused }
+    }
+    try await page.settle()
+    let (was, wasOn) = (try await stored(), on())
+    let refused = try pick()
+    #expect(on() == refused && refused != wasOn)
+    try await until { grader.told?.words.hasPrefix(fails ? "What you typed wasn’t saved." : "Not saved.") == true }
+    try await page.settle()
+    #expect(on() == wasOn)
+    #expect(try await stored() == was)
   }
 }

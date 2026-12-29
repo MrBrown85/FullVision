@@ -69,6 +69,7 @@ const without = (handouts: HandoutsDraft, key: string): HandoutsDraft => ({
 function List(props: { readonly handouts: readonly Handout[]; readonly onRemove: (key: string) => void }) {
   const { handouts, onRemove } = props;
   const list = useRef<HTMLUListElement>(null);
+  const [wereThere] = useState(() => handouts.map(({ key }) => key));
   const remove = (key: string, at: number) => {
     // The keyboard goes to the next one's Remove, or the one before.
     const buttons = [...(list.current?.querySelectorAll('button') ?? [])];
@@ -79,7 +80,7 @@ function List(props: { readonly handouts: readonly Handout[]; readonly onRemove:
   return (
     <ul ref={list} className={css['list']}>
       {handouts.map((handout, at) => (
-        <li key={handout.key}>
+        <li key={handout.key} data-fresh={!wereThere.includes(handout.key) || undefined}>
           <Icon name={handout.kind === 'link' ? 'link' : 'file'} />
           <span className={css['name']} title={handout.url || undefined}>
             {handout.title} <span>{handoutWords(handout)}</span>

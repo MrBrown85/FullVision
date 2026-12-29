@@ -53,16 +53,20 @@ final class PrintReportsModel {
   /// What the app itself did, with its Undo. The pages say theirs in `state`.
   private(set) var told: WriteCommentsModel.Told?
 
-  @ObservationIgnored let canvas: ReportCanvas
+  /// Made when it is first wanted: SwiftUI makes a model each time it looks at the tab, and keeps the first.
+  @ObservationIgnored lazy var canvas: ReportCanvas = {
+    let canvas = desk.reportsKept.takeWarm(classId) ?? ReportCanvas(desk, classId)
+    canvas.told = { [weak self] in self?.heard($0) }
+    canvas.lost = { [weak self] in self?.hasFailed = true }
+    return canvas
+  }()
   @ObservationIgnored private var asked: Rules.ReportsAsked
   @ObservationIgnored private var nameWas = false
   @ObservationIgnored private var paper: ReportPaper?
 
   init(_ desk: Desk, _ classId: Door.ClassId, report: Double) {
-    (self.desk, self.classId, canvas) = (desk, classId, ReportCanvas(desk, classId))
+    (self.desk, self.classId) = (desk, classId)
     asked = Rules.ReportsAsked(picks: nil, found: nil, report: report, hasOthers: false)
-    canvas.told = { [weak self] in self?.heard($0) }
-    canvas.lost = { [weak self] in self?.hasFailed = true }
   }
 
   var rules: Rules { desk.door.rules }
@@ -72,6 +76,7 @@ final class PrintReportsModel {
     hasFailed = false
     asked.hasOthers = (try? await rules.readHasOthers(classId)) ?? false
     await canvas.open(asked, typed: desk.drafts(of: classId))
+    pickWanted()
     Task { try? await desk.door.loadCopies(classId) }
   }
 
@@ -86,6 +91,7 @@ final class PrintReportsModel {
   private func heard(_ now: Rules.PrintPageState) {
     let was = state
     state = now
+    pickWanted()
     if now.told != nil, now.told != was?.told { told = nil }
     desk.keep(now.drafts, of: classId, report: now.report)
     if !now.elsewhere.isEmpty, now.elsewhere != was?.elsewhere { openElsewhere(now.elsewhere) }
@@ -112,6 +118,20 @@ final class PrintReportsModel {
     guard asked.found != found else { return }
     asked.found = found
     Task { await canvas.ask(asked) }
+  }
+
+  /// A name in the student list picks that student's report alone.
+  func pick(_ id: Door.StudentId) {
+    desk.reportsKept.wanted = id
+    pickWanted()
+  }
+
+  /// Pressed before the pages have that student, it waits: they are open a moment before they can be asked for anything.
+  private func pickWanted() {
+    guard let id = desk.reportsKept.wanted, canvas.isOpen, state?.students.contains(where: { $0.id == id }) == true
+    else { return }
+    desk.reportsKept.wanted = nil
+    does("pickOnly", id.rawValue)
   }
 
   func does(_ name: String, _ asked: String...) {

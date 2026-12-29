@@ -1,4 +1,4 @@
-// Split the Scan while it is open in the Mac app: the scan's pages, how it is cut and named, and what its stickers say.
+// Split the Scan while it is open in the Mac or iPhone app: the scan's pages, how it is cut and named, and what its stickers say.
 import { keepSetup, readLastSetup } from '../../../data-api/addWorkKept.ts';
 import { letPagesGo, lookOf, pageFrom, unreadWords } from '../../../data-api/madePages.ts';
 import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
@@ -7,6 +7,7 @@ import type { StickerCode, StickerFound } from '../../../data-api/stickers.ts';
 import { readStickerCodes } from '../../../data-api/stickers.ts';
 import { stickerSeen } from '../../../data-api/stickerSeen.ts';
 import type { WorkPage } from '../../../data-api/workPages.ts';
+import type { ChoiceMade } from '../model/choices.ts';
 import type { Stickers } from '../model/pieces.ts';
 import { NO_STICKERS } from '../model/pieces.ts';
 import type { Scan } from '../model/scan.ts';
@@ -36,9 +37,15 @@ export interface Cutting {
   /** The pages being turned a quarter turn. */
   readonly turning: readonly number[];
   readonly every: EveryPage<WorkPage>;
+  /** The iPhone's: what to do for a student whose piece is still on the scan and who has work in. */
+  readonly picks: readonly ChoiceMade[];
+  /** The iPhone's: the words read at the top of a page, by its picture. */
+  readonly words: ReadonlyMap<string, readonly string[]>;
 }
 
 export interface HeldScan {
+  /** The start of its pieces' names as files: no two scans share one. */
+  readonly name: string;
   readonly step: 'read' | 'blank';
   readonly page: number;
   readonly pages: number;
@@ -58,9 +65,13 @@ export const changeCut =
   (next: (now: Cutting) => Partial<Cutting>): void =>
     change(({ cut }) => (cut ? { cut: { ...cut, ...next(cut) } } : {}));
 
+let count = 0;
+
 export function newHeldScan(): HeldScan {
   let isGone = false;
+  count += 1;
   return {
+    name: `piece-${count}`,
     step: 'read',
     page: 0,
     pages: 0,
@@ -86,7 +97,7 @@ export async function scanRead(key: string, places: readonly WorkPlace[], own: H
   );
   const { scan, said } = likeLastTime(fresh, readLastSetup(), students);
   const pages = new Map(read.map((page, at) => [at + 1, pageFrom(page)]));
-  const rest = { said: '', codes: [], seen: new Map(), turning: [], every: NOT_TURNED };
+  const rest = { said: '', codes: [], seen: new Map(), turning: [], every: NOT_TURNED, picks: [], words: new Map() };
   change(() => ({ cut: { fresh, scan, pages, setup: said, ...rest } }));
   const codes = await readStickerCodes(places.map(({ classId }) => classId));
   if (codes.length) changeCut(change)(() => ({ codes }));

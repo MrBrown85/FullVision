@@ -57,17 +57,6 @@
   outline-offset: -1px;
 }
 
-.version {
-  margin-left: 10px;
-  color: var(--text-2);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-}
-
-.version a {
-  text-decoration: underline;
-}
-
 .tabs {
   position: absolute;
   isolation: isolate;

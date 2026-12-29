@@ -17,6 +17,7 @@ const bulletin = (id: string, more: Partial<Bulletin> = {}): Bulletin => ({
   isPinned: false,
   pinnedUntil: '',
   posted: at(18, 10),
+  isEdited: false,
   state: 'posted',
   seen: { words: 'Seen by 24 of 26', notSeen: '2 Not Seen', percent: 92 },
   reactions: '',

@@ -69,7 +69,7 @@ final class NoteText: NSTextView {
   convenience init() {
     self.init(frame: .zero)
     (isRichText, allowsUndo, drawsBackground) = (false, true, false)
-    font = .systemFont(ofSize: Look.textMd)
+    font = Typeface.drawn(Look.textMd)
     textContainerInset = NSSize(width: 4, height: 8)
     (isVerticallyResizable, autoresizingMask) = (true, .width)
   }

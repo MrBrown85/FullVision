@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// The grader on one assessment, at `student` when one is named. Students opens it from a piece of work.
 struct GraderView: View {
@@ -39,7 +40,7 @@ struct GraderView: View {
     .onDisappear {
       Task {
         await grading?.leave()
-        await teacher.clearUndo(undo)
+        undo?.removeAllActions()
       }
     }
     .onChange(of: scene) { if scene == .background { leaveApp() } }
@@ -93,7 +94,7 @@ private struct ProgressLine: View {
 
 /// All Caught Up: the last card is done.
 private struct CaughtUpView: View {
-  let done: Grading.CaughtUp
+  let done: Rules.PhoneCaughtUp
   let finish: () -> Void
   @Environment(Grading.self) private var grading
 
@@ -108,7 +109,7 @@ private struct CaughtUpView: View {
           BigButton("Grade \(next.title)", systemImage: "arrow.right", prominent: true) {
             Task {
               await grading.leave()
-              await grading.open(next.id, at: nil, waiting: true)
+              await grading.open(next.id.rawValue, at: nil, waiting: true)
             }
           }
         }
@@ -129,7 +130,7 @@ private struct SaidLine: View {
   var body: some View {
     HStack(spacing: 12) {
       Text(said.text).font(.subheadline.weight(.medium)).foregroundStyle(.white)
-      if said.undo != nil {
+      if said.change != nil {
         Button("Undo") { Task { await grading.undo() } }
           .font(.subheadline.bold()).foregroundStyle(.white).underline()
           .frame(minWidth: 44, minHeight: 44)

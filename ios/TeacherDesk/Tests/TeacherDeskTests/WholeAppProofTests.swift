@@ -62,7 +62,7 @@ struct WholeAppProofTests {
     half.typed("Half a thought", caret: 14, isPlain: false)
     desk.isReporting = true
     desk.reportTyped = "Half a report"
-    try await until { page.window.attachedSheet != nil }
+    try await until { page.window.over != nil }
     let whole = try #require(await Observing.open(abouts[0], desk))
     whole.typed("Written as it ended", caret: 19, isPlain: false)
     await whole.add()
@@ -74,10 +74,10 @@ struct WholeAppProofTests {
     try await until { mac.server.count("create_observation") == refused + 1 }
     let sent = try #require(mac.server.requests.last { $0.name == "create_observation" })
     #expect(String(bytes: sent.body, encoding: .utf8)?.contains("Written as it ended") == true)
-    try await until { page.window.attachedSheet?.contentView?.all(NSTextView.self).first?.string == "Half a report" }
+    try await until { page.window.over?.contentView?.all(NSTextView.self).first?.string == "Half a report" }
     #expect(await Observing.open(abouts[1], desk)?.draft.text == "Half a thought")
     try page.press("Cancel")
-    try await until { page.window.attachedSheet == nil && desk.reportTyped.isEmpty }
+    try await until { page.window.over == nil && desk.reportTyped.isEmpty }
   }
 
   // J2: view choices go to the server, leave this Mac with the teacher, and are back when they sign in again.

@@ -245,8 +245,11 @@ interface QuizCardLine {
   readonly onlyChanged: boolean;
 }
 
-/** On a quiz's card on Assignments. Null on work that has no quiz, or until its answers are here. */
-export function readQuizLine(classId: ClassId, assessmentId: AssessmentId): QuizCardLine | null {
-  const [quiz, plan] = [readQuiz(classId, assessmentId), readQuizPlan(classId, assessmentId, [])];
-  return quiz && plan && lineOf(quiz, plan);
+/** On the quizzes' cards on Assignments, all in one answer. None for work that has no quiz, or until its answers are here. */
+export function readQuizLines(classId: ClassId, ids: readonly AssessmentId[]): Record<AssessmentId, QuizCardLine> {
+  const lines = ids.map(id => {
+    const [quiz, plan] = [readQuiz(classId, id), readQuizPlan(classId, id, [])];
+    return [id, quiz && plan && lineOf(quiz, plan)] as const;
+  });
+  return Object.fromEntries(lines.flatMap(([id, line]) => (line ? [[id, line]] : [])));
 }

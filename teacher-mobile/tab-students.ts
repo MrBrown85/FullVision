@@ -1,6 +1,9 @@
 // @ts-check
 /* tab-students.js — the Students tab: the card stack, the All Students sheet and the profile */
 
+import { readClassObservations } from '../data-api/classObservations.ts';
+import { type ClassId, type StudentId, toClassId } from '../data-api/ids.ts';
+import { readStudents, readStudentsAsAdded, type Student } from '../data-api/students.ts';
 import { MCardStack } from './card-stack.ts';
 import { MStudentCard } from './student-card.ts';
 
@@ -14,27 +17,40 @@ export const MStudents = (function () {
   var _activeCid: string | null = null;
 
   /* ── Shared helpers ──────────────────────────────────────────── */
-  function _renderBadges(st: { designations?: string[] }) {
+  function _renderBadges(st: Student) {
     var badges = '';
-    if (st.designations && st.designations.length) {
-      st.designations.forEach(function (code: string) {
-        var des = BC_DESIGNATIONS[code];
-        if (des && des.iep) badges += '<span class="m-badge m-badge-iep">IEP</span>';
-        if (des && des.modified) badges += '<span class="m-badge m-badge-mod">MOD</span>';
-        if (code === 'ELL') badges += '<span class="m-badge m-badge-ell">ELL</span>';
-      });
-    }
+    st.designations.forEach(function (des) {
+      if (des.needsIep) badges += '<span class="m-badge m-badge-iep">IEP</span>';
+      if (des.isModified) badges += '<span class="m-badge m-badge-mod">MOD</span>';
+      if (des.code === 'ELL') badges += '<span class="m-badge m-badge-ell">ELL</span>';
+    });
     return badges;
+  }
+
+  // The class as it is sorted: by last name, or those who tie as they were added.
+  function _inOrder(cid: string): readonly Student[] {
+    var classId = toClassId(cid);
+    if (_sortMode === 'alpha') return readStudents(classId, 'lastName');
+    if (_sortMode === 'lastObserved') return _byLastObserved(classId);
+    return readStudentsAsAdded(classId, _sortMode === 'missing' ? 'missing' : 'proficiency');
+  }
+
+  function _byLastObserved(classId: ClassId) {
+    var last = new Map<StudentId, string>();
+    readClassObservations(classId).forEach(function (note) {
+      if (note.written > (last.get(note.studentId) || '')) last.set(note.studentId, note.written);
+    });
+    return readStudentsAsAdded(classId, 'added')
+      .slice()
+      .sort(function (a, b) {
+        return (last.get(b.id) || '').localeCompare(last.get(a.id) || '');
+      });
   }
 
   /* ── Student List Screen ────────────────────────────────────── */
   function renderList(cid: string) {
     _activeCid = cid;
-    return ListUI.renderList({
-      cid: cid,
-      sortMode: _sortMode,
-      renderBadges: _renderBadges,
-    });
+    return ListUI.renderList(cid);
   }
 
   /* ── Init card stack after DOM render ─────────────────────── */
@@ -46,13 +62,12 @@ export const MStudents = (function () {
     var container = document.getElementById('m-student-card-stack');
     if (!container) return;
 
-    var students = getStudents(cid);
-    students = sortStudents(students, _sortMode, cid);
+    var students = _inOrder(cid);
     if (!students.length) return;
 
-    _stackInstance = MCardStack.create(container, students, {
+    _stackInstance = MCardStack.create(container, students.slice(), {
       counter: false, // no "6 of 30": Colin, Nov 25, "It's unnecessary"
-      renderCard: function (st: { id: string }) {
+      renderCard: function (st: Student) {
         return MStudentCard.render(st, cid);
       },
       onTap: function () {
@@ -103,7 +118,7 @@ export const MStudents = (function () {
 
   /* ── All Students sheet: the list, with search ─────────────── */
   function renderAllStudents(cid: string) {
-    return ListUI.renderAllStudentsSheet({ cid: cid, sortMode: _sortMode, renderBadges: _renderBadges });
+    return ListUI.renderAllStudentsSheet({ cid: cid, students: _inOrder(cid), renderBadges: _renderBadges });
   }
 
   function showAllStudents() {
@@ -114,7 +129,7 @@ export const MStudents = (function () {
   function jumpToStudent(sid: string) {
     MC.dismissSheet();
     if (!_stackInstance) return;
-    var students = sortStudents(getStudents(_activeCid as string), _sortMode, _activeCid as string);
+    var students = _inOrder(_activeCid as string);
     for (var i = 0; i < students.length; i++) {
       if (students[i].id === sid) {
         _stackInstance.goTo(i);

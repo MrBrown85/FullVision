@@ -75,15 +75,20 @@ export function saveEdit(classId: ClassId, edit: Edit): Edited {
   const held = structuredClone(before);
   if (!isSame(held, after)) {
     const { successCriteria: _old, ...written } = after;
-    writePiece(classId, edit.id, written);
-    carryOverall(classId, held, after);
+    writeEdited(classId, edit.id, held, written);
   }
   return 'saved';
 }
 
+/** Writes a piece in place of what it was, with the levels that go with it. */
+export function writeEdited(classId: ClassId, id: AssessmentId, before: Fields, after: Fields): void {
+  writePiece(classId, id, after);
+  carryOverall(classId, before, after);
+}
+
 /** Work graded with one Overall level, then given competencies: a leftover Overall counts for nothing (calc.ts), so each
     student's goes on every one of them not yet scored. The Overall stays, for if they are taken off again. */
-export function carryOverall(classId: ClassId, before: Fields, after: Fields): void {
+function carryOverall(classId: ClassId, before: Fields, after: Fields): void {
   if (after['rubricId'] || isPointsScored(after) || isDibelsScored(after)) return;
   const rowsOf = (piece: Fields) => listOf(scoreTagIds(piece, classId)).map(textOf);
   const [wasOn, rows] = [rowsOf(before)[0], rowsOf(after)];

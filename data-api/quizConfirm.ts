@@ -8,12 +8,11 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
 import { toCompetencyId, toStudentId } from './ids.ts';
 import './layer.ts';
-import { studentPointsReading } from '../shared/calc.ts';
-import { formatPoints, isCompletionScored, scoreLevelText } from '../shared/constants.ts';
-import { GradeState } from '../shared/grade-state.ts';
-import { Grader, GraderWork } from '../shared/grader.ts';
+import { formatPoints, scoreLevelText } from '../shared/constants.ts';
 import { QuizModel } from '../shared/quiz-model.ts';
-import { pieceOf } from './piece.ts';
+import type { Moved } from './quizModel.ts';
+import { modelOf as modelFor, pointsRead, scoringOf, standsAt } from './quizModel.ts';
+import { draftsToReturn, keepPlan, planFor, undoPlan } from './quizSaves.ts';
 import { returnGrades } from './returns.ts';
 import { holdsGrades } from './waiting.ts';
 
@@ -51,15 +50,14 @@ const keyOf = ({ studentId, competencyId, at }: QuizStep): string => [studentId,
 
 /** The quiz's model with those levels in place of their suggestions. */
 function modelOf(classId: ClassId, assessmentId: AssessmentId, steps: readonly string[]): Fields | null {
-  const changes = Object.fromEntries(
+  const moved: Moved = Object.fromEntries(
     steps.map(step => {
       const [studentId = '', competencyId = '', at] = step.split('|');
       const [level, mod] = STEPS[Number(at)] ?? STEPS[0];
       return [`${studentId}|${competencyId}`, { level, mod }];
     }),
   );
-  const found: unknown = pieceOf(classId, assessmentId) && QuizModel.model(classId, assessmentId, changes);
-  return found ? fieldsOf(found) : null;
+  return modelFor(classId, assessmentId, moved);
 }
 
 /** A confirmed score, and what its answers come to now. */
@@ -103,9 +101,6 @@ const without = (rows: readonly Fields[], cells: ReadonlySet<string>): Fields[] 
     return { ...row, levels, points: cells.has(`${student}|points`) ? null : row['points'] };
   });
 
-const planOf = (classId: ClassId, assessmentId: AssessmentId, rows: readonly Fields[]): Fields =>
-  fieldsOf(GraderWork.quizConfirmPlan(classId, assessmentId, [...rows]));
-
 const cellsOf = (plan: Fields): readonly Fields[] => listOf(plan['cells']).map(fieldsOf);
 const cellKey = ({ sid, key }: Fields): string => `${textOf(sid)}|${textOf(key)}`;
 
@@ -114,7 +109,7 @@ const cellKey = ({ sid, key }: Fields): string => `${textOf(sid)}|${textOf(key)}
     differently now, has changed too (teacher/quiz-card-update.ts, quizPlan). */
 function splitOf(classId: ClassId, assessmentId: AssessmentId, model: Fields) {
   const rows = listOf(QuizModel.confirmRows(model)).map(fieldsOf);
-  const cells = cellsOf(planOf(classId, assessmentId, rows));
+  const cells = cellsOf(planFor(classId, assessmentId, rows));
   const [moved, fresh] = [cells.filter(cell => cell['replaces']), cells.filter(cell => !cell['replaces'])];
   const whose = (some: readonly Fields[]) => new Set(some.map(({ sid }) => sid));
   const [movedOn, freshOn] = [whose(moved), whose(fresh)];
@@ -129,8 +124,8 @@ function splitOf(classId: ClassId, assessmentId: AssessmentId, model: Fields) {
   const toUpdate = rows.filter(({ sid }) => changed.includes(sid));
   return {
     changed,
-    confirm: planOf(classId, assessmentId, without(toConfirm, new Set(moved.map(cellKey)))),
-    update: planOf(classId, assessmentId, without(toUpdate, new Set(fresh.map(cellKey)))),
+    confirm: planFor(classId, assessmentId, without(toConfirm, new Set(moved.map(cellKey)))),
+    update: planFor(classId, assessmentId, without(toUpdate, new Set(fresh.map(cellKey)))),
   };
 }
 
@@ -139,7 +134,7 @@ type Split = ReturnType<typeof splitOf>;
 /** The drafts waiting among those who sent it, and with them the returned students an update would make drafts again. */
 function returningOf(classId: ClassId, assessmentId: AssessmentId, model: Fields, { update }: Split): number {
   const drafts = draftsOf(classId, assessmentId, model);
-  const isReturned = (id: unknown) => GradeState.stateOf(classId, textOf(id), assessmentId) === GradeState.RETURNED;
+  const isReturned = (id: unknown) => standsAt({ classId, assessmentId, studentId: toStudentId(id) }) === 'returned';
   const remarked = listOf(update['marks'])
     .map(mark => fieldsOf(mark)['sid'])
     .filter(isReturned);
@@ -150,14 +145,13 @@ function draftsOf(classId: ClassId, assessmentId: AssessmentId, model: Fields): 
   const sent = listOf(model['students'])
     .map(fieldsOf)
     .filter(({ sug, locked }) => listOf(fieldsOf(sug)['tries']).length > 0 && !locked)
-    .map(({ sid }) => textOf(sid));
-  return listOf(GraderWork.draftsReturned(classId, assessmentId, sent)).map(toStudentId);
+    .map(({ sid }) => toStudentId(sid));
+  return draftsToReturn(classId, assessmentId, sent);
 }
 
-function moveOf(classId: ClassId, model: Fields, cell: Fields): QuizMove {
+function moveOf(model: Fields, cell: Fields): QuizMove {
   const { sid, key, replaces, level, mod, points, want } = cell;
   const was = fieldsOf(replaces);
-  const piece = fieldsOf(model['a']);
   const student = listOf(model['students'])
     .map(fieldsOf)
     .find(each => each['sid'] === sid);
@@ -174,15 +168,13 @@ function moveOf(classId: ClassId, model: Fields, cell: Fields): QuizMove {
       to: scoreLevelText(level, mod),
     };
   }
-  const isCompletion = isCompletionScored(piece);
+  const isCompletion = scoringOf(model) === 'complete';
   const says = (value: unknown) =>
     isCompletion ? (Number(value) > 0 ? 'Complete' : 'Incomplete') : textOf(formatPoints(numberOf(value) ?? 0));
   const own = numberOf(fieldsOf(want)['outOf']);
-  const figure = isCompletion
-    ? ''
-    : fieldsOf(studentPointsReading(classId, textOf(sid), piece, numberOf(points) ?? 0, own))['text'];
+  const toFigure = isCompletion ? '' : pointsRead(model, sid, numberOf(points) ?? 0, own).text;
   const [from, to] = [says(was['score']), says(points)];
-  return { ...base, competencyId: null, competency: '', from, to, toFigure: textOf(figure) };
+  return { ...base, competencyId: null, competency: '', from, to, toFigure };
 }
 
 /** `steps`: levels moved before confirming (`stepKeys`). Null until the answers are here. */
@@ -198,7 +190,7 @@ export const readQuizPlan = kept(
       confirm: Number(students)
         ? { students: Number(students), title: textOf(title), message: textOf(message), yes: textOf(button) }
         : null,
-      moves: cellsOf(split.update).map(cell => moveOf(classId, model, cell)),
+      moves: cellsOf(split.update).map(cell => moveOf(model, cell)),
       changed: split.changed.map(toStudentId),
       returning: holds ? returningOf(classId, assessmentId, model, split) : 0,
       holds,
@@ -218,14 +210,13 @@ export interface LastConfirm {
   /** Scores set, or with `marks` students. */
   readonly count: number;
 }
-const done = new Map<string, LastConfirm & { readonly work: unknown; readonly drafts: readonly string[] }>();
+const done = new Map<string, LastConfirm & { readonly work: unknown; readonly drafts: readonly StudentId[] }>();
 const quizKey = (classId: ClassId, assessmentId: AssessmentId): string => `${classId}|${assessmentId}`;
 
 function keep(classId: ClassId, assessmentId: AssessmentId, model: Fields, plan: Fields, deed: Deed, count?: number) {
-  const work: unknown = Grader.confirmQuiz(classId, assessmentId, plan);
-  const students = listOf(model['students']).map(each => textOf(fieldsOf(each)['sid']));
-  const drafts = listOf(GradeState.draftsIn(classId, assessmentId, students)).map(textOf);
-  const set = numberOf(fieldsOf(work)['set']) ?? 0;
+  const { count: set, work } = keepPlan(classId, assessmentId, plan, deed === 'confirmed' ? 'confirm' : 'update');
+  const students = listOf(model['students']).map(each => toStudentId(fieldsOf(each)['sid']));
+  const drafts = students.filter(studentId => standsAt({ classId, assessmentId, studentId }) === 'draft');
   done.set(quizKey(classId, assessmentId), { deed, count: count ?? set, work, drafts });
   noteChoice();
 }
@@ -233,7 +224,7 @@ function keep(classId: ClassId, assessmentId: AssessmentId, model: Fields, plan:
 /** What Confirm or an Update did last, while it can still be taken back: not once one of the drafts it left is returned. */
 export const readLastConfirm = kept((classId: ClassId, assessmentId: AssessmentId): LastConfirm | null => {
   const last = done.get(quizKey(classId, assessmentId));
-  const isDraft = (id: string) => GradeState.stateOf(classId, id, assessmentId) === GradeState.DRAFT;
+  const isDraft = (studentId: StudentId) => standsAt({ classId, assessmentId, studentId }) === 'draft';
   return last?.drafts.every(isDraft) ? { deed: last.deed, count: last.count } : null;
 });
 
@@ -241,7 +232,7 @@ export const readLastConfirm = kept((classId: ClassId, assessmentId: AssessmentI
 export function undoConfirm(classId: ClassId, assessmentId: AssessmentId): void {
   const last = done.get(quizKey(classId, assessmentId));
   if (!last || !readLastConfirm(classId, assessmentId)) return;
-  Grader.undoConfirmQuiz(classId, assessmentId, last.work);
+  undoPlan(classId, assessmentId, last.work);
   done.delete(quizKey(classId, assessmentId));
   noteChoice();
 }
@@ -290,7 +281,7 @@ export function updateQuiz(classId: ClassId, assessmentId: AssessmentId): QuizUp
     keep(classId, assessmentId, model, update, 'marks', changed.length);
     return { students: changed.length, returned: 0, hasMoved: false };
   }
-  Grader.confirmQuiz(classId, assessmentId, update);
+  keepPlan(classId, assessmentId, update, 'update');
   done.delete(quizKey(classId, assessmentId));
   const drafts = holdsGrades(classId) ? draftsOf(classId, assessmentId, model) : [];
   if (drafts.length) returnGrades(classId, assessmentId, drafts);

@@ -109,12 +109,11 @@ struct FeedbackSaidPart: View {
         PartTitle(Labels.reflectionsOnFeedback, level: .h3)
         Spacer()
         if said.hasAny {
-          Picker(Labels.show, selection: Bindable(model.choices).said) {
+          Segments(Labels.show, selection: Bindable(model.choices).said) {
             Text(Labels.all).tag(Rules.SaidFilter.all)
             Text(Labels.questions).tag(Rules.SaidFilter.questions)
             Text(Labels.plans).tag(Rules.SaidFilter.plans)
           }
-          .pickerStyle(.segmented)
           .labelsHidden()
           .fixedSize()
         }

@@ -43,6 +43,8 @@ export function PointMenu<Id extends string>(props: {
   /** A few words over the first line, about what it does. */
   readonly note?: ReactNode;
   readonly groups: Groups<Id>;
+  /** A line that erases is a brighter red, and filled with it under the pointer: the Gradebook's menus, as today's are. */
+  readonly isBrightDanger?: boolean;
   /** Opened by a key: the first line has the focus, not the menu. */
   readonly isByKey?: boolean;
   readonly onChoose: (id: Id) => void;
@@ -63,6 +65,7 @@ export function PointMenu<Id extends string>(props: {
       )}
       <Popover
         className={css['menu'] ?? ''}
+        data-bright-danger={props.isBrightDanger || undefined}
         triggerRef={point}
         isOpen
         placement="bottom start"

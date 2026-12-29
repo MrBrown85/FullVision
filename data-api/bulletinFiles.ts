@@ -10,6 +10,7 @@ import {
   getBulletins,
   releaseBulletinPictures,
 } from '../shared/data-bulletins.ts';
+import { getBulletinWaitingPicture, releaseBulletinWaitingPictures } from '../shared/data-bulletins-queue.ts';
 import { PhotoReaders } from '../shared/photo-readers.ts';
 import { PhotoShrink } from '../shared/photo-shrink.ts';
 
@@ -145,6 +146,10 @@ export const letGoOfFiles = (files: readonly NewBulletinFile[]): void => {
   }
 };
 
+/** The first photo of one not sent yet, from this device. */
+const waitingPhoto = async (key: string): Promise<string | null> =>
+  textOf(fieldsOf(await getBulletinWaitingPicture(key))['url']) || null;
+
 /** The address of one page's picture, from 0. Null when it can't be shown. */
 export async function bulletinPicture(
   classId: ClassId,
@@ -155,8 +160,12 @@ export async function bulletinPicture(
   const bulletin = getBulletins(classId).find(({ id }) => id === bulletinId);
   const file = bulletin?.files.find(({ id }) => id === fileId);
   if (!file || page >= (numberOf(file.page_count) ?? 1)) return null;
+  if (bulletin?.waiting) return page ? null : waitingPhoto(textOf(bulletin.key));
   return textOf(fieldsOf(await getBulletinPage(classId, file, page))['url']) || null;
 }
 
 /** Lets go of every picture shown, once their page is left. */
-export const letGoOfPictures = (): void => releaseBulletinPictures();
+export function letGoOfPictures(): void {
+  releaseBulletinPictures();
+  releaseBulletinWaitingPictures();
+}

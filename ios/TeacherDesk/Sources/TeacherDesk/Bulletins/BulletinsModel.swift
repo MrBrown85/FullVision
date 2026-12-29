@@ -33,6 +33,7 @@ final class BulletinsModel {
   private(set) var shown: Rules.BulletinsPage?
   /// The bulletins it opened with are on screen, so one that comes now is new.
   private(set) var isSettled = false
+  @ObservationIgnored private var hasRead = false
   private(set) var box: Rules.BoxNow?
   /// Goes up as one is deleted: the bar at the top then takes the keyboard.
   private(set) var deletes = 0
@@ -68,9 +69,16 @@ final class BulletinsModel {
 
   func read() async throws {
     guard !desk.isLocked else { return }
+    // The box first, since it is only what is in it now that may be typed on.
+    if shown == nil, let last = desk.pages.last(Rules.BulletinsPage.self, in: classId) {
+      await readBox()
+      if !Task.isCancelled { shown = last }
+    }
     let now = try await rules.readBulletinsPage(classId)
     guard !Task.isCancelled else { return }
-    let wasHere = shown?.state == .here
+    let wasHere = hasRead && shown?.state == .here
+    hasRead = true
+    desk.pages.keep(now, in: classId)
     if isSettled != wasHere { isSettled = wasHere }
     if shown != now { shown = now }
     await readBox()

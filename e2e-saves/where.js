@@ -3,6 +3,9 @@
 
 const LIVE = 'novsfeqjhbleyyaztmlh';
 
+/** Whether the app is built on the new layer (scripts/new-door.mjs), and saves to the new database (new/). */
+export const IS_NEW = process.env.FV_LAYER === 'new';
+
 /** The made-up teacher (seed.sql). */
 export const TEACHER = 'teacher.saves@example.com';
 
@@ -13,6 +16,12 @@ export const SERVER = notLive({
   key: 'the-local-publishable-key',
   password: 'made-up-for-this-computer',
 });
+
+/** Where the web app is served from. Each layer has its own, so a run of each can go at once. */
+export const PORT = Number(process.env.PORT) || (IS_NEW ? 9457 : 9447);
+/** Where the student page is served from: one door past the web app's. */
+export const STUDENT_PORT = PORT + 1;
+export const STUDENT_PAGE = `http://localhost:${STUDENT_PORT}`;
 
 /** The same server, or an error that stops the run when it is the live project's. @template {{ url: string }} Server
     @param {Server} server @returns {Server} */

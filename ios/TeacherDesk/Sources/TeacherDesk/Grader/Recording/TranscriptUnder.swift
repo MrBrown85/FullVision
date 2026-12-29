@@ -50,7 +50,7 @@ struct TranscriptUnder: View {
   private func tools(_ words: Rules.WordsShown) -> some View {
     Wrapping(across: Look.space3, down: Look.space2) {
       if words.transcript.hasBoth, let kind = words.transcript.kind {
-        Picker(
+        Segments(
           Labels.whichTranscript,
           selection: Binding {
             kind
@@ -61,11 +61,10 @@ struct TranscriptUnder: View {
           Text(Labels.fromStudents).tag(Rules.TranscriptKind.students)
           Text(Labels.fromHere).tag(Rules.TranscriptKind.own)
         }
-        .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
       }
-      Picker(
+      HousePicker(
         Labels.spokenIn,
         selection: Binding {
           words.language
@@ -123,7 +122,7 @@ private struct TranscriptWords: View {
         .onScrollPhaseChange { _, phase in if phase == .interacting { scrolled = .now } }
         .onChange(of: lit) {
           guard Date.now.timeIntervalSince(scrolled) >= Self.followsAgain else { return }
-          withAnimation(.easeOut(duration: Look.motionFast)) { scroll.scrollTo(lit) }
+          withAnimation(Look.easeOut(Look.motionFast)) { scroll.scrollTo(lit) }
         }
       }
       .task(id: Int(listening.at / 200)) {
@@ -131,7 +130,7 @@ private struct TranscriptWords: View {
         if let now, now != lit { lit = now }
       }
       if listening.shown?.isFirst == false {
-        Button(Labels.commentOnWords, systemImage: "text.bubble") {
+        Button(Labels.commentOnWords, systemImage: "bubble.left") {
           guard let picked, shown.starts.indices.contains(Int(picked)) else { return }
           let at = shown.starts[Int(picked)]
           listening.go(to: at, plays: false)
@@ -161,7 +160,7 @@ private struct TranscriptWords: View {
         listening.go(to: line.at, plays: true)
       }
       HStack(alignment: .top, spacing: Look.space3) {
-        Button(line.time, action: press).buttonStyle(.plain).monospacedDigit().foregroundStyle(Look.text2)
+        Button(line.time, action: press).buttonStyle(.bare).monospacedDigit().foregroundStyle(Look.text2)
           .accessibilityLabel("\(line.time) \(line.text)")
         SpokenWords(words: line.text, press: press) { picked = line.place }
       }

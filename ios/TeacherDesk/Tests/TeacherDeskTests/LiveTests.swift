@@ -45,6 +45,47 @@ struct LiveTests {
     #expect(desk.version > version)
   }
 
+  /// The sync dot's own changes reach no page. Between them a mark still does, and a page never stays on an old one.
+  @Test func whatThePagesShowKeepsUpWhileSavesComeAndGo() async throws {
+    let desk = try await listening()
+    let classId = try #require(desk.classId)
+    let piece = try #require(try await desk.door.readAssessments(classId).first)
+    let row = try #require(piece.rows.first).id
+    var (shown, told) = (try await levels(desk), desk.version)
+    for (at, student) in try await desk.door.readStudents(classId, order: .lastName).enumerated() {
+      let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: piece.id)
+      let now = try await desk.door.readMark(cell).levels[row]?.level
+      let level = Door.Level(level: now == 2 ? 3 : 2, plusMinus: 0)
+      #expect(try await desk.door.setLevel(cell, rowId: row, level: level).saved)
+      if at == 2 { line?.tell(version: mac.server.markElsewhere(1)) }
+    }
+    try await until { desk.saving?.state == .saved }
+    // What a page does: it reads again when it is told to, and only then.
+    try await until {
+      if desk.version != told { (told, shown) = (desk.version, try await levels(desk)) }
+      return try await shown == levels(desk)
+    }
+    #expect(desk.dot?.state == .saved)
+  }
+
+  /// The sync dot's own changes are not told to the pages one by one, but what a save came back with reaches them.
+  @Test func thePagesReadAgainOnceTheSavesAreDone() async throws {
+    let desk = try await listening()
+    let classId = try #require(desk.classId)
+    let student = try #require(try await desk.door.readStudents(classId, order: .lastName).last)
+    let piece = try #require(try await desk.door.readAssessments(classId).last)
+    let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: piece.id)
+    let row = try #require(piece.rows.first).id
+    mac.server.hold("upsert_tag_score")
+    #expect(try await desk.door.setLevel(cell, rowId: row, level: Door.Level(level: 2, plusMinus: 1)).saved)
+    try await until { mac.server.count("upsert_tag_score") == 1 && desk.dot?.state == .saving }
+    try await Task.sleep(for: .seconds(2))
+    let version = desk.version
+    mac.server.letGo("upsert_tag_score")
+    try await until { desk.dot?.state == .saved }
+    try await until { desk.version > version }
+  }
+
   @Test func aMarkMadeHereMeanwhileIsKept() async throws {
     let desk = try await listening()
     let classId = try #require(desk.classId)

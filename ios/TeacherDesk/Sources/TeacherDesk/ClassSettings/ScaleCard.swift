@@ -10,6 +10,7 @@ struct EditButtons: View {
   /// Goes up when a locked marker is pressed: Edit shows where the lock is.
   var pointed = 0
   @State private var isLit = false
+  @Environment(\.accessibilityReduceMotion) private var isStill
   @FocusState private var isOnEdit: Bool
 
   var body: some View {
@@ -21,16 +22,21 @@ struct EditButtons: View {
   @ViewBuilder private var buttons: some View {
     if model.draft != nil {
       Button(Labels.cancel) { model.cancel() }
-      Button(Labels.save) { model.save() }.buttonStyle(.borderedProminent).disabled(!now.canSave)
+      Button(Labels.save) { model.save() }.buttonStyle(.main).disabled(!now.canSave)
     } else if now.canChange {
       Button(Labels.edit) { model.edit() }
+        .buttonStyle(.tinted)
         .focused($isOnEdit)
         .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(isLit ? Look.active : .clear, lineWidth: 2) }
         .task(id: pointed) {
           guard pointed > 0 else { return }
-          isLit = true
-          try? await Task.sleep(for: .milliseconds(900))
-          isLit = false
+          // Twice, 420 ms each (web/ScaleCard.tsx). Under Reduce Motion once, and still.
+          for _ in 0..<(isStill ? 1 : 2) {
+            withAnimation(isStill ? nil : .easeInOut(duration: 0.21)) { isLit = true }
+            try? await Task.sleep(for: .milliseconds(isStill ? 900 : 210))
+            withAnimation(isStill ? nil : .easeInOut(duration: 0.21)) { isLit = false }
+            try? await Task.sleep(for: .milliseconds(isStill ? 0 : 210))
+          }
         }
     }
   }
@@ -50,7 +56,7 @@ struct TypedOverNotice: View {
         Text(Labels.whatYouTyped).bold()
         ForEach(lines, id: \.self) { Text("• \($0)") }
       }
-      Button(done, action: onDone).buttonStyle(.link)
+      Button(done, action: onDone).buttonStyle(.blueWords)
     }
   }
 }
@@ -62,7 +68,8 @@ struct ScaleCard: View {
   let now: Rules.GradingNow
   let onCopy: () -> Void
   @State private var pointed = 0
-  @State private var width: CGFloat = 0
+  /// Wide until it is known, as it nearly always is.
+  @State private var width = CGFloat.infinity
   @FocusState private var onPreset: String?
 
   var body: some View {
@@ -77,10 +84,10 @@ struct ScaleCard: View {
       Hint(isEditing ? "\(Labels.aboutScale) \(Labels.howToMove)" : Labels.aboutScale)
       // It scrolls sideways where it doesn't fit.
       ScrollView(.horizontal) {
-        ScaleRuler(model: model, ruler: now.ruler) { pointed += 1 }.frame(width: max(width, 470))
+        ScaleRuler(model: model, ruler: now.ruler) { pointed += 1 }
+          .containerRelativeFrame(.horizontal) { room, _ in max(room, 470) }
       }
-      .scrollDisabled(width >= 470)
-      .scrollIndicators(width >= 470 ? .hidden : .automatic)
+      .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
       if isEditing { editor }
     }
@@ -138,7 +145,7 @@ private struct TypeBox: View {
         }
       )
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .frame(width: 84)
       .focused($isFocused)
       .onExitCommand { model.pick(nil) }

@@ -4,9 +4,21 @@
    opens a short list to move one student (team-phone-change.js). Behind the build flag workTogether; with it
    off nothing here draws.
 
-   TeamPhone.pill(cid, a)         the row's pill, or '' with nothing asking
+   TeamPhone.pill(cid, aid)        the row's pill, or '' with nothing asking
    TeamPhone.open(cid, aid)       the sheet; false when no group is asking on the piece
    TeamPhone.changed(cid)         groups were answered or changed: the rows' pills are brought up to date */
+import { readAssessment } from '../data-api/assessments.ts';
+import { toAssessmentId, toClassId } from '../data-api/ids.ts';
+import {
+  answerGroup,
+  findGroupsAsking,
+  type GroupAsking,
+  lookForAsking,
+  okEveryGroup,
+  readGroupsAsking,
+} from '../data-api/groupsAsking.ts';
+import { readStudents } from '../data-api/students.ts';
+import { listed, nameOr } from '../features/work-groups/model/labels.ts';
 import { esc } from '../shared/html.ts';
 
 export const TeamPhone = (function () {
@@ -25,7 +37,7 @@ export const TeamPhone = (function () {
 
   function on() {
     var BF = (window as any).BuildFlags; // any: without it this matches teacher/team-hooks.ts word for word (copiedHelpers)
-    return !!(BF && BF.on('workTogether')) && typeof TeamRequests !== 'undefined';
+    return !!(BF && BF.on('workTogether'));
   }
 
   function label(n: number) {
@@ -33,7 +45,7 @@ export const TeamPhone = (function () {
   }
 
   function pillHtml(cid: string, aid: string) {
-    var n = TeamRequests.count(cid, aid);
+    var n = readGroupsAsking(toClassId(cid))[aid] ?? 0;
     if (!n) return '';
     return (
       '<button type="button" class="m-tg-team" data-team-act="asking" data-cid="' +
@@ -47,24 +59,22 @@ export const TeamPhone = (function () {
     );
   }
 
-  function pill(cid: string, a: FvAssessment) {
-    if (!on() || !a) return '';
+  function pill(cid: string, aid: string) {
+    if (!on()) return '';
     if (Date.now() - _warmed > WARM_MS) {
       _warmed = Date.now();
-      Promise.resolve(TeamRequests.refresh(cid)).then(
-        function () {
-          changed(cid);
-        },
-        function () {},
-      );
+      void lookForAsking(toClassId(cid)).then(() => changed(cid));
     }
-    return pillHtml(cid, a.id);
+    return pillHtml(cid, aid);
   }
 
   function changed(cid: string) {
     document.querySelectorAll('.m-tg-row[data-aid]').forEach(function (row) {
       var had = row.querySelector('.m-tg-team');
-      var html = pillHtml(cid, row.getAttribute('data-aid') || '');
+      const aid = row.getAttribute('data-aid') || '';
+      var html = pillHtml(cid, aid);
+      // The same count stays as it is: swapped under a finger, the tap on it would be lost.
+      if (had && html && had.textContent === label(readGroupsAsking(toClassId(cid))[aid])) return;
       if (had) had.remove();
       var box = row.querySelector('.m-tg-counts');
       // html-safe: built by pillHtml
@@ -73,26 +83,58 @@ export const TeamPhone = (function () {
   }
 
   /** A piece with groups asking for the teacher's OK. */
-  type TeamPiece = { assessmentId: string; title: string; groups: TeamAsk[] };
+  type TeamPiece = { assessmentId: string; title: string; groups: readonly GroupAsking[] };
 
-  function groupHtml(g: TeamAsk) {
-    var faces = g.members
+  /* ── The words of a group ──────────────────────────────────── */
+
+  // The first letters of the first and last words of a name.
+  function initialsOf(name: string) {
+    var words = name.trim().split(/\s+/);
+    return ((words[0] || '?').charAt(0) + (words.length > 1 ? words[words.length - 1].charAt(0) : '')).toUpperCase();
+  }
+
+  // First names, three at most: "Tessa, Anisa, Marcus and 2 more".
+  function shortNames(names: string[]) {
+    var first = names.map(name => name.split(' ')[0]);
+    if (first.length <= 3) return listed(first);
+    return first.slice(0, 3).join(', ') + ' and ' + (first.length - 3) + ' more';
+  }
+
+  // "Asked 9:42", with no day: the phone's sheet is read at a glance.
+  function askedText(iso: string) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return 'Asked';
+    return 'Asked ' + (d.getHours() % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  // "2 photos, writing so far". With nothing added, how large a big group is.
+  function addedText(g: GroupAsking) {
+    var bits: string[] = [];
+    if (g.photos) bits.push(g.photos + (g.photos === 1 ? ' photo' : ' photos'));
+    if (g.hasWriting) bits.push('writing');
+    if (g.parts) bits.push(g.parts + (g.parts === 1 ? ' recorded part' : ' recorded parts'));
+    if (bits.length) return bits.join(', ') + ' so far';
+    return g.studentIds.length >= 5 ? g.studentIds.length + ' in the group' : 'No work added yet';
+  }
+
+  function groupHtml(cid: string, g: GroupAsking) {
+    var students = readStudents(toClassId(cid), 'lastName');
+    var names = g.studentIds.map(id => nameOr(students.find(st => st.id === id)?.name));
+    var faces = names
       .slice(0, 3)
-      .map(function (m, i: number) {
-        return '<span class="tt-face ' + TeamTeacherModel.faceClass(i) + '">' + esc(m.initials) + '</span>';
-      })
+      .map((name, i) => '<span class="tt-face team-face-' + i + '">' + esc(initialsOf(name)) + '</span>')
       .join('');
     return (
       '<div class="m-team-group" data-team-id="' +
-      esc(g.id) +
+      esc(g.team) +
       '" data-team-asked="' +
-      esc(g.askedAt || '') +
+      esc(g.askedAt) +
       '"><div class="m-team-who"><span class="team-faces">' +
       faces +
       '</span><span class="m-team-text"><span class="m-team-names">' +
-      esc(TeamTeacherModel.shortNames(g.members)) +
+      esc(shortNames(names)) +
       '</span><span class="m-team-note">' +
-      esc(TeamTeacherModel.noteOf(g, true)) +
+      esc(askedText(g.askedAt) + ' · ' + addedText(g)) +
       '</span></span></div>' +
       '<div class="m-team-btns"><button type="button" class="m-team-btn is-no" data-team="no">' +
       CROSS +
@@ -123,23 +165,15 @@ export const TeamPhone = (function () {
       CHECK +
       (n === 1 ? 'OK' : 'OK All ' + n) +
       '</button></div>' +
-      piece.groups.map(groupHtml).join('') +
+      piece.groups.map(g => groupHtml(cid, g)).join('') +
       '</div>'
     );
   }
 
-  function load(cid: string, aid: string): Promise<TeamPiece | null> {
-    return TeamRequests.asking(cid).then(
-      function (list) {
-        var piece = list.find(function (p) {
-          return p.assessmentId === aid;
-        });
-        return piece && piece.groups.length ? piece : null;
-      },
-      function () {
-        return null;
-      },
-    );
+  async function load(cid: string, aid: string): Promise<TeamPiece | null> {
+    var groups = await findGroupsAsking(toClassId(cid), toAssessmentId(aid));
+    var piece = readAssessment(toClassId(cid), toAssessmentId(aid));
+    return piece && groups.length ? { assessmentId: aid, title: piece.title, groups: groups } : null;
   }
 
   /** Draws the sheet's content again from what is still asking; with none left the sheet goes.
@@ -176,18 +210,13 @@ export const TeamPhone = (function () {
       if (window.TeamPhoneChange) TeamPhoneChange.open(cid, aid, id);
       return;
     }
+    var classId = toClassId(cid);
+    var piece = toAssessmentId(aid);
     var done =
       kind === 'okall'
-        ? TeamRequests.okAll(cid, aid)
-        : TeamRequests.answer(cid, aid, id, kind === 'no' ? 'no' : 'ok', asked);
-    done.then(
-      function () {
-        return redraw(cid, aid);
-      },
-      function (err: { code?: string; teamId?: string } | null | undefined) {
-        return redraw(cid, aid, err && err.code === 'changed' ? err.teamId || id : '');
-      },
-    );
+        ? okEveryGroup(classId, piece)
+        : answerGroup(classId, piece, { team: id, askedAt: asked }, kind === 'no' ? 'no' : 'ok');
+    void done.then(answered => redraw(cid, aid, answered === 'changed' ? id : ''));
   }
 
   // Captured, so a tap on the pill does not also open the row it sits in.

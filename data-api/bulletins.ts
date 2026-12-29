@@ -69,6 +69,8 @@ export interface Bulletin {
   readonly pinnedUntil: string;
   /** When it was posted, to the millisecond. */
   readonly posted: string;
+  /** Its words or its link were changed since. */
+  readonly isEdited: boolean;
   /** waiting: not sent yet. stalled: its file never finished, so no student has it. */
   readonly state: 'posted' | 'waiting' | 'stalled';
   /** One not sent yet that can still be taken back (`takeBack`), or ''. */
@@ -102,14 +104,16 @@ function linkOf(row: ReturnType<typeof fieldsOf>): Bulletin['link'] {
   return shown && { href: shown.href, site: shown.host, name: textOf(row['link_title']) || shown.host };
 }
 
-const toFile = (row: unknown): BulletinFile => {
+const toFile = (row: unknown, isWaiting: boolean): BulletinFile => {
   const file = fieldsOf(row);
   return {
     id: toBulletinFileId(file['id']),
     kind: file['kind'] === 'pdf' ? 'pdf' : 'photo',
     name: textOf(file['title']),
     pages: numberOf(file['page_count']) ?? 1,
-    hasPictures: file['status'] === 'ready' || listOf(file['paths']).length > 0,
+    // One still on this device has its first photo there.
+    hasPictures:
+      file['status'] === 'ready' || listOf(file['paths']).length > 0 || (isWaiting && file['kind'] !== 'pdf'),
   };
 };
 
@@ -143,10 +147,11 @@ export const readBulletins = kept((classId: ClassId): readonly Bulletin[] =>
       kind: row['kind'] === 'reminder' ? 'reminder' : 'announcement',
       words: textOf(row['body']),
       link: linkOf(row),
-      files: listOf(row['files']).map(toFile),
+      files: listOf(row['files']).map(file => toFile(file, state === 'waiting')),
       isPinned: row['pinned'] === true,
       pinnedUntil: textOf(row['pinned_until']),
       posted: textOf(row['posted_at']) || textOf(row['created_at']),
+      isEdited: Boolean(row['edited_at']),
       state,
       takeBackKey: state === 'waiting' && bulletinCanTakeBack(classId, key) ? key : '',
       reactionsOn: row['reactions_on'] === true,
@@ -205,14 +210,18 @@ document.addEventListener('fv:bulletins-changed', event => {
   tellNews(toClassId(cid));
 });
 
-/** Asks the server for them now. The answer is kept for the class it was asked for, whichever is open when it comes. */
+/** Asks the server for them now, and answers once it has: false when it could not be read. The answer is kept for the class
+ * it was asked for, whichever is open when it comes. */
+export async function askForBulletins(classId: ClassId): Promise<boolean> {
+  const isRead = await askServer(classId, { force: true });
+  if (isRead || _bltOnServer(classId)) answered.add(classId); // a class only on this device was never asked about
+  tellNews(classId);
+  return isRead;
+}
+
+/** The same, for a page that waits for nothing. */
 export function refreshBulletins(classId: ClassId): void {
-  askServer(classId, { force: true })
-    .then(isRead => {
-      if (isRead || _bltOnServer(classId)) answered.add(classId); // a class only on this device was never asked about
-      tellNews(classId);
-    })
-    .catch(reportError);
+  askForBulletins(classId).catch(reportError);
 }
 
 let leave = (): void => {};

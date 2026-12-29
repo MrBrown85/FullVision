@@ -65,7 +65,7 @@ struct SettingsTalks: ViewModifier {
       if !$0 { talk.asked = nil }
     }
     content
-      .alert(talk.asked?.asks.title ?? "", isPresented: isAsking, presenting: talk.asked) { asked in
+      .asks(talk.asked?.asks.title ?? "", isPresented: isAsking, presenting: talk.asked) { asked in
         Button(asked.asks.yes, role: asked.isDanger ? .destructive : nil) { Task { await asked.yes() } }
         if let no = asked.no { Button(no, role: .cancel) { asked.said?() } }
       } message: {
@@ -96,8 +96,8 @@ struct SettingsCard<Beside: View, Inside: View>: View {
   @ViewBuilder let inside: Inside
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
-      HStack(spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: Look.space4) {
+      HStack(spacing: Look.space3) {
         Text(title).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
         Spacer(minLength: 0)
         beside
@@ -105,9 +105,8 @@ struct SettingsCard<Beside: View, Inside: View>: View {
       inside
     }
     .font(.system(size: Look.textBase))
-    .padding(Look.space4)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .modifier(Paper())
+    .modifier(CardLook())
   }
 }
 
@@ -139,7 +138,7 @@ struct SettingsChoice<Control: View>: View {
   var body: some View {
     HStack(spacing: Look.space4) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(name).fontWeight(.medium)
+        Text(name).fontWeight(.semibold)
         if !hint.isEmpty { Hint(hint) }
       }
       Spacer(minLength: 0)

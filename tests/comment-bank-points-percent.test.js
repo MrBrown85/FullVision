@@ -59,7 +59,7 @@ describe('points work in a Letter class', () => {
     expect(w.pct).toBeCloseTo(90, 9);
     // Its level (Extending on Points to Proficiency) as a % on the class's
     // Counts As would be 100%, the wrong number.
-    expect(f.levelText(w.v)).toBe('100%');
+    expect(levelText(cid, w.v)).toBe('100%');
     // Proficiency work has no % of its own here.
     expect(f.work.filter(x => x.id !== a.id).every(x => x.pct === null)).toBe(true);
   });

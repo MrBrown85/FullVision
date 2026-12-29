@@ -34,7 +34,7 @@ struct BuilderView: View {
       }
       DropGap(model: model)
       Wrapping(across: 6, down: 6) {
-        Text(Labels.addAQuestion).fontWeight(.medium).frame(height: 26)
+        Text(Labels.addAQuestion).fontWeight(.semibold).frame(height: 26)
         ForEach(model.now?.kinds ?? []) { kind in
           Button(kind.name) { Task { await model.press(.add, model.draft.cards.count, kind: kind.id) } }
         }
@@ -42,7 +42,7 @@ struct BuilderView: View {
       problem(model.now?.questions)
       foot
     }
-    .animation(isStill ? nil : .easeOut(duration: 0.2), value: model.draft.cards.map(\.key))
+    .animation(isStill ? nil : Look.motionEase(0.2), value: model.draft.cards.map(\.key))
     .reads(model.asked) { try await model.read() }
     .onChange(of: model.goTo) {
       if let box = model.goTo { (focus, model.goTo) = (box, nil) }
@@ -67,7 +67,7 @@ struct BuilderView: View {
       if let keys { NSEvent.removeMonitor(keys) }
       keys = nil
     }
-    .sheet(isPresented: $isPreviewing) { BuilderPreview(model: model) }
+    .box(isPresented: $isPreviewing) { TryReflection(model: model) }
   }
 
   @ViewBuilder private func problem(_ words: String?) -> some View {
@@ -80,23 +80,23 @@ struct BuilderView: View {
   ) -> some View {
     TextField(name, text: $model.draft[dynamicMember: of].cut(to: most), prompt: Text(name))
       .labelsHidden()
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
       .focused($focus, equals: BuilderModel.Box(key: "", name: box))
       .onSubmit(onEnter)
   }
 
   @ViewBuilder private var foot: some View {
     HStack(spacing: Look.space3) {
-      Text(Labels.closesOptional).fontWeight(.medium)
+      Text(Labels.closesOptional).fontWeight(.semibold)
       DayBox(name: Labels.closes, day: model.draft.closes, canClear: true) { model.draft.closes = $0 }
       problem(model.now?.closes)
       Spacer(minLength: 0)
       Button(Rules.ClassSettingsLabels.cancel) { Task { await model.cancel() } }
       if model.draft.wasOn {
-        Button(Labels.save) { save(true) }.buttonStyle(.borderedProminent)
+        Button(Labels.save) { save(true) }.buttonStyle(.main)
       } else {
         Button(Labels.saveOff) { save(false) }
-        Button(Labels.saveOn) { save(true) }.buttonStyle(.borderedProminent)
+        Button(Labels.saveOn) { save(true) }.buttonStyle(.main)
       }
     }
     .disabled(model.isSaving)
@@ -139,17 +139,18 @@ private struct AddBetween: View {
 
   var body: some View {
     HStack(spacing: Look.space3) {
-      VStack { Divider() }
+      Spacer(minLength: 0)
       Button("+ \(Labels.addAQuestion)") { Task { await model.press(.add, at) } }
       Button("+ \(Labels.addAHeading)") { Task { await model.press(.add, at, kind: .section) } }
-      VStack { Divider() }
+      Spacer(minLength: 0)
     }
-    .buttonStyle(.link)
+    .buttonStyle(.blueWords)
     .font(.system(size: Look.textSm))
-    .frame(height: 20)
+    .frame(height: isOver ? 36 : 14)
     .opacity(isOver ? 1 : 0)
     .contentShape(.rect)
     .onHover { isOver = $0 }
+    .animation(.timingCurve(0.2, 0.7, 0.2, 1, duration: Look.durationFast), value: isOver)
     .accessibilityHidden(true)
   }
 }
@@ -166,32 +167,5 @@ extension BuilderModel {
     guard let from = draft.cards.firstIndex(where: { $0.key == keys.first }) else { return false }
     Task { await press(.drop, from, to: at) }
     return true
-  }
-}
-
-/// The draft as students would see it. Nothing is sent.
-private struct BuilderPreview: View {
-  let model: BuilderModel
-  @State private var questions: [Door.ReflectQuestion] = []
-  @Environment(\.dismiss) private var dismiss
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: Look.space4) {
-      HStack {
-        Text(model.draft.title.isEmpty ? Labels.previewAs : model.draft.title)
-          .font(.system(size: Look.textXl, weight: .bold))
-        Spacer(minLength: 0)
-        Button(Rules.ClassSettingsPageLabels.close) { dismiss() }.keyboardShortcut(.cancelAction)
-      }
-      ScrollView {
-        VStack(alignment: .leading, spacing: Look.space4) {
-          if !model.draft.about.isEmpty { Text(model.draft.about) }
-          QuestionList(questions: questions.map(QuestionLook.init))
-        }
-      }
-    }
-    .padding(Look.space5)
-    .frame(width: 520, height: 640)
-    .task { questions = (try? await model.desk.door.rules.previewedQuestions(model.draft)) ?? [] }
   }
 }

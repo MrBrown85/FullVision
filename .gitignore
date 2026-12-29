@@ -13,6 +13,7 @@ dist/
 # The Vite build beside it (npm run build:vite; docs/plans/vite-plan.md)
 dist-vite/
 dist-app/
+dist-app-new/
 # The built catalogue of shared parts (npx storybook build; docs/new-code.md)
 storybook-static/
 *.map
@@ -21,6 +22,7 @@ storybook-static/
 .claude/*
 !.claude/settings.json
 !.claude/agents/
+!.claude/skills/
 mockups/
 test-*.html
 scratchpad/
@@ -36,6 +38,7 @@ deno.lock
 
 # Playwright test artifacts (per-run state and failure screenshots)
 test-results/
+test-results-new/
 playwright-report/
 
 # Mutation testing's report (npm run mutate; docs/testing.md, "Mutation testing")
@@ -66,3 +69,6 @@ ios/**/xcuserdata/
 ios/.tools/
 # The door and the page rules in Swift (scripts/door-swift.mjs): npm ci makes them
 ios/TeacherKit/Sources/TeacherKit/Door/*+Made.swift
+
+# What a test run writes for the tools that read it
+.vitest/

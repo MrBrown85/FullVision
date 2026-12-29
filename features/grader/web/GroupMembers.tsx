@@ -3,6 +3,7 @@ import type { Cell } from '../../../data-api/marks.ts';
 import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
+import { isRepeatPress } from '../../../ui/isRepeatPress.ts';
 import { statusPicked } from '../model/act.ts';
 import type { GraderGroup, GroupMember } from '../model/group.ts';
 import { LABELS } from '../model/labels.ts';
@@ -70,7 +71,9 @@ function Member({ grading, cell, member }: Props & { readonly member: GroupMembe
           { id: 'late', name: LABELS.late },
         ]}
         chosen={status ?? 'none'}
-        onChoose={id => id !== 'none' && grading.tell(statusPicked({ ...cell, studentId }, id))}
+        onChoose={(id, press) =>
+          !isRepeatPress(press) && id !== 'none' && grading.tell(statusPicked({ ...cell, studentId }, id))
+        }
       />
       <Own grading={grading} member={member} />
       {changes.length > 0 && (

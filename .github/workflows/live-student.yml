@@ -18,8 +18,7 @@ name: Live student page and teacher saves
 # labelled live-student-failing (kept from when this ran the student page alone), naming the failing tests; a run
 # where both pass closes it.
 on:
-  schedule:
-    - cron: '0 10 * * *'
+  # Not nightly since switch day: it runs today's app on today's tables, and the student page now reads the new ones.
   workflow_dispatch:
 
 permissions:

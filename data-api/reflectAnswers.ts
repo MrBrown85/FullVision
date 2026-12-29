@@ -77,6 +77,14 @@ const hasAnswer = (value: unknown): boolean => {
   return Array.isArray(json) ? json.some(each => textOf(each).trim()) : Object.keys(fieldsOf(json)).length > 0;
 };
 
+/** What was sent, by question. One left blank is not there. */
+export const answersIn = (sent: unknown): ReadonlyMap<string, Given> =>
+  new Map(
+    Object.entries(fieldsOf(sent))
+      .filter(([, value]) => hasAnswer(value))
+      .map(([id, value]) => [id, givenOf(value)]),
+  );
+
 /** Each student's newest, for those in the class now. */
 export const readSent = kept((classId: ClassId, reflectionId: string): readonly Sent[] => {
   const responses = fieldsOf(StudentVoice.responses(classId, reflectionId));
@@ -84,8 +92,7 @@ export const readSent = kept((classId: ClassId, reflectionId: string): readonly 
     const studentId = toStudentId(fieldsOf(student)['id']);
     if (!responses[studentId]) return [];
     const { submitted_at: at, answers } = fieldsOf(responses[studentId]);
-    const given = Object.entries(fieldsOf(answers)).filter(([, value]) => hasAnswer(value));
-    return [{ studentId, at: textOf(at), answers: new Map(given.map(([id, value]) => [id, givenOf(value)])) }];
+    return [{ studentId, at: textOf(at), answers: answersIn(answers) }];
   });
 });
 

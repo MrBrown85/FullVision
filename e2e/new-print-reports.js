@@ -41,6 +41,16 @@ export const pick = async (page, name) => {
   await expect(pages(page).getByRole('heading', { level: 1 })).toHaveText(name);
 };
 
+/** Ticks one more student in the bar's list, beside those picked. */
+export const tick = async (page, name) => {
+  await page.getByRole('button', { name: /^Select Students/ }).click();
+  const list = page.getByRole('listbox', { name: 'Select Students' });
+  await list.getByRole('option', { name }).click();
+  await expect(list.getByRole('option', { name })).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Escape');
+  await expect(list).toHaveCount(0);
+};
+
 export const isPrinting = page =>
   expect(page.locator('html')).toHaveAttribute('data-printing', /./, { timeout: 30_000 });
 /** The browser's print box closes. */
@@ -51,8 +61,17 @@ export const printed = page =>
   });
 /** A PDF parts a word at a joined pair of letters, so words are compared without their spaces. */
 export const close = words => words.normalize('NFKC').replace(/\s/g, '');
-/** The words on each page of the paper. */
+/** The words on each page of the paper. Playwright makes a PDF in Chromium alone: Safari's and Firefox's engines are asked
+    what each side shows when the page is drawn for paper, so where a browser would cut the paper is not checked there. */
 export async function paper(page) {
+  if (page.context().browser().browserType().name() !== 'chromium') {
+    await page.emulateMedia({ media: 'print' });
+    const sides = await page.locator('[data-paper]').filter({ visible: true }).allInnerTexts();
+    // Nothing outside the sides is on paper. A copy's own are in a shadow root, which these words leave out.
+    expect(close(sides.join(''))).toContain(close(await page.locator('body').innerText()));
+    await page.emulateMedia({ media: null });
+    return sides.map(close);
+  }
   const input = await page.pdf({ preferCSSPageSize: true, printBackground: false });
   const read = execFileSync('node', ['e2e/read-pdf.mjs'], { input, maxBuffer: 64 * 1024 * 1024 });
   return JSON.parse(read).map(({ words }) => close(words.map(({ str }) => str).join('')));

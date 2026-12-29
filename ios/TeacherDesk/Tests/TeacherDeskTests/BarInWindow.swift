@@ -18,7 +18,7 @@ struct BarInWindow {
     window.appearance = NSAppearance(named: .aqua)
     window.contentView = NSHostingView(
       rootView: VStack(spacing: 12) {
-        ForEach(cards, id: \.rowId) { LevelPicker(card: $0, cell: grader.shown.cell, grader: grader) }
+        ForEach(cards, id: \.rowId) { LevelPicker(card: $0, cell: grader.shown.cell, grader: grader, across: width) }
       }.frame(width: width).background(Look.surface))
     window.orderBack(nil)
     let (card, spoken) = (try #require(cards.first), SpokenWindow(reading: window))

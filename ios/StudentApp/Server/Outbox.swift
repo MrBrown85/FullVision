@@ -9,7 +9,6 @@ struct Outbox: Sendable {
     let way: Way, note: String, draft: Int?
     /// Did You Do It?, on the student's plan: yes, partly or no.
     var followed: String?
-    let startedAt: Date
     var submission: String?, finishBy: Date?
     var pages: [Page]
   }
@@ -40,13 +39,12 @@ struct Outbox: Sendable {
       to: place.appending(path: "job"), options: [.atomic, .completeFileProtection])
   }
 
-  /// What is waiting for this class, with its pages. Anything over a day old, or not whole, is let go.
-  func waiting(_ enrollment: String, now: Date = Date()) -> [(Kept, [WorkPage])] {
+  /// What is waiting for this class, with its pages, however long it has waited. Anything not whole is let go.
+  func waiting(_ enrollment: String) -> [(Kept, [WorkPage])] {
     let all = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
     return all.compactMap { place in
       guard let data = try? Data(contentsOf: place.appending(path: "job")) else { return nil }
-      guard let kept = try? JSONDecoder().decode(Kept.self, from: data), now.timeIntervalSince(kept.startedAt) < 86_400
-      else {
+      guard let kept = try? JSONDecoder().decode(Kept.self, from: data) else {
         try? FileManager.default.removeItem(at: place)
         return nil
       }

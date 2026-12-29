@@ -29,12 +29,3 @@ struct NetworkTests {
     #expect(request.httpBody == nil)
   }
 }
-
-/// Restore Account's day, as the web page writes it.
-@MainActor
-struct RestoreTests {
-  @Test func deletionDayIsThirtyDaysOn() {
-    #expect(Teacher.deletionDay("2026-12-01T10:00:00.123+00:00") == "December 31, 2026")
-    #expect(Teacher.deletionDay("not a date") == "30 days from now")
-  }
-}

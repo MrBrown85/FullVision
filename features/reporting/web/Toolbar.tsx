@@ -43,7 +43,8 @@ export function Toolbar(props: {
               type="button"
               className={css['approve']}
               title={doing.isDone ? LABELS.toPrintTip : LABELS.approveTip}
-              onClick={doing.onApprove}
+              // The second press of a double would approve the next student's comment, unread.
+              onClick={({ detail }) => detail < 2 && doing.onApprove()}
             >
               {doing.isDone ? LABELS.toPrint : LABELS.approve}
             </button>

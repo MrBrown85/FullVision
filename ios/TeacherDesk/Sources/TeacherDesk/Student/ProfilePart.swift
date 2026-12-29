@@ -18,11 +18,15 @@ struct ProfilePart: View {
       isNarrow
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space6))
       : AnyLayout(HStackLayout(alignment: .top, spacing: Look.space6))
+    let top =
+      isNarrow
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space4))
+      : AnyLayout(WeightedRow(weights: [1.4, 1], gap: Look.space4, least: [420, 320]))
     VStack(alignment: .leading, spacing: Look.space6) {
-      pair {
+      top {
         who(profile.who)
         PrivateNotePart(note: profile.note, isKnown: hasAnswers, model: model)
-          .frame(maxWidth: isNarrow ? .infinity : 420, maxHeight: isNarrow ? nil : .infinity)
+          .frame(maxHeight: isNarrow ? nil : .infinity)
       }
       .fixedSize(horizontal: false, vertical: true)
       // A question that waits for an answer comes first.

@@ -8,10 +8,47 @@
    each place when it appears on the page, so no screen has to call it again: the writing, drawn by WritingHtml,
    each commented passage tinted and numbered (teacher/writing-marks.js, the grader's own), and each comment under
    its paragraph, as a student's phone shows returned writing. The comments are the teacher's working list
-   (getWritingComments, shared/data-writing-comments.js), so the phone shows what the desktop grader shows.
-   Nothing here writes. */
-import type { WcComment, WcSheet } from './grade-writing-comments.ts';
+   (data-api/pins.ts), so the phone shows what the desktop grader shows. Nothing here writes. */
+import { type HandInId } from '../data-api/ids.ts';
+import type { Cell } from '../data-api/marks.ts';
+import { openPins } from '../data-api/pins.ts';
+import { readStudentWork } from '../data-api/studentWork.ts';
+import { type OpenedWriting, openWriting, type WritingLine } from '../data-api/writing.ts';
 import { BuildFlags } from '../shared/build-flags.ts';
+import { cellOf, studentAt } from './grade-shared.ts';
+import type { WcSheet } from './grade-writing-comments.ts';
+
+type WrDoc = NonNullable<Parameters<typeof WritingHtml.toHTML>[0]>;
+
+/** The writings on the card this student's is on: their own, or each group member's who sent some. */
+const writingsOn = ({ classId, studentId, assessmentId }: Cell) =>
+  readStudentWork(classId, studentId, assessmentId)?.sent?.writings || [];
+/** One student's own writing, or null. */
+export const writingOf = (cell: Cell): HandInId | null =>
+  writingsOn(cell).find(({ studentId }) => studentId === cell.studentId)?.id || null;
+
+/** The writing as the screens' one drawer takes it (shared/writing-html.ts). A link shows as words, with no address. */
+export function docOf({ blocks }: OpenedWriting): WrDoc {
+  const line = ({ runs }: WritingLine) =>
+    runs.map(run => ({
+      x: run.text,
+      ...(run.isBold && { b: true as const }),
+      ...(run.isItalic && { i: true as const }),
+      ...(run.isUnderlined && { u: true as const }),
+      ...(run.isLink && { a: '#' }),
+      ...(run.highlight !== 'none' && { h: run.highlight }),
+      ...(run.raised !== 'none' && { [run.raised]: true }),
+    }));
+  return {
+    v: 1,
+    blocks: blocks.map(({ kind, lines, rows }) => {
+      if (kind === 'table') return { t: kind, rows: rows.map(row => row.map(cell => ({ c: line(cell) }))) };
+      if (kind === 'ul' || kind === 'ol')
+        return { t: kind, items: lines.map(each => ({ c: line(each), lvl: each.depth })) };
+      return { t: kind, c: lines.flatMap(line) };
+    }),
+  };
+}
 
 export const MGradeWriting = (function () {
   'use strict';
@@ -28,20 +65,24 @@ export const MGradeWriting = (function () {
    * The writing's place on a card, before the photos, one for each member who sent some; '' with no writing.
    **/
   function html(cid: string, sub: PhoneWorkAnswer | null | undefined) {
-    return ((sub && sub.parts) || [sub])
-      .map(s => oneHtml(cid, s, s && sub ? WritingWork.whose(cid, sub, s) : ''))
-      .join('');
+    return ((sub && sub.parts) || [sub]).map(s => oneHtml(cid, s)).join('');
   }
-  function oneHtml(cid: string, sub: FvWorkSubmission | null | undefined, by: string) {
+  // Of what the card is handed, only whose it is and on what: the rest is read through the door.
+  function oneHtml(cid: string, sub: FvWorkSubmission | PhoneWorkAnswer | null | undefined) {
     if (window.MKeptFile && MKeptFile.has(sub)) return MKeptFile.html(cid, sub); // a kept .doc or Pages file
-    if (!on() || !window.WritingWork || !WritingWork.has(sub)) return '';
+    if (!on() || !sub || !sub.enrollment_id || !sub.assessment_id) return '';
+    const cell = cellOf(cid, sub.enrollment_id, sub.assessment_id);
+    if (!writingOf(cell)) return '';
+    // "Ana Avila’s Writing", where a group sent two or more.
+    const who = writingsOn(cell).length > 1 && studentAt(cid, cell.studentId);
+    const by = who ? who.name + '’s Writing' : '';
     return (
       '<div class="m-wr" data-cid="' +
       esc(cid) +
       '" data-aid="' +
-      esc(String(sub!.assessment_id)) +
+      esc(cell.assessmentId) +
       '" data-sid="' +
-      esc(String(sub!.enrollment_id)) +
+      esc(cell.studentId) +
       '">' +
       (by ? '<h3 class="m-wr-by">' + esc(by) + '</h3>' : '') +
       '<div class="m-wr-sheet" role="article" aria-label="' +
@@ -57,44 +98,45 @@ export const MGradeWriting = (function () {
   }
 
   /** One place filled: the writing, its passages tinted and numbered, each comment under its paragraph.*/
-  function fill(box: HTMLElement) {
+  async function fill(box: HTMLElement) {
     box.setAttribute('data-drawn', '1');
-    var cid = box.getAttribute('data-cid')!;
-    var sub = getStudentSubmission(cid, box.getAttribute('data-sid')!, box.getAttribute('data-aid')!);
-    var sheet = box.querySelector<WcSheet>('.m-wr-sheet');
-    if (!sub || !sheet) return;
-    Promise.all([WritingWork.load(cid, sub), getWritingComments(cid, sub)]).then(function (got) {
-      if (!box.isConnected) return;
-      if (!got[0]) {
-        // html-safe: fixed words
-        sheet!.innerHTML =
-          '<p class="m-wr-wait" role="status">The writing didn’t open. Check your connection, then open it again.</p>';
-        return;
-      }
-      sheet!._writingBody = got[0].body as WcSheet['_writingBody'];
-      var comments = ((got[1] && got[1].comments) || []).slice().sort(function (a: WcComment, b: WcComment) {
-        return a.start - b.start || a.end - b.end;
-      });
-      window.WritingMarks.draw(sheet!, comments, null);
-      comments.forEach(function (c: WcComment, i: number) {
-        var m = window.WritingMarks.firstMark(sheet!, c.id);
-        var card = document.createElement('div');
-        card.className = 'm-wr-c';
-        card.setAttribute('role', 'note');
-        card.setAttribute('aria-label', 'Comment ' + (i + 1));
-        // A tap on it opens it to edit (teacher-mobile/grade-writing-comments.js).
-        card.setAttribute('data-id', c.id);
-        // html-safe: cardHtml escapes the comment's words; the number is ours
-        card.innerHTML = cardHtml(i + 1, c.text);
-        var block = m && m.closest('p, h1, h2, table, ul, ol');
-        while (block && block.parentElement !== sheet) block = block.parentElement;
-        var after = block || sheet!.lastElementChild;
-        while (after && after.nextElementSibling && after.nextElementSibling.classList.contains('m-wr-c'))
-          after = after.nextElementSibling;
-        if (after) after.after(card);
-        else sheet!.appendChild(card);
-      });
-    });
+    const cell = cellOf(box.dataset.cid!, box.dataset.sid!, box.dataset.aid!);
+    const id = writingOf(cell);
+    const sheet = box.querySelector<WcSheet>('.m-wr-sheet');
+    if (!id || !sheet) return;
+    const writing = await openWriting(cell, id);
+    const pins = writing && (await openPins(cell, id, Array.from(writing.words).length));
+    if (!box.isConnected) return;
+    if (!writing) {
+      // html-safe: fixed words
+      sheet.innerHTML =
+        '<p class="m-wr-wait" role="status">The writing didn’t open. Check your connection, then open it again.</p>';
+      return;
+    }
+    sheet._writingBody = docOf(writing) as WcSheet['_writingBody'];
+    const comments = [...(pins ? pins.now() : [])].sort((a, b) => a.start - b.start || a.end - b.end);
+    window.WritingMarks.draw(sheet, comments, null);
+    comments.forEach(({ id: pin, text }, i) => putCard(sheet, pin, i + 1, text));
+  }
+
+  /** A comment under the paragraph its words are in, after any there already. */
+  function putCard(sheet: WcSheet, id: string, n: number, text: string) {
+    const card = document.createElement('div');
+    card.className = 'm-wr-c';
+    card.setAttribute('role', 'note');
+    card.setAttribute('aria-label', 'Comment ' + n);
+    // A tap on it opens it to edit (teacher-mobile/grade-writing-comments.js).
+    card.setAttribute('data-id', id);
+    // html-safe: cardHtml escapes the comment's words; the number is ours
+    card.innerHTML = cardHtml(n, text);
+    const m = window.WritingMarks.firstMark(sheet, id);
+    let block = m && m.closest('p, h1, h2, table, ul, ol');
+    while (block && block.parentElement !== sheet) block = block.parentElement;
+    let after = block || sheet.lastElementChild;
+    while (after && after.nextElementSibling && after.nextElementSibling.classList.contains('m-wr-c'))
+      after = after.nextElementSibling;
+    if (after) after.after(card);
+    else sheet.appendChild(card);
   }
 
   /** Every place on the page not yet filled.*/

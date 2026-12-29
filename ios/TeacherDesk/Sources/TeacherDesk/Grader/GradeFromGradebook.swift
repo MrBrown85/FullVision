@@ -31,6 +31,8 @@ extension GradebookModel {
         order: rows.map(\.student.id), byGroup: false, opened: nil, show: .all, run: nil, isFirst: false)
       let grader = await Grader.open(place, desk)
       grader?.early = early ?? []
+      grader?.from = fromResults ? nil : onScreen(.score(at))
+      if let grader { starts.start(grader) }
       grading = grader
     }
   }

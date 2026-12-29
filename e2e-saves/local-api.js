@@ -3,6 +3,7 @@
 // argument name, a wrong type, a rule on a table, a row that isn't this teacher's. Only the web server before it is made
 // up, and only as far as the app uses it: anything else is an error that fails the test (`unknown`).
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { fileForTeacher, linkForTeacher, uploadFromTeacher } from './files.js';
 import { ask, quoted, Refused } from './local-database.js';
 import { TEACHER } from './where.js';
 
@@ -13,9 +14,9 @@ const tokens = new Map(); // refresh token -> user id
 const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 const sign = text => createHmac('sha256', secret).update(text).digest('base64url');
 
-function signedToken(id) {
+function signedToken(id, email) {
   const now = Math.floor(Date.now() / 1000);
-  const claims = { sub: id, role: 'authenticated', aud: 'authenticated', email: TEACHER, iat: now, exp: now + HOUR };
+  const claims = { sub: id, role: 'authenticated', aud: 'authenticated', email, iat: now, exp: now + HOUR };
   const text = `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}`;
   return `${text}.${sign(text)}`;
 }
@@ -34,42 +35,47 @@ function claimsOf(headers, key) {
 
 const answer = (status, body) => ({ status, body });
 
-const userOf = id => ({
+const emailOf = id => ask(`select email from auth.users where id = ${quoted(id)}`);
+
+const userOf = (id, email) => ({
   id,
   aud: 'authenticated',
   role: 'authenticated',
-  email: TEACHER,
+  email,
   email_confirmed_at: '2026-09-01T00:00:00Z',
   app_metadata: { provider: 'email', providers: ['email'] },
-  user_metadata: { display_name: 'Ms. Saves' },
+  user_metadata: { display_name: email === TEACHER ? 'Ms. Saves' : 'Ms. Other' },
   identities: [],
   created_at: '2026-09-01T00:00:00Z',
 });
 
-function sessionFor(id) {
+async function sessionFor(id) {
+  const email = await emailOf(id);
   const refresh = randomUUID();
   tokens.set(refresh, id);
   return answer(200, {
-    access_token: signedToken(id),
+    access_token: signedToken(id, email),
     token_type: 'bearer',
     expires_in: HOUR,
     expires_at: Math.floor(Date.now() / 1000) + HOUR,
     refresh_token: refresh,
-    user: userOf(id),
+    user: userOf(id, email),
   });
 }
 
 async function signIn(where, path, params, body, claims) {
   if (path === 'token' && params.get('grant_type') === 'password') {
-    if (body.email !== TEACHER || body.password !== where.password)
+    const id = await ask(`select id from auth.users where email = ${quoted(String(body.email))}`);
+    if (!id || body.password !== where.password)
       return answer(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
-    return sessionFor(await ask(`select id from auth.users where email = ${quoted(TEACHER)}`));
+    return sessionFor(id);
   }
   if (path === 'token' && params.get('grant_type') === 'refresh_token') {
     const id = tokens.get(body.refresh_token);
     return id ? sessionFor(id) : answer(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Not found' });
   }
-  if (path === 'user') return claims?.sub ? answer(200, userOf(claims.sub)) : answer(401, { msg: 'Not signed in' });
+  if (path === 'user')
+    return claims?.sub ? answer(200, userOf(claims.sub, claims.email)) : answer(401, { msg: 'Not signed in' });
   if (path === 'logout') return answer(204, null);
   return null;
 }
@@ -100,6 +106,25 @@ async function as(claims, headers, statement) {
     const { code, message, details, hint } = error;
     return answer(statusOf(code, claims.role), { code, message, details, hint });
   }
+}
+
+/** The database's own rule on a stored file, asked as the person. */
+async function mayRead(claims, headers, bucket, path) {
+  if (!claims) return false;
+  const holds = `bucket_id = ${quoted(bucket)} and name = ${quoted(path)}`;
+  const { status, body } = await as(claims, headers, `select count(*) from storage.objects where ${holds}`);
+  return status === 200 && body === 1;
+}
+
+/** A teacher's own file, up or down, only as the database's own rule lets them. Null when it is neither. */
+export async function moveFile(where, { headers, ...file }) {
+  const claims = claimsOf(headers, where.key);
+  const putRow = async row => claims !== null && (await as(claims, headers, `${row};\nselect 'true'`)).status === 200;
+  const isAgain = headers['x-upsert'] === 'true';
+  return (
+    (await uploadFromTeacher({ ...file, isAgain }, putRow)) ??
+    fileForTeacher(file, (bucket, path) => mayRead(claims, headers, bucket, path))
+  );
 }
 
 let functions;
@@ -183,9 +208,13 @@ async function read(table, params, claims, headers) {
 export async function answerFor(where, { method, url, headers, body }, unknown) {
   const { pathname, searchParams } = new URL(url);
   const [, service, , ...rest] = pathname.split('/');
-  // The rest of Supabase has nothing here: files, the edge functions. The app says so and goes on.
-  if (service === 'storage' || service === 'functions') return answer(404, { message: 'Not here' });
   const claims = claimsOf(headers, where.key);
+  if (service === 'storage') {
+    const link = await linkForTeacher({ method, url, body }, (bucket, path) => mayRead(claims, headers, bucket, path));
+    if (link) return answer(link.status, JSON.parse(link.body));
+  }
+  // The rest of Supabase has nothing here: other files, the edge functions. The app says so and goes on.
+  if (service === 'storage' || service === 'functions') return answer(404, { message: 'Not here' });
   const sent = body ? JSON.parse(body) : {};
   let found = null;
   if (service === 'auth') found = await signIn(where, rest.join('/'), searchParams, sent, claims);

@@ -14,6 +14,8 @@ final class ScoreField: NSView, NSTextFieldDelegate {
   /// The text, whether anyone typed it, and the key that ended it ("" for a click somewhere else).
   private let onEnd: (String, Bool, GridKey) -> Void
   private var isDone = false
+  /// It has the keyboard once the keys pressed before it opened are in it.
+  var isInLine = false
   /// Nothing has been typed over the score it opened on, which is selected.
   private var isUntouched: Bool
   private var asks = 0
@@ -30,7 +32,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
     super.init(frame: .zero)
     let hasPercent = open.box.hasPercent
     text.stringValue = open.unsaved ?? open.box.text
-    text.font = hasPercent ? Self.line.font : .systemFont(ofSize: Look.textSm, weight: .semibold)
+    text.font = hasPercent ? Self.line.font : Typeface.drawn(Look.textSm, .semibold)
     text.textColor = Ink.colour(Look.text)
     text.alignment = .center
     (text.isBordered, text.drawsBackground, text.focusRingType) = (false, false, .none)
@@ -78,6 +80,7 @@ final class ScoreField: NSView, NSTextFieldDelegate {
 
   /// Takes the keyboard as it opens, with the score selected when it opened on one.
   func takeKeyboard() {
+    isInLine = false
     guard let window, window.makeFirstResponder(text), !isUntouched else { return }
     text.currentEditor()?.selectedRange = NSRange(location: text.stringValue.utf16.count, length: 0)
   }
@@ -169,7 +172,7 @@ final class TipBubble: NSView {
     words = NSAttributedString(
       string: said.words,
       attributes: [
-        .font: NSFont.systemFont(ofSize: Look.textSm), .foregroundColor: Ink.colour(Look.surface),
+        .font: Typeface.drawn(Look.textSm), .foregroundColor: Ink.colour(Look.surface),
         .paragraphStyle: lines, .baselineOffset: 1,
       ])
     let room = NSSize(width: 260 - 2 * Look.space3, height: .greatestFiniteMagnitude)
@@ -191,16 +194,6 @@ final class TipBubble: NSView {
   required init?(coder: NSCoder) { nil }
 
   override var isFlipped: Bool { true }
-
-  /// It comes in softly, as Apple's own tips do, unless the Mac is set to reduce motion.
-  func fadeIn() {
-    guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
-    alphaValue = 0
-    NSAnimationContext.runAnimationGroup { context in
-      context.duration = Look.durationMicro
-      animator().alphaValue = 1
-    }
-  }
 
   override func draw(_ dirty: NSRect) {
     Ink.colour(Look.text).setFill()

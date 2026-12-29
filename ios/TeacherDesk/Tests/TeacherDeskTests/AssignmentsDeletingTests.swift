@@ -100,13 +100,13 @@ struct AssignmentsDeletingTests {
     let lab = "Delete Forever: Cell Microscope Lab"
     try await until { list.spoken.canPress(lab) }
     try list.spoken.press(lab)
-    try await until { list.spoken.window.attachedSheet != nil && list.spoken.canPress("Cancel") }
+    try await until { list.spoken.window.over != nil && list.spoken.canPress("Cancel") }
     try list.spoken.press("Cancel")
-    try await until { list.spoken.window.attachedSheet == nil }
+    try await until { list.spoken.window.over == nil }
     #expect(try await door.readDeleted(classId)?.count == 2)
     try await until { list.spoken.canPress(lab) }
     try list.spoken.press(lab)
-    try await until { list.spoken.window.attachedSheet != nil && list.spoken.canPress("Delete Forever") }
+    try await until { list.spoken.window.over != nil && list.spoken.canPress("Delete Forever") }
     try list.spoken.press("Delete Forever")
     try await until { try await door.readDeleted(classId)?.count == 1 }
     #expect(try await door.readDeleted(classId)?.map(\.id) == [other])

@@ -97,7 +97,7 @@ final class ObserveUITests: XCTestCase {
 
   @MainActor
   private func flagAStudent() throws {
-    tap(app.buttons["Hannah Berg"])
+    app.buttons["Hannah Berg"].press(forDuration: 1)
     tap(app.buttons["Write Your Own…"])
     // The composer's dot, not the feed's Concern filter.
     tap(app.buttons["kind-concern"])
@@ -123,7 +123,7 @@ final class ObserveUITests: XCTestCase {
 
   @MainActor
   private func openTheBox() {
-    tap(app.buttons["What did you notice?"])
+    tap(app.buttons["Write an Observation"])
     XCTAssertTrue(box().waitForExistence(timeout: 10))
     XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10))
   }

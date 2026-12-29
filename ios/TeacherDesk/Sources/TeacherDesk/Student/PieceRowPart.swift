@@ -20,7 +20,7 @@ struct PieceRowPart: View {
       } label: {
         row(isOpen).background(isOver ? Look.overlayHover : .clear).contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .onHover { isOver = $0 }
       .accessibilityLabel(said)
       .accessibilityValue(isOpen ? "expanded" : "collapsed")
@@ -48,13 +48,10 @@ struct PieceRowPart: View {
       }
       Spacer(minLength: 0)
       PieceScoreShown(score: piece.score)
-      Image(systemName: "chevron.right")
-        .imageScale(.small)
-        .foregroundStyle(Look.text3)
-        .rotationEffect(.degrees(isOpen ? 90 : 0))
+      RowArrow(isOpen: isOpen)
     }
     .padding(.horizontal, Look.space4)
-    .padding(.vertical, Look.space3)
+    .padding(.vertical, Look.space4)
   }
 }
 
@@ -69,7 +66,10 @@ private struct PieceInside: View {
     let parts =
       isNarrow
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: Look.space4))
-      : AnyLayout(HStackLayout(alignment: .top, spacing: Look.space6))
+      : AnyLayout(
+        inside.handedIn == nil
+          ? WeightedRow(weights: [2, 1], gap: Look.space6, least: [340, 260])
+          : WeightedRow(weights: [2, 0, 1], gap: Look.space6, least: [340, 184, 260]))
     VStack(alignment: .leading, spacing: Look.space4) {
       parts {
         VStack(alignment: .leading, spacing: Look.space3) { read }.frame(maxWidth: .infinity, alignment: .leading)
@@ -78,7 +78,6 @@ private struct PieceInside: View {
             work: work, id: piece.id, title: piece.title, model: model, studentId: studentId, grade: model.grade)
         }
         FactsBox(names: piece.facts.map(\.name), width: 96) { Text(piece.facts[$0].text).bold() }
-          .frame(maxWidth: isNarrow ? .infinity : 360)
       }
       VStack(alignment: .leading, spacing: Look.space3) {
         Line().stroke(Look.border, style: StrokeStyle(lineWidth: 1, dash: [4])).frame(height: 1)
@@ -87,7 +86,7 @@ private struct PieceInside: View {
           Button(piece.status == .missing ? Labels.enterScoreInAssignments : Labels.openInAssignments) {
             model.openAssessment(piece.id)
           }
-          .buttonStyle(.link)
+          .buttonStyle(.blueWords)
         }
         .font(.system(size: Look.textSm, weight: .semibold))
       }

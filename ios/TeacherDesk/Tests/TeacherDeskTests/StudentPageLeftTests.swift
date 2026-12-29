@@ -26,11 +26,14 @@ struct StudentPageLeftTests {
     return page
   }
 
-  /// The page's own switch, pressed. The tab over it has the same name.
+  /// The page's own switch, pressed as VoiceOver does, by its name. The tab over it has the same name.
   private func flip(_ page: PageInWindow) throws {
-    let all = page.spoken.window.contentView?.all(NSSwitch.self) ?? []
-    let first = try #require(all.max { $0.convert($0.bounds, to: nil).maxY < $1.convert($1.bounds, to: nil).maxY })
-    first.performClick(nil)
+    func top(_ one: NSObject) -> CGFloat { (one.value(forKey: "accessibilityFrame") as? NSValue)?.rectValue.maxY ?? 0 }
+    let all = page.spoken.parts(of: page.spoken.window).filter {
+      SpokenWindow.asked($0, "accessibilityRole") as? String == "AXCheckBox"
+        && SpokenWindow.asked($0, "accessibilityLabel") as? String == "Student Page"
+    }
+    _ = try #require(all.min { top($0) < top($1) }).perform(NSSelectorFromString("accessibilityPerformPress"))
   }
 
   @Test("H10: the page is turned off only for a teacher still there when the drafts are counted")
@@ -40,22 +43,32 @@ struct StudentPageLeftTests {
     let page = try await opened(one)
     defer { page.close() }
     let (desk, server) = (page.desk, mac.server)
-    let here = desk.place
+    let (tab, isOff) = (desk.place, #""student_page_enabled":false"#)
+    func sent(_ words: String) -> Bool {
+      server.requests.contains {
+        $0.name == "update_course" && String(bytes: $0.body, encoding: .utf8)?.contains(words) == true
+      }
+    }
     server.hold("course_draft_count")
     try flip(page)
     try await until { server.count("course_draft_count") == 1 }
     desk.place = .page(.dashboard)
     try await until { !page.has(Labels.returnGrades) }
     server.letGo("course_draft_count")
-    try await Task.sleep(for: .seconds(1))
-    #expect(server.count("update_course") == 0)
+    // Another change, by a teacher still here, asked once the drafts are counted. The first one's would be sent before it.
+    let id = try #require(desk.classId)
+    _ = try await desk.door.countDrafts(id)
+    let here = StudentPageModel(desk, id, SettingsTalk())
+    here.came()
+    await here.change(.returns, Door.PageChange(isOn: nil, returns: .onSave))
+    try await until { sent(#""return_grades":"on_save""#) }
+    #expect(!sent(isOff))
 
-    desk.place = here
+    desk.place = tab
     try await page.shows(Labels.returnGrades)
+    #expect(page.has(Labels.isOnSays))
     try flip(page)
-    try await until { server.count("update_course") == 1 }
-    let sent = try #require(server.requests.last { $0.name == "update_course" })
-    #expect(String(bytes: sent.body, encoding: .utf8)?.contains(#""student_page_enabled":false"#) == true)
+    try await until { sent(isOff) }
   }
 
   @Test("H6: opening the tab makes no choice for a teacher who has made none")

@@ -7,14 +7,33 @@ struct ScaleRuler: View {
   let model: GradingModel
   let ruler: Rules.RulerNow
   let onLocked: () -> Void
-  @State private var width: CGFloat = 1
+
+  var body: some View {
+    GeometryReader { RulerDrawn(model: model, ruler: ruler, onLocked: onLocked, width: max($0.size.width, 1)) }
+      .frame(minWidth: 420, maxWidth: .infinity)
+      .frame(height: RulerDrawn.top + 82)
+      .padding(.horizontal, 18)
+      .padding(.vertical, Look.space2)
+      .overlay {
+        if model.draft != nil { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.active, lineWidth: 1.5) }
+      }
+  }
+}
+
+/// The ruler, as wide as there is room for.
+private struct RulerDrawn: View {
+  let model: GradingModel
+  let ruler: Rules.RulerNow
+  let onLocked: () -> Void
+  let width: CGFloat
   @FocusState private var focus: String?
-  /// A locked marker gives a little under a pull, and springs back.
+  /// A locked marker gives a little under a pull, and goes back.
   @State private var pull: (key: String, by: CGFloat)?
   @Environment(\.accessibilityReduceMotion) private var isStill
 
   /// How far down the bands start.
-  private let top: CGFloat = 66
+  static let top: CGFloat = 66
+  private var top: CGFloat { Self.top }
   private let bandHeight: CGFloat = 34
   private let space = "scale-ruler"
   private var isEditing: Bool { model.draft != nil }
@@ -35,16 +54,8 @@ struct ScaleRuler: View {
           .accessibilityHidden(true)
       }
     }
-    .frame(minWidth: 420, maxWidth: .infinity)
-    .frame(height: top + 82)
-    .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = max($0, 1) }
     .coordinateSpace(.named(space))
-    .animation(model.preset == nil || isStill ? nil : .easeOut(duration: 0.2), value: ruler)
-    .padding(.horizontal, 18)
-    .padding(.vertical, Look.space2)
-    .overlay {
-      if isEditing { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.active, lineWidth: 1.5) }
-    }
+    .animation(model.preset == nil || isStill ? nil : Look.motionEase(0.2), value: ruler)
   }
 
   private func x(_ percent: Double) -> CGFloat { width * percent / 100 }
@@ -139,7 +150,7 @@ struct ScaleRuler: View {
       .gesture(
         DragGesture(minimumDistance: 2).onChanged { pull = (grip.key, max(-8, min(8, $0.translation.width / 4))) }
           .onEnded { _ in
-            withAnimation(isStill ? nil : .spring(duration: 0.3)) { pull = nil }
+            withAnimation(isStill ? nil : Look.easeOut(Look.motionFast)) { pull = nil }
             onLocked()
           },
         isEnabled: !isEditing
@@ -181,7 +192,7 @@ struct ScaleRuler: View {
             .strokeBorder(Look.text3, style: StrokeStyle(lineWidth: 1, dash: [3]))
         }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(ghost.back)
     .accessibilityLabel(ghost.back)
     .position(x: x(ghost.percent), y: ghost.isStart ? top + 50 : down + 10)

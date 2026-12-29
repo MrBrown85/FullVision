@@ -40,8 +40,12 @@ final class StudentModel {
   @ObservationIgnored var isOpening = false
   /// The tab the teacher is on, from one student to the next. '' until one is chosen: the last one opened then opens.
   private(set) var tab = ""
+  /// The tab just pressed, until its page is here.
+  private(set) var pressed: Rules.StudentTabId?
   private var answer: Rules.StudentPageRead?
   private var answeredFor: Door.StudentId?
+  /// The open tab's answer that came with the page's, for a student or a tab just opened.
+  @ObservationIgnored private(set) var first: StudentTabFirst?
   @ObservationIgnored private var hadWork = false
   @ObservationIgnored private var isYear = false
   @ObservationIgnored private var hasStarted = false
@@ -91,19 +95,34 @@ final class StudentModel {
     guard !Task.isCancelled, desk.place == .student(asked.student) else { return }
     if now.shown?.tabs.contains(where: { $0.id == .work }) == true { hadWork = true }
     let id = now.shown?.student.id ?? asked.student
-    take(now, for: id, was: asked.student)
+    let isNext = isAnother(id, was: asked.student)
+    let next = isNext ? StudentVisit(desk, classId) : visit
+    // Another student or another tab: its answer is here before either is drawn, so the page is drawn once.
+    if let shown = now.shown, isNext || answer?.shown?.tab != shown.tab {
+      let first = await firstOfTab(shown, next, now.notice == nil)
+      guard !Task.isCancelled, desk.place == .student(asked.student) else { return }
+      self.first = first
+    }
+    take(now, for: id, was: asked.student, next)
     // One made a moment ago, by the id the server has given them: the student list follows.
     if id != asked.student { desk.place = .student(id) }
   }
 
   /// `was`: who was asked for, who may have another id by now.
-  private func take(_ now: Rules.StudentPageRead, for id: Door.StudentId, was: Door.StudentId) {
-    if let last = answeredFor, last != was, last != id {
-      visit = StudentVisit(desk, classId)
+  private func take(
+    _ now: Rules.StudentPageRead, for id: Door.StudentId, was: Door.StudentId, _ next: StudentVisit? = nil
+  ) {
+    if isAnother(id, was: was) {
+      visit = next ?? StudentVisit(desk, classId)
       told = nil
       sendHeld()
     }
     (answer, answeredFor) = (now, id)
+    if pressed != nil { pressed = nil }
+  }
+
+  private func isAnother(_ id: Door.StudentId, was: Door.StudentId) -> Bool {
+    answeredFor.map { $0 != was && $0 != id } ?? false
   }
 
   private func open() { opening = Task { _ = try await desk.door.openClass(classId) } }
@@ -114,8 +133,8 @@ final class StudentModel {
   func look() async { try? await desk.door.lookForSent(classId) }
 
   func choose(_ chosen: Rules.StudentTabId) {
-    guard chosen != shown?.tab else { return }
-    tab = chosen.rawValue
+    guard chosen != pressed ?? shown?.tab else { return }
+    (tab, pressed) = (chosen.rawValue, chosen)
     Task { try? await desk.door.keepLastTab(chosen.rawValue) }
   }
 
@@ -139,7 +158,7 @@ final class StudentModel {
 
   func go(to student: Door.Student?) {
     guard let student, let shown else { return }
-    tab = shown.tab.rawValue
+    tab = (pressed ?? shown.tab).rawValue
     desk.place = .student(student.id)
   }
 }

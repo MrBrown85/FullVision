@@ -32,8 +32,12 @@ struct ReportingPressTests {
     let before = try await opened.saved()
     try opened.page.spoken.press(Self.mine)
     try await opened.type("Something else.", in: try await opened.box(Self.mine))
-    try opened.page.spoken.key("\u{1B}", 53)
-    try await until { opened.page.spoken.canPress(Self.mine) }
+    // Pressed until it is heard: on a busy Mac, SwiftUI can take longer than `type` waits.
+    try await until {
+      if opened.page.spoken.canPress(Self.mine) { return true }
+      try opened.page.spoken.key("\u{1B}", 53)
+      return false
+    }
     #expect(try await opened.saved() == before)
     try opened.page.spoken.press(Self.mine)
     try await opened.type("She keeps careful notes.", in: try await opened.box(Self.mine))

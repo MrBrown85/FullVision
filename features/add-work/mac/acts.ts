@@ -1,4 +1,4 @@
-// What the teacher does on the Mac's Add Work.
+// What the teacher does on the Mac's Add Work, and on the iPhone's.
 import { compareFileNames, readWorkIn } from '../../../data-api/addWork.ts';
 import type { Layout } from '../../../data-api/addWorkKept.ts';
 import { keepLayout } from '../../../data-api/addWorkKept.ts';
@@ -14,6 +14,7 @@ import { returnPressed, studentsFor } from '../model/find.ts';
 import { matchIn } from '../model/match.ts';
 import { readAddWork } from '../model/page.ts';
 import { fileFor, fileMoved, fileRead, fileReadFor, filesGiven, filesOff, paperPressed } from '../model/pile.ts';
+import type { Adding } from '../model/run.ts';
 import { countOf, leftNotIn, paperNow, sendAll } from '../model/send.ts';
 import { takeFiles } from '../model/taken.ts';
 import { forKept } from '../model/twoClasses.ts';
@@ -161,12 +162,13 @@ export function paperDid(does: PaperDoes, studentId: StudentId): void {
   else paperNow(placesOf(now), studentId, changeAdding).catch(reportError);
 }
 
-/** Presses Add Work, which asks first before a student's own photos are deleted. */
-function pressed(which: Which): string {
+/** Presses Add Work, which asks first before a student's own photos are deleted. The iPhone adds what is `seen`, some of it
+ * still on the scan until `onYes`. */
+export function pressed(which: Which, seen = ({ adding }: Held): Adding => adding, onYes = () => {}): string {
   return startTalk(async talk => {
     const now = heldWork();
     if (!now || now.isRunning) return '';
-    const writes = writesOf(placesOf(now), now.adding, which);
+    const writes = writesOf(placesOf(now), seen(now), which);
     if (!countOf(writes)) return '';
     changeWork(() => ({ isRunning: true }));
     try {
@@ -175,7 +177,8 @@ function pressed(which: Which): string {
         const { button } = await talk.ask(yesOrCancel(question.title, question.message, question.yes, true));
         if (button !== 'yes') return '';
       }
-      await sendAll(writes, now.pages, changeAdding);
+      onYes();
+      await sendAll(writes, heldWork()?.pages ?? now.pages, changeAdding);
       return 'sent';
     } finally {
       changeWork(() => ({ isRunning: false }));

@@ -4,7 +4,7 @@
 // is tests/observations-filters-same-as-today.test.js.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, tabKey } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 /** Wednesday the 18th of November 2026, 10 in the morning where the class is. */
@@ -226,6 +226,7 @@ test.describe('Show', () => {
   });
   test('resting on Open Concerns, or reaching it by keyboard, fades the cards that are not open concerns (D9)', async ({
     page,
+    browserName,
   }) => {
     await openWith(page);
     await page.emulateMedia({ reducedMotion: 'reduce' }); // the fade is still eased
@@ -244,12 +245,12 @@ test.describe('Show', () => {
     await page.mouse.move(600, 500);
     await expect.poll(faded).toBe(0);
     await search(page).focus();
-    await page.keyboard.press('Tab'); // Filter
-    await page.keyboard.press('Tab'); // All
-    await page.keyboard.press('Tab'); // Open Concerns
+    await page.keyboard.press(tabKey(browserName)); // Filter
+    await page.keyboard.press(tabKey(browserName)); // All
+    await page.keyboard.press(tabKey(browserName)); // Open Concerns
     await expect(show(page, /^Open Concerns/)).toBeFocused();
     await expect.poll(faded).toBe(NOTES.length - 2);
-    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press(tabKey(browserName).replace('Tab', 'Shift+Tab'));
     await expect.poll(faded).toBe(0);
   });
 });

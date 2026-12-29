@@ -38,6 +38,15 @@ const open = async (page, name) => {
   if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
 };
 
+const HABITS = { 'Completes Work': 'completes', 'Works With Others': 'others', 'Takes Part': 'part' };
+/** The habits rated on the page, as the teacher sees them. */
+const ratedOn = async page => {
+  const all = await page
+    .getByRole('slider')
+    .evaluateAll(sliders => sliders.map(slider => ['aria-label', 'aria-valuenow'].map(at => slider.getAttribute(at))));
+  return Object.fromEntries(all.flatMap(([name, now]) => (now ? [[HABITS[name] ?? name, Number(now)]] : [])));
+};
+
 test('habits rated on two devices: the set changed last wins whole, and a comment typed meanwhile stays (H28)', async ({
   page,
   database,
@@ -61,9 +70,13 @@ test('habits rated on two devices: the set changed last wins whole, and a commen
   await expect(button(page, 'All changes saved')).toBeAttached({ timeout: 45_000 });
   expect((await read()).habits).toEqual({ part: 2 });
   expect((await read()).narrative_html).toContain(text);
-  // Rated here last: this device's whole set.
+  // Rated here last: the whole set this page shows, with the one habit changed. It may show its own set still, or the
+  // other device's that won, but no mix of them; and nothing stays of a set it has not heard of.
+  await database.call('save_term_rating', { ...place, p_payload: { habits: { others: 1 } } });
+  const shown = await ratedOn(page);
+  expect([{ completes: 4 }, { part: 2 }]).toContainEqual(shown);
   await page.getByRole('slider', { name: 'Takes Part', exact: true }).press('3');
-  await expect.poll(async () => (await read()).habits).toEqual({ completes: 4, part: 3 });
+  await expect.poll(async () => (await read()).habits).toEqual({ ...shown, part: 3 });
 });
 
 test('absences and lates typed on two devices: the pair changed last wins (H29)', async ({ page, database, saves }) => {
@@ -82,9 +95,16 @@ test('absences and lates typed on two devices: the pair changed last wins (H29)'
   back();
   await expect(button(page, 'All changes saved')).toBeAttached({ timeout: 45_000 });
   expect(await read()).toEqual([3, 1]);
+  // Typed here last: the pair this page shows, its own or the one that won, and nothing of one it has not heard of.
+  await database.call('save_term_attendance', { ...place, p_absences: 2, p_lates: 8 });
+  const shown = [await total('Classes Absent').inputValue(), await total('Times Late').inputValue()];
+  expect([
+    ['7', ''],
+    ['3', '1'],
+  ]).toContainEqual(shown);
   await total('Times Late').fill('5');
   await page.keyboard.press('Enter');
-  await expect.poll(read).toEqual([7, 5]);
+  await expect.poll(read).toEqual([Number(shown[0]), 5]);
 });
 
 test('approving the same words again keeps the first approval’s time, and new words take a new one (M31)', async ({

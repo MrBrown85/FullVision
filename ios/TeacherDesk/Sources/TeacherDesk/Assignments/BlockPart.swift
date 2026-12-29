@@ -4,57 +4,86 @@ import TeacherKit
 private typealias Labels = Rules.AssignmentsLabels
 
 /// One student's, pair's or group's block on work marked with levels: a row for each criterion or competency
-/// (web/grading/BlockOf.tsx).
+/// (web/grading/BlockOf.tsx). It is given only what it shows of the card, so SwiftUI's own comparison leaves alone the
+/// students nothing has changed for. A comparison of its own once kept where the keyboard is, and an open comment, from it.
 struct BlockPart: View {
   let block: Rules.WorkBlock
-  let open: Rules.OpenCard
+  let fills: [Rules.WorkFill]
+  let checklistsOpen: Bool
   let id: Door.AssessmentId
   let model: AssignmentsModel
   let at: FocusState<CardFocus?>.Binding
+  let keys: CardKeyboard
 
   private var cell: Door.Cell { model.cell(id, block.studentId) }
+  /// As a page's heading is, between Look.textXl and Look.text2xl: the web's 1.3125rem.
+  private static let name: CGFloat = 21
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: Look.space3) {
       heading
-      BlockPeople(block: block, id: id, model: model)
+      BlockMembers(block: block, id: id, model: model)
+      if let sound = block.sound { CardPlayer(sound: sound, cell: cell, model: model) }
       if block.isWaiting {
-        Text(Labels.groupWaits).foregroundStyle(Look.text2).fixedSize(horizontal: false, vertical: true)
+        Text(Labels.groupWaits).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+          .fixedSize(horizontal: false, vertical: true)
+      } else {
+        VStack(alignment: .leading, spacing: Look.space3) {
+          ForEach(block.rows, id: \.rowId, content: row)
+          if !block.extra.isEmpty { extra }
+        }
+        .padding(.leading, Look.space5)
       }
-      ForEach(block.rows, id: \.rowId, content: row)
-      HStack(alignment: .top, spacing: Look.space2) {
-        OverallComment(block: block, cell: cell, model: model, at: at) { open.goOn(from: block, in: id, model, at) }
+      HStack(alignment: .top, spacing: Look.space3) {
+        OverallComment(block: block, cell: cell, model: model, at: at, keys: keys) {
+          if let open = model.grading[id] {
+            CardWay(open: open, id: id, model: model, at: at, keys: keys).goOn(from: block)
+          }
+        }
         if block.returns != .off { returning }
       }
+      .padding(.leading, Look.space5)
     }
-    .padding(Look.space3)
-    .background { RoundedRectangle(cornerRadius: Look.radius).fill(Look.bg).strokeBorder(Look.dividerSubtle) }
+    .padding(Look.space4)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(block.name)
   }
 
   private var heading: some View {
-    HStack(spacing: Look.space2) {
-      Text(block.name).font(.system(size: Look.textMd, weight: .bold)).accessibilityAddTraits(.isHeader)
-      BlockMarks(block: block, id: id, model: model)
-      Spacer(minLength: 0)
-      if !block.isGroup {
-        StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model)
+    HStack(alignment: .top, spacing: Look.space4) {
+      Wrapping(across: Look.space4, down: Look.space2) {
+        Text(block.name).font(.system(size: Self.name, weight: .bold)).accessibilityAddTraits(.isHeader)
+          .frame(minHeight: 28)
+        BlockMarks(block: block)
+        if !block.isGroup {
+          StatusSwitch(cell: cell, status: block.status, label: Labels.status, model: model)
+        }
+        if !block.under.isEmpty {
+          Text(block.under).font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2)
+            .frame(minHeight: 28)
+        }
+        BlockApart(block: block, id: id, model: model)
+        BlockWork(block: block, id: id, model: model)
       }
-      if !open.fills.isEmpty, !block.isWaiting { fill }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      if !fills.isEmpty, !block.isWaiting { fill }
     }
   }
 
   /// Gives every row of the block one level, or clears them.
   private var fill: some View {
-    Menu {
-      ForEach(open.fills, id: \.key) { level in Button(level.name) { model.fill(cell, level.key) } }
+    HouseMenu {
+      ForEach(fills, id: \.key) { level in Button(level.name) { model.fill(cell, level.key) } }
       Divider()
       Button(Labels.clear) { model.fill(cell, nil) }
     } label: {
-      Image(systemName: "arrow.down.to.line")
+      Drawing.chevron
+        .frame(width: 32, height: 20)
+        .onSurface(Look.radiusSm, edge: Look.border)
+        .contentShape(.rect)
     }
-    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
+    .frame(height: 28)
     .help(Labels.fillRow)
     .accessibilityLabel(Labels.fillRow)
   }
@@ -66,32 +95,55 @@ struct BlockPart: View {
       at.wrappedValue = nil  // What is typed is saved first, and goes with it.
       model.giveBack(cell, block.called)
     }
+    .buttonStyle(.main)
     .disabled(isWaiting)
     .accessibilityLabel("\(isWaiting ? Labels.returning : Labels.returnOne), \(block.called)")
-    .frame(width: 120, alignment: .trailing)
+    .frame(width: 136, height: 36, alignment: .trailing)
     .opacity(block.returns == .none ? 0 : 1)
     .allowsHitTesting(block.returns != .none)
     .accessibilityHidden(block.returns == .none)
+  }
+
+  /// The competencies on the work that the rubric doesn't score, each on the four levels.
+  private var extra: some View {
+    VStack(alignment: .leading, spacing: Look.space3) {
+      Text(Labels.notInRubric)
+        .font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2)
+        .accessibilityAddTraits(.isHeader)
+      ForEach(block.extra, id: \.rowId, content: row)
+    }
+    .padding(.top, Look.space3)
+    .overlay(alignment: .top) { Look.dividerSubtle.frame(height: 1) }
+    .accessibilityElement(children: .contain)
+    .accessibilityLabel(Labels.notInRubric)
   }
 
   @ViewBuilder private func row(_ row: Rules.CardRow) -> some View {
     if row.note.isEmpty, let line = row.line {
       linePart(row, line)
     } else {
-      VStack(alignment: .leading, spacing: Look.space1) {
-        HStack(spacing: Look.space2) {
-          Text(row.name).fontWeight(.semibold)
-          Text(row.note).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      VStack(alignment: .leading, spacing: Look.space3) {
+        HStack(spacing: Look.space1) {
+          Text(row.name).fontWeight(.bold)
+          Text(row.note).fontWeight(.medium).foregroundStyle(Look.text2)
         }
         if let line = row.line { linePart(row, line) }
         if !row.noLine.isEmpty { Text(row.noLine).foregroundStyle(Look.text2) }
-        if !row.ownNote.isEmpty { Text(row.ownNote).font(.system(size: Look.textXs)).foregroundStyle(Look.text2) }
+        if !row.ownNote.isEmpty { Text(row.ownNote).fontWeight(.medium).foregroundStyle(Look.text2) }
         ForEach(row.own, id: \.studentId) { linePart(row, $0) }
       }
+      .font(.system(size: Look.textSm))
+      .padding(Look.space3)
+      .background(Look.overlayHover, in: .rect(cornerRadius: 10))
     }
   }
 
   private func linePart(_ row: Rules.CardRow, _ line: Rules.CardLine) -> some View {
-    LinePart(row: row, line: line, open: open, id: id, model: model, at: at)
+    LinePart(row: row, line: line, checklistsOpen: checklistsOpen, id: id, model: model, at: at, keys: keys)
   }
+}
+
+extension Rules.WorkBlock {
+  /// Down the block, as the keyboard goes.
+  var everyRow: [Rules.CardRow] { rows + extra }
 }

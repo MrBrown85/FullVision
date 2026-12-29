@@ -7,19 +7,8 @@
  * a name box takes, the named pieces staged on their students, and the
  * pieces that leave the scan once their students' work is added.
  */
-import './setup.js';
-import { appSource } from './helpers/app-source.js';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { runInThisContext } from 'vm';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const load = rel => runInThisContext(appSource(resolve(root, rel)), { filename: rel });
-
-beforeAll(() => {
-  load('teacher-mobile/split-scan-model.ts');
-});
+import './setup-mobile.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const fakePage = n => ({
   blob: new Blob(['b' + n], { type: 'image/jpeg' }),
@@ -45,6 +34,7 @@ const swapped = {};
 function swap(name, value) {
   if (!(name in swapped)) swapped[name] = globalThis[name];
   globalThis[name] = value;
+  standInsChanged();
 }
 afterEach(() => {
   Object.keys(swapped).forEach(k => {
@@ -79,11 +69,12 @@ describe('which assessment comes first', () => {
       { id: 'a2', title: 'Draft', date: '2026-11-20', isDraft: true },
       { id: 'a3', title: 'Essay', date: '2026-11-14' },
       { id: 'a4', title: 'Quiz', date: '2026-11-07' },
-      { id: 'a5', title: 'No Work Here', date: '2026-11-15' },
+      { id: 'a5', title: 'No Work Here', date: '2026-11-15', scoreMode: 'dibels' },
     ];
     // Work in: a1 from nobody, a3 from one, a4 from nobody.
     const subs = { a3: { s1: {} } };
     swap('getAssessments', () => pieces);
+    swap('getStudents', () => CLASS);
     swap('getStudentSubmission', (cid, sid, aid) => (subs[aid] && subs[aid][sid]) || null);
     swap('AddWorkClass', {
       offered: (cid, a) => !a.isDraft && a.id !== 'a5',

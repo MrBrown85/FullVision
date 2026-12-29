@@ -11,7 +11,7 @@ struct WhereAppear: View {
   @State private var now: Rules.WhereNow?
   @State private var place = Rules.WordsPlace.title
   @FocusState private var isOnPlaces: Bool
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
@@ -72,7 +72,7 @@ struct WhereAppear: View {
       .background(isOn ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 

@@ -386,12 +386,20 @@ for (const [width, font] of SIZES)
     await expect(comment(page)).toBeFocused();
   });
 
-test('with Reduce Motion the message is there at once, and nothing moves', async ({ page }) => {
+test('with Reduce Motion the message fades in where it stays, and nothing moves', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGrader(page, HANNAH, RUBRIC);
+  // Held at its first moment: a slow machine had finished the fade before it could be asked for.
+  await page.addStyleTag({ content: '[role=alert] { animation-play-state: paused !important }' });
   await level(page, FIRST, 'Developing').click();
   await expect(page.getByRole('alert')).toBeVisible();
-  expect(await page.getByRole('alert').evaluate(each => each.getAnimations().length)).toBe(0);
+  const moved = await page.getByRole('alert').evaluate(each => {
+    const [fade] = each.getAnimations();
+    const from = each.getBoundingClientRect().y;
+    fade.finish();
+    return each.getBoundingClientRect().y - from;
+  });
+  expect(moved).toBe(0);
 });
 
 test('Ctrl+Enter saves the box being typed in and returns, but only a grade that already waits (Q2 Q6)', async ({

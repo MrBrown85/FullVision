@@ -45,14 +45,14 @@ export type PreviewStudentOpen = {
   releases?: (() => void)[];
   quiz?: PreviewQuiz | null;
 };
+import { StudentQuizLater } from '../s/quiz-later.ts';
 import { StudentQuizModel } from '../s/quiz-model.ts';
 import { StudentQuizPassage } from '../s/quiz-passage.ts';
-import { _quizCopies } from '../shared/data-quiz-copy.ts';
-import { lateWorkWindow } from '../shared/data-work-until.ts';
-import { quizLaterHold, quizLaterItem } from '../shared/data-quiz-later.ts';
 import { quizPassageOf } from '../shared/data-quiz-passages.ts';
 import { quizStudentBody } from '../shared/quiz-number.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
+import { previewSource } from '../shared/preview-source.ts';
+import { PreviewToday } from './preview-today.ts';
 
 /* What StudentPageView.press answers: the page's new state, and what to load or draw next (s/page-view.js). */
 type PressOut = {
@@ -80,6 +80,9 @@ export const PreviewStudent = (function () {
   var _onKey: ((e: KeyboardEvent) => void) | null = null;
   var _onLeave: (() => void) | null = null;
 
+  // The class, as the data layer under this page has it.
+  const from = () => previewSource() || PreviewToday;
+
   // What a student reads when their card does not open their page (s/student.js, card_closed).
   var CLOSED_LINE = 'The student page is turned off for this class. Ask your teacher.';
 
@@ -87,67 +90,26 @@ export const PreviewStudent = (function () {
      My Learning is worked out as if the class showed it, for this preview
      only: nothing is saved, and every other screen reads the class as it is. */
   function _fromCache(cid: string, sid: string) {
-    var built = StudentView.fromCache(cid, sid, { learning: !!(_open && _open.learning) });
+    var built = from().built(cid, sid, { learning: !!(_open && _open.learning) });
     var bulletins = built && built.ready && built.view ? _bulletinsOf(cid) : null;
     if (bulletins) built.view.bulletins = bulletins;
     if (built && built.ready) _markQuizzes(cid, built.view, sid);
     return built;
   }
 
-  /* Bulletins (docs/plans/bulletins-plan.md B1d), with the build switch on
-     and the class's bulletins read (shared/data-bulletins.js): the ones
-     students are sent, oldest first, in the shape s/bulletins-view.js draws,
-     with nothing of the class's Seen counts or reactions. The preview sends
-     nothing, a Seen mark included, so every bulletin is drawn as seen (no
-     New line) and the reactions as nobody's. */
+  /* Bulletins (docs/plans/bulletins-plan.md B1d): those students are sent, in the shape s/bulletins-view.js draws, with
+     nothing of the class's Seen counts or reactions. The preview sends nothing, a Seen mark included, so every bulletin
+     is drawn as seen (no New line) and the reactions as nobody's. */
   function _bulletinsOf(cid: string) {
-    if (typeof BuildFlags === 'undefined' || !BuildFlags.on('bulletins')) return null;
-    if (typeof StudentBulletinsView === 'undefined' || typeof getBulletins !== 'function') return null;
-    if (typeof bulletinsOffered !== 'function' || !bulletinsOffered(cid)) return null;
-    var list = (getBulletins(cid) || [])
-      .filter(function (b) {
-        return b && b.visible && b.posted_at && !isNaN(Date.parse(b.posted_at));
-      })
-      .sort(function (a, b) {
-        return Date.parse(a.posted_at as string) - Date.parse(b.posted_at as string) || (a.id < b.id ? -1 : 1);
-      })
-      .map(function (b) {
-        return {
-          id: b.id,
-          kind: b.kind,
-          body: b.body,
-          link_url: b.link_url,
-          link_title: b.link_title,
-          pinned: b.pinned,
-          pinned_until: b.pinned_until,
-          assessment_id: b.assessment_id,
-          reactions_on: b.reactions_on,
-          posted_at: b.posted_at,
-          edited_at: b.edited_at,
-          files: (b.files || [])
-            .filter(function (f) {
-              return f.status === 'ready';
-            })
-            .map(function (f) {
-              return { id: f.id, kind: f.kind, title: f.title, page_count: f.page_count };
-            }),
-          seen: true,
-          fresh: false,
-          reaction: null,
-        };
-      });
-    return { list: list, pictures: (_open && _open.bltPictures) || {}, now: Date.now(), preview: true };
-  }
-
-  // A bulletin's file as the class's store holds it, for its pictures.
-  function _bulletinFile(cid: string, fid: string) {
-    var out: BulletinFile | null = null;
-    (typeof getBulletins === 'function' ? getBulletins(cid) : []).forEach(function (b) {
-      (b.files || []).forEach(function (f) {
-        if (f.id === fid) out = f;
-      });
-    });
-    return out;
+    if (typeof StudentBulletinsView === 'undefined') return null;
+    var list = from().bulletins(cid);
+    if (!list) return null;
+    return {
+      list: list.map(b => Object.assign({}, b, { seen: true, fresh: false, reaction: null })),
+      pictures: (_open && _open.bltPictures) || {},
+      now: Date.now(),
+      preview: true,
+    };
   }
 
   /* A bulletin file's pages as the student sees them: getBulletinPage, the
@@ -160,26 +122,25 @@ export const PreviewStudent = (function () {
     },
     load: function (fid: string, i: number) {
       const mine = _open;
-      var f = mine ? _bulletinFile(mine.cid, fid) : null;
-      if (!mine || !f || typeof getBulletinPage !== 'function') return Promise.resolve('');
-      return Promise.resolve(getBulletinPage(mine.cid, f, Number(i) || 0)).then(
-        function (o) {
-          if (!o || !o.url || _open !== mine) return '';
-          mine.bltPictures = mine.bltPictures || {};
-          (mine.bltPictures[fid] = mine.bltPictures[fid] || [])[i] = o.url;
-          return o.url;
-        },
-        function () {
-          return '';
-        },
-      );
+      if (!mine) return Promise.resolve('');
+      return from()
+        .bulletinPage(mine.cid, fid, Number(i) || 0)
+        .then(
+          function (o) {
+            if (!o || !o.url || _open !== mine) return '';
+            mine.bltPictures = mine.bltPictures || {};
+            (mine.bltPictures[fid] = mine.bltPictures[fid] || [])[i] = o.url;
+            return o.url;
+          },
+          function () {
+            return '';
+          },
+        );
     },
   };
 
   function _student(cid: string, sid: string) {
-    return (getStudents(cid) || []).find(function (s: FvStudent) {
-      return s && s.id === sid;
-    });
+    return from().student(cid, sid);
   }
 
   /* ── The student's page ────────────────────────────────────── */
@@ -197,35 +158,26 @@ export const PreviewStudent = (function () {
   /* With the quizzes switch on, a piece the class has a quiz for gets Start the Quiz, as it does for the
      student; its questions come from the teacher's own quiz, with no key, in the teacher's order. The
      preview saves and sends nothing: answers are kept here, in the device, until it closes. */
-  function _quizzesOn(cid: string) {
-    return (
-      typeof BuildFlags !== 'undefined' &&
-      BuildFlags.on('quizzes') &&
-      typeof getQuiz === 'function' &&
-      typeof quizzesOffered === 'function' &&
-      quizzesOffered(cid) &&
-      typeof StudentQuizView !== 'undefined'
-    );
-  }
-
   function _markQuizzes(cid: string, view: SvView, sid: string) {
-    if (!view || !_quizzesOn(cid)) return;
+    if (!view || typeof StudentQuizView === 'undefined') return;
     (view.work || []).forEach(function (p: SvPiece) {
       // A returned quiz: See Your Quiz, as the student has it once `quiz-result` says it is back.
       if (p.kind === 'back') {
-        if (_quizResult(cid, sid, p.id, view)) p.quizReturned = true;
+        const turn = from().quizTurn(cid, sid, p.id, view);
+        if (!(turn && StudentQuizLater.again(p, turn.mayAnswer, turn.hasOpenTry)) && _quizResult(cid, sid, p.id, view))
+          p.quizReturned = true;
         return;
       }
       if (p.kind !== 'due' && p.kind !== 'missing') return;
-      var held = getQuiz(cid, p.id);
+      var held = from().quiz(cid, p.id);
       if (held && held.quiz && (held.questions || []).length) p.quiz = true;
-      if (p.quiz && window.StudentQuizLater) window.StudentQuizLater.mark(p, quizLaterItem(cid, p.id, sid)); // Writes Later
+      if (p.quiz && window.StudentQuizLater) window.StudentQuizLater.mark(p, from().quizDays(cid, p.id, sid)); // Writes Later
     });
   }
 
   // The quiz as the student's route would send it: the questions' prompts and choices, never a key.
   function _quizModel(cid: string, aid: string) {
-    var held = getQuiz(cid, aid);
+    var held = from().quiz(cid, aid);
     if (!held || !held.quiz) return null;
     var tries = held.quiz.tries === 0 || held.quiz.tries === 2 ? held.quiz.tries : 1;
     return StudentQuizModel.fromReply({
@@ -259,46 +211,19 @@ export const PreviewStudent = (function () {
      or the grade not back. The piece being a returned grade is the view's own (`back`); the key's answers are read
      only as `shows` allows. */
   function _quizResult(cid: string, sid: string, aid: string, view: SvView) {
-    if (typeof getQuiz !== 'function' || typeof getQuizTries !== 'function') return null;
-    var held = getQuiz(cid, aid);
-    var tries = getQuizTries(cid, aid);
-    if (!held || !held.quiz || !tries) return null;
-    var mine = (tries.students || []).filter(function (s: { enrollment_id: string }) {
-      return s.enrollment_id === sid;
-    })[0];
-    if (!mine) return null;
+    var held = from().quiz(cid, aid);
     // Rule 1 and 3 (2026120505): returned with a grade shown (the view's own 'back'), and a confirmed try in the copy
-    // the student is given: the returned copy while a draft waits, else the grade as it is. Never a time.
-    var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, sid, aid) : null;
-    if (!row || !row.returned_at) return null;
-    var given = row.is_draft ? (row.returned_copy || {}).quiz : ((_quizCopies(cid, aid) || {})[sid] || {}).quiz;
-    var counted = given
-      ? (mine.tries || []).filter(function (t: { attempt_id: string }) {
-          return t.attempt_id === given.try;
-        })[0]
-      : null;
-    if (!counted) return null;
-    /* Rule 2 and the rest of quiz_result (migrations/2026112407_quiz_returned.sql), one for one. */
-    var q = held.quiz;
-    var piece = ((view && view.work) || []).filter(function (p) {
-      return p.id === aid;
-    })[0];
-    var today = (view && view.today) || '';
-    var closes = lateWorkWindow(cid, piece ? piece.dueDate : null, q, today).closes_on; // keep, until, stop, term
-    var closed = !!closes && !!today && String(closes) < today;
-    // Rule 2: no unsent try the student may still answer (a reopened one, or an ordinary one while the quiz is open),
-    // and the quiz closed or no ordinary tries left. Tries are counted as quiz counts them: reopened_at null only.
-    var unsentOpen = mine.reopened === true || (mine.in_progress === true && !closed);
-    if (unsentOpen) return null;
-    var ordinary = (mine.tries || []).filter(function (t: { reopened_at?: string | null }) {
-      return !t.reopened_at;
-    }).length;
-    // An unsent ordinary try (started, not reopened) is a try used.
-    if (mine.in_progress === true && mine.reopened !== true) ordinary += 1;
-    var left = q.tries === 0 ? null : Math.max((q.tries === 2 ? 2 : 1) - ordinary, 0);
-    if (!(closed || left === 0)) return null;
+    // the student is given.
+    var given = held && held.quiz ? from().quizBack(cid, sid, aid) : null;
+    const q = held && held.quiz;
+    if (!q || !given) return null;
+    var counted = given.counted;
+    const notes = given.notes;
+    // Rule 2: no unsent try the student may still answer, and the quiz closed or no ordinary tries left.
+    const turn = from().quizTurn(cid, sid, aid, view);
+    if (!turn || turn.mayAnswer) return null;
     var order = counted.question_order || {};
-    var all = (held.questions || []).slice();
+    var all = ((held && held.questions) || []).slice();
     var rank = (order.questions || []).slice();
     all.sort(function (a, b) {
       var i = rank.indexOf(a.id);
@@ -342,7 +267,7 @@ export const PreviewStudent = (function () {
           your_answer: by[qu.id] === undefined ? null : by[qu.id],
           result: m ? m.result : null,
           level: m ? m.level : undefined, // assessed by level (T8), as quiz_result sends it
-          note: given.notes[qu.id] || null,
+          note: notes[qu.id] || null,
         } as Record<string, unknown>;
         // A question the marking never saw (added since) was never returned: no answer, no why.
         if (shows === 'answers') {
@@ -353,8 +278,8 @@ export const PreviewStudent = (function () {
         return item;
       });
     }
-    const fixed = window.StudentQuizFixDemo ? window.StudentQuizFixDemo.demo(out, q, counted, held.questions) : out; // Corrections
-    return StudentQuizModel.resultFrom(quizLaterHold(cid, aid, sid, fixed)); // the answers wait (Writes Later)
+    const fixed = from().quizFixes(cid, aid, given, out);
+    return StudentQuizModel.resultFrom(from().quizHeld(cid, aid, sid, fixed)); // the answers wait (Writes Later)
   }
 
   function _quizCtx(view: SvView, quiz: PreviewQuiz) {
@@ -451,8 +376,7 @@ export const PreviewStudent = (function () {
 
   // True when this student's page is paused (per-student options).
   function _pausedFor(cid: string, sid: string) {
-    var own = typeof getStudentPageOptions === 'function' ? getStudentPageOptions(cid)[sid] : null;
-    return !!(own && own.paused_at);
+    return from().isPaused(cid, sid);
   }
 
   /* ── The preview ───────────────────────────────────────────── */
@@ -627,63 +551,14 @@ export const PreviewStudent = (function () {
     if (typeof window.addEventListener === 'function') window.addEventListener('popstate', _onLeave);
     document.body.appendChild(el);
     _draw();
-    // Bulletins, with the build switch on: the class's are read, and the device drawn again when they are.
-    if (typeof BuildFlags !== 'undefined' && BuildFlags.on('bulletins') && typeof refreshBulletins === 'function') {
-      var opened = _open;
-      Promise.resolve(refreshBulletins(cid)).then(function () {
-        if (_open === opened) _drawScreen();
-      });
-    }
-    _readQuizzes(cid);
+    // What isn't here yet is asked for, and the device drawn again as it comes.
+    var opened = _open;
+    from().read(cid, sid, function () {
+      if (_open === opened && !(opened && opened.quiz)) _drawScreen();
+    });
     var start = el.querySelector('[data-ps-close]') as HTMLElement | null;
     if (start) start.focus();
     return true;
-  }
-
-  /* Signed in, the class's quizzes are read (the teacher's own read) so the pieces that are quizzes
-     show Start the Quiz; the device is drawn again when they are. Demo Mode has them on the device already. */
-  function _readQuizzes(cid: string) {
-    if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes') || typeof probeQuizzes !== 'function') return;
-    const opened = _open;
-    if (!opened) return;
-    Promise.resolve(probeQuizzes(cid))
-      .then(function (ok) {
-        var built = ok && _open === opened ? _fromCache(cid, opened.sid) : null;
-        if (!built || !built.ready) return null;
-        var todo = (built.view.work || []).filter(function (p: SvPiece) {
-          return (p.kind === 'due' || p.kind === 'missing' || p.kind === 'back') && !getQuiz(cid, p.id);
-        });
-        return Promise.all(
-          todo.map(function (p: SvPiece) {
-            return loadQuiz(cid, p.id);
-          }),
-        )
-          .then(function () {
-            // A returned piece that is a quiz also needs the tries the teacher confirmed (the
-            // teacher's own read): asked only for the quiz pieces.
-            var backs = (built!.view.work || []).filter(function (p: SvPiece) {
-              var held = getQuiz(cid, p.id);
-              return (
-                p.kind === 'back' &&
-                typeof loadQuizTries === 'function' &&
-                !!held &&
-                !!held.quiz &&
-                !getQuizTries(cid, p.id)
-              );
-            });
-            return Promise.all(
-              backs.map(function (p: SvPiece) {
-                return loadQuizTries(cid, p.id);
-              }),
-            );
-          })
-          .then(function () {
-            if (_open === opened && !opened.quiz) _drawScreen();
-          });
-      })
-      .then(null, function () {
-        /* the pieces stay as they were */
-      });
   }
 
   function close() {
@@ -754,7 +629,7 @@ export const PreviewStudent = (function () {
   }
 
   function _openQuiz(aid: string | null) {
-    if (!_open || !aid || !_quizzesOn(_open.cid)) return;
+    if (!_open || !aid || typeof StudentQuizView === 'undefined') return;
     var built = _fromCache(_open.cid, _open.sid);
     var piece =
       built && built.ready
@@ -808,11 +683,9 @@ export const PreviewStudent = (function () {
     if (!mine || typeof HandoutViewer === 'undefined') return;
     var rid = (el && el.getAttribute('data-resource')) || '';
     var piece = (el && el.getAttribute('data-piece')) || '';
-    var row = (
-      typeof getAssessmentResources === 'function' ? getAssessmentResources(mine.cid, piece, { ready: true }) : []
-    ).filter(function (r: SvCacheResource) {
-      return r.id === rid;
-    })[0];
+    var row = from()
+      .handouts(mine.cid, piece)
+      .filter(r => r.id === rid)[0];
     var device = _overlay() && (_overlay() as HTMLElement).querySelector('.ps-device');
     if (!row || !device) return;
     HandoutViewer.open({
@@ -821,10 +694,11 @@ export const PreviewStudent = (function () {
       kind: row.kind,
       returnTo: el,
       load: function () {
-        if (typeof openAssessmentHandoutFile !== 'function') return Promise.resolve(null);
-        return Promise.resolve(openAssessmentHandoutFile(mine.cid, rid)).then(function (got) {
-          return got && _open === mine ? got.blob : null;
-        });
+        return from()
+          .handoutFile(mine.cid, rid)
+          .then(function (got) {
+            return got && _open === mine ? got.blob : null;
+          });
       },
     });
   }
@@ -872,22 +746,18 @@ export const PreviewStudent = (function () {
     _letGo(mine);
     mine.ui = Object.assign({}, mine.ui, { handoutPages: { id: rid, state: 'loading', pages: [] } });
     _drawScreen('#sp-handout-title');
-    var row = (
-      typeof getAssessmentResources === 'function'
-        ? getAssessmentResources(cid, mine.ui.handoutPiece, { ready: true })
-        : []
-    ).filter(function (r: SvCacheResource) {
-      return r.id === rid;
-    })[0];
-    var count = row ? row.pageCount : 0;
+    var row = from()
+      .handouts(cid, mine.ui.handoutPiece as string)
+      .filter(r => r.id === rid)[0];
+    var count = (row && row.pageCount) || 0;
     var opening = [];
     for (var i = 0; i < count; i++) {
       opening.push(
-        typeof openAssessmentHandoutPage === 'function'
-          ? Promise.resolve(openAssessmentHandoutPage(cid, rid, i)).then(null, function () {
-              return null;
-            })
-          : Promise.resolve(null),
+        from()
+          .handoutPage(cid, rid, i)
+          .then(null, function () {
+            return null;
+          }),
       );
     }
     Promise.all(opening).then(function (opened) {
@@ -942,33 +812,11 @@ export const PreviewStudent = (function () {
     _letGo(mine);
     mine.ui = Object.assign({}, mine.ui, { workPages: { id: aid, state: 'loading', pages: [] } });
     _drawScreen('#sp-work-title');
-    var group = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
-    var subs =
-      group && typeof getGroupSubmissions === 'function'
-        ? getGroupSubmissions(cid, sid, aid)
-        : typeof getStudentSubmission === 'function'
-          ? [getStudentSubmission(cid, sid, aid)]
-          : [];
-    var files = [] as FvWorkFile[];
-    (subs || []).forEach(function (sub) {
-      if (!sub || sub.on_paper) return;
-      files = files.concat(
-        (sub.files || []).filter(Boolean).sort(function (x: FvWorkFile, y: FvWorkFile) {
-          return (Number(x.page) || 0) - (Number(y.page) || 0);
-        }),
-      );
-    });
-    var given = typeof getStudentMarkup === 'function' ? getStudentMarkup(cid, sid, aid) : null;
-    var byFile = {} as Record<string, unknown>;
-    ((given && given.ok && given.files) || []).forEach(function (f) {
-      if (f && f.file_id) byFile[f.file_id] = f.marks || null;
-    });
+    var files = from().pages(cid, sid, aid);
     var opening = files.map(function (f) {
-      return typeof openStudentWorkPage === 'function'
-        ? Promise.resolve(openStudentWorkPage(cid, f, 'page')).then(null, function () {
-            return null;
-          })
-        : Promise.resolve(null);
+      return f.open().then(null, function () {
+        return null;
+      });
     });
     Promise.all(opening).then(function (opened) {
       var still = _open === mine && mine.ui.work === aid;
@@ -983,7 +831,7 @@ export const PreviewStudent = (function () {
       opened.forEach(function (o, i) {
         if (!o || !o.url) return;
         if (typeof o.release === 'function') releases.push(o.release);
-        pages.push({ url: o.url, marks: byFile[files[i].id as string] || null });
+        pages.push({ url: o.url, marks: files[i].marks });
       });
       mine.ui = Object.assign({}, mine.ui, {
         workPages: { id: aid, state: files.length && !pages.length ? 'failed' : 'ready', pages: pages },
@@ -1045,30 +893,32 @@ export const PreviewStudent = (function () {
     },
     load: function (piece: string, rid: string, i: number) {
       const mine = _open;
-      if (!mine || typeof openAssessmentHandoutPage !== 'function') return Promise.resolve('');
+      if (!mine) return Promise.resolve('');
       var key = rid + ':' + i;
       var car = (mine.car = mine.car || {});
       if (car[key]) return Promise.resolve(car[key]);
-      var asking = Promise.resolve(openAssessmentHandoutPage(mine.cid, rid, Number(i) || 0)).then(
-        function (o) {
-          if (!o || !o.url) {
+      var asking = from()
+        .handoutPage(mine.cid, rid, Number(i) || 0)
+        .then(
+          function (o) {
+            if (!o || !o.url) {
+              delete car[key];
+              return '';
+            }
+            if (_open !== mine) {
+              if (typeof o.release === 'function') o.release();
+              return '';
+            }
+            mine.carReleases = mine.carReleases || [];
+            if (typeof o.release === 'function') mine.carReleases.push(o.release);
+            car[key] = o.url;
+            return o.url;
+          },
+          function () {
             delete car[key];
             return '';
-          }
-          if (_open !== mine) {
-            if (typeof o.release === 'function') o.release();
-            return '';
-          }
-          mine.carReleases = mine.carReleases || [];
-          if (typeof o.release === 'function') mine.carReleases.push(o.release);
-          car[key] = o.url;
-          return o.url;
-        },
-        function () {
-          delete car[key];
-          return '';
-        },
-      );
+          },
+        );
       car[key] = asking;
       return asking;
     },

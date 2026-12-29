@@ -1,6 +1,7 @@
 // A class's assessments as the Dashboard lists them: the newest, with how many students are assessed, and the next due.
 import { readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
+import { handBack } from './check.ts';
 import { readToday } from './classObservations.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import './layer.ts';
@@ -59,7 +60,7 @@ export const readDueWork = kept((classId: ClassId): readonly DueWork[] => {
     .map(({ id, title, due }) => {
       const { tograde, toreturn, returned, notin } = GraderWork.workCounts(classId, id, ids);
       const isIn = tograde + toreturn + returned;
-      const takesWork = takesSentWork(classId) && Boolean(GraderWork.workOn(classId, pieceOf(classId, id)));
+      const takesWork = takesSentWork(classId) && Boolean(GraderWork.workOn(classId, handBack(pieceOf(classId, id))));
       return { id, title, due, isIn, of: isIn + notin, takesWork };
     });
 });

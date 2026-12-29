@@ -32,7 +32,7 @@ struct BuilderCard: View {
           } label: {
             QuestionView(question: QuestionLook(card), number: number, kind: line?.kind ?? "").contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .accessibilityLabel("Edit \(name)")
         }
         if let problem = line?.problem, !problem.isEmpty { Text(problem).foregroundStyle(Look.danger) }
@@ -103,7 +103,7 @@ struct BuilderCard: View {
     -> some View
   {
     TextField(name, text: text, prompt: Text(name))
-      .labelsHidden().textFieldStyle(.roundedBorder).focused(focus, equals: box).onSubmit(enter)
+      .labelsHidden().textFieldStyle(.house).focused(focus, equals: box).onSubmit(enter)
   }
 
   /// Enter goes to the next box down, then to a new question.
@@ -126,7 +126,7 @@ struct BuilderCard: View {
     let items = set(spec.part)
     let (name, noun, most) = (spec.name, spec.noun, Int(spec.most ?? 20))
     return VStack(alignment: .leading, spacing: 6) {
-      if !spec.title.isEmpty { Text(spec.title).fontWeight(.medium) }
+      if !spec.title.isEmpty { Text(spec.title).fontWeight(.semibold) }
       ForEach(items.wrappedValue.indices, id: \.self) { place in
         let text = Binding {
           items.wrappedValue.indices.contains(place) ? items.wrappedValue[place] : ""
@@ -140,7 +140,7 @@ struct BuilderCard: View {
           Button("Remove \(noun.lowercased()) \(place + 1)", systemImage: "xmark") {
             items.wrappedValue.remove(at: place)
           }
-          .labelStyle(.iconOnly).buttonStyle(.borderless)
+          .labelStyle(.iconOnly).buttonStyle(.quiet)
         }
       }
       if card.kind == .choice { other }
@@ -149,7 +149,7 @@ struct BuilderCard: View {
           items.wrappedValue.append("")
           model.goTo = box(name, items.wrappedValue.count - 1)
         }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
       } else {
         Hint("Up to \(most) \(noun.lowercased())s.")
       }
@@ -177,16 +177,16 @@ struct BuilderCard: View {
       HStack {
         Hint(Labels.otherTyped)
         Button(Labels.removeOther, systemImage: "xmark") { set(\.hasOther).wrappedValue = false }
-          .labelStyle(.iconOnly).buttonStyle(.borderless)
+          .labelStyle(.iconOnly).buttonStyle(.quiet)
       }
     } else {
-      Button(Labels.addOther) { set(\.hasOther).wrappedValue = true }.buttonStyle(.link)
+      Button(Labels.addOther) { set(\.hasOther).wrappedValue = true }.buttonStyle(.blueWords)
     }
   }
 
   private func rating(_ most: Double?) -> some View {
     HStack(spacing: Look.space2) {
-      Picker(Labels.levels, selection: set(\.levels)) {
+      HousePicker(Labels.levels, selection: set(\.levels)) {
         ForEach(Array(2...10), id: \.self) { Text("\($0)").tag(Double($0)) }
       }
       .fixedSize()
@@ -210,7 +210,7 @@ struct BuilderCard: View {
       if card.kind == .text { Toggle(Labels.longAnswer, isOn: set(\.isLong)) }
       Toggle(Labels.required, isOn: set(\.isRequired))
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
   }
 }
@@ -220,7 +220,7 @@ extension BuilderCard {
   fileprivate func tools(_ isOpen: Bool) -> some View {
     HStack(spacing: Look.space2) {
       if isOpen {
-        Picker(
+        HousePicker(
           Labels.kind,
           selection: Binding {
             Door.OwnKind(rawValue: card.kind.rawValue) ?? .choice
@@ -230,12 +230,14 @@ extension BuilderCard {
         ) { ForEach(model.now?.kinds ?? []) { Text($0.name).tag($0.id) } }
         .labelsHidden().fixedSize()
         Button(Labels.copyQuestion, systemImage: "doc.on.doc") { press(.copy) }
-          .labelStyle(.iconOnly).buttonStyle(.borderless)
+          .labelStyle(.iconOnly).buttonStyle(.quiet)
       }
-      Menu("More options for \(name)", systemImage: "ellipsis") {
+      HouseMenu("More options for \(name)", systemImage: "ellipsis") {
         if isHeading { headingMenu } else { questionMenu }
       }
-      .labelStyle(.iconOnly).menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+      .redLines(Labels.keepQuestions, Labels.removeHeading, Labels.removeQuestion)
+      .menuKind(.quiet)
+      .labelStyle(.iconOnly).menuIndicator(.hidden).fixedSize()
     }
   }
 

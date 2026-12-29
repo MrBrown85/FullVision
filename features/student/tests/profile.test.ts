@@ -8,7 +8,7 @@ vi.mock(import('../../../data-api/studentVoice.ts'), async load => ({ ...(await 
 
 it('keeps the student’s private note back until Show, and out of their other answers (V2 V3)', () => {
   const about = { at: '2026-10-04', sayName: 'HAR-jote', note: 'Please call on me less', answers: [], goal: '' };
-  vi.mocked(readVoice).mockReturnValue({ isAboutOn: true, about, checkIn: null, reflections: [] });
+  vi.mocked(readVoice).mockReturnValue({ isAboutOn: true, about, checkIn: null, reflections: [], sent: [] });
   noteChoice();
   const read = (uncovered: 'uncovered' | '') => readProfile(toClassId('eng'), toStudentId('ana'), 'here', uncovered);
   expect(read('').note).toEqual({ has: true, isCovered: true, text: '' });

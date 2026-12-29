@@ -295,6 +295,7 @@ test('two loose cards held together make a module, and a module’s grip changes
   const [first, second] = await shown();
   // Closed, both are in view.
   for (const at of [0, 1]) await folders.nth(at).locator('[aria-expanded="true"]').first().click();
+  await expect(folders.locator('[inert]')).toHaveCount(0); // folded away, so they are measured where they stay
   await folders.nth(0).scrollIntoViewIfNeeded();
   const at = await folders.nth(0).getByTitle('Drag to reorder').first().boundingBox();
   const over = await folders.nth(1).boundingBox();

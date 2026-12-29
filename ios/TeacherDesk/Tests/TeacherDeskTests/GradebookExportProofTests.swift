@@ -34,7 +34,7 @@ struct GradebookExportProofTests {
     try await until { page.sheet?.rows.count == 27 }
     let all = try #require(page.sheet)
     try await page.write("Cece")
-    try page.pressInBar(1)
+    try page.show(only: "To Grade")
     try await until { (page.sheet?.rows.count ?? 27) < 27 && (page.sheet?.pieces.count ?? 0) < all.pieces.count }
 
     let menu = try #require(page.openMore())

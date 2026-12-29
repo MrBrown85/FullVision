@@ -53,7 +53,7 @@ private struct PagePicture: View {
         .overlay { shape.strokeBorder(Look.border) }
         .contentShape(shape)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(image == nil)
     .accessibilityLabel(name)
     .task {
@@ -66,7 +66,7 @@ private struct PagePicture: View {
 /// One page, as large as the window allows.
 struct PictureSheet: View {
   let picture: BulletinsModel.Picture
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(spacing: 0) {

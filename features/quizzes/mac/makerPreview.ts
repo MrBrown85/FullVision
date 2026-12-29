@@ -1,7 +1,7 @@
 // The quiz as a student sees it, for the Mac. No right answer is in it.
 import type { ClassId, PictureId } from '../../../data-api/ids.ts';
 import type { MadeQuestion, MadeQuiz } from '../../../data-api/quizMade.ts';
-import { mixedItems } from '../../../data-api/quizMaking.ts';
+import { mixedItems } from '../../../data-api/quizTyped.ts';
 import { sentenceParts, wordBank } from '../../../data-api/quizSentence.ts';
 import { readLevelWording } from '../../../data-api/quizWording.ts';
 import { LEVELS } from '../model/answers.ts';

@@ -148,6 +148,18 @@ describe('a card', () => {
     expect(cards([note({ text }), note({ text, studentId: cy.id })])[0]?.others).toBe('');
   });
 
+  it('names them in the class’s order, whichever copy was stamped first', () => {
+    const three = [cy, ben, ana].map((who, at) =>
+      note({ text: 'Shared', written: `2026-10-16T18:01:00.00${at}Z`, studentId: who.id }),
+    );
+    const said = (notes: typeof three) =>
+      feedOf(noticed(notes, { students: [ana, ben, cy] }), asked())
+        .days.flatMap(({ cards: some }) => some)
+        .find(({ studentId }) => studentId === ana.id)?.others;
+    expect(said(three)).toBe('with Ben Lee and ' + cy.name);
+    expect(said([...three].reverse())).toBe(said(three));
+  });
+
   it('lists up to three of them, then counts (F3)', () => {
     expect(othersWords(['A', 'B'])).toBe('with A and B');
     expect(othersWords(['A', 'B', 'C'])).toBe('with A, B and C');

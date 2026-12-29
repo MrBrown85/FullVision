@@ -1,6 +1,5 @@
 /**
- * The phone's screens that open a whole page of student work (Full Screen,
- * the class list's peek, Mark Up) show the page's thumbnail at once when it
+ * The phone's screens that open a whole page of student work (Full Screen, Mark Up) show the page's thumbnail at once when it
  * is in memory, with no request for it, and the whole page takes its place
  * when it is in (shared/work-thumbs.ts data-work-first). Demo Mode's
  * Science 8: Light Refraction Lab has work waiting; Cell Microscope Lab has
@@ -134,49 +133,6 @@ describe('Full Screen', () => {
     await answerPages();
     expect(img.getAttribute('src')).toBeNull();
     expect(released).toEqual(f.map(x => 'page:' + x.id));
-  });
-});
-
-describe('the class list’s peek', () => {
-  let wasElement;
-  beforeEach(() => {
-    wasElement = globalThis.Element;
-    globalThis.Element = document.defaultView.Element; // grade-look.js asks the target instanceof Element
-    // Its hold-to-peek listens on the document it loads with: this test page's.
-    runInThisContext(appSource('teacher-mobile/grade-look.ts'), { filename: 'teacher-mobile/grade-look.ts' });
-    // tab-grade.js is a module that imports grade-look.js, so it tells the copy loaded with the app which class
-    // the bar is for. Run its text too, so it reads the copy just loaded (appSource: its imports are globals).
-    runInThisContext(appSource('teacher-mobile/tab-grade.ts'), { filename: 'teacher-mobile/tab-grade.ts' });
-  });
-  afterEach(() => {
-    globalThis.Element = wasElement;
-  });
-
-  it('shows the kept thumbnail while the finger is down, then the whole page; let go once it is gone', async () => {
-    const sid = MGradePhotos.toGrade(
-      CID,
-      getAssessments(CID).find(a => a.id === LIGHT),
-    )[0];
-    const file = files(sid, LIGHT)[0];
-    await keepThumb(file);
-    // html-safe: MGrade.renderSwiper escapes names and text; a test page
-    document.getElementById('m-nav-stack').innerHTML = MGrade.renderSwiper(CID, LIGHT, { only: 'tograde' });
-    MGradeLook.openRoster();
-    await answerPages();
-    asked.length = 0;
-    const row = document.querySelector('.m-roster-row[data-sid="' + sid + '"]');
-    row.dispatchEvent(new DomEvent('pointerdown', { bubbles: true }));
-    await new Promise(r => setTimeout(r, 500));
-    const img = document.querySelector('#m-peek img');
-    expect(img.getAttribute('src')).toBe('blob:thumb:' + file.id);
-    expect(asked).toEqual(['page:' + file.id]);
-    await answerPages();
-    expect(img.getAttribute('src')).toBe('blob:page:' + file.id);
-    row.dispatchEvent(new DomEvent('pointerup', { bubbles: true }));
-    expect(document.getElementById('m-peek')).toBeNull();
-    document.getElementById('m-nav-stack').innerHTML = '';
-    MGradePhotos.releaseUnused();
-    expect(released).toContain('page:' + file.id);
   });
 });
 

@@ -10,22 +10,23 @@ struct FrameView: View {
   /// The tab on screen. Any screen can open another tab by setting the same key.
   @AppStorage("td-mobile-tab") private var tab = "students"
   @State private var bulletins: Bulletins?
-  @State private var observing = ObsComposing()
 
   var body: some View {
     TabView(selection: $tab) {
       Tab("Students", image: "tab-students", value: "students") { page { StudentsView() } }
-      Tab("Observe", image: "tab-observe", value: "observe") { page { ObserveView(composing: observing) } }
+      Tab("Observe", image: "tab-observe", value: "observe") { page { ObserveView() } }
       Tab("Grade", image: "tab-grade", value: "grade") { page { GradeView() } }
         .badge(teacher.toGrade)
-      if teacher.bulletinsOn {
-        Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView(model: bulletins) } }
-      }
+      Tab("Bulletins", image: "tab-bulletins", value: "bulletins") { page { BulletinsView(model: bulletins) } }
     }
     // Scrolling down shrinks the bar to the tab on screen, as the students' app and Apple's own apps do.
     .tabBarMinimizeBehavior(.onScrollDown)
-    .modifier(BoxByTabs(tab: tab, observing: observing, bulletins: bulletins))
     .onAppear { if bulletins == nil { bulletins = Bulletins(teacher: teacher) } }
+    // Read before the tab is first opened, so it opens on the bulletins.
+    .task(id: teacher.classID) {
+      await bulletins?.refresh()
+      await bulletins?.read()
+    }
     .onChange(of: scene) { if scene == .active { Task { await teacher.shown() } } }
   }
 
@@ -79,7 +80,7 @@ struct TopBar: ToolbarContent {
   }
 }
 
-/// The sync dot (shared/data.ts, getSyncDotState): the only place a sync problem shows (CLAUDE.md rule 5). A tap on
+/// The sync dot: the only place a sync problem shows (CLAUDE.md rule 5). A tap on
 /// a red one tries again; its words show under it for four seconds.
 struct SyncDot: View {
   @Environment(Teacher.self) private var teacher
@@ -96,15 +97,17 @@ struct SyncDot: View {
     } label: {
       Circle().fill(color).frame(width: 10, height: 10).padding(8)
     }
-    .accessibilityLabel("Sync Status, \(teacher.dot.title)")
-    .popover(isPresented: $showing) { Text(teacher.dot.title).padding().presentationCompactAdaptation(.popover) }
+    .accessibilityLabel("Sync Status, \(words)")
+    .popover(isPresented: $showing) { Text(words).padding().presentationCompactAdaptation(.popover) }
   }
 
+  private var words: String { teacher.saving?.words ?? "All changes saved" }
+
   private var color: Color {
-    switch teacher.dot.status {
-    case "error": .missing
-    case "syncing": .newDot
-    default: Color(hex: 0x2E7D32)
+    switch teacher.saving?.state {
+    case .problem: .missing
+    case .saving: .newDot
+    case .saved, nil: Color(hex: 0x2E7D32)
     }
   }
 }

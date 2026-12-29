@@ -77,6 +77,19 @@
   }
 }
 
+/* Only the one just added, or the link's row as it opens. */
+.list > [data-fresh],
+.link {
+  animation: arrive 180ms var(--ease-out);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(calc(3px * var(--move)));
+  }
+}
+
 .adds {
   display: flex;
   flex-wrap: wrap;

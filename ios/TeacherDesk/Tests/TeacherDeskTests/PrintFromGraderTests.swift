@@ -17,7 +17,7 @@ struct PrintFromGraderTests {
     try page.press("7")
     try await until { grader.text(in: .score) == "7" }
     grader.print()
-    try await until { page.sheet?.attachedSheet?.isVisible == true }
+    try await until { page.sheet?.over?.isVisible == true }
     #expect(try await page.saved(1, GraderTests.points).points == 7)
     let box = PrintRubricsModel(try #require(grader.printing), page.desk)
     defer { box.close() }
@@ -43,7 +43,7 @@ struct PrintFromGraderTests {
     try await until { grader.shown.bar.printed != nil }
     let printed = try #require(grader.shown.bar.printed)
     #expect(!printed.isChanged && PDFDocument(url: file.url)?.pageCount == 1)
-    try await until { page.sheet?.attachedSheet == nil }
+    try await until { page.sheet?.over == nil }
     try await until { page.spoken.words.contains(printed.words) }
     try snap(page, "printed")
 

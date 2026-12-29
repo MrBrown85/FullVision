@@ -13,16 +13,19 @@ struct Transport: View {
   @State private var resumed = ""
 
   var body: some View {
-    ViewThatFits(in: .horizontal) {
-      HStack(spacing: Look.space3) {
-        controls
-        Spacer(minLength: 0)
-        comment
+    VStack(alignment: .leading, spacing: Look.space2) {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Look.space3) {
+          controls
+          Spacer(minLength: 0)
+          comment
+        }
+        VStack(alignment: .leading, spacing: Look.space2) {
+          HStack(spacing: Look.space3) { controls }
+          comment
+        }
       }
-      VStack(alignment: .leading, spacing: Look.space2) {
-        HStack(spacing: Look.space3) { controls }
-        comment
-      }
+      if !shown.isFirst, shown.isFull { MomentLimit(words: Labels.momentsFull) }
     }
     .font(.system(size: Look.textSm))
     // A whole second at a time.
@@ -45,7 +48,8 @@ struct Transport: View {
 
   @ViewBuilder private var comment: some View {
     if !shown.isFirst {
-      Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
+      Button("\(Labels.comment) at \(clock)", systemImage: "bubble.left") { listening.ask(hasRows: !rows.isEmpty) }
+        .buttonStyle(.tinted)
         .disabled(shown.isFull)
         .fixedSize()
         .popover(isPresented: isAsking, arrowEdge: .bottom) {
@@ -73,7 +77,7 @@ struct Transport: View {
         .background(isMain ? Look.activeFill : Look.controlFill, in: .circle)
         .contentShape(.circle)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(name)
     .accessibilityLabel(name)
   }
@@ -110,7 +114,7 @@ private struct CriterionPick: View {
             .background(place == lit ? Look.activeFill : .clear, in: .rect(cornerRadius: 6))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .onHover { if $0 { lit = place } }
       }
     }
@@ -182,13 +186,13 @@ private struct MomentRow: View {
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
       Button(moment.time) { listening.go(to: moment.at, plays: true) }
-        .buttonStyle(.link)
-        .monospacedDigit()
+        .buttonStyle(PlaysFrom(high: 28))
         .disabled(shown.card == nil)
         .accessibilityLabel("Play from \(moment.time)")
       if !name.isEmpty {
-        Chip(words: name).frame(maxWidth: 180, alignment: .leading).fixedSize(horizontal: true, vertical: false).help(
-          name)
+        Chip(words: name, ink: Look.btnTintText, fill: Look.btnTint).frame(maxWidth: 180, alignment: .leading)
+          .fixedSize(horizontal: true, vertical: false).help(
+            name)
       }
       TextField(
         "Your comment at \(moment.time)",
@@ -208,11 +212,12 @@ private struct MomentRow: View {
       .padding(.horizontal, Look.space2)
       .padding(.vertical, 6)
       .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+      if listening.text(of: moment).utf16.count >= Int(shown.longest) { MomentLimit(words: Labels.momentLong) }
       if !moment.place.isEmpty { Chip(words: moment.place) }
       if !shown.isFirst {
         Button("Delete the comment at \(moment.time)", systemImage: "trash") { listening.remove(moment.id) }
           .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
+          .buttonStyle(.quiet)
           .help(Labels.delete)
       }
     }
@@ -237,7 +242,7 @@ private struct AddAtTime: View {
         Text(Labels.at)
         TextField(Labels.at, text: $at).frame(width: 64).focused($isTyping).onSubmit(add)
         if !grader.shown.cards.isEmpty {
-          Picker(Labels.criterion, selection: $row) {
+          HousePicker(Labels.criterion, selection: $row) {
             Text(Labels.noCriterion).tag(Door.RowId?.none)
             ForEach(grader.shown.cards, id: \.rowId) { Text($0.name).tag(Optional($0.rowId)) }
           }
@@ -248,7 +253,10 @@ private struct AddAtTime: View {
           .onChange(of: text) { was, now in text = now.fitted(in: Int(shown.longest), over: was) }
         Button(Labels.add, action: add).disabled(shown.isFull)
       }
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
+      if shown.isFull || text.utf16.count >= Int(shown.longest) {
+        MomentLimit(words: shown.isFull ? Labels.momentsFull : Labels.momentLong)
+      }
       if isRefused { Text(Labels.timeRefused).foregroundStyle(Look.danger).spoken(Labels.timeRefused) }
     }
     .font(.system(size: Look.textSm))
@@ -266,6 +274,18 @@ private struct AddAtTime: View {
   }
 }
 
+/// Why no more goes in.
+private struct MomentLimit: View {
+  let words: String
+
+  var body: some View {
+    Text(words).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize(
+      horizontal: false, vertical: true
+    )
+    .spoken(words)
+  }
+}
+
 /// On a criterion: the moment of the recording its level was picked at, or of its first comment. A press plays from it.
 struct MomentChip: View {
   let listening: Listening
@@ -274,9 +294,24 @@ struct MomentChip: View {
   var body: some View {
     if listening.shown?.card != nil, let time = listening.shown?.rowTimes.first(where: { $0.rowId == rowId }) {
       Button(time.time, systemImage: "play.fill") { listening.go(to: time.at, plays: true) }
-        .controlSize(.small)
-        .monospacedDigit()
+        .buttonStyle(PlaysFrom(high: 24))
         .accessibilityLabel("Play the recording at \(time.time)")
     }
+  }
+}
+
+/// A moment to play from, white on blue (features/grader/web/audio/MomentChip.module.css).
+private struct PlaysFrom: ButtonStyle {
+  let high: CGFloat
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: Look.textXs, weight: .bold).monospacedDigit())
+      .foregroundStyle(Look.onFill)
+      .padding(.horizontal, Look.space2)
+      .frame(height: high)
+      .background(Look.activeFill, in: .rect(cornerRadius: Look.radiusXs))
+      .contentShape(.rect)
+      .opacity(configuration.isPressed ? 0.7 : 1)
   }
 }

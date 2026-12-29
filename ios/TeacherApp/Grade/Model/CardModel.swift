@@ -1,192 +1,79 @@
 import Foundation
 import FullVisionKit
+import TeacherKit
 
 /// A card in the grader's order: a student, or a pair or group, on one assessment.
-struct GradePage: Decodable, Hashable, Identifiable, Sendable {
-  let aid: String
-  let sid: String
+struct GradePage: Hashable, Identifiable, Sendable {
+  let assessment: Door.AssessmentId
+  let student: Door.StudentId
+  /// Everyone it grades.
+  var students: [Door.StudentId] = []
   let name: String
-  let graded: Bool
+  var graded = false
   /// One student's pieces: which this is, with Not In or Missing after it.
-  let piece: String?
+  var piece = ""
   var id: String { aid + " " + sid }
+  /// The ids as Add Work asks for them.
+  var aid: String { assessment.rawValue }
+  var sid: String { student.rawValue }
 }
 
-/// One card, as Pack/card.mjs gives it.
-struct GradeCard: Decodable, Equatable, Sendable {
-  struct Chip: Decodable, Hashable, Sendable { let text: String, sid: String?, status: String? }
-
-  /// The rows of one student, or of the group when the piece is split between them.
-  struct Part: Decodable, Equatable, Sendable {
-    struct Overall: Decodable, Equatable, Sendable { let text: String, tone: Int }
-    let name: String
-    let sid: String
-    let overall: Overall?
-    let held: Bool?
-    let rows: [GradeRow]
+extension GradePage {
+  init(_ page: Rules.PhoneGradePage) {
+    self.init(
+      assessment: page.assessmentId, student: page.studentId, students: page.students, name: page.name,
+      graded: page.isGraded, piece: page.piece)
   }
+}
 
-  struct Points: Decodable, Equatable, Sendable {
-    let max: Double
-    /// The total as the page writes it (formatPoints).
-    let maxText: String
-    let text: String
-    let percent: String
-    let bonus: Bool
-    let factored: String
-    let names: [String]
-  }
-  struct Completion: Decodable, Equatable, Sendable { let mark: String }
-  struct Comment: Decodable, Equatable, Sendable { let label: String, text: String, bank: Bool }
-
-  struct Bar: Decodable, Equatable, Sendable {
-    struct Revision: Decodable, Equatable, Sendable { let id: String }
-    enum Act: String, Decodable, Sendable { case none, next, waiting, `return` }
-    let act: Act
-    let state: String
-    let still: String
-    let revise: Bool
-    let revision: Revision?
-    let takeBack: Bool
-  }
-
-  struct More: Decodable, Equatable, Sendable {
-    struct Status: Decodable, Equatable, Identifiable, Sendable {
-      let sid: String
-      let name: String
-      let status: String
-      /// Whether Missing and Excused can be picked.
-      let may: Bool
-      let hint: String
-      var id: String { sid }
-    }
-    struct Rejoin: Decodable, Equatable, Sendable { let message: String }
-    let statuses: [Status]
-    let rejoin: Rejoin?
-    let view: String?
-    let unsubmit: Asks?
-  }
-
-  let sid: String
-  let title: String
-  let name: String
-  let locked: Bool
-  let chips: [Chip]
-  let work: CardWork?
-  let note: String
-  let parts: [Part]
-  let points: Points?
-  let completion: Completion?
-  let comment: Comment
-  let bar: Bar
-  let more: More
+extension Rules.PhoneRow {
+  var level: Rules.PhoneLevel? { levels.first(where: \.isOn) }
 }
 
 /// A question, in the web page's words.
-struct Asks: Decodable, Equatable, Sendable { let title: String, message: String }
+struct Asks: Equatable, Sendable { let title: String, message: String }
 
-/// A criterion or a competency, and its level.
-struct GradeRow: Decodable, Equatable, Identifiable, Sendable {
-  struct Level: Decodable, Equatable, Sendable {
-    let value: Int
-    let code: String
-    let tone: Int
-    let on: Bool
-    let said: String
-  }
-  struct Mod: Decodable, Equatable, Sendable { let value: Int, on: Bool, can: Bool, said: String }
-  struct Word: Decodable, Equatable, Sendable { let name: String, tone: Int, text: String }
-  struct Own: Decodable, Equatable, Sendable { let sid: String, name: String, label: String, text: String }
+extension Rules.PhonePageMark {
+  /// Where a tick, a cross or a note is.
+  var at: Door.PagePoint? { points.first }
+  var isLine: Bool { kind == .pen || kind == .highlight }
 
-  struct Checks: Decodable, Equatable, Sendable {
-    struct Check: Decodable, Equatable, Sendable { let id: String, label: String, on: Bool }
-    struct Level: Decodable, Equatable, Sendable { let name: String, tone: Int, checks: [Check] }
-    let ticked: Int
-    let suggested: String
-    let tone: Int
-    let hint: String
-    let levels: [Level]
-  }
-
-  /// What ⋯ on a split card's row moves: each member off the group's row, or one member back.
-  enum More: String, Decodable, Sendable { case group, member }
-
-  let id: String
-  let sid: String
-  let criterion: Bool
-  let name: String
-  let buttons: [Level]
-  let mods: [Mod]
-  let mixed: Bool
-  /// A Six-Point row's score in words.
-  let now: String
-  let checks: Checks?
-  let words: [Word]
-  let comment: String
-  let suggest: String
-  let own: [Own]
-  let more: More?
-
-  var level: Level? { buttons.first(where: \.on) }
-}
-
-/// A level Grade From Paper can set.
-struct PaperLevel: Decodable, Equatable, Sendable { let value: Int, title: String, tone: Int }
-
-struct CardWork: Decodable, Equatable, Sendable {
-  struct NotIn: Decodable, Equatable, Sendable {
-    struct Paper: Decodable, Equatable, Sendable {
-      let title: String
-      let can: Bool
-      let levels: [PaperLevel]
-    }
-    let add: String
-    let late: String
-    let paper: Paper?
-  }
-  struct File: Decodable, Equatable, Identifiable, Sendable {
-    let id: String
-    let label: String
-    /// nil when the page can't be marked up.
-    let marks: [WorkMark]?
-  }
-  struct Lines: Decodable, Equatable, Sendable { let title: String, rest: [String] }
-  struct Kept: Decodable, Equatable, Sendable { let kind: String, what: String, app: String, button: String }
-
-  let notIn: NotIn?
-  let line: String?
-  let files: [File]?
-  let note: String?
-  let writing: Lines?
-  let recording: Bool?
-  let kept: Kept?
-}
-
-/// One of the teacher's marks, as the web page keeps it (shared/markup-draw.ts).
-struct WorkMark: Codable, Equatable, Sendable {
-  enum Kind: String, Codable, Sendable { case pen, highlight, note, tick, cross }
-  enum Ink: String, Codable, CaseIterable, Sendable {
-    case red, green, blue
-    var kit: Marking.Ink { self == .red ? .red : self == .green ? .green : .blue }
-  }
-  var id: String
-  var type: Kind
-  var color: Ink?
-  var width: Double?
-  var points: [[Double]]?
-  var x: Double?
-  var y: Double?
-  var text: String?
-
+  /// As the shared drawing takes one.
   var kit: PageMark {
-    let kind: PageMark.Kind =
-      switch type {
-      case .pen: .pen
-      case .highlight: .highlight
-      case .note: .note
-      case .tick: .tick
-      case .cross: .cross
-      }
-    return PageMark(kind: kind, points: points, x: x, y: y, text: text, color: color?.kit)
+    let kinds: [Rules.PhoneMarkKind: PageMark.Kind] = [
+      .pen: .pen, .highlight: .highlight, .note: .note, .tick: .tick, .cross: .cross,
+    ]
+    return PageMark(
+      kind: kinds[kind] ?? .pen, points: isLine ? points.map { [$0.x, $0.y] } : nil, x: isLine ? nil : at?.x,
+      y: isLine ? nil : at?.y, text: text, color: ink.kit)
+  }
+}
+
+extension Door.Ink {
+  var kit: Marking.Ink { self == .red ? .red : self == .green ? .green : .blue }
+}
+
+extension WritingBody {
+  /// The door's writing, as the shared page draws one.
+  init(_ writing: Door.OpenedWriting) {
+    let item = { (line: Door.WritingLine) in WritingItem(c: line.runs.map(WritingRun.init), lvl: Int(line.depth)) }
+    self.init(
+      v: 1,
+      blocks: writing.blocks.map { block in
+        switch block.kind {
+        case .ul, .ol: WritingBlock(t: block.kind.rawValue, items: block.lines.map(item))
+        case .table: WritingBlock(t: block.kind.rawValue, rows: block.rows.map { $0.map(item) })
+        case .p, .h1, .h2: WritingBlock(t: block.kind.rawValue, c: block.lines.first.map { item($0).c } ?? [])
+        }
+      })
+  }
+}
+
+extension WritingRun {
+  init(_ run: Door.WritingRun) {
+    self.init(x: run.text)
+    (b, i, u) = (run.isBold ? true : nil, run.isItalic ? true : nil, run.isUnderlined ? true : nil)
+    (sup, sub) = (run.raised == .sup ? true : nil, run.raised == .sub ? true : nil)
+    h = run.highlight == .none ? nil : run.highlight.rawValue
   }
 }

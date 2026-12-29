@@ -284,6 +284,9 @@ Object.assign(globalThis, await loadModule('shared/student-card.ts'));
 Object.assign(globalThis, await loadModule('shared/work-habits.ts'), await loadModule('shared/all-my-data.ts'));
 // And how a comment names a skill, which teacher/comment-bank.ts reads.
 Object.assign(globalThis, await loadModule('shared/comment-skill-words.ts'));
+Object.assign(globalThis, await loadModule('teacher/comment-bank-families.ts'));
+// And what a comment is told of a class: from today's data layer, or from the new one.
+Object.assign(globalThis, await loadModule('shared/comment-source.ts'), await loadModule('teacher/comment-today.ts'));
 
 // Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
 globalThis.wcOpenAll = () => {

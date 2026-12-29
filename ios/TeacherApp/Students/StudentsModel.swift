@@ -1,12 +1,8 @@
 import Foundation
 import Observation
+import TeacherKit
 
-/// How the cards and the All Students list are ordered: the data layer's own `sortStudents` modes.
-enum StudentSort: String, CaseIterable, Identifiable {
-  case name = "alpha"
-  case proficiency, missing, lastObserved
-
-  var id: String { rawValue }
+extension Rules.PhoneOrder {
   var title: String {
     switch self {
     case .name: "Name"
@@ -17,100 +13,65 @@ enum StudentSort: String, CaseIterable, Identifiable {
   }
 }
 
-/// What the Students tab reads and does. A read gives only what a screen draws; a write calls the function the phone
-/// page calls, then tells the screens.
+/// A student's Profile, and what the teacher has noticed about them.
+struct Profile: Equatable {
+  let student: Rules.PhoneProfile
+  let seen: Rules.PhoneNotes
+}
+
+/// What the Students tab reads and does, all of it through the door. The door tells the screens of a change.
 @MainActor @Observable
 final class StudentsModel {
-  var sort = StudentSort.name
-  private(set) var list: StudentsList?
-  /// Observations deleted and waiting out their Undo: left off the Profile until the delete reaches the data layer.
-  private(set) var hidden: [String] = []
-  private var waiting: [String: Task<Void, Never>] = [:]
-  private var held: [String: (cid: String, sid: String)] = [:]
+  var sort = Rules.PhoneOrder.name
+  private(set) var list: Rules.PhoneCards?
+  /// The observation deleted a moment ago.
+  let undo = ObservationUndo()
 
   func read(_ teacher: Teacher) async {
-    guard let cid = teacher.classID else { return }
-    list = try? await teacher.engine.value(StudentsList.self, StudentsReader.list(cid, sort: sort.rawValue))
+    guard let classId = teacher.openClass else { return }
+    list = try? await teacher.door.rules.readPhoneCards(classId, order: sort)
   }
 
-  func profile(_ teacher: Teacher, _ sid: String) async -> StudentProfile? {
-    guard let cid = teacher.classID else { return nil }
-    return try? await teacher.engine.value(
-      StudentProfile.self, StudentsReader.profile(cid, sid, hidden: hidden + hidden.map(teacher.current)))
+  func profile(_ teacher: Teacher, _ id: Door.StudentId) async -> Profile? {
+    guard let classId = teacher.openClass,
+      let student = (try? await teacher.door.rules.readPhoneProfile(classId, studentId: id)) ?? nil,
+      let seen = try? await teacher.door.rules.readPhoneNotes(classId, studentId: id)
+    else { return nil }
+    return Profile(student: student, seen: seen)
+  }
+
+  /// Asks the server for what students sent since, which the screens read as it comes.
+  func look(_ teacher: Teacher) async {
+    guard let classId = teacher.openClass else { return }
+    try? await teacher.door.lookForSent(classId)
   }
 
   // MARK: Return
 
-  /// The question a Return asks when it returns more than the one grade on the card, or nil when it asks nothing.
-  func returnQuestion(_ teacher: Teacher, aid: String, sid: String) async -> ReturnQuestion? {
-    guard let cid = teacher.classID else { return nil }
-    let ask = try? await teacher.engine.value(ReturnQuestion.self, StudentsReader.returnAsk(cid, aid, sid))
-    return ask.flatMap { $0.count > 1 ? $0 : nil }
+  /// What a Return asks when it returns more than the one grade on the card, or nil when it asks nothing.
+  func asks(_ teacher: Teacher, _ id: Door.AssessmentId, for student: Door.StudentId) async -> Rules.PhoneReturn? {
+    guard let classId = teacher.openClass else { return nil }
+    return (try? await teacher.door.rules.askPhoneReturn(classId, studentId: student, id: id)) ?? nil
   }
 
-  func returnGrades(_ teacher: Teacher, aid: String, sid: String) async {
-    guard let cid = teacher.classID else { return }
-    _ = try? await teacher.engine.call(StudentsReader.returnNow(cid, aid, sid))
-    teacher.changed()
+  func returnGrades(_ teacher: Teacher, _ id: Door.AssessmentId, for student: Door.StudentId) async {
+    guard let classId = teacher.openClass else { return }
+    _ = try? await teacher.door.returnGrades(classId, assessmentId: id, studentIds: [student])
   }
 
   // MARK: Observations
 
-  /// One tap hides the card; the delete reaches the data layer six seconds later unless Undo comes first, or as soon
-  /// as the app leaves the screen, so closing the app loses none. It keeps the class it was made in.
-  func deleteObservation(_ teacher: Teacher, sid: String, id: String) {
-    guard let cid = teacher.classID, !hidden.contains(id) else { return }
-    hidden.append(id)
-    held[id] = (cid, sid)
-    teacher.changed()
-    waiting[id] = Task { [weak teacher] in
-      try? await Task.sleep(for: .seconds(6))
-      guard !Task.isCancelled, let teacher else { return }
-      await carryOut(id, teacher)
-    }
+  /// A follow-up added (`id` nil) or changed.
+  func saveFollowUp(
+    _ teacher: Teacher, on note: Rules.NoteCard, id: Door.FollowUpId?, kind: Door.FollowUpKind?, text: String
+  ) async {
+    guard let classId = teacher.openClass else { return }
+    _ = try? await teacher.door.saveFollowUp(
+      classId, observationId: note.id, id: id, words: Door.FollowUpWords(kind: kind, text: text))
   }
 
-  func undoDelete(_ teacher: Teacher, id: String) {
-    waiting[id]?.cancel()
-    waiting[id] = nil
-    held[id] = nil
-    hidden.removeAll { $0 == id }
-    teacher.changed()
-  }
-
-  /// Sends every delete still waiting its Undo.
-  func flush(_ teacher: Teacher) async {
-    for id in Array(held.keys) {
-      waiting[id]?.cancel()
-      await carryOut(id, teacher)
-    }
-  }
-
-  /// The id is looked up when the delete is sent: a new observation's local id may have become the server's since.
-  private func carryOut(_ id: String, _ teacher: Teacher) async {
-    guard let (cid, sid) = held.removeValue(forKey: id) else { return }
-    waiting[id] = nil
-    let (c, s, o) = (Teacher.quote(cid), Teacher.quote(sid), Teacher.quote(id))
-    _ = try? await teacher.engine.call("deleteQuickOb(\(c), \(s), resolveObservationId(\(c), \(o)))")
-    hidden.removeAll { $0 == id }
-    teacher.changed()
-  }
-
-  /// A follow-up added (`followUp` nil) or changed, in the data layer's own functions.
-  func saveFollowUp(_ teacher: Teacher, obID: String, followUp: String?, kind: String?, text: String) async {
-    guard let cid = teacher.classID else { return }
-    let (ids, kindText) = (Teacher.quote(cid) + ", " + Teacher.quote(obID), kind.map(Teacher.quote) ?? "null")
-    let call =
-      followUp.map { "updateObservationFollowUp(\(ids), \(Teacher.quote($0)), \(kindText), \(Teacher.quote(text)))" }
-      ?? "addObservationFollowUp(\(ids), \(kindText), \(Teacher.quote(text)))"
-    _ = try? await teacher.engine.call(call)
-    teacher.changed()
-  }
-
-  func deleteFollowUp(_ teacher: Teacher, obID: String, followUp: String) async {
-    guard let cid = teacher.classID else { return }
-    let call = "deleteObservationFollowUp(\(Teacher.quote(cid)), \(Teacher.quote(obID)), \(Teacher.quote(followUp)))"
-    _ = try? await teacher.engine.call(call)
-    teacher.changed()
+  func deleteFollowUp(_ teacher: Teacher, on note: Rules.NoteCard, id: Door.FollowUpId) async {
+    guard let classId = teacher.openClass else { return }
+    _ = try? await teacher.door.deleteFollowUp(classId, observationId: note.id, id: id)
   }
 }

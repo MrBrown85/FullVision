@@ -190,8 +190,10 @@ extension GraderTests {
     #expect(try await seen(page, page.at(0, Self.rubric).cell) == had)
   }
 
-  @Test("Q24 Q26: once taken back the student sees nothing of it, and the foot and the Gradebook follow")
-  func takesItBack() async throws {
+  @Test(
+    "Q24 Q26: once taken back the student sees nothing of it, and the Gradebook says Draft with the Grader closed",
+    arguments: [false, true])
+  func takesItBack(closesFirst: Bool) async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let grader = try await page.open(0, Self.rubric)
@@ -200,16 +202,22 @@ extension GraderTests {
     grader.give(.return, on: grader.place)
     try await until { isReturned(grader) }
     #expect(try await seen(page, cell) != "\"—\"")
-    let pieces = page.grid.shown.sheet.pieces
-    let piece = try #require(pieces.firstIndex { $0.assessment.id == cell.assessmentId })
-    try await until { !page.grid.shown.sheet.rows[0].marks[piece].waiting.draft }
+    let piece = try #require(page.grid.shown.sheet.pieces.firstIndex { $0.assessment.id == cell.assessmentId })
+    let isDraft = { page.grid.shown.sheet.rows[0].marks[piece].waiting.draft }
     grader.give(.takeBack, on: grader.place)
     try await until { grader.told?.words == "Taking back from Cece" }
-    try await page.run("FullVisionDoor.takeBackNow()")
-    try await until { grader.shown.returning?.mark == Labels.draft }
+    if !closesFirst {
+      try await page.run("FullVisionDoor.takeBackNow()")
+      try await until { grader.shown.returning?.mark == Labels.draft }
+      #expect(grader.shown.returning?.stillSees == "" && grader.told == nil)
+    }
+    #expect(!isDraft())
+    try page.press("Escape")
+    try await page.isClosed()
+    // Closed within its six seconds, the grade is the student's until they end. Nothing is pressed in between.
+    if closesFirst { try await Task.sleep(for: .milliseconds(6200)) }
+    try await until { isDraft() }
     #expect(try await seen(page, cell) == "\"—\"")
-    #expect(grader.shown.returning?.stillSees == "" && grader.told == nil)
-    try await until { page.grid.shown.sheet.rows[0].marks[piece].waiting.draft }
   }
 
   @Test("Q22: a Take Back followed by Return within its six seconds leaves the grade with the student")

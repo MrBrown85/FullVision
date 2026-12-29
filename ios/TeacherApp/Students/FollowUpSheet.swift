@@ -1,12 +1,14 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// A follow-up being added or changed.
 struct FollowUpEdit: Identifiable {
   let who: String
-  let observation: StudentProfile.Observation
-  let item: StudentProfile.Follow.Item?
-  var id: String { observation.id + (item?.id ?? "new") }
+  let note: Rules.PhoneNote
+  let kinds: [Rules.FollowUpNamed]
+  let item: Rules.FollowUpShown?
+  var id: String { note.card.key + (item?.id.rawValue ?? "new") }
 }
 
 /// Follow Up and Edit Follow-Up (shared/obs-follow-ups.ts): what happened, in one of four choices or in words.
@@ -15,7 +17,7 @@ struct FollowUpSheet: View {
   @Environment(\.dismiss) private var dismiss
   let edit: FollowUpEdit
   let model: StudentsModel
-  @State private var kind: String?
+  @State private var kind: Door.FollowUpKind?
   @State private var text = ""
   @State private var asking = false
 
@@ -25,16 +27,17 @@ struct FollowUpSheet: View {
     NavigationStack {
       Form {
         Section {
-          Text("\(edit.who) · \(edit.observation.kindLabel) · \(edit.observation.when)").font(.subheadline.bold())
-          Text(String(edit.observation.text.prefix(140))).foregroundStyle(Color.ink2)
+          Text([edit.who, edit.note.card.typeName, edit.note.when].filter { !$0.isEmpty }.joined(separator: " · "))
+            .font(.subheadline.bold())
+          Text(String(edit.note.card.text.prefix(140))).foregroundStyle(Color.ink2)
         }
         Section("What Happened") {
           Flow(spacing: 8) {
-            ForEach(edit.observation.follow.kinds) { choice in
-              Button(choice.label) { kind = kind == choice.key ? nil : choice.key }
+            ForEach(edit.kinds) { choice in
+              Button(choice.name) { kind = kind == choice.id ? nil : choice.id }
                 .buttonStyle(.bordered)
-                .tint(kind == choice.key ? Color.action : Color.ink2)
-                .accessibilityAddTraits(kind == choice.key ? .isSelected : [])
+                .tint(kind == choice.id ? Color.action : Color.ink2)
+                .accessibilityAddTraits(kind == choice.id ? .isSelected : [])
             }
           }
           TextField("What happened?", text: $text, axis: .vertical).lineLimit(3...8)
@@ -45,7 +48,7 @@ struct FollowUpSheet: View {
               .confirmationDialog("Delete this follow-up?", isPresented: $asking, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                   Task {
-                    await model.deleteFollowUp(teacher, obID: edit.observation.id, followUp: item.id)
+                    await model.deleteFollowUp(teacher, on: edit.note.card, id: item.id)
                     dismiss()
                   }
                 }
@@ -62,8 +65,7 @@ struct FollowUpSheet: View {
         ToolbarItem(placement: .confirmationAction) {
           Button("Save") {
             Task {
-              await model.saveFollowUp(
-                teacher, obID: edit.observation.id, followUp: edit.item?.id, kind: kind, text: text)
+              await model.saveFollowUp(teacher, on: edit.note.card, id: edit.item?.id, kind: kind, text: text)
               dismiss()
             }
           }
@@ -72,7 +74,7 @@ struct FollowUpSheet: View {
       }
     }
     .onAppear {
-      kind = edit.item.flatMap { $0.kind.isEmpty ? nil : $0.kind }
+      kind = edit.item?.kind
       text = edit.item?.text ?? ""
     }
   }
@@ -82,12 +84,12 @@ struct FollowUpSheet: View {
 struct ConcernsSheet: View {
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
-  let profile: StudentProfile
+  let seen: Rules.PhoneNotes
   let model: StudentsModel
 
   var body: some View {
     NavigationStack {
-      List(profile.observations.filter(\.open)) { concern in
+      List(seen.notes.filter(\.card.isOpenConcern), id: \.card.key) { concern in
         VStack(alignment: .leading, spacing: 8) {
           HStack {
             Kind(kind: "concern", label: "Concern")
@@ -95,17 +97,17 @@ struct ConcernsSheet: View {
             Spacer()
             Chip(text: "Open", alert: true)
           }
-          Text(concern.text)
+          Text(concern.card.text)
           Flow(spacing: 8) {
-            ForEach(concern.follow.kinds) { choice in
-              Button(choice.label) {
+            ForEach(seen.kinds) { choice in
+              Button(choice.name) {
                 Task {
-                  await model.saveFollowUp(teacher, obID: concern.id, followUp: nil, kind: choice.key, text: "")
+                  await model.saveFollowUp(teacher, on: concern.card, id: nil, kind: choice.id, text: "")
                   dismiss()
                 }
               }
               .buttonStyle(.bordered)
-              .tint(choice.key == "resolved" ? Color(hex: 0x2E7D32) : Color.action)
+              .tint(choice.id == .resolved ? Color(hex: 0x2E7D32) : Color.action)
             }
           }
         }

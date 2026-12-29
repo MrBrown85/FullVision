@@ -14,18 +14,26 @@
    parts() decide what the Comment Bank column shows. draft() returns each
    sentence's provenance with the comment; verify() re-checks a draft's
    claims against the facts. */
-import { CommentBankHabits } from './comment-bank-habits.ts';
-import {
-  getAssessmentGroupPercentage,
-  getAssessmentOverallScore,
-  nextLetterBand,
-  percentageToLetter,
-  reportName,
-  startAndNow,
-  tagMarksByAssessment,
-} from '../shared/calc.ts';
+import type { CbRead } from '../shared/comment-source.ts';
+import { commentSource } from '../shared/comment-source.ts';
+import { BANK_COMMENT } from '../shared/bank-comment.js';
+import { courseGradeMode, levelText, nextLetterBand, printedLevel, roundLevel, wholePercent } from '../shared/calc.ts';
+import { BC_DESIGNATIONS, BC_LETTER_BANDS, PROF_LABELS, isPointsScored } from '../shared/constants.ts';
+import { getAssignedAssessments } from '../shared/data-assessments.ts';
+import { getReportingTerms } from '../shared/data-courses-terms.ts';
+import { getStudents } from '../shared/data-roster.ts';
+import { getReportConfig, getStudentTermRating } from '../shared/data-term-ratings.ts';
+import { displayNameFirst, parseLocalDate } from '../shared/data-utilities.ts';
+import { COURSES, courseToday } from '../shared/data.ts';
+import { StudentVoice } from '../shared/student-voice.ts';
 import { SkillWords } from '../shared/comment-skill-words.ts';
 import { WORK_HABIT_NAMES } from '../shared/work-habits.ts';
+import { CommentBankFamilies } from './comment-bank-families.ts';
+import { CommentBankHabits } from './comment-bank-habits.ts';
+import { CommentLint } from './comment-lint.ts';
+import { CommentRealiser } from './comment-realiser.ts';
+import { CommentToday } from './comment-today.ts';
+import { ReportBlocks } from './report-blocks.ts';
 
 export interface CommentBankPageState {
   _setsLoading: boolean;
@@ -41,17 +49,9 @@ export const CommentBank = (function () {
      file that moves to its own file can be handed it once. */
   var state = {} as unknown as CommentBankPageState; // each field is set below, at load, before any use
 
-  /* What the comment says about a student is read in the set of scores the
-     Term Questionnaire uses (shared/report-scores.ts): the three functions
-     that read grades always run inside ReportScores.withReportScores, so the
-     facts, Generate and every check made from them leave out what that set
-     leaves out. Called from a printed block, they take the report's set. */
-  var _inReportScores = function <F extends (...a: never[]) => unknown>(fn: F): F {
-    return ReportScores.scoped('questionnaire', fn);
-  };
-  var facts = _inReportScores(factsBare);
-  var compsOf = _inReportScores(compsOfBare);
-  var markedCounts = _inReportScores(markedCountsBare);
+  /* What the gradebook has for one student, read from today's data layer
+     (teacher/comment-today.ts). */
+  const compsOf = CommentToday.compsOf;
 
   /* The habit scale as stored in term_rating.habits. */
   var SCALE = ['Rarely', 'Sometimes', 'Usually', 'Consistently', 'Not Seen'];
@@ -211,73 +211,8 @@ export const CommentBank = (function () {
     return (fam && fam[form]) || (h && h.say && h.say[form]) || '';
   }
 
-  /* The kind of class, for the bank's subject wording: one of adst, arts,
-     career, ela, languages, math, pe, science, socials, or '' when
-     unknown. From the learning map's subject (its BC subject area, or its
-     course tag), else the class's name. Languages (lane H, Nov 1) are the
-     second-language courses: French, Spanish, Punjabi, Japanese, Mandarin,
-     Korean, German, Italian, ASL and the like. */
-  var FAMILIES: Record<string, string> = {
-    'Applied Design, Skills and Technologies': 'adst',
-    'Arts Education': 'arts',
-    'Career Education': 'career',
-    'English Language Arts': 'ela',
-    'Français langue seconde - immersion': 'ela',
-    Languages: 'languages',
-    'Second Languages': 'languages',
-    Mathematics: 'math',
-    'Physical and Health Education': 'pe',
-    Science: 'science',
-    'Social Studies': 'socials',
-  };
-  var TAG_FAMILIES: [RegExp, string][] = [
-    [/^(PHE|AL|FC|ODED)\d/, 'pe'],
-    [/^(SCI|ANAT|BIO|CHEM|EARTH|ENVSCI|GEO|LS\d+SCI|PHYS|SFC)/, 'science'],
-    [/^(MATH|APPM|CALC|CS\d|FOM|FPC|HOM|PC\d|STAT|WPM)/, 'math'],
-    // Second languages. French Immersion (FRAL) is language arts taught in French and falls to ela.
-    [/^(FR|SPAN|SPN|PUNJ|PUN|JAPN|JPN|MAND|MAN|KOR|KORN|GERM|GER|ITAL|ITL|ASL|HIND|ARAB)\d/, 'languages'],
-    [/^(ELA|COMP\d|CW|EFP|ES12|FRAL|LS\d|NM|NMED|SL|SPKN|HUM)/, 'ela'],
-    [/^(SS|ASIA|BCFP|CC12|CIS12|ECON|ESS|GEN|HGEO|HIST|INDS|LAW|PGEO|PHIL|PHYG|POL|REL|SJ|URB)/, 'socials'],
-    [/^(CAREE|CLC|CLE)/, 'career'],
-    [
-      /^(ARTS|ARTSTUDIO|CHOR|CMUSIC|COMP_PROD|CP12|DANCE|DCHORE|DCOMP|DCOND|DFOUND|DRAMA|DSD|DTEP|FTVT|GARTS|INS|MEDIA|MTHEATRE|MUSIC|PHOTO|SA2D|SA3D|THCO|THPROD|VA)/,
-      'arts',
-    ],
-  ];
-  var NAME_FAMILIES: [RegExp, string][] = [
-    [/\b(pe|p\.e\.|phys(ical)?\s*(and health )?ed|fitness|outdoor|active living|health)\b/i, 'pe'],
-    [/\b(science|biology|chemistry|physics|earth|geology|environmental)\b/i, 'science'],
-    [/\b(math|calculus|pre-?calc|statistics|foundations|workplace math)/i, 'math'],
-    [/\b(english|ela|literary|composition|creative writing|spoken language|new media|humanities)\b/i, 'ela'],
-    [
-      /\b(social|socials|history|geography|law|philosophy|economics|political|psychology|genocide|justice)\b/i,
-      'socials',
-    ],
-    [/\b(career|planning|clc|cle)\b/i, 'career'],
-    // After socials and ela, so "Social Studies 9 French Immersion" stays
-    // socials; "immersion" alone names no kind of class.
-    [
-      /\b(french|français|francais|spanish|punjabi|japanese|mandarin|korean|german|italian|hindi|arabic|asl|sign language)\b/i,
-      'languages',
-    ],
-    [/\b(drama|theatre|theater|music|band|choir|choral|dance|art|arts|photo|film|media arts|visual)\b/i, 'arts'],
-    [
-      /\b(foods|textiles|wood|metal|tech|computer|coding|design|engineering|business|marketing|automotive|electronics|drafting|culinary|robotics|adst|shop)\b/i,
-      'adst',
-    ],
-  ];
-  function familyOf(cid: string) {
-    var map = typeof getLearningMap === 'function' ? getLearningMap(cid) : null;
-    var sub = map && map.subjects && map.subjects[0];
-    if (sub && sub.family && FAMILIES[sub.family]) return FAMILIES[sub.family];
-    var tag = sub && String(sub.id || '');
-    for (var i = 0; tag && i < TAG_FAMILIES.length; i++)
-      if ((TAG_FAMILIES[i][0] as RegExp).test(tag)) return TAG_FAMILIES[i][1];
-    var name = (typeof COURSES !== 'undefined' && COURSES[cid] && COURSES[cid].name) || '';
-    for (var k = 0; name && k < NAME_FAMILIES.length; k++)
-      if ((NAME_FAMILIES[k][0] as RegExp).test(name)) return NAME_FAMILIES[k][1];
-    return '';
-  }
+  /* The kind of class: teacher/comment-bank-families.ts. */
+  var familyOf = CommentBankFamilies.familyOf;
 
   /* ── Competencies as skills (plan PR 8) ────────────────────────────── */
 
@@ -1201,9 +1136,8 @@ export const CommentBank = (function () {
      A cluster with no SKILLS key gets its own key, so no line written for a
      table skill is bound to it. null when the id is not in the bank. */
   function bankEntry(bankId: string) {
-    var b = typeof window !== 'undefined' ? window.BANK_COMMENT : null;
-    var i = b && b.ids ? b.ids[bankId] : null;
-    var row = i != null && b && b.clusters ? b.clusters[i] : null;
+    var i = BANK_COMMENT.ids[bankId];
+    var row = i != null ? BANK_COMMENT.clusters[i] : null;
     if (!row) return null;
     return {
       key: row[1] || 'bank.' + i,
@@ -1222,7 +1156,7 @@ export const CommentBank = (function () {
      loaded. */
   /** @type {(bankId: string) => CbSetEntry | null} */
   function setEntry(bankId: string): CbSetEntry | null {
-    var b = typeof window !== 'undefined' ? window.BANK_SETS : null;
+    var b = globalThis.BANK_SETS;
     var i = b && b.ids && bankId ? b.ids[bankId] : null;
     var r = i != null && b && b.rows ? b.rows[i] : null;
     if (!r) return null;
@@ -1241,16 +1175,27 @@ export const CommentBank = (function () {
     return !!(e && e.sensitive);
   }
   /* Starts loading shared/bank-sets.js once, after the page is up: Generate
-     uses the cluster wording until it lands. */
+     uses the cluster wording until it lands. With no page, loadWording. */
   state._setsLoading = false;
   function loadSets() {
-    if (state._setsLoading || typeof window === 'undefined' || window.BANK_SETS) return;
-    if (typeof document === 'undefined' || !document.head || !document.createElement) return;
+    var page = globalThis.document;
+    if (state._setsLoading || globalThis.BANK_SETS || !page || !page.head || !page.createElement) return;
     state._setsLoading = true;
-    // A module, by its own import(): a literal path, so a build that follows imports finds it.
-    import('../shared/bank-sets.js').catch(function () {
-      state._setsLoading = false;
+    _fetchSets().then(function (ok) {
+      if (!ok) state._setsLoading = false;
     });
+  }
+  /* True once the course wording is here, false if it couldn't be loaded. */
+  function _fetchSets(): Promise<boolean> {
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    return import('../shared/bank-sets.js').then(
+      function () {
+        return !!globalThis.BANK_SETS;
+      },
+      function () {
+        return false;
+      },
+    );
   }
 
   /* The skill a comment names a competency by: its course set's phrase
@@ -1853,8 +1798,9 @@ export const CommentBank = (function () {
      wrote, each student's own pick per report ({ termId: { sid: line id or
      'none' } }), and the closing sentence. The late-work line is the class's Late Work Policy. */
   function classSettings(cid: string) {
-    var rc = (typeof getReportConfig === 'function' && getReportConfig(cid)) || {};
-    var cs = (rc && rc.commentSettings) || {};
+    const from = commentSource();
+    const rc = from ? null : getReportConfig(cid);
+    const cs = (from ? from.course(cid).settings : rc && rc.commentSettings) || {};
     return {
       supportChosen: Array.isArray(cs.supportChosen) ? cs.supportChosen.map(String) : [],
       supportOwn: Array.isArray(cs.supportOwn)
@@ -1917,9 +1863,13 @@ export const CommentBank = (function () {
      them (a line id or null), closing, late }. Teacher text is
      used exactly as typed. */
   /** @type {(cid: string, sid: string, termId: string, family: string) => CbClassLines} */
+  function _lateLine(cid: string) {
+    const from = commentSource();
+    const course = from ? from.course(cid) : COURSES[cid] || {};
+    return String(course.lateWorkPolicy || '').trim();
+  }
   function classLines(cid: string, sid: string, termId: string, family: string): CbClassLines {
     var cs = classSettings(cid);
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
     var picks = (termId && cs.supportFor[termId]) || {};
     var pick = picks[sid] != null ? String(picks[sid]) : null;
     var goalPicks = (termId && cs.languageGoalsFor[termId]) || {};
@@ -1934,7 +1884,7 @@ export const CommentBank = (function () {
       }),
       goalPick: goalPick,
       closing: cs.closing,
-      late: String(course.lateWorkPolicy || '').trim(),
+      late: _lateLine(cid),
     };
   }
 
@@ -1957,7 +1907,7 @@ export const CommentBank = (function () {
 
   /* The realiser (teacher/comment-realiser.js) owns the sentence grammar:
      lists, numbers, a or an, titles, the name and pronouns (plan PR 9). */
-  var R = window.CommentRealiser;
+  var R = CommentRealiser;
   /* "a", "a and b", "a, b and c" (no serial comma); a name given twice once. */
   var list = R.list;
 
@@ -2121,7 +2071,13 @@ export const CommentBank = (function () {
     return out;
   }
   /* The Work Habits switches' choice of habits (teacher/comment-bank-habits.js). */
-  var HC = CommentBankHabits.make({ fit: _habitsThatFit, tokens: habitListTokens, text: _habitListText });
+  var HC = CommentBankHabits.make({
+    habits: HABITS,
+    slots: HABIT_SLOTS,
+    fit: _habitsThatFit,
+    tokens: habitListTokens,
+    text: _habitListText,
+  });
   /* What the habits part says, from the ratings in force (effectiveHabits)
      and the kind of class: { lead, more, help, ie }. lead and more are {
      slot, keys } or null; help is the habits that would help (keys, the
@@ -2267,8 +2223,7 @@ export const CommentBank = (function () {
       .trim()
       .replace(/[.\s]+$/, '');
     if (!t) return '';
-    var lint = window.CommentLint;
-    if (lint && lint.startsPastTense && !lint.startsPastTense(t)) return '';
+    if (!CommentLint.startsPastTense(t)) return '';
     if (/^[A-Z][a-z]/.test(t)) t = t.charAt(0).toLowerCase() + t.slice(1);
     return t;
   }
@@ -2380,7 +2335,7 @@ export const CommentBank = (function () {
   /* The work labelled Missing, oldest first: { count, titles, groups }.
      A group is three or more titles sharing the words before a colon
      ("Current Events: Week 3"), as { name, count }, largest first. */
-  function notHandedIn(list: FvAssessment[], dateOf: (a: FvAssessment) => string) {
+  function notHandedIn<T extends { title?: string }>(list: T[], dateOf: (a: T) => string) {
     var sorted = list.slice().sort(function (x, y) {
       return (
         String(dateOf(x)).localeCompare(String(dateOf(y))) || String(x.title || '').localeCompare(String(y.title || ''))
@@ -2414,238 +2369,19 @@ export const CommentBank = (function () {
     return { count: titles.length, titles: titles, groups: groups };
   }
 
-  /* Whether an assessment counts toward the report: the year to date as of
-     the report's end (calc.js assessmentInYearToDate; Colin, 2026-11-03).
-     The work, the record and each competency's scores read this rule. */
-  function _inYtd(cid: string, a: FvAssessment | null | undefined) {
-    return !!a && assessmentInYearToDate(cid, a);
-  }
-  /* Whether an assessment is dated inside the report's own term: the trend
-     (start and now, rises, climbs and slides) describes this term's
-     movement only. */
-  function _inTerm(cid: string, a: FvAssessment | null | undefined) {
-    return !!a && assessmentInTermWindow(cid, a);
-  }
-  function _dateOf(a: FvAssessment) {
-    return (typeof _assessmentDate === 'function' ? _assessmentDate(a) : a.date) || '';
+  function _dayOf(v: unknown) {
+    return v ? String(v).slice(0, 10) : '';
   }
 
-  /* One student's competencies: every score per competency in the year to
-     date (undated work first, then oldest to newest), the dated scores in
-     this term (termScores), its trend from the start of the term to now
-     (calc.js startAndNow, inside the term) and its level (calc.js
-     getSectionProficiency, the year to date). The comment's gates
-     (strongestOf, nextStepOf) count the year to date's scores; its rises
-     read the term's. The printed This Term at a Glance reads the same
-     list, so they name the same competencies. Reads no DOM. */
-  function compsOfBare(cid: string, student: FvStudent) {
-    var sid = student.id;
-    var byId: Record<string, FvAssessment> = {};
-    (getAssignedAssessments(cid) || []).forEach(function (a: FvAssessment) {
-      byId[a.id] = a;
-    });
-    var inYtd = function (a: FvAssessment | undefined) {
-      return _inYtd(cid, a);
-    };
-    var inTerm = function (a: FvAssessment | undefined) {
-      return _inTerm(cid, a);
-    };
-    var dateOf = _dateOf;
-    var sections = ReportBlocks.reportSections(cid) as FvSection[];
-    // After the first report, growth is measured from the last report: each
-    // competency's year-to-date level at its end (calc.js readAsOfTerm), as
-    // Growth Since Last Report and Progress in One Area print it.
-    var active = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
-    var prev = active && typeof previousReportTerm === 'function' ? previousReportTerm(cid) : null;
-    var thenLevels = prev
-      ? readAsOfTerm(cid, prev.ordinal, function () {
-          return sections.map(function (sec) {
-            return getSectionProficiency(cid, sid, sec.id);
-          });
-        })
-      : null;
-    return sections
-      .map(function (sec, i) {
-        var scores: CbScore[] = [];
-        (sec.tags || []).forEach(function (tag) {
-          // One point per piece of work, the competency's mark on it as the
-          // gradebook shows it: rubric criteria that disagree give the
-          // lowest (calc.js tagMarksByAssessment; Colin, 2026-11-03).
-          tagMarksByAssessment(cid, sid, tag.id).forEach(function (sc) {
-            var a = byId[sc.assessmentId];
-            if (!(sc.score! > 0) || !inYtd(a)) return;
-            scores.push({ id: a.id, v: Number(sc.score), d: dateOf(a), title: a.title || '' });
-          });
-        });
-        scores.sort(function (x, y) {
-          return x.d.localeCompare(y.d);
-        });
-        var termScores = scores.filter(function (x) {
-          return !!x.d && inTerm(byId[x.id]);
-        });
-        // Start and now are on the level's footing, each rubric criterion
-        // its own score (calc.js getTagScores), as the report's Start of
-        // Term is, so they compare like with like with level and a student
-        // whose criteria disagree is not written up as growing (Nov 3
-        // review).
-        var points: { t: number; v: number }[] = [];
-        (sec.tags || []).forEach(function (tag) {
-          getTagScores(cid, sid, tag.id).forEach(function (sc: { assessmentId: string; score?: number | null }) {
-            var a = byId[sc.assessmentId];
-            if (!(sc.score! > 0) || !inTerm(a) || !dateOf(a)) return;
-            points.push({ t: Math.round(parseLocalDate(dateOf(a)).getTime() / 86400000), v: Number(sc.score) });
-          });
-        });
-        var sn = startAndNow(points);
-        var iCans: string[] = [];
-        (sec.tags || []).forEach(function (t) {
-          (t.i_can_statements || []).forEach(function (s) {
-            if (String(s || '').trim()) iCans.push(String(s).trim());
-          });
-        });
-        var level = getSectionProficiency(cid, sid, sec.id);
-        var then = thenLevels && thenLevels[i] > 0 ? thenLevels[i] : 0;
-        return {
-          id: sec.id,
-          // The competency's own label, as the printed report names it; the
-          // section name is the curriculum category, shared by several.
-          name: ReportBlocks.competencyLabel(sec),
-          // The bank id of its first competency from the BC bank, for the
-          // phrase and next steps a comment names it by (skillFor).
-          bankId:
-            (
-              (sec.tags || []).find(function (t) {
-                return !!t.bank_id;
-              }) || {}
-            ).bank_id || null,
-          scores: scores,
-          termScores: termScores,
-          // Start and now, for rises and falls only: with a last report that
-          // had a level for the competency, its year-to-date level then and
-          // the level now (since: "Report 1"); on the first report, or a
-          // competency first assessed this term, the trend inside the term.
-          start: then ? then : sn ? sn.start : 0,
-          now: then ? level : sn ? sn.now : 0,
-          since: then ? reportName(prev) : '',
-          // The level now as the report prints it: calc.js
-          // getSectionProficiency, the teacher's override included.
-          level: level,
-          iCans: iCans,
-        };
-      })
-      .filter(function (c) {
-        return c.level > 0;
-      });
-  }
-
-  /* One student's report, from the data layer: the year to date as of the
-     report's end (Colin, 2026-11-03), with the term's own movement for the
-     trend. Reads no DOM. */
-  function factsBare(cid: string, student: FvStudent, termId: string): CbFacts {
-    loadSets();
-    var sid = student.id;
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || ({} as FvCourse);
-    var assessments = (getAssignedAssessments(cid) || []) as FvAssessment[];
-    var inYtd = function (a: FvAssessment | undefined) {
-      return _inYtd(cid, a);
-    };
-    var inTerm = function (a: FvAssessment | undefined) {
-      return _inTerm(cid, a);
-    };
-    var dateOf = _dateOf;
-
-    var sections = ReportBlocks.reportSections(cid) as FvSection[];
-    var comps = compsOf(cid, student);
-
-    // The assessed work in the year to date, one level per assessment.
-    var work = assessments
-      .filter(function (a) {
-        return inYtd(a) && !(typeof isCompletionScored === 'function' && isCompletionScored(a));
-      })
-      .map(function (a) {
-        var v = getAssessmentOverallScore(cid, sid, a.id);
-        // The teacher's Note for the Report on the piece, for the best-piece sentence.
-        var note = ReportScores.getScoreReportNote(cid, sid, a.id);
-        // Points work's own % (points earned out of possible, calc.js), the
-        // mark a Letter class prints for it (workMark): its level is only a
-        // band of that %. Rubric work's own % is its criteria's percents, as
-        // its gradebook cell and report row print it (assessmentCellValue;
-        // Colin, 2026-11-03).
-        var pc = isPointsScored(a) ? getAssessmentGroupPercentage(cid, sid, [a]) : null;
-        var pct = pc && pc.pct != null ? pc.pct : null;
-        if (!isPointsScored(a) && (a.rubricId || a.rubric_id)) {
-          var cell = assessmentCellValue(cid, sid, a);
-          if (cell.kind === 'level' && cell.percent != null) pct = cell.percent;
-        }
-        return v! > 0 ? { id: a.id, title: a.title || '', d: dateOf(a), v: v!, pct: pct, note: note } : null;
-      })
-      .filter(Boolean) as CbWork[];
-
-    // Handed In, Late, Missing: the Missing Work block's rule. Work is
-    // missing only when it is labelled Missing, whatever its due date.
-    var rec = { total: 0, handed: 0, late: 0, missing: 0 };
-    var notIn: FvAssessment[] = [];
-    // The scored pieces in the year to date with their % (calc.js), oldest
-    // first, for the grade sentence's "close to" (gradeOf); termPieces, the
-    // ones dated in this term, for the climb and slide stories (the term's
-    // movement). Work labelled Missing is not a scored piece.
-    var pieces: CbPiece[] = [];
-    var termPieces: CbPiece[] = [];
-    assessments.filter(inYtd).forEach(function (a) {
-      var cell = assessmentCellValue(cid, sid, a);
-      var missing = cell.status === 'NS';
-      if (missing) notIn.push(a);
-      var scored = ['level', 'points', 'complete'].indexOf(cell.kind) >= 0;
-      if (!missing && !scored) return;
-      rec.total++;
-      if (missing) rec.missing++;
-      else rec.handed++;
-      if (cell.late) rec.late++;
-      if (missing || !dateOf(a)) return;
-      var pc = getAssessmentGroupPercentage(cid, sid, [a]);
-      if (pc && pc.pct != null) {
-        pieces.push({ id: a.id, d: dateOf(a), pct: pc.pct });
-        if (inTerm(a)) termPieces.push({ id: a.id, d: dateOf(a), pct: pc.pct });
-      }
-    });
-    pieces.sort(function (x, y) {
-      return String(x.d).localeCompare(String(y.d));
-    });
-    termPieces.sort(function (x, y) {
-      return String(x.d).localeCompare(String(y.d));
-    });
-
-    // Missing work labelled Missing outside the report's own term (an
-    // earlier term, or undated): the comment then says no "this term" about
-    // it (fits()). The pieces are in notHandedIn already, counted year to
-    // date as of the report's end.
-    var missingOutsideTerm = notIn.filter(function (a) {
-      return !inTerm(a);
-    }).length;
-    // The report before this one (calc.js previousReportTerm), its label and
-    // last day: At a Glance's marker ("change since the Term 1 report"),
-    // never a filter. Each competency's level then is c.start when c.since
-    // is set (compsOf). Null on the first report.
-    var lastRep =
-      typeof getActiveTerm === 'function' && getActiveTerm(cid) && typeof previousReportTerm === 'function'
-        ? previousReportTerm(cid)
-        : null;
-    var lastReport = lastRep
-      ? { label: lastRep.label || reportName(lastRep), endsOn: lastRep.ends_on || lastRep.endsOn || '' }
-      : null;
-
-    var term = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
-
-    // Student Voice.
-    var entries =
-      typeof StudentVoice !== 'undefined' && StudentVoice.entries ? StudentVoice.entries(cid, sid) || [] : [];
-    var prof = (entries.length && StudentVoice.profile
-      ? StudentVoice.profile(entries)
+  /* The student's own words. */
+  function _voiceOf(entries: unknown[]): CbVoice {
+    var prof = (entries.length
+      ? StudentVoice.profile(entries as Parameters<typeof StudentVoice.profile>[0])
       : null) as unknown as CbProfile | null;
     var about = prof && prof.about;
     var checkin = prof && prof.checkin;
     var aboutGoal = about ? _answer(about.goal).split(/\n\s*\n/)[0] : '';
-    var voice = {
+    return {
       entries: entries,
       profile: prof,
       good: about ? _answer(about.goodAt) : '',
@@ -2655,50 +2391,63 @@ export const CommentBank = (function () {
       plan: checkin ? _answer(checkin.next) : '',
       private: about ? _answer(about.note) : '',
     };
+  }
 
-    // The student's confidence per competency (Reflections), strongest and least.
-    var refl = (typeof getReflections === 'function' && (getReflections(cid) || {})[sid]) || {};
-    var conf = (
-      Object.keys(refl)
-        .map(function (secId) {
-          var sec = sections.find(function (s) {
-            return s.id === secId;
-          });
-          var c = refl[secId] && Number(refl[secId].confidence);
-          return sec && c > 0 ? { id: secId, name: sec.name, c: c } : null;
-        })
-        .filter(Boolean) as CbFacts['confidence']
-    ).sort(function (a, b) {
-      return b.c - a.c;
-    });
-
-    var overall = getOverallProficiency(cid, sid);
-    var mode = courseGradeMode(cid);
-    var letter =
-      mode !== 'proficiency' && typeof getCourseLetterData === 'function' ? getCourseLetterData(cid, sid) : null;
-    // The report's own Focus Area before any pick (the biggest change), so
-    // the choices keep their order when the teacher picks one.
-    var focus = ReportBlocks.focusArea(cid, student, { termId: termId }, 'change');
-    var att = (getTermAttendance(cid, sid, termId) || {}) as CbAttendance;
-    var rating = getStudentTermRating(cid, sid, termId) || {};
-    // What the report prints for the grade (calc.js reportingBasis) and the
-    // IE's deadline; the student's marks against the class's marked work,
-    // for the teacher's IE choice; the designations that offer language or
-    // IEP goals.
-    var marked = markedCounts(cid, sid, assessments.filter(inYtd));
-    var des = student.designations || [];
-    // When the student joined the class (enrollment.enrolled_at), and the
-    // class's first enrolment, for the new-to-the-class story (angle()).
-    var day = function (v: unknown) {
-      return v ? String(v).slice(0, 10) : '';
+  /* The course grade for the grade sentence: the class's grading style,
+     the letter and % as shown, the band above, and the scored pieces
+     (gradeOf). */
+  function _gradeOf(cid: string, student: FvStudent, mode: string, has: CbRead): CbFacts['grade'] {
+    const grade = has.letter;
+    // The designations that offer language or IEP goals.
+    const des = student.designations || [];
+    return {
+      mode: mode,
+      letter: grade && grade.letter,
+      pct: grade && grade.percent,
+      next: grade && nextLetterBand(grade.percent),
+      pieces: has.pieces,
+      termPieces: has.termPieces,
+      // What the report prints for the grade and the IE's deadline.
+      basis: has.basis,
+      ieDeadline: has.ieDeadline,
+      // false while no date is picked or the saved one has passed or falls
+      // after the school year: the comment says no deadline until one is.
+      ieDeadlineOk: deadlineOk(cid, has.ieDeadline),
+      ieAllowed: ieAllowed(cid),
+      marked: has.marked,
+      ell: des.indexOf('ELL') >= 0,
+      iep: des.some(function (c) {
+        return (
+          !!(BC_DESIGNATIONS as Record<string, { iep?: boolean }>)[c] &&
+          !!(BC_DESIGNATIONS as Record<string, { iep?: boolean }>)[c].iep
+        );
+      }),
     };
-    var classStart = (getStudents(cid) || [])
-      .map(function (s: FvStudent) {
-        return day(s.enrolledDate);
-      })
-      .filter(Boolean)
-      .sort()[0];
+  }
 
+  /* The year's totals, as the teacher typed them (Colin, 2026-11-25: "the
+     year's total", "so far this year"). absentTerm and lateTerm are this
+     term's share, which only a retired "this term" sentence is checked
+     against (_failed). */
+  function _awayOf(att: CbAttendance) {
+    return {
+      absent: att.absences,
+      late: att.lates,
+      absentTerm: att.termUnknown ? att.absences : att.absencesThisTerm,
+      lateTerm: att.termUnknown ? att.lates : att.latesThisTerm,
+    };
+  }
+
+  /* What the comment says about a student, from what the gradebook has for
+     them (CbRead): today's data layer's, or the source given in its place
+     (shared/comment-source.ts). */
+  function facts(cid: string, student: FvStudent, termId: string): CbFacts {
+    loadSets();
+    const from = commentSource();
+    const has = from ? from.read(cid, student, termId) : CommentToday.read(cid, student, termId);
+    const mode = from ? from.course(cid).mode : courseGradeMode(cid);
+    const course = from ? from.course(cid).name : (COURSES[cid] || ({} as FvCourse)).name;
+    const grade = has.letter;
     // The class's support lines, closing sentence and late-work line, and
     // this student's own support pick for this report (plan PR 8).
     var family = familyOf(cid);
@@ -2706,85 +2455,49 @@ export const CommentBank = (function () {
 
     return {
       cid: cid,
-      sid: sid,
+      sid: student.id,
       name: displayNameFirst(student),
       first: student.firstName || displayNameFirst(student),
-      course: course.name || '',
+      course: course || '',
       family: family,
       pronouns: pronouns,
       pronounsOnFile: pronouns.onFile,
-      comps: comps,
-      work: work,
-      record: rec,
-      notHandedIn: notHandedIn(notIn, dateOf),
+      comps: has.comps,
+      work: has.work,
+      record: has.record,
+      notHandedIn: notHandedIn(has.notIn, function (a) {
+        return a.d;
+      }),
       // How many of the missing pieces fall outside the term: the comment
       // then says no "this term" about them.
-      missingOutsideTerm: missingOutsideTerm,
-      lastReport: lastReport,
-      voice: voice,
-      confidence: conf,
-      overall: overall,
-      standing: mode !== 'letter' && overall > 0 ? word(overall) : '',
-      letter: letter && letter.S ? (/^[AFI]/.test(letter.S) ? 'an ' : 'a ') + letter.S + ' (' + letter.R + '%)' : '',
-      // The course grade for the grade sentence, all from calc.js: the class's
-      // grading style, the letter and % as shown, the band above, and the
-      // scored pieces (gradeOf).
-      grade: {
-        mode: mode,
-        letter: letter && letter.R != null ? percentageToLetter(letter.R, cid) : null,
-        pct: letter && letter.R != null ? letter.R : null,
-        next: letter && letter.R != null ? nextLetterBand(letter.R) : null,
-        pieces: pieces,
-        termPieces: termPieces,
-        basis: typeof reportingBasis === 'function' ? reportingBasis(cid, sid, termId) : 'grade',
-        ieDeadline: String(rating.ieDeadline || '').slice(0, 10),
-        // false while no date is picked or the saved one has passed or falls
-        // after the school year: the comment says no deadline until one is.
-        ieDeadlineOk: deadlineOk(cid, rating.ieDeadline),
-        ieAllowed: ieAllowed(cid),
-        marked: marked,
-        ell: des.indexOf('ELL') >= 0,
-        iep: des.some(function (c) {
-          return (
-            typeof BC_DESIGNATIONS !== 'undefined' &&
-            !!(BC_DESIGNATIONS as Record<string, { iep?: boolean }>)[c] &&
-            !!(BC_DESIGNATIONS as Record<string, { iep?: boolean }>)[c].iep
-          );
-        }),
-      },
-      levelText: function (v: number) {
-        return mode === 'letter' ? formatLevel(cid, v) : levelWord(cid, v);
-      },
-      defaultFocusId: (focus && focus.sec && focus.sec.id) || null,
-      focusId: rating.focusSectionId || (focus && focus.sec && focus.sec.id) || null,
-      // The teacher's picks for this report (Term Questionnaire, Pick the
-      // Piece and Pick the Skill): the first assessment the report mentions
-      // is the best piece, the first strength tag is the competency named
-      // as the strength. Both are saved with the term rating as they are
-      // today (mention_assessments, strength_tags).
-      bestPickId: (rating.mentionAssessments || [])[0] || null,
-      strengthPickId: (rating.strengths || [])[0] || null,
-      // The year's totals, as the teacher typed them (Colin, 2026-11-25: "the
-      // year's total", "so far this year"). absentTerm and lateTerm are this
-      // term's share, which only a retired "this term" sentence is checked
-      // against (_failed).
-      absent: att.absences,
-      late: att.lates,
-      absentTerm: att.termUnknown ? att.absences : att.absencesThisTerm,
-      lateTerm: att.termUnknown ? att.lates : att.latesThisTerm,
-      habits: rating.habits || {},
-      enrolled: day(student.enrolledDate),
-      classStart: classStart || '',
-      termStart: (term && term.startsOn) || '',
-      classLines: classLines(cid, sid, termId, family),
+      missingOutsideTerm: has.missingOutsideTerm,
+      lastReport: has.lastReport,
+      voice: _voiceOf(has.entries),
+      confidence: has.confidence,
+      overall: has.overall,
+      standing: mode !== 'letter' && has.overall > 0 ? word(has.overall) : '',
+      letter: grade ? (/^[AFI]/.test(grade.letter) ? 'an ' : 'a ') + grade.letter + ' (' + grade.percent + '%)' : '',
+      grade: _gradeOf(cid, student, mode, has),
+      defaultFocusId: has.defaultFocusId,
+      focusId: has.focusId,
+      bestPickId: has.bestPickId,
+      strengthPickId: has.strengthPickId,
+      ..._awayOf(has.attendance),
+      habits: has.habits,
+      // When the student joined the class (enrollment.enrolled_at).
+      enrolled: _dayOf(student.enrolledDate),
+      classStart: has.classStart,
+      termStart: has.termStart,
+      classLines: classLines(cid, student.id, termId, family),
     };
   }
 
   /* Whether a class can report IE: a Letter or Both class (grades 10–12);
      a class whose grade level is set and below 10 cannot. */
   function ieAllowed(cid: string) {
-    if (courseGradeMode(cid) === 'proficiency') return false;
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
+    const from = commentSource();
+    if ((from ? from.course(cid).mode : courseGradeMode(cid)) === 'proficiency') return false;
+    const course = from ? from.course(cid) : COURSES[cid] || {};
     var grades = String(course.gradeLevel || '').match(/\d+/g);
     return (
       !grades ||
@@ -2792,28 +2505,6 @@ export const CommentBank = (function () {
         return Number(g) >= 10;
       })
     );
-  }
-
-  /* The work the class has marks on this term (any student has a mark),
-     and how much of it this student has a mark on: { mine, all }. Work the
-     student is excused from is not counted for them. */
-  function markedCountsBare(cid: string, sid: string, list: FvAssessment[]) {
-    var students = (getStudents(cid) || []) as FvStudent[];
-    var isMark = function (cell: { kind: string }) {
-      return ['level', 'points', 'complete'].indexOf(cell.kind) >= 0;
-    };
-    var out = { mine: 0, all: 0 };
-    list.forEach(function (a) {
-      var any = students.some(function (s: FvStudent) {
-        return isMark(assessmentCellValue(cid, s.id, a));
-      });
-      if (!any) return;
-      var cell = assessmentCellValue(cid, sid, a);
-      if (cell.status === 'EXC') return;
-      out.all++;
-      if (isMark(cell)) out.mine++;
-    });
-    return out;
   }
 
   /* The Focus Area choices: the report's Focus Area first, then the
@@ -2883,13 +2574,14 @@ export const CommentBank = (function () {
     growing: 'progress toward understanding the key concepts',
   };
   /* The mark a comment prints beside a piece of work, as the class shows
-     it (levelText); in a Letter class, points work prints its own % (points
+     it (calc.js levelText); in a Letter class, points work prints its own % (points
      earned out of possible, calc.js), the same number the gradebook works
      out, never its level as a %. */
-  function workMark(f: CbFacts, w: CbWork | null | undefined) {
+  function workMark(f: CbFacts, w: CbWork | null | undefined): string {
     if (!w) return '';
     if (f.grade && f.grade.mode === 'letter' && w.pct != null) return wholePercent(w.pct) + '%';
-    return f.levelText(w.v);
+    const from = commentSource();
+    return from ? from.levelText(f.cid, w.v) : levelText(f.cid, w.v);
   }
 
   function evidenceOf(f: CbFacts) {
@@ -3005,7 +2697,7 @@ export const CommentBank = (function () {
   function deadlineText(iso: string | null | undefined) {
     var d = String(iso || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
-    var date = typeof parseLocalDate === 'function' ? parseLocalDate(d) : new Date(d + 'T00:00:00');
+    var date = parseLocalDate(d);
     return isNaN(date as unknown as number) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
   }
 
@@ -3013,7 +2705,8 @@ export const CommentBank = (function () {
      term's start to its last term's end; with no terms, September 1 to June
      30 of the school year today falls in. { start, end } as YYYY-MM-DD. */
   function schoolYear(cid: string, today: string) {
-    var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
+    const from = commentSource();
+    const terms = from ? from.terms(cid) : getReportingTerms(cid);
     var starts = terms
       .map(function (t: { starts_on?: string }) {
         return t.starts_on;
@@ -3032,7 +2725,8 @@ export const CommentBank = (function () {
     return { start: (fall ? y : y - 1) + '-09-01', end: (fall ? y + 1 : y) + '-06-30' };
   }
   function _todayFor(cid: string) {
-    return typeof courseToday === 'function' ? courseToday(cid) : new Date().toISOString().slice(0, 10);
+    const from = commentSource();
+    return from ? from.today(cid) : courseToday(cid);
   }
   /* The days a deadline can fall on: from today (or the year's start) to
      the end of the school year. { min, max } as YYYY-MM-DD. */
@@ -3172,8 +2866,8 @@ export const CommentBank = (function () {
   var IMPROVED_POINTS = 5;
 
   function _days(a: string, b: string) {
-    var x = typeof parseLocalDate === 'function' ? parseLocalDate(a) : new Date(a);
-    var y = typeof parseLocalDate === 'function' ? parseLocalDate(b) : new Date(b);
+    var x = parseLocalDate(a);
+    var y = parseLocalDate(b);
     return (y.getTime() - x.getTime()) / 86400000;
   }
   function _byDate(points: CbPoint[] | undefined) {
@@ -5157,7 +4851,7 @@ export const CommentBank = (function () {
      (sentences use the name the student goes by), bank }. */
   function parts(ctx: CbCtx, text: string, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var more = opts.more || {};
     var first = opts.first || ctx.name;
     var titles: Record<string, string> = {
@@ -6482,7 +6176,7 @@ export const CommentBank = (function () {
   }
   function draft(ctx: CbCtx, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var f = ctx._f || null;
     var cid = (f && f.cid) as string;
     var sid = (f && f.sid) as string;
@@ -6725,7 +6419,7 @@ export const CommentBank = (function () {
     goals: [['grade', 'Statement']],
   };
   function requiredParts(ctx: CbCtx, bank?: CbBank) {
-    bank = bank || (COMMENT_BANK as CbBank);
+    bank = bank || (globalThis.COMMENT_BANK as CbBank);
     var path = ctx && ctx._path;
     var list = path === 'ie' ? REQUIRED_PARTS.ie : path ? REQUIRED_PARTS.goals : [];
     var parts = list.map(function (p) {
@@ -6757,7 +6451,7 @@ export const CommentBank = (function () {
 
   /* How many sentences fit, in all. */
   function fitCount(ctx: CbCtx, bank: CbBank) {
-    return (bank || (COMMENT_BANK as CbBank)).sentences.filter(function (s) {
+    return (bank || (globalThis.COMMENT_BANK as CbBank)).sentences.filter(function (s) {
       return fits(s, ctx);
     }).length;
   }
@@ -6797,7 +6491,7 @@ export const CommentBank = (function () {
         : step;
     if (!def || !def.groups) return [];
     return _topTier(
-      (bank || (COMMENT_BANK as CbBank)).sentences.filter(function (s) {
+      (bank || (globalThis.COMMENT_BANK as CbBank)).sentences.filter(function (s) {
         // A frame that follows the grade's even marks (`afterEven`) fits
         // only inside a draft that has them.
         return s.generate !== false && !s.afterEven && _stepFits(s, def as CbStepDef, ctx);
@@ -6841,17 +6535,12 @@ export const CommentBank = (function () {
   var THIN_PER_SENTENCE = 3;
   function bankStrength(cid: string, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
-    var termId =
-      'termId' in opts
-        ? opts.termId
-        : typeof ReportBlocks !== 'undefined' && ReportBlocks.getTermId
-          ? ReportBlocks.getTermId()
-          : null;
-    var roster = (opts.students || (typeof getStudents === 'function' ? getStudents(cid) : []) || []) as FvStudent[];
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
+    var termId = 'termId' in opts ? opts.termId : ReportBlocks.getTermId();
+    var roster = (opts.students || getStudents(cid) || []) as FvStudent[];
     var kids = roster.map(function (st: FvStudent) {
       var f = facts(cid, st, termId as string);
-      var rating = (typeof getStudentTermRating === 'function' && getStudentTermRating(cid, st.id, termId)) || {};
+      var rating = getStudentTermRating(cid, st.id, termId) || {};
       var picks = { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId };
       return {
         sid: String(st.id),
@@ -6976,8 +6665,7 @@ export const CommentBank = (function () {
       languageGoalsChecklist(cid).forEach(function (l) {
         texts.push(l.text);
       });
-      var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
-      texts.push(course.lateWorkPolicy); // null or undefined when the class has no late work policy; _sentencesOf reads that as ''
+      texts.push(_lateLine(cid));
     }
     var out: Record<string, boolean> = {};
     texts.forEach(function (t) {
@@ -7013,7 +6701,7 @@ export const CommentBank = (function () {
   function nearIdentical(comments: CbComment[] | undefined, opts: CbOpts) {
     opts = opts || {};
     var min = opts.min || NEAR_MIN;
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var grades = _gradeSentences(bank);
     var lineKeys = _classLineKeys(opts.cid as string, opts.lines);
     var mustGet = function (sentence: string) {
@@ -7882,17 +7570,17 @@ export const CommentBank = (function () {
 
   /* fn() as if the course-set file had not loaded: the cluster wording. */
   function _withoutSets<T>(fn: () => T) {
-    var saved = window.BANK_SETS;
-    window.BANK_SETS = null; // as if shared/bank-sets.js had not loaded
+    var saved = globalThis.BANK_SETS;
+    globalThis.BANK_SETS = null; // as if shared/bank-sets.js had not loaded
     try {
       return fn();
     } finally {
-      window.BANK_SETS = saved;
+      globalThis.BANK_SETS = saved;
     }
   }
   function verify(d: CbDraftParts, f: CbFacts, picks: CbPicks, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var ctx = context(f, picks);
     var byId: Record<string, CbSentence> = {};
     _retiredClaiming(bank)
@@ -7933,7 +7621,7 @@ export const CommentBank = (function () {
         var ss = setSentenceById(f, pv.sentenceId);
         if (ss) byId[pv.sentenceId] = ss;
       }
-      var unread = /^set:/.test(pv.sentenceId) && !byId[pv.sentenceId] && !window.BANK_SETS;
+      var unread = /^set:/.test(pv.sentenceId) && !byId[pv.sentenceId] && !globalThis.BANK_SETS;
       if (pv.kept || pv.classLine || unread || (!byId[pv.sentenceId] && RETIRED[pv.sentenceId])) {
         sentences.push(d.sentences[i]);
         out.push(pv);
@@ -7944,7 +7632,7 @@ export const CommentBank = (function () {
       // A sentence written in the cluster wording, before the course sets
       // shipped or loaded (Nov 4), still holds when that wording does: a
       // change of wording is not a change of marks.
-      if (failed.length && s && !/^set:/.test(s.id) && typeof window !== 'undefined' && window.BANK_SETS) {
+      if (failed.length && s && !/^set:/.test(s.id) && globalThis.BANK_SETS) {
         var plain = _withoutSets(function () {
           return _failed(s, pv, f, context(f, picks));
         });
@@ -8088,16 +7776,23 @@ export const CommentBank = (function () {
     return JSON.stringify(v === undefined ? null : v);
   }
 
+  /* Every piece given out in the class. */
+  function _pieces(cid: string) {
+    const from = commentSource();
+    if (from) return from.pieces(cid);
+    return ((getAssignedAssessments(cid) || []) as FvAssessment[]).map(function (a) {
+      return { id: a.id, title: a.title || '', hasPoints: isPointsScored(a) };
+    });
+  }
+
   /* Each piece's mark in the report, by piece: 'work:<id>' { t: title, m: its
      level and % }, and 'missing:<title>' for work labelled Missing. What
      names the pieces that changed ("“Lab 3” was marked …"). */
   function marksOf(f: CbFacts) {
     var out: CbMarks = {};
     var titles: Record<string, string> = {};
-    ((typeof getAssignedAssessments === 'function' && f && getAssignedAssessments(f.cid)) || []).forEach(function (
-      a: FvAssessment,
-    ) {
-      titles[a.id] = a.title || '';
+    (f ? _pieces(f.cid) : []).forEach(function (a) {
+      titles[a.id] = a.title;
     });
     ((f && f.work) || []).forEach(function (w) {
       out['work:' + w.id] = { t: w.title || '', m: [w.v, w.pct == null ? '' : w.pct].join('|') };
@@ -8162,7 +7857,7 @@ export const CommentBank = (function () {
      bank }. */
   function draftMeta(rows: CbRow[] | undefined, f: CbFacts, opts: CbOpts) {
     opts = opts || {};
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var inBank: Record<string, boolean> = {};
     bank.sentences.concat(_retiredClaiming(bank)).forEach(function (s) {
       inBank[s.id] = true;
@@ -8254,16 +7949,16 @@ export const CommentBank = (function () {
     var out: string[] = [];
     was = was || {};
     now = now || {};
-    var byId: Record<string, FvAssessment> = {};
-    if (cid != null && typeof getAssignedAssessments === 'function') {
-      (getAssignedAssessments(cid) || []).forEach(function (a: FvAssessment) {
+    var byId: Record<string, { hasPoints: boolean }> = {};
+    if (cid != null) {
+      _pieces(cid).forEach(function (a) {
         byId[a.id] = a;
       });
     }
     var sameMark = function (k: string, a: { m: unknown }, b: { m: unknown }) {
       if (k.indexOf('work:') !== 0) return false;
       var piece = byId[k.slice(5)];
-      if (!piece || (typeof isPointsScored === 'function' && isPointsScored(piece))) return false;
+      if (!piece || piece.hasPoints) return false;
       return String(a.m).split('|')[0] === String(b.m).split('|')[0];
     };
     Object.keys(was)
@@ -8325,7 +8020,7 @@ export const CommentBank = (function () {
   function staleness(meta: CbMeta | null | undefined, f: CbFacts, picks: CbPicks, opts: CbOpts) {
     opts = opts || {};
     if (!meta || !f || !Array.isArray(meta.sentences) || !meta.sentences.length) return null;
-    var bank = opts.bank || (COMMENT_BANK as CbBank);
+    var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
     var list = meta.sentences;
     var ctx = context(f, picks);
     var changes: CbChange[] = [];
@@ -8461,13 +8156,15 @@ export const CommentBank = (function () {
      it as soon as it arrives. sw.js still precaches it for offline use. */
   state._bankLoading = null;
   function loadBank() {
-    if (typeof COMMENT_BANK !== 'undefined') return Promise.resolve(true);
+    // The bank, the course wording and the teacher's own sentences come after this file, so each is read from where
+    // its own file puts it, never imported.
+    if (globalThis.COMMENT_BANK) return Promise.resolve(true);
     if (state._bankLoading) return state._bankLoading;
     // A module, by its own import(): a literal path, so a build that follows imports finds it.
     state._bankLoading = import('../shared/comment-bank.js').then(
       function () {
-        if (window.PersonalBank && typeof PersonalBank.install === 'function') PersonalBank.install();
-        return typeof COMMENT_BANK !== 'undefined';
+        if (globalThis.PersonalBank) globalThis.PersonalBank.install();
+        return !!globalThis.COMMENT_BANK;
       },
       function () {
         state._bankLoading = null;
@@ -8477,7 +8174,26 @@ export const CommentBank = (function () {
     return state._bankLoading;
   }
 
+  /* All the wording, for a caller with no page: true once the sentence bank
+     and the course wording are both here. */
+  function loadWording(): Promise<boolean> {
+    return Promise.all([loadBank(), globalThis.BANK_SETS ? true : _fetchSets()]).then(function (here) {
+      return here[0] && here[1];
+    });
+  }
+  /* draft() for a caller with no page. It refuses until loadWording has
+     answered true: before that, a sensitive competency can't be told from
+     another and could be named (isSensitive). It takes the facts, not a
+     context, since a context made too early has the skills picked already. */
+  function draftFrom(f: CbFacts, picks: CbPicks, opts: CbOpts) {
+    if (!globalThis.COMMENT_BANK || !globalThis.BANK_SETS)
+      throw new Error('The comment wording has not loaded. No comment was drafted.');
+    return draft(context(f, picks), opts);
+  }
+
   return {
+    loadWording: loadWording,
+    draftFrom: draftFrom,
     loadBank: loadBank,
     SCALE: SCALE,
     HABITS: HABITS,
@@ -8536,7 +8252,7 @@ export const CommentBank = (function () {
     workMark: workMark,
     gradeOf: gradeOf,
     ieAllowed: ieAllowed,
-    markedCounts: markedCounts,
+    markedCounts: CommentToday.markedCounts,
     ieOffered: ieOffered,
     goalsOffered: goalsOffered,
     reportPath: reportPath,
@@ -8629,4 +8345,4 @@ export const CommentBank = (function () {
   };
 })();
 
-window.CommentBank = CommentBank; // bridge until the classic files that read it import it
+globalThis.CommentBank = CommentBank; // bridge until the classic files that read it import it

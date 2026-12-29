@@ -23,16 +23,17 @@ struct ClassGradingOnPageTests {
     defer { page.close() }
     let marks = "JSON.stringify(getScores('\(try page.classId.rawValue)'))"
     let scores = try await page.desk.door.engine.value(String.self, marks)
-    var found: NSSegmentedControl?
+    var orders: [NSObject] = []
     try await until {
-      found = page.spoken.window.contentView?.all(NSSegmentedControl.self).first {
-        $0.label(forSegment: 1)?.hasSuffix("First") == true
+      orders = page.spoken.parts(of: page.spoken.window).filter {
+        (SpokenWindow.asked($0, "accessibilityRole") as? String)?.hasSuffix("Button") == true
+          && (SpokenWindow.asked($0, "accessibilityLabel") as? String)?.hasSuffix("First") == true
       }
-      return found != nil
+      return orders.count == 2
     }
-    let order = try #require(found)
     let was = try await tab(page).levels
-    try page.pick(try #require(order.label(forSegment: order.selectedSegment == 0 ? 1 : 0)))
+    let other = try #require(orders.first { $0.value(forKey: "accessibilitySelected") as? Bool != true })
+    try page.pick(try #require(SpokenWindow.asked(other, "accessibilityLabel") as? String))
     try await until { try await tab(page).levels != was }
     let letter = try #require(page.spoken.words.first { $0.hasPrefix("Letter") })
     try page.spoken.press(letter)

@@ -133,15 +133,15 @@ export async function _initClassData(cid: string) {
     st.skipped = false;
   }
 
-  const load = _doInitData(cid).then(() => StudentRecordsSync.afterLoad(cid)); // and the two reads it does not carry
+  const load = _doInitData(cid)
+    .then(() => StudentRecordsSync.afterLoad(cid)) // and the two reads it does not carry
+    // Not for a class the teacher has already left: it would take the realtime channel from the class on screen.
+    .then(() => (cid === getActiveCourse() ? _subscribeCourseSyncCursor(cid) : undefined));
   const p = load as Promise<void> & { _cid?: string };
   p._cid = cid;
   _initPromise = p;
   try {
     await p;
-    // A slower load for a class the teacher has already left must not take
-    // the realtime channel from the class on screen.
-    if (cid === getActiveCourse()) await _subscribeCourseSyncCursor(cid);
   } finally {
     if (_initPromise === p) _initPromise = null;
     if (ownSnapshot) {

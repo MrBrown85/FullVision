@@ -82,12 +82,16 @@ struct ObservationsOwedTests {
     try await until { try await list().count == 1 }
     model.acts.editing = nil
     #expect(model.cards.first { $0.key == card.key }?.text == card.text)
+    // The edit box has a Delete too.
+    try await until { page.spoken.front === page.spoken.window }
 
     let id = try #require(try await list().first?.id)
     model.acts.followUp(card, id)
     try await until { page.spoken.front !== page.spoken.window && page.spoken.canPress(Labels.delete) }
     try page.spoken.press(Labels.delete)
-    try await page.shows(Labels.deleteFollowUp)
+    // The question is over the follow-up's box, which is over the page.
+    let over = SpokenWindow(reading: page.spoken.front)
+    try await until { over.words.contains { $0.contains(Labels.deleteFollowUp) } }
     #expect(try await list().count == 1)
   }
 

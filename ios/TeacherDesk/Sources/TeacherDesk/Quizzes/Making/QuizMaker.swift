@@ -19,7 +19,11 @@ final class QuizMaker {
   private(set) var stop: QuizStop?
   var landing: Landing?
   @ObservationIgnored var landed = 0
-  @ObservationIgnored private var turn: Task<Void, Never>?
+  let turns = FormTurns()
+  private var turn: Task<Void, Never>? {
+    get { turns.last }
+    set { turns.last = newValue }
+  }
 
   init(_ form: NewAssessmentModel) { (self.form, talking) = (form, Talking(form.desk)) }
 

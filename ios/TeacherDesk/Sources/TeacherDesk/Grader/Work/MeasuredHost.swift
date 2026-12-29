@@ -28,7 +28,8 @@ final class MeasuredHost: NSView {
         } action: { [weak self] in
           self?.measure($0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .deskLook())
     if let host {
       host.rootView = measured
     } else {

@@ -13,6 +13,8 @@
    reads the same on the other and after a reload. */
 import { _addScoreParams } from './score-own-total.ts';
 
+export const isOnRubric = (work: Partial<FvAssessment>) => !!(work.rubricId || work.rubric_id);
+
 export function scoreTypeFor(assessment: Partial<FvAssessment> | null | undefined) {
   if (!assessment) return 'summative';
   if (getAssessmentCategoryId(assessment)) return 'summative';
@@ -67,7 +69,7 @@ export function _upsertScoreOne(
   note: string,
   mod: number | null,
 ): boolean | undefined {
-  var nextMod = normalizeScoreMod(scoreVal, mod);
+  var nextMod = normalizeScoreMod(scoreVal, mod, !!_rubricCriterionById(cid, _assessmentById(cid, aid), tid));
   // Update cache blob
   const scores = getScores(cid);
   if (!scores[sid]) scores[sid] = [];
@@ -172,9 +174,9 @@ export function _persistScoreToCanonical(
     var assessmentTagIds = (assessment && (assessment.tagIds || assessment.tag_ids)) || [];
     var isAssessmentTag = assessmentTagIds.indexOf(tid) >= 0;
     var isPoints = isPointsScored(assessment);
-    var isRubric = !isPoints && !!(assessment && (assessment.rubricId || assessment.rubric_id));
+    var isRubric = !isPoints && !!assessment && isOnRubric(assessment);
     var ops = [];
-    var modifier = normalizeScoreMod(intVal, mod);
+    var modifier = normalizeScoreMod(intVal, mod, isRubric);
     // A criterion comment typed before the level was chosen waits in the
     // cache; it goes up with the level. Null leaves the server's comment.
     var criterionComment = _rubricCriterionCommentFor(cid, sid, aid, tid) || null;

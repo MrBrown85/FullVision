@@ -6,7 +6,7 @@ import type { Column, MoveTo } from '../model/change.ts';
 import { movesFrom } from '../model/change.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './ChangeGroups.module.css';
-import { useGlide } from './useGlide.ts';
+import { useGlide } from '../../../ui/useGlide.ts';
 
 interface ColumnsProps {
   readonly columns: readonly Column[];

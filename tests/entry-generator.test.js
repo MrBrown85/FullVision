@@ -675,16 +675,16 @@ describe("a split's new file in the entries", () => {
   const read = rel => disk.read(rel);
 
   it('goes right before the file it came from, in every entry that imports that file, and nowhere else', () => {
-    const out = entriesWithPiece(read, 'shared/obs-card.ts', 'shared/obs-card-quote.js');
+    const out = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js');
     expect(out.map(e => e.entryRel).sort()).toEqual(['teacher-mobile/entry.js', 'teacher/entry.js']);
     for (const { entryRel, text } of out) {
       const before = readEntry(read(entryRel), entryRel).items.map(i => i.rel);
       const after = readEntry(text, entryRel);
       expect(after.problems).toEqual([]);
-      const at = before.indexOf('shared/obs-card.ts');
+      const at = before.indexOf('shared/student-voice.ts');
       expect(after.items.map(i => i.rel)).toEqual([
         ...before.slice(0, at),
-        'shared/obs-card-quote.js',
+        'shared/student-voice-quote.js',
         ...before.slice(at),
       ]);
     }
@@ -704,18 +704,18 @@ describe("a split's new file in the entries", () => {
 
   it('leaves an entry that does not import the file, or imports the new one already', () => {
     expect(entriesWithPiece(read, 'teacher/router-imports-none.js', 'teacher/x.js')).toEqual([]);
-    expect(entriesWithPiece(read, 'shared/obs-card.ts', 'shared/obs-capture.ts')).toEqual([]);
+    expect(entriesWithPiece(read, 'shared/student-voice.ts', 'shared/questionnaires.ts')).toEqual([]);
   });
 
   it('is read back by the generator unchanged: a second run keeps the line where it is', () => {
-    const [desk] = entriesWithPiece(read, 'shared/obs-card.ts', 'shared/obs-card-quote.js').filter(
+    const [desk] = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js').filter(
       e => e.entryRel === 'teacher/entry.js',
     );
     const now = overlay(
       disk,
       new Map([
         ['teacher/entry.js', desk.text],
-        ['shared/obs-card-quote.js', 'export {};\n'],
+        ['shared/student-voice-quote.js', 'export {};\n'],
       ]),
     );
     const plan = planEntry(now, 'teacher/app.html');

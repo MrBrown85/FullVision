@@ -61,7 +61,7 @@ private struct MemberLineRow: View {
           .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .frame(width: MemberLines.who)
       .help(line.name)
       .accessibilityLabel(line.spoken)
@@ -97,7 +97,7 @@ private struct MemberLineRow: View {
       grader.pick(level.key, on: rowId, for: cell)
     } label: {
       RoundedRectangle(cornerRadius: Look.radiusSm)
-        .fill(level.isChosen ? Look.level(level.level) : Look.segTrack)
+        .fill(level.isChosen ? Look.mark(level.level) : Look.segTrack)
         .frame(maxWidth: .infinity, minHeight: 30, maxHeight: 30)
         .overlay {
           if level.isChosen, line.card.signs == nil {

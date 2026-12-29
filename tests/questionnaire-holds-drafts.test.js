@@ -133,10 +133,13 @@ describe('the Term Questionnaire and what a family reads in a class that holds g
     Grader.setOverallComment(cid, other.id, piece.id, 'ZZDRAFT changed comment');
     expect(GradeState.draftsWaiting(cid)).toBe(2);
 
+    // The two with drafts and one without: every student took minutes on a slow computer (issue 2585).
+    const third = sortStudents(getStudents(cid), 'lastName').find(s => s.id !== cell.sid && s.id !== other.id);
+    const students = [cell.sid, other.id, third.id];
     const draw = () => {
       clearProfCache();
       freshGenerate();
-      return surfaces(cid, ['questionnaire', 'export']);
+      return surfaces(cid, ['questionnaire', 'export'], { students });
     };
     const holding = (drawn, names, needle) =>
       Object.keys(drawn).filter(k => names.indexOf(surfaceOf(k)) >= 0 && drawn[k].indexOf(needle) >= 0);

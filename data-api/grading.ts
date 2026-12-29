@@ -1,7 +1,7 @@
 // What the Grader shows beside a mark: what the piece counts as, the grade in words, the Score box, and how this device
 // keeps a rubric.
 import { kept, keptForStudent, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import {
@@ -57,7 +57,7 @@ export interface Given {
 export const readGiven = keptForStudent(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Given | null => {
     const piece = pieceOf(classId, assessmentId) ?? {};
-    const cell = fieldsOf(assessmentCellValue(classId, studentId, piece, true));
+    const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece), true));
     const kind = oneOf(cell['mark'] ?? cell['kind'], GIVEN);
     const text = textOf(cell['text']);
     if (kind === 'complete') return { kind, words: 'Complete', level: 3 };
@@ -84,7 +84,7 @@ export interface ScoreBox {
 }
 
 const boxTotal = ({ classId, studentId, assessmentId }: Cell): number =>
-  numberOf(pointsPossibleFor(classId, studentId, pieceOf(classId, assessmentId) ?? {})) || 100;
+  numberOf(pointsPossibleFor(classId, studentId, handBack(pieceOf(classId, assessmentId) ?? {}))) || 100;
 
 const pointsNow = ({ classId, studentId, assessmentId }: Cell): number | null =>
   numberOf(getPointsScore(classId, studentId, assessmentId));

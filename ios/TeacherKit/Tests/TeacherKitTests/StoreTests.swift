@@ -41,6 +41,25 @@ struct StoreTests {
     #expect(again.get("new") == "1")
   }
 
+  /// The new layer's marks and waiting changes (layer/app/): several writes are one, and a damaged file gives up none that
+  /// can be read.
+  @Test func rowsAreWrittenTogetherOrNotAtAll() throws {
+    var store = Store(url: url, locksWithScreen: false)
+    let first = #"[{"space":"waiting","key":"b","value":"{\"level\":3}"},{"space":"waiting","key":"a","value":"2"}]"#
+    #expect(store?.write(rows: first) == "")
+    // The second of these can't be done, so the first isn't either.
+    #expect(store?.write(rows: #"[{"space":"waiting"},{"key":"a"}]"#) != "")
+    #expect(
+      store?.write(rows: #"[{"space":"waiting","key":"a","value":"4"},{"space":"marks 1","key":"\"","value":"1"}]"#)
+        == "")
+    store = nil
+    let again = try #require(Store(url: url, locksWithScreen: false))
+    #expect(again.rows(in: "waiting") == #"[["b",{"level":3}],["a",4]]"#)
+    #expect(again.rows(in: "marks 1") == #"[["\"",1]]"#)
+    #expect(again.write(rows: #"[{"start":"marks "},{"space":"waiting","key":"b"}]"#) == "")
+    #expect(again.rows(in: "marks 1") == "[]" && again.rows(in: "waiting") == #"[["a",4]]"#)
+  }
+
   /// Held by another, the file takes nothing. The data layer hears no, as it does of a full disk, and nothing looks kept.
   @Test func aWriteThatFailsIsNotKept() throws {
     let store = try #require(Store(url: url, locksWithScreen: false))
@@ -92,8 +111,9 @@ struct StoreTests {
   }
 
   /// One made before Dec 23 2026 can't be opened behind a locked screen
-  /// (docs/decisions/2026-12-23-mac-store-while-locked.md).
-  @Test func aStoreAlreadyOnAMacGetsTheUsualProtection() throws {
+  /// (docs/decisions/2026-12-23-mac-store-while-locked.md). Nor can one be made then, so there is nothing to test.
+  @Test(.enabled("This Mac makes no such file, as behind a locked screen or on GitHub's") { try Self.makesOldStores() })
+  func aStoreAlreadyOnAMacGetsTheUsualProtection() throws {
     func protection() throws -> [FileProtectionType?] {
       try ["", "-wal", "-shm"].map {
         try FileManager.default.attributesOfItem(atPath: url.path + $0)[.protectionKey] as? FileProtectionType
@@ -101,8 +121,7 @@ struct StoreTests {
     }
     try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     var old: OpaquePointer?
-    let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FILEPROTECTION_COMPLETE
-    sqlite3_open_v2(url.path, &old, flags, nil)
+    #expect(sqlite3_open_v2(url.path, &old, Self.asBefore, nil) == SQLITE_OK)
     let table = "CREATE TABLE kept (key TEXT PRIMARY KEY, value TEXT NOT NULL)"
     sqlite3_exec(old, "PRAGMA journal_mode = WAL; \(table); INSERT INTO kept VALUES ('mark', '4')", nil, nil, nil)
     sqlite3_close(old)
@@ -111,6 +130,19 @@ struct StoreTests {
     let store = try #require(Store(url: url))
     #expect(store.get("mark") == "4")
     #expect(try protection() == Array(repeating: .completeUntilFirstUserAuthentication, count: 3))
+  }
+
+  private static let asBefore = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FILEPROTECTION_COMPLETE
+
+  private static func makesOldStores() throws -> Bool {
+    let url = try Scratch.made().appending(path: "old.sqlite")
+    try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    var store: OpaquePointer?
+    defer { sqlite3_close(store) }
+    guard sqlite3_open_v2(url.path, &store, asBefore, nil) == SQLITE_OK else { return false }
+    // GitHub's Macs make the file without the protection.
+    let made = try FileManager.default.attributesOfItem(atPath: url.path)
+    return made[.protectionKey] as? FileProtectionType == .complete
   }
 
   @Test func aFullDiskIsToldToTheDataLayer() async throws {

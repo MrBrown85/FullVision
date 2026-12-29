@@ -7,24 +7,29 @@ import Testing
 @testable import TeacherKit
 
 extension GradebookPictures {
-  /// Settings by day and by night: as it opens, with an email waiting, each sheet, a refusal, and in Demo Mode.
+  /// Settings by day and by night: as it opens, refused, with an email waiting, and in Demo Mode.
   @Test(.enabled(if: folder != nil), arguments: [NSAppearance.Name.aqua, .darkAqua])
   func takesSettings(_ look: NSAppearance.Name) async throws {
     let mac = try OneMac()
     let desk = try await mac.signedIn()
+    func all(_ name: String, _ changes: [AccountChange], waiting: String = "") async throws {
+      let forms = VStack(spacing: Look.space4) {
+        ForEach(changes) { ChangeForm(desk: desk, waiting: $0.what == .email ? waiting : "", change: $0) }
+      }
+      try await take(forms.padding(Look.space4).frame(width: 520).background(Look.bg), look, name)
+    }
     try await take(DeskSettings(desk: desk), look, "settings")
-    for what in Rules.Changing.allCases {
-      let change = AccountChange(what, for: try await desk.door.readAccount())
-      try await take(ChangeSheet(change: change, desk: desk) {}, look, "change-\(what.rawValue)")
-      guard what != .name else { continue }
+    let account = try await desk.door.readAccount()
+    let changes = [Rules.Changing.email, .password].map { AccountChange($0, for: account) }
+    for change in changes {
       change.typed = Rules.Typed(
         name: "", email: "new@school.ca", current: "wrong", next: "longer-1", again: "longer-1")
       _ = await change.make(desk)
-      try await take(ChangeSheet(change: change, desk: desk) {}, look, "change-\(what.rawValue)-refused")
-      change.typed.current = StandInServer.password
-      if what == .email { #expect(await change.make(desk)) }
-      try await take(DeskSettings(desk: desk), look, "settings-waiting")
     }
+    try await all("settings-refused", changes)
+    changes[0].typed.current = StandInServer.password
+    #expect(await changes[0].make(desk))
+    try await all("settings-waiting", changes, waiting: "new@school.ca")
     let demo = try OneMac().desk()
     await demo.open()
     await demo.startDemo()
@@ -77,6 +82,7 @@ extension GradebookPictures {
     window.appearance = NSAppearance(named: look)
     window.contentViewController = NSHostingController(rootView: view)
     window.orderBack(nil)
+    if name == "settings" { window.setContentSize(NSSize(width: 520, height: 1200)) }
     try await Task.sleep(for: .milliseconds(600))
     try take(window, "\(name)-\(look.rawValue)")
   }

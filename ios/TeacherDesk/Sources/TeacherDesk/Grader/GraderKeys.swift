@@ -7,13 +7,15 @@ import TeacherKit
 /// on the student before.
 struct GraderKeys: NSViewRepresentable {
   let grader: Grader
+  /// All of the page is on screen. Keys pressed before wait for it.
+  let isThere: Bool
 
   func makeNSView(context: Context) -> KeyTaker { KeyTaker(grader) }
 
   func updateNSView(_ keys: KeyTaker, context: Context) {
     keys.window?.title = grader.shown.bar.title
     let cell = grader.shown.cell
-    if keys.drawn != cell { DispatchQueue.main.async { keys.hasDrawn(cell) } }
+    if isThere, keys.drawn != cell { DispatchQueue.main.async { keys.hasDrawn(cell) } }
   }
 
   static func dismantleNSView(_ keys: KeyTaker, coordinator: ()) { keys.stop() }
@@ -31,6 +33,8 @@ struct GraderKeys: NSViewRepresentable {
     private(set) var drawn: Door.Cell?
     private var waiting: [Waiting] = []
     private var isAsking = false
+    /// Every key pressed has done what it does.
+    var isIdle: Bool { waiting.isEmpty && !isAsking }
     /// How often the first key waiting has been tried. Not how long it has waited: the app itself can stand still for seconds
     /// on a busy Mac, and a key pressed then is no less the box's.
     private var tries = 0
@@ -49,13 +53,11 @@ struct GraderKeys: NSViewRepresentable {
     @available(*, unavailable)
     required init?(coder: NSCoder) { nil }
 
-    /// The app can still be told to quit: what is typed is saved first.
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       stop()
       guard let window else { return }
       grader.keys = self
-      window.preventsApplicationTerminationWhenModal = false
       window.title = grader.shown.bar.title
       watching = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .leftMouseDown, .leftMouseUp]) {
         [weak self] event in
@@ -76,11 +78,7 @@ struct GraderKeys: NSViewRepresentable {
 
     /// A press on the dimmed page behind closes the Grader, once what is typed is saved.
     private func isOnBehind(_ event: NSEvent) -> Bool {
-      guard event.type == .leftMouseDown, let window, event.window === window.sheetParent, window.attachedSheet == nil,
-        !window.frame.contains(NSEvent.mouseLocation)
-      else { return false }
-      grader.close()
-      return true
+      event.type == .leftMouseDown && (window as? GraderWindow)?.isBehind(event) == true
     }
 
     func stop() {
@@ -136,7 +134,7 @@ struct GraderKeys: NSViewRepresentable {
           grader.countsTwice = hit is NSText || hit is NSTextField
         }
         // Settings keeps its own double clicks.
-        let isHere = on === window || on.sheetParent === window
+        let isHere = on === window || (on as? BoxWindow)?.page === window || on.sheetParent === window
         isSecond = event.clickCount > 1 && (isHere ? !grader.countsTwice : on !== firstClicked)
       }
       return isSecond

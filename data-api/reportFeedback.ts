@@ -23,7 +23,7 @@ import {
   studentPointsReading,
 } from '../shared/calc.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
-import { isDibelsScored, isPrivateObservation, scoreLevelText } from '../shared/constants.ts';
+import { isDibelsScored, isPrivateObservation, normalizeScoreMod, scoreLevelText } from '../shared/constants.ts';
 import { getAssignedAssessments } from '../shared/data-assessments.ts';
 import { getCategories } from '../shared/data-categories.ts';
 import { getTagById } from '../shared/data-learning-map.ts';
@@ -167,7 +167,7 @@ function rowOf({ classId, studentId, id, entries }: Asked, marking: Marking, row
       checks: marking.kind === 'advanced' ? checks.map(c => ({ words: c.words, isTicked: ticked.includes(c.id) })) : [],
       isChosen: key === at,
     })),
-    plusMinus: marking.hasOwnLevels || !mod ? '' : mod > 0 ? '+' : '−',
+    plusMinus: marking.hasOwnLevels || !normalizeScoreMod(level, mod) ? '' : mod > 0 ? '+' : '−',
     levelName: level > 0 ? textOf(scoreLevelText(level, mod)) : '',
     standard: row.levels.find(({ key: at }) => at === PROFICIENT)?.words ?? '',
     comment: comment.map(textOf).filter(Boolean).join(' ').trim(),

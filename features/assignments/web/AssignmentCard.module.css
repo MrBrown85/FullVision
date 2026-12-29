@@ -86,6 +86,17 @@
   font-weight: 600;
 }
 
+.asking {
+  composes: tinted from '../../../ui/Button.module.css';
+  position: relative;
+  gap: 6px;
+}
+
+/* As tall as a chip, so the card is no taller than the others. */
+.about .asking {
+  height: 26px;
+}
+
 .actions {
   position: relative;
   display: flex;

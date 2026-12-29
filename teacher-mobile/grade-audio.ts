@@ -7,20 +7,29 @@
    wave with its pins and the playhead, the time and the total, speed, back 10 s, play, forward 10 s, and "Comment
    at 5:06"; each criterion on the card gets its marked moments (grade-audio-moments.js). Presses are the card's
    own `data-mga`. The sound and the lock screen's controls are grade-audio-player.js's; the sheet that takes the
-   words is grade-audio-comment.js. Comments save through RecordingData.saveComments. Playback stops when the card
-   goes (a swipe to another student, a tab or the grader left) and never when the screen locks. */
+   words is grade-audio-comment.js. Comments are the recording's own (data-api/recordings.ts). Playback stops when the
+   card goes (a swipe to another student, a tab or the grader left) and never when the screen locks. */
+import type { StudentId } from '../data-api/ids.ts';
+import type { Cell } from '../data-api/marks.ts';
+import { openClassId } from '../data-api/open.ts';
 import { BuildFlags } from '../shared/build-flags.ts';
 import { esc } from '../shared/html.ts';
+import { RecordingModel } from '../shared/recording-model.ts';
+import { commentsOf, keepComments, partsOf, recordingOn } from './grade-audio-data.ts';
+import type { GaRec } from './grade-audio-model.ts';
+import { cellOf, pieceAt, studentAt } from './grade-shared.ts';
+import { writingOf } from './grade-writing.ts';
 
-/** The card's recording as the phone grades it: the words, the file, the comments and the criteria names. */
+/** The card's recording as the phone grades it: the words, the parts and the criteria names. */
 export interface GaSession {
-  cid: string;
-  aid: string;
-  sid: string;
+  cell: Cell;
+  /** Whose hand-in it is: a group's is one member's. */
+  owner: StudentId;
   key: string;
-  rec: Recording;
+  rec: GaRec;
+  /** "6:40", or past the piece's limit "6:40 (1:40 over)". */
+  length: string;
   total: number;
-  comments: RecComment[];
   names: Record<string, string>;
   student: string;
   piece: string;
@@ -51,19 +60,10 @@ export const MGradeAudio = (function () {
   }
 
   /**
-   * The recording to grade: sent, with at least one part.
-   **/
-  function recOf(cid: string, aid: string, sid: string) {
-    var rec = window.RecordingData && RecordingData.of(cid, aid, sid);
-    if (!rec || !rec.parts || !rec.parts.length) return null;
-    return rec.status === 'none' || rec.status === 'draft' ? null : rec;
-  }
-
-  /**
    * The place on the card, before the photos; '' when the flag is off or nothing was recorded.
    **/
-  function html(cid: string, a: FvAssessment, st: FvStudent) {
-    if (!on() || !a || !st || !recOf(cid, a.id, st.id)) return '';
+  function html(cid: string, a: Pick<FvAssessment, 'id'>, st: Pick<FvStudent, 'id'>) {
+    if (!on() || !a || !st || !recordingOn(cellOf(cid, st.id, a.id))) return '';
     return (
       '<div class="m-ra" data-cid="' +
       esc(cid) +
@@ -82,11 +82,14 @@ export const MGradeAudio = (function () {
    *@param n photos
    **/
   function words(sub: FvWorkSubmission | null | undefined, n: number, text: string) {
-    var cid = typeof getActiveCourse === 'function' ? getActiveCourse() : '';
-    var rec = on() && sub && cid ? recOf(cid, String(sub.assessment_id), String(sub.enrollment_id)) : null;
+    const cid = openClassId();
+    const { enrollment_id: sid, assessment_id: aid } = sub || {};
+    if (!on() || !cid || !sid || !aid) return text;
+    const cell = cellOf(cid, sid, aid);
+    const rec = recordingOn(cell);
     if (!rec) return text;
-    var head = 'Recording · ' + window.RecordingOver.length(cid, String(sub!.assessment_id), rec);
-    return n > 0 || (sub && sub.writing) ? head + ' · ' + text : head;
+    const head = 'Recording · ' + rec.length;
+    return n > 0 || writingOf(cell) ? head + ' · ' + text : head;
   }
 
   function sessionOf(box: GaBox | null) {
@@ -102,7 +105,7 @@ export const MGradeAudio = (function () {
   function partsHtml(s: NonNullable<ReturnType<typeof describe>>, playing: number) {
     return M.partRows(s.rec, playing)
       .map(function (r) {
-        var colour = window.RecordingModel.colour(s.rec.members || [], r.by, '');
+        var colour = RecordingModel.colour(s.rec.members || [], r.by, '');
         return (
           '<button type="button" class="m-ra-part' +
           (r.playing ? ' is-playing' : '') +
@@ -122,13 +125,12 @@ export const MGradeAudio = (function () {
 
   // html-safe: described above; the wave and its pins are MGradeAudioWave's
   function cardHtml(s: NonNullable<ReturnType<typeof describe>>) {
-    var total = window.RecordingOver.words(s.total, window.RecordingOver.limit(s.cid, s.aid, s.rec));
     return (
       '<div class="m-ra-parts" role="group" aria-label="Parts">' +
       partsHtml(s, -1) +
       '</div><div class="m-ra-wave" data-mga="wave">' +
       '</div><div class="m-ra-times"><span class="m-ra-now">0:00</span><span>' +
-      esc(total) +
+      esc(s.length) +
       '</span></div><div class="m-ra-controls">' +
       '<button type="button" class="m-ra-btn m-ra-speed" data-mga="speed" aria-label="Playback speed 1×">1×</button>' +
       '<button type="button" class="m-ra-btn" data-mga="back" aria-label="Back 10 seconds">' +
@@ -145,29 +147,21 @@ export const MGradeAudio = (function () {
   }
 
   /** The words the player and the sheet use for this card.*/
-  function describe(box: GaBox) {
-    var cid = box.getAttribute('data-cid')!;
-    var aid = box.getAttribute('data-aid')!;
-    var sid = box.getAttribute('data-sid')!;
-    var rec = recOf(cid, aid, sid);
-    if (!rec) return null;
-    var st = (getStudents(cid) || []).find(function (x: FvStudent) {
-      return x.id === sid;
-    });
-    var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
-      return x.id === aid;
-    });
+  function describe(box: GaBox): GaSession | null {
+    const cell = cellOf(box.dataset.cid!, box.dataset.sid!, box.dataset.aid!);
+    const sent = recordingOn(cell);
+    if (!sent) return null;
+    const rec = partsOf(cell, sent);
     return {
-      cid: cid,
-      aid: aid,
-      sid: sid,
-      key: P.keyOf(cid, aid, sid),
+      cell: cell,
+      owner: sent.owner,
+      key: P.keyOf(cell.classId, cell.assessmentId, cell.studentId),
       rec: rec,
-      total: window.RecordingModel.total(rec.parts),
-      comments: RecordingData.comments(cid, aid, sid) || [],
-      names: {} as Record<string, string>,
-      student: st ? displayName(st) : '',
-      piece: a ? a.title : '',
+      length: sent.length,
+      total: RecordingModel.total(rec.parts),
+      names: {},
+      student: studentAt(cell.classId, cell.studentId)?.name || '',
+      piece: pieceAt(cell.classId, cell.assessmentId)?.title || '',
     };
   }
 
@@ -196,7 +190,7 @@ export const MGradeAudio = (function () {
     var s = sessionOf(box);
     if (!s) return;
     var st = P.stateOf(s.key);
-    var now = window.RecordingModel.fmt(st.time);
+    var now = RecordingModel.fmt(st.time);
     var q = function (sel: string) {
       return box.querySelector<HTMLElement>(sel)!;
     };
@@ -227,8 +221,8 @@ export const MGradeAudio = (function () {
     box._ra = s;
     nameCriteria(box, s);
     box.innerHTML = cardHtml(s); // html-safe: cardHtml
-    window.MGradeAudioWave.mount(box, s);
-    X.paintChips(box, s.comments);
+    window.MGradeAudioWave.mount(box, s, commentsOf(s.cell, s.owner));
+    X.paintChips(box, commentsOf(s.cell, s.owner));
     paint(box);
   }
 
@@ -245,16 +239,7 @@ export const MGradeAudio = (function () {
    **/
   function withOpen(box: GaBox, then: () => void) {
     var s = sessionOf(box);
-    if (!s) return;
-    P.open(s.cid, s.aid, s.sid, s.rec, { student: s.student, piece: s.piece }).then(
-      function () {
-        stopIfAway(); // the card may have gone while the files opened
-        if (P.openKey()) then();
-      },
-      function () {
-        /* a recording that would not open stays still: the play button stays Play */
-      },
-    );
+    if (s && P.open(s.cell, s.rec, { student: s.student, piece: s.piece })) then();
   }
 
   function toggle(box: GaBox) {
@@ -285,7 +270,7 @@ export const MGradeAudio = (function () {
       });
     if (w === 'part') {
       var part = s!.rec.parts[Number(el.getAttribute('data-i'))];
-      return part ? seekTo(box, window.RecordingModel.offsetOf(s!.rec.parts, part.id)) : undefined;
+      return part ? seekTo(box, RecordingModel.offsetOf(s!.rec.parts, part.id)) : undefined;
     }
     if (w === 'comment') return openComment(box);
     if (w === 'moment') return openComment(box, el.getAttribute('data-id')!);
@@ -342,17 +327,19 @@ export const MGradeAudio = (function () {
   }
 
   /**
-   *@param list the comments as they now stand
-   */
-  function saved(box: GaBox, list: RecComment[]) {
-    var s = sessionOf(box);
+   * One of this card's comments changed, on top of the others as they are by now, and shown on every card of the recording.
+   **/
+  function change(box: GaBox, does: (comments: RecComment[]) => RecComment[]) {
+    const s = sessionOf(box);
     if (!s) return;
-    s.comments = list;
-    window.MGradeAudioWave.pins(box, s);
-    X.paintChips(box, list);
-    var ask = RecordingData.saveComments(s.cid, s.aid, s.sid, list);
-    // RecordingData holds a live save that fails and tries it again; a failure shows only on the sync dot.
-    if (ask && ask.catch) ask.catch(function () {});
+    const list = does(commentsOf(s.cell, s.owner)).sort((a, b) => a.at - b.at);
+    keepComments(s.cell, s.owner, list);
+    [box, ...document.querySelectorAll<GaBox>('.m-ra[data-drawn]')].forEach(function (each) {
+      const shown = sessionOf(each);
+      if (!shown || shown.key !== s.key) return;
+      window.MGradeAudioWave.pins(each, shown, list);
+      X.paintChips(each, list);
+    });
   }
 
   if (typeof document !== 'undefined') {
@@ -375,7 +362,7 @@ export const MGradeAudio = (function () {
     fillAll: fillAll,
     sessionOf: sessionOf,
     criteriaOn: X.criteriaOn,
-    saved: saved,
+    change: change,
     pause: P.pause,
     hear: hear,
   };

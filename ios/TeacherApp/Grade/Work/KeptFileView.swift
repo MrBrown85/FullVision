@@ -1,13 +1,12 @@
 import FullVisionKit
 import QuickLook
 import SwiftUI
+import TeacherKit
 
 /// A Word, Pages, PowerPoint, Excel, Keynote or Numbers file kept as it was sent: opened in Quick Look, which can share
 /// it on to its own app.
 struct KeptFileView: View {
-  private struct Link: Decodable, Sendable { let url: String, name: String }
-  let page: GradePage
-  let kept: CardWork.Kept
+  let file: Rules.KeptWorkFile
   @Environment(Teacher.self) private var teacher
   @State private var opened: URL?
   @State private var busy = false
@@ -15,8 +14,8 @@ struct KeptFileView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Label(kept.what, systemImage: "doc").font(.headline)
-      Text("It can’t be marked up in FullVision. Open it here, or share it to \(kept.app).").foregroundStyle(Color.ink2)
+      Label(file.what, systemImage: "doc").font(.headline)
+      Text("It can’t be marked up in FullVision. Open it here, or share it to \(file.app).").foregroundStyle(Color.ink2)
       BigButton(failed ? "It Didn’t Download. Try Again" : "Open the File", systemImage: "eye", busy: busy) {
         Task { await open() }
       }
@@ -30,20 +29,21 @@ struct KeptFileView: View {
   private func open() async {
     (busy, failed) = (true, false)
     defer { busy = false }
-    guard let link: Link = await teacher.grade("keptFile", page.aid, page.sid), let data = await data(link.url) else {
+    guard let openClass = teacher.openClass,
+      let found = (try? await teacher.door.openFile(openClass, id: file.id)) ?? nil, let data = await data(found)
+    else {
       failed = true
       return
     }
-    let name = link.name.replacing("/", with: "-")
+    let name = found.name.replacing("/", with: "-")
     opened = TemporaryFiles.write(data, name: name)
     failed = opened == nil
   }
 
-  private func data(_ address: String) async -> Data? {
-    if let sample = teacher.engine.picture(address) { return sample }
-    guard let url = URL(string: address), url.scheme == "https" else { return nil }
-    let answer = try? await URLSession(configuration: .ephemeral).data(from: url)
-    return (answer?.1 as? HTTPURLResponse)?.statusCode == 200 ? answer?.0 : nil
+  /// One kept here, or one the server lets be had for a minute.
+  private func data(_ file: Door.FileToSave) async -> Data? {
+    if let here = teacher.door.take(file.address) { return here }
+    return await teacher.door.fetch(file.address)
   }
 }
 

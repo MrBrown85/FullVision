@@ -208,16 +208,20 @@ export function pointsNote(was: WholeRubric, now: WholeRubric, scored: Readonly<
 }
 
 /** What of a rubric decides a grade: not its words, its boxes or its comments. */
-const inGrades = ({ levels, tagIds, rows, style }: WholeRubric) => [
-  levels?.map(({ k, level, mod }) => [k, level, mod]) ?? null,
+const inGrades = ({ tagIds, rows, style }: WholeRubric) => [
   tagIds,
   style === 'single_point',
   rows.map(row => [row.id, row.weight, row.points, row.tagIds]),
 ];
 
+const FOUR = [1, 2, 3, 4].map(level => ({ level, mod: 0 }));
+/** A level added where every other counts as it did moves nothing. */
+const keepsLevels = (was: WholeRubric, now: WholeRubric): boolean =>
+  (was.levels ?? FOUR).every(step => (now.levels ?? FOUR).some(at => at.level === step.level && at.mod === step.mod));
+
 /** Whether past grades may move: a scored rubric whose weights, points, levels, rows or competencies changed. */
 export const movesPast = (was: WholeRubric, now: WholeRubric, students: number): boolean =>
-  students > 0 && !isSame(inGrades(was), inGrades(now));
+  students > 0 && !(keepsLevels(was, now) && isSame(inGrades(was), inGrades(now)));
 
 /** A row taken off takes its scores with it, which was asked about, and which no Undo brings back. */
 export const canTakeBack = (was: WholeRubric, now: WholeRubric, scored: Readonly<Record<string, number>>): boolean =>

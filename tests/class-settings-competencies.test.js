@@ -201,6 +201,18 @@ describe('Re-link', () => {
     expect(competencies).toHaveLength(1 + old.to.length);
     expect(competencies[0]).toMatchObject({ id: 'old1', name: 'Moving' });
     expect(folders.map(({ id }) => id)).toContain(competencies[0].folder);
+
+    // Under its own name, a new name goes everywhere it is named. Under a wider heading, the heading stays.
+    const names = () => {
+      const [section] = _cache.learningMaps.dance.sections;
+      return [section.name, section.shortName, section.tags[0].label];
+    };
+    const rename = name => saveMap('dance', [{ kind: 'edit', id: 'old1', to: { name } }]);
+    rename('Moving With Others (Pairs)');
+    expect(names()).toEqual(['Moving With Others (Pairs)', 'Moving With Others', 'Moving With Others (Pairs)']);
+    _cache.learningMaps.dance.sections[0].name = 'Moving';
+    rename('Pair Work');
+    expect(names()).toEqual(['Moving', 'Moving With Others', 'Pair Work']);
   });
 
   it('a file saved from a class matches it when it is read back (AA7, AA8, AA25)', () => {

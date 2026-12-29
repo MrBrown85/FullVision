@@ -91,7 +91,7 @@ private struct LinkBox: View {
 
   var body: some View {
     if let url = link.opens {
-      Link(destination: url) { box }.pointerStyle(.link).onHover { isOver = $0 }
+      Link(destination: url) { box }.buttonStyle(.bare).pointerStyle(.link).onHover { isOver = $0 }
     } else {
       box
     }
@@ -129,13 +129,13 @@ private struct BulletinFoot: View {
   private var bulletin: Door.Bulletin { card.bulletin }
 
   var body: some View {
-    HStack(alignment: .top, spacing: 14) {
+    HStack(spacing: 14) {
       Wrapping(across: 14, down: Look.space2) {
         if !card.problem.isEmpty {
           Text(card.problem).foregroundStyle(bulletin.state == .stalled ? Look.danger : Look.text2)
         }
         if !bulletin.takeBackKey.isEmpty {
-          Button(Labels.takeBack) { model.takeBack(bulletin) }.buttonStyle(.plain).foregroundStyle(Look.link)
+          Button(Labels.takeBack) { model.takeBack(bulletin) }.buttonStyle(.bare).foregroundStyle(Look.link)
         }
         if let seen = bulletin.seen { seenButton(seen) }
         if !bulletin.reactions.isEmpty { Text(bulletin.reactions) }
@@ -143,7 +143,7 @@ private struct BulletinFoot: View {
           HStack(alignment: .firstTextBaseline, spacing: Look.space1) {
             Text(Labels.linkedTo)
             Button(work.title) { model.openWork(work.id) }
-              .buttonStyle(.plain).foregroundStyle(Look.link).pointerStyle(.link)
+              .buttonStyle(.bare).foregroundStyle(Look.link).pointerStyle(.link)
           }
         }
       }
@@ -174,12 +174,13 @@ private struct BulletinMenu: View {
   let model: BulletinsModel
 
   var body: some View {
-    Menu {
+    HouseMenu {
       BulletinMenuLines(card: card, model: model)
     } label: {
       Image(systemName: "ellipsis")
     }
-    .menuStyle(.borderlessButton)
+    .redLines(Labels.delete)
+    .menuKind(.more)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)

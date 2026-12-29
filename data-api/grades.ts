@@ -1,7 +1,7 @@
 // Grades as the class shows them. All of it comes from shared/calc.ts, in the class's grading style: a screen draws these
 // words and never works out or formats a grade.
 import { kept, keptForStudent } from './changes.ts';
-import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import { assessmentCellValue, levelWord, studentGradeSummary, viewedReportTerm } from '../shared/calc.ts';
@@ -62,7 +62,7 @@ export const readCellShown = keptForStudent(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellShown => {
     const piece = pieceOf(classId, assessmentId);
     if (!piece) return NOTHING;
-    const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
+    const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
     const kind = oneOf(STATUS_KINDS[textOf(cell['status'])] ?? cell['mark'] ?? cell['kind'], KINDS) ?? 'none';
     const text = textOf(cell['text']);
     const level = numberOf(cell['level']) ?? 0;
@@ -76,7 +76,19 @@ export const readCellShown = keptForStudent(
       late: cell['late'] === true,
       outOf: numberOf(cell['outOf']),
       outOfRange: cell['outOfRange'] === true,
-      separate: Boolean(isGradedSeparately(piece, studentId)),
+      separate: Boolean(isGradedSeparately(handBack(piece), studentId)),
     };
   },
 );
+
+/** The grade kept under Missing or Excused, as the class shows it. '' for none. */
+export const readKeptText = keptForStudent(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): string => {
+    const piece = pieceOf(classId, assessmentId) ?? {};
+    const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece), true));
+    return cell['kind'] === 'none' || cell['kind'] === 'dibels' ? '' : textOf(cell['text']);
+  },
+);
+
+/** "Proficient". '' in a class that shows no level words. */
+export const levelWordIn = (classId: ClassId, level: number): string => textOf(levelWord(classId, level));

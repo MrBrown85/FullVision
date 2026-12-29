@@ -1,16 +1,15 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import type { MouseEvent, Ref } from 'react';
+import type { Ref } from 'react';
 import { useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { isDemo } from '../data-api/open.ts';
 import { isOffline, isSignedOut, readSaving, trySavingAgain } from '../data-api/saving.ts';
-import { isTrial } from '../data-api/trial.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { LABELS } from '../ui/labels.ts';
 import { useSlide } from '../ui/useSlide.ts';
 import { AccountMenu } from './AccountMenu.tsx';
 import { DemoMenu } from './DemoMenu.tsx';
-import { PAGES, tabOf, todayAt } from './pages.ts';
+import { PAGES, tabOf } from './pages.ts';
 import css from './TopBar.module.css';
 import { useHelp } from './useHelp.tsx';
 import { useLeaving } from './useLeaving.ts';
@@ -43,7 +42,6 @@ export function TopBar(props: {
         </button>
       )}
       {isDemo() && <DemoMenu onLeave={leaving.leaveDemo} onReset={leaving.resetDemo} />}
-      {isTrial() && <NewVersion onGo={leaving.goToToday} />}
       <PageTabs />
       <SyncDot onSignIn={leaving.signIn} />
       <button
@@ -97,18 +95,6 @@ function Offline() {
   return (
     <p role="status" className={css['offline']} data-shown={isOff}>
       {isOff && LABELS.offline}
-    </p>
-  );
-}
-
-/** Which FullVision this is, and the way back to the other. Both have the same classes and marks. */
-function NewVersion({ onGo }: { readonly onGo: (event: MouseEvent<HTMLAnchorElement>) => void }) {
-  return (
-    <p className={css['version']}>
-      <span className={css['wide']}>New Version · </span>
-      <a href={todayAt('/dashboard')} onClick={onGo}>
-        Go to Today’s
-      </a>
     </p>
   );
 }

@@ -20,6 +20,8 @@ interface WallSortChoice {
 }
 
 export interface WallShown {
+  /** "Cell Microscope Lab", for the iPhone. */
+  readonly title: string;
   /** "Cell Microscope Lab · Science 8". */
   readonly about: string;
   readonly sort: WallSort;
@@ -30,9 +32,10 @@ export interface WallShown {
 /** Null when there is no work to show any more: the wall goes. */
 export function readWorkWall(classId: ClassId, id: AssessmentId, asked: WallAsked): WallShown | null {
   if (!hasWorkWall(classId, id)) return null;
-  const title = readAssignments(classId).find(work => work.id === id)?.title;
+  const title = readAssignments(classId).find(work => work.id === id)?.title ?? '';
   const sort = asked.sort ?? firstSort(classId, id);
   return {
+    title,
     about: [title, readClass(classId)?.name].filter(Boolean).join(' · '),
     sort,
     sorts: WALL_SORTS,

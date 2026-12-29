@@ -46,7 +46,7 @@ struct BasisBar: View {
         .overlay { if isWaiting { shape.strokeBorder(Look.active) } }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(choice.tip)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
@@ -105,7 +105,7 @@ struct DeadlineCalendar: View {
         .background(isPicked ? Look.activeFill : .clear, in: .rect(cornerRadius: 6))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(day.isOff)
     .accessibilityAddTraits(isPicked ? .isSelected : [])
   }

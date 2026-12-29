@@ -1,46 +1,37 @@
 import Foundation
+import TeacherKit
 
-/// A save from a screen: the data layer's call, then the screens read again (`changed`).
 extension Teacher {
-  /// What the save did; a screen counts it as done only when `complete`, and otherwise keeps the words.
-  func saveObservation(_ draft: ObsDraft) async -> ObsSaved {
-    guard let classID else { return ObsSaved() }
-    let saved = await engine.add(draft, in: classID)
-    changed()
-    return saved
+  /// Posts one observation for one student as it stands. Its `id` is for Undo.
+  func post(_ words: Door.NewStarter, for student: Door.StudentId) async -> Rules.PhonePosted? {
+    guard let openClass else { return nil }
+    return try? await door.rules.phonePosted(openClass, studentId: student, words: words)
   }
 
-  func editObservation(_ card: ObsCard, _ changes: ObsChanges) async {
-    guard let classID else { return }
-    await engine.update(card, changes, in: classID)
-    changed()
+  /// Takes back an observation just posted, for good.
+  func takeBack(_ id: Door.ObservationId, from student: Door.StudentId) async {
+    guard let openClass else { return }
+    try? await door.deleteObservation(Door.Copy(classId: openClass, studentId: student, id: id, isForAll: nil))
+    try? await door.deleteForGood()
   }
 
-  func deleteObservation(_ id: String, of sid: String) async {
-    guard let classID else { return }
-    await engine.delete(id, of: sid, in: classID)
-    changed()
+  func starters(first: Door.ObservationType? = nil) async -> Rules.PhoneStarters? {
+    try? await door.rules.readPhoneStarters(first)
+  }
+}
+
+extension Door.Starter {
+  /// What an observation made of it says.
+  var words: Door.NewStarter { Door.NewStarter(text: text, type: type, context: context, tagIds: tags.map(\.id)) }
+}
+
+extension Rules.Draft {
+  static func blank(in classId: Door.ClassId) -> Self {
+    Self(
+      about: Rules.Subject(classId: classId, studentIds: [], workId: nil, canChange: true), text: "",
+      note: Rules.Note(type: nil, context: nil, tagIds: [], assessmentId: nil, mapLineId: nil, sentence: nil),
+      studentIds: [])
   }
 
-  func flagStudent(_ sid: String) async {
-    guard let classID else { return }
-    await engine.flag(sid, in: classID)
-    changed()
-  }
-
-  func saveStarter(_ id: String?, text: String, kind: String?, context: String?) async {
-    await engine.saveStarter(id, text: text, kind: kind, context: context)
-    changed()
-  }
-
-  func removeStarter(_ id: String) async {
-    await engine.removeStarter(id)
-    changed()
-  }
-
-  /// The words as a starter keeps them: the students' names and shorthand taken out.
-  func starterText(_ draft: ObsDraft) async -> String {
-    guard let classID else { return draft.text }
-    return await engine.starterText(draft, in: classID) ?? draft.text
-  }
+  var isBlank: Bool { self == .blank(in: about.classId) }
 }

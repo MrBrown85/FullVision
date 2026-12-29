@@ -1,38 +1,52 @@
 import FullVisionKit
 import PhotosUI
 import SwiftUI
+import TeacherKit
 import VisionKit
 
 /// Where a bulletin is written, as Messages and a comment box are: a field at the bottom of the feed that rides on the
-/// keyboard. At rest it is the box by the tabs (BoxByTabs); a tap there opens this card, with what is attached above the
+/// keyboard. The button beside Search opens this card, with what is attached above the
 /// words and a row of tools and Post below them (teacher-mobile/bulletins-write.ts). Edit puts a sent bulletin in it,
 /// as Messages' Edit does.
 struct BulletinComposer: View {
   let model: Bulletins
   @Bindable var draft: BulletinDraft
-  let pieces: [BulletinFeed.Piece]
+  let pieces: [Door.LinkableWork]
   let today: String
   @FocusState private var writing: Bool
-  @State private var returned: [ReturnedBulletin] = []
-  @State private var replacing: ReturnedBulletin?
+  @State private var returned: [Rules.BulletinNotPosted] = []
+  @State private var replacing: Rules.BulletinNotPosted?
   @State private var photo: PhotosPickerItem?
+  @State private var went = 0
+  @Environment(\.accessibilityReduceMotion) private var still
+
+  private struct Opened: Equatable {
+    let classId: Door.ClassId?
+    let turn: Int
+  }
 
   private let hasCamera = VNDocumentCameraViewController.isSupported
   private var composer: BulletinComposing { model.composer }
 
   var body: some View {
     @Bindable var composer = model.composer
-    // Always there, though empty at rest: it opens what the box's + asks for.
+    // Always there, though empty at rest: it keeps what is written.
     VStack(spacing: 0) {
       if model.isWriting {
-        card.padding(.horizontal, 12).padding(.vertical, 8).transition(.opacity)
-      } else if #unavailable(iOS 26.1) {
-        BulletinBox(composer: composer, draft: draft).drawnByScreen()
+        card.padding(.horizontal, 12).padding(.vertical, 8)
+          // Search has gone by now, so the card is there at once, and grows out of its place.
+          .transition(
+            .asymmetric(insertion: still ? .identity : .scale(scale: 0.94, anchor: .bottom), removal: .opacity))
       }
     }
     .animation(.snappy(duration: 0.25), value: model.isWriting)
-    .task(id: model.cid) { await opened() }
+    .task(id: Opened(classId: model.classId, turn: model.boxTurn)) { await opened() }
+    .task(id: draft.kept) { await model.keep(draft) }
+    .onChange(of: draft.files.map(\.id)) { model.keepFiles(draft) }
+    // A small tap, as a message going gives.
+    .sensoryFeedback(.impact(weight: .light), trigger: went)
     .onChange(of: writing) { composer.writing = writing }
+    .onChange(of: composer.writing) { if !composer.writing { writing = false } }
     .onDisappear { composer.writing = false }
     .onChange(of: draft.editing?.id) { if draft.editing != nil { composer.calling = true } }
     .onChange(of: composer.linking) { if !composer.linking { composer.calling = true } }
@@ -83,7 +97,7 @@ struct BulletinComposer: View {
   private var card: some View {
     VStack(alignment: .leading, spacing: 10) {
       if draft.editing != nil { editingLine }
-      ForEach(returned) {
+      ForEach(returned, id: \.key) {
         NotPostedOffer(back: $0, keep: { putBackOrAsk($0) }, drop: { back in Task { await drop(back) } })
       }
       BulletinAttached(draft: draft, pieces: pieces, today: today, link: { composer.linking = true })
@@ -189,6 +203,7 @@ struct BulletinComposer: View {
     let editing = draft.editing != nil
     let done = editing ? await model.save(draft) : await model.post(draft)
     guard done else { return }
+    went += 1
     if editing {
       model.editing = nil
       writing = false
@@ -199,27 +214,27 @@ struct BulletinComposer: View {
 
   /// A bulletin that was not posted comes back into an empty box; into one holding words it is only offered.
   private func opened() async {
-    returned = await model.returned()
+    returned = await model.notPosted()
     if !draft.busy, draft.editing == nil, draft.isEmpty, let last = returned.last {
       await putBack(last)
       draft.message =
         "This bulletin was not posted, so its words are back in the box."
-        + (last.message.isEmpty ? "" : " " + last.message)
+        + (last.why.isEmpty ? "" : " " + last.why)
     }
   }
 
-  private func putBackOrAsk(_ back: ReturnedBulletin) {
+  private func putBackOrAsk(_ back: Rules.BulletinNotPosted) {
     if draft.isEmpty { Task { await putBack(back) } } else { replacing = back }
   }
 
-  private func putBack(_ back: ReturnedBulletin) async {
-    draft.fill(back)
+  private func putBack(_ back: Rules.BulletinNotPosted) async {
+    draft.fill(back.words)
     draft.message = ""
     await drop(back)
   }
 
-  private func drop(_ back: ReturnedBulletin) async {
-    await model.dropReturned(back.key)
+  private func drop(_ back: Rules.BulletinNotPosted) async {
+    await model.dropNotPosted(back.key)
     returned.removeAll { $0.key == back.key }
   }
 }

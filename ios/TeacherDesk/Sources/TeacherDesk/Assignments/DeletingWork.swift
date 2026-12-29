@@ -54,7 +54,7 @@ struct DeleteRubricBox: View {
   let id: Door.RubricId
   let delete: (Door.RubricId) -> Void
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var deletion: Rules.RubricDeletion?
 
   var body: some View {

@@ -7,12 +7,18 @@ import { ClassCopies } from './class-copies.ts';
 import { _pendingLocalCids } from './data-state.ts';
 import { _readCopy } from './data-local-copies.ts';
 import { _isGradebookField, _isStudentRecordField } from './data-server-changes.ts';
+import { _demo } from './data-utilities.ts';
 
 /* ══════════════════════════════════════════════════════════════════
    Cross-tab conflict detection
    ══════════════════════════════════════════════════════════════════ */
 export let _crossTabChannel: BroadcastChannel | null = null;
 export let _crossTabAlerted = false;
+/* Another tab said Demo Mode's class changed, and its copy may still be on its way here. */
+let _demoCopyDue = false;
+
+const _isOpenClassCopy = (key: string | null, cid: string | null | undefined) =>
+  !!key && !!cid && key.startsWith('gb-') && key.endsWith('-' + cid);
 
 export function _initCrossTab() {
   if (_crossTabChannel) return;
@@ -23,6 +29,7 @@ export function _initCrossTab() {
       var msg = event && event.data;
       if (msg && msg.type === 'rekey') return _applyRemoteRekey(msg);
       if (!msg || !msg.cid || msg.cid !== getActiveCourse()) return;
+      _demoCopyDue = _demo();
       if (_isGradebookField(msg.field)) {
         _handleExternalCourseUpdate(msg.cid, 'gradebook', true);
       } else if (_isStudentRecordField(msg.field)) {
@@ -32,6 +39,14 @@ export function _initCrossTab() {
   } catch (e) {
     // BroadcastChannel not supported — fall back to storage event
   }
+  // Demo Mode's class is only in this browser's storage, and Firefox can bring the word of a change before the change
+  // itself. The storage event comes with it, so the class is then read once more. Once for each word, never for a load.
+  ClassCopies.onOtherTab(function (e) {
+    const cid = getActiveCourse();
+    if (!_demoCopyDue || !_isOpenClassCopy(e.key, cid)) return;
+    _demoCopyDue = false;
+    _handleExternalCourseUpdate(cid, 'gradebook', true);
+  });
   // Fallback for browsers without BroadcastChannel: the storage event fires
   // when another tab writes localStorage. Only the open class's keys count.
   // With both listeners, every load in one tab (which writes localStorage)
@@ -39,7 +54,7 @@ export function _initCrossTab() {
   if (_crossTabChannel) return;
   ClassCopies.onOtherTab(function (e) {
     var cid = getActiveCourse();
-    if (e.key && cid && e.key.startsWith('gb-') && e.key.endsWith('-' + cid) && !_crossTabAlerted) {
+    if (_isOpenClassCopy(e.key, cid) && !_crossTabAlerted) {
       _crossTabAlerted = true;
       _handleExternalCourseUpdate(cid, 'gradebook', true).finally(function () {
         _crossTabAlerted = false;

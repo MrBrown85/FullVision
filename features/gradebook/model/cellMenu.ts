@@ -17,20 +17,26 @@ const STATUSES = [
   { id: 'late', put: 'Mark Late', take: 'Undo Late' },
 ] as const;
 
+const NOT_GIVEN = 'This student wasn’t given this work.';
+
 /** What the cell has for the menu to act on. */
 interface About {
   readonly status: Status | null;
   readonly hasScore: boolean;
   /** The student has been given the grade. */
   readonly isReturned: boolean;
+  /** Choose Students left them out of the work. */
+  readonly isLeftOut: boolean;
 }
 
 /** Its lines, in the groups a thin line parts. */
-export function cellMenu({ status, hasScore, isReturned }: About): readonly (readonly CellMenuLine[])[] {
+export function cellMenu({ status, hasScore, isReturned, isLeftOut }: About): readonly (readonly CellMenuLine[])[] {
   const line = (id: CellAction, name: string, off = ''): CellMenuLine => ({ id, name, off });
   return [
     [line('edit', 'Edit Score'), line('clear', 'Clear Score', hasScore ? '' : 'There is no score to clear.')],
-    STATUSES.map(({ id, put, take }) => line(id, id === status ? take : put)),
+    STATUSES.map(({ id, put, take }) =>
+      id === status ? line(id, take) : line(id, put, id === 'missing' && isLeftOut ? NOT_GIVEN : ''),
+    ),
     [line('observe', 'Add Observation'), ...(isReturned ? [line('takeBack', 'Take Back')] : [])],
   ];
 }

@@ -94,6 +94,12 @@ function declared(path) {
       for (const { local, imported } of statement.specifiers)
         found.imports.set(local.name, { path: from, name: imported?.name ?? local.name });
     }
+    // What it hands on from another file (`export { settled } from './markShapes.ts'`) is found there.
+    if (statement.type === 'ExportNamedDeclaration' && statement.source?.value.startsWith('.')) {
+      const from = posix.join(posix.dirname(path), statement.source.value);
+      for (const { local, exported } of statement.specifiers)
+        if (!found.imports.has(exported.name)) found.imports.set(exported.name, { path: from, name: local.name });
+    }
     const node = statement.declaration ?? statement;
     if (/^TS(Interface|TypeAlias)Declaration$/.test(node.type)) found.types.set(node.id.name, node);
     if (node.type === 'FunctionDeclaration') found.functions.set(node.id.name, node);

@@ -97,10 +97,21 @@ const plain = (name: unknown): string => textOf(name).trim().toLowerCase().repla
 const changed = (rows: readonly Fields[], id: string, to: (row: Fields) => Fields): readonly Fields[] =>
   rows.map(row => (row['id'] === id ? to(row) : row));
 
+/** As the server's map is read (shared/data-map-helpers.ts). */
+function shortNameOf(name: string): string {
+  const short = name.replaceAll(/\s*\(.*?\)\s*/g, '').trim();
+  return short.length > 20 ? `${short.slice(0, 18)}…` : short;
+}
+
 function edited(section: Fields, to: CompetencyEdit): Fields {
   const { name, code, words, source, iCan, subject, colour, bankId } = to;
+  const old = tagOf(section);
+  // A competency under its own name takes the new one everywhere. One under a wider heading keeps the heading.
+  const isOwnName = name && textOf(old['label']) === textOf(section['name']);
+  const names = isOwnName ? { name, shortName: shortNameOf(name) } : {};
   const tag = {
-    ...tagOf(section),
+    ...old,
+    ...names,
     ...(name !== undefined && { label: name }),
     ...(code !== undefined && { code }),
     ...(words !== undefined && { text: words }),
@@ -111,7 +122,7 @@ function edited(section: Fields, to: CompetencyEdit): Fields {
     ...(colour !== undefined && { color: colour }),
   };
   const [, ...others] = listOf(section['tags']);
-  const about = { ...(subject && { subject }), ...(colour !== undefined && { color: colour }) };
+  const about = { ...names, ...(subject && { subject }), ...(colour !== undefined && { color: colour }) };
   return { ...section, ...about, tags: [tag, ...others] };
 }
 

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { NO_WORKER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { card, grader, level, nameShown, openGradebook, openGrader, step } from './new-grader.js';
 
@@ -14,6 +15,7 @@ const line = (page, time) =>
     .locator('[data-moment]')
     .filter({ has: page.getByText(time, { exact: true }) });
 
+test.use(NO_WORKER);
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
 
 /** The comments kept on one student's recording. */

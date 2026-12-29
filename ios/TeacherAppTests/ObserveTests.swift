@@ -4,99 +4,83 @@ import Testing
 @testable import TeacherApp
 @testable import TeacherKit
 
-/// Observe's saves (TeacherApp/Observe), in Demo Mode through the engine: each is still there after the app is opened
-/// again, and a delete still waiting for its Undo is carried out when the app is left.
+/// Observe's saves (TeacherApp/Observe), in Demo Mode through the door: each is still there after the app is opened again,
+/// and a delete still waiting for its Undo stands when the app is left. A save that stops partway through the students is
+/// tests/teacher-pack.test.js's.
 @MainActor
+@Suite(.serialized, .noInternet)
 struct ObserveTests {
   private let store = Store(
     url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
+  private let sci8 = Door.ClassId(rawValue: "sci8")
 
-  private func open() async throws -> Engine {
-    let engine = Engine(store: store, host: nil)
-    try await engine.start()
-    _ = try await engine.call("FullVisionTeacher.open()")
-    return engine
+  private func demo() async throws -> Teacher {
+    let teacher = Teacher(account: .nobody(), store: store)
+    await teacher.startDemo()
+    try #require(teacher.phase == .open)
+    return teacher
   }
 
-  private func demo() async throws -> Engine {
-    let engine = Engine(store: store, host: nil)
-    try await engine.start()
-    _ = try await engine.call("FullVisionTeacher.startDemo()")
-    return engine
+  /// The app opened again on the same phone.
+  private func again(_ first: Teacher) async throws -> Teacher {
+    let teacher = Teacher(account: first.account, store: store)
+    await teacher.open()
+    try #require(teacher.phase == .open)
+    return teacher
+  }
+
+  private func notes(_ teacher: Teacher) async throws -> [Rules.PhoneFeedNote] {
+    let all = Rules.PhoneFeedAsked(studentId: nil, type: nil, search: "", limit: 500)
+    return try await teacher.door.rules.readPhoneFeed(sci8, asked: all).days.flatMap(\.notes)
   }
 
   @Test func savesAreKeptThroughARestart() async throws {
     let first = try await demo()
-    let students = try #require(await first.students("sci8"))
+    let students = try await first.door.readStudents(sci8, order: .lastName)
     let (one, two) = (students[0], students[1])
-    let typed = ObsDraft(students: [one.id], text: "Led the lab !concern @\(two.first)", context: "small-group")
-    let read = await first.shorthand(typed, in: "sci8")
-    #expect(read.students == [one.id, two.id])
-    #expect(read.sentiment == "concern")
-    #expect(read.text == "Led the lab")
-    let saved = await first.add(read, in: "sci8")
-    #expect(saved.complete)
-    let ids = saved.ids
-    #expect(ids.count == 2)
-    let made = try #require(await first.feed("sci8", filter: "all", limit: 500)?.cards.first { $0.id == ids[0] })
-    let changes = ObsChanges(text: "Led the whole lab", sentiment: "strength", context: nil, dims: ["curiosity"])
-    await first.update(made, changes, in: "sci8")
-    await first.flag(one.id, in: "sci8")
-    await first.flag(one.id, in: "sci8")
-    await first.setSkipped(two.id, true, in: "sci8")
+    var draft = Rules.Draft.blank(in: sci8)
+    (draft.studentIds, draft.text) = ([one.id], "Led the lab !concern @\(two.firstName)")
+    draft.note.context = .smallGroup
+    let sent = try await first.door.rules.phoneSent(draft, keepsStarter: false)
+    #expect(sent.isDone)
+    #expect(sent.draft.isBlank)
+    let made = try await notes(first).filter { $0.card.text == "Led the lab" }
+    #expect(Set(made.map(\.card.studentId)) == [one.id, two.id])
+    #expect(made.allSatisfy { $0.words.type == .concern && $0.words.context == .smallGroup })
 
-    let again = try await open()
-    let card = try #require(await again.feed("sci8", filter: "all", limit: 500)?.cards.first { $0.id == ids[0] })
-    #expect(card.text == "Led the whole lab")
-    #expect(card.sentiment == "strength")
-    #expect(card.contextKey == nil)
-    #expect(card.tags.map(\.key) == ["curiosity"])
-    #expect(await again.students("sci8")?.first { $0.id == one.id }?.flagged == true)
-    let sweep = try #require(await again.sweep("sci8"))
-    #expect(sweep.tiles.first { $0.id == one.id }?.done == true)
-    #expect(sweep.tiles.first { $0.id == two.id }?.skipped == true)
+    let hers = try #require(made.first { $0.card.studentId == one.id }?.card)
+    let words = Door.NewStarter(
+      text: "Led the whole lab", type: .strength, context: nil, tagIds: [Door.TagId(rawValue: "curiosity")])
+    let changed = try await first.door.changeObservation(sci8, studentId: one.id, id: hers.id, words: words)
+    #expect(changed == .changed)
+    try await first.door.setFlagged(sci8, studentId: one.id, flagged: true)
+    try await first.door.rules.skippedInSweep(sci8, studentId: two.id, isSkipped: true)
+
+    let again = try await again(first)
+    let kept = try #require(try await notes(again).first { $0.card.id == hers.id })
+    #expect(kept.words == words)
+    #expect(try await again.door.readStudents(sci8, order: .lastName).first { $0.id == one.id }?.flagged == true)
+    let sweep = try await again.door.rules.readSweep(sci8)
+    #expect(sweep.tiles.first { $0.id == one.id }?.isDone == true)
+    #expect(sweep.tiles.first { $0.id == two.id }?.isSkipped == true)
+    first.account.signOutHere()
   }
 
-  @Test func aSaveThatStopsPartwayIsNotCalledDoneAndNeverMakesTheStarterTwice() async throws {
-    let engine = try await demo()
-    let students = try #require(await engine.students("sci8"))
-    // The second save fails, as a full phone or a broken record would make it.
-    _ = try await engine.call(
-      """
-      (() => { const real = addQuickOb; globalThis.realAddQuickOb = real; let n = 0;
-        globalThis.addQuickOb = (...a) => { if (n++) throw new Error('x'); return real(...a); }; })()
-      """)
-    var draft = ObsDraft(students: [students[0].id, students[1].id], text: "Led the lab", saveStarter: true)
-    let saved = await engine.add(draft, in: "sci8")
-    #expect(!saved.complete)
-    #expect(saved.saved.map(\.sid) == [students[0].id])
-    #expect(saved.problem == "Failed to save \u{2014} try again")
-    let starter = try #require(saved.starter)
-
-    // Asking again for the student left, as the sheet does, makes no second starter.
-    _ = try await engine.call("globalThis.addQuickOb = globalThis.realAddQuickOb")
-    (draft.students, draft.starter, draft.saveStarter) = ([students[1].id], starter, false)
-    let again = await engine.add(draft, in: "sci8")
-    #expect(again.complete)
-    let own = try #require(await engine.starters())
-    #expect(!own.suggested)
-    #expect(own.items.filter { $0.text == "Led the lab" }.count == 1)
-  }
-
-  @Test func aDeleteWaitingForUndoIsCarriedOutWhenTheAppIsLeft() async throws {
+  @Test func aDeleteWaitingForUndoStandsWhenTheAppIsLeft() async throws {
     let first = try await demo()
-    let cards = try #require(await first.feed("sci8", filter: "all", limit: 2)?.cards)
-    let held = HeldDeletes()
-    for card in cards {
-      held.hold(card.id, for: .seconds(600)) { await first.delete(card.id, of: card.sid, in: "sci8") }
-    }
-    held.undo(cards[1].id)
-    await held.flush()
-    #expect(held.ids.isEmpty)
+    let cards = try await notes(first).prefix(2).map(\.card)
+    let undo = ObservationUndo()
+    #expect(await undo.delete(cards[0], first))
+    // Another deleted: the first stands, and Undo brings back only the last.
+    #expect(await undo.delete(cards[1], first))
+    await undo.undo(first)
+    #expect(try await notes(first).contains { $0.card.key == cards[1].key })
+    await undo.delete(cards[1], first)
+    await undo.end(first)
 
-    let again = try await open()
-    let left = try #require(await again.feed("sci8", filter: "all", limit: 500)?.cards.map(\.id))
-    #expect(!left.contains(cards[0].id))
-    #expect(left.contains(cards[1].id))
+    let left = try await notes(again(first)).map(\.card.key)
+    #expect(!left.contains(cards[0].key))
+    #expect(!left.contains(cards[1].key))
+    first.account.signOutHere()
   }
 }

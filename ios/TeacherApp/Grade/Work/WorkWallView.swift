@@ -1,41 +1,29 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
-/// The Work Wall (shared/work-wall.ts): everyone's work on one piece, sorted, filtered, and opened in that order.
+/// The Work Wall (features/work-wall): everyone's work on one piece, sorted, filtered, and opened in that order.
 struct WorkWallView: View {
-  private struct Wall: Decodable, Equatable, Sendable {
-    struct Filter: Decodable, Equatable, Sendable { let value: String, title: String, count: Int, level: Int }
-    struct Views: Decodable, Equatable, Sendable { let label: String, list: [Row] }
-    struct Row: Decodable, Equatable, Sendable { let id: String, name: String }
-    struct Section: Decodable, Equatable, Sendable { let title: String, level: Int, rows: [WallCard] }
-    let title: String
-    let sort: String
-    let filters: [Filter]
-    let views: Views
-    let groups: [Section]
-  }
-  private struct Going: Hashable { let student: String, order: [String] }
+  private struct Going: Hashable { let student: Door.StudentId, order: [Door.StudentId] }
+  private struct ReadKey: Equatable { let version: Int, asked: Rules.WallAsked }
 
   let assessment: String
   @Environment(Teacher.self) private var teacher
   @Environment(\.dynamicTypeSize) private var size
-  @State private var wall: Wall?
-  @State private var sort: String?
-  @State private var filter = "all"
-  @State private var by: String?
+  @State private var shown: Rules.WallShown?
+  @State private var asked = Rules.WallAsked(sort: nil, show: .all, by: "")
   @State private var going: Going?
-  private static let sorts = [("name", "Name"), ("tograde", "To Grade First"), ("level", "Level")]
 
-  private var order: [String] { wall?.groups.flatMap { $0.rows.map(\.sid) } ?? [] }
+  private var order: [Door.StudentId] { shown?.wall.order ?? [] }
 
   var body: some View {
     ScrollView {
-      if let wall { content(wall) } else { ProgressView().padding(40) }
+      if let shown { content(shown) } else { ProgressView().padding(40) }
     }
     .background(Color.page)
     .navigationTitle("Work Wall")
     .navigationBarTitleDisplayMode(.inline)
-    .toolbar { if let wall { sorting(wall) } }
+    .toolbar { if let shown { sorting(shown) } }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       BigButton("Grade in This Order", systemImage: "play.fill", prominent: true) {
         going = order.first.map { Going(student: $0, order: order) }
@@ -46,56 +34,59 @@ struct WorkWallView: View {
       .background(.bar)
     }
     .toolbarVisibility(.hidden, for: .tabBar)
-    .navigationDestination(item: $going) { GraderView(assessment: assessment, student: $0.student, order: $0.order) }
-    .task(id: [String(teacher.version), sort ?? "", filter, by ?? ""]) {
-      let how = ["sort": sort, "filter": filter, "by": by].compactMapValues { $0 }
-      let now: Wall? = await teacher.grade("wall", assessment, how)
-      if !Task.isCancelled, let now { (wall, sort) = (now, sort ?? now.sort) }
+    .navigationDestination(item: $going) {
+      GraderView(assessment: assessment, student: $0.student.rawValue, order: $0.order.map(\.rawValue))
+    }
+    .task(id: ReadKey(version: teacher.version, asked: asked)) {
+      guard let openClass = teacher.openClass else { return }
+      let id = Door.AssessmentId(rawValue: assessment)
+      let now = try? await teacher.door.rules.readWorkWall(openClass, id: id, asked: asked)
+      guard !Task.isCancelled, let now else { return }
+      shown = now
+      // It opened on To Grade First or on Level, and stays there as the work is graded.
+      if asked.sort == nil { asked.sort = now.sort }
     }
   }
 
-  private func sorting(_ wall: Wall) -> some ToolbarContent {
+  private func sorting(_ shown: Rules.WallShown) -> some ToolbarContent {
     ToolbarItem(placement: .topBarTrailing) {
       Menu("Sort", systemImage: "arrow.up.arrow.down") {
-        Picker("Sort", selection: Binding(get: { wall.sort }, set: { sort = $0 })) {
-          ForEach(Self.sorts, id: \.0) { Text($0.1).tag($0.0) }
+        Picker("Sort", selection: Binding(get: { shown.sort }, set: { asked.sort = $0 })) {
+          ForEach(shown.sorts, id: \.id) { Text($0.name).tag($0.id) }
         }
-        if !wall.views.list.isEmpty {
-          Picker(wall.views.label, selection: $by) {
-            Text("Whole Piece").tag(String?.none)
-            ForEach(wall.views.list, id: \.id) { Text($0.name).tag(String?.some($0.id)) }
-          }
-          .pickerStyle(.menu)
+        if let by = shown.wall.by {
+          Picker(by.label, selection: $asked.by) { ForEach(by.choices, id: \.id) { Text($0.name).tag($0.id) } }
+            .pickerStyle(.menu)
         }
       }
     }
   }
 
-  private func content(_ wall: Wall) -> some View {
+  private func content(_ shown: Rules.WallShown) -> some View {
     VStack(alignment: .leading, spacing: 16) {
-      Text(wall.title).font(.title3.bold()).padding(.horizontal, 16)
+      Text(shown.title).font(.title3.bold()).padding(.horizontal, 16)
       ScrollView(.horizontal) {
-        HStack(spacing: 8) { ForEach(wall.filters, id: \.value) { pill($0) } }.padding(.horizontal, 16)
+        HStack(spacing: 8) { ForEach(shown.wall.chips) { pill($0) } }.padding(.horizontal, 16)
       }
       .scrollIndicators(.hidden)
-      if wall.groups.allSatisfy(\.rows.isEmpty) {
+      if shown.wall.groups.isEmpty {
         ContentUnavailableView("No Work Here", systemImage: "square.grid.2x2")
       }
-      ForEach(wall.groups, id: \.title) { group in
+      ForEach(shown.wall.groups, id: \.key) { group in
         VStack(alignment: .leading, spacing: 10) {
-          if !group.title.isEmpty {
-            Text("\(group.title) \(group.rows.count)").font(.headline).foregroundStyle(LevelLook(group.level).text)
+          if !group.name.isEmpty {
+            Text("\(group.name) \(group.cards.count)").font(.headline).foregroundStyle(LevelLook(group.level).text)
               .accessibilityAddTraits(.isHeader)
           }
           LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: size.isAccessibilitySize ? 1 : 2),
             spacing: 12
           ) {
-            ForEach(group.rows) { row in
+            ForEach(group.cards, id: \.studentId) { card in
               Button {
-                going = Going(student: row.sid, order: order)
+                going = Going(student: card.studentId, order: order)
               } label: {
-                WallCardView(assessment: assessment, card: row)
+                WallCardView(assessment: assessment, card: card)
               }
               .buttonStyle(.plain)
             }
@@ -107,14 +98,14 @@ struct WorkWallView: View {
     .padding(.vertical, 16)
   }
 
-  private func pill(_ one: Wall.Filter) -> some View {
-    let isOn = one.value == filter
+  private func pill(_ one: Rules.WallChip) -> some View {
+    let isOn = one.id == asked.show
     return Button {
-      filter = one.value
+      asked.show = one.id
     } label: {
       HStack(spacing: 6) {
         if one.level > 0 { Circle().fill(isOn ? .white : LevelLook(one.level).text).frame(width: 8, height: 8) }
-        Text("\(one.title) \(one.count)")
+        Text("\(one.name) \(Int(one.count))")
       }
       .font(.subheadline.weight(.semibold))
       .foregroundStyle(isOn ? .white : Color.ink)
@@ -127,39 +118,23 @@ struct WorkWallView: View {
   }
 }
 
-struct WallCard: Decodable, Equatable, Identifiable, Sendable {
-  let sid: String
-  let name: String
-  /// The first page, when there is one.
-  let file: String?
-  let pages: Int
-  let writing: CardWork.Lines?
-  /// Why there is no picture.
-  let bare: String
-  let text: String
-  let level: Int
-  let draft: Bool
-  let toGrade: Bool
-  var id: String { sid }
-}
-
 private struct WallCardView: View {
   let assessment: String
-  let card: WallCard
+  let card: Rules.WallCard
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       picture.frame(maxWidth: .infinity).frame(height: 170).clipped()
         .overlay(alignment: .bottomTrailing) {
-          if card.pages > 1 {
-            Text("\(card.pages) pages").font(.caption.weight(.semibold)).padding(6)
+          if !card.pages.isEmpty {
+            Text(card.pages).font(.caption.weight(.semibold)).padding(6)
               .background(.white, in: .rect(cornerRadius: 6)).padding(6)
           }
         }
       Text(card.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-      if !card.text.isEmpty {
-        Text(card.text + (card.draft ? " · Draft" : "")).font(.footnote.weight(.semibold))
-          .foregroundStyle(card.toGrade ? Color.action : card.level > 0 ? LevelLook(card.level).text : Color.ink2)
+      if !card.mark.isEmpty {
+        Text(card.mark + (card.isDraft ? " · Draft" : "")).font(.footnote.weight(.semibold))
+          .foregroundStyle(card.isToGrade ? Color.action : card.level > 0 ? LevelLook(card.level).text : Color.ink2)
       }
     }
     .foregroundStyle(Color.ink)
@@ -171,21 +146,22 @@ private struct WallCardView: View {
   }
 
   @ViewBuilder private var picture: some View {
-    if let writing = card.writing {
+    if let writing = card.handedIn?.writing, let title = writing.first {
       VStack(alignment: .leading, spacing: 4) {
-        Text(writing.title).font(.caption.bold())
-        ForEach(writing.rest, id: \.self) { Text($0).font(.caption) }
+        Text(title).font(.caption.bold())
+        ForEach(writing.dropFirst(), id: \.self) { Text($0).font(.caption) }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .padding(8)
       .background(Color.page, in: .rect(cornerRadius: 8))
       .accessibilityHidden(true)
-    } else if let file = card.file {
+    } else if let file = card.handedIn?.pages.first {
       WorkPicture(
-        page: GradePage(aid: assessment, sid: card.sid, name: card.name, graded: false, piece: nil), file: file,
-        which: "thumb")
+        page: GradePage(
+          assessment: Door.AssessmentId(rawValue: assessment), student: card.studentId, name: card.name),
+        id: file.id, size: .thumb)
     } else {
-      Text(card.bare).font(.subheadline).foregroundStyle(Color.ink2)
+      Text(card.noPage).font(.subheadline).foregroundStyle(Color.ink2)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.page, in: .rect(cornerRadius: 8))
     }

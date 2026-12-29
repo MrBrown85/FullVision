@@ -12,15 +12,17 @@ struct StudentWorkPane: View {
 
   private var shown: Rules.GraderShown { grader.shown }
   private var look: WorkLook { grader.work.look }
+  /// The room for the bar over the pages: none where there is no bar.
+  private var under: Double { shown.work != nil && look.count > 0 ? barHeight : 0 }
 
   var body: some View {
     WorkPages(grader: grader, shown: shown, pictures: grader.work.pictures, marks: look.marks)
       .onGeometryChange(for: CGSize.self) {
         $0.size
       } action: {
-        look.measure(pane: $0, barHeight: barHeight, covered: covered)
+        look.measure(pane: $0, barHeight: under, covered: covered)
       }
-      .onChange(of: [barHeight, covered]) { look.measure(barHeight: barHeight, covered: covered) }
+      .onChange(of: [under, covered]) { look.measure(barHeight: under, covered: covered) }
       .overlay(alignment: .topLeading) {
         if let side = shown.work, look.count > 0 {
           WorkBar(side: side, grader: grader)
@@ -107,9 +109,9 @@ struct WorkChips: View {
           Button {
             grader.go(to: same.studentId)
           } label: {
-            Chip(words: same.words, ink: Look.noticeText, fill: Look.noticeBg)
+            BarChip(words: same.words, ink: Look.noticeText, fill: Look.noticeBg)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help(same.tip)
         }
       }
@@ -123,23 +125,23 @@ struct WorkChips: View {
   }
 
   @ViewBuilder private var late: some View {
-    if !says.late.isEmpty { Chip(words: says.late, ink: Look.score2Text, fill: Look.score2Bg) }
+    if !says.late.isEmpty { BarChip(words: says.late, ink: Look.score2Text, fill: Look.score2Bg) }
   }
 
   @ViewBuilder private var chip: some View {
     if let chip = says.chip {
       if !work.isBeside, says.isIn {
-        Button(action: work.open) { Chip(words: chip.words) }
-          .buttonStyle(.plain)
+        Button(action: work.open) { BarChip(words: chip.words) }
+          .buttonStyle(.bare)
           .help(chip.line)
           .accessibilityLabel(chip.line)
       } else {
         Button {
           isTelling = true
         } label: {
-          Chip(words: chip.words)
+          BarChip(words: chip.words)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(chip.line)
         .accessibilityLabel(chip.line)
         .popover(isPresented: $isTelling, arrowEdge: .bottom) { Text(chip.line).padding(Look.space3) }

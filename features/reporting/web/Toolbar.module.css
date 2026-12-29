@@ -41,6 +41,7 @@
 
 .ready progress::-webkit-progress-value {
   background: currentcolor;
+  transition: width 200ms var(--ease-out);
 }
 
 .ready progress::-moz-progress-bar {

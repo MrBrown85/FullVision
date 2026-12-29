@@ -206,4 +206,35 @@ struct QuizMakingTests {
     try await type("2027-01-06")
     #expect(saved == ["2027-01-06"])
   }
+
+  // A press on a date with no day only opens its calendar. It is saved once a day in it is pressed, and that is the day.
+  @Test func anEmptyDateSavesNothingUntilADayIsChosen() async throws {
+    var saved: [String] = []
+    let box = DayBox(name: "Due", day: "", first: "2027-01-05", addsOn: "2027-01-08") { saved.append($0) }
+    let page = SpokenWindow(box.frame(width: 300, height: 60))
+    defer { page.close() }
+    let calendar = { page.window.childWindows?.first { "\(type(of: $0))".contains("Popover") } }
+    nonisolated(unsafe) var popover: NSPopover?
+    let opens = NotificationCenter.default.addObserver(
+      forName: NSPopover.willShowNotification, object: nil, queue: nil
+    ) { note in
+      nonisolated(unsafe) let opened = note.object as? NSPopover
+      // Whoever is using this Mac would shut it with a click anywhere.
+      MainActor.assumeIsolated { opened?.behavior = .applicationDefined }
+      popover = opened
+    }
+    defer { NotificationCenter.default.removeObserver(opens) }
+    try page.press("Due: \(Rules.ObservationsLabels.none)")
+    try await until { calendar() != nil }
+    #expect(saved.isEmpty)
+    popover?.close()
+    try await until { calendar() == nil }
+    #expect(saved.isEmpty)
+    try page.press("Due: \(Rules.ObservationsLabels.none)")
+    try await until { calendar() != nil }
+    let day = try #require(Day.date("2027-01-20")).formatted(date: .long, time: .omitted)
+    try SpokenWindow(reading: try #require(calendar())).press(day)
+    try await until { !saved.isEmpty }
+    #expect(saved == ["2027-01-20"])
+  }
 }

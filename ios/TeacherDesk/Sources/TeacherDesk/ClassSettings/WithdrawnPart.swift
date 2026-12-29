@@ -38,14 +38,14 @@ struct WithdrawnPart: View {
             .foregroundStyle(Look.danger)
             .accessibilityLabel("\(Labels.deletePermanently) \(one.student.name)")
           }
-          .buttonStyle(.link)
+          .buttonStyle(.blueWords)
         }
       }
       .font(.system(size: Look.textBase))
       .padding(Look.space4)
       .frame(maxWidth: .infinity, alignment: .leading)
       .modifier(Paper())
-      .sheet(item: $going) { DeleteStudent(model: model, going: $0) }
+      .box(item: $going) { DeleteStudent(model: model, going: $0) }
     }
   }
 }
@@ -54,7 +54,7 @@ struct WithdrawnPart: View {
 private struct DeleteStudent: View {
   let model: ClassStudentsModel
   let going: WithdrawnPart.Going
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
@@ -63,7 +63,7 @@ private struct DeleteStudent: View {
       Notice {
         Text(Labels.keepCopy).bold()
         Text(going.asks.keep)
-        WithdrawnRecords(model: model, student: going.student).buttonStyle(.link)
+        WithdrawnRecords(model: model, student: going.student).buttonStyle(.blueWords)
       }
       HStack {
         Spacer(minLength: 0)
@@ -128,7 +128,7 @@ struct ImportDonePanel: View {
       } label: {
         Image(systemName: "xmark")
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .accessibilityLabel(Import.close)
     }
     .font(.system(size: Look.textBase))
@@ -143,7 +143,7 @@ struct ImportDonePanel: View {
       HStack(alignment: .firstTextBaseline) {
         Text(done.blanks).fixedSize(horizontal: false, vertical: true)
         Button(model.isOnlyBlanks ? Import.showAll : Import.showThem) { model.isOnlyBlanks.toggle() }
-          .buttonStyle(.link)
+          .buttonStyle(.blueWords)
       }
     }
     HStack {
@@ -155,7 +155,7 @@ struct ImportDonePanel: View {
           isUndoing = true
           Task { await model.undoImport(done) }
         }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
         .disabled(isUndoing)
       }
     }

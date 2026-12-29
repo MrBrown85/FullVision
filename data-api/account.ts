@@ -78,7 +78,11 @@ export async function signOut(force: boolean): Promise<string | null> {
   sendHeld();
   if (inDemoMode()) return leaveDemo('/login.html', force);
   takeBackNow();
-  const unsent = numberOf((await session.signOut({ force }))?.unsent) ?? 0;
+  return unsentWords(numberOf((await session.signOut({ force }))?.unsent) ?? 0);
+}
+
+/** What signing out now would lose. Null when that is nothing. */
+export function unsentWords(unsent: number): string | null {
   if (!unsent) return null;
   return unsent === 1
     ? '1 change hasn’t reached the server yet. If you sign out now, it will be lost.'

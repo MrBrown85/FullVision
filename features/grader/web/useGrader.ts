@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useImperativeHandle, useMemo, useState } fro
 import { dataVersion } from '../../../data-api/changes.ts';
 import type { ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Undone } from '../../../data-api/undo.ts';
-import { beginUndo, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
+import { beginUndo, canUndoSince, redoSince, undoChange, undoSince } from '../../../data-api/undo.ts';
 import { lookForHandIns } from '../../../data-api/studentWork.ts';
 import { useDoor, useRest } from '../../../data-api/useDoor.ts';
 import { lookForQuizzes } from '../../../data-api/waiting.ts';
@@ -14,7 +14,7 @@ import type { GraderShown } from '../model/grader.ts';
 import { readGrader } from '../model/grader.ts';
 import { rowCellNow } from '../model/members.ts';
 import type { GraderPlace } from '../model/queue.ts';
-import { openOn } from '../model/queue.ts';
+import { joinedGroup, openOn } from '../model/queue.ts';
 import { useRecording } from './audio/useRecording.ts';
 import { useAnswers } from './ReflectionCard.tsx';
 import { useReturning } from './useReturning.ts';
@@ -33,17 +33,17 @@ function useShown(place: GraderPlace): GraderShown | null {
   return useMemo(() => readGrader(place), [version, place]);
 }
 
-/** Says whose cell it comes back to, and closes once its assessment, its student or its group is gone. */
-function useEnds(shown: GraderShown | null, onStudent: GraderProps['onStudent'], close: () => void): void {
+/** Says whose cell it comes back to, and once its assessment, its student or its group is gone, does what `gone` does. */
+function useEnds(shown: GraderShown | null, onStudent: GraderProps['onStudent'], gone: () => void): void {
   const endsOn = shown?.endsOn;
   const tellWho = useEffectEvent(onStudent);
   useEffect(() => {
     if (endsOn) tellWho(endsOn);
   }, [endsOn]);
   const isGone = shown === null;
-  const closeGone = useEffectEvent(close);
+  const onGone = useEffectEvent(gone);
   useEffect(() => {
-    if (isGone) closeGone();
+    if (isGone) onGone();
   }, [isGone]);
 }
 
@@ -109,6 +109,7 @@ function useUndo(place: GraderPlace, goTo: GoTo, { tell, ref }: Pick<GraderProps
   };
   useImperativeHandle(ref, () => change => showUndone(undoChange(change)));
   return {
+    hasMarked: () => canUndoSince(place.classId, since),
     undo: () => showUndone(undoSince(place.classId, since)),
     redo: () => showUndone(redoSince(place.classId, since)),
   };
@@ -135,6 +136,14 @@ const opensOver = (leave: () => void, shown: GraderShown | null, open: (cell: Ce
   if (shown) open(shown.cell);
 };
 
+/** With nothing done yet it goes on to the student's group. After that it closes, or what was meant for one would be
+    everyone's. */
+function goOnOrClose(place: GraderPlace, isBegun: boolean, goOn: (to: GraderPlace) => void, close: () => void): void {
+  const group = isBegun ? null : joinedGroup(place);
+  if (group) goOn(group);
+  else close();
+}
+
 /** Whose grade is open, what is being typed, and the ways on from it. */
 export function useGrader(props: GraderProps) {
   const { tell, onClose } = props;
@@ -152,12 +161,12 @@ export function useGrader(props: GraderProps) {
   const { question: asksApart, ...taking } = useSeparating({ place, title: shown?.bar.title ?? '', leave, open, tell });
   const recording = useRecording(place, shown, tell);
   const answers = useAnswers();
-  const undoing = useUndo(place, goTo, props);
+  const { hasMarked, ...undoing } = useUndo(place, goTo, props);
   const close = () => {
     leave();
     onClose();
   };
-  useEnds(shown, props.onStudent, close);
+  useEnds(shown, props.onStudent, () => goOnOrClose(place, typed.isTyped || hasMarked(), openPiece, close));
   return {
     place,
     shown,

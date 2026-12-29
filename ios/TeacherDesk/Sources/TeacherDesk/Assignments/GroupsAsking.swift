@@ -11,7 +11,7 @@ struct GroupsAsking: View {
   /// Opens Change Groups on one of them.
   let change: (String) -> Void
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var shown: Rules.AskingShown?
   /// The one that had changed as it was answered.
   @State private var changed: String?
@@ -29,7 +29,7 @@ struct GroupsAsking: View {
           Button(shown.okAll, systemImage: "checkmark") {
             answer(nil) { [classId, assessmentId] in try await $0.everyGroupOked(classId, assessmentId: assessmentId) }
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(isBusy)
         }
       } else {
@@ -56,7 +56,7 @@ struct GroupsAsking: View {
       Spacer(minLength: 0)
       Button(Labels.sayNo, systemImage: "xmark") { answer(one, .no) }
       Button(Labels.change, systemImage: "pencil") { change(one.group.team) }
-      Button(Labels.ok, systemImage: "checkmark") { answer(one, .ok) }.buttonStyle(.borderedProminent)
+      Button(Labels.ok, systemImage: "checkmark") { answer(one, .ok) }.buttonStyle(.tinted)
     }
     .disabled(isBusy)
     .padding(Look.space3)

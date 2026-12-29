@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import {} from 'react';
+import { useRef } from 'react';
 import type { ModuleId } from '../../../data-api/ids.ts';
 import { toModuleId } from '../../../data-api/ids.ts';
 import { deleteModule, moveModule, renameModule } from '../../../data-api/workOrder.ts';
@@ -12,6 +12,7 @@ import type { WorkFolder } from '../model/list.ts';
 import css from './Assignments.module.css';
 import { ModuleColour } from './ModuleColour.tsx';
 import { usePage } from './pageContext.ts';
+import { useFold } from './useFold.ts';
 import type { Moving } from './useMoving.ts';
 import { useTypedBox } from './useTypedBox.ts';
 
@@ -30,12 +31,15 @@ export function Folder(props: {
 }) {
   const { folder, moving, place } = props;
   const { isNarrowed } = usePage();
-  const { key, colour, isOpen, cards, hint } = folder;
+  const { key, colour, isOpen, cards } = folder;
+  const whole = useRef<HTMLElement>(null);
+  const press = useFold(whole, isOpen, props.onPress);
   const isUngrouped = key === UNGROUPED;
   const look = isUngrouped ? (cards.length ? 'plain' : 'none') : 'tinted';
   const landing = moving.landing?.on === key ? moving.landing.how : undefined;
   return (
     <section
+      ref={whole}
       className={css['folder']}
       data-look={look}
       data-folder={key}
@@ -49,14 +53,30 @@ export function Folder(props: {
             ⠿
           </span>
         )}
-        <Toggle folder={folder} isUngrouped={isUngrouped} onPress={props.onPress} />
+        <Toggle folder={folder} isUngrouped={isUngrouped} onPress={press} />
         {!isUngrouped && (
           <ModuleHead folder={folder} id={toModuleId(key)} place={place} count={props.count} isNew={props.isNew} />
         )}
       </h2>
-      {isOpen && cards.length > 0 && <div className={css['cards']}>{props.children}</div>}
-      {isOpen && hint && <p className={css['hint']}>{hint}</p>}
+      {isOpen && <Inside folder={folder}>{props.children}</Inside>}
     </section>
+  );
+}
+
+/** Its cards, or what it says with none. */
+function Inside({ folder, children }: { readonly folder: WorkFolder; readonly children: ReactNode }) {
+  if (folder.cards.length > 0)
+    return (
+      <div data-inside className={css['cards']}>
+        {children}
+      </div>
+    );
+  return (
+    folder.hint && (
+      <p data-inside className={css['hint']}>
+        {folder.hint}
+      </p>
+    )
   );
 }
 

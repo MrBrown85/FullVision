@@ -50,7 +50,7 @@ export const GraderRowKinds = (function () {
   function now(cid: string, a: FvAssessment, sid: string, rowId: string): import('../types/strict/L1-16').GrNow {
     var held = W.GraderGroupRows.held(cid, sid, a.id, rowId);
     var rubric = scaled(cid, a);
-    if (!rubric) return { k: held.level, mod: held.mod };
+    if (!rubric) return { k: held.level, mod: normalizeScoreMod(held.level, held.mod) };
     return { k: held.level ? W.RubricScale.fromStored(rubric, held.level, held.mod) : 0, mod: 0 };
   }
   /* Column `k` (0 clears) for `sid` on row `rowId`. */

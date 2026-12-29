@@ -1,7 +1,8 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
-/// Add Work for one student (teacher-mobile/add-work.ts): a photo of each page, then Save and Grade, or Save and Next
+/// Add Work for one student: a photo of each page, then Save and Grade, or Save and Next
 /// through the students with nothing in. When work is already in: Add as More Pages, Replace Them or Skip.
 struct OneStudentView: View {
   let assessment: String
@@ -12,10 +13,10 @@ struct OneStudentView: View {
   let grade: (String) -> Void
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss
-  @State private var pile: [String] = []
+  @State private var pile: [Door.StudentId] = []
   @State private var at = 0
-  @State private var who: One?
-  @State private var next: One?
+  @State private var who: Rules.PhoneOne?
+  @State private var next: Rules.PhoneOne?
   @State private var pages: [PageReading.Page] = []
   @State private var source: PageSource?
   @State private var busy = false
@@ -24,14 +25,8 @@ struct OneStudentView: View {
   /// Done was tapped with photos taken: once they are saved, out rather than on to the next student.
   @State private var leaving = false
 
-  struct One: Decodable, Sendable {
-    let id: String, title: String, name: String, first: String, short: String
-    /// The most pages one piece of work can have, and the sentence that says so.
-    let most: Int, tooMany: String
-  }
-  struct Saved: Decodable, Sendable { let result: String, said: String, conflict: Waiting.Conflict? }
   struct Conflict: Identifiable {
-    let about: Waiting.Conflict
+    let about: Rules.PhoneAlreadyIn
     var id: String { about.line }
   }
 
@@ -47,7 +42,7 @@ struct OneStudentView: View {
         if pages.isEmpty, !busy { Text("Take a photo of each page.") } else { taken }
         if !said.isEmpty { Message(text: said) }
         if busy { ProgressView().frame(maxWidth: .infinity) }
-        if pages.count < who.most { ways }
+        if pages.count < Int(who.mostPages) { ways }
       }
     }
     .navigationTitle(who?.title ?? "Add Work")
@@ -65,15 +60,16 @@ struct OneStudentView: View {
       item: $conflict, onDismiss: { leaving = false },
       content: { shown in
         ConflictSheet(
-          student: who, assessment: assessment, conflict: shown.about, busy: busy, said: said,
+          student: who, cell: cell(pile[at]), conflict: shown.about, busy: busy, said: said,
           choose: { mode in Task { await send(mode) } }, skip: { Task { await goOn() } })
       }
     )
     .task {
       guard pile.isEmpty else { return }
-      pile = walks ? await ask([String].self, "notIn(\(cell))") ?? [] : []
-      if !pile.contains(start) { pile.insert(start, at: 0) }
-      at = pile.firstIndex(of: start) ?? 0
+      let first = Door.StudentId(rawValue: teacher.current(start))
+      pile = walks ? await notIn() : []
+      if !pile.contains(first) { pile.insert(first, at: 0) }
+      at = pile.firstIndex(of: first) ?? 0
       await meet()
       if !shared.isEmpty { await add(shared, straightening: true) }
     }
@@ -97,13 +93,13 @@ struct OneStudentView: View {
         Menu {
           if let whole = page.page.whole.first {
             Button("Use the Whole Photo", systemImage: "crop") {
-              pages[at] = PageReading.Page(page: whole, sharpness: page.sharpness, codes: [])
+              pages[at] = PageReading.Page(page: whole)
             }
           }
           Button("Remove", systemImage: "trash", role: .destructive) { pages.remove(at: at) }
         } label: {
           VStack(spacing: 4) {
-            Thumb(page: page.page, width: 100)
+            Thumb(image: UIImage(data: page.page.thumb), width: 100)
             Text("\(at + 1)").font(.footnote.weight(.semibold)).foregroundStyle(Color.ink)
           }
         }
@@ -116,7 +112,7 @@ struct OneStudentView: View {
   private var save: some View {
     let words = walks ? next.map { "Save and Next: \($0.short)" } ?? "Save" : "Save and Grade"
     return VStack(spacing: 8) {
-      BigButton(words, systemImage: "checkmark", prominent: true, busy: busy) { Task { await send("new") } }
+      BigButton(words, systemImage: "checkmark", prominent: true, busy: busy) { Task { await send(.new) } }
         .disabled(pages.isEmpty)
       if walks, pages.isEmpty, next != nil, let who {
         Button("Skip \(who.first)") { Task { await goOn() } }.frame(minHeight: 44)
@@ -129,45 +125,51 @@ struct OneStudentView: View {
 
   // MARK: What it asks of the data layer
 
-  private var cell: String {
-    [teacher.classID ?? "", assessment].map { Teacher.quote(teacher.current($0)) }.joined(separator: ", ")
+  private func cell(_ student: Door.StudentId) -> Door.Cell {
+    Door.Cell(
+      classId: Door.ClassId(rawValue: teacher.current(teacher.classID ?? "")),
+      studentId: Door.StudentId(rawValue: teacher.current(student.rawValue)),
+      assessmentId: Door.AssessmentId(rawValue: teacher.current(assessment)))
   }
 
-  private func ask<T: Decodable & SendableMetatype>(_ type: T.Type, _ call: String) async -> T? {
-    try? await teacher.engine.value(type, "FullVisionTeacher.addWork." + call)
+  private func notIn() async -> [Door.StudentId] {
+    let place = cell(Door.StudentId(rawValue: start))
+    return (try? await teacher.door.rules.readPhoneNotIn(place.classId, assessmentId: place.assessmentId)) ?? []
+  }
+
+  private func one(_ student: Door.StudentId) async -> Rules.PhoneOne? {
+    (try? await teacher.door.rules.readPhoneOne(cell(student))) ?? nil
   }
 
   /// The student at `at`, and the next one after with nothing in.
   private func meet() async {
-    who = await ask(One.self, "student(\(cell), \(Teacher.quote(pile[at])))")
+    who = await one(pile[at])
     next = nil
     guard walks else { return }
-    let waiting = Set(await ask([String].self, "notIn(\(cell))") ?? [])
-    if let id = pile.dropFirst(at + 1).first(where: waiting.contains) {
-      next = await ask(One.self, "student(\(cell), \(Teacher.quote(id)))")
-    }
+    let waiting = Set(await notIn())
+    if let id = pile.dropFirst(at + 1).first(where: waiting.contains) { next = await one(id) }
   }
 
   private func add(_ files: [Data], straightening: Bool) async {
     (busy, said) = (true, "")
     let got = await PageReading.read(files, scan: false, straightening: straightening) { _, _ in }
-    let most = who?.most ?? 0
+    let most = Int(who?.mostPages ?? 0)
     let over = pages.count + got.pages.count > most
     pages += got.pages.prefix(max(most - pages.count, 0))
-    said = got.refused ?? (over ? who?.tooMany ?? "" : "")
+    said = got.refused?.words ?? (over ? who?.tooMany ?? "" : "")
     busy = false
   }
 
-  /// `mode`: 'new' (Save), 'add' or 'replace' (the choice when work is already in).
-  private func send(_ mode: String) async {
-    guard let who, !pages.isEmpty else { return }
+  /// `how`: new (Save), add or replace (the choice when work is already in, about the work it was made for).
+  private func send(_ how: Door.HowAdded) async {
+    guard !pages.isEmpty else { return }
     (busy, said) = (true, "")
-    let saved = await ask(
-      Saved.self, "save(\(cell), \(Teacher.quote(who.id)), '\(mode)', \(pages.js(teacher.engine)))")
+    let saved = try? await teacher.door.rules.phoneOneSaved(
+      cell(pile[at]), how: how, seen: conflict?.about.seen ?? "", made: pages.map { $0.made(teacher.door) })
     busy = false
-    guard let saved, saved.result == "sent" else {
+    guard let saved, saved.isSaved else {
       said = saved.map(\.said) ?? "The photos couldn't be kept. Try again."
-      if let about = saved?.conflict { conflict = Conflict(about: about) } else { leaving = false }
+      if let about = saved?.alreadyIn { conflict = Conflict(about: about) } else { leaving = false }
       return
     }
     teacher.changed()
@@ -180,10 +182,10 @@ struct OneStudentView: View {
     let saved = !pages.isEmpty
     (pages, said) = ([], "")
     guard walks else {
-      if saved { grade(pile[at]) }
+      if saved { grade(pile[at].rawValue) }
       return
     }
-    guard !leaving, let next, let place = pile.firstIndex(of: next.id) else { return dismiss() }
+    guard !leaving, let next, let place = pile.firstIndex(of: next.studentId) else { return dismiss() }
     at = place
     await meet()
   }
@@ -192,22 +194,22 @@ struct OneStudentView: View {
   private func close() async {
     guard walks, !pages.isEmpty else { return dismiss() }
     leaving = true
-    await send("new")
+    await send(.new)
   }
 }
 
 /// "Cece already sent 2 photos": what is in, and what to do with the new pages.
 private struct ConflictSheet: View {
-  let student: OneStudentView.One?
-  let assessment: String
-  let conflict: Waiting.Conflict
+  let student: Rules.PhoneOne?
+  let cell: Door.Cell
+  let conflict: Rules.PhoneAlreadyIn
   let busy: Bool
   let said: String
-  let choose: (String) -> Void
+  let choose: (Door.HowAdded) -> Void
   let skip: () -> Void
   @Environment(Teacher.self) private var teacher
   @State private var pictures: [UIImage] = []
-  @State private var replacing: Waiting.Conflict?
+  @State private var replacing: Rules.ReplaceQuestion?
 
   var body: some View {
     Screen {
@@ -222,24 +224,26 @@ private struct ConflictSheet: View {
       }
       Text(conflict.when).foregroundStyle(Color.ink2)
       if !said.isEmpty { Message(text: said) }
-      if !conflict.onPaper {
-        BigButton("Add as More Pages", systemImage: "plus", prominent: true, busy: busy) { choose("add") }
+      if conflict.mayAdd {
+        BigButton("Add as More Pages", systemImage: "plus", prominent: true, busy: busy) { choose(.add) }
       }
       BigButton("Replace Them", systemImage: "arrow.2.squarepath") {
-        if conflict.warning.isEmpty { choose("replace") } else { replacing = conflict }
+        if let question = conflict.question { replacing = question } else { choose(.replace) }
       }
       .tint(.actionOnTint)
       .disabled(busy)
+      if conflict.question == nil, !conflict.warning.isEmpty {
+        Text(conflict.warning).font(.subheadline).foregroundStyle(Color.missing)
+      }
       BigButton("Skip \(student?.first ?? "")", systemImage: "forward", action: skip).tint(.actionOnTint).disabled(busy)
     }
     .halfSheet()
     .interactiveDismissDisabled(busy)
-    .modifier(ReplaceAsk(about: $replacing) { choose("replace") })
+    .modifier(ReplaceAsk(about: $replacing) { choose(.replace) })
     .task {
-      guard let student, let course = teacher.classID else { return }
-      let cell = [course, assessment, student.id].map { Teacher.quote(teacher.current($0)) }.joined(separator: ", ")
-      let found = try? await teacher.engine.value([String].self, "FullVisionTeacher.addWork.thumbs(\(cell))")
-      pictures = (found ?? []).compactMap { teacher.engine.picture($0).flatMap(UIImage.init(data:)) }
+      for id in conflict.pageIds {
+        if let picture = await teacher.picture(cell, id, .thumb) { pictures.append(picture) }
+      }
     }
   }
 }

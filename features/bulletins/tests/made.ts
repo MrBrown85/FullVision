@@ -13,6 +13,7 @@ export const madeBulletin = (more: Partial<Bulletin> = {}): Bulletin => ({
   isPinned: false,
   pinnedUntil: '',
   posted: new Date('2026-11-17T10:15').toISOString(),
+  isEdited: false,
   state: 'posted',
   takeBackKey: '',
   reactionsOn: false,

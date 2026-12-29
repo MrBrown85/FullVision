@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockPersistentAuthFlow } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 const PASSWORD = 'test1234!';
@@ -54,7 +54,10 @@ async function openSettings(page) {
     },
     [OLD, PASSWORD],
   );
-  await page.goto(NEW_APP + '/dashboard');
+  // The sign-in page may go there itself first.
+  await page.goto(NEW_APP + '/dashboard').catch(error => {
+    if (!/interrupted by another navigation to "[^"]*\/dashboard"/.test(error.message)) throw error;
+  });
   await button(page, 'Account menu').click();
   await page.getByRole('menuitem', { name: 'Settings' }).click();
   await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeFocused();
@@ -186,7 +189,8 @@ test('Sign Out leaves no printed report and no waiting photo on this device (B3)
           asked.onsuccess = () => {
             asked.result.onversionchange = () => asked.result.close();
             const store = asked.result.transaction('blobs', 'readwrite').objectStore('blobs');
-            if (put) store.put(new Blob(['a photo']), 'waiting');
+            // Words stand in for it: the private windows tests run in keep no picture in Safari.
+            if (put) store.put('a photo', 'waiting');
             const count = store.count();
             count.onsuccess = () => resolve(count.result);
             count.onerror = reject;
@@ -211,7 +215,11 @@ test('Sign Out leaves no printed report and no waiting photo on this device (B3)
   if (names.includes('fv-photo-queue')) expect(await photos(false)).toBe(0);
 });
 
-test('a teacher with no classes and no password is sent a link to choose one', async ({ page, context }) => {
+test('a teacher with no classes and no password is sent a link to choose one', async ({
+  page,
+  context,
+  browserName,
+}) => {
   await openSettings(page);
   await page.addInitScript(() => {
     // Nor any kept on this device.
@@ -230,6 +238,11 @@ test('a teacher with no classes and no password is sent a link to choose one', a
   // Demo Mode is offered to them, and says what it does first (H3).
   await page.goto(NEW_APP + '/dashboard');
   await expect(button(page, 'Open Demo Mode')).toBeVisible();
+  // With a change waiting, the question is asked by the page that opens next.
+  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
+  // The page that asks is opened with no internet, from what the app's worker keeps: it has to have the page first.
+  const worker = () => page.evaluate(() => navigator.serviceWorker.controller?.state);
+  await expect.poll(worker, { timeout: 15_000 }).toBe('activated');
   await context.setOffline(true);
   await button(page, 'Account menu').click();
   await page.getByRole('menuitem', { name: 'Report a Problem' }).click();
@@ -300,8 +313,7 @@ test('Demo Mode has no account to change, even on a device still signed in', asy
 });
 
 for (const colorScheme of ['light', 'dark'])
-  test(`passes the accessibility check, ${colorScheme}, with a problem on screen`, async ({ page, browserName }) => {
-    test.skip(browserName === 'firefox', 'Playwright’s Firefox crashes in the checker on this page.');
+  test(`passes the accessibility check, ${colorScheme}, with a problem on screen`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await openSettings(page);
     await page.getByLabel('New Email').fill('new@school.ca');

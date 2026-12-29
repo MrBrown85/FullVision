@@ -35,8 +35,13 @@
 }
 
 .same {
+  /* Several of them shorten before the student's name does: by even a hair less, the name ends in "…". */
+  flex: 0 1000000 auto;
+  min-width: 0;
+  overflow: hidden;
   background: var(--notice-bg);
   color: var(--notice-text);
+  text-overflow: ellipsis;
 }
 
 /* The name and one chip keep their room. */

@@ -32,8 +32,12 @@ final class SpokenWindow {
 
   func close() { window.close() }
 
-  /// The sheet or the question over it, or itself.
-  var front: NSWindow { window.attachedSheet ?? window }
+  /// The last box, sheet or question over it, or itself: a question can be over a box.
+  var front: NSWindow {
+    var front = window
+    while let over = front.over { front = over }
+    return front
+  }
 
   /// Every word in front, a button's and a link's included.
   var words: [String] {
@@ -78,6 +82,20 @@ final class SpokenWindow {
     if held.isEmpty { front.sendEvent(event) } else { _ = front.performKeyEquivalent(with: event) }
   }
 
+  /// Keys through the app itself, as a keyboard's come, with this many milliseconds between them. An app that isn't in
+  /// front sends them to the window it last made key, whatever window they name.
+  func typeFast(_ words: String, every gap: Int) async throws {
+    front.makeKey()
+    for key in words.map(String.init) {
+      let event = NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: front.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
+        isARepeat: false, keyCode: key == "\r" ? 36 : key == "\t" ? 48 : 0)
+      NSApplication.shared.sendEvent(try #require(event))
+      if gap > 0 { try await Task.sleep(for: .milliseconds(gap)) }
+    }
+  }
+
   /// The account menu, at the end of the toolbar. SwiftUI writes its lines as it opens.
   func accountMenu() async throws -> NSMenu {
     var button: NSPopUpButton?
@@ -103,9 +121,12 @@ final class SpokenWindow {
   }
 
   /// Where everything with words is, on the screen.
-  var places: [String: NSRect] {
+  var places: [String: NSRect] { places(in: front) }
+
+  /// The same in one window, whatever is over it.
+  func places(in one: NSWindow) -> [String: NSRect] {
     // Plain words can be a value with no name. What has the name itself comes first.
-    let parts = parts(of: front)
+    let parts = parts(of: one)
     let named = ["accessibilityLabel", "accessibilityValue"].flatMap { kind in
       parts.compactMap { part -> (String, NSRect)? in
         if kind == "accessibilityValue", Self.asked(part, "accessibilityRole") as? String != "AXStaticText" {
@@ -165,4 +186,17 @@ extension NSMenu {
   var lines: [String] { items.map(\.title).filter { !$0.isEmpty } }
 
   func choose(_ line: String) { performActionForItem(at: indexOfItem(withTitle: line)) }
+}
+
+extension NSWindow {
+  /// The box over this window, or the system's own sheet.
+  var over: NSWindow? { box ?? attachedSheet }
+
+  /// The Grader over this window, or over the box on it.
+  var grader: NSWindow? { box is GraderWindow ? box : (box ?? attachedSheet)?.box as? GraderWindow }
+}
+
+extension NSTextField {
+  /// The words in it while it is empty, whether they have a colour of their own (HintInk) or not.
+  var hint: String? { placeholderAttributedString?.string ?? placeholderString }
 }

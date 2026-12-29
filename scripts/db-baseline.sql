@@ -24,6 +24,10 @@
 -- docs/schema.generated.sql prints names too.
 set search_path = pg_catalog;
 
+-- The new database's own functions in public, on the live one since Dec 28 2026. They come from database/, not from here
+-- (database/README.md, "Beside today's database"), until the switch.
+\set new_database 'array[''bulletin_readers'', ''cards_were_printed'', ''class_cards'', ''exchange'', ''files_arrived'', ''may_put_file'', ''may_read_file'', ''me'', ''move_files_back'', ''move_files_came'', ''move_files_left'', ''move_read'', ''my_classes'', ''printed_pages'', ''starter_uses'', ''unlock_cards'']'
+
 -- Things this baseline does not rebuild, or that a reader should know are
 -- there. Information only: nothing loads this part.
 with app as (select oid, nspname from pg_namespace where nspname in ('public', 'student_submit', 'fv_private')),
@@ -146,7 +150,7 @@ select '-- @file 30-functions.sql' || E'\n'
                               order by app.nspname, p.proname, pg_get_function_identity_arguments(p.oid)), '')
 from pg_proc p
 join app on app.oid = p.pronamespace
-where p.prokind in ('f', 'p')
+where p.prokind in ('f', 'p') and not (app.nspname = 'public' and p.proname = any (:new_database))
   and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e');
 
 -- One line per function and procedure, for the proof: its signature, the
@@ -158,7 +162,7 @@ select '-- @file function-md5.txt' || E'\n' || coalesce(string_agg(
          E'\n' order by app.nspname, p.proname, pg_get_function_identity_arguments(p.oid)), '')
 from pg_proc p
 join app on app.oid = p.pronamespace
-where p.prokind in ('f', 'p')
+where p.prokind in ('f', 'p') and not (app.nspname = 'public' and p.proname = any (:new_database))
   and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e');
 
 -- Views and materialized views, each after the views it reads.
@@ -206,6 +210,7 @@ policies as (
            || coalesce(E'\n  with check (' || pg_get_expr(pol.polwithcheck, pol.polrelid) || ')', '')
            || ';' as line
   from pg_policy pol join pg_class c on c.oid = pol.polrelid
+  where pol.polname <> all (array['work_put', 'work_put_again', 'work_read'])  -- the new database's
 ),
 lines as (
   select 1 as ord, polrelid::regclass::text as k, polname::text as k2, line
@@ -291,6 +296,7 @@ obj as (
   select 3, 'routine', format('%I.%I(%s)', n.nspname, p.proname, pg_get_function_identity_arguments(p.oid)), p.proacl, p.proowner
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.oid in (select oid from app) and p.prokind in ('f', 'p')
+    and not (n.nspname = 'public' and p.proname = any (:new_database))
     and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e')
   union all
   select 4, 'type', t.oid::regtype::text, t.typacl, t.typowner

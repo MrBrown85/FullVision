@@ -17,6 +17,7 @@ import { CardMenu } from './CardMenu.tsx';
 import { CardGrading } from './grading/CardGrading.tsx';
 import { usePage } from './pageContext.ts';
 import { useDeck } from './recording/useDeck.ts';
+import { useFold } from './useFold.ts';
 
 /** One piece of work: what it is, when, and how its marking stands. Its title opens it. */
 export function AssignmentCard(props: {
@@ -35,10 +36,10 @@ export function AssignmentCard(props: {
   useEffect(() => {
     if (isAsked) whole.current?.scrollIntoView({ block: 'start' });
   }, [isAsked]);
-  const press = () => {
+  const press = useFold(whole, card.isOpen, () => {
     change(was => pressCard(was, card.id));
     askForSentWork(classId).catch(reportError);
-  };
+  });
   return (
     <article
       ref={whole}
@@ -96,28 +97,32 @@ function About({ card, onPress }: { readonly card: WorkCard; readonly onPress: (
         <CardChip key={chip.look} chip={chip} isOn={null} onPress={onPress} />
       ))}
       {!card.isDraft && quizLine(card.id, asked.show)}
+      {card.asking && !card.isDraft && <GroupsAsking id={card.id} words={card.asking} />}
     </div>
+  );
+}
+
+/** On a closed card too: students are waiting for an answer. */
+function GroupsAsking({ id, words }: { readonly id: WorkCard['id']; readonly words: string }) {
+  const { showAsking } = usePage();
+  const show = (button: HTMLElement) =>
+    showAsking(id, button.closest('header')?.querySelector<HTMLElement>('[aria-haspopup]') ?? null);
+  return (
+    <button type="button" className={css['asking']} onClick={event => show(event.currentTarget)}>
+      <Icon name="people" />
+      {words}
+    </button>
   );
 }
 
 /** What there is to do with it. On a closed card they show when the pointer or the keyboard is there. */
 function Actions({ card }: { readonly card: WorkCard }) {
-  const { classId, asked, showAsking } = usePage();
+  const { classId, asked } = usePage();
   return (
     <div className={css['actions']}>
       {card.isOpen && card.listening && <ListenToAll card={card} />}
       {card.isOpen && card.mayGradeWork && <GradeSubmissions card={card} />}
       {!asked.student && !card.isDraft && <ReturnGraded card={card} />}
-      {card.asking && !card.isDraft && (
-        <button
-          type="button"
-          className={css['tinted']}
-          onClick={event => showAsking(card.id, event.currentTarget.parentElement?.lastElementChild ?? null)}
-        >
-          <Icon name="people" />
-          {card.asking}
-        </button>
-      )}
       {card.isDraft && (
         <button
           type="button"
@@ -203,7 +208,7 @@ function ReturnGraded({ card }: { readonly card: WorkCard }) {
 function Body({ card }: { readonly card: WorkCard }) {
   const { ways } = usePage();
   return (
-    <>
+    <div data-inside>
       <div className={css['body']}>
         {card.body && <p className={css['words']}>{card.body}</p>}
         {card.means && <p className={css['means']}>{card.means}</p>}
@@ -214,6 +219,6 @@ function Body({ card }: { readonly card: WorkCard }) {
         )}
       </div>
       {!card.isDraft && <CardGrading assessmentId={card.id} students={card.students} />}
-    </>
+    </div>
   );
 }

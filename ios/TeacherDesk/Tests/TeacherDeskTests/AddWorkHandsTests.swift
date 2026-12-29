@@ -154,6 +154,26 @@ struct AddWorkHandsTests {
     at.model.answer(try #require(at.model.leaving), false)
     #expect(piece(1)?.studentId == at.two.studentId)
   }
+
+  @Test(
+    "Names typed fast on a scan's pieces go to those pieces, whole, or to nobody", arguments: [0, 5, 15, 30, 60],
+    ["\r", "\t"])
+  func namesTypedFastAreTheirs(gap: Int, end: String) async throws {
+    let at = try await opened([])
+    defer { at.page.close() }
+    at.model.split(try file("pile.pdf"))
+    func pieces() -> [Rules.PieceShown] { at.model.shown?.scan?.split?.page.pieces ?? [] }
+    try await until { pieces().count == 3 }
+    try await at.page.shows("Who is on piece 1")
+    try await until { at.page.box("Who is on piece 1") != nil && at.page.isIn("Who is on piece 1") }
+    let students = try await at.model.desk.door.readStudents(try #require(at.model.desk.classId), order: .lastName)
+    let typed = students.suffix(3).map(\.name)
+    for name in typed {
+      try await at.page.spoken.typeFast(name + end, every: gap)
+    }
+    try? await until { pieces().allSatisfy { $0.studentId != nil } }
+    #expect(pieces().map(\.studentId) == students.suffix(3).map(\.id), "Typed \(typed), named \(pieces().map(\.name))")
+  }
 }
 
 /// A drag as AppKit tells a window of it.

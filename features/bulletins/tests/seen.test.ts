@@ -10,6 +10,8 @@ const who = (notSeen: (typeof ana)[], seen: (typeof ana)[]) => ({
   reactions: [],
   paused: 0,
   withoutCard: 0,
+  pausedStudents: [],
+  studentsWithoutCard: [],
 });
 
 it('says how many have, and when everyone has', () => {

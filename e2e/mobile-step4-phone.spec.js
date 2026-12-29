@@ -173,9 +173,8 @@ test('All Students keeps the IEP badge in view on a long name', async ({ page })
   await openPhone(page);
   const sid = await page.evaluate(() => {
     const cid = getActiveCourse();
-    const st = getStudents(cid)[0];
-    st.designations = ['G'];
-    st.preferred = 'Maximiliano-Bartholomew Alexandrovich';
+    const [st, ...others] = getStudents(cid);
+    saveStudents(cid, [{ ...st, designations: ['G'], preferred: 'Maximiliano-Bartholomew Alexandrovich' }, ...others]);
     return st.id;
   });
   await page.locator('.m-card-stack-item[data-depth="0"] .m-sc-who').click();

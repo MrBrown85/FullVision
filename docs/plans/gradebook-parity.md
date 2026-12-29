@@ -106,7 +106,7 @@ The grader, Class Results, Add Observation and the student page open from here a
 | E12 | A digit starts Edit Score: any on points, 1 to 4 on a level. Other work says what to press. On a Mac it is built and only part of it has a test                           | `u/gb-scores-type-digit`                                                 | ✓   |     |
 | E13 | Edit Score: Return saves and moves down, Tab right, Shift+Tab left, Escape cancels, clicking away saves. On a Mac it is built and only part of it has a test              | `e/gb-escape-cancels`, `u/pin-gb-writes`                                 | ✓   |     |
 | E14 | A level typed here goes to every competency, even the level it held. Untyped, no save                                                                                     | `u/pin-gb-writes`                                                        | ✓   | ✓   |
-| E15 | A double-click on a title types down the column: Return saves and opens the next student's box                                                                            | None found                                                               | ✓   | ✓   |
+| E15 | A double-click on a title types down the column: Return saves and opens the next student's box. Shift+Tab goes back up (Colin, 2026-12-26; web only so far)               | None found                                                               | ✓   | ✓   |
 
 ### The Cell Menu
 
@@ -196,7 +196,7 @@ A click or right-click on a title, or Return, Space, Shift+F10 or the Menu key.
 | K3  | → on a name goes to the first score, and ← comes back                                                                                                        | `e/gb-keyboard`                             | ✓   | ✓   |
 | K4  | The titles, and the competency codes, are each one Tab stop: ← → Home End. On a Mac it is built and has no test                                              | `u/gb-column-menu-keys`, `e/gb-header-ican` | ✓   |     |
 | K5  | Menus: ↑ ↓ Home End move, Return or Space picks, → and ← open and close a list, Escape closes and gives the focus back. On a Mac it is built and has no test | `e/gb-menus`, `u/gb-student-menu`           | ✓   |     |
-| K6  | The click that closes a menu does nothing else                                                                                                               | `e/gb-menus`                                | ✓   | ✓   |
+| K6  | The click that closes a menu does nothing else                                                                                                               | `e/gb-menus`                                | ✓   |     |
 | K7  | Menus and tips stay inside the window, and Escape closes a tip. On a Mac it is built and has no test                                                         | `e/gb-name-tooltip`                         | ✓   |     |
 | K8  | A cell says its student, work, score in words, and its marks                                                                                                 | `u/gb-competency-cell-names`                | ✓   | ✓   |
 | K9  | Tab past a row's end, or Shift+Tab before its start, leaves the grid. In Competencies → goes to the next row. On a Mac it is built and has no test           | None found                                  | ✓   |     |
@@ -275,7 +275,7 @@ Colin answered them on 2026-12-22 (`docs/decisions/2026-12-22-gradebook-marking-
 
 1. **Menus in Competencies:** the same cell and column menus as Scores (H16, H17).
 2. **Tab at the end of a row:** leaves the grid in both views (K9).
-3. **Typing down a column (E15):** a double-click on the title, and nothing else, as today.
+3. **Typing down a column (E15):** a double-click on the title, and nothing else, as today. Shift+Tab goes back up the column (Colin, 2026-12-26).
 4. **Redo:** ⌘⇧Z on both (J8).
 5. **Slanted titles on the Mac:** kept.
 

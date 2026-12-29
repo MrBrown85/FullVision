@@ -3,8 +3,8 @@ import TeacherKit
 
 private typealias Labels = Rules.ObservationsLabels
 
-/// What the feed can be filtered by, one list under the other: Tag with its search, Type, Date, Context
-/// (web/FindPanel.tsx). It stays open while boxes are ticked. The arrow keys move and Space ticks, as in the Gradebook's.
+/// What the feed can be filtered by, in three lists side by side: Tag with its search, Type, then Date over Context
+/// (web/FindPanel.tsx). It stays open while boxes are ticked.
 struct FindPanel: View {
   private enum Choice: Hashable {
     case tag(Door.TagId)
@@ -22,98 +22,66 @@ struct FindPanel: View {
   let model: ObservationsModel
   @State private var lists: Rules.NoteLists?
   @State private var typed = ""
-  @State private var chosen: Choice?
 
   var body: some View {
     VStack(spacing: 0) {
-      TextField("\(Labels.searchTags)…", text: $typed)
-        .textFieldStyle(.roundedBorder)
-        .accessibilityLabel(Labels.searchTags)
-        .padding(Look.space2)
-      list.reads(Asked(typed: typed, version: model.desk.version)) {
-        let now = try await model.desk.door.rules.noteLists(model.classId, typed: typed)
-        if !Task.isCancelled { lists = now }
-      }
-      if model.filters.date == .custom {
-        Divider()
-        // Not in the list, whose keys would be pressed with theirs.
-        VStack(spacing: Look.space1) {
-          DayPicked(name: Labels.from, day: model.filters.from) { pick(.from, $0) }
-          DayPicked(name: Labels.to, day: model.filters.to) { pick(.to, $0) }
+      HStack(alignment: .top, spacing: 0) {
+        TickList(name: Labels.tag) {
+          TextField("\(Labels.searchTags)…", text: $typed)
+            .textFieldStyle(.search)
+            .accessibilityLabel(Labels.searchTags)
+        } rows: {
+          ForEach(lists?.tags ?? [], id: \.name) { group in
+            FindHeading(group.name)
+            ForEach(group.tags, id: \.id) { tick(.tag($0.id), $0.name, dot: $0.colour) }
+          }
         }
-        .padding(Look.space2)
+        TickList(name: Labels.type) {
+          ForEach(lists?.types ?? [], id: \.id) { tick(.type($0.id), $0.name, dot: $0.colour) }
+        }
+        .overlay(alignment: .leading) { Look.dividerMedium.frame(width: 1) }
+        TickList(name: Labels.date) {
+          ForEach(lists?.dates ?? [], id: \.id) { tick(.date($0.id), $0.name, isOne: true) }
+          if model.filters.date == .custom {
+            VStack(spacing: Look.space1) {
+              DayPicked(name: Labels.from, day: model.filters.from) { pick(.from, $0) }
+              DayPicked(name: Labels.to, day: model.filters.to) { pick(.to, $0) }
+            }
+            .font(.system(size: Look.textSm))
+            .padding(EdgeInsets(top: 0, leading: 38, bottom: 2, trailing: Look.space3))
+          }
+          FindHeading(Labels.context)
+          ForEach(lists?.contexts ?? [], id: \.id) { tick(.context($0.id), $0.name) }
+        }
+        .overlay(alignment: .leading) { Look.dividerMedium.frame(width: 1) }
       }
-      Divider()
+      .fixedSize(horizontal: false, vertical: true)
+      Look.dividerMedium.frame(height: 1)
       HStack {
         Spacer()
         Button(Labels.clearFilters) { model.filter { try await $0.cleared($1) } }
+          .buttonStyle(.bare)
+          .font(.system(size: Look.textSm, weight: .semibold))
+          .foregroundStyle(Look.link)
+          .padding(.horizontal, Look.space3)
+          .frame(height: 32)
           .disabled(model.shown?.isFiltered != true)
+          .opacity(model.shown?.isFiltered == true ? 1 : 0.45)
       }
       .padding(Look.space2)
     }
-    .frame(width: 300)
+    .foregroundStyle(Look.text)
+    .background(Look.surface)
+    .reads(Asked(typed: typed, version: model.desk.version)) {
+      let now = try await model.desk.door.rules.noteLists(model.classId, typed: typed)
+      if !Task.isCancelled { lists = now }
+    }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.filter)
-    // The box chosen may have gone from the list, and Space would tick it unseen.
-    .onChange(of: typed) { chosen = nil }
   }
 
-  private var list: some View {
-    List(selection: $chosen) {
-      if let lists {
-        ForEach(lists.tags, id: \.name) { group in
-          Section(group.name) { ForEach(group.tags, id: \.id) { box(.tag($0.id), $0.name, dot: $0.colour) } }
-        }
-        Section(Labels.type) { ForEach(lists.types, id: \.id) { box(.type($0.id), $0.name, dot: $0.colour) } }
-        // One choice, and VoiceOver says so.
-        Section(Labels.date) {
-          ForEach(lists.dates, id: \.id) { date in
-            box(.date(date.id), date.name).accessibilityRepresentation { one(.date(date.id), date.name) }
-          }
-        }
-        Section(Labels.context) { ForEach(lists.contexts, id: \.id) { box(.context($0.id), $0.name) } }
-      }
-    }
-    .listStyle(.sidebar)
-    .scrollContentBackground(.hidden)
-    .environment(\.defaultMinListRowHeight, 28)
-    // With the bar above it and the foot, this keeps it inside a window 600 points high.
-    .frame(height: 320)
-    .onKeyPress(.space) {
-      // With nothing chosen it is still taken: left to the list, it is AppKit's own click.
-      if let chosen { tick(chosen) }
-      return .handled
-    }
-  }
-
-  private func one(_ choice: Choice, _ name: String) -> some View {
-    Picker(
-      name,
-      selection: Binding {
-        isOn(choice)
-      } set: { _ in
-        tick(choice)
-      }
-    ) { Text(name).tag(true) }
-    .pickerStyle(.radioGroup)
-    .labelsHidden()
-  }
-
-  private func box(_ choice: Choice, _ name: String, dot: String = "") -> some View {
-    Toggle(
-      isOn: Binding {
-        isOn(choice)
-      } set: { _ in
-        tick(choice)
-      }
-    ) {
-      HStack(spacing: Look.space2) {
-        if let colour = Look.given(dot) { Circle().fill(Color(nsColor: colour)).frame(width: 8, height: 8) }
-        Text(name).lineLimit(1)
-      }
-    }
-    .toggleStyle(.checkbox)
-    .tag(choice)
+  private func tick(_ choice: Choice, _ name: String, dot: String = "", isOne: Bool = false) -> some View {
+    TickRow(name: name, dot: dot, isOn: isOn(choice), isOne: isOne) { tick(choice) }
   }
 
   private func isOn(_ choice: Choice) -> Bool {
@@ -160,7 +128,7 @@ struct DayPicked: View {
           pick($0 ? max(Date.now.formatted(Self.written), first) : "")
         }
       )
-      .toggleStyle(.checkbox)
+      .toggleStyle(.houseTick)
       .fixedSize()
       Spacer(minLength: 0)
       if let date = try? Self.written.parse(day) {

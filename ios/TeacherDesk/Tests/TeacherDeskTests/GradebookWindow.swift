@@ -53,13 +53,13 @@ final class GradebookWindow {
 
   var grid: GridScroll? { all(GridScroll.self).first }
   var sheet: Rules.Sheet? { grid?.shown.sheet }
-  var search: NSTextField? { all(NSTextField.self).first { $0.placeholderString == Rules.GradebookLabels.search } }
+  var search: NSTextField? { all(NSTextField.self).first { $0.hint == Rules.GradebookLabels.search } }
   /// The student list.
   var names: NSTableView? { all(NSTableView.self).first { $0.convert($0.bounds, to: nil).minX < 250 } }
-  private var views: NSSegmentedControl? { all(NSSegmentedControl.self).first { $0.label(forSegment: 0) == "Scores" } }
   func show(_ view: Rules.View) {
-    views?.selectedSegment = view == .scores ? 0 : 1
-    views?.sendAction(views?.action, to: views?.target)
+    #expect(throws: Never.self) {
+      try SpokenWindow(reading: window).press(view == .scores ? "Scores" : "Competencies")
+    }
   }
 
   /// Puts the keyboard in the search box, when no other window has it.
@@ -122,8 +122,8 @@ final class GradebookWindow {
     guard let content = window.contentView else { return [] }
     return rings(content).map { $0.convert($0.bounds, to: nil) }.filter { $0.minX > 250 }
   }
-  /// The Filter button, just right of the search box.
-  var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<20).contains($0.minX - bar.maxX) } }
+  /// The Filter button, just right of the search box, which keeps room for its × after the words.
+  var filter: NSRect? { rings.first { abs($0.midY - bar.midY) < 12 && (0..<44).contains($0.minX - bar.maxX) } }
   /// The toolbar's own buttons, a line at a time: Show's, then + New Assessment.
   var buttonsInBar: [NSRect] {
     let top = grid.map { $0.convert($0.bounds, to: nil).maxY } ?? 0
@@ -132,10 +132,11 @@ final class GradebookWindow {
   }
   private var bar: NSRect { search.map { $0.convert($0.bounds, to: nil) } ?? .zero }
 
-  /// Clicks a button of the toolbar, by its place after the search box.
-  func pressInBar(_ index: Int) throws {
-    let button = try #require(buttonsInBar.dropFirst(index).first)
-    try click(NSPoint(x: button.midX, y: button.midY))
+  /// Presses one of Show's choices. Its count is read after its name.
+  func show(only name: String) throws {
+    let bar = SpokenWindow(reading: window)
+    let names = bar.words.filter { $0 == name || $0.hasPrefix("\(name),") }
+    try bar.press(try #require(names.first { bar.canPress($0) }))
   }
 
   private func rings(_ view: NSView) -> [NSView] {
@@ -214,11 +215,16 @@ struct OneClassChanged {
 
   /// Serves it, beside any `others` the teacher has.
   func serve(_ mac: OneMac, others: [[String: Any]] = []) {
+    mac.server.answer("get_class_bundle", bundled())
+    mac.server.answer("list_teacher_courses", [course] + others)
+  }
+
+  /// All of it, as `get_class_bundle` gives it.
+  func bundled() -> [String: Any] {
     var (served, book) = (bundle, book)
     book["course"] = course
     served["gradebook"] = book
-    mac.server.answer("get_class_bundle", served)
-    mac.server.answer("list_teacher_courses", [course] + others)
+    return served
   }
 
   /// The changed class, read by a Mac of its own.

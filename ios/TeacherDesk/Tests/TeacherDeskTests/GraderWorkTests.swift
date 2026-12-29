@@ -69,6 +69,21 @@ extension GraderTests {
     try await until { grader.shown.work?.add != nil }
   }
 
+  @Test("A Word file added for a student is kept as their writing, with the file")
+  func addsAWordFile() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open("sci8a1") { $0.add != nil }
+    let (cell, door) = (grader.shown.workCell, page.desk.door)
+    let lab = URL(filePath: #filePath).appending(path: "../../../../StudentAppTests/lab.docx").standardized
+    #expect(await GraderFiles.add([lab], for: cell, door, page.desk.resources) == "")
+    await grader.read()
+    let writing = try #require(grader.shown.work?.writings.first)
+    let kept = try #require(try await door.openWriting(cell, id: writing.id))
+    #expect("\(kept)".contains("Plants grew"))
+    #expect(try await door.hasWordFile(cell, id: writing.id))
+  }
+
   @Test("J26: a comment at a moment is saved with the recording, for the student who sent it")
   func commentsOnARecording() async throws {
     let page = try await GraderInWindow(mac)

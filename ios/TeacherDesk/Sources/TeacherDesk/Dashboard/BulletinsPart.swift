@@ -287,9 +287,7 @@ private struct BulletinPaper: View {
   private func fetch() async -> NSImage? {
     let door = page.desk.door
     guard let address = try? await door.openBulletinPhoto(page.classId, id: note.id) else { return nil }
-    let data = door.take(address)
-    try? await door.letGo(address)
-    return data.flatMap { NSImage(data: $0) }
+    return await door.takePicture(address)
   }
 }
 

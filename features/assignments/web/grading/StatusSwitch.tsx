@@ -1,4 +1,5 @@
 import type { Cell, Status } from '../../../../data-api/marks.ts';
+import { isRepeatPress } from '../../../../ui/isRepeatPress.ts';
 import { statusPicked } from '../../model/act.ts';
 import { LABELS as SHARED } from '../../../../ui/labels.ts';
 import { useSlide } from '../../../../ui/useSlide.ts';
@@ -20,7 +21,8 @@ export function StatusSwitch(props: { readonly cell: Cell; readonly status: Stat
           className={css['choice']}
           data-status={status}
           aria-pressed={props.status === status}
-          onClick={() => (hold(), tell(statusPicked(props.cell, status)))} // the row is drawn again
+          // The row is drawn again.
+          onClick={event => !isRepeatPress(event) && (hold(), tell(statusPicked(props.cell, status)))}
         >
           {props.status === status && <span ref={pill} className={css['pill']} />}
           <span className={css['words']}>{SHARED[status]}</span>

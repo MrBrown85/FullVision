@@ -19,6 +19,7 @@ final class WorkDocument: NSView {
   private var failures: [Door.PageId: MeasuredHost] = [:]
   private var notes: [Door.MarkId: MeasuredHost] = [:]
   private var newNote: (note: WorkLook.NewNote, host: MeasuredHost)?
+  private var isNewNoteSeen = false
   private lazy var pointer = WorkPointer(self)
 
   init(_ work: StudentWork) {
@@ -191,7 +192,13 @@ final class WorkDocument: NSView {
     for page in look.marks?.pages ?? [] {
       for note in page.notes { notes[note.id].map { place($0, page.page, note.at, isLeft: note.isLeft) } }
     }
-    if let (note, host) = newNote { place(host, note.page, note.at, isLeft: note.isLeft) }
+    guard let (note, host) = newNote else { return }
+    place(host, note.page, note.at, isLeft: note.isLeft)
+    // Placed low on the page, it comes up until its buttons are seen.
+    if !isNewNoteSeen, host.tall > 0 {
+      isNewNoteSeen = true
+      host.scrollToVisible(host.bounds.insetBy(dx: 0, dy: -Look.space3))
+    }
   }
 
   /// A note's box is under its pin, and toward the page's middle.
@@ -242,7 +249,7 @@ final class WorkDocument: NSView {
     guard let note = look.note else { return }
     let host = added { [weak self] in self?.place() }
     host.show(NewNoteBox(look: look, isLeft: note.isLeft) { [weak self] in self?.takeKeyboard() })
-    newNote = (note, host)
+    (newNote, isNewNoteSeen) = ((note, host), false)
     place()
   }
 

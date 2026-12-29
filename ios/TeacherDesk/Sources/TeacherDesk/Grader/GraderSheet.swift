@@ -3,15 +3,14 @@ import TeacherKit
 
 private typealias Labels = Rules.GraderLabels
 
-/// The Grader: one student's grade at a time, in a sheet over the page (features/grader/web). A sheet is Apple's way to
-/// do one thing over a window: it dims the page, takes the keyboard, and gives it back. All of it is drawn from one
-/// answer of the page rules'.
+/// The Grader: one student's grade at a time, on a card over the page (features/grader/web/Grader.tsx), in a window of its
+/// own (GraderWindow.swift). All of it is drawn from one answer of the page rules'.
 struct GraderSheet: View {
   let grader: Grader
-  /// How big the page under it is.
-  let room: CGSize
+  let close: () -> Void
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.graderLanded) private var landed
+  @Environment(\.graderPart) private var part
   @FocusState private var focus: Grader.Focus?
   /// How much of the page a comment of several lines is over.
   @State private var typing = Typing()
@@ -19,32 +18,49 @@ struct GraderSheet: View {
 
   private static let top = "top"
 
-  /// Wide enough for the work beside the grading, once any has shown.
-  private var width: CGFloat {
-    grader.work.wasBeside ? max(room.width - 24, 704) : min(960, max(room.width - 48, 704))
+  var body: some View {
+    GeometryReader { room in
+      // It fills the window with the work beside the grading, once any has shown.
+      let width = grader.width(in: room.size.width)
+      page(width)
+        // Otherwise one height for every student, so Return stays where it was pressed.
+        .frame(width: width, height: grader.isShort ? nil : room.size.height)
+        .clipShape(.rect(cornerRadius: Look.radiusXl))
+        .onSurface(Look.radiusXl, Look.shadowLg, fill: Look.bg)
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .global)
+        } action: {
+          landed($0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+    .padding(Look.space3)
   }
 
-  var body: some View {
+  private func page(_ width: CGFloat) -> some View {
     let shown = grader.shown
-    VStack(spacing: 0) {
-      GraderTop(grader: grader)
-      Divider()
-      GraderHalves(grader: grader, total: width, focus: $focus) {
-        VStack(spacing: 0) {
-          grading.overlayPreferenceValue(KeptClear.self) {
-            if !grader.work.isBeside { GraderMessage(grader: grader, clear: $0, covered: covered) }
+    return VStack(spacing: 0) {
+      GraderTop(grader: grader, isNarrow: width + Look.space3 * 2 <= 900)
+      Look.dividerStrong.frame(height: 1)
+      if part == .bar {
+        Color.clear
+      } else {
+        GraderHalves(grader: grader, total: width, focus: $focus) {
+          VStack(spacing: 0) {
+            grading.overlayPreferenceValue(KeptClear.self) {
+              if !grader.work.isBeside { GraderMessage(grader: grader, clear: $0, covered: covered) }
+            }
+            if part == .whole {
+              Look.dividerStrong.frame(height: 1)
+              GraderFoot(grader: grader, isShort: grader.isShort, focus: $focus, covers: $covered)
+            }
           }
-          Divider()
-          GraderFoot(grader: grader, focus: $focus, covers: $covered)
         }
       }
     }
     .focusEffectDisabled(false)
-    // As tall as the page for every student, so Return & Next is always in the same place.
-    .frame(width: width, height: room.height - 16)
     .foregroundStyle(Look.text)
-    .background(Look.surface)
-    .background(GraderKeys(grader: grader))
+    .background(GraderKeys(grader: grader, isThere: part == .whole))
     .focusable()
     .focusEffectDisabled()
     .focused($focus, equals: .page)
@@ -54,12 +70,12 @@ struct GraderSheet: View {
     .onCommand(Selector(("undo:")), perform: grader.canUndo || typing.isIn ? { grader.keys?.undo() } : nil)
     .onCommand(Selector(("redo:"))) { grader.keys?.undo(again: true) }
     .task(id: desk.version) { await grader.read() }
-    .onChange(of: grader.isDone) { dismiss() }
+    .onChange(of: grader.isDone) { close() }
     .modifier(AsksFirst(asked: asked))
-    .sheet(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
-    .sheet(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
-    .sheet(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
-    .sheet(
+    .box(isPresented: isCaughtUp) { if let done = grader.caughtUp { CaughtUpSheet(done: done, grader: grader) } }
+    .box(item: Bindable(grader).revising) { ReviseSheet(revising: $0, grader: grader) }
+    .box(item: Bindable(grader).printing) { PrintRubricsBox(work: $0) { grader.printed($0) } }
+    .box(
       isPresented: Binding {
         grader.editingRubric != nil
       } set: {
@@ -89,7 +105,18 @@ struct GraderSheet: View {
     }
   }
 
-  private var grading: some View {
+  @ViewBuilder private var grading: some View {
+    if grader.isShort {
+      ViewThatFits(in: .vertical) {
+        GraderBody(grader: grader, focus: $focus)
+        scrolled
+      }
+    } else {
+      scrolled
+    }
+  }
+
+  private var scrolled: some View {
     ScrollViewReader { scroll in
       ScrollView {
         GraderBody(grader: grader, focus: $focus)
@@ -98,80 +125,77 @@ struct GraderSheet: View {
       .contentMargins(.bottom, covered, for: .scrollContent)
       .onChange(of: grader.shown.cell) { scroll.scrollTo(Self.top, anchor: .top) }
       .onChange(of: focus) {
-        withAnimation(.easeOut(duration: Look.motionFast)) {
-          switch focus {
-          case .card(let row): scroll.scrollTo(row)
-          case .line: scroll.scrollTo(focus)
-          default: break
-          }
+        switch focus {
+        case .card(let row): scroll.scrollTo(row)
+        case .line: scroll.scrollTo(focus)
+        default: break
         }
       }
     }
-    .background(Look.bg)
   }
 }
 
 /// ‹ and ›, whose grade it is, the work, and Done.
 private struct GraderTop: View {
   let grader: Grader
+  /// The name needs the title's room (features/grader/web/Bar.module.css). The window is still called by the title.
+  let isNarrow: Bool
 
   private var bar: Rules.GraderBar { grader.shown.bar }
 
   var body: some View {
     HStack(spacing: Look.space3) {
-      HStack(spacing: Look.space3) {
-        // They stay where they are however long the name is, so the pointer can stay on one.
-        ControlGroup {
-          step(bar.previous, "chevron.left", \.previous)
-          step(bar.next, "chevron.right", \.next)
+      HStack(spacing: Look.space2) {
+        step(bar.previous, "chevron.left", \.previous)
+        HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
+          Text(bar.name)
+            .font(.system(size: Look.textXl, weight: .semibold))
+            .lineLimit(1)
+            .help(bar.name)
+            .accessibilityAddTraits(.isHeader)
+          if !bar.count.isEmpty {
+            Text(bar.count).font(.system(size: Look.textSm)).monospacedDigit().foregroundStyle(Look.text2).fixedSize()
+          }
         }
-        .fixedSize()
-        // In a run, › on the last student says what comes next, or Finish.
-        if bar.next.piece != nil || bar.next.isFinish {
-          Button(bar.next.isFinish ? bar.next.label : "\(bar.next.label) →") { grader.step(\.next) }.fixedSize()
-        }
-        Text(bar.name)
-          .font(.system(size: Look.textXl, weight: .semibold))
-          .lineLimit(1)
-          .layoutPriority(1)
-          .help(bar.name)
-          .accessibilityAddTraits(.isHeader)
+        .layoutPriority(1)
+        step(bar.next, "chevron.right", \.next)
         if let printed = bar.printed { PrintedStamp(printed: printed) }
-        if !bar.count.isEmpty {
-          Text(bar.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize()
+        if bar.needsCategory {
+          BarChip(words: Labels.needsCategory, ink: Look.demoPillText, fill: Look.demoPillBg)
+            .help(Labels.needsCategoryTip)
         }
         if let work = grader.shown.work { WorkChips(says: work, grader: grader) }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      VStack(spacing: 0) {
-        Text(bar.title).font(.system(size: Look.textMd, weight: .semibold)).help(bar.title)
-        if bar.needsCategory {
-          // Under the title it is about, where the name at the left leaves it room.
-          Chip(words: Labels.needsCategory, ink: Look.demoPillText, fill: Look.demoPillBg).help(Labels.needsCategoryTip)
-        } else if !bar.countsAs.isEmpty {
-          Text(bar.countsAs).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
-        }
-      }
-      .lineLimit(1)
+      if !isNarrow { title }
       HStack(spacing: Look.space2) {
         if let show = grader.shown.show { WhoToGrade(show: show, grader: grader) }
         if hasMore { more }
-        Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey)
+        Button(Labels.done) { grader.close() }.blue(!bar.isDoneGrey, else: .grey)
       }
-      .frame(maxWidth: .infinity, alignment: .trailing)
+      .frame(maxWidth: isNarrow ? nil : .infinity, alignment: .trailing)
     }
     .controlSize(.large)
     .padding(.horizontal, Look.space4)
-    .frame(height: 56)
+    .frame(minHeight: 48)
+    .background(Look.surface)
+  }
+
+  private var title: some View {
+    VStack(spacing: 0) {
+      Text(bar.title).font(.system(size: Look.textMd, weight: .semibold)).help(bar.title)
+      if !bar.countsAs.isEmpty {
+        Text(bar.countsAs).font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
+      }
+    }
+    .lineLimit(1)
   }
 
   private func step(
     _ step: Rules.GraderStep, _ icon: String, _ way: KeyPath<Rules.GraderBar, Rules.GraderStep>
   ) -> some View {
-    Button(step.label, systemImage: icon) { grader.step(way) }
-      .labelStyle(.iconOnly)
-      .help(step.label)
-      .disabled(step.studentId == nil && !step.isFinish)
+    let hasWords = way == \.next && (step.piece != nil || step.isFinish)
+    return StepButton(step: step, icon: icon, hasWords: hasWords) { grader.step(way) }
   }
 
   private var hasMore: Bool {
@@ -183,7 +207,7 @@ private struct GraderTop: View {
   private var canFloat: Bool { grader.work.isBeside && !grader.work.edge.isStacked }
 
   private var more: some View {
-    Menu {
+    HouseMenu {
       if grader.shown.offersLevelWords {
         Toggle(
           Labels.levelWords, systemImage: "text.below.rectangle",
@@ -214,6 +238,8 @@ private struct GraderTop: View {
     } label: {
       Text(Image(systemName: "ellipsis"))
     }
+    .redLines(Labels.unsubmit)
+    .menuKind(.outline)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Labels.more)
@@ -224,6 +250,8 @@ private struct GraderTop: View {
 /// The Overall Comment, the grade so far and its Return, always in view.
 private struct GraderFoot: View {
   let grader: Grader
+  /// The page is as tall as what is in it.
+  let isShort: Bool
   let focus: FocusState<Grader.Focus?>.Binding
   @Binding var covers: CGFloat
 
@@ -249,15 +277,15 @@ private struct GraderFoot: View {
   private func foot(isAtRest: Bool) -> some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       if let comment = grader.shown.comment {
-        Text(Labels.overallComment).font(.system(size: Look.textBase, weight: .semibold))
+        Text(Labels.overallComment).font(.system(size: Look.textSm, weight: .semibold)).padding(.bottom, -Look.space1)
         if isAtRest {
-          Text(" ").frame(maxWidth: .infinity).modifier(InCommentBox())
+          Text(" ").frame(maxWidth: .infinity).modifier(InCommentBox(least: least))
         } else {
           CommentBox(
             grader: grader, focus: focus, box: .comment, placeholder: comment.placeholder,
-            spoken: Labels.overallComment)
+            spoken: Labels.overallComment, least: least)
           // They show while the keyboard is in it.
-          if focus.wrappedValue == .box(.comment) { CommentOffers(grader: grader, box: .comment, rowId: nil) }
+          if focus.wrappedValue == .box(.comment) { CommentOffers(box: OfferedBox(grader, .comment, nil)) }
         }
       }
       HStack(spacing: Look.space2) {
@@ -265,17 +293,22 @@ private struct GraderFoot: View {
           figure(Labels.grade, grade.words, grade.colour)
         }
         ForEach(grader.shown.benchmark?.foot ?? [], id: \.label) { each in
-          figure(each.label, each.text, each.level == 0 ? Look.text2 : Look.level(each.level))
+          figure(each.label, each.text, each.level == 0 ? Look.text2 : Look.markWords(each.level))
             .padding(.trailing, Look.space3)
         }
         if let returning = grader.shown.returning { GraderReturning(returning: returning, grader: grader) }
       }
-      .frame(height: 32)
+      // Room for two lines beside the button, whoever has them.
+      .frame(minHeight: grader.shown.returning == nil ? Look.controlH : 42, alignment: .bottom)
     }
-    .padding(.horizontal, Look.space4)
+    .padding(.horizontal, grader.side)
     .padding(.vertical, Look.space3)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Look.surface)
   }
+
+  /// All of a comment on a page as tall as what is in it.
+  private var least: CGFloat { isShort ? 72 : 0 }
 
   private func figure(_ label: String, _ words: String, _ colour: Color) -> some View {
     HStack(spacing: Look.space2) {
@@ -290,7 +323,7 @@ private struct GraderFoot: View {
 extension Rules.GraderGrade {
   var colour: Color {
     switch tone {
-    case .level: Look.level(level)
+    case .level: Look.markWords(level)
     case .ink: Look.text
     case .muted: Look.text2
     }
@@ -311,19 +344,24 @@ extension Grader {
   }
 }
 
-/// A few words on a fill of their own.
-struct Chip: View {
-  let words: String
-  var ink = Look.text
-  var fill = Look.controlFill
+extension Grader {
+  /// From the page's edge to what is on it, and in a card. The work gives its edges to the level names.
+  var side: CGFloat { work.isBeside && !work.edge.isStacked ? Look.space3 : Look.space4 }
 
-  var body: some View {
-    Text(words)
-      .font(.system(size: Look.textSm, weight: .semibold))
-      .foregroundStyle(ink)
-      .lineLimit(1)
-      .padding(.horizontal, Look.space2)
-      .padding(.vertical, 3)
-      .background(fill, in: .rect(cornerRadius: Look.radiusSm))
+  /// Graded in a box or two. With no work beside them the page is only as tall as they are, which is the same for everyone
+  /// until some are in groups. Whoever is open: a piece shows work for all of the class or for nobody.
+  fileprivate var isShort: Bool {
+    !work.wasBeside && !shown.hasGroups && [.points, .complete, .dibels].contains(shown.kind)
+  }
+
+  /// It fills the window with the work beside the grading, once any has shown.
+  fileprivate func width(in room: CGFloat) -> CGFloat { work.wasBeside ? room : min(960, room) }
+
+  /// Where the card will be on a page of this size. Nil when only what is in it can say.
+  func card(in page: CGRect) -> CGRect? {
+    guard !isShort else { return nil }
+    let room = page.insetBy(dx: Look.space3, dy: Look.space3)
+    let width = width(in: room.width)
+    return CGRect(x: room.midX - width / 2, y: room.minY, width: width, height: room.height)
   }
 }

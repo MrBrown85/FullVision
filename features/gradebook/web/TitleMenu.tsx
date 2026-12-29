@@ -39,6 +39,7 @@ export function TitleMenu(props: {
       at={opened.at}
       note={menu.note}
       groups={groups}
+      isBrightDanger
       onChoose={choose}
       onClose={close}
     />

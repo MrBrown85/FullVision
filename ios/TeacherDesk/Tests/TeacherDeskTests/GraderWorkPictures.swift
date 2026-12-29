@@ -29,7 +29,7 @@ extension GradebookPictures {
     for shot in shots {
       let grader = try await page.open(shot.work, where: shot.fits)
       try await Task.sleep(for: .seconds(2))
-      try take(try #require(page.sheet), "grader-work-\(shot.name)-\(name)")
+      try take(try #require(page.sheet), over: page.window, "grader-work-\(shot.name)-\(name)")
       if shot.name == "pages" { try await takeTheMarks(page, grader, name) }
       grader.close()
       try await until { page.sheet == nil }
@@ -37,7 +37,7 @@ extension GradebookPictures {
     let pair = try #require(page.grid.shown.sheet.rows.firstIndex { $0.student.id.rawValue == "st17" })
     let grader = try await page.open(pair, "sci8a21")
     try await Task.sleep(for: .seconds(1))
-    try take(try #require(page.sheet), "grader-work-rows-\(name)")
+    try take(try #require(page.sheet), over: page.window, "grader-work-rows-\(name)")
     grader.close()
     try await until { page.sheet == nil }
   }

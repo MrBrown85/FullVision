@@ -13,6 +13,8 @@ public final class SharedPages {
   private let ask: (String) async -> [URL]
   private var links: [String: Links] = [:]
   private var pages: [String: Task<Data?, Never>] = [:]
+  /// Pictures already made, until the phone is short of memory.
+  private let made = NSCache<NSString, UIImage>()
 
   /// `fetch`: the bytes at a link. `ask`: the links of one handout's or file's pages, in order.
   public init(fetch: @escaping (URL) async throws -> Data, ask: @escaping (String) async -> [URL]) {
@@ -23,9 +25,14 @@ public final class SharedPages {
   public func preview(_ id: String, _ at: Int) async -> UIImage? {
     guard let data = await page(id, at), let image = UIImage(data: data), image.size.width > 0 else { return nil }
     let width = min(720, image.size.width)
-    return await image.byPreparingThumbnail(
+    let small = await image.byPreparingThumbnail(
       ofSize: CGSize(width: width, height: width * image.size.height / image.size.width))
+    if let small { made.setObject(small, forKey: "\(id)/\(at)" as NSString) }
+    return small
   }
+
+  /// The same picture at once, when it has been made.
+  func ready(_ id: String, _ at: Int) -> UIImage? { made.object(forKey: "\(id)/\(at)" as NSString) }
 
   /// A PDF of every page, or nil when any is missing, so a student never reads part as if it were all of it.
   public func pdf(_ id: String) async -> Data? {

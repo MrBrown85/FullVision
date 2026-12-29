@@ -2,7 +2,7 @@
 // about it or a Say This, and the box's closed line. Every level and mark is worded by the door.
 import type { Piece } from '../../../data-api/commentEngine.ts';
 import { commentBank, engine } from '../../../data-api/commentEngine.ts';
-import { readHeadGrade } from '../../../data-api/commentFacts.ts';
+import { levelName, readHeadGrade } from '../../../data-api/commentFacts.ts';
 import { toAssessmentId } from '../../../data-api/ids.ts';
 import type { RequiredPart } from './basis.ts';
 import { requiredIn } from './basis.ts';
@@ -64,8 +64,8 @@ function gradeBox({ desk }: Sheet, mine: readonly Line[]): BoxParts {
 export const FEW_PIECES = 6;
 
 /** The mark as the class shows one: a Letter class's work in points has its own percent. */
-const markOf = ({ facts }: Desk, piece: Piece): string =>
-  facts.grade.mode === 'letter' ? commentBank().workMark(facts, piece) : facts.levelText(piece.v);
+const markOf = ({ facts, place }: Desk, piece: Piece): string =>
+  facts.grade.mode === 'letter' ? commentBank().workMark(facts, piece) : levelName(place.classId, piece.v);
 
 function bestBox(sheet: Sheet, mine: readonly Line[]): BoxParts {
   const { desk } = sheet;

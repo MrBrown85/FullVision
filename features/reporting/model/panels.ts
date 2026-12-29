@@ -1,7 +1,7 @@
 // The two panels over the boxes, to read beside the comment: every skill, and every observation of the student.
 import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { readClassObservations } from '../../../data-api/classObservations.ts';
-import { levelStep, levelText, readFolderOf } from '../../../data-api/commentFacts.ts';
+import { levelName, levelStep, levelText, readFolderOf } from '../../../data-api/commentFacts.ts';
 import { TYPES } from '../../../data-api/observations.ts';
 import type { ObservationType } from '../../../data-api/observations.ts';
 import type { Desk } from './desk.ts';
@@ -46,7 +46,7 @@ export function skillsPanel(desk: Desk): SkillsPanel {
       name: skill.name,
       figure: `${levelText(place.classId, skill.level)} · ${plural(skill.scores.length, 'piece')}`,
       change: sinceReport(desk, skill) || (facts.lastReport ? 'No change' : ''),
-      word: facts.levelText(skill.level),
+      word: levelName(place.classId, skill.level) || levelText(place.classId, skill.level),
       step: levelStep(skill.level),
     };
     groups.set(name, [...(groups.get(name) ?? []), line]);

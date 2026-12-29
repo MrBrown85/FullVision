@@ -76,6 +76,8 @@ export function refusedWords(added: Added): string {
       return '';
     case 'no room':
       return 'Couldn’t save on this device. Its storage is full.';
+    case 'failed':
+      return 'Failed to save — try again';
     case 'not allowed':
       return 'Not added. You can look at this class, but not change it.';
     case 'not found':

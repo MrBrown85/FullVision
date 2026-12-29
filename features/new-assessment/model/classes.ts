@@ -75,16 +75,24 @@ export interface Planned {
   readonly refused: string;
 }
 
+const nameSeenFrom = (from: ClassId, id: ClassId): string =>
+  readOtherClasses(from).find(each => each.id === id)?.name ?? '';
+
+/** The classes it could not be added to. '' for none. */
+export function notAddedWords(from: ClassId, targets: readonly Target[]): string {
+  const names = targets.map(({ classId }) => nameSeenFrom(from, classId));
+  return names.length ? `Not added to ${listed(names)}. Check your internet connection, then try again.` : '';
+}
+
 /** What adding it to each class would do, once their work is here. */
 export function plansFor(from: ClassId, piece: Fields, targets: readonly Target[]): Planned {
-  const nameOf = (id: ClassId) => readOtherClasses(from).find(each => each.id === id)?.name ?? '';
   const here = targets.filter(({ classId }) => isWhole(classId));
   const taken = here.filter(({ classId }) => takesWork(classId, piece));
-  const names = here.filter(target => !taken.includes(target)).map(({ classId }) => nameOf(classId));
-  const unread = targets.filter(target => !here.includes(target)).map(({ classId }) => nameOf(classId));
+  const names = here.filter(target => !taken.includes(target)).map(({ classId }) => nameSeenFrom(from, classId));
+  const unread = targets.filter(target => !here.includes(target));
   const words = [
     names.length ? `Not added to ${listed(names)}: DIBELS is only for ELA and Social Studies 8 classes.` : '',
-    unread.length ? `Not added to ${listed(unread)}. Check your internet connection, then try again.` : '',
+    notAddedWords(from, unread),
   ];
   return { plans: taken.map(target => planCopy(from, piece, target)), refused: words.filter(Boolean).join(' ') };
 }

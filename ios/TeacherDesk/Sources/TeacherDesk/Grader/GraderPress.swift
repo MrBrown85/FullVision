@@ -9,9 +9,7 @@ extension Grader {
     // The question over the page has the keyboard.
     if asked != nil || revising != nil || caughtUp != nil { return true }
     let hasCommand = !held.isDisjoint(with: [.command, .control]) && !held.contains(.option)
-    let returns = try? await rules.isReturnKey(
-      key.name, focus: ruled, hasCommand: hasCommand, isHeld: key.isHeld, hasDraft: shown.bar.isDoneGrey)
-    if returns == true {
+    if await isReturn(key, hasCommand: hasCommand) {
       give(.returnNext, on: place)
       return true
     }
@@ -25,9 +23,12 @@ extension Grader {
     if await hears(key, code, hasOther: !held.isDisjoint(with: [.command, .control, .option])) { return true }
     if await marks(key, hasCommand: hasCommand, isHeld: held.contains(.option)) { return true }
     let hasModifier = !held.isDisjoint(with: [.command, .control, .option])
-    let marked = await target
-    let does = try? await rules.graderKeyDoes(
-      key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: hasModifier, isHeld: key.isHeld)
+    // Whose grade it is stays as it was when the key was pressed.
+    let (on, page) = (focus, shown)
+    let does = await does(
+      GraderKeyAsked(
+        key: key.name, focus: ruled, isTyped: isTyped, hasShift: key.shift, hasModifier: hasModifier,
+        isHeld: key.isHeld))
     switch does?.does {
     case .nothing, nil: return false
     case .taken: break
@@ -35,8 +36,13 @@ extension Grader {
     case .next, .saveNext: step(\.next)
     case .cardAbove: move(-1)
     case .cardBelow: move(1)
-    case .level: if let marked, let does { pick(does.level, on: marked.row, for: marked.cell) }
-    case .plusMinus: if let marked, let does { pick(sign: does.sign, on: marked.row, for: marked.cell) }
+    case .level, .plusMinus:
+      guard let does, let marked = await target(on, page) else { break }
+      if does.does == .level {
+        pick(does.level, on: marked.row, for: marked.cell)
+      } else {
+        pick(sign: does.sign, on: marked.row, for: marked.cell)
+      }
     case .putBack: putBack()
     case .leave: goBack()
     case .close: close()
@@ -44,6 +50,25 @@ extension Grader {
     case .redo: undo(again: true)
     }
     return true
+  }
+
+  /// Asked of the Return key alone.
+  private func isReturn(_ key: GridKey, hasCommand: Bool) async -> Bool {
+    guard key.name == "Enter" else { return false }
+    let does = try? await rules.isReturnKey(
+      key.name, focus: ruled, hasCommand: hasCommand, isHeld: key.isHeld, hasDraft: shown.bar.isDoneGrey)
+    return does == true
+  }
+
+  /// What a key does is the same every time it is pressed the same way, so it is asked once: a key waits for no answer
+  /// that is behind a save.
+  private func does(_ asked: GraderKeyAsked) async -> Rules.GraderKey? {
+    if let known = keysKnown[asked] { return known }
+    let does = try? await rules.graderKeyDoes(
+      asked.key, focus: asked.focus, isTyped: asked.isTyped, hasShift: asked.hasShift, hasModifier: asked.hasModifier,
+      isHeld: asked.isHeld)
+    keysKnown[asked] = does
+    return does
   }
 
   /// On the handle ← and → change the rubric's width, and Return swaps its two sizes. Escape ends a drag of it.
@@ -148,18 +173,18 @@ extension Grader {
 
   /// Whose mark a level key goes to: the student's whose line has the keyboard, or on the row's card, the group's, or
   /// whoever's pages show on a row graded for each. Nil for nobody's.
-  private var target: (row: Door.RowId, cell: Door.Cell)? {
-    get async {
-      let (row, member): (Door.RowId, Door.StudentId?)
-      switch focus {
-      case .card(let on): (row, member) = (on, nil)
-      case .line(let on, let student): (row, member) = (on, student)
-      default: return nil
-      }
-      guard let card = card(row) else { return nil }
-      let student = try? await rules.keyTarget(
-        card, memberId: member?.rawValue ?? "", openId: shown.cell.studentId, shownId: shown.workCell.studentId)
-      return (student ?? nil).map { (row, cell(of: $0)) }
+  private func target(_ focus: Focus?, _ page: Rules.GraderShown) async -> (row: Door.RowId, cell: Door.Cell)? {
+    let (row, member): (Door.RowId, Door.StudentId?)
+    switch focus {
+    case .card(let on): (row, member) = (on, nil)
+    case .line(let on, let student): (row, member) = (on, student)
+    default: return nil
+    }
+    guard let card = page.cards.first(where: { $0.rowId == row }) else { return nil }
+    let student = try? await rules.keyTarget(
+      card, memberId: member?.rawValue ?? "", openId: page.cell.studentId, shownId: page.workCell.studentId)
+    return (student ?? nil).map {
+      (row, Door.Cell(classId: page.cell.classId, studentId: $0, assessmentId: page.cell.assessmentId))
     }
   }
 
@@ -171,4 +196,14 @@ extension Grader {
     guard let at = stops.firstIndex(where: { $0 == focus }), stops.indices.contains(at + by) else { return }
     focus = stops[at + by]
   }
+}
+
+/// A key as it was pressed, and what had the keyboard.
+struct GraderKeyAsked: Hashable {
+  let key: String
+  let focus: Rules.GraderFocus
+  let isTyped: Bool
+  let hasShift: Bool
+  let hasModifier: Bool
+  let isHeld: Bool
 }

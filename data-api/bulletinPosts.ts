@@ -7,7 +7,7 @@ import { heldFiles } from './bulletinFiles.ts';
 import { kept, noteChoice } from './changes.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, BulletinFileId, BulletinId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId, toBulletinFileId } from './ids.ts';
+import { toAssessmentId, toBulletinFileId, toBulletinId } from './ids.ts';
 import './layer.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import { bulletinEditPatch, saveBulletinChanges } from '../shared/data-bulletin-files.ts';
@@ -25,9 +25,12 @@ import {
   showBulletinAgain,
   takeBackBulletin,
 } from '../shared/data-bulletins.ts';
+import { bulletinTakeBackState, resumeBulletinUploads } from '../shared/data-bulletins-queue.ts';
+import { _bltMessage } from '../shared/bulletins-refusals.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 import { courseToday } from '../shared/data.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
 
 export const MOST_BULLETIN_WORDS = BULLETIN_WORDS_MAX;
 const KINDS = ['announcement', 'reminder'] as const;
@@ -147,27 +150,41 @@ export interface LinkableWork {
   readonly title: string;
 }
 
-/** The class's work a reminder can be linked to, the newest first. One the server has not named yet is left out. */
-export const readLinkableWork = kept((classId: ClassId): readonly LinkableWork[] =>
+const linkableIn = (classId: ClassId) =>
   listOf(getAssessments(classId))
     .map(fieldsOf)
-    .filter(({ id }) => _bltAssessmentOk(id))
+    .filter(({ id }) => _bltAssessmentOk(id));
+const toLinkable = ({ id, title }: ReturnType<typeof fieldsOf>): LinkableWork => ({
+  id: toAssessmentId(id),
+  title: textOf(title) || 'Untitled',
+});
+
+/** The class's work a reminder can be linked to, the newest first. One the server has not named yet is left out. */
+export const readLinkableWork = kept((classId: ClassId): readonly LinkableWork[] =>
+  linkableIn(classId)
     .sort((a, b) => textOf(b['date']).localeCompare(textOf(a['date'])))
-    .map(({ id, title }) => ({ id: toAssessmentId(id), title: textOf(title) || 'Untitled' })),
+    .map(toLinkable),
+);
+
+/** The same in the class's own order, as the phone app lists it. */
+export const readLinkableInOrder = kept((classId: ClassId): readonly LinkableWork[] =>
+  linkableIn(classId).map(toLinkable),
 );
 
 /** Today, where the class is: a last day can't be before it. */
 export const readFirstLastDay = (classId: ClassId): string => courseToday(classId);
 
 /** Answers once the server has it and its files. Of words alone the page shows it at once, and one refused comes back
- * in `readReturned`. */
+ * in `readReturned`. With `filesWait`, which the iPhone asks for, its files wait on the device too: it answers once they are
+ * kept there, and they go by themselves. */
 export async function postBulletin(
   classId: ClassId,
   words: BulletinWords,
   files: readonly NewBulletinFile[],
+  filesWait = false,
 ): Promise<Answer> {
   if (!may(classId, 'edit')) return NOT_ALLOWED;
-  return answerOf(await postWithFiles(classId, draftOf(words), heldFiles(files)));
+  return answerOf(await postWithFiles(classId, draftOf(words), heldFiles(files), { queue: filesWait }));
 }
 
 /** What a change of files got through, so the rest can be tried again without doing any twice. */
@@ -240,6 +257,22 @@ export async function removeBulletin(classId: ClassId, id: BulletinId): Promise<
   return answerOf(answer.gone ? { ok: true } : answer);
 }
 
+/** A delete the server turned down when nobody was waiting for its answer, as after a reload. */
+interface DeleteRefused {
+  readonly id: BulletinId;
+  readonly why: string;
+}
+
+/** Those of the class, each told once: the page says so on the bulletin, which is back, and the sync dot lets it go. */
+export const takeRefusedDeletes = (classId: ClassId): readonly DeleteRefused[] =>
+  listOf(v2Queue.deadLetter()).flatMap(entry => {
+    const { id: sent, endpoint, payload, last_code: code, last_error: message } = fieldsOf(entry);
+    const id = endpoint === 'delete_bulletin' ? textOf(fieldsOf(payload)['p_bulletin_id']) : '';
+    if (!id || !getBulletins(classId).some(each => each.id === id)) return [];
+    v2Queue.dismissDeadLetter(textOf(sent));
+    return [{ id: toBulletinId(id), why: _bltMessage({ code, message }, 'delete_bulletin') }];
+  });
+
 /** Puts it back at the top of these students' pages, or with none named, everyone's who has not seen it. */
 export const remindOf = async (classId: ClassId, id: BulletinId, students: readonly StudentId[]): Promise<Answer> =>
   may(classId, 'edit')
@@ -248,6 +281,16 @@ export const remindOf = async (classId: ClassId, id: BulletinId, students: reado
 
 /** Takes back one not sent yet (`Bulletin.takeBackKey`): it is never sent. */
 export const takeBack = (classId: ClassId, key: string): boolean => takeBackBulletin(classId, key) === true;
+
+/** What taking one back does now. waiting: it is never sent. sent: students may have it, so it is deleted. none: there is
+ * no such bulletin. */
+export type TakeBackStands = 'waiting' | 'sent' | 'none';
+
+export const readTakeBack = (classId: ClassId, key: string): TakeBackStands =>
+  oneOf(bulletinTakeBackState(classId, key), ['waiting', 'sent']) ?? 'none';
+
+/** Those with files, written on this phone and not all sent, go on where they stopped. Asked once, as the phone app opens. */
+export const sendWaitingBulletins = (): void => resumeBulletinUploads();
 
 /** One of words alone that the server turned down, or that was lost on its way. */
 export interface Returned {

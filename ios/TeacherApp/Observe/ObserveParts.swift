@@ -1,5 +1,6 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// The kind of an observation as a block of colour with its word, as the phone page draws it (.m-obs-type). The
 /// concern's amber is a shade darker than the web's, so its white word reads.
@@ -9,7 +10,7 @@ struct TypeBlock: View {
   @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 22
 
   var body: some View {
-    if let kind, let word {
+    if let kind, let word, !word.isEmpty {
       Text(word).font(.caption.bold()).foregroundStyle(kind == "note" ? Color.ink : .white)
         .frame(minWidth: 74).padding(.vertical, 2).padding(.horizontal, 4)
         .background(Self.fills[kind] ?? .clear, in: .rect(cornerRadius: 4))
@@ -43,15 +44,21 @@ struct ObsBeside<Content: View>: View {
 
 /// The four kinds; none lit is no kind, and a tap on the lit one turns it off.
 struct TypeChoices: View {
-  @Binding var kind: String?
+  @Binding var kind: Door.ObservationType?
   @Environment(Teacher.self) private var teacher
-  @State private var kinds: [Choice] = []
+  @State private var kinds: [Rules.TypeNamed] = []
 
   var body: some View {
-    Track(name: "Type", chosen: $kind, choices: kinds.map { ($0.title, $0.id) }, fill: TypeBlock.fills)
-      .task { kinds = await teacher.engine.kinds() ?? kinds }
-      // In a form it is the header above the first card, on the page and the cards' width, so the form does not trim it.
-      .textCase(nil).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
+    Track(
+      name: "Type", chosen: Binding(get: { kind?.rawValue }, set: { kind = $0.flatMap(Door.ObservationType.init) }),
+      choices: kinds.map { ($0.name, $0.id.rawValue) }, fill: TypeBlock.fills
+    )
+    .task {
+      guard let openClass = teacher.openClass else { return }
+      kinds = (try? await teacher.door.rules.readEditChoices(openClass).types) ?? kinds
+    }
+    // In a form it is the header above the first card, on the page and the cards' width, so the form does not trim it.
+    .textCase(nil).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 12, trailing: 0))
   }
 }
 
@@ -100,49 +107,6 @@ extension View {
         }
       }
     }
-  }
-}
-
-/// Dates as the phone page words them: Today, Yesterday, the weekday within the week, else "Fri, Dec 11".
-enum ObsWhen {
-  private static let calendar = Calendar.current
-  private static let locale = Locale(identifier: "en_CA")
-
-  static func date(day: String) -> Date? {
-    let parts = day.split(separator: "-").compactMap { Int($0) }
-    guard parts.count == 3 else { return nil }
-    return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: 12))
-  }
-
-  static func dayLabel(_ day: String, now: Date = .now) -> String {
-    guard let date = date(day: day) else { return day }
-    let back = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now))
-    switch back.day ?? 0 {
-    case ...0: return "Today"
-    case 1: return "Yesterday"
-    case 2..<7: return date.formatted(.dateTime.weekday(.wide).locale(locale))
-    default:
-      let sameYear = calendar.isDate(date, equalTo: now, toGranularity: .year)
-      let style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale).weekday(.abbreviated).month(
-        .abbreviated
-      ).day()
-      return (sameYear ? style : style.year()).format(date)
-    }
-  }
-
-  /// "12:00 p.m."
-  static func time(_ iso: String) -> String {
-    let whole = Date.ISO8601FormatStyle(includingFractionalSeconds: false)
-    guard
-      let date = (try? Date(iso, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
-        ?? (try? Date(iso, strategy: whole))
-    else { return "" }
-    return date.formatted(.dateTime.hour().minute().locale(locale))
-  }
-
-  /// "Oct 16"
-  static func short(_ day: String) -> String? {
-    date(day: day)?.formatted(.dateTime.month(.abbreviated).day().locale(locale))
   }
 }
 

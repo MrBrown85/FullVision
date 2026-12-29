@@ -73,7 +73,7 @@ struct RecordingPane: View {
     .onDisappear { grader.work.isWritingMoment = false }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.studentWork)
-    .sheet(isPresented: Bindable(listening).showsKeys) { ListeningKeys(rules: grader.rules) }
+    .box(isPresented: Bindable(listening).showsKeys) { ListeningKeys(rules: grader.rules) }
   }
 
   @ViewBuilder private func played(_ card: Rules.RecordingCard, _ shown: Rules.ListeningShown) -> some View {
@@ -122,18 +122,15 @@ private struct ListeningBar: View {
       }
       .fixedSize()
     }
-    .toggleStyle(.switch)
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
-    .padding(.horizontal, Look.space3)
-    .padding(.vertical, Look.space2)
-    .background(.regularMaterial, in: .rect(cornerRadius: Look.radius))
-    .overlay { RoundedRectangle(cornerRadius: Look.radius).strokeBorder(Look.dividerStrong) }
+    .modifier(OnBar())
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.workTools)
   }
 
   private var speed: some View {
-    Picker(
+    Segments(
       Labels.speed,
       selection: Binding {
         ways.speed
@@ -143,7 +140,6 @@ private struct ListeningBar: View {
     ) {
       ForEach(ways.speeds, id: \.speed) { Text($0.name).tag($0.speed) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
   }
 
@@ -166,7 +162,7 @@ private struct ListeningBar: View {
 
   private var keys: some View {
     Button(Labels.keys, systemImage: "keyboard") { listening.showsKeys = true }
-      .labelStyle(.iconOnly).help(Labels.keys)
+      .buttonStyle(.more).controlSize(.regular).help(Labels.keys)
   }
 }
 
@@ -174,7 +170,7 @@ private struct ListeningBar: View {
 private struct ListeningKeys: View {
   let rules: Rules
   @State private var lines: [Rules.KeyLine] = []
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
@@ -206,7 +202,7 @@ private struct SentAgainBar: View {
 
   var body: some View {
     HStack(spacing: Look.space3) {
-      Picker(
+      Segments(
         Labels.whichTime,
         selection: Binding {
           shown.isFirst
@@ -216,7 +212,6 @@ private struct SentAgainBar: View {
       ) {
         ForEach(again.versions, id: \.isFirst) { Text($0.name).tag($0.isFirst) }
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
       if !shown.isFirst, let from = again.from {
@@ -241,7 +236,7 @@ private struct LinkSent: View {
       }
       Spacer(minLength: 0)
       if let address = URL(string: link.opens), !link.opens.isEmpty {
-        Link(Labels.openTab, destination: address).buttonStyle(.bordered)
+        Link(Labels.openTab, destination: address).buttonStyle(.outline)
       }
     }
     if grader.shown.mayRevise {
