@@ -53,12 +53,13 @@ struct AddWorkTests {
     try #require(sheet.shown.page.rows.first { $0.name == name }).studentId
   }
 
-  /// The scan's stickers are read after its pages, one page at a time.
+  /// The scan's stickers are read after its pages, one page at a time. It waits for the thing itself, however slow the
+  /// Mac: ten seconds were too few on GitHub's (Dec 29 2026). What never comes is stopped by the test's time limit.
   func until(_ isSo: () -> Bool) async {
-    for _ in 0..<200 where !isSo() { try? await Task.sleep(for: .milliseconds(50)) }
+    while !isSo(), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
   }
 
-  @Test func aScannedStackBecomesEachStudentsPages() async throws {
+  @Test(.timeLimit(.minutes(5))) func aScannedStackBecomesEachStudentsPages() async throws {
     let teacher = try await demo()
     let codes = try #require(
       try await teacher.engine.value(
@@ -148,7 +149,7 @@ struct AddWorkTests {
     #expect(work.sheet?.names[1].name == "Sam Blackwood")
   }
 
-  @Test func replaceAndAddTouchOnlyThatStudent() async throws {
+  @Test(.timeLimit(.minutes(5))) func replaceAndAddTouchOnlyThatStudent() async throws {
     let teacher = try await demo()
     let work = AddWork(teacher: teacher, assessment: Self.lab)
     await work.open()

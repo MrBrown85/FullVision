@@ -18,42 +18,120 @@
 // stop all work, and CI and the reviewer still stand behind it.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync, readSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const LIVE_PROJECT = 'novsfeqjhbleyyaztmlh';
 
 // --- reading the input -------------------------------------------------------
 
-/** What Colin typed in one row of the transcript, or ''. */
+/** A line of the log that is not all there: still being written, or cut short. */
+class HalfWritten extends Error {}
+
+// What the app writes by itself. Any other block (a pasted text, an artifact, a skill's name) is part of a message.
+const APP_EVENT =
+  /^\s*<(system-reminder|task-notification|ci-monitor-event|agent-message|cross-session-message|command-name|local-command-[a-z]+)\b/;
+
+/** The text without the app's blocks, each to the last such end, as its text may hold one. An end may repeat its id. */
+const outside = text => text.replace(/<([a-z][\w-]*)\b[^>]*>[\s\S]*<\/\1\b[^>]*>/gi, ' ').trim();
+
+/** The words outside the app's blocks, or '' when half of one is left over: then whose words are they? */
+const wordsOutside = text => (/<\/?[a-z][\w-]*[^>]*>/i.test(outside(text)) ? '' : outside(text));
+
+const isAppEvent = text => APP_EVENT.test(text) && !outside(text);
+
+/**
+ * Colin's words in one row of the log, going by the row's own marks. undefined: not a message of his. '': it is, or
+ * may be, but there are no words that are surely his.
+ */
 function typedText(row) {
-  // Sent while Claude was working.
-  const sent = row?.type === 'attachment' ? row.attachment : null;
-  if (sent?.type === 'queued_command' && sent.origin?.kind === 'human') return String(sent.prompt).trim();
-  if (row?.type !== 'user' || row.isMeta || row.isSidechain) return '';
-  const content = row.message?.content;
+  const sent = row.type === 'attachment' ? row.attachment : row;
+  if (row.type !== 'user' && sent?.type !== 'queued_command') return undefined;
+  if (row.isMeta || sent.isMeta || row.isSidechain || row.isCompactSummary) return undefined;
+  const content = sent === row ? row.message?.content : sent.prompt;
   const parts = Array.isArray(content) ? content : [{ type: 'text', text: String(content ?? '') }];
-  if (parts.some(part => part?.type === 'tool_result')) return '';
-  // The app puts its reminders before his words, and sends its events in his place: each starts with a tag.
-  return parts
-    .filter(part => part?.type === 'text')
-    .map(part => part.text.replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '').trim())
-    .filter(text => text && !text.startsWith('<'))
-    .join('\n');
+  if (parts.some(part => part.type === 'tool_result')) return undefined;
+
+  const notTyped = sent.hostSaysNotTyped || sent.mayNotBeTyped || sent.textNotTyped;
+  // Rows from before the marks have no writer, and neither do some of the app's.
+  const writer = sent.origin?.kind ?? sent.turnOrigin;
+  if (writer !== 'human') {
+    if (notTyped || (writer && writer !== 'sdk')) return undefined;
+    if (parts.every(part => part.type === 'text' && isAppEvent(part.text))) return undefined;
+    // Sent through the app's door, or mid-work with no writer: someone's message, and not surely his.
+    if (writer || sent !== row) return '';
+  }
+  if (notTyped) return '';
+  const texts = parts.filter(part => part.type === 'text').map(part => wordsOutside(part.text));
+  return texts.filter(Boolean).join('\n');
 }
 
-/** Colin's latest typed message in the session transcript, or ''. */
-export function lastUserText(transcriptText) {
-  const lines = String(transcriptText || '').split('\n');
-  for (let i = lines.length - 1; i >= 0; i--) {
-    try {
-      const text = typedText(JSON.parse(lines[i]));
-      if (text) return text;
-    } catch {
-      // Not a row.
-    }
+/** Does a message that may be his still wait in the queue? Its rows do not say who wrote it. `rows`: newest first. */
+function waiting(rows) {
+  const queue = [];
+  const isEvent = content => isAppEvent(String(content ?? ''));
+  for (const { operation, content } of rows.toReversed()) {
+    if (operation === 'enqueue') queue.push(content);
+    // This row does not say what it took, and it is not always the oldest: take it to be the app's while one is there.
+    else if (operation === 'dequeue') queue.splice(Math.max(0, queue.findIndex(isEvent)), 1);
+    else if (queue.includes(content)) queue.splice(queue.indexOf(content), 1);
   }
-  return '';
+  return !queue.every(isEvent);
+}
+
+/** His latest message in these whole lines, or undefined. `queued` gathers the queue's rows passed on the way back. */
+function readBack(text, queued) {
+  const lines = text.split('\n');
+  for (let i = lines.length - 1; i >= 0; i--) {
+    let row;
+    try {
+      row = JSON.parse(lines[i]);
+    } catch {
+      // It may be his.
+      if (/^\{("|$)/.test(lines[i])) throw new HalfWritten();
+      continue;
+    }
+    if (row?.type === 'queue-operation') queued.push(row);
+    const words = row ? typedText(row) : undefined;
+    if (words !== undefined) return waiting(queued) ? '' : words;
+  }
+  return undefined;
+}
+
+/** Colin's latest message in the session transcript, or '' when there is none or it can't be told what he said. */
+export function lastUserText(transcriptText) {
+  return readBack(String(transcriptText || ''), []) ?? '';
+}
+
+/**
+ * The same, from the log's file, read from its end a piece at a time: a long chat's log is too big to open whole.
+ * Throws when the file, or a line of it that may be his, can't be read.
+ */
+export function lastUserTextIn(file, size = 1 << 20) {
+  const fd = openSync(file, 'r');
+  try {
+    const queued = [];
+    // The end of a line that begins in a piece not read yet.
+    let rest = [];
+    for (let end = fstatSync(fd).size; end > 0;) {
+      const start = Math.max(0, end - size);
+      const piece = Buffer.alloc(end - start);
+      if (readSync(fd, piece, 0, piece.length, start) !== piece.length) throw new Error('The log was cut short.');
+      end = start;
+      // Cut at a line's end, never inside a letter.
+      const cut = start === 0 ? 0 : piece.indexOf(10) + 1;
+      if (start > 0 && cut === 0) {
+        rest.unshift(piece);
+        continue;
+      }
+      const text = readBack(Buffer.concat([piece.subarray(cut), ...rest]).toString('utf-8'), queued);
+      if (text !== undefined) return text;
+      rest = [piece.subarray(0, cut)];
+    }
+    return '';
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /**
@@ -158,7 +236,7 @@ const ask = reason => ({
 
 /**
  * @param {any} event the hook's stdin JSON
- * @param {{ transcript: () => string, branch: () => string, prBase: (n: string) => string }} env
+ * @param {{ latest: () => string, branch: () => string, prBase: (n: string) => string }} env
  */
 export function decide(event, env) {
   const tool = String(event.tool_name || '');
@@ -171,7 +249,7 @@ export function decide(event, env) {
   const command = String(input.command || '');
   let touch = productionTouch(command);
   if (touch.startsWith('pr-merge:')) touch = env.prBase(touch.slice(9)) === 'production' ? 'pr-merge' : '';
-  if (touch && !saidRelease(env.transcript())) {
+  if (touch && !saidRelease(env.latest())) {
     return deny(
       'This puts work into production, and Colin\'s latest message does not say "release". ' +
         'A release happens only on his word in that moment (CLAUDE.md rule 8). Tell him it is ready and wait.',
@@ -195,12 +273,18 @@ function git(cwd, args) {
 function realEnv(event) {
   const cwd = event.cwd || process.cwd();
   return {
-    transcript: () => {
-      try {
-        return readFileSync(event.transcript_path, 'utf-8');
-      } catch {
-        return '';
+    latest: () => {
+      // Claude Code may be writing the last line now: look again, for a second.
+      for (let looks = 0; looks < 10; looks++) {
+        try {
+          return lastUserTextIn(event.transcript_path);
+        } catch (error) {
+          if (!(error instanceof HalfWritten)) break;
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+        }
       }
+      // Can't read what he said: he has not said it.
+      return '';
     },
     branch: () => git(cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).trim(),
     prBase: n => {
