@@ -122,6 +122,35 @@ test('with the clock stopped, an account closed is gone after 30 days, alone, an
   assert.equal(await closed(cy), 'f f');
 });
 
+test('one kept on the day it was due is not deleted, though the new side has not heard, or could not for a day', async () => {
+  await clock();
+  const fay = { id: randomUUID(), email: 'fay@example.test' };
+  await ask(`insert into auth.users (id, email) values ('${fay.id}', '${fay.email}')`);
+  await signIn(fay);
+  await askAs(fay.id, "select public.me('Fay')");
+  const was = await everything(ben);
+  for (const each of [ben, fay]) await close(each);
+  await ask('call fv_move.forget_all()');
+  // Both sides say it is due. The job that tells the new side has not run since they kept it.
+  for (const each of [ben, fay]) {
+    await goBy(each, 31);
+    await reopen(each);
+  }
+  for (let day = 0; day < 2; day += 1) {
+    await ask('call fv.clear_out()');
+    await ask('select public.fv_retention_cleanup()');
+  }
+  assert.equal(await everything(ben), was);
+  assert.deepEqual([await closed(ben), await closed(fay)], ['t f', 't f'], 'not heard yet, and still there');
+  // Closed again since: its 30 days are from then.
+  await close(ben);
+  await ask('call fv.clear_out()');
+  assert.equal(await everything(ben), was);
+  await reopen(ben);
+  await ask('call fv_move.forget_all()');
+  assert.deepEqual([await closed(ben), await closed(fay)], ['f f', 'f f']);
+});
+
 test('with today’s tables closed too, everyone still signs in, and the same holds', async () => {
   await clock();
   await putInStays();

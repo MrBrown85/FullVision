@@ -20,10 +20,26 @@ begin
         end;
         commit;
     end loop;
-    delete from fv.teacher t where t.gone_at < now() - interval '30 days'
+    delete from fv.teacher t where fv.account_is_over(t.id)
        and not exists (select 1 from fv.class_adult a where a.teacher_id = t.id and a.role = 'owner');
     commit;
     if _wrong is not null then raise exception 'not cleared out: %', _wrong; end if;
+end;
+$$;
+
+-- Closed 30 days ago. While today's database is there an account is closed and kept after all on that side, and this one hears
+-- minutes later, or not at all while the job that tells it is off (move/280-forget.sql). So today's own row is looked at too: one
+-- kept, or closed again since, stays. One with no row there any more was due there as well.
+create function fv.account_is_over(p_teacher uuid) returns boolean
+language plpgsql stable set search_path = '' as $$
+declare
+    _due  timestamptz := now() - interval '30 days';
+    _over boolean := coalesce((select gone_at < _due from fv.teacher where id = p_teacher), false);
+begin
+    if _over and to_regclass('public.teacher') is not null then
+        _over := not exists (select 1 from public.teacher t where t.id = p_teacher and (t.deleted_at is null or t.deleted_at >= _due));
+    end if;
+    return _over;
 end;
 $$;
 
@@ -32,8 +48,7 @@ create function fv.class_is_over(p_class uuid) returns boolean
 language sql stable set search_path = '' as $$
     select coalesce(c.gone_at < now() - interval '30 days', false)
         or not exists (select 1 from fv.class_adult a join fv.teacher t on t.id = a.teacher_id
-                        where a.class_id = c.id and a.role = 'owner'
-                          and (t.gone_at is null or t.gone_at >= now() - interval '30 days'))
+                        where a.class_id = c.id and a.role = 'owner' and not fv.account_is_over(t.id))
       from fv.class c where c.id = p_class
 $$;
 
