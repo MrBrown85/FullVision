@@ -3,7 +3,7 @@
   "name": "FullVision",
   "short_name": "FullVision",
   "description": "A gradebook and report writer for BC teachers",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f5f5f7",

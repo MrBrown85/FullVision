@@ -21,6 +21,7 @@ const SERVE_BOTH = [
   'linkedCopies',
   'linkedRubrics',
   'news',
+  'phoneApp',
   'quizConfirm',
   'quizGrading',
   'quizMadeSave',
