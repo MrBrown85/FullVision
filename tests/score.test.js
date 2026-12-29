@@ -6,7 +6,7 @@
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { assignAll, assignBetween, assignFiles } from './helpers/assign-sources.js';
 import { dataFiles } from './helpers/data-files.js';
 
@@ -196,7 +196,10 @@ describe('score-save-parity', () => {
     const files = [
       ...assignFiles(),
       'teacher/page-gradebook.ts',
-      'teacher-mobile/grade-card-writes.ts',
+      // The phone's Grade tab.
+      ...readdirSync(new URL('../teacher-mobile/', import.meta.url))
+        .filter(f => /^(tab-grade|grade-.*)\.ts$/.test(f))
+        .map(f => 'teacher-mobile/' + f),
       ...dataFiles(),
     ];
     it.each(files)('%s passes scoreTypeFor to upsertScore', file => {
