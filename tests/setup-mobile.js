@@ -109,4 +109,16 @@ function _mobileStubElement(id) {
 // The phone's own files, in the order its page runs them: the teacher-mobile/ imports of teacher-mobile/entry.js, the
 // page's one module (docs/plans/es-modules-plan.md, slice 10). The shared files it runs are tests/setup.js's. shell.js
 // is left out: it boots the app, so tests reach its logic through the other modules.
+//
+// Those that ask the door (data-api/) bring in the shared files tests/setup.js leaves out on purpose: the outbox, the
+// sign-in, the sample recordings. They run here first, and each name they set goes back to what it was, so every test
+// still has setup.js's stand-ins, or loads the real one itself.
+const before = Object.getOwnPropertyDescriptors(globalThis);
+await loadModule('data-api/layer.ts');
+globalThis.v2Queue.release();
+for (const name of Object.getOwnPropertyNames(globalThis)) if (!Object.hasOwn(before, name)) delete globalThis[name];
+for (const [name, was] of Object.entries(before))
+  if (was.configurable && 'value' in was && globalThis[name] !== was.value)
+    Object.defineProperty(globalThis, name, was);
+
 for (const file of phoneTestFiles()) await loadModule(file);

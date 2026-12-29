@@ -1,7 +1,7 @@
 // Signing in, as today. Only what the page finds as it opens differs: with nobody signed in, no class stays on this device.
 import '../data-api/layer.ts';
 import { fieldsOf } from '../data-api/check.ts';
-import { arrive as todays } from '../data-api/signIn.ts';
+import { arrive as todays, whoIsIn as whoTodays } from '../data-api/signIn.ts';
 import { forgetClasses } from '../layer/browser-store.ts';
 import { session } from './session.ts';
 
@@ -13,7 +13,16 @@ async function isNobodyIn(): Promise<boolean> {
   return Boolean(answer && !fieldsOf(answer)['error'] && !answer.data.session);
 }
 
-export const arrive: typeof todays = async (...asks) => {
+async function forgetIfNobody(): Promise<void> {
   if (await isNobodyIn().catch(() => false)) await forgetClasses().catch(() => undefined); // the page opens all the same
+}
+
+export const arrive: typeof todays = async (...asks) => {
+  await forgetIfNobody();
   return todays(...asks);
+};
+
+export const whoIsIn: typeof whoTodays = async () => {
+  await forgetIfNobody();
+  return whoTodays();
 };

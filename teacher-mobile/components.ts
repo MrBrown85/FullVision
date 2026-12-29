@@ -1,6 +1,12 @@
 // @ts-check
 /* m-components.js — Shared iOS-style mobile UI components */
 
+import { readClassDetails } from '../data-api/classDetails.ts';
+import { readPicker } from '../data-api/classes.ts';
+import { toClassId } from '../data-api/ids.ts';
+import { isDemo } from '../data-api/open.ts';
+import { trySavingAgain } from '../data-api/saving.ts';
+
 export const MComponents = (function () {
   'use strict';
 
@@ -88,10 +94,9 @@ export const MComponents = (function () {
      opts.id names the bar; opts.rightHTML adds a button before the dot. */
   function tabBar(cid: string, opts: McTabOpts): string {
     opts = opts || {};
-    var course = (typeof COURSES !== 'undefined' && cid && COURSES[cid]) || null;
-    var name = course && course.name ? course.name : 'FullVision';
-    var several = typeof getPickerCourses === 'function' && getPickerCourses(cid).length > 1;
-    var demo = typeof isDemoMode === 'function' && isDemoMode();
+    var open = toClassId(cid);
+    var name = readClassDetails(open)?.name || 'FullVision';
+    var several = readPicker(open).length > 1;
     var chevron =
       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     var title = several
@@ -108,7 +113,7 @@ export const MComponents = (function () {
       (opts.id || 'main') +
       '"><div class="m-tabbar-inner">' +
       title +
-      (demo
+      (isDemo()
         ? '<button type="button" class="m-tabbar-demo" data-action="m-demo-menu" aria-haspopup="dialog" aria-label="Demo Mode">Demo</button>'
         : '') +
       '<div class="m-tabbar-right">' +
@@ -132,13 +137,13 @@ export const MComponents = (function () {
   }
 
   /* The sync dot's words under it for four seconds, as the desktop's
-     hover title shows them; a red dot also tries again (data.js). Plain
+     hover title shows them; a red dot also tries again. Plain
      text, and only on the dot: sync problems show nowhere else. */
   var _syncTipTimer = null as number | null;
   function showSyncTip(btn: HTMLElement) {
     var dot = btn.querySelector('.tb-sync-dot') as HTMLElement | null;
     if (!dot) return;
-    if (/\berror\b/.test(dot.className) && typeof window.retryFromSyncDot === 'function') window.retryFromSyncDot();
+    if (/\berror\b/.test(dot.className)) trySavingAgain();
     var tip = btn.querySelector('.m-sync-tip') as Element;
     if (!tip) {
       tip = document.createElement('span');

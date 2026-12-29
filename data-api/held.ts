@@ -1,6 +1,6 @@
 // All that one save can change, copied before it so that its undo can put it back: a student's marks on one piece, and
 // with a group every member's, since a group's save is copied to them all.
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import { givenNow } from './given.ts';
 import { gradedWith } from './groups.ts';
 import type { StudentId } from './ids.ts';
@@ -105,7 +105,9 @@ export function holdNow(cell: Cell, students = gradedWith(cell)) {
   const parts = members.flatMap(member =>
     Object.entries(member.parts).map(([part, says]) => [partFor(member.cell.studentId, part), says] as const),
   );
-  const split = students.filter(id => isGradedSeparately(pieceOf(cell.classId, cell.assessmentId), id)).join(' ');
+  const split = students
+    .filter(id => isGradedSeparately(handBack(pieceOf(cell.classId, cell.assessmentId)), id))
+    .join(' ');
   const all: Readonly<Record<string, string>> = Object.fromEntries([
     ...parts,
     [ASIDE, JSON.stringify(aside ?? null)],
@@ -240,7 +242,7 @@ function putEach({ classId, studentId, assessmentId }: Cell, was: Held, changed:
     const pieces = listOf(getAssessments(classId)).map(fieldsOf);
     saveAssessments(
       classId,
-      pieces.map(piece => (piece['id'] === assessmentId ? { ...piece, groupGradeAside: was.aside } : piece)),
+      handBack(pieces.map(piece => (piece['id'] === assessmentId ? { ...piece, groupGradeAside: was.aside } : piece))),
     );
   }
   for (const member of was.members) {
@@ -301,7 +303,7 @@ export function putBack(cell: Cell, was: Held, left: Held, changed: readonly str
     return;
   }
   _groupWrite(classId, '', assessmentId, () => putEach(cell, was, parts, left), arguments);
-  for (const id of joined) _syncGroupFrom(classId, assessmentId, studentId, before, id);
+  for (const id of joined) _syncGroupFrom(classId, assessmentId, studentId, handBack(before), id);
 }
 
 /** After Missing or Excused is taken off again, by Redo. The first time, the group's grade went over the student's own mark.

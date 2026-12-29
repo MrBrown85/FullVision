@@ -34,8 +34,9 @@ export interface SessionClient {
   };
 }
 
-// The new app says a session has ended on the sync dot alone (CLAUDE.md, rule 5). Its callers look for it first.
-Reflect.deleteProperty(window, 'showSessionExpiredToast');
+// The new app says a session has ended on the sync dot alone (CLAUDE.md, rule 5). Its callers look for it first. The phone
+// app keeps the toast it has.
+if (!window.__MOBILE) Reflect.deleteProperty(window, 'showSessionExpiredToast');
 
 export const session = {
   client: (): SessionClient | null => getSupabase() as SessionClient | null,

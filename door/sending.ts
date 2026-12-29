@@ -33,6 +33,10 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** How the last try went. */
 export const readLine = (): Line => line;
 
+let lastAnswer: string | null = null;
+/** When the server last took everything there was to send. */
+export const readLastAnswer = (): string | null => lastAnswer;
+
 function setLine(now: Line): void {
   if (line === now) return;
   line = now;
@@ -78,6 +82,7 @@ async function sendAll(): Promise<void> {
     } while (asked);
     if (faults.length) throw faults[0];
     wait = FIRST_WAIT;
+    lastAnswer = new Date().toISOString();
     setLine('fine');
     sendIn(LOOK_AGAIN);
   } catch (failure) {

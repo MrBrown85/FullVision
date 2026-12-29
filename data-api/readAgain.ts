@@ -2,7 +2,8 @@
 import type { ClassId } from './ids.ts';
 import './layer.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
-import { initData } from '../shared/data-class-loading.ts';
+import { initData, reloadOpenClass } from '../shared/data-class-loading.ts';
+import { getActiveCourse } from '../shared/data-course-list.ts';
 import { tellData } from '../shared/data-heard.ts';
 import { retrySupabaseRecovery } from '../shared/data-landing.ts';
 import { _handleExternalCourseUpdate } from '../shared/data-server-changes.ts';
@@ -18,7 +19,9 @@ async function askServer(classId: ClassId): Promise<void> {
   if (isSupabaseDegraded()) await retrySupabaseRecovery(); // the server was left out since the start
   if (isSupabaseDegraded()) return;
   // Opening a class again from its saved copy would lock the page, and not wait for the server.
-  await (hasSavedCopy(classId) ? _handleExternalCourseUpdate(classId, 'gradebook') : initData(classId));
+  if (!hasSavedCopy(classId)) await initData(classId);
+  else if (classId === getActiveCourse()) await reloadOpenClass();
+  else await _handleExternalCourseUpdate(classId, 'gradebook');
   tellData('data');
 }
 

@@ -5,7 +5,7 @@ import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import type { Scoring } from './assessments.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import './layer.ts';
 import { pointsPossibleFor } from '../shared/calc.ts';
@@ -137,7 +137,7 @@ const isLevel = ({ level, plusMinus }: Level): boolean => LEVELS.includes(level)
     allows on this student's total. */
 export function pointsProblem(cell: Cell, points: number): string {
   const { classId, studentId, assessmentId } = cell;
-  const total = numberOf(pointsPossibleFor(classId, studentId, pieceOf(classId, assessmentId) ?? {})) ?? 0;
+  const total = numberOf(pointsPossibleFor(classId, studentId, handBack(pieceOf(classId, assessmentId) ?? {}))) ?? 0;
   return refusedPointsText(points, total, numberOf(getPointsScore(classId, studentId, assessmentId)), '');
 }
 

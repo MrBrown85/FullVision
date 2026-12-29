@@ -2,7 +2,7 @@
 // returns them. The rules, and the words, are the ones every screen has (shared/grade-state.ts, shared/grader.ts).
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import { readAssessment } from './assessments.ts';
 import { gradedWith } from './groups.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
@@ -46,7 +46,9 @@ export const readReturnState = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): ReturnState | null => {
     const students = [...gradedWith({ classId, studentId, assessmentId })];
     const piece = pieceOf(classId, assessmentId);
-    const area = fieldsOf(GraderWork.returnArea(classId, piece, studentId, students, { revisions: true, marks: true }));
+    const area = fieldsOf(
+      GraderWork.returnArea(classId, handBack(piece), studentId, students, { revisions: true, marks: true }),
+    );
     const stands = STANDS.find(each => each === area['kind']);
     if (!stands) return null;
     const isGiven = Boolean(area['given']);

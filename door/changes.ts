@@ -3,6 +3,7 @@
 import { note } from '../data-api/news.ts';
 import type { Changes } from '../layer/changes.ts';
 import { FIELDS } from '../layer/fields.ts';
+import { _invalidateAndRerender, GB } from '../shared/data.ts';
 
 export { dataVersion, kept, keptAsked, keptForStudent, noteChoice, onChange, rowKeyOf } from '../data-api/news.ts';
 
@@ -15,6 +16,18 @@ function onlyStudentIn(marks: readonly string[]): string | undefined {
 let ofReports = 0;
 /** How many of the changes `dataVersion` counts were to what reports say, and to nothing else. */
 export const reportChanges = (): number => ofReports;
+
+let isElsewhereHeard = false;
+
+/** As data-api/changes.ts has it. The wait for a teacher who is typing or pressing is today's own. */
+export function onElsewhere(hear: () => void): void {
+  isElsewhereHeard = true;
+  GB.registerMobileRerender(hear);
+}
+/** For open.ts, which knows the class on screen. */
+export function tellElsewhere(): void {
+  if (isElsewhereHeard) _invalidateAndRerender();
+}
 
 /** Tells every page what this layer hears, until the function it answers with is called. */
 export const tellPages = (changes: Changes): (() => void) =>

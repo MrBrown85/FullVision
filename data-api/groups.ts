@@ -1,6 +1,6 @@
 // Work done in pairs or groups: whose grade is given together.
 import { kept } from './changes.ts';
-import { fieldsOf, textOf } from './check.ts';
+import { fieldsOf, handBack, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -25,11 +25,11 @@ export interface GradeUnit {
 export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId): readonly GradeUnit[] | null => {
   const units = groupGradingUnits(
     classId,
-    pieceOf(classId, assessmentId),
+    handBack(pieceOf(classId, assessmentId)),
     everyone(classId).map(({ id }) => id),
   );
   if (!units) return null;
-  const found: unknown = _groupRowSplit(classId, pieceOf(classId, assessmentId));
+  const found: unknown = _groupRowSplit(classId, handBack(pieceOf(classId, assessmentId)));
   const split = fieldsOf(found);
   return units.map(unit => {
     if (!unit.group) return { studentId: toStudentId(unit.sid), group: '', members: [toStudentId(unit.sid)] };

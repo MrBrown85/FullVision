@@ -18,7 +18,8 @@ const isOn = (): boolean => AppBadge.canBadge() && AppBadge.isOn(readHere(KEY) =
 export const readIconCount = (): boolean | null => (AppBadge.offered('teacher') ? isOn() : null);
 
 /** Why it can't be turned on, or what it can't do. Often ''. */
-export const readIconCountLimit = (): string => AppBadge.line({ demo: isDemo(), computer: true });
+export const readIconCountLimit = (on: 'computer' | 'phone' = 'computer'): string =>
+  AppBadge.line({ demo: isDemo(), computer: on === 'computer' });
 
 const inUse = () =>
   layer()
