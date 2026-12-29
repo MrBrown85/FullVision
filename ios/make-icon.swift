@@ -20,11 +20,15 @@ NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 color(args[2]).setFill()
 NSRect(x: 0, y: 0, width: size, height: size).fill()
 
-// The four bars, as on FullVision's own icon, small along the bottom.
-let bars: [(x: CGFloat, h: CGFloat, a: CGFloat)] = [(352, 80, 0.55), (432, 136, 0.7), (512, 192, 0.85), (592, 248, 1)]
-for bar in bars {
+// The four bars, in the proportions of FullVision's own icon (width 9, gap 3, round ends),
+// small along the bottom and centred under the letter. `unit` is one of favicon.svg's units.
+let unit: CGFloat = 7
+let bars: [(h: CGFloat, a: CGFloat)] = [(12, 0.5), (20, 0.68), (28, 0.85), (36, 1)]
+let left = (CGFloat(size) - 45 * unit) / 2
+for (i, bar) in bars.enumerated() {
   NSColor.white.withAlphaComponent(bar.a).setFill()
-  NSBezierPath(roundedRect: NSRect(x: bar.x, y: 150, width: 64, height: bar.h), xRadius: 18, yRadius: 18).fill()
+  let rect = NSRect(x: left + CGFloat(i) * 12 * unit, y: 150, width: 9 * unit, height: bar.h * unit)
+  NSBezierPath(roundedRect: rect, xRadius: 4.5 * unit, yRadius: 4.5 * unit).fill()
 }
 
 // The letter, white, heavy and rounded, above the bars.
