@@ -70,10 +70,12 @@ export function cardHtml(cid: string, a: One, st: One, unit: Unit, opts?: { chip
   if (!at) return '';
   const { sent, daysLate } = at;
   // Then any writing and any recording, before the photos.
+  // html-safe: the grader's own chips; the writing and the recording escape their own text.
   const chips = raw(
     (opts?.chips || '') + MGradeWriting.html(cid, work(cid, st.id, a.id)) + MGradeAudio.html(cid, a, st),
   );
-  if (!sent) return String(notInHtml(cid, a, st, raw(opts?.status || ''), chips, daysLate));
+  const status = raw(opts?.status || ''); // html-safe: the grader's own status track
+  if (!sent) return String(notInHtml(cid, a, st, status, chips, daysLate));
   const n = sent.pages.length;
   const pages = n ? pagesHtml(cid, st.id, a.id, n) : '';
   const onPaper = sent.how === 'paper' && !n ? html`<div class="m-work-onpaper">Handed in on paper</div>` : '';

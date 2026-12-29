@@ -95,9 +95,8 @@ interface ShutterOpts {
    hears), busy, and for another screen accept and multiple (Add Work's
    own: photos or a PDF, several at once). */
 export function shutterHtml({ label, accept, multiple, busy }: ShutterOpts = {}): string {
-  const how = [multiple === false ? '' : 'multiple', busy ? 'disabled' : ''].filter(Boolean).join(' ');
   return String(
-    html`<label class="m-addwork-shutter" tabindex="0" aria-label="${label || 'Take a photo'}">${SHUTTER_SVG}<input type="file" class="m-addwork-input" accept="${accept || 'image/*,application/pdf'}" capture="environment" ${raw(how)}></label>`,
+    html`<label class="m-addwork-shutter" tabindex="0" aria-label="${label || 'Take a photo'}">${SHUTTER_SVG}<input type="file" class="m-addwork-input" accept="${accept || 'image/*,application/pdf'}" capture="environment" ${multiple === false ? '' : raw('multiple')} ${busy ? raw('disabled') : ''}></label>`,
   );
 }
 

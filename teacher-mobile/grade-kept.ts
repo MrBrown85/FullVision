@@ -7,14 +7,14 @@
    the card's line says what came in ("Sent Dec 1 · Pages File"). */
 import { toClassId, toHandInId } from '../data-api/ids.ts';
 import { openFile } from '../data-api/workFiles.ts';
-import { html, raw } from '../shared/html.ts';
+import type { SafeHtml } from '../shared/html.ts';
+import { html } from '../shared/html.ts';
 
-const DOWN_ICON = '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>';
-const DOC_ICON =
-  '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>';
+const DOWN_ICON = html`<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>`;
+const DOC_ICON = html`<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>`;
 
-const _icon = (paths: string) =>
-  html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${raw(paths)}</svg>`;
+const _icon = (paths: SafeHtml) =>
+  html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths}</svg>`;
 
 /** Whether what came in is a kept file. */
 const has = (sub: PhoneWorkAnswer | null | undefined) => !!sub?.keptFile;

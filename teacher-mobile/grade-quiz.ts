@@ -19,14 +19,15 @@ import { toAssessmentId, toClassId } from '../data-api/ids.ts';
 import { loadEveryQuiz } from '../data-api/quizLoads.ts';
 import { readStudents } from '../data-api/students.ts';
 import { readQuizToGrade } from '../data-api/waiting.ts';
-import { html, raw } from '../shared/html.ts';
+import type { SafeHtml } from '../shared/html.ts';
+import { html } from '../shared/html.ts';
 import { _categoryName, _dayText, _listsWork } from './grade-list-filters.ts';
 
-const LAPTOP = '<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>';
-const PENCIL = '<path d="M4 20l4-1 11-11-3-3L5 16z"/>';
+const LAPTOP = html`<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/>`;
+const PENCIL = html`<path d="M4 20l4-1 11-11-3-3L5 16z"/>`;
 
-const _icon = (paths: string) =>
-  html`<span class="m-tg-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${raw(paths)}</svg></span>`;
+const _icon = (paths: SafeHtml) =>
+  html`<span class="m-tg-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${paths}</svg></span>`;
 
 /** How many students wait on a quiz; 0 on any other piece, or before the quiz is read. */
 const waiting = (cid: string, a: { id: string }) => readQuizToGrade(toClassId(cid), toAssessmentId(a.id));

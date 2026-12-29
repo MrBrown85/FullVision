@@ -141,7 +141,7 @@ function toolsHtml(s: MkState): SafeHtml {
   const n = pagesOf(s).length;
   const tools = Object.entries(TOOLS).map(
     ([t, name]) =>
-      html`<button type="button" class="m-markup-tool${s.tool === t ? ' is-on' : ''}" data-mk="tool" data-tool="${t}" aria-label="${name}" aria-pressed="${String(s.tool === t)}">${raw(ICONS[t])}</button>`,
+      html`<button type="button" class="m-markup-tool${s.tool === t ? ' is-on' : ''}" data-mk="tool" data-tool="${t}" aria-label="${name}" aria-pressed="${String(s.tool === t)}">${ICONS[t]}</button>`,
   );
   const colors = Object.entries(COLORS).map(
     ([c, name]) =>
@@ -186,7 +186,7 @@ export function drawAll() {
   const page = s.page + 1;
   setHtml(
     root,
-    html`<div class="m-markup-top"><button type="button" class="m-markup-done" data-mk="done">Done</button><div class="m-markup-head"><div class="m-markup-title" id="m-markup-title">Mark Up</div><div class="m-markup-sub">${nameOf(s)} · Page ${page} of ${pagesOf(s).length}</div></div><button type="button" class="m-markup-icon" data-mk="undo" aria-label="Undo">${raw(ICONS.undo)}</button><button type="button" class="m-markup-icon" data-mk="redo" aria-label="Redo">${raw(ICONS.redo)}</button></div><div class="m-markup-stage"><div class="m-markup-layer"><img class="m-markup-img" data-work-pic data-work-which="page" data-work-first="thumb" alt="Page ${page} of ${firstOf(s)}’s work"><div class="m-markup-marks"></div></div></div><div class="m-markup-chrome"></div>`,
+    html`<div class="m-markup-top"><button type="button" class="m-markup-done" data-mk="done">Done</button><div class="m-markup-head"><div class="m-markup-title" id="m-markup-title">Mark Up</div><div class="m-markup-sub">${nameOf(s)} · Page ${page} of ${pagesOf(s).length}</div></div><button type="button" class="m-markup-icon" data-mk="undo" aria-label="Undo">${ICONS.undo}</button><button type="button" class="m-markup-icon" data-mk="redo" aria-label="Redo">${ICONS.redo}</button></div><div class="m-markup-stage"><div class="m-markup-layer"><img class="m-markup-img" data-work-pic data-work-which="page" data-work-first="thumb" alt="Page ${page} of ${firstOf(s)}’s work"><div class="m-markup-marks"></div></div></div><div class="m-markup-chrome"></div>`,
   );
   pics.show(root, toClassId(s.cid), () => {
     const now = MarkUp.s === s ? pageShown() : null;

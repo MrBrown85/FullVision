@@ -146,8 +146,8 @@ function toggle(classId: ClassId, block: HTMLElement): void {
 /* ── Writing one: the sheet's second page ───────────────── */
 
 function aboutHtml(note: ClassObservation, { name, typeName, text }: NoteCard): SafeHtml {
-  const label = privateLabel(note);
-  return html`<div class="obs-fu-of"><b>${name}</b> · ${typeName || 'Observation'} · ${dayWords(note)}${label ? raw(' ' + label) : ''}<div class="obs-fu-of-text">${firstLine(text)}</div></div>`;
+  const label = privateLabel(note) && raw(' ' + privateLabel(note)); // html-safe: privateLabel is constant markup
+  return html`<div class="obs-fu-of"><b>${name}</b> · ${typeName || 'Observation'} · ${dayWords(note)}${label}<div class="obs-fu-of-text">${firstLine(text)}</div></div>`;
 }
 
 function formHtml(kind: FollowUpKind | null, text: string): SafeHtml {

@@ -42,7 +42,7 @@ async function twoStudents(page) {
   return page.evaluate(LAB => {
     const cid = getActiveCourse();
     const a = getAssessments(cid).find(x => x.id === LAB);
-    const list = AddWorkClass.students(cid, a);
+    const list = sortStudents(getStudents(cid), 'lastName');
     const name = st => AddWorkSplitModel.full(st);
     const none = list.find(st => !getStudentSubmission(cid, st.id, LAB));
     const some = list.find(st => {
