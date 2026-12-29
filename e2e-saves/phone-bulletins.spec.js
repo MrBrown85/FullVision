@@ -143,12 +143,21 @@ test('a deleted bulletin is gone, and the other one stays', async ({ phone, data
 test('one the server refuses comes back into the box, and is there once when it is posted again', async ({
   phone,
   database,
+  saves,
   refusal,
 }) => {
   const words = `Refused once ${randomUUID()}`;
   await refusal.start(words);
+  let isAnswered = () => {};
+  const answered = new Promise(resolve => (isAnswered = resolve));
+  saves.onSave = async ({ name, land }) => {
+    const tell = await land();
+    if (name === 'post_bulletin') isAnswered();
+    return tell();
+  };
   await write(phone, words);
   await post(phone);
+  await answered;
   await expect(bubble(phone, words)).toHaveCount(0);
   expect(await said(database.course)).toEqual([]);
   await phone.locator('[data-m-bulletin="write"]').click();
