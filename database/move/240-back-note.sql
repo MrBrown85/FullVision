@@ -183,8 +183,11 @@ begin
         select id, class_id as course_id, assessment_id, student_id as enrollment_id, type as mime, device as device_hash, lengths as piece_ms, named as links_to, named_at as links_at, started_at
           from fv.take where class_id = p_class) r));
 
+    -- Today's always says who started a group. On the new side nobody did once that student is deleted for good: then it is who
+    -- today's side has (280-forget.sql), or the longest member, one still in it first.
     perform fv_move.put_back('public.assessment_team', 'id', (select jsonb_agg(to_jsonb(r)) from (
-        select t.id, t.class_id as course_id, t.assessment_id, t.code, t.started_by, t.created_at, t.asked_at,
+        select t.id, t.class_id as course_id, t.assessment_id, t.code,
+               coalesce(t.started_by, o.started_by, (select (m->>'student')::uuid from jsonb_array_elements(t.members) with ordinality x (m, n) order by m->>'left' is not null, n limit 1)) as started_by, t.created_at, t.asked_at,
                case when fv_move.is_standing(t) then fv_move.in_team(t.members) end as synced,
                case when t.gone_at is not null then 'ended' when t.answer is not null then t.answer->>'said' when t.needs_ok then 'asking' else 'ok' end as state,
                case when t.gone_at is not null then coalesce(o.answered_at, t.gone_at) when t.answer is not null then coalesce(o.answered_at, now()) end as answered_at
