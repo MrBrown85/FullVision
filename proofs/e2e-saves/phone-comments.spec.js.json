@@ -1,0 +1,73 @@
+{
+  "proofs": {
+    "a comment on writing and one on a recording, sent twice when the answer is lost, are each there once, and on that student’s work alone": {
+      "commit": "2d0cd81d6",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 1; -   Array [; -     \"Slow down here my8jddxu\",; -   ],; +   Array [],; - Timeout 15000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "    comments.map(({ id, at, crit, text }) => ({",
+        "replace": "    comments.slice(1).map(({ id, at, crit, text }) => ({"
+      },
+      "line": 39,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "teacher-mobile/grade-audio-data.ts",
+      "sourceHash": "0529e228500bf830",
+      "testHash": "0d020d7b842e148c",
+      "why": "A comment at a moment in a recording would show on the card and never be saved."
+    },
+    "a comment still being typed when the teacher leaves the app is there once": {
+      "commit": "2d0cd81d6",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 1; -   Array [; -     \"Slow down here my8jif60\",; -   ],; +   Array [],; - Timeout 15000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "    keep(open, written(open, text));",
+        "replace": ""
+      },
+      "line": 193,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "teacher-mobile/grade-audio-comment.ts",
+      "sourceHash": "c26f53dca3a16a35",
+      "testHash": "0d020d7b842e148c",
+      "why": "What was typed at a moment would be gone once the teacher left the app."
+    },
+    "both made with no internet, and the app closed, are each there once when it is next open": {
+      "commit": "2d0cd81d6",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 6; + Received  + 2; -   Array [; -     \"Which one bent? my8jey4d\",; -   ],; -   Array [; -     \"Slow down here my8jey4d\",; -   ],; +   Array [],; +   Array [],; - Timeout 45000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "      out.entries = (q.result as Array<{ seq: number; entry: QueueEntry }>).map(r => r.entry);",
+        "replace": "      out.entries = (q.result as Array<{ seq: number; entry: QueueEntry }>).map(r => r.entry).filter(each => Date.now() - Date.parse(each.created_at) < 300);"
+      },
+      "line": 85,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "shared/outbox-idb.ts",
+      "sourceHash": "4e19571c014f2602",
+      "testHash": "0d020d7b842e148c",
+      "why": "Comments made with no internet would be gone once the app is closed."
+    },
+    "both refused by the server are kept on the phone, and are each there once when the app is next open": {
+      "commit": "2d0cd81d6",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 6; + Received  + 2; -   Array [; -     \"Which one bent? my8jgz3e\",; -   ],; -   Array [; -     \"Slow down here my8jgz3e\",; -   ],; +   Array [],; +   Array [],; - Timeout 15000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "_retryDeadOnLoad();\n    _readDead()",
+        "replace": "_readDead()"
+      },
+      "line": 1828,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "cd6c1b1addb645d5",
+      "testHash": "0d020d7b842e148c",
+      "why": "A refused comment would never be sent again."
+    }
+  },
+  "test": "e2e-saves/phone-comments.spec.js"
+}
