@@ -53,6 +53,19 @@ begin
           join fv_move.forgotten f on f.thing = 'recording_part' and f.id = p.id and f.class_id = p_class and f.done_at is null),
     out as (update public.recording_part t set removed_at = coalesce(t.removed_at, now()) from part p where p.id = t.id and p.is_in)
     delete from public.recording_part t using part p where p.id = t.id and not p.is_in;
+    -- What a student recorded for work someone else handed in, and their name on others' parts of it, as fv.sound_forget does.
+    with who as (select f.id::text as id from fv_move.forgotten f where f.thing = 'student' and f.class_id = p_class and f.done_at is null),
+    left_ as (
+        select r.submission_id, jsonb_agg(jsonb_set(x.part, '{speakers}', coalesce(x.part->'speakers', '[]') - array(select id from who)) order by x.at)
+                                    filter (where x.part->>'by' is null or x.part->>'by' not in (select id from who)) as parts
+          from public.submission_recording r cross join lateral jsonb_array_elements(r.parts) with ordinality x (part, at)
+         where r.course_id = p_class and exists (select 1 from who where strpos(r.parts::text, who.id) > 0) group by 1),
+    kept as (update public.submission_recording r set parts = l.parts from left_ l where l.submission_id = r.submission_id and l.parts is not null)
+    delete from public.submission_recording r using left_ l where l.submission_id = r.submission_id and l.parts is null;
+    -- And the fingerprints of all that went (125-take.sql).
+    if exists (select 1 from fv_move.forgotten where class_id = p_class and done_at is null) then
+        delete from fv_move.agreed a where a.class_id = p_class and not exists (select 1 from fv_move.things_of(p_class) n where (n.thing, n.id) = (a.thing, a.id));
+    end if;
     update fv_move.forgotten set done_at = now() where class_id = p_class and done_at is null;
 
     -- As today's own delete does, a person stays while they have a place in any class.

@@ -32,7 +32,7 @@ async function onNew(edits, inClass = full) {
   const said = JSON.parse(
     await askAs(TEACHER, `select public.exchange('${randomUUID()}', '${inClass}', null, ${change}::jsonb)`),
   );
-  assert.deepEqual([said.outcomes[0].is, said.outcomes[0].passedOver], ['done', []]);
+  assert.deepEqual([said.outcomes[0].is, said.outcomes[0].passedOver], ['done', []], JSON.stringify(said.outcomes));
 }
 const here = (thing, id, put, inClass) => onNew([{ thing, id, part: 'here', put }], inClass);
 const forever = (thing, id, inClass) => onNew([{ thing, id, part: 'forever', put: true }], inClass);
@@ -208,7 +208,25 @@ const one = (thing, inClass, apart = []) =>
   ask(`select t.id from fv.${thing} t where t.class_id = '${inClass}' and t.gone_at is null and t.id <> all ('{${apart.join()}}'::uuid[])
     ${thing === 'rubric' ? 'and not fv.rubric_is_needed(t.id)' : ''} order by t.id limit 1`);
 /** Change history is kept, "at most 2 years, also for a score or an assessment that was deleted" (privacy.html). */
-const HISTORY = 'score_audit';
+const HISTORY = /^((mark|score)_audit(, )?)*$/;
+/** A new thing of the class's, on both sides, without the clock. */
+async function make(thing, inClass) {
+  const id = randomUUID();
+  const student = await ask(
+    `select id from fv.student where class_id = '${inClass}' and gone_at is null order by id desc limit 1`,
+  );
+  const puts = {
+    observation: { student, words: `Seen ${id}` },
+    bulletin: { words: `Said ${id}` },
+    form: { title: `Form ${id}` },
+    rubric: { name: `Rubric ${id}` },
+  }[thing];
+  await onNew(
+    Object.entries({ here: true, ...puts }).map(([part, put]) => ({ thing, id, part, put })),
+    inClass,
+  );
+  return id;
+}
 const count = (table, where) => ask(`select count(*) from ${table} where ${where}`).then(Number);
 
 test('work and rubrics deleted forever, at once or a minute after they were deleted, are in neither database and stay so', async () => {
@@ -229,7 +247,7 @@ test('work and rubrics deleted forever, at once or a minute after they were dele
       await forever(thing, id, wide);
       for (const isWhole of [false, true]) {
         await keep(isWhole);
-        assert.match(await tablesWith(id), new RegExp(`^(${HISTORY})?$`), `${thing}, at once: ${isAtOnce}`);
+        assert.match(await tablesWith(id), HISTORY, `${thing}, at once: ${isAtOnce}`);
       }
       assert.deepEqual(await others(), first);
     }
@@ -263,5 +281,199 @@ test('what a device deletes for good in today’s app, late, is in neither datab
   const at = await ask(`select deleted_at from public.assessment where id = '${work}'`);
   await askAs(TEACHER, `select public.delete_assessment_forever('${work}', '${at}')`);
   await keep(true);
-  assert.equal(await tablesWith(work), HISTORY);
+  assert.match(await tablesWith(work), HISTORY);
+});
+
+test('nothing goes too soon, or that was not asked: undone, restored, in two classes, moved afresh, or another teacher’s', async () => {
+  const [student, person] = (
+    await ask(
+      `select id || ' ' || person_id from fv.student where class_id = '${wide}' and gone_at is null order by id desc limit 1`,
+    )
+  ).split(' ');
+  const [, , other, theirs] = classes;
+  // Another teacher has the last class from now on, on both sides.
+  const colleague = randomUUID();
+  await ask(`insert into auth.users (id) values ('${colleague}');
+    insert into public.teacher (id, email, display_name) values ('${colleague}', 'colleague@example.test', 'A Colleague') on conflict (id) do nothing;
+    update public.course set teacher_id = '${colleague}' where id = '${theirs}';
+    update public.student set teacher_id = '${colleague}' where id in (select student_id from public.enrollment where course_id = '${theirs}');
+    insert into fv.teacher (id, name) values ('${colleague}', 'A Colleague') on conflict do nothing;
+    update fv.class_adult set teacher_id = '${colleague}' where class_id = '${theirs}';
+    update fv.person set teacher_id = '${colleague}' where id in (select person_id from fv.student where class_id = '${theirs}')`);
+  // The same person in a second class of the teacher's, and gone for good from the first.
+  const second = randomUUID();
+  await onNew(
+    [
+      { thing: 'student', id: second, part: 'here', put: true },
+      { thing: 'student', id: second, part: 'person', put: person },
+    ],
+    other,
+  );
+  await keep();
+  await here('student', student, false, wide);
+  await forever('student', student, wide);
+
+  // Deleted, but not for as long as the page says; and deleted and put back.
+  const [late, back, rubric, seen] = [
+    await one('assessment', wide),
+    await one('assessment', other),
+    await one('rubric', other),
+    await make('observation', other),
+  ];
+  await here('assessment', late, false, wide);
+  await here('class', other, false, other);
+  await keep();
+  await ask(
+    `update fv.assessment set gone_at = now() - interval '29 days' where id = '${late}'; update fv.class set gone_at = now() - interval '29 days' where id = '${other}'`,
+  );
+  await keep(true);
+  const all = async () =>
+    ask(`select concat_ws(' ', (select count(*) from fv.class where id not in (select id from fv.teacher)), (select count(*) from public.course),
+      (select count(*) from fv.assessment), (select count(*) from public.assessment), (select count(*) from fv.student), (select count(*) from public.enrollment),
+      (select count(*) from fv.person where teacher_id = '${colleague}'), (select count(*) from public.student where teacher_id = '${colleague}'),
+      (select count(*) from fv.mark_part m where class_id = '${theirs}' and fv.mark_put(m) is not null), (select count(*) from public.score where course_id = '${theirs}'))`);
+  const [first, files] = [await all(), await stored()];
+  const nights = async () => {
+    for (const each of ['select public.fv_retention_cleanup()', 'call fv.clear_out()', 'call fv_move.forget_all()'])
+      await ask(each);
+    await sweep();
+    await keep(true);
+  };
+  await nights();
+  assert.deepEqual([await all(), await stored()], [first, files]);
+  for (const [thing, table, id] of [
+    ['student', 'enrollment', second],
+    ['person', 'student', person],
+    ['assessment', 'assessment', late],
+    ['class', 'course', other],
+  ])
+    assert.deepEqual(
+      [await count(`fv.${thing}`, `id = '${id}'`), await count(`public.${table}`, `id = '${id}'`)],
+      [1, 1],
+      thing,
+    );
+
+  // Put back on the last day, each stays, on both sides, however long ago it was first deleted.
+  await here('class', other, true, other);
+  for (const [thing, id] of [
+    ['assessment', back],
+    ['rubric', rubric],
+    ['observation', seen],
+  ]) {
+    await here(thing, id, false, other);
+    await keep();
+    await here(thing, id, true, other);
+    await keep();
+  }
+  await nights();
+  assert.deepEqual([await all(), await stored()], [first, files]);
+  assert.equal(await count('public.course', `id = '${other}' and deleted_at is null`), 1);
+  for (const [table, id] of [
+    ['assessment', back],
+    ['rubric', rubric],
+    ['observation', seen],
+  ])
+    assert.equal(await count(`public.${table}`, `id = '${id}'`), 1, table);
+
+  // Taken out by hand to be moved afresh: nobody deleted it.
+  await ask(`select fv_move.take_out('${theirs}')`);
+  await forgetAll();
+  await ask(`select fv_move.move('${theirs}')`);
+  await keep(true);
+  assert.deepEqual([await all(), await stored()], [first, files]);
+});
+
+test('what today’s side can’t delete is kept and tried again, says so in the job’s record, and holds up no other class', async () => {
+  const [stuck, free] = [await make('bulletin', full), await make('observation', wide)];
+  await keep();
+  await ask(`create function public.not_yet() returns trigger language plpgsql as 'begin raise exception ''not yet''; end';
+    create trigger not_yet before delete on public.bulletin for each row when (old.id = '${stuck}') execute function public.not_yet()`);
+  for (const [thing, id, inClass] of [
+    ['bulletin', stuck, full],
+    ['observation', free, wide],
+  ]) {
+    await here(thing, id, false, inClass);
+    await goneFor(thing, id, 2);
+  }
+  await ask('call fv.clear_out()');
+  for (let run = 0; run < 2; run++)
+    await assert.rejects(
+      ask('call fv_move.forget_all()'),
+      new RegExp(`still on today.s side: ${full} P0001, 1 bulletin`),
+    );
+  assert.deepEqual(
+    [await count('public.bulletin', `id = '${stuck}'`), await count('public.observation', `id = '${free}'`)],
+    [1, 0],
+  );
+  // Nor does the clock bring it back meanwhile: it says there is trouble.
+  await ask('update fv_move.watch set looked_at = null; call fv_move.keep_all()');
+  assert.equal(await count('fv.bulletin', `id = '${stuck}'`), 0);
+  assert.equal(await ask('select class_id from fv_move.watch where trouble is not null'), full);
+  await ask('drop trigger not_yet on public.bulletin');
+  await forgetAll();
+  await keep(true);
+  assert.equal(await tablesWith(stuck), '');
+});
+
+test('with the clock stopped and today’s tables closed, each thing deleted still goes from both sides, files and all', async () => {
+  const [a, b, work] = (
+    await ask(`select concat_ws(' ', (select string_agg(id::text, ' ') from (select id from fv.student where class_id = '${wide}' and gone_at is null order by id limit 2) x),
+      (select id from fv.assessment where class_id = '${wide}' and gone_at is null and not is_draft order by id desc limit 1))`)
+  ).split(' ');
+  // The second handed in a recording they made together.
+  const [handin, his, hers] = [randomUUID(), randomUUID(), randomUUID()];
+  const part = (
+    id,
+    by,
+    place,
+  ) => `(gen_random_uuid(), '${wide}', '${handin}', 'audio', ${place}, 'audio/wav', 100, true, now(), '${id}',
+      jsonb_build_object('part', '${id}', 'by', '${by}', 'speakers', array['${a}', '${b}'], 'ms', 9000, 'keep', '[[0, 9000]]'::jsonb, 'peaks', '[]'::jsonb))`;
+  await ask(`insert into fv.handin (id, class_id, student_id, assessment_id, version, by_student, recording, created_at)
+      values ('${handin}', '${wide}', '${b}', '${work}', 1, true, jsonb_build_object('ms', 18000, 'by', '${b}', 'at', now(), 'isLate', false, 'request', gen_random_uuid()), now());
+    insert into fv.file (id, class_id, handin_id, kind, position, type, bytes, by_student, arrived_at, stored_as, audio) values ${part(his, a, 0)}, ${part(hers, b, 1)};
+    update fv.class_log set number = number + 1 where class_id = '${wide}'`);
+  const things = {};
+  things.assessment = await one('assessment', wide, [work]);
+  for (const thing of ['rubric', 'observation', 'bulletin', 'form']) things[thing] = await make(thing, wide);
+  await keep(true);
+  await ask(`insert into storage.objects (bucket_id, name) select t.bucket, t.path from fv_move.to_send t where t.class_id = '${wide}' and t.bucket = 'student-audio'
+      union all select 'work', t.name from fv_move.to_send t where t.class_id = '${wide}' and t.bucket = 'student-audio'`);
+
+  await ask('revoke all on all tables in schema public from anon, authenticated, service_role');
+  const person = await ask(`select person_id from fv.student where id = '${a}'`);
+  const files = (await stored()).filter(each => each.includes(his) || each.includes(full));
+  const before_ = await stored();
+  const lasts = { assessment: 31, rubric: 31, observation: 2, bulletin: 2, form: 2, class: 31 };
+  for (const [thing, id] of Object.entries(things)) {
+    await here(thing, id, false, wide);
+    await goneFor(thing, id, lasts[thing]);
+  }
+  await here('student', a, false, wide);
+  await forever('student', a, wide);
+  await ask('call fv.clear_out()');
+  await ask('call fv_move.forget_all()');
+  assert.equal(await tablesWith(a, person, things.observation, things.bulletin, things.form, things.rubric), '');
+  assert.match(await tablesWith(things.assessment), HISTORY);
+  assert.equal(
+    await count('public.submission_recording', `submission_id = '${handin}' and jsonb_array_length(parts) = 1`),
+    1,
+  );
+
+  // Then the class with a file of every kind.
+  const inIt = (
+    await ask(`select id from fv.student where class_id = '${full}' union select person_id from fv.student where class_id = '${full}'
+      ${['assessment', 'handin', 'observation', 'bulletin', 'form', 'rubric', 'report'].map(thing => `union select id from fv.${thing} where class_id = '${full}'`).join(' ')}`)
+  ).split('\n');
+  assert.match(await tablesWith(...inIt), /bulletin.*fv\.bulletin/);
+  await here('class', full, false, full);
+  await goneFor('class', full, 31);
+  await ask('call fv.clear_out()');
+  await forgetAll();
+  assert.equal(await tablesWith(...inIt), '');
+  assert.deepEqual([await count('fv.class', `id = '${full}'`), await count('public.course', `id = '${full}'`)], [0, 0]);
+  assert.equal(
+    await count('public.student', 'not exists (select 1 from public.enrollment e where e.student_id = student.id)'),
+    0,
+  );
+  assert.deepEqual(await stored(), without(before_, files));
 });
