@@ -21,7 +21,7 @@ function _shortNames(classId: ClassId, sids: readonly StudentId[]) {
 }
 /* The ⋯ on a row: Grade the N Waiting (from the first waiting), Add
        Work for the N Not In (the not-in pile, S7-F3), Work Wall (S14-F1,
-       shared/work-wall.js) and Grade Everyone (the whole class, in roster
+       work-wall.ts) and Grade Everyone (the whole class, in roster
        order). */
 // The row menu's icons (paths inside a 24-unit box).
 var _MENU_ICONS = {
@@ -93,7 +93,7 @@ export function openRowMenu(cid: string, aid: string, from: HTMLElement | null |
       (window.MSplitScan && splits
         ? item('', 'Split a Scan', 'One PDF of everyone’s pages', 'm-split-scan', 'scan')
         : '') +
-      (window.WorkWall && takes ? item('', 'Work Wall', 'Everyone’s work side by side', 'm-work-wall', 'grid') : '') +
+      (takes ? item('', 'Work Wall', 'Everyone’s work side by side', 'm-work-wall', 'grid') : '') +
       item('', 'Grade Everyone', 'All ' + students.length + ', in roster order', null, 'pencil') +
       // Cancel is a card of its own (the board "Grade Tab, Row Menu").
       '</div><button type="button" class="m-tg-menu-cancel" data-action="m-sheet-cancel">Cancel</button>' +
