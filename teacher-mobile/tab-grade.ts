@@ -27,6 +27,22 @@ import {
   studentDrafts,
 } from './grade-list-return.ts';
 
+import {
+  _FILTER_DEFAULTS,
+  _activeFilterCount,
+  _cloneFilters,
+  _filterCtx,
+  _gradedCountFor,
+  _loadFilters,
+  _matchesAllFilters,
+  _saveFilters,
+  _setHidden,
+  _termValue,
+  _terms,
+  _updateFilterBadge,
+  ListState,
+} from './grade-list-filters.ts';
+
 export const MGrade = (function () {
   'use strict';
 
@@ -34,99 +50,8 @@ export const MGrade = (function () {
 
   /* ══ The list ════════════════════════════════════════════════ */
   var List = (function () {
-    /* ── Filter state ─────────────────────────────────────────────
-     * Per-course, persisted to localStorage under gb-grade-filters-<cid>.
-     * `category` / `module` are inclusive allowlists (empty = no filter).
-     * '__none' sentinel in either array matches assessments with no
-     * categoryId / moduleId. `dateRange` and `gradedStatus` are single-
-     * value selectors. Defaults are the "no filter applied" state. */
-    var _FILTER_DEFAULTS = {
-      category: [],
-      module: [],
-      dateRange: 'all', //  'all' | 'week' | '30d' | 'term:<ordinal>' (a reporting term)
-      gradedStatus: 'all', //  'all' | 'has-ungraded' | 'fully-graded'
-    };
-    var _filters = _cloneFilters(_FILTER_DEFAULTS);
-    var _segmentMode = 'recent';
     var _FILTER_ICON_SVG =
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
-
-    function _cloneFilters(f: PhoneFilterState) {
-      return {
-        category: (f.category || []).slice(),
-        module: (f.module || []).slice(),
-        dateRange: f.dateRange || 'all',
-        gradedStatus: f.gradedStatus || 'all',
-      };
-    }
-
-    /* The class's reporting terms (shared/data.js). Empty when it has none. */
-    function _terms(cid: string) {
-      return typeof getReportingTerms === 'function' ? getReportingTerms(cid) || [] : [];
-    }
-
-    /* The dateRange value for a term: 'term:<ordinal>'. */
-    function _termValue(term: PhoneReportingTerm) {
-      return 'term:' + term.ordinal;
-    }
-
-    /* The term a dateRange value names, or null for the fixed ranges. */
-    function _termForValue(cid: string, value: unknown) {
-      if (typeof value !== 'string' || value.indexOf('term:') !== 0) return null;
-      var ordinal = Number(value.slice(5));
-      return (
-        _terms(cid).find(function (t: PhoneReportingTerm) {
-          return t.ordinal === ordinal;
-        }) || null
-      );
-    }
-
-    /* A saved dateRange is kept only if it is still an option. The old
-     * 'term' value (last 90 days) and a term the class no longer has fall
-     * back to all time. */
-    function _validDateRange(cid: string, value: string) {
-      if (['all', 'week', '30d'].indexOf(value) >= 0) return value;
-      return _termForValue(cid, value) ? value : 'all';
-    }
-
-    function _loadFilters(cid: string) {
-      var raw = typeof _safeParseLS === 'function' ? _safeParseLS('gb-grade-filters-' + cid, null) : null;
-      if (!raw || typeof raw !== 'object') return _cloneFilters(_FILTER_DEFAULTS);
-      return {
-        category: Array.isArray(raw.category) ? raw.category.slice() : [],
-        module: Array.isArray(raw.module) ? raw.module.slice() : [],
-        dateRange: _validDateRange(cid, raw.dateRange),
-        gradedStatus: ['all', 'has-ungraded', 'fully-graded'].indexOf(raw.gradedStatus) >= 0 ? raw.gradedStatus : 'all',
-      };
-    }
-
-    function _saveFilters(cid: string) {
-      if (typeof _safeLSSet === 'function') {
-        _safeLSSet('gb-grade-filters-' + cid, JSON.stringify(_filters));
-      }
-    }
-
-    function _activeFilterCount() {
-      var n = 0;
-      if (_filters.category.length > 0) n++;
-      if (_filters.module.length > 0) n++;
-      if (_filters.dateRange !== 'all') n++;
-      if (_filters.gradedStatus !== 'all') n++;
-      return n;
-    }
-
-    function _updateFilterBadge() {
-      var badge = document.querySelector('.m-grade-filter-badge') as HTMLElement | null;
-      if (!badge) return;
-      var n = _activeFilterCount();
-      if (n > 0) {
-        badge.textContent = String(n);
-        badge.hidden = false;
-      } else {
-        badge.textContent = '';
-        badge.hidden = true;
-      }
-    }
 
     function _assessmentBadgeData(cid: string, assessment: FvAssessment) {
       var categoryId = getAssessmentCategoryId(assessment);
@@ -242,7 +167,7 @@ export const MGrade = (function () {
       var course = COURSES[cid];
       return (
         '<div class="m-empty m-tg-caught" id="m-grade-caught"' +
-        (_segmentMode === 'tograde' && !any ? '' : ' hidden') +
+        (ListState._segmentMode === 'tograde' && !any ? '' : ' hidden') +
         '><div class="m-tg-caught-icon" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
         '<div class="m-empty-title">All Caught Up</div>' +
         '<div class="m-empty-subtitle">' +
@@ -359,7 +284,7 @@ export const MGrade = (function () {
     }
 
     /* ── Assessment Picker Screen ───────────────────────────────── */
-    var _pickerCid = null as string | null;
+
     function renderPicker(cid: string) {
       var nav = MC.tabBar(cid, { id: 'grade-picker' });
 
@@ -367,17 +292,17 @@ export const MGrade = (function () {
 
       // Load persisted filters for this course. Cells that don't match are
       // drawn hidden, so the list never flashes unfiltered.
-      _filters = _loadFilters(cid);
+      ListState._filters = _loadFilters(cid);
       // To Return (S1-F3) is offered only in a class that holds grades. The
       // list stays on it when the tab is drawn again for the same class.
       var holds = _holdsGrades(cid);
-      var onToReturn = holds && _segmentMode === 'toreturn' && _pickerCid === cid;
-      _pickerCid = cid;
+      var onToReturn = holds && ListState._segmentMode === 'toreturn' && ListState._pickerCid === cid;
+      ListState._pickerCid = cid;
       // Saved filters cover the whole list; with none, the list opens on
       // Recent, or on To Grade in a class whose students send work (S7-F1).
       var work = MGradeQuiz.lists(cid);
       var first = work ? 'tograde' : 'recent';
-      _segmentMode = onToReturn ? 'toreturn' : _activeFilterCount() > 0 ? 'all' : first;
+      ListState._segmentMode = onToReturn ? 'toreturn' : _activeFilterCount() > 0 ? 'all' : first;
       var ctx = _filterCtx(cid);
 
       // Sort by date, newest first
@@ -396,7 +321,7 @@ export const MGrade = (function () {
       // In a class that holds grades each segment also says whether it is
       // the one chosen (aria-pressed), and To Return sits between the two.
       var pressed = function (mode: string) {
-        return holds ? ' aria-pressed="' + (_segmentMode === mode) + '"' : '';
+        return holds ? ' aria-pressed="' + (ListState._segmentMode === mode) + '"' : '';
       };
       var segmented =
         '<div class="m-grade-filter-bar">' +
@@ -404,9 +329,9 @@ export const MGrade = (function () {
         (holds ? ' m-seg-three' : '') +
         '">' +
         (work
-          ? _toGradeSegHtml(cid, _segmentMode === 'tograde', holds)
+          ? _toGradeSegHtml(cid, ListState._segmentMode === 'tograde', holds)
           : '<button class="m-seg-btn' +
-            (_segmentMode === 'recent' ? ' m-seg-active' : '') +
+            (ListState._segmentMode === 'recent' ? ' m-seg-active' : '') +
             '" data-action="m-grade-seg" data-val="recent"' +
             pressed('recent') +
             '>Recent</button>') +
@@ -421,7 +346,7 @@ export const MGrade = (function () {
             '</button>'
           : '') +
         '<button class="m-seg-btn' +
-        (_segmentMode === 'all' ? ' m-seg-active' : '') +
+        (ListState._segmentMode === 'all' ? ' m-seg-active' : '') +
         '" data-action="m-grade-seg" data-val="all"' +
         pressed('all') +
         '>All</button>' +
@@ -481,7 +406,7 @@ export const MGrade = (function () {
       var main = document.getElementById('m-grade-main');
       var panel = document.getElementById('m-grade-to-return');
       if (!main || !panel) return;
-      var onToReturn = _segmentMode === 'toreturn';
+      var onToReturn = ListState._segmentMode === 'toreturn';
       if (onToReturn) refreshToReturn(cid);
       // See All Assessments is in the box it hides: the chosen segment takes
       // the focus it had.
@@ -490,90 +415,10 @@ export const MGrade = (function () {
       _setHidden(main, onToReturn);
       _setHidden(panel, !onToReturn);
       if (!held) return;
-      var seg = document.querySelector('.m-seg-btn[data-action="m-grade-seg"][data-val="' + _segmentMode + '"]');
+      var seg = document.querySelector(
+        '.m-seg-btn[data-action="m-grade-seg"][data-val="' + ListState._segmentMode + '"]',
+      );
       if (seg) (seg as HTMLElement).focus({ preventScroll: true });
-    }
-
-    function _setHidden(el: HTMLElement, hidden: boolean) {
-      if (hidden) el.setAttribute('hidden', '');
-      else el.removeAttribute('hidden');
-    }
-
-    /* ── Filter evaluation ──────────────────────────────────────── */
-
-    function _gradedCountFor(a: FvAssessment, students: FvStudent[], allScores: PhoneScoreMap) {
-      var n = 0;
-      students.forEach(function (st: FvStudent) {
-        var stScores = allScores[st.id] || [];
-        if (
-          stScores.some(function (s: FvScoreEntry) {
-            return s.assessmentId === a.id && isScoreEntered(a, s);
-          })
-        )
-          n++;
-      });
-      return n;
-    }
-
-    /* Returns true if the assessment passes every active filter dimension
-     * plus the current segment mode. `ctx` pre-computes shared values so
-     * we're not rebuilding dates/counts in a hot loop. */
-    function _matchesAllFilters(a: FvAssessment, ctx: PhoneListContext) {
-      // Segment: 'recent' narrows to last 30 days regardless of sheet state.
-      // An undated assessment is in no date range, as in no term.
-      if (_segmentMode === 'recent') {
-        if (ctx.recentCutoff && (!a.date || parseLocalDate(a.date) < ctx.recentCutoff)) return false;
-      }
-      // To Grade: only the pieces with work waiting (S7-F1).
-      if (_segmentMode === 'tograde' && !MGradeQuiz.anyWaiting(ctx.cid, a)) return false;
-      // Category: '__none' sentinel matches assessments with no categoryId.
-      if (_filters.category.length > 0) {
-        var cat = a.categoryId || '__none';
-        if (_filters.category.indexOf(cat) === -1) return false;
-      }
-      // Module: same sentinel pattern.
-      if (_filters.module.length > 0) {
-        var mod = a.moduleId || '__none';
-        if (_filters.module.indexOf(mod) === -1) return false;
-      }
-      // Date range: segment === 'recent' already applied above, don't double-cut.
-      if (_segmentMode !== 'recent' && _filters.dateRange !== 'all') {
-        if (ctx.term) {
-          // A reporting term keeps the assessments dated inside it. An
-          // undated assessment is in no term (docs/DECISIONS.md, "Reporting
-          // periods" item 2).
-          if (!a.date) return false;
-          var day = parseLocalDate(a.date);
-          if (day < parseLocalDate(ctx.term.starts_on) || day > parseLocalDate(ctx.term.ends_on)) return false;
-        } else {
-          var cutoff = ctx.dateCutoffs[_filters.dateRange];
-          if (cutoff && (!a.date || parseLocalDate(a.date) < cutoff)) return false;
-        }
-      }
-      // Graded status.
-      if (_filters.gradedStatus !== 'all') {
-        var graded = _gradedCountFor(a, ctx.students, ctx.allScores);
-        var total = ctx.students.length;
-        if (_filters.gradedStatus === 'has-ungraded' && graded >= total) return false;
-        if (_filters.gradedStatus === 'fully-graded' && graded < total) return false;
-      }
-      return true;
-    }
-
-    /* ── Filter assessment list ─────────────────────────────────── */
-    function _filterCtx(cid: string) {
-      var now = new Date();
-      return {
-        cid: cid,
-        students: getStudents(cid),
-        allScores: getScores(cid),
-        recentCutoff: new Date(now.getTime() - 30 * 86400000),
-        dateCutoffs: {
-          week: new Date(now.getTime() - 7 * 86400000),
-          '30d': new Date(now.getTime() - 30 * 86400000),
-        },
-        term: _termForValue(cid, _filters.dateRange),
-      };
     }
 
     function filterAssessments(cid: string, mode?: string | null) {
@@ -581,10 +426,10 @@ export const MGrade = (function () {
       if (mode === 'toreturn' && !_holdsGrades(cid)) mode = null;
       // To Grade is a segment only in a class whose students send work (S7-F1).
       if (mode === 'tograde' && !MGradeQuiz.lists(cid)) mode = 'recent';
-      if (mode) _segmentMode = mode;
+      if (mode) ListState._segmentMode = mode;
       // Recent is itself a date range, so it replaces the sheet's.
-      if (mode === 'recent' && _filters.dateRange !== 'all') {
-        _filters.dateRange = 'all';
+      if (mode === 'recent' && ListState._filters.dateRange !== 'all') {
+        ListState._filters.dateRange = 'all';
         _saveFilters(cid);
       }
 
@@ -593,9 +438,9 @@ export const MGrade = (function () {
 
       // Update segmented control active state
       document.querySelectorAll('.m-seg-btn[data-action="m-grade-seg"]').forEach(function (btn) {
-        btn.classList.toggle('m-seg-active', btn.getAttribute('data-val') === _segmentMode);
+        btn.classList.toggle('m-seg-active', btn.getAttribute('data-val') === ListState._segmentMode);
         if (btn.hasAttribute('aria-pressed'))
-          btn.setAttribute('aria-pressed', btn.getAttribute('data-val') === _segmentMode ? 'true' : 'false');
+          btn.setAttribute('aria-pressed', btn.getAttribute('data-val') === ListState._segmentMode ? 'true' : 'false');
       });
       _showSegment(cid);
 
@@ -618,7 +463,7 @@ export const MGrade = (function () {
         return _matchesAllFilters(a, ctx);
       }).length;
       var caught = MGradeQuiz.lists(cid) ? document.getElementById('m-grade-caught') : null;
-      if (caught) _setHidden(caught, !(_segmentMode === 'tograde' && !shown));
+      if (caught) _setHidden(caught, !(ListState._segmentMode === 'tograde' && !shown));
     }
 
     /* ── Filter sheet ───────────────────────────────────────────── */
@@ -650,16 +495,17 @@ export const MGrade = (function () {
         );
       };
       var one = function (kind: PhoneFilterKind, value: string, label: string) {
-        return chip('m-grade-filter-seg', kind, value, label, _filters[kind] === value);
+        return chip('m-grade-filter-seg', kind, value, label, ListState._filters[kind] === value);
       };
       // Category and Module: any number of chips, and their None.
       var many = function (kind: PhoneFilterKind, list: PhoneFilterOption[], none: string) {
         return (
           list
             .map(function (x: PhoneFilterOption) {
-              return chip('m-grade-filter-toggle', kind, x.id, x.name, _filters[kind].indexOf(x.id) >= 0);
+              return chip('m-grade-filter-toggle', kind, x.id, x.name, ListState._filters[kind].indexOf(x.id) >= 0);
             })
-            .join('') + chip('m-grade-filter-toggle', kind, '__none', none, _filters[kind].indexOf('__none') >= 0)
+            .join('') +
+          chip('m-grade-filter-toggle', kind, '__none', none, ListState._filters[kind].indexOf('__none') >= 0)
         );
       };
       var section = function (title: string, chips: string) {
@@ -704,7 +550,9 @@ export const MGrade = (function () {
       document.querySelectorAll('#m-sheet-container .m-live-filter .m-filter-row').forEach(function (btn) {
         var kind = btn.getAttribute('data-kind') as PhoneFilterKind;
         var val = btn.getAttribute('data-val') as string;
-        var on = Array.isArray(_filters[kind]) ? _filters[kind].indexOf(val) >= 0 : _filters[kind] === val;
+        var on = Array.isArray(ListState._filters[kind])
+          ? ListState._filters[kind].indexOf(val) >= 0
+          : ListState._filters[kind] === val;
         btn.classList.toggle('m-filter-active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
@@ -713,9 +561,12 @@ export const MGrade = (function () {
     // The filters apply to the whole list: Recent would otherwise keep
     // hiding older work under them without a word.
     function _liveChanged() {
-      _saveFilters(_pickerCid as string);
+      _saveFilters(ListState._pickerCid as string);
       _syncLiveChips();
-      filterAssessments(_pickerCid as string, _segmentMode === 'recent' && _activeFilterCount() > 0 ? 'all' : null);
+      filterAssessments(
+        ListState._pickerCid as string,
+        ListState._segmentMode === 'recent' && _activeFilterCount() > 0 ? 'all' : null,
+      );
     }
 
     function doneFilterSheet() {
@@ -729,7 +580,7 @@ export const MGrade = (function () {
     /* ── Action dispatch from shell.js ──────────────────────────── */
 
     function onFilterTogglePill(kind: PhoneFilterKind, value: string) {
-      var list = _filters[kind];
+      var list = ListState._filters[kind];
       if (!Array.isArray(list)) return;
       var at = list.indexOf(value);
       if (at >= 0) list.splice(at, 1);
@@ -739,12 +590,13 @@ export const MGrade = (function () {
 
     // A chip tapped again lets go of it.
     function onFilterSegChange(kind: PhoneFilterKind, value: string) {
-      (_filters as Record<string, string | string[]>)[kind] = _filters[kind] === value ? 'all' : value;
+      (ListState._filters as Record<string, string | string[]>)[kind] =
+        ListState._filters[kind] === value ? 'all' : value;
       _liveChanged();
     }
 
     function clearFilterSheet(cid: string) {
-      _filters = _cloneFilters(_FILTER_DEFAULTS);
+      ListState._filters = _cloneFilters(_FILTER_DEFAULTS);
       _saveFilters(cid);
       _liveChanged();
     }
@@ -763,7 +615,7 @@ export const MGrade = (function () {
       openRowMenu: openRowMenu,
       doneFilterSheet: doneFilterSheet,
       segment: function () {
-        return _segmentMode;
+        return ListState._segmentMode;
       },
     };
   })();
