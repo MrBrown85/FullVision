@@ -118,7 +118,8 @@ begin
         select f.id, p_class as course_id, f.bulletin as bulletin_id, f.f->'kind' as kind, coalesce(nullif(btrim(f.f->>'name'), ''), 'File') as title, f.pages as page_count,
                coalesce(o.bytes, (select least(sum(s.bytes), f.pages * 2097152::bigint) from sent s where s.id = f.id), 1) as bytes, 'ready' as status,
                coalesce(case when o.position is not null and o.position = f.i then o.position end, f.i) as position
-          from f left join public.bulletin_file o on o.id = f.id) r)) into strict _count;
+          from f left join public.bulletin_file o on o.id = f.id) r))
+         + (select count(*) from sent) into strict _count;   -- counted, so that each is listed though today has its size already
     delete from public.bulletin_reminder t using fv.reminder m where m.class_id = p_class and m.gone_at is not null and (t.bulletin_id, t.enrollment_id) = (m.bulletin_id, m.student_id);
     perform fv_move.put_back('public.bulletin_reminder', 'bulletin_id, enrollment_id', (select jsonb_agg(to_jsonb(r)) from (
         select m.bulletin_id, m.student_id as enrollment_id, max(m.created_at) as reminded_at from fv.reminder m join fv.bulletin b on b.id = m.bulletin_id and b.gone_at is null
