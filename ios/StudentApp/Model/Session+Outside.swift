@@ -39,6 +39,7 @@ extension Session {
   /// A widget, the Hand In control, a reminder or Search was tapped: fullvision://<place>/<id>?class=<enrollment>
   /// (Glance.link), in that class.
   func follow(_ url: URL) async {
+    if isLocked || resuming != nil { await resume() }
     guard url.scheme == "fullvision", signedIn != nil else { return }
     followed += 1
     everyClass = false
@@ -61,6 +62,20 @@ extension Session {
     case "bulletins": section = .bulletins
     case "reflect": section = .reflect
     default: section = .assignments
+    }
+  }
+
+  /// Photos and PDFs shared onto this class's pieces from another app go into each piece's Check and Hand In, for the
+  /// student to look over and send.
+  func pickUpShared() async {
+    guard let signedIn, let page, let handIns else { return }
+    for shared in shelf.waiting(for: signedIn.enrollment) {
+      let files = shelf.files(shared)
+      shelf.take(shared)
+      guard let piece = page.piece(shared.piece), piece.takesWork, !files.isEmpty else { continue }
+      handIns.open(piece, piece.stand == .revise ? .revision : .new)
+      await handIns.showing?.add(files)
+      (section, bringUp) = (.assignments, piece.id)
     }
   }
 }

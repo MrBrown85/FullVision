@@ -9,7 +9,7 @@ extension Session {
 
   /// Asks iOS for the next wake-up, no sooner than two hours from now.
   func planRefresh(now: Date = Date()) {
-    guard demo == nil, signedIn != nil else { return }
+    guard demo == nil, signedIn != nil || isLocked else { return }
     let request = BGAppRefreshTaskRequest(identifier: Self.refreshTask)
     request.earliestBeginDate = now.addingTimeInterval(2 * 60 * 60)
     try? BGTaskScheduler.shared.submit(request)
@@ -19,6 +19,7 @@ extension Session {
   /// is read on its own (its work, what came back and its newest bulletin), kept for offline too. A refusal here signs no one out; the app says so when it is opened.
   func refreshInBackground() async {
     defer { planRefresh() }
+    if isLocked { readKept() }
     guard demo == nil, let me = signedIn else { return }
     if page != nil {
       await lookAgain(force: true)

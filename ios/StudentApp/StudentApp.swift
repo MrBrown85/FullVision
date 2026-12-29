@@ -60,9 +60,14 @@ struct RootView: View {
     .onChange(of: phase) {
       if phase == .background { session.planRefresh() }
       guard phase == .active else { return }
+      if session.isLocked { Task { await session.resume() } }
       session.tryAgain()
       Task { await session.lookAgain() }
       Task { await session.pickUpShared() }
+    }
+    // On screen a moment before what is locked can be read.
+    .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) {
+      _ in if phase == .active, session.isLocked { Task { await session.resume() } }
     }
     .task { for await path in NWPathMonitor() where path.status == .satisfied { session.tryAgain() } }
   }

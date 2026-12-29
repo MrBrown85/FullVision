@@ -122,19 +122,22 @@ struct SignOutButton: View {
   @State private var loses = ""
 
   var body: some View {
-    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { (loses, asking) = (atRisk, true) }
+    Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right") { (loses, asking) = (session.atRisk, true) }
       .confirmationDialog("Sign Out?", isPresented: $asking, titleVisibility: .visible) {
         Button("Sign Out", role: .destructive) { session.signOut() }
       } message: {
         Text(loses + "Your card is required to sign in again.")
       }
   }
+}
+
+extension Session {
   /// What the device holds that the server does not have.
-  private var atRisk: String {
+  var atRisk: String {
     let all = [
-      session.outbox.isEmpty ? "" : "work not yet handed in",
-      session.drafts.isEmpty ? "" : "answers not yet submitted",
-      session.quizWaiting.isEmpty ? "" : "quiz answers your teacher has not received",
+      outbox.isEmpty ? "" : "work not yet handed in",
+      drafts.isEmpty ? "" : "answers not yet submitted",
+      quizWaiting.isEmpty ? "" : "quiz answers your teacher has not received",
     ].filter { !$0.isEmpty }
     guard let last = all.last else { return "" }
     let list = all.count == 1 ? last : all.dropLast().joined(separator: ", ") + " and " + last
