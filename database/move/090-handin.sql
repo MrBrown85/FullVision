@@ -23,6 +23,8 @@ language sql immutable set search_path = '' as $$
         when 'key' then 'application/vnd.apple.keynote' when 'numbers' then 'application/vnd.apple.numbers' end
 $$;
 
+-- An id worked out here (fv_move.slot) is for what today had first. What was made on the new side and copied back has its own id
+-- there already and is known by it, or the clock would bring it over a second time.
 create or replace function fv_move.files(p_class uuid) returns table (
     id uuid, handin_id uuid, assessment_id uuid, bulletin_id uuid, part_of uuid, kind text, place integer, rotation smallint,
     title text, url text, type text, width integer, height integer, audio jsonb, stored_as uuid, by_student boolean,
@@ -33,12 +35,14 @@ language sql stable set search_path = '' as $$
            f.path, f.thumb_path, f.sha256
       from public.submission_file f join public.submission s on s.id = f.submission_id where s.course_id = p_class and s.state = 'sent'
     union all
-    select fv_move.slot('original', s.id::text), s.id, null, null, null, 'original', 0, 0::smallint, null, null, fv_move.type_of(o.path), null,
+    select coalesce((select h.id from fv.file h where h.handin_id = s.id and h.kind = 'original' order by h.gone_at is not null, h.id limit 1),
+                    fv_move.slot('original', s.id::text)), s.id, null, null, null, 'original', 0, 0::smallint, null, null, fv_move.type_of(o.path), null,
            null, null, null, o.added_by = 'student', o.ready_at, null, 'work-originals', o.path, null, o.sha256
       from public.submission_original o join public.submission s on s.id = o.submission_id
      where s.course_id = p_class and s.state = 'sent' and o.status = 'ready'
     union all
-    select fv_move.slot('sound', s.id::text, x.part->>'id'), s.id, null, null, null, 'audio', x.at::integer, 0::smallint, null, null,
+    select coalesce((select h.id from fv.file h where h.handin_id = s.id and h.audio->>'part' = x.part->>'id' order by h.gone_at is not null, h.id limit 1),
+                    fv_move.slot('sound', s.id::text, x.part->>'id')), s.id, null, null, null, 'audio', x.at::integer, 0::smallint, null, null,
            x.part->>'mime', null, null,
            jsonb_build_object('part', x.part->'id', 'name', x.part->'name', 'by', x.part->'by', 'speakers', x.part->'speakers',
                               'ms', x.part->'ms', 'keep', x.part->'keep', 'peaks', coalesce(p.peaks, '[]')),
@@ -57,12 +61,15 @@ language sql stable set search_path = '' as $$
            r.course_id || '/' || r.id || '.' || r.kind, null, null
       from public.assessment_resource r where r.course_id = p_class and r.status = 'ready'
     union all
-    select fv_move.slot('page', r.id::text, n::text), null, r.assessment_id, null, r.id, 'page', n, 0::smallint, null, null, 'image/jpeg', null, null,
+    select coalesce((select h.id from fv.file h where h.part_of = r.id and h.position = n order by h.gone_at is not null, h.id limit 1),
+                    fv_move.slot('page', r.id::text, n::text)), null, r.assessment_id, null, r.id, 'page', n, 0::smallint, null, null, 'image/jpeg', null, null,
            null, null, false, r.updated_at, null, 'student-photos', r.course_id || '/handouts/' || r.id || '/' || n || '.jpg', null, null
       from public.assessment_resource r cross join lateral generate_series(1, r.page_count) n
      where r.course_id = p_class and r.status = 'ready' and r.kind = 'pdf'
     union all
-    select fv_move.slot('page', f.id::text, n::text), null, null, f.bulletin_id, null, 'page', n, 0::smallint, null, null, 'image/jpeg', null, null,
+    select coalesce((select (x.made->'pages'->>(n - 1))::uuid from fv.bulletin h cross join lateral jsonb_array_elements(h.files) x (made)
+                      where h.id = b.id and fv_move.slot('bulletinfile', x.made->'pages'->>0) = f.id limit 1),   -- as 240-back-note.sql names it
+                    fv_move.slot('page', f.id::text, n::text)), null, null, f.bulletin_id, null, 'page', n, 0::smallint, null, null, 'image/jpeg', null, null,
            null, null, false, f.created_at, null, 'bulletin-files', f.course_id || '/' || f.id || '/' || n || '.jpg', null, null
       from public.bulletin_file f join public.bulletin b on b.id = f.bulletin_id cross join lateral generate_series(1, f.page_count) n
      where f.course_id = p_class and f.status = 'ready' and b.posted_at is not null
@@ -163,6 +170,12 @@ begin
 end;
 $$;
 
+-- A mark made on the new side goes by its own id on today's side too, with mk- before one that is a level (230-back-sent.sql).
+create or replace function fv_move.markup_here(p_handin uuid, p_key text) returns uuid
+language sql stable set search_path = '' as $$
+    select k.id from fv.markup k where k.handin_id = p_handin and p_key in (k.id::text, 'mk-' || k.id)
+$$;
+
 -- The teacher's marks on what is here, one row each. What a student was given stays as they were given it.
 create or replace function fv_move.markups(p_class uuid) returns void
 language sql set search_path = '' as $$
@@ -182,14 +195,14 @@ language sql set search_path = '' as $$
     had as (select home, coalesce(m->>'id', '#' || i) as key, m - 'id' as given, i
               from page cross join lateral jsonb_array_elements(coalesce(given, '[]')) with ordinality x (m, i)),
     mark as (select home, key, now.put, had.given, coalesce(now.i, had.i) as place from now full join had using (home, key))
-    select fv_move.slot('markup', home::text, key), p_class, handin, file,
+    select coalesce(fv_move.markup_here(handin, key), fv_move.slot('markup', home::text, key)), p_class, handin, file,
            coalesce(k.put, k.given) || jsonb_build_object('place', place),
            k.given || jsonb_build_object('place', place), case when k.given is not null then given_at end,
            case when k.put is null then coalesce(working_at, given_at) end, fv_move.turn(p_class)
       from mark k join page using (home)
     union all
     -- A comment at a moment is seen as soon as the grade is the student's, so it is given when that is.
-    select fv_move.slot('markup', s.id::text, c.m->>'id'), p_class, s.id, null, p.put, case when g.is_given then p.put end,
+    select coalesce(fv_move.markup_here(s.id, c.m->>'id'), fv_move.slot('markup', s.id::text, c.m->>'id')), p_class, s.id, null, p.put, case when g.is_given then p.put end,
            case when g.is_given then r.updated_at end, null, fv_move.turn(p_class)
       from public.recording_comments r join public.submission s on s.id = r.submission_id
      cross join lateral jsonb_array_elements(r.comments) with ordinality c (m, i)
