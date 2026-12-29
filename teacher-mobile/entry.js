@@ -230,6 +230,7 @@ import './grade-list-return.ts';
 import './grade-list-filters.ts';
 import './grade-list-rows.ts';
 import './grade-list-menu.ts';
+import './grade-list.ts';
 import './tab-grade.ts';
 import './level-sheet.ts';
 import './pull-refresh.ts';
