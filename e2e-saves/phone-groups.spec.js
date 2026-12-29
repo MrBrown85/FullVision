@@ -101,9 +101,12 @@ const test = base.extend({
     saves.onSave = null;
     await phone.locator('.m-seg-btn[data-val="all"]').click();
     // The list is drawn again as each of the class's loads lands, which can fall between Playwright's look and its press. The
-    // press is on the new button then, but Playwright, still holding the old one, calls it missed. `force`: one press where the
-    // button is, as a finger does. A press that opens nothing still fails here.
-    await phone.locator(`.m-tg-team[data-aid="${work}"]`).click({ force: true });
+    // press is on the new button then, but Playwright, still holding the old one, calls it missed. So it looks first
+    // (`trial`: in view, and nothing over it, such as the tab bar), and then presses once where the button is (`force`), as
+    // a finger does. A press that opens nothing still fails here.
+    const asking = phone.locator(`.m-tg-team[data-aid="${work}"]`);
+    await asking.click({ trial: true });
+    await asking.click({ force: true });
     await expect(phone.locator('.m-team-sheet')).toBeVisible();
     await use(phone.locator('.m-team-sheet'));
     await signOut(phone, info);
