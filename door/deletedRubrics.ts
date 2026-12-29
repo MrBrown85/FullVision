@@ -10,12 +10,11 @@ export type { DeletedRubric } from '../data-api/deletedRubrics.ts';
 
 /** Newest first. */
 export async function readDeletedRubrics(classId: ClassId): Promise<readonly DeletedRubric[]> {
-  const { things } = layer();
-  const needed = new Set(things.deleted(classId, 'assessment').map(({ rubric }) => rubric));
+  const { things, rubrics } = layer();
   return Promise.resolve(
     things
       .deleted(classId, 'rubric')
-      .map(({ id, name, goneAt }) => ({ id, title: name, isNeeded: needed.has(id), ...wentAt(goneAt) }))
+      .map(({ id, name, goneAt }) => ({ id, title: name, isNeeded: rubrics.isNeeded(classId, id), ...wentAt(goneAt) }))
       .sort((one, other) => other.deletedAt.localeCompare(one.deletedAt))
       .map(({ goneAfter, ...each }) => ({ ...each, day: dayDeleted(each.deletedAt), left: daysLeft(goneAfter) })),
   );
@@ -30,6 +29,8 @@ export async function restoreRubric(classId: ClassId, id: RubricId): Promise<boo
   return Promise.resolve(rubrics.read(classId, id) !== null);
 }
 
-/** Colin hasn't said what goes for good in the new database, so nothing does. */
-export const deleteRubricForever = async (_classId: ClassId, _rubric: DeletedRubric): Promise<void> =>
-  Promise.reject(new Error('Delete Forever is not in the new layer yet.'));
+/** Deletes one in the list for good. */
+export function deleteRubricForever(classId: ClassId, { id }: DeletedRubric): Promise<void> {
+  if (may(classId, 'edit')) layer().rubrics.deleteForGood(classId, id);
+  return Promise.resolve();
+}

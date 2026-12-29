@@ -54,6 +54,8 @@ export interface Assessments {
   remove(classId: ClassId, ids: readonly AssessmentId[]): string;
   /** With its marks, and with its rubric if that was deleted after it. */
   putBack(classId: ClassId, id: AssessmentId): string;
+  /** Delete Forever. There is no Undo. Null, and nothing is done: it isn't deleted. */
+  deleteForGood(classId: ClassId, id: AssessmentId): string | null;
   /** For marks (`work.ts`). Null: it is not in the class. */
   readonly workOf: (classId: ClassId, id: AssessmentId) => Work | null;
 }
@@ -183,6 +185,11 @@ class OpenAssessments implements Assessments {
       ...(isLater ? editsOf('rubric', rubric.id, { here: true }) : []),
       ...editsOf('assessment', id, { here: true }),
     ]);
+  }
+
+  deleteForGood(classId: ClassId, id: AssessmentId): string | null {
+    const isThere = this.#needs.things.deleted(classId, 'assessment').some(each => each.id === id);
+    return isThere ? this.#needs.changes.add(classId, editsOf('assessment', id, { forever: true })) : null;
   }
 
   workOf = (classId: ClassId, id: AssessmentId): Work | null => {

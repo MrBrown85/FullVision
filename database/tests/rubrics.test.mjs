@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
+import { editsOf } from '../../layer/things.ts';
 import { server } from './server.mjs';
-import { addClass, addTeacher, stored, storedThing } from './world.mjs';
+import { addClass, addTeacher, change, deviceFor, stored, storedThing } from './world.mjs';
 import { workApp } from './work-app.mjs';
 
 let stop = () => {};
@@ -136,4 +137,34 @@ test('a rubric deleted is off its work, and put back is on it again with every m
   await laptop.app.send();
   assert.deepEqual(laptop.work.workOf(mine.id, mine.lab).rows, [mine.method, mine.results]);
   assert.deepEqual(counted(laptop.entries(mine.ada)), [[mine.method, 3]]);
+});
+
+test('a rubric deleted for good takes its marks, but not while deleted work or a copy of it needs them', async () => {
+  const { rubrics, work } = laptop;
+  const was = laptop.lab();
+  const copy = rubrics.copy(was, 'Lab Again', 'this class');
+  laptop.level(mine.ada, mine.method, 3);
+  rubrics.save(mine.id, copy);
+  rubrics.remove(mine.id, was.id);
+  const forever = async id => {
+    const { outcomes } = await deviceFor(mine.owner, mine).send([change(editsOf('rubric', id, { forever: true }))]);
+    return outcomes[0].passedOver.map(({ why }) => why);
+  };
+  await laptop.app.send();
+  assert.deepEqual([rubrics.deleteForGood(mine.id, was.id), await forever(was.id)], [null, ['needed']]);
+  rubrics.remove(mine.id, copy.id);
+  rubrics.deleteForGood(mine.id, copy.id);
+  work.remove(mine.id, [mine.lab]);
+  await laptop.app.send();
+  assert.deepEqual([rubrics.deleteForGood(mine.id, was.id), await forever(was.id)], [null, ['needed']]);
+  work.putBack(mine.id, mine.lab);
+  rubrics.remove(mine.id, was.id);
+  rubrics.deleteForGood(mine.id, was.id);
+  await laptop.app.send();
+  await phone.app.send();
+  for (const app of [phone, await workApp(mine)]) {
+    assert.equal(app.rubrics.read(mine.id, was.id), null);
+    assert.equal(app.work.read(mine.id, mine.lab).title, 'Lab 1');
+  }
+  assert.equal(await stored(mine, mine.ada, 'level', { criterion: mine.method }), null);
 });

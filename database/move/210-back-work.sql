@@ -48,7 +48,7 @@ begin
                     case when a.takes = '{}' then coalesce(t.takes_writing, false) else 'writing' = any (a.takes) end as writing,
                     case when a.takes = '{}' then coalesce(t.takes_recording, false) else 'recording' = any (a.takes) end as recording,
                     case when a.takes = '{}' then coalesce(t.takes_link, false) else 'link' = any (a.takes) end as link) x
-         where a.class_id = p_class) r));
+         where a.class_id = p_class and not fv_move.is_over(a.gone_at)) r));
     delete from public.assessment_tag x using fv.assessment a where a.id = x.assessment_id and a.class_id = p_class and x.tag_id <> all (a.competencies);
     insert into public.assessment_tag (assessment_id, tag_id)
     select a.id, c from fv.assessment a cross join lateral unnest(a.competencies) c where a.class_id = p_class on conflict do nothing;

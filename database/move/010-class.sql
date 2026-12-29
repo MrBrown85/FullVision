@@ -39,7 +39,7 @@ language sql set search_path = '' as $$
     insert into fv.class (id, name, grade_level, block, description, late_work, colour, time_zone, is_archived, courses,
                           tags, terms, grading_style, method, decay, recent_limit, level_order, folders_as_one,
                           courses_equal, scale, type_weights, round_percent, student_page, returns, cards_work_until,
-                          send_work, keep_photos, reflect, show_overall, report_setup, created_at, gone_at, number)
+                          send_work, keep_photos, reflect, show_overall, report_setup, created_at, opened_at, gone_at, number)
     select c.id, c.name, c.grade_level, c.block, c.description, c.late_work_policy, c.color, c.timezone, c.is_archived,
            coalesce(c.curriculum_tags, '{}'),
            array(select label from public.custom_tag t where t.course_id = c.id order by t.created_at, t.id),
@@ -47,7 +47,8 @@ language sql set search_path = '' as $$
            c.level_order, c.folders_count_as_one, c.courses_count_equally, c.grading_scale, c.category_weights,
            c.round_percent, c.student_page_enabled, c.return_grades, c.cards_work_until, c.send_work, c.keep_photos_until,
            c.reflect_on_feedback, c.show_my_learning,
-           (select r.blocks_config from public.report_config r where r.course_id = c.id), c.created_at, c.deleted_at, 1
+           (select r.blocks_config from public.report_config r where r.course_id = c.id), c.created_at,
+           greatest(c.created_at, (select o.last_opened_at from public.course_opened o where o.course_id = c.id)), c.deleted_at, 1
       from public.course c where c.id = p_class;
     insert into fv.class_adult (class_id, teacher_id, role)
     select id, teacher_id, 'owner' from public.course where id = p_class;

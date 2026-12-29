@@ -14,16 +14,18 @@ interface Database {
   call(text: string, params: unknown[]): Promise<unknown>;
 }
 
-/** The database and the stored files a student's page is served from. */
+/** The database and the stored files a student's page is served from. `before`: today's, once it isn't they. What is
+ * deleted there is still to be taken out of storage. */
 export function dataOf<D extends Database>(
   which: string | undefined,
   db: D,
   store: Store | null,
-): { db: D; store: Store | null } {
+): { db: D; store: Store | null; before?: { db: D; store: Store | null } } {
   if (!isNewData(which)) return { db, store };
   const call = (text: string, params: unknown[]) => db.call(text.replaceAll(`${TODAYS}.`, `${NEW}.`), params);
   const storedAs = (names: readonly string[]) => call(`select ${NEW}.stored_as($1::text[]) as r`, [names]);
-  return { db: { ...db, call }, store: store && workStore(store, storedAs as Parameters<typeof workStore>[1]) };
+  const files = store && workStore(store, storedAs as Parameters<typeof workStore>[1]);
+  return { db: { ...db, call }, store: files, before: { db, store } };
 }
 
 /** Where the cards' own server has cards made on the new database, as its own statement does on today's. */
