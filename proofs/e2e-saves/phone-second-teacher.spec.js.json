@@ -1,0 +1,21 @@
+{
+  "proofs": {
+    "after a sign-in that ended by itself, the next teacher on the phone sends nothing of the first": {
+      "commit": "39a0fba56",
+      "date": "2026-12-28",
+      "failure": "expect(received).not.toContain(expected) // indexOf; Expected substring: not \"Seen in the hall 6857404b-9e31-4315-b6c9-e90252cdc913\"; Received string:        \"[{\\\"name\\\":\\\"bootstrap_teacher\\\",\\\"body\\\":{\\\"p_email\\\":\\\"other.e7622f99-6ecc-42c3-8382-91e7d1d191db@example.com\\\",\\\"p_display_name\\\":\\\"Ms. Ot",
+      "fault": {
+        "find": "return !!(entry && entry.owner && owner && entry.owner !== owner);",
+        "replace": "return false;"
+      },
+      "line": 533,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "cd6c1b1addb645d5",
+      "testHash": "1c745f3bb910437d",
+      "why": "Each teacher’s work goes up only as their own."
+    }
+  },
+  "test": "e2e-saves/phone-second-teacher.spec.js"
+}
