@@ -226,6 +226,7 @@ import '../shared/app-badge.ts';
 import '../shared/app-badge-teacher.ts';
 import './settings-sheet.ts';
 import './grade-shared.ts';
+import './grade-list-return.ts';
 import './tab-grade.ts';
 import './level-sheet.ts';
 import './pull-refresh.ts';
