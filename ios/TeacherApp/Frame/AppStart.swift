@@ -73,7 +73,7 @@ struct AppWindow: View {
   }
 }
 
-/// The whole screen while the work kept on this phone can't be opened, in the Mac's words (TeacherDesk's StoreShut).
+/// The whole screen while the work kept on this phone can't be opened, as on the Mac (TeacherDesk's StoreShut).
 private struct StoreShut: View {
   let tryAgain: () -> Void
 
@@ -81,7 +81,7 @@ private struct StoreShut: View {
     ContentUnavailableView {
       Text("FullVision couldn’t open its saved work on this iPhone.")
     } description: {
-      Text("Free up some disk space, then try again.")
+      Text("Free up some storage, then try again.")
     } actions: {
       Button("Try Again", systemImage: "arrow.clockwise", action: tryAgain).buttonStyle(.borderedProminent)
     }
