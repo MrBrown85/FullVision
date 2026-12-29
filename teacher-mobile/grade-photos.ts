@@ -15,15 +15,7 @@ import { holdPictures, type PagePlace } from '../data-api/workPictures.ts';
 import { MarkupPaint } from '../shared/markup-paint.ts';
 import { MGradeQuiz } from './grade-quiz.ts';
 import { cellOf } from './grade-shared.ts';
-import {
-  canUnsubmit,
-  cardHtml,
-  lateChip,
-  notInCard,
-  paperLevels,
-  pinHtml,
-  studentListHtml,
-} from './grade-work-card.ts';
+import { canUnsubmit, cardHtml, notInCard, pinHtml, studentListHtml } from './grade-work-card.ts';
 import {
   classToGrade,
   notIn,
@@ -182,9 +174,7 @@ export const MGradePhotos = {
   classToGrade,
   studentList,
   sentLine,
-  lateChip,
   canUnsubmit,
-  paperLevels,
   studentListHtml,
   syncTabBadge,
   releaseUnused: _pics.sweep,

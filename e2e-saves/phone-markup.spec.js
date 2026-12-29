@@ -130,6 +130,8 @@ test('marks made with no internet, whose first answer is lost, are each stored o
   await phone.context().setOffline(true);
   await openMarkUp(phone, place.ids.Nora);
   await tap(phone, 'tick', 0.3, 0.2);
+  await tap(phone, 'cross', 0.7, 0.8);
+  await tap(phone, 'eraser', 0.7, 0.8); // a mark rubbed out before it is kept is never sent
   await markUp(phone).locator('[data-mk="next"]').click();
   await expect(markUp(phone).locator('.m-markup-sub')).toHaveText('Nora Pike · Page 2 of 2');
   await tap(phone, 'cross', 0.6, 0.7);

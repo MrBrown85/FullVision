@@ -20,7 +20,6 @@ import {
   studentList,
   takes,
   work,
-  workAt,
 } from './grade-work-in.ts';
 import { MGradeWriting } from './grade-writing.ts';
 
@@ -107,7 +106,7 @@ function notInHtml(cid: string, a: One, st: One, status: SafeHtml, chips: SafeHt
 }
 
 /** How many rows Grade From Paper could set on the piece. 0 on one that isn't marked with levels. */
-export const paperLevels = (cid: string, a: ById) =>
+const paperLevels = (cid: string, a: ById) =>
   a?.id ? (readMarking(toClassId(cid), toAssessmentId(a.id))?.rows.length ?? 0) : 0;
 
 /** Grade From Paper: Set Logan To, on a piece scored by level. Off under Missing, as the levels are. */
@@ -116,9 +115,6 @@ function paperHtml(cid: string, a: One, st: One) {
   const off = readMark(cellOf(cid, st.id, a.id)).locked ? 'disabled' : '';
   return html`<div class="m-work-paper"><div class="m-work-paper-head">Grade From Paper</div><button type="button" class="m-work-setto" data-action="m-work-setto-menu" aria-haspopup="dialog" data-sid="${st.id}" data-aid="${a.id}" ${off}>Set ${nameFor(cid, st.id)} To${DOWN_SVG}</button></div>`;
 }
-
-/** "7 Days Late", or '' when the piece isn't, by the class's own day. */
-export const lateChip = (cid: string, a: One, st: One) => lateText(workAt(cid, st.id, a.id)?.daysLate ?? 0);
 
 /* ── The strip pinned at the top ────────────────────────────── */
 
