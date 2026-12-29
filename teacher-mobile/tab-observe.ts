@@ -123,6 +123,20 @@ export const MObserve = (function () {
     );
   }
 
+  /* One student's own cards, the newest first, for their page: without the name, saying their day. One waiting on its
+     Undo is left out. */
+  function studentCards(cid: string, sid: string): { id: string; html: string }[] {
+    var ctx = ObsCard.context(cid, { hidden: _pendingDeletes }) as ObserveCardContext;
+    return getStudentQuickObs(cid, sid)
+      .filter(function (ob) {
+        return !isPending(ob.id);
+      })
+      .map(function (ob) {
+        var full = Object.assign({ studentId: sid }, ob);
+        return { id: ob.id, html: cardHtml(cid, full, ctx, { showStudent: false, when: 'date' }) };
+      });
+  }
+
   /* ── Observation Feed Screen ────────────────────────────────── */
   function renderFeed(cid: string) {
     var nav = MC.tabBar(cid, { id: 'obs-feed' });
@@ -1255,6 +1269,7 @@ export const MObserve = (function () {
     typePill: typePill,
     tagChips: tagChips,
     cardHtml: cardHtml,
+    studentCards: studentCards,
     refreshFeed: function (cid: string) {
       _refreshFeed(cid, false);
     },
