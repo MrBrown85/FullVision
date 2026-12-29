@@ -49,12 +49,54 @@ begin
     end loop;
 end $$;
 
+-- What today keeps once for several students, made ready for one of them to go: today's own deletes would take it from the others.
+create or replace function fv_move.forget_shared(p_class uuid) returns void
+language plpgsql set search_path = '' as $$
+declare
+    _who uuid[] := array(select f.id from fv_move.forgotten f where f.thing = 'student' and f.class_id = p_class and f.done_at is null
+                                                                and not exists (select 1 from fv.student s where s.id = f.id));
+begin
+    -- A group goes with whoever started it. It is the longest member's from here, one still in it first; with nobody else ever in it, it goes.
+    update public.assessment_team t set started_by = n.enrollment_id
+      from (select distinct on (m.team_id) m.team_id, m.enrollment_id from public.assessment_team_member m
+             where m.course_id = p_class and m.enrollment_id <> all (_who) order by m.team_id, m.left_at is not null, m.joined_at, m.id) n
+     where n.team_id = t.id and t.course_id = p_class and t.started_by = any (_who);
+    update public.assessment_team t set synced = (select jsonb_agg(x.id order by x.at) from jsonb_array_elements(t.synced) with ordinality x (id, at) where x.id #>> '{}' <> all (_who::text[]))
+     where t.course_id = p_class and exists (select 1 from unnest(_who) w where strpos(t.synced::text, w::text) > 0);
+
+    -- An observation of several students is one for each on the new side (100-note.sql). The others' get rows of their own, as the copy
+    -- back gives them (240-back-note.sql), with what followed and the reports that quote it.
+    drop table if exists pg_temp.others;
+    create temp table others on commit drop as
+        select o.id as old, n.id, n.student_id from fv_move.forgotten f join public.observation o on o.id = f.id
+          join public.observation_student s on s.observation_id = o.id
+          join fv.observation n on n.id = fv_move.slot('observation', o.id::text, s.enrollment_id::text) and n.student_id = s.enrollment_id and n.gone_at is null
+         where f.thing = 'observation' and f.class_id = p_class and f.done_at is null and not exists (select 1 from fv.observation x where x.id = f.id);
+    insert into public.observation (id, course_id, body, sentiment, context_type, assessment_id, created_at, updated_at, dims, level, template_id)
+    select x.id, o.course_id, o.body, o.sentiment, o.context_type, o.assessment_id, o.created_at, o.updated_at, o.dims, o.level, o.template_id
+      from pg_temp.others x join public.observation o on o.id = x.old on conflict do nothing;
+    insert into public.observation_student (observation_id, enrollment_id) select id, student_id from pg_temp.others on conflict do nothing;
+    insert into public.observation_tag (observation_id, tag_id)
+    select x.id, g.tag_id from pg_temp.others x join public.observation_tag g on g.observation_id = x.old on conflict do nothing;
+    insert into public.observation_custom_tag (observation_id, custom_tag_id)
+    select x.id, g.custom_tag_id from pg_temp.others x join public.observation_custom_tag g on g.observation_id = x.old on conflict do nothing;
+    insert into public.observation (id, course_id, body, created_at, updated_at, follow_up_of, follow_up_kind)
+    select n.id, u.course_id, u.body, u.created_at, u.updated_at, x.id, u.follow_up_kind from pg_temp.others x join public.observation u on u.follow_up_of = x.old
+      join fv.followup n on n.id = fv_move.slot('followup', u.id::text, x.student_id::text) and n.gone_at is null on conflict do nothing;
+    insert into public.term_rating_observation (term_rating_id, observation_id)
+    select q.term_rating_id, x.id from pg_temp.others x join public.term_rating_observation q on q.observation_id = x.old
+      join public.term_rating t on t.id = q.term_rating_id and t.enrollment_id = x.student_id on conflict do nothing;
+    drop table pg_temp.others;
+end;
+$$;
+
 -- Deletes from today's side what was noted in one class, and the people in no class any more.
 create or replace function fv_move.forget(p_class uuid) returns void
 language plpgsql set search_path = '' as $$
 declare
     _k record;
 begin
+    perform fv_move.forget_shared(p_class);
     for _k in select * from fv_move.kept_in() order by place loop
         -- There again, as after a class was moved afresh: then it wasn't for good.
         execute format('delete from fv_move.forgotten f using fv.%1$I n where f.thing = %1$L and f.class_id = $1 and f.done_at is null and n.id = f.id', _k.thing) using p_class;
@@ -138,6 +180,8 @@ language plpgsql as $$
 declare
     _c     record;
     _wrong text;
+    -- What is deleted while this runs is for the next run.
+    _to_do uuid[] := array(select id from fv_move.forgotten where done_at is null);
 begin
     -- As the clock does, and after it has stopped: an account is closed, and kept after all, on today's teacher.
     update fv.teacher n set gone_at = t.deleted_at from public.teacher t where t.id = n.id and t.deleted_at is distinct from n.gone_at;
@@ -157,7 +201,7 @@ begin
     delete from fv.preference p where p.key like 'gb-bank-offer-%' and not exists (select 1 from fv.student s where s.id::text = substr(p.key, 15, 36));
     commit;
     select concat_ws(', ', _wrong, string_agg(count || ' ' || thing, ', ')) into _wrong
-      from (select thing, count(*) from fv_move.forgotten where done_at is null group by thing) x;
+      from (select thing, count(*) from fv_move.forgotten where done_at is null and id = any (_to_do) group by thing) x;
     if _wrong <> '' then raise exception 'still on today''s side: %', _wrong; end if;
 end;
 $$;

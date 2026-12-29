@@ -76,7 +76,13 @@ $$;
 
 -- Takes a moved class out of the new tables again, to move it afresh. Today's are never touched.
 create or replace function fv_move.take_out(p_class uuid) returns void
-language sql set search_path = '' as $$
+language plpgsql set search_path = '' as $$
+begin
+    -- That job would take a class that is out for a deleted one, and delete the stored files it still needs (280-forget.sql).
+    if exists (select 1 from cron.job where jobname = 'fv-forget') then
+        raise exception 'not taken out: the job fv-forget is there, and would delete this class''s stored files';
+    end if;
     delete from fv.class where id = p_class and id <> all (select id from fv.teacher);
     delete from fv_move.forgotten where thing = 'class' and id = p_class;
+end;
 $$;
