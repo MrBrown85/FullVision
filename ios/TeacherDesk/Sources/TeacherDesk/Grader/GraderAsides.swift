@@ -74,7 +74,7 @@ struct ReflectionCard: View {
         fill: said.isUnsure ? Look.noticeBg : Look.okBg)
       ForEach(said.lines, id: \.self) { SaidBy(by: $0.by, words: $0.words) }
       if let answer = said.answer { answerBox(answer) }
-      if !said.keeps.isEmpty { Button(said.keeps, action: keep).disabled(said.isKept) }
+      if !said.keeps.isEmpty { Button(said.keeps, action: keep).buttonStyle(.tinted).disabled(said.isKept) }
       if !problem.isEmpty { Text(problem).font(.system(size: Look.textSm)).foregroundStyle(Look.danger) }
     }
     .modifier(OnCard())
@@ -120,6 +120,12 @@ struct ReportNoteLine: View {
   let grader: Grader
   let focus: FocusState<Grader.Focus?>.Binding
   @State private var isOpen: Bool
+  @State private var reads: Door.NoteRead?
+
+  private struct Asked: Equatable {
+    let version: Int
+    let text: String
+  }
 
   init(note: Door.ReportNote, grader: Grader, focus: FocusState<Grader.Focus?>.Binding) {
     (self.note, self.grader, self.focus) = (note, grader, focus)
@@ -129,11 +135,11 @@ struct ReportNoteLine: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
       HStack(spacing: Look.space2) {
-        Image(systemName: "chevron.right").imageScale(.small).rotationEffect(.degrees(isOpen ? 90 : 0))
+        Image(systemName: "arrowtriangle.right.fill").font(.system(size: 8)).rotationEffect(.degrees(isOpen ? 90 : 0))
         Text(Labels.reportNote).fontWeight(.semibold)
         Text(Labels.optional).foregroundStyle(Look.text2)
       }
-      .font(.system(size: Look.textBase))
+      .font(.system(size: Look.textSm))
       .accessibilityHidden(true)
       .overlay { FoldButton(name: Labels.reportNote, isOpen: isOpen) { isOpen.toggle() } }
       if isOpen {
@@ -142,8 +148,27 @@ struct ReportNoteLine: View {
         )
         .disabled(note.isOff)
         .help(note.isOff ? Labels.reportNoteOffTip : Labels.reportNoteTip)
+        // The sentence the note makes, as it is typed, or how to start it so it is used.
+        VStack(alignment: .leading, spacing: 2) {
+          if let reads {
+            Text("\(Labels.noteReads) “\(reads.sentence)”").foregroundStyle(Look.text2)
+            if !reads.isUsed { Text(Labels.noteUnused).foregroundStyle(Look.score2Text) }
+          }
+        }
+        .font(.system(size: Look.textSm))
+        .fixedSize(horizontal: false, vertical: true)
+        .task(id: Asked(version: grader.desk.version, text: grader.text(in: .reportNote))) { await read() }
       }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.vertical, -Look.space1)
+    .modifier(OnCard())
+  }
+
+  private func read() async {
+    let door = grader.desk.door
+    // It loads the first time only.
+    try? await door.loadCommentEngine()
+    let now = try? await door.rules.noteReadOf(grader.shown.cell, note: grader.text(in: .reportNote))
+    if !Task.isCancelled { reads = now ?? nil }
   }
 }

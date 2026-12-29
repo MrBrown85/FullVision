@@ -1,4 +1,6 @@
 .switch {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex: none;
   padding: 2px;
@@ -7,6 +9,7 @@
 }
 
 .choice {
+  position: relative;
   height: 24px;
   padding: 0 var(--space-2);
   border-radius: 7px;
@@ -20,9 +23,17 @@
 }
 
 .choice[aria-pressed='true'] {
-  background: var(--seg-thumb);
-  box-shadow: var(--shadow-sm);
   font-weight: 700;
+}
+
+.pill {
+  composes: pill from '../../../../ui/Segments.module.css';
+  border-radius: 7px;
+}
+
+.words {
+  position: relative;
+  z-index: 1;
 }
 
 .choice[data-status='missing'][aria-pressed='true'] {

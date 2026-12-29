@@ -29,7 +29,7 @@ struct MethodCard: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
       SettingsChoice(name: Labels.recentLimit, hint: tab.limitHint) {
-        Picker(Labels.recentLimit, selection: limit) { ForEach(tab.limits) { Text($0.name).tag($0.id) } }
+        HousePicker(Labels.recentLimit, selection: limit) { ForEach(tab.limits) { Text($0.name).tag($0.id) } }
           .labelsHidden()
           .fixedSize()
           .disabled(tab.method == .mostRecent)
@@ -37,7 +37,7 @@ struct MethodCard: View {
       .opacity(tab.method == .mostRecent ? 0.6 : 1)
       if tab.courses.count > 1 {
         SettingsChoice(name: Labels.coursesEqual, hint: tab.coursesHint) {
-          Toggle(Labels.coursesEqual, isOn: equal).toggleStyle(.switch).labelsHidden()
+          Toggle(Labels.coursesEqual, isOn: equal).toggleStyle(.houseSwitch).labelsHidden()
         }
       }
     }
@@ -55,7 +55,7 @@ struct MethodCard: View {
   private var methods: some View {
     VStack(spacing: 0) {
       HStack {
-        Text(Labels.calculationMethod).fontWeight(.medium)
+        Text(Labels.calculationMethod).fontWeight(.semibold)
         Spacer(minLength: Look.space2)
         Hint(tab.examples)
       }
@@ -88,13 +88,13 @@ struct MethodCard: View {
       .background(isOn ? Look.activeLight : .clear)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 
   private func slider(_ newer: Double) -> some View {
     HStack(spacing: Look.space3) {
-      Text(Labels.newerCounts).fontWeight(.medium)
+      Text(Labels.newerCounts).fontWeight(.semibold)
       Slider(
         value: Binding {
           newer

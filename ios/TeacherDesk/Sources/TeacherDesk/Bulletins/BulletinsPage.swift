@@ -18,6 +18,7 @@ struct BulletinsPage: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      TopEdge()
       OfflineLine()
       ScrollViewReader { at in
         ScrollView {
@@ -29,11 +30,11 @@ struct BulletinsPage: View {
               }
               feed(shown)
             }
-            .padding(Look.space5)
-            .frame(maxWidth: 680 + 2 * Look.space5)
+            .padding(EdgeInsets(top: Look.space3, leading: Look.space3, bottom: Look.space8, trailing: Look.space3))
+            .frame(maxWidth: 680 + 2 * Look.space3)
             .frame(maxWidth: .infinity)
             // Those it opened with don't glide in.
-            .animation(model.isSettled ? .easeOut(duration: Look.durationNormal) : nil, value: shown.feed)
+            .animation(model.isSettled ? Unfolds.ease : nil, value: shown.feed)
           }
         }
         .onChange(of: model.arrived) {
@@ -65,8 +66,7 @@ struct BulletinsPage: View {
     }
     .spoken(model.box?.canUndo == true ? Shared.undo : nil)
     .modifier(BulletinQuestions(model: model))
-    .sheet(item: $model.picture) { PictureSheet(picture: $0) }
-    .sheet(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
+    .modifier(BulletinBoxes(model: model, size: size))
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {
@@ -85,11 +85,13 @@ struct BulletinsPage: View {
     ForEach(page.feed.sections, id: \.name) { section in
       VStack(alignment: .leading, spacing: Look.space3) {
         HStack(spacing: Look.space1) {
-          if section.isPinned { Image(systemName: "pin.fill").imageScale(.small).accessibilityHidden(true) }
+          if section.isPinned {
+            Image(systemName: "pin.fill").imageScale(.small).rotationEffect(.degrees(45)).accessibilityHidden(true)
+          }
           Text(section.name).accessibilityAddTraits(.isHeader).accessibilityHeading(.h2)
+          Look.border.frame(height: 1).padding(.leading, Look.space1)
         }
         .font(.system(size: Look.textBase, weight: .semibold))
-        .padding(.horizontal, Look.space3)
         // By its key, which stays when it is sent.
         ForEach(section.cards, id: \.bulletin.key) { card in
           BulletinCard(card: card, model: model)
@@ -102,13 +104,25 @@ struct BulletinsPage: View {
   }
 }
 
+/// Whether one is open is read here, and not by the page: that drew every bulletin again as a box opened.
+private struct BulletinBoxes: ViewModifier {
+  @Bindable var model: BulletinsModel
+  let size: CGSize
+
+  func body(content: Content) -> some View {
+    content
+      .box(item: $model.picture) { PictureSheet(picture: $0) }
+      .box(item: $model.previewing) { StudentPreviewSheet(preview: $0, room: size) }
+  }
+}
+
 /// What is asked before a bulletin is deleted, and before one that came back takes the place of what is in the box.
 private struct BulletinQuestions: ViewModifier {
   let model: BulletinsModel
 
   func body(content: Content) -> some View {
     content
-      .alert(
+      .asks(
         Labels.deleteTitle,
         isPresented: Binding {
           model.deleting != nil
@@ -121,7 +135,7 @@ private struct BulletinQuestions: ViewModifier {
       } message: {
         Text($0.deletes)
       }
-      .alert(
+      .asks(
         Labels.putBackAsk,
         isPresented: Binding {
           model.puttingBack != nil
@@ -151,10 +165,7 @@ private struct BulletinsTop: View {
           .accessibilityHeading(.h1)
         Spacer(minLength: 0)
         if page.mayViewAsStudent {
-          Button(Labels.viewAsStudent) { model.preview() }
-            .buttonStyle(.plain)
-            .foregroundStyle(Look.link)
-            .pointerStyle(.link)
+          Button(Labels.viewAsStudent) { model.preview() }.buttonStyle(.tinted)
         }
       }
       if page.state == .here { whoCanRead }
@@ -186,7 +197,7 @@ struct StudentPageSettings: View {
 
   var body: some View {
     Button(words) { desk.place = .classSettings(classId, tab: "student-page") }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
       .foregroundStyle(Look.link)
       .pointerStyle(.link)
       .fixedSize()

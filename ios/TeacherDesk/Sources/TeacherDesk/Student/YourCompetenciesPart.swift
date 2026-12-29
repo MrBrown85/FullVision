@@ -68,9 +68,13 @@ struct YourCompetenciesPart: View {
             Text("\(Int(part.count))")
               .font(.system(size: Look.textSm, weight: .bold))
               .foregroundStyle(part.level == 0 ? Look.text2 : Look.markWords(part.level))
-              .frame(width: least + share * part.count, height: 28)
+              .padding(.leading, share * part.count > 12 ? Look.space2 : 0)
+              .frame(
+                width: least + share * part.count, height: 28, alignment: share * part.count > 12 ? .leading : .center
+              )
               .background(part.level == 0 ? Look.segTrack : Look.markSoft(part.level), in: .rect(cornerRadius: 4))
               .opacity(isDim(part.level) ? 0.4 : 1)
+              .animation(.easeInOut(duration: Look.durationMicro), value: isDim(part.level))
               .help("\(Int(part.count)) \(part.name)")
               .onHover { point($0, part.level) }
           }
@@ -153,9 +157,10 @@ private struct CompetencyBarPart: View {
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(bar.pieces.isEmpty)
     .opacity(isLit ? 1 : 0.28)
+    .animation(.easeInOut(duration: Look.durationMicro), value: isLit)
     .onHover { isOver in
       if isOver { pointed = .competency(bar.id) } else if isPointed { pointed = nil }
     }

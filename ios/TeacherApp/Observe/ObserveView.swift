@@ -1,47 +1,50 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// The Observe tab (teacher-mobile/tab-observe.ts): the student strip, the feed by day, and the composer at its foot.
 struct ObserveView: View {
   /// The sheet on screen: a face's starters.
   enum Sheet: Identifiable {
-    case quick(ObsStudent)
+    case quick(Door.Student)
 
     var id: String {
       switch self {
-      case .quick(let student): "quick-\(student.id)"
+      case .quick(let student): "quick-\(student.id.rawValue)"
       }
     }
   }
 
   private struct ReadKey: Equatable {
     let version: Int
-    let classID: String?
-    let filter: String
-    let shown: Int
+    let classID: Door.ClassId?
+    let asked: Rules.PhoneFeedAsked
   }
 
+  @State private var composing = ObsComposing()
   private static let page = 30
   @Environment(Teacher.self) private var teacher
-  @State private var feed = ObsFeed()
-  @State private var students: [ObsStudent] = []
-  @State private var kinds: [Choice] = []
-  @State private var filter = "all"
+  @State private var feed: Rules.PhoneFeed?
+  @State private var students: [Door.Student] = []
+  @State private var box: Rules.PhoneBox?
+  /// The feed is one student's, or one type's.
+  @State private var student: Door.StudentId?
+  @State private var type: Door.ObservationType?
   @State private var shown = page
+  @State private var looked = ""
+  @State private var isLooking = false
   @State private var sheet: Sheet?
-  @State private var held = HeldDeletes()
+  @State private var undo = ObservationUndo()
   @Environment(\.scenePhase) private var scene
   @State private var notice: UndoNotice?
-  @State private var asking: ObsCard?
-  @State private var sweeping = false
-  @State private var composing = ObsComposing()
+  @State private var asking: Rules.NoteCard?
   /// A student's + Observe on the Students tab, for the composer.
   @AppStorage("td-observe-for") private var observeFor = ""
   @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     ScrollViewReader { scroller in
-      list.onChange(of: composing.editing?.id) { _, card in
+      list.onChange(of: composing.editing?.card.key) { _, card in
         if let card { withAnimation { scroller.scrollTo(card, anchor: .bottom) } }
       }
     }
@@ -49,53 +52,65 @@ struct ObserveView: View {
 
   private var list: some View {
     List {
-      top
+      if !isLooking { top }
       feedRows
     }
     .listSectionSpacing(.compact)
     .scrollDismissesKeyboard(.interactively)
+    // As on Bulletins and in Messages, a tap on the list puts the keyboard away. A face still adds that student.
+    .gesture(TapGesture().onEnded { composing.writing = false }, isEnabled: composing.writing)
     .contentMargins(.top, 0, for: .scrollContent)
-    .navigationDestination(isPresented: $sweeping) { SweepView() }
-    .task(id: ReadKey(version: teacher.version, classID: teacher.classID, filter: filter, shown: shown)) {
-      await load()
+    .navigationDestination(isPresented: $composing.sweeping) { SweepView() }
+    .task(id: ReadKey(version: teacher.version, classID: teacher.openClass, asked: asked)) { await load() }
+    .task(id: teacher.classID) {
+      if let openClass = teacher.openClass { try? await teacher.door.askForOlder(openClass) }
     }
-    .onChange(of: filter) { shown = Self.page }
-    .onChange(of: teacher.classID) {
-      filter = "all"
-      if composing.editing != nil { composing.stopEditing() }
-      composing.draft.students = []
-    }
+    .onChange(of: student) { shown = Self.page }
+    .onChange(of: type) { shown = Self.page }
+    .onChange(of: looked) { shown = Self.page }
+    .onChange(of: teacher.classID) { show() }
     .onChange(of: observeFor, initial: true) {
       guard !observeFor.isEmpty else { return }
-      composing.write(for: observeFor)
+      composing.write(for: Door.StudentId(rawValue: observeFor))
       observeFor = ""
     }
-    .onChange(of: scene) { if scene != .active { Task { await held.flush() } } }
+    .onChange(of: scene) { if scene != .active { Task { await undo.end(teacher) } } }
     .sheet(item: $sheet) { sheetContent($0) }
     // Every delete asks first, naming whose it is (Colin, Dec 20 2026); Undo still follows it.
     .alert(
-      "Delete \(asking.map { $0.name + "’s" } ?? "This") Observation?", isPresented: asked, presenting: asking
+      "Delete \(asking.map { $0.name + "’s" } ?? "This") Observation?", isPresented: .presence($asking),
+      presenting: asking
     ) { card in
       Button("Cancel", role: .cancel) {}
-      Button("Delete", role: .destructive) { hold(card) }
+      Button("Delete", role: .destructive) { Task { await delete(card) } }
     } message: { card in
       Text(
         "Are you sure you want to delete this observation of \(card.name)?"
-          + (card.followUps > 0 ? " Its follow-ups are deleted with it." : ""))
+          + (!card.followUps.list.isEmpty ? " Its follow-ups are deleted with it." : ""))
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      ObsComposer(composing: composing, roster: students, kinds: kinds, delete: delete)
+      VStack(spacing: 0) {
+        if !composing.open {
+          SearchAndWrite(words: $looked, isOn: $isLooking, name: "Write an Observation") { composing.write() }
+        }
+        ObsComposer(composing: composing, roster: students, box: box) { asking = $0 }
+      }
     }
     .undoBar($notice)
   }
 
   /// The four kinds, one track; none lit shows every observation.
   private var filters: [(title: String, value: String)] {
-    kinds.map { ($0.title, "sentiment:\($0.id)") }
+    (box?.types ?? []).map { ($0.name, $0.id.rawValue) }
   }
 
-  private var asked: Binding<Bool> {
-    Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })
+  private var asked: Rules.PhoneFeedAsked {
+    Rules.PhoneFeedAsked(studentId: student, type: type, search: looked, limit: Double(shown))
+  }
+
+  /// One student's alone, or one type's, or with neither everyone's.
+  private func show(_ student: Door.StudentId? = nil, _ type: Door.ObservationType? = nil) {
+    (self.student, self.type) = (student, type)
   }
 
   /// The faces and the filter track, spaced as the phone page's (.m-obs-faces, .m-obs-track).
@@ -107,29 +122,36 @@ struct ObserveView: View {
         ScrollView(.horizontal, showsIndicators: false) {
           HStack(alignment: .top, spacing: 12) {
             Button {
-              sweeping = true
+              composing.sweeping = true
             } label: {
               Face(name: "Sweep", symbol: "person.3.sequence")
             }
             .accessibilityLabel("Sweep")
-            ForEach(students) { student in
+            ForEach(students) { each in
+              let isOnly = student == each.id
+              // It shows that student's observations alone, and pressed again, everyone's. Held down, it offers the starters.
+              // While writing it adds that student.
               Button {
-                // While writing, a face adds that student; otherwise it offers the starters.
-                if composing.open { composing.write(for: student.id) } else { sheet = .quick(student) }
+                if composing.open { composing.write(for: each.id) } else { show(isOnly ? nil : each.id) }
               } label: {
-                Face(name: student.first, initials: student.initials, color: Self.color(student.color))
+                Face(
+                  name: each.shortName, initials: each.initials, color: Self.color(each.colour), isChosen: isOnly)
               }
-              .accessibilityLabel(student.name)
+              .accessibilityLabel(each.name)
+              .accessibilityAddTraits(isOnly ? .isSelected : [])
+              .buttonStyle(FacePress { if !composing.open { sheet = .quick(each) } })
             }
           }
           .buttonStyle(.plain).padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 12)
         }
+        // The faces run to the edges of the screen, past the cards' own.
+        .scrollClipDisabled()
         // As wide as the cards below. No kind lit shows them all; a tap on the lit one turns it off.
         Track(
           name: "Show",
-          chosen: Binding(get: { filter.hasPrefix("sentiment:") ? filter : nil }, set: { filter = $0 ?? "all" }),
+          chosen: Binding(get: { type?.rawValue }, set: { show(nil, $0.flatMap(Door.ObservationType.init)) }),
           choices: filters,
-          fill: Dictionary(uniqueKeysWithValues: TypeBlock.fills.map { ("sentiment:\($0.key)", $0.value) }))
+          fill: TypeBlock.fills)
       }
       .textCase(nil).listRowInsets(EdgeInsets())
     }
@@ -140,32 +162,36 @@ struct ObserveView: View {
   }
 
   @ViewBuilder private var feedRows: some View {
-    let cards = feed.cards.filter { !held.ids.contains($0.id) }
-    if cards.isEmpty {
+    let days = feed?.days ?? []
+    if days.isEmpty, !looked.isEmpty {
+      ContentUnavailableView.search(text: looked).listRowBackground(Color.clear)
+    } else if feed != nil, days.isEmpty {
       ContentUnavailableView(
-        "No Observations", systemImage: "eye", description: Text("Write one in the box below.")
+        "No Observations", systemImage: "eye", description: Text("Tap the pencil to write one.")
       ).listRowBackground(Color.clear)
     }
-    ForEach(Self.days(cards)) { day in
+    ForEach(days, id: \.day) { day in
       Section {
-        ForEach(day.cards) { card in
+        ForEach(day.notes, id: \.card.key) { note in
           Button {
-            composing.edit(card)
+            if composing.writing { composing.writing = false } else { composing.edit(note) }
           } label: {
-            ObservationRow(card: card)
+            ObservationRow(note: note)
           }
           .buttonStyle(.plain)
           // Red, as Mail's is: the app's blue tint would otherwise colour it.
-          .swipeActions { Button("Delete", systemImage: "trash.fill", role: .destructive) { delete(card) }.tint(.red) }
+          .swipeActions {
+            Button("Delete", systemImage: "trash.fill", role: .destructive) { asking = note.card }.tint(.red)
+          }
           .contextMenu {
-            Button("Show Only \(card.name)", systemImage: "person") { filter = "student:\(card.sid)" }
+            Button("Show Only \(note.card.name)", systemImage: "person") { show(note.card.studentId) }
           }
         }
       } header: {
-        Text(ObsWhen.dayLabel(day.id)).foregroundStyle(Color.ink2)
+        Text(day.name).foregroundStyle(Color.ink2)
       }
     }
-    if feed.total > feed.cards.count {
+    if feed?.hasMore == true {
       Button("Show More") { shown += Self.page }.frame(maxWidth: .infinity).listRowBackground(Color.clear)
     }
   }
@@ -182,60 +208,27 @@ struct ObserveView: View {
     }
   }
 
-  struct Day: Identifiable {
-    let id: String
-    var cards: [ObsCard]
-  }
-
-  /// The cards under their day's heading, the newest first.
-  static func days(_ cards: [ObsCard]) -> [Day] {
-    cards.reduce(into: []) { out, card in
-      if out.last?.id == card.day {
-        out[out.count - 1].cards.append(card)
-      } else {
-        out.append(Day(id: card.day, cards: [card]))
-      }
-    }
-  }
-
   private func load() async {
-    guard let cid = teacher.classID else { return }
-    if let found = await teacher.engine.feed(cid, filter: filter, limit: shown) {
+    guard let openClass = teacher.openClass else { return }
+    if let found = try? await teacher.door.rules.readPhoneFeed(openClass, asked: asked) {
       withAnimation(still ? nil : .snappy) { feed = found }
     }
-    if let found = await teacher.engine.students(cid) { students = found }
-    if let found = await teacher.engine.kinds() { kinds = found }
+    students = (try? await teacher.door.readStudents(openClass, order: .lastName)) ?? students
+    box = (try? await teacher.door.rules.readPhoneBox(openClass)) ?? box
   }
 
-  private func delete(_ card: ObsCard) {
-    asking = card
+  private func delete(_ card: Rules.NoteCard) async {
+    guard await undo.delete(card, teacher) else { return }
+    notice = UndoNotice(text: "Observation Deleted") { await undo.undo(teacher) }
   }
 
-  /// A delete hides the card and offers Undo before it reaches the data layer, in the class it was made in.
-  private func hold(_ card: ObsCard) {
-    guard let cid = teacher.classID else { return }
-    let teacher = teacher
-    held.hold(card.id) {
-      await teacher.engine.delete(card.id, of: card.sid, in: cid)
-      teacher.changed()
-    }
-    notice = UndoNotice(text: "Observation Deleted") { held.undo(card.id) }
-  }
-
-  private func quickPost(_ student: ObsStudent, _ starter: Starter) async {
-    let draft = ObsDraft(
-      students: [student.id], text: starter.text, sentiment: starter.sentiment, context: starter.context,
-      tags: starter.dims, starter: starter.key.hasPrefix("suggested-") ? nil : starter.key)
-    let saved = await teacher.saveObservation(draft)
-    guard saved.complete else {
-      // As the phone page does: an error closes the menu, and a full phone leaves it open, to try again.
-      if saved.thrown { sheet = nil }
-      notice = saved.problem.map { UndoNotice(text: $0) }
+  private func quickPost(_ student: Door.Student, _ starter: Door.Starter) async {
+    let posted = await teacher.post(starter.words, for: student.id)
+    sheet = nil
+    guard let id = posted?.id else {
+      notice = posted.map { UndoNotice(text: $0.problem) }
       return
     }
-    sheet = nil
-    notice = UndoNotice(text: "Observation Added") {
-      for id in saved.ids { await teacher.deleteObservation(id, of: student.id) }
-    }
+    notice = UndoNotice(text: "Observation Added") { await teacher.takeBack(id, from: student.id) }
   }
 }

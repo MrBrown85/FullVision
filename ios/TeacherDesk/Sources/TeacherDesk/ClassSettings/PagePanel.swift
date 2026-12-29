@@ -12,11 +12,14 @@ struct PagePanelView: View {
   var body: some View {
     let student = panel.student
     ScrollView {
-      SettingsCard(title: student.name) {
-        Button(Labels.close) { model.opened = nil }.keyboardShortcut(.cancelAction)
-      } inside: {
+      VStack(alignment: .leading, spacing: Look.space3) {
+        HStack(alignment: .top) {
+          Text(student.name).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
+          Spacer(minLength: Look.space2)
+          Button(Labels.close) { model.opened = nil }.keyboardShortcut(.cancelAction)
+        }
         Hint(panel.lastOpened)
-        Button("Preview as \(student.firstName)") { model.openPreview(of: student.id) }
+        Button("Preview as \(student.firstName)") { model.openPreview(of: student.id) }.buttonStyle(.tinted)
         if model.now?.mayChange == true { sees(student) }
         part("What \(student.firstName) Has Done") { facts(panel.done) }
         part(Labels.card) {
@@ -31,7 +34,12 @@ struct PagePanelView: View {
           }
         }
       }
+      .font(.system(size: Look.textBase))
+      .padding(Look.space6)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
+    .background(Look.surface)
+    .overlay(alignment: .leading) { Look.dividerMedium.frame(width: 1) }
   }
 
   private func replace(_ name: String, _ about: String, _ isShown: Bool) -> some View {
@@ -61,23 +69,9 @@ struct PagePanelView: View {
 
   private func sees(_ student: Door.PageStudent) -> some View {
     part("What \(student.firstName) Sees") {
-      Text(Labels.overallGrade)
-      Picker(
-        Labels.overallGrade,
-        selection: Binding {
-          student.grade
-        } set: {
-          model.change([student.id], Door.SeenChange(grade: $0, isPaused: nil))
-        }
-      ) {
-        Text("\(Labels.useClass) (\(model.now?.classShows == true ? "Shown" : "Hidden"))").tag(Door.OwnGrade.class)
-        Text(Labels.show).tag(Door.OwnGrade.show)
-        Text(Labels.hide).tag(Door.OwnGrade.hide)
-      }
-      .labelsHidden()
-      Hint(panel.sees)
+      if model.now?.switches.extras != nil { grade(student) }
       Text("Student Page")
-      Picker(
+      Segments(
         "Student Page",
         selection: Binding {
           student.isPaused
@@ -88,10 +82,27 @@ struct PagePanelView: View {
         Text(Labels.open).tag(false)
         Text(Labels.paused).tag(true)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       Hint(panel.page)
     }
+  }
+
+  @ViewBuilder private func grade(_ student: Door.PageStudent) -> some View {
+    Text(Labels.overallGrade)
+    HousePicker(
+      Labels.overallGrade,
+      selection: Binding {
+        student.grade
+      } set: {
+        model.change([student.id], Door.SeenChange(grade: $0, isPaused: nil))
+      }
+    ) {
+      Text("\(Labels.useClass) (\(model.now?.classShows == true ? "Shown" : "Hidden"))").tag(Door.OwnGrade.class)
+      Text(Labels.show).tag(Door.OwnGrade.show)
+      Text(Labels.hide).tag(Door.OwnGrade.hide)
+    }
+    .labelsHidden()
+    Hint(panel.sees)
   }
 }
 
@@ -100,7 +111,7 @@ struct PagePanelView: View {
 struct ShowCards: View {
   let faces: [Rules.CardFaceNow]
   @State private var at = 0
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(spacing: Look.space4) {
@@ -120,6 +131,9 @@ struct ShowCards: View {
         Button(Rules.ClassSettingsLabels.done) { dismiss() }.keyboardShortcut(.cancelAction)
         if at + 1 < faces.count {
           Button("Next: \(faces[at + 1].name)") { at += 1 }.keyboardShortcut(.defaultAction)
+            .background {
+              Button("") { at += 1 }.keyboardShortcut(.rightArrow, modifiers: []).opacity(0).accessibilityHidden(true)
+            }
         }
       }
     }

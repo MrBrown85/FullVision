@@ -2,7 +2,8 @@
 // Emerging to Extending. How they are added, taken away and spread is the data layer's (shared/rubric-scale.ts).
 import type { ClassId } from './ids.ts';
 import './layer.ts';
-import { levelOrderFor, PROF_LABELS } from '../shared/constants.ts';
+import { levelOrder } from './levelOrder.ts';
+import { PROF_LABELS } from '../shared/constants.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
 import type { WholeRubric } from './wholeRubric.ts';
 import { toStored, toWhole } from './wholeRubric.ts';
@@ -23,16 +24,15 @@ export const LEAST_LEVELS = RubricScale.MIN;
 /** Of the four every class has: "Proficient". */
 export const levelName = (level: number): string => PROF_LABELS[level] ?? '';
 
-/** The four, in the class's own order. */
-export const levelOrder = (classId: ClassId): readonly number[] => levelOrderFor(classId);
+export { levelOrder };
 
 /** In the class's own order, Extending first unless it says otherwise. Single-Point has one, for Proficient. */
 export function levelsOf(classId: ClassId, rubric: WholeRubric): readonly RubricLevel[] {
-  const order = levelOrderFor(classId);
+  const order = levelOrder(classId);
   if (rubric.style === 'single_point') return [{ k: 3, name: levelName(3), tone: 3, countsAs: '' }];
   if (!rubric.levels) return order.map(k => ({ k, name: levelName(k), tone: k, countsAs: '' }));
   const stored = toStored(rubric);
-  return RubricScale.keys(stored, order).map(k => ({
+  return RubricScale.keys(stored, [...order]).map(k => ({
     k,
     name: RubricScale.name(stored, k),
     tone: RubricScale.tone(stored, k),
@@ -67,7 +67,7 @@ export function withLevel(
   rubric: WholeRubric,
   beside: { readonly k: number; readonly isAfter: boolean } | null,
 ): WholeRubric {
-  const isLowFirst = levelOrderFor(classId)[0] === 1;
+  const isLowFirst = levelOrder(classId)[0] === 1;
   return changed(rubric, draft => {
     const levels = RubricScale.columns(draft);
     const at = levels.findIndex(({ k }) => k === beside?.k);

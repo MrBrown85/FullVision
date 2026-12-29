@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { signIn, waitForDashboard } from '../e2e-real/helpers/auth.js';
 import { createTestCourse, openClass } from '../e2e-real/helpers/course.js';
 import { makeStudent, makeAssessment } from '../e2e-real/helpers/fixtures.js';
+import { servesNewApp, signInPageIsStrict, studentPageAnswers, watch } from './watch.js';
 
 /**
  * The deployed site, after a release (.github/workflows/live-site.yml): the sign-in page's policy, a teacher
@@ -9,6 +10,8 @@ import { makeStudent, makeAssessment } from '../e2e-real/helpers/fixtures.js';
  * card screen answered by the live function. One signed-in visit, in order, against the real database: a step that
  * needs an earlier one fails with it. Every page visited is watched for page errors, policy violations and
  * same-origin 404 or 5xx answers.
+ *
+ * For the app before the new one: new-site.spec.js is the new one's, and each is skipped where the other's app is served.
  */
 
 const ENV_OK = !!(process.env.TEST_USER_EMAIL && process.env.TEST_USER_PASSWORD);
@@ -25,24 +28,6 @@ const problems = [];
 let courseId = null;
 let enrollmentId = null;
 let assessmentId = null;
-
-/** Watch a context's pages for what no release may ship: a page error, a policy violation, a same-origin 404 or 5xx. */
-async function watch(ctx, origin) {
-  await ctx.exposeFunction('__fvViolation', text => problems.push('policy violation: ' + text));
-  await ctx.addInitScript(() => {
-    document.addEventListener('securitypolicyviolation', e => {
-      // @ts-ignore: the binding is added by the test
-      window.__fvViolation(`${e.violatedDirective} blocked ${e.blockedURI} on ${location.pathname}`);
-    });
-  });
-  ctx.on('page', p => {
-    p.on('pageerror', e => problems.push('page error: ' + String(e).split('\n')[0]));
-    p.on('response', r => {
-      const status = r.status();
-      if (r.url().startsWith(origin) && (status === 404 || status >= 500)) problems.push(`${status} ${r.url()}`);
-    });
-  });
-}
 
 /** Delete this check's classes, this run's and any an earlier failed run left. */
 async function deleteCheckClasses() {
@@ -67,8 +52,9 @@ async function syncSettled() {
 
 test.beforeAll(async ({ browser, baseURL }) => {
   test.skip(!ENV_OK, 'The live checks need TEST_USER_EMAIL and TEST_USER_PASSWORD (e2e-real/README.md)');
+  test.skip(await servesNewApp(baseURL), 'The new app is served: new-site.spec.js');
   context = await browser.newContext({ baseURL });
-  await watch(context, new URL(baseURL).origin);
+  await watch(context, new URL(baseURL).origin, problems);
   page = await context.newPage();
 });
 
@@ -85,24 +71,7 @@ test.afterAll(async () => {
 });
 
 test('1 the sign-in page is served over HTTPS with a strict policy', async ({ baseURL }) => {
-  expect(baseURL).toMatch(/^https:/);
-  const res = await page.goto('/login.html');
-  expect(res.status()).toBe(200);
-  const csp = res.headers()['content-security-policy'] || '';
-  expect(csp, 'a Content-Security-Policy header').not.toBe('');
-  const directive = name =>
-    (
-      csp
-        .split(';')
-        .map(d => d.trim().split(/\s+/))
-        .find(d => d[0] === name) || []
-    ).slice(1);
-  expect(directive('default-src')).toEqual(["'self'"]);
-  // The hosts are named exactly (PR 2586): a wildcard host would let any subdomain of it run script or take data.
-  for (const name of ['script-src', 'connect-src']) {
-    const wild = directive(name).filter(source => /(^|:\/\/)\*/.test(source));
-    expect(wild, `${name} names no wildcard host`).toEqual([]);
-  }
+  await signInPageIsStrict(page, baseURL);
 });
 
 // Steps 2 to 5 are one visit: a step that needs an earlier one is skipped when it fails. Step 1 and the last
@@ -199,22 +168,7 @@ test.describe.serial('one signed-in visit', () => {
     browser,
     baseURL,
   }) => {
-    const student = await browser.newContext({ baseURL, viewport: { width: 375, height: 812 } });
-    try {
-      await watch(student, new URL(baseURL).origin);
-      const s = await student.newPage();
-      await s.goto('/s/');
-      const code = s.getByLabel('Type the code on your card');
-      await expect(code).toBeVisible();
-      await code.fill('ZZZZ-ZZZZ');
-      const answered = s.waitForResponse(r => r.url().includes('/functions/v1/student-submit'));
-      await s.getByRole('button', { name: 'Open' }).click();
-      const res = await answered;
-      expect((await res.json()).error, 'the function names the card as not found').toBe('not_found');
-      await expect(s.locator('body')).toContainText('This code was not recognized');
-    } finally {
-      await student.close();
-    }
+    await studentPageAnswers(browser, baseURL, problems);
   });
 });
 

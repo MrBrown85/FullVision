@@ -81,7 +81,7 @@ it.each([
   ['a change from another device', () => _persistLoadedField(cid, 'scores', structuredClone(getScores(cid)))],
   ['a refresh of the class', () => _invalidateAndRerender()],
   ['an undo', () => undoLast(cid)],
-  ['a bulk mark', () => markBlankCells(cid, piece.id, 'excused')],
+  ['a bulk mark', () => readAssessments(cid).some(({ id }) => markBlankCells(cid, id, students, 'excused') > 0)],
   ['a class switched to', () => switchActiveCourse(cid)],
   ['a term switched to', () => noteChoice()],
   ['a new setting of the class', () => saveCourseConfig(cid, { ...getCourseConfig(cid) })],

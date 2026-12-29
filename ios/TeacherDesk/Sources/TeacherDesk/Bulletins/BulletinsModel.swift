@@ -33,7 +33,10 @@ final class BulletinsModel {
   private(set) var shown: Rules.BulletinsPage?
   /// The bulletins it opened with are on screen, so one that comes now is new.
   private(set) var isSettled = false
+  @ObservationIgnored private var hasRead = false
   private(set) var box: Rules.BoxNow?
+  /// Goes up as one is deleted: the bar at the top then takes the keyboard.
+  private(set) var deletes = 0
   /// What is in the box as the teacher has it: here at once, and the rules' answer follows.
   private(set) var words: Door.BulletinWords?
   /// Go up to give the words, or Link Address, the keyboard.
@@ -66,9 +69,16 @@ final class BulletinsModel {
 
   func read() async throws {
     guard !desk.isLocked else { return }
+    // The box first, since it is only what is in it now that may be typed on.
+    if shown == nil, let last = desk.pages.last(Rules.BulletinsPage.self, in: classId) {
+      await readBox()
+      if !Task.isCancelled { shown = last }
+    }
     let now = try await rules.readBulletinsPage(classId)
     guard !Task.isCancelled else { return }
-    let wasHere = shown?.state == .here
+    let wasHere = hasRead && shown?.state == .here
+    hasRead = true
+    desk.pages.keep(now, in: classId)
     if isSettled != wasHere { isSettled = wasHere }
     if shown != now { shown = now }
     await readBox()
@@ -190,15 +200,27 @@ final class BulletinsModel {
     act(bulletin.id) { [classId] in try await $0.pinBulletin(classId, id: bulletin.id, isPinned: !bulletin.isPinned) }
   }
 
-  func delete(_ id: Door.BulletinId) { act(id) { [classId] in try await $0.removeBulletin(classId, id: id) } }
+  func delete(_ id: Door.BulletinId) {
+    act(id) { [classId] in
+      try await $0.removeBulletin(classId, id: id)
+    } done: { [weak self] in
+      self?.deletes += 1
+    }
+  }
 
   func takeBack(_ bulletin: Door.Bulletin) {
     Task { _ = try? await desk.door.takeBack(classId, key: bulletin.takeBackKey) }
   }
 
-  private func act(_ id: Door.BulletinId, _ does: @escaping @MainActor (Door) async throws -> Door.Answer) {
+  private func act(
+    _ id: Door.BulletinId, _ does: @escaping @MainActor (Door) async throws -> Door.Answer,
+    done: @escaping @MainActor () -> Void = {}
+  ) {
     problems[id] = nil
-    Task { if let why = try? await does(desk.door).why, !why.isEmpty { problems[id] = why } }
+    Task {
+      guard let why = try? await does(desk.door).why else { return }
+      if why.isEmpty { done() } else { problems[id] = why }
+    }
   }
 
   func say(_ why: String, of id: Door.BulletinId) { problems[id] = why.isEmpty ? nil : why }
@@ -206,13 +228,13 @@ final class BulletinsModel {
   /// Assignments, at the work it is linked to.
   func openWork(_ id: Door.AssessmentId) { desk.openWork(WorkLink(classId: classId, open: id)) }
 
-  /// The student page on Bulletins, as the first student by last name has it. None is ever chosen in the list here: a
-  /// press on one goes to their page.
+  /// The student page on Bulletins, as the student selected in the list has it, or the first by last name.
   func preview() {
     Task {
       let students = try? await desk.door.readStudents(classId, order: .lastName)
-      if previewing == nil, let first = students?.first {
-        previewing = StudentPreview(desk, classId, first.id, first.name, tab: .bulletins)
+      let last = desk.lastStudent.flatMap { $0.classId == classId ? $0.id : nil }
+      if previewing == nil, let one = students?.first(where: { $0.id == last }) ?? students?.first {
+        previewing = StudentPreview(desk, classId, one.id, one.name, tab: .bulletins)
       }
     }
   }

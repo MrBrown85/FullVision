@@ -28,7 +28,6 @@ public final class StandInLine: LiveLine, @unchecked Sendable {
 
   /// The class listened to, and the tokens it was asked with, oldest first.
   public var topic: String? { lock.withLock { joined?.topic } }
-  public var tokensSeen: [String] { lock.withLock { tokens } }
 
   public func say(_ text: String) {
     guard let all = try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [Any], all.count == 5,

@@ -205,8 +205,6 @@ test('competencies are chosen in a window, by folder, search or key (K31 K32 K38
 
 test('nothing typed leaves at once; otherwise every way out asks first', async ({ page }) => {
   await openDemo(page);
-  // The link to today's FullVision is on the new app's own site alone.
-  await page.addInitScript(() => Object.defineProperty(window, '__ENV', { value: { TRIAL: true }, writable: false }));
   await page.goto(NEW_APP + '/gradebook');
   await plus(page).click();
   await cancel(page).click();
@@ -227,11 +225,6 @@ test('nothing typed leaves at once; otherwise every way out asks first', async (
     await expect(discard(page)).toHaveCount(0);
     await expect(title(page)).toHaveValue('Half a Quiz');
   }
-  await page.getByRole('link', { name: 'Go to Today’s' }).click();
-  const leaving = page.getByRole('alertdialog', { name: 'Unsaved Changes' });
-  await expect(leaving).toContainText('it will be lost');
-  await button(leaving, 'Cancel').click();
-  await expect(title(page)).toHaveValue('Half a Quiz');
   // Help stays on this page, so it asks nothing.
   await page.getByRole('navigation').getByRole('button', { name: 'Help' }).click();
   await expect(page.getByRole('complementary', { name: 'Help' })).toBeVisible();

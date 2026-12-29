@@ -3,8 +3,13 @@
 // the one class, and draws the student's page with the student's own code. It has no network and saves nothing: what it
 // opens as it goes, a picture or a quiz, it asks the engine for.
 import { fieldsOf, listOf, textOf } from './check.ts';
-import type { ClassId } from './ids.ts';
+import { BEST, readClassState, tellClassState } from './classes.ts';
+import type { ClassId, StudentId } from './ids.ts';
+import { toClassId } from './ids.ts';
 import './layer.ts';
+import { loadLeftOut } from './leftOut.ts';
+import { clearProfCache } from '../shared/calc.ts';
+import { getAssessments } from '../shared/data-assessments.ts';
 import { _bltMem, bulletinsOffered, getBulletinPage, refreshBulletins } from '../shared/data-bulletins.ts';
 import { _fbCourseHere, _fbCourseRow, _fbRead, _fbRows } from '../shared/data-feedback-live.ts';
 import { openAssessmentHandoutFile, openAssessmentHandoutPage } from '../shared/data-handout-files.ts';
@@ -62,6 +67,7 @@ export function takePreview(classId: ClassId): string {
     Object.fromEntries(Object.entries(all).map(([name, held]) => [name, of(held)]));
   return JSON.stringify({
     isSignedIn: Reflect.get(window, '_useSupabase') === true,
+    state: { [classId]: readClassState(classId) },
     courses: only(COURSES, classId),
     cache: each(cache(), held => only(held, classId)),
     byClass: each(BY_CLASS, held => only(held, classId)),
@@ -69,9 +75,15 @@ export function takePreview(classId: ClassId): string {
   });
 }
 
+/** The same for one student's page, with what says who a piece is not for: quiz tries come only when they are asked for. */
+export async function takePreviewOf(classId: ClassId, studentId: StudentId): Promise<string> {
+  await loadLeftOut(classId, studentId, listOf(getAssessments(classId)));
+  return takePreview(classId);
+}
+
 /** Puts it in the page's own data layer. */
 export function givePreview(memory: unknown): void {
-  const { isSignedIn, courses, cache: held, byClass, byPiece } = fieldsOf(memory);
+  const { isSignedIn, state, courses, cache: held, byClass, byPiece } = fieldsOf(memory);
   const put = (into: object, from: unknown) => {
     for (const [name, held] of Object.entries(fieldsOf(into)))
       if (held && typeof held === 'object') Object.assign(held, fieldsOf(from)[name]);
@@ -81,6 +93,11 @@ export function givePreview(memory: unknown): void {
   put(cache(), held);
   put(BY_CLASS, byClass);
   put(BY_PIECE, byPiece);
+  // A copy that replaces another was not saved here, so nothing else says the grades worked out before are old.
+  clearProfCache();
+  // Whether it loaded, was checked or failed, as the app last knew it: here nothing loads.
+  for (const [id, now] of Object.entries(fieldsOf(state)))
+    tellClassState(toClassId(id), BEST.find(each => each === now) ?? 'coming');
 }
 
 type Opened = { readonly url: string } | null;

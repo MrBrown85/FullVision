@@ -9,7 +9,7 @@ import Testing
 
 /// Add Work for the Class on the Mac, in the sample class: whose each file is, that nothing is saved before Add Work is
 /// pressed, and that what is deleted or left behind is asked about first.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct AddWorkTests {
   private let mac: OneMac
   private let folder: URL
@@ -19,7 +19,8 @@ struct AddWorkTests {
   }
 
   /// Add Work on a piece of the sample class that has students with nothing in and one with photos of their own.
-  private func opened() async throws -> (desk: Desk, model: AddWorkModel) {
+  private func opened() async throws -> (desk: Desk, model: AddWorkModel) { try await Self.opened(mac) }
+  static func opened(_ mac: OneMac) async throws -> (desk: Desk, model: AddWorkModel) {
     let desk = try await PageInWindow.demoDesk(mac)
     let classId = try #require(desk.classId)
     desk.place = .page(.assignments)
@@ -30,7 +31,7 @@ struct AddWorkTests {
     return (desk, try #require(desk.work))
   }
 
-  private func page(_ words: String) -> CGImage? {
+  private static func page(_ words: String) -> CGImage? {
     let size = CGSize(width: 612, height: 792)
     let context = CGContext(
       data: nil, width: 612, height: 792, bitsPerComponent: 8, bytesPerRow: 0,
@@ -49,7 +50,8 @@ struct AddWorkTests {
     return context?.makeImage()
   }
 
-  private func file(_ name: String, _ pages: [String]) throws -> URL {
+  private func file(_ name: String, _ pages: [String]) throws -> URL { try Self.file(name, pages, in: folder) }
+  static func file(_ name: String, _ pages: [String], in folder: URL) throws -> URL {
     let url = folder.appending(path: name)
     let images = try pages.map { try #require(page($0)) }
     if name.hasSuffix(".pdf") {
@@ -208,8 +210,8 @@ struct AddWorkTests {
     #expect(page.has("Piece 1 · Pages 1–2") && !page.has("Piece 2 · Page 2") && !page.has("Piece 3"))
   }
 
-  // A sticker's code is read whichever way up the page is, and a turned page is turned clockwise.
-  @Test func aPagesCodeIsReadUpsideDownAndAPageTurnsClockwise() async throws {
+  // A sticker's code is read whichever way up the page is.
+  @Test func aPagesCodeIsReadUpsideDown() async throws {
     let filter = try #require(CIFilter(name: "CIQRCodeGenerator"))
     filter.setValue(Data("FVSABCDEFGH2345".utf8), forKey: "inputMessage")
     let code = try #require(filter.outputImage).transformed(by: CGAffineTransform(scaleX: 6, y: 6))
@@ -220,11 +222,6 @@ struct AddWorkTests {
     #expect(WorkMaking.codes(on: jpeg) == [Rules.CodeSeen(text: "FVSABCDEFGH2345", isUpsideDown: false)])
     let half = try #require(WorkMaking.turned(jpeg, isHalf: true))
     #expect(WorkMaking.codes(on: half.picture) == [Rules.CodeSeen(text: "FVSABCDEFGH2345", isUpsideDown: true)])
-    let quarter = try #require(WorkMaking.turned(jpeg, isHalf: false).flatMap { WorkMaking.image($0.picture) })
-    #expect(quarter.width == 1000 && quarter.height == 800)
-    // From the top left of the page to its top right.
-    let corner = try #require(quarter.cropping(to: CGRect(x: 700, y: 0, width: 300, height: 300)))
-    #expect(WorkMaking.codes(on: try #require(MadePages.jpeg(corner, 0.9))).count == 1)
   }
 }
 

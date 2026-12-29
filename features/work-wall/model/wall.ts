@@ -5,7 +5,7 @@ import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts'
 import type { HandedInWork } from '../../../data-api/studentHandIns.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { WallRow } from '../../../data-api/workWall.ts';
-import { readWallRows, readWallViews, WALL_LEVELS } from '../../../data-api/workWall.ts';
+import { readWallRows, readWallViews, readWholeWallRows, WALL_LEVELS } from '../../../data-api/workWall.ts';
 import { LABELS } from './labels.ts';
 
 export type WallSort = 'name' | 'toGrade' | 'level';
@@ -72,9 +72,13 @@ export interface Wall {
   readonly order: readonly StudentId[];
 }
 
+const firstOf = (rows: readonly WallRow[]): WallSort =>
+  rows.some(({ state }) => state === 'toGrade') ? 'toGrade' : 'level';
+
 /** To Grade First while work waits, and Level once it is all graded. */
-export const firstSort = (classId: ClassId, id: AssessmentId): WallSort =>
-  readWallRows(classId, id, '').some(({ state }) => state === 'toGrade') ? 'toGrade' : 'level';
+export const firstSort = (classId: ClassId, id: AssessmentId): WallSort => firstOf(readWallRows(classId, id, ''));
+export const firstWholeSort = (classId: ClassId, id: AssessmentId): WallSort =>
+  firstOf(readWholeWallRows(classId, id, ''));
 
 /** A pair or group graded together is one piece of work: the member whose pages are in stands for it, or the first. */
 function onePerGroup(rows: readonly WallRow[]): readonly WallRow[] {
@@ -147,10 +151,11 @@ function groupsOf(rows: readonly WallRow[], isByLevel: boolean, cardOf: (row: Wa
   return groups.filter(({ cards }) => cards.length > 0);
 }
 
-/** `by`: a criterion or competency to look at the work by, '' for the whole of it. */
-export const readWall = kept((classId: ClassId, id: AssessmentId, sort: WallSort, show: WallShow, by: string): Wall => {
+type Asked = readonly [classId: ClassId, id: AssessmentId, sort: WallSort, show: WallShow, by: string];
+
+function wallOf(rowsOf: typeof readWallRows, ...[classId, id, sort, show, by]: Asked): Wall {
   const { kind, views } = readWallViews(classId, id);
-  const rows = readWallRows(classId, id, views.some(view => view.id === by) ? by : '');
+  const rows = rowsOf(classId, id, views.some(view => view.id === by) ? by : '');
   const names = new Map(readStudents(classId, 'lastName').map(student => [student.id, student.name]));
   const cardOf = (row: WallRow): WallCard => {
     const pages = row.handedIn?.pages.length ?? 0;
@@ -191,4 +196,9 @@ export const readWall = kept((classId: ClassId, id: AssessmentId, sort: WallSort
     groups,
     order: groups.flatMap(({ cards }) => cards.map(({ studentId }) => studentId)),
   };
-});
+}
+
+/** `by`: a criterion or competency to look at the work by, '' for the whole of it. */
+export const readWall = kept((...asked: Asked): Wall => wallOf(readWallRows, ...asked));
+/** The same for the whole class, whoever the work was given to: the phone app's lists hide nobody. */
+export const readWholeWall = kept((...asked: Asked): Wall => wallOf(readWholeWallRows, ...asked));

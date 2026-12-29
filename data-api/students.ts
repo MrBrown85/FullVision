@@ -1,7 +1,7 @@
 // A class's students as every screen lists them, and the flag beside a name.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -84,13 +84,22 @@ function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Stud
 /** Students who tie keep last-name order. By grade, it goes by the grades in use: `readStudents` is the one to ask for. */
 export function studentsInOrder(classId: ClassId, order: StudentOrder): readonly Student[] {
   const flags = fieldsOf(getFlags(classId));
-  const byLast = sortStudents([...listOf(getStudents(classId))], 'lastName', classId);
+  const byLast = sortStudents(handBack([...listOf(getStudents(classId))]), 'lastName', classId);
   const rows = order === 'lastName' ? byLast : sortStudents(byLast, order, classId);
   return listOf(rows).map(row => toStudent(row, flags));
 }
 
 export const readStudents = kept((classId: ClassId, order: StudentOrder): readonly Student[] =>
   studentsInOrder(classId, order),
+);
+
+/** The class in the order they were added, or by this with those who tie in that order, as the phone app lists them. */
+export const readStudentsAsAdded = kept(
+  (classId: ClassId, order: 'added' | 'proficiency' | 'missing'): readonly Student[] => {
+    const [flags, added] = [fieldsOf(getFlags(classId)), listOf(getStudents(classId))];
+    const rows = order === 'added' ? added : sortStudents(handBack([...added]), order, classId);
+    return listOf(rows).map(row => toStudent(row, flags));
+  },
 );
 
 /** The whole class, by last name, for the reads that hand it back to calc.ts. Not for a screen. */

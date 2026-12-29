@@ -33,3 +33,6 @@ types/database.d.ts
 
 # The iPhone app: Xcode's files, and Demo Mode's class as its test writes it
 ios/
+
+# Demo Mode's class on the new data layer, a thing to a line
+door/sampleClass.json

@@ -1,4 +1,5 @@
 import type { LevelNumber } from '../../../data-api/marks.ts';
+import { isRepeatPress } from '../../../ui/isRepeatPress.ts';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
 import { LEVELS } from '../model/answers.ts';
 import css from './Levels.module.css';
@@ -33,7 +34,7 @@ export function Levels(props: {
             data-level={isOn ? level : undefined}
             data-on={isOn ? (isSaved ? 'saved' : 'suggested') : undefined}
             data-assess={(props.isAsked && at === 0) || undefined}
-            onClick={() => props.onPick(level)}
+            onClick={event => !isRepeatPress(event) && props.onPick(level)}
           >
             {(isOn && words) || name}
             {says && <span className={css['said']}>, {says}</span>}

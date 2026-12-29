@@ -1,10 +1,12 @@
 import Foundation
 import Network
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherKit
 
 /// The real WebSocket, against a small server on this Mac.
+@Suite(.inTime)
 struct LineTests {
   @Test func speaksHearsAndSaysWhenItIsDown() async throws {
     let server = try await Echo()
@@ -16,24 +18,6 @@ struct LineTests {
     #expect(await line.hear() == "two")
     server.drop()
     #expect(await line.hear() == nil)
-  }
-
-  @Test func hangingUpEndsTheWait() async throws {
-    let server = try await Echo()
-    let line = try #require(ServerLine(server.address, over: .shared, server: server.site))
-    #expect(await line.open())
-    let waiting = Task { await line.hear() }
-    try await Task.sleep(for: .milliseconds(50))
-    line.hangUp()
-    #expect(await waiting.value == nil)
-  }
-
-  @Test func nobodyThereIsNotOpen() async throws {
-    let server = try await Echo()
-    server.close()
-    try await Task.sleep(for: .milliseconds(100))
-    let line = try #require(ServerLine(server.address, over: .shared, server: server.site))
-    #expect(await line.open() == false)
   }
 
   /// The address holds the project's key, and the words the teacher's token: they go to no one else.

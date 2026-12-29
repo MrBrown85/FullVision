@@ -23,12 +23,13 @@ struct QuizMakerPart: View {
       }
       .task(id: form.shown) { await maker.read() }
       .talks(maker.talking)
+      .environment(\.quizStop, maker.stop)
       .id(Self.id)
     }
   }
 
   private func card(_ shown: Rules.MakerShown) -> some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
+    VStack(alignment: .leading, spacing: Look.space4) {
       head(shown)
       if !shown.said.isEmpty { Text(shown.said).spoken(shown.said) }
       if shown.isStale { stale }
@@ -36,9 +37,9 @@ struct QuizMakerPart: View {
       if let preview = shown.preview {
         QuizPreviewPart(questions: preview, assessmentId: shown.assessmentId, form: form)
       } else {
-        HStack(alignment: .top, spacing: Look.space4) {
-          QuizMadeList(shown: shown, maker: maker).frame(maxWidth: .infinity, alignment: .leading)
-          if let side = shown.side { QuizMakerSide(side: side, maker: maker).frame(width: 230) }
+        QuizMakerSplit {
+          QuizMadeList(shown: shown, maker: maker)
+          if let side = shown.side { QuizMakerSide(side: side, maker: maker) }
         }
       }
     }
@@ -46,20 +47,22 @@ struct QuizMakerPart: View {
   }
 
   private func head(_ shown: Rules.MakerShown) -> some View {
-    HStack(spacing: Look.space3) {
-      Text(Labels.quiz).font(.system(size: Look.textMd, weight: .bold)).accessibilityAddTraits(.isHeader)
-      Text(shown.head).foregroundStyle(Look.text2)
+    HStack(spacing: Look.space4) {
+      Text(Labels.quiz).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
+      Text(shown.head)
       Spacer(minLength: 0)
       Button(
         shown.preview == nil ? Labels.preview : Labels.backToQuestions,
         systemImage: shown.preview == nil ? "eye" : "arrow.uturn.backward"
       ) { maker.list(.preview) }
       if shown.mayTakeOff {
-        Menu {
+        HouseMenu {
           Button(Labels.removeQuiz, role: .destructive) { maker.takeOff() }
         } label: {
           Image(systemName: "ellipsis")
         }
+        .redLines(Labels.removeQuiz)
+        .menuKind(.more)
         .menuIndicator(.hidden).fixedSize().accessibilityLabel("More for this quiz")
       }
     }
@@ -68,8 +71,8 @@ struct QuizMakerPart: View {
   /// Changed on another computer: nothing is saved until the teacher picks.
   private var stale: some View {
     HStack(spacing: Look.space2) {
-      Button(Labels.keepMine) { maker.keepMine() }.accessibilityFocused($isOnStale)
-      Button(Labels.useOther) { maker.list(.useOther) }
+      Button(Labels.keepMine, systemImage: "checkmark") { maker.keepMine() }.accessibilityFocused($isOnStale)
+      Button(Labels.useOther, systemImage: "arrow.uturn.backward") { maker.list(.useOther) }
     }
     .onAppear { isOnStale = true }
   }
@@ -79,96 +82,107 @@ struct QuizMakerPart: View {
 struct QuizMadeList: View {
   let shown: Rules.MakerShown
   let maker: QuizMaker
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space2) {
+    VStack(alignment: .leading, spacing: Look.space3) {
       if !shown.showing.isEmpty {
-        HStack {
-          Text(shown.showing).fontWeight(.semibold).spoken(shown.showing)
+        HStack(spacing: Look.space4) {
+          Text(shown.showing).spoken(shown.showing)
           QuizAct(words: Labels.showAll, symbol: "arrow.uturn.backward") { maker.list(.showAll) }
         }
       }
-      ForEach(shown.rows, id: \.key) { row in
-        Group {
-          if row.key == shown.open, let question = shown.question {
-            QuizQuestionEditor(question: question, row: row, assessmentId: shown.assessmentId, maker: maker)
-          } else if row.key == shown.open, let passage = shown.passage {
-            QuizPassageEditor(passage: passage, row: row, maker: maker)
-          } else {
-            line(row)
-          }
-        }
-        .padding(.leading, row.isUnder ? Look.space5 : 0)
-        .id(row.key)
-      }
+      VStack(alignment: .leading, spacing: Look.space2) { rows }
       if !shown.undo.isEmpty { QuizDone(words: shown.undo) { maker.list(.undo) }.spoken(shown.undo) }
       add
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .animation(isStill ? nil : Look.quizRows, value: shown.rows.map(\.key))
+  }
+
+  private var rows: some View {
+    ForEach(shown.rows, id: \.key) { row in
+      Group {
+        if row.key == shown.open, let question = shown.question {
+          QuizQuestionEditor(question: question, row: row, assessmentId: shown.assessmentId, maker: maker)
+        } else if row.key == shown.open, let passage = shown.passage {
+          QuizPassageEditor(passage: passage, row: row, maker: maker)
+        } else {
+          line(row)
+        }
+      }
+      .padding(.leading, row.isUnder ? Look.space5 : 0)
+      .id(row.key)
     }
   }
 
   private func line(_ row: Rules.MakerRow) -> some View {
-    HStack(spacing: Look.space1) {
-      Button {
+    HStack(spacing: Look.space2) {
+      QuizMadeRow {
         maker.list(.open, row.key)
-      } label: {
-        HStack(spacing: Look.space2) {
-          if row.number > 0 { Text("\(Int(row.number))").bold().monospacedDigit() }
-          Text(row.words).fontWeight(row.isPassage ? .bold : .regular).lineLimit(2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-          if !row.changed.isEmpty { QuizTag(words: row.changed) }
-          if row.problem.isEmpty {
-            Text(row.about).foregroundStyle(Look.text2).lineLimit(1)
-          } else {
-            Text(row.problem).foregroundStyle(Look.danger).lineLimit(2)
-          }
-          if !row.worth.isEmpty { Text(row.worth).monospacedDigit().fixedSize() }
+      } words: {
+        if row.number > 0 { Text("\(Int(row.number))").fontWeight(.semibold).monospacedDigit() }
+        Text(row.words).font(.system(size: Look.textBase, weight: row.isPassage ? .semibold : .regular)).lineLimit(1)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if !row.changed.isEmpty { QuizTag(words: row.changed) }
+        if row.problem.isEmpty {
+          Text(row.about).lineLimit(1)
+        } else {
+          Text(row.problem).foregroundStyle(Look.danger).lineLimit(2)
         }
-        .padding(.horizontal, Look.space3)
-        .frame(minHeight: 36)
-        .contentShape(.rect)
+        if !row.worth.isEmpty { Text(row.worth).monospacedDigit().fixedSize() }
       }
-      .buttonStyle(.plain)
+      .lands(maker.asks(.row(row.key))) { maker.list(.open, row.key) }
       QuizRowMenu(row: row, maker: maker)
     }
-    .background(Look.bg, in: .rect(cornerRadius: Look.radiusSm))
   }
 
   private var add: some View {
-    VStack(alignment: .leading, spacing: Look.space1) {
-      Text(Labels.addQuestion).bold()
-      Wrapping(across: Look.space2, down: Look.space2) {
-        ForEach(shown.kinds, id: \.id) { kind in
-          Button(kind.name) { maker.list(.add, kind.id) }.disabled(!shown.canAdd)
-        }
-        Button(Labels.passage) { maker.list(.addPassage) }.disabled(!shown.canAddPassage)
+    Wrapping(across: Look.space2, down: Look.space2) {
+      Text(Labels.addQuestion).fontWeight(.semibold)
+      ForEach(shown.kinds, id: \.id) { kind in
+        kindButton(kind.name, Door.QuizQuestionKind(rawValue: kind.id)) { maker.list(.add, kind.id) }
+          .disabled(!shown.canAdd)
       }
+      kindButton(Labels.passage, nil) { maker.list(.addPassage) }.disabled(!shown.canAddPassage)
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.addQuestion)
   }
+
+  private func kindButton(_ name: String, _ kind: Door.QuizQuestionKind?, press: @escaping () -> Void) -> some View {
+    Button(action: press) {
+      Label {
+        Text(name)
+      } icon: {
+        QuizKindIcon(kind: kind)
+      }
+    }
+  }
 }
 
-/// A question's or a passage's ⋯, on its row and while it is open. What can't be done isn't there.
+/// A question's or a passage's ⋯, on its row and while it is open. What can't be done is off.
 struct QuizRowMenu: View {
   let row: Rules.MakerRow
   let maker: QuizMaker
 
   var body: some View {
-    Menu {
+    HouseMenu {
       if row.isPassage {
-        if row.canUp { Button(Labels.moveUp) { maker.list(.passageUp, row.key) } }
-        if row.canDown { Button(Labels.moveDown) { maker.list(.passageDown, row.key) } }
+        Button(Labels.moveUp) { maker.list(.passageUp, row.key) }.disabled(!row.canUp)
+        Button(Labels.moveDown) { maker.list(.passageDown, row.key) }.disabled(!row.canDown)
         Button(Labels.removePassage, role: .destructive) { maker.list(.passageRemove, row.key) }
       } else {
-        if row.canCopy { Button(Labels.copy) { maker.list(.copy, row.key) } }
-        if row.canUp { Button(Labels.moveUp) { maker.list(.up, row.key) } }
-        if row.canDown { Button(Labels.moveDown) { maker.list(.down, row.key) } }
+        Button(Labels.copy) { maker.list(.copy, row.key) }.disabled(!row.canCopy)
+        Button(Labels.moveUp) { maker.list(.up, row.key) }.disabled(!row.canUp)
+        Button(Labels.moveDown) { maker.list(.down, row.key) }.disabled(!row.canDown)
         Button(Shared.remove, role: .destructive) { maker.remove(row.key) }
       }
     } label: {
-      Image(systemName: "ellipsis").frame(width: 24, height: 24)
+      Image(systemName: "ellipsis").frame(width: 44, height: 44)
     }
-    .menuStyle(.borderlessButton)
+    .redLines(Labels.removePassage, Shared.remove)
+    .menuKind(.quiet)
     .menuIndicator(.hidden)
     .fixedSize()
     .accessibilityLabel(row.isPassage ? "More for Passage: \(row.words)" : "More for Question \(Int(row.number))")
@@ -184,7 +198,7 @@ private struct QuizPassageEditor: View {
   var body: some View {
     QuizOpenCard(label: Labels.passage, maker: maker) {
       HStack {
-        Text(Labels.passage).bold()
+        Text(Labels.passage).fontWeight(.semibold)
         Spacer(minLength: 0)
         QuizRowMenu(row: row, maker: maker)
       }
@@ -198,45 +212,47 @@ private struct QuizPassageEditor: View {
           maker.list(.passageText, passage.id, $0)
         }
       }
-      QuizField(label: Labels.under, problem: passage.underProblem) {
+      QuizField(label: Labels.under, isGroup: true, problem: passage.underProblem) {
         ForEach(passage.under, id: \.key) { one in
-          Button {
+          QuizMadeRow {
             maker.list(.open, one.key)
-          } label: {
-            HStack(spacing: Look.space2) {
-              Text("\(Int(one.number))").bold()
-              Text(one.words).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-              Text(one.kind)
-              Text(one.worth)
-            }
-            .contentShape(.rect)
+          } words: {
+            Text("\(Int(one.number))").fontWeight(.semibold)
+            Text(one.words).font(.system(size: Look.textBase)).lineLimit(1).frame(
+              maxWidth: .infinity, alignment: .leading)
+            Text(one.kind)
+            Text(one.worth)
           }
-          .buttonStyle(.plain)
         }
-        if passage.canAdd { QuizAdd(words: Labels.addUnder) { maker.list(.addUnder, passage.id) } }
+        QuizAdd(words: Labels.addUnder) { maker.list(.addUnder, passage.id) }.disabled(!passage.canAdd)
       }
+    } foot: {
+      EmptyView()
     }
   }
 }
 
 /// The question or passage that is open. Escape closes it, and leaves the form open.
-struct QuizOpenCard<Content: View>: View {
+struct QuizOpenCard<Content: View, Foot: View>: View {
   let label: String
   let maker: QuizMaker
   @ViewBuilder let content: Content
+  /// On Done's line.
+  @ViewBuilder var foot: Foot
 
   private func close() { maker.list(.done) }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
       content
-      HStack {
+      HStack(alignment: .center, spacing: Look.space4) {
+        foot
         Spacer(minLength: 0)
-        Button(Labels.done, systemImage: "checkmark", action: close)
+        Button(Labels.done, systemImage: "checkmark", action: close).buttonStyle(.main)
       }
     }
-    .padding(Look.space3)
-    .background { RoundedRectangle(cornerRadius: Look.radius).fill(Look.surface).strokeBorder(Look.active) }
+    .padding(Look.space4)
+    .background { RoundedRectangle(cornerRadius: Look.radius).fill(Look.surface).strokeBorder(Look.border) }
     .onExitCommand(perform: close)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
@@ -246,14 +262,24 @@ struct QuizOpenCard<Content: View>: View {
 /// A part of an editor under its name, with what is wrong with it.
 struct QuizField<Content: View>: View {
   let label: String
+  /// Several boxes under one name, not one box.
+  var isGroup = false
   var problem = ""
+  /// It is wanted, not wrong.
+  var isWanted = false
   @ViewBuilder let content: Content
+  @Environment(\.quizStop) private var stop
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space1) {
-      if !label.isEmpty { Text(label).font(.system(size: Look.textSm, weight: .medium)).accessibilityHidden(true) }
-      content.labelsHidden().textFieldStyle(.roundedBorder)
-      FormNote(problem: problem)
+    VStack(alignment: .leading, spacing: isGroup ? Look.space2 : Look.space1) {
+      if !label.isEmpty {
+        Text(label).font(.system(size: Look.textSm, weight: isGroup ? .semibold : .medium))
+          .foregroundStyle(isGroup ? Look.text : Look.text2)
+          .accessibilityHidden(true)
+      }
+      content.labelsHidden().textFieldStyle(.house)
+        .environment(\.stopHere, !problem.isEmpty && stop?.words == problem ? stop : nil)
+      if isWanted, !problem.isEmpty { QuizChip(words: problem) } else { FormNote(problem: problem) }
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
@@ -265,8 +291,12 @@ struct QuizAdd: View {
   let press: () -> Void
 
   var body: some View {
-    Button("+ \(words)", action: press).buttonStyle(.plain).foregroundStyle(Look.link).fontWeight(.medium)
-      .pointerStyle(.link)
+    Button(action: press) {
+      UnderlinedWords(words: "+ \(words)").font(.system(size: Look.textSm, weight: .medium)).frame(minHeight: 44)
+        .contentShape(.rect)
+    }
+    .buttonStyle(.bare).foregroundStyle(Look.link)
+    .pointerStyle(.link)
   }
 }
 
@@ -277,8 +307,7 @@ struct QuizTakeAway: View {
   let press: () -> Void
 
   var body: some View {
-    Button(label, systemImage: "xmark", action: press).labelStyle(.iconOnly).buttonStyle(.borderless).disabled(isOff)
-      .help(label)
+    QuizIcon(label: label, symbol: "xmark", isOff: isOff, press: press)
   }
 }
 
@@ -288,12 +317,17 @@ struct QuizChoose: View {
   let choices: [(id: String, name: String)]
   let chosen: String
   var isAlone = false
+  /// Its name is just before it, not at the other end of the line.
+  var isShort = false
   let choose: (String) -> Void
 
   var body: some View {
-    HStack(spacing: Look.space3) {
-      if !isAlone { Text(label) }
-      Picker(
+    HStack(spacing: Look.space4) {
+      if !isAlone {
+        Text(label)
+        if !isShort { Spacer(minLength: 0) }
+      }
+      Segments(
         label,
         selection: Binding {
           chosen
@@ -301,7 +335,6 @@ struct QuizChoose: View {
           choose($0)
         }
       ) { ForEach(choices, id: \.id) { Text($0.name).tag($0.id) } }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }
@@ -320,8 +353,16 @@ struct QuizSwitch: View {
       } set: {
         set($0)
       }
-    ) { Text(label).frame(maxWidth: .infinity, alignment: .leading) }
-    .toggleStyle(.switch)
+    ) {
+      Text(label).font(.system(size: Look.textSm, weight: .medium)).foregroundStyle(Look.text2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .toggleStyle(.houseSwitch)
     .controlSize(.small)
   }
+}
+
+extension Rules.PassageEdit {
+  /// Down the card.
+  var firstProblem: String? { [titleProblem, textProblem, underProblem].first { !$0.isEmpty } }
 }

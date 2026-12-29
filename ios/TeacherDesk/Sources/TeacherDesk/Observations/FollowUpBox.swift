@@ -15,6 +15,8 @@ final class FollowingUp: Identifiable {
   /// The note's first line. '' while its words wait for Show.
   let line: String
   var now: Door.FollowUpWords
+  /// As it was when the box opened. Nil for a new one.
+  private let was: Door.FollowUpWords?
   private(set) var isDone = false
   private let classId: Door.ClassId
   private let desk: Desk
@@ -33,16 +35,19 @@ final class FollowingUp: Identifiable {
     _ copy: NoteCopy, _ id: Door.FollowUpId?, _ open: Rules.OpenNote, _ kinds: [Rules.FollowUpNamed],
     _ line: String, _ classId: Door.ClassId, _ desk: Desk
   ) {
-    let was = open.note.followUps.first { $0.id == id }
+    let last = open.note.followUps.first { $0.id == id }
     (self.copy, followUpId, self.open, self.kinds, self.line) = (copy, id, open, kinds, line)
     (self.classId, self.desk) = (classId, desk)
-    now = Door.FollowUpWords(kind: was?.kind, text: was?.text ?? "")
+    now = Door.FollowUpWords(kind: last?.kind, text: last?.text ?? "")
+    was = last.map { Door.FollowUpWords(kind: $0.kind, text: $0.text) }
   }
 
   var canSave: Bool { now.kind != nil || !now.text.allSatisfy(\.isWhitespace) }
 
   func save(_ told: @escaping (Door.FollowUpKind?) -> Void) {
     guard canSave, !isDone else { return }
+    // Saved unchanged, it only closes: a newer one may have come from another device.
+    if now == was { return isDone = true }
     Task {
       let isSaved = try? await desk.door.saveFollowUp(classId, observationId: copy.id, id: followUpId, words: now)
       guard isSaved == true else { return }
@@ -66,7 +71,7 @@ struct FollowUpBox: View {
   @Bindable var one: FollowingUp
   /// It was saved, with this choice.
   let saved: (Door.FollowUpKind?) -> Void
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var isAsking = false
   /// Goes up to give the words the keyboard.
   @State private var turns = 0
@@ -90,7 +95,7 @@ struct FollowUpBox: View {
               turns += 1
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(.housePress)
           .tint(kind.id == .resolved ? Look.score3 : Look.activeFill)
           .focused($isOnFirst, equals: kind.id == one.kinds.first?.id)
         }
@@ -109,7 +114,7 @@ struct FollowUpBox: View {
     .foregroundStyle(Look.text)
     .onAppear { isOnFirst = isNew }
     .onChange(of: one.isDone) { if one.isDone { dismiss() } }
-    .alert(Labels.deleteFollowUp, isPresented: $isAsking) {
+    .asks(Labels.deleteFollowUp, isPresented: $isAsking) {
       Button(Labels.delete, role: .destructive) { one.delete() }
       Button(Shared.cancel, role: .cancel) {}
     } message: {
@@ -141,7 +146,7 @@ struct FollowUpBox: View {
     HStack(spacing: Look.space2) {
       if !isNew {
         Button(Labels.delete, systemImage: "trash", role: .destructive) { isAsking = true }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .foregroundStyle(Look.danger)
       }
       Text(Labels.followUpKeys).font(.system(size: Look.textXs)).foregroundStyle(Look.text3)

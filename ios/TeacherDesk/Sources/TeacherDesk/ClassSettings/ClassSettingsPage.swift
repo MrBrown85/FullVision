@@ -37,18 +37,19 @@ struct ClassSettingsPage: View {
   private var page: some View {
     VStack(spacing: 0) {
       OfflineLine()
+      SettingsPath(here: Labels.classSettings, whose: isInStep ? model.details?.name ?? "" : "")
       if let details = model.details {
-        VStack(alignment: .leading, spacing: Look.space3) {
-          if let left = desk.leftForm {
-            Button(left.form.formName, systemImage: "chevron.left") { desk.place = left.over }.buttonStyle(.link)
-          }
+        VStack(alignment: .leading, spacing: 0) {
           top(details)
           if details.students != nil {
-            tabs
+            SettingsTabs(tabs: model.tabs, chosen: tab) { desk.place = .classSettings(model.classId, tab: $0) }
+              .padding(.top, Look.space5)
+              .padding(.bottom, Look.space4)
             panel(details).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           }
         }
-        .padding([.horizontal, .top], Look.space4)
+        .padding(.horizontal, Look.space8)
+        .padding(.top, Look.space6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       } else if model.isGone {
         NothingToShow(title: Labels.failed).frame(maxHeight: .infinity)
@@ -84,11 +85,17 @@ struct ClassSettingsPage: View {
     }
   }
 
+  /// Re-link and its review are steps of their own: the path says whose they are.
+  private var isInStep: Bool {
+    guard tab == "competencies" else { return false }
+    return competencies.doing == .relink || competencies.doing == .review
+  }
+
   private func top(_ details: Door.ClassDetails) -> some View {
     HStack(alignment: .top, spacing: Look.space3) {
       VStack(alignment: .leading, spacing: Look.space1) {
         Text(details.name)
-          .font(.system(size: Look.text2xl, weight: .bold))
+          .font(.system(size: Look.text3xl, weight: .bold))
           .lineLimit(2)
           .accessibilityAddTraits(.isHeader)
           .accessibilityHeading(.h1)
@@ -110,25 +117,8 @@ struct ClassSettingsPage: View {
           desk.place = .page(.gradebook)
         }
       }
+      .buttonStyle(.tinted)
       ClassActionsMenu(desk: desk, classId: model.classId, talk: talk)
-    }
-  }
-
-  /// Side by side where there is room, or a menu of them.
-  private var tabs: some View {
-    let chosen = Binding {
-      tab
-    } set: {
-      desk.place = .classSettings(model.classId, tab: $0)
-    }
-    let picker = Picker(Labels.classSettings, selection: chosen) {
-      ForEach(model.tabs) { Text($0.name).tag($0.id) }
-    }
-    .labelsHidden()
-    .fixedSize()
-    return ViewThatFits(in: .horizontal) {
-      picker.pickerStyle(.segmented)
-      picker.pickerStyle(.menu)
     }
   }
 

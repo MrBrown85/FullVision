@@ -5,7 +5,7 @@ import Testing
 @testable import TeacherKit
 
 /// Who is signed in, and the token every request carries.
-@MainActor
+@MainActor @Suite(.inTime)
 struct AccountTests {
   private let server: StandInServer
   private let keeper = KeptInMemory()

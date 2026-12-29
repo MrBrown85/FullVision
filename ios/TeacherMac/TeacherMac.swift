@@ -11,6 +11,7 @@ struct TeacherMac: App {
 
   init() {
     Self.leaveToTheOneOpen()
+    DeskStart.readTypeface()
     let opened = Opened()
     _opened = State(initialValue: opened)
     quitting.opened = opened
@@ -50,15 +51,18 @@ final class Opened {
   }
 }
 
-/// Quitting waits for what the teacher has not finished to be saved, but three seconds at most.
+/// Quitting waits for what the teacher has not finished to be kept on this Mac, for as long as more of it is each three
+/// seconds.
 final class Quitting: NSObject, NSApplicationDelegate {
   var opened: Opened?
 
   func applicationShouldTerminate(_ app: NSApplication) -> NSApplication.TerminateReply {
+    if DeskStart.holdsQuit { return .terminateCancel }
     guard let desk = opened?.desk else { return .terminateNow }
     if desk.asksToQuit {
       // Files waiting on Add Work and words not saved are asked about first, for as long as it takes.
-      Task { if await desk.mayQuit() { app.terminate(nil) } }
+      // From the run loop, not from inside the task: nothing could be saved while that waited.
+      Task { if await desk.mayQuit() { RunLoop.main.perform { MainActor.assumeIsolated { NSApp.terminate(nil) } } } }
       return .terminateCancel
     }
     Task {
@@ -66,8 +70,8 @@ final class Quitting: NSObject, NSApplicationDelegate {
       app.reply(toApplicationShouldTerminate: true)
     }
     // A timer, since a task can't run if the app was told to quit from inside one.
-    let limit = Timer(timeInterval: 3, repeats: false) { _ in
-      MainActor.assumeIsolated { NSApp.reply(toApplicationShouldTerminate: true) }
+    let limit = Timer(timeInterval: 0.25, repeats: true) { _ in
+      MainActor.assumeIsolated { if desk.hasStoppedKeeping { NSApp.reply(toApplicationShouldTerminate: true) } }
     }
     RunLoop.main.add(limit, forMode: .common)
     return .terminateLater

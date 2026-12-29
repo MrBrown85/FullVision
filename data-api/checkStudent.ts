@@ -27,7 +27,7 @@ import type { Scale } from './percentSetup.ts';
 import { readPercentSetup, storedScale } from './percentSetup.ts';
 import { readStudents } from './students.ts';
 
-interface CheckedCompetency {
+export interface CheckedCompetency {
   readonly key: string;
   readonly code: string;
   /** Each that counts, the oldest first: "3+". */

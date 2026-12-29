@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import './base.css';
 import { openSignedIn } from '../data-api/account.ts';
 import { countEveryClass } from '../data-api/iconCount.ts';
+import { hasPhoneApp, startPage } from '../data-api/phoneApp.ts';
 import { countUnsentAtStart, startDemo } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { watchOpener } from './backToOpener.ts';
@@ -13,6 +14,7 @@ import { moveInApp } from './inAppLinks.ts';
 import { parseAsks, signInLink } from './links.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
+import { focusPressed } from './pressFocus.ts';
 import { SessionExpired } from './SessionExpired.tsx';
 import { router } from './routes.tsx';
 import { UpdatedCard } from './UpdatedCard.tsx';
@@ -42,7 +44,7 @@ async function start(): Promise<void> {
 async function openDemoLink(): Promise<void> {
   if (await countUnsentAtStart()) return show(<DemoAddress />);
   startDemo(false);
-  location.replace('/dashboard');
+  location.replace(startPage());
 }
 
 const failed = (error: unknown): void => {
@@ -51,6 +53,7 @@ const failed = (error: unknown): void => {
 };
 
 document.addEventListener('click', moveInApp);
+document.addEventListener('pointerdown', focusPressed, true);
 watchOpener(router);
 
 // Back can show a page as it was left, from the browser's memory: a signed-out teacher's class, or a button still saying
@@ -59,7 +62,9 @@ window.addEventListener('pageshow', event => {
   if (event.persisted) location.reload();
 });
 
-if (!isTrial() && location.pathname === SIGN_IN_PAGE && signInLink(parseAsks(location.search)).demo === '1') {
+if (location.pathname !== SIGN_IN_PAGE && hasPhoneApp()) {
+  location.replace(startPage());
+} else if (!isTrial() && location.pathname === SIGN_IN_PAGE && signInLink(parseAsks(location.search)).demo === '1') {
   openDemoLink().catch(failed);
 } else {
   start().catch(failed);

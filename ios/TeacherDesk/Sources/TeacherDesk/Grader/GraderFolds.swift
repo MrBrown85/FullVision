@@ -3,6 +3,11 @@ import TeacherKit
 
 /// What opens and folds under a criterion: its checklist, and the box for its comment.
 extension Grader {
+  /// Each level's words show under it.
+  var hasLevelWords: Bool {
+    shown.levelWords == .always || (shown.levelWords == .whenWide && width >= shown.levelWordsWidth)
+  }
+
   func isOpen(_ card: Rules.GraderCard) -> Bool { shown.checklistsOpen != flipped.contains(card.rowId) }
   func fold(_ card: Rules.GraderCard) { flipped.formSymmetricDifference([card.rowId]) }
 
@@ -28,6 +33,16 @@ extension Grader {
     Task {
       for _ in 0..<50 where editor?.string != text(in: box) { try? await Task.sleep(for: .milliseconds(10)) }
       startAtTheEnd()
+    }
+  }
+
+  /// A press in a box's edge gives it the keyboard, at the end of its words.
+  func pressedBeside(_ box: Box) {
+    focus = .box(box)
+    Task {
+      // SwiftUI gives it the keyboard in its own time.
+      for _ in 0..<20 where editor?.string != text(in: box) { try? await Task.sleep(for: .milliseconds(10)) }
+      if focus == .box(box) { startAtTheEnd() }
     }
   }
 

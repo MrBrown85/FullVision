@@ -47,6 +47,10 @@ extension Engine {
         signInAgain: __hostSignInAgain, changeAccount: __hostChangeAccount,
       };
       """)
+    if let savesMoved {
+      let tell: @convention(block) () -> Void = { savesMoved() }
+      context.objectForKeyedSubscript("FullVisionHost").setObject(tell, forKeyedSubscript: "savesMoved" as NSString)
+    }
     installFiles()
   }
 

@@ -30,7 +30,7 @@ struct AsksFirst: ViewModifier {
   @Binding var asked: MenuQuestion?
 
   func body(content: Content) -> some View {
-    content.alert(
+    content.asks(
       asked?.question.title ?? "",
       isPresented: Binding {
         asked != nil

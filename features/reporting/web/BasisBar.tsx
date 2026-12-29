@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BasisSwitch } from '../model/basis.ts';
 import { chooseBasis } from '../model/basis.ts';
+import { useSlide } from '../../../ui/useSlide.ts';
 import css from './BasisBar.module.css';
 import { Calendar } from './Calendar.tsx';
 import { useWriting } from './writing.ts';
@@ -10,6 +11,7 @@ import { useWriting } from './writing.ts';
 export function BasisBar({ basis }: { readonly basis: BasisSwitch }) {
   const { desk } = useWriting();
   const [isPicking, setIsPicking] = useState(false);
+  const { pill } = useSlide(basis.chosen, 'basis');
   return (
     <div className={css['bar']}>
       {basis.why.length > 0 && (
@@ -31,7 +33,8 @@ export function BasisBar({ basis }: { readonly basis: BasisSwitch }) {
             title={tip}
             onClick={() => setIsPicking(chooseBasis(desk, id))}
           >
-            {name}
+            {id === basis.chosen && <span ref={pill} className={css['pill']} />}
+            <span className={css['words']}>{name}</span>
           </button>
         ))}
         {isPicking && <Calendar onClose={() => setIsPicking(false)} />}

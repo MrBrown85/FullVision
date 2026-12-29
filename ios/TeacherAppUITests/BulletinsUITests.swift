@@ -13,20 +13,22 @@ final class BulletinsUITests: XCTestCase {
     app.launch()
     app.buttons["Try Demo Mode"].tap()
     XCTAssertTrue(app.tabBars.buttons["Bulletins"].waitForExistence(timeout: 20))
-    app.tabBars.buttons["Bulletins"].firstMatch.tap()
+    // The tabs are there before they have faded in, and a tap on one then is lost.
+    whenReady(app.tabBars.buttons["Bulletins"].firstMatch).tap()
     // The app keeps the tab it was left on, for the next test too.
     addTeardownBlock { app.tabBars.buttons["Students"].firstMatch.tap() }
-    XCTAssertTrue(app.buttons["Add to a Bulletin"].waitForExistence(timeout: 10))
+    XCTAssertTrue(app.buttons["Write a Bulletin"].waitForExistence(timeout: 10))
 
     try write(app)
     edit(app)
-    pin(app)
-    try seenThenDeleted(app)
+    seen(app)
+    pinThenDelete(app)
   }
 
   @MainActor
   private func write(_ app: XCUIApplication) throws {
-    // Written in the composer at the foot of the feed, which opens into a card with its tools once typed in.
+    // The button beside Search opens the card, with its tools and the keyboard.
+    app.buttons["Write a Bulletin"].tap()
     type(words, into: "Words", in: app)
     XCTAssertTrue(app.buttons["Post"].waitForExistence(timeout: 5))
     app.buttons["Reminder"].tap()
@@ -52,25 +54,24 @@ final class BulletinsUITests: XCTestCase {
   }
 
   @MainActor
-  private func pin(_ app: XCUIApplication) {
-    for (tap, next) in [("Unpin", "Pin"), ("Pin", "Unpin")] {
-      openMenu(app)
-      XCTAssertTrue(app.buttons[tap].waitForExistence(timeout: 5))
-      app.buttons[tap].tap()
-      openMenu(app)
-      XCTAssertTrue(app.buttons[next].waitForExistence(timeout: 5))
-      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.07)).tap()
-    }
-  }
-
-  @MainActor
-  private func seenThenDeleted(_ app: XCUIApplication) throws {
+  private func seen(_ app: XCUIApplication) {
     whenReady(app.buttons["Not Seen Yet"]).tap()
     XCTAssertTrue(app.staticTexts["Not Seen Yet"].waitForExistence(timeout: 5))
     app.buttons["Done"].tap()
-
     XCTAssertTrue(menu(app).waitForExistence(timeout: 5))
+  }
+
+  /// Each menu says what the last tap did, and is left by its next one: a tap beside a menu, to close it, also opens
+  /// what is under the tap.
+  @MainActor
+  private func pinThenDelete(_ app: XCUIApplication) {
+    for tap in ["Unpin", "Pin"] {
+      openMenu(app)
+      XCTAssertTrue(app.buttons[tap].waitForExistence(timeout: 5))
+      app.buttons[tap].tap()
+    }
     openMenu(app)
+    XCTAssertTrue(app.buttons["Unpin"].waitForExistence(timeout: 5))
     app.buttons["Delete This Bulletin"].tap()
     app.alerts.buttons["Delete"].tap()
     XCTAssertTrue(app.staticTexts[words + " today"].firstMatch.waitForNonExistence(timeout: 10))

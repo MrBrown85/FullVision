@@ -1,0 +1,55 @@
+// What one student has on one piece of work, as a cell of the Gradebook shows it.
+import type { StudentId } from '../ids.ts';
+import type { Piece } from './graded-class.ts';
+import type { Grades } from './grades.ts';
+import { isOut, levelGiven, outOfFor, pointsGiven } from './piece.ts';
+import { levelOfPoints, levelRead } from './scale.ts';
+import type { Level } from './scale.ts';
+import { levelText, pointsText } from './words.ts';
+
+type Cell =
+  /** Nothing yet, whatever the day. A reading benchmark's levels are in reading.ts. */
+  | { readonly kind: 'none' }
+  | { readonly kind: 'missing' | 'excused' }
+  | { readonly kind: 'complete' | 'incomplete' }
+  /** `outOf`: the student's own total, when it isn't the piece's. */
+  | {
+      readonly kind: 'points';
+      readonly points: number;
+      readonly outOf: number | null;
+      readonly level: Level;
+      readonly text: string;
+    }
+  /** `percent`: what it counts as in its category. `level`: the whole level its colour is. */
+  | {
+      readonly kind: 'level';
+      readonly value: number;
+      readonly percent: number;
+      readonly level: Level;
+      readonly text: string;
+    };
+
+/** The grade given, Missing or Excused as well. */
+export function givenOn(grades: Pick<Grades, 'of' | 'mark'>, student: StudentId, piece: Piece): Cell {
+  const { of } = grades;
+  const marked = grades.mark(student, piece);
+  const { score, ownOutOf } = marked;
+  if (piece.scoring === 'reading') return { kind: 'none' };
+  if (piece.scoring === 'complete' && score !== null) return { kind: score ? 'complete' : 'incomplete' };
+  if (piece.scoring === 'points' && score !== null) {
+    const level = levelOfPoints(score, outOfFor(piece, marked), of.scale);
+    return { kind: 'points', points: score, outOf: ownOutOf, level, text: pointsText(score) };
+  }
+  const value = levelGiven(piece, marked, of.scale) ?? 0;
+  const points = pointsGiven(piece, marked, of.scale);
+  if (!(value > 0) || !points) return { kind: 'none' };
+  const percent = (points.earned / points.possible) * 100;
+  return { kind: 'level', value, percent, level: levelRead(value), text: levelText(of, value, percent) };
+}
+
+/** Missing and Excused stand in place of the grade. */
+export function cellOf(grades: Grades, student: StudentId, piece: Piece): Cell {
+  const marked = grades.mark(student, piece);
+  if (isOut(marked)) return { kind: marked.status === 'missing' ? 'missing' : 'excused' };
+  return givenOn(grades, student, piece);
+}

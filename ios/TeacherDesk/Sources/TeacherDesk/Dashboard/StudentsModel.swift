@@ -10,6 +10,20 @@ final class StudentsModel {
     let search: String
     let isFlaggedOnly: Bool
     let sort: String
+
+    /// But for what has changed in the class since.
+    func isSame(as other: Asked) -> Bool {
+      (search, isFlaggedOnly, sort) == (other.search, other.isFlaggedOnly, other.sort)
+    }
+  }
+
+  /// All of it, as it was last on screen, and what it was asked for.
+  struct Shown {
+    let asked: Asked
+    let bar: Rules.StudentsBar
+    let shownAs: Door.StudentsAs
+    let cards: Rules.StudentCards?
+    let grid: Rules.StudentsGrid?
   }
 
   let page: DashboardModel
@@ -19,7 +33,11 @@ final class StudentsModel {
   private(set) var cards: Rules.StudentCards?
   private(set) var grid: Rules.StudentsGrid?
 
-  init(_ page: DashboardModel) { self.page = page }
+  init(_ page: DashboardModel) {
+    self.page = page
+    guard let last = page.desk.dashboard.last(in: page.classId)?.students, last.asked.isSame(as: asked) else { return }
+    (bar, shownAs, cards, grid) = (last.bar, last.shownAs, last.cards, last.grid)
+  }
 
   private var desk: Desk { page.desk }
 
@@ -52,6 +70,13 @@ final class StudentsModel {
     if self.shownAs != shownAs { self.shownAs = shownAs }
     if self.cards != cards { self.cards = cards }
     if self.grid != grid { self.grid = grid }
+    // A visit starts with no search and everyone shown, so only that is worth keeping.
+    if asked.isSame(as: Asked(version: 0, search: "", isFlaggedOnly: false, sort: DashboardKept.Picks().sort)) {
+      desk.dashboard.keep(in: classId) {
+        $0.students = Shown(asked: asked, bar: bar, shownAs: shownAs, cards: cards, grid: grid)
+      }
+    }
+    page.has(.students)
   }
 
   /// Kept with the teacher's own settings, on every computer.

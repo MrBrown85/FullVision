@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import { runInContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { packDoorForMac } from '../scripts/build-door-pack.mjs';
-import { packedFiles } from '../scripts/build-teacher-pack.mjs';
 import { syntheticClass } from './eval-fixture.js';
 import { fakeHost, runPack, serverWith, settle } from './helpers/teacher-pack.js';
 
@@ -1650,11 +1649,13 @@ it('gives the Mac a student’s own pages and writing, and the pages on either s
   expect(await door.openWriting(noor, writing.id)).toBe(null);
 });
 
-/* Screens the door leaves out of the iPhone engine's list: the new apps draw their own. */
-const SCREENS = ['shared/seg-glide.ts', 'shared/loading-screen.ts'];
-
-it('starts the same data files as the iPhone app, in the same order', () => {
-  const layer = readFileSync(new URL('../data-api/layer.ts', import.meta.url), 'utf8');
-  const started = [...layer.matchAll(/^import '\.\.\/([^']+)';$/gm)].map(m => m[1]);
-  expect(started).toEqual(packedFiles().filter(f => !SCREENS.includes(f)));
+// These words go on printed rubrics, into a rubric made from a competency, and into a quiz question marked by level. They are
+// there before anything asks for them, so none of those can be saved with the general ones.
+it("a competency's levels are said in its own words from the start", async () => {
+  const { FullVisionDoor: door } = await run({ host: fakeHost() });
+  const classId = await door.openDemo();
+  const { id } = door
+    .readCompetencies(classId)
+    .folders[0].competencies.find(({ name }) => name === 'Sustained Inquiry');
+  expect(door.readLevelWords(classId, id).find(({ level }) => level === 3).words).toMatch(/curiosity/);
 });

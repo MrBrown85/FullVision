@@ -46,6 +46,4 @@ final class PanelInWindow {
       window.sendEvent(try #require(event))
     }
   }
-
-  func drawn() throws -> Drawn { try Drawn(host, host.bounds) }
 }

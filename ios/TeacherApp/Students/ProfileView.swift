@@ -1,59 +1,59 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// A student's Profile (teacher-mobile/student-detail.ts): who they are with + Observe, the student's own words, what the
 /// teacher has noticed, then All Work and Competencies.
 struct ProfileView: View {
   @Environment(Teacher.self) private var teacher
-  let student: String
+  let student: Door.StudentId
   let model: StudentsModel
   let open: (Stop) -> Void
-  @State private var profile: StudentProfile?
+  @State private var profile: Profile?
   @State private var concerns = false
-  @State private var undo: String?
 
   var body: some View {
     Screen {
       if let profile {
-        Who(profile: profile, concerns: { concerns = true })
-        ProfileVoice(profile: profile)
-        ProfileObservations(profile: profile, model: model, undo: $undo)
-        if let reflections = profile.reflections { ReflectionsCard(reflections: reflections) }
-        DisclosureCard(title: "All Work") { WorkRows(profile: profile, open: open) }
-        DisclosureCard(title: "Competencies") { CompetencyList(groups: profile.competencies) }
+        Who(profile: profile.student, count: Int(profile.seen.concerns), concerns: { concerns = true })
+        ProfileVoice(profile: profile.student)
+        ProfileObservations(profile: profile, model: model)
+        if let reflections = profile.student.reflections { ReflectionsCard(reflections: reflections) }
+        DisclosureCard(title: "All Work") { WorkRows(profile: profile.student, open: open) }
+        DisclosureCard(title: "Competencies") { CompetencyList(folders: profile.student.folders) }
       } else {
         ProgressView().frame(maxWidth: .infinity).padding(.top, 48)
       }
     }
-    .navigationTitle(profile?.name ?? "")
+    .navigationTitle(profile?.student.name ?? "")
     .navigationBarTitleDisplayMode(.inline)
-    .task(id: Reading(version: teacher.version, hidden: model.hidden)) {
+    .task(id: teacher.version) {
       profile = await model.profile(teacher, student)
+      if !Task.isCancelled { await model.look(teacher) }
     }
     .sheet(isPresented: $concerns) {
-      if let profile { ConcernsSheet(profile: profile, model: model) }
+      if let profile { ConcernsSheet(seen: profile.seen, model: model) }
     }
     .safeAreaInset(edge: .bottom) {
-      if let undo { UndoBar(words: "Observation Deleted") { model.undoDelete(teacher, id: undo) } }
+      if model.undo.deleted != nil {
+        UndoBar(words: "Observation Deleted") { Task { await model.undo.undo(teacher) } }
+      }
     }
-    .onChange(of: model.hidden) { _, hidden in if let id = undo, !hidden.contains(id) { undo = nil } }
-  }
-
-  private struct Reading: Equatable {
-    let version: Int, hidden: [String]
   }
 }
 
 /// The name, how to say it, pronouns, what the teacher should know at a glance, and + Observe.
 private struct Who: View {
-  let profile: StudentProfile
+  let profile: Rules.PhoneProfile
+  /// Of the open concerns.
+  let count: Int
   let concerns: () -> Void
 
   var body: some View {
     Card {
       VStack(alignment: .leading, spacing: 12) {
         HStack(spacing: 12) {
-          Avatar(id: profile.id, initials: profile.initials, size: 56)
+          Avatar(id: profile.id.rawValue, initials: profile.initials, size: 56)
           VStack(alignment: .leading, spacing: 2) {
             Text(profile.name).font(.title.bold()).foregroundStyle(Color.ink)
             line
@@ -63,11 +63,11 @@ private struct Who: View {
           ForEach(profile.designations, id: \.self) { Chip(text: $0) }
           DesignationBadges(badges: profile.badges)
           if profile.flagged { Chip(text: "Flagged", alert: true) }
-          if profile.concerns > 0 {
+          if count > 0 {
             Button {
               concerns()
             } label: {
-              Chip(text: "\(profile.concerns) Open \(profile.concerns == 1 ? "Concern" : "Concerns") ›", alert: true)
+              Chip(text: "\(count) Open \(count == 1 ? "Concern" : "Concerns") ›", alert: true)
             }
             .buttonStyle(.plain).frame(minHeight: 44)
           }
@@ -75,7 +75,7 @@ private struct Who: View {
           if !profile.learnsBest.isEmpty { Chip(text: profile.learnsBest) }
         }
         Button("+ Observe") {
-          UserDefaults.standard.set(profile.id, forKey: "td-observe-for")
+          UserDefaults.standard.set(profile.id.rawValue, forKey: "td-observe-for")
           UserDefaults.standard.set("observe", forKey: "td-mobile-tab")
         }
         .buttonStyle(.bordered).tint(.paleButton).controlSize(.large).frame(minHeight: 44)
@@ -85,9 +85,9 @@ private struct Who: View {
 
   /// "SEE-see · she/her": a syllable written in capitals is the stressed one, bold.
   @ViewBuilder private var line: some View {
-    if !profile.say.isEmpty || !profile.pronouns.isEmpty {
+    if !profile.sayName.isEmpty || !profile.pronouns.isEmpty {
       Text(
-        stressed(profile.say) + AttributedString(profile.say.isEmpty || profile.pronouns.isEmpty ? "" : " · ")
+        stressed(profile.sayName) + AttributedString(profile.sayName.isEmpty || profile.pronouns.isEmpty ? "" : " · ")
           + AttributedString(profile.pronouns)
       )
       .foregroundStyle(Color.ink2)

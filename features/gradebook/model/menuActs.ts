@@ -2,6 +2,7 @@
 // does. The web's hooks (web/useCellMenu.ts, web/useTitleMenu.ts) and the Mac both ask here.
 import type { BlankStatus } from '../../../data-api/blanks.ts';
 import { hasMarkedBlanks, markBlankCells, unmarkBlankCells } from '../../../data-api/blanks.ts';
+import { readGivenTo } from '../../../data-api/blocks.ts';
 import type { DeleteWords } from '../../../data-api/deleteWords.ts';
 import { readDeleteWords } from '../../../data-api/deleteWords.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
@@ -29,6 +30,7 @@ const DOOR = {
   clearScore,
   readStudents,
   readAssessment,
+  readGivenTo,
   readReturned,
   readToReturn,
   returnGrades,
@@ -52,6 +54,7 @@ export const cellMenuAt = (cell: Cell, door: MenuActs = DOOR): readonly (readonl
     status: door.readMark(cell).status,
     hasScore: door.hasScore(whole(cell)),
     isReturned: door.readReturned(cell.classId, cell.assessmentId, [cell.studentId]).students.length > 0,
+    isLeftOut: !door.readGivenTo(cell.classId, cell.assessmentId).includes(cell.studentId),
   });
 
 /** What choosing a line of a score's menu did. */

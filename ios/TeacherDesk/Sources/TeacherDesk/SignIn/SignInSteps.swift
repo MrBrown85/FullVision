@@ -22,6 +22,8 @@ final class SignInSteps {
   private(set) var resendAt = Date.distantPast
   var email: String
   var name = ""
+  /// What was half typed when the session ended, until it is copied.
+  var draft: String?
 
   private weak var desk: Desk?
   private var auth: Auth? { desk?.account.auth }

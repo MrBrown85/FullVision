@@ -102,10 +102,8 @@ function answerOf(item: unknown): string {
 }
 
 /** Only this report's questionnaires, or those tied to none (docs/DECISIONS.md, "Year-to-date grading" 9). */
-function studentWords(classId: ClassId, studentId: StudentId, report: number): StudentWords {
-  const all = StudentVoice.entries(classId, studentId).filter(
-    ({ period }) => period === report || (period ?? null) === null,
-  );
+export function studentWords(entries: ReturnType<typeof StudentVoice.entries>, report: number): StudentWords {
+  const all = entries.filter(({ period }) => period === report || (period ?? null) === null);
   const reflection = all.find(({ kind }) => kind === 'core_reflection');
   const items = listOf(fieldsOf(reflection)['items']).map(fieldsOf);
   const core = items.flatMap(({ q, v }) => {
@@ -149,7 +147,7 @@ const readKept = kept(
       attendance: attendanceOf(classId, studentId, Number(report)),
       habits: HABIT_KEYS.map(key => ({ key, name: textOf(WORK_HABIT_NAMES[key]), rating: numberOf(habits[key]) })),
       focus: focus ? toCompetencyId(focus) : null,
-      student: studentWords(classId, studentId, Number(report)),
+      student: studentWords(StudentVoice.entries(classId, studentId), Number(report)),
       hasSignInFacts: Boolean(student['dateOfBirth'] || student['studentNumber']),
       cardsUntil: textOf(getCardsWorkUntil(classId).date),
     };

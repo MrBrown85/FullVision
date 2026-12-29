@@ -51,7 +51,7 @@ struct PickList: View {
           chosen.append(id)
         }
       }
-      if let detail = detail.flatMap(ObsWhen.short) {
+      if let detail, !detail.isEmpty {
         Text(detail).font(.subheadline).foregroundStyle(Color.ink2)
       }
     }

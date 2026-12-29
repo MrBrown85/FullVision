@@ -49,11 +49,17 @@ struct AddWorkTests {
     return try #require(try await engine.value([String].self, open)).compactMap { engine.picture($0) }
   }
 
-  func id(_ name: String, _ sheet: Waiting) throws -> String {
-    try #require(sheet.rows.first { $0.name == name }).id
+  func id(_ name: String, _ sheet: Rules.PhoneAddWork) throws -> Door.StudentId {
+    try #require(sheet.shown.page.rows.first { $0.name == name }).studentId
   }
 
-  @Test func aScannedStackBecomesEachStudentsPages() async throws {
+  /// The scan's stickers are read after its pages, one page at a time. It waits for the thing itself, however slow the
+  /// Mac: ten seconds were too few on GitHub's (Dec 29 2026). What never comes is stopped by the test's time limit.
+  func until(_ isSo: () -> Bool) async {
+    while !isSo(), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(50)) }
+  }
+
+  @Test(.timeLimit(.minutes(5))) func aScannedStackBecomesEachStudentsPages() async throws {
     let teacher = try await demo()
     let codes = try #require(
       try await teacher.engine.value(
@@ -62,7 +68,7 @@ struct AddWorkTests {
     let work = AddWork(teacher: teacher, assessment: Self.lab)
     await work.open()
     let mateo = try id("Mateo Cruz", try #require(work.sheet))
-    let code = try #require(codes.first { $0["sid"] == mateo }?["code"])
+    let code = try #require(codes.first { $0["sid"] == mateo.rawValue }?["code"])
 
     // Cece, a blank back, Noor's two pages, Sam, Liam, and Mateo's with his sticker on it.
     let blank = UIGraphicsImageRenderer(size: CGSize(width: 900, height: 1200)).jpegData(withCompressionQuality: 0.9) {
@@ -77,25 +83,26 @@ struct AddWorkTests {
     #expect(read.count == 7)
 
     await work.split([pdf], straightening: true)
-    func pieces() throws -> [Waiting.Cut] { try #require(work.sheet?.scan).pieces }
-    #expect(try pieces().map(\.size) == [1, 1, 1, 1, 1, 1])
-    #expect(try pieces().last?.name == "Mateo Cruz")
-    #expect(try pieces().last?.bySticker == true)
+    func offers() throws -> [String] { try #require(work.sheet).names.map(\.name) }
+    #expect(work.pieces.map(\.pages.count) == [1, 1, 1, 1, 1, 1])
+    await until { work.pieces.last?.isBySticker == true }
+    #expect(work.pieces.last?.name == "Mateo Cruz")
+    #expect(work.pieces.last?.isBySticker == true)
 
     // Noor's second page onto her first piece; then the name read on each page is offered, and put on only by a tap.
-    await work.cut("more", "1")
+    await work.cut(.more, 1)
     await work.readNames()
-    #expect(try pieces().map(\.size) == [1, 2, 1, 1, 1])
-    #expect(try pieces().dropLast().allSatisfy { $0.sid.isEmpty })
-    let offered = try pieces().map { $0.offered?.name ?? "" }
-    #expect(offered == ["Cece Adeyemi", "Noor Al-Rashid", "Sam Blackwood", "Liam Chen", ""])
-    for piece in try pieces() { if let student = piece.offered { await work.name(piece, student.id) } }
+    #expect(work.pieces.map(\.pages.count) == [1, 2, 1, 1, 1])
+    #expect(work.pieces.dropLast().allSatisfy { $0.studentId == nil })
+    #expect(try offers() == ["Cece Adeyemi", "Noor Al-Rashid", "Sam Blackwood", "Liam Chen", ""])
+    for (piece, name) in zip(work.pieces, try #require(work.sheet).names) {
+      if let student = name.studentId { await work.name(piece, student) }
+    }
 
-    await work.check()
-    #expect(work.sheet?.label == "Add Work for 5 Students")
-    await work.add()
+    #expect(work.sheet?.check?.button.words == "Add Work for 5 Students")
+    await work.add(checked: true)
     let sheet = try #require(work.sheet)
-    #expect(sheet.done && sheet.doneTitle == "Added Work for 5 Students" && !work.hasScan)
+    #expect(sheet.shown.page.done?.title == "Added Work for 5 Students" && !work.hasScan)
 
     let again = Engine(store: store, host: nil)
     try await again.start()
@@ -104,9 +111,9 @@ struct AddWorkTests {
       "Cece Adeyemi": [0], "Noor Al-Rashid": [2, 3], "Sam Blackwood": [4], "Liam Chen": [5], "Mateo Cruz": [6],
     ]
     for (name, at) in theirs {
-      #expect(try await pagesIn(again, id(name, sheet)) == at.map { read[$0] }, "\(name)")
+      #expect(try await pagesIn(again, id(name, sheet).rawValue) == at.map { read[$0] }, "\(name)")
     }
-    #expect(sheet.rows.filter { $0.had == "none" }.count == 15)
+    #expect(sheet.shown.page.rows.filter { $0.paper != nil }.count == 15)
   }
 
   /// Vision fails on Sam's page, or gives nothing: it is read again, and the name offered.
@@ -122,7 +129,7 @@ struct AddWorkTests {
       reads += 1
       return reads == 1 ? await PageReading.topLines(page, names: names) : nil
     }
-    #expect(work.sheet?.scan?.pieces.map(\.read) == [true, false])
+    #expect(work.sheet?.names.map(\.toRead.isEmpty) == [true, false])
     #expect(reads == 4)
 
     // Then it reads empty once, then fails once, then reads.
@@ -131,18 +138,18 @@ struct AddWorkTests {
       reads += 1
       return reads == 1 ? [] : reads == 2 ? nil : await PageReading.topLines(page, names: names)
     }
-    #expect(work.sheet?.scan?.pieces.map { $0.offered?.name } == ["Cece Adeyemi", "Sam Blackwood"])
+    #expect(work.sheet?.names.map(\.name) == ["Cece Adeyemi", "Sam Blackwood"])
     #expect(reads == 3)
 
     // An answer from before Cece was named arrives late: her name stays, and Sam's is still offered.
     let before = try #require(work.sheet)
-    await work.name(try #require(before.scan).pieces[0], try id("Cece Adeyemi", before))
-    work.show(before)
-    #expect(work.sheet?.scan?.pieces.map(\.name) == ["Cece Adeyemi", ""])
-    #expect(work.sheet?.scan?.pieces[1].offered?.name == "Sam Blackwood")
+    await work.name(work.pieces[0], try id("Cece Adeyemi", before))
+    work.show(before, asked: 1)
+    #expect(work.pieces.map(\.name) == ["Cece Adeyemi", ""])
+    #expect(work.sheet?.names[1].name == "Sam Blackwood")
   }
 
-  @Test func replaceAndAddTouchOnlyThatStudent() async throws {
+  @Test(.timeLimit(.minutes(5))) func replaceAndAddTouchOnlyThatStudent() async throws {
     let teacher = try await demo()
     let work = AddWork(teacher: teacher, assessment: Self.lab)
     await work.open()
@@ -150,16 +157,28 @@ struct AddWorkTests {
     let (ines, marcus, maya) = (
       try id("Ines Larsen", sheet), try id("Marcus Lee", sheet), try id("Maya Wilson", sheet)
     )
-    let before = (marcus: try await pagesIn(teacher.engine, marcus), maya: try await pagesIn(teacher.engine, maya))
+    func pages(_ student: Door.StudentId) async throws -> [Data] {
+      try await pagesIn(teacher.engine, student.rawValue)
+    }
+    let before = (ines: try await pages(ines), marcus: try await pages(marcus), maya: try await pages(maya))
     for student in [ines, marcus] {
       await work.add([try sample("cell-lab-jas-1", teacher)], to: student, straightening: false)
     }
-    #expect(work.sheet?.rows.first { $0.id == ines }?.choice == "add")
-    await work.choose(ines, "replace")
-    await work.add()
-    #expect(try await pagesIn(teacher.engine, ines).count == 1)
-    let marcusNow = try await pagesIn(teacher.engine, marcus)
+    #expect(work.sheet?.shown.page.rows.first { $0.studentId == ines }?.own.chosen == .add)
+    await work.choose(ines, .replace)
+    // Ines handed her photo in herself, so it asks before that one goes.
+    let adding = Task { await work.add(checked: false) }
+    await until { work.talking.asked != nil }
+    let asked = try #require(work.talking.asked)
+    #expect(asked.ask.title == "Replace Ines’s Photos?")
+    #expect(try await pages(ines) == before.ines)
+    #expect(try await pages(marcus) == before.marcus)
+    work.talking.answer(asked, Door.TalkAnswer(button: "yes", on: [], picked: [:]))
+    await adding.value
+    let marcusNow = try await pages(marcus)
     #expect(marcusNow.count == 2 && marcusNow.first == before.marcus.first)
-    #expect(try await pagesIn(teacher.engine, maya) == before.maya)
+    // The same photo was given to both: in place of Ines's, and after Marcus's.
+    #expect(try await pages(ines) == marcusNow.suffix(1))
+    #expect(try await pages(maya) == before.maya)
   }
 }

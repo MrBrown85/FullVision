@@ -1,133 +1,144 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// What the Observe composer holds: a new observation, or a saved one being changed, and who asked for the keyboard.
 /// Faces, Write Your Own… and a student's + Observe put a student in it.
 @MainActor @Observable
 final class ObsComposing {
-  var draft = ObsDraft()
+  var draft = Rules.Draft.blank(in: Door.ClassId(rawValue: ""))
+  /// Also Save as Starter.
+  var keepsStarter = false
   /// A saved observation in the composer for Edit; nil while it holds a new one.
-  private(set) var editing: ObsCard?
-  /// Moves on when something outside asks for the keyboard.
-  private(set) var focus = 0
-  /// The composer is open: writing, or holding something.
-  var open = false
+  private(set) var editing: Rules.PhoneFeedNote?
+  /// Something outside the words asks for the keyboard; the words let go of it once they have it.
+  var calling = false
+  /// The keyboard is on the words.
+  var writing = false
+  /// The list on screen over the feed.
+  var picking: ObsPicking?
+  /// Sweep is over the feed, so there is no box to write in.
+  var sweeping = false
   /// The new one, set aside while a saved one is edited.
-  private var aside: ObsDraft?
+  private var aside: Rules.Draft?
 
-  func write(for sid: String) {
-    if editing == nil, !draft.students.contains(sid) { draft.students.append(sid) }
-    focus += 1
+  /// The card is open: writing, choosing from a list, or holding something. Otherwise Search is there.
+  var open: Bool { writing || calling || picking != nil || editing != nil || !draft.isBlank || keepsStarter }
+
+  /// In another class the words stay, and what was picked from the last one goes.
+  func enter(_ classId: Door.ClassId) {
+    guard draft.about.classId != classId else { return }
+    if editing != nil { stopEditing() }
+    let text = draft.text
+    draft = .blank(in: classId)
+    draft.text = text
   }
 
-  func edit(_ card: ObsCard) {
+  func write() { calling = true }
+
+  func write(for student: Door.StudentId) {
+    if editing == nil, !draft.studentIds.contains(student) { draft.studentIds.append(student) }
+    calling = true
+  }
+
+  func edit(_ note: Rules.PhoneFeedNote) {
     if editing == nil { aside = draft }
-    editing = card
-    draft = ObsDraft(
-      students: [card.sid], text: card.text, sentiment: card.sentiment, context: card.contextKey,
-      tags: card.tags.map(\.key))
-    focus += 1
+    editing = note
+    draft = .blank(in: draft.about.classId)
+    draft.studentIds = [note.card.studentId]
+    (draft.text, draft.note.type) = (note.words.text, note.words.type)
+    (draft.note.context, draft.note.tagIds) = (note.words.context, note.words.tagIds)
+    calling = true
   }
 
   func stopEditing() {
-    draft = aside ?? ObsDraft()
+    draft = aside ?? .blank(in: draft.about.classId)
     (aside, editing) = (nil, nil)
   }
 }
 
-/// Where an observation is written, as a text is (Colin, Dec 20 2026; docs/decisions/2026-12-20-iphone-observe-composer.md):
-/// a + and a field at the foot of Observe, which opens into a card on the keyboard with who it is about and what is
-/// set above the words, and the kind, Starters, Tags, Speak, ⋯ and send below them (teacher-mobile/tab-observe.ts,
-/// presentNewObsSheet and presentEditObsSheet).
+/// Where an observation is written, as a text is (docs/decisions/2026-12-20-iphone-observe-composer.md): a
+/// card on the keyboard with who it is about and what is set above the words, and the kind, Starters, Tags, Speak, ⋯
+/// and send below them (teacher-mobile/tab-observe.ts, presentNewObsSheet and presentEditObsSheet).
 struct ObsComposer: View {
   let composing: ObsComposing
-  let roster: [ObsStudent]
-  let kinds: [Choice]
+  let roster: [Door.Student]
+  let box: Rules.PhoneBox?
   /// Delete, for a saved observation in the composer: the feed asks first.
-  let delete: (ObsCard) -> Void
+  let delete: (Rules.NoteCard) -> Void
   @Environment(Teacher.self) private var teacher
   @FocusState private var writing: Bool
-  @State private var options = ObsOptions()
-  @State private var picking: ObsPicking?
-  @State private var toFlag: [ObsStudent]?
+  @State private var toFlag: [Door.Student]?
   @State private var added = false
   @State private var busy = false
   @State private var failure: String?
 
-  private var draft: ObsDraft { composing.draft }
-  private var editing: ObsCard? { composing.editing }
-  private var open: Bool {
-    writing || editing != nil || !draft.students.isEmpty || !draft.text.isEmpty || draft.sentiment != nil
-  }
+  private var draft: Rules.Draft { composing.draft }
+  private var editing: Rules.PhoneFeedNote? { composing.editing }
   private var ready: Bool {
-    !draft.students.isEmpty && !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !busy
+    !draft.studentIds.isEmpty && !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !busy
   }
 
   var body: some View {
     @Bindable var composing = composing
-    // One field throughout, so it keeps the keyboard as the bar opens into the card around it.
-    HStack(alignment: .bottom, spacing: 8) {
-      if !open { plus }
-      card
+    // Always there, though empty at rest: it keeps the unsent words, and shows what a save opens.
+    VStack(spacing: 0) {
+      if composing.open {
+        card.padding(.horizontal, 12).padding(.vertical, 8).transition(.opacity)
+      }
     }
-    .animation(.snappy(duration: 0.25), value: open)
-    .padding(.horizontal, 12).padding(.vertical, 8)
-    .onChange(of: open, initial: true) { composing.open = open }
-    .onChange(of: composing.focus) { writing = true }
-    .task(id: teacher.classID) { await load() }
-    .onDisappear { if editing == nil { keep(draft.text) } }
+    .animation(.snappy(duration: 0.25), value: composing.open)
+    .onChange(of: writing) { composing.writing = writing }
+    .onChange(of: composing.writing) { if !composing.writing { writing = false } }
+    .task(id: teacher.classID) {
+      if let openClass = teacher.openClass { composing.enter(openClass) }
+      if draft.text.isEmpty, editing == nil { composing.draft.text = teacher.unsent }
+    }
+    .onDisappear {
+      composing.writing = false
+      if editing == nil { teacher.unsent = draft.text }
+    }
     .sensoryFeedback(.success, trigger: added)
-    .sheet(item: $picking) { ObsPickSheet(picking: $0, draft: $composing.draft, roster: roster, options: options) }
+    .sheet(item: $composing.picking) {
+      ObsPickSheet(picking: $0, draft: $composing.draft, roster: roster, box: box)
+    }
     .sheet(isPresented: .presence($toFlag)) {
       NavigationStack { FlagOffer(students: toFlag ?? []) { toFlag = nil } }
     }
   }
 
-  // MARK: The bar and the card
-
-  private var plus: some View {
-    Menu {
-      Button("Choose Students", systemImage: "person.2") { picking = .students }
-      Button("Use a Starter", systemImage: "text.quote") { picking = .starters }
-      Button("Add Tags", systemImage: "tag") { picking = .tags }
-    } label: {
-      Image(systemName: "plus").font(.body.weight(.medium)).foregroundStyle(Color.ink)
-        .frame(width: 44, height: 44).contentShape(.circle)
-    }
-    .background(.white, in: .circle)
-    .overlay(Circle().stroke(Color.hairline, lineWidth: 0.5))
-    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-    .accessibilityLabel("Add to an Observation")
-  }
+  // MARK: The card
 
   private var card: some View {
     @Bindable var composing = composing
     return VStack(alignment: .leading, spacing: 10) {
-      if open {
-        if let editing { editingLine(editing) }
-        ObsWho(
-          students: roster.filter { draft.students.contains($0.id) }, fixed: editing != nil,
-          remove: { id in composing.draft.students.removeAll { $0 == id } }, add: { picking = .students })
-        ObsSet(
-          draft: $composing.draft, options: options, kinds: kinds, fromReflection: editing?.fromReflection == true)
-      }
+      if let editing { editingLine(editing.card, editing.notice) }
+      ObsWho(
+        students: roster.filter { draft.studentIds.contains($0.id) }, fixed: editing != nil,
+        remove: { id in composing.draft.studentIds.removeAll { $0 == id } }, add: { composing.picking = .students })
+      ObsSet(
+        draft: $composing.draft, keepsStarter: $composing.keepsStarter, box: box,
+        fromReflection: editing?.isFromReflection == true)
       TextField("What did you notice?", text: $composing.draft.text, axis: .vertical)
         .lineLimit(1...7).font(.body).focused($writing).accessibilityLabel("Observation")
         .frame(minHeight: 24)
-      if open {
-        if let failure { Text(failure).font(.footnote).foregroundStyle(Color.ink) }
-        tools
-      }
+        .task(id: composing.calling) {
+          guard composing.calling else { return }
+          // Both at once: with neither, the card would close before the keyboard came.
+          (writing, composing.writing) = (true, true)
+          composing.calling = false
+        }
+      if let failure { Text(failure).font(.footnote).foregroundStyle(Color.ink) }
+      tools
     }
-    .padding(.horizontal, 16).padding(.top, open ? 12 : 10).padding(.bottom, open ? 6 : 10)
-    .frame(minHeight: 44)
+    .padding(.horizontal, 16).padding(.top, 12).padding(.bottom, 6)
     // Solid, as Messages' field is, and as Bulletins' composer is.
-    .background(.white, in: .rect(cornerRadius: open ? 26 : 22))
-    .overlay(RoundedRectangle(cornerRadius: open ? 26 : 22).stroke(Color.hairline, lineWidth: 0.5))
+    .background(.white, in: .rect(cornerRadius: 26))
+    .overlay(RoundedRectangle(cornerRadius: 26).stroke(Color.hairline, lineWidth: 0.5))
     .shadow(color: .black.opacity(0.08), radius: 10, y: 2)
   }
 
-  private func editingLine(_ card: ObsCard) -> some View {
+  private func editingLine(_ card: Rules.NoteCard, _ notice: String) -> some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack {
         Label("Editing \(card.name)’s Observation", systemImage: "pencil").font(.footnote.weight(.semibold))
@@ -135,6 +146,7 @@ struct ObsComposer: View {
         Spacer()
         Button {
           composing.stopEditing()
+          writing = false
           delete(card)
         } label: {
           Image(systemName: "trash").font(.footnote.weight(.semibold)).foregroundStyle(.red)
@@ -150,7 +162,7 @@ struct ObsComposer: View {
         }
         .accessibilityLabel("Stop Editing")
       }
-      if let note = card.quotedNote { Text(note).font(.footnote).foregroundStyle(Color.ink) }
+      if !notice.isEmpty { Text(notice).font(.footnote).foregroundStyle(Color.ink) }
     }
   }
 
@@ -158,10 +170,10 @@ struct ObsComposer: View {
   private var tools: some View {
     @Bindable var composing = composing
     return HStack(spacing: 2) {
-      ObsKindDots(kind: $composing.draft.sentiment, kinds: kinds)
+      ObsKindDots(kind: $composing.draft.note.type, kinds: box?.types ?? [])
       Divider().frame(height: 22).padding(.horizontal, 6)
-      if editing == nil { tool("text.quote", "Starters") { picking = .starters } }
-      tool("tag", "Tags") { picking = .tags }
+      if editing == nil { tool("text.quote", "Starters") { composing.picking = .starters } }
+      tool("tag", "Tags") { composing.picking = .tags }
       SpeakButton { composing.draft.text = joined(composing.draft.text, $0) }
         .labelStyle(.iconOnly).foregroundStyle(Color.ink2).frame(width: 38, height: 38)
       more
@@ -182,17 +194,17 @@ struct ObsComposer: View {
   private var more: some View {
     @Bindable var composing = composing
     return Menu {
-      if editing?.fromReflection != true {
-        Picker("Context", selection: $composing.draft.context) {
-          ForEach(options.contexts) { Text($0.title).tag(String?.some($0.id)) }
-          Text("No Context").tag(String?.none)
+      if editing?.isFromReflection != true {
+        Picker("Context", selection: $composing.draft.note.context) {
+          ForEach(box?.contexts ?? []) { Text($0.name).tag(Door.ObservationContext?.some($0.id)) }
+          Text("No Context").tag(Door.ObservationContext?.none)
         }
         .pickerStyle(.menu)
       }
       if editing == nil {
-        Button("Assessment…", systemImage: "doc.text") { picking = .assessment }
-        Button("Competency…", systemImage: "star") { picking = .competency }
-        Toggle("Also Save as Starter", systemImage: "text.badge.plus", isOn: $composing.draft.saveStarter)
+        Button("Assessment…", systemImage: "doc.text") { composing.picking = .assessment }
+        Button("Competency…", systemImage: "star") { composing.picking = .competency }
+        Toggle("Also Save as Starter", systemImage: "text.badge.plus", isOn: $composing.keepsStarter)
       }
     } label: {
       Image(systemName: "ellipsis").font(.body).foregroundStyle(Color.ink2).frame(width: 38, height: 38)
@@ -218,54 +230,36 @@ struct ObsComposer: View {
 
   // MARK: Doing
 
-  private func load() async {
-    guard let cid = teacher.classID else { return }
-    if composing.draft.text.isEmpty, editing == nil {
-      composing.draft.text = await teacher.engine.read(String.self, "globalThis.obsUnsent || ''") ?? ""
-    }
-    options = await teacher.engine.options(cid) ?? options
-  }
-
-  /// Unsent words are kept in the engine, so signing out drops them with everything else.
-  private func keep(_ text: String) {
-    let engine = teacher.engine
-    Task { _ = try? await engine?.call("globalThis.obsUnsent = \(quote(text))") }
-  }
-
-  private func save(_ card: ObsCard) -> () async -> Void {
+  private func save(_ note: Rules.PhoneFeedNote) -> () async -> Void {
     {
+      guard let openClass = teacher.openClass else { return }
       busy = true
-      await teacher.editObservation(
-        card, ObsChanges(text: draft.text, sentiment: draft.sentiment, context: draft.context, dims: draft.tags))
-      busy = false
+      defer { busy = false }
+      let words = Door.NewStarter(
+        text: draft.text, type: draft.note.type, context: draft.note.context, tagIds: draft.note.tagIds)
+      let changed = try? await teacher.door.changeObservation(
+        openClass, studentId: note.card.studentId, id: note.card.id, words: words)
+      // Not saved, it stays open with its words.
+      guard changed == .changed || changed == .noRoom else { return }
       composing.stopEditing()
       writing = false
     }
   }
 
   private func add() async {
-    guard let cid = teacher.classID else { return }
     busy = true
     defer { busy = false }
-    let read = await teacher.engine.shorthand(draft, in: cid)
-    guard !read.text.isEmpty, !read.students.isEmpty else { return }
     failure = nil
-    let saved = await teacher.saveObservation(read)
-    guard saved.complete else {
-      // Some students may have theirs: sending again saves only the others, and the words stay. The phone page says
-      // something only when the phone is full.
-      var left = read
-      left.students.removeAll { id in saved.saved.contains { $0.sid == id } }
-      if let starter = saved.starter { (left.starter, left.saveStarter) = (starter, false) }
-      composing.draft = left
-      failure = saved.thrown ? nil : saved.problem
+    guard let sent = try? await teacher.door.rules.phoneSent(draft, keepsStarter: composing.keepsStarter) else {
       return
     }
-    added = true
-    keep("")
-    composing.draft = ObsDraft()
+    // Some students may have theirs: what is left is for the others, and sending again saves only those.
+    (composing.draft, composing.keepsStarter) = (sent.draft, sent.keepsStarter)
+    if !sent.problem.isEmpty { failure = sent.problem }
+    if !sent.toFlag.isEmpty { toFlag = sent.toFlag }
+    guard sent.isDone else { return }
+    added.toggle()
+    teacher.unsent = ""
     writing = false
-    let unflagged = roster.filter { read.students.contains($0.id) && !$0.flagged }
-    if read.sentiment == "concern", !unflagged.isEmpty { toFlag = unflagged }
   }
 }

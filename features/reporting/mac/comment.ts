@@ -53,7 +53,6 @@ export interface CommentDrawn {
   readonly words: string;
   readonly sentences: readonly SentenceDrawn[];
   readonly length: string;
-  readonly canGenerate: boolean;
   /** Under the comment while there is nothing to draft from. */
   readonly noMarks: string;
   /** "3 of 6 habits rated", '' once there is a comment. */
@@ -105,7 +104,6 @@ export function commentDrawn(sheet: Sheet, studentName: string, approvedOn: stri
       isInLastReport,
     })),
     length: desk.words ? lengthOf(desk.words) : '',
-    canGenerate: !hasNoMarks(desk.facts),
     noMarks: hasNoMarks(desk.facts) ? noMarksFor(studentName) : '',
     rated: desk.words ? '' : ratedSoFar(desk),
     basis: basisSwitch(desk),

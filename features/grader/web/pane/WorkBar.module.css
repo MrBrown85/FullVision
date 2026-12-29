@@ -26,6 +26,8 @@
 }
 
 .track {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: none;
   align-items: center;
@@ -51,6 +53,7 @@
 }
 
 .fit {
+  position: relative;
   padding: 0 var(--space-3);
 }
 
@@ -60,13 +63,22 @@
 }
 
 .fit[aria-pressed='true'] {
-  background: var(--seg-thumb);
-  box-shadow: var(--shadow-sm);
   color: var(--text);
 }
 
+.pill {
+  composes: pill from '../../../../ui/Segments.module.css';
+  border-radius: var(--radius-sm);
+}
+
+.fit > svg,
+.words {
+  position: relative;
+  z-index: 1;
+}
+
 .bar[data-form='words'] .fit > svg,
-.bar:not([data-form='words']) .fit > span {
+.bar:not([data-form='words']) .fit > .words {
   display: none;
 }
 

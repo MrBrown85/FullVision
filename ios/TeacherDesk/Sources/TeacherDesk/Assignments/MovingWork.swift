@@ -26,10 +26,10 @@ struct Grip: View {
   let model: AssignmentsModel
 
   var body: some View {
-    Image(systemName: "line.3.horizontal")
-      .imageScale(.small)
+    Text("⠿")
+      .font(.system(size: Look.textBase))
       .foregroundStyle(Look.text3)
-      .frame(width: 18, height: 22)
+      .padding(Look.space1)
       .contentShape(.rect)
       .help(Rules.AssignmentsLabels.drag)
       .pointerStyle(.grabIdle)

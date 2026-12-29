@@ -1,4 +1,3 @@
-import type { LevelNumber } from '../../../data-api/marks.ts';
 import { giveRowLevel } from '../../../data-api/marking.ts';
 import { toRowId } from '../../../data-api/ids.ts';
 import { LAST_STEP, stepOf, stepRead, updateStudent } from '../../../data-api/quizConfirm.ts';
@@ -6,9 +5,9 @@ import type { QuizLevel, QuizPlace } from '../../../data-api/quizTries.ts';
 import type { QuizStudent } from '../../../data-api/quizzes.ts';
 import { typeComplete } from '../../../data-api/typed.ts';
 import { Icon } from '../../../ui/Icon.tsx';
-import { LEVELS } from '../model/answers.ts';
 import { ownUpdateWords } from '../model/asks.ts';
 import { LABELS } from '../model/labels.ts';
+import { levelAfter, markAfter } from '../model/presses.ts';
 import css from './Grade.module.css';
 import { Levels } from './Levels.tsx';
 import links from './Links.module.css';
@@ -78,13 +77,7 @@ function Level({ grading, student, level }: Of & { readonly level: QuizLevel }) 
   const stepped = !saved && suggested && at !== undefined ? stepRead(at) : null;
   const shown = saved ?? stepped ?? suggested;
   const move = plan.moves.find(each => each.studentId === student.id && each.competencyId === id);
-  const pick = (to: LevelNumber) => {
-    // A press on the saved level takes it away, but on one with + or − it gives the plain level.
-    const isSame = saved?.level === to && saved.words === LEVELS.find(each => each.level === to)?.name;
-    const next = isSame ? null : { level: to, plusMinus: 0 as const };
-    const cell = { classId, assessmentId, studentId: student.id };
-    act(() => giveRowLevel(cell, toRowId(id), next)).catch(reportError);
-  };
+  const cell = { classId, assessmentId, studentId: student.id };
   const use = () => act(() => updateStudent(classId, assessmentId, student.id, id));
   return (
     <>
@@ -93,7 +86,7 @@ function Level({ grading, student, level }: Of & { readonly level: QuizLevel }) 
         on={shown?.level ?? 0}
         {...(shown && { words: shown.words })}
         isSaved={saved !== null}
-        onPick={pick}
+        onPick={to => void act(() => giveRowLevel(cell, toRowId(id), levelAfter(saved, to))).catch(reportError)}
       />
       <span className={css['evidence']}>
         {level.state === 'tooFew' ? LABELS.tooFew : evidence}
@@ -162,18 +155,14 @@ function Complete({ grading, student }: Of) {
   const { classId, assessmentId, act } = grading;
   const { saved = null, suggested = null } = student.complete ?? {};
   const now = saved ?? suggested;
-  const pick = (level: number) => {
-    const isComplete = level === 3;
-    const cell = { classId, assessmentId, studentId: student.id };
-    act(() => typeComplete(cell, saved === isComplete ? null : isComplete)).catch(reportError);
-  };
+  const cell = { classId, assessmentId, studentId: student.id };
   return (
     <Levels
       label={LABELS.mark}
       levels={MARKS}
       on={now === null ? 0 : now ? 3 : 1}
       isSaved={saved !== null}
-      onPick={pick}
+      onPick={level => void act(() => typeComplete(cell, markAfter(saved, level === 3))).catch(reportError)}
     />
   );
 }

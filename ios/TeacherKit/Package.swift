@@ -19,7 +19,7 @@ let package = Package(
   targets: [
     .target(name: "TeacherKit", dependencies: [.product(name: "FullVisionKeychain", package: "FullVisionKit")]),
     .target(name: "TeacherReports", dependencies: [.product(name: "Sentry", package: "sentry-cocoa")]),
-    .testTarget(name: "TeacherReportsTests", dependencies: ["TeacherReports"]),
+    .testTarget(name: "TeacherReportsTests", dependencies: ["TeacherReports", "TeacherKitTesting"]),
     .target(name: "TeacherKitTesting", dependencies: ["TeacherKit"], path: "Tests/TeacherKitTesting"),
     .testTarget(name: "TeacherKitTests", dependencies: ["TeacherKit", "TeacherKitTesting"]),
   ]

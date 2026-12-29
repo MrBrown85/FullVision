@@ -184,6 +184,11 @@ export function quizPicturePathParts(
     : null;
 }
 
+/** The new database's one bucket (work-store.ts): <class>/<file>, or <class>/<file>-small. */
+export const WORK_BUCKET = 'work';
+const WORK_PATH = new RegExp(`^${ID}/${ID}(-small)?$`);
+export const isWorkPath = (path: unknown): boolean => typeof path === 'string' && WORK_PATH.test(path);
+
 /** A path's parts, or null when it is not one of the bucket's two shapes. */
 export function pathParts(path: unknown): PathParts | null {
   if (typeof path !== 'string') return null;
@@ -203,7 +208,8 @@ export type Store = {
   signDownloads: (paths: string[], seconds: number, bucket?: string) => Promise<Record<string, string>>;
   // head: only the file's first maxBytes (a Range request), never 'too_large' (a recording's part, 2026120101).
   read: (path: string, maxBytes: number, bucket?: string, head?: boolean) => Promise<Read>;
-  overwrite: (path: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>;
+  // bucket: WORK_BUCKET, or left out.
+  overwrite: (path: string, bytes: Uint8Array<ArrayBuffer>, bucket?: string) => Promise<void>;
   remove: (paths: string[], bucket?: string) => Promise<void>;
 };
 
@@ -236,6 +242,8 @@ function checkedOrHandout(path: string, bucket: string): string {
     if (!BULLETIN_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket === QUIZ_PICTURE_BUCKET) {
     if (!QUIZ_PICTURE_PATH.test(path)) throw new StorageError('path', 0);
+  } else if (bucket === WORK_BUCKET) {
+    if (!WORK_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket !== BUCKET || (!PATH.test(path) && !HANDOUT_PATH.test(path))) {
     throw new StorageError('path', 0);
   }
@@ -282,7 +290,7 @@ export function storageRest(
   const auth = { Authorization: 'Bearer ' + serviceKey, apikey: serviceKey };
   // Every part of a path is an id, a slash or ".jpg"; nothing to encode. Checked again here.
   const object = (path: string, bucket = BUCKET) =>
-    bucket === ORIGINAL_BUCKET || bucket === AUDIO_BUCKET || bucket === TAKE_BUCKET
+    [ORIGINAL_BUCKET, AUDIO_BUCKET, TAKE_BUCKET, WORK_BUCKET].includes(bucket)
       ? `${bucket}/${checkedOrHandout(path, bucket)}`
       : `${BUCKET}/${checked(path)}`;
 
@@ -396,8 +404,8 @@ export function storageRest(
       });
     },
 
-    async overwrite(path, bytes) {
-      const url = `${api}/object/${object(path)}`;
+    async overwrite(path, bytes, bucket = BUCKET) {
+      const url = `${api}/object/${object(path, bucket)}`;
       await deadline('overwrite', ms, async signal => {
         const res = await fetcher(url, {
           method: 'PUT',

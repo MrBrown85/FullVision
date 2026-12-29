@@ -135,11 +135,15 @@ function stripOf(parts: readonly RecordingPart[], people: readonly RecordingPers
   });
 }
 
-/** The loudest of each stretch, over the parts one after another. */
-function barsOf(parts: readonly RecordingPart[], people: readonly RecordingPerson[]): readonly Bar[] {
+/** The loudest of each of `count` stretches, over the parts one after another. */
+export function barsOf(
+  parts: readonly RecordingPart[],
+  people: readonly RecordingPerson[],
+  count: number,
+): readonly Bar[] {
   const total = lengthOf(parts);
-  return Array.from({ length: BARS }, (_each, i) => {
-    const [from, to] = [(i / BARS) * total, ((i + 1) / BARS) * total];
+  return Array.from({ length: count }, (_each, i) => {
+    const [from, to] = [(i / count) * total, ((i + 1) / count) * total];
     const place = Math.max(
       0,
       parts.findIndex((_part, at) => from < startOf(parts, at + 1)),
@@ -229,7 +233,7 @@ export function recordingCard(recording: Recording, isFirst = false): RecordingC
     length: lengthOf(parts),
     total: isFirst ? clock(lengthOf(parts)) : recording.length,
     strip: isMany ? [] : stripOf(parts, people, isFirst ? null : first),
-    bars: barsOf(parts, people),
+    bars: barsOf(parts, people, BARS),
     people: people.length > 1 ? talkOf(parts, people) : [],
     list: isMany ? listOf(parts, people) : null,
     ticks: ticksOf(parts, isMany),

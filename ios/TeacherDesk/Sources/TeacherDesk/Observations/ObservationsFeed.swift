@@ -17,6 +17,7 @@ struct ObservationsFeed: View {
 
   var body: some View {
     VStack(spacing: 0) {
+      TopEdge()
       OfflineLine()
       ScrollViewReader { place in
         ScrollView {
@@ -47,7 +48,7 @@ struct ObservationsFeed: View {
     }
     .foregroundStyle(Look.text)
     .background(Look.bg)
-    .reads(model.asked) { try await model.read() }
+    .reads(model.asked) { try await model.readSoon() }
     .task { await model.openNote() }
     .onChange(of: model.desk.noteAsked, initial: true) { model.answer() }
     .onChange(of: model.desk.noteTurns) { model.note?.takeKeyboard() }
@@ -118,7 +119,7 @@ struct ObservationsFeed: View {
         ForEach(day.cards, id: \.key) { card in
           ObservationCard(
             card: card, acts: model.acts, by: by, isFaded: model.isPreviewing && !card.isOpenConcern,
-            isRevealed: card.key == model.revealed
+            isRevealed: card.key == model.revealed, hasKeyboard: at == card.key
           )
           .focusable(card.key == first)
           .focused($at, equals: card.key)

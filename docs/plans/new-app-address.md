@@ -40,4 +40,4 @@ The new web app gets a Netlify project of its own, built from this repository (`
 
 - `supabase/functions/teacher-cards` answers only fullvision.ca. It must know the new address before the page that prints cards is built.
 - Letting colleagues in needs a list of its own. `fv_owner` also opens the counts at fullvision.ca/health.
-- At the switch, `FV_TRIAL`, `data-api/trial.ts` and the New Version label go, and app.fullvision.ca sends people to fullvision.ca.
+- The top bar's "New Version · Go to Today's" went on 2026-12-25 (Colin). At the switch, `FV_TRIAL` and `data-api/trial.ts` go, and app.fullvision.ca sends people to fullvision.ca.

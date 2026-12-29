@@ -3,7 +3,6 @@ import SwiftUI
 /// The menu bar: every page and class, each with its keys.
 public struct DeskCommands: Commands {
   private let desk: Desk
-  @FocusedValue(\.findStudents) private var find
 
   public init(desk: Desk) { self.desk = desk }
 
@@ -41,7 +40,7 @@ public struct DeskCommands: Commands {
       GradebookFileActions(desk: desk).disabled(desk.isWaiting)
     }
     CommandGroup(after: .textEditing) {
-      Button("Find") { find?() }.keyboardShortcut("f").disabled(find == nil)
+      FindAction()
     }
     CommandGroup(replacing: .help) {
       Link("FullVision Help", destination: Today.help)
@@ -50,6 +49,13 @@ public struct DeskCommands: Commands {
   }
 
   private func key(_ index: Int) -> KeyEquivalent { KeyEquivalent(Character("\(index + 1)")) }
+}
+
+/// By itself: a page gives its Find anew each time it is drawn, and the rest of the menu bar isn't made again for that.
+private struct FindAction: View {
+  @FocusedValue(\.findStudents) private var find
+
+  var body: some View { Button("Find") { find?() }.keyboardShortcut("f").disabled(find == nil) }
 }
 
 /// What there is to do on each page. Another class can still be picked while one is on its way, but nothing done to this.

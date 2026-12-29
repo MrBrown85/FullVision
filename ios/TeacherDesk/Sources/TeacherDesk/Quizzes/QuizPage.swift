@@ -6,12 +6,13 @@ private typealias Labels = Rules.QuizzesLabels
 /// One quiz, graded a student, a question or a competency at a time (features/quizzes/web/QuizCard.tsx).
 struct QuizPage: View {
   let desk: Desk
+  let link: QuizLink
   @State private var model: QuizModel
   @Environment(\.scenePhase) private var scenePhase
   @State private var isNarrow = false
 
   init(desk: Desk, link: QuizLink) {
-    self.desk = desk
+    (self.desk, self.link) = (desk, link)
     _model = State(initialValue: QuizModel(desk, link))
   }
 
@@ -19,9 +20,10 @@ struct QuizPage: View {
     VStack(spacing: 0) {
       OfflineLine()
       HStack(alignment: .firstTextBaseline, spacing: Look.space4) {
+        Button(Labels.back, systemImage: "chevron.left", action: back).keyboardShortcut(.cancelAction)
         Text(model.title).font(.system(size: Look.textLg, weight: .semibold))
           .accessibilityAddTraits(.isHeader).accessibilityHeading(.h1)
-        if let page = model.page { Text(page.sent).foregroundStyle(Look.text2) }
+        if let page = model.page { Text(page.sent) }
         Spacer(minLength: 0)
       }
       .padding(.horizontal, Look.space5)
@@ -34,7 +36,7 @@ struct QuizPage: View {
       }
       if let page = model.page {
         QuizBar(page: page, model: model)
-        Divider()
+        Look.dividerSubtle.frame(height: 1)
         shown(page)
       }
       if model.page == nil { Spacer(minLength: 0) }
@@ -46,14 +48,31 @@ struct QuizPage: View {
     .task(id: [desk.isLocked, scenePhase != .background]) { await model.look(isActive: scenePhase != .background) }
     .talks(model.talking)
     .spoken(model.said.isEmpty ? nil : model.said)
-    .onAppear { desk.finish = { [weak model] in await model?.finish() } }
-    .onDisappear { [model] in Task { await model.finish() } }
+    .onAppear {
+      desk.finish = { [weak model] in await model?.finish() }
+      desk.isListAway = true  // A quiz has the whole window, as on the web.
+    }
+    .onDisappear { [model] in
+      Task { await model.finish() }
+      // Another quiz can have taken this one's place.
+      if case .quiz = desk.place { return }
+      desk.isListAway = false
+    }
     .modifier(HearsUndo())
     .environment(\.isNarrowPage, isNarrow)
     .onGeometryChange(for: Bool.self) {
       $0.size.width < 760
     } action: {
       isNarrow = $0
+    }
+  }
+
+  /// Escape in a box only leaves the box, with what was typed kept.
+  private func back() {
+    if NSApp.currentEvent?.type == .keyDown, let window = NSApp.keyWindow, window.firstResponder is NSTextView {
+      window.makeFirstResponder(nil)
+    } else {
+      desk.leaveQuiz(link, on: model.page?.student?.id)
     }
   }
 
@@ -81,7 +100,7 @@ struct QuizPage: View {
   ) -> some View {
     HStack(spacing: 0) {
       QuizPicks(page: page, label: label, open: open, model: model).frame(width: isNarrow ? 200 : 260)
-      Divider()
+      Look.dividerSubtle.frame(width: 1)
       beside().frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
     }
     .frame(minHeight: 0, maxHeight: .infinity)
@@ -111,7 +130,7 @@ private struct QuizBar: View {
   }
 
   private var views: some View {
-    Picker(
+    Segments(
       Labels.gradeThis,
       selection: Binding {
         page.view
@@ -119,7 +138,6 @@ private struct QuizBar: View {
         model.open($0)
       }
     ) { ForEach(page.views, id: \.id) { Text($0.name).tag($0.id) } }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
@@ -127,7 +145,7 @@ private struct QuizBar: View {
   @ViewBuilder private var acts: some View {
     let bar = page.bar
     if !bar.waits.isEmpty {
-      Menu(bar.waits, systemImage: "clock") {
+      HouseMenu(bar.waits, systemImage: "clock") {
         ForEach(bar.ways, id: \.id) { way in Button(way.name) { model.choose(way) } }
       }
       .fixedSize()
@@ -135,12 +153,15 @@ private struct QuizBar: View {
     if !bar.did.isEmpty { QuizDone(words: bar.did) { model.undoConfirm() } }
     if !model.said.isEmpty { QuizDone(words: model.said) }
     if bar.canShowAnswers { Button(Labels.showAnswers, systemImage: "checkmark") { model.showAnswers() }.fixedSize() }
+    if !bar.giveBack.isEmpty {
+      Button(bar.giveBack, systemImage: "paperplane") { model.giveBack() }.fixedSize()
+    }
     if !bar.update.isEmpty {
       Button(bar.update, systemImage: bar.returns ? "paperplane" : "checkmark") { model.update() }.fixedSize()
     }
     if !bar.confirm.isEmpty {
       Button(bar.confirm, systemImage: "checkmark") { model.confirm() }
-        .buttonStyle(.borderedProminent).fixedSize()
+        .buttonStyle(.main).fixedSize()
     }
   }
 }
@@ -152,7 +173,7 @@ private struct QuizPicks: View {
   let label: String
   let open: String?
   let model: QuizModel
-  @FocusState private var at: String?
+  @FocusState private var isIn: Bool
 
   var body: some View {
     ScrollViewReader { scroll in
@@ -164,6 +185,16 @@ private struct QuizPicks: View {
         .padding(Look.space2)
       }
       .onChange(of: open) { _, now in if let now { scroll.scrollTo(now) } }
+    }
+    // The list has the keyboard, not its names: macOS gives a button none unless Keyboard Navigation is on.
+    .focusable()
+    .focusEffectDisabled()
+    .focused($isIn)
+    .onKeyPress(.downArrow) { move(1) }
+    .onKeyPress(.upArrow) { move(-1) }
+    .onKeyPress(characters: .init(charactersIn: "cCiI"), phases: .down) { key in
+      guard key.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+      return model.mark(key.characters.lowercased() == "c") ? .handled : .ignored
     }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(label)
@@ -189,28 +220,25 @@ private struct QuizPicks: View {
         }
       }
       .padding(.horizontal, Look.space3)
-      .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+      .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
       .contentShape(.rect)
     }
     .buttonStyle(RowPress(isOn: isOpen))
-    .focused($at, equals: pick.id)
-    .onKeyPress(.downArrow) { move(from: pick.id, 1) }
-    .onKeyPress(.upArrow) { move(from: pick.id, -1) }
-    .onKeyPress(characters: .init(charactersIn: "cCiI"), phases: .down) { key in
-      guard key.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
-      return model.mark(key.characters.lowercased() == "c") ? .handled : .ignored
-    }
     .accessibilityAddTraits(isOpen ? .isSelected : [])
     .id(pick.id)
   }
 
   private func press(_ id: String) {
-    at = id
+    isIn = true
     if page.view == .question { model.open(question: id) } else { model.open(Door.StudentId(rawValue: id)) }
   }
 
-  private func move(from id: String, _ by: Int) -> KeyPress.Result {
-    guard let now = page.picks.firstIndex(where: { $0.id == id }), page.picks.indices.contains(now + by)
+  private func move(_ by: Int) -> KeyPress.Result {
+    if page.view == .student {
+      model.move(by)
+      return .handled
+    }
+    guard let now = page.picks.firstIndex(where: { $0.id == open }), page.picks.indices.contains(now + by)
     else { return .ignored }
     press(page.picks[now + by].id)
     return .handled

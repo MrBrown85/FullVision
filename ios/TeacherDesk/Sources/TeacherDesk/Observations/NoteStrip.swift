@@ -7,6 +7,8 @@ private typealias Labels = Rules.ObservationsLabels
 /// It is the box at the top of Observations, the inside of Add Observation, and any page's own box.
 struct NoteStrip: View {
   let note: Observing
+  /// What the empty box says.
+  var hint = Labels.whatNoticed
   /// Escape, with nothing offered. A box that is part of a page has nothing to close.
   var close: () -> Void = {}
   @Environment(Desk.self) private var desk
@@ -25,24 +27,40 @@ struct NoteStrip: View {
       NoteAfter(note: note)
     }
     .task(id: desk.version) { await note.read() }
+    .onAppear { desk.writing = note }
+    .onDisappear { if desk.writing === note { desk.writing = nil } }
     .onChange(of: note.turns) { text.window?.makeFirstResponder(text) }
     .spoken(note.problem)
     .spoken(note.toFlag.isEmpty ? nil : Labels.concernAdded)
-    .sheet(isPresented: Bindable(note).isEditingStarters) {
+    .box(isPresented: Bindable(note).isEditingStarters) {
       if let classId = desk.classId { StartersSheet(classId: classId) }
     }
-    .alert(Labels.saveAsStarter, isPresented: isMaking) {
-      TextField(
-        Labels.starter,
-        text: Binding {
-          starter?.text ?? ""
-        } set: {
-          starter?.text = $0
-        })
-      Button(Labels.saveStarter) { if let starter { note.keep(starter) } }
-      Button(Shared.cancel, role: .cancel) {}
-    } message: {
-      Text("\(Labels.leaveOutNames) \(Labels.savesStarter)")
+    .box(isPresented: isMaking) {
+      VStack(alignment: .leading, spacing: Look.space3) {
+        Text(Labels.saveAsStarter).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
+        Text("\(Labels.leaveOutNames) \(Labels.savesStarter)").foregroundStyle(Look.text2)
+          .fixedSize(horizontal: false, vertical: true)
+        TextField(
+          Labels.starter,
+          text: Binding {
+            starter?.text ?? ""
+          } set: {
+            starter?.text = $0
+          })
+        HStack(spacing: Look.space2) {
+          Spacer(minLength: 0)
+          Button(Shared.cancel) { starter = nil }.keyboardShortcut(.cancelAction)
+          Button(Labels.saveStarter) {
+            if let starter { note.keep(starter) }
+            starter = nil
+          }
+          .keyboardShortcut(.defaultAction)
+        }
+        .padding(.top, Look.space2)
+      }
+      .padding(.vertical, Look.space6)
+      .padding(.horizontal, 28)
+      .frame(width: 380)
     }
   }
 
@@ -58,7 +76,7 @@ struct NoteStrip: View {
     text.takesKeyboard = !note.staysOpen
     return NoteField(note: note, text: text, close: close)
       .frame(height: Self.fieldHeight)
-      .modifier(WordsEdge(isEmpty: note.draft.text.isEmpty, asks: Labels.whatNoticed, isWrong: note.isBlank))
+      .modifier(WordsEdge(isEmpty: note.draft.text.isEmpty, asks: hint, isWrong: note.isBlank))
       .overlay(alignment: .topLeading) {
         if let offers = note.offers { OffersShown(offers: offers, note: note).offset(y: Self.fieldHeight + 4) }
       }
@@ -76,16 +94,17 @@ private struct NoteWho: View {
     Wrapping(across: 6, down: 6) {
       RowName(Labels.student)
       ForEach(note.shown.everyone.filter { chosen.contains($0.id) }) { student in
-        PickedChip(name: student.name, remove: canChange ? { toggle(student.id) } : nil)
+        PickedChip(name: student.name, student: student, remove: canChange ? { toggle(student.id) } : nil)
       }
       if canChange {
         AddChip(name: Labels.student, spoken: chosen.isEmpty ? Labels.selectStudents : "Add a student") {
           note.isPicking = true
         }
         .popover(isPresented: Bindable(note).isPicking, arrowEdge: .bottom) { students }
+        Text("or type @name").font(.system(size: Look.textXs)).foregroundStyle(Look.text3).frame(height: 26)
       }
+      Parting()
       TypeChips(types: note.shown.types, chosen: note.draft.note.type) { type in note.change { $0.note.type = type } }
-        .padding(.leading, Look.space2)
     }
   }
 
@@ -128,7 +147,8 @@ struct RowName: View {
   init(_ name: String) { self.name = name }
 
   var body: some View {
-    Text(name).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).frame(height: 26)
+    Text(name).font(.system(size: Look.textSm, weight: .semibold)).foregroundStyle(Look.text)
+      .padding(.trailing, 2).frame(height: 26)
   }
 }
 
@@ -149,22 +169,71 @@ struct TypeChips: View {
             choose($0 ? type.id : nil)
           }
         )
-        .toggleStyle(.button)
-        .tint(colour(type.id))
+        .toggleStyle(TypeLook(type: type.id))
       }
     }
     .fixedSize()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.type)
   }
+}
 
-  /// The web's colours for them (web/TypeChips.module.css).
-  private func colour(_ type: Rules.ObservationType) -> Color {
+/// Dashed until it is chosen, then in its own colour (web/TypeChips.module.css).
+private struct TypeLook: ToggleStyle {
+  let type: Rules.ObservationType
+
+  func makeBody(configuration: Configuration) -> some View {
+    TypeFace(type: type, configuration: configuration)
+      .accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label }.toggleStyle(.button) }
+  }
+}
+
+private struct TypeFace: View {
+  let type: Rules.ObservationType
+  let configuration: ToggleStyleConfiguration
+  @State private var isOver = false
+
+  var body: some View {
+    let isOn = configuration.isOn
+    let shape = RoundedRectangle(cornerRadius: Look.radiusXs)
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      // Holds the room its bold needs, so choosing one moves nothing beside it.
+      ZStack {
+        configuration.label.fontWeight(.semibold).hidden().accessibilityHidden(true)
+        configuration.label.fontWeight(isOn ? .semibold : .regular)
+      }
+      .font(.system(size: Look.textSm))
+      .foregroundStyle(isOn ? ink : Look.text2)
+      .padding(.horizontal, 9)
+      .frame(height: 26)
+      .background(isOn ? fill : isOver ? Look.overlayHover : .clear, in: shape)
+      .background(Look.surface, in: shape)
+      .overlay {
+        if !isOn { shape.strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [3])) }
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.bare)
+    .onHover { isOver = $0 }
+  }
+
+  private var ink: Color {
     switch type {
     case .strength: Look.score3
-    case .growth: Look.active
+    case .growth: Look.link
     case .concern: Look.score2
-    case .note: Look.obsNoteEdge
+    case .note: Look.obsNoteText
+    }
+  }
+
+  private var fill: Color {
+    switch type {
+    case .strength: Look.score3.opacity(0.14)
+    case .growth: Look.active.opacity(0.14)
+    case .concern: Look.score2.opacity(0.16)
+    case .note: Look.obsNote.opacity(0.24)
     }
   }
 }
@@ -199,7 +268,7 @@ private struct OffersShown: View {
           .background(isLit ? Look.activeFill : .clear, in: .rect(cornerRadius: 5))
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .accessibilityAddTraits(isLit ? .isSelected : [])
       }
     }

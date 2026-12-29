@@ -1,0 +1,56 @@
+// Where the saves are: what the sync dot shows, in today's words. Problems show there and nowhere else (CLAUDE.md, rule 5).
+import type { Saving } from '../data-api/saving.ts';
+import { couldNotOpen, isDemo, isHere, openClassId } from './open.ts';
+import { layer } from './parts.ts';
+import { readClassAgain } from './readAgain.ts';
+import { readLastAnswer, readLine, sendNow } from './sending.ts';
+
+export { hasUnsaved, keepUnsaved } from '../data-api/saving.ts';
+export type { Saving };
+
+const SAVED: Saving = { state: 'saved', words: 'All changes saved' };
+const SYNCING: Saving = { state: 'saving', words: 'Syncing...' };
+const NOT_LOADED = "Couldn't load this class.";
+
+function problem(): string {
+  const { hasProblem, isDeviceFull } = layer().changes.saving();
+  if (isDeviceFull) return "This device's storage is full, so recent changes may not be saved";
+  if (hasProblem) return "Some changes couldn't be saved";
+  const open = openClassId();
+  if (open && couldNotOpen(open) && !isHere(open)) return NOT_LOADED;
+  if (!countWaiting()) return '';
+  if (isSignedOut()) return 'Signed out — changes are waiting until you sign in';
+  return isOffline() ? 'Offline — changes are saved on this device' : '';
+}
+
+/** How much has yet to reach the server: changes, and files. */
+export const countWaiting = (): number => layer().changes.saving().waiting + layer().files.left();
+
+let last: Saving = SAVED;
+
+/** The same object until the answer changes, so React can compare it. */
+export function readSaving(): Saving {
+  const words = problem();
+  const now: Saving = words ? { state: 'problem', words } : countWaiting() && !isDemo() ? SYNCING : SAVED;
+  if (last.state !== now.state || last.words !== now.words) last = now;
+  return last;
+}
+
+/** When the server last had everything, as an ISO time. Null when it hasn't yet since FullVision opened. */
+export const readLastSynced = (): string | null => (isDemo() ? null : readLastAnswer());
+
+/** Whether there is no internet. */
+export const isOffline = (): boolean => navigator.onLine === false;
+
+/** Whether the sign-in has ended, so trying again can't help. */
+export const isSignedOut = (): boolean => !isDemo() && readLine() === 'signed out';
+
+/** Whether asking the server again may bring what didn't load. */
+export const canTryAgain = (): boolean => !isOffline() && !isSignedOut();
+
+/** A click on the dot when there is a problem, or Try Again on a page. */
+export const trySavingAgain = (): void => {
+  const open = openClassId();
+  const again = open && !isHere(open) ? readClassAgain(open) : sendNow();
+  again.catch(() => undefined); // the dot says so
+};

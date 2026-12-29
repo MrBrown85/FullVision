@@ -104,7 +104,7 @@ extension AssignmentsModel {
       if only == nil { order = (try? await rules.cardOrder(classId, assessmentId: id, shown: shown)) ?? [] }
       guard let first = student ?? order.first else { return }
       let place = Rules.GraderPlace(
-        classId: classId, assessmentId: id, studentId: first, order: order, byGroup: false, opened: nil,
+        classId: classId, assessmentId: id, studentId: first, order: order, byGroup: true, opened: nil,
         show: isWaiting ? .toGrade : .all)
       grader = await Grader.open(place, desk)
     }
@@ -187,14 +187,14 @@ extension Rules.WorkFolder {
 /// One student at a time, picked in the class list.
 extension AssignmentsModel {
   func pick(_ student: Door.StudentId?) {
-    justPicked = student
     leaveCard()
     change { try await $0.pickStudent($1, student: student) }
   }
 
-  /// The same name pressed again goes back to the class. The press that picked it is not another.
+  /// The same name pressed again goes back to the class.
   func pressAgain(_ student: Door.StudentId) {
-    if justPicked == student { return justPicked = nil }
+    // Two presses while the class is on its way open the student once.
+    guard !isComing, !desk.isLocked else { return }
     if self.student == student { pick(nil) }
   }
 
@@ -203,6 +203,16 @@ extension AssignmentsModel {
     guard let student, let at = order.firstIndex(of: student), order.indices.contains(at + by) else { return false }
     leaveCard()
     change { [next = order[at + by]] in try await $0.pickStudent($1, student: next) }
+    return true
+  }
+
+  /// ← and →. The keyboard stays on the same row, or in the score's box.
+  func stepByKey(_ by: Int) -> Bool {
+    // On a recording they go back and on in it.
+    guard !deck.hasKeyboard else { return false }
+    let was = keyboard
+    guard step(by) else { return false }
+    carried = was
     return true
   }
 

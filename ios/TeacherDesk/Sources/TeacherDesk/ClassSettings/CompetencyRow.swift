@@ -59,10 +59,12 @@ struct MapRowPart: View {
         model.press(Act.act($0 < 0 ? .up : .down, [competency.id]))
       }
       HStack(spacing: Look.space2) {
-        Text(competency.code).font(.system(size: Look.textXs, weight: .bold)).lineLimit(1)
+        // Both follow each letter typed in the card.
+        Text(model.boxes.text(in: .code(competency.id), saved: competency.code))
+          .font(.system(size: Look.textXs, weight: .bold)).lineLimit(1)
           .frame(width: 60, alignment: .leading)
         VStack(alignment: .leading, spacing: 1) {
-          Text(competency.name).fontWeight(.semibold)
+          Text(model.boxes.text(in: .name(competency.id), saved: competency.name)).fontWeight(.semibold)
           Text(competency.words).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
         .lineLimit(1)
@@ -73,14 +75,15 @@ struct MapRowPart: View {
       .overlay {
         FoldButton(name: "\(competency.code) \(competency.name)", isOpen: isOpen) { model.open(competency.id) }
       }
-      Menu("\(Labels.moreActions) \(competency.name)", systemImage: "ellipsis") {
+      HouseMenu("\(Labels.moreActions) \(competency.name)", systemImage: "ellipsis") {
         if competency.isEdited {
           Button(Labels.restoreWording) { model.press(Act.act(.restore, [competency.id])) }
         }
         Button(Labels.removeFromClass, role: .destructive) { model.press(Act.act(.remove, [competency.id])) }
       }
+      .redLines(Labels.removeFromClass)
+      .menuKind(.quiet)
       .labelStyle(.iconOnly)
-      .menuStyle(.borderlessButton)
       .menuIndicator(.hidden)
       .fixedSize()
     }
@@ -139,7 +142,7 @@ private struct CompetencyCard: View {
       HStack {
         Hint(competency.iCan.isEmpty ? Labels.noICan : Labels.shownIn)
         Spacer(minLength: 0)
-        Button(Labels.whereAppear) { model.showing = competency }.buttonStyle(.link)
+        Button(Labels.whereAppear) { model.showing = competency }.buttonStyle(.blueWords)
       }
       belongs
     }
@@ -149,7 +152,7 @@ private struct CompetencyCard: View {
 
   private func field(_ box: CompetenciesModel.Box, _ name: String, _ saved: String) -> some View {
     VStack(alignment: .leading, spacing: Look.space1) {
-      Text(name).fontWeight(.medium)
+      Text(name).fontWeight(.semibold)
       SavedField(model: model, box: box, name: name, saved: saved, focus: focus)
     }
   }
@@ -157,14 +160,14 @@ private struct CompetencyCard: View {
   private var wording: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
       HStack {
-        Text(Labels.curricularCompetency).fontWeight(.medium)
+        Text(Labels.curricularCompetency).fontWeight(.semibold)
         Spacer(minLength: 0)
         if !isWording {
           Button(Labels.editWording) {
             isWording = true
             model.fresh = .words(id)
           }
-          .buttonStyle(.link)
+          .buttonStyle(.blueWords)
         }
       }
       if isWording {
@@ -173,9 +176,10 @@ private struct CompetencyCard: View {
           axis: .vertical
         )
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .lineLimit(3...8)
         .focused(focus, equals: .words(id))
+        .modifier(TakesNewBoxKeyboard(model: model, box: .words(id), focus: focus))
         .onExitCommand {
           model.boxes.putBack(.words(id))
           isWording = false
@@ -192,7 +196,7 @@ private struct CompetencyCard: View {
   /// Reports print the first, so they can be put in order.
   private var statements: some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(Labels.iCanStatements).fontWeight(.medium)
+      Text(Labels.iCanStatements).fontWeight(.semibold)
       ForEach(Array(competency.iCan.enumerated()), id: \.offset) { at, statement in
         HStack(spacing: Look.space2) {
           MoveGrip(name: "\(Labels.moveICan) \(at + 1)", carries: "ican \(at)") {
@@ -202,7 +206,7 @@ private struct CompetencyCard: View {
             model: model, box: .iCan(id, at), name: "\(Labels.iCanStatements) \(at + 1)", saved: statement, focus: focus
           )
           Button(Labels.deleteICan, systemImage: "xmark") { model.place(iCan: at, of: id, to: nil) }
-            .labelStyle(.iconOnly).buttonStyle(.borderless).help(Labels.deleteICan)
+            .labelStyle(.iconOnly).buttonStyle(.quiet).help(Labels.deleteICan)
         }
         .dropDestination(for: String.self) { carried, _ in
           guard let from = carried.first.flatMap({ $0.hasPrefix("ican ") ? Int($0.dropFirst(5)) : nil }) else {
@@ -223,7 +227,7 @@ private struct CompetencyCard: View {
   @ViewBuilder private var belongs: some View {
     HStack(spacing: Look.space3) {
       if !now.map.folders.isEmpty {
-        Picker(
+        HousePicker(
           Labels.folder,
           selection: Binding {
             competency.folder
@@ -238,7 +242,7 @@ private struct CompetencyCard: View {
       }
       let courses = now.map.subjects.filter { !$0.isGone }
       if courses.count > 1 {
-        Picker(
+        HousePicker(
           Labels.course,
           selection: Binding {
             competency.subject
@@ -267,9 +271,9 @@ private struct LevelsPart: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text(Labels.levels).fontWeight(.medium)
+        Text(Labels.levels).fontWeight(.semibold)
         Spacer(minLength: 0)
-        if typed == nil { Button(Labels.writeOwn) { typed = [:] }.buttonStyle(.link) }
+        if typed == nil { Button(Labels.writeOwn) { typed = [:] }.buttonStyle(.blueWords) }
       }
       Grid(alignment: .topLeading, horizontalSpacing: Look.space3, verticalSpacing: 6) {
         ForEach(levels, id: \.level) { level in
@@ -297,7 +301,7 @@ private struct LevelsPart: View {
             model.save(levels: typed ?? [:], of: id)
             typed = nil
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
         }
       }
     }
@@ -313,7 +317,7 @@ private struct LevelsPart: View {
       }, axis: .vertical
     )
     .labelsHidden()
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
     .lineLimit(2...6)
   }
 }

@@ -1,7 +1,7 @@
 // How Class Results is drawn in the rebuilt Gradebook: its ring's words, and what is left of it in High Contrast, when
 // the system takes a page's colours away. In Demo Mode.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, NO_HIGH_CONTRAST } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { button, DONE, LEVELS, open, panel, POINTS, withMore } from './new-class-results-page.js';
 import { FONTS, useFont } from './wide-font.js';
@@ -171,7 +171,11 @@ for (const colorScheme of ['light', 'dark']) {
   });
 
   for (const [what, work, words] of COUNTS)
-    test(`in High Contrast ${what} has an edge, and stays where it was (D1 G2, ${colorScheme})`, async ({ page }) => {
+    test(`in High Contrast ${what} has an edge, and stays where it was (D1 G2, ${colorScheme})`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName === 'webkit', NO_HIGH_CONTRAST);
       await page.emulateMedia({ colorScheme, forcedColors: 'none' });
       await withMore(page);
       await open(page, work);

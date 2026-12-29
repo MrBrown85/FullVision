@@ -1,12 +1,13 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
 /// Pictures of Class Results and of the card on an average, light and dark, made as the Gradebook's are.
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassResultsPictures {
   nonisolated static let looks = [NSAppearance.Name.aqua, .darkAqua]
 

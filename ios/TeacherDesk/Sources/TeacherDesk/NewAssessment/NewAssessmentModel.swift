@@ -29,13 +29,19 @@ final class NewAssessmentModel: Identifiable {
   private(set) var isDone = false
   /// Cancel would lose what was typed.
   var isAskingDiscard = false
+  /// Where the teacher was going when it asked. Nil for back to the page it was opened from.
+  @ObservationIgnored var next: Place?
   /// It opened to be copied to another class.
   let isAtClasses: Bool
   /// New Quiz: it opens at its questions, with the keyboard in the first.
   let isNewQuiz: Bool
   /// Goes up when the title is to have the keyboard, with its words chosen.
   private(set) var titleAsked = 0
-  @ObservationIgnored private var turn: Task<Void, Never>?
+  let turns = FormTurns()
+  private var turn: Task<Void, Never>? {
+    get { turns.last }
+    set { turns.last = newValue }
+  }
   @ObservationIgnored private var askedAt = Date.distantPast
 
   /// What it is opened for. Each part may be left out.
@@ -57,8 +63,10 @@ final class NewAssessmentModel: Identifiable {
       isQuiz: asked.isQuiz)
     guard let shown = (try? await desk.door.rules.formOpened(form)) ?? nil else { return nil }
     let model = NewAssessmentModel(shown, asked, desk)
-    // A new one opens on a blank rubric, with the keyboard still in the title.
+    // A new one opens on a blank rubric, with the keyboard still in the title. The rubric is there before the form is
+    // shown: it came a moment after, and moved all that is under it.
     if !shown.isEdit, !asked.isQuiz, shown.scoring.rubric == nil { await model.openBlank() }
+    await model.turn?.value
     return model
   }
 
@@ -99,9 +107,13 @@ final class NewAssessmentModel: Identifiable {
       try? await rules.findFormCopies()
       settle()
     }
+    // The teacher's own words for a level don't wait for the files: a row made from a competency takes them.
+    Task {
+      try? await door.loadWording()
+      settle()
+    }
     try? await door.lookForHandouts(classId)
     try? await door.lookForHandIns(classId)
-    try? await door.loadWording()
     try? await door.loadCoreWords()
     settle()
   }
@@ -118,6 +130,8 @@ final class NewAssessmentModel: Identifiable {
   func follow(isInWindow: Bool = false, _ start: @escaping @MainActor (Rules) async throws -> String) async
     -> String
   {
+    // The quiz's changes too: one made just before Save was left out of what was saved.
+    await quiz.finish()
     await turn?.value
     let end = await (isInWindow ? windowTalking : talking).follow(start)
     settle()
@@ -146,7 +160,7 @@ final class NewAssessmentModel: Identifiable {
         await openBlank()
         askTitle()
       }
-      guard end == "another" || end.hasPrefix("saved ") else { return }
+      guard end == "another" || end.hasPrefix("saved ") else { return await quiz.stopped() }
       if end != "another" {
         let id = Door.AssessmentId(rawValue: String(end.dropFirst(6)))
         if !shown.isEdit { desk.newest = (try? await desk.door.assessmentIdNow(id)) ?? id }
@@ -156,7 +170,13 @@ final class NewAssessmentModel: Identifiable {
     }
   }
 
-  func cancel() { if shown.isFilledIn { isAskingDiscard = true } else { discard() } }
+  func cancel() { leave(to: nil) }
+
+  /// Another page was picked, or nil for Cancel. It asks first when something would be lost.
+  func leave(to place: Place?) {
+    next = place
+    if shown.isFilledIn { isAskingDiscard = true } else { discard() }
+  }
 
   func discard() {
     isDone = true
@@ -193,6 +213,13 @@ extension Desk {
     guard let left = leftForm else { return }
     if case .classSettings = place { return }
     (leftForm, making) = (nil, left.form)
+  }
+
+  /// It is over, and the page it was opened from is there again, or the one picked meanwhile.
+  func closeForm(_ form: NewAssessmentModel) {
+    keepUnsaved(NewAssessmentPage.typed, isKept: false)
+    if making === form { making = nil }
+    if let next = form.next { place = next }
   }
 
   private func openForm(_ asked: NewAssessmentModel.Asked) {

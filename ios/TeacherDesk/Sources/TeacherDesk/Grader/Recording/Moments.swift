@@ -13,31 +13,49 @@ struct Transport: View {
   @State private var resumed = ""
 
   var body: some View {
-    HStack(spacing: Look.space3) {
-      round(Labels.back10, "gobackward.10") { listening.jump(-1) }
-      round(
-        listening.isPlaying ? Labels.pause : Labels.play, listening.isPlaying ? "pause.fill" : "play.fill",
-        isMain: true, listening.toggle)
-      round(Labels.forward10, "goforward.10") { listening.jump(1) }
-      Text("\(clock) / \(card.total)").font(.system(size: Look.textBase).monospacedDigit()).fixedSize()
-      if listening.resumed != nil { Text("Resumed at \(resumed)").foregroundStyle(Look.text2).fixedSize() }
-      if listening.isLooping {
-        Button(Labels.loopOn, systemImage: "repeat", action: listening.endLoop).fixedSize()
+    VStack(alignment: .leading, spacing: Look.space2) {
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Look.space3) {
+          controls
+          Spacer(minLength: 0)
+          comment
+        }
+        VStack(alignment: .leading, spacing: Look.space2) {
+          HStack(spacing: Look.space3) { controls }
+          comment
+        }
       }
-      Spacer(minLength: 0)
-      if !shown.isFirst {
-        Button("\(Labels.comment) at \(clock)", systemImage: "text.bubble") { listening.ask(hasRows: !rows.isEmpty) }
-          .disabled(shown.isFull)
-          .fixedSize()
-          .popover(isPresented: isAsking, arrowEdge: .bottom) {
-            CriterionPick(rows: rows, last: shown.lastRow, at: listening.asking ?? 0, listening: listening)
-          }
-      }
+      if !shown.isFirst, shown.isFull { MomentLimit(words: Labels.momentsFull) }
     }
     .font(.system(size: Look.textSm))
     // A whole second at a time.
     .task(id: Int(listening.at / 1000)) { clock = await words(listening.at) }
     .task(id: listening.resumed) { if let at = listening.resumed { resumed = await words(at) } }
+  }
+
+  @ViewBuilder private var controls: some View {
+    round(Labels.back10, "gobackward.10") { listening.jump(-1) }
+    round(
+      listening.isPlaying ? Labels.pause : Labels.play, listening.isPlaying ? "pause.fill" : "play.fill",
+      isMain: true, listening.toggle)
+    round(Labels.forward10, "goforward.10") { listening.jump(1) }
+    Text("\(clock) / \(card.total)").font(.system(size: Look.textBase).monospacedDigit()).fixedSize()
+    if listening.resumed != nil { Text("Resumed at \(resumed)").foregroundStyle(Look.text2).fixedSize() }
+    if listening.isLooping {
+      Button(Labels.loopOn, systemImage: "repeat", action: listening.endLoop).fixedSize()
+    }
+  }
+
+  @ViewBuilder private var comment: some View {
+    if !shown.isFirst {
+      Button("\(Labels.comment) at \(clock)", systemImage: "bubble.left") { listening.ask(hasRows: !rows.isEmpty) }
+        .buttonStyle(.tinted)
+        .disabled(shown.isFull)
+        .fixedSize()
+        .popover(isPresented: isAsking, arrowEdge: .bottom) {
+          CriterionPick(rows: rows, last: shown.lastRow, at: listening.asking ?? 0, listening: listening)
+        }
+    }
   }
 
   private func words(_ at: Double) async -> String { await listening.clock(at) }
@@ -59,7 +77,7 @@ struct Transport: View {
         .background(isMain ? Look.activeFill : Look.controlFill, in: .circle)
         .contentShape(.circle)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(name)
     .accessibilityLabel(name)
   }
@@ -96,7 +114,7 @@ private struct CriterionPick: View {
             .background(place == lit ? Look.activeFill : .clear, in: .rect(cornerRadius: 6))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .onHover { if $0 { lit = place } }
       }
     }
@@ -152,7 +170,7 @@ struct MomentList: View {
 
   private func line(_ moment: Rules.MomentLine) -> some View {
     let name = grader.shown.cards.first { $0.rowId == moment.rowId }?.name ?? ""
-    return MomentRow(moment: moment, name: name, shown: shown, listening: grader.work.listening, writing: writing)
+    return MomentRow(moment: moment, name: name, shown: shown, grader: grader, writing: writing)
   }
 }
 
@@ -160,26 +178,29 @@ private struct MomentRow: View {
   let moment: Rules.MomentLine
   let name: String
   let shown: Rules.ListeningShown
-  let listening: Listening
+  let grader: Grader
   let writing: FocusState<Door.MomentId?>.Binding
+
+  private var listening: Listening { grader.work.listening }
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
       Button(moment.time) { listening.go(to: moment.at, plays: true) }
-        .buttonStyle(.link)
-        .monospacedDigit()
+        .buttonStyle(PlaysFrom(high: 28))
         .disabled(shown.card == nil)
         .accessibilityLabel("Play from \(moment.time)")
       if !name.isEmpty {
-        Chip(words: name).frame(maxWidth: 180, alignment: .leading).fixedSize(horizontal: true, vertical: false).help(
-          name)
+        Chip(words: name, ink: Look.btnTintText, fill: Look.btnTint).frame(maxWidth: 180, alignment: .leading)
+          .fixedSize(horizontal: true, vertical: false).help(
+            name)
       }
       TextField(
         "Your comment at \(moment.time)",
         text: Binding {
           listening.text(of: moment)
         } set: {
-          listening.type(String($0.prefix(Int(shown.longest))), in: moment.id)
+          let words = $0.fitted(in: Int(shown.longest), over: listening.text(of: moment))
+          listening.type(grader.fitted(words, from: $0), in: moment.id)
         }, axis: .vertical
       )
       .textFieldStyle(.plain)
@@ -191,11 +212,12 @@ private struct MomentRow: View {
       .padding(.horizontal, Look.space2)
       .padding(.vertical, 6)
       .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
+      if listening.text(of: moment).utf16.count >= Int(shown.longest) { MomentLimit(words: Labels.momentLong) }
       if !moment.place.isEmpty { Chip(words: moment.place) }
       if !shown.isFirst {
         Button("Delete the comment at \(moment.time)", systemImage: "trash") { listening.remove(moment.id) }
           .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
+          .buttonStyle(.quiet)
           .help(Labels.delete)
       }
     }
@@ -220,7 +242,7 @@ private struct AddAtTime: View {
         Text(Labels.at)
         TextField(Labels.at, text: $at).frame(width: 64).focused($isTyping).onSubmit(add)
         if !grader.shown.cards.isEmpty {
-          Picker(Labels.criterion, selection: $row) {
+          HousePicker(Labels.criterion, selection: $row) {
             Text(Labels.noCriterion).tag(Door.RowId?.none)
             ForEach(grader.shown.cards, id: \.rowId) { Text($0.name).tag(Optional($0.rowId)) }
           }
@@ -228,9 +250,13 @@ private struct AddAtTime: View {
           .frame(maxWidth: 200)
         }
         TextField(Labels.yourComment, text: $text).focused($isTyping).onSubmit(add)
+          .onChange(of: text) { was, now in text = now.fitted(in: Int(shown.longest), over: was) }
         Button(Labels.add, action: add).disabled(shown.isFull)
       }
-      .textFieldStyle(.roundedBorder)
+      .textFieldStyle(.house)
+      if shown.isFull || text.utf16.count >= Int(shown.longest) {
+        MomentLimit(words: shown.isFull ? Labels.momentsFull : Labels.momentLong)
+      }
       if isRefused { Text(Labels.timeRefused).foregroundStyle(Look.danger).spoken(Labels.timeRefused) }
     }
     .font(.system(size: Look.textSm))
@@ -242,9 +268,21 @@ private struct AddAtTime: View {
       guard let time = try? await grader.rules.readTime(at) else { return }
       isRefused = time < 0
       if isRefused { return }
-      grader.work.listening.add(at: time, on: row, String(text.prefix(Int(shown.longest))))
+      grader.work.listening.add(at: time, on: row, text)
       text = ""
     }
+  }
+}
+
+/// Why no more goes in.
+private struct MomentLimit: View {
+  let words: String
+
+  var body: some View {
+    Text(words).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize(
+      horizontal: false, vertical: true
+    )
+    .spoken(words)
   }
 }
 
@@ -256,9 +294,24 @@ struct MomentChip: View {
   var body: some View {
     if listening.shown?.card != nil, let time = listening.shown?.rowTimes.first(where: { $0.rowId == rowId }) {
       Button(time.time, systemImage: "play.fill") { listening.go(to: time.at, plays: true) }
-        .controlSize(.small)
-        .monospacedDigit()
+        .buttonStyle(PlaysFrom(high: 24))
         .accessibilityLabel("Play the recording at \(time.time)")
     }
+  }
+}
+
+/// A moment to play from, white on blue (features/grader/web/audio/MomentChip.module.css).
+private struct PlaysFrom: ButtonStyle {
+  let high: CGFloat
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: Look.textXs, weight: .bold).monospacedDigit())
+      .foregroundStyle(Look.onFill)
+      .padding(.horizontal, Look.space2)
+      .frame(height: high)
+      .background(Look.activeFill, in: .rect(cornerRadius: Look.radiusXs))
+      .contentShape(.rect)
+      .opacity(configuration.isPressed ? 0.7 : 1)
   }
 }

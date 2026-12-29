@@ -1,10 +1,9 @@
-import type { MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { leaveDemo, signOut } from '../data-api/account.ts';
 import { resetDemo } from '../data-api/open.ts';
 import { agreeToClose } from '../data-api/closing.ts';
 import { hasUnsaved } from '../data-api/saving.ts';
 import { useQuestion } from '../ui/useQuestion.tsx';
-import { goOut } from './goOut.ts';
 import { SIGN_IN_PAGE } from './pages.ts';
 
 /** The question before what was typed is lost. */
@@ -15,15 +14,13 @@ const goToSignIn = async () => {
   return null;
 };
 
-/** Signing out, signing in again, going to today's FullVision, leaving Demo Mode and resetting it. Each asks before anything is lost;
-    `box` is the question. The page takes no typing (`onLeaving`) until a leave has an answer, nor while the browser
+/** Signing out, signing in again, leaving Demo Mode and resetting it. Each asks before anything is lost; `box` is the
+    question. The page takes no typing (`onLeaving`) until a leave has an answer, nor while the browser
     goes. */
 export function useLeaving(onLeaving: (isLeaving: boolean) => void): {
   readonly box: ReactNode;
   readonly signOut: () => void;
   readonly signIn: () => void;
-  /** A press on the link to today's FullVision. */
-  readonly goToToday: (event: MouseEvent<HTMLAnchorElement>) => void;
   readonly leaveDemo: (address: string) => void;
   readonly resetDemo: () => void;
 } {
@@ -57,12 +54,6 @@ export function useLeaving(onLeaving: (isLeaving: boolean) => void): {
     box,
     signOut: () => void leave('Unsaved Changes', 'Sign Out Anyway', signOut).catch(reportError),
     signIn: () => void leave('Unsaved Changes', 'Sign In', goToSignIn).catch(reportError),
-    goToToday: event =>
-      goOut(event, async () => {
-        const isLeaving = await mayLoseTyped('Unsaved Changes', 'Leave Anyway');
-        agreeToClose(isLeaving);
-        return isLeaving;
-      }),
     leaveDemo: address =>
       void leave('Unsent Changes', 'Leave Demo Mode', force => leaveDemo(address, force)).catch(reportError),
     resetDemo: () => void reset().catch(reportError),

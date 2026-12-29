@@ -9,7 +9,7 @@ enum GridTitles {
   private static let stripe: CGFloat = 4
   /// A line of a title: 12 px set solid.
   private static let line: CGFloat = 13.8
-  private static let arrow = Ink.Pen(size: Look.textMd, weight: .regular)
+  private static let arrow = Ink.Pen(size: Look.textMd, weight: .regular, own: true)
 
   static func draw(_ shown: GridShown, lit: Int?, in bounds: NSRect, dirty: NSRect) {
     Ink.fill(dirty, Ink.colour(Look.bg))

@@ -46,7 +46,7 @@ struct BasisBar: View {
         .overlay { if isWaiting { shape.strokeBorder(Look.active) } }
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(choice.tip)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
@@ -105,7 +105,7 @@ struct DeadlineCalendar: View {
         .background(isPicked ? Look.activeFill : .clear, in: .rect(cornerRadius: 6))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .disabled(day.isOff)
     .accessibilityAddTraits(isPicked ? .isSelected : [])
   }
@@ -120,6 +120,7 @@ struct RequiredPartRow: View {
   @State private var isWriting = false
   @State private var isPicking = false
   @State private var picked = ""
+  @FocusState private var isOnDate: Bool
 
   var body: some View {
     let at = Int(part.at)
@@ -157,7 +158,7 @@ struct RequiredPartRow: View {
   @ViewBuilder private var writeIt: some View {
     if isWriting {
       WriteBox(addName: Labels.addHere) {
-        Button(Labels.browse) { model.openBank(on: part.bankPart) }
+        Button(Labels.browse) { model.openBank(on: part.bankPart, for: part.step) }
       } add: { text in
         model.press { try await $0.sentenceWritten($1, box: box, typed: text, step: part.step) }
       } close: {
@@ -171,6 +172,8 @@ struct RequiredPartRow: View {
   private var pickDay: some View {
     Button(picked.isEmpty ? Labels.pickDate : picked) { isPicking = true }
       .help(Labels.pickDateTip)
+      .focused($isOnDate)
+      .onChange(of: model.visit.settling) { _, now in if now == "deadline" { isOnDate = true } }
       .overlay {
         if model.visit.settling == "deadline" { RoundedRectangle(cornerRadius: 8).stroke(Look.active, lineWidth: 2) }
       }

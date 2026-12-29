@@ -6,6 +6,7 @@ import TeacherKit
 /// earlier work (web/Band.tsx, CompleteResults.tsx and Compare.tsx).
 struct ResultsBand: View {
   let shown: Rules.ResultsShown
+  let isWide: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
@@ -20,8 +21,13 @@ struct ResultsBand: View {
         .font(.system(size: Look.textSm))
         .ruled()
       }
-      if !shown.others.isEmpty { OtherClasses(lines: shown.others).ruled() }
-      if let trend = shown.trend { TrendLine(trend: trend).ruled() }
+      if !shown.others.isEmpty || shown.trend != nil {
+        InColumns(isWide: isWide, gap: 28) {
+          if !shown.others.isEmpty { OtherClasses(lines: shown.others).ruled() }
+          if let trend = shown.trend { TrendLine(trend: trend).ruled() }
+          if isWide, shown.others.isEmpty || shown.trend == nil { Color.clear.frame(height: 0) }
+        }
+      }
     }
     .padding(Look.space4)
     .frame(maxWidth: .infinity, alignment: .leading)

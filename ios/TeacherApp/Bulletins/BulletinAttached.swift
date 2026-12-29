@@ -1,16 +1,16 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// What rides with a bulletin's words, above them in the composer as a message's attachments do: the reminder's day
 /// and assignment, the link, and each photo or PDF, each with an ✕.
 struct BulletinAttached: View {
   @Bindable var draft: BulletinDraft
-  let pieces: [BulletinFeed.Piece]
+  let pieces: [Door.LinkableWork]
   let today: String
   let link: () -> Void
 
-  private var kept: [BulletinItem.File] { draft.editing?.files.filter { !draft.removed.contains($0.id) } ?? [] }
-  private var any: Bool { draft.isReminder || draft.linkOn || !kept.isEmpty || !draft.files.isEmpty }
+  private var any: Bool { draft.isReminder || draft.linkOn || !draft.keptFiles.isEmpty || !draft.files.isEmpty }
 
   var body: some View {
     if any {
@@ -19,8 +19,8 @@ struct BulletinAttached: View {
           HStack(spacing: 6) {
             if draft.isReminder { reminder }
             if draft.linkOn { linked }
-            ForEach(kept, id: \.id) { file in
-              chip(file.isPhoto ? "photo" : "doc", name(file.title, file.isPhoto, file.pages)) {
+            ForEach(draft.keptFiles) { file in
+              chip(file.isPhoto ? "photo" : "doc", name(file.name, file.isPhoto, Int(file.pages))) {
                 draft.removed.append(file.id)
               }
             }
@@ -48,8 +48,8 @@ struct BulletinAttached: View {
     Menu {
       if draft.asksUntil { Toggle("Stays Pinned Until a Day", isOn: $draft.hasUntil) }
       Picker("Linked To", selection: $draft.piece) {
-        Text("No Assignment").tag("")
-        ForEach(pieces, id: \.id) { Text($0.title).tag($0.id) }
+        Text("No Assignment").tag(Door.AssessmentId?.none)
+        ForEach(pieces) { Text($0.title).tag(Door.AssessmentId?.some($0.id)) }
       }
       Button("Make It an Announcement", systemImage: "pin.slash") { draft.isReminder = false }
     } label: {
@@ -120,14 +120,15 @@ struct BulletinAttached: View {
 
 /// A bulletin that was not posted, offered back above the words.
 struct NotPostedOffer: View {
-  let back: ReturnedBulletin
-  let keep: (ReturnedBulletin) -> Void
-  let drop: (ReturnedBulletin) -> Void
+  let back: Rules.BulletinNotPosted
+  let keep: (Rules.BulletinNotPosted) -> Void
+  let drop: (Rules.BulletinNotPosted) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      let words = back.words.count > 60 ? back.words.prefix(59) + "…" : back.words
-      Text("Not posted: “\(words)”" + (back.message.isEmpty ? "" : " " + back.message))
+      let all = back.words.text.trimmingCharacters(in: .whitespacesAndNewlines)
+      let words = all.count > 60 ? all.prefix(59) + "…" : all
+      Text("Not posted: “\(words)”" + (back.why.isEmpty ? "" : " " + back.why))
         .font(.footnote).foregroundStyle(Color.ink)
       HStack(spacing: 16) {
         Button("Put It Back in the Box") { keep(back) }

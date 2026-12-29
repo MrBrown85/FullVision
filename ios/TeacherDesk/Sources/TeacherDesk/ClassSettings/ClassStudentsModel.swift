@@ -52,6 +52,8 @@ final class ClassStudentsModel {
   private(set) var designations: [String: Rules.DesignationCell] = [:]
   /// What each row says was refused, by its key.
   private(set) var says: [String: String] = [:]
+  /// A blank first name has just been refused: its box has a red edge for a moment.
+  private(set) var refusedNow: Box?
   var find = "" { didSet { if find != oldValue { places = nil } } }
   var order = Door.StudentSort.lastName { didSet { if order != oldValue { places = nil } } }
   let boxes = SavedBoxes<Box>()
@@ -76,19 +78,19 @@ final class ClassStudentsModel {
       classId, order: asked.order, all: places?.all ?? [], shown: places?.shown ?? [], find: asked.find)
     var (cells, left, words) = (designations, refusals, [String: String]())
     let had = Dictionary((shown?.rows ?? []).map { ($0.key, $0.designations) }) { first, _ in first }
+    let changed = now.rows.filter { cells[$0.key] == nil || had[$0.key] != $0.designations }
+    if !changed.isEmpty {
+      for (row, cell) in zip(changed, try await rules.designationCells(changed)) { cells[row.key] = cell }
+    }
     for row in now.rows {
-      if cells[row.key] == nil || had[row.key] != row.designations {
-        cells[row.key] = try await rules.designationCell(row)
-      }
       if let some = left[row.key], !some.isEmpty {
         left[row.key] = try await rules.refusalsLeft(some, row: row)
         words[row.key] = try await rules.refusalSays((left[row.key] ?? []).map(\.reason))
       }
     }
-    var gone: [Left] = []
-    for student in try await desk.door.readWithdrawn(classId) {
-      gone.append(Left(student: student, when: try await rules.withdrawnOn(student)))
-    }
+    let students = try await desk.door.readWithdrawn(classId)
+    let days = students.isEmpty ? [] : try await rules.withdrawnDays(students)
+    let gone = zip(students, days).map { Left(student: $0, when: $1) }
     // Typed on since, or in another order: that read has its own answer.
     guard !Task.isCancelled, asked.find == find, asked.order == order else { return }
     (shown, places, designations, refusals, says) = (now, now.places, cells, left, words)
@@ -182,9 +184,24 @@ final class ClassStudentsModel {
       }
     }
     if let change = Rules.StudentChange(rawValue: box.detail.rawValue) { await heard(row, change, why) }
+    if why == .blankFirstName { redden(box) }
     try? await read()
     // A blank first name is refused, and the saved one comes back. Other words stay to be tried again.
     return why == nil || why == .blankFirstName ? "" : Labels.notSaved
+  }
+
+  private func redden(_ box: Box) {
+    refusedNow = box
+    Task {
+      try? await Task.sleep(for: .milliseconds(1600))
+      if refusedNow == box { refusedNow = nil }
+    }
+  }
+
+  /// The same box of the student after this one, or the one before, among those shown. Nil at either end.
+  func next(to box: Box, by: Int) -> Box? {
+    guard let at = rows.firstIndex(where: { $0.key == box.row }), rows.indices.contains(at + by) else { return nil }
+    return Box(row: rows[at + by].key, detail: box.detail)
   }
 
   private func refusal(_ save: () async throws -> Door.StudentRefusal?) async -> Door.StudentRefusal? {

@@ -251,4 +251,10 @@ export const LABELS = {
   languageSupport: 'Language Support',
   designations: 'Designations',
   designationsHint: 'Ministry designations. Tap each that applies.',
+  // The iPhone's cards and Profile.
+  complete: 'Complete',
+  incomplete: 'Incomplete',
+  notIn: 'Not In',
+  recording: 'Recording',
+  reflection: 'Reflection',
 } as const;

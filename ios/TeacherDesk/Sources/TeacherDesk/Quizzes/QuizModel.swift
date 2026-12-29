@@ -9,6 +9,8 @@ enum QuizBox: Hashable {
   case answer(Door.AnswerAt, Rules.QuizBox)
   case row(Door.RowAt, Rules.QuizBox)
   case score(Door.StudentId)
+  /// The Overall Comment.
+  case comment(Door.StudentId)
   case note(Door.AnswerAt, onlyMe: Bool)
   case rowNote(Door.RowAt, onlyMe: Bool)
 }
@@ -40,6 +42,9 @@ final class QuizModel {
   let talking: Talking
   let boxes = SavedBoxes<QuizBox>()
   @ObservationIgnored private var turn: Task<Void, Never>?
+  /// How much of what was pressed is still to be done.
+  @ObservationIgnored private var waiting = 0
+  @ObservationIgnored private var statusPressed = Date.distantPast
 
   private static let again = Duration.seconds(120)
 
@@ -146,9 +151,11 @@ final class QuizModel {
 
   func inTurn(_ work: @escaping @MainActor () async -> Void) {
     let last = turn
+    waiting += 1
     turn = Task {
       await last?.value
       await work()
+      waiting -= 1
     }
   }
 
@@ -179,14 +186,23 @@ final class QuizModel {
     }
   }
 
+  /// With every step pressed before it: the last may still be waiting its turn.
   func confirm() {
-    let steps = asked.steps
-    ask(clears: true) { [classId] in try await $0.quizConfirming(classId, assessmentId: $1, steps: steps) }
+    ask(clears: true) { [self] in try await $0.quizConfirming(classId, assessmentId: $1, steps: asked.steps) }
   }
   func update() { ask { [classId] in try await $0.quizUpdating(classId, assessmentId: $1) } }
+  func giveBack() { ask { [classId] in try await $0.quizReturning(classId, assessmentId: $1) } }
   func showAnswers() { ask { [classId] in try await $0.quizShowing(classId, assessmentId: $1) } }
   func reopen(_ student: Door.StudentId) {
     ask { [classId] in try await $0.quizReopening(classId, assessmentId: $1, studentId: student) }
+  }
+
+  /// Missing, Excused, Late or Writes Later, on or off. A second press straight after the first counts for nothing
+  /// (docs/decisions/2026-12-24-a-double-click-counts-once.md, 3).
+  func pick(status: String, for student: Door.StudentId) {
+    guard Date.now.timeIntervalSince(statusPressed) > 1 / 3 else { return }
+    statusPressed = .now
+    act(on: student) { try await $0.quizStatusPicked($1, id: status) }
   }
 
   func undoConfirm() {
@@ -207,11 +223,41 @@ final class QuizModel {
     }
   }
 
+  // MARK: Keys
+
+  /// Whom the last press led to, once they are here. A key typed fast is for them, not for the one still on screen.
+  private var reached: Rules.StudentShown? {
+    guard page?.view == .student, let student = page?.student else { return nil }
+    return asked.student == nil || asked.student == student.id ? student : nil
+  }
+
+  private func show(_ student: Door.StudentId) async {
+    await boxes.finish()
+    let was = asked
+    (asked.view, asked.student, asked.tryPicked) = (.student, student, 0)
+    if asked != was { try? await read() }
+  }
+
+  /// ↑ and ↓, over the students.
+  func move(_ by: Int) {
+    inTurn { [self] in
+      guard let student = reached, let picks = page?.picks,
+        let at = picks.firstIndex(where: { $0.id == student.id.rawValue }), picks.indices.contains(at + by)
+      else { return }
+      await show(Door.StudentId(rawValue: picks[at + by].id))
+    }
+  }
+
   /// C and I mark a Complete/Incomplete quiz, and go on to the next student not marked. False where they do nothing.
   func mark(_ isComplete: Bool) -> Bool {
-    guard page?.view == .student, let student = page?.student, let next = student.afterMark else { return false }
-    act(on: student.id) { try await $0.quizMarkPicked($1, isComplete: isComplete) }
-    open(next)
+    guard page?.view == .student, waiting > 0 || page?.student?.afterMark != nil else { return false }
+    inTurn { [self] in
+      guard let student = reached, let next = student.afterMark else { return }
+      await boxes.finish()
+      let cell = Door.Cell(classId: classId, studentId: student.id, assessmentId: await now())
+      try? await doNow { try await $0.quizMarkPicked(cell, isComplete: isComplete) }
+      await show(next)
+    }
     return true
   }
 
@@ -253,6 +299,9 @@ final class QuizModel {
       case .score(let student):
         try await rules.quizScoreTyped(
           Door.Cell(classId: classId, studentId: student, assessmentId: id), typed: typed)
+      case .comment(let student):
+        try await rules.quizCommented(
+          Door.Cell(classId: classId, studentId: student, assessmentId: id), text: typed)
       case .note(let at, let onlyMe): try await rules.quizAnswerNoted(at, text: typed, onlyMe: onlyMe)
       case .rowNote(let at, let onlyMe): try await rules.quizRowNoted(at, text: typed, onlyMe: onlyMe)
       }

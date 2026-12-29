@@ -45,6 +45,8 @@ final class StudentVisit {
   var isNoteShown = false
   /// The boxes open in it, with what is typed.
   var typing: [WordsTyped.Box: WordsTyped] = [:]
+  /// The one closed last, whose Edit takes the keyboard.
+  var left: WordsTyped.Box?
   var selfTyped: SelfTyped?
   var isRestOpen = false
   var isUnratedOpen = false
@@ -74,6 +76,8 @@ struct LevelTyped {
   var problem: Rules.LevelProblem?
   private let was: (level: Int?, reason: String)
   var isChanged: Bool { level != was.level || reason != was.reason }
+  /// There was one already, and it was only looked at.
+  var isLeftAsItWas: Bool { was.level != nil && !isChanged }
 
   init(id: Door.CompetencyId, level: Int?, reason: String) {
     (self.id, self.level, self.reason, was) = (id, level, reason, (level, reason))
@@ -86,11 +90,13 @@ struct WordsTyped {
 
   var text: String
   var confidence: Double
+  /// The list its competency was in as the box opened: with a goal or a reflection, or without.
+  let isInSet: Bool
   private let was: (text: String, confidence: Double)
   var isChanged: Bool { text != was.text || confidence != was.confidence }
 
-  init(text: String, confidence: Double = 0) {
-    (self.text, self.confidence, was) = (text, confidence, (text, confidence))
+  init(text: String, confidence: Double = 0, isInSet: Bool = false) {
+    (self.text, self.confidence, self.isInSet, was) = (text, confidence, isInSet, (text, confidence))
   }
 }
 

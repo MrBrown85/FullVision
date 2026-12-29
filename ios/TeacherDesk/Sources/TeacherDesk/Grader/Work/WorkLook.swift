@@ -48,7 +48,7 @@ final class WorkLook {
   @ObservationIgnored private var opened: Rules.OpenedLook?
   @ObservationIgnored private var pane = CGSize.zero
   @ObservationIgnored private(set) var barHeight = 0.0
-  @ObservationIgnored private var covered = 0.0
+  @ObservationIgnored private(set) var covered = 0.0
   @ObservationIgnored private var stroke: Rules.Stroke?
   @ObservationIgnored private var laying = ReadOrder()
   @ObservationIgnored private var marking = ReadOrder()

@@ -1,37 +1,36 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// The student's own words: a private note behind a tap, their goal, About Me.
 struct ProfileVoice: View {
-  let profile: StudentProfile
+  let profile: Rules.PhoneProfile
 
   var body: some View {
     if !profile.note.isEmpty {
-      DisclosureCard(title: "A Private Note From \(profile.first)") { Words(text: profile.note) }
+      DisclosureCard(title: "A Private Note From \(profile.shortName)") { Words(text: profile.note) }
     }
-    if !profile.goal.isEmpty {
-      VoiceCard(title: "\(profile.first)’s Goal", when: profile.goalWhen, items: profile.goal)
-    }
-    if !profile.about.isEmpty { VoiceCard(title: "About Me", when: profile.aboutWhen, items: profile.about) }
+    if !profile.goal.said.isEmpty { VoiceCard(title: "\(profile.shortName)’s Goal", card: profile.goal) }
+    if !profile.about.said.isEmpty { VoiceCard(title: "About Me", card: profile.about) }
   }
 }
 
 /// A card of questions and the student's answers.
 struct VoiceCard: View {
-  let title: String, when: String
-  let items: [StudentProfile.Said]
+  let title: String
+  let card: Rules.PhoneSaidCard
 
   var body: some View {
     Card {
       Pair {
         CardTitle(title)
       } trailing: {
-        if !when.isEmpty { Text(when).font(.subheadline).foregroundStyle(Color.ink2) }
+        if !card.day.isEmpty { Text(card.day).font(.subheadline).foregroundStyle(Color.ink2) }
       }
       VStack(alignment: .leading, spacing: 10) {
-        ForEach(items) { item in
+        ForEach(card.said, id: \.self) { item in
           if !item.label.isEmpty { Text(item.label).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2) }
-          if item.chip == true {
+          if item.isChip {
             Chip(text: item.text)
           } else if !item.text.isEmpty {
             Words(text: item.text)
@@ -44,14 +43,14 @@ struct VoiceCard: View {
 
 /// Each reflection the student answered, each opening in place, and the ones still waiting.
 struct ReflectionsCard: View {
-  let reflections: StudentProfile.Reflection
+  let reflections: Rules.PhoneReflections
 
   var body: some View {
-    if reflections.answered.isEmpty && reflections.notAnswered.isEmpty {
+    if reflections.answered.isEmpty && reflections.waiting.isEmpty {
       Card { NotAnswered(title: "Reflections", words: "None Answered") }
     } else if reflections.answered.isEmpty {
       DisclosureCard(title: "Reflections · None Answered") {
-        ForEach(reflections.notAnswered, id: \.self) { NotAnswered(title: $0) }
+        ForEach(reflections.waiting, id: \.self) { NotAnswered(title: $0) }
       }
     } else {
       Card(padding: 0) {
@@ -59,9 +58,9 @@ struct ReflectionsCard: View {
         ForEach(reflections.answered) { row in
           DisclosureGroup {
             VStack(alignment: .leading, spacing: 10) {
-              ForEach(row.qa) { qa in
-                Text(qa.label).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2)
-                Words(text: qa.text)
+              ForEach(row.said, id: \.self) { said in
+                Text(said.label).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink2)
+                Words(text: said.text)
               }
             }
             .padding(.top, 8)
@@ -69,13 +68,13 @@ struct ReflectionsCard: View {
             Pair {
               Text(row.title).foregroundStyle(Color.ink)
             } trailing: {
-              Text(row.when).font(.subheadline).foregroundStyle(Color.ink2)
+              Text(row.day).font(.subheadline).foregroundStyle(Color.ink2)
             }
             .frame(minHeight: 44)
           }
           .padding(.horizontal, 16).padding(.vertical, 4)
         }
-        ForEach(reflections.notAnswered, id: \.self) { NotAnswered(title: $0).padding(.horizontal, 16) }
+        ForEach(reflections.waiting, id: \.self) { NotAnswered(title: $0).padding(.horizontal, 16) }
       }
     }
   }

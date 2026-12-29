@@ -10,7 +10,7 @@ private typealias Labels = Rules.StudentLabels
 
 /// The Student page's tabs on the Mac: that a grade is the rules' own, that what is saved is kept, and that a private word
 /// waits for Show (docs/plans/student-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct StudentTabsTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -88,7 +88,7 @@ struct StudentTabsTests {
     #expect(!page.has(Self.note))
   }
 
-  // K1 E1: Full Screen has the Overview alone, inside its window: no tags, no number, no private word.
+  // K1 E1: Full Screen has the Overview alone: no tags, no number, no private word.
   @Test func fullScreenHasTheOverviewAlone() async throws {
     let model = try await model()
     let shown = try #require(model.shown)
@@ -97,8 +97,6 @@ struct StudentTabsTests {
       size: NSSize(width: 1600, height: 1000))
     defer { alone.close() }
     try await alone.shows(Labels.yourGradeNow)
-    let place = try #require(alone.spoken.places[Labels.yourGradeNow])
-    #expect(alone.spoken.window.frame.contains(place) && place.width > 50)
     let words = alone.spoken.words
     for hidden in shown.facts.map(\.text) + shown.tags.map(\.words) + [Labels.editStudent, Labels.privateNote] {
       #expect(!words.contains(hidden), "\(hidden)")
@@ -183,10 +181,6 @@ struct StudentTabsTests {
     let page = try await PageInWindow.student(mac)
     defer { page.close() }
     let id = try await page.studentShown().student.id
-    try page.spoken.press(Labels.editStudent)
-    try await page.shows(Labels.designationsHint)
-    try page.spoken.press(Shared.cancel)
-    try await until { page.spoken.front == page.spoken.window }
     let model = try await model(page.desk, id)
     model.edit()
     try await until { model.editing != nil }

@@ -1,9 +1,12 @@
+import type { MouseEvent } from 'react';
 import type { Status } from '../../../data-api/marks.ts';
 import { changeLaterDay, classToday, giveLaterDay, giveQuizStatus } from '../../../data-api/quizGrading.ts';
 import type { QuizStudent } from '../../../data-api/quizzes.ts';
 import { Segments } from '../../../ui/Segments.tsx';
+import { isRepeatPress } from '../../../ui/isRepeatPress.ts';
 import { statusesFor } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
+import { isDoublePress } from '../model/presses.ts';
 import css from './StatusRow.module.css';
 import type { Grading } from './useGrading.ts';
 
@@ -13,8 +16,8 @@ export function StatusRow({ grading, student }: { readonly grading: Grading; rea
   const cell = { classId, assessmentId, studentId: student.id };
   const isLater = Boolean(student.writesLater) && !student.isSetAside;
   const chosen = isLater ? 'later' : (student.status ?? 'none');
-  const choose = (id: Status | 'later' | 'none') => {
-    if (id === 'none') return;
+  const choose = (id: Status | 'later' | 'none', press: MouseEvent) => {
+    if (isRepeatPress(press) || id === 'none' || (id !== 'later' && isDoublePress(cell, id))) return;
     const work = () =>
       id === 'later' ? giveLaterDay(cell, !isLater) : giveQuizStatus(cell, id === chosen ? null : id);
     act(work).catch(reportError);

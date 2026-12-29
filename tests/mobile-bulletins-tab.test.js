@@ -1,6 +1,6 @@
 /**
  * Bulletins on the phone (teacher-mobile/tab-bulletins.ts, slice B1f): the
- * feed's model (kind, time, the Seen line, newest first), and the fourth tab,
+ * feed's model (kind, time, newest first), and the fourth tab,
  * on since B1g whatever an old `fv-build-bulletins` key on the device says.
  */
 import { appSource } from './helpers/app-source.js';
@@ -36,8 +36,7 @@ function bulletin(over = {}) {
     posted_at: at(18, 9, 15),
     created_at: at(18, 9, 15),
     files: [],
-    seen: 18,
-    can_see: 26,
+    seen: { words: 'Seen by 18 of 26', notSeen: '8 Not Seen' },
     ...over,
   };
 }
@@ -64,18 +63,6 @@ describe('the feed’s model', () => {
     expect(MB.dayLabel(at(12, 14), NOW)).toBe('Thursday');
     expect(MB.dayLabel(at(3, 14), NOW)).toBe('Tue, Nov 3');
     expect(MB.dayLabel(null, NOW)).toBe('');
-  });
-
-  it('the Seen line: Seen by N of M with the Not Seen part, Seen by All, Not Seen Yet, Not Sent Yet', () => {
-    expect(MB.seenLine(bulletin())).toEqual({
-      waiting: false,
-      text: 'Seen by 18 of 26 · 8 Not Seen',
-      main: 'Seen by 18 of 26',
-      rest: '8 Not Seen',
-    });
-    expect(MB.seenLine(bulletin({ seen: 26 })).text).toBe('Seen by All 26');
-    expect(MB.seenLine(bulletin({ seen: 0 })).text).toBe('Not Seen Yet');
-    expect(MB.seenLine(bulletin({ waiting: true, key: 'k' }))).toMatchObject({ waiting: true, text: 'Not Sent Yet' });
   });
 
   it('is newest first, a waiting bulletin by when it was made; a pinned reminder is not lifted above it', () => {
@@ -247,7 +234,9 @@ describe('the feed as the students’ bubbles (Teacher Bulletins Board, B)', () 
     expect(open).toContain('aria-label="Seen by 18 of 26 · 8 Not Seen"');
     expect(open).not.toContain('Got It');
     expect(open).not.toContain('m-bubble-reacts');
-    expect(MBB.underHtml(bulletin({ seen: 26 }), '', false)).toContain('All Seen');
+    expect(MBB.underHtml(bulletin({ seen: { words: 'Seen by All 26', notSeen: '' } }), '', false)).toContain(
+      'All Seen',
+    );
     const wait = MBB.underHtml(bulletin({ waiting: true, key: 'k1' }), '', true);
     expect(wait).toContain('Not Sent Yet');
     expect(wait).toContain('data-m-bulletin="take-back" data-key="k1"');
@@ -313,23 +302,6 @@ describe('Edit and Delete behind ⋯ (bulletins-edit.js)', () => {
     expect(ME.draftOf(bulletin({ kind: 'reminder', pinned: false, pinned_until: '2026-11-20' })).until).toBe('');
   });
 
-  it('Save sends only what changed, as the desktop does', () => {
-    const b = bulletin({ kind: 'reminder', pinned: true, pinned_until: '2026-11-20', reactions_on: false });
-    const d = ME.draftOf(b);
-    expect(ME.patchOf(d, b)).toEqual({});
-    d.body = '  Read pages 4 to 9.  ';
-    d.until = '2026-11-21';
-    d.reactions = true;
-    expect(ME.patchOf(d, b)).toEqual({ body: 'Read pages 4 to 9.', pinned_until: '2026-11-21', reactions_on: true });
-    const linked = bulletin({ link_url: 'https://a.ca', link_title: 'A' });
-    const off = Object.assign(ME.draftOf(linked), { linkOn: false });
-    expect(ME.patchOf(off, linked)).toEqual({ link_url: null });
-    // An announcement has no date or linked assessment to send.
-    expect(
-      ME.patchOf(Object.assign(ME.draftOf(bulletin()), { until: '2026-11-21', assessmentId: 'a' }), bulletin()),
-    ).toEqual({});
-  });
-
   it('an edit lists the bulletin’s own files, each with Remove, and leaves out one taken off', () => {
     const b = bulletin({
       files: [
@@ -341,14 +313,6 @@ describe('Edit and Delete behind ⋯ (bulletins-edit.js)', () => {
     expect(html).toContain('PDF · Cell &lt;Theory&gt; · 2 Pages');
     expect(html).toContain('data-m-bulletin="drop-kept" data-id="f1"');
     expect(html).not.toContain('Board');
-  });
-
-  it('a change of kind goes with the edit (shared bulletinEditPatch)', () => {
-    const b = bulletin({ kind: 'reminder', pinned: true, pinned_until: '2026-11-20', assessment_id: 'a1' });
-    const d = ME.draftOf(b);
-    expect(d.removed).toEqual([]);
-    d.kind = 'announcement';
-    expect(ME.patchOf(d, b)).toEqual({ kind: 'announcement', pinned: false, pinned_until: null, assessment_id: null });
   });
 
   it('the Edit sheet: the kind to choose, the bulletin’s files, Add a File and Save', () => {

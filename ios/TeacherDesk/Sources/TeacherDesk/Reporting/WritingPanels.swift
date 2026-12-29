@@ -26,6 +26,8 @@ struct WritingPanel: View {
 private struct PanelHead: View {
   let title: String
   let about: String
+  /// The keyboard goes to ✕, unless the panel opened at an observation.
+  var takesKeyboard = true
   let close: () -> Void
   @FocusState private var hasKeyboard: Bool
 
@@ -42,7 +44,7 @@ private struct PanelHead: View {
         .focused($hasKeyboard)
         .help(Labels.closePanel)
     }
-    .onAppear { hasKeyboard = true }
+    .onAppear { hasKeyboard = takesKeyboard }
   }
 }
 
@@ -60,12 +62,22 @@ private struct SkillsPart: View {
           PanelHead(title: writing.skillsTitle, about: skills.about) { model.visit.panel = nil }
           if skills.groups.isEmpty { Text(Labels.noScores) }
           ForEach(skills.groups, id: \.name) { group in
-            HStack(spacing: Look.space2) {
-              PartTitle(group.name, size: Look.textMd, level: .h3)
-              Text(group.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+            VStack(alignment: .leading, spacing: 0) {
+              HStack {
+                PartTitle(group.name, size: Look.textSm, level: .h3)
+                Spacer(minLength: 0)
+                Text(group.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+              }
+              .padding(.vertical, Look.space1)
+              VStack(spacing: 0) {
+                ForEach(group.skills, id: \.id) { skill in
+                  if skill.id != group.skills.first?.id { Look.dividerSubtle.frame(height: 1) }
+                  row(skill)
+                }
+              }
+              .padding(.horizontal, Look.space4)
+              .modifier(Paper())
             }
-            VStack(spacing: 0) { ForEach(group.skills, id: \.id, content: row) }
-              .boxed(fill: Look.surface)
           }
         }
       }
@@ -86,9 +98,7 @@ private struct SkillsPart: View {
       Text(skill.change).font(.system(size: Look.textSm))
       LevelPill(skill.word, skill.step)
     }
-    .padding(.horizontal, Look.space4)
     .padding(.vertical, Look.space2)
-    .overlay(alignment: .bottom) { Look.dividerSubtle.frame(height: 1) }
     .accessibilityElement(children: .combine)
   }
 }
@@ -106,6 +116,9 @@ struct ObservationsPart: View {
   let writing: Rules.WritingShown
   let model: WriteCommentsModel
   @State private var notes: Rules.NotesDrawn?
+  /// What opened the panel, for the keyboard to come back to.
+  @FocusState private var onNote: String?
+  @State private var openedAt: String?
 
   var body: some View {
     let visit = model.visit
@@ -115,6 +128,12 @@ struct ObservationsPart: View {
           TypeStrip(label: Labels.openByType, counts: notes.counts, chosen: nil) { open($0, at: nil) }
           ForEach(notes.recent, id: \.id) { note in
             NoteCard(note: note, name: writing.studentName, model: model, lines: 2) { open(.all, at: note.id) }
+              .focusable()
+              .focused($onNote, equals: note.id)
+              .onKeyPress(.return) {
+                open(.all, at: note.id)
+                return .handled
+              }
           }
           GoButton(notes.viewAll) { open(.all, at: nil) }.font(.system(size: Look.textBase))
         } else {
@@ -122,7 +141,9 @@ struct ObservationsPart: View {
         }
       }
     }
+    .padding(.top, Look.space1)
     .padding(.bottom, Look.space3)
+    .onChange(of: visit.panel) { if visit.panel == nil, let openedAt { (onNote, self.openedAt) = (openedAt, nil) } }
     .task(id: NotesAsked(version: model.desk.version, filter: .all, search: "", uncovered: visit.uncovered)) {
       guard let place = model.place else { return }
       notes =
@@ -132,6 +153,7 @@ struct ObservationsPart: View {
   }
 
   private func open(_ filter: Rules.CommentNoteFilter, at: String?) {
+    openedAt = at
     (model.visit.noteFilter, model.visit.noteSearch, model.visit.panel) = (filter, "", .notes(at: at))
   }
 }
@@ -158,7 +180,7 @@ private struct TypeStrip: View {
             .background(isOn ? Look.activeFill : Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .help(type.tip)
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }
@@ -178,6 +200,8 @@ private struct NoteCard: View {
   /// Opens it in full elsewhere. Without it, Show More does here.
   var open: (() -> Void)?
   @State private var isWhole = false
+  /// How tall the words are as they stand, and in full.
+  @State private var tall: (shown: CGFloat, whole: CGFloat) = (0, 0)
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
@@ -193,7 +217,7 @@ private struct NoteCard: View {
       if note.isPrivate {
         let does = note.isCovered ? Shared.show : Shared.hide
         HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-          Text(note.isCovered ? Shared.hidden : note.text).foregroundStyle(note.isCovered ? Look.text3 : Look.text)
+          Text(note.isCovered ? Shared.hidden : note.text).foregroundStyle(note.isCovered ? Look.text2 : Look.text)
             .fixedSize(horizontal: false, vertical: true)
           GoButton(does) {
             if note.isCovered { model.visit.uncovered.insert(note.key) } else { model.visit.uncovered.remove(note.key) }
@@ -204,7 +228,20 @@ private struct NoteCard: View {
         Text(note.text)
           .lineLimit(isWhole || startsWhole ? nil : lines)
           .fixedSize(horizontal: false, vertical: true)
-        if open == nil, !startsWhole, isWhole || note.text.count > lines * 90 {
+          .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+          } action: {
+            tall.shown = $0
+          }
+          .background {
+            Text(note.text).fixedSize(horizontal: false, vertical: true).hidden().accessibilityHidden(true)
+              .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+              } action: {
+                tall.whole = $0
+              }
+          }
+        if open == nil, !startsWhole, isWhole || tall.whole > tall.shown + 1 {
           GoButton(isWhole ? Labels.showLess : Labels.showMore) { isWhole.toggle() }.font(.system(size: Look.textSm))
         }
       }
@@ -214,6 +251,8 @@ private struct NoteCard: View {
     .padding(.vertical, Look.space2)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(open == nil ? Look.surface : Look.bg, in: .rect(cornerRadius: 10))
+    .contentShape(.rect)
+    .onTapGesture { open?() }
     .accessibilityElement(children: .contain)
     .accessibilityLabel("\(note.typeName) \(note.day)")
   }
@@ -242,13 +281,17 @@ private struct NotesPanel: View {
   let writing: Rules.WritingShown
   let model: WriteCommentsModel
   @State private var notes: Rules.NotesDrawn?
+  /// The observation with the keyboard.
+  @FocusState private var onNote: String?
 
   var body: some View {
     @Bindable var visit = model.visit
     ScrollViewReader { scroll in
       ScrollView {
         LazyVStack(alignment: .leading, spacing: Look.space3, pinnedViews: .sectionHeaders) {
-          PanelHead(title: writing.notesTitle, about: notes?.about ?? "") { visit.panel = nil }
+          PanelHead(title: writing.notesTitle, about: notes?.about ?? "", takesKeyboard: at == nil) {
+            visit.panel = nil
+          }
           if let notes {
             TypeStrip(label: Labels.showByType, counts: notes.counts, chosen: visit.noteFilter) {
               visit.noteFilter = $0
@@ -281,6 +324,7 @@ private struct NotesPanel: View {
         if isFirst, let at {
           try? await Task.sleep(for: .milliseconds(50))
           scroll.scrollTo(at, anchor: .center)
+          onNote = at
         }
       }
     }
@@ -291,22 +335,26 @@ private struct NotesPanel: View {
       ForEach(month.notes, id: \.id) { note in
         VStack(alignment: .leading, spacing: Look.space2) {
           if !note.reportLine.isEmpty {
-            HStack(spacing: Look.space2) {
+            HStack(spacing: Look.space3) {
+              Look.border.frame(height: 1)
               Text(note.reportLine).font(.system(size: Look.textXs, weight: .semibold)).fixedSize()
-              Look.dividerMedium.frame(height: 1)
+              Look.border.frame(height: 1)
             }
+            .foregroundStyle(Look.text2)
           }
           NoteCard(note: note, name: writing.studentName, model: model, lines: 4, startsWhole: note.id == at)
+            .focusable()
+            .focused($onNote, equals: note.id)
         }
         .id(note.id)
       }
     } header: {
       HStack(spacing: Look.space2) {
-        PartTitle(month.name, size: Look.textMd, level: .h3)
-        Text(month.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+        PartTitle(month.name, size: Look.textSm, level: .h3)
         Spacer(minLength: 0)
+        Text(month.count).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
       }
-      .padding(.vertical, Look.space1)
+      .padding(.vertical, 6)
       .background(Look.bg)
     }
   }

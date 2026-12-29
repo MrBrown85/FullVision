@@ -15,6 +15,13 @@
 //   of(id)              { photo: { file, size, type }, thumb } for a record, or null
 //   drop(json)          records (a JSON list of ids) and their files, gone
 //   clear()             every record and file, gone
+//   hash(name)          a file's SHA-256 in hex, or null
+//
+// FullVisionHost.rows, from the app: what the new data layer keeps (layer/app/), in the app's own database.
+//   read(space)         its rows in the order first written, JSON [[key, value], …], or null when they can't be read
+//   write(json)         [{ space, key, value }, { space, key }, { space }, { start }], all or none → '' or what went
+//                       wrong ('full': no room). `value` is JSON text. The last three take out a row, a space, and
+//                       every space whose name starts so.
 const g = globalThis;
 const files = () => g.FullVisionHost.files;
 
@@ -83,9 +90,18 @@ function file(name, size, type) {
 }
 const found = f => (f ? file(f.file, f.size, f.type) : null);
 
+// What the app calls it. A file the teacher picked has a word for its own `name`, as a browser's has.
+const nameOf = blob => PhoneBlob.prototype.name.call(blob);
+
 // The address a screen shows a waiting picture by: the app reads the file itself.
-g.URL.createObjectURL = blob => 'fullvision-file:' + blob.name();
+g.URL.createObjectURL = blob => 'fullvision-file:' + nameOf(blob);
 g.URL.revokeObjectURL = address => files().release(String(address).replace('fullvision-file:', ''));
+
+function notKept(problem) {
+  const error = new Error(problem === 'full' ? 'The phone is full' : problem);
+  if (problem === 'full') error.name = 'QuotaExceededError';
+  return error;
+}
 
 /* The photo queue's store (shared/photo-queue.ts, "A store keeps pages"), kept by the app. One copy of the data layer
    runs, on one thread, so reading a record and writing it back is already one step. */
@@ -96,15 +112,12 @@ const photoStore = {
       JSON.stringify(
         items.map(({ meta, photo, thumb }) => ({
           meta,
-          photo: photo.name(),
-          thumb: thumb ? thumb.name() : null,
+          photo: nameOf(photo),
+          thumb: thumb ? nameOf(thumb) : null,
         })),
       ),
     );
-    if (!problem) return;
-    const error = new Error(problem === 'full' ? 'The phone is full' : problem);
-    if (problem === 'full') error.name = 'QuotaExceededError';
-    throw error;
+    if (problem) throw notKept(problem);
   },
   async update(id, patch) {
     const meta = JSON.parse(files().waiting()).find(m => m.id === id);
@@ -120,4 +133,19 @@ const photoStore = {
   clear: async () => files().clear(),
 };
 
-g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, { file, photoStore });
+/* What the new data layer keeps (layer/app/shelf.ts). In the app's database before write() returns. */
+const shelf = {
+  read(space) {
+    const text = g.FullVisionHost.rows.read(space);
+    if (text == null) throw new Error('What this device kept can’t be read');
+    return JSON.parse(text);
+  },
+  write(writes) {
+    const problem = g.FullVisionHost.rows.write(JSON.stringify(writes));
+    if (problem) throw notKept(problem);
+  },
+  files: photoStore,
+  hashOf: blob => files().hash(nameOf(blob)),
+};
+
+g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, { file, photoStore, shelf });

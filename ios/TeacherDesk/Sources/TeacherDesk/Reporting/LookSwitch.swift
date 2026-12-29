@@ -9,11 +9,10 @@ struct LookSwitch: View {
   let all: Int
 
   var body: some View {
-    Picker(Labels.showStudents, selection: Bindable(model).isNarrowed) {
+    Segments(Labels.showStudents, selection: Bindable(model).isNarrowed) {
       Text("\(Labels.all) \(all)").tag(false)
       Text("\(Labels.needsLook) \(model.needingLook)").tag(true)
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
   }
 }

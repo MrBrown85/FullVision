@@ -205,7 +205,7 @@ export function stepped(all: Marked, does: 'undo' | 'redo'): Marked | null {
   return { ...all, pages: { ...all.pages, [all.last]: stepped }, said: '' };
 }
 
-const REFUSED = {
+export const REFUSED = {
   changed: LABELS.marksChanged,
   gone: LABELS.marksGone,
   off: LABELS.marksOff,

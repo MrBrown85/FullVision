@@ -84,7 +84,7 @@ export function givenOn(row: Fields, entries: readonly Fields[]): Given {
   const found = listOf(rubricCriterionScoreKeys(row)).flatMap(id => {
     const entry = entries.find(({ tagId }) => tagId === id);
     const level = numberOf(entry?.['score']) ?? 0;
-    return level > 0 ? { level, mod: Number(normalizeScoreMod(level, entry?.['mod'])) } : [];
+    return level > 0 ? { level, mod: normalizeScoreMod(level, entry?.['mod'], true) } : [];
   });
   const [first] = found;
   if (!first) return { level: 0, mod: 0, isMixed: false };
@@ -137,7 +137,7 @@ function workedOut(about: ShownOn, whose: Whose): Worked {
     const isOwn = RubricScale.has(rubric);
     const key = given.level && isOwn ? RubricScale.fromStored(rubric, given.level, given.mod) : given.level;
     const level = levels.find(at => at.key === key);
-    const sign = isOwn ? '' : plusMinus(given.mod);
+    const sign = isOwn ? '' : plusMinus(normalizeScoreMod(given.level, given.mod));
     return {
       ...given,
       row: {

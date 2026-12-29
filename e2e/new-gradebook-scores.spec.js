@@ -523,6 +523,16 @@ test('a double-click on a title types down its column, past Missing, to the last
   await page.keyboard.press('Tab');
   await onRow(3);
   await expect(box(page)).toHaveValue('7');
+  // Shift+Tab goes back up, past Missing too, and Tab down again.
+  for (const row of [2, 1, 0]) {
+    await page.keyboard.press('Shift+Tab');
+    await onRow(row);
+  }
+  await expect(box(page)).toHaveValue('5');
+  for (const row of [1, 2, 3]) {
+    await page.keyboard.press('Tab');
+    await onRow(row);
+  }
   await expect(page.getByRole('menu')).toHaveCount(0);
   await expect.poll(async () => [await scoreOf(CECE), await scoreOf('Hannah Berg')]).toEqual([5, 6]);
 

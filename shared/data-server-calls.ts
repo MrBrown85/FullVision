@@ -159,7 +159,17 @@ export function _isReadRpc(name: string) {
    cloud sync is paused (degraded): those writes wait in the outbox and go out
    on recovery. False in demo mode and local-only dev. */
 export function _writesEnabled() {
-  return (_useSupabase || _supabaseDegraded) && localStorage.getItem('gb-demo-mode') !== '1';
+  return (_useSupabase || _supabaseDegraded || _isSendingOnly) && localStorage.getItem('gb-demo-mode') !== '1';
+}
+
+/* The new app, on the new database, reads nothing here, but what waited on this device before the switch is still today's to
+   send (door/todaysWaiting.ts). Its answers have to be heard too: a photo goes once its start is answered, and a mark for a
+   student or a piece made with no internet once that is made. */
+export let _isSendingOnly = false;
+export function _sendOnlyFor(teacherId: string) {
+  _isSendingOnly = true;
+  window._teacherId = teacherId;
+  _outbox();
 }
 
 /* Demo Mode stays on this computer: no RPC reaches Supabase and nothing

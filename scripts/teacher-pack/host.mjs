@@ -123,6 +123,27 @@ function storage(bucket, headers) {
         return r.error ? r : { data: { path }, error: null };
       });
     },
+    /** The new layer's files, which only a teacher of the class may have. The app keeps the bytes. */
+    async download(path) {
+      const get = async () => {
+        const headers_ = {
+          ...headers,
+          apikey: g.__ENV.SUPABASE_KEY,
+          authorization: 'Bearer ' + session()?.access_token,
+        };
+        return g.fetch(host().origin() + object(path), { headers: headers_ });
+      };
+      try {
+        let answer = await get();
+        // The token had run out.
+        if (!answer.ok && (await new Promise(done => host().refresh(done)))) answer = await get();
+        return answer.ok
+          ? { data: await answer.blob(), error: null }
+          : { data: null, error: { message: 'The file did not come', status: answer.status } };
+      } catch (error) {
+        return { data: null, error };
+      }
+    },
     createSignedUrl(path, expiresIn) {
       return run({
         method: 'POST',

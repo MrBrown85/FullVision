@@ -28,6 +28,8 @@ async function opened(page) {
   await page.goto(server.site + '/reports');
   await expect(roster(page)).toHaveCount(27);
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  // Reporting adds the student to its address, and in Firefox that calls off a page asked for at the same moment.
+  await expect(page).toHaveURL(/student=/);
 }
 
 /** The tab goes behind another, or comes back. */
@@ -77,6 +79,16 @@ test('still opens with no internet after leaving, with nothing else kept', async
 
 test('the first visit after a release is the new one, with none of the old files', async ({ page }) => {
   await opened(page);
+  // Reporting's last file is in. Left while one is still coming, and that release gone, Firefox has the page reload where it
+  // is (shared/stale-release.ts), in place of going on.
+  const files = () =>
+    page.evaluate(() =>
+      performance
+        .getEntriesByType('resource')
+        .map(({ name }) => name)
+        .join(),
+    );
+  await expect.poll(files).toContain('/assets/comment-engine-');
   server.release = 2;
   await page.goto(server.site + '/dashboard');
   await expect(roster(page)).toHaveCount(27);

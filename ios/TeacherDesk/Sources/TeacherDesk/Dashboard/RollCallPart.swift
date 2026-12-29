@@ -150,7 +150,10 @@ private struct RollNames: View {
                 RollNameCell(
                   name: name, isDim: mark != nil && name.mark != mark,
                   hasKeyboard: hasKeyboard && name.id == roll.names[at].id, now: now.id, row: row, menu: menu
-                )
+                ) {
+                  // The keyboard is on this name again once the Grader closes.
+                  (stop, hasKeyboard) = (name.id, true)
+                }
                 .id(name.id)
               }
             }
@@ -206,6 +209,7 @@ private struct RollNameCell: View {
   let now: Door.AssessmentId
   let row: RowModel
   let menu: MenuUnder
+  let onPress: () -> Void
   @State private var isOver = false
 
   var body: some View {
@@ -221,6 +225,7 @@ private struct RollNameCell: View {
         .background(MenuPlace(menu: menu, name: name.id.rawValue))
       } else {
         Button {
+          onPress()
           row.gradeFromRoll(name.id, on: now)
         } label: {
           face

@@ -12,6 +12,7 @@ struct ImportReview: View {
   let done: (Rules.ImportDone) -> Void
   @Environment(Desk.self) private var desk
   @FocusState private var focus: ImportReviewModel.Box?
+  @FocusState private var isOnSave: Bool
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
@@ -21,7 +22,7 @@ struct ImportReview: View {
             top(shown)
             if shown.isChecking { ImportColumns(model: model, shown: shown) }
             ImportWho(model: model, shown: shown)
-            ImportTroubles(model: model, shown: shown, focus: $focus)
+            ImportTroubles(model: model, shown: shown, focus: $focus) { toButton { isOnSave = true } }
             if !shown.isFirst {
               ImportGroups(model: model, shown: shown)
             } else if !shown.isChecking {
@@ -56,7 +57,7 @@ struct ImportReview: View {
       HStack {
         Text(shown.title).font(.system(size: Look.textLg, weight: .semibold)).accessibilityAddTraits(.isHeader)
         Spacer(minLength: 0)
-        Button(Labels.differentFile) { list.isChoosing = true }.buttonStyle(.link)
+        Button(Labels.differentFile) { list.isChoosing = true }.buttonStyle(.blueWords)
       }
       if !shown.lead.isEmpty { Text(shown.lead).bold() }
       Text("\(shown.isFirst && !shown.isChecking ? "From " : "")\(Text(model.fileName).bold())\(shown.aboutFile)")
@@ -64,7 +65,7 @@ struct ImportReview: View {
       if !shown.aboutColumns.isEmpty {
         HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
           Text(shown.aboutColumns)
-          Button(Import.changeKept) { model.check() }.buttonStyle(.link)
+          Button(Import.changeKept) { model.check() }.buttonStyle(.blueWords)
         }
         .padding(.horizontal, Look.space3)
         .padding(.vertical, Look.space2)
@@ -80,7 +81,8 @@ struct ImportReview: View {
       Spacer(minLength: 0)
       Button(Labels.cancel) { list.cancel() }
       Button(foot.button) { Task { if let saved = await model.save() { done(saved) } } }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.main)
+        .focused($isOnSave)
         .disabled(!foot.mayGo)
     }
   }
@@ -111,7 +113,7 @@ private struct ImportColumns: View {
 
   /// What it can hold, in groups. One another column holds already says so, and the two swap.
   private func choices(_ column: Rules.ImportColumnNow, _ at: Int) -> some View {
-    Menu(column.choice) {
+    HouseMenu(column.choice) {
       ForEach(column.groups, id: \.name) { group in
         Section(group.name) {
           ForEach(group.fields) { field in
@@ -158,7 +160,7 @@ private struct ImportColumns: View {
         }
         if !column.problem.isEmpty { Text(column.problem).foregroundStyle(Look.danger) }
         if column.mayBeDesignations {
-          Button(Import.asDesignations) { model.read(at, as: "designations") }.buttonStyle(.link)
+          Button(Import.asDesignations) { model.read(at, as: "designations") }.buttonStyle(.blueWords)
         }
       }
       .font(.system(size: Look.textSm))
@@ -183,6 +185,8 @@ private struct ImportTroubles: View {
   let model: ImportReviewModel
   let shown: Rules.ImportNow
   let focus: FocusState<ImportReviewModel.Box?>.Binding
+  /// Return in the last box.
+  let toSave: () -> Void
 
   private var boxes: [ImportReviewModel.Box] {
     shown.troubles.compactMap { each in each.fix.map { .init(line: each.line, what: $0) } }
@@ -215,12 +219,13 @@ private struct ImportTroubles: View {
             model.typed[box] = $0
           }, prompt: Text(like(what))
         )
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .frame(width: 180)
         .focused(focus, equals: box)
         .onSubmit {
           let next = boxes.firstIndex(of: box).map { $0 + 1 } ?? 0
           focus.wrappedValue = boxes.indices.contains(next) ? boxes[next] : nil
+          if !boxes.indices.contains(next) { toSave() }
         }
         .accessibilityLabel("\(label(what)), row \(Int(each.line))")
       }

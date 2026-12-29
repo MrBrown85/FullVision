@@ -146,6 +146,7 @@ async function saveForm() {
 
 let session;
 let held;
+let answer;
 let was;
 beforeEach(async () => {
   was = { teacher: _teacherId, demo: window.isDemoMode };
@@ -161,10 +162,14 @@ beforeEach(async () => {
       ? { data: held.json(), error: null }
       : { data: null, error: { code: 'P0002', message: 'not found' } },
   );
-  session.fake.on('save_quiz', p => {
+  answer = p => {
+    // As save_quiz refuses it: made from a quiz that is not the one it has now.
+    if (p.p_quiz.updated_at !== held.json().quiz.updated_at)
+      return { data: null, error: { code: '22023', message: 'stale' } };
     held.save(p.p_quiz);
     return { data: held.json(), error: null };
-  });
+  };
+  session.fake.on('save_quiz', p => answer(p));
   openAssignments(() => {
     seedClass(CID, {
       learningMaps: {
@@ -207,6 +212,37 @@ it('saved, opened again and saved: the passage, and all else the teacher did not
   await saveForm();
 
   expect(callsTo('save_quiz')).toHaveLength(2);
+  start.questions[7].prompt = 'Reworded twice';
+  start.quiz.updated_at = held.json().quiz.updated_at;
+  expect(held.json()).toEqual(start);
+});
+
+it('opened again and saved while the first save is still on its way: both land in order, the passage kept', async () => {
+  const start = held.json();
+  let land;
+  const waits = new Promise(done => (land = done));
+  session.fake.on('save_quiz', (p, n) => (n === 1 ? waits.then(() => answer(p)) : answer(p)));
+  // A flush ends only once the first save is answered, so until then only the page's own turns are waited for.
+  const press = async selector => {
+    click(document.querySelector(selector));
+    await settle();
+  };
+  const SAVE = '#new-assess-form .af-actions .btn-primary';
+  const EDIT = '[data-action="editAssess"][data-aid="' + AID + '"]';
+  await press(EDIT);
+  reword('Reworded once');
+  await press(SAVE);
+  expect(callsTo('save_quiz')).toHaveLength(1);
+  await press(EDIT);
+  reword('Reworded twice');
+  await press(SAVE);
+  expect(callsTo('save_quiz')).toHaveLength(1);
+  land();
+  await quiet();
+
+  const saves = callsTo('save_quiz').map(p => p.p_quiz);
+  expect(saves.map(p => p.questions[7].prompt)).toEqual(['Reworded once', 'Reworded twice']);
+  expect(saves.map(p => p.updated_at)).toEqual([start.quiz.updated_at, '2026-11-18T09:15:02.123456+00:00']);
   start.questions[7].prompt = 'Reworded twice';
   start.quiz.updated_at = held.json().quiz.updated_at;
   expect(held.json()).toEqual(start);

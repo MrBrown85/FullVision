@@ -56,7 +56,6 @@ final class ClassListFile {
 
 struct ChoosesClassList: ViewModifier {
   @Bindable var list: ClassListFile
-  @State private var isOver = false
 
   /// An Excel file can be chosen, to be told how to save it as CSV.
   private static let kinds = [
@@ -69,6 +68,19 @@ struct ChoosesClassList: ViewModifier {
       .fileImporter(isPresented: $list.isChoosing, allowedContentTypes: Self.kinds) { chosen in
         if case .success(let file) = chosen { Task { await list.take(file) } }
       }
+  }
+}
+
+/// A dashed edge, where a file can be dropped. It lights while one is over it, and takes the first.
+private struct DropEdge: ViewModifier {
+  let list: ClassListFile
+  @State private var isOver = false
+
+  func body(content: Content) -> some View {
+    let shape = RoundedRectangle(cornerRadius: Look.radius)
+    content.background(Look.surface, in: shape)
+      .overlay { shape.strokeBorder(Look.dividerHeavy, style: StrokeStyle(lineWidth: 1, dash: [5, 4])) }
+      .contentShape(shape)
       .dropDestination(for: URL.self) { files, _ in
         guard let file = files.first, file.isFileURL else { return false }
         Task { await list.take(file) }
@@ -106,13 +118,13 @@ struct ImportFirst: View {
           Text(Labels.addYourStudents)
             .font(.system(size: Look.textXl, weight: .semibold)).accessibilityAddTraits(.isHeader)
           Text(Labels.dropFirst)
-          Button(Labels.chooseFile) { list.isChoosing = true }.buttonStyle(.borderedProminent).controlSize(.large)
+          Button(Labels.chooseFile) { list.isChoosing = true }.buttonStyle(.main).controlSize(.large)
           Text(Labels.notUploaded).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
         }
         .multilineTextAlignment(.center)
         .padding(Look.space6)
         .frame(maxWidth: .infinity)
-        .modifier(DropEdge())
+        .modifier(DropEdge(list: list))
         VStack(alignment: .leading, spacing: Look.space4) {
           VStack(alignment: .leading, spacing: Look.space2) {
             heading(Labels.getList)
@@ -129,7 +141,7 @@ struct ImportFirst: View {
           VStack(alignment: .leading, spacing: Look.space2) {
             heading(Labels.noList)
             Text(Labels.aboutTemplate)
-            Template().buttonStyle(.bordered)
+            Template().buttonStyle(.outline)
           }
           HStack {
             Text(Labels.aFew)
@@ -167,21 +179,12 @@ struct ImportAgain: View {
         Spacer(minLength: 0)
         Template()
         Button(Labels.cancel) { list.cancel() }
-        Button(Labels.chooseFile) { list.isChoosing = true }.buttonStyle(.borderedProminent)
+        Button(Labels.chooseFile) { list.isChoosing = true }.buttonStyle(.main)
       }
       .font(.system(size: Look.textBase))
       .padding(Look.space4)
-      .modifier(DropEdge())
+      .modifier(DropEdge(list: list))
     }
-  }
-}
-
-/// A dashed edge, where a file can be dropped.
-private struct DropEdge: ViewModifier {
-  func body(content: Content) -> some View {
-    let shape = RoundedRectangle(cornerRadius: Look.radius)
-    content.background(Look.surface, in: shape)
-      .overlay { shape.strokeBorder(Look.dividerHeavy, style: StrokeStyle(lineWidth: 1, dash: [5, 4])) }
   }
 }
 
@@ -214,10 +217,10 @@ private struct ClassListChosen: View {
       Text(card.hint).foregroundStyle(Look.text2)
       HStack(spacing: Look.space2) {
         if card.kind == .noNames {
-          Button(Labels.chooseNames) { list.check() }.buttonStyle(.borderedProminent)
+          Button(Labels.chooseNames) { list.check() }.buttonStyle(.main)
           Button(Labels.anotherFile) { list.isChoosing = true }
         } else {
-          Button(Labels.anotherFile) { list.isChoosing = true }.buttonStyle(.borderedProminent)
+          Button(Labels.anotherFile) { list.isChoosing = true }.buttonStyle(.main)
         }
         Button(Labels.cancel) { list.cancel() }
       }

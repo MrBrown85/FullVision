@@ -53,11 +53,14 @@ public struct Tapbacks {
 /// The six in one bar, as Messages shows them over a message held down. The one chosen is circled.
 struct TapbackBar: View {
   let tapbacks: Tapbacks
+  /// The six come up one after another.
+  let isUp: Bool
   let done: () -> Void
+  @Environment(\.accessibilityReduceMotion) private var still
 
   var body: some View {
     HStack(spacing: 2) {
-      ForEach(Tapback.allCases) { tapback in
+      ForEach(Array(Tapback.allCases.enumerated()), id: \.element) { at, tapback in
         let isOn = tapbacks.chosen == tapback
         Button {
           tapbacks.pick(tapback)
@@ -66,14 +69,17 @@ struct TapbackBar: View {
           Text(tapback.emoji)
             .font(.title2)
             .frame(width: 44, height: 44)
-            .background(isOn ? Color(hex: 0xD6E8FF) : .clear, in: .circle)
+            .background(isOn ? Color(hex: 0x0A7AFF) : .clear, in: .circle)
         }
         .buttonStyle(.plain)
+        .scaleEffect(isUp || still ? 1 : 0.2)
+        .animation(still ? nil : .spring(duration: 0.35, bounce: 0.4).delay(isUp ? Double(at) * 0.03 : 0), value: isUp)
         .accessibilityLabel(tapback.name)
         .accessibilityAddTraits(isOn ? .isSelected : [])
       }
     }
     .padding(6)
+    .glassEffect(.regular, in: .capsule)
   }
 }
 

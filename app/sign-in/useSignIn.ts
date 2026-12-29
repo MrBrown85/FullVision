@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { startPage } from '../../data-api/phoneApp.ts';
 import type { AskRestore, SignInLink, SignInStep } from '../../data-api/signIn.ts';
 import { arrive } from '../../data-api/signIn.ts';
 import { useQuestion } from '../../ui/useQuestion.tsx';
@@ -43,7 +44,7 @@ export function useSignIn() {
       setIsMoved(true);
     }
     // A page of its own: the app starts fresh, and nothing typed here stays in memory.
-    if (step.to === 'app') setTimeout(() => location.assign('/dashboard'), step.news ? READING_MS : 0);
+    if (step.to === 'app') setTimeout(() => location.assign(startPage()), step.news ? READING_MS : 0);
     return step.to === 'app' || step.to === 'away';
   };
 

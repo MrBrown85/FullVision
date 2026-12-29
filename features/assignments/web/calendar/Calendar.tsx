@@ -16,6 +16,8 @@ export type MenuAt =
   | { readonly on: 'bar'; readonly piece: CalendarPiece; readonly at: Point }
   | { readonly on: 'day'; readonly day: number; readonly at: Point };
 
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+
 /** A month of the class's assessments, each a bar from the day it is assigned to the day it is due. */
 export function Calendar() {
   const { classId, ways } = usePage();
@@ -28,7 +30,7 @@ export function Calendar() {
   // The fields that come up over the month stay in sight, so a bar they would cover is brought out from under them.
   const selected = page.piece?.id;
   useEffect(() => {
-    if (selected) barOf(selected)?.scrollIntoView({ block: 'nearest' });
+    if (selected) barOf(selected)?.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' });
   }, [selected]);
   const close = () => setMenu(null);
   return (

@@ -4,7 +4,7 @@ import Testing
 @testable import TeacherApp
 @testable import TeacherKit
 
-/// What the grader saves through the web's own functions (Grade/Pack) is still there when the app opens again.
+/// What the grader saves is still there when the app opens again.
 @MainActor
 struct GradeTests {
   private func restarted(_ work: (Engine) async throws -> Void) async throws -> Engine {
@@ -20,58 +20,68 @@ struct GradeTests {
     return again
   }
 
+  private func cell(_ assessment: String, _ student: String) -> Door.Cell {
+    Door.Cell(
+      classId: .init(rawValue: "sci8"), studentId: .init(rawValue: student), assessmentId: .init(rawValue: assessment))
+  }
+
   @Test func marksOnAPageAreKeptThroughARestart() async throws {
-    let page = "'sci8', 'sci8a1', 'st1', 'demo-sub-st1-sci8a1-p1'"
-    let line = #"[{ id: 'm1', type: 'pen', color: 'red', width: 0.004, points: [[0.1, 0.2], [0.5, 0.2]] }]"#
+    let (cell, page) = (cell("sci8a1", "st1"), Door.PageId(rawValue: "demo-sub-st1-sci8a1-p1"))
+    let line = Rules.PhonePageMark(
+      id: .new(), kind: .pen, ink: .red, width: 0.004, points: [.init(x: 0.1, y: 0.2), .init(x: 0.5, y: 0.2)],
+      text: "")
     let again = try await restarted { engine in
-      let said = try await engine.value(
-        String.self, "FVGrade.savePageMarks('sci8', 'demo-sub-st1-sci8a1-p1', \(line), 0)")
-      #expect(said == "")
+      _ = try #require(try await Rules(engine).phoneMarkingBegun(cell, page: page))
+      #expect(try await Rules(engine).phoneMarksKept(page, marks: [line]).said == "")
     }
-    let kept = try await again.call("FVGrade.pageMarks(\(page), false).then(p => p.marks.map(m => m.id))")
-    #expect(kept == #"["m1"]"#)
+    #expect(try await Rules(again).phoneMarkingBegun(cell, page: page)?.marks == [line])
   }
 
   @Test func aWritingCommentIsKeptThroughARestart() async throws {
+    let cell = cell("sci8a4", "st8")
     let again = try await restarted { engine in
-      _ = try await engine.call(
-        """
-        FVGrade.writing('sci8', 'sci8a4', 'st8').then(w => FVGrade.saveWritingComment('sci8', 'sci8a4', 'st8',
-          { id: '', start: 0, end: 7, text: 'Strong start' }, w.rev))
-        """)
+      let rules = Rules(engine)
+      let writing = try #require(try await rules.readPhoneWork(cell)?.writings.first)
+      _ = try #require(try await rules.phoneWritingOpened(cell, id: writing.id))
+      let typed = Rules.PhonePinTyped(id: nil, start: 0, end: 7, text: "Strong start")
+      try await rules.phonePinLeft(writing.id, pin: typed, newId: .init(rawValue: "c-new"))
     }
-    let texts = try await again.call("FVGrade.writing('sci8', 'sci8a4', 'st8').then(w => w.comments.map(c => c.text))")
-    #expect(texts?.contains("Strong start") == true)
+    let writing = try #require(try await Rules(again).readPhoneWork(cell)?.writings.first)
+    let pins = try await Rules(again).phoneWritingOpened(cell, id: writing.id)?.pins
+    #expect(pins?.contains { $0.text == "Strong start" && $0.start == 0 && $0.end == 7 } == true)
   }
 
-  /// Each date is one heading over its pieces, newest first, and a category wears the website's colours.
-  @Test func theListIsByDateWithEachCategorysColours() async throws {
-    let engine = try await restarted { _ in }
-    let list = try #require(try await engine.value(GradeList.self, "FVGrade.list('sci8', 'all')"))
-    #expect(list.days.count > 1)
-    #expect(Set(list.days.map(\.title)).count == list.days.count)
-    let tags = list.days.flatMap(\.rows).compactMap(\.tag)
-    let checks = try #require(tags.first { $0.name == "Quizzes & Checks" })
-    #expect(checks.fill == 0xF5E9FB)  // hsl(280, 70%, 95%), third in CATEGORY_PALETTE
+  /// A comment at a moment of a recording, on the criterion it is about.
+  @Test func aRecordingCommentIsKeptThroughARestart() async throws {
+    let cell = cell("sci8a22", "st13")
+    var about: Rules.RowId?
+    let again = try await restarted { engine in
+      about = try #require(try await Rules(engine).readPhoneRecording(cell)?.about.first?.rowId)
+      let typed = Rules.PhoneMomentTyped(id: nil, at: 2000, rowId: about, text: "Clear here")
+      #expect(try await Rules(engine).phoneMomentLeft(cell, typed: typed, newId: .init(rawValue: "rc-new")))
+    }
+    let kept = try await Rules(again).readPhoneRecording(cell)?.moments.first { $0.text == "Clear here" }
+    #expect(kept?.at == 2000)
+    #expect(kept?.rowId == about)
   }
 
-  /// A list with nothing in it is not on the slider; asked for, the first that has something answers.
-  @Test func anEmptyListIsNotOnTheSlider() async throws {
-    let engine = try await restarted { _ in }
-    func list(_ mode: String) async throws -> GradeList {
-      try #require(try await engine.value(GradeList.self, "FVGrade.list('sci8', '\(mode)')"))
+  /// Return on the To Return list gives every student it names their grade, and they are still returned after a restart.
+  @Test func gradesReturnedFromTheListStayReturned() async throws {
+    let science = Door.ClassId(rawValue: "sci8")
+    var given: [Rules.PhonePieceToReturn] = []
+    let again = try await restarted { engine in
+      given = try await Rules(engine).readPhoneList(science, asked: .toReturn).returns
+      for piece in given {
+        _ = try await Door(engine).returnGrades(science, assessmentId: piece.id, studentIds: piece.students)
+      }
     }
-    let first = try await list("toreturn")
-    #expect(first.mode == "toreturn")
-    #expect(first.segments.map(\.value) == ["tograde", "toreturn", "all"])
-    for piece in first.returns { _ = try await engine.call("FVGrade.returnAll('sci8', '\(piece.id)')") }
-    let returned = try await list("toreturn")
-    #expect(returned.mode == "tograde")
-    #expect(returned.segments.map(\.value) == ["tograde", "all"])
-    // Nothing waits: no work in the class has been handed in.
-    _ = try await engine.call("(GraderWork.workCounts = () => null, GraderQuiz.work = () => null, 0)")
-    let done = try await list("tograde")
-    #expect(done.mode == "all")
-    #expect(done.segments.map(\.value) == ["all"])
+    #expect(!given.isEmpty)
+    for piece in given {
+      for student in piece.students {
+        let state = "GradeState.stateOf('sci8', '\(student.rawValue)', '\(piece.id.rawValue)') === GradeState.RETURNED"
+        #expect(try await again.call(state) == "true")
+      }
+    }
+    #expect(try await Rules(again).readPhoneList(science, asked: .toReturn).returns.isEmpty)
   }
 }

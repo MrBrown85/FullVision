@@ -288,19 +288,68 @@ jobs:
           psql --version
           npm run test:db
 
+  # The new database and data layer (database/README.md, layer/README.md): marks land once, the newest stands, and nobody
+  # reads another class's. It makes its own PostgreSQL 17 from database/ and is given no database address and no secrets.
+  # The same tests then run on Demo Mode's server, which needs no database.
+  new-database:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: new-database-${{ github.event_name == 'push' && github.sha || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The e2e job says why each of these lines is here.
+      - name: Cache Playwright's browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+
+      - name: Install PostgreSQL 17
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get -o Acquire::Retries=3 install -y postgresql-17
+
+      - name: Run the tests on the new database
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+        run: npm run test:database
+
+      - name: Run them on Demo Mode's server
+        run: npm run test:demo-server
+
   # The required check. Branch protection asks for a job of this name, so it
-  # stays: it passes only when every unit shard, the other checks and the
-  # security rule tests passed.
+  # stays: it passes only when every unit shard, the other checks, the
+  # security rule tests and the new database's tests passed.
   test-and-format:
     runs-on: ubuntu-latest
-    needs: [unit, checks, db-rules]
+    needs: [unit, checks, db-rules, new-database]
     if: always()
     timeout-minutes: 5
     steps:
       - name: Every unit shard and check passed
         run: |
-          echo "unit: ${{ needs.unit.result }}, checks: ${{ needs.checks.result }}, db-rules: ${{ needs.db-rules.result }}"
-          test "${{ needs.unit.result }}" = success && test "${{ needs.checks.result }}" = success && test "${{ needs.db-rules.result }}" = success
+          echo "unit: ${{ needs.unit.result }}, checks: ${{ needs.checks.result }}, db-rules: ${{ needs.db-rules.result }}, new-database: ${{ needs.new-database.result }}"
+          test "${{ needs.unit.result }}" = success && test "${{ needs.checks.result }}" = success && test "${{ needs.db-rules.result }}" = success && test "${{ needs.new-database.result }}" = success
 
   # Whether a pull request can change what a browser test sees. A pull request
   # skips the browser shards when either holds:
@@ -721,9 +770,8 @@ jobs:
           FV_FLAKY: '1'
         run: npx playwright test --pass-with-no-tests
 
-      # What a flaky test left behind: a failure's screenshot, and the trace a spec keeps on its retry
-      # (e2e/reports-bank-wording-on-demand.spec.js, issue 2420), so the cause can be read. Nothing when all passed
-      # first time.
+      # What a flaky test left behind: a failure's screenshot, and any trace its spec keeps on a retry, so the cause can
+      # be read. Nothing when all passed first time.
       - name: Upload the flaky tests' traces and screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4

@@ -18,21 +18,20 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 
 ## The Teachers' iPhone App
 
-`TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). The plan: `docs/plans/swift-teacher-app-plan.md`; what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first.
+`TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). Every screen reads and saves through the door the web and the Mac use (`teacher.door`, `docs/data-api.md`). The plan: `docs/plans/swift-teacher-app-plan.md`; what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first.
 
 - `TeacherKit/`: a local Swift package that hosts the data layer, for the iPhone, the Mac and the iPad (`Engine/`). `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token. `Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
 - `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. Each later stage fills its own folder.
 - `TeacherKit/Sources/TeacherReports/`: crash and error reports to Sentry for every teacher app, scrubbed as `shared/sentry-init.js` scrubs the web's, off in debug builds. The Mac and iPad's Sentry address is in `TeacherDesk/Sources/TeacherDesk/Reports/`; while it is empty they send nothing.
-- `TeacherApp/AddWork/`: Add Work for one student or the class, and Split a Scan, on the web's own models (`scripts/teacher-pack/add-work.mjs`). Names and sticker codes are read on the phone with Vision.
+- `TeacherApp/AddWork/`: Add Work for one student or the class, and Split a Scan, on the Mac's rules (`features/add-work/mac/`; `phone.ts` and `phoneOne.ts` hold what is the phone's alone). Names and sticker codes are read on the phone with Vision.
 - `TeacherShare/`: the teacher app's share extension. Files shared from any app wait on the App Group's shelf (`group.ca.fullvision.teacher`) until Add Work opens them.
 
 How a screen is built:
 
-- **It reads** with `teacher.engine.value(SomeType.self, "…")`: one expression that calls the functions the phone page calls and gives back only what the screen draws. It reads in `.task(id: teacher.version)`, which goes up when the data layer, or another device, changes something. Nothing in Swift works out a grade, a count or an order the web already works out.
-- **It writes** with `teacher.engine.call("…")` on the same function the phone page calls, then `teacher.changed()`. The queue, undo on the server and the sync dot come with it. Text goes in with `Teacher.quote`.
+- **It reads** with `teacher.door.read…` or, for what a whole screen says, a page rule: `teacher.door.rules.read…` (`features/<page>/model/`, listed in its `mac/rules.ts`). It reads in `.task(id: teacher.version)`, which goes up when the data layer, or another device, changes something. Nothing in Swift works out a grade, a count or an order.
+- **It writes** with the door's or the rules' own calls. The queue, undo on the server and the sync dot come with it. One that saves is listed in `TeacherKit`'s `Door/Saves.swift`.
 - **An id it keeps** (the assessment on screen) goes through `teacher.current(id)`, because a new item's local id becomes the server's.
-- **Pictures:** `engine.file(data)` hands one to the data layer, `engine.picture(address)` gives the bytes at an address it answers.
-- **A `teacher-mobile/` or `teacher/` file is not in the pack** unless it is listed in `scripts/build-teacher-pack.mjs`. One that only works things out can be added there; one that draws can't. The pack's names are globals only when the file puts them on `window`.
+- **Pictures:** `door.hold(data)` keeps one for the data layer, `door.picture(address)` gives the bytes at an address it answers.
 - **Another tab** is opened by setting the `td-mobile-tab` key.
 
 ## The Teachers' Mac App

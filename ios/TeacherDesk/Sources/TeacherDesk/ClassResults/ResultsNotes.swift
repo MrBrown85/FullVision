@@ -21,7 +21,7 @@ struct FoldedNames: View {
         Wrapping(across: 6, down: 6) {
           ForEach(names.students) { student in
             Button(student.name) { desk.place = .student(student.id) }
-              .buttonStyle(.plain)
+              .buttonStyle(.bare)
               .font(.system(size: Look.textSm))
               .padding(.horizontal, 10)
               .frame(height: 28)

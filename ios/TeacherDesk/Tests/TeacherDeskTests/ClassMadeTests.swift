@@ -1,4 +1,5 @@
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -6,7 +7,7 @@ import Testing
 
 /// Class Settings on the Mac: a class made, copied, archived, saved to a file and brought back, and a reflection built
 /// (docs/plans/class-settings-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassMadeTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -33,23 +34,44 @@ struct ClassMadeTests {
     try await until { try await desk.door.rules.openNewClass().courses == [course.key] }
     let before = try await classes(desk).count
     await model.create()
-    guard case .classSettings(let made, "details") = desk.place else {
+    guard case .classSettings(let made, "students") = desk.place else {
       Issue.record("It didn't open the class: \(desk.place)")
       return
     }
-    #expect(try await classes(desk).count == before + 1)
+    #expect(try await classes(desk).count == before + 1 && desk.classId == made)
     #expect(try await desk.door.rules.readMapNow(made).map.competencies.isEmpty == false)
     #expect(try await desk.door.rules.openNewClass().courses.isEmpty)
   }
 
-  @Test("New Class shows its courses in Class Settings' place")
-  func showsNewClass() async throws {
+  @Test("K1 A6: with no classes the first screen makes one")
+  func theFirstClass() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
-    let page = PageInWindow(desk, at: .classSettings(try #require(desk.classId), tab: ClassSettingsList.new))
+    let door = desk.door
+    try await door.loadCurriculum()
+    for row in try await classes(desk) {
+      _ = try await door.setArchived(row.details.id, archived: true)
+      #expect(try await door.deleteClass(row.details.id))
+    }
+    try await until { desk.classId == nil }
+    let page = PageInWindow(desk, at: .page(.dashboard))
     defer { page.close() }
-    try await page.shows(Rules.ClassSettingsLabels.whatDoYouTeach)
-    try await page.shows(Rules.ClassSettingsLabels.yourClass)
-    try await page.shows("Grade 8")
+    try await page.shows("No Classes Yet")
+    try page.spoken.press("Create a Class")
+    typealias Labels = Rules.ClassSettingsLabels
+    try await page.shows(Labels.whatDoYouTeach)
+    try page.spoken.press(Labels.makeYourOwn)
+    try await page.shows(Labels.enterName)
+    var draft = try await door.rules.openNewClass()
+    try await until {
+      draft = try await door.rules.openNewClass()
+      return draft.step == 2
+    }
+    let model = NewClassModel(desk, SettingsTalk())
+    try await model.read()
+    model.change { try await $0.nameNewClass($1, name: "Band") }
+    await model.create()
+    let made = try #require(desk.classId)
+    #expect(try await door.readClassDetails(made)?.name == "Band")
   }
 
   @Test("P5 P7 P10 P12: a copy has no students and its page off, and archiving keeps a class's students")

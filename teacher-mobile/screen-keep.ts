@@ -104,4 +104,10 @@ export const MScreenKeep = (function () {
   return { capture: capture, restore: restore };
 })();
 
+/** A screen on its way out. A redraw while it slides, when the class's data arrives, does not put it back. */
+export function slideOut(screen: Element) {
+  screen.removeAttribute('data-restore');
+  screen.classList.add('m-pop-exit-active');
+}
+
 window.MScreenKeep = MScreenKeep; // bridge until the classic files that read it import it

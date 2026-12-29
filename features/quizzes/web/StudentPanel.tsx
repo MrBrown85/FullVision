@@ -9,6 +9,7 @@ import { Segments } from '../../../ui/Segments.tsx';
 import { reopenAsk } from '../model/asks.ts';
 import { afterMark, besides, canReopen, tagsOf, totalOf, triesWords, tryName, whyNoAnswers } from '../model/card.ts';
 import { LABELS } from '../model/labels.ts';
+import { markAfter } from '../model/presses.ts';
 import { Answers } from './Answers.tsx';
 import { Grade } from './Grade.tsx';
 import links from './Links.module.css';
@@ -32,7 +33,7 @@ function useMarkKeys({ grading, students, student }: Panel) {
     if (!student.complete || !student.tries.length || student.isSetAside) return;
     event.preventDefault();
     const { classId, assessmentId } = grading;
-    const mark = student.complete.saved === isComplete ? null : isComplete;
+    const mark = markAfter(student.complete.saved, isComplete);
     const next = afterMark(students, student);
     grading
       .act(() => typeComplete({ classId, assessmentId, studentId: student.id }, mark))

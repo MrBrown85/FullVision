@@ -83,7 +83,8 @@ function Answers({ of, onOpenStudent, reflection }: Props & { readonly reflectio
   const [view, setView] = useState<View>('summary');
   const [picked, setPicked] = useState<StudentId | null>(null);
   const { answered } = reflection;
-  const student = students.find(({ id }) => id === (picked ?? answered[0])) ?? students[0] ?? null;
+  // The first in the list who answered, until one is picked.
+  const student = students.find(({ id }) => (picked ? id === picked : answered.includes(id))) ?? students[0] ?? null;
   const count = `${answered.length} of ${students.length} answered`;
   const title = reflection.title || REFLECT_LABELS.reflection;
   const paper = [title, view === 'student' && student ? student.name : REFLECT_LABELS.summary, of.name];

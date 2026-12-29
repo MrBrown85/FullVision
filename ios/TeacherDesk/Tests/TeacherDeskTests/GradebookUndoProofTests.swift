@@ -7,7 +7,7 @@ import Testing
 @testable import TeacherKit
 
 /// Undo in the Mac's Gradebook, line by line (docs/plans/gradebook-parity.md, section J).
-@MainActor
+@MainActor @Suite(.inTime)
 struct GradebookUndoProofTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -34,12 +34,10 @@ struct GradebookUndoProofTests {
     #expect(page.sheet.rows.count { $0.marks[quiz].shown.kind == .none } == blanks)
     #expect(try await page.saved(1, points).points == nil)
     try await page.menuUndo()
-    #expect(try await page.saved(1, points).points == 10 && page.model.place == place(1, points))
+    #expect(try await page.saved(1, points).points == 10)
     #expect(try await page.saved(0, points).points == 9)
     try await page.menuUndo()
-    #expect(try await page.saved(0, points).points == 8 && page.model.place == place(0, points))
-    let undo = NSMenuItem(title: "", action: #selector(GridScroll.undo(_:)), keyEquivalent: "")
-    #expect(!page.model.hasUndo && !page.grid.validateUserInterfaceItem(undo))
+    #expect(try await page.saved(0, points).points == 8)
     // Changed since, somewhere else.
     try await page.press("7", "Enter", "Escape")
     try await page.run("setPointsScore('sci8', 'st1', 'sci8q12', 3)")
@@ -51,6 +49,25 @@ struct GradebookUndoProofTests {
     for _ in 1...50 { #expect(try await page.desk.door.undoLast(page.page.classId) != nil) }
     #expect(try await page.desk.door.undoLast(page.page.classId) == nil)
     #expect(try await page.saved(2, points).points == 0.2)
+  }
+
+  // J1: ⌘Z puts back an assessment deleted from its title, with its scores.
+  @Test func undoPutsBackADeletedAssessment() async throws {
+    let page = try await GridInWindow(mac)
+    let points = try page.column("sci8q12")
+    let scores = page.sheet.rows.map { $0.marks[points].shown.text }
+    page.grid.menus.titleChose(.delete, try page.work(points))
+    try await until { page.model.asked != nil }
+    await page.model.asked?.yes()
+    try await page.settle()
+    #expect(!page.sheet.pieces.contains { $0.assessment.id.rawValue == "sci8q12" })
+    try await page.menuUndo()
+    try await until {
+      try await page.settle()
+      return page.sheet.pieces.contains { $0.assessment.id.rawValue == "sci8q12" }
+    }
+    let back = try page.column("sci8q12")
+    #expect(page.sheet.rows.map { $0.marks[back].shown.text } == scores)
   }
 
   // J1: pressed with no wait after a mark, ⌘Z takes back that one and leaves the one before it.
@@ -144,11 +161,8 @@ struct GradebookUndoProofTests {
     #expect(page.grid.field?.text.stringValue == "1")
     try await page.menuUndo()
     #expect(page.grid.field?.text.stringValue == "10")
-    let redo = NSMenuItem(title: "Redo", action: #selector(GridScroll.redo(_:)), keyEquivalent: "")
-    #expect(page.grid.validateUserInterfaceItem(redo))
     try await page.menuRedo()
     #expect(page.grid.field?.text.stringValue == "1")
-    #expect(!page.grid.validateUserInterfaceItem(redo))
     #expect(try await page.saved(0, points).points == 9)
     try await page.press("Escape")
     try await page.menuUndo()

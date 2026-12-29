@@ -3,7 +3,8 @@
 import { noteChoice } from './changes.ts';
 import { passOn } from './passOn.ts';
 
-type DeviceKey = 'gb-report-zoom-one' | 'gb-report-zoom-all' | 'fv-one-words-tip' | 'fv-legal-print-quiet';
+type DeviceKey =
+  'gb-report-zoom-one' | 'gb-report-zoom-all' | 'fv-one-words-tip' | 'fv-legal-print-quiet' | 'td-mobile-pref';
 
 const now = new Map<DeviceKey, string | null>();
 

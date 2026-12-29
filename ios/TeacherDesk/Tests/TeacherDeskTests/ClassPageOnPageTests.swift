@@ -1,0 +1,95 @@
+import AppKit
+import TeacherKitTesting
+import Testing
+
+@testable import TeacherDesk
+@testable import TeacherKit
+
+private typealias Labels = Rules.ClassSettingsPageLabels
+
+/// The Student Page tab, pressed: each switch is read back from what the class keeps
+/// (docs/plans/class-settings-parity.md, H to J).
+@MainActor @Suite(.inTime)
+struct ClassPageOnPageTests {
+  private let mac: OneMac
+  init() throws { mac = try OneMac() }
+
+  private func switches(_ page: PageInWindow) async throws -> Door.PageSwitches {
+    try await page.desk.door.rules.readStudentPageTab(
+      try page.classId, cards: nil, filter: .all, opened: nil, named: []
+    ).switches
+  }
+
+  @Test("H1 H4 H5: a new class starts with its page off and on When I Return Them")
+  func startsOff() async throws {
+    let page = try await PageInWindow.settings(mac, "student-page")
+    defer { page.close() }
+    let door = page.desk.door
+    let copy = try #require(try await door.duplicateClass(try page.classId, block: "").classId)
+    page.desk.place = .classSettings(copy, tab: "student-page")
+    try await page.shows(Labels.isOffSays)
+    #expect(try await switches(page).isOn == false)
+  }
+
+  @Test("H4 H13 H15 H16: each switch and choice is kept, one at a time")
+  func eachIsKept() async throws {
+    let page = try await PageInWindow.settings(mac, "student-page")
+    defer { page.close() }
+    try await page.shows(Labels.returnGrades)
+    var was = try await switches(page)
+    for (name, part) in [
+      (Labels.sendWork, \Door.Extras.sendWork), (Labels.reflectOnFeedback, \.reflect), (Labels.showOverall, \.overall),
+    ] {
+      let before = try #require(was.extras)
+      try await until { page.spoken.canPress(name) }
+      try page.spoken.press(name)
+      try await until { try await switches(page).extras?[keyPath: part] == !before[keyPath: part] }
+      let now = try #require(try await switches(page).extras)
+      #expect(
+        [now.sendWork != before.sendWork, now.reflect != before.reflect, now.overall != before.overall].count { $0 }
+          == 1)
+      was = try await switches(page)
+    }
+    let isHeld = was.returns == .onReturn
+    try page.pick(isHeld ? Labels.whenSaved : Labels.whenReturned)
+    try await until {
+      // It asks first when drafts are waiting.
+      if page.spoken.canPress(Labels.returnAndChange) { try page.spoken.press(Labels.returnAndChange) }
+      return try await switches(page).returns == (isHeld ? .onSave : .onReturn)
+    }
+  }
+
+  @Test("H9: when the drafts can't be counted it says so, and the page stays on")
+  func couldNotCount() async throws {
+    let page = try await PageInWindow.settings(mac, "student-page")
+    defer { page.close() }
+    try await page.shows(Labels.returnGrades)
+    #expect(try await switches(page).returns == .onReturn)
+    _ = try await page.desk.door.engine.call(
+      "globalThis.FullVisionDoor = { ...FullVisionDoor, countDrafts: async () => null }")
+    try page.pick(Labels.whenSaved)
+    try await page.shows(Labels.couldNotCount)
+    #expect(try await switches(page).returns == .onReturn && page.spoken.front === page.spoken.window)
+  }
+
+  @Test("J7 J16: another filter clears the ticks, so Pause reaches only the student on screen")
+  func ticksAndPause() async throws {
+    let page = try await PageInWindow.settings(mac, "student-page")
+    defer { page.close() }
+    let door = page.desk.door
+    try await door.askForOptions(try page.classId)
+    func students() async throws -> [Door.PageStudent] {
+      try await door.rules.readStudentPageTab(try page.classId, cards: nil, filter: .all, opened: nil, named: [])
+        .students
+    }
+    let one = try #require(try await students().first)
+    try await until { page.spoken.canPress("Select \(one.name)") }
+    try page.spoken.press("Select \(one.name)")
+    try await page.shows("1 Selected")
+    try page.spoken.press("Pause Student Page")
+    try await until { try await students().filter(\.isPaused).map(\.id) == [one.id] }
+    let all = page.spoken.words.first { $0.hasPrefix("Not Printed ") || $0.hasPrefix("Never Opened ") }
+    try page.spoken.press(try #require(all))
+    try await until { !page.has("1 Selected") }
+  }
+}

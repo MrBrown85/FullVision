@@ -6,7 +6,7 @@ import Testing
 @testable import TeacherKit
 
 /// The class on screen stays until the next is ready (Colin, Dec 24 2026). Nothing can be done to it meanwhile.
-@MainActor
+@MainActor @Suite(.inTime)
 struct ClassOnItsWayTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

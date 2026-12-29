@@ -8,7 +8,7 @@ extension Grader {
     leave()
     change { [self] in
       tell(try? await rule(rules, cell))
-      await load(place)
+      await readAgain()
     }
   }
 
@@ -30,10 +30,19 @@ extension Grader {
     press(on: row, for: cell)
     // A level given while a recording plays marks that moment on the criterion.
     let isGiven = card(row)?.levels.contains { $0.key == level && $0.isChosen } == false
-    act(cell) { [work] in
-      let told = try await $0.levelPicked($1, rowId: row, key: level)
-      if isGiven, told == nil { await work.listening.hears(levelOn: row) }
-      return told
+    let given = Given(level: level, row: row, cell: cell)
+    show(given)
+    act(cell) { [self] in
+      do {
+        let told = try await $0.levelPicked($1, rowId: row, key: level)
+        settled(given)
+        if told == nil { await work.listening.hears(levelOn: row, isGiven: isGiven) }
+        return told
+      } catch {
+        // It comes off again, and the page says so.
+        settled(given)
+        return try await $0.notSaved()
+      }
     }
   }
 
@@ -96,7 +105,7 @@ extension Grader {
   func step(_ way: KeyPath<Rules.GraderBar, Rules.GraderStep>) {
     countsTwice = true
     leave()
-    inStep { [self] in await go(shown.bar[keyPath: way]) }
+    inStep { [self] in if let elsewhere = await read(way == \.next ? 1 : -1) { await go(elsewhere) } }
   }
 
   /// In a run through the Inbox it goes on into the next piece, or back into the one before, and ends in All Caught Up.
@@ -137,19 +146,26 @@ extension Grader {
   private func inStep(_ work: @escaping @MainActor () async -> Void) {
     stepping += 1
     inTurn { [self] in
-      defer { stepping -= 1 }
       await work()
+      stepping -= 1
+      if isBehind { await readAgain() }
+      if !isBehind { letGo() }
     }
   }
 
   /// Unsubmit asks first, and then puts back the work it asked about.
-  func unsubmit(_ cell: Door.Cell, _ asks: Door.UnsubmitAsk) {
-    let words = MenuQuestion.Words(
-      title: asks.title, message: asks.message, yes: Rules.GraderLabels.unsubmit, isDanger: asks.isDanger,
-      no: Rules.GraderLabels.keepIt)
-    asked = MenuQuestion(question: words) { [self] in
-      try? await desk.door.unsubmit(cell)
-      await read()
+  func unsubmit(_ cell: Door.Cell) {
+    leave()
+    inTurn { [self] in
+      // It reads the comments pinned to the writing first: they go for good.
+      guard let asks = (try? await rules.unsubmitAsked(cell)) ?? nil else { return }
+      let words = MenuQuestion.Words(
+        title: asks.title, message: asks.message, yes: Rules.GraderLabels.unsubmit, isDanger: asks.isDanger,
+        no: Rules.GraderLabels.keepIt)
+      asked = MenuQuestion(question: words) { [self] in
+        try? await desk.door.unsubmit(cell)
+        await read()
+      }
     }
   }
 
@@ -206,7 +222,10 @@ extension Grader {
   /// Takes back the last change made here, and shows whose it was. Or does again what the last Undo took back. A box
   /// being typed in has its own, and the comment's always.
   func undo(again isRedo: Bool = false) {
-    if isTyped || isInComment, let box = editor?.undoManager { return isRedo ? box.redo() : box.undo() }
+    // With no editor of the grades', it is a note on the work that is typed in.
+    if isTyped || isInComment || editor == nil, let box = typedIn?.undoManager {
+      return isRedo ? box.redo() : box.undo()
+    }
     change { [self] in
       let (door, classId) = (desk.door, place.classId)
       await show(

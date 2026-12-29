@@ -1,8 +1,9 @@
 import Observation
 import PencilKit
 import SwiftUI
+import TeacherKit
 
-/// Mark Up, open on one student's pages (teacher-mobile/markup.ts). A page's marks are saved as a whole set, at Done and
+/// Mark Up, open on one student's pages (features/grader/model/phoneWork.ts). A page's marks are saved as a whole set, at Done and
 /// when the page changes, on top of the version last read, so another device's marks are never written over.
 @MainActor @Observable
 final class MarkUp: Identifiable {
@@ -10,7 +11,7 @@ final class MarkUp: Identifiable {
     case pen, highlight, tick, cross, note, eraser, lasso
 
     /// PencilKit's own tool, or nil for one that stamps where the teacher taps.
-    @MainActor func tool(_ color: WorkMark.Ink) -> PKTool? {
+    @MainActor func tool(_ color: Door.Ink) -> PKTool? {
       switch self {
       case .pen: PKInkingTool(ink: PageDrawing.ink(.pen, color), width: PageDrawing.width(.pen))
       case .highlight: PKInkingTool(ink: PageDrawing.ink(.highlight, color), width: PageDrawing.width(.highlight))
@@ -44,14 +45,13 @@ final class MarkUp: Identifiable {
     }
   }
 
-  private struct Page: Decodable, Sendable { let marks: [WorkMark], rev: Int, sees: String }
-  struct Note: Identifiable, Equatable { let id: String, isNew: Bool, text: String, x: Double, y: Double }
+  struct Note: Identifiable, Equatable { let id: Door.MarkId, isNew: Bool, text: String, at: Door.PagePoint }
 
   let page: GradePage
-  let files: [CardWork.File]
+  let files: [Rules.PhoneWorkPage]
   private(set) var at: Int
-  private(set) var marks: [WorkMark] = []
-  private(set) var signs: [WorkMark] = []
+  private(set) var marks: [Rules.PhonePageMark] = []
+  private(set) var signs: [Rules.PhonePageMark] = []
   private(set) var image: UIImage?
   private(set) var sees = ""
   private(set) var message = ""
@@ -59,21 +59,24 @@ final class MarkUp: Identifiable {
   private(set) var canRedo = false
   var note: Note?
   var tool = Tool.pen
-  var color = WorkMark.Ink.red
+  var color = Door.Ink.red
   @ObservationIgnored weak var canvas: CanvasView?
-  @ObservationIgnored private var rev = 0
   @ObservationIgnored private var touched = false
 
-  init(page: GradePage, files: [CardWork.File], at: Int) { (self.page, self.files, self.at) = (page, files, at) }
+  init(page: GradePage, files: [Rules.PhoneWorkPage], at: Int) {
+    (self.page, self.files, self.at) = (page, files, at)
+  }
 
   /// The page and its marks. When the marks can't be read the page stays blank, so nothing is drawn over them or saved.
   func open(_ teacher: Teacher) async {
     image = nil
     let file = files[at].id
-    let picture = await teacher.workPicture(page, file, "page")
-    guard let now: Page = try? await teacher.read("pageMarks", page.aid, page.sid, file, true) else { return }
-    (marks, rev, sees) = (now.marks, now.rev, now.sees)
-    signs = marks.filter { $0.type != .pen && $0.type != .highlight }
+    let picture = await teacher.picture(page, file, .page)
+    guard let openClass = teacher.openClass else { return }
+    let cell = Door.Cell(classId: openClass, studentId: page.student, assessmentId: page.assessment)
+    guard let now = (try? await teacher.door.rules.phoneMarkingBegun(cell, page: file)) ?? nil else { return }
+    (marks, sees) = (now.marks, now.sees)
+    signs = marks.filter { !$0.isLine }
     (touched, canUndo, canRedo) = (false, false, false)
     image = picture
   }
@@ -83,18 +86,10 @@ final class MarkUp: Identifiable {
     guard touched, let canvas, let image else { return true }
     let all = PageDrawing(picture: image.size).marks(canvas.drawing, was: marks) + signs
     guard all != marks else { return true }
-    guard let data = try? JSONEncoder().encode(all), let list = try? JSONSerialization.jsonObject(with: data) else {
-      return false
-    }
-    guard let said = await teacher.mark("savePageMarks", files[at].id, list, rev) else { return false }
-    message = said
-    if message.isEmpty {
-      touched = false
-      let now: Page? = await teacher.grade("pageMarks", page.aid, page.sid, files[at].id, false)
-      rev = now?.rev ?? rev
-    } else if message.contains("newest") {
-      await open(teacher)
-    }
+    guard let kept = try? await teacher.door.rules.phoneMarksKept(files[at].id, marks: all) else { return false }
+    message = kept.said
+    if message.isEmpty { touched = false }
+    if kept.isChanged { await open(teacher) }
     return message.isEmpty
   }
 
@@ -124,19 +119,19 @@ final class MarkUp: Identifiable {
 
   func stamp(x: Double, y: Double) {
     let place = { (value: Double) in (value * 10000).rounded() / 10000 }
-    let id = UUID().uuidString.lowercased()
+    let at = Door.PagePoint(x: place(x), y: place(y))
     guard tool != .note else {
-      note = Note(id: id, isNew: true, text: "", x: place(x), y: place(y))
+      note = Note(id: .new(), isNew: true, text: "", at: at)
       return
     }
-    set(signs + [WorkMark(id: id, type: tool == .tick ? .tick : .cross, color: color, x: place(x), y: place(y))])
+    set(signs + [sign(tool == .tick ? .tick : .cross, .new(), at)])
   }
 
   /// A note opens its words; a tick or a cross comes off.
-  func press(_ id: String) {
+  func press(_ id: Door.MarkId) {
     guard let sign = signs.first(where: { $0.id == id }) else { return }
-    if sign.type == .note {
-      note = Note(id: id, isNew: false, text: sign.text ?? "", x: sign.x ?? 0, y: sign.y ?? 0)
+    if sign.kind == .note, let at = sign.at {
+      note = Note(id: id, isNew: false, text: sign.text, at: at)
     } else {
       set(signs.filter { $0.id != id })
     }
@@ -145,9 +140,8 @@ final class MarkUp: Identifiable {
   /// The note's words, as they are now: none takes it off.
   func write(_ note: Note, _ words: String) {
     let text = String(words.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500))
-    let mark = WorkMark(id: note.id, type: .note, color: color, x: note.x, y: note.y, text: text)
     if note.isNew {
-      if !text.isEmpty { set(signs + [mark]) }
+      if !text.isEmpty { set(signs + [sign(.note, note.id, note.at, text)]) }
     } else if text.isEmpty {
       set(signs.filter { $0.id != note.id })
     } else {
@@ -160,11 +154,22 @@ final class MarkUp: Identifiable {
     }
   }
 
+  private func sign(
+    _ kind: Rules.PhoneMarkKind, _ id: Door.MarkId, _ at: Door.PagePoint, _ text: String = ""
+  ) -> Rules.PhonePageMark {
+    Rules.PhonePageMark(id: id, kind: kind, ink: kind == .note ? .red : color, width: 0, points: [at], text: text)
+  }
+
   /// The stamps changed, in the same undo list as the lines.
-  private func set(_ new: [WorkMark]) {
+  private func set(_ new: [Rules.PhonePageMark]) {
     let was = signs
     canvas?.undoManager?.registerUndo(withTarget: self) { work in MainActor.assumeIsolated { work.set(was) } }
     signs = new
     drew()
   }
+}
+
+extension Door.MarkId {
+  /// A mark made here: its own from the start.
+  static func new() -> Self { Self(rawValue: UUID().uuidString.lowercased()) }
 }

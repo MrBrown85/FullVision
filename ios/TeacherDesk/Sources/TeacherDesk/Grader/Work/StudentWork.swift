@@ -122,9 +122,7 @@ final class StudentWork {
 
   private func fetch(_ page: Page) async -> NSImage? {
     guard let address = try? await door.openPicture(page.cell, pageId: page.id, size: page.size) else { return nil }
-    let data = door.take(address)
-    try? await door.letGo(address)
-    return data.flatMap { NSImage(data: $0) }
+    return await door.takePicture(address)
   }
 
   private func makeRoom() {

@@ -32,6 +32,14 @@ struct OneMac {
     return Desk(account: account, store: store, demo: demo, resources: resources, connection: internet.heard())
   }
 
+  /// The app opened again as after a restart: what is kept is read from the file, by nothing that wrote it.
+  func restarted() throws -> Desk {
+    let resources = try #require(Bundle(path: Self.pack.path))
+    let account = Account(keeper: keeper, defaults: defaults, server: server.connection, line: server.line)
+    let read = try #require(Store(url: store.url, locksWithScreen: false))
+    return Desk(account: account, store: read, demo: demo, resources: resources, connection: internet.heard())
+  }
+
   func signedIn() async throws -> Desk {
     let desk = try desk()
     await desk.open()
@@ -68,6 +76,8 @@ final class Internet {
 /// of their 30 minutes (Dec 24 2026). So a wait rests for twice as long as its last look took.
 @MainActor
 struct Looks {
+  /// GitHub's Macs take four to five times as long as Colin's (Dec 26 2026; ios/test-mac.sh).
+  private static let patience = getenv("FV_SLOW_MAC") == nil ? 1 : 4
   private let clock = ContinuousClock()
   private let ends: ContinuousClock.Instant
   private let most: Int
@@ -75,8 +85,8 @@ struct Looks {
 
   /// `most` looks at 20 ms apart. Longer looks end after three times that long, with no fewer than 100 of them.
   init(_ most: Int = 1000) {
-    self.most = most
-    ends = clock.now + .milliseconds(60 * most)
+    self.most = most * Self.patience
+    ends = clock.now + .milliseconds(60 * most * Self.patience)
   }
 
   /// Whether it is so, looking again until it is or the wait is over.

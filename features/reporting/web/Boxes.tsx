@@ -40,7 +40,7 @@ export function Boxes(props: Props) {
   const [panel, setPanel] = useState<PanelAsk | null>(null);
   const opener = useRef<HTMLElement>(null);
   const column = useRef<HTMLDivElement>(null);
-  useGlide(column, desk.rows);
+  const onPress = useGlide(column, desk.rows);
   const show = (asked: PanelAsk, from: HTMLElement) => {
     opener.current = from;
     setPanel(asked);
@@ -55,6 +55,7 @@ export function Boxes(props: Props) {
         ref={column}
         className={css['column']}
         inert={panel !== null}
+        onClickCapture={onPress}
         onPointerDown={({ target }) => onPick(boxOf(target))}
         onFocus={({ target }) => onPick(boxOf(target))}
       >

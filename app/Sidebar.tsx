@@ -273,13 +273,14 @@ function StudentRow(props: {
   readonly children: ReactNode;
 }) {
   const { classId, student } = props;
-  const { picked, press } = usePicked(classId);
+  const { picked, takesSeveral, press } = usePicked(classId);
   const [isPicked, isBeside] = [picked?.includes(student.id) ?? false, props.beside === student.id];
-  /** On a page that picks, a click picks this student, and Shift adds them or takes them off. */
+  /** On a page that picks, a click picks this student. On one that takes several, Shift adds them or takes them off. */
   const pick = (event: MouseEvent) => {
     if (!picked) return;
     event.preventDefault();
-    press(pickedWith(picked, student.id, event.shiftKey), event.shiftKey);
+    const isAdding = takesSeveral && event.shiftKey;
+    press(pickedWith(picked, student.id, isAdding), isAdding);
   };
   return (
     <li>

@@ -28,7 +28,7 @@ struct OwnBox: View {
     VStack(alignment: .leading, spacing: Look.space2) {
       TextField(Labels.ownLabel, text: text, axis: .vertical)
         .labelsHidden()
-        .textFieldStyle(.roundedBorder)
+        .textFieldStyle(.house)
         .lineLimit(2...6)
         .focused($hasKeyboard)
         .onSubmit(keep)
@@ -38,20 +38,20 @@ struct OwnBox: View {
           Text("\(Labels.savedAs) \(shown.savedAs)")
           Text(shown.offered)
         }
-        ForEach(shown.advice, id: \.self) { Text($0).foregroundStyle(Look.noticeText) }
+        ForEach(shown.advice, id: \.self) { Text($0).foregroundStyle(Look.score2Text) }
       }
       HStack {
         Spacer()
         Button(Shared.cancel, action: close)
         Button(isNew ? named.first { $0.id == draft?.part }?.addName ?? Labels.save : Labels.save, action: keep)
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .disabled(shown?.canKeep != true)
       }
     }
     .font(.system(size: Look.textSm))
     .fixedSize(horizontal: false, vertical: true)
     .padding(Look.space3)
-    .background(Look.bg, in: .rect(cornerRadius: 10))
+    .onSurface(10, edge: Look.border)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.ownLabel)
     .onExitCommand(perform: close)
@@ -87,7 +87,7 @@ struct OwnBox: View {
   @ViewBuilder private func under(_ shown: Rules.OwnShown) -> some View {
     if !shown.refused.isEmpty { Text(shown.refused) }
     HStack(spacing: Look.space3) {
-      Picker(
+      HousePicker(
         Labels.belongsUnder,
         selection: Binding {
           draft?.part.rawValue ?? ""
@@ -97,7 +97,7 @@ struct OwnBox: View {
           draft?.caseId = ""
         }
       ) { ForEach(parts, id: \.id) { Text($0.name).tag($0.id) } }
-      Picker(
+      HousePicker(
         Labels.usedFor,
         selection: Binding {
           draft?.caseId ?? ""

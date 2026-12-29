@@ -42,7 +42,7 @@ struct PartStrip: View {
             }
             .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.bare)
           .help("\(part.name) · \(part.who)")
         }
       }
@@ -98,7 +98,7 @@ struct SoundPartTitle: View {
         Text(list[here].who).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(1)
       }
       Spacer(minLength: 0)
-      Menu("All \(list.count) Parts") {
+      HouseMenu("All \(list.count) Parts") {
         ForEach(Array(list.enumerated()), id: \.element.id) { place, part in
           Button {
             listening.play(part.id)
@@ -133,7 +133,7 @@ struct WhoSpoke: View {
             .frame(width: 28, height: 28)
             .background(Look.colour(person.soft), in: .circle)
             .accessibilityHidden(true)
-          Text(person.name).lineLimit(1).help(person.name).frame(width: 160, alignment: .leading)
+          Text(person.name).lineLimit(1).help(person.name).frame(minWidth: 60, maxWidth: 160, alignment: .leading)
           GeometryReader { room in
             Capsule().fill(Look.segTrack)
               .overlay(alignment: .leading) {
@@ -145,7 +145,7 @@ struct WhoSpoke: View {
           Text(isSpeaking ? "\(person.note) · \(Labels.speaking)" : person.note)
             .foregroundStyle(isSpeaking ? Look.text : Look.text2)
             .fontWeight(isSpeaking ? .semibold : .regular)
-            .frame(width: 210, alignment: .trailing)
+            .frame(minWidth: 110, maxWidth: 210, alignment: .trailing)
         }
         .font(.system(size: Look.textSm))
         .accessibilityElement(children: .combine)
@@ -244,7 +244,7 @@ private struct PinOnWave: View {
         .frame(width: 10, height: 14)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help([moment.time, name].filter { !$0.isEmpty }.joined(separator: " · "))
     .accessibilityLabel(["\(Labels.comment) at \(moment.time)", name].filter { !$0.isEmpty }.joined(separator: ", "))
     .onHover { isOver in

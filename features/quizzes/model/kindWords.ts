@@ -1,7 +1,7 @@
 // What a question's editor says of the answers it takes.
 import type { MadeNumber, MadeQuestion, MadeSpelling } from '../../../data-api/quizMade.ts';
 import { madePoints } from '../../../data-api/quizMadeSave.ts';
-import { fractionsOf, numberWords } from '../../../data-api/quizMaking.ts';
+import { fractionsOf, numberWords } from '../../../data-api/quizTyped.ts';
 import { blankWords } from '../../../data-api/quizSentence.ts';
 import { plural } from './card.ts';
 

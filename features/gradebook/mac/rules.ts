@@ -16,3 +16,4 @@ export { headingAfter, stepped } from '../model/moves.ts';
 export { nameChose, nameMenuAt } from '../model/nameActs.ts';
 export { nameCardAt } from '../model/nameCard.ts';
 export { firstChoices, readSheet } from '../model/sheet.ts';
+export { readGradebook } from './page.ts';

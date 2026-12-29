@@ -11,6 +11,7 @@ import type { AssessmentForm } from '../model/form.ts';
 import { handoutWords } from '../model/handouts.ts';
 import { LABELS } from '../model/labels.ts';
 import { dueWords, kindTicks, minutesWords, peekButtons } from '../model/studentWork.ts';
+import { chosenOf, seenByWords } from '../model/together.ts';
 
 interface KindTickShown {
   readonly id: WorkKind;
@@ -24,7 +25,7 @@ interface PeekButton {
   readonly name: string;
 }
 
-/** The student's own card for this work, as the first student in the class will see it. */
+/** The student's own card for this work, as the first student it is for will see it. */
 interface WorkPeek {
   /** "Maya Sees" */
   readonly who: string;
@@ -36,6 +37,8 @@ interface WorkPeek {
   readonly hint: string;
   readonly buttons: readonly PeekButton[];
   readonly hasGroups: boolean;
+  /** Under the card: who else sees it. '' for everyone. */
+  readonly seenBy: string;
 }
 
 export interface WorkAskedShown {
@@ -51,7 +54,8 @@ export interface WorkAskedShown {
   readonly takesLate: boolean;
   /** The day it closes. '' for none. */
   readonly close: string;
-  readonly isEndOfTerm: boolean;
+  /** "End of Term", beside the day it comes to, or that the class has no term then. '' otherwise. */
+  readonly closeTag: string;
   readonly showsFeedback: boolean;
   readonly peek: WorkPeek;
 }
@@ -69,8 +73,10 @@ function peekOf({ classId, draft }: AssessmentForm): WorkPeek {
     list.find(one => one.id === id)?.name ?? '';
   const buttons = peekButtons(draft.work);
   const title = draft.title.trim();
+  const students = readStudents(classId, 'lastName');
+  const first = chosenOf(students, draft.together)[0] ?? students[0];
   return {
-    who: `${readStudents(classId, 'lastName')[0]?.name.split(' ')[0] ?? LABELS.yourStudent} Sees`,
+    who: `${first?.name.split(' ')[0] ?? LABELS.yourStudent} Sees`,
     category: nameOf(readCategories(classId), draft.categoryId),
     module: nameOf(readModules(classId), draft.moduleId),
     title: title || LABELS.yourTitle,
@@ -79,14 +85,16 @@ function peekOf({ classId, draft }: AssessmentForm): WorkPeek {
     hint: buttons.length === 1 && buttons[0] === 'photos' ? LABELS.photoEach : '',
     buttons: buttons.map(id => ({ id, name: BUTTONS[id] })),
     hasGroups: draft.work.takes && draft.work.ownGroups !== 'no',
+    seenBy: seenByWords(students, draft.together),
   };
 }
 
-/** Null in a class that takes no work, and for a quiz, which asks for its answers another way. */
-export function workAskedOf(form: AssessmentForm): WorkAskedShown | null {
+/** Null in a class that takes no work, and for a quiz, which asks for its answers another way. `isQuizOff`: it has been
+    taken off, and goes when the work is saved. */
+export function workAskedOf(form: AssessmentForm, isQuizOff: boolean): WorkAskedShown | null {
   const { classId, draft, editing } = form;
   const offer = readWorkOffer(classId);
-  if (!offer.isOffered || (editing && hasQuiz(classId, editing.id))) return null;
+  if (!offer.isOffered || (editing && !isQuizOff && hasQuiz(classId, editing.id))) return null;
   const { work, due, together } = draft;
   const isRecording = work.takes && work.kinds.includes('recording');
   const isTerm = work.late === 'term';
@@ -101,7 +109,7 @@ export function workAskedOf(form: AssessmentForm): WorkAskedShown | null {
     hasLate: work.takes && due !== '',
     takesLate: work.takesLate,
     close,
-    isEndOfTerm: isTerm && close !== '',
+    closeTag: isTerm ? (close ? LABELS.endOfTerm : due ? LABELS.noTerm : '') : '',
     showsFeedback: work.showsFeedback,
     peek: peekOf(form),
   };

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { MadePassage, MadeQuestion } from '../../../../data-api/quizMade.ts';
-import { mixedItems } from '../../../../data-api/quizMaking.ts';
+import { mixedItems } from '../../../../data-api/quizTyped.ts';
 import { sentenceParts, wordBank } from '../../../../data-api/quizSentence.ts';
 import { readLevelWording } from '../../../../data-api/quizWording.ts';
 import { Icon } from '../../../../ui/Icon.tsx';

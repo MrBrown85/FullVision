@@ -9,7 +9,7 @@ extension Look {
     let text = css.trimmingCharacters(in: .whitespaces).lowercased()
     if text.hasPrefix("#") { return hex(String(text.dropFirst())) }
     if text.hasPrefix("var(--") { return named[String(text.dropFirst(6).dropLast())].map { NSColor($0) } }
-    if let mix = text.wholeMatch(of: /color-mix\(in srgb, (.+) (\d+)%, (.+)\)/) {
+    if text.hasPrefix("color-mix("), let mix = text.wholeMatch(of: /color-mix\(in srgb, (.+) (\d+)%, (.+)\)/) {
       guard let one = given(String(mix.1)), let other = given(String(mix.3)), let share = Double(mix.2) else {
         return nil
       }

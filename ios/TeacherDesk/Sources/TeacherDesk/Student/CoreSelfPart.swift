@@ -10,11 +10,11 @@ struct CoreSelfPart: View {
   let model: StudentModel
 
   private static let step: CGFloat = 104
-  private static let work: CGFloat = 230
+  private static let work: CGFloat = 264
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
-      HStack(alignment: .top, spacing: Look.space4) {
+      HStack(spacing: Look.space4) {
         VStack(alignment: .leading, spacing: 2) {
           PartTitle(Labels.coreCompetencies, level: .h3)
           Text("\(model.name)’s self-assessment, as BC reporting asks each term. \(core.status)")
@@ -24,13 +24,13 @@ struct CoreSelfPart: View {
         Spacer(minLength: 0)
         if !core.terms.isEmpty { terms }
       }
-      Sideways(least: 760) { table }
+      Sideways(least: 900) { table }
         .boxed()
     }
   }
 
   private var terms: some View {
-    Picker(
+    Segments(
       Labels.term,
       selection: Binding {
         core.term ?? 0
@@ -41,7 +41,6 @@ struct CoreSelfPart: View {
     ) {
       ForEach(core.terms, id: \.number) { Text($0.name).tag($0.number) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     .fixedSize()
   }
@@ -89,11 +88,11 @@ struct CoreSelfPart: View {
       chosen(row, $0 + 1)
     } work: {
       HStack(spacing: Look.space2) {
-        Text(row.tagged)
+        Text(row.tagged).fixedSize()
         if !isOpen {
           let words = row.answers.isEmpty ? Labels.newSelfAssessment : Labels.edit
           Button(words) { model.visit.selfTyped = SelfTyped(core: row.id, start: row.start, said: row.start) }
-            .controlSize(.small)
+            .buttonStyle(ChipButton())
             .accessibilityLabel("\(words): \(row.name)")
         }
       }
@@ -170,7 +169,7 @@ private struct SelfBox: View {
               model.visit.selfTyped?.said.step = Double(at + 1)
             }
           )
-          .toggleStyle(.button)
+          .toggleStyle(StepPill())
         }
       }
       label("In \(model.name)’s words")
@@ -178,7 +177,7 @@ private struct SelfBox: View {
       label("\(model.name)’s goal")
       field("\(model.name)’s goal", "What \(model.name) will work on", \.goal).lineLimit(1...4)
       HStack(spacing: Look.space2) {
-        Button(Labels.save) { save(model.visit.selfTyped?.said) }.buttonStyle(.borderedProminent)
+        Button(Labels.save) { save(model.visit.selfTyped?.said) }.buttonStyle(.main)
         Button(Shared.cancel) { model.visit.selfTyped = nil }
         if row.canClear { Button(Labels.clear) { save(nil) } }
       }
@@ -207,6 +206,27 @@ private struct SelfBox: View {
       }, prompt: Text(hint), axis: .vertical
     )
     .labelsHidden()
-    .textFieldStyle(.roundedBorder)
+    .textFieldStyle(.house)
+  }
+}
+
+/// One of the four steps, to pick.
+private struct StepPill: ToggleStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    let isOn = configuration.isOn
+    Button {
+      configuration.isOn.toggle()
+    } label: {
+      configuration.label
+        .font(.system(size: Look.textSm, weight: isOn ? .semibold : .regular))
+        .foregroundStyle(isOn ? Look.link : Look.text)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .background(isOn ? Look.activeLight : Look.surface, in: .capsule)
+        .overlay { Capsule().strokeBorder(isOn ? Look.active : Look.border) }
+        .contentShape(.capsule)
+    }
+    .buttonStyle(.bare)
+    .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
   }
 }

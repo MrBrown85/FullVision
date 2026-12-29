@@ -2,7 +2,16 @@
 // (e2e/new-app-trial.spec.js); this holds what only Netlify reads.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { headersAt, headersFile, headersFor, REDIRECTS, settingsFile, siteFrom } from '../scripts/new-app-site.mjs';
+import {
+  headersAt,
+  headersFile,
+  headersFor,
+  ONE_SITE_REDIRECTS,
+  pagesKept,
+  REDIRECTS,
+  settingsFile,
+  siteFrom,
+} from '../scripts/new-app-site.mjs';
 
 const ENV = { SUPABASE_URL: 'https://x.supabase.co', SUPABASE_KEY: 'public' };
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
@@ -58,5 +67,30 @@ describe("the new app's site", () => {
 
   it('writes no script into the page, which the policy would block', () => {
     expect(read('app/index.html')).not.toMatch(/<script(?![^>]*\ssrc=)/);
+  });
+
+  it("at fullvision.ca, answers its own pages and never the student page's", () => {
+    const routes = [...read('app/routes.tsx').matchAll(/\bpath: ('[^']+'|\w+)/g)].map(([, path]) => {
+      if (path.startsWith("'")) return path.slice(1, -1);
+      const [, named] = new RegExp(`const ${path} = '([^']+)'`).exec(read('app/pages.ts') + read('app/routes.tsx'));
+      return named;
+    });
+    const served = [...ONE_SITE_REDIRECTS.matchAll(/^(\S+) {2}\/app\/index\.html {2}200$/gm)].map(([, path]) => path);
+    // Its "/" is the front page there.
+    expect(served.sort()).toEqual(routes.filter(path => path !== '/').sort());
+    const kept = new RegExp(pagesKept(true));
+    for (const page of [...served, '/dashboard?course=1', '/gradebook/']) expect(page).toMatch(kept);
+    for (const page of [
+      '/',
+      '/teacher-mobile/',
+      '/s/',
+      '/s/?dashboard',
+      '/help',
+      '/help/reports',
+      '/health',
+      '/privacy.html',
+      '/students',
+    ])
+      expect(page).not.toMatch(kept);
   });
 });

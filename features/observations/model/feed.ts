@@ -185,7 +185,8 @@ export function cardMaker(
       id: note.id,
       studentId,
       name: names.get(studentId) ?? '',
-      others: othersWords([...others].map(each => names.get(each) ?? '')),
+      // In the class's order: each copy is stamped as it is saved, so the notes' own order is chance.
+      others: othersWords([...names].flatMap(([id, name]) => (others.has(id) ? [name] : []))),
       time,
       type,
       typeName: type ? typeName(type) : '',

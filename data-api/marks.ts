@@ -2,19 +2,22 @@
 // (shared/grader.ts), then to the outbox, which sends it, holds it with no internet and tries again. So a save here is
 // done when the function returns; saving.ts says when the server has it.
 import { may } from './access.ts';
-import { readAssessment } from './assessments.ts';
+import { readAssessment, readAssessments } from './assessments.ts';
 import type { Scoring } from './assessments.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import './layer.ts';
 import { pointsPossibleFor } from '../shared/calc.ts';
+import { isScoreEntered, normalizeScoreMod } from '../shared/constants.ts';
 import { getScoreComment } from '../shared/data-report-notes.ts';
+import { getRubricById } from '../shared/data-rubrics.ts';
 import { getAssignmentStatus, getCompletionMark, getPointsScore, isScoreLocked } from '../shared/data-scoring.ts';
 import { getScores } from '../shared/data-shape-upgrades.ts';
 import { getSaveProblem } from '../shared/data-sync-status.ts';
 import { Grader } from '../shared/grader.ts';
 import { refusedPointsText } from '../shared/points-typed.ts';
+import { RubricScale } from '../shared/rubric-scale.ts';
 import { pieceOf } from './piece.ts';
 import { readStudents } from './students.ts';
 
@@ -66,10 +69,11 @@ export const statusFrom = (code: unknown): Status | null =>
 
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 
-function toLevel(entry: Readonly<Record<string, unknown>>): Level | null {
+/** Only a rubric with levels of its own has one above Extending, kept as 4 with a +. */
+function toLevel(entry: Readonly<Record<string, unknown>>, hasOwnLevels: boolean): Level | null {
   const level = LEVELS.find(l => l === numberOf(entry['score']));
   if (!level) return null;
-  const mod = numberOf(entry['mod']) ?? 0;
+  const mod = normalizeScoreMod(level, entry['mod'], hasOwnLevels);
   return { level, plusMinus: mod > 0 ? 1 : mod < 0 ? -1 : 0 };
 }
 
@@ -78,7 +82,9 @@ export function levelOn({ classId, studentId, assessmentId }: Cell, rowId: RowId
   const entry = listOf(fieldsOf(getScores(classId))[studentId])
     .map(fieldsOf)
     .find(each => each['assessmentId'] === assessmentId && each['tagId'] === rowId);
-  return entry ? toLevel(entry) : null;
+  const rubricId = pieceOf(classId, assessmentId)?.['rubricId'];
+  const hasOwnLevels = Boolean(rubricId) && RubricScale.has(getRubricById(classId, textOf(rubricId)));
+  return entry ? toLevel(entry, hasOwnLevels) : null;
 }
 
 function levelsOf(cell: Cell): Mark['levels'] {
@@ -107,6 +113,25 @@ const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: Ass
 
 export const readMark = (cell: Cell): Mark => readCell(cell.classId, cell.studentId, cell.assessmentId);
 
+/** Who has a level or a score on each piece, as the phone app's list counts them: one under Missing or Excused is there, and
+ * so is one kept on a row the piece no longer has. */
+export const readGraded = kept((classId: ClassId): Readonly<Record<AssessmentId, readonly StudentId[]>> => {
+  const scores = fieldsOf(getScores(classId));
+  const pieces = readAssessments(classId).map(({ id }) => ({ id, piece: pieceOf(classId, id) }));
+  const students = readStudents(classId, 'lastName').map(({ id }) => ({
+    id,
+    entries: listOf(scores[id]).map(fieldsOf),
+  }));
+  return Object.fromEntries(
+    pieces.map(({ id, piece }) => [
+      id,
+      students
+        .filter(({ entries }) => entries.some(each => each['assessmentId'] === id && isScoreEntered(piece, each)))
+        .map(student => student.id),
+    ]),
+  );
+});
+
 /** Why this cell can't take a save, or null. `scoring` is the kind of mark being given; a status fits any. */
 export function refusal(cell: Cell, scoring?: Scoring): Refusal | null {
   if (!may(cell.classId, 'edit')) return 'not allowed';
@@ -131,7 +156,7 @@ const isLevel = ({ level, plusMinus }: Level): boolean => LEVELS.includes(level)
     allows on this student's total. */
 export function pointsProblem(cell: Cell, points: number): string {
   const { classId, studentId, assessmentId } = cell;
-  const total = numberOf(pointsPossibleFor(classId, studentId, pieceOf(classId, assessmentId) ?? {})) ?? 0;
+  const total = numberOf(pointsPossibleFor(classId, studentId, handBack(pieceOf(classId, assessmentId) ?? {}))) ?? 0;
   return refusedPointsText(points, total, numberOf(getPointsScore(classId, studentId, assessmentId)), '');
 }
 

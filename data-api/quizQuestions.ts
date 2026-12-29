@@ -2,23 +2,22 @@
 // rows are quizRows.ts's. Points here are for an answer, not a score: only Confirm writes one (quizConfirm.ts).
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, AttemptId, ClassId, PictureId, QuestionId, StudentId } from './ids.ts';
 import { toAttemptId, toPictureId, toQuestionId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { quizByLevel } from '../shared/calc.ts';
-import { QuizOverrides } from '../shared/data-quiz-overrides.ts';
-import { markQuizAnswer } from '../shared/data-quiz-tries.ts';
-import { getQuiz } from '../shared/data-quizzes.ts';
-import { QuizModel } from '../shared/quiz-model.ts';
-import { QuizPiece } from '../shared/quiz-piece.ts';
 import { addObservation } from './observations.ts';
-import { pieceOf } from './piece.ts';
 import { shown } from './quizGrading.ts';
 import type { AnswerNote, AnswerResult } from './quizMarks.ts';
 import { noteOf, questionsOf } from './quizMarks.ts';
+import { modelOf as modelFor, passagesOf } from './quizModel.ts';
 import type { Entry, Layout, Row, RowChange } from './quizRows.ts';
 import { isAssessed, isWaitingEntry, layoutOf, rowResult, rowWith } from './quizRows.ts';
+import type { QuestionAt, Reason } from './quizSaves.ts';
+import { keepAccepted, keepForEveryone, keepNote, keepPoints, keepReview } from './quizSaves.ts';
+
+export type { QuestionAt } from './quizSaves.ts';
 
 /** One student in a row. */
 export interface RowStudent {
@@ -185,15 +184,8 @@ function ifDropped(model: Fields, question: Fields): IfDropped {
   };
 }
 
-function passageOver(model: Fields, { passage_id: id }: Fields): Fields {
-  const { passages } = getQuiz(textOf(model['cid']), textOf(model['aid'])) ?? {};
-  const found =
-    id &&
-    listOf(passages)
-      .map(fieldsOf)
-      .find(each => each['id'] === id);
-  return fieldsOf(found);
-}
+const passageOver = (model: Fields, { passage_id: id }: Fields): Fields =>
+  fieldsOf(id && passagesOf(model).find(each => each['id'] === id));
 
 function questionIn(model: Fields, question: Fields, place: number): QuizQuestion {
   const layout = layoutOf(model, question);
@@ -223,8 +215,7 @@ function questionIn(model: Fields, question: Fields, place: number): QuizQuestio
   };
 }
 
-const modelOf = (classId: ClassId, assessmentId: AssessmentId): Fields =>
-  fieldsOf(pieceOf(classId, assessmentId) && QuizModel.model(classId, assessmentId));
+const modelOf = (classId: ClassId, assessmentId: AssessmentId): Fields => fieldsOf(modelFor(classId, assessmentId));
 
 /** Its questions as the teacher wrote them, whatever order a student saw. None until its answers are here. */
 export const readQuizQuestions = kept((classId: ClassId, assessmentId: AssessmentId): readonly QuizQuestion[] => {
@@ -233,12 +224,6 @@ export const readQuizQuestions = kept((classId: ClassId, assessmentId: Assessmen
 });
 
 /* ── For everyone in a row ────────────────────────────────────── */
-
-export interface QuestionAt {
-  readonly classId: ClassId;
-  readonly assessmentId: AssessmentId;
-  readonly questionId: QuestionId;
-}
 
 /** A row: of which question, on which quiz. */
 export interface RowAt {
@@ -280,21 +265,21 @@ export interface RowPoints {
 const last = new Map<string, { readonly did: RowPoints; readonly putBack: () => Promise<unknown> }>();
 const quizKey = ({ classId, assessmentId }: Pick<RowAt, 'classId' | 'assessmentId'>) => `${classId}|${assessmentId}`;
 
+const answerIn = (at: RowAt, attemptId: string) => ({ ...at, attemptId: toAttemptId(attemptId) });
+
 /** Points for everyone who gave this answer. Null takes them away. */
 export async function giveRowPoints(at: RowAt, points: number | null): Promise<void> {
-  const { classId, assessmentId, questionId } = at;
+  const { classId, questionId } = at;
   const found = find(at);
   if (!found) return;
   const { question, row } = found;
   const byHand = isByHand(question, row.who);
   const who = byHand ? row.who : row.who.filter(entry => !hasOwn(entry));
-  const give = (attemptId: string, reason: string | null, to: number | null): unknown =>
-    byHand
-      ? markQuizAnswer(classId, assessmentId, attemptId, questionId, to, null)
-      : QuizOverrides.review(classId, assessmentId, attemptId, questionId, reason, to);
+  const give = (attemptId: string, reason: Reason | null, to: number | null): unknown =>
+    byHand ? keepPoints(answerIn(at, attemptId), to) : keepReview(answerIn(at, attemptId), reason, to);
   const before = who.map(({ attemptId, review, answer }) => ({
     attemptId,
-    reason: textOf(review['reason']) || null,
+    reason: oneOf(review['reason'], ['changed', 'answer', 'out']),
     points: numberOf(byHand ? answer?.['given_points'] : review['points']),
   }));
   const worth = numberOf(question['points']) ?? 0;
@@ -323,30 +308,24 @@ export async function undoRowPoints(classId: ClassId, assessmentId: AssessmentId
 
 /** Back to the Key: the row's points go, those given by hand, and each student's own. Doesn't Count stays. */
 export async function rowBackToKey(at: RowAt): Promise<void> {
-  const { classId, assessmentId, questionId } = at;
   const found = find(at);
   if (!found) return;
   const { question, row } = found;
   const given = isByHand(question, row.who) ? row.who.filter(hasGiven) : [];
-  await shown(classId, () =>
+  await shown(at.classId, () =>
     Promise.all([
-      all(given, each => markQuizAnswer(classId, assessmentId, each.attemptId, questionId, null, null)),
-      all(row.who.filter(wasChanged), each =>
-        QuizOverrides.review(classId, assessmentId, each.attemptId, questionId, null, null),
-      ),
+      all(given, each => keepPoints(answerIn(at, each.attemptId), null)),
+      all(row.who.filter(wasChanged), each => keepReview(answerIn(at, each.attemptId), null, null)),
     ]),
   );
 }
 
 /** One comment for everyone in the row who has none, or whose is still the row's. */
 export async function commentOnRow(at: RowAt, note: AnswerNote): Promise<void> {
-  const { classId, assessmentId, questionId } = at;
   const who = find(at)?.row.who ?? [];
   const was = sharedNote(who).text;
   const mine = who.filter(({ review }) => !review['note'] || review['note'] === was);
-  await shown(classId, () =>
-    all(mine, each => QuizOverrides.note(classId, assessmentId, each.attemptId, questionId, note.text, note.onlyMe)),
-  );
+  await shown(at.classId, () => all(mine, each => keepNote(answerIn(at, each.attemptId), note)));
 }
 
 /** One private note on each student in the row, on the quiz and the question's competency. Answers how many were kept. */
@@ -366,21 +345,16 @@ export function observeRow(at: RowAt, text: string): number {
 /** Count As Right: the answer joins the key, for whoever answers it later too. Off takes one out again: `words` says
     which of the row's. */
 export async function countAsRight(at: RowAt, isOn: boolean, words = ''): Promise<void> {
-  const { classId, assessmentId, questionId } = at;
   const row = find(at)?.row;
   const form = isOn ? row?.form : row?.counted.find(each => each.words === words)?.form;
   if (form === undefined || form === null) return;
-  await shown(classId, () => QuizOverrides.accept(classId, assessmentId, questionId, form, isOn));
+  await shown(at.classId, () => keepAccepted(at, form, isOn));
 }
 
 /* ── For the class ────────────────────────────────────────────── */
 
 /** Gives everyone the question's points, drops it for everyone, or puts it back. A drop lowers the quiz's total at once. */
 export const setForEveryone = (question: QuestionAt, to: ForEveryone): Promise<void> =>
-  shown(question.classId, () => {
-    const { classId, assessmentId, questionId } = question;
-    const value = { fullPoints: 'full_points', dropped: 'dropped', nothing: null }[to];
-    const saving: unknown = QuizOverrides.forEveryone(classId, assessmentId, questionId, value);
-    QuizPiece.keepDropped(classId, assessmentId, getQuiz(classId, assessmentId));
-    return saving;
-  });
+  shown(question.classId, () =>
+    keepForEveryone(question, ({ fullPoints: 'full_points', dropped: 'dropped', nothing: null } as const)[to]),
+  );

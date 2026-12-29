@@ -276,23 +276,23 @@ describe('Preview as Student, a returned quiz', () => {
     openFeedback();
     expect(seeQuiz()).toBeNull();
     PreviewStudent.close();
-    // Still open to the student: tries left (two allowed, one sent), a try started, or Reopen.
+    // Still open to the student: tries left (two allowed, one sent), a try started, or Reopen. The try is offered, and no results.
     teacher({ quiz: { tries: 2 } });
     openFeedback();
-    expect(seeQuiz()).toBeNull();
+    expect(words(seeQuiz())).toBe('Retake Quiz');
     PreviewStudent.close();
     teacher({ student: { in_progress: true } });
     openFeedback();
-    expect(seeQuiz()).toBeNull();
+    expect(words(seeQuiz())).toBe('Continue Quiz');
     PreviewStudent.close();
     teacher({ student: { reopened: true } });
     openFeedback();
-    expect(seeQuiz()).toBeNull();
+    expect(words(seeQuiz())).toBe('Continue Quiz');
     PreviewStudent.close();
     // Unlimited tries are never out; only closed counts. Closed on its due date: it is.
     teacher({ quiz: { tries: 0 } });
     openFeedback();
-    expect(seeQuiz()).toBeNull();
+    expect(words(seeQuiz())).toBe('Retake Quiz');
     PreviewStudent.close();
     teacher({ quiz: { tries: 0, after_due: 'stop' } });
     openFeedback();
@@ -326,9 +326,11 @@ describe('Preview as Student, a returned quiz', () => {
 const RETURNED = '2026-11-04T18:00:00Z';
 const BEFORE = '2026-11-03T18:00:00Z';
 const AFTER = '2026-11-05T18:00:00Z';
+/** Whether the results are offered. While a try can still be taken, that is offered in their place. */
 const offered = () => {
   openFeedback();
-  const on = !!seeQuiz();
+  const button = seeQuiz();
+  const on = !!button && words(button) === 'View Quiz';
   PreviewStudent.close();
   return on;
 };

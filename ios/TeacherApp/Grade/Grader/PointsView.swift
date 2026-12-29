@@ -1,12 +1,14 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// Points: −, the score typed, +, and the percent under it.
 struct PointsView: View {
   let page: GradePage
-  let points: GradeCard.Points
+  let points: Rules.PhonePoints
+  /// Who a refusal names.
+  let called: String
   let locked: Bool
-  @Environment(Teacher.self) private var teacher
   @Environment(\.undoManager) private var undo
   @Environment(Grading.self) private var grading
   @State private var text = ""
@@ -23,14 +25,14 @@ struct PointsView: View {
           .font(.title2.weight(.semibold))
           .focused($typing)
           .modifier(Field())
-          .accessibilityLabel("Points for \(page.name), out of \(points.maxText)")
-        Text("/ \(points.maxText)").font(.title3).foregroundStyle(Color.ink2)
+          .accessibilityLabel("Points for \(page.name), out of \(points.outOf)")
+        Text("/ \(points.outOf)").font(.title3).foregroundStyle(Color.ink2)
         step("plus", 1, "Plus 1")
       }
       .padding(.top, 8)
       HStack(spacing: 8) {
         Text(points.percent).fontWeight(.semibold)
-        if points.bonus { Text("bonus") }
+        if points.isBonus { Text("bonus") }
         Text(points.factored)
       }
       .font(.subheadline)
@@ -63,7 +65,10 @@ struct PointsView: View {
 
   private func step(_ icon: String, _ by: Int, _ label: String) -> some View {
     Button {
-      Task { await teacher.canUndo(await teacher.mark("stepPoints", page.aid, page.sid, by), undo, "Points") }
+      Task {
+        let saved = await grading.save(page) { rules, cell, _ in try await rules.phoneScoreStepped(cell, by: by) }
+        grading.offerUndo(saved?.change, undo, "Points")
+      }
     } label: {
       Image(systemName: icon).foregroundStyle(Color.ink).modifier(Square())
     }
@@ -72,10 +77,11 @@ struct PointsView: View {
   }
 
   private func save(_ text: String) async -> Bool {
-    let answer = await teacher.mark("setPoints", page.aid, page.sid, text)
-    grading.say(answer)
-    await teacher.canUndo(answer, undo, "Points")
-    return answer != nil
+    let saved = await grading.save(page) { rules, cell, _ in
+      try await rules.phoneScoreLeft(cell, text: text, called: called)
+    }
+    grading.offerUndo(saved?.change, undo, "Points")
+    return saved != nil
   }
 
   /// Saved, and the box shows the score that stands.
@@ -99,24 +105,29 @@ struct PointsView: View {
 /// Complete or Incomplete; the one chosen, tapped again, is taken off.
 struct CompletionView: View {
   let page: GradePage
-  let mark: String
+  let mark: Rules.PhoneMark
   let locked: Bool
-  @Environment(Teacher.self) private var teacher
+  @Environment(Grading.self) private var grading
   @Environment(\.undoManager) private var undo
 
   var body: some View {
     Card {
       HStack(spacing: 10) {
-        button("complete", "Complete", "checkmark", LevelLook(3))
-        button("incomplete", "Incomplete", "xmark", LevelLook(1))
+        button(.complete, "Complete", "checkmark", LevelLook(3))
+        button(.incomplete, "Incomplete", "xmark", LevelLook(1))
       }
     }
     .disabled(locked)
   }
 
-  private func button(_ value: String, _ title: String, _ icon: String, _ look: LevelLook) -> some View {
+  private func button(_ value: Rules.PhoneMark, _ title: String, _ icon: String, _ look: LevelLook) -> some View {
     Button {
-      Task { await teacher.canUndo(await teacher.mark("setCompletion", page.aid, page.sid, value), undo, "Completion") }
+      Task {
+        let saved = await grading.save(page) { rules, cell, _ in
+          try await rules.phoneMarkPicked(cell, isComplete: value == .complete)
+        }
+        grading.offerUndo(saved?.change, undo, "Completion")
+      }
     } label: {
       Label(title, systemImage: icon).font(.headline)
         .foregroundStyle(mark == value ? .white : Color.ink)

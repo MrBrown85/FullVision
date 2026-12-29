@@ -2,6 +2,7 @@
 // today's (shared/sign-in.ts, shared/supabase.ts); this says what each came to, in the words the teacher reads.
 import { fieldsOf, numberOf, textOf } from './check.ts';
 import { isTrial, mayTry } from './trial.ts';
+import { welcome } from './welcome.ts';
 import './layer.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';
@@ -9,7 +10,6 @@ import {
   ACCOUNT_OPEN_FAILED,
   ensureDisplayName,
   isEmailNotConfirmed,
-  promptRestoreAccount,
   RESEND_WAIT_SECONDS,
   resetPasswordRedirect,
   signUpOutcome,
@@ -71,7 +71,7 @@ async function isTurnedAway(): Promise<boolean> {
 async function goIn(user: object | null | undefined, askRestore: AskRestore): Promise<SignInStep> {
   if (await isTurnedAway()) return TURNED_AWAY;
   let news = '';
-  const isIn = await promptRestoreAccount(user, words => (news = words), askRestore);
+  const isIn = await welcome(user, words => (news = words), askRestore);
   return { to: isIn ? 'app' : 'signIn', news };
 }
 
@@ -176,6 +176,15 @@ export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: A
   } catch {
     return { to: 'signIn', problem: ACCOUNT_OPEN_FAILED };
   }
+}
+
+/** Who this device is signed in as, from the session saved on it, so with no internet too. Null: nobody is. For a page that
+    holds its own sign-in form and must know before it opens FullVision. With no server to sign in to (this computer's own
+    copy of FullVision), it is somebody with no name. */
+export async function whoIsIn(): Promise<{ readonly name: string; readonly email: string } | null> {
+  if (!session.client()) return { name: '', email: '' };
+  const user = await signedInUser();
+  return user && { name: user.user_metadata?.display_name ?? '', email: user.email ?? '' };
 }
 
 async function signedInUser() {

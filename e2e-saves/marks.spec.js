@@ -55,7 +55,11 @@ test('a comment', async ({ page, database }) => {
   await expect.poll(async () => (await database.rows('score', holds))[0]?.comment).toBe(text);
 });
 
-test('Return gives the student the grade, and Take Back takes it away', async ({ page, database }) => {
+test('Return gives the grade with the comment typed just before it, and Take Back takes it away', async ({
+  page,
+  database,
+  saves,
+}) => {
   const holds = { enrollment_id: await database.student('Ben'), assessment_id: await database.work(LAB) };
   const text = words();
   const read = async () => (await database.rows('grade_return', holds))[0];
@@ -63,14 +67,24 @@ test('Return gives the student the grade, and Take Back takes it away', async ({
     await foot(page).getByRole('button', { name: opener }).click();
     await page.getByRole('menuitem', { name, exact: true }).click();
   };
+  // The comment is slow: a second, or until the Return is in, if that goes ahead of it.
+  let returned;
+  const inFirst = new Promise(resolve => (returned = resolve));
+  saves.onSave = async ({ name, land }) => {
+    if (name === 'save_score_comment') await Promise.race([inFirst, new Promise(resolve => setTimeout(resolve, 1000))]);
+    const tell = await land();
+    if (name.startsWith('return_')) returned();
+    await tell();
+  };
   await openGrader(page, BEN, LAB);
   await comment(page).fill(text);
   await expect(foot(page)).toContainText('Not returned yet.');
   await menu('More Ways to Return', 'Return');
   await expect.poll(async () => (await read())?.returned_at ?? null).not.toBeNull();
-  // Given as it stands: no older copy is kept back in its place.
+  await expect.poll(async () => JSON.stringify((await read()).working_copy)).toContain(text);
+  // Given as it stands: no older copy, without the comment, is what the student sees in its place.
   expect(await read()).toMatchObject({ is_draft: false, returned_copy: null });
-  expect(JSON.stringify((await read()).working_copy)).toContain(text);
+  saves.onSave = null;
 
   await menu(/^Returned/, 'Take Back');
   await expect.poll(async () => (await read()).returned_at).toBeNull();
@@ -95,11 +109,11 @@ test('a save the server refuses is kept, and lands after a reload', async ({ pag
   await expect.poll(read).toBe(fresh);
 });
 
-test('a slow save still lands when the teacher has gone to another page', async ({ page, database, saves }) => {
+test('a slow save still lands when the teacher leaves before it is answered', async ({ page, database, saves }) => {
   const { read, before, fresh } = await scoreOf(database, 'Ben');
   const held = [];
   saves.onSave = async ({ name, land }) => {
-    if (name === 'upsert_score') await new Promise(resolve => held.push(resolve));
+    if (name === 'upsert_score') return void held.push(name); // on its way, and never there
     await (
       await land()
     )();
@@ -109,7 +123,9 @@ test('a slow save still lands when the teacher has gone to another page', async 
   await page.getByRole('link', { name: 'Assignments', exact: true }).click();
   await expect(page).toHaveURL(/\/assignments/);
   expect(await read()).toBe(before);
-  held[0]();
+  // The app is left too, and the request with it: what the device kept is all that can send it now.
+  saves.onSave = null;
+  await page.reload();
   await expect.poll(read).toBe(fresh);
 });
 

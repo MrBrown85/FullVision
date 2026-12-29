@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { fieldsOf, textOf } from '../data-api/check.ts';
 import { readEveryClass } from '../data-api/classDetails.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
-import { isLocked, openClass, openClassId } from '../data-api/open.ts';
+import { isLocked, openClass, openClassId, readListState } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
 import type { TabId } from '../features/class-settings/model/tabs.ts';
 import { tabOf } from '../features/class-settings/model/tabs.ts';
@@ -62,6 +62,13 @@ const Frame = (props: { readonly here: string; readonly whose?: string | undefin
   </div>
 );
 
+/** Until the class the address names has come. */
+const Coming = () => (
+  <Shell isWaiting>
+    <Frame here="Class Settings">{null}</Frame>
+  </Shell>
+);
+
 /** What opens a class for good: looking at one here doesn't. */
 function useOpening(go: (classId: ClassId, tab: TabId) => void) {
   const navigate = useNavigate();
@@ -86,6 +93,8 @@ function usePlace() {
   const open = useDoor(openClassId);
   const navigate = useNavigate();
   const named = classes.find(({ id, firstId }) => id === asked.course || firstId === asked.course);
+  // One made on another device isn't in the list saved here: another in its place would be taken for it.
+  const isComing = useDoor(readListState) === 'on its way' && Boolean(asked.course) && !named;
   const of = named ?? classes.find(({ id }) => id === open);
   const tab = tabOf(asked.manage);
   const go = (classId: ClassId, manage: TabId) =>
@@ -96,13 +105,17 @@ function usePlace() {
   useEffect(() => {
     if (newId) follow(newId);
   }, [newId]);
+  const goToOpen = () => {
+    const now = openClassId();
+    if (now) go(now, 'details');
+  };
   const step = asked.step ? (2 as const) : (1 as const);
   const goToStep = (to: 1 | 2) =>
     void navigate({
       to: CLASS_SETTINGS_PAGE,
       search: { manage: 'new', ...(to === 2 && { step: '2' as const }) },
     }).catch(reportError);
-  return { isNew: asked.manage === 'new', of, open, tab, go, step, goToStep };
+  return { isNew: asked.manage === 'new', isComing, of, open, tab, go, goToOpen, step, goToStep };
 }
 
 /** Class Settings under the top bar, with the classes where the student list would be. The address says which class and
@@ -110,7 +123,7 @@ function usePlace() {
 export function ClassSettingsPage() {
   useTitle('FullVision — Class Settings');
   const isWaiting = useDoor(isLocked);
-  const { isNew, of, open, tab, go, step, goToStep } = usePlace();
+  const { isNew, isComing, of, open, tab, go, goToOpen, step, goToStep } = usePlace();
   const [isStep, setIsStep] = useState(false);
   const navigate = useNavigate();
   const { box, onGuard } = useGuard();
@@ -130,6 +143,7 @@ export function ClassSettingsPage() {
         </Frame>
       </Shell>
     );
+  if (isComing) return <Coming />;
   return (
     <Shell isWaiting={isWaiting}>
       {of ? (
@@ -142,10 +156,7 @@ export function ClassSettingsPage() {
             onOpenStudent={(classId, id) => void openStudent(classId, id).catch(reportError)}
             onGuard={onGuard}
             onStep={setIsStep}
-            onGone={() => {
-              const now = openClassId();
-              if (now) go(now, 'details');
-            }}
+            onGone={goToOpen}
             onNew={startNew}
             site={todayAt('')}
           />

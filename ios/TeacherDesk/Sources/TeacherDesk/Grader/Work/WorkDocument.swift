@@ -19,6 +19,7 @@ final class WorkDocument: NSView {
   private var failures: [Door.PageId: MeasuredHost] = [:]
   private var notes: [Door.MarkId: MeasuredHost] = [:]
   private var newNote: (note: WorkLook.NewNote, host: MeasuredHost)?
+  private var isNewNoteSeen = false
   private lazy var pointer = WorkPointer(self)
 
   init(_ work: StudentWork) {
@@ -153,7 +154,8 @@ final class WorkDocument: NSView {
       }
     }
     put(under, CGSize(width: min(640, seen.width - laid.covered - 2 * edge), height: under.tall), gap: gap)
-    let spare = 2 * laid.spare.width
+    // At the right there is at least what the rubric is over, to pull the page out from under it.
+    let spare = laid.spare.width + max(laid.spare.width, look.covered - laid.covered)
     // A page wider than the pane keeps its left in reach.
     let wide = max(seen.width, widest + 2 * edge + laid.covered) + spare
     let over = max(0, (widest + 2 * edge + laid.covered - seen.width) / 2)
@@ -190,7 +192,13 @@ final class WorkDocument: NSView {
     for page in look.marks?.pages ?? [] {
       for note in page.notes { notes[note.id].map { place($0, page.page, note.at, isLeft: note.isLeft) } }
     }
-    if let (note, host) = newNote { place(host, note.page, note.at, isLeft: note.isLeft) }
+    guard let (note, host) = newNote else { return }
+    place(host, note.page, note.at, isLeft: note.isLeft)
+    // Placed low on the page, it comes up until its buttons are seen.
+    if !isNewNoteSeen, host.tall > 0 {
+      isNewNoteSeen = true
+      host.scrollToVisible(host.bounds.insetBy(dx: 0, dy: -Look.space3))
+    }
   }
 
   /// A note's box is under its pin, and toward the page's middle.
@@ -241,7 +249,7 @@ final class WorkDocument: NSView {
     guard let note = look.note else { return }
     let host = added { [weak self] in self?.place() }
     host.show(NewNoteBox(look: look, isLeft: note.isLeft) { [weak self] in self?.takeKeyboard() })
-    newNote = (note, host)
+    (newNote, isNewNoteSeen) = ((note, host), false)
     place()
   }
 

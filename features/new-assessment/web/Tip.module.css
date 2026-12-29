@@ -23,4 +23,11 @@
 .tip.tip {
   z-index: 10003;
   max-width: 340px;
+  animation: appear 160ms ease-out;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }

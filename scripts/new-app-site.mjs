@@ -9,20 +9,20 @@
 /** Where error reports go: the host in shared/sentry-init.js's address. */
 const REPORTS = 'https://o4511109636685824.ingest.de.sentry.io';
 
-/** @typedef {{ url: string, key: string, isTrial: boolean }} Site */
+/** @typedef {{ url: string, key: string, isTrial: boolean, hasPhoneApp?: boolean }} Site */
 
 /** @param {Record<string, string | undefined>} env @returns {Site} */
 export function siteFrom(env) {
-  const { SUPABASE_URL: url = '', SUPABASE_KEY: key = '', FV_TRIAL } = env;
+  const { SUPABASE_URL: url = '', SUPABASE_KEY: key = '', FV_TRIAL, FV_SITE } = env;
   // A policy names the server exactly, so a wildcard or a ";" here must never reach it.
   if (!/^https:\/\/[a-z0-9.-]+$/.test(url) || !key)
     throw new Error('The new web app needs SUPABASE_URL (https://…, nothing after the name) and SUPABASE_KEY.');
-  return { url, key, isTrial: FV_TRIAL === '1' };
+  return { url, key, isTrial: FV_TRIAL === '1', hasPhoneApp: FV_SITE === 'new' };
 }
 
-/** What the page reads as it starts (shared/supabase.ts, data-api/trial.ts). The key is the public one. @param {Site} site */
-export const settingsFile = ({ url, key, isTrial }) =>
-  `window.__ENV = ${JSON.stringify({ SUPABASE_URL: url, SUPABASE_KEY: key, TRIAL: isTrial })};\n`;
+/** What the page reads as it starts (shared/supabase.ts, data-api/trial.ts, data-api/phoneApp.ts). The key is the public one. @param {Site} site */
+export const settingsFile = ({ url, key, isTrial, hasPhoneApp }) =>
+  `window.__ENV = ${JSON.stringify({ SUPABASE_URL: url, SUPABASE_KEY: key, TRIAL: isTrial, ...(hasPhoneApp && { PHONE_APP: true }) })};\n`;
 
 /** @param {Site} site @returns {Record<string, string>} */
 export const headersFor = ({ url, isTrial }) => ({
@@ -71,6 +71,40 @@ export const headersFile = site =>
 /** Netlify's _redirects file. A real file is served as it is. A built file that is gone says so, and any other address
     is the one page, whose router reads it. */
 export const REDIRECTS = '/assets/*  /404.html  404\n/*  /app/index.html  200\n';
+
+/** The new app's own addresses (app/pages.ts, app/routes.tsx), for the day it is served at fullvision.ca beside what stays
+    there: the front page, the student page, today's phone app, Help, Privacy and the owner's page. */
+export const APP_PAGES = [
+  '/login.html',
+  '/dashboard',
+  '/assignments',
+  '/assignments/new',
+  '/bulletins',
+  '/observations',
+  '/observations/starters',
+  '/gradebook',
+  '/reports',
+  '/student',
+  '/settings',
+  '/class-settings',
+  '/quizzes',
+  '/add-work',
+];
+/** Today's own page for a computer. Sent on with 302, which no browser keeps, so today's app can be served again. */
+const LEFT_PAGE = '/teacher/app.html';
+
+/** fullvision.ca's _redirects once the new app is there. Netlify reads these before the rules in netlify.toml, which still
+    say what every other address is. */
+export const ONE_SITE_REDIRECTS =
+  [...APP_PAGES.map(page => `${page}  /app/index.html  200`), `${LEFT_PAGE}  /dashboard  302`].join('\n') + '\n';
+
+/** The page addresses the new app's service worker answers for. Beside other pages it leaves theirs alone: with no internet, or
+    a slow line, a student would else be shown the teacher's app at /s/. /launch.html, where a Home Screen copy opens, is a page
+    of its own that picks the phone app or this one, as this app does when that page can't be had. @param {boolean} isOneSite */
+export const pagesKept = isOneSite =>
+  isOneSite
+    ? `^(?:${[...APP_PAGES, LEFT_PAGE, '/launch.html'].map(page => page.replaceAll('.', '\\.')).join('|')})/?(?:\\?|$)`
+    : '';
 
 /** For a built file that is gone. No page is ever answered with this. */
 export const NOT_HERE = '<!doctype html><title>Not Found</title>\n';

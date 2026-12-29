@@ -49,7 +49,11 @@ jobs:
           ok=''
           for try in 1 2 3; do
             if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
-            sleep 20
+            # What the stopped try left running keeps the package lock, and PostgreSQL's install then fails: ci.yml's Safari job says more.
+            sudo timeout 20 killall -q -w apt-get || sudo killall -q -9 apt-get || true
+            sudo dpkg --configure -a || true
+            sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            sleep 5
           done
           if [ -z "$ok" ]; then npx playwright install chromium; fi
 
@@ -64,6 +68,12 @@ jobs:
           PG_BIN: /usr/lib/postgresql/17/bin
         run: npm run test:saves
 
+      # The same tests and answers, with the app on the new data layer and its database (e2e-saves/README.md).
+      - name: Run them on the new layer
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+        run: npm run test:saves:new
+
       - name: Keep the report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -72,6 +82,7 @@ jobs:
           # The repository is public: pictures of the made-up class and the tests' own words, nothing else.
           path: |
             test-results/**/*.png
+            test-results-new/**/*.png
             test-results/saves.json
           if-no-files-found: ignore
           retention-days: 14

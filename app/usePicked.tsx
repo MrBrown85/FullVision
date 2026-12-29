@@ -12,6 +12,8 @@ type Picked = readonly StudentId[];
 interface Kept {
   readonly classId: ClassId;
   readonly picked: Picked;
+  /** Shift adds a student or takes them off. On a page that shows one, it is an ordinary click. */
+  readonly takesSeveral: boolean;
   /** The press on a name that picked them. Null when the page did. */
   readonly pressed: Pressed | null;
 }
@@ -36,23 +38,25 @@ export function PickedKeeper({ children }: { readonly children: ReactNode }) {
 /** For the class list: who is picked. Null when no page is picking, and a name opens its student. */
 export function usePicked(classId: ClassId) {
   const { kept, setKept } = use(Keeper);
+  const takesSeveral = kept?.takesSeveral ?? false;
   return {
     picked: kept?.classId === classId ? kept.picked : null,
     pressed: kept?.classId === classId ? kept.pressed : null,
-    setPicked: (picked: Picked) => setKept({ classId, picked, pressed: null }),
+    takesSeveral,
+    setPicked: (picked: Picked) => setKept({ classId, picked, takesSeveral, pressed: null }),
     /** With Shift it `isAdding`. */
     press: (picked: Picked, isAdding: boolean) =>
-      setKept({ classId, picked, pressed: { picked, was: kept?.picked ?? NOBODY, isAdding } }),
+      setKept({ classId, picked, takesSeveral, pressed: { picked, was: kept?.picked ?? NOBODY, isAdding } }),
   };
 }
 
 /** For a page: the students picked while it is on screen, nobody at first, and the way to change them. */
-export function usePicking(classId: ClassId) {
+export function usePicking(classId: ClassId, takesSeveral = false) {
   const { setKept } = use(Keeper);
   const { picked, pressed, setPicked, press } = usePicked(classId);
   useEffect(() => {
-    setKept({ classId, picked: NOBODY, pressed: null });
+    setKept({ classId, picked: NOBODY, takesSeveral, pressed: null });
     return () => setKept(null);
-  }, [classId, setKept]);
+  }, [classId, takesSeveral, setKept]);
   return { picked: picked ?? NOBODY, pressed, setPicked, press };
 }

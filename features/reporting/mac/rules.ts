@@ -32,7 +32,7 @@ export {
   typingEnded,
   wayTaken,
 } from './acts.ts';
-export { loadWriting, nextLookWorkedOut, readCommentNotes, studentBeside } from './list.ts';
+export { loadWriting, nextLookWorkedOut, readCommentNotes, readGradesUntil, studentBeside } from './list.ts';
 export { commentSaidGone, takeBackComment } from './said.ts';
 export {
   bankPut,
@@ -43,13 +43,15 @@ export {
   ownKept,
   readBankParts,
   readBankSheet,
+  readOwnDraft,
+  readOwnParts,
+} from './bank.ts';
+export {
   readBoth,
   readDeadlineMonth,
   readDeadline,
   readNotes,
   readOffersReview,
-  readOwnDraft,
-  readOwnParts,
   readReviewSheet,
   readSkills,
   readSources,

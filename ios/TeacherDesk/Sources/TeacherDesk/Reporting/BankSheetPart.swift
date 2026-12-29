@@ -8,6 +8,8 @@ private typealias Labels = Rules.ReportingLabels
 struct BankSheet: View {
   let model: WriteCommentsModel
   let place: Rules.CommentPlace
+  /// The Required part a sentence is wanted for, '' for none.
+  let step: String
   @State private var ask: Rules.BankAsk
   /// How many sentences come before the next one put in. -1 for each's usual place.
   @State private var gap: Double
@@ -16,10 +18,12 @@ struct BankSheet: View {
   @State private var own: Rules.OwnDraft?
   /// One of the teacher's own just kept, whose case opens on it.
   @State private var kept = ""
+  /// The sentence whose Use has the keyboard.
+  @FocusState private var onUse: String?
   @State private var parts: [Rules.BankPartNamed] = []
   @State private var height = 420.0
   @State private var from: Double?
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
 
   private static let least = 160.0
 
@@ -29,22 +33,20 @@ struct BankSheet: View {
     let gap: Double
   }
 
-  init(model: WriteCommentsModel, place: Rules.CommentPlace, part: Rules.BankPart, gap: Double) {
-    (self.model, self.place) = (model, place)
+  init(model: WriteCommentsModel, place: Rules.CommentPlace, part: Rules.BankPart, gap: Double, step: String = "") {
+    (self.model, self.place, self.step) = (model, place, step)
     _ask = State(initialValue: Rules.BankAsk(part: part, isAll: false, search: ""))
     _gap = State(initialValue: gap)
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Look.space3) {
+    VStack(alignment: .leading, spacing: Look.space2) {
       HStack {
-        VStack(alignment: .leading, spacing: 2) {
-          PartTitle(model.shown?.bankTitle ?? Labels.commentBank)
-          if let goes = shown?.goes, !goes.isEmpty { Text(goes).foregroundStyle(Look.text2) }
-        }
+        BoxTitle(model.shown?.bankTitle ?? Labels.commentBank)
         Spacer()
-        Button(Labels.done) { dismiss() }.buttonStyle(.borderedProminent)
+        Button(Labels.done) { dismiss() }.buttonStyle(.main)
       }
+      if let goes = shown?.goes, !goes.isEmpty { Text(goes) }
       bar
       writeOwn
       ScrollViewReader { scroll in
@@ -53,15 +55,20 @@ struct BankSheet: View {
             Task {
               try? await Task.sleep(for: .milliseconds(200))
               scroll.scrollTo(id, anchor: .center)
+              onUse = id
             }
           }
       }
       .frame(height: height)
+      .onSurface(10, edge: Look.border)
+      .clipShape(.rect(cornerRadius: 10))
       edge
     }
     .font(.system(size: Look.textBase))
     .foregroundStyle(Look.text)
-    .padding(Look.space5)
+    .padding(.horizontal, Look.space6)
+    .padding(.top, Look.space4)
+    .padding(.bottom, Look.space5)
     .frame(width: 820)
     .overlay(alignment: .bottom) { CommentMessage(model: model) }
     .onExitCommand { dismiss() }
@@ -77,19 +84,17 @@ struct BankSheet: View {
   }
 
   @ViewBuilder private var bar: some View {
-    Picker(Labels.part, selection: $ask.part) {
+    Segments(Labels.part, selection: $ask.part) {
       ForEach(parts, id: \.id) { Text($0.name).tag($0.id) }
     }
-    .pickerStyle(.segmented)
     .labelsHidden()
     HStack(spacing: Look.space3) {
       SearchField(
         label: Labels.searchSentences, hint: Labels.searchSentences, text: $ask.search, takesKeyboard: true)
-      Picker(Labels.whichSentences, selection: $ask.isAll) {
+      Segments(Labels.whichSentences, selection: $ask.isAll) {
         Text(shown?.fits ?? "").tag(false)
         Text(shown?.all ?? Labels.all).tag(true)
       }
-      .pickerStyle(.segmented)
       .labelsHidden()
       .fixedSize()
     }
@@ -119,12 +124,13 @@ struct BankSheet: View {
     if let shown {
       VStack(alignment: .leading, spacing: 0) {
         ForEach(shown.cases, id: \.id) { one in
+          if one.id != shown.cases.first?.id { Look.dividerSubtle.frame(height: 1) }
           let isSearch = !ask.search.trimmingCharacters(in: .whitespaces).isEmpty
           let key = "\(ask.part)|\(isSearch ? "search:" : "")\(one.id)"
           let isOpen = turned[key] ?? (isSearch || one.isOwn || one.lines.contains { $0.line.id == kept })
           BankCasePart(of: one, isOpen: isOpen, turn: { turned[key] = !isOpen }, line: line)
         }
-        if !shown.nothing.isEmpty { Text(shown.nothing).padding(.vertical, Look.space2) }
+        if !shown.nothing.isEmpty { Text(shown.nothing).padding(Look.space4) }
         if !shown.elsewhere.isEmpty {
           Wrapping(across: Look.space3, down: Look.space1) {
             Text("Matches elsewhere:")
@@ -134,16 +140,17 @@ struct BankSheet: View {
               }
             }
           }
+          .padding([.horizontal, .bottom], Look.space4)
         }
-        if !shown.nowhere.isEmpty { Text(shown.nowhere) }
+        if !shown.nowhere.isEmpty { Text(shown.nowhere).padding([.horizontal, .bottom], Look.space4) }
       }
     }
   }
 
   private func line(_ drawn: Rules.BankLineDrawn) -> some View {
     let line = drawn.line
-    return HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
-      Text(line.text).font(.system(size: Look.textMd)).fixedSize(horizontal: false, vertical: true)
+    return HStack(spacing: Look.space2) {
+      Text(line.text).font(.system(size: Look.textBase)).fixedSize(horizontal: false, vertical: true)
       Spacer(minLength: 0)
       if line.isYours { WordChip(line.isForAny ? Labels.forAny : Labels.yours, .own) }
       if line.uses > 0 { WordChip("\(Int(line.uses))", tip: drawn.usedIn) }
@@ -151,23 +158,29 @@ struct BankSheet: View {
         WordChip(Labels.inTheComment, .own)
         Button(Labels.remove) { takeOut(line) }.help(shown?.takeOutTip ?? "").accessibilityLabel(Labels.takeOut)
       } else {
-        Button(Labels.useIt) { put(line) }.help(drawn.putTip)
+        Button(Labels.useIt) { put(line) }.help(drawn.putTip).focused($onUse, equals: line.id)
       }
       if line.isYours {
         Button(Labels.deleteOwn, systemImage: "xmark") {
           model.press { rules, _ in try await rules.ownDropped(line.id) }
         }
         .labelStyle(.iconOnly)
+        .buttonStyle(.quiet)
+        .controlSize(.small)
         .help(Labels.deleteOwnTip)
       }
     }
-    .controlSize(.small)
+    .buttonStyle(.grey)
+    .padding(.leading, Look.space6)
+    .padding(.trailing, Look.space3)
+    .padding(.vertical, 7)
+    .background(line.isIn ? Look.activeLight : .clear)
     .id(line.id)
   }
 
   private func put(_ line: Rules.BankSentenceShown) {
     let (part, at) = (ask.part, gap)
-    model.press { try await $0.bankPut($1, part: part, line: line, gap: at) }
+    model.press { try await $0.bankPut($1, part: part, line: line, gap: at, step: step) }
     if gap >= 0 { gap += 1 }
   }
 
@@ -219,26 +232,35 @@ private struct BankCasePart<Line: View>: View {
   let isOpen: Bool
   let turn: () -> Void
   @ViewBuilder let line: (Rules.BankLineDrawn) -> Line
+  @State private var isOver = false
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   var body: some View {
     Button(action: turn) {
       HStack(spacing: Look.space2) {
-        Image(systemName: "chevron.right").rotationEffect(.degrees(isOpen ? 90 : 0)).foregroundStyle(Look.text2)
+        Drawing.chevron
+          .rotationEffect(.degrees(isOpen ? 0 : -90))
+          .animation(isStill ? nil : Look.easeOut(Look.durationMicro), value: isOpen)
         Text(of.name).fontWeight(.semibold)
-        Text("\(of.lines.count)").foregroundStyle(Look.text2)
         Spacer(minLength: 0)
+        Text("\(of.lines.count)").foregroundStyle(Look.text2)
       }
-      .padding(.vertical, Look.space2)
+      .padding(.horizontal, Look.space3)
+      .padding(.vertical, 9)
+      .background(isOver ? Look.overlayHover : .clear)
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
+    .onHover { isOver = $0 }
     .accessibilityValue(isOpen ? "expanded" : "collapsed")
     if isOpen {
       ForEach(of.lines, id: \.line.id) { drawn in
-        Look.dividerSubtle.frame(height: 1).padding(.leading, Look.space5)
-        line(drawn).padding(.leading, Look.space5).padding(.vertical, 6)
+        Look.dividerSubtle.frame(height: 1)
+        line(drawn)
       }
-      if of.lines.isEmpty { Text(Labels.noneYet).foregroundStyle(Look.text2).padding(.leading, Look.space5) }
+      if of.lines.isEmpty {
+        Text(Labels.noneYet).foregroundStyle(Look.text2).padding(.leading, Look.space6).padding(.bottom, Look.space2)
+      }
     }
   }
 }

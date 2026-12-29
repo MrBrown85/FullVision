@@ -17,7 +17,7 @@ export { askForRemoved, newCompetencyId, newFolderId, newSubjectId } from '../..
 export { markPrinted, readCards } from '../../../data-api/cards.ts';
 export { askForOptions, changeStudents } from '../../../data-api/pageStudents.ts';
 export { changePage, countDrafts, releasesDrafts, setExtra } from '../../../data-api/pageSwitches.ts';
-export { makeCardsNow, stopCardsOn, unlockAllCards, unlockOneCard } from './cardsSent.ts';
+export { makeCardsNow, stopCardsOn, stopMaking, unlockAllCards, unlockOneCard } from './cardsSent.ts';
 export { askForAnswers } from '../../../data-api/reflectAnswers.ts';
 export {
   addQuestion,
@@ -31,6 +31,7 @@ export {
   setQuestionWords,
   turnOff,
 } from '../../../data-api/reflections.ts';
+export { noteOpened } from '../../../data-api/classDetails.ts';
 export { classBackup } from '../../../data-api/backup.ts';
 export { duplicateClass, setArchived } from '../../../data-api/classActions.ts';
 export { needsConnection } from '../../../data-api/makeClass.ts';

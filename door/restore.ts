@@ -1,0 +1,128 @@
+// Restore Class from Backup: a file Download Class Backup saved becomes a new class. No other class changes. A file today's
+// app saved is read too, by today's own rules (shared/backup-restore.ts).
+import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
+import { plainText } from '../data-api/commentShown.ts';
+import type { BackupRead, Restored } from '../data-api/restore.ts';
+import { editsFromFile, isClassFile } from '../layer/backup.ts';
+import type { ClassFile } from '../layer/backup.ts';
+import type { Edit, Json } from '../layer/change.ts';
+import { editsFromRows } from '../layer/from-rows.ts';
+import type { Row, Rows } from '../layer/from-rows.ts';
+import type { ClassId } from './ids.ts';
+import { toClassId } from './ids.ts';
+import { bring } from './open.ts';
+import { dayIn, layer } from './parts.ts';
+import { keepUnsaved } from './saving.ts';
+import { sendNow } from './sending.ts';
+
+export type { BackupRead, Restored } from '../data-api/restore.ts';
+
+const newId = (): string => crypto.randomUUID();
+const rules = async () => (await import('../shared/backup-restore.ts')).FVBackupRestore;
+const NONE: BackupRead = { problem: null, name: '', students: 0, assessments: 0, saved: '', hasSettings: false };
+
+/** A file this app saved, or null. */
+function ownFile(text: string): ClassFile | null {
+  try {
+    const file: unknown = JSON.parse(text);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- isClassFile looks, and the server refuses what can't be
+    return isClassFile(file as Json) ? (file as ClassFile) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function readBackup(text: string): Promise<BackupRead> {
+  const own = ownFile(text);
+  if (own) {
+    const count = (kind: string): number => own.things.filter(({ thing }) => thing === kind).length;
+    const { name, savedAt } = fieldsOf(own);
+    return {
+      ...NONE,
+      name: textOf(name),
+      students: count('student'),
+      assessments: count('assessment'),
+      saved: textOf(savedAt),
+      hasSettings: true,
+    };
+  }
+  const { parseBackup } = await rules();
+  try {
+    const file = fieldsOf(parseBackup(text));
+    return {
+      problem: null,
+      name: textOf(fieldsOf(file['courseInfo'])['name']),
+      students: listOf(file['students']).length,
+      assessments: listOf(file['assessments']).length,
+      saved: textOf(file['savedAt']),
+      hasSettings: Boolean(file['courseInfo']),
+    };
+  } catch (failure) {
+    return { ...NONE, problem: failure instanceof Error ? failure.message : String(failure) };
+  }
+}
+
+/** What a backup never holds, as the window says it. */
+export async function readNotInBackup(): Promise<readonly string[]> {
+  const { BULLETINS_NOT_IN_BACKUP, QUIZZES_NOT_IN_BACKUP, PHOTOS_NOT_IN_BACKUP } = await rules();
+  const takesWork = layer()
+    .classes.read()
+    .some(({ studentPage, sendWork }) => studentPage && sendWork);
+  return [BULLETINS_NOT_IN_BACKUP, QUIZZES_NOT_IN_BACKUP, ...(takesWork ? [PHOTOS_NOT_IN_BACKUP] : [])];
+}
+
+/** Everyone in the teacher's own classes, by their id and by their student number. */
+async function everyoneKnown(): Promise<ReadonlyMap<string, string>> {
+  const { classes, things } = layer();
+  const all = classes.read().flatMap(({ id, role }) => (role === 'owner' ? id : []));
+  await Promise.all(all.map(id => bring(id).catch(() => undefined))); // one that won't come has nobody to match
+  const known = new Map<string, string>();
+  for (const { id, schoolNumber } of all.flatMap(each => things.list(each, 'person'))) {
+    known.set(id, id);
+    if (schoolNumber) known.set(`#${schoolNumber}`, id);
+  }
+  return known;
+}
+
+/** The new class, and the changes that make it. */
+async function planOf(text: string, name: string): Promise<{ readonly id: ClassId; readonly edits: readonly Edit[] }> {
+  const known = await everyoneKnown();
+  const own = ownFile(text);
+  if (own) {
+    const id = toClassId(newId());
+    return { id, edits: editsFromFile(own, { classId: id, name, newId, isKnown: person => known.has(person) }) };
+  }
+  const { parseBackup, planRestore } = await rules();
+  const { cid, course, payload } = fieldsOf(planRestore(parseBackup(text), { name }));
+  const about = {
+    classId: toClassId(cid),
+    newId,
+    personOf: ({ match_id: was, student_number: number }: Row) =>
+      known.get(`#${textOf(number)}`) ?? known.get(textOf(was)) ?? null,
+    dayOf: (moment: string) => dayIn(textOf(fieldsOf(course)['timezone']), new Date(moment)),
+    now: new Date().toISOString(),
+  };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its rows are plain data, a table at a time
+  return { id: about.classId, edits: editsFromRows(payload as Rows, about, plainText) };
+}
+
+/** Null when the file reads as a backup but no class can be made of it. */
+export async function restoreClass(text: string, name: string): Promise<Restored | null> {
+  try {
+    const { id, edits } = await planOf(text, name);
+    const { changes, things } = layer();
+    const isUnsaved = `restore|${id}`;
+    keepUnsaved(isUnsaved, true);
+    await changes.open(id);
+    changes.add(id, edits);
+    // With no internet it waits, and the class is here meanwhile. Refused, it is gone from here as well.
+    const sent = sendNow(id)
+      .catch(() => undefined)
+      .then(() => things.read(id, 'class', id) !== null)
+      .finally(() => keepUnsaved(isUnsaved, false));
+    return { classId: id, sent };
+  } catch (failure) {
+    reportError(failure);
+    return null;
+  }
+}

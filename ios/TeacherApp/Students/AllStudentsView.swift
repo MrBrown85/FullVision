@@ -1,15 +1,16 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
 /// All Students (teacher-mobile/students-list.ts): the class in the order on the cards, with search; a tap brings that
 /// student's card to the front.
 struct AllStudentsView: View {
   @Environment(\.dismiss) private var dismiss
-  let students: [StudentCard]
-  let pick: (String) -> Void
+  let students: [Rules.PhoneCard]
+  let pick: (Door.StudentId) -> Void
   @State private var search = ""
 
-  private var shown: [StudentCard] {
+  private var shown: [Rules.PhoneCard] {
     let words = search.trimmingCharacters(in: .whitespaces).lowercased()
     return words.isEmpty ? students : students.filter { $0.search.contains(words) }
   }
@@ -37,9 +38,9 @@ struct AllStudentsView: View {
     }
   }
 
-  private func row(_ student: StudentCard) -> some View {
+  private func row(_ student: Rules.PhoneCard) -> some View {
     HStack(spacing: 12) {
-      Avatar(id: student.id, initials: student.initials)
+      Avatar(id: student.id.rawValue, initials: student.initials)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
           Text(student.name).foregroundStyle(Color.ink)
@@ -48,10 +49,10 @@ struct AllStudentsView: View {
         subtitle(student)
       }
       Spacer(minLength: 8)
-      if student.gradePills.isEmpty {
+      if student.grades.isEmpty {
         LevelPill(text: "—")
       } else {
-        ForEach(student.gradePills, id: \.text) { LevelPill(text: $0.text, level: $0.level) }
+        ForEach(student.grades, id: \.text) { LevelPill(text: $0.text, level: Int($0.level)) }
       }
     }
     .frame(minHeight: 44)
@@ -59,12 +60,12 @@ struct AllStudentsView: View {
     .accessibilityElement(children: .combine)
   }
 
-  @ViewBuilder private func subtitle(_ student: StudentCard) -> some View {
+  @ViewBuilder private func subtitle(_ student: Rules.PhoneCard) -> some View {
     if !student.pronouns.isEmpty || student.missing > 0 {
       HStack(spacing: 4) {
         if !student.pronouns.isEmpty { Text(student.pronouns).foregroundStyle(Color.ink2) }
         if !student.pronouns.isEmpty && student.missing > 0 { Text("·").foregroundStyle(Color.ink2) }
-        if student.missing > 0 { Text("\(student.missing) missing").foregroundStyle(Color.missing) }
+        if student.missing > 0 { Text("\(Int(student.missing)) missing").foregroundStyle(Color.missing) }
       }
       .font(.subheadline)
     }

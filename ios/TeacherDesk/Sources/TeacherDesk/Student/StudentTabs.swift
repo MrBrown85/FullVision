@@ -7,9 +7,13 @@ private typealias Labels = Rules.StudentLabels
 /// (features/student/web/Student.module.css). Apple's tabs have no second line for a figure.
 struct StudentTabs<Panel: View>: View {
   let shown: Rules.StudentPageShown
+  /// The tab just pressed, until its page is here: it looks open at once. VoiceOver is told when the page is.
+  let pressed: Rules.StudentTabId?
   let choose: (Rules.StudentTabId) -> Void
   @ViewBuilder let panel: Panel
   @FocusState private var hasKeyboard: Bool
+
+  private var lit: Rules.StudentTabId { pressed ?? shown.tab }
 
   var body: some View {
     VStack(spacing: 0) {
@@ -19,7 +23,7 @@ struct StudentTabs<Panel: View>: View {
         ScrollViewReader { scroll in
           ScrollView(.horizontal) { row(isNarrow: true) }
             .scrollIndicators(.never)
-            .onChange(of: shown.tab, initial: true) { scroll.scrollTo(shown.tab) }
+            .onChange(of: lit, initial: true) { scroll.scrollTo(lit) }
         }
       }
       .focusable()
@@ -42,7 +46,7 @@ struct StudentTabs<Panel: View>: View {
   }
 
   private var paper: UnevenRoundedRectangle {
-    let (first, last) = (shown.tab == shown.tabs.first?.id, shown.tab == shown.tabs.last?.id)
+    let (first, last) = (lit == shown.tabs.first?.id, lit == shown.tabs.last?.id)
     return UnevenRoundedRectangle(
       topLeadingRadius: first ? 0 : Look.radius, bottomLeadingRadius: Look.radius, bottomTrailingRadius: Look.radius,
       topTrailingRadius: last ? 0 : Look.radius)
@@ -51,7 +55,7 @@ struct StudentTabs<Panel: View>: View {
   /// The arrows go round; Home and End go to the first and the last.
   private func move(_ key: KeyEquivalent) -> KeyPress.Result {
     let tabs = shown.tabs
-    guard let at = tabs.firstIndex(where: { $0.id == shown.tab }) else { return .ignored }
+    guard let at = tabs.firstIndex(where: { $0.id == lit }) else { return .ignored }
     let to =
       switch key {
       case .leftArrow: (at + tabs.count - 1) % tabs.count
@@ -66,13 +70,13 @@ struct StudentTabs<Panel: View>: View {
   private func row(isNarrow: Bool) -> some View {
     HStack(alignment: .bottom, spacing: Look.space1) {
       ForEach(shown.tabs) { tab in
-        let isOpen = tab.id == shown.tab
+        let (isOpen, isLit) = (tab.id == shown.tab, tab.id == lit)
         Button {
           choose(tab.id)
         } label: {
-          FolderTab(tab: tab, isOpen: isOpen, isNarrow: isNarrow, hasKeyboard: isOpen && hasKeyboard)
+          FolderTab(tab: tab, isOpen: isLit, isNarrow: isNarrow, hasKeyboard: isLit && hasKeyboard)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .focusable(false)
         // A tab to VoiceOver, which is a radio button on the Mac: SwiftUI says only that a button in a tab bar is a button.
         .accessibilityRepresentation {

@@ -19,7 +19,6 @@ import { quizCopiedWords } from '../data-api/quizCopied.ts';
 import { newQuestion, newQuiz } from '../data-api/quizMade.ts';
 import { loadEveryQuiz } from '../data-api/quizLoads.ts';
 import {
-  mixedItems,
   newerQuiz,
   offersNewQuiz,
   openQuiz,
@@ -28,6 +27,7 @@ import {
   scoresMoved,
   studentsWhoAnswered,
 } from '../data-api/quizMaking.ts';
+import { mixedItems } from '../data-api/quizTyped.ts';
 
 const CID = 'sci8';
 const wasDemo = window.isDemoMode;

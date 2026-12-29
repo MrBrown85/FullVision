@@ -35,21 +35,20 @@
       "why": "Return would show on work sent back for another try, and could give its grade by mistake"
     },
     "a pair’s rows take no mark until its rubric is here (G37)": {
-      "checklist": "assignments-parity G37",
-      "commit": "f97653de7",
-      "date": "2026-12-24",
+      "commit": "992a8c925",
+      "date": "2026-12-29",
       "failure": "expected [ { id: 's1:lost:overall', …(7) } ] to deeply equal []",
       "fault": {
-        "find": "if (_groupRowsBlocked(classId, piece)) return 'waiting';",
-        "replace": ""
+        "find": "if (_groupRowsBlocked(classId, handBack(piece))) return 'waiting';",
+        "replace": "if (_groupRowsBlocked(classId, handBack(piece))) void 0;"
       },
       "line": 97,
       "result": "proved",
       "runner": "vitest",
       "source": "data-api/blocks.ts",
-      "sourceHash": "05606d2ca274e786",
+      "sourceHash": "d08f90a29daf5c53",
       "testHash": "d6c8950a5d979233",
-      "why": "A pair would take a level on a row nobody can tell is the group's or each student's"
+      "why": "A mark could be given on rows of a rubric that isn't on this device yet."
     }
   },
   "test": "features/assignments/tests/careful.test.ts"

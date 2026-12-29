@@ -22,12 +22,12 @@ struct PageStudentsCard: View {
       if now.cardsSay != nil, !now.students.isEmpty {
         Wrapping(across: 6, down: 6) {
           ForEach(now.filters) { filter in
-            PressChip(name: "\(filter.name) \(Int(filter.count))", isOn: filter.id == now.filter) {
+            FilterPill(name: "\(filter.name) \(Int(filter.count))", isOn: filter.id == now.filter, ink: ink(filter)) {
               model.filter = filter.id
             }
           }
         }
-        if !model.picked.isEmpty { PickedBar(model: model, mayChange: now.mayChange, print: print) }
+        if !model.picked.isEmpty { PickedBar(model: model, now: now, print: print) }
         if now.lines.isEmpty { Hint(now.none) } else { list }
       }
     }
@@ -39,7 +39,9 @@ struct PageStudentsCard: View {
     if model.hasFailed { lines.append(Labels.couldNotLoad) }
     if now.cardsSay == nil, !model.hasFailed { lines.append(Labels.loadingCards) }
     if now.cardsSay != nil, now.students.isEmpty { lines.append(Labels.noStudents) }
-    return (lines + now.outcomes).filter { !$0.isEmpty }
+    let isChecking = model.doing == .reading && model.hasNamed
+    if isChecking, model.held == nil { lines.append(Labels.checkingCards) }
+    return (lines + (isChecking ? [] : now.outcomes)).filter { !$0.isEmpty }
   }
 
   @ViewBuilder private var buttons: some View {
@@ -47,7 +49,7 @@ struct PageStudentsCard: View {
       if model.hasFailed { Button(Rules.ClassSettingsLabels.tryAgain) { Task { await model.readCards() } } }
       if now.locked > 1 { Button(Labels.unlockAll) { model.unlockAll() } }
       if now.hasHandedOut { Button(Labels.newCodes) { make(.codes) } }
-      if !now.make.isEmpty { Button(now.make) { make(.new) }.buttonStyle(.borderedProminent) }
+      if !now.make.isEmpty { Button(now.make) { make(.new) }.buttonStyle(.main) }
     }
     .disabled(model.isBusy)
     if model.held != nil { Button(Labels.printAgain) { Task { await model.printAgain(print) } } }
@@ -59,8 +61,8 @@ struct PageStudentsCard: View {
   private var until: some View {
     let on = isPicking ? .day : now.untilOn
     return HStack(spacing: Look.space2) {
-      Text(Labels.worksUntil).fontWeight(.medium)
-      Picker(
+      Text(Labels.worksUntil).fontWeight(.semibold)
+      HousePicker(
         Labels.worksUntil,
         selection: Binding {
           on
@@ -72,7 +74,7 @@ struct PageStudentsCard: View {
       .labelsHidden()
       .fixedSize()
       if on == .day {
-        DayBox(name: Labels.day, day: now.until.chosen ?? now.until.day) {
+        DayBox(name: Labels.day, day: now.until.chosen ?? "", addsOn: now.until.day) {
           isPicking = false
           model.stop(on: $0)
         }
@@ -107,7 +109,7 @@ struct PageStudentsCard: View {
         row(line)
       }
     }
-    .toggleStyle(.checkbox)
+    .toggleStyle(.houseTick)
   }
 
   private func row(_ line: Rules.PageLine) -> some View {
@@ -123,7 +125,7 @@ struct PageStudentsCard: View {
       )
       .labelsHidden()
       Button(line.student.name) { model.opened = model.opened == id ? nil : id }
-        .buttonStyle(.link)
+        .buttonStyle(.blueWords)
         .frame(maxWidth: .infinity, alignment: .leading)
       Text(line.card)
       Text(line.status.words).foregroundStyle(ink(line.status.look))
@@ -131,9 +133,15 @@ struct PageStudentsCard: View {
       if now.mayChange { Text(line.grade) }
       if line.isLocked {
         Button(Labels.unlock) { model.unlock(line.cardId) }
-          .buttonStyle(.link).disabled(model.isBusy).accessibilityLabel("Unlock \(line.student.name)’s Card")
+          .buttonStyle(.blueWords).disabled(model.isBusy).accessibilityLabel("Unlock \(line.student.name)’s Card")
       }
     }
+  }
+
+  /// Not Printed is amber and Locked red, only while they hold someone.
+  private func ink(_ filter: Rules.PageFilter) -> Color? {
+    guard filter.count > 0 else { return nil }
+    return filter.look == "amber" ? Look.noticeText : filter.look == "red" ? Look.danger : nil
   }
 
   private func ink(_ look: Rules.CardStatus.Look) -> Color {
@@ -145,31 +153,59 @@ struct PageStudentsCard: View {
   }
 }
 
+/// Which students show: an edge, and blue while it is on (Parts.module.css, .chip).
+private struct FilterPill: View {
+  let name: String
+  let isOn: Bool
+  let ink: Color?
+  let press: () -> Void
+
+  var body: some View {
+    Button(action: press) {
+      Text(name)
+        .font(.system(size: Look.textSm, weight: isOn ? .semibold : .regular))
+        .foregroundStyle(ink ?? (isOn ? Look.link : Look.text))
+        .padding(.horizontal, Look.space3)
+        .padding(.vertical, Look.space1)
+        .background(isOn ? Look.activeLight : Look.surface, in: .capsule)
+        .overlay { Capsule().strokeBorder(isOn ? Look.active : Look.border) }
+        .contentShape(.capsule)
+    }
+    .buttonStyle(.bare)
+    .accessibilityAddTraits(isOn ? .isSelected : [])
+  }
+}
+
 /// For the students ticked: what they see, their page, and their cards (features/class-settings/web/PickedBar.tsx).
 private struct PickedBar: View {
   let model: StudentPageModel
-  let mayChange: Bool
+  let now: Rules.StudentPageNow
   let print: @MainActor ([Rules.CardFaceNow]) async -> Void
 
   var body: some View {
     Wrapping(across: Look.space4, down: Look.space2) {
       Text("\(model.picked.count) Selected").bold()
-      if mayChange {
-        group(Labels.overallGrade) {
-          button(Labels.show, "Show Overall Grade", Door.SeenChange(grade: .show, isPaused: nil))
-          button(Labels.hide, "Hide Overall Grade", Door.SeenChange(grade: .hide, isPaused: nil))
-          button(Labels.useClass, "Overall Grade: Use Class Setting", Door.SeenChange(grade: .class, isPaused: nil))
+      if now.mayChange {
+        // Never against a switch the class doesn't have.
+        if now.switches.extras != nil {
+          group(Labels.overallGrade) {
+            button(Labels.show, "Show Overall Grade", Labels.theySee, Door.SeenChange(grade: .show, isPaused: nil))
+            button(Labels.hide, "Hide Overall Grade", Labels.theyDont, Door.SeenChange(grade: .hide, isPaused: nil))
+            button(
+              Labels.useClass, "Overall Grade: Use Class Setting", Labels.theyFollow,
+              Door.SeenChange(grade: .class, isPaused: nil))
+          }
         }
         group("Student Page") {
-          button(Labels.pause, "Pause Student Page", Door.SeenChange(grade: nil, isPaused: true))
-          button(Labels.resume, "Resume Student Page", Door.SeenChange(grade: nil, isPaused: false))
+          button(Labels.pause, "Pause Student Page", Labels.pageOff, Door.SeenChange(grade: nil, isPaused: true))
+          button(Labels.resume, "Resume Student Page", Labels.pageBack, Door.SeenChange(grade: nil, isPaused: false))
         }
       }
       group(Labels.card) {
-        card(Labels.replaceAndShow, Labels.aboutReplaceShow, true)
-        card(Labels.replaceAndPrint, Labels.aboutReplacePrint, false)
+        card(Labels.replaceAndShow, Labels.eachReplaceShow, true)
+        card(Labels.replaceAndPrint, Labels.eachReplacePrint, false)
       }
-      Button(Labels.clearSelection) { model.ticked = [] }.buttonStyle(.link)
+      Button(Labels.clearSelection) { model.ticked = [] }.buttonStyle(.blueWords)
     }
     .controlSize(.small)
     .padding(Look.space3)
@@ -183,8 +219,8 @@ private struct PickedBar: View {
       inside()
     }
   }
-  private func button(_ name: String, _ full: String, _ to: Door.SeenChange) -> some View {
-    Button(name) { model.change(model.picked, to) }.accessibilityLabel(full)
+  private func button(_ name: String, _ full: String, _ about: String, _ to: Door.SeenChange) -> some View {
+    Button(name) { model.change(model.picked, to) }.help(about).accessibilityLabel(full)
   }
   private func card(_ name: String, _ about: String, _ isShown: Bool) -> some View {
     Button(name) { Task { await model.make(.many, model.picked, isShown: isShown, print: print) } }

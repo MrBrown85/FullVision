@@ -7,8 +7,8 @@ name: Live site
 # could not hand in for a morning and every fake-server test passed).
 #
 # Runs on a push to `production` (Netlify deploys that branch) and by hand (Actions › Live site › Run workflow).
-# On a push it first waits until fullvision.ca serves that commit: scripts/build.sh names the service worker's cache
-# after the commit Netlify built (COMMIT_REF), so /sw.js carries its first 12 characters. A deploy that never
+# On a push it first waits until fullvision.ca serves that commit: the build names the commit (COMMIT_REF) in the
+# service worker, so /sw.js carries its first 12 characters. A deploy that never
 # appears fails the run. By hand there is nothing to wait for; it checks whatever is live now.
 #
 # Never gates a merge and never touches production's code. It uses the shared live test account, so it shares a
@@ -68,7 +68,7 @@ jobs:
         run: |
           want="fullvision-${GITHUB_SHA:0:12}"
           for i in $(seq 1 60); do
-            if curl -fsS "https://fullvision.ca/sw.js?check=$i" | grep -q "const CACHE_NAME = '$want';"; then
+            if curl -fsS "https://fullvision.ca/sw.js?check=$i" | grep -q "$want"; then
               echo "fullvision.ca serves ${GITHUB_SHA:0:7}."
               exit 0
             fi

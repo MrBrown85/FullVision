@@ -7,7 +7,7 @@ import Testing
 
 /// A student's work on the Mac: what is marked on it, added to it and said of it is saved, for that student alone.
 extension GraderTests {
-  @Test("H1 H10 H12 T9: a mark is saved as it is made, Undo takes it off, and Escape puts the tools away first")
+  @Test("H1 H10 H12: a mark is saved as it is made, and Undo takes it off")
   func marksAPage() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
@@ -36,9 +36,6 @@ extension GraderTests {
     try await until { look.marks?.canUndo == true }
     #expect(grader.undoMark(again: false))
     try await until { try await marks() == was }
-    try page.press("Escape")
-    try await until { !look.isDown }
-    #expect(page.sheet != nil)
   }
 
   @Test("F11 B18: a photo goes in for that student, a file that is none says why, and Unsubmit asks first")
@@ -64,11 +61,27 @@ extension GraderTests {
     #expect(await GraderFiles.add([photo], for: cell, door, page.desk.resources) == "")
     await grader.read()
     #expect(grader.shown.work?.pages.count == 1)
-    grader.unsubmit(cell, try #require(grader.shown.unsubmit))
+    try #require(grader.shown.unsubmit != nil)
+    grader.unsubmit(cell)
     try await until { page.question?.canPress(Labels.unsubmit) == true }
     #expect(grader.shown.work?.pages.count == 1)
     try #require(page.question).press(Labels.unsubmit)
     try await until { grader.shown.work?.add != nil }
+  }
+
+  @Test("A Word file added for a student is kept as their writing, with the file")
+  func addsAWordFile() async throws {
+    let page = try await GraderInWindow(mac)
+    defer { page.close() }
+    let grader = try await page.open("sci8a1") { $0.add != nil }
+    let (cell, door) = (grader.shown.workCell, page.desk.door)
+    let lab = URL(filePath: #filePath).appending(path: "../../../../StudentAppTests/lab.docx").standardized
+    #expect(await GraderFiles.add([lab], for: cell, door, page.desk.resources) == "")
+    await grader.read()
+    let writing = try #require(grader.shown.work?.writings.first)
+    let kept = try #require(try await door.openWriting(cell, id: writing.id))
+    #expect("\(kept)".contains("Plants grew"))
+    #expect(try await door.hasWordFile(cell, id: writing.id))
   }
 
   @Test("J26: a comment at a moment is saved with the recording, for the student who sent it")

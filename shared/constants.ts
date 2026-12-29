@@ -216,12 +216,12 @@ export function levelOrderFor(cid: string | null | undefined): number[] {
    4+ don't exist, so values stay within 1–4. */
 export const SCORE_MOD_STEP = 1 / 3;
 
-// The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+.
-export function normalizeScoreMod(level: unknown, mod: unknown): number {
+// The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+. A rubric's own level past the end is kept as one.
+export function normalizeScoreMod(level: unknown, mod: unknown, onRubric?: boolean): number {
   var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
   var lv = Number(level);
   if (!m || !(lv >= 1 && lv <= 4)) return 0;
-  if ((lv === 1 && m < 0) || (lv === 4 && m > 0)) return 0;
+  if (!onRubric && ((lv === 1 && m < 0) || (lv === 4 && m > 0))) return 0;
   return m;
 }
 

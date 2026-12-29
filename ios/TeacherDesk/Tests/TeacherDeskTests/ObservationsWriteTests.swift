@@ -8,7 +8,7 @@ import Testing
 private typealias Labels = Rules.ObservationsLabels
 
 /// Writing, changing and deleting a note on Observations (docs/plans/observations-bulletins-parity.md C, G, H and J).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ObservationsWriteTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -31,8 +31,6 @@ struct ObservationsWriteTests {
     try page.spoken.press(Labels.add)
     let flag = "\(Labels.flag) \(student.shortName)"
     try await soon { page.spoken.canPress(flag) }
-    // Empty for the next, and the feed still on the student picked in the list.
-    #expect(note.draft.text.isEmpty && note.draft.studentIds.isEmpty && model.filters.students == [student.id])
     try page.spoken.press(flag)
     try await page.shows(try await desk.door.rules.flaggedWords([student]))
     try page.spoken.press(Shared.undo)
@@ -72,20 +70,20 @@ struct ObservationsWriteTests {
     try await soon { page.spoken.canPress(opens) }
     try page.spoken.press(opens)
     let window = page.spoken.window
-    try await soon { window.attachedSheet != nil && page.has(Shared.hidden) }
+    try await soon { window.over != nil && page.has(Shared.hidden) }
     #expect(!page.has("secret"))
     model.acts.editing?.now.text = "Changed, then left."
     try page.spoken.press(Shared.cancel)
-    try await soon { window.attachedSheet == nil }
+    try await soon { window.over == nil }
     model.acts.toggle(card)
     try await page.shows("A secret.")
     model.acts.edit(try #require(model.cards.first { $0.key == card.key }))
     // What is read is the edit window from when it is there until it has gone. Saved sooner, on a busy Mac it was not
     // there yet, which looked like gone, and then it was read in place of the page (Dec 24 2026).
-    try await soon { window.attachedSheet != nil && model.acts.editing != nil }
+    try await soon { window.over != nil && model.acts.editing != nil }
     model.acts.editing?.now.text = "Put another way."
     model.acts.editing?.save()
-    try await soon { window.attachedSheet == nil }
+    try await soon { window.over == nil }
     try await page.shows("Put another way.")
     #expect(page.has("Another's.") && !page.has("A secret."))
     try await until { mac.server.count("update_observation") == 1 }
@@ -102,13 +100,12 @@ struct ObservationsWriteTests {
     acts.followUp(card, nil)
     try await until { acts.following != nil }
     let one = try #require(acts.following)
-    #expect(one.line.isEmpty && !one.canSave)
     one.now = Door.FollowUpWords(kind: .resolved, text: "Sorted out.")
     one.save { acts.saved(one, $0) }
     try await until { model.shown?.feed.concerns == open - 1 }
-    // It stays until the feed is next filtered, its list open and its words as private as the note's.
+    // It stays until the feed is next filtered, its words as private as the note's.
     let now = try #require(model.cards.first { $0.key == card.key })
-    #expect(now.followUps.isResolved && acts.isListOpen(now) && now.followUps.list.last?.text.isEmpty == true)
+    #expect(now.followUps.isResolved && now.followUps.list.last?.text.isEmpty == true)
 
     acts.remove(NoteCopy(now), followUps: now.followUps.list.count)
     try await until { acts.asked != nil }

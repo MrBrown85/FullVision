@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 import WebKit
 
@@ -10,7 +11,7 @@ private typealias Labels = Rules.PrintReportsLabels
 
 /// Print Reports in its window: whose pages a kept copy shows, a form's words in other classes, and a part moved
 /// (docs/plans/reporting-print-parity.md). With FV_PICTURES it takes a picture of each.
-@MainActor
+@MainActor @Suite(.inTime)
 struct PrintReportsWindowTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -107,14 +108,6 @@ struct PrintReportsWindowTests {
       }
       if pressed.id != second.id { try await picture(opened, isInCopy ? "copy-pressed" : "copy-not-in-it") }
     }
-    // Asked for one after the other, the last is the one on screen.
-    async let away: Void = model.open(copy: "")
-    async let back: Void = model.open(copy: copy)
-    _ = await (away, back)
-    try await until { model.copyId == copy }
-    // A change in the panel beside it goes back to the reports as they are now, where it shows.
-    await model.canvas.does("turnPart", ["legend", "true"])
-    try await until { model.copyId.isEmpty && model.state?.panel.on.contains { $0.key.rawValue == "legend" } == true }
   }
 
   // W3 W13: a form's words go to the classes ticked, and Undo takes them out.
@@ -148,13 +141,6 @@ struct PrintReportsWindowTests {
     try await until { model.elsewhere != nil }
     let elsewhere = try #require(model.elsewhere)
     #expect(elsewhere.classes.map(\.name) == ["Other"])
-    if GradebookPictures.folder != nil {
-      let sheet = PageInWindow(
-        opened.desk, showing: UseElsewhere(elsewhere: elsewhere, model: model), size: NSSize(width: 440, height: 260))
-      try await Task.sleep(for: .milliseconds(500))
-      try GradebookPictures().take(sheet.spoken.window, "elsewhere")
-      sheet.close()
-    }
     let other = try #require(elsewhere.classes.first).id
     func has() async throws -> Bool {
       let made = "JSON.stringify(getReportConfig('\(other.rawValue)'))"
@@ -163,7 +149,6 @@ struct PrintReportsWindowTests {
     #expect(try await !has())
     model.use(in: [other])
     try await until { model.told != nil }
-    #expect(model.elsewhere == nil && model.told?.words == "Used this wording in 1 other class")
     #expect(try await has())
     model.takeBack()
     try await until { try await !has() }
@@ -207,6 +192,36 @@ struct PrintReportsWindowTests {
     try await until { order() == ["header", "assessments", "category-summary", "course-grade"] }
   }
 
+  // O6: whose report is on screen, and so prints. The names are pressed in the app's own window.
+  @Test func aNamePressedInTheListPicksThatStudentsReportAndStaysHere() async throws {
+    let desk = try await PageInWindow.demoDesk(mac)
+    let rows = try await Sidebar.Roster(desk.door, Self.sci8).found("").map(\.student.id)
+    desk.isPrintingReports = true
+    let page = PageInWindow(desk, at: .page(.reporting))
+    defer { page.close() }
+    let window = page.spoken.window
+    window.beKey()
+    try await until { window.contentView?.all(NSTableView.self).first?.numberOfRows == rows.count }
+    func isAlone(_ at: Int) -> Bool {
+      let state = desk.reportsKept.printing?.state
+      return state?.shown == rows[at] && state?.students.filter(\.isPicked).map(\.id) == [rows[at]]
+    }
+    // Before the pages have opened, and then with them open.
+    for at in [4, 7] {
+      try window.pressRow(at)
+      try await until { isAlone(at) || desk.place != .page(.reporting) }
+      #expect(isAlone(at) && desk.place == .page(.reporting) && desk.isPrintingReports)
+    }
+    // With everyone picked, the one whose report shows can be picked alone too.
+    let model = try #require(desk.reportsKept.printing)
+    model.does("pickAll")
+    try await until { model.state?.students.allSatisfy(\.isPicked) == true }
+    let shown = try #require(rows.firstIndex { $0 == model.state?.shown })
+    try window.pressRow(shown)
+    try await until { isAlone(shown) }
+    #expect(desk.place == .page(.reporting))
+  }
+
   /// The class list's grades, and its sheets when a report runs long, to look at.
   @Test(.enabled(if: GradebookPictures.folder != nil)) func takesTheClassListsBadges() async throws {
     let opened = try await open()
@@ -218,6 +233,31 @@ struct PrintReportsWindowTests {
     await opened.model.canvas.does("startFrom", ["report-card"])
     try await until { opened.model.state?.students.first?.badge.isEmpty == false }
     try await picture(opened, "badges-sheets")
+  }
+}
+
+extension NSWindow {
+  /// Presses a row of the student list, as a mouse does.
+  func pressRow(_ at: Int, held: NSEvent.ModifierFlags = []) throws {
+    let table = try #require(contentView?.all(NSTableView.self).first)
+    let box = table.convert(table.rect(ofRow: at), to: nil)
+    func event(_ type: NSEvent.EventType) throws -> NSEvent {
+      try #require(
+        NSEvent.mouseEvent(
+          with: type, location: NSPoint(x: box.midX, y: box.midY), modifierFlags: held,
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: windowNumber, context: nil, eventNumber: 0,
+          clickCount: 1, pressure: 1))
+    }
+    let (down, lift) = (try event(.leftMouseDown), try event(.leftMouseUp))
+    // The list waits for the mouse to come up before it goes on, so that is on its way.
+    NSApplication.shared.postEvent(lift, atStart: false)
+    NSApplication.shared.sendEvent(down)
+    // Nobody waited for it: it is given as the app gives it.
+    while let next = NSApplication.shared.nextEvent(
+      matching: .leftMouseUp, until: .now, inMode: .default, dequeue: true)
+    {
+      NSApplication.shared.sendEvent(next)
+    }
   }
 }
 

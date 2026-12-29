@@ -26,7 +26,7 @@ extension Grader {
 struct ReviseSheet: View {
   let revising: Grader.Revising
   let grader: Grader
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var whatToFix = ""
   @State private var hasDay = false
   @State private var day = Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
@@ -43,17 +43,17 @@ struct ReviseSheet: View {
       Form {
         TextField(Labels.whatToFix, text: $whatToFix, prompt: Text(Labels.optional), axis: .vertical)
           .lineLimit(3...8)
-          .onChange(of: whatToFix) {
-            if whatToFix.utf16.count > Self.longest { whatToFix = String(whatToFix.prefix(Self.longest)) }
+          .onChange(of: whatToFix) { was, now in
+            whatToFix = now.fitted(in: Self.longest, over: was)
           }
         LabeledContent(Labels.reviseBy) {
           HStack {
-            Toggle(Labels.reviseBy, isOn: $hasDay).toggleStyle(.checkbox).labelsHidden()
+            Toggle(Labels.reviseBy, isOn: $hasDay).toggleStyle(.houseTick).labelsHidden()
             DatePicker(Labels.reviseBy, selection: $day, displayedComponents: .date).labelsHidden().disabled(!hasDay)
           }
         }
         if !revising.choices.isEmpty {
-          Picker(Labels.revise, selection: $row) {
+          HousePicker(Labels.revise, selection: $row) {
             ForEach(revising.choices, id: \.rowId) { Text($0.name).tag($0.rowId) }
           }
         }
@@ -63,14 +63,14 @@ struct ReviseSheet: View {
         Spacer()
         Button(Labels.cancel, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
         Button(isSending ? Labels.returning : Labels.returnForRevision, action: send)
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.main)
           .keyboardShortcut(.defaultAction)
       }
       .disabled(isSending)
     }
     .padding(Look.space5)
     .frame(width: 520)
-    .interactiveDismissDisabled(isSending)
+    .boxMustAnswer(isSending)
     .spoken(said)
     .onAppear { whatToFix = revising.whatToFix }
   }

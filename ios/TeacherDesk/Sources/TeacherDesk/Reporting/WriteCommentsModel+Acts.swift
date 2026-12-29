@@ -56,7 +56,7 @@ extension WriteCommentsModel {
     }
   }
 
-  func openBank(on part: Rules.BankPart) { sheet = .bank(part, gap: -1) }
+  func openBank(on part: Rules.BankPart, for step: String = "") { sheet = .bank(part, gap: -1, step: step) }
 
   /// The Grader on one piece, for this student only.
   func grade(_ piece: String) {

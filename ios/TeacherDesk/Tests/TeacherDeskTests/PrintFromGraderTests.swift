@@ -1,14 +1,15 @@
 import AppKit
 import PDFKit
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
 /// Print from the Grader's ⋯ on the Mac. Lines U1 and U2 of docs/plans/grader-parity.md.
-@MainActor @Suite(.serialized)
+@MainActor @Suite(.inTime, .serialized)
 struct PrintFromGraderTests {
-  @Test("U1: Print opens over the Grader on this student alone, with the score just typed saved, and closes back to it")
+  @Test("U1: Print opens over the Grader on this student alone, with the score just typed saved")
   func printsTheStudentOnScreen() async throws {
     let page = try await GraderInWindow(try OneMac())
     defer { page.close() }
@@ -16,7 +17,7 @@ struct PrintFromGraderTests {
     try page.press("7")
     try await until { grader.text(in: .score) == "7" }
     grader.print()
-    try await until { page.sheet?.attachedSheet?.isVisible == true }
+    try await until { page.sheet?.over?.isVisible == true }
     #expect(try await page.saved(1, GraderTests.points).points == 7)
     let box = PrintRubricsModel(try #require(grader.printing), page.desk)
     defer { box.close() }
@@ -26,9 +27,6 @@ struct PrintFromGraderTests {
     }
     #expect(box.wanted?.picked == [try page.at(1, GraderTests.points).cell.studentId])
     #expect(box.box?.pages == 1)
-    grader.printing = nil
-    try await until { page.sheet?.attachedSheet == nil }
-    #expect(page.sheet?.isVisible == true && page.grader === grader)
   }
 
   @Test("U2: once printed, the stamp is by the name with the Grader still open, and a level changed after turns it")
@@ -45,7 +43,7 @@ struct PrintFromGraderTests {
     try await until { grader.shown.bar.printed != nil }
     let printed = try #require(grader.shown.bar.printed)
     #expect(!printed.isChanged && PDFDocument(url: file.url)?.pageCount == 1)
-    try await until { page.sheet?.attachedSheet == nil }
+    try await until { page.sheet?.over == nil }
     try await until { page.spoken.words.contains(printed.words) }
     try snap(page, "printed")
 

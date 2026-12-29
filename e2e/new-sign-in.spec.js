@@ -2,7 +2,7 @@
 // sign-in page is tested with. Emails, Google and Sign Out all come back to /login.html, at this app's own address.
 import { expect, test } from '@playwright/test';
 import { mockAuth, mockPersistentAuthFlow, seedAssessments, seedCourse, seedStudents, TEACHER } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP } from './new-app.js';
 
 const PASSWORD = 'test1234!';
 const SIGN_IN = NEW_APP + '/login.html';
@@ -40,7 +40,7 @@ async function signedIn(page, email) {
 test.beforeEach(async ({ page }) => {
   const failures = [];
   // The stand-in server's own complaint on every load, about a page that has no elements yet.
-  page.on('pageerror', e => /MutationObserver/.test(e.message) || failures.push(e.message));
+  page.on('pageerror', e => isBrowsersOwn(e) || /MutationObserver/.test(e.message) || failures.push(e.message));
   page.failures = failures;
   await mockPersistentAuthFlow(page);
 });

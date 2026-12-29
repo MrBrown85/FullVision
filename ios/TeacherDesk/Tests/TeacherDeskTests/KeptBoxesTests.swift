@@ -1,10 +1,11 @@
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
 @testable import TeacherKit
 
 /// A score whose save fails stays in its box, and goes with the next try.
-@MainActor
+@MainActor @Suite(.inTime)
 struct KeptBoxesTests {
   let mac: OneMac
   init() throws { mac = try OneMac() }

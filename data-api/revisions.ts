@@ -3,7 +3,7 @@
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import './layer.ts';
@@ -132,7 +132,7 @@ function resultOf({ classId, studentId, assessmentId }: Cell, asked: Fields): Re
   if (!first) return null;
   return {
     before: shownIn(classId, first),
-    after: shownIn(classId, assessmentCellValue(classId, studentId, pieceOf(classId, assessmentId) ?? {})),
+    after: shownIn(classId, assessmentCellValue(classId, studentId, handBack(pieceOf(classId, assessmentId) ?? {}))),
     isDraft: GradeState.stateOf(classId, studentId, assessmentId) === GradeState.DRAFT,
   };
 }
@@ -171,7 +171,9 @@ export const mayRevise = kept((classId: ClassId, studentId: StudentId, assessmen
   const cell = { classId, studentId, assessmentId };
   const students = [...gradedWith(cell)];
   if (!may(classId, 'edit')) return false;
-  const area = GraderWork.returnArea(classId, pieceOf(classId, assessmentId), studentId, students, { revisions: true });
+  const area = GraderWork.returnArea(classId, handBack(pieceOf(classId, assessmentId)), studentId, students, {
+    revisions: true,
+  });
   return Boolean(fieldsOf(area)['revise']);
 });
 

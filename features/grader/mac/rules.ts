@@ -1,3 +1,6 @@
+export { unsubmitAsked } from './unsubmit.ts';
+export { noteReadOf } from './note.ts';
+export { openPage, readPage, stepPage } from './page.ts';
 export {
   boxTicked,
   cellNow,
@@ -36,6 +39,7 @@ export {
   readKeyList,
   readListeningBar,
   readTime,
+  recordingGraded,
   speedStepped,
 } from '../model/listenSession.ts';
 export {
@@ -87,3 +91,11 @@ export { layWork, turnedOn, zoomPicked, zoomStepped } from '../model/workLaid.ts
 export { lineAt } from '../model/transcript.ts';
 export { readWords, writingOut } from '../model/wordsSession.ts';
 export { nextLoop } from '../model/listening.ts';
+export {
+  phoneMarkingBegun,
+  phoneMarksKept,
+  phonePinLeft,
+  phoneWritingOpened,
+  readPhoneWork,
+} from '../model/phoneWork.ts';
+export { phoneMomentLeft, readPhoneMoment, readPhoneRecording } from '../model/phoneRecording.ts';

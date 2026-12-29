@@ -5,6 +5,7 @@
 }
 
 .menu {
+  composes: menu from './Motion.module.css';
   min-width: 180px;
   padding: var(--space-1) 0;
   border: 1px solid var(--border);
@@ -53,6 +54,15 @@
 .line[data-focused],
 .line[data-open] {
   background: var(--active-fill);
+  color: var(--on-fill);
+}
+
+.menu[data-bright-danger] .line[data-danger] {
+  color: var(--priority);
+}
+
+.menu[data-bright-danger] .line[data-danger][data-focused] {
+  background: var(--priority);
   color: var(--on-fill);
 }
 

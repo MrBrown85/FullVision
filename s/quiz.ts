@@ -623,9 +623,8 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     v.work.forEach(function (p: SvPiece) {
       var it = items[p.id];
       if (it && p.kind === 'back') {
-        // A returned quiz: View Quiz, only once `quiz-result` has said it is back.
-        if (back[p.id]) p.quizReturned = true;
-        else askBack(p, it, student, state);
+        if (!w.StudentQuizLater?.again(p, it.can_answer, it.has_open_try) && !(p.quizReturned = !!back[p.id]))
+          askBack(p, it, student, state);
         return;
       }
       if (!it || (p.kind !== 'due' && p.kind !== 'missing')) return;

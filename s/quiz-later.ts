@@ -87,7 +87,16 @@ export const StudentQuizLater = (function () {
     });
   }
 
-  return { mark: mark, opensWords: opensWords, held: held, demo: demo, demoLater: demoLater };
+  /** A returned quiz the student can still answer: reopened after its return, or returned with a try left. The try comes
+   * first, in place of View Quiz, and its results wait for it. True when there is one. */
+  function again(p: SvPiece, mayAnswer?: boolean, hasOpenTry?: boolean): boolean {
+    if (!mayAnswer) return false;
+    p.quiz = p.quizReturned = true;
+    p.quizWord = hasOpenTry ? 'Continue Quiz' : 'Retake Quiz';
+    return true;
+  }
+
+  return { again: again, mark: mark, opensWords: opensWords, held: held, demo: demo, demoLater: demoLater };
 })();
 
 window.StudentQuizLater = StudentQuizLater; // bridge until the classic files that read it import it

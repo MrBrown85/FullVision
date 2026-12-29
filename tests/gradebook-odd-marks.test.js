@@ -277,19 +277,31 @@ const entrySays = (cid, aid, e) =>
   JSON.stringify(e && (isScoreEntered(pieceOf(cid, aid), e) || e.note) ? [e.score, e.mod || 0, e.note || ''] : null);
 /** ⌘Z on today's side, which has none, when `sid`'s status `code` came off a mark of their own: the status, each row the
     change altered as it was, and nothing else: a score it left alone, and newer by now, stays though its comment goes back
-    (tests/typed-mark-save.test.js, "keeps a row changed since, and puts the comment back"). Made before the change; the answer is given what it left. */
+    (tests/typed-mark-save.test.js, "keeps a row changed since, and puts the comment back"). A score of their own,
+    cleared since, is back too (there, "puts their own score back when the partner’s, the same, has been cleared since"),
+    unless no one else shared the grade then: the one cleared was their own. Made before the change; the answer is given
+    what it left. */
 function backUnder(cid, sid, aid, code) {
   const own = () => (getScores(cid)[sid] || []).filter(e => e.assessmentId === aid);
   const at = (rows, tag) => rows.find(e => e.tagId === tag);
   const says = (rows, tag) => entrySays(cid, aid, at(rows, tag));
   const had = structuredClone(own());
+  const isSharing = each => each !== sid && isLinkedGroupMember(cid, aid, each) && !isGroupWithheld(cid, each, aid);
+  const isScored = (rows, tag) => isScoreEntered(pieceOf(cid, aid), at(rows, tag));
+  const tookGroups = STUDENTS.some(isSharing);
   return left => () => {
     const [now, aside] = [structuredClone(own()), pieceOf(cid, aid).groupGradeAside];
     Grader.setStatus(cid, sid, aid, code);
-    const isBack = tag => says(had, tag) === says(now, tag) || says(had, tag) !== says(left, tag);
+    const isCleared = tag => tookGroups && isScored(had, tag) && !isScored(now, tag);
+    const isBack = tag => isCleared(tag) || says(had, tag) === says(now, tag) || says(had, tag) !== says(left, tag);
     const tags = [...new Set([...had, ...now].map(e => e.tagId))];
     const score = (rows, tag) => JSON.stringify(JSON.parse(says(rows, tag) ?? 'null')?.slice(0, 2));
-    const isNewer = tag => score(had, tag) === score(left, tag) && score(now, tag) !== score(left, tag);
+    // Given again since at the same level counts too, by its day, as in daysBack.
+    const isGivenSince = tag => [now, left].every(rows => at(rows, tag)) && at(now, tag).date !== at(left, tag).date;
+    const isNewer = tag =>
+      !isCleared(tag) &&
+      score(had, tag) === score(left, tag) &&
+      (score(now, tag) !== score(left, tag) || isGivenSince(tag));
     const back = tag => (isNewer(tag) && at(now, tag) ? { ...at(now, tag), note: at(had, tag)?.note } : at(had, tag));
     const rows = structuredClone(tags.flatMap(tag => (isBack(tag) ? back(tag) : at(now, tag)) ?? []));
     const others = getScores(cid)[sid].filter(e => e.assessmentId !== aid);
@@ -332,17 +344,26 @@ function wholeBack(cid) {
   };
 }
 /** Taking a status back by hand copies the partner's mark, with its day. ⌘Z gives back the day `sid`'s own mark had, if
-    its score is still what it was, whatever its comment says by now. Made before the change. */
+    its score is still what it was, whatever its comment says by now. One given again since, at the same level, keeps its
+    own (tests/typed-mark-save.test.js, "leaves the day of another competency marked again since"). Made before the change;
+    the answer is given what it left, before the status is taken back. */
 function daysBack(cid, sid, aid) {
-  const had = structuredClone((getScores(cid)[sid] || []).filter(e => e.assessmentId === aid));
+  const own = () => structuredClone((getScores(cid)[sid] || []).filter(e => e.assessmentId === aid));
+  const had = own();
+  const dayOn = (rows, tag) => rows.find(e => e.tagId === tag)?.date;
   const dayOf = e => {
     const was = had.find(each => each.tagId === e.tagId);
     const isSame = was && entrySays(cid, aid, { ...was, note: '' }) === entrySays(cid, aid, { ...e, note: '' });
     return isSame ? was.date : e.date;
   };
-  return () => {
-    const rows = (getScores(cid)[sid] || []).map(e => (e.assessmentId === aid ? { ...e, date: dayOf(e) } : e));
-    _groupWrite(cid, '', aid, () => saveScores(cid, { ...getScores(cid), [sid]: rows }), []);
+  return left => {
+    const now = own();
+    const isGivenSince = tag => [now, left].every(rows => dayOn(rows, tag)) && dayOn(now, tag) !== dayOn(left, tag);
+    return () => {
+      const day = e => (isGivenSince(e.tagId) ? dayOn(now, e.tagId) : dayOf(e));
+      const rows = (getScores(cid)[sid] || []).map(e => (e.assessmentId === aid ? { ...e, date: day(e) } : e));
+      _groupWrite(cid, '', aid, () => saveScores(cid, { ...getScores(cid), [sid]: rows }), []);
+    };
   };
 }
 /** What the new rules' class is held to after ⌘Z of a status with nothing changed since: all it had before the status. */
@@ -359,7 +380,12 @@ function giveStatus(old, rebuilt, { sid, aid, line }) {
   const [under, ownDays, asItWas] = [backUnder(old, sid, aid, was), daysBack(old, sid, aid), wholeBack(old)];
   byHand(now);
   const left = structuredClone(getScores(old)[sid].filter(e => e.assessmentId === aid));
-  const standIn = isUnder ? under(left) : () => (byHand(was), ownDays());
+  const takeBack = () => {
+    const putDays = ownDays(left);
+    byHand(was);
+    putDays();
+  };
+  const standIn = isUnder ? under(left) : takeBack;
   const [before, had] = [lastChange(rebuilt), whole(rebuilt)];
   typeStatus({ classId: rebuilt, studentId: sid, assessmentId: aid }, now && line);
   [old, rebuilt].forEach((cid, i) => expectMarksLost(cid, atRisk[i]));
@@ -674,12 +700,57 @@ const same = fc.property(madeUp, made =>
   }),
 );
 
+/** Found by a run on Dec 26: Missing taken off a mark of their own, the group's cleared and given again at the same level,
+    then ⌘Z twice. The mark given again keeps its day. */
+const GIVEN_AGAIN = {
+  gradingSystem: 'proficiency',
+  pieces: [
+    {
+      ...{ kind: 'proficiency', maxPoints: 4, tagIds: [], date: '', categoryId: null, together: 3, isOwn: false },
+      marks: [1, 'NS', 'EXC', null].map(has => ({
+        ...{ score: has === 1 ? 1 : null, mod: -1, note: '', day: '2026-10-01' },
+        status: has === 1 ? null : has,
+      })),
+    },
+  ],
+  steps: [
+    { does: 'status', student: 1, piece: 0, line: 'missing' },
+    { does: 'cell', student: 0, piece: 0, line: 'clear' },
+    { does: 'elsewhere', student: 0, piece: 0, row: 1, level: 1 },
+    { does: 'undo', again: true },
+    { does: 'undo', again: false },
+  ],
+};
+/** Found by a run on Dec 27: Excused off a mark of their own, the group's same grade cleared, one row given again, ⌘Z. */
+const CLEARED_BESIDE = {
+  gradingSystem: 'proficiency',
+  pieces: [
+    {
+      ...GIVEN_AGAIN.pieces[0],
+      tagIds: ['T1', 'T2'],
+      marks: ['EXC', null, 'NS', null].map((status, i) => ({
+        ...{ score: i ? null : 1, mod: -1, note: '', day: '2026-10-01' },
+        status,
+      })),
+    },
+  ],
+  steps: [
+    { does: 'status', student: 0, piece: 0, line: 'late' },
+    { does: 'elsewhere', student: 0, piece: 0, row: 0, level: 1 },
+    { does: 'cell', student: 0, piece: 0, line: 'clear' },
+    { does: 'elsewhere', student: 0, piece: 0, row: 1, level: 1 },
+    { does: 'undo', again: true },
+    { does: 'undo', again: false },
+    { does: 'undo', again: false },
+  ],
+};
+
 it(
   `leaves the same scores as today's page after ${RUNS} made-up runs of marking`,
   { timeout: 20000 + RUNS * 200 },
   async () => {
     Object.assign(lost, { off: 0, on: 0 });
-    await fc.assert(same, { numRuns: RUNS });
+    await fc.assert(same, { numRuns: RUNS, examples: [[GIVEN_AGAIN], [CLEARED_BESIDE]] });
     expect(Math.min(lost.off, lost.on)).toBeGreaterThan(0); // the runs met both known faults
   },
 );

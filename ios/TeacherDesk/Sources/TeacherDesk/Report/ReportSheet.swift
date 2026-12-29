@@ -6,7 +6,7 @@ import TeacherKit
 struct ReportSheet: View {
   var copy: @MainActor (String) -> Bool = Clipboard.put
   @Environment(Desk.self) private var desk
-  @Environment(\.dismiss) private var dismiss
+  @Environment(\.shutsBox) private var dismiss
   @State private var shown: Rules.ReportTyped?
   @State private var isSending = false
   @State private var copied = ""
@@ -29,7 +29,7 @@ struct ReportSheet: View {
           Button(Shared.cancel, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
         }
         // Return is a new line in the box, so there ⌘Return is what sends.
-        main.buttonStyle(.borderedProminent)
+        main.buttonStyle(.main)
           .keyboardShortcut(outcome == nil ? KeyboardShortcut(.return) : .defaultAction)
       }
       .padding(.top, Look.space3)

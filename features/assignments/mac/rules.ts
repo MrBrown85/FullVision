@@ -38,6 +38,7 @@ export { cardOrder, readOpenCard } from './card.ts';
 export { askForever, askRubricForever } from '../model/deleting.ts';
 export { cardMenuChose, moduleDeleteChosen } from './menu.ts';
 export { openWork, readWorkPage } from './page.ts';
+export { soundsToHear } from './recording.ts';
 export { bringFrom, bringStarted, bringTicked, readBringShown, workBrought } from './bringIn.ts';
 export {
   bulkChanged,
@@ -65,3 +66,18 @@ export {
   isNoSchool,
   noSchoolPressed,
 } from './calendarActs.ts';
+export { filterCleared, filterPicked, readFilterParts } from '../model/phoneFilter.ts';
+export { readPhoneList, readPieceMenu } from '../model/phoneList.ts';
+export {
+  phoneLevelPicked,
+  phoneMarkPicked,
+  phoneReturned,
+  phoneRowCommentLeft,
+  phoneScoreLeft,
+  phoneScoreStepped,
+  phoneSignPicked,
+  phoneStatusPicked,
+  phoneTakenBack,
+} from '../model/phoneActs.ts';
+export { readPhoneGradeCard } from '../model/phoneGrader.ts';
+export { readPhoneCaughtUp, readPhoneGradePages } from '../model/phonePages.ts';

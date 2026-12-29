@@ -65,7 +65,8 @@ function stepsOf(percents: Fields): readonly number[] {
   return listOf(countsAsStepPercents(Object.fromEntries(numbers))).map(step => numberOf(step) ?? 0);
 }
 
-function toScale(stored: unknown): Scale {
+/** A class's own scale, or the usual one. */
+export function toScale(stored: unknown): Scale {
   const { boundaries, percents } = fieldsOf(stored);
   const rows = listOf(boundaries ?? DEFAULT_GRADING_SCALE.boundaries).map(fieldsOf);
   const steps = stepsOf(fieldsOf(percents ?? DEFAULT_GRADING_SCALE.percents));
@@ -100,7 +101,7 @@ export const bcBands = (): Readonly<Record<string, number>> => ({ ...BC_LETTER_B
 export const defaultScale = (): Scale => toScale(DEFAULT_GRADING_SCALE);
 
 /** As the data layer keeps it. */
-function stored({ starts, percents }: Scale, labels: unknown = null) {
+export function stored({ starts, percents }: Scale, labels: unknown = null) {
   const [two = 0, three = 0, four = 0] = starts;
   const boundaries = [
     { min: four, proficiency: 4 },

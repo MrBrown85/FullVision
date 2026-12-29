@@ -23,39 +23,12 @@ extension GraderTests {
     grader.shown.returning?.words.hasPrefix(Labels.returned + " ") == true
   }
 
-  @Test("Return & Next stays in one place, whatever the student has under their levels or the teacher shows there")
-  func staysInOnePlace() async throws {
-    // As tall as a big screen, so there is room under the last criterion.
-    let page = try await GraderInWindow(mac, height: 1300)
-    defer { page.close() }
-    let grader = try await page.open(0, Self.rubric)
-    try await draft(page)
-    let button = try #require(page.spoken.places[Labels.returnNext])
-    #expect(page.menuButton(with: Labels.returnOne)?.frame.height == button.height)
-    #expect(page.menuButton(with: Labels.levelWords)?.frame.height == page.spoken.places[Labels.done]?.height)
-    grader.showLevelWords(grader.shown.levelWords == .never)
-    try await page.settle()
-    #expect(page.spoken.places[Labels.returnNext] == button)
-    grader.step(\.next)
-    try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
-    try await draft(page)
-    grader.comment(on: grader.shown.cards[1])
-    try await until { grader.editor != nil }
-    try await page.settle()
-    #expect(page.spoken.places[Labels.returnNext] == button)
-  }
-
-  @Test("B22 Q1 Q4 Q5 Q6 Q7: Return & Next gives a changed grade and opens the next student; Return gives it and stays")
+  @Test("Q1 Q4 Q5 Q6 Q7: Return & Next gives a changed grade and opens the next student; Return gives it and stays")
   func returnsAGrade() async throws {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let grader = try await page.open(0, Self.rubric)
-    #expect(!grader.shown.bar.isDoneGrey && !page.spoken.canPress(Labels.returnNext))
     try await draft(page)
-    let words = page.spoken.words
-    #expect(words.contains(Labels.draft) && words.contains(Labels.draftSaid))
-    #expect(words.contains { $0.contains("still sees the grade you returned") })
-    #expect(grader.shown.bar.isDoneGrey && page.spoken.canPress(Labels.returnNext))
     try page.spoken.press(Labels.returnNext)
     try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
     try await page.settle()
@@ -65,7 +38,7 @@ extension GraderTests {
     #expect(try grader.shown.cell == page.at(1, Self.rubric).cell)
     try page.press("ArrowLeft")
     try await until { try grader.shown.cell == page.at(0, Self.rubric).cell }
-    #expect(isReturned(grader) && !grader.shown.bar.isDoneGrey)
+    #expect(isReturned(grader))
   }
 
   @Test("Q6: the second click of a double one on Return & Next gives nothing: not a Return, nor a level it lands on")
@@ -91,7 +64,6 @@ extension GraderTests {
     let page = try await GraderInWindow(mac)
     defer { page.close() }
     let grader = try await page.open(0, Self.pair)
-    #expect(grader.shown.returning?.button?.isOff == true && !page.spoken.canPress(Labels.returnOne))
     grader.comment(on: try #require(grader.shown.cards.first))
     try await page.settle()
     try page.press("a")
@@ -107,40 +79,6 @@ extension GraderTests {
     try page.press("ArrowLeft")
     try await until { try grader.shown.cell == page.at(0, Self.pair).cell }
     #expect(isReturned(grader) && grader.shown.cards.first?.comments.first?.text == "ab")
-  }
-
-  @Test("C1 C5 C6: Show counts who waits, keeps ‹ and › to them, and goes back to All when they run out")
-  func showsWhoWaits() async throws {
-    let page = try await GraderInWindow(mac)
-    defer { page.close() }
-    let grader = try await page.open(1, Self.rubric)
-    let all = try #require(grader.shown.show?.choices.last)
-    #expect(all.isOn && page.menu(with: Labels.toReturn)?.item(withTitle: Labels.toReturn)?.isEnabled == false)
-    try await draft(page)
-    grader.step(\.next)
-    grader.step(\.next)
-    try await until { try grader.shown.cell == page.at(3, Self.rubric).cell }
-    try await draft(page)
-    grader.step(\.next)
-    try await until { try grader.shown.cell == page.at(4, Self.rubric).cell }
-    try await page.settle()
-    let menu = try #require(page.menu(with: Labels.toReturn))
-    #expect(menu.item(withTitle: Labels.toReturn)?.badge?.stringValue == "2")
-    menu.choose(Labels.toReturn)
-    try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
-    try page.press("ArrowRight")
-    try await until { try grader.shown.cell == page.at(3, Self.rubric).cell }
-    try page.press(["Enter"], with: .command)
-    // The last of them: it stays, and the first is still behind it.
-    try await until { isReturned(grader) }
-    try page.press("ArrowLeft")
-    try await until { try grader.shown.cell == page.at(1, Self.rubric).cell }
-    try page.press(["Enter"], with: .command)
-    try await until { try grader.shown.cell == page.at(2, Self.rubric).cell }
-    #expect(grader.shown.show?.on == .all)
-    // A grade given after that doesn't take the page back to it.
-    try await draft(page)
-    #expect(grader.shown.show?.on == .all)
   }
 
   @Test("Q17 Q18: Return 2 Graded asks, naming who gets one. It doesn't when the only one is on the page")

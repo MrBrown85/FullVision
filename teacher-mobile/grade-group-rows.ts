@@ -10,28 +10,24 @@
 
    Also here, moved from tab-grade.js: Grade Separately and Back to Group Grade for a whole member, and why
    Missing and Excused can't be picked. tab-grade.js draws the rows (configure) and calls in. */
+import type { Assessment } from '../data-api/assessments.ts';
+import type { CompetencyRow } from '../data-api/byCompetency.ts';
+import { readCellShown, readKeptText } from '../data-api/grades.ts';
+import { type RowId, type StudentId, toClassId } from '../data-api/ids.ts';
+import { type Cell, readMark } from '../data-api/marks.ts';
+import { readRowsApart, type RowsApart } from '../data-api/rowsApart.ts';
+import type { Student } from '../data-api/students.ts';
+import { _ownRubric, _tagRows } from './grade-rubric.ts';
+import { cellOf, pieceAt, studentAt } from './grade-shared.ts';
+
 export const MGroupRows = (function () {
   'use strict';
 
   var W = window;
-  /** What tab-grade lends: how one criterion row and one competency row are drawn. */
+  /** What grade-card.ts lends: how one criterion row and one competency row are drawn. */
   type GroupRowsDeps = {
-    critRow: (
-      cid: string,
-      st: FvStudent,
-      a: FvAssessment,
-      rubric: FvRubric,
-      crit: FvCriterion,
-      more?: string,
-    ) => string;
-    tagRow: (
-      cid: string,
-      st: FvStudent,
-      a: FvAssessment,
-      rowId: string,
-      scores: FvScoreEntry[] | null,
-      more?: string,
-    ) => string;
+    critRow: (cell: Cell, critId: string, more?: string) => string;
+    tagRow: (cell: Cell, row: CompetencyRow, more?: string) => string;
   };
   var _deps: GroupRowsDeps = {
     critRow: function () {
@@ -41,10 +37,8 @@ export const MGroupRows = (function () {
       return '';
     },
   };
-  function configure(deps: Partial<GroupRowsDeps>) {
-    Object.keys(deps || {}).forEach(function (k) {
-      (_deps as Record<string, unknown>)[k] = (deps as Record<string, unknown>)[k];
-    });
+  function configure(deps: GroupRowsDeps) {
+    _deps = deps;
   }
 
   // Said when the data layer refuses because the piece's rubric is not loaded (it then moves nothing).
@@ -53,54 +47,40 @@ export const MGroupRows = (function () {
   function _esc(s: string) {
     return W.MComponents.esc(s);
   }
-  function _st(cid: string, sid: string) {
-    return (getStudents(cid) || []).find(function (x: FvStudent) {
-      return x.id === sid;
-    });
-  }
-  function _first(st: FvStudent) {
-    return st ? displayNameFirst(st) || displayName(st) : '';
-  }
-  function _a(cid: string, aid: string) {
-    return (getAssessments(cid) || []).find(function (x: FvAssessment) {
-      return x && x.id === aid;
-    });
+
+  const _apartIn = (cid: string, aid: string): RowsApart | null => {
+    var piece = pieceAt(cid, aid);
+    return piece && readRowsApart(toClassId(cid), piece.id);
+  };
+
+  /* True when the piece carries the two keys but its rows can't be worked out (its rubric is not loaded): the group's
+     copy then writes no member. */
+  function blocked(cid: string, a: { id: string }) {
+    return !!a && !!_apartIn(cid, a.id)?.isUnknown;
   }
 
-  /* True when `a` carries the two keys but its rows can't be worked out (its rubric is not loaded): the group's
-     copy then writes no member. G1's own answer (shared/data-group-rows.js _groupRowsBlocked, fail closed). */
-  function blocked(cid: string, a: FvAssessment) {
-    return !!a && _groupRowsBlocked(cid, a);
-  }
-
-  /* Whose rows row `rowId` is on a card: 'each' (graded for each student), or the members apart on it. */
-  function _apartOn(cid: string, a: FvAssessment, linked: string[], rowId: string) {
-    return linked.filter(function (m) {
-      return isApartOnRow(cid, a, m, rowId);
-    });
-  }
+  /* Whether a row is this student's own: graded for each student, or they are marked on their own for it. */
+  const _isApart = (split: RowsApart, sid: StudentId, row: RowId) => !!split.apart[sid]?.includes(row);
+  const _isTheirs = (split: RowsApart, sid: StudentId, row: RowId) =>
+    split.each.includes(row) || _isApart(split, sid, row);
 
   /* True on a group's card when a row of the piece is graded for each student or a member is apart on one. */
-  function on(cid: string, a: FvAssessment, unit: PhoneGradeUnit) {
-    if (!unit || !unit.view || !a) return false;
-    var rows = groupRowIds(cid, a);
-    return (
-      !!rows &&
-      rows.some(function (r: string) {
-        return isRowForEachStudent(cid, a, r) || _apartOn(cid, a, unit.view!.linked, r).length > 0;
-      })
-    );
+  function on(cid: string, a: { id: string }, unit: PhoneGradeUnit) {
+    var split = unit && unit.view && a ? _apartIn(cid, a.id) : null;
+    if (!split || split.isUnknown) return false;
+    return split.each.length > 0 || unit.view!.linked.some(m => (split!.apart[m] || []).length > 0);
   }
 
   /* A row's name: its criterion's, or its competency's. */
-  function rowName(cid: string, a: FvAssessment, rowId: string) {
-    var info = scoreKeyInfo(cid, a, rowId);
-    return (info && info.label) || '';
+  function rowName(cid: string, a: { id: string }, rowId: string) {
+    var piece = pieceAt(cid, a.id);
+    var row = piece && piece.rows.find(({ id }) => id === rowId);
+    return row ? row.name : '';
   }
 
   // The ⋯ beside a row: a group row's (no sid) or a member's row they are apart on.
   // html-safe: the name goes through _esc; ids are ours; the icon is fixed markup
-  function _moreBtn(cid: string, a: FvAssessment, rowId: string, sid: string) {
+  function _moreBtn(cid: string, a: Assessment, rowId: string, sid: string) {
     return (
       '<button type="button" class="m-gr-more" data-action="m-gr-row" data-aid="' +
       a.id +
@@ -116,54 +96,45 @@ export const MGroupRows = (function () {
     );
   }
 
-  // One row, drawn for `sid` by tab-grade.js: a rubric criterion, or a competency.
-  function _row(cid: string, a: FvAssessment, sid: string, rowId: string, more: string) {
-    var st = _st(cid, sid);
-    if (!st) return '';
-    var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    if (!rubric) return _deps.tagRow(cid, st, a, rowId, null, more);
-    var crit = (rubric.criteria || []).find(function (c: FvCriterion) {
-      return c && c.id === rowId;
-    });
-    return crit ? _deps.critRow(cid, st, a, rubric, crit, more) : '';
+  // One row, drawn for `sid` by grade-card.ts: a rubric criterion, or a competency.
+  function _row(cid: string, a: Assessment, sid: string, rowId: string, more: string) {
+    var cell = cellOf(cid, sid, a.id);
+    if (_ownRubric(cid, a)) return _deps.critRow(cell, rowId, more);
+    var row = _tagRows(cid, a).find(({ id }) => id === rowId);
+    return row ? _deps.tagRow(cell, row, more) : '';
   }
 
-  /* The grade the piece gives `sid`, as the desktop's Students in This Group says it: the level's word (calc.js
-     levelWord, none in a Letter class) and the figure calc.js gives it in the class's grading style ("Proficient
-     (3.0)"); Missing or Excused; nothing yet. */
-  function _overall(cid: string, a: FvAssessment, sid: string) {
-    var cell = assessmentCellValue(cid, sid, a);
-    if (cell.kind === 'status') {
+  /* The grade the piece gives `sid`, as the desktop's Students in This Group says it: the level's word (none in a
+     Letter class) and the figure in the class's grading style ("Proficient (3.0)"); Missing or Excused; nothing yet. */
+  function _overall(cell: Cell) {
+    var shown = readCellShown(cell.classId, cell.studentId, cell.assessmentId);
+    if (shown.kind === 'missing' || shown.kind === 'excused') {
       // A score kept under Missing or Excused follows it (teacher/held-score.js).
-      const held = assessmentCellValue(cid, sid, a, true);
-      const kept = held.kind !== 'none' && held.kind !== 'dibels' ? ' \u00b7 ' + held.text : '';
-      return { text: (cell.status === 'NS' ? 'Missing' : 'Excused') + kept, tone: '' };
+      const held = readKeptText(cell.classId, cell.studentId, cell.assessmentId);
+      return { text: (shown.kind === 'missing' ? 'Missing' : 'Excused') + (held ? ' \u00b7 ' + held : ''), tone: '' };
     }
-    if (cell.kind !== 'level') return { text: '', tone: '' };
-    var word = levelWord(cid, cell.level);
-    var tone = String(Math.max(1, Math.min(4, roundLevel(cell.level))));
-    return { text: word ? word + ' (' + cell.text + ')' : cell.text, tone: tone };
+    if (shown.kind !== 'level') return { text: '', tone: '' };
+    return {
+      text: shown.word ? shown.word + ' (' + shown.text + ')' : shown.text,
+      tone: String(shown.level),
+    };
   }
 
   // A part's head: The Group's faces, or a member's face, name and grade.
-  // html-safe: names go through _esc; colours through cssColor; ids are ours
-  function _face(st: FvStudent) {
+  // html-safe: names go through _esc; colours are the door's; ids are ours
+  function _face(st: Student) {
     return (
-      '<span class="m-gr-av" style="background:' +
-      cssColor(W.MComponents.avatarColor(st.id)) +
-      '" aria-hidden="true">' +
-      _esc(W.MComponents.avatarInitials(st)) +
-      '</span>'
+      '<span class="m-gr-av" style="background:' + st.colour + '" aria-hidden="true">' + _esc(st.initials) + '</span>'
     );
   }
-  function _head(cid: string, a: FvAssessment, ids: string[], name: string) {
+  function _head(cid: string, a: Assessment, ids: readonly string[], name: string) {
     var faces = ids
       .map(function (m) {
-        var st = _st(cid, m);
+        var st = studentAt(cid, m);
         return st ? _face(st) : '';
       })
       .join('');
-    var now = ids.length === 1 && name !== 'The Group' ? _overall(cid, a, ids[0]) : null;
+    var now = ids.length === 1 && name !== 'The Group' ? _overall(cellOf(cid, ids[0], a.id)) : null;
     return (
       '<div class="m-gr-head"><span class="m-gr-faces">' +
       faces +
@@ -187,7 +158,7 @@ export const MGroupRows = (function () {
      first), then each member with rows of their own. `today` (the card's marks as always) when the piece is not
      split; with a sentence above them when its rubric is not loaded. */
   // html-safe: _head, _row and _moreBtn are checked; names go through _esc
-  function marks(cid: string, st: FvStudent, a: FvAssessment, unit: PhoneGradeUnit, today: string) {
+  function marks(cid: string, st: { id: string }, a: { id: string }, unit: PhoneGradeUnit, today: string) {
     if (unit && unit.view && blocked(cid, a))
       return (
         '<p class="m-gr-note">' +
@@ -195,33 +166,37 @@ export const MGroupRows = (function () {
         '</p>' +
         today
       );
-    if (!on(cid, a, unit)) return today;
-    var rows = groupRowIds(cid, a) as string[];
-    var linked = unit.view!.linked as string[];
-    var order = [st.id].concat(linked.filter((m: string) => m !== st.id));
+    var piece = pieceAt(cid, a.id);
+    var split = _apartIn(cid, a.id);
+    if (!piece || !split || !on(cid, a, unit)) return today;
+    return _parts(cid, piece, split, unit.view!.linked, st.id);
+  }
+  // html-safe: _head, _row and _moreBtn are checked; names go through _esc
+  function _parts(cid: string, a: Assessment, split: RowsApart, linked: readonly StudentId[], first: string) {
+    var rows = a.rows.map(({ id }) => id);
+    var isHeld = (m: StudentId) => readMark(cellOf(cid, m, a.id)).locked;
+    var order = linked.filter(m => m === first).concat(linked.filter(m => m !== first));
     var group = rows
-      .filter(r => !isRowForEachStudent(cid, a, r))
-      .map(function (r: string) {
-        var apart = _apartOn(cid, a, linked, r);
-        var who =
-          order.find(m => apart.indexOf(m) < 0 && !isGroupWithheld(cid, m, a.id)) ||
-          order.find(m => apart.indexOf(m) < 0);
+      .filter(r => !split.each.includes(r))
+      .map(function (r) {
+        var with_ = order.filter(m => !_isApart(split, m, r));
+        var who = with_.find(m => !isHeld(m)) || with_[0];
         return who ? _row(cid, a, who, r, _moreBtn(cid, a, r, '')) : '';
       })
       .join('');
     var html = group ? '<div class="m-gr-part">' + _head(cid, a, linked, 'The Group') + group + '</div>' : '';
     linked.forEach(function (m) {
-      var own = rows.filter(r => isRowForEachStudent(cid, a, r) || isApartOnRow(cid, a, m, r));
-      var mst = _st(cid, m);
+      var own = rows.filter(r => _isTheirs(split, m, r));
+      var mst = studentAt(cid, m);
       if (!own.length || !mst) return;
       html +=
         '<div class="m-gr-part m-gr-member' +
-        (isGroupWithheld(cid, m, a.id) ? ' is-held' : '') +
+        (isHeld(m) ? ' is-held' : '') +
         '" data-sid="' +
         m +
         '">' +
-        _head(cid, a, [m], displayNameWithLast(mst)) +
-        own.map(r => _row(cid, a, m, r, isRowForEachStudent(cid, a, r) ? '' : _moreBtn(cid, a, r, m))).join('') +
+        _head(cid, a, [m], mst.name) +
+        own.map(r => _row(cid, a, m, r, split.each.includes(r) ? '' : _moreBtn(cid, a, r, m))).join('') +
         '</div>';
     });
     return html;
@@ -232,7 +207,7 @@ export const MGroupRows = (function () {
     var ctx = W.MGrade && W.MGrade.moreContext();
     if (!ctx) return;
     document.querySelectorAll('#m-swiper .m-gr-overall').forEach(function (el) {
-      var now = _overall(ctx!.cid, ctx!.a, el.getAttribute('data-sid') || '');
+      var now = _overall(cellOf(ctx!.cid, el.getAttribute('data-sid') as string, ctx!.a.id));
       if (el.textContent !== now.text) el.textContent = now.text;
       el.setAttribute('data-tone', now.tone);
     });
@@ -246,9 +221,9 @@ export const MGroupRows = (function () {
     paint: paint,
     rowName: rowName,
     NOT_LOADED: NOT_LOADED,
-    _a: _a,
-    _st: _st,
-    _first: _first,
+    isTheirs: _isTheirs,
+    isApart: _isApart,
+    split: _apartIn,
     _esc: _esc,
   };
 })();

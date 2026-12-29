@@ -1,6 +1,7 @@
 import AppKit
 import PDFKit
 import SwiftUI
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -10,7 +11,7 @@ private typealias Labels = Rules.ReportingLabels
 
 /// Reporting on the Mac: the comment saved, who may see what, and the grades printed (docs/plans/reporting-parity.md and
 /// reporting-print-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct ReportingTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }

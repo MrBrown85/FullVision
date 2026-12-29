@@ -19,7 +19,19 @@ struct SentenceList: View {
     ForEach(lines, id: \.key) { line in
       SentenceLine(line: line, writing: writing, model: model, onClassLine: onClassLine)
         .modifier(Dragged(line: line, list: id, group: group, drag: model.visit.drag))
+        .transition(
+          .asymmetric(
+            insertion: .modifier(active: Unrolled(share: 0), identity: Unrolled(share: 1)), removal: .identity))
     }
+  }
+}
+
+/// A new sentence opens downward.
+private struct Unrolled: ViewModifier {
+  let share: CGFloat
+
+  func body(content: Content) -> some View {
+    content.mask(alignment: .top) { Rectangle().scaleEffect(y: share, anchor: .top).padding(share < 1 ? 0 : -40) }
   }
 }
 
@@ -32,6 +44,7 @@ private struct SentenceLine: View {
   let model: WriteCommentsModel
   let onClassLine: (() -> Void)?
   @State private var open: Open?
+  @FocusState private var hasKeyboard: Bool
 
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 9)
@@ -57,16 +70,18 @@ private struct SentenceLine: View {
     .padding(.vertical, 5)
     .background(line.change == nil ? Look.activeLight : Look.noticeBg, in: shape)
     .overlay {
-      if line.isAdded {
-        shape.stroke(Look.score3, lineWidth: 2)
-      } else if isLit {
-        shape.stroke(Look.activeFill.opacity(0.45), lineWidth: 2)
-      }
+      shape.stroke(line.isAdded ? Look.score3 : Look.activeFill.opacity(isLit ? 0.45 : 0), lineWidth: 2)
+        .allowsHitTesting(false)
+        .animation(Look.easeOut(Look.durationMicro), value: isLit)
+        .animation(Look.easeOut(Look.durationMicro), value: line.isAdded)
     }
     .padding(.bottom, 6)
-    .onHover { isOver in
-      if isOver { model.visit.lit = line.key } else if model.visit.lit == line.key { model.visit.lit = "" }
-    }
+    .onHover(perform: light)
+  }
+
+  /// In its box and in the comment, while the pointer or the keyboard is on it.
+  private func light(_ isOn: Bool) {
+    if isOn { model.visit.lit = line.key } else if model.visit.lit == line.key { model.visit.lit = "" }
   }
 
   @ViewBuilder private var words: some View {
@@ -87,7 +102,9 @@ private struct SentenceLine: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.bare)
+      .focused($hasKeyboard)
+      .onChange(of: hasKeyboard) { light(hasKeyboard) }
       .pointerStyle(.horizontalText)
       .help(line.isClassLine ? Labels.changeForClass : Labels.clickToEdit)
     }
@@ -113,9 +130,10 @@ private struct SentenceLine: View {
         model.press { try await $0.sentenceRemoved($1, at: line.at) }
       }
       .labelStyle(.iconOnly)
+      .buttonStyle(.greySquare)
       .help(Labels.takeOut)
     }
-    .controlSize(.small)
+    .buttonStyle(.grey)
     .fixedSize()
   }
 
@@ -123,7 +141,7 @@ private struct SentenceLine: View {
     HStack(spacing: Look.space1) {
       Text("\(Labels.pronounsChanged) ·").help(Labels.pronounsChangedTip)
       Button(Labels.dismiss) { model.does { try await $0.pronounsDismissed($1, at: line.at) } }
-        .buttonStyle(.plain)
+        .buttonStyle(.bare)
         .fontWeight(.semibold)
     }
     .font(.system(size: Look.textXs))
@@ -134,13 +152,16 @@ private struct SentenceLine: View {
 /// Return, or leaving it, keeps the change. Escape puts the sentence back.
 private struct EditSentence: View {
   @State var text: String
-  /// Nil for Escape.
+  /// As it was when the box opened, however the sentence changes under it.
+  @State private var was: String
+  /// Nil for Escape, and for words left as they were: newer ones may have come from another device.
   let done: (String?) -> Void
   @State private var isOver = false
   @FocusState private var hasKeyboard: Bool
 
   init(text: String, done: @escaping (String?) -> Void) {
     _text = State(initialValue: text)
+    _was = State(initialValue: text)
     self.done = done
   }
 
@@ -164,7 +185,7 @@ private struct EditSentence: View {
   private func end(_ typed: String?) {
     guard !isOver else { return }
     isOver = true
-    done(typed)
+    done(typed == was ? nil : typed)
   }
 }
 
@@ -189,7 +210,7 @@ private struct OtherWays: View {
               model.does { try await $0.wayTaken($1, at: line.at, id: way.id) }
               close()
             }
-            .controlSize(.small)
+            .buttonStyle(.grey)
           }
           .padding(.vertical, 6)
         }
@@ -210,6 +231,8 @@ private struct OtherWays: View {
 @MainActor @Observable
 final class SentenceDrag {
   static let space = "sentences"
+  /// How a sentence goes to a new place (features/reporting/web/useGlide.ts).
+  static let glide = Animation.timingCurve(0.2, 0.8, 0.2, 1, duration: 0.2)
   struct Place {
     let at: Double
     let list: String
@@ -313,7 +336,7 @@ private struct Dragged: ViewModifier {
       .offset(y: isLifted ? drag.by : drag.moved[line.key] ?? 0)
       .shadow(color: .black.opacity(isLifted ? 0.2 : 0), radius: 12, y: 6)
       .zIndex(isLifted ? 1 : 0)
-      .animation(isLifted || isStill ? nil : .easeOut(duration: 0.2), value: drag.moved[line.key])
+      .animation(isLifted || isStill ? nil : SentenceDrag.glide, value: drag.moved[line.key])
   }
 }
 
@@ -324,25 +347,30 @@ private struct SentenceGrip: View {
 
   var body: some View {
     let drag = model.visit.drag
-    Image(systemName: "line.3.horizontal")
-      .font(.system(size: 11))
-      .foregroundStyle(Look.text3)
-      .frame(width: 20, height: 28)
-      .contentShape(.rect)
-      .pointerStyle(drag.key == line.key ? .grabActive : .grabIdle)
-      .gesture(
-        DragGesture(minimumDistance: 3, coordinateSpace: .named(SentenceDrag.space))
-          .onChanged { drag.move(line.key, by: $0.translation.height) }
-          .onEnded { _ in if let to = drag.drop() { move(to) } }
-      )
-      .focusable()
-      .onKeyPress(.upArrow) { step(line.up) }
-      .onKeyPress(.downArrow) { step(line.down) }
-      .help(Labels.moveTip)
-      .accessibilityElement()
-      .accessibilityLabel(Labels.move)
-      .accessibilityAddTraits(.isButton)
-      .accessibilityAdjustableAction { _ = step($0 == .increment ? line.down : line.up) }
+    // Six dots, five apart.
+    Canvas { drawn, size in
+      for dot in 0..<6 {
+        let at = CGPoint(x: size.width / 2 - 2.5 + 5 * CGFloat(dot % 2), y: size.height / 2 - 5 + 5 * CGFloat(dot / 2))
+        drawn.fill(
+          Path(ellipseIn: CGRect(x: at.x - 1.4, y: at.y - 1.4, width: 2.8, height: 2.8)), with: .color(Look.text3))
+      }
+    }
+    .frame(width: 20, height: 28)
+    .contentShape(.rect)
+    .pointerStyle(drag.key == line.key ? .grabActive : .grabIdle)
+    .gesture(
+      DragGesture(minimumDistance: 3, coordinateSpace: .named(SentenceDrag.space))
+        .onChanged { drag.move(line.key, by: $0.translation.height) }
+        .onEnded { _ in if let to = drag.drop() { move(to) } }
+    )
+    .focusable()
+    .onKeyPress(.upArrow) { step(line.up) }
+    .onKeyPress(.downArrow) { step(line.down) }
+    .help(Labels.moveTip)
+    .accessibilityElement()
+    .accessibilityLabel(Labels.move)
+    .accessibilityAddTraits(.isButton)
+    .accessibilityAdjustableAction { _ = step($0 == .increment ? line.down : line.up) }
   }
 
   private func step(_ to: Double?) -> KeyPress.Result {

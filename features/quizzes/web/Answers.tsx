@@ -6,6 +6,7 @@ import type { QuizStudent } from '../../../data-api/quizzes.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { fixWords, namesOn, NO_NOTE, overWords, saidWords } from '../model/answers.ts';
 import { LABELS } from '../model/labels.ts';
+import { answerLevelAfter } from '../model/presses.ts';
 import css from './Answers.module.css';
 import { Levels } from './Levels.tsx';
 import links from './Links.module.css';
@@ -137,7 +138,7 @@ function ByLevel({ grading, at, answer, names }: HandOf) {
         on={mark.level}
         isSaved
         isAsked={mark.result === 'waiting'}
-        onPick={to => void grading.act(() => giveAnswerLevel(at, to === mark.level ? null : to)).catch(reportError)}
+        onPick={to => void grading.act(() => giveAnswerLevel(at, answerLevelAfter(mark.level, to))).catch(reportError)}
       />
       {said && <p>{said}</p>}
     </div>

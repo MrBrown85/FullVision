@@ -75,6 +75,14 @@ export function openOn(place: GraderPlace, studentId: StudentId, door: QueueRead
   return { ...from, studentId: isSame ? place.studentId : studentId, opened };
 }
 
+/** The place on their group's grade, for a student opened alone who turns out to be in one: students join on their own
+    pages, and the news can come after the Grader has opened. Null for anyone else. */
+export function joinedGroup(place: GraderPlace, door: QueueReads = DOOR): GraderPlace | null {
+  if (place.opened?.group !== '') return null;
+  const now = openOn(place, place.studentId, door);
+  return now.opened?.group ? now : null;
+}
+
 /** Whose work is beside the grade: in a group, the member the page was opened on. ‹ and › pick nobody, and open the one
     the grade is read from. */
 export const worksOwner = ({ studentId }: GraderPlace, unit: GradeUnit): StudentId =>

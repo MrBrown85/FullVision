@@ -1,9 +1,11 @@
 import Sentry
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherReports
 
 /// What leaves with a report, beyond its words (ScrubTests): tests/sentry-scrub.test.js's breadcrumbs and events.
+@Suite(.inTime)
 struct CrashReportsTests {
   static let student = "https://fullvision.ca/student?id=3f2b8c1a-9d4e-4f6a-8b7c-1e2d3f4a5b6c#notes"
 

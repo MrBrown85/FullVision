@@ -31,7 +31,7 @@ struct NoteBox: View {
         if look.isDown {
           Button(note.removes, systemImage: "xmark") { look.remove(note.id, on: page) }
             .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
+            .buttonStyle(.quiet)
             .help(Labels.removeNote)
         }
       }
@@ -46,7 +46,8 @@ struct NoteBox: View {
   }
 }
 
-/// A note being written, at its pin. Return keeps it, and Escape drops it (features/grader/web/pane/NewNoteBox.tsx).
+/// A note being written, at its pin. Return keeps it, and so does leaving it, by Escape too. Cancel drops it
+/// (features/grader/web/pane/NewNoteBox.tsx).
 struct NewNoteBox: View {
   let look: WorkLook
   let isLeft: Bool
@@ -68,16 +69,14 @@ struct NewNoteBox: View {
           .lineLimit(3...8)
           .focused($isIn)
           .onSubmit(save)
-          .onExitCommand(perform: drop)
-          .onChange(of: text) {
-            if text.utf16.count > Self.longest { text = String(text.prefix(Self.longest)) }
-          }
+          .onExitCommand(perform: keepAndLeave)
+          .onChange(of: text) { was, now in text = now.fitted(in: Self.longest, over: was) }
           .accessibilityLabel(Labels.noteTool)
           .padding(Look.space2)
           .background(Look.controlFill, in: .rect(cornerRadius: Look.radiusSm))
         HStack {
           Button(Labels.cancel, action: drop)
-          Button(Labels.saveNote, action: save).buttonStyle(.borderedProminent)
+          Button(Labels.saveNote, action: save).buttonStyle(.main)
         }
       }
       .font(.system(size: Look.textBase))
@@ -95,12 +94,18 @@ struct NewNoteBox: View {
     Binding {
       text
     } set: {
-      (text, look.noteText) = ($0, String($0.prefix(Self.longest)))
+      look.noteText = $0.fitted(in: Self.longest, over: text)
+      text = $0
     }
   }
 
   private func save() {
     if look.saveNote() { leave() } else { isIn = true }
+  }
+
+  private func keepAndLeave() {
+    leave()
+    look.leaveNote()
   }
 
   private func drop() {
@@ -115,7 +120,7 @@ struct TurnButton: View {
 
   var body: some View {
     Button(Labels.rotate, systemImage: "rotate.right", action: press)
-      .labelStyle(.iconOnly)
+      .buttonStyle(.more)
       .help(Labels.rotate)
       .fixedSize()
   }

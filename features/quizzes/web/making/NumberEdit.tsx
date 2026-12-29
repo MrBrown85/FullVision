@@ -1,5 +1,5 @@
 import type { MadeNumber } from '../../../../data-api/quizMade.ts';
-import { fractionsOf } from '../../../../data-api/quizMaking.ts';
+import { fractionsOf } from '../../../../data-api/quizTyped.ts';
 import { Field } from '../../../../ui/Field.tsx';
 import { SwitchRow } from '../../../../ui/SwitchRow.tsx';
 import { acceptsText } from '../../model/kindWords.ts';

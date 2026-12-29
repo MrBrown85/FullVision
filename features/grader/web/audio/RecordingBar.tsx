@@ -5,6 +5,7 @@ import { useDoor } from '../../../../data-api/useDoor.ts';
 import { Box } from '../../../../ui/Box.tsx';
 import { KEY_LIST } from '../../model/listening.ts';
 import { LABELS } from '../../model/labels.ts';
+import { useSlide } from '../../../../ui/useSlide.ts';
 import { toEnds } from '../pane/WorkBar.tsx';
 import css from './RecordingBar.module.css';
 import type { Session } from './session.ts';
@@ -12,13 +13,15 @@ import type { Session } from './session.ts';
 /** The tool bar over a recording: how fast, Skip Silence and Voice Boost, kept for the next one, and its keys. */
 export function RecordingBar({ session, onKeys }: { readonly session: Session; readonly onKeys: () => void }) {
   const { speed, skipsSilence, hasBoost } = useDoor(readListeningWays);
+  const { pill } = useSlide(String(speed), 'speed');
   const set = (ways: Partial<ListeningWays>) => session.listenAt(ways);
   return (
     <div className={css['bar']} role="toolbar" tabIndex={-1} aria-label={LABELS.workTools} onKeyDown={toEnds}>
       <div role="group" aria-label={LABELS.speed} className={css['track']}>
         {SPEEDS.map(each => (
           <button key={each} type="button" aria-pressed={each === speed} onClick={() => set({ speed: each })}>
-            {each}×
+            {each === speed && <span ref={pill} className={css['pill']} />}
+            <span className={css['words']}>{each}×</span>
           </button>
         ))}
       </div>

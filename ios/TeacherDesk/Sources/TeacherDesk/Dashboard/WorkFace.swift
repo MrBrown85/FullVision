@@ -10,6 +10,8 @@ struct WorkFace: View {
   /// Whose work it is, for work with no picture.
   let name: String
   var isQuiz = false
+  /// In view: only then is its picture asked for.
+  var isSeen = true
   let pictures: WorkPictures
 
   var body: some View {
@@ -32,12 +34,16 @@ struct WorkFace: View {
         if let image = of.flatMap(pictures.image) { Image(nsImage: image).resizable().scaledToFill() }
       }
       .clipped()
-      .onAppear { if let of { pictures.show(of) } }
+      .onAppear { if let of, isSeen { pictures.show(of) } }
       .onDisappear { if let of { pictures.hide(of) } }
       // Another page can come to the top of the stack.
       .onChange(of: of) { old, new in
         if let old { pictures.hide(old) }
-        if let new { pictures.show(new) }
+        if let new, isSeen { pictures.show(new) }
+      }
+      .onChange(of: isSeen) { _, now in
+        guard let of else { return }
+        if now { pictures.show(of) } else { pictures.hide(of) }
       }
   }
 

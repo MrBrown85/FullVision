@@ -3,8 +3,8 @@ import FullVisionKit
 import Observation
 import TeacherKit
 
-/// What Write a Bulletin holds while its sheet is open: new, or the changes to a sent bulletin (teacher-mobile/
-/// bulletins-write.ts).
+/// What the composer holds: a new bulletin, or the changes to a sent one. What may be posted, and what an edit sends, are
+/// the door's to say.
 @MainActor @Observable
 final class BulletinDraft {
   struct NewFile: Identifiable {
@@ -12,6 +12,13 @@ final class BulletinDraft {
     let kind: String
     let title: String
     let pages: [WorkPage]
+    /// The door's name for it, once it has been handed over.
+    var held: Door.NewBulletinFile?
+  }
+  /// The sent bulletin being edited, as it was when Edit was pressed.
+  struct Editing: Equatable {
+    let id: Door.BulletinId
+    let was: Rules.BulletinToEdit
   }
   static let wordsMost = 2000, pagesMost = 20
 
@@ -19,26 +26,22 @@ final class BulletinDraft {
   var words = ""
   var hasUntil = false
   var until = Date.now
-  var piece = ""
+  var piece: Door.AssessmentId?
   var linkOn = false
   var linkURL = ""
   var linkName = ""
   var reactions = false
   var files: [NewFile] = []
   /// A sent bulletin's own files taken off, until Save.
-  var removed: [String] = []
+  var removed: [Door.BulletinFileId] = []
   var message = ""
   var busy = false
-  /// The sent bulletin being edited; nil for a new one.
-  let editing: BulletinItem?
+  /// Nil for a new one.
+  let editing: Editing?
 
-  init(editing: BulletinItem? = nil) {
+  init(editing: Editing? = nil) {
     self.editing = editing
-    guard let b = editing else { return }
-    (isReminder, words, reactions) = (b.isReminder, b.body, b.reactions)
-    (linkOn, linkURL, linkName, piece) = (!b.linkURL.isEmpty, b.linkURL, b.linkTitle, b.assessmentID)
-    // Stays Pinned Until is offered only while it is pinned, as on the desktop.
-    if b.pinned, let day = Self.day.date(from: b.until) { (hasUntil, until) = (true, day) }
+    if let editing { fill(editing.was.words) }
   }
 
   /// Nothing in the box worth keeping.
@@ -48,16 +51,26 @@ final class BulletinDraft {
   }
 
   /// A reminder's date is offered unless this edit is of one that has stopped being pinned.
-  var asksUntil: Bool { isReminder && !(editing.map { $0.isReminder && !$0.pinned } ?? false) }
+  var asksUntil: Bool { isReminder && editing?.was.isUnpinned != true }
 
-  var pageCount: Int { files.reduce(0) { $0 + $1.pages.count } }
+  /// A sent bulletin's own files that are still on it.
+  var keptFiles: [Rules.PhoneFileOn] { editing?.was.files.filter { !removed.contains($0.id) } ?? [] }
 
-  /// A reminder's words, link and choices, filled from one that was not posted (BulletinScript.returned).
-  func fill(_ back: ReturnedBulletin) {
-    (isReminder, words, reactions) = (back.kind == "reminder", back.words, back.reactions)
-    (linkOn, linkURL, linkName, piece) = (!back.linkURL.isEmpty, back.linkURL, back.linkTitle, back.assessmentID)
-    let day = Self.day.date(from: back.until)
+  /// How many pages each file has, those already on it first.
+  var pageCounts: [Double] { keptFiles.map(\.pages) + files.map { Double($0.pages.count) } }
+
+  func fill(_ from: Door.BulletinWords) {
+    (isReminder, words, reactions) = (from.kind == .reminder, from.text, from.reactionsOn)
+    (linkOn, linkURL, linkName, piece) = (from.hasLink, from.link, from.linkName, from.workId)
+    let day = Self.day.date(from: from.until)
     (hasUntil, until) = (day != nil, day ?? .now)
+  }
+
+  /// As the door takes it.
+  var asWords: Door.BulletinWords {
+    Door.BulletinWords(
+      kind: isReminder ? .reminder : .announcement, text: words, hasLink: linkOn, link: linkURL, linkName: linkName,
+      until: hasUntil ? Self.day.string(from: until) : "", workId: piece, reactionsOn: reactions)
   }
 
   static let day: DateFormatter = {
@@ -73,7 +86,7 @@ final class BulletinDraft {
       .trimmingCharacters(in: .whitespaces)
     do {
       let pages = try WorkPage.pages(ofFile: data)
-      guard pageCount + pages.count <= Self.pagesMost else {
+      guard Int(pageCounts.reduce(0, +)) + pages.count <= Self.pagesMost else {
         message = "A bulletin can hold up to \(Self.pagesMost) pages in all."
         return
       }
@@ -90,72 +103,20 @@ final class BulletinDraft {
     }
   }
 
-  // MARK: As the data layer takes it
-
-  /// The draft as data-bulletins takes it (tab-bulletins.ts, _asDraft).
-  var script: String {
-    let link = linkOn
-    let fields: [String: Any] = [
-      "kind": isReminder ? "reminder" : "announcement", "body": words, "link_url": link ? linkURL : "",
-      "link_title": link ? linkName : "", "pinned": isReminder,
-      "pinned_until": isReminder && hasUntil ? Self.day.string(from: until) : "",
-      "assessment_id": isReminder ? piece : "", "reactions_on": reactions,
-    ]
-    return Self.json(fields)
-  }
-
-  /// The new files, with each page given to the data layer as a file of the app's.
-  func filesScript(_ engine: Engine) -> String {
-    let all = files.map { file in
+  /// Hands the new files to the door, each once.
+  func handOver(to door: Door) async throws -> [Door.NewBulletinFile] {
+    for at in files.indices where files[at].held == nil {
+      let file = files[at]
       let pages = file.pages.map {
-        "{ blob: \(engine.file($0.jpeg)), thumb: \(engine.file($0.thumb)), width: \($0.width), height: \($0.height) }"
+        Door.MadeBulletinPage(
+          picture: door.hold($0.jpeg), pictureBytes: Double($0.jpeg.count), thumb: door.hold($0.thumb),
+          thumbBytes: Double($0.thumb.count))
       }
-      return
-        "{ kind: \(Self.json(file.kind)), title: \(Self.json(file.title)), pages: [\(pages.joined(separator: ", "))] }"
+      // It takes the ending off a file's name.
+      let held = try await door.holdBulletinFile(
+        file.title + (file.kind == "pdf" ? ".pdf" : ".jpg"), kind: file.kind == "pdf" ? .pdf : .photo, pages: pages)
+      if files.indices.contains(at) { files[at].held = held }
     }
-    return "[\(all.joined(separator: ", "))]"
+    return files.compactMap(\.held)
   }
-
-  /// A sentence when the bulletin cannot be posted as it is, else ''.
-  func problem(_ kept: [Int] = []) -> String {
-    let pages = (kept + files.map(\.pages.count)).map { "{ pages: \($0) }" }.joined(separator: ", ")
-    return "bulletinDraftProblem(Object.assign({}, \(script), { files: [\(pages)] }))"
-  }
-
-  /// What an edit sends: only what changed (shared/data-bulletin-files.ts, bulletinEditPatch).
-  func patch(_ cid: String) -> String {
-    let fields: [String: Any] = [
-      "kind": isReminder ? "reminder" : "announcement", "body": words, "linkOn": linkOn, "linkUrl": linkURL,
-      "linkTitle": linkName, "until": hasUntil ? Self.day.string(from: until) : "", "assessmentId": piece,
-      "reactions": reactions,
-    ]
-    let id = Teacher.quote(editing?.id ?? "")
-    // A bulletin deleted meanwhile gives nothing (undefined), where bulletinEditPatch would throw on it.
-    return """
-      (b => b ? bulletinEditPatch(\(Self.json(fields)), b) : undefined)(
-        getBulletins(\(Teacher.quote(cid))).find(b => b.id === \(id)))
-      """
-  }
-
-  static func json(_ value: Any) -> String {
-    guard JSONSerialization.isValidJSONObject([value]),
-      let data = try? JSONSerialization.data(withJSONObject: [value]),
-      let text = String(data: data, encoding: .utf8)
-    else { return "null" }
-    return String(text.dropFirst().dropLast())
-  }
-}
-
-/// A bulletin that was not posted, back for the teacher to put in the box or dismiss.
-struct ReturnedBulletin: Decodable, Identifiable {
-  let key: String
-  let message: String
-  let words: String
-  let kind: String
-  let until: String
-  let assessmentID: String
-  let linkURL: String
-  let linkTitle: String
-  let reactions: Bool
-  var id: String { key }
 }

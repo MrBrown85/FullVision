@@ -2,10 +2,13 @@
 // web/useNewAssessment.tsx).
 import type { NewScoring } from '../../../data-api/assessmentFields.ts';
 import type { CopyPlan } from '../../../data-api/classCopies.ts';
+import type { AssessmentId } from '../../../data-api/ids.ts';
 import { toCategoryId } from '../../../data-api/ids.ts';
 import type { LinkedChange } from '../../../data-api/linkedCopies.ts';
 import { givePlanCheck } from '../../../data-api/planCheck.ts';
 import { quizOnForm } from '../../../data-api/quizOnForm.ts';
+import { isSame } from '../../../data-api/same.ts';
+import { saveWorkAsked } from '../../../data-api/workAsked.ts';
 import type { Talk, TalkAsk, TalkPart } from '../../../data-api/talk.ts';
 import { startTalk, talkPart, yesOrCancel } from '../../../data-api/talk.ts';
 import type { Asks, SavedWork } from '../model/afterSave.ts';
@@ -19,6 +22,7 @@ import {
   updateQuestion,
   withCategory,
 } from '../model/classes.ts';
+import type { AssessmentForm } from '../model/form.ts';
 import { another, openForm, stopOfForm } from '../model/form.ts';
 import { LABELS } from '../model/labels.ts';
 import { changeHeld, dropForm, heldForm, holdForm, replaceHeld, stopHeld } from '../model/page.ts';
@@ -53,6 +57,12 @@ async function saved(talk: Talk, as: SaveAs): Promise<Saved | null> {
   return done.stop ? null : done;
 }
 
+/** What students are asked to send isn't saved while the piece is a quiz, so it goes once the quiz is off. */
+function saveWork({ classId, draft, first }: AssessmentForm, id: AssessmentId): void {
+  if (isSame(draft.work, first.work)) return;
+  saveWorkAsked(classId, id, draft.work, draft.together.way, { way: first.together.way, due: first.due });
+}
+
 /** What the last save left to do elsewhere. */
 let left: SavedWork | null = null;
 
@@ -60,17 +70,18 @@ let left: SavedWork | null = null;
 export const formSaving = (way: SaveAs): string =>
   startTalk(async talk => {
     const form = heldForm()?.form;
-    const own = form && quizHeld(form).own.draft;
+    const quiz = form && quizHeld(form);
     const done = await saved(talk, way);
-    if (!form || !own || !done) return '';
+    if (!form || !quiz || !done) return '';
     quizOnForm().save(done.id); // first, so a copy for another class takes the quiz too
+    if (quiz.isTakenOff) saveWork(form, done.id);
     left = savedWork(form.classId, form.draft, done);
     if (way !== 'another') {
       quizOnForm().drop();
       dropForm();
       return `saved ${done.id}`;
     }
-    holdForm(another(openForm(form.classId), own), `Created ${form.draft.title.trim()}.`);
+    holdForm(another(openForm(form.classId), quiz.own.draft), `Created ${form.draft.title.trim()}.`);
     return 'another';
   });
 

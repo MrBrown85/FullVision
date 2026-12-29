@@ -1,31 +1,28 @@
 // @ts-check
 /* team-phone-change.js — Change on the phone's Groups Asking sheet: a short list to move one student of the
    group (artboard 72 has no screen for it, so it is as plain as the phone's other lists). Tap a student, then
-   where they go: another group, a new group, or Not in a Group. Saved through TeamRequests.changeGroups; a
-   graded student is held by the seam, so nothing here moves a grade. Back goes to the list of groups asking.
+   where they go: another group, a new group, or Not in a Group. Saved through saveTeams (data-api/); a
+   graded student is held there, so nothing here moves a grade. Back goes to the list of groups asking.
    Behind the build flag workTogether.
 
    TeamPhoneChange.open(cid, aid, teamId)   the list of the group's students, in the group's order */
+import { readTeamWork, saveTeams, type Teams } from '../data-api/changeGroups.ts';
+import { toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
+import { readStudents } from '../data-api/students.ts';
+import { draftOf, movedTo } from '../features/work-groups/model/change.ts';
+import { listed, nameOr } from '../features/work-groups/model/labels.ts';
 import { esc } from '../shared/html.ts';
+import { TeamPhone } from './team-phone.ts';
 
 export const TeamPhoneChange = (function () {
   'use strict';
 
-  function groupsOf(cid: string, aid: string): string[][] {
-    var a = (getAssessments(cid) || []).find(function (x: FvAssessment) {
-      return x && x.id === aid;
-    });
-    var lists = a ? (a.collaboration === 'pair' ? a.pairs : a.collaboration === 'group' ? a.groups : []) : [];
-    return (Array.isArray(lists) ? lists : []).filter(Array.isArray).map(function (g: string[]) {
-      return g.slice();
-    });
+  function workOn(cid: string, aid: string) {
+    return readTeamWork(toClassId(cid), toAssessmentId(aid));
   }
 
   function nameOf(cid: string, sid: string) {
-    var st = (getStudents(cid) || []).find(function (s: FvStudent) {
-      return s.id === sid;
-    });
-    return st ? displayName(st) : 'A Student';
+    return nameOr(readStudents(toClassId(cid), 'lastName').find(({ id }) => id === sid)?.name);
   }
 
   function row(label: string, attrs: string) {
@@ -50,7 +47,7 @@ export const TeamPhoneChange = (function () {
     );
   }
 
-  function whoHtml(cid: string, aid: string, members: string[]) {
+  function whoHtml(cid: string, aid: string, members: readonly string[]) {
     var rows = members
       .map(function (sid) {
         return row(nameOf(cid, sid), 'data-team-who="' + esc(sid) + '"');
@@ -59,14 +56,14 @@ export const TeamPhoneChange = (function () {
     return sheet('Change Group', 'Tap a student to move them to another group.', rows, cid, aid);
   }
 
-  function whereHtml(cid: string, aid: string, sid: string, cols: string[][]) {
+  function whereHtml(cid: string, aid: string, sid: string, cols: Teams) {
     var rows = cols
       .map(function (g, i) {
-        if (g.indexOf(sid) >= 0) return '';
+        if (g.some(id => id === sid)) return '';
         var names = g.map(function (x) {
           return nameOf(cid, x).split(' ')[0];
         });
-        return row(TeamTeacherModel.listNames(names), 'data-team-to="' + i + '"');
+        return row(listed(names), 'data-team-to="' + i + '"');
       })
       .join('');
     rows += row('New Group', 'data-team-to="new"') + row('Not in a Group', 'data-team-to="none"');
@@ -74,10 +71,7 @@ export const TeamPhoneChange = (function () {
   }
 
   function open(cid: string, aid: string, teamId: string) {
-    var made = TeamRequests.madeByStudents(cid, aid).find(function (t) {
-      return t.id === teamId;
-    });
-    var members = made ? made.members : [];
+    var members = workOn(cid, aid)?.made.find(({ team }) => team === teamId)?.studentIds ?? [];
     var box = document.querySelector('#m-sheet-container .m-sheet-content') as HTMLElement | null;
     if (!box || !members.length) return;
     // html-safe: whoHtml and whereHtml escape every name
@@ -91,7 +85,7 @@ export const TeamPhoneChange = (function () {
         void TeamPhone.redraw(cid, aid);
       } else if (el.hasAttribute('data-team-who')) {
         // html-safe: whereHtml escapes every name
-        held.innerHTML = whereHtml(cid, aid, el.getAttribute('data-team-who') || '', groupsOf(cid, aid));
+        held.innerHTML = whereHtml(cid, aid, el.getAttribute('data-team-who') || '', workOn(cid, aid)?.teams ?? []);
         held.setAttribute('data-team-sid', el.getAttribute('data-team-who') || '');
       } else if (el.hasAttribute('data-team-to')) {
         held.removeEventListener('click', handle);
@@ -101,21 +95,10 @@ export const TeamPhoneChange = (function () {
   }
 
   function save(cid: string, aid: string, sid: string, to: string) {
-    var cols = TeamTeacherModel.move(groupsOf(cid, aid), sid, to === 'new' || to === 'none' ? to : Number(to));
-    TeamRequests.changeGroups(
-      cid,
-      aid,
-      cols.filter(function (g) {
-        return g.length >= 2;
-      }),
-    ).then(
-      function () {
-        return TeamPhone.redraw(cid, aid);
-      },
-      function () {
-        return TeamPhone.redraw(cid, aid);
-      },
-    );
+    var work = workOn(cid, aid);
+    if (!work) return void TeamPhone.redraw(cid, aid);
+    var moved = movedTo(draftOf(work), toStudentId(sid), to === 'new' || to === 'none' ? to : Number(to));
+    void saveTeams(toClassId(cid), toAssessmentId(aid), moved.teams).then(() => TeamPhone.redraw(cid, aid));
   }
 
   return { open: open };

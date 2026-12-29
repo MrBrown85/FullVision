@@ -7,10 +7,11 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { Copy } from '../../../data-api/reportCopies.ts';
-import type { ReportsAsked, PrintPageState } from '../mac/state.ts';
+import type { CommentDraft, PrintPageState, ReportsAsked } from '../mac/state.ts';
 import type { Picks } from '../model/picking.ts';
 import { ticked } from '../model/picking.ts';
 import { zoomFrom } from '../model/zoom.ts';
+import { draftAt, keepDraft } from './commentDrafts.ts';
 import { CommentEditor, CommentQuestion } from './CommentOnPage.tsx';
 import type { BoxOpened, BoxPrinting, Doing } from './macDoing.ts';
 import { boxDoing, panelDoing } from './macDoing.ts';
@@ -67,7 +68,8 @@ export function OnMac({ classId, asked, tell, onDoing, onCopies }: OnMacProps) {
     said,
     elsewhere,
     choosing: tools.isInBox ? choosingShown(page) : null,
-    hasUnsaved: page.students.some(({ id }) => comments.draftOf(id) !== null) || comments.editing !== null,
+    report: page.report,
+    drafts: draftsOf(page),
     box: box && boxShown(page, printing),
   });
   useTelling(state, tell);
@@ -145,6 +147,19 @@ function onNow(tools: PageTools, close: (() => void) | null): PageTools {
   };
 }
 
+/** The comments typed over and not saved in this report. The app keeps them once this page is gone, and gives them back
+ * (`keepAgain`). */
+const draftsOf = ({ classId, report, students }: PrintReportsPage): readonly CommentDraft[] =>
+  students.flatMap(({ id }) => {
+    const draft = draftAt({ classId, report, studentId: id });
+    return draft ? [{ studentId: id, ...draft }] : [];
+  });
+
+/** Before the page is first drawn. */
+export function keepAgain(classId: ClassId, report: number, drafts: readonly CommentDraft[]): void {
+  for (const { studentId, words, base } of drafts) keepDraft({ classId, report, studentId }, { words, base });
+}
+
 /** Tells the app only what is new to it. */
 function useTelling(state: PrintPageState, tell: (state: PrintPageState) => void): void {
   const text = JSON.stringify(state);
@@ -171,12 +186,12 @@ function pagesDoing(page: PrintReportsPage, comments: Comments, say: (words: str
       const to = by === '1' ? page.next : page.previous;
       if (to) comments.before(() => page.show(to));
     },
-    /** A name in the class list picks that student. */
-    pickOnly: withStudent(id => comments.before(() => page.pick([id]))),
+    /** A name in the class list picks that student. Words typed over a comment stay with theirs, unsaved. */
+    pickOnly: withStudent(id => page.pick([id])),
     tick: withStudent(id => page.pick(ticked(ids, page.picks, id))),
     pickAll: () => page.pick(null),
     pickNobody: () => page.pick([]),
-    view: next => comments.before(() => page.setView(next === 'all' ? 'all' : 'one')),
+    view: next => page.setView(next === 'all' ? 'all' : 'one'),
     paper: size => page.setPaper(size === 'legal' ? 'legal' : 'letter'),
     undo: () => page.told?.undo(),
     forget: () => page.forget(),

@@ -23,6 +23,7 @@ const score = (title: string, date: string) => ({
   title,
   criterion: '',
   score: '3',
+  value: 3,
   level: 3,
   date,
   day: date,
@@ -41,6 +42,7 @@ it('keeps a private note’s words back until Show, and lists it before a score 
     next: '',
     awaitsWording: false,
     scores: [score('Later', '2026-10-09'), score('Same day', '2026-10-04')],
+    run: null,
     byType: [],
   });
   const choices = [{ level: 4 as const, name: 'Extending', meaning: '', isWorkedOut: false }];

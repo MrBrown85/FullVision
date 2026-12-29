@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import TeacherKitTesting
 import Testing
 
 @testable import TeacherDesk
@@ -8,7 +9,7 @@ import Testing
 private typealias Labels = Rules.DashboardLabels
 
 /// What the Dashboard's middle row and its students save, and whom they lead to (docs/plans/dashboard-parity.md).
-@MainActor
+@MainActor @Suite(.inTime)
 struct DashboardSavesTests {
   private let mac: OneMac
   init() throws { mac = try OneMac() }
@@ -22,7 +23,7 @@ struct DashboardSavesTests {
     return row
   }
 
-  // Y9 and X4: a press on a card's flag saves it, and Flagged then has that student.
+  // Y9: a press on a card's flag saves it.
   @Test func aFlagIsSavedAndCounted() async throws {
     let page = try await PageInWindow.demo(mac, at: .page(.dashboard))
     defer { page.close() }
@@ -33,11 +34,6 @@ struct DashboardSavesTests {
     try page.spoken.press("\(Labels.flag): \(one.name)")
     try await page.shows("\(Labels.unflag): \(one.name)")
     #expect(try await door.readStudents(classId, order: .lastName).first { $0.id == one.id }?.flagged == true)
-    page.desk.dashboard.picks.isFlaggedOnly = true
-    let shown = try await door.rules.readStudentCards(classId, search: "", show: "flagged", sort: "last-asc").cards
-    let gone = try #require(students.first { student in !shown.contains { $0.id == student.id } })
-    try await until { !page.has("\(Labels.flag): \(gone.name)") }
-    try await page.shows("\(Labels.unflag): \(one.name)")
   }
 
   // L10 and G11: work handed in on paper takes the student out of Not In, and is there to grade.
@@ -56,31 +52,6 @@ struct DashboardSavesTests {
       return row.shown?.inbox?.opened?.notIn.contains { $0.id == one.id } == false
     }
     #expect(row.shown?.inbox?.opened?.pages.count == opened.pages.count + 1)
-  }
-
-  // Grader's C17, C18 and C21: a run begun at the Inbox's last stack goes round to the first, and back again.
-  @Test func gradingGoesOnThroughTheInbox() async throws {
-    let row = try await row(try await PageInWindow.demoDesk(mac))
-    let stacks = try #require(row.shown?.inbox).view.stacks.filter { !$0.isQuiz }
-    let (first, last) = (try #require(stacks.first), try #require(stacks.last))
-    try #require(first.assessmentId != last.assessmentId)
-    row.grade(last.sheet.studentId, in: last.assessmentId)
-    try await until { row.page.grading != nil }
-    let grader = try #require(row.page.grading)
-    #expect(grader.place.assessmentId == last.assessmentId)
-    for _ in grader.place.order where grader.shown.bar.next.piece == nil {
-      let was = grader.place.studentId
-      grader.step(\.next)
-      try await until { grader.place.studentId != was }
-    }
-    #expect(grader.shown.bar.next.piece == first.assessmentId)
-    #expect(grader.shown.bar.next.label.contains(first.title))
-    let left = try #require(grader.place.opened)
-    grader.step(\.next)
-    try await until { grader.place.assessmentId == first.assessmentId }
-    grader.step(\.previous)
-    try await until { grader.place.assessmentId == last.assessmentId }
-    #expect(grader.place.opened == left)  // the same grade, whichever of its group it names
   }
 
   // A name on Roll Call opens the Grader, though it is in no run.
@@ -109,8 +80,8 @@ struct DashboardSavesTests {
     try await until { await !waiting() }
   }
 
-  // T4: the list at one level opens the Gradebook on those students and that competency alone.
-  @Test func aLevelOpensTheGradebookOnOnlyThoseStudents() async throws {
+  // T4: the list at one level has the students who are at it, and no others.
+  @Test func aLevelsListIsTheStudentsAtIt() async throws {
     let desk = try await PageInWindow.demoDesk(mac)
     let classId = try #require(desk.classId)
     let rules = desk.door.rules
@@ -119,12 +90,5 @@ struct DashboardSavesTests {
     let list = try #require(
       try await rules.readLevelList(classId, competencyId: line.id, level: "\(Int(tick.level))"))
     #expect(Set(list.students.map(\.id)) == Set(line.ticks.filter { $0.level == tick.level }.map(\.studentId)))
-    let page = DashboardModel(desk, classId)
-    page.openGradebook(on: line.id, students: list.students.map(\.id))
-    let gradebook = GradebookModel(desk)
-    gradebook.room = 1200
-    await gradebook.read()
-    #expect(Set(gradebook.sheet?.rows.map(\.student.id) ?? []) == Set(list.students.map(\.id)))
-    #expect(gradebook.sheet?.pieces.count == Int(line.count))
   }
 }

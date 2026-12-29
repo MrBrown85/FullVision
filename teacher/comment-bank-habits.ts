@@ -10,6 +10,8 @@
    the bank's own tables through make(), so it loads before comment-bank.js. */
 /** What comment-bank.ts hands CommentBankHabits.make. */
 interface HabitDeps {
+  habits: { key: string }[];
+  slots: Record<string, { form: string }>;
   fit(keys: string[], form: string, family: string, most: number, words: number): string[];
   tokens(keys: string[], form: string, family: string): CbTok[];
   text(toks: CbTok[] | null, f: CbFacts | Partial<CbFacts>): string;
@@ -23,9 +25,8 @@ export const CommentBankHabits = (function () {
   var SOME_MOST = 2;
   var LIST_WORDS = 17;
   /* What comment-bank.js keeps: d.fit (habitsThatFit), d.tokens (habitListTokens) and
-     d.text (the list as text); its tables are read from CommentBank as they are used. */
+     d.text (the list as text), and its tables: d.habits (HABITS) and d.slots (HABIT_SLOTS). */
   var d = null as HabitDeps | null; // set by make(), called at load
-  var C = () => window.CommentBank;
   function make(deps: HabitDeps) {
     d = deps;
     return API;
@@ -50,7 +51,7 @@ export const CommentBankHabits = (function () {
   function habitChoiceOf(c: unknown): import('../types/strict/L0-06').HabitChoice {
     var ok = function (xs: unknown) {
       return (Array.isArray(xs) ? xs : []).filter(function (k) {
-        return C().HABITS.some(function (h: { key: string }) {
+        return d!.habits.some(function (h) {
           return h.key === k;
         });
       });
@@ -65,14 +66,14 @@ export const CommentBankHabits = (function () {
     return x.on.length + x.off.length > 0;
   }
   function _formOfSlot(slot: string) {
-    return C().HABIT_SLOTS[slot] ? C().HABIT_SLOTS[slot].form : '';
+    return d!.slots[slot] ? d!.slots[slot].form : '';
   }
   function _inGridOrder(keys: string[]) {
-    return C()
-      .HABITS.map(function (h: { key: string }) {
+    return d!.habits
+      .map(function (h) {
         return h.key;
       })
-      .filter(function (k: string) {
+      .filter(function (k) {
         return keys.indexOf(k) >= 0;
       });
   }
@@ -100,7 +101,7 @@ export const CommentBankHabits = (function () {
     var fit = function (form: string, keys: string[]) {
       return (
         form === 'help' ||
-        d!.fit(keys, C().HABIT_SLOTS[HABIT_FORM_SLOTS[form][0]].form, family, HABIT_MOST[form], LIST_WORDS).length ===
+        d!.fit(keys, d!.slots[HABIT_FORM_SLOTS[form][0]].form, family, HABIT_MOST[form], LIST_WORDS).length ===
           keys.length
       );
     };
@@ -205,7 +206,7 @@ export const CommentBankHabits = (function () {
      rewritten to name another habit, or a new one for it): the slot's
      words, tokens and facts, as the context builds them for the plan. */
   function withHabitPart(ctx: CbCtx, slot: string, keys: string[]): CbCtx {
-    var def = C().HABIT_SLOTS[slot];
+    var def = d!.slots[slot];
     if (!def) return ctx;
     var f: Partial<CbFacts> = ctx._f || {};
     var toks = d!.tokens(keys, def.form, f.family || '');
@@ -234,7 +235,7 @@ export const CommentBankHabits = (function () {
       .concat((s && s.needs) || []);
     return (
       slots.find(function (k) {
-        return !!C().HABIT_SLOTS[k];
+        return !!d!.slots[k];
       }) || ''
     );
   }
@@ -287,4 +288,4 @@ export const CommentBankHabits = (function () {
   return { make: make };
 })();
 
-window.CommentBankHabits = CommentBankHabits; // bridge until the classic files that read it import it
+globalThis.CommentBankHabits = CommentBankHabits; // bridge until the classic files that read it import it

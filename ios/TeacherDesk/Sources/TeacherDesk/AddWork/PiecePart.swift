@@ -15,8 +15,11 @@ struct Pieces: View {
   let split: Rules.SplitShown
   let model: AddWorkModel
   @FocusState private var at: PieceFocus?
+  @State private var keys = KeysOnTheWay()
+  /// The piece the keyboard is going to. Only those near the window are drawn, and it can't go to one that isn't.
+  @State private var wanted: Int?
 
-  private static let shape = [GridItem(.adaptive(minimum: 280), spacing: Look.space5, alignment: .top)]
+  private static let shape = [GridItem(.adaptive(minimum: 340), spacing: Look.space4, alignment: .top)]
 
   var body: some View {
     let looks = Dictionary(split.looks.map { (Int($0.no), $0) }) { $1 }
@@ -29,20 +32,28 @@ struct Pieces: View {
               ForEach(split.looks, id: \.no) { SheetOut(no: $0.no, look: look($0), model: model) }
             }
           }
-          .padding(Look.space5)
+          .padding(Look.space4)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(Look.surface, in: .rect(cornerRadius: Look.radiusXl))
+          .padding(Look.space4)
         }
-        LazyVGrid(columns: Self.shape, alignment: .leading, spacing: Look.space6) {
+        LazyVGrid(columns: Self.shape, alignment: .leading, spacing: Look.space4) {
           ForEach(split.page.pieces, id: \.at) { piece in
-            PiecePart(piece: piece, split: split, looks: looks, model: model, at: $at, next: next)
+            PiecePart(
+              piece: piece, split: split, looks: looks, model: model, at: $at, keys: keys, go: { go(to: $0) },
+              next: next)
           }
         }
-        .padding(Look.space5)
+        .padding(Look.space4)
       }
       .onChange(of: at) { _, now in
         if case .name(let place) = now { scroll.scrollTo(Double(place)) }
       }
+      .onChange(of: wanted) { _, now in if let now { scroll.scrollTo(Double(now)) } }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(WindowFound { keys.window = $0 })
+    .onDisappear { keys.stay() }
     .onAppear { at = split.page.pieces.first { $0.studentId == nil }.map { .name(Int($0.at)) } }
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Labels.pieces)
@@ -50,11 +61,22 @@ struct Pieces: View {
 
   private func look(_ sheet: Rules.SheetLook) -> String { sheet.thumb }
 
+  private func go(to piece: Int) {
+    wanted = piece
+    keys.go {
+      if at != .name(piece) { at = .name(piece) }
+    } isThere: {
+      at == .name(piece) && keys.hasMoved
+    }
+  }
+
   /// The next piece with no name after this one, or the first of them.
   private func next(_ from: Int) {
-    let pieces = split.page.pieces
+    let pieces = (model.shown?.scan?.split ?? split).page.pieces
     let order = pieces.dropFirst(from + 1) + pieces.prefix(from)
-    at = order.first { $0.studentId == nil }.map { .name(Int($0.at)) }
+    if let piece = order.first(where: { $0.studentId == nil }) { return go(to: Int(piece.at)) }
+    keys.stay()
+    at = nil
   }
 }
 
@@ -65,16 +87,37 @@ private struct PiecePart: View {
   let looks: [Int: Rules.SheetLook]
   let model: AddWorkModel
   let at: FocusState<PieceFocus?>.Binding
+  let keys: KeysOnTheWay
+  let go: (Int) -> Void
   let next: (Int) -> Void
   @State private var isOver = false
 
   private var place: Int { Int(piece.at) }
 
+  /// What the arrows go through under the name, in the order it is seen.
+  private var stops: [String] {
+    let pages = piece.sheets.filter { !$0.isOut }.flatMap { sheet in
+      let no = Int(sheet.no)
+      return ["page\(no)", "turn\(no)"] + (sheet.mayLeaveOut ? ["out\(no)"] : [])
+    }
+    return (piece.mayUseSticker ? ["sticker"] : []) + pages + (piece.mayFewer ? ["fewer"] : [])
+      + (piece.mayMore ? ["more"] : [])
+  }
+
+  private func stop(_ id: String, _ press: @escaping () -> Void) -> PieceStop {
+    PieceStop(id: id, place: place, stops: stops, at: at, press: press)
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space2) {
+      if isOver {
+        Text("Drop to \(piece.makeIt)").font(.system(size: Look.textSm, weight: .bold)).foregroundStyle(Look.link)
+      }
       top
       PieceName(
-        piece: piece, count: split.page.pieces.count, model: model, at: at, next: next, see: { see(piece.first) }
+        piece: piece, count: split.page.pieces.count, model: model, at: at, keys: keys, go: go, next: next,
+        first: stops.first,
+        see: { see(piece.first) }
       )
       // Letters being typed are for this first page. Cut again, the box starts afresh.
       .id(piece.first)
@@ -83,13 +126,12 @@ private struct PiecePart: View {
       size
     }
     .font(.system(size: Look.textSm))
-    .padding(Look.space2)
-    .background(isOver ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radius))
-    .overlay(alignment: .top) {
-      if isOver {
-        Text("Drop to \(piece.makeIt)").fontWeight(.semibold).foregroundStyle(Look.onFill)
-          .padding(Look.space2).background(Look.activeFill, in: .rect(cornerRadius: Look.radiusSm)).padding(Look.space3)
-      }
+    .padding(Look.space3)
+    .background {
+      let isMarked = isOver || piece.isTwice
+      RoundedRectangle(cornerRadius: Look.radiusXl).fill(isOver ? Look.activeLight : Look.surface)
+        .strokeBorder(
+          isOver ? Look.active : isMarked ? Look.danger : Look.dividerMedium, lineWidth: isMarked ? 2 : 1)
     }
     .onDrop(of: [Self.page], isTargeted: $isOver) { _ in
       guard let no = model.heldPage else { return false }
@@ -127,7 +169,7 @@ private struct PiecePart: View {
         if !piece.sticker.isEmpty { Text(piece.sticker) }
         if piece.mayUseSticker {
           Button(Labels.useSticker) { model.split(.letGo, piece.at) }.controlSize(.small)
-            .focused(at, equals: .button(place, "sticker"))
+            .modifier(stop("sticker") { model.split(.letGo, piece.at) })
         }
       }
       .font(.system(size: Look.textXs)).foregroundStyle(Look.text2)
@@ -149,30 +191,31 @@ private struct PiecePart: View {
   private func sheet(_ sheet: Rules.SheetShown) -> some View {
     let no = Int(sheet.no)
     let isTurning = split.isTurningEvery || split.turning.contains(sheet.no)
-    return VStack(spacing: 2) {
-      SheetPicture(address: looks[no]?.thumb, model: model).frame(width: 76, height: 98)
+    return ZStack(alignment: .topTrailing) {
+      SheetPicture(address: looks[no]?.thumb, model: model).frame(width: 84, height: 112)
         .background(Look.surface)
-        .overlay { Rectangle().strokeBorder(sheet.isUpsideDown ? Look.danger : Look.border) }
+        .overlay(alignment: .bottom) { foot(of: sheet, no) }
+        .clipShape(.rect(cornerRadius: Look.radiusXs))
+        .overlay {
+          RoundedRectangle(cornerRadius: Look.radiusXs)
+            .strokeBorder(sheet.isUpsideDown ? Look.late : Look.border, lineWidth: sheet.isUpsideDown ? 2 : 1)
+        }
         .opacity(isTurning ? 0.5 : 1)
         .overlay(alignment: .topLeading) {
-          Text("\(no)").font(.system(size: Look.text2xs, weight: .bold)).padding(3).background(Look.surface)
+          Text("\(no)").font(.system(size: 10, weight: .bold)).foregroundStyle(Look.onFill).padding(.horizontal, 5)
+            .background(Look.message, in: .rect(cornerRadius: Look.radiusXs)).padding(2)
         }
         .onTapGesture { see(sheet.no) }
-      HStack(spacing: 2) {
+        .modifier(stop("page\(no)") { see(sheet.no) })
+      VStack(spacing: 2) {
         Button(isTurning ? "Turning page \(no)" : "Turn page \(no)", systemImage: "rotate.right") {
           model.split(.turn, sheet.no)
         }
-        .labelStyle(.iconOnly).buttonStyle(.borderless).help(Labels.turn).disabled(isTurning)
-        .focused(at, equals: .button(place, "turn\(no)"))
+        .labelStyle(.iconOnly).buttonStyle(.bare).modifier(OnSheet()).help(Labels.turn).disabled(isTurning)
+        .modifier(stop("turn\(no)") { if !isTurning { model.split(.turn, sheet.no) } })
         PageMenu(no: sheet.no, piece: piece, isTurning: split.isTurningEvery, model: model) { see(sheet.no) }
       }
-      if sheet.isUpsideDown {
-        Text(Labels.upsideDown).font(.system(size: Look.text2xs, weight: .bold)).foregroundStyle(Look.danger)
-      }
-      if sheet.mayLeaveOut {
-        Button(Labels.leaveOut) { model.split(.leaveOut, sheet.no) }.controlSize(.mini)
-          .accessibilityLabel("Leave out page \(no), blank")
-      }
+      .padding(2)
     }
     .onDrag {
       guard !split.isTurningEvery else { return NSItemProvider() }
@@ -181,16 +224,34 @@ private struct PiecePart: View {
     }
   }
 
+  /// Across the bottom of a page: that it is upside down, or the way to leave a blank one out.
+  @ViewBuilder private func foot(of sheet: Rules.SheetShown, _ no: Int) -> some View {
+    if sheet.mayLeaveOut {
+      Button {
+        model.split(.leaveOut, sheet.no)
+      } label: {
+        Text(Labels.leaveOut).modifier(SheetWords())
+      }
+      .buttonStyle(.bare)
+      .accessibilityLabel("Leave out page \(no), blank")
+      .modifier(stop("out\(no)") { model.split(.leaveOut, sheet.no) })
+    } else if sheet.isUpsideDown {
+      Text(Labels.upsideDown).modifier(SheetWords())
+    }
+  }
+
   /// ‹ and › give it one page fewer or one more.
   private var size: some View {
     HStack(spacing: Look.space2) {
       Button("Give piece \(place + 1) one page fewer", systemImage: "chevron.left") { model.split(.fewer, piece.at) }
-        .help(Labels.pageFewer).disabled(!piece.mayFewer).focused(at, equals: .button(place, "fewer"))
+        .buttonStyle(PieceStep()).help(Labels.pageFewer).disabled(!piece.mayFewer)
+        .modifier(stop("fewer") { model.split(.fewer, piece.at) })
       Text(piece.size).foregroundStyle(Look.text2)
       Button("Give piece \(place + 1) one more page", systemImage: "chevron.right") { model.split(.more, piece.at) }
-        .help(Labels.pageMore).disabled(!piece.mayMore).focused(at, equals: .button(place, "more"))
+        .buttonStyle(PieceStep()).help(Labels.pageMore).disabled(!piece.mayMore)
+        .modifier(stop("more") { model.split(.more, piece.at) })
     }
-    .labelStyle(.iconOnly).controlSize(.small)
+    .labelStyle(.iconOnly)
     .frame(maxWidth: .infinity)
   }
 
@@ -204,6 +265,71 @@ private struct PiecePart: View {
   }
 }
 
+/// A page or a button of a piece, which the keyboard reaches with the arrows whatever this Mac's own keyboard setting is.
+/// Space and Return press it, and ↑ from the first goes back to the name.
+private struct PieceStop: ViewModifier {
+  let id: String
+  let place: Int
+  let stops: [String]
+  let at: FocusState<PieceFocus?>.Binding
+  let press: () -> Void
+
+  func body(content: Content) -> some View {
+    content.focusable(false).background {
+      if stops.contains(id) {
+        Color.clear.contentShape(.rect).focusable().focused(at, equals: .button(place, id))
+          .onKeyPress(keys: [.downArrow, .rightArrow, .upArrow, .leftArrow]) {
+            go($0.key == .downArrow || $0.key == .rightArrow ? 1 : -1)
+          }
+          .onKeyPress(keys: [.space, .return], phases: .down) { _ in
+            press()
+            return .handled
+          }
+          .accessibilityHidden(true)
+      }
+    }
+  }
+
+  private func go(_ by: Int) -> KeyPress.Result {
+    guard let now = stops.firstIndex(of: id) else { return .ignored }
+    if now + by < 0 {
+      at.wrappedValue = .name(place)
+    } else if stops.indices.contains(now + by) {
+      at.wrappedValue = .button(place, stops[now + by])
+    }
+    return .handled
+  }
+}
+
+/// Words across the bottom of a page.
+private struct SheetWords: ViewModifier {
+  func body(content: Content) -> some View {
+    content.font(.system(size: 10, weight: .semibold)).foregroundStyle(Look.onFill).padding(2)
+      .frame(maxWidth: .infinity).background(Look.message)
+  }
+}
+
+/// A small button on a page's corner.
+private struct OnSheet: ViewModifier {
+  func body(content: Content) -> some View {
+    content.imageScale(.small).frame(width: 26, height: 26)
+      .background { RoundedRectangle(cornerRadius: Look.radiusXs).fill(Look.surface).strokeBorder(Look.border) }
+      .contentShape(.rect)
+  }
+}
+
+/// A round ‹ or ›, grey behind.
+private struct PieceStep: ButtonStyle {
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.font(.system(size: 11, weight: .semibold)).frame(width: 28, height: 28)
+      .background(Look.segTrack, in: .circle)
+      .contentShape(.circle)
+      .opacity(isEnabled ? configuration.isPressed ? 0.7 : 1 : 0.35)
+  }
+}
+
 /// A blank page left out, dimmed in its place. A click keeps it.
 private struct SheetOut: View {
   let no: Double
@@ -214,13 +340,13 @@ private struct SheetOut: View {
     Button {
       model.split(.keep, no)
     } label: {
-      VStack(spacing: 2) {
-        SheetPicture(address: look, model: model).frame(width: 76, height: 98).background(Look.surface).opacity(0.45)
-          .overlay { Rectangle().strokeBorder(Look.border, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
-        Text(Labels.blankOut).font(.system(size: Look.text2xs)).foregroundStyle(Look.text2)
-      }
+      SheetPicture(address: look, model: model).opacity(0.35)
+        .frame(width: 84, height: 112).background(Look.surface)
+        .overlay(alignment: .bottom) { Text(Labels.blankOut).modifier(SheetWords()) }
+        .clipShape(.rect(cornerRadius: Look.radiusXs))
+        .overlay { RoundedRectangle(cornerRadius: Look.radiusXs).strokeBorder(Look.border) }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .help(Labels.keepPage)
     .accessibilityLabel("Page \(Int(no)), blank, left out. Keep it.")
   }
@@ -236,158 +362,18 @@ private struct PageMenu: View {
   @State private var moves: [Rules.PieceMove] = []
 
   var body: some View {
-    Menu {
+    HouseMenu {
       Button(Labels.seeFull, action: see)
       if !isTurning {
         ForEach(moves, id: \.at) { move in Button(move.name) { model.split(.move, no, to: move.at) } }
       }
     } label: {
-      Image(systemName: "ellipsis")
+      Image(systemName: "ellipsis").modifier(OnSheet())
     }
-    .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize()
+    .menuKind(.bare).menuIndicator(.hidden).fixedSize()
     .accessibilityLabel("Page \(Int(no)): See Full Size or Move")
     .task(id: model.shown?.scan?.split?.page) {
       moves = (try? await model.desk.door.rules.movesOff(piece.at)) ?? []
-    }
-  }
-}
-
-/// Whose piece it is: a few letters, then Return, and the next piece is ready (features/add-work/web/useNaming.ts).
-private struct PieceName: View {
-  let piece: Rules.PieceShown
-  let count: Int
-  let model: AddWorkModel
-  let at: FocusState<PieceFocus?>.Binding
-  let next: (Int) -> Void
-  let see: () -> Void
-  @State private var typed = ""
-  /// Letters are being typed, and not taken yet.
-  @State private var isTyping = false
-  @State private var offers: [Rules.NameOffer] = []
-  @State private var lit = 0
-  @State private var isPicked = false
-
-  private var place: Int { Int(piece.at) }
-  private var rules: Rules { model.desk.door.rules }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      TextField(
-        "Who is on piece \(place + 1)",
-        text: Binding {
-          isTyping ? typed : piece.name
-        } set: {
-          type($0)
-        }, prompt: Text(Labels.typeName)
-      )
-      .labelsHidden()
-      .accessibilityLabel("Who is on piece \(place + 1)")
-      .textFieldStyle(.roundedBorder)
-      .italic(piece.isFromList && !isTyping)
-      .focused(at, equals: .name(place))
-      .onKeyPress(phases: .down) { keyed($0) }
-      .onExitCommand { if !offers.isEmpty { letGo() } }
-      .onChange(of: at.wrappedValue) { _, now in if now != .name(place) { letGo() } }
-      .popover(isPresented: .constant(!offers.isEmpty && at.wrappedValue == .name(place)), arrowEdge: .bottom) { list }
-      Text(piece.note.isEmpty ? " " : piece.note).font(.system(size: Look.textXs))
-        .foregroundStyle(piece.isTwice ? Look.danger : Look.text2)
-    }
-  }
-
-  private var list: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(offers.enumerated()), id: \.element.studentId) { index, offer in
-        Button {
-          took { try await $0.nameChosen(piece.at, studentId: offer.studentId) }
-        } label: {
-          Text("\(offer.words) \(Text(offer.on).foregroundStyle(Look.text2))")
-            .frame(maxWidth: .infinity, alignment: .leading).padding(6)
-            .background(index == lit ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusXs))
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain).focusable(false)
-      }
-    }
-    .padding(Look.space2)
-    .frame(minWidth: 240)
-  }
-
-  private func letGo() { (isTyping, typed, offers, lit, isPicked) = (false, "", [], 0, false) }
-
-  private func type(_ letters: String) {
-    guard letters != (isTyping ? typed : piece.name) else { return }
-    (isTyping, typed, lit, isPicked) = (true, letters, 0, false)
-    Task {
-      let found = (try? await rules.namesTyped(piece.at, letters: letters)) ?? []
-      if isTyping, typed == letters { offers = found }
-    }
-  }
-
-  private var isResting: Bool { !isTyping || typed.trimmingCharacters(in: .whitespaces).isEmpty }
-
-  private func keyed(_ press: KeyPress) -> KeyPress.Result {
-    guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
-    switch press.key {
-    case .return: enter()
-    case .tab: return tab(to: place + (press.modifiers.contains(.shift) ? -1 : 1))
-    case .downArrow where offers.isEmpty: at.wrappedValue = piece.pages.first.map { .button(place, "turn\(Int($0))") }
-    case .downArrow: light(1)
-    case .upArrow: light(-1)
-    case .space where isResting: see()
-    default:
-      switch press.characters {
-      case "[": give(.fewer)
-      case "]": give(.more)
-      default: return .ignored
-      }
-    }
-    return .handled
-  }
-
-  private func light(_ by: Int) {
-    guard !offers.isEmpty else { return }
-    (lit, isPicked) = ((lit + by + offers.count) % offers.count, true)
-  }
-
-  private func give(_ does: Rules.SplitDoes) {
-    letGo()
-    model.split(does, piece.at)
-  }
-
-  /// Takes the one lit. Letters that fit nobody stay; a box with nothing typed goes on to the next.
-  private func enter() {
-    guard isTyping else { return next(place) }
-    let (letters, lit, isPicked, isEmpty) = (typed, lit, isPicked, isResting)
-    took(goesOn: isEmpty) {
-      try await $0.nameKeyed(.return, at: piece.at, letters: letters, lit: Double(lit), isPicked: isPicked)
-    }
-  }
-
-  /// To the next piece, with the student when only one fits. Past the last, the keyboard goes on by itself.
-  private func tab(to other: Int) -> KeyPress.Result {
-    let isThere = (0..<count).contains(other)
-    if isTyping {
-      let letters = typed
-      Task {
-        _ = try? await rules.nameKeyed(.tab, at: piece.at, letters: letters, lit: 0, isPicked: false)
-        await model.read()
-        letGo()
-        if isThere { at.wrappedValue = .name(other) } else { next(place) }
-      }
-      return .handled
-    }
-    guard isThere else { return .ignored }
-    at.wrappedValue = .name(other)
-    return .handled
-  }
-
-  private func took(goesOn: Bool = false, _ take: @escaping (Rules) async throws -> Rules.NameTaken) {
-    Task {
-      let isTaken = (try? await take(rules))?.isTaken == true
-      await model.read()
-      guard isTaken || goesOn else { return }
-      letGo()
-      next(place)
     }
   }
 }

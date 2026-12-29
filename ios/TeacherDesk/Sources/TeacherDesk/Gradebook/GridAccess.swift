@@ -82,7 +82,7 @@ final class GridAccess {
     row.frame = { [weak table] in
       guard let table else { return .zero }
       let (layout, seen) = (table.shown.layout, table.visibleRect)
-      let top = layout.head + CGFloat(at) * layout.row
+      let top = at == layout.rows ? table.box(at, 0).minY : layout.head + CGFloat(at) * layout.row
       return table.onScreen(NSRect(x: seen.minX, y: top, width: seen.width, height: layout.row))
     }
     return row
@@ -96,6 +96,7 @@ final class GridAccess {
     (name.rows, name.columns) = (NSRange(location: at, length: 1), NSRange(location: 0, length: 1))
     name.frame = { [weak names] in
       guard let names else { return .zero }
+      if at == layout.rows, let foot = (names as? NamesPart)?.grid?.footName { return foot.onScreen(foot.bounds) }
       return names.onScreen(NSRect(x: 0, y: CGFloat(at) * layout.row, width: layout.names, height: layout.row))
     }
     return name
@@ -172,8 +173,9 @@ extension CellsPart {
   override func accessibilityRows() -> [Any]? { described.rows }
   override func accessibilityVisibleRows() -> [Any]? {
     let layout = shown.layout
-    let seen = layout.rows(from: visibleRect.minY - layout.head, to: visibleRect.maxY - layout.head)
-    return Array(described.rows[seen])
+    let foot = box(layout.rows, 0).minY - layout.head
+    let seen = layout.rows(from: visibleRect.minY - layout.head, to: foot).filter { $0 < layout.rows }
+    return (seen + [layout.rows]).map { described.rows[$0] }
   }
   override func accessibilityColumns() -> [Any]? { described.columns }
   override func accessibilityRowCount() -> Int { described.rows.count }
@@ -184,6 +186,9 @@ extension CellsPart {
     guard described.cells.indices.contains(row), described.cells[row].indices.contains(column) else { return nil }
     return described.cells[row][column]
   }
+
+  /// An average, or with the name's column what says Class Average.
+  func spokenAverage(_ column: Int) -> GridElement? { described.cells[shown.layout.rows][column + 1] }
 
   /// The cell the keyboard is on.
   private var chosen: GridElement? {

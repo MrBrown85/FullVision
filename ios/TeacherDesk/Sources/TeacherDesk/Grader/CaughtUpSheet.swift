@@ -25,9 +25,9 @@ struct CaughtUpSheet: View {
         if let returns = done.returns {
           Button(Labels.notYet, action: finish)
           Button(returns, action: grader.returnRun)
-            .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+            .buttonStyle(.main).keyboardShortcut(.defaultAction)
         } else {
-          Button(Labels.done, action: finish).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+          Button(Labels.done, action: finish).buttonStyle(.main).keyboardShortcut(.defaultAction)
         }
       }
     }

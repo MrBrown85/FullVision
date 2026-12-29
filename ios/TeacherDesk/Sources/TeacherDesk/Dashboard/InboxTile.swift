@@ -148,19 +148,21 @@ private struct WaitingChips: View {
 
   var body: some View {
     ViewThatFits(in: .horizontal) {
+      // Whole titles first, then cut ones, then one fewer.
+      HStack(spacing: Look.space2) { ForEach(chips, id: \.assessmentId) { chip($0, isCut: false) } }
       ForEach((0...chips.count).reversed(), id: \.self) { count in
-        HStack(spacing: Look.space2) { ForEach(chips.prefix(count), id: \.assessmentId, content: chip) }
+        HStack(spacing: Look.space2) { ForEach(chips.prefix(count), id: \.assessmentId) { chip($0) } }
       }
     }
     .frame(maxWidth: .infinity, alignment: .trailing)
   }
 
-  private func chip(_ chip: Rules.WorkTarget) -> some View {
+  private func chip(_ chip: Rules.WorkTarget, isCut: Bool = true) -> some View {
     Button {
       row.showRoll(on: chip.assessmentId)
     } label: {
       HStack(spacing: Look.space2) {
-        Text(chip.title).lineLimit(1).frame(maxWidth: 160)
+        Text(chip.title).lineLimit(1).frame(maxWidth: isCut ? 160 : nil)
         Text(chip.notIn).fontWeight(.bold).foregroundStyle(Look.link).fixedSize()
       }
       .font(.system(size: Look.textBase, weight: .semibold))

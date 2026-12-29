@@ -2,13 +2,14 @@
 // data layer given what the app's engine holds (data-api/previewMemory.ts). The app puts the class's copies in localStorage
 // before this runs. It has no network: what it saves, and what it still has to read, it asks of the engine.
 import { createElement } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { noteChoice } from '../../data-api/changes.ts';
 import { passSaves } from '../../data-api/passOn.ts';
 import { givePreview } from '../../data-api/previewMemory.ts';
 import { showReport } from '../../data-api/reportComments.ts';
 import { setActiveCourse } from '../../shared/data-courses-terms.ts';
-import { OnMac } from '../../features/print-reports/web/OnMac.tsx';
+import { keepAgain, OnMac } from '../../features/print-reports/web/OnMac.tsx';
 
 const g = globalThis;
 const app = message => g.webkit.messageHandlers.reports.postMessage(message);
@@ -50,9 +51,20 @@ const draw = () =>
     }),
   );
 
-/** Opens the class's reports, or another of them. */
-g.openReports = (memory, classId, asked) => {
+/** A press on the app's own bar, panel or class list is a press outside whatever is being typed on the pages: the comment
+ * being changed closes and asks, and other words are saved. The pages hear nothing of one by themselves. */
+const pressAway = () =>
+  flushSync(() => {
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    if (document.activeElement !== document.body) document.activeElement?.blur();
+  });
+/** What the app asks for that no press on it did. */
+const UNPRESSED = new Set(['lightPart', 'picture', 'pages', 'copyPages', 'forget']);
+
+/** Opens the class's reports, or another of them. `typed`: the comments the app kept for it, unsaved, by report. */
+g.openReports = (memory, classId, asked, typed) => {
   givePreview(memory);
+  for (const { report, drafts } of typed) keepAgain(classId, report, drafts);
   setActiveCourse(classId);
   showReport(classId, asked.report);
   shown = { classId, asked };
@@ -66,10 +78,18 @@ g.giveReports = (memory, at) => {
   noteChoice();
 };
 g.askReports = asked => {
-  if (asked.report !== shown.asked.report) showReport(shown.classId, asked.report);
+  if (asked.report !== shown.asked.report) {
+    pressAway();
+    showReport(shown.classId, asked.report);
+  }
   shown = { ...shown, asked };
   draw();
 };
 /** A printed copy in place of the reports as they are now, null to go back to them. */
 g.showCopy = copy => showCopy(copy);
-g.doReports = (name, asked) => (Object.hasOwn(doing, name) ? doing[name](...asked) : null);
+g.doReports = (name, asked) => {
+  if (!UNPRESSED.has(name)) pressAway();
+  return Object.hasOwn(doing, name) ? doing[name](...asked) : null;
+};
+/** The pages are about to go: what is being typed is saved or kept. */
+g.leaveReports = pressAway;

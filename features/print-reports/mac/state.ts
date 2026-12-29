@@ -136,6 +136,13 @@ export interface PrintToldNow {
   readonly words: string;
 }
 
+/** Words typed over a printed comment and not saved. `base`: the comment as it was saved then. */
+export interface CommentDraft {
+  readonly studentId: StudentId;
+  readonly words: string;
+  readonly base: string;
+}
+
 export interface PrintPageState {
   /** The printed copy on screen, '' for the reports as they are now. */
   readonly copyId: string;
@@ -165,8 +172,9 @@ export interface PrintPageState {
   readonly choosing: ChoosingWork | null;
   /** The form whose words are to go to the teacher's other classes. '' for none. */
   readonly elsewhere: string;
-  /** A comment changed on the page isn't saved. */
-  readonly hasUnsaved: boolean;
+  readonly report: number;
+  /** The comments changed on the pages of this report and not saved. */
+  readonly drafts: readonly CommentDraft[];
   readonly box: PrintBoxShown | null;
 }
 

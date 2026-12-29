@@ -16,14 +16,17 @@ interface QuizHeard {
   readonly hasCard: boolean;
   /** Closing would lose questions. */
   readonly isTyped: boolean;
-  /** What the quiz is worth, where it sets the assessment's points. */
+  /** What the quiz is worth, where it sets the assessment's points: never once the piece has a score. */
   readonly total: string | null;
+  /** It had one, which goes when it is saved: students can be asked for work again. */
+  readonly isTakenOff: boolean;
 }
 
 interface QuizOnForm {
   /** `isNew`: New Quiz, which starts one. */
   readonly open: (says: QuizFormSays, assessmentId: AssessmentId | null, isNew: boolean) => void;
-  readonly hear: (says: QuizFormSays) => QuizHeard;
+  /** `isReady`: the class is here, from when New Quiz waits no more than a moment for its scores. */
+  readonly hear: (says: QuizFormSays, isReady: boolean) => QuizHeard;
   /** If not, what is wrong is on its card. */
   readonly mayBeSaved: () => boolean;
   /** Saved after its assessment. */
@@ -33,7 +36,7 @@ interface QuizOnForm {
 
 let given: QuizOnForm = {
   open: () => undefined,
-  hear: () => ({ hasCard: false, isTyped: false, total: null }),
+  hear: () => ({ hasCard: false, isTyped: false, total: null, isTakenOff: false }),
   mayBeSaved: () => true,
   save: () => undefined,
   drop: () => undefined,

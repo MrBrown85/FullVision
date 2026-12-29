@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
+import type { MouseEvent } from 'react';
 import css from './Segments.module.css';
+import { useSlide } from './useSlide.ts';
 
 interface Segment<Id extends string> {
   readonly id: Id;
@@ -15,6 +16,9 @@ interface Segment<Id extends string> {
   };
 }
 
+/** `press`: for a toggle that must tell the second press of a double click (isRepeatPress.ts). */
+type Choose<Id> = (id: Id, press: MouseEvent) => void;
+
 /** A switch between a few views, with the chosen one raised. Its pill slides to a new choice. */
 export function Segments<Id extends string>(props: {
   readonly label: string;
@@ -22,7 +26,7 @@ export function Segments<Id extends string>(props: {
   readonly kind: 'tabs' | 'toggles';
   readonly segments: readonly Segment<Id>[];
   readonly chosen: Id;
-  readonly onChoose: (id: Id) => void;
+  readonly onChoose: Choose<Id>;
   /** Goes onto a second line where there is no room for all of it. */
   readonly wraps?: boolean;
   /** Shows the choice, and takes no other. */
@@ -33,13 +37,13 @@ export function Segments<Id extends string>(props: {
   readonly onRest?: (id: Id | null) => void;
 }) {
   const { kind, chosen, onRest } = props;
-  const pill = useSlide(chosen);
-  const role = kind === 'tabs' ? 'tablist' : 'group';
+  const { pill, hold } = useSlide(chosen, [props.label, ...props.segments.map(each => each.id)].join('|'));
+  const press = (id: Id, event: MouseEvent) => (hold(), props.onChoose(id, event)); // what it opens may draw this row again
   return (
     <div
       className={css['track']}
       data-wraps={props.wraps || undefined}
-      role={role}
+      role={kind === 'tabs' ? 'tablist' : 'group'}
       aria-label={props.label}
       data-small={props.isSmall}
     >
@@ -54,7 +58,7 @@ export function Segments<Id extends string>(props: {
             className={css['segment']}
             title={tip}
             data-on={isOn || undefined}
-            onClick={() => props.onChoose(id)}
+            onClick={event => press(id, event)}
             {...restsOn(id, onRest)}
           >
             {isOn && <span ref={pill} className={css['pill']} />}
@@ -89,32 +93,4 @@ function Badge({ count, look, digits, hidesNone }: NonNullable<Segment<string>['
       {count}
     </span>
   );
-}
-
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-
-/** Slides the pill from where it was to where it is, when the choice changes. */
-function useSlide(chosen: string) {
-  const pill = useRef<HTMLSpanElement>(null);
-  const last = useRef<{
-    readonly chosen: string;
-    readonly left: number;
-    readonly top: number;
-    readonly width: number;
-  } | null>(null);
-  useLayoutEffect(() => {
-    const element = pill.current;
-    const button = element?.parentElement;
-    if (!element || !button) return;
-    const now = { chosen, left: button.offsetLeft, top: button.offsetTop, width: button.offsetWidth };
-    const was = last.current;
-    last.current = now;
-    if (!was || was.chosen === chosen || still.matches) return;
-    const from = `translate(${was.left - now.left}px, ${was.top - now.top}px) scaleX(${was.width / now.width})`;
-    element.animate([{ transform: from }, { transform: 'none' }], {
-      duration: 220,
-      easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)',
-    });
-  });
-  return pill;
 }

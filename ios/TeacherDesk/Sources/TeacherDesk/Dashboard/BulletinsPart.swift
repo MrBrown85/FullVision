@@ -55,7 +55,7 @@ struct BulletinsPart: View {
       if row.notes.more > 0 {
         Text("+ \(Int(row.notes.more)) More").font(.system(size: Look.textSm)).foregroundStyle(Look.text2).fixedSize()
       }
-      if isNotes ? tile.needsLook : across > 560 || tile.needsLook {
+      if isNotes ? tile.needsLook : across > 560 {
         Text(tile.reach).font(.system(size: Look.textSm)).foregroundStyle(Look.text2).lineLimit(1)
       }
       Spacer(minLength: 0)
@@ -287,9 +287,7 @@ private struct BulletinPaper: View {
   private func fetch() async -> NSImage? {
     let door = page.desk.door
     guard let address = try? await door.openBulletinPhoto(page.classId, id: note.id) else { return nil }
-    let data = door.take(address)
-    try? await door.letGo(address)
-    return data.flatMap { NSImage(data: $0) }
+    return await door.takePicture(address)
   }
 }
 

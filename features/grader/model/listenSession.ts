@@ -49,6 +49,8 @@ export interface Session {
   moments: readonly Moment[];
   added: ReturnType<typeof partAdded>;
   isDue: boolean;
+  /** Moved from the first sending, and not saved here yet. */
+  isOwed: boolean;
 }
 
 /** The one open. */
@@ -173,10 +175,11 @@ export function listenOpened(cell: Cell, isFirst: boolean, door: ListenDoor = DO
     moments: [],
     added: first ? null : partAdded(parts, seen),
     isDue: false,
+    isOwed: false,
   };
   if (open && keyFor(open) === keyFor(made)) return shownOf(open);
-  const { moments, earlier, savesNow } = readOpened(cell, recording, isFirst);
-  open = { ...made, moments, earlier, isDue: savesNow };
+  const { moments, earlier, isMoved, savesNow } = readOpened(cell, recording, isFirst);
+  open = { ...made, moments, earlier, isDue: savesNow, isOwed: isMoved };
   const ids = parts.map(({ id }) => id);
   if (!seen) door.keepSeenParts(cell, owner, ids);
   return shownOf(open);
@@ -217,6 +220,12 @@ export function momentLeft(id: MomentId): void {
 /** A level was picked on this criterion as it played. */
 export const levelHeard = (rowId: RowId, at: number, newId: MomentId): void =>
   change(moments => levelMarked(moments, rowId, at, newId));
+
+/** A level was picked: grading has begun, so the comments moved from the first sending are to be saved too. */
+export function recordingGraded(): void {
+  if (open?.isOwed) open.isDue = true;
+  if (open) open.isOwed = false;
+}
 
 /** Saves what has changed. One that was refused goes again with the next. */
 export async function momentsSaved(door: ListenDoor = DOOR): Promise<void> {

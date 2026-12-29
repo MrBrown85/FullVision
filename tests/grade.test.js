@@ -319,7 +319,7 @@ describe('grade-format-guard', () => {
     'teacher/report-one-zoom.ts round _st(_view).z * 100': 'the preview’s zoom as a percent',
     'teacher/report-questionnaire.ts round (nx.min - Number(g.pct)) * 10':
       'the gap to the next letter from the shown course %',
-    'teacher-mobile/tab-grade.ts round (gradedCount / total) * 100': 'a share graded',
+    'teacher-mobile/grade-list-rows.ts round (gradedCount / total) * 100': 'a share graded',
     's/page-view.ts round Number(level)': 'a level the student view gives, already whole (calc.js’s)',
     's/work-marks.ts round v * 10000': 'a share',
     's/rubric-whole.ts round Number(level)': 'a level the student view gives, already whole (calc.js’s)',

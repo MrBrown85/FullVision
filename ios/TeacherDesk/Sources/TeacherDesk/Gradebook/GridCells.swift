@@ -14,24 +14,18 @@ struct CellState {
   var isTyping = false
 }
 
-/// The scores themselves, and the Class Average under each column.
+/// The scores themselves, and the Class Average of each column.
 @MainActor
 enum GridCells {
   static func draw(_ shown: GridShown, _ marks: GridMarks, dirty: NSRect) {
     Ink.fill(dirty, Ink.colour(Look.surface))
     let (sheet, layout) = (shown.sheet, shown.layout)
     let columns = sheet.pieces.flatMap(\.columns)
-    for row in layout.rows(from: dirty.minY, to: dirty.maxY) {
+    for row in layout.rows(from: dirty.minY, to: dirty.maxY) where row < layout.rows {
       // The line at the start of an assessment lies half over the column before it.
       for at in layout.columns(from: dirty.minX, to: dirty.maxX + 1.5) {
         let (box, column) = (layout.cell(row, at), columns[at])
         let isLit = marks.hoverColumn == at
-        guard row < layout.rows else {
-          let isOpen = marks.openOn == sheet.pieces[layout.columns[at].piece].assessment.id
-          GridAverages.draw(column, in: box, starts: layout.columns[at].startsGroup, isLit: isLit || isOpen)
-          if isOpen || marks.average == at { Ink.outline(box, Ink.colour(Look.active)) }
-          continue
-        }
         let student = sheet.rows[row]
         let place = Rules.Place(row: Double(row), column: Double(at))
         let hasKeyboard = layout.isScores && marks.hasKeyboard && marks.place == place
@@ -52,6 +46,18 @@ enum GridCells {
     if let place = marks.place, Int(place.row) < layout.rows, layout.columns.indices.contains(Int(place.column)) {
       let box = layout.cell(Int(place.row), Int(place.column))
       if box.insetBy(dx: -1, dy: -1).intersects(dirty) { Ink.outline(box, Ink.colour(Look.active), inset: -1) }
+    }
+  }
+
+  /// The averages, in a row of their own.
+  static func averages(_ shown: GridShown, _ marks: GridMarks, dirty: NSRect) {
+    let (sheet, layout) = (shown.sheet, shown.layout)
+    let columns = sheet.pieces.flatMap(\.columns)
+    for at in layout.columns(from: dirty.minX, to: dirty.maxX + 1.5) {
+      let (box, column) = (layout.cell(0, at), layout.columns[at])
+      let isOpen = marks.openOn == sheet.pieces[column.piece].assessment.id
+      GridAverages.draw(columns[at], in: box, starts: column.startsGroup, isLit: marks.hoverColumn == at || isOpen)
+      if isOpen || marks.average == at { Ink.outline(box, Ink.colour(Look.active)) }
     }
   }
 }

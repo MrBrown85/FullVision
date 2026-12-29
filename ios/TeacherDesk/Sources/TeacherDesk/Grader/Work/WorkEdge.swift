@@ -7,18 +7,21 @@ import TeacherKit
 @MainActor @Observable
 final class WorkEdge {
   /// Glides to its other size or place, as on the web.
-  static let glide = Animation.easeOut(duration: 0.18)
+  static let glide = Look.motionEase(0.18)
 
   private(set) var laid: Rules.EdgeLaid?
   /// Where a drag has it.
   private(set) var dragged: Double?
-  @ObservationIgnored private(set) var total = 0.0
+  private(set) var total = 0.0
   @ObservationIgnored private let rules: Rules
   /// The work fits what a smaller rubric has given it.
   @ObservationIgnored var hasGoneSmall: () -> Void = {}
 
   init(_ rules: Rules) { self.rules = rules }
 
+  /// Narrower than this, the work is over the rubric and there is no edge between them.
+  static let stacked = 876.0
+  var isStacked: Bool { total > 0 && total <= Self.stacked }
   var isOver: Bool { laid?.isOver ?? false }
   var width: Double { dragged ?? laid?.width ?? 560 }
 
@@ -67,22 +70,26 @@ struct EdgeHandle: View {
   let edge: WorkEdge
   let focus: FocusState<Grader.Focus?>.Binding
   @State private var from: Double?
+  /// The drag has moved it.
+  @State private var isBegun = false
   @State private var isUnder = false
 
-  static let width: CGFloat = 12
+  static let width: CGFloat = 20
 
   var body: some View {
-    Capsule()
-      .fill(isUnder || from != nil ? Look.active : Look.border2)
-      .frame(width: 5, height: 44)
-      .frame(width: Self.width)
-      .frame(maxHeight: .infinity)
-      .contentShape(.rect)
+    Image(systemName: "chevron.right")
+      .font(.system(size: 9, weight: .bold))
+      .foregroundStyle(isUnder || from != nil ? Look.text : Look.text2)
+      .scaleEffect(x: edge.laid?.isSmall == true ? -1 : 1)
+      .frame(width: Self.width, height: 48)
+      .onSurface(10, Look.shadowSm)
       .overlay {
-        if focus.wrappedValue == .edge {
-          Capsule().strokeBorder(Look.active, lineWidth: 2).frame(width: 11, height: 50)
-        }
+        RoundedRectangle(cornerRadius: 10)
+          .strokeBorder(
+            focus.wrappedValue == .edge ? Look.active : Look.dividerStrong,
+            lineWidth: focus.wrappedValue == .edge ? 2 : 1)
       }
+      .contentShape(.rect)
       .onHover { isUnder = $0 }
       .pointerStyle(.columnResize)
       .gesture(
@@ -92,11 +99,14 @@ struct EdgeHandle: View {
               guard abs(drag.translation.width) >= 4 else { return }
               from = edge.width
             }
+            // Escape ended it, though the button is still down.
+            if let from, isBegun, edge.dragged == nil { return }
             if let from { edge.drag(to: from - drag.translation.width) }
+            isBegun = from != nil
           }
           .onEnded { _ in
             if from == nil { edge.swapSize() } else { edge.drop() }
-            from = nil
+            (from, isBegun) = (nil, false)
           }
       )
       .focusable()

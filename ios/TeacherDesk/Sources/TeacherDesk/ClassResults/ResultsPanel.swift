@@ -16,23 +16,17 @@ struct ResultsPanel: View {
 
   var body: some View {
     ScrollView {
-      if let shown = results.shown, let work = results.work {
+      if !results.isComing, let shown = results.shown, let work = results.work {
         VStack(alignment: .leading, spacing: 22) {
           top(shown, work)
-          ResultsBand(shown: shown)
+          ResultsBand(shown: shown, isWide: isWide)
           if let rows = shown.rows { ResultsRows(rows: rows, results: results, isWide: isWide) }
           if let spread = shown.spread { ScoreSpread(spread: spread, results: results) }
           if let reading = shown.reading { ReadingWindows(reading: reading, results: results, isWide: isWide) }
           if let questions = results.questions {
-            QuestionResults(shown: questions, isWide: isWide) { results.open(question: $0) }
+            QuestionResults(shown: questions, isWide: isWide, work: work) { results.open(question: $0) }
           }
-          ForEach(shown.lists, id: \.key) { list in
-            ResultsList(
-              list: list, clear: list.key == shown.picked ? { results.pick(nil) } : nil,
-              mark: { page?.markUnmarked($0) }, observe: { page?.observeListed($0) })
-          }
-          if let names = shown.names { FoldedNames(names: names) }
-          if let seen = shown.seen { ObservationsSeen(seen: seen) }
+          lists(shown)
         }
         .padding(Look.space6)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,7 +46,48 @@ struct ResultsPanel: View {
       results.close()
       return .handled
     }
-    .task(id: results.opening) { isOnTitle = results.openOn != nil }
+    // The title takes the keyboard once it is there.
+    .task(id: Here(opening: results.opening, isEmpty: results.isComing || results.shown == nil)) {
+      isOnTitle = results.openOn != nil && !results.isComing && results.shown != nil
+    }
+  }
+
+  private struct Here: Equatable {
+    let opening: Int
+    let isEmpty: Bool
+  }
+
+  /// Whom to follow up with on the left, and what has been written on the right (web/Lists.tsx, BenchmarkResults.tsx).
+  /// For work that is done or not, a list for each way of not having done it, side by side, and the rest under a line.
+  @ViewBuilder private func lists(_ shown: Rules.ResultsShown) -> some View {
+    let isDone = !shown.completion.isEmpty
+    let isReading = shown.reading != nil
+    if isDone {
+      InColumns(isWide: isWide, gap: shown.lists.count > 2 ? Look.space6 : Look.space8) {
+        ForEach(shown.lists, id: \.key) { list($0, shown) }
+      }
+      if let names = shown.names { FoldedNames(names: names).underLine() }
+      if let seen = shown.seen { ObservationsSeen(seen: seen).underLine() }
+    } else {
+      let left = shown.lists.filter { !(isReading && $0.key == "down") }
+      InColumns(isWide: isWide, gap: Look.space8) {
+        if !left.isEmpty {
+          VStack(alignment: .leading, spacing: 22) { ForEach(left, id: \.key) { list($0, shown) } }
+        }
+        VStack(alignment: .leading, spacing: 22) {
+          ForEach(shown.lists.filter { isReading && $0.key == "down" }, id: \.key) { list($0, shown) }
+          if let names = shown.names { FoldedNames(names: names) }
+          if let seen = shown.seen { ObservationsSeen(seen: seen) }
+        }
+        if isWide, left.isEmpty { Color.clear.frame(height: 0) }
+      }
+    }
+  }
+
+  private func list(_ list: Rules.StudentsListed, _ shown: Rules.ResultsShown) -> some View {
+    ResultsList(
+      list: list, clear: list.key == shown.picked ? { results.pick(nil) } : nil,
+      mark: { page?.markUnmarked($0) }, observe: { page?.observeListed($0) })
   }
 
   private func top(_ shown: Rules.ResultsShown, _ work: Rules.Work) -> some View {
@@ -71,20 +106,80 @@ struct ResultsPanel: View {
         Spacer(minLength: 0)
         Button(Labels.close, systemImage: "xmark") { results.close() }
           .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
+          .buttonStyle(.more)
           .help(Labels.close)
       }
       Wrapping(across: Look.space2, down: Look.space2) {
         Button(Labels.grade) { page?.gradeFromTop(work.assessmentId, fromResults: true) }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(WayButton(isMain: true))
           .disabled(page?.canGradeFromResults != true)
         Button(Labels.edit) { desk.editAssessment(work.assessmentId) }
         if !shown.prints.isEmpty {
           Button(shown.prints) { desk.openWork(WorkLink(classId: work.classId, print: work.assessmentId)) }
         }
       }
-      .buttonStyle(.bordered).controlSize(.large)
+      .buttonStyle(WayButton())
     }
+  }
+}
+
+/// Grade, Edit and Print under the title (features/class-results/web/Header.module.css).
+private struct WayButton: ButtonStyle {
+  var isMain = false
+
+  func makeBody(configuration: Configuration) -> some View {
+    Face(isMain: isMain, isPressed: configuration.isPressed, label: configuration.label)
+  }
+
+  private struct Face: View {
+    let isMain: Bool
+    let isPressed: Bool
+    let label: Configuration.Label
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isUnderPointer = false
+
+    private var fill: Color {
+      let isOver = isUnderPointer && isEnabled
+      return isMain
+        ? isOver ? Look.btnHoverBlue : Look.activeFill : isOver ? Look.overlayPressed : Look.overlayHover
+    }
+
+    var body: some View {
+      label
+        .font(.system(size: Look.textBase, weight: .semibold))
+        .foregroundStyle(isMain ? Look.onFill : Look.text)
+        .lineLimit(1)
+        .padding(.horizontal, 14)
+        .frame(height: 36)
+        .background(fill, in: .rect(cornerRadius: Look.radiusSm))
+        .contentShape(.rect(cornerRadius: Look.radiusSm))
+        .opacity(isEnabled ? isPressed ? 0.7 : 1 : 0.45)
+        .animation(Look.easeOut(Look.durationMicro), value: isPressed)
+        .onHover { isUnderPointer = $0 }
+    }
+  }
+}
+
+/// Side by side where there is room, each as wide as the next, or one under another (web/Section.tsx, Columns).
+struct InColumns<Content: View>: View {
+  let isWide: Bool
+  let gap: CGFloat
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    let layout =
+      isWide
+      ? AnyLayout(HStackLayout(alignment: .top, spacing: gap))
+      : AnyLayout(VStackLayout(alignment: .leading, spacing: 22))
+    layout {
+      Group { content }.frame(maxWidth: .infinity, alignment: .topLeading)
+    }
+  }
+}
+
+extension View {
+  fileprivate func underLine() -> some View {
+    padding(.top, 18).overlay(alignment: .top) { Look.dividerSubtle.frame(height: 1) }
   }
 }
 
@@ -105,7 +200,7 @@ struct ResultsSection<By: View, Aside: View, Content: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
           if let count {
-            Text(count).font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
+            Text(verbatim: "· \(count)").font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
           }
         }
         .layoutPriority(1)
@@ -138,7 +233,7 @@ struct WayMenu<Way: Hashable>: View {
   let choose: (Way) -> Void
 
   var body: some View {
-    Menu {
+    HouseMenu {
       Picker(
         heading,
         selection: Binding {
@@ -152,11 +247,12 @@ struct WayMenu<Way: Hashable>: View {
       .pickerStyle(.inline)
       .labelsHidden()
     } label: {
-      Text(name).font(.system(size: Look.textMd, weight: .semibold))
+      Text(name).font(.system(size: Look.textMd, weight: .semibold)).foregroundStyle(Look.text2)
     }
-    .menuStyle(.button)
-    .buttonStyle(.borderless)
+    .menuKind(.quiet)
     .fixedSize()
+    // The words' own line, not its arrow's.
+    .alignmentGuide(.firstTextBaseline) { $0[.lastTextBaseline] }
     .accessibilityLabel("\(heading) \(name)")
   }
 }

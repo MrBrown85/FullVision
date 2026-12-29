@@ -1,7 +1,8 @@
 import FullVisionKit
 import SwiftUI
+import TeacherKit
 
-/// Add Work for the Class (teacher/add-work-class.ts): every student of the assessment, what waits to be added for each
+/// Add Work for the Class: every student of the assessment, what waits to be added for each
 /// and what is in already, and Split a Scan. Nothing is added until Add Work for N Students.
 struct ClassWorkView: View {
   enum Step: Hashable { case pieces, check, walk(String) }
@@ -19,10 +20,10 @@ struct ClassWorkView: View {
       if let sheet = work.sheet {
         if let reading = work.reading {
           ReadingView(words: reading)
-        } else if sheet.done {
-          AddedView(work: work, sheet: sheet, grade: grade) { path.append(Step.pieces) }
+        } else if let done = sheet.shown.page.done {
+          AddedView(work: work, done: done, grade: grade) { path.append(Step.pieces) }
         } else {
-          StudentList(work: work, sheet: sheet) { waysIn(sheet) }
+          StudentList(work: work, page: sheet.shown.page) { waysIn(sheet.shown.page) }
         }
       } else {
         ProgressView()
@@ -42,7 +43,9 @@ struct ClassWorkView: View {
       case .walk(let first): OneStudentView(assessment: assessment, start: first, walks: true) { _ in }
       }
     }
-    .onChange(of: work.sheet?.done) { if work.sheet?.done == true { path = NavigationPath() } }
+    .onChange(of: work.sheet?.shown.page.done == nil) {
+      if work.sheet?.shown.page.done != nil { path = NavigationPath() }
+    }
   }
 
   private func split(_ files: [Data], straightening: Bool) async {
@@ -51,7 +54,7 @@ struct ClassWorkView: View {
   }
 
   /// Split a Scan and Add Work for the N Not In, or whose the shared files are.
-  @ViewBuilder private func waysIn(_ sheet: Waiting) -> some View {
+  @ViewBuilder private func waysIn(_ page: Rules.AddWorkPage) -> some View {
     if !work.shared.isEmpty {
       Section {
         Button {
@@ -77,11 +80,12 @@ struct ClassWorkView: View {
             Line("Split a Scan", "scissors").frame(maxWidth: .infinity, alignment: .leading)
           }
         }
-        if let first = sheet.rows.first(where: { $0.had == "none" && $0.pieces.isEmpty && !$0.onPaper }) {
+        let notIn = page.rows.filter { $0.paper == .offered }
+        if let first = notIn.first {
           Button {
-            path.append(Step.walk(first.id))
+            path.append(Step.walk(first.studentId.rawValue))
           } label: {
-            Line("Add Work for the \(sheet.notIn) Not In", "camera")
+            Line("Add Work for the \(notIn.count) Not In", "camera")
           }
         }
       }
@@ -90,12 +94,8 @@ struct ClassWorkView: View {
 
   @ViewBuilder private var check: some View {
     if let sheet = work.sheet {
-      StudentList(work: work, sheet: sheet, onlyWaiting: true) {
-        if let unnamed = sheet.scan?.unnamed, unnamed > 0 {
-          Section {
-            Text("\(unnamed) \(unnamed == 1 ? "piece has" : "pieces have") no name yet. They stay on the scan.")
-          }
-        }
+      StudentList(work: work, page: sheet.check ?? sheet.shown.page, isCheck: true) {
+        if !sheet.unnamed.isEmpty { Section { Text(sheet.unnamed) } }
       }
       .navigationTitle("Add Work")
       .navigationBarBackButtonHidden(work.adding != nil)
@@ -109,7 +109,7 @@ struct ClassWorkView: View {
         Button("Leave", role: .destructive, action: leave)
         Button("Stay", role: .cancel) {}
       } message: {
-        Text(work.sheet?.waits ?? "")
+        Text(work.loses)
       }
   }
 
@@ -135,46 +135,49 @@ struct ReadingView: View {
 /// After Add Work: how many were added, who is still not in, and Grade in Scan Order.
 private struct AddedView: View {
   let work: AddWork
-  let sheet: Waiting
+  let done: Rules.Done
   let grade: ([String]) -> Void
   let pieces: () -> Void
 
   var body: some View {
     List {
       Section {
-        Line(sheet.doneTitle, "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(Color.ink)
-        if !sheet.paperLine.isEmpty { Text(sheet.paperLine) }
-        if !sheet.said.isEmpty { Message(text: sheet.said) }
-        if !sheet.scanOrder.isEmpty {
+        Line(done.title, "checkmark.circle.fill").font(.title3.bold()).foregroundStyle(Color.ink)
+        ForEach(done.lines, id: \.self) { Text($0) }
+        ForEach(done.grade, id: \.words) { order in
           Button {
-            grade(sheet.scanOrder)
+            grade(order.studentIds.map(\.rawValue))
           } label: {
-            Line("Grade in Scan Order", "checkmark.rectangle.stack")
+            Line(order.words, "checkmark.rectangle.stack")
           }
         }
-        if !sheet.leftLine.isEmpty {
+        if work.hasScan {
           Button(action: pieces) {
             Line("Back to the Pieces", "scissors")
-            Text(sheet.leftLine).font(.subheadline)
+            Text(work.loses).font(.subheadline)
           }
         }
       }
-      if !sheet.still.isEmpty {
+      if !done.still.isEmpty {
         Section {
-          ForEach(sheet.still) { row in
+          ForEach(done.still, id: \.studentId) { row in
             VStack(alignment: .leading, spacing: 8) {
               Text(row.name).font(.headline)
-              Flow {
-                Button("On Paper") { Task { await work.markOnPaper(row.id) } }
-                Button("Leave Not In") { Task { await work.leave(row.id) } }
+              if let paper = row.paper {
+                Text(paper == .saved ? Rules.AddWorkLabels.isOnPaper : Rules.AddWorkLabels.saving).font(.subheadline)
+              } else {
+                Flow {
+                  Button("On Paper") { Task { await work.markOnPaper(row.studentId) } }
+                  Button("Leave Not In") { Task { await work.leave(row.studentId) } }
+                }
+                .buttonStyle(.bordered).tint(.actionOnTint)
               }
-              .buttonStyle(.bordered).tint(.actionOnTint)
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(row.name)
           }
         } header: {
-          Text("Still Not In (\(sheet.still.count))").foregroundStyle(Color.ink2)
+          Text(done.stillTitle).foregroundStyle(Color.ink2)
         }
       }
     }

@@ -17,6 +17,12 @@ export interface SessionAnswer {
 /** What data-api/ asks of the Supabase client itself. */
 export interface SessionClient {
   rpc(name: string, asks: object): PromiseLike<{ data: unknown; error: Error | null }>;
+  readonly storage: {
+    from(bucket: string): {
+      upload(name: string, data: Blob, how: { contentType: string; upsert: boolean }): Promise<{ error: Error | null }>;
+      download(name: string): Promise<{ data: Blob | null; error: Error | null }>;
+    };
+  };
   readonly auth: {
     getSession(): Promise<{ data: { session: Session | null } }>;
     signOut(asks: { scope: 'local' }): Promise<unknown>;
@@ -28,8 +34,9 @@ export interface SessionClient {
   };
 }
 
-// The new app says a session has ended on the sync dot alone (CLAUDE.md, rule 5). Its callers look for it first.
-Reflect.deleteProperty(window, 'showSessionExpiredToast');
+// The new app says a session has ended on the sync dot alone (CLAUDE.md, rule 5). Its callers look for it first. The phone
+// app keeps the toast it has.
+if (!window.__MOBILE) Reflect.deleteProperty(window, 'showSessionExpiredToast');
 
 export const session = {
   client: (): SessionClient | null => getSupabase() as SessionClient | null,

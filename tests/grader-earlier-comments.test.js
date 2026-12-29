@@ -6,6 +6,7 @@ import './setup.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { readRecording } from '../data-api/recordings.ts';
 import { readOpened } from '../features/grader/model/earlier.ts';
+import { listenOpened, momentsSaved, recordingGraded } from '../features/grader/model/listenSession.ts';
 import { makeComments } from '../features/grader/web/audio/comments.ts';
 import { makeStore } from '../features/grader/web/audio/store.ts';
 import { COURSES } from '../shared/data.ts';
@@ -131,4 +132,26 @@ it('sends no 301st when a level is picked as it plays: the database refuses a li
   await vi.waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0][2]).toHaveLength(300);
   expect(sent[0][2][0].text).toBe('Changed.');
+});
+
+it('on the Mac too, opening it saves nothing, and a level picked saves them where they fall now, once', async () => {
+  // One nothing was saved for yet: the page remembers those it has saved.
+  server[1].submission_id = 's9';
+  const { cell } = await open();
+  expect(listenOpened(cell, false).moments).toHaveLength(2);
+  await momentsSaved();
+  expect(server[1].comments).toEqual([]);
+  recordingGraded();
+  await momentsSaved();
+  await vi.waitFor(() => expect(server[1].comments).toHaveLength(2));
+  expect(server[1].comments.map(({ id, at }) => [id, at])).toEqual([
+    ['c1', 5000],
+    ['c2', 60_000],
+  ]);
+  // The first sending's are left as they were, and a second level sends nothing.
+  expect(server[0].comments).toEqual(COMMENTS);
+  const saves = sent.length;
+  recordingGraded();
+  await momentsSaved();
+  expect(sent).toHaveLength(saves);
 });

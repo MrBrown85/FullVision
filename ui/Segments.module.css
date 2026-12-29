@@ -1,5 +1,6 @@
 .track {
   position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex: none;
   align-items: center;
@@ -70,9 +71,10 @@
   transform-origin: 0 50%;
 }
 
-/* Holds the room its bold needs, so choosing one moves nothing beside it. */
+/* Holds the room its bold needs, so choosing one moves nothing beside it. Over the pill, which slides past others' names. */
 .name {
   position: relative;
+  z-index: 1;
   display: inline-grid;
 }
 
@@ -91,6 +93,7 @@
 
 .badge {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;

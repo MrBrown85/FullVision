@@ -13,6 +13,8 @@
 
    To add wording: if the lint flags a word that is right for the bank, add
    it to CONTROLLED with a reason; never to the lists of what is banned. */
+import { CommentRealiser } from './comment-realiser.ts';
+
 export const CommentLint = (function () {
   'use strict';
 
@@ -475,17 +477,13 @@ export const CommentLint = (function () {
     PRAISE.forEach(function (w) {
       if (ws.indexOf(w) >= 0) out.push('person praise: ' + w);
     });
-    COMPARISONS.forEach(function (re) {
-      if (re.test(p)) out.push('comparison: ' + re);
-    });
-    SHAME_RES.forEach(function (x) {
-      if (x.re.test(pp)) out.push('shame word: ' + x.name);
-    });
+    for (const re of COMPARISONS) if (re.test(p)) out.push('comparison: ' + re);
+    for (const x of SHAME_RES) if (x.re.test(pp)) out.push('shame word: ' + x.name);
     ws.forEach(function (w) {
       if (EVALUATIVE.indexOf(w) >= 0 && !CONTROLLED[w]) out.push('evaluative word: ' + w);
     });
-    var n = window.CommentRealiser.wordCount(p);
-    if (n > window.CommentRealiser.MAX_WORDS) out.push('over 20 words: ' + n);
+    var n = CommentRealiser.wordCount(p);
+    if (n > CommentRealiser.MAX_WORDS) out.push('over 20 words: ' + n);
     return out;
   }
 
@@ -557,4 +555,4 @@ export const CommentLint = (function () {
   };
 })();
 
-window.CommentLint = CommentLint; // bridge until the classic files that read it import it
+globalThis.CommentLint = CommentLint; // bridge until the classic files that read it import it

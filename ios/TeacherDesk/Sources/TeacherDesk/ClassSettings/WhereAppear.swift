@@ -10,14 +10,22 @@ struct WhereAppear: View {
   let competency: Door.ClassCompetency
   @State private var now: Rules.WhereNow?
   @State private var place = Rules.WordsPlace.title
-  @Environment(\.dismiss) private var dismiss
+  @FocusState private var isOnPlaces: Bool
+  @Environment(\.shutsBox) private var dismiss
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space4) {
       Text(Labels.whereAppear).font(.system(size: Look.textXl, weight: .bold)).accessibilityAddTraits(.isHeader)
       if let now {
         HStack(alignment: .top, spacing: Look.space5) {
-          VStack(spacing: Look.space1) { ForEach(now.places) { tab($0) } }.frame(width: 200)
+          VStack(spacing: Look.space1) { ForEach(now.places) { tab($0) } }
+            .frame(width: 200)
+            .focusable()
+            .focusEffectDisabled()
+            .focused($isOnPlaces)
+            .onKeyPress(.upArrow) { step(-1, now) }
+            .onKeyPress(.downArrow) { step(1, now) }
+            .onAppear { isOnPlaces = true }
           VStack(alignment: .leading, spacing: Look.space3) {
             picture(now)
               .padding(Look.space4)
@@ -43,6 +51,12 @@ struct WhereAppear: View {
     .task { now = try? await model.rules.readWhereNow(model.classId, competency: competency) }
   }
 
+  private func step(_ by: Int, _ now: Rules.WhereNow) -> KeyPress.Result {
+    let (all, at) = (now.places.map(\.id), now.places.firstIndex { $0.id == place } ?? 0)
+    place = all[(at + by + all.count) % all.count]
+    return .handled
+  }
+
   private func tab(_ each: Rules.WherePlace) -> some View {
     let isOn = each.id == place
     return Button {
@@ -58,7 +72,7 @@ struct WhereAppear: View {
       .background(isOn ? Look.activeLight : .clear, in: .rect(cornerRadius: Look.radiusSm))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 

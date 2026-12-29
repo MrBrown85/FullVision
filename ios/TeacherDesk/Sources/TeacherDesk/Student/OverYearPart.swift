@@ -150,11 +150,13 @@ private struct YearDay: View {
           .frame(width: dot, height: dot)
           .scaleEffect(isPointed ? 1.45 : 1)
           .opacity(isLit ? 1 : 0.28)
+          .animation(.easeInOut(duration: Look.durationMicro), value: isPointed)
+          .animation(.easeInOut(duration: Look.durationMicro), value: isLit)
           .offset(x: size.width * point.across / 100 - left - dot / 2, y: size.height * point.down / 100 - dot / 2)
       }
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.bare)
     .frame(width: max(right - left, 1), height: size.height)
     .offset(x: left)
     .onHover { isOver in
@@ -210,6 +212,6 @@ struct TipLook: ViewModifier {
       .frame(maxWidth: .infinity, alignment: .leading)
       .background(Look.surface, in: .rect(cornerRadius: Look.radiusSm))
       .overlay { RoundedRectangle(cornerRadius: Look.radiusSm).strokeBorder(Look.border) }
-      .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+      .shaded(Look.shadowMd)
   }
 }

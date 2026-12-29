@@ -1,0 +1,50 @@
+// A sign-in that ends by itself, on a computer someone else may sit down at next: no class stays on it, and a mark that had
+// yet to be sent waits for its teacher. The new layer only: today's app has e2e/start-up-saved-list.spec.js.
+import { cell, chooseCell } from '../e2e/new-grader.js';
+import { CORS, expect, test } from './saves.js';
+import { IS_NEW, SERVER, TEACHER } from './where.js';
+
+test.skip(!IS_NEW, 'The new layer only');
+
+/** How many rows this browser holds of what an account opens with, and of what it has yet to send. */
+const kept = page =>
+  page.evaluate(async () => {
+    const done = asked => new Promise(resolve => (asked.onsuccess = () => resolve(asked.result)));
+    const [{ name }] = (await indexedDB.databases()).filter(each => /^fullvision [\da-f]{8}-/.test(each.name));
+    const database = await done(indexedDB.open(name));
+    const count = store => done(database.transaction(store).objectStore(store).count());
+    const [classes, marks, waiting] = await Promise.all(['classes', 'marks', 'waiting'].map(count));
+    database.close();
+    return { classes, marks, waiting };
+  });
+
+test('no class stays on the computer, and a mark not sent yet goes at the next sign-in', async ({ page, database }) => {
+  const context = page.context();
+  await context.setOffline(true);
+  await chooseCell(await cell(page, 'Ben Cedar', 'Points Quiz'));
+  await page.keyboard.type('13');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => kept(page)).toMatchObject({ waiting: 1 });
+
+  const ended = { code: 400, error_code: 'refresh_token_not_found', msg: 'Refresh Token Not Found' };
+  const isRefresh = url => url.pathname.startsWith('/auth/v1/');
+  await context.route(isRefresh, route =>
+    route.fulfill({ status: 400, headers: CORS, contentType: 'application/json', body: JSON.stringify(ended) }),
+  );
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(each => each.endsWith('-auth-token'));
+    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), expires_at: 1 }));
+  });
+  await context.setOffline(false);
+  await page.reload();
+  await expect(page).toHaveURL(/login/);
+  await expect.poll(() => kept(page)).toEqual({ classes: 0, marks: 0, waiting: 1 });
+
+  await context.unroute(isRefresh);
+  await page.getByLabel('Email').fill(TEACHER);
+  await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  const mark = { enrollment_id: await database.student('Ben'), assessment_id: await database.work('Points Quiz') };
+  await expect.poll(async () => (await database.rows('score', mark))[0]?.value).toBe(13);
+});

@@ -1,4 +1,5 @@
 import SwiftUI
+import TeacherKit
 
 /// Share into FullVision: the open class's assessments are listed for the share sheet, and files shared onto one open
 /// in Add Work when the app next shows. They stay on the shelf until that sheet is closed, so a page is not lost if the
@@ -36,8 +37,9 @@ struct SharedWork: ViewModifier {
 
   private func list() async {
     guard teacher.phase == .open, let course = teacher.classID else { return }
-    let call = "FullVisionTeacher.addWork.offered(\(Teacher.quote(teacher.current(course))))"
-    guard let offered = try? await teacher.engine.value([SharedShelf.Assessment].self, call) else { return }
+    let classId = Door.ClassId(rawValue: teacher.current(course))
+    guard let offers = try? await teacher.door.rules.readPhoneOffers(classId) else { return }
+    let offered = offers.map { SharedShelf.Assessment(id: $0.id.rawValue, title: $0.title, line: $0.line) }
     shelf.set(
       SharedShelf.Course(id: teacher.current(course), name: teacher.className, assessments: offered),
       among: teacher.classes.map(\.id))
