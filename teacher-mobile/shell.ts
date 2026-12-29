@@ -6,7 +6,7 @@ import { MGradeLook } from './grade-look.ts';
 import { MMarkUp } from './markup.ts';
 import { MObserve } from './tab-observe.ts';
 import { MPullRefresh } from './pull-refresh.ts';
-import { MScreenKeep } from './screen-keep.ts';
+import { MScreenKeep, slideOut } from './screen-keep.ts';
 import { MStudents } from './tab-students.ts';
 import { MSweep } from './sweep.ts';
 import { MTabBar } from './tab-bar.ts';
@@ -420,7 +420,7 @@ import { openOrSay } from './not-open.ts';
     _refreshUnder(below);
     below.style.display = '';
     below.classList.add('m-pop-enter');
-    top.classList.add('m-pop-exit-active');
+    slideOut(top);
 
     requestAnimationFrame(function () {
       below.classList.remove('m-pop-enter');
@@ -439,9 +439,10 @@ import { openOrSay } from './not-open.ts';
   }
 
   function _finishPop(top: HTMLElement, below: HTMLElement, fromHistory: boolean | undefined) {
+    // Drawn again meanwhile, the tab has already counted its screens without this one.
+    if (top.isConnected) _navStacks[_activeTab].pop();
     top.remove();
     below.classList.remove('m-pop-enter-active');
-    _navStacks[_activeTab].pop();
     if (top.id === 'm-screen-obs-sweep') MSweep.close();
     // Drop the screen's history entry too, when it has one (a screen put back by a tab switch has none).
     if (!fromHistory && history.state && history.state.m > 0) {
@@ -454,7 +455,6 @@ import { openOrSay } from './not-open.ts';
      that student's page again, on the Students tab, with the usual slide. */
   function _returnToStudent(sid: string, top: HTMLElement) {
     // The grading screen leaves the Grade tab for good.
-    top.removeAttribute('data-restore');
     (top.parentNode as Node).removeChild(top);
     _switchTab('students');
     var stack = document.getElementById('m-nav-stack') as HTMLElement;
@@ -481,7 +481,7 @@ import { openOrSay } from './not-open.ts';
 
     stack.appendChild(top);
     screen.classList.add('m-pop-enter');
-    top.classList.add('m-pop-exit-active');
+    slideOut(top);
     requestAnimationFrame(function () {
       screen.classList.remove('m-pop-enter');
       screen.classList.add('m-pop-enter-active');
@@ -584,7 +584,7 @@ import { openOrSay } from './not-open.ts';
         b.style.removeProperty('--m-dim');
         if (goBack) {
           b.style.transform = '';
-          t.classList.add('m-pop-exit-active');
+          slideOut(t);
           b.classList.add('m-pop-enter-active');
           setTimeout(function () {
             _finishPop(t, b, false);
