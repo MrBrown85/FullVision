@@ -88,12 +88,12 @@ async function secondSignsIn(page, saves, words) {
   await shown();
   // Whatever waits on this phone has gone up, or never will.
   await page.evaluate(() => window.v2Queue.flush());
-  expect(await page.evaluate(() => window.v2Queue.stats().queued)).toBe(0);
   expect(JSON.stringify(saves.sent.slice(before))).not.toContain(words);
+  expect(await page.evaluate(() => window.v2Queue.stats().queued)).toBe(0);
   expect(await ask(`select count(*) from public.observation where body = ${quoted(words)}`)).toBe('0');
 }
 
-test('after a sign-out, the next teacher on the phone sees and sends nothing of the first', async ({ phone }) => {
+test('after a sign-out, the next teacher on the phone sees nothing of the first', async ({ phone }) => {
   const saves = { sent: [], onSave: null };
   const words = `Seen in the lab ${randomUUID()}`;
   await answerPage(phone, saves);
@@ -111,7 +111,7 @@ test('after a sign-out, the next teacher on the phone sees and sends nothing of 
   await secondSignsIn(phone, saves, words);
 });
 
-test('after a sign-in that ended by itself, the next teacher on the phone sees and sends nothing of the first', async ({
+test('after a sign-in that ended by itself, the next teacher on the phone sends nothing of the first', async ({
   phone,
 }) => {
   const saves = { sent: [], onSave: null };
