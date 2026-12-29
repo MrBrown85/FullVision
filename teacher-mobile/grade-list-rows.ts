@@ -52,9 +52,8 @@ export function _toGradeSegHtml(classId: ClassId, active: boolean, holds: boolea
        it tells one piece from another. */
 // html-safe: the title and category go through MC.esc; ids are ours; counts are numbers; the day is a date
 export function _rowHtml(a: Assessment, ctx: ListContext) {
-  var classId = ctx.classId;
+  const { classId, total } = ctx;
   var gradedCount = ctx.graded[a.id].length;
-  var total = ctx.total;
   var pct = total > 0 ? Math.min(100, Math.max(0, Math.round((gradedCount / total) * 100))) : 0;
   var takes = takesSentWork(classId);
   // A group graded together is one to grade; a quiz's are its answers (grade-quiz.js).
