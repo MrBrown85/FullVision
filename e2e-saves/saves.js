@@ -135,8 +135,8 @@ function waitForNews(page, line, saves, course) {
   };
 }
 
-/** Signs in on a page, whose every request goes to the database. `course`: the class whose news to wait for. */
-export async function signInAs(page, teacher, saves, course = null) {
+/** Has a page's every request go to the database. `course`: the class whose news to wait for. */
+export async function answerPage(page, saves, course = null) {
   const [unknown, failures, said] = [[], [], []];
   failuresOf.set(page, { unknown, failures, said });
   const context = page.context();
@@ -168,6 +168,11 @@ export async function signInAs(page, teacher, saves, course = null) {
     if (saves.onSave) return saves.onSave({ ...save, route, land });
     return (await land())();
   });
+}
+
+/** Signs in on a page, whose every request goes to the database. */
+export async function signInAs(page, teacher, saves, course = null) {
+  await answerPage(page, saves, course);
   await page.goto('/login.html');
   await page.getByLabel('Email').fill(teacher);
   await page.getByLabel('Password', { exact: true }).fill(SERVER.password);

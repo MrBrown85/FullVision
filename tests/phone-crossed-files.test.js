@@ -1,0 +1,57 @@
+/**
+ * The phone app's files that have moved to the new data layer (teacher-mobile/redraw.ts says how). Each reaches students,
+ * marks and saves only through data-api/, whose twin door/ answers on the new database, so what one of these files asked
+ * of today's layer itself would come from the wrong database. A file joins CROSSED when it moves over.
+ */
+import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import { bridgeOf, readAppFile } from '../scripts/modules/repo.mjs';
+import { resolveImport } from '../scripts/modules/import-graph.mjs';
+import { codeOf } from '../scripts/source-code.mjs';
+
+/** Each file that has moved, and what it still asks today's layer for: the ticket that takes it away, or why it stays. */
+const CROSSED = {
+  'teacher-mobile/redraw.ts': [],
+  'teacher-mobile/sign-in.ts': ['showRestoreAccountPrompt'], // the question itself, drawn over the page: no data
+  'teacher-mobile/settings-sheet.ts': [],
+  'teacher-mobile/shell.ts': [
+    ...['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
+    ...['getAssignedAssessments', 'samePieceDateOrder'], // which piece Grade opens: the grade card's ticket (07)
+  ],
+  'teacher-mobile/components.ts': [
+    ...['assessmentCellValue', 'assessmentInYearToDate', 'getAssignedAssessments'], // N Scored: the Students tab's (03)
+    ...['levelCode', 'roundLevel'], // how a level is written and coloured, from the one grade file (shared/calc.ts)
+  ],
+};
+
+/** Shared files with no data in them, which any file may use: words, markup and switches. */
+const NO_DATA = ['html', 'constants', 'build-flags', 'app-level', 'points-typed'].map(name => `shared/${name}.ts`);
+/** Shared files that show today's data and that data-api/layer.ts does not start. */
+const MORE = ['class-state', 'app-badge-teacher', 'grader'].map(name => `shared/${name}.ts`);
+
+const read = rel => readAppFile(rel, codeOf(rel, fs.readFileSync(rel, 'utf8')));
+const importsOf = (rel, { ast }) =>
+  ast.body
+    .filter(({ type }) => type === 'ImportDeclaration')
+    .map(({ source, specifiers }) => ({
+      from: resolveImport(source.value, rel),
+      names: specifiers.map(({ imported, local }) => imported?.name ?? local.name),
+    }));
+
+const layer = importsOf('data-api/layer.ts', read('data-api/layer.ts')).map(({ from }) => from);
+const files = new Set([...layer, ...MORE].filter(rel => !NO_DATA.includes(rel)));
+const names = new Set([...files].flatMap(rel => (info => [...info.offers, ...bridgeOf(info)])(read(rel))));
+
+/** What a file asks of today's layer: a name it takes from the page, or imports. */
+function asks(rel) {
+  const info = read(rel);
+  const imported = importsOf(rel, info).filter(({ from }) => from.startsWith('shared/') && !NO_DATA.includes(from));
+  return [...new Set([...info.reads].filter(name => names.has(name)).concat(imported.flatMap(each => each.names)))];
+}
+
+describe('a phone file on the new data layer', () => {
+  it.each(Object.entries(CROSSED))('%s asks nothing else of today’s', (rel, still) => {
+    expect(names.has('getStudents') && names.has('COURSES') && names.has('GB')).toBe(true);
+    expect(asks(rel).sort()).toEqual([...still].sort());
+  });
+});

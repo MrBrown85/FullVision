@@ -7,7 +7,7 @@ import './keptCopy.ts';
 import './keptWork.ts';
 import './layer.ts';
 import { _pageLocks, setPageLock } from '../shared/data-class-bundle.ts';
-import { initData } from '../shared/data-class-loading.ts';
+import { initData, preloadClasses } from '../shared/data-class-loading.ts';
 import { getActiveCourse, isCourseArchived } from '../shared/data-course-list.ts';
 import { noteClassOpenedSoon, switchActiveCourse } from '../shared/data-courses-terms.ts';
 import { inDemoMode, loadSeedIfNeeded, resetDemoData } from '../shared/data-demo.ts';
@@ -60,6 +60,9 @@ export function readListState(): 'read' | 'on its way' | 'not read' {
   if (isSupabaseDegraded()) return 'not read';
   return savedList && savedList === COURSES ? 'on its way' : 'read';
 }
+
+/** Has the teacher's other classes in use ready, one at a time, so switching to one doesn't start from nothing. */
+export const bringOthers = (): Promise<void> => preloadClasses();
 
 /** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on
     screen. Asked twice for the same class, both are true. */

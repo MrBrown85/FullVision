@@ -178,6 +178,15 @@ export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: A
   }
 }
 
+/** Who this device is signed in as, from the session saved on it, so with no internet too. Null: nobody is. For a page that
+    holds its own sign-in form and must know before it opens FullVision. With no server to sign in to (this computer's own
+    copy of FullVision), it is somebody with no name. */
+export async function whoIsIn(): Promise<{ readonly name: string; readonly email: string } | null> {
+  if (!session.client()) return { name: '', email: '' };
+  const user = await signedInUser();
+  return user && { name: user.user_metadata?.display_name ?? '', email: user.email ?? '' };
+}
+
 async function signedInUser() {
   try {
     const answer = await session.client()?.auth.getSession();

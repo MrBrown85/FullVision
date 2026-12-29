@@ -1,7 +1,7 @@
 // A class's students as every screen lists them, and the flag beside a name.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -84,7 +84,7 @@ function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Stud
 /** Students who tie keep last-name order. By grade, it goes by the grades in use: `readStudents` is the one to ask for. */
 export function studentsInOrder(classId: ClassId, order: StudentOrder): readonly Student[] {
   const flags = fieldsOf(getFlags(classId));
-  const byLast = sortStudents([...listOf(getStudents(classId))], 'lastName', classId);
+  const byLast = sortStudents(handBack([...listOf(getStudents(classId))]), 'lastName', classId);
   const rows = order === 'lastName' ? byLast : sortStudents(byLast, order, classId);
   return listOf(rows).map(row => toStudent(row, flags));
 }

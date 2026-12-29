@@ -1,6 +1,11 @@
 // @ts-check
 /* m-components.js — Shared iOS-style mobile UI components */
 
+import { readClassDetails } from '../data-api/classDetails.ts';
+import { readPicker } from '../data-api/classes.ts';
+import { toClassId } from '../data-api/ids.ts';
+import { isDemo } from '../data-api/open.ts';
+
 export const MComponents = (function () {
   'use strict';
 
@@ -88,10 +93,9 @@ export const MComponents = (function () {
      opts.id names the bar; opts.rightHTML adds a button before the dot. */
   function tabBar(cid: string, opts: McTabOpts): string {
     opts = opts || {};
-    var course = (typeof COURSES !== 'undefined' && cid && COURSES[cid]) || null;
-    var name = course && course.name ? course.name : 'FullVision';
-    var several = typeof getPickerCourses === 'function' && getPickerCourses(cid).length > 1;
-    var demo = typeof isDemoMode === 'function' && isDemoMode();
+    var open = cid ? toClassId(cid) : null; // null: a teacher with no class yet
+    var name = (open && readClassDetails(open)?.name) || 'FullVision';
+    var several = !!open && readPicker(open).length > 1;
     var chevron =
       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     var title = several
@@ -108,7 +112,7 @@ export const MComponents = (function () {
       (opts.id || 'main') +
       '"><div class="m-tabbar-inner">' +
       title +
-      (demo
+      (isDemo()
         ? '<button type="button" class="m-tabbar-demo" data-action="m-demo-menu" aria-haspopup="dialog" aria-label="Demo Mode">Demo</button>'
         : '') +
       '<div class="m-tabbar-right">' +
@@ -120,36 +124,15 @@ export const MComponents = (function () {
     );
   }
 
-  /* The sync dot, as every phone bar carries it. data.js sets its colour
+  /* The sync dot, as every phone bar carries it. redraw.ts sets its colour
      and words; a tap says them (a phone has no hover) and, when red, tries
-     again (showSyncTip). */
+     again (showSyncTip, redraw.ts). */
   function syncDot(): string {
     return (
       '<button type="button" class="m-sync" data-action="m-sync-dot" aria-label="Sync Status">' +
       '<span class="tb-sync-dot idle" id="sync-indicator-dot" role="status" title="All changes saved" aria-label="All changes saved"></span>' +
       '</button>'
     );
-  }
-
-  /* The sync dot's words under it for four seconds, as the desktop's
-     hover title shows them; a red dot also tries again (data.js). Plain
-     text, and only on the dot: sync problems show nowhere else. */
-  var _syncTipTimer = null as number | null;
-  function showSyncTip(btn: HTMLElement) {
-    var dot = btn.querySelector('.tb-sync-dot') as HTMLElement | null;
-    if (!dot) return;
-    if (/\berror\b/.test(dot.className) && typeof window.retryFromSyncDot === 'function') window.retryFromSyncDot();
-    var tip = btn.querySelector('.m-sync-tip') as Element;
-    if (!tip) {
-      tip = document.createElement('span');
-      tip.className = 'm-sync-tip';
-      btn.appendChild(tip);
-    }
-    tip.textContent = dot.title || 'All changes saved';
-    if (_syncTipTimer) clearTimeout(_syncTipTimer);
-    _syncTipTimer = setTimeout(function () {
-      if (tip.parentNode) tip.parentNode.removeChild(tip);
-    }, 4000);
   }
 
   /* ── Sheet (present / dismiss) ─────────────────────────────── */
@@ -575,7 +558,6 @@ export const MComponents = (function () {
 
   return {
     syncDot: syncDot,
-    showSyncTip: showSyncTip,
     levelButtonsHTML: levelButtonsHTML,
     paintLevelButtons: paintLevelButtons,
     fineTuneLabel: fineTuneLabel,

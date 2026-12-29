@@ -267,6 +267,8 @@ import './tab-bulletins.ts';
 import './tab-bar.ts';
 import './pin-page.ts';
 import './tab-room.ts';
+import './redraw.ts';
+import './sign-in.ts';
 import './shell.ts';
 
 // Every file above has run: shared/entry-guard.js finds this and stays out of the way.

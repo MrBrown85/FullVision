@@ -1,7 +1,7 @@
 // Everything noticed in a class, for the page that lists it. Adding to it is in observations.ts.
 import { readAssessment } from './assessments.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { ClassClock } from './classClock.ts';
 import { clockOf } from './classClock.ts';
 import { isDeleted } from './deletedObservation.ts';
@@ -121,7 +121,7 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
       studentId: toStudentId(studentId),
       text: textOf(note['text']),
       type: oneOf(note['sentiment'], TYPES),
-      isOpenConcern: isOpenConcern(note),
+      isOpenConcern: isOpenConcern(handBack(note)),
       isFromReflection: isReflectionObservation({ context: textOf(note['context']) }),
       context: oneOf(note['context'], CONTEXTS),
       tags: listOf(note['dims']).map(textOf).filter(Boolean).map(toTag),

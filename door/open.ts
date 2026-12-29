@@ -7,7 +7,7 @@ import type { TeacherId } from '../layer/ids.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { startDemoMode } from '../shared/sign-in.ts';
 import { may } from './access.ts';
-import { noteChoice, tellPages } from './changes.ts';
+import { noteChoice, tellElsewhere, tellPages } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { layer, openFor, putTogether } from './parts.ts';
 import { files, savedTeacher, server, standFor } from './session.ts';
@@ -45,7 +45,13 @@ async function openLayer(teacher: TeacherId): Promise<void> {
   const classes = await openClassList({ teacher, server, store, changes: parts.changes });
   stopTelling();
   openFor({ ...parts, classes });
-  const stops = [tellPages(parts.changes), parts.changes.onNews(bringShown)];
+  const stops = [
+    tellPages(parts.changes),
+    parts.changes.onNews(bringShown),
+    parts.changes.onNews(({ classId, isElsewhere }) => {
+      if (isElsewhere && (classId === openClassId() || classId === placeOf(teacher))) tellElsewhere();
+    }),
+  ];
   stopTelling = () => stops.forEach(stop => stop());
 }
 
@@ -108,6 +114,14 @@ export async function bring(classId: ClassId): Promise<void> {
   } finally {
     coming.delete(classId);
   }
+}
+
+/** Has the teacher's other classes in use ready, one at a time, so switching to one doesn't start from nothing. */
+export async function bringOthers(): Promise<void> {
+  const others = layer()
+    .classes.read()
+    .filter(({ id, isArchived }) => !isArchived && !isHere(id));
+  for (const { id } of others) await bring(id).catch(() => undefined); // it is tried again when it is opened
 }
 
 /** Opens a class. False when it isn't one of theirs, or another was picked before this one arrived: that one is on

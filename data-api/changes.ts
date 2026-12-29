@@ -3,6 +3,7 @@
 import { fieldsOf, textOf } from './check.ts';
 import './layer.ts';
 import { hearData } from '../shared/data-heard.ts';
+import { GB } from '../shared/data.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { note, noteMoved } from './news.ts';
 
@@ -15,3 +16,8 @@ document.addEventListener('fv:id-rekeyed', event => {
   const detail = fieldsOf('detail' in event ? event.detail : null);
   noteMoved({ from: textOf(detail['from']), to: textOf(detail['to']) });
 });
+
+/** What is on screen was changed elsewhere: on another device, in another tab, or by the server. It waits until nobody is
+    typing or pressing, so a screen that is drawn afresh loses neither. For the phone app, whose own presses change its
+    screen in place. One screen hears it at a time. */
+export const onElsewhere = (hear: () => void): void => GB.registerMobileRerender(hear);
