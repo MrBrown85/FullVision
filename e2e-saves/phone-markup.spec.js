@@ -5,6 +5,7 @@
 import { ask, quoted } from './local-database.js';
 import { answerPage, expect, signOut, test as base } from './saves.js';
 import { openStudent } from './student.js';
+import { openUsualNext } from './usual-class.js';
 import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
@@ -37,6 +38,7 @@ const test = base.extend({
     );
     for (const [first, , , pages] of STUDENTS) await handIn({ course, lab }, ids[first], pages);
     await use({ name, course, lab, ids, student: async first => ids[first] });
+    await openUsualNext(database);
   },
   /** The phone, signed in, on the class's Grade tab. */
   phone: async ({ browser, contextOptions, saves, place }, use, info) => {

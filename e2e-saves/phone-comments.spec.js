@@ -3,6 +3,7 @@
 // student has them is held on the server: database/tests/student-send.test.mjs and student-sound.test.mjs.
 import { ask, quoted } from './local-database.js';
 import { answerPage, expect, signOut, test as base } from './saves.js';
+import { openUsualNext } from './usual-class.js';
 import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
@@ -26,8 +27,8 @@ async function makeTalk(database) {
   const work = await database.call('create_assessment', about);
   const ids = [];
   for (const [p_first_name, p_last_name] of [
-    ['Ben', 'Cedar'],
-    ['Cleo', 'Dale'],
+    ['Greta', 'Lind'],
+    ['Ivo', 'Marsh'],
   ]) {
     const named = { p_course_id: course, p_first_name, p_last_name };
     ids.push((await database.call('create_student_and_enroll', named)).enrollment_id);
@@ -70,14 +71,17 @@ async function makeTalk(database) {
     const where = `where submission_id = ${quoted(sent[id])}`;
     return [JSON.parse(await ask(`${PINNED} ${where}`)), JSON.parse(await ask(`${HEARD} ${where}`))];
   };
-  const [ben, cleo] = ids;
-  return { name, cleo, onCleo: () => on(cleo), onBen: () => on(ben) };
+  const [greta, ivo] = ids;
+  return { name, ivo, onIvo: () => on(ivo), onGreta: () => on(greta) };
 }
 
 const test = base.extend({
   /** Each test has a class of its own. */
-  talk: async ({ database }, use) => use(await makeTalk(database)),
-  /** The teacher's phone, signed in once the work is in, on Cleo's card. */
+  talk: async ({ database }, use) => {
+    await use(await makeTalk(database));
+    await openUsualNext(database);
+  },
+  /** The teacher's phone, signed in once the work is in, on Ivo's card. */
   phone: async ({ browser, contextOptions, saves, talk }, use, info) => {
     const context = await browser.newContext({ ...contextOptions, ...PHONE });
     const page = await context.newPage();
@@ -98,9 +102,9 @@ const test = base.extend({
 
 /* ── The phone's screens ──────────────────────────────────────── */
 
-const cardOf = (page, { cleo }) => page.locator(`.m-swiper-card[data-sid="${cleo}"]`);
+const cardOf = (page, { ivo }) => page.locator(`.m-swiper-card[data-sid="${ivo}"]`);
 
-/** Cleo's card on the piece, once the class is on the phone. */
+/** Ivo's card on the piece, once the class is on the phone. */
 async function openCard(page, talk) {
   await expect(page.locator('#m-app .m-tabbar-name').first()).toHaveText(talk.name);
   await page.locator('.m-tab-item[data-tab="grade"]').click();
@@ -108,7 +112,7 @@ async function openCard(page, talk) {
   await page.locator('#m-grade-list .m-tg-row', { hasText: 'Bridge Talk' }).click();
   await expect(page.locator('#m-screen-grade-swiper')).not.toHaveClass(/m-push-enter-active|m-screen-hidden/);
   await page.locator('#m-nav-bar-grade-swiper .m-nav-title-btn').click();
-  await page.locator('#m-sheet-container .m-roster-row', { hasText: 'Cleo Dale' }).click();
+  await page.locator('#m-sheet-container .m-roster-row', { hasText: 'Ivo Marsh' }).click();
   await expect(page.locator('#m-sheet-container .m-roster')).toHaveCount(0);
   await expect(cardOf(page, talk)).toBeInViewport({ ratio: 0.9 });
 }
@@ -163,8 +167,8 @@ test('a comment on writing and one on a recording, sent twice when the answer is
   };
   await commentOnBoth(phone, talk, words);
   await expect.poll(() => again, { timeout: 40_000 }).toBeGreaterThan(IS_NEW ? 0 : 1);
-  await expect.poll(talk.onCleo).toEqual(inBoth(words));
-  expect(await talk.onBen()).toEqual([[], []]);
+  await expect.poll(talk.onIvo).toEqual(inBoth(words));
+  expect(await talk.onGreta()).toEqual([[], []]);
 
   saves.onSave = null;
   await phone.goto('about:blank');
@@ -183,11 +187,11 @@ test('both made with no internet, and the app closed, are each there once when i
   await phone.context().setOffline(true);
   await commentOnBoth(phone, talk, words);
   await phone.close();
-  expect(await talk.onCleo()).toEqual([[], []]);
+  expect(await talk.onIvo()).toEqual([[], []]);
   const again = await phone.context().newPage();
   await phone.context().setOffline(false);
   await again.goto(APP);
-  await expect.poll(talk.onCleo, { timeout: 45_000 }).toEqual(inBoth(words));
+  await expect.poll(talk.onIvo, { timeout: 45_000 }).toEqual(inBoth(words));
 });
 
 test('both refused by the server are kept on the phone, and are each there once when the app is next open', async ({
@@ -205,9 +209,9 @@ test('both refused by the server are kept on the phone, and are each there once 
   };
   await commentOnBoth(phone, talk, words);
   await expect.poll(() => refused).toBeGreaterThan(IS_NEW ? 0 : 1);
-  expect(await talk.onCleo()).toEqual([[], []]);
+  expect(await talk.onIvo()).toEqual([[], []]);
   saves.onSave = null;
   await phone.goto('about:blank');
   await phone.goto(APP);
-  await expect.poll(talk.onCleo).toEqual(inBoth(words));
+  await expect.poll(talk.onIvo).toEqual(inBoth(words));
 });
