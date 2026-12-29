@@ -1,29 +1,37 @@
 // @ts-check
 /* grade-list-return.ts — the To Return lists: the Grade tab's and the student card's, and the returns they make. */
 
-import { Grader } from '../shared/grader.ts';
-import { QuizPiece } from '../shared/quiz-piece.ts';
-import { _holdsGrades } from './grade-shared.ts';
+import { type Assessment, readAssessments } from '../data-api/assessments.ts';
+import { readClassDetails } from '../data-api/classDetails.ts';
+import {
+  type AssessmentId,
+  type ClassId,
+  type StudentId,
+  toAssessmentId,
+  toClassId,
+  toStudentId,
+} from '../data-api/ids.ts';
+import { readToReturn, returnGrades, returnWords, type ToReturn } from '../data-api/returns.ts';
+import { readStudents } from '../data-api/students.ts';
+import { holdsGrades } from '../data-api/waiting.ts';
+import { _categoryName, _dayText, _rosterIds } from './grade-list-filters.ts';
 import { phoneReturnKeeps } from './grade-take-back.ts';
 
 const MC = window.MComponents;
 
-// Every student in the class: the phone's lists hide nobody.
-function _rosterIds(cid: string) {
-  return sortStudents(getStudents(cid), 'lastName').map(function (s: FvStudent) {
-    return s.id;
-  });
-}
-/* Return the drafts `sids` hold on `aid`, and their partners': the
-       grader is handed each one's whole pair or group, as the desktop's
-       Return hands it, and returns the drafts among them. The drafts are
-       counted again here, so a question answered late returns what is
+/** An assessment with drafts, and what a Return of the class's would return. */
+export type ToReturnRow = { a: Assessment; waiting: readonly StudentId[] };
+
+const _newestFirst = (classId: ClassId): Assessment[] =>
+  [...readAssessments(classId)].sort((a, b) => b.assigned.localeCompare(a.assigned));
+
+/* Return the drafts `sids` hold on `aid`, and their partners'. The drafts
+       are counted again here, so a question answered late returns what is
        waiting now. True when any was returned. */
-function _returnDrafts(cid: string, aid: string, sids: string[]) {
-  if (!_holdsGrades(cid)) return false;
-  var waiting = GraderWork.draftsIn(cid, aid, sids);
-  if (!waiting.length) return false;
-  phoneReturnKeeps(aid, Grader.returnGrades(cid, aid, GradeState.returnTogether(cid, aid, waiting)).enrollment_ids);
+function _returnDrafts(classId: ClassId, id: AssessmentId, sids: readonly StudentId[]) {
+  var waiting = holdsGrades(classId) ? readToReturn(classId, id, sids) : null;
+  if (!waiting || !returnGrades(classId, id, sids)) return false;
+  phoneReturnKeeps(id, waiting.students);
   return true;
 }
 /* A Return that returns more than the one grade on screen, or names
@@ -31,20 +39,20 @@ function _returnDrafts(cid: string, aid: string, sids: string[]) {
        3 Grades Now?", who is waiting and who a quiz leaves out, Return 3
        Graded and Cancel. `then` runs once the drafts are returned. */
 function _askReturn(
-  cid: string,
-  aid: string,
-  waiting: string[],
-  sids: string[],
+  classId: ClassId,
+  id: AssessmentId,
+  waiting: ToReturn,
+  sids: readonly StudentId[],
   from: HTMLElement | null | undefined,
   then: () => void,
 ) {
-  var n = waiting.length;
+  var words = returnWords(waiting.students.length);
   MC.confirmSheet(
-    GradeState.returnQuestion(n),
-    GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, aid, sids),
-    GradeState.returnNGraded(n),
+    words.question,
+    [waiting.who, waiting.leftOut].filter(Boolean).join(' '),
+    words.label,
     function () {
-      if (_returnDrafts(cid, aid, sids)) MC.haptic();
+      if (_returnDrafts(classId, id, sids)) MC.haptic();
       then();
     },
     from!,
@@ -53,19 +61,21 @@ function _askReturn(
 /* ── The Grade tab's To Return list ──────────────────────────── */
 
 // The assessments with a draft, newest first, each with who is waiting.
-export function _toReturnRows(cid: string) {
-  var ids = _rosterIds(cid);
-  return getAssignedAssessments(cid)
-    .slice()
-    .sort(function (a: FvAssessment, b: FvAssessment) {
-      return (b.date || '').localeCompare(a.date || '');
-    })
-    .map(function (a: FvAssessment) {
-      return { a: a, waiting: GraderWork.draftsReturned(cid, a.id, ids) };
-    })
-    .filter(function (row: PhoneToReturnRow) {
-      return row.waiting.length > 0;
-    });
+export function _toReturnRows(classId: ClassId): ToReturnRow[] {
+  var ids = _rosterIds(classId);
+  return _newestFirst(classId).flatMap(a => {
+    var waiting = readToReturn(classId, a.id, ids);
+    return waiting ? { a: a, waiting: waiting.students } : [];
+  });
+}
+// The first names of those waiting, A to Z.
+function _names(classId: ClassId, waiting: readonly StudentId[]) {
+  return readStudents(classId, 'lastName')
+    .filter(({ id }) => waiting.includes(id))
+    .map(({ shortName }) => shortName)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b))
+    .join(', ');
 }
 // html-safe: n is a number
 export function _toReturnSegHtml(n: number) {
@@ -75,9 +85,9 @@ export function _toReturnSegLabel(n: number) {
   return n ? 'To Return, ' + n + (n === 1 ? ' draft' : ' drafts') : '';
 }
 // html-safe: titles, names, the category and the class name go through MC.esc; ids are ours; counts are numbers
-export function _toReturnHtml(cid: string, rows: PhoneToReturnRow[]) {
+export function _toReturnHtml(classId: ClassId, rows: readonly ToReturnRow[]) {
   if (!rows.length) {
-    var course = COURSES[cid];
+    var course = readClassDetails(classId);
     return (
       '<div class="m-empty m-to-return-empty"><div class="m-empty-title">Nothing to Return</div>' +
       '<div class="m-empty-subtitle">' +
@@ -90,14 +100,10 @@ export function _toReturnHtml(cid: string, rows: PhoneToReturnRow[]) {
   return (
     '<div class="m-list m-to-return-list">' +
     rows
-      .map(function (row: PhoneToReturnRow) {
+      .map(function (row) {
         var a = row.a;
         var n = row.waiting.length;
-        var meta = [];
-        if (showsCategoryBadge(cid, a)) meta.push(getAssessmentCategoryName(cid, a));
-        meta.push(
-          a.date ? parseLocalDate(a.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : 'No Date',
-        );
+        var meta = [_categoryName(classId, a), _dayText(a.assigned)].filter(Boolean);
         return (
           '<div class="m-to-return-row" data-aid="' +
           a.id +
@@ -113,7 +119,7 @@ export function _toReturnHtml(cid: string, rows: PhoneToReturnRow[]) {
           n +
           (n === 1 ? ' draft' : ' drafts') +
           '</span><span class="m-to-return-names">' +
-          MC.esc(GradeState.draftNames(cid, row.waiting).join(', ')) +
+          MC.esc(_names(classId, row.waiting)) +
           '</span></span>' +
           '<span class="m-to-return-meta">' +
           MC.esc(meta.join(' · ')) +
@@ -122,7 +128,7 @@ export function _toReturnHtml(cid: string, rows: PhoneToReturnRow[]) {
           '<button type="button" class="m-return-btn" data-action="m-grade-return-all" data-aid="' +
           a.id +
           '" aria-label="' +
-          MC.esc(GradeState.returnNGraded(n) + ', ' + a.title) +
+          MC.esc(returnWords(n).label + ', ' + a.title) +
           '"><span>Return ' +
           n +
           '</span></button>' +
@@ -138,15 +144,16 @@ export function _toReturnHtml(cid: string, rows: PhoneToReturnRow[]) {
        now: after a return, and when the Grade tab comes back from a grading
        screen (shell.js). Nothing is drawn in a class that holds no grades. */
 export function refreshToReturn(cid: string) {
-  if (!_holdsGrades(cid)) return;
+  var classId = cid ? toClassId(cid) : null;
+  if (!classId || !holdsGrades(classId)) return;
   var panel = document.getElementById('m-grade-to-return');
   if (!panel) return;
-  var rows = _toReturnRows(cid);
-  var n = rows.reduce(function (sum: number, row: PhoneToReturnRow) {
+  var rows = _toReturnRows(classId);
+  var n = rows.reduce(function (sum: number, row: ToReturnRow) {
     return sum + row.waiting.length;
   }, 0);
   // html-safe: built by _toReturnHtml
-  panel.innerHTML = _toReturnHtml(cid, rows);
+  panel.innerHTML = _toReturnHtml(classId, rows);
   var seg = document.querySelector('.m-seg-btn[data-action="m-grade-seg"][data-val="toreturn"]');
   if (!seg) return;
   // html-safe: built by _toReturnSegHtml
@@ -159,11 +166,13 @@ export function refreshToReturn(cid: string) {
        again; the row is gone, so the next row, or the To Return tab, takes
        the focus. */
 export function askReturnAll(cid: string, aid: string, button: HTMLElement | null | undefined) {
-  if (!_holdsGrades(cid)) return;
-  var ids = _rosterIds(cid);
-  var waiting = GraderWork.draftsReturned(cid, aid, ids);
-  if (!waiting.length) return refreshToReturn(cid);
-  _askReturn(cid, aid, waiting, ids, button, function () {
+  var classId = toClassId(cid);
+  var id = toAssessmentId(aid);
+  if (!holdsGrades(classId)) return;
+  var ids = _rosterIds(classId);
+  var waiting = readToReturn(classId, id, ids);
+  if (!waiting) return refreshToReturn(cid);
+  _askReturn(classId, id, waiting, ids, button, function () {
     var rows = Array.prototype.slice.call(document.querySelectorAll('#m-grade-to-return .m-to-return-row'));
     var at = rows.findIndex(function (r) {
       return r.getAttribute('data-aid') === aid;
@@ -182,14 +191,9 @@ export function askReturnAll(cid: string, aid: string, button: HTMLElement | nul
        the card's To Return list (teacher-mobile/card-widgets.js). Empty in a
        class that holds no grades. */
 export function studentDrafts(cid: string, sid: string) {
-  if (!_holdsGrades(cid)) return [];
-  return getAssignedAssessments(cid)
-    .filter(function (a: FvAssessment) {
-      return GraderWork.draftsIn(cid, a.id, [sid]).length > 0;
-    })
-    .sort(function (a: FvAssessment, b: FvAssessment) {
-      return (b.date || '').localeCompare(a.date || '');
-    });
+  var classId = toClassId(cid);
+  if (!holdsGrades(classId)) return [];
+  return _newestFirst(classId).filter(({ id }) => readToReturn(classId, id, [toStudentId(sid)]));
 }
 /* Return on a row of the card's To Return list. The row names the
        student and shows the grade, so returning that one grade is one tap.
@@ -202,10 +206,13 @@ export function returnFromCard(
   button: HTMLElement | null | undefined,
   then: () => void,
 ) {
-  if (!_holdsGrades(cid)) return;
-  var waiting = GraderWork.draftsReturned(cid, aid, [sid]);
-  if (!waiting.length) return then();
-  if (waiting.length > 1) return _askReturn(cid, aid, waiting, [sid], button, then);
-  if (_returnDrafts(cid, aid, [sid])) MC.haptic();
+  var classId = toClassId(cid);
+  var id = toAssessmentId(aid);
+  var sids = [toStudentId(sid)];
+  if (!holdsGrades(classId)) return;
+  var waiting = readToReturn(classId, id, sids);
+  if (!waiting) return then();
+  if (waiting.students.length > 1) return _askReturn(classId, id, waiting, sids, button, then);
+  if (_returnDrafts(classId, id, sids)) MC.haptic();
   then();
 }

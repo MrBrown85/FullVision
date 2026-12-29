@@ -7,7 +7,7 @@ import { isWithheld } from '../layer/limits.ts';
 import { text } from '../layer/reads.ts';
 import { refusedPointsText } from '../shared/points-typed.ts';
 import { may } from './access.ts';
-import { readAssessment } from './assessments.ts';
+import { readAssessment, readAssessments } from './assessments.ts';
 import type { Scoring } from './assessments.ts';
 import { kept } from './changes.ts';
 import { keyOf, onPiece } from './classGrades.ts';
@@ -58,6 +58,20 @@ const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: Ass
 });
 
 export const readMark = (cell: Cell): Mark => readCell(cell.classId, cell.studentId, cell.assessmentId);
+
+/** Who has a level or a score on each piece, as the phone app's list counts them: one under Missing or Excused is there, and
+ * so is one kept on a row the piece no longer has. */
+export const readGraded = kept((classId: ClassId): Readonly<Record<AssessmentId, readonly StudentId[]>> => {
+  const students = readStudents(classId, 'lastName').map(({ id }) => id);
+  const isGraded = (cell: Cell): boolean =>
+    Object.values(markOn(cell).parts).some(({ part, put }) => (part === 'level' || part === 'score') && put !== null);
+  return Object.fromEntries(
+    readAssessments(classId).map(({ id: assessmentId }) => [
+      assessmentId,
+      students.filter(studentId => isGraded({ classId, studentId, assessmentId })),
+    ]),
+  );
+});
 
 /** Why this cell can't take a save, or null. `scoring` is the kind of mark being given; a status fits any. */
 export function refusal(cell: Cell, scoring?: Scoring): Refusal | null {

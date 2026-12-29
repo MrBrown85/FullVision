@@ -151,6 +151,15 @@ export const readAssessment = kept(
     readAssessments(classId).find(piece => piece.id === assessmentId) ?? null,
 );
 
+/** How many lines of the class's map each is linked to, which the phone app's list says. Two can be one competency's. */
+export const readLinesLinked = kept((classId: ClassId): Readonly<Record<AssessmentId, number>> =>
+  Object.fromEntries(
+    listOf(getAssignedAssessments(classId))
+      .map(fieldsOf)
+      .map(piece => [toAssessmentId(piece['id']), listOf(piece['tagIds']).length]),
+  ),
+);
+
 /** As the teacher put them, then by name. */
 function inTheirOrder(categories: readonly Readonly<Record<string, unknown>>[]) {
   const placeOf = (category: Readonly<Record<string, unknown>>) => numberOf(category['displayOrder']) ?? 0;

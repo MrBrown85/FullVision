@@ -93,6 +93,11 @@ export const readAssessment = kept(
     readAssessments(classId).find(piece => piece.id === assessmentId) ?? null,
 );
 
+/** How many lines of the class's map each is linked to, which the phone app's list says. */
+export const readLinesLinked = kept((classId: ClassId): Readonly<Record<AssessmentId, number>> =>
+  Object.fromEntries(readAssessments(classId).map(({ id, competencyIds }) => [id, competencyIds.length])),
+);
+
 export const readCategories = kept((classId: ClassId): readonly Category[] => {
   const all = layer().things.list(classId, 'category');
   return all

@@ -3,7 +3,7 @@
 // whose line each row has (docs/decisions/2026-12-02-group-rows-and-student-rows.md; teacher/assign-group-lines.ts).
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -56,7 +56,7 @@ export const readBlocks = kept((classId: ClassId, assessmentId: AssessmentId): r
     graded: [studentId],
     separateFrom,
   });
-  const units = groupGradingUnits(classId, piece, [...given]);
+  const units = groupGradingUnits(classId, handBack(piece), [...given]);
   if (!units) return given.map(id => alone(id));
   return units.map(unit => {
     if (!unit.linked)
@@ -66,7 +66,7 @@ export const readBlocks = kept((classId: ClassId, assessmentId: AssessmentId): r
       group: textOf(collabGroupLabel(unit.group)),
       members: listOf(unit.members).map(id => ({
         studentId: toStudentId(id),
-        isSeparate: Boolean(isGradedSeparately(piece, textOf(id))),
+        isSeparate: Boolean(isGradedSeparately(handBack(piece), textOf(id))),
       })),
       graded: listOf(unit.linked).map(toStudentId),
       separateFrom: '',
@@ -94,8 +94,8 @@ export function readRowLines(
 ): RowLines | 'waiting' | null {
   const piece = pieceOf(classId, assessmentId);
   if (!block.group || !piece || !(piece['eachStudent'] || piece['apart'])) return null;
-  if (_groupRowsBlocked(classId, piece)) return 'waiting';
-  const split = fieldsOf(_groupRowSplit(classId, piece));
+  if (_groupRowsBlocked(classId, handBack(piece))) return 'waiting';
+  const split = fieldsOf(_groupRowSplit(classId, handBack(piece)));
   if (split['unknown'] || !split['each']) return null;
   if (fieldsOf(split['each'])[rowId]) return { isForEach: true, group: null, own: block.graded };
   const apart = fieldsOf(split['apart']);

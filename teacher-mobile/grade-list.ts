@@ -1,20 +1,24 @@
 // @ts-check
 /* grade-list.ts — the Grade tab's list of assessments: Recent or To Grade, To Return and All. */
 
+import { type Assessment, readAssessments } from '../data-api/assessments.ts';
+import { toClassId } from '../data-api/ids.ts';
+import { holdsGrades } from '../data-api/waiting.ts';
 import {
+  type ListContext,
   ListState,
   _activeFilterCount,
   _filterCtx,
+  _listsWork,
   _loadFilters,
   _matchesAllFilters,
   _saveFilters,
   _setHidden,
   _updateFilterBadge,
 } from './grade-list-filters.ts';
-import { MGradeQuiz } from './grade-quiz.ts';
 import { _caughtUpHtml, _rowHtml, _toGradeSegHtml } from './grade-list-rows.ts';
-import { _holdsGrades } from './grade-shared.ts';
 import {
+  type ToReturnRow,
   _toReturnHtml,
   _toReturnRows,
   _toReturnSegHtml,
@@ -31,34 +35,32 @@ var _FILTER_ICON_SVG =
 export function renderPicker(cid: string) {
   var nav = MC.tabBar(cid, { id: 'grade-picker' });
 
-  var assessments = getAssignedAssessments(cid);
+  var classId = cid ? toClassId(cid) : null; // a teacher with no class yet has none
 
   // Load persisted filters for this course. Cells that don't match are
   // drawn hidden, so the list never flashes unfiltered.
   ListState._filters = _loadFilters(cid);
   // To Return (S1-F3) is offered only in a class that holds grades. The
   // list stays on it when the tab is drawn again for the same class.
-  var holds = _holdsGrades(cid);
+  var holds = !!classId && holdsGrades(classId);
   var onToReturn = holds && ListState._segmentMode === 'toreturn' && ListState._pickerCid === cid;
   ListState._pickerCid = cid;
   // Saved filters cover the whole list; with none, the list opens on
   // Recent, or on To Grade in a class whose students send work (S7-F1).
-  var work = MGradeQuiz.lists(cid);
+  var work = !!classId && _listsWork(classId);
   var first = work ? 'tograde' : 'recent';
   ListState._segmentMode = onToReturn ? 'toreturn' : _activeFilterCount() > 0 ? 'all' : first;
-  var ctx = _filterCtx(cid);
+  var ctx = classId && _filterCtx(classId);
 
   // Sort by date, newest first
-  var sorted = assessments.slice().sort(function (a: FvAssessment, b: FvAssessment) {
-    return (b.date as string).localeCompare(a.date as string);
-  });
+  var sorted = classId ? [...readAssessments(classId)].sort((a, b) => b.assigned.localeCompare(a.assigned)) : [];
 
   // Filter bar: quick segments + a "more filters" icon button that opens
   // the multi-dimension bottom sheet. Ungraded moved into the sheet as
   // gradedStatus='has-ungraded' (richer: also supports fully-graded).
   var activeN = _activeFilterCount();
-  var toReturnRows = holds ? _toReturnRows(cid) : [];
-  var toReturnN = toReturnRows.reduce(function (sum: number, row: PhoneToReturnRow) {
+  var toReturnRows = classId && holds ? _toReturnRows(classId) : [];
+  var toReturnN = toReturnRows.reduce(function (sum: number, row: ToReturnRow) {
     return sum + row.waiting.length;
   }, 0);
   // In a class that holds grades each segment also says whether it is
@@ -71,8 +73,8 @@ export function renderPicker(cid: string) {
     '<div class="m-segmented' +
     (holds ? ' m-seg-three' : '') +
     '">' +
-    (work
-      ? _toGradeSegHtml(cid, ListState._segmentMode === 'tograde', holds)
+    (classId && work
+      ? _toGradeSegHtml(classId, ListState._segmentMode === 'tograde', holds)
       : '<button class="m-seg-btn' +
         (ListState._segmentMode === 'recent' ? ' m-seg-active' : '') +
         '" data-action="m-grade-seg" data-val="recent"' +
@@ -107,21 +109,19 @@ export function renderPicker(cid: string) {
     '</div>';
 
   var cells = '';
-  if (!sorted.length) {
+  if (!ctx || !sorted.length) {
     cells =
       '<div class="m-empty"><div class="m-empty-title">No Assessments</div><div class="m-empty-subtitle">Create assessments on the desktop app</div></div>';
   } else {
     cells = '<div class="m-tg-list" id="m-grade-list">';
-    sorted.forEach(function (a: FvAssessment) {
-      cells += _rowHtml(cid, a, _matchesAllFilters(a, ctx));
-    });
+    for (const a of sorted) cells += _rowHtml(a, ctx);
     cells += '</div>';
   }
   // To Grade with nothing waiting (S7-F1).
-  if (work) cells += _caughtUpHtml(cid, sorted, ctx);
+  if (ctx && work) cells += _caughtUpHtml(sorted, ctx);
   // The To Return list has its own box beside the list of assessments;
   // the segment shows one or the other (_showSegment).
-  if (holds)
+  if (classId && holds)
     cells =
       '<div id="m-grade-main"' +
       (onToReturn ? ' hidden' : '') +
@@ -130,7 +130,7 @@ export function renderPicker(cid: string) {
       '</div><div id="m-grade-to-return"' +
       (onToReturn ? '' : ' hidden') +
       '>' +
-      _toReturnHtml(cid, toReturnRows) +
+      _toReturnHtml(classId, toReturnRows) +
       '</div>';
 
   return (
@@ -144,7 +144,7 @@ export function renderPicker(cid: string) {
 }
 // The list of assessments or the To Return list, whichever the segment says.
 function _showSegment(cid: string) {
-  if (!_holdsGrades(cid)) return;
+  if (!cid || !holdsGrades(toClassId(cid))) return;
   var main = document.getElementById('m-grade-main');
   var panel = document.getElementById('m-grade-to-return');
   if (!main || !panel) return;
@@ -162,9 +162,10 @@ function _showSegment(cid: string) {
 }
 export function filterAssessments(cid: string, mode?: string | null) {
   // To Return is a segment only in a class that holds grades (S1-F3).
-  if (mode === 'toreturn' && !_holdsGrades(cid)) mode = null;
+  var classId = cid ? toClassId(cid) : null;
+  if (mode === 'toreturn' && !(classId && holdsGrades(classId))) mode = null;
   // To Grade is a segment only in a class whose students send work (S7-F1).
-  if (mode === 'tograde' && !MGradeQuiz.lists(cid)) mode = 'recent';
+  if (mode === 'tograde' && !(classId && _listsWork(classId))) mode = 'recent';
   if (mode) ListState._segmentMode = mode;
   // Recent is itself a date range, so it replaces the sheet's.
   if (mode === 'recent' && ListState._filters.dateRange !== 'all') {
@@ -172,8 +173,8 @@ export function filterAssessments(cid: string, mode?: string | null) {
     _saveFilters(cid);
   }
 
-  var assessments = getAssignedAssessments(cid);
-  var ctx = _filterCtx(cid);
+  var assessments = classId ? readAssessments(classId) : [];
+  var ctx = classId && _filterCtx(classId);
 
   // Update segmented control active state
   document.querySelectorAll('.m-seg-btn[data-action="m-grade-seg"]').forEach(function (btn) {
@@ -185,21 +186,17 @@ export function filterAssessments(cid: string, mode?: string | null) {
 
   document.querySelectorAll('#m-grade-list .m-tg-row').forEach(function (row) {
     var aid = row.getAttribute('data-aid');
-    var a = assessments.find(function (x: FvAssessment) {
-      return x.id === aid;
-    });
-    _setHidden(row as HTMLElement, !a || !_matchesAllFilters(a, ctx));
+    var a = assessments.find(x => x.id === aid);
+    _setHidden(row as HTMLElement, !a || !ctx || !_matchesAllFilters(a, ctx));
   });
-  _syncWorkList(cid, assessments, ctx);
+  if (ctx) _syncWorkList(assessments, ctx);
 
   _updateFilterBadge();
 }
 /* All Caught Up (a class whose students send work), for the list as
        it is now. */
-function _syncWorkList(cid: string, assessments: FvAssessment[], ctx: PhoneListContext) {
-  var shown = assessments.filter(function (a: FvAssessment) {
-    return _matchesAllFilters(a, ctx);
-  }).length;
-  var caught = MGradeQuiz.lists(cid) ? document.getElementById('m-grade-caught') : null;
+function _syncWorkList(assessments: readonly Assessment[], ctx: ListContext) {
+  var shown = assessments.some(a => _matchesAllFilters(a, ctx));
+  var caught = _listsWork(ctx.classId) ? document.getElementById('m-grade-caught') : null;
   if (caught) _setHidden(caught, !(ListState._segmentMode === 'tograde' && !shown));
 }

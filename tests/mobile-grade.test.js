@@ -37,6 +37,7 @@ function mockDataLayer(overrides) {
     originals[fn] = globalThis[fn];
     globalThis[fn] = mocks[fn];
   });
+  standInsChanged();
 }
 
 function restoreDataLayer() {

@@ -152,6 +152,7 @@ function seed({ config = {}, system = 'proficiency', ...more } = {}) {
     ...more,
   });
   COURSES[CID].gradingSystem = system;
+  standInsChanged();
 }
 
 /* ── The phone on a linkedom page ───────────────────────────────────────
