@@ -74,7 +74,7 @@ What a device still held from before December 29 is sent by the old data layer, 
 ## Grades
 
 - `layer/grades/` works out every grade a teacher sees, on the computer, the phone page and the iPhone app. `layer/grades/for-class.ts` is where a screen starts.
-- `shared/calc.ts` works out what a student sees, on the student page and in `student-submit`. The old data layer, and so the Mac app, uses it too, and the live screens take some of its wording and formatting.
+- `shared/calc.ts` works out what a student sees, on the student page and in `student-submit`. The old data layer, and so the Mac app, uses it too, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
 - The rules are the same, so a change to one is made in both. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
 - A class's grading style is Proficiency, Letter or Both. Categories drive letter and percentage; proficiency comes from the competencies.
 
@@ -152,7 +152,7 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/2026-
 
 - **Build.** `scripts/build.sh` makes `dist/`. `scripts/build-vite.sh` (`vite.config.mjs`) builds the phone page, the student page, the health page, Help and what is copied as written. Then `scripts/build-new-site.sh` (`vite.app.config.mjs`) builds the computer app and lays it over that, taking the old computer app's page, sign-in page and service worker away. `FV_SITE = "new"` in `netlify.toml` turns the second half on; a local build without it is the site from before December 29.
 - **Files.** A built file is named after its contents, in `bundle/`, and cached for a year, with source maps. Files a page loads by address (Help, the curriculum bank, `vendor/`, the classic scripts, `sw.js`) keep their names ([`decisions/2026-12-11-vite.md`](decisions/2026-12-11-vite.md)).
-- **Deploy.** Netlify publishes `dist/` from the `production` branch. A release is one pull request from `main` into `production`; merging to `main` deploys nothing. `live-site.yml` then checks the live site.
+- **Deploy.** Netlify publishes `dist/` from the `production` branch. A release is one pull request from `main` into `production`; merging to `main` deploys nothing. `live-site.yml` then checks the live site, and does so every night.
 - **Settings.** The computer app reads the Supabase address and public key from `env.js`, written as it is built (`scripts/new-app-site.mjs`). `netlify/edge-functions/inject-env.js` puts them into the other pages, and gives every page its content policy with a fresh nonce (and the handout frame a policy of its own). `netlify/edge-functions/bundle-not-found.js` stops a missing `bundle/` file's 404 from being cached for a year.
 - **Local.** `FV_LAYER=new npx vite --config vite.app.config.mjs` serves the computer app at `http://localhost:8350`. `FV_LAYER=new npm run dev` serves the phone page and the student page at `http://localhost:8347`. Neither needs keys: `/login.html?demo=1` opens Demo Mode. `npm run dev:local` adds the Supabase settings in `.env`.
 
