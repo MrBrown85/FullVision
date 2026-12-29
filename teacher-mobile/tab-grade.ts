@@ -13,57 +13,14 @@ import { RubricChecks } from '../shared/rubric-checks.ts';
 import { tellRefusedPoints } from '../shared/points-typed.ts';
 import { TeamPhone } from './team-phone.ts';
 
-export type GradeSwiperStudent = { cid: string; sid: string; aids: string[]; kinds: string[] };
+import { _assessmentById, _holdsGrades, Grading } from './grade-shared.ts';
+
+import type { GradeSwiperStudent } from './grade-shared.ts';
 
 export const MGrade = (function () {
   'use strict';
 
   var MC = window.MComponents;
-
-  /* The tab is two parts, which share only the two helpers below:
-     - the list (List): the assessments under Recent, To Return and All,
-       the filter sheet, and the To Return lists, the tab's and the
-       student card's;
-     - the grader (Speed): one assessment's cards, the strip of students,
-       every write, and Return and Next. The place on a card where the
-       student's work shows is teacher-mobile/grade-photos.js's.
-     MGrade is the two together, as shell.js and the card widgets use it. */
-
-  /* ── Draft and Returned (S1-F3) ───────────────────────────────
-     In a class whose student page is on (the build switch) and that returns
-     grades When I Return Them, a grade is a draft until it is returned
-     (shared/grade-state.js). The phone then has three more things:
-     - the grading screen's bar above the tab bar: the Draft mark, "Saved.
-       Not returned yet." and Return and Next, or "Returned Nov 3";
-     - the Grade tab's To Return list: each assessment with drafts, who is
-       waiting, and Return N, which asks first;
-     - the student card's To Return list (teacher-mobile/card-widgets.js).
-     In any other class none of it is drawn and nothing here runs past
-     _holdsGrades: the phone's HTML is what it was
-     (tests/phone-return.test.js).
-
-     Every count is GradeState.draftsIn, which asks GradeState.stateOf, as
-     the desktop's grader, gradebook and Class Settings do: a Missing or
-     Excused piece is never a draft, a DIBELS benchmark has no state, and
-     the To Return list's rows add up to GradeState.draftsWaiting. Every
-     return goes through Grader.returnGrades.
-
-     Who a Return returns (pair and group partners included), the line of
-     names and the question's words are shared/grade-state.js's, as they
-     are the gradebook's (S1-T5). */
-  function _holdsGrades(cid: string) {
-    if (!cid || typeof getReturnSettings !== 'function' || !window.GradeState) return false;
-    var klass = getReturnSettings(cid);
-    return !!klass.student_page && GradeState.holds(klass);
-  }
-
-  function _assessmentById(cid: string, aid: string | null | undefined) {
-    return (
-      (getAssignedAssessments(cid) || []).find(function (a: FvAssessment) {
-        return a.id === aid;
-      }) || null
-    );
-  }
 
   /* ══ The list ════════════════════════════════════════════════ */
   var List = (function () {
@@ -1017,18 +974,12 @@ export const MGrade = (function () {
 
   /* ══ The grader ══════════════════════════════════════════════ */
   var Speed = (function () {
-    var _currentIdx = 0;
-    var _undoStack = [] as PhoneUndoEntry[];
-    var _scrollRAF: number | null = null;
     // The card a jump is sliding to: the cards it passes on the way never
     // become the one on screen. A second after the jump the cards rule again,
     // so a finger that stops the slide is followed.
-    var _jumpTo: number | null = null;
-    var _jumpTimer: number | null = null;
+
     // Rubric view per assessment (true unless Tags is chosen) and the
     // Advanced Rubric checklists open, keyed sid:aid:critId.
-    var _rubricView = {} as Record<string, boolean>;
-    var _openChecks = {} as Record<string, boolean>;
 
     /* ── Student Card Swiper Screen ─────────────────────────────── */
     /* ── Group work (Group grading, shared/data.js) ─────────────────
@@ -1048,17 +999,18 @@ export const MGrade = (function () {
        Waiting, a To Grade row): the students are fixed when the screen
        opens, so a card graded on the way stays in the strip and Return and
        Next goes to the next student in it. */
-    var _onlyAid: string | null = null;
-    var _onlyIds: string[] | null = null;
-    var _onlyOrdered = false; // _onlyIds is an order to keep (the Work Wall's), not a filter
+
     /* The grader on one student's work (S7-F4: Grade on a To Grade row):
        { cid, sid, aids, kinds } with the student's pieces fixed when it
        opens, a tab for each, one card at a time. Null otherwise. */
-    var _student: GradeSwiperStudent | null = null;
 
     // Is this the last card: in one student's work, the last piece.
     function _lastCard(units: PhoneGradeUnit[], idx: number) {
-      if (_student) return (_swiperAid == null ? -1 : _student.aids.indexOf(_swiperAid)) >= _student.aids.length - 1;
+      if (Grading._student)
+        return (
+          (Grading._swiperAid == null ? -1 : Grading._student.aids.indexOf(Grading._swiperAid)) >=
+          Grading._student.aids.length - 1
+        );
       return idx >= units.length - 1;
     }
 
@@ -1069,13 +1021,13 @@ export const MGrade = (function () {
         '<div class="m-work-tabs" role="tablist" aria-label="' +
         MC.esc(first + '\u2019s work to grade') +
         '">' +
-        (_student as GradeSwiperStudent).aids
+        (Grading._student as GradeSwiperStudent).aids
           .map(function (aid, i) {
             var a = _assessmentById(cid, aid);
             if (!a) return '';
-            var on = aid === _swiperAid;
+            var on = aid === Grading._swiperAid;
             var tail = '';
-            if ((_student as GradeSwiperStudent).kinds[i] === 'notin')
+            if ((Grading._student as GradeSwiperStudent).kinds[i] === 'notin')
               tail = ' \u00b7 ' + (getAssignmentStatus(cid, st.id, aid) === 'NS' ? 'Missing' : 'Not In');
             return (
               '<button type="button" role="tab" class="m-work-tab' +
@@ -1096,13 +1048,13 @@ export const MGrade = (function () {
 
     function _swiperUnits(cid: string, a: FvAssessment | null) {
       var all = _allUnits(cid, a);
-      if (!_onlyIds || !a || a.id !== _onlyAid) return all;
+      if (!Grading._onlyIds || !a || a.id !== Grading._onlyAid) return all;
       // Where a unit (a group shows once) falls in the list: its first member's place.
       var at = function (u: PhoneGradeUnit) {
         var ids = u.view ? u.view.members : [u.st.id];
         var best = -1;
         ids.forEach(function (m: string) {
-          var i = (_onlyIds as string[]).indexOf(m);
+          var i = (Grading._onlyIds as string[]).indexOf(m);
           if (i !== -1 && (best === -1 || i < best)) best = i;
         });
         return best;
@@ -1110,7 +1062,7 @@ export const MGrade = (function () {
       var kept = all.filter(function (u: PhoneGradeUnit) {
         return at(u) !== -1;
       });
-      if (_onlyOrdered)
+      if (Grading._onlyOrdered)
         kept.sort(function (x: PhoneGradeUnit, y: PhoneGradeUnit) {
           return at(x) - at(y);
         });
@@ -1214,7 +1166,7 @@ export const MGrade = (function () {
       var swiper = document.getElementById('m-swiper');
       var strip = document.getElementById('m-grade-progress');
       if (!swiper || !strip) return;
-      var idx = _currentIdx;
+      var idx = Grading._currentIdx;
       var tmp = document.createElement('div');
       // html-safe: renderSwiper escapes its text (see _renderStudentCard)
       tmp.innerHTML = renderSwiper(cid, aid, { keep: true });
@@ -1230,22 +1182,22 @@ export const MGrade = (function () {
 
     // opts.only 'tograde': the students whose work waits, as it is now (S7-F2).
     function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | null) {
-      _swiperCid = cid;
-      _swiperAid = aid;
+      Grading._swiperCid = cid;
+      Grading._swiperAid = aid;
       var assessments = getAssignedAssessments(cid);
       var assessment = assessments.find(function (a: FvAssessment) {
         return a.id === aid;
       });
       if (!assessment) return '<div class="m-screen"><div class="m-empty">Assessment not found</div></div>';
       // A redraw in place (opts.keep) keeps the students it had.
-      if (!(opts && opts.keep && _onlyAid === aid)) {
-        _onlyAid = null;
-        _onlyIds = null;
-        _onlyOrdered = false;
-        _student = null;
+      if (!(opts && opts.keep && Grading._onlyAid === aid)) {
+        Grading._onlyAid = null;
+        Grading._onlyIds = null;
+        Grading._onlyOrdered = false;
+        Grading._student = null;
       }
       // A grading screen opened afresh shows each not-in card's criteria collapsed.
-      if (!(opts && (opts.keep || opts.pinned))) _paperOpen = {};
+      if (!(opts && (opts.keep || opts.pinned))) Grading._paperOpen = {};
       if (opts && opts.student) {
         // The student's pieces: the list given (a piece shown after another),
         // or their To Grade list now. A piece no longer on it opens as usual.
@@ -1265,17 +1217,17 @@ export const MGrade = (function () {
           return x.id === stuSid;
         });
         if (known && aids.indexOf(aid) !== -1) {
-          _student = { cid: cid, sid: stuSid, aids: aids.slice(), kinds: kinds.slice() };
-          _onlyAid = aid;
-          _onlyIds = [stuSid];
+          Grading._student = { cid: cid, sid: stuSid, aids: aids.slice(), kinds: kinds.slice() };
+          Grading._onlyAid = aid;
+          Grading._onlyIds = [stuSid];
         }
       }
       if (opts && opts.only === 'tograde') {
         // Drawn again (opts.pinned): the students it had, though one graded since no longer waits.
         var waiting = opts.pinned || MGradePhotos.toGrade(cid, assessment);
         if (waiting.length) {
-          _onlyAid = aid;
-          _onlyIds = waiting as string[];
+          Grading._onlyAid = aid;
+          Grading._onlyIds = waiting as string[];
         }
       }
       // The Work Wall's Grade in This Order (S14): these students, in this order.
@@ -1288,22 +1240,22 @@ export const MGrade = (function () {
           return inClass[id] && (opts.ids as string[]).indexOf(id) === i;
         });
         if (ordered.length) {
-          _onlyAid = aid;
-          _onlyIds = ordered;
-          _onlyOrdered = true;
+          Grading._onlyAid = aid;
+          Grading._onlyIds = ordered;
+          Grading._onlyOrdered = true;
         }
       }
 
       var units = _swiperUnits(cid, assessment);
-      _drawn = { cid: cid, aid: aid, units: units };
+      Grading._drawn = { cid: cid, aid: aid, units: units };
       var students = units.map(function (u: PhoneGradeUnit) {
         return u.st;
       });
       var allScores = getScores(cid);
-      _currentIdx = 0;
-      _caughtUp = false;
+      Grading._currentIdx = 0;
+      Grading._caughtUp = false;
 
-      var stuSt = _student ? students[0] : null;
+      var stuSt = Grading._student ? students[0] : null;
       // The top bar names the card on screen, its name opens the class list,
       // and ⋯ holds what a card rarely needs (teacher-mobile/grade-look.js).
       var bar = MGradeLook.bar(cid, aid, units, !!stuSt);
@@ -1370,9 +1322,9 @@ export const MGrade = (function () {
        in shows no Return; a DIBELS benchmark is not returned; a group's
        card returns every member still graded with the group. It is drawn
        again only when it changes. */
-    var _swiperAid = null as string | null;
+
     // Set while the next card slides in after Return and Next.
-    var _returnSliding: number | null = null;
+
     var RETURN_SLIDE_MS = 500;
 
     // The students a card's Return returns: the group's linked members, or the one student.
@@ -1463,8 +1415,6 @@ export const MGrade = (function () {
        is out the bar says so, with Take Back. Each answer acts only while
        the grading screen still shows the same class, piece and student, and
        the sheet's only while that sheet is still up. */
-    var _revisionBusy = false;
-    var _revisionMsg: string | null = null;
 
     // "Tue, Nov 10" for a 'YYYY-MM-DD'.
     function _reviseByText(day: string | null | undefined) {
@@ -1488,7 +1438,7 @@ export const MGrade = (function () {
           lead:
             '<button type="button" class="m-grade-revise-btn" data-action="m-grade-revision"' +
             ids +
-            (_revisionBusy ? ' disabled' : '') +
+            (Grading._revisionBusy ? ' disabled' : '') +
             '>For Revision</button>',
           act: parts.act,
         };
@@ -1502,7 +1452,8 @@ export const MGrade = (function () {
           MC.esc('Returned for Revision' + (r.revise_by ? ' · Revise by ' + _reviseByText(r.revise_by) : '')) +
           '</span>';
       }
-      if (_revisionMsg) state += '<span class="m-grade-return-still">' + MC.esc(_revisionMsg) + '</span>';
+      if (Grading._revisionMsg)
+        state += '<span class="m-grade-return-still">' + MC.esc(Grading._revisionMsg) + '</span>';
       return {
         state: state,
         lead:
@@ -1511,9 +1462,9 @@ export const MGrade = (function () {
           ' data-id="' +
           MC.esc(r.id) +
           '"' +
-          (_revisionBusy ? ' disabled' : '') +
+          (Grading._revisionBusy ? ' disabled' : '') +
           '>' +
-          (_revisionBusy ? 'Taking Back…' : 'Take Back') +
+          (Grading._revisionBusy ? 'Taking Back…' : 'Take Back') +
           '</button>',
         act: parts.act,
       };
@@ -1521,9 +1472,10 @@ export const MGrade = (function () {
 
     // The grading screen still shows `sid`'s card on `aid` in `cid`.
     function _stillOn(cid: string, aid: string, sid: string) {
-      if (_swiperCid !== cid || _swiperAid !== aid || !document.getElementById('m-screen-grade-swiper')) return false;
+      if (Grading._swiperCid !== cid || Grading._swiperAid !== aid || !document.getElementById('m-screen-grade-swiper'))
+        return false;
       var a = _assessmentById(cid, aid);
-      var unit = a ? _swiperUnits(cid, a)[_currentIdx] : null;
+      var unit = a ? _swiperUnits(cid, a)[Grading._currentIdx] : null;
       return !!unit && unit.st.id === sid;
     }
 
@@ -1538,7 +1490,7 @@ export const MGrade = (function () {
       var st = (getStudents(cid) || []).find(function (x: FvStudent) {
         return x.id === sid;
       });
-      if (!a || !st || _revisionBusy || !_stillOn(cid, aid, sid)) return;
+      if (!a || !st || Grading._revisionBusy || !_stillOn(cid, aid, sid)) return;
       _saveTyped(cid, sid);
       MC.presentSheet(MRevisionSheet.html(cid, a, st));
       MRevisionSheet.wire();
@@ -1572,7 +1524,7 @@ export const MGrade = (function () {
         if (result === 'made' || result === 'already_open') {
           MC.dismissSheet();
           MC.haptic();
-          _revisionMsg = null;
+          Grading._revisionMsg = null;
           _redrawSwiper(cid, aid);
           return;
         }
@@ -1587,33 +1539,35 @@ export const MGrade = (function () {
     }
 
     function takeBackRevision(cid: string, aid: string, sid: string, requestId: string) {
-      if (_revisionBusy || !_stillOn(cid, aid, sid)) return;
+      if (Grading._revisionBusy || !_stillOn(cid, aid, sid)) return;
       var r = getRevisionRequest(cid, sid, aid);
       if (!r || r.id !== requestId) return;
-      _revisionBusy = true;
-      _revisionMsg = null;
+      Grading._revisionBusy = true;
+      Grading._revisionMsg = null;
       _syncReturnBar();
       Grader.cancelRevision(cid, sid, aid, r.id, _revisionKey('rc')).then(function (
         res: PhoneRevisionReply | null | undefined,
       ) {
-        _revisionBusy = false;
+        Grading._revisionBusy = false;
         var ok = res && (res.result === 'cancelled' || res.result === 'not_open');
         if (!_stillOn(cid, aid, sid)) return;
-        _revisionMsg = ok ? null : 'This couldn’t be taken back. Try again.';
+        Grading._revisionMsg = ok ? null : 'This couldn’t be taken back. Try again.';
         _redrawSwiper(cid, aid);
       });
     }
 
     // The cards' units as renderSwiper drew them: a save does not sort the class again.
-    var _drawn: { cid: string; aid: string; units: ReturnType<typeof _swiperUnits> } | null = null;
+
     function _drawnUnits(cid: string, a: FvAssessment) {
-      return _drawn && _drawn.cid === cid && _drawn.aid === a.id ? _drawn.units : _swiperUnits(cid, a);
+      return Grading._drawn && Grading._drawn.cid === cid && Grading._drawn.aid === a.id
+        ? Grading._drawn.units
+        : _swiperUnits(cid, a);
     }
 
     // The card on screen's parts.
     function _returnBarNow(cid: string, a: FvAssessment) {
       var units = _drawnUnits(cid, a);
-      return _returnBarParts(cid, a, units[_currentIdx], _lastCard(units, _currentIdx));
+      return _returnBarParts(cid, a, units[Grading._currentIdx], _lastCard(units, Grading._currentIdx));
     }
 
     // html-safe: built by _returnBarParts
@@ -1641,10 +1595,10 @@ export const MGrade = (function () {
        going to and stays on it. */
     function _syncReturnBar(scrolled?: boolean) {
       MGroupRows.paint(); // each member's grade on a group's split card
-      var cid = _swiperCid as string;
-      var a = _assessmentById(cid, _swiperAid);
+      var cid = Grading._swiperCid as string;
+      var a = _assessmentById(cid, Grading._swiperAid);
       if (!a) return;
-      if (scrolled && _returnSliding) return;
+      if (scrolled && Grading._returnSliding) return;
       var bar = document.getElementById('m-grade-return') as
         (HTMLElement & { _fvShown?: { state?: unknown; act?: unknown } }) | null;
       if (!bar) return;
@@ -1710,15 +1664,15 @@ export const MGrade = (function () {
        it is and shows the grade. On the last card, Return and Finish, and
        All Caught Up. */
     function returnAndNext() {
-      var cid = _swiperCid as string;
+      var cid = Grading._swiperCid as string;
       if (!cid || !_holdsGrades(cid)) return;
       // A second tap while the next card slides in returns nothing: a grade
       // is returned only once its card is on screen.
-      if (_returnSliding) return;
-      var a = _assessmentById(cid, _swiperAid);
+      if (Grading._returnSliding) return;
+      var a = _assessmentById(cid, Grading._swiperAid);
       if (!a) return;
       var units = _swiperUnits(cid, a);
-      var unit = units[_currentIdx];
+      var unit = units[Grading._currentIdx];
       if (!unit) return;
       _saveTyped(cid, unit.st.id);
       var ids = _cardReturnIds(unit);
@@ -1734,26 +1688,27 @@ export const MGrade = (function () {
     /* Next Student: in a class that returns as it saves there is nothing to
        return, so the button only moves on. */
     function nextStudent() {
-      var cid = _swiperCid as string;
-      if (_returnSliding) return;
-      var a = _assessmentById(cid, _swiperAid);
+      var cid = Grading._swiperCid as string;
+      if (Grading._returnSliding) return;
+      var a = _assessmentById(cid, Grading._swiperAid);
       var units = a ? _swiperUnits(cid, a) : [];
-      if (!units[_currentIdx]) return;
-      _saveTyped(cid, units[_currentIdx].st.id);
+      if (!units[Grading._currentIdx]) return;
+      _saveTyped(cid, units[Grading._currentIdx].st.id);
       _moveOn(cid, a, units);
     }
 
     // On to the next card, or the student's next piece; after the last, All Caught Up.
     function _moveOn(cid: string, a: FvAssessment, units: PhoneGradeUnit[]) {
-      if (_student) {
-        var at = _student.aids.indexOf(a.id);
-        if (at >= 0 && at < _student.aids.length - 1) return showStudentPiece(cid, _student.aids[at + 1]);
+      if (Grading._student) {
+        var at = Grading._student.aids.indexOf(a.id);
+        if (at >= 0 && at < Grading._student.aids.length - 1)
+          return showStudentPiece(cid, Grading._student.aids[at + 1]);
         return _showCaughtUp(cid, a);
       }
-      if (_currentIdx >= units.length - 1) return _showCaughtUp(cid, a);
-      jumpToStudent(_currentIdx + 1);
-      _returnSliding = setTimeout(function () {
-        _returnSliding = null;
+      if (Grading._currentIdx >= units.length - 1) return _showCaughtUp(cid, a);
+      jumpToStudent(Grading._currentIdx + 1);
+      Grading._returnSliding = setTimeout(function () {
+        Grading._returnSliding = null;
         _syncReturnBar();
       }, RETURN_SLIDE_MS);
     }
@@ -1761,10 +1716,10 @@ export const MGrade = (function () {
     /* All Caught Up: the last card is done. What was returned (or graded, in a
        class that returns nothing), what is not handed in, and the next piece
        with work waiting. Undo on the held return takes the grader back. */
-    var _caughtUp = false;
+
     function _showCaughtUp(cid: string, a: FvAssessment) {
       var screen = document.getElementById('m-screen-grade-swiper');
-      if (!screen || _caughtUp) return _syncReturnBar();
+      if (!screen || Grading._caughtUp) return _syncReturnBar();
       var students = getStudents(cid);
       var scores = getScores(cid);
       var holds = _holdsGrades(cid);
@@ -1783,7 +1738,7 @@ export const MGrade = (function () {
         .find(function (b: FvAssessment) {
           return b.id !== a.id && MGradePhotos.toGradeCount(cid, b) > 0;
         });
-      _caughtUp = true;
+      Grading._caughtUp = true;
       var tmp = document.createElement('div');
       // html-safe: MGradeLook.caughtUp escapes the titles; counts are numbers
       tmp.innerHTML = MGradeLook.caughtUp({
@@ -1801,12 +1756,12 @@ export const MGrade = (function () {
     function hideCaughtUp() {
       var el = document.getElementById('m-grade-done');
       if (el) el.remove();
-      _caughtUp = false;
+      Grading._caughtUp = false;
     }
 
     // All Caught Up's next piece: the grading screen in place, on the work waiting.
     function gradeNextPiece(aid: string) {
-      var cid = _swiperCid as string;
+      var cid = Grading._swiperCid as string;
       var screen = document.getElementById('m-screen-grade-swiper');
       if (!screen || !_assessmentById(cid, aid)) return;
       var tmp = document.createElement('div');
@@ -1825,16 +1780,20 @@ export const MGrade = (function () {
        Return and Next). What was typed is saved first; the screen keeps its
        place in the stack, and its restore entry names the new piece. */
     function showStudentPiece(cid: string, aid: string) {
-      if (!_student || _student.cid !== cid || _student.aids.indexOf(aid) === -1) return false;
+      if (!Grading._student || Grading._student.cid !== cid || Grading._student.aids.indexOf(aid) === -1) return false;
       var screen = document.getElementById('m-screen-grade-swiper');
       if (!screen) return false;
-      if (aid === _swiperAid) return true;
-      var sid = _student.sid;
+      if (aid === Grading._swiperAid) return true;
+      var sid = Grading._student.sid;
       _saveTyped(cid, sid);
-      var desc = { kind: 'swiper', aid: aid, student: sid, aids: _student.aids, kinds: _student.kinds };
+      var desc = { kind: 'swiper', aid: aid, student: sid, aids: Grading._student.aids, kinds: Grading._student.kinds };
       var tmp = document.createElement('div');
       // html-safe: renderSwiper escapes its text (see _renderStudentCard)
-      tmp.innerHTML = renderSwiper(cid, aid, { student: sid, aids: _student.aids, kinds: _student.kinds });
+      tmp.innerHTML = renderSwiper(cid, aid, {
+        student: sid,
+        aids: Grading._student.aids,
+        kinds: Grading._student.kinds,
+      });
       var next = tmp.firstElementChild as HTMLElement;
       next.classList.remove('m-screen-hidden');
       if (screen.hasAttribute('data-restore')) next.setAttribute('data-restore', JSON.stringify(desc));
@@ -2070,7 +2029,7 @@ export const MGrade = (function () {
       }
       // Nothing in: the criteria under Grade From Paper, each "Not scored ›"
       // (or its level), until one is tapped (the board "Add Work for a Student").
-      if (notInCard && rubric && !_paperOpen[st.id + ':' + assessment.id])
+      if (notInCard && rubric && !Grading._paperOpen[st.id + ':' + assessment.id])
         tagGroups = _notScoredHtml(cid, st, assessment, rubric);
       var ptsTagLines = '';
       var ptsTid = null as string | null;
@@ -2154,7 +2113,7 @@ export const MGrade = (function () {
     }
 
     function _rubricViewOn(cid: string, assessment: FvAssessment | null) {
-      return !!_ownRubric(cid, assessment) && _rubricView[(assessment as FvAssessment).id] !== false;
+      return !!_ownRubric(cid, assessment) && Grading._rubricView[(assessment as FvAssessment).id] !== false;
     }
 
     function _isAdvanced(rubric: FvRubric | null | undefined) {
@@ -2304,7 +2263,6 @@ export const MGrade = (function () {
     }
 
     // Not-in cards whose criteria were opened from Grade From Paper, by "sid:aid".
-    var _paperOpen = {} as Record<string, boolean>;
 
     // html-safe: criterion names go through MC.esc; level words are constants; ids are ours; indexes are numbers
     function _notScoredHtml(cid: string, st: FvStudent, assessment: FvAssessment, rubric: FvRubric) {
@@ -2339,7 +2297,7 @@ export const MGrade = (function () {
 
     // A "Not scored ›" row tapped: the card's criteria open, that one in view.
     function openPaperCriterion(cid: string, sid: string, aid: string, idx: number) {
-      _paperOpen[sid + ':' + aid] = true;
+      Grading._paperOpen[sid + ':' + aid] = true;
       _refreshCard(cid, sid, aid);
       var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
       var group = card && card.querySelectorAll('.m-crit-group')[idx];
@@ -2452,7 +2410,7 @@ export const MGrade = (function () {
         : _critLevelBtnsHtml(cid, st, assessment, crit, state);
       var advanced = _isAdvanced(rubric) && RubricChecks.hasChecks(crit);
       var detail = advanced || _hasLevelWords(crit);
-      var open = detail && !!_openChecks[st.id + ':' + assessment.id + ':' + crit.id];
+      var open = detail && !!Grading._openChecks[st.id + ':' + assessment.id + ':' + crit.id];
       var name = MC.esc(crit.name || 'Criterion');
       var nameEl = '<span class="m-crit-name">' + name + '</span>';
       if (detail) {
@@ -2586,7 +2544,11 @@ export const MGrade = (function () {
       // The last comment written on this criterion waits under an empty box.
       var suggest = (group as Element).querySelector('.m-crit-suggest') as HTMLElement | null;
       if (suggest) {
-        var last = MGradeLook.suggestion(_swiperCid as string, _swiperAid as string, suggest.dataset.critid as string);
+        var last = MGradeLook.suggestion(
+          Grading._swiperCid as string,
+          Grading._swiperAid as string,
+          suggest.dataset.critid as string,
+        );
         (suggest.querySelector('span') as HTMLElement).textContent = last;
         suggest.hidden = !!box.value || !last;
       }
@@ -2602,7 +2564,7 @@ export const MGrade = (function () {
       box.value = ((btn.querySelector('span') as HTMLElement).textContent as string).trim();
       btn.hidden = true;
       _fitCritComment(box);
-      _saveCritComment(_swiperCid as string, box);
+      _saveCritComment(Grading._swiperCid as string, box);
       box.focus();
     }
 
@@ -2636,8 +2598,8 @@ export const MGrade = (function () {
 
     function _saveCritComment(cid: string, el: HTMLTextAreaElement) {
       var key = el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
-      clearTimeout(_commentTimers[key]);
-      delete _commentTimers[key];
+      clearTimeout(Grading._commentTimers[key]);
+      delete Grading._commentTimers[key];
       var found = _findCriterion(cid, el.dataset.aid as string, el.dataset.critid as string);
       if (!found) return;
       var text = el.value.trim();
@@ -2754,8 +2716,8 @@ export const MGrade = (function () {
        The toast's Undo puts the levels back, as on the desktop. */
     function _onScreen(cid: string, aid: string, sid: string) {
       return (
-        _swiperCid === cid &&
-        _swiperAid === aid &&
+        Grading._swiperCid === cid &&
+        Grading._swiperAid === aid &&
         !!document.getElementById('m-screen-grade-swiper') &&
         !!document.querySelector('#m-swiper .m-swiper-card[data-sid="' + sid + '"]')
       );
@@ -2873,8 +2835,8 @@ export const MGrade = (function () {
         var e = _currentEntry(cid, sid, aid, tid);
         return { tid: tid, prev: e ? [JSON.parse(JSON.stringify(e))] : [] };
       });
-      _undoStack.push({ cid: cid, sid: sid, aid: aid, multi: prev });
-      if (_undoStack.length > 20) _undoStack.shift();
+      Grading._undoStack.push({ cid: cid, sid: sid, aid: aid, multi: prev });
+      if (Grading._undoStack.length > 20) Grading._undoStack.shift();
       keys.forEach(function (tid: string) {
         if (plusMinus) Grader.setPlusMinusOnPhone(cid, sid, aid, tid, level, mod || 0, '');
         else Grader.setLevelOnPhone(cid, sid, aid, tid, level, mod || 0);
@@ -2966,7 +2928,7 @@ export const MGrade = (function () {
     }
 
     function setGradeView(cid: string, aid: string, view: string) {
-      _rubricView[aid] = view !== 'tags';
+      Grading._rubricView[aid] = view !== 'tags';
       var assessment = getAssignedAssessments(cid).find(function (a: FvAssessment) {
         return a.id === aid;
       });
@@ -2987,8 +2949,8 @@ export const MGrade = (function () {
 
     function toggleChecklist(cid: string, sid: string, aid: string, critId: string) {
       var key = sid + ':' + aid + ':' + critId;
-      if (_openChecks[key]) delete _openChecks[key];
-      else _openChecks[key] = true;
+      if (Grading._openChecks[key]) delete Grading._openChecks[key];
+      else Grading._openChecks[key] = true;
       _refreshCard(cid, sid, aid);
     }
 
@@ -3063,8 +3025,8 @@ export const MGrade = (function () {
       if (!e || !(e.score > 0)) return;
       var next = normalizeScoreMod(e.score, e.mod) === mod ? 0 : mod;
       if (normalizeScoreMod(e.score, next) !== next) return;
-      _undoStack.push({ cid: cid, sid: sid, aid: aid, tid: tid, prev: [JSON.parse(JSON.stringify(e))] });
-      if (_undoStack.length > 20) _undoStack.shift();
+      Grading._undoStack.push({ cid: cid, sid: sid, aid: aid, tid: tid, prev: [JSON.parse(JSON.stringify(e))] });
+      if (Grading._undoStack.length > 20) Grading._undoStack.shift();
       Grader.setPlusMinusOnPhone(cid, sid, aid, tid, e.score, next, e.note || '');
       MC.haptic();
       _syncModBtns(cid, sid, aid, tid);
@@ -3083,8 +3045,14 @@ export const MGrade = (function () {
       var prevEntries = stScores.filter(function (s: FvScoreEntry) {
         return s.assessmentId === aid && s.tagId === tid;
       });
-      _undoStack.push({ cid: cid, sid: sid, aid: aid, tid: tid, prev: JSON.parse(JSON.stringify(prevEntries)) });
-      if (_undoStack.length > 20) _undoStack.shift();
+      Grading._undoStack.push({
+        cid: cid,
+        sid: sid,
+        aid: aid,
+        tid: tid,
+        prev: JSON.parse(JSON.stringify(prevEntries)),
+      });
+      if (Grading._undoStack.length > 20) Grading._undoStack.shift();
 
       // Toggle off: tapping the already-active level clears the score.
       // Score stored as 0 ('no score' to calculators; all level buttons become
@@ -3133,12 +3101,12 @@ export const MGrade = (function () {
     }
 
     function undoLastScore() {
-      var entry = _undoStack[_undoStack.length - 1] as PhoneUndoEntry;
+      var entry = Grading._undoStack[Grading._undoStack.length - 1] as PhoneUndoEntry;
       if (!entry) return;
       // Such work takes no score: undoing it there lost the new score and the old.
       if (isScoreLocked(entry.cid, entry.sid, entry.aid))
         return MC.showToast('Take off Missing or Excused to undo this score');
-      _undoStack.pop();
+      Grading._undoStack.pop();
       if (entry.multi) return _undoCriterion(entry);
       var prev = entry.prev as FvScoreEntry[];
       var allScores = getScores(entry.cid);
@@ -3263,8 +3231,8 @@ export const MGrade = (function () {
           var box = e.target as HTMLTextAreaElement;
           _fitCritComment(box);
           var ckey = box.dataset.sid + ':' + box.dataset.aid + ':' + box.dataset.critid;
-          clearTimeout(_commentTimers[ckey]);
-          _commentTimers[ckey] = setTimeout(function () {
+          clearTimeout(Grading._commentTimers[ckey]);
+          Grading._commentTimers[ckey] = setTimeout(function () {
             _saveCritComment(cid, box);
           }, 800);
           return;
@@ -3272,8 +3240,8 @@ export const MGrade = (function () {
         if (!(e.target as HTMLInputElement).classList.contains('m-overall-comment')) return;
         var el = e.target as HTMLTextAreaElement;
         var key = el.dataset.sid + ':' + el.dataset.aid;
-        clearTimeout(_commentTimers[key]);
-        _commentTimers[key] = setTimeout(function () {
+        clearTimeout(Grading._commentTimers[key]);
+        Grading._commentTimers[key] = setTimeout(function () {
           _saveOverallComment(cid, el);
         }, 800);
       });
@@ -3281,9 +3249,9 @@ export const MGrade = (function () {
       swiper.addEventListener(
         'scroll',
         function () {
-          if (_scrollRAF) return;
-          _scrollRAF = requestAnimationFrame(function () {
-            _scrollRAF = null;
+          if (Grading._scrollRAF) return;
+          Grading._scrollRAF = requestAnimationFrame(function () {
+            Grading._scrollRAF = null;
             _noteScroll(swiper as HTMLElement);
           });
         },
@@ -3294,13 +3262,13 @@ export const MGrade = (function () {
     // The card the cards have scrolled to becomes the one on screen.
     function _noteScroll(swiper: HTMLElement) {
       var idx = Math.round(swiper.scrollLeft / swiper.clientWidth);
-      if (_jumpTo !== null) {
-        if (idx === _jumpTo) _jumpTo = null;
+      if (Grading._jumpTo !== null) {
+        if (idx === Grading._jumpTo) Grading._jumpTo = null;
         return;
       }
       var total = document.querySelectorAll('#m-grade-progress .m-prog-seg').length;
-      if (idx !== _currentIdx && idx >= 0 && idx < total) {
-        _currentIdx = idx;
+      if (idx !== Grading._currentIdx && idx >= 0 && idx < total) {
+        Grading._currentIdx = idx;
         _updateCurrentSeg(idx);
         _noteCard(idx);
         _syncReturnBar(true);
@@ -3326,7 +3294,7 @@ export const MGrade = (function () {
         )
           return;
         var total = document.querySelectorAll('#m-grade-progress .m-prog-seg').length;
-        var next = _currentIdx + (e.key === 'ArrowRight' ? 1 : -1);
+        var next = Grading._currentIdx + (e.key === 'ArrowRight' ? 1 : -1);
         if (next < 0 || next >= total) return;
         e.preventDefault();
         jumpToStudent(next);
@@ -3342,7 +3310,6 @@ export const MGrade = (function () {
       if (next) next.focus({ preventScroll: true });
     }
 
-    var _commentTimers = {} as Record<string, number>;
     // The Line for One Student (teacher-mobile/crit-own.js) borrows these.
     // A group's split card draws its rows here (teacher-mobile/grade-group-rows.js).
     MGroupRows.configure({ critRow: _criterionGroupHtml, tagRow: _tagGroupHtml });
@@ -3351,12 +3318,12 @@ export const MGrade = (function () {
       assessmentById: _assessmentById,
       syncReturnBar: _syncReturnBar,
       fit: _fitCritComment,
-      timers: _commentTimers,
+      timers: Grading._commentTimers,
     });
     function _saveOverallComment(cid: string, el: HTMLTextAreaElement) {
       var key = el.dataset.sid + ':' + el.dataset.aid;
-      clearTimeout(_commentTimers[key]);
-      delete _commentTimers[key];
+      clearTimeout(Grading._commentTimers[key]);
+      delete Grading._commentTimers[key];
       var text = el.value.trim();
       if (text === getScoreComment(cid, el.dataset.sid as string, el.dataset.aid as string)) return;
       Grader.setOverallComment(cid, el.dataset.sid as string, el.dataset.aid as string, text);
@@ -3367,15 +3334,15 @@ export const MGrade = (function () {
     function jumpToStudent(idx: number, instant?: boolean) {
       var swiper = document.getElementById('m-swiper');
       if (!swiper) return;
-      clearTimeout(_jumpTimer as number);
-      _jumpTo = instant ? null : idx;
+      clearTimeout(Grading._jumpTimer as number);
+      Grading._jumpTo = instant ? null : idx;
       if (!instant)
-        _jumpTimer = setTimeout(function () {
-          _jumpTo = null;
+        Grading._jumpTimer = setTimeout(function () {
+          Grading._jumpTo = null;
           _noteScroll(swiper as HTMLElement);
         }, 1000);
       swiper.scrollTo({ left: idx * swiper.clientWidth, behavior: instant ? 'auto' : 'smooth' });
-      _currentIdx = idx;
+      Grading._currentIdx = idx;
       _updateCurrentSeg(idx);
       _noteCard(idx);
       _syncReturnBar();
@@ -3497,8 +3464,6 @@ export const MGrade = (function () {
       _syncReturnBar();
     }
 
-    var _swiperCid = null as string | null;
-
     /* What Full Screen scores while the paper is read (grade-reader.js): the
        card's marks as a list, one for each criterion (or competency), with
        the buttons of the track. Points and Complete or Incomplete have none:
@@ -3559,7 +3524,7 @@ export const MGrade = (function () {
         // The bar's buttons for the card on screen (For Revision, Return and Next).
         act: function () {
           var units = _drawnUnits(cid, a);
-          return _returnBarParts(cid, a, units[_currentIdx], _lastCard(units, _currentIdx)).act;
+          return _returnBarParts(cid, a, units[Grading._currentIdx], _lastCard(units, Grading._currentIdx)).act;
         },
       };
     }
@@ -3577,9 +3542,9 @@ export const MGrade = (function () {
     /* What ⋯ draws its sheet from (grade-look.js): the card on screen's
        piece and unit, and how the piece is scored. Null when no card is up. */
     function moreContext() {
-      var cid = _swiperCid as string;
-      var a = _assessmentById(cid, _swiperAid);
-      var unit = a ? _drawnUnits(cid, a)[_currentIdx] : null;
+      var cid = Grading._swiperCid as string;
+      var a = _assessmentById(cid, Grading._swiperAid);
+      var unit = a ? _drawnUnits(cid, a)[Grading._currentIdx] : null;
       if (!a || !unit || !document.getElementById('m-screen-grade-swiper')) return null;
       return {
         cid: cid,
@@ -3631,21 +3596,27 @@ export const MGrade = (function () {
       openSetTo: openSetTo,
       setToFromPaper: setToFromPaper,
       studentWork: function () {
-        return _student ? { sid: _student.sid, aids: _student.aids.slice(), kinds: _student.kinds.slice() } : null;
+        return Grading._student
+          ? { sid: Grading._student.sid, aids: Grading._student.aids.slice(), kinds: Grading._student.kinds.slice() }
+          : null;
       },
       jumpToFirstDraft: jumpToFirstDraft,
       // Draw the grading screen again in place, if it shows this piece (Add Work, S7-F3).
       refreshSwiper: function (cid: string, aid: string) {
-        if (_swiperCid === cid && _swiperAid === aid && document.getElementById('m-screen-grade-swiper')) {
+        if (
+          Grading._swiperCid === cid &&
+          Grading._swiperAid === aid &&
+          document.getElementById('m-screen-grade-swiper')
+        ) {
           _redrawSwiper(cid, aid);
         }
       },
       getCurrentIndex: function () {
-        return _currentIdx;
+        return Grading._currentIdx;
       },
       // 'tograde' while the screen grades only the work waiting.
       gradingOnly: function () {
-        return _onlyIds && !_onlyOrdered ? 'tograde' : null;
+        return Grading._onlyIds && !Grading._onlyOrdered ? 'tograde' : null;
       },
       // Each student card scrolls on its own; a redraw puts them back.
       getCardScrolls: function () {
