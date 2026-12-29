@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import './e2e/firefox-labels.js';
+import './e2e/translate/on.js';
 import { NEW_APP_PORT } from './e2e/new-app.js';
 import { runsNewAppAlone } from './scripts/new-app-only.mjs';
 
@@ -37,7 +38,8 @@ function webkitSpecs(project) {
 }
 
 const newAppSpecs = readdirSync(resolve('e2e')).filter(
-  f => f.endsWith('.spec.js') && readFileSync(resolve('e2e', f), 'utf8').includes("from './new-app"),
+  f =>
+    f.endsWith('.spec.js') && /from '\.\/(?:new-app|dashboard-quizzes)/.test(readFileSync(resolve('e2e', f), 'utf8')),
 );
 
 export default defineConfig({
@@ -137,10 +139,15 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      // The new web app (app/), for e2e/frame.spec.js: built, then served as it is.
-      command: `npx vite build --config vite.app.config.mjs && npx vite preview --config vite.app.config.mjs --outDir dist-app --port ${NEW_APP_PORT} --strictPort`,
+      // The new web app (app/) as fullvision.ca serves it, on the new data layer: built, then served as it is.
+      command: `npx vite build --config vite.e2e.config.mjs && npx vite preview --config vite.e2e.config.mjs --outDir dist-app --port ${NEW_APP_PORT} --strictPort`,
       port: NEW_APP_PORT,
-      env: { ...process.env, SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'e2e-test-anon-key' },
+      env: {
+        ...process.env,
+        FV_LAYER: 'new',
+        SUPABASE_URL: 'https://e2e-test.supabase.co',
+        SUPABASE_KEY: 'e2e-test-anon-key',
+      },
       reuseExistingServer: !process.env.CI && !process.env.PORT,
       timeout: 60_000,
     },
