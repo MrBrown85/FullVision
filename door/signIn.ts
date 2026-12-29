@@ -29,5 +29,7 @@ export const arrive: typeof todays = async (...asks) => {
 
 export const whoIsIn: typeof whoTodays = async () => {
   await forgetIfNobody();
-  return whoTodays();
+  const who = await whoTodays();
+  sendTodays(); // the phone app signs in on its own page, and asks this next
+  return who;
 };

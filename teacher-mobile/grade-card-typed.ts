@@ -169,7 +169,11 @@ export function commitPointsInput(cid: string, inp: HTMLInputElement) {
   inp.value = raw != null ? formatPoints(raw) : '';
   _updatePointsPct(cid, sid, aid, raw, max);
   if (raw === prev) return;
-  typePoints(cell, raw);
+  if (!typePoints(cell, raw).saved) {
+    // Missing or Excused, so the score stands: it is put back in the box.
+    inp.value = prev != null ? formatPoints(prev) : '';
+    _updatePointsPct(cid, sid, aid, prev, max);
+  }
   _updateGraded(cid, aid, sid);
   _syncReturnBar();
 }

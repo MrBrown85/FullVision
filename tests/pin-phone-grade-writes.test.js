@@ -1066,20 +1066,4 @@ describe('pin: the phone Grade tab’s writes', () => {
       ]);
     });
   });
-
-  /* ── Undo ───────────────────────────────────────────────────────────
-     The tab keeps a list of the last 20 level changes (a level, a + or −,
-     a clear, a level a tick set) and Undo puts the newest one back: the
-     score entries under the keys it wrote, as they were. Points, marks,
-     statuses, ticks and comments are not on the list. */
-
-  // What Undo calls: it saves the class's score list, then sends what
-  // changed between the list before and the list after.
-  const UNDO_CALLS = [
-    ['saveScores', CID, '<scores>'],
-    ['persistScoreDiffToCanonical', CID, '<scores>', '<scores>'],
-  ];
-  // So each cell Undo puts back is sent twice: saveScores sends what
-  // changed in the list, and then the tab sends the same change itself.
-  const undoSends = cells => cells.concat(cells);
 });

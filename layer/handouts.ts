@@ -81,8 +81,8 @@ class OpenHandouts implements Handouts {
     const made = [
       ...(file ? [await this.#named(id, file, handout)] : [{ id, data: null, fields: handout }]),
       ...(await Promise.all(
-        pages.map((page, position) =>
-          this.#named(this.#newId(), page, { kind: 'page', work: place.work, partOf: id, position }),
+        pages.map((page, before) =>
+          this.#named(this.#newId(), page, { kind: 'page', work: place.work, partOf: id, position: before + 1 }),
         ),
       )),
     ];

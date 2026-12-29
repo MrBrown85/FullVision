@@ -1,7 +1,7 @@
 /**
  * The phone app's files that have moved to the new data layer (teacher-mobile/redraw.ts says how). Each reaches students,
  * marks and saves only through data-api/, whose twin door/ answers on the new database, so what one of these files asked
- * of today's layer itself would come from the wrong database. A file joins CROSSED when it moves over.
+ * of today's layer itself would come from the wrong database. Every file of the phone app is in CROSSED.
  */
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
@@ -99,6 +99,13 @@ const CROSSED = {
   'teacher-mobile/markup-view.ts': ['MarkupDraw'],
   'teacher-mobile/revision-sheet.ts': [],
   'teacher-mobile/tab-grade.ts': [],
+  'teacher-mobile/not-open.ts': [],
+  'teacher-mobile/pin-page.ts': [],
+  'teacher-mobile/pull-refresh.ts': [],
+  'teacher-mobile/screen-keep.ts': [],
+  'teacher-mobile/tab-bar.ts': [],
+  'teacher-mobile/tab-room.ts': [],
+  'teacher-mobile/tab-slide.ts': [],
   'teacher-mobile/work-wall.ts': [],
   'teacher-mobile/work-wall-view.ts': [],
 };
@@ -152,6 +159,10 @@ function asks(rel) {
 }
 
 describe('a phone file on the new data layer', () => {
+  it('every one is listed here', () => {
+    const all = fs.readdirSync('teacher-mobile').filter(name => name.endsWith('.ts'));
+    expect(all.map(name => `teacher-mobile/${name}`).filter(rel => !(rel in CROSSED))).toEqual([]);
+  });
   it.each(Object.entries(CROSSED))('%s asks nothing else of today’s', (rel, still) => {
     expect(names.has('getStudents') && names.has('COURSES') && names.has('GB')).toBe(true);
     expect(asks(rel).sort()).toEqual([...still].sort());
