@@ -149,7 +149,7 @@ const shelf = {
   },
   files: photoStore,
   hashOf: blob => files().hash(nameOf(blob)),
-  outboxAtStart: () => ({ refused: JSON.parse(dead || '[]'), waiting: JSON.parse(queue || '{}').entries || [] }),
+  outboxAtStart: () => [...JSON.parse(dead || '[]'), ...(JSON.parse(queue || '{}').entries || [])],
 };
 
 g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, { file, photoStore, shelf });

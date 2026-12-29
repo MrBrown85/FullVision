@@ -31,10 +31,9 @@ const replaces = (newer: Save, older: Save): boolean =>
 export function openBefore(teacher: TeacherId): Before {
   const space = spaceOf(teacher);
   const kept = new Map(shelf().read<Save>(space));
-  const { refused, waiting } = shelf().outboxAtStart<Save>();
-  const theirs = [...refused, ...waiting].filter(
-    ({ owner, endpoint }) => (!owner || owner === teacher) && endpoint !== SAVES_NOTHING,
-  );
+  const theirs = shelf()
+    .outboxAtStart<Save>()
+    .filter(({ owner, endpoint }) => (!owner || owner === teacher) && endpoint !== SAVES_NOTHING);
   for (const save of theirs) kept.set(save.id, save);
 
   function drop(gone: readonly Save[]): void {
@@ -42,7 +41,6 @@ export function openBefore(teacher: TeacherId): Before {
     shelf().write(gone.map(({ id }) => ({ space, key: id })));
   }
   shelf().write(theirs.map(save => row(space, save.id, save)));
-  drop(refused.filter(old => waiting.some(save => replaces(save, old))));
 
   return {
     left: () => [...kept.keys()],
