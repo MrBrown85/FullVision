@@ -43,7 +43,7 @@ function colourOf(classId: ClassId, key: unknown): string {
 export const readCompetencyRows = kept((classId: ClassId, assessmentId: AssessmentId): readonly CompetencyRow[] => {
   const piece = pieceOf(classId, assessmentId) ?? {};
   const rows = listOf(rubricCompetencyRowKeys(classId, handBack(piece))).flatMap(key => {
-    const { label, text } = fieldsOf(scoreKeyInfo(classId, handBack(handBack(piece)), textOf(key)));
+    const { label, text } = fieldsOf(scoreKeyInfo(classId, handBack(piece), textOf(key)));
     if (!label) return [];
     const says = { name: textOf(label), words: textOf(text) === textOf(label) ? '' : textOf(text) };
     return [{ id: toRowId(key), ...says, colour: colourOf(classId, key) }];
@@ -91,8 +91,8 @@ const ownMark = (own: Level | null | undefined): CompetencyMark => ({
 /** From the criteria that feed it, else its own. */
 function fedMark({ classId, studentId, assessmentId }: Cell, id: RowId, own: Level | null | undefined): CompetencyMark {
   const piece = pieceOf(classId, assessmentId) ?? {};
-  if (!listOf(rubricCriteriaForTag(classId, handBack(handBack(piece)), id)).length) return ownMark(own);
-  const from = fieldsOf(competencyLevelFromCriteria(classId, studentId, handBack(handBack(piece)), id));
+  if (!listOf(rubricCriteriaForTag(classId, handBack(piece), id)).length) return ownMark(own);
+  const from = fieldsOf(competencyLevelFromCriteria(classId, studentId, handBack(piece), id));
   const [isMixed, mod] = [from['mixed'] === true, numberOf(from['mod']) ?? 0];
   return { level: numberOf(from['score']) ?? 0, plusMinus: isMixed || !mod ? 0 : mod > 0 ? 1 : -1, isMixed };
 }
