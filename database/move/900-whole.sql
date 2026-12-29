@@ -64,6 +64,7 @@ begin
     perform fv_move.markups(p_class);
     perform fv_move.under_way(p_class);
     perform fv_move.reports(p_class);
+    perform fv_move.agree(_teacher, true), fv_move.agree(p_class, true);
 end;
 $$;
 
