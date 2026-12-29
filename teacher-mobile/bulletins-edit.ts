@@ -8,29 +8,36 @@
    desktop's Edit opens its box (teacher/page-bulletins.js _edit): its words, link, Stays Pinned Until (while it is
    pinned), Linked To and Let Students React can change; its kind and its files cannot (edit_bulletin takes neither).
    Delete asks first, as before. A bulletin still on this phone has Take It Back instead, so no ⋯. */
+import { letGoOfFiles } from '../data-api/bulletinFiles.ts';
+import { pinBulletin, problemWith } from '../data-api/bulletinPosts.ts';
+import type { BulletinFileId, BulletinId, ClassId } from '../data-api/ids.ts';
+import { toBulletinFileId } from '../data-api/ids.ts';
+import { isSame } from '../data-api/same.ts';
+import { phoneBulletinChanged } from '../features/bulletins/model/phone.ts';
+import type { PhoneBulletin } from './bulletins-model.ts';
 import type { BulletinDraft } from './bulletins-write.ts';
+import { asWords } from './bulletins-write.ts';
 
 /** A draft filled from a sent bulletin: it also says which one and which of its own files come off at Save. */
 export interface BulletinEditDraft extends BulletinDraft {
   editId: string;
-  removed: string[];
+  removed: BulletinFileId[];
 }
 
 /** An Edit that is open (or kept): the class, the bulletin and its draft. */
 interface BulletinEditing {
-  cid: string;
-  id: string;
+  cid: ClassId;
+  id: BulletinId;
   d: BulletinEditDraft;
 }
 
 /** tab-bulletins.ts's own parts, given once through use(). */
 interface BulletinsEditHost {
-  cid: () => string;
-  bulletinOf: (cid: string, id: string) => Bulletin | null;
+  cid: () => ClassId | null;
+  bulletinOf: (cid: ClassId | null, id: string) => PhoneBulletin | null;
   readWrite: () => void;
   drawWrite: () => void;
   drawFeed: () => void;
-  asDraft: (d: BulletinDraft) => Record<string, string | boolean>;
   notes: Record<string, string>;
 }
 
@@ -50,7 +57,7 @@ export const MBulletinsEdit = (function () {
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 
   /** The ⋯ under a sent bulletin. html-safe: the id goes through esc.*/
-  function moreButton(b: Bulletin) {
+  function moreButton(b: PhoneBulletin) {
     return (
       '<button type="button" class="m-bulletin-more" data-m-bulletin="more" data-id="' +
       esc(String(b.id)) +
@@ -61,7 +68,7 @@ export const MBulletinsEdit = (function () {
   }
 
   /** What the sheet calls the bulletin: its first words, else its kind. Pure.*/
-  function name(b: Bulletin) {
+  function name(b: PhoneBulletin) {
     const words = String((b && b.body) || '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -86,14 +93,14 @@ export const MBulletinsEdit = (function () {
   }
 
   /** What Share hands the phone's share sheet: the words, then the link (with its name). Pure.*/
-  function shareText(b: Bulletin) {
+  function shareText(b: PhoneBulletin) {
     const link = b && b.link_url ? (b.link_title ? b.link_title + ': ' : '') + b.link_url : '';
     return [String((b && b.body) || '').trim(), link].filter(s => !!s).join('\n');
   }
 
   /** The action sheet: the bulletin's name, Edit, Delete This Bulletin, then Cancel on a card of its own.
    * html-safe: every word goes through esc.*/
-  function menuHtml(b: Bulletin) {
+  function menuHtml(b: PhoneBulletin) {
     const id = String(b.id);
     return (
       '<div class="m-tg-menu m-tg-action m-bulletin-menu" role="dialog" aria-label="' +
@@ -111,13 +118,13 @@ export const MBulletinsEdit = (function () {
   }
 
   /** Write a Bulletin's draft, filled from a sent bulletin. Pure.*/
-  function draftOf(b: Bulletin) {
+  function draftOf(b: PhoneBulletin): BulletinEditDraft {
     return {
       editId: String(b.id),
       kind: b.kind === 'reminder' ? 'reminder' : 'announcement',
       body: String(b.body || ''),
       // Stays Pinned Until is offered only while it is pinned, as on the desktop.
-      until: b.pinned ? String(b.pinned_until || '') : '',
+      until: String((b.pinned ? b.pinned_until : b.past_until) || ''),
       assessmentId: String(b.assessment_id || ''),
       linkOn: !!b.link_url,
       linkUrl: String(b.link_url || ''),
@@ -130,23 +137,32 @@ export const MBulletinsEdit = (function () {
     };
   }
 
-  /**
-   * What an edit sends: only what changed, as the desktop's _editPatch. Pure.
-   **/
-  function patchOf(d: BulletinDraft, b: Bulletin) {
-    return W.bulletinEditPatch(d, b); // shared/data-bulletin-files.js: its kind too
+  /** What a draft means, whatever spaces and shut boxes it holds.*/
+  function meaning(d: BulletinDraft) {
+    const w = asWords(d);
+    const link = w.hasLink ? w.link.trim() : '';
+    const reminder = w.kind === 'reminder';
+    return {
+      kind: w.kind,
+      text: w.text.trim(),
+      link: link,
+      linkName: link && w.linkName.trim(),
+      until: reminder ? w.until : '',
+      workId: reminder ? w.workId : null,
+      reactionsOn: w.reactionsOn,
+    };
   }
 
   /**
    * The bulletin's files still kept. Pure.
    **/
-  function keptFiles(b: Bulletin | null, removed?: string[]) {
+  function keptFiles(b: PhoneBulletin | null, removed?: BulletinFileId[]) {
     return ((b && b.files) || []).filter(f => (removed || []).indexOf(f.id) < 0);
   }
 
   /** The bulletin's kept files, each with Remove (taken off at Save). html-safe: titles go through esc.
    **/
-  function filesHtml(b: Bulletin, removed?: string[]) {
+  function filesHtml(b: PhoneBulletin, removed?: BulletinFileId[]) {
     return keptFiles(b, removed)
       .map(function (f) {
         const n = Number(f.page_count) || 1;
@@ -171,15 +187,17 @@ export const MBulletinsEdit = (function () {
 
   let editing: BulletinEditing | null = null; // Edit, while its sheet is open: the bulletin and its draft (never the new bulletin's)
   const kept: Record<string, BulletinEditDraft> = {}; // bulletin id → an edit that was not saved, back in the box when Edit opens again
-  let host: BulletinsEditHost | null = null; // tab-bulletins.js: cid(), bulletinOf(cid, id), readWrite(), drawWrite(), drawFeed(), asDraft(d), notes
+  let host: BulletinsEditHost | null = null; // tab-bulletins.js: cid(), bulletinOf(cid, id), readWrite(), drawWrite(), drawFeed(), notes
 
   /** The edit open in class cid, or null.*/
-  function current(cid: string) {
+  function current(cid: ClassId | null) {
     return editing && editing.cid === cid ? editing : null;
   }
 
   /** No edit open any more; with `close`, its sheet goes too. */
   function stop(close?: boolean) {
+    // Closed without Save: its new files are let go. One on its way still needs them.
+    if (editing && !editing.d.busy && kept[editing.id] !== editing.d) letGoOfFiles(editing.d.files);
     editing = null;
     if (close) W.MComponents.dismissSheet();
   }
@@ -198,7 +216,7 @@ export const MBulletinsEdit = (function () {
     const b = host!.bulletinOf(cid, id);
     if (!cid || !b || b.waiting) return;
     // Kept until it is saved, so Cancel loses nothing.
-    const ed = (editing = { cid: cid, id: id, d: kept[id] || draftOf(b) });
+    const ed = (editing = { cid: cid, id: b.id, d: kept[id] || draftOf(b) });
     W.MComponents.presentSheet('<div class="m-bulletin-sheet m-bulletin-write" id="m-bulletin-write"></div>', {
       onClose: () => editing === ed && stop(),
     });
@@ -212,11 +230,13 @@ export const MBulletinsEdit = (function () {
   /**
    * A sentence in the sheet when the edit cannot be saved as it is, or ''.
    **/
-  function problemOf(d: BulletinEditDraft, b: Bulletin) {
-    const files = keptFiles(b, d.removed)
-      .map(f => ({ pages: Number(f.page_count) || 1 }))
-      .concat(d.files.map(f => ({ pages: f.pages.length })));
-    return W.bulletinDraftProblem(Object.assign({}, host!.asDraft(d), { files: files }));
+  function problemOf(ed: BulletinEditing, b: PhoneBulletin) {
+    const pages = keptFiles(b, ed.d.removed)
+      .map(f => Number(f.page_count) || 1)
+      .concat(ed.d.files.map(f => f.pages));
+    const words = asWords(ed.d);
+    const dated = b.kind !== 'reminder' || b.pinned; // the sheet shows Stays Pinned Until
+    return problemWith(ed.cid, dated ? words : { ...words, until: '' }, pages);
   }
 
   /**
@@ -229,50 +249,51 @@ export const MBulletinsEdit = (function () {
     const ed = editing;
     if (!ed) return Promise.resolve();
     const b = host!.bulletinOf(ed.cid, ed.id);
-    const patch = b ? patchOf(ed.d, b) : {};
     const files = ed.d.files.length + ed.d.removed.length > 0;
-    const changed = !!b && (Object.keys(patch).length > 0 || files);
-    const problem = changed ? problemOf(ed.d, b) : '';
+    const changed = !!b && (files || !isSame(meaning(ed.d), meaning(draftOf(b))));
+    const problem = changed ? problemOf(ed, b) : '';
     if (problem || ed.d.busy) {
       ed.d.msg = problem || ed.d.msg;
       return Promise.resolve(host!.drawWrite());
     }
-    if (changed && files) return saveFiles(ed, patch);
+    if (changed && files) return saveFiles(ed);
     stop(true);
     delete kept[ed.id];
     delete host!.notes[ed.id];
     if (!changed) return Promise.resolve(host!.drawFeed());
-    return Promise.resolve(W.editBulletin(ed.cid, ed.id, patch)).then(function (out) {
-      if (out && !out.ok && !out.gone) {
-        ed.d.msg = ('Your edit was not saved. ' + (out.message || '')).trim();
+    return phoneBulletinChanged(ed.cid, ed.id, asWords(ed.d), [], []).then(function (out) {
+      if (!out.isDone) {
+        ed.d.msg = ('Your edit was not saved. ' + out.why).trim();
         kept[ed.id] = ed.d;
         host!.notes[ed.id] = ed.d.msg;
       }
       if (ed.cid === host!.cid()) host!.drawFeed();
-      return out;
     });
   }
 
   /**
    * Save with a file added or taken off: it needs a connection, so the sheet stays (Save greyed) until the server
-   * has it all, then closes; a refusal or no connection says so in the sheet, with the edit kept.
+   * has it all, then closes; a refusal or no connection says so in the sheet, with what is still to go kept, so Save
+   * pressed again adds no file twice.
    **/
-  function saveFiles(ed: BulletinEditing, patch: ReturnType<typeof patchOf>) {
+  function saveFiles(ed: BulletinEditing) {
     const d = ed.d;
+    const files = d.files;
     d.busy = true;
     d.msg = '';
     host!.drawWrite();
-    const adds = d.files.map(f => ({ kind: f.kind, title: f.title, pages: f.pages }));
-    return Promise.resolve(W.saveBulletinChanges(ed.cid, ed.id, patch, adds, d.removed.slice())).then(out => {
+    return phoneBulletinChanged(ed.cid, ed.id, asWords(d), files, d.removed).then(out => {
       d.busy = false;
-      if (out && out.ok) {
+      d.files = out.added.slice();
+      d.removed = out.removed.slice();
+      letGoOfFiles(files.filter(f => editing !== ed || !d.files.includes(f)));
+      if (out.isDone) {
         if (editing === ed) stop(true);
         delete kept[ed.id];
         delete host!.notes[ed.id];
-      } else d.msg = (out && out.message) || 'Your edit was not saved. Try again.';
+      } else d.msg = out.why || 'Your edit was not saved. Try again.';
       if (editing === ed) host!.drawWrite();
       if (ed.cid === host!.cid()) host!.drawFeed();
-      return out;
     });
   }
 
@@ -284,15 +305,13 @@ export const MBulletinsEdit = (function () {
     const cid = host!.cid();
     const b = host!.bulletinOf(cid, id);
     W.MComponents.dismissSheet();
-    if (!b || b.waiting || b.kind !== 'reminder') return Promise.resolve();
+    if (!cid || !b || b.waiting || b.kind !== 'reminder') return Promise.resolve();
     const on = !b.pinned;
     if (on) W.MBulletinPinDone.forget(id);
     delete host!.notes[id];
-    return Promise.resolve(W.setBulletinPinned(cid, id, on)).then(function (out) {
-      if (out && !out.ok && !out.gone)
-        host!.notes[id] = out.message || (on ? 'It could not be pinned.' : 'It could not be unpinned.');
+    return pinBulletin(cid, b.id, on).then(function (out) {
+      if (!out.isDone) host!.notes[id] = out.why || (on ? 'It could not be pinned.' : 'It could not be unpinned.');
       if (cid === host!.cid()) host!.drawFeed();
-      return out;
     });
   }
 
@@ -311,7 +330,7 @@ export const MBulletinsEdit = (function () {
   function dropKept(fileId: string) {
     host!.readWrite();
     if (!editing || editing.d.busy) return;
-    editing.d.removed.push(fileId);
+    editing.d.removed.push(toBulletinFileId(fileId));
     host!.drawWrite();
   }
 
@@ -347,7 +366,6 @@ export const MBulletinsEdit = (function () {
     moreButton: moreButton,
     menuHtml: menuHtml,
     draftOf: draftOf,
-    patchOf: patchOf,
     filesHtml: filesHtml,
     keptFiles: keptFiles,
     name: name,

@@ -1,8 +1,91 @@
 // @ts-check
 /* bulletins-model.js — the phone's Bulletins feed as data: each card's kind,
    day and Seen line, newest first (teacher-mobile/tab-bulletins.js draws
-   it; slice B1f). Pure: no page, no storage; moved here from the tab for its
-   size, unchanged. */
+   it; slice B1f). No page, no storage; moved here from the tab for its
+   size. The class's bulletins come from data-api/ (redraw.ts says how), put
+   in the shape the students' page draws, whose bubbles these are. */
+import { readEditable } from '../data-api/bulletinPosts.ts';
+import type { Bulletin } from '../data-api/bulletins.ts';
+import { readBulletins } from '../data-api/bulletins.ts';
+import type { AssessmentId, BulletinFileId, BulletinId, ClassId } from '../data-api/ids.ts';
+
+/** One of the class's bulletins, as the phone's files draw it. */
+export interface PhoneBulletin {
+  id: BulletinId;
+  /** Of one not sent yet: what Take It Back names. */
+  key: string | null;
+  kind: string;
+  body: string;
+  link_url: string | null;
+  link_title: string | null;
+  pinned: boolean;
+  pinned_until: string | null;
+  /** The last day of a reminder no longer pinned, which Edit neither shows nor changes. */
+  past_until?: string;
+  assessment_id: AssessmentId | null;
+  reactions_on: boolean;
+  /** No student has it yet. */
+  waiting: boolean;
+  canTakeBack: boolean;
+  posted_at: string;
+  created_at: string;
+  edited_at: string | null;
+  files: PhoneBulletinFile[];
+  /** "Seen by 18 of 26" and "8 Not Seen". Null while it isn't known. */
+  seen: { readonly words: string; readonly notSeen: string } | null;
+}
+
+export interface PhoneBulletinFile {
+  id: BulletinFileId;
+  kind: string;
+  title: string;
+  page_count: number;
+  status: string;
+}
+
+function toPhone(b: Bulletin): PhoneBulletin {
+  // One whose file never finished has no student either: Not Sent Yet.
+  const waiting = b.state !== 'posted';
+  return {
+    id: b.id,
+    key: b.state === 'waiting' ? b.key : null,
+    kind: b.kind,
+    body: b.words,
+    link_url: b.link && b.link.href,
+    link_title: b.link && b.link.name !== b.link.site ? b.link.name : null,
+    pinned: b.isPinned,
+    pinned_until: b.pinnedUntil || null,
+    assessment_id: b.work && b.work.id,
+    reactions_on: b.reactionsOn,
+    waiting: waiting,
+    canTakeBack: b.takeBackKey !== '',
+    posted_at: b.posted,
+    created_at: b.posted,
+    edited_at: b.isEdited ? b.posted : null,
+    files: b.files.map(f => ({
+      id: f.id,
+      kind: f.kind,
+      title: f.name,
+      page_count: f.pages,
+      status: f.hasPictures ? 'ready' : 'uploading',
+    })),
+    seen: b.seen,
+  };
+}
+
+/** The class's bulletins, in no order of their own: each screen has its own. */
+export const readPhoneBulletins = (classId: ClassId): PhoneBulletin[] => readBulletins(classId).map(toPhone);
+
+/** One of them, with its link and its linked work as they were written, for Edit and Share. Null once it is gone. */
+export function readPhoneBulletin(classId: ClassId, id: string): PhoneBulletin | null {
+  const b = readPhoneBulletins(classId).find(each => each.id === id);
+  const own = b && readEditable(classId, b.id);
+  if (!own) return b || null;
+  const { link, linkName, workId, until } = own.words;
+  const past = b.pinned ? '' : until;
+  return { ...b, link_url: link || null, link_title: linkName || null, assessment_id: workId, past_until: past };
+}
+
 export const MBulletinsModel = (function () {
   'use strict';
 
@@ -48,7 +131,7 @@ export const MBulletinsModel = (function () {
   }
 
   /** Announcement, Reminder · Until Thu, Nov 19, or Photo.*/
-  function kindLabel(b: Bulletin) {
+  function kindLabel(b: PhoneBulletin) {
     if (b.kind === 'reminder') return b.pinned_until ? 'Reminder · Until ' + dayText(b.pinned_until) : 'Reminder';
     var files = b.files || [];
     if (!b.link_url && files.length === 1 && files[0].kind === 'photo') return 'Photo';
@@ -60,23 +143,22 @@ export const MBulletinsModel = (function () {
    * "Seen by 18 of 26 · 8 Not Seen", "Seen by All 26" or "Not Seen Yet".
    * `main` and `rest` split it where the Not Seen part starts.
    **/
-  function seenLine(b: Bulletin): { waiting: boolean; text: string; main: string; rest: string } {
+  function seenLine(b: PhoneBulletin): { waiting: boolean; text: string; main: string; rest: string } {
     if (b.waiting) return { waiting: true, text: 'Not Sent Yet', main: 'Not Sent Yet', rest: '' };
-    var text = W.bulletinSeenText(b.seen, b.can_see);
-    var at = text.indexOf(' · ');
+    var said = b.seen || { words: '', notSeen: '' };
     return {
       waiting: false,
-      text: text,
-      main: at < 0 ? text : text.slice(0, at),
-      rest: at < 0 ? '' : text.slice(at + 3),
+      text: [said.words, said.notSeen].filter(Boolean).join(' · '),
+      main: said.words,
+      rest: said.notSeen,
     };
   }
 
   /**
    * The feed: one card per bulletin, newest first, as the screen draws it.
-   * @param list getBulletins' answer
+   * @param list readPhoneBulletins' answer
    */
-  function feedModel(list: Bulletin[], now?: Date) {
+  function feedModel(list: PhoneBulletin[], now?: Date) {
     // Newest first (board T1): on the phone a pinned reminder is not lifted above a photo just posted.
     var sorted = (list || []).slice().sort(function (a, b) {
       var ta = Date.parse((a.waiting ? a.created_at : a.posted_at || a.created_at) || '') || 0;
@@ -93,6 +175,7 @@ export const MBulletinsModel = (function () {
         return f.kind === 'pdf';
       });
       var time = b.waiting ? b.created_at : b.posted_at || b.created_at;
+      var link = b.link_url ? W.StudentBulletinsView.linkOf(b.link_url) : null;
       return {
         id: String(b.id),
         key: b.key || '',
@@ -102,15 +185,11 @@ export const MBulletinsModel = (function () {
         reminder: b.kind === 'reminder',
         day: dayLabel(time, now),
         body: String(b.body || ''),
-        photo: photo
-          ? { id: String(photo.id), ready: photo.status === 'ready' || (photo.paths || []).length > 0 }
-          : null,
+        photo: photo ? { id: String(photo.id), ready: photo.status === 'ready' } : null,
         pdfs: pdfs.map(function (f) {
           return { title: String(f.title || 'PDF'), pages: Number(f.page_count) || 1 };
         }),
-        link: b.link_url
-          ? { title: String(b.link_title || W.bulletinLinkHost(b.link_url)), host: W.bulletinLinkHost(b.link_url) }
-          : null,
+        link: link && { title: String(b.link_title || link.host), host: link.host },
         seen: seenLine(b),
       };
     });

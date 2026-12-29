@@ -210,14 +210,18 @@ document.addEventListener('fv:bulletins-changed', event => {
   tellNews(toClassId(cid));
 });
 
-/** Asks the server for them now. The answer is kept for the class it was asked for, whichever is open when it comes. */
+/** Asks the server for them now, and answers once it has: false when it could not be read. The answer is kept for the class
+ * it was asked for, whichever is open when it comes. */
+export async function askForBulletins(classId: ClassId): Promise<boolean> {
+  const isRead = await askServer(classId, { force: true });
+  if (isRead || _bltOnServer(classId)) answered.add(classId); // a class only on this device was never asked about
+  tellNews(classId);
+  return isRead;
+}
+
+/** The same, for a page that waits for nothing. */
 export function refreshBulletins(classId: ClassId): void {
-  askServer(classId, { force: true })
-    .then(isRead => {
-      if (isRead || _bltOnServer(classId)) answered.add(classId); // a class only on this device was never asked about
-      tellNews(classId);
-    })
-    .catch(reportError);
+  askForBulletins(classId).catch(reportError);
 }
 
 let leave = (): void => {};
