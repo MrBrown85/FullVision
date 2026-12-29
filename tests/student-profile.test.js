@@ -24,6 +24,8 @@ function mock(overrides) {
     getSections: () => [],
     getGroupedSections: () => ({ groups: [], ungrouped: [] }),
     getStudentQuickObs: () => [],
+    // The class's list has the student's own, as the data layer builds it.
+    getAllQuickObs: cid => getStudentQuickObs(cid, 'stu1').map(o => ({ ...o, studentId: 'stu1' })),
     getActiveTerm: () => null,
     isStudentFlagged: () => false,
     ...overrides,

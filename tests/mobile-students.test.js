@@ -28,6 +28,8 @@ function mockDataLayer(overrides) {
     getCompletionPct: () => 50,
     getAllTags: () => [],
     getStudentQuickObs: () => [],
+    // The class's list has the student's own, as the data layer builds it.
+    getAllQuickObs: cid => getStudentQuickObs(cid, 'stu1').map(o => ({ ...o, studentId: 'stu1' })),
     getSectionProficiency: () => 3.0,
     getSectionTrend: () => 'flat',
     sectionCountedEvidence: () => [],

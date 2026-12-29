@@ -68,7 +68,7 @@ The curriculum banks, the sentence bank, the sample class, the Word converter an
 
 ## Phone app
 
-`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. The phone's files are moving onto `data-api/` one tab at a time: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` lists those that have. It loads `teacher/styles.css` for tokens and reuses the shared data, outbox and grade code.
+`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. The phone's files are moving onto `data-api/` one tab at a time: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` lists those that have. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. It loads `teacher/styles.css` for tokens and reuses the shared data, outbox and grade code.
 
 - Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `settings-sheet.ts`, with `tabs.css` and `styles.css`.
 - Shared pieces: `components.ts` (`MC`, and `MC.tabBar`, every tab's top bar), `card-stack.ts`, `level-sheet.ts`.

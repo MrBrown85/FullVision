@@ -18,6 +18,10 @@ const CROSSED = {
     ...['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
     ...['getAssignedAssessments', 'samePieceDateOrder'], // which piece Grade opens: the grade card's ticket (07)
   ],
+  'teacher-mobile/observe-notes.ts': [],
+  'teacher-mobile/observe-follow-ups.ts': [],
+  'teacher-mobile/tab-observe.ts': [],
+  'teacher-mobile/sweep.ts': [],
   'teacher-mobile/tab-bulletins.ts': [],
   'teacher-mobile/bulletins-bubbles.ts': [],
   'teacher-mobile/bulletins-edit.ts': [],
