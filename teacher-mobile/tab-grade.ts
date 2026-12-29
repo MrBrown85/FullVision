@@ -98,6 +98,8 @@ import {
   useSuggestion,
 } from './grade-card-typed.ts';
 
+import { _writeCriterion, _writeKeys, _writeSix } from './grade-card-keys.ts';
+
 export const MGrade = (function () {
   'use strict';
 
@@ -378,11 +380,6 @@ export const MGrade = (function () {
       if (tab) tab.focus({ preventScroll: true });
       return true;
     }
-    // Write a six-point score (0 clears) under every key of the criterion.
-    function _writeSix(cid: string, sid: string, found: PhoneFoundCriterion, key: number | null) {
-      var s = key ? RubricScale.toStored(found.rubric, key) : null;
-      _writeCriterion(cid, sid, found, s ? s.level : 0, s ? s.mod : 0);
-    }
 
     // A "Not scored ›" row tapped: the card's criteria open, that one in view.
     function openPaperCriterion(cid: string, sid: string, aid: string, idx: number) {
@@ -482,50 +479,6 @@ export const MGrade = (function () {
         });
       }
       return done;
-    }
-
-    /* Write one level (and ±) under every key of a criterion, undoable as one. */
-    function _writeCriterion(
-      cid: string,
-      sid: string,
-      found: PhoneFoundCriterion,
-      level: number,
-      mod: number,
-      plusMinus?: boolean,
-    ) {
-      _writeKeys(
-        cid,
-        sid,
-        found.assessment as FvAssessment,
-        rubricCriterionScoreKeys(found.crit),
-        level,
-        mod,
-        plusMinus,
-      );
-    }
-
-    /* Write one level (and ±) under several score keys, undoable as one.
-       `plusMinus` says the tap was a + or −, not a level. */
-    function _writeKeys(
-      cid: string,
-      sid: string,
-      assessment: FvAssessment,
-      keys: string[],
-      level: number,
-      mod: number,
-      plusMinus?: boolean,
-    ) {
-      var aid = assessment.id;
-      var prev = keys.map(function (tid: string) {
-        var e = _currentEntry(cid, sid, aid, tid);
-        return { tid: tid, prev: e ? [JSON.parse(JSON.stringify(e))] : [] };
-      });
-      Grading._undoStack.push({ cid: cid, sid: sid, aid: aid, multi: prev });
-      if (Grading._undoStack.length > 20) Grading._undoStack.shift();
-      keys.forEach(function (tid: string) {
-        if (plusMinus) Grader.setPlusMinusOnPhone(cid, sid, aid, tid, level, mod || 0, '');
-        else Grader.setLevelOnPhone(cid, sid, aid, tid, level, mod || 0);
-      });
     }
 
     function _setRubricRowScore(
