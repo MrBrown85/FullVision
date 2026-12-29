@@ -73,13 +73,11 @@ import {
   _notScoredHtml,
 } from './grade-card-criteria.ts';
 
-import { _fitCritComment, _fitCritComments } from './grade-card.ts';
-
 import { _cardReturnIds, _drawnUnits, _lastCard, _swiperUnits, studentCardIndex } from './grade-units.ts';
 
-import { _noteReturnBar, _returnBarParts, _syncReturnBar } from './grade-return-bar.ts';
+import { _returnBarParts, _syncReturnBar } from './grade-return-bar.ts';
 
-import { _noteScroll, _redrawSwiper, jumpToFirstDraft, jumpToStudent, renderSwiper } from './grade-screen.ts';
+import { _redrawSwiper, jumpToFirstDraft, jumpToStudent, renderSwiper } from './grade-screen.ts';
 
 import { setGradeView } from './grade-card-paint.ts';
 
@@ -110,6 +108,8 @@ import {
 import { openPaperCriterion, openSetTo, setToFromPaper } from './grade-paper.ts';
 
 import { openRevisionSheet, sendRevision, takeBackRevision } from './grade-revision.ts';
+
+import { setupSwiper } from './grade-swiper.ts';
 
 export const MGrade = (function () {
   'use strict';
@@ -304,152 +304,6 @@ export const MGrade = (function () {
       var tab = next.querySelector('.m-work-tab-on') as HTMLElement | null;
       if (tab) tab.focus({ preventScroll: true });
       return true;
-    }
-
-    /* ── Swiper scroll tracking ─────────────────────────────────── */
-    function setupSwiper(cid: string, aid: string) {
-      var swiper = document.getElementById('m-swiper');
-      if (!swiper) return;
-      // A bank competency's wording, ready for the level sheet.
-      var assess = (getAssignedAssessments(cid) || []).find(function (a: FvAssessment) {
-        return a.id === aid;
-      });
-      var hasBank = ((assess && assess.tagIds) || []).some(function (t: string) {
-        var tag = getTagById(cid, t);
-        return tag && tag.bank_id;
-      });
-      if (hasBank && window.CompetencyWording) CompetencyWording.loadBank();
-      _fitCritComments(swiper);
-      _noteReturnBar(cid, aid);
-      // The work's pages, the pinned strip and the page dots (S7-F2).
-      MGradePhotos.wire(swiper, cid);
-
-      // Points field: tapping selects the number so typing replaces it; Done
-      // or tapping away saves. The tap's mouseup would put the caret back, so
-      // that one mouseup is cancelled.
-      var selectOnUp: EventTarget | null = null;
-      swiper.addEventListener('focusin', function (e) {
-        if (!(e.target as HTMLInputElement).classList.contains('m-pts-input')) return;
-        (e.target as HTMLInputElement).setSelectionRange(0, (e.target as HTMLInputElement).value.length);
-        selectOnUp = e.target;
-      });
-      swiper.addEventListener('mouseup', function (e) {
-        if (e.target === selectOnUp) e.preventDefault();
-        selectOnUp = null;
-      });
-      _installArrowKeys();
-      var lastCard =
-        typeof swiper.querySelector === 'function'
-          ? swiper.querySelector('.m-swiper-card:last-child .m-pts-input')
-          : null;
-      if (lastCard) lastCard.setAttribute('enterkeyhint', 'done');
-      // Enter saves and moves to the next student's points, as Enter does in
-      // the desktop grader; on the last student it just saves. Escape puts
-      // the score back.
-      swiper.addEventListener('keydown', function (e) {
-        if (!(e.target as HTMLInputElement).classList.contains('m-pts-input')) return;
-        if (e.key === 'Escape') {
-          (e.target as HTMLInputElement).dataset.revert = '1';
-          (e.target as HTMLInputElement).blur();
-        }
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          var inp = e.target as HTMLInputElement;
-          inp.blur();
-          _nextStudentPoints(swiper as HTMLElement, inp);
-        }
-      });
-      // The % follows the typing, as on the desktop.
-      swiper.addEventListener('input', function (e) {
-        var inp = e.target as HTMLInputElement;
-        if (!inp.classList.contains('m-pts-input')) return;
-        var max = parseFloat(inp.dataset.max as string) || 100;
-        _updatePointsPct(inp.dataset.sid as string, inp.dataset.aid as string, parsePointsInput(inp.value, max), max);
-      });
-      swiper.addEventListener('focusout', function (e) {
-        if ((e.target as HTMLInputElement).classList.contains('m-overall-comment'))
-          return _saveOverallComment(cid, e.target as HTMLTextAreaElement);
-        if ((e.target as HTMLInputElement).classList.contains('m-crit-comment')) {
-          _saveCritComment(cid, e.target as HTMLTextAreaElement);
-          return _closeEmptyCritComment(e.target as HTMLTextAreaElement);
-        }
-        if ((e.target as HTMLInputElement).classList.contains('m-crit-own-input')) {
-          MCritOwn.save(cid, e.target as HTMLTextAreaElement);
-          return MCritOwn.closeEmpty(e.target as HTMLTextAreaElement);
-        }
-        if (!(e.target as HTMLInputElement).classList.contains('m-pts-input')) return;
-        selectOnUp = null;
-        commitPointsInput(cid, e.target as HTMLInputElement);
-      });
-      // The Overall Comment saves as the teacher types and when they leave it.
-      swiper.addEventListener('input', function (e) {
-        if ((e.target as HTMLInputElement).classList.contains('m-crit-own-input'))
-          return MCritOwn.input(cid, e.target as HTMLTextAreaElement);
-        if ((e.target as HTMLInputElement).classList.contains('m-crit-comment')) {
-          var box = e.target as HTMLTextAreaElement;
-          _fitCritComment(box);
-          var ckey = box.dataset.sid + ':' + box.dataset.aid + ':' + box.dataset.critid;
-          clearTimeout(Grading._commentTimers[ckey]);
-          Grading._commentTimers[ckey] = setTimeout(function () {
-            _saveCritComment(cid, box);
-          }, 800);
-          return;
-        }
-        if (!(e.target as HTMLInputElement).classList.contains('m-overall-comment')) return;
-        var el = e.target as HTMLTextAreaElement;
-        var key = el.dataset.sid + ':' + el.dataset.aid;
-        clearTimeout(Grading._commentTimers[key]);
-        Grading._commentTimers[key] = setTimeout(function () {
-          _saveOverallComment(cid, el);
-        }, 800);
-      });
-
-      swiper.addEventListener(
-        'scroll',
-        function () {
-          if (Grading._scrollRAF) return;
-          Grading._scrollRAF = requestAnimationFrame(function () {
-            Grading._scrollRAF = null;
-            _noteScroll(swiper as HTMLElement);
-          });
-        },
-        { passive: true },
-      );
-    }
-
-    // ← and → move between students on the grading screen, unless the
-    // cursor is in a text field. Installed once; it acts only while the
-    // grading screen is the open one and no sheet is up.
-    var _arrowKeysOn = false;
-    function _installArrowKeys() {
-      if (_arrowKeysOn) return;
-      _arrowKeysOn = true;
-      document.addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-        var screen = document.getElementById('m-screen-grade-swiper');
-        if (!screen || screen.offsetParent === null || screen.nextElementSibling) return;
-        var backdrop = document.getElementById('m-sheet-backdrop');
-        if (backdrop && !backdrop.classList.contains('u-hidden')) return;
-        if (
-          (e.target as HTMLInputElement).closest &&
-          (e.target as HTMLInputElement).closest('input, textarea, select, [contenteditable]')
-        )
-          return;
-        var total = document.querySelectorAll('#m-grade-progress .m-prog-seg').length;
-        var next = Grading._currentIdx + (e.key === 'ArrowRight' ? 1 : -1);
-        if (next < 0 || next >= total) return;
-        e.preventDefault();
-        jumpToStudent(next);
-      });
-    }
-
-    function _nextStudentPoints(swiper: HTMLElement, inp: HTMLInputElement) {
-      var cards = Array.prototype.slice.call(swiper.querySelectorAll('.m-swiper-card'));
-      var idx = cards.indexOf(inp.closest('.m-swiper-card'));
-      if (idx < 0 || idx >= cards.length - 1) return;
-      jumpToStudent(idx + 1);
-      var next = cards[idx + 1].querySelector('.m-pts-input');
-      if (next) next.focus({ preventScroll: true });
     }
 
     /* What Full Screen scores while the paper is read (grade-reader.js): the

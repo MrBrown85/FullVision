@@ -247,6 +247,7 @@ import './grade-card-keys.ts';
 import './grade-card-writes.ts';
 import './grade-paper.ts';
 import './grade-revision.ts';
+import './grade-swiper.ts';
 import './tab-grade.ts';
 import './level-sheet.ts';
 import './pull-refresh.ts';
