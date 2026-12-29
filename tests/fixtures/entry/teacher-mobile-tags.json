@@ -109,7 +109,6 @@
     "shared/audio-wave.ts",
     "shared/obs-capture.ts",
     "shared/obs-card.ts",
-    "shared/obs-follow-ups.ts",
     "shared/questionnaire-templates.ts",
     "shared/questionnaires.ts",
     "shared/student-voice.ts",

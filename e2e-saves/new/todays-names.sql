@@ -67,6 +67,17 @@ create view public.report_issue as
     from fv.printed, regexp_matches(pages, 'data-part="([^"]+)"', 'g') part
    where copy_id is not null and gone_at is null group by 1, 2;
 
+create view public.bulletin as
+  select id, class_id as course_id, kind, words as body, link as link_url, link_title, is_pinned as pinned, pinned_until,
+         assessment_id, reactions_on, posted_at
+    from fv.bulletin where gone_at is null;
+-- A file is there once every page of it is.
+create view public.bulletin_file as
+  select (f->'pages'->>0)::uuid as id, b.id as bulletin_id, f->>'name' as title,
+         case when (select bool_and(p.arrived_at is not null) from jsonb_array_elements_text(f->'pages') page
+                      left join fv.file p on p.id = page::uuid) then 'ready' else 'uploading' end as status
+    from fv.bulletin b, jsonb_array_elements(b.files) f where b.gone_at is null;
+
 create view public.student_card as select id, student_id as enrollment_id, stopped_at from fv.card;
 
 grant select on public.course, public.student, public.enrollment, public.observation_student, public.assessment, public.criterion,

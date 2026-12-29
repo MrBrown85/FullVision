@@ -2,7 +2,7 @@
 // no note, and nothing a student wrote, leaves here.
 import { readAssessments } from './assessments.ts';
 import { kept, noteChoice, onChange } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import { isDeleted } from './deletedObservation.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toObservationId } from './ids.ts';
@@ -127,7 +127,7 @@ function owedBy(classId: ClassId, studentId: StudentId) {
 function workOf(classId: ClassId, studentId: StudentId): StudentFigures['work'] {
   if (!GraderWork.workShownInClass(classId)) return null;
   const pieces = listOf(getAssessments(classId))
-    .filter(piece => GraderWork.workShown(classId, piece))
+    .filter(piece => GraderWork.workShown(classId, handBack(piece)))
     .map(piece => textOf(fieldsOf(piece)['id']))
     .filter(id => getStudentSubmission(classId, studentId, id));
   const toGrade = pieces.filter(id => GraderWork.workStateOf(classId, id, studentId) === 'tograde');

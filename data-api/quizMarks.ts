@@ -1,7 +1,7 @@
 // A student's answers on a quiz, each with how it is marked. The marks are calc.ts's. The words for an answer are the
 // ones today's card says (teacher/quiz-results.ts, answerText and rightText).
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AttemptId, QuestionId } from './ids.ts';
 import { toAttemptId, toQuestionId } from './ids.ts';
 import './layer.ts';
@@ -111,11 +111,11 @@ export function wordsOf(question: Fields, answer: unknown): string {
     case 'true_false':
       return typeof answer === 'boolean' ? (answer ? 'True' : 'False') : '';
     case 'match':
-      return quizMatchWords({ body, choices }, answer);
+      return quizMatchWords(handBack({ body, choices }), answer);
     case 'order':
-      return quizOrderWords({ choices }, answer);
+      return quizOrderWords(handBack({ choices }), answer);
     case 'blanks':
-      return quizBlanksWords(body, answer);
+      return quizBlanksWords(handBack(body), answer);
     default:
       return textOf(answer).trim();
   }
@@ -127,7 +127,7 @@ function keyWords(question: Fields): string {
   if (kind === 'text') return '';
   if (kind === 'short') return listOf(answer).map(textOf).join('; ');
   if (kind !== 'number') return wordsOf(question, answer);
-  return quizNumberWords({ body }, answer) + (tolerance ? `, give or take ${textOf(tolerance)}` : '');
+  return quizNumberWords(handBack({ body }), answer) + (tolerance ? `, give or take ${textOf(tolerance)}` : '');
 }
 
 /** With Full Points for everyone every answer counts as right, so this one is marked again without them. */
@@ -136,7 +136,7 @@ const plainResult = (question: Fields, sent: Fields): unknown => plainMark(quest
 function markOf(question: Fields, sent: Fields, { questions, fixed }: Fields): AnswerMark {
   const id = textOf(question['id']);
   const { earned, level, result: how } = fieldsOf(fieldsOf(questions)[id]);
-  const isByLevel = quizByLevel(question); // it has no points, so none can be given
+  const isByLevel = quizByLevel(handBack(question)); // it has no points, so none can be given
   const isFullPoints = question['for_everyone'] === 'full_points' && !isByLevel && how !== 'out';
   const result = oneOf(how, RESULTS) ?? 'waiting';
   const isFixed = fieldsOf(fixed)[id] === 'back';
@@ -184,7 +184,7 @@ function workOf(
 ): AnswerWork {
   const { id, kind, points, for_everyone: forEveryone } = question;
   const review = reviewOf(sent, id);
-  const isByLevel = quizByLevel(question);
+  const isByLevel = quizByLevel(handBack(question));
   const isChanged = review['reason'] === 'changed';
   const isOut = mark.result === 'out';
   const takes =

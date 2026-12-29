@@ -5,9 +5,7 @@
  * date comes first on the page.
  *
  * - Grade Newest names the piece made later, however the pieces are stored.
- * - A competency's last-five timeline lists same-date scores in made order
- *   even when two competencies hold them (the timeline joins the competencies'
- *   scores one after the other).
+ * - A competency's last-five timeline lists same-date scores in made order.
  * - shell.js's own Grade Newest choice (it boots itself, so the source is
  *   read, as other mobile tests read it).
  */
@@ -26,8 +24,7 @@ const piece = (id, tag, n) => ({
   created: '2026-10-01T09:0' + n + ':00.000Z',
 });
 
-// Made first: "first" on t2. Made later: "later" on t1. A section lists t1's scores before t2's.
-// Pieces stored in made order for Grade Newest to tie-break; the timeline's disagreement comes from the tag order.
+// Both on one competency. The scores are stored with the later-made piece's first, so only the rule puts them right.
 function seed() {
   COURSES[CID] = { id: CID, name: 'Science 8', gradingSystem: 'proficiency' };
   _cache.students[CID] = [{ id: SID, firstName: 'Sam', lastName: 'Test', designations: [] }];
@@ -37,21 +34,18 @@ function seed() {
       {
         id: 'sec',
         name: 'Inquiry',
-        tags: [
-          { id: 't1', label: 'Questioning' },
-          { id: 't2', label: 'Designing' },
-        ],
+        tags: [{ id: 't1', label: 'Questioning' }],
       },
     ],
     _customized: true,
     _version: 1,
   };
   _cache.categories[CID] = [];
-  _cache.assessments[CID] = [piece('first', 't2', 1), piece('later', 't1', 5)];
+  _cache.assessments[CID] = [piece('first', 't1', 1), piece('later', 't1', 5)];
   _cache.scores[CID] = {
     [SID]: [
       { assessmentId: 'later', tagId: 't1', score: 3, date: DAY },
-      { assessmentId: 'first', tagId: 't2', score: 2, date: DAY },
+      { assessmentId: 'first', tagId: 't1', score: 2, date: DAY },
     ],
   };
   _cache.statuses[CID] = {};
@@ -59,6 +53,7 @@ function seed() {
   _cache.overrides[CID] = {};
   _cache.courseConfigs[CID] = { calcMethod: 'average' };
   clearProfCache();
+  standInsChanged();
 }
 
 const detail = () => MStudentDetail.renderDetail({ cid: CID, sid: SID, renderBadges: () => '' });

@@ -179,18 +179,6 @@ export const MObserve = (function () {
     );
   }
 
-  /* The card of an observation the caller has. The student's page asks this until it asks studentCards (ticket 03). */
-  function cardHtml(
-    cid: string,
-    ob: { id: string; studentId?: string },
-    _ctx: unknown,
-    opts?: { showStudent?: boolean; when?: string; editable?: boolean },
-  ) {
-    var read = readNotes(cid);
-    var note = findNote(read, ob.studentId as string, ob.id);
-    return note ? drawCard(note, read.toCard(note), opts) : '';
-  }
-
   /* One student's own cards, the newest first, for their page: without the name, saying their day. One waiting on its
      Undo is left out. */
   function studentCards(cid: string, sid: string): { id: string; html: string }[] {
@@ -1252,7 +1240,6 @@ export const MObserve = (function () {
     quickStarters: quickStarters,
     typePill: typePill,
     tagChips: tagChips,
-    cardHtml: cardHtml,
     studentCards: studentCards,
     refreshFeed: function (cid: string) {
       _refreshFeed(cid, false);

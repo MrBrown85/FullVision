@@ -132,14 +132,19 @@ export const readEditable = kept((classId: ClassId, id: BulletinId): Editable | 
   };
 });
 
+const toLinkable = ({ id, title }: { readonly id: AssessmentId; readonly title: string }): LinkableWork => ({
+  id,
+  title: title || 'Untitled',
+});
+
 /** The class's work a reminder can be linked to, the newest first. */
 export const readLinkableWork = kept((classId: ClassId): readonly LinkableWork[] =>
-  [...layer().work.list(classId)]
-    .sort((a, b) => b.assigned.localeCompare(a.assigned))
-    .map(({ id, title }): { readonly id: AssessmentId; readonly title: string } => ({
-      id,
-      title: title || 'Untitled',
-    })),
+  [...layer().work.list(classId)].sort((a, b) => b.assigned.localeCompare(a.assigned)).map(toLinkable),
+);
+
+/** The same in the class's own order, as the phone app lists it. */
+export const readLinkableInOrder = kept((classId: ClassId): readonly LinkableWork[] =>
+  layer().work.list(classId).map(toLinkable),
 );
 
 /** Today, where the class is: a last day can't be before it. */
@@ -239,6 +244,11 @@ export function removeBulletin(classId: ClassId, id: BulletinId): Promise<Answer
   return Promise.resolve(DONE);
 }
 
+/** None: one turned down comes back by itself, and the sync dot says so. */
+export const takeRefusedDeletes = (
+  _classId: ClassId,
+): readonly { readonly id: BulletinId; readonly why: string }[] => [];
+
 /** Puts it back at the top of these students' pages, or with none named, everyone's who has not seen it. */
 export function remindOf(classId: ClassId, id: BulletinId, students: readonly StudentId[]): Promise<Answer> {
   if (!may(classId, 'edit')) return Promise.resolve(NOT_ALLOWED);
@@ -262,6 +272,9 @@ export function readTakeBack(classId: ClassId, key: string): TakeBackStands {
   if (!own) return 'none';
   return own.isPosted ? 'sent' : 'waiting';
 }
+
+/** They go by themselves, files and all. */
+export const sendWaitingBulletins = (): void => {};
 
 /** The oldest first. Kept on this device until dropped. */
 export const readReturned = kept((classId: ClassId): readonly Returned[] =>

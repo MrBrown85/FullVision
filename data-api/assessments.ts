@@ -4,7 +4,7 @@ import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts'
 import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RowId } from './ids.ts';
 import { toAssessmentId, toCategoryId, toCompetencyId, toModuleId, toRowId } from './ids.ts';
 import './layer.ts';
-import { getAssessmentWeight, pieceTotal } from '../shared/calc.ts';
+import { getAssessmentWeight, pieceTotal, samePieceDateOrder } from '../shared/calc.ts';
 import {
   categoryTintByIndex,
   formatFactor,
@@ -134,6 +134,13 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
 /** The class's work, in its own order. A draft is left out: it takes no marks until it is assigned. */
 export const readAssessments = kept((classId: ClassId): readonly Assessment[] =>
   listOf(getAssignedAssessments(classId)).map(piece => toAssessment(classId, piece)),
+);
+
+/** The same, the newest first. Of two on one day, the one made later comes first. */
+export const readNewestFirst = kept((classId: ClassId): readonly Assessment[] =>
+  [...readAssessments(classId)].sort(
+    (a, b) => b.assigned.localeCompare(a.assigned) || samePieceDateOrder(classId, b.id, a.id),
+  ),
 );
 
 /** How many there are, with the drafts `readAssessments` leaves out. */

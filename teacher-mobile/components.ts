@@ -449,18 +449,6 @@ export const MComponents = (function () {
     update();
   }
 
-  /* ── Public API ─────────────────────────────────────────────── */
-  /* How many of a student's assessments in the class's chosen term have a
-     score (points, a level or Complete/Incomplete): the student screen's
-     "N Scored" and the card's growth line read this one count. */
-  function scoredAssessmentCount(cid: string, sid: string): number {
-    return (getAssignedAssessments(cid) as FvAssessment[]).filter(function (a) {
-      if (typeof assessmentInYearToDate === 'function' && !assessmentInYearToDate(cid, a)) return false;
-      var kind = assessmentCellValue(cid, sid, a).kind;
-      return kind === 'points' || kind === 'level' || kind === 'complete';
-    }).length;
-  }
-
   /* ── The level buttons and Fine-tune (the board "Phone Speed Grader With
      Photos") ──────────────────────────────────────────────────────────
      A criterion's or competency's four levels, each its figure over its
@@ -562,7 +550,6 @@ export const MComponents = (function () {
     paintLevelButtons: paintLevelButtons,
     fineTuneLabel: fineTuneLabel,
     fineTuneButtonsHTML: fineTuneButtonsHTML,
-    scoredAssessmentCount: scoredAssessmentCount,
     ICONS: ICONS,
     avatarColor: avatarColor,
     avatarInitials: avatarInitials,

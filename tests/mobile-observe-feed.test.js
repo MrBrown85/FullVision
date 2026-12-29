@@ -44,6 +44,7 @@ function mock(list) {
     saved[k] = globalThis[k];
     globalThis[k] = m[k];
   });
+  standInsChanged();
 }
 
 afterEach(() => {

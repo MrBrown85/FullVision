@@ -4,7 +4,7 @@
 // and quiz answers. This one is about the list of work alone, so a page shows as soon as that is here.
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import { clockOf } from './classClock.ts';
 import type { AssessmentId, ClassId, HandInId, PageId, StudentId } from './ids.ts';
 import { toHandInId, toPageId, toStudentId } from './ids.ts';
@@ -182,7 +182,7 @@ function whenAt(classId: ClassId, at: string) {
 function wordsFor(parts: readonly Fields[], files: readonly Fields[]): string {
   const photos = files.length === 1 ? '1 photo' : `${files.length} photos`;
   const links = parts.flatMap(one => listOf(one['links'])).length;
-  const words = textOf(WritingWork.words({ ...parts[0], files, parts }, photos, links));
+  const words = textOf(WritingWork.words(handBack({ ...parts[0], files, parts }), photos, links));
   return words
     .split(' · ')
     .filter(word => word !== '0 photos')
@@ -233,7 +233,7 @@ function workOn(cell: WorkCell): StudentWork | null {
   // No piece: it is a draft, which takes none until it is assigned.
   const canTake = piece !== null && piece['scoreMode'] !== 'dibels';
   const mayTake = load !== 'ready' && canTake && classMayTake(classId);
-  if (!GraderWork.workShown(classId, piece) && !mayTake && !hasRecording(cell)) return null;
+  if (!GraderWork.workShown(classId, handBack(piece)) && !mayTake && !hasRecording(cell)) return null;
   const dueDay = textOf(piece?.['dueDate'] || piece?.['due_date']).slice(0, 10);
   const takes = fieldsOf(getAssessmentStudentWork(classId, assessmentId));
   const past = dueDay ? Math.round((Date.parse(courseToday(classId)) - Date.parse(dueDay)) / DAY) : 0;

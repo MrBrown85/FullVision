@@ -5,6 +5,7 @@ import type { Evidence } from '../layer/grades/evidence.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { mean } from '../layer/grades/numbers.ts';
 import { levelRead } from '../layer/grades/scale.ts';
+import { levelRun } from '../layer/grades/over-time.ts';
 import { barOf, methodText, stepText } from '../layer/grades/words.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { assessmentTypeLabel, assessmentTypeOf } from '../shared/constants.ts';
@@ -75,6 +76,7 @@ export const readCompetencyScores = kept(
       next: words?.next ?? '',
       awaitsWording: CompetencyWording.lines(tag, 3)?.ready === false,
       scores: grades ? newestFirst(grades, scores).map(each => scoreOf(classId, each)) : [],
+      run: grades && levelRun(grades, studentId, id),
       byType: grades ? byTypeOf(classId, grades, scores) : [],
     };
   },
