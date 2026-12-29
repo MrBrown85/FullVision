@@ -4,7 +4,7 @@ The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-
 
 - `tables/`: one file per table, loaded in the order of their numbers. Each carries its own rules.
 - `functions/`: one file per function.
-- `tests/`: run with `npm run test:database`, and on Demo Mode's stand-in with `npm run test:demo-server`. They make a database from these files, use it as a signed-in person would, and throw it away.
+- `tests/`: run with `npm run test:database`, and on Demo Mode's stand-in with `npm run test:demo-server`. They make a database from these files, use it as a signed-in person would, and throw it away. Its owner is no superuser, as on Supabase (`throwaway.mjs`), so what live would refuse is refused here.
 
 ## Rules
 

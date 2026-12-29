@@ -42,7 +42,8 @@ declare
     _all     jsonb;
 begin
     begin
-        perform set_config('lock_timeout', '500ms', true), set_config('session_replication_role', 'replica', true);
+        set local lock_timeout = '500ms';
+        set local session_replication_role = replica;   -- a statement, not set_config: see fv_move.back
         delete from fv.person p where exists (select 1 from fv.student s where s.person_id = p.id and s.class_id = p_class);
         for _thing in select distinct f.thing from fv.field f where f.thing not in ('preference', 'person', 'class') loop
             execute format('delete from fv.%I where class_id = $1', _thing) using p_class;
