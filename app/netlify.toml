@@ -2,7 +2,9 @@
 # netlify.toml at the top of the repository, and neither reads the other's: this project's "Package directory" is app.
 # Every header and address rule is in scripts/new-app-site.mjs, which the build writes into dist-app/.
 [build]
-  command = "bash scripts/build-new-app.sh"
+  # The new app is at fullvision.ca, so this address only sends people there. The page, the class and the rest go along. A
+  # 302, which no browser keeps, so the app can be served here again.
+  command = "mkdir -p dist-app && printf '/  https://fullvision.ca/dashboard  302\n/*  https://fullvision.ca/:splat  302\n' > dist-app/_redirects"
   publish = "dist-app"
   # As today's site: only its production branch deploys, and nothing else spends a build.
   ignore = "if [ \"$CONTEXT\" = \"production\" ]; then exit 1; else exit 0; fi"
