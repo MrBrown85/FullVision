@@ -6,7 +6,7 @@
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { assignAll, assignBetween, assignFiles } from './helpers/assign-sources.js';
 import { dataFiles } from './helpers/data-files.js';
 
@@ -193,7 +193,15 @@ describe('score-save-parity', () => {
   });
 
   describe('No score writer works out the type on its own', () => {
-    const files = [...assignFiles(), 'teacher/page-gradebook.ts', 'teacher-mobile/tab-grade.ts', ...dataFiles()];
+    const files = [
+      ...assignFiles(),
+      'teacher/page-gradebook.ts',
+      // The phone's Grade tab.
+      ...readdirSync(new URL('../teacher-mobile/', import.meta.url))
+        .filter(f => /^(tab-grade|grade-.*)\.ts$/.test(f))
+        .map(f => 'teacher-mobile/' + f),
+      ...dataFiles(),
+    ];
     it.each(files)('%s passes scoreTypeFor to upsertScore', file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
       // The old inline rules, each of which disagreed with the others.
@@ -206,7 +214,7 @@ describe('score-save-parity', () => {
     // Through Grader.setStatus since S1-T2; tests/grader.test.js holds that
     // setStatus calls applyAssignmentStatus with the same arguments.
     it('the phone status toggle calls applyAssignmentStatus', () => {
-      const src = appSource(new URL('../teacher-mobile/tab-grade.ts', import.meta.url));
+      const src = appSource(new URL('../teacher-mobile/grade-card-writes.ts', import.meta.url));
       const fn = src.slice(src.indexOf('function setStatus('), src.indexOf('function undoLastScore('));
       expect(fn).toContain('Grader.setStatus(cid, sid, aid, newStatus)');
       expect(fn).not.toContain('upsertScore(');

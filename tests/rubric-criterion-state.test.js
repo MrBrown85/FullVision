@@ -58,7 +58,7 @@ describe('a rubric criterion never reads as mixed', () => {
     expect(state('c', 's1', 'a1', CRIT)).toEqual(desktop[label]);
   });
   it.each(cases)('phone, %s', (label, rows) => {
-    const state = build('teacher-mobile/tab-grade.ts', '_critState', { s1: rows });
+    const state = build('teacher-mobile/grade-rubric.ts', '_critState', { s1: rows });
     const want = { ...desktop[label] };
     // The phone passes + and - through normalizeScoreMod; the desktop shows them raw.
     if (want.level) want.mod = normalizeScoreMod(want.level, want.mod);
@@ -72,7 +72,7 @@ describe('a rubric criterion never reads as mixed', () => {
         mixed: false,
       },
     );
-    expect(build('teacher-mobile/tab-grade.ts', '_critState', { s1: [entry(3, 0)] })('c', 's1', 'a1', {})).toEqual({
+    expect(build('teacher-mobile/grade-rubric.ts', '_critState', { s1: [entry(3, 0)] })('c', 's1', 'a1', {})).toEqual({
       level: 0,
       mod: 0,
       mixed: false,

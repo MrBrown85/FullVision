@@ -1,0 +1,167 @@
+// @ts-check
+/* grade-card-typed.ts — what is typed on a grading card, and its save: points and comments. */
+
+import { Grader } from '../shared/grader.ts';
+import { Grading, _assessmentById } from './grade-shared.ts';
+import { MCritOwn } from './crit-own.ts';
+import { MGradeLook } from './grade-look.ts';
+import { _factoredText } from './grade-card-rows.ts';
+import { _findCriterion } from './grade-rubric.ts';
+import { _fitCritComment } from './grade-card.ts';
+import { _syncReturnBar } from './grade-return-bar.ts';
+import { _updateGraded } from './grade-card-paint.ts';
+import { tellRefusedPoints } from '../shared/points-typed.ts';
+
+const MC = window.MComponents;
+
+/* What is typed on the card but not saved yet: a comment saves a moment
+       after the last key, and points when the field is left. A phone's button
+       does not take the focus from a field, so Return saves them first:
+       nothing typed is left behind as a new draft on a grade just returned. */
+export function _saveTyped(cid: string, sid: string) {
+  var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
+  if (!card) return;
+  (card.querySelectorAll('.m-pts-input') as NodeListOf<HTMLInputElement>).forEach(function (inp) {
+    commitPointsInput(cid, inp);
+  });
+  (card.querySelectorAll('.m-crit-comment') as NodeListOf<HTMLTextAreaElement>).forEach(function (el) {
+    _saveCritComment(cid, el);
+  });
+  (card.querySelectorAll('.m-crit-own-input') as NodeListOf<HTMLTextAreaElement>).forEach(function (el) {
+    MCritOwn.save(cid, el);
+  });
+  (card.querySelectorAll('.m-overall-comment') as NodeListOf<HTMLTextAreaElement>).forEach(function (el) {
+    _saveOverallComment(cid, el);
+  });
+}
+// Comment tapped: show the criterion's box and put the cursor in it.
+export function openCritComment(btn: HTMLElement) {
+  if (MCritOwn.openOwnRow(btn)) return; // a member's own row: their line alone
+  var group = btn.closest('.m-crit-group');
+  var box = (group && group.querySelector('.m-crit-comment')) as HTMLTextAreaElement | null;
+  if (!box) return;
+  box.hidden = false;
+  var own = (group as Element).querySelector('.m-crit-own-wrap') as HTMLElement | null;
+  if (own) own.hidden = false;
+  // The last comment written on this criterion waits under an empty box.
+  var suggest = (group as Element).querySelector('.m-crit-suggest') as HTMLElement | null;
+  if (suggest) {
+    var last = MGradeLook.suggestion(
+      Grading._swiperCid as string,
+      Grading._swiperAid as string,
+      suggest.dataset.critid as string,
+    );
+    (suggest.querySelector('span') as HTMLElement).textContent = last;
+    suggest.hidden = !!box.value || !last;
+  }
+  box.focus();
+}
+// The suggestion tapped: it becomes this student's comment.
+export function useSuggestion(btn: HTMLElement) {
+  var group = btn.closest('.m-crit-group');
+  var box = (group && group.querySelector('.m-crit-comment')) as HTMLTextAreaElement | null;
+  if (!box) return;
+  box.hidden = false;
+  box.value = ((btn.querySelector('span') as HTMLElement).textContent as string).trim();
+  btn.hidden = true;
+  _fitCritComment(box);
+  _saveCritComment(Grading._swiperCid as string, box);
+  box.focus();
+}
+// Left empty: back behind its button. On a group's card it stays while
+// the names under it show: hiding it would move them as one is tapped,
+// and the tap would land on what moved into its place.
+export function _closeEmptyCritComment(el: HTMLTextAreaElement) {
+  if (el.value.trim()) return;
+  var group = el.closest && el.closest('.m-crit-group');
+  var own = (group && group.querySelector('.m-crit-own-wrap')) as HTMLElement | null;
+  if (own && !own.hidden) return;
+  // A tap on the suggestion is not leaving: it ends the box's focus first.
+  var suggest = (group && group.querySelector('.m-crit-suggest')) as HTMLElement | null;
+  if (suggest && !suggest.hidden) return;
+  el.hidden = true;
+}
+export function _saveCritComment(cid: string, el: HTMLTextAreaElement) {
+  var key = el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
+  clearTimeout(Grading._commentTimers[key]);
+  delete Grading._commentTimers[key];
+  var found = _findCriterion(cid, el.dataset.aid as string, el.dataset.critid as string);
+  if (!found) return;
+  var text = el.value.trim();
+  if (text === getRubricCriterionComment(cid, el.dataset.sid as string, el.dataset.aid as string, found.crit)) return;
+  Grader.setCriterionComment(
+    cid,
+    el.dataset.sid as string,
+    el.dataset.aid as string,
+    el.dataset.critid as string,
+    text,
+  );
+  if (text) MGradeLook.rememberComment(cid, el.dataset.aid as string, el.dataset.critid as string, text);
+  _markCritCommentBtn(el, found.crit, !!text);
+  _syncReturnBar();
+}
+// The Comment button filled, or not, as the comment now is.
+function _markCritCommentBtn(el: HTMLElement, crit: PhoneCriterion, has: boolean) {
+  var group = el.closest && el.closest('.m-crit-group');
+  var btn = group && group.querySelector('.m-crit-comment-btn');
+  if (!btn) return;
+  btn.classList.toggle('is-on', has);
+  btn.setAttribute('aria-label', (has ? 'Edit the comment on ' : 'Comment on ') + (crit.name || 'criterion'));
+}
+// The Line for One Student (teacher-mobile/crit-own.js) borrows these.
+MCritOwn.configure({
+  findCriterion: _findCriterion,
+  assessmentById: _assessmentById,
+  syncReturnBar: _syncReturnBar,
+  fit: _fitCritComment,
+  timers: Grading._commentTimers,
+});
+export function _saveOverallComment(cid: string, el: HTMLTextAreaElement) {
+  var key = el.dataset.sid + ':' + el.dataset.aid;
+  clearTimeout(Grading._commentTimers[key]);
+  delete Grading._commentTimers[key];
+  var text = el.value.trim();
+  if (text === getScoreComment(cid, el.dataset.sid as string, el.dataset.aid as string)) return;
+  Grader.setOverallComment(cid, el.dataset.sid as string, el.dataset.aid as string, text);
+  _syncReturnBar();
+}
+// + and − step within the same limit as typing: 0 up to the bonus cap.
+export function adjustPointsScore(cid: string, sid: string, aid: string, delta: number, maxPts: number) {
+  var current = getPointsScore(cid, sid, aid) || 0;
+  var next = Math.max(0, Math.min(maxPts * POINTS_EXTRA_CREDIT_FACTOR, current + delta));
+  Grader.setPoints(cid, sid, aid, next);
+  MC.haptic();
+  // Update display
+  var el = document.getElementById('m-pts-' + sid + '-' + aid) as HTMLInputElement | null;
+  if (el) el.value = formatPoints(next);
+  _updatePointsPct(sid, aid, next, maxPts);
+  _updateGraded(cid, aid, sid);
+  _syncReturnBar();
+}
+/* The % beside the points field, as the desktop shows it: "bonus" under
+       it above the maximum, nothing with no score. */
+export function _updatePointsPct(sid: string, aid: string, value: number | null, max: number) {
+  var el = document.getElementById('m-pts-pct-' + sid + '-' + aid);
+  if (el) el.innerHTML = pointsPctHtml(value, max, 0);
+  var fac = document.getElementById('m-pts-fac-' + sid + '-' + aid);
+  if (fac && fac.dataset)
+    fac.textContent = _factoredText({ scoreMode: 'points', weight: fac.dataset.factor }, value, max);
+}
+/* Typed points save like the desktop points box (parsePointsInput): blank
+       clears, a typed 0 is a score, a typo ("abc", or 155 for 15.5) puts back
+       the saved score, and leaving the field unchanged saves nothing. */
+export function commitPointsInput(cid: string, inp: HTMLInputElement) {
+  var sid = inp.dataset.sid as string;
+  var aid = inp.dataset.aid as string;
+  var max = parseFloat(inp.dataset.max as string) || 100;
+  var prev = getPointsScore(cid, sid, aid);
+  if (!inp.dataset.revert) tellRefusedPoints(cid, sid, inp.value, max, prev);
+  var raw = inp.dataset.revert ? prev : parsePointsInput(inp.value, max, prev); // Escape puts the saved score back
+  delete inp.dataset.revert;
+  inp.value = raw != null ? formatPoints(raw) : '';
+  _updatePointsPct(sid, aid, raw, max);
+  if (raw === prev) return;
+  Grader.setPoints(cid, sid, aid, raw);
+  _updateGraded(cid, aid, sid);
+  _syncReturnBar();
+}
