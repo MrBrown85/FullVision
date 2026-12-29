@@ -14,8 +14,7 @@ import { readPieces, type StudentPiece } from '../data-api/studentPieces.ts';
 import { readStudents, type Student } from '../data-api/students.ts';
 import { type AboutMe, readVoice, type Voice } from '../data-api/studentVoice.ts';
 import { FOLLOW_UPS } from '../features/observations/model/followUps.ts';
-import { scoreLine } from '../features/student/model/phoneCards.ts';
-import { unscored } from '../features/student/model/phoneProfile.ts';
+import { scoreLine, unscored } from '../features/student/model/phoneShared.ts';
 import { BC_DESIGNATIONS, PROF_LABELS } from '../shared/constants.ts';
 import { initialsOf } from './student-card.ts';
 

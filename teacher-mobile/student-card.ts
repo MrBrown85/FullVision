@@ -14,12 +14,12 @@
    m-obs-quick-menu, m-student-detail, m-assess-grade, m-card-return.
    Grades are worded only by the data layer (data-api/grades.ts), and the
    level and what is To Return by the iPhone card's own rules
-   (features/student/model/phoneCards.ts). */
+   (features/student/model/phoneShared.ts). */
 import { type Assessment, readAssessments, readNewestFirst } from '../data-api/assessments.ts';
 import { readCellShown } from '../data-api/grades.ts';
 import { type ClassId, type StudentId, toClassId } from '../data-api/ids.ts';
 import { readStudents, type Student } from '../data-api/students.ts';
-import { draftsOf, standingOf } from '../features/student/model/phoneCards.ts';
+import { draftsOf, standingOf } from '../features/student/model/phoneShared.ts';
 import { formatPoints } from '../shared/constants.ts';
 
 /** The letters of their picture: the first of the name they go by, and of the last name. */
