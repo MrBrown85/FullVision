@@ -1,5 +1,6 @@
 // Plays a recording's parts one after another as one sound, from this device: each part's file is fetched when it is
 // needed. A part this device can't play is converted here (shared/audio-player.ts).
+import { fieldsOf } from './check.ts';
 import './layer.ts';
 import '../shared/audio-timeline.ts';
 import '../shared/audio-squeeze.ts';
@@ -22,6 +23,8 @@ export interface RecordingPlayer {
   readonly loop: (range: { readonly from: number; readonly to: number } | null) => void;
   /** A short listen, then back to where it was, playing or not. */
   readonly preview: (from: number, to: number) => void;
+  /** What the lock screen says, over its own play, pause and ten seconds either way. */
+  readonly onLockScreen: (words: { readonly title: string; readonly artist: string }) => void;
   /** Stops, and lets the sound go. */
   readonly close: () => void;
 }
@@ -71,7 +74,13 @@ export function playerOf(
   { onTime, onEnd, onFail }: Heard,
 ): RecordingPlayer {
   const files = filesOf(openPart);
-  const player = AudioPlayer.create({ segments: RecordingModel.segments([...parts]), urlOf: files.open });
+  const partOf = (id: unknown): RawPart => {
+    const part = parts.find(each => each.id === id);
+    if (!part) throw new Error('not_found');
+    return part;
+  };
+  const segments = RecordingModel.segments([...parts]);
+  const player = AudioPlayer.create({ segments, urlOf: part => files.open(partOf(fieldsOf(part)['id'])) });
   const silences = Object.fromEntries(parts.map(part => [part.id, silencesOf(part)]));
   player.on('time', onTime);
   player.on('end', onEnd);
@@ -98,6 +107,7 @@ export function playerOf(
       player.loop(range?.from ?? null, range?.to ?? 0);
     },
     preview: (from, to) => player.preview(from, to),
+    onLockScreen: words => player.mediaSession(words),
     close: () => {
       player.destroy();
       files.letGo();

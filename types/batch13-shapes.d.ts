@@ -318,13 +318,6 @@ interface MkStroke extends MkMark {
   points: number[][];
 }
 
-/** A page of the work, as the screen reads it. */
-interface MkFile {
-  id: string;
-  width: number;
-  height: number;
-}
-
 /** A finger on the screen. */
 interface MkPoint {
   x: number;
@@ -355,7 +348,8 @@ interface MkState {
   tool: string;
   color: string;
   marks: MkMark[];
-  rev: number;
+  /** The page as it was opened, which saves its marks. */
+  opened: import('../data-api/pageMarks.ts').MarkedPage;
   undo: MkMark[][];
   redo: MkMark[][];
   dirty: boolean;

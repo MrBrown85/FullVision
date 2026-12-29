@@ -41,7 +41,7 @@ Small leftovers of features that are out:
 - **Points and Proficiency:** the other dialogs built on `AssessmentCopy.dialog` keep their old look; named saved marker sets.
 - **Grade Individually:** in a wide font a wrapped label squeezes inside its 32 px tick; a piece made Individual and back drops `apart` and `eachStudent`.
 - **Pictures of student work:** a blurred preview while a thumbnail loads. For Colin: keeping thumbnails across a reload, which would write student work to the device.
-- **The phone's Undo after a score tap:** `undoLastScore` is ready; no design says where the button sits or when it shows.
+- **The phone's Undo after a score tap:** the shared undo is ready (`undoChange` in `data-api/undo.ts`); no design says where the button sits or when it shows.
 - **Opened, for Colin:** where a teacher sees that a returned piece was opened.
 - **The graders' order, for Colin:** they go by last name, not by the roster's sort.
 

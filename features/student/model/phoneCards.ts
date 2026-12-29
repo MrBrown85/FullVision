@@ -3,31 +3,22 @@
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { readAssessments } from '../../../data-api/assessments.ts';
 import { keptForStudent } from '../../../data-api/changes.ts';
-import { readLevelNames } from '../../../data-api/classColumns.ts';
 import { readClassObservations } from '../../../data-api/classObservations.ts';
 import type { CellShown, Shown } from '../../../data-api/grades.ts';
-import { readCellShown, readGrade } from '../../../data-api/grades.ts';
+import { readCellShown } from '../../../data-api/grades.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readOldPhotos } from '../../../data-api/oldPhotos.ts';
 import { readOverall } from '../../../data-api/overall.ts';
 import { readRecording } from '../../../data-api/recordings.ts';
 import { readReturnLists, readToReturn, returnWords } from '../../../data-api/returns.ts';
-import type { StudentPiece } from '../../../data-api/studentPieces.ts';
-import { readPieces } from '../../../data-api/studentPieces.ts';
 import { readStudentWork } from '../../../data-api/studentWork.ts';
 import type { Designation, Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { readCellWaiting } from '../../../data-api/waiting.ts';
 import { LABELS } from './labels.ts';
+import type { PhoneDraft, PhoneStanding } from './phoneShared.ts';
+import { draftsOf, standingOf } from './phoneShared.ts';
 
 type PhoneOrder = 'name' | 'proficiency' | 'missing' | 'lastObserved';
-
-/** "Proficient", or a letter class's "B 78%", with a bar for each level, 0 for none. */
-interface PhoneStanding {
-  readonly word: string;
-  readonly bars: number;
-  readonly level: number;
-}
 
 interface PhoneResult {
   readonly id: AssessmentId;
@@ -45,13 +36,6 @@ interface PhoneToGrade {
   /** Work is in. With none, it is Add Work's. */
   readonly isIn: boolean;
   readonly isMissing: boolean;
-}
-
-interface PhoneDraft {
-  readonly id: AssessmentId;
-  readonly title: string;
-  /** "3+ · Avery can’t see it yet". */
-  readonly line: string;
 }
 
 interface PhoneCard {
@@ -108,21 +92,6 @@ function resultOf({ outOf: most }: Assessment, { kind, text, level, outOf }: Cel
   return kind === 'none' || text === '—' ? null : { text, level };
 }
 
-/** A piece's score with nothing left out: "65/80 · 81%". */
-export const scoreLine = (piece: StudentPiece, { kind, text }: CellShown): string =>
-  kind === 'points' ? `${piece.points.replace(' / ', '/')} · ${piece.score}` : text;
-
-function standingOf(classId: ClassId, studentId: StudentId): PhoneStanding | null {
-  const names = readLevelNames(classId);
-  const grade = readGrade(classId, studentId);
-  // A Letter class has no levels, and its grade is the word.
-  if (!names.length) return grade.text ? { word: grade.text, bars: 0, level: grade.level } : null;
-  const { grades, sortsBy } = readOverall(classId, studentId);
-  const bars = sortsBy ? (grades[0]?.level ?? 0) : 0;
-  const word = names.find(({ level }) => level === bars)?.name ?? '';
-  return bars && word ? { word, bars, level: grade.level || bars } : null;
-}
-
 /** "Priya S.", for whoever sent a group's work. */
 function senderOf(classId: ClassId, id: StudentId): string {
   const student = readStudents(classId, 'lastName').find(each => each.id === id);
@@ -163,26 +132,6 @@ function toGradeOf(classId: ClassId, studentId: StudentId, pieces: readonly Asse
     return { id, title, line: notInLine(piece, isMissing), isIn: false, isMissing };
   });
   return [...rows.filter(({ isIn }) => isIn), ...rows.filter(({ isIn }) => !isIn)];
-}
-
-/** What the student can't see yet. A status is not one of them. */
-function givenOn(classId: ClassId, studentId: StudentId, id: AssessmentId): string {
-  const cell = readCellShown(classId, studentId, id);
-  if (cell.kind === 'complete' || cell.kind === 'incomplete') return LABELS[cell.kind];
-  if (cell.kind === 'level') return cell.text;
-  const piece = cell.kind === 'points' && readPieces(classId, studentId).find(each => each.id === id);
-  return piece ? scoreLine(piece, cell) : '';
-}
-
-function draftsOf(classId: ClassId, student: Student, pieces: readonly Assessment[]): PhoneCard['drafts'] {
-  const hidden = `${student.shortName || student.name} can’t see it yet`;
-  return pieces
-    .filter(({ id }) => readCellWaiting(classId, student.id, id).draft)
-    .map(({ id, title }) => ({
-      id,
-      title,
-      line: [givenOn(classId, student.id, id), hidden].filter(Boolean).join(' · '),
-    }));
 }
 
 const newest = (classId: ClassId): readonly Assessment[] =>

@@ -117,7 +117,8 @@ final class NoteActs {
 
   func delete(_ copy: NoteCopy) async {
     editing = nil
-    try? await desk.door.deleteObservation(Door.Copy(classId: classId, studentId: copy.studentId, id: copy.id))
+    try? await desk.door.deleteObservation(
+      Door.Copy(classId: classId, studentId: copy.studentId, id: copy.id, isForAll: nil))
     heard(.deleted)
   }
 }

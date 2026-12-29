@@ -5,7 +5,11 @@
 
    One sheet, two uses: a new bulletin (Write a Bulletin: Announcement or Reminder, Add a File, Post) and a sent one
    (Edit Bulletin: its kind and files change too, and Save; teacher-mobile/bulletins-edit.js). */
-import type { BulletinNewFile } from '../shared/data-bulletin-files.ts';
+import type { NewBulletinFile } from '../data-api/bulletinFiles.ts';
+import type { BulletinWords, LinkableWork } from '../data-api/bulletinPosts.ts';
+import type { BulletinFileId } from '../data-api/ids.ts';
+import { toAssessmentId } from '../data-api/ids.ts';
+import type { PhoneBulletin } from './bulletins-model.ts';
 
 /** Write a Bulletin's words and choices while its sheet is open (tab-bulletins.ts builds it, bulletins-edit.ts fills one from a sent bulletin). */
 export interface BulletinDraft {
@@ -17,20 +21,34 @@ export interface BulletinDraft {
   linkUrl: string;
   linkTitle: string;
   reactions: boolean;
-  files: BulletinNewFile[];
+  files: NewBulletinFile[];
   msg: string;
   busy: boolean;
   editId?: string;
-  removed?: string[];
+  removed?: BulletinFileId[];
+}
+
+/** A draft as it is saved. */
+export function asWords(d: BulletinDraft): BulletinWords {
+  return {
+    kind: d.kind === 'reminder' ? 'reminder' : 'announcement',
+    text: d.body,
+    hasLink: d.linkOn,
+    link: d.linkUrl,
+    linkName: d.linkTitle,
+    until: d.until,
+    workId: d.assessmentId ? toAssessmentId(d.assessmentId) : null,
+    reactionsOn: d.reactions,
+  };
 }
 
 /** What the sheet is drawn from: the draft, the bulletin being edited (or null), the ones not posted, the class's date, the assessments offered. */
 export interface BulletinSheetInput {
   d: BulletinDraft;
-  eb: Bulletin | null;
+  eb: PhoneBulletin | null;
   returned: string;
   today: string;
-  assessments: FvAssessment[];
+  assessments: readonly LinkableWork[];
 }
 
 export const MBulletinsWrite = (function () {
@@ -129,10 +147,10 @@ export const MBulletinsWrite = (function () {
           '<div class="m-bulletin-file-row"><span>' +
           esc(
             (f.kind === 'pdf' ? 'PDF · ' : 'Photo · ') +
-              f.title +
+              f.name +
               ' · ' +
-              f.pages.length +
-              (f.pages.length === 1 ? ' Page' : ' Pages'),
+              f.pages +
+              (f.pages === 1 ? ' Page' : ' Pages'),
           ) +
           '</span><button type="button" class="m-bulletin-text-btn" data-m-bulletin="drop-file" data-i="' +
           i +

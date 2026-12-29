@@ -4,6 +4,13 @@ import { createHash, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { copyFiles, copyFilesBack, supabase } from '../../../scripts/copy-class-files.mjs';
+import { openChanges } from '../../../layer/changes.ts';
+import { openFiles } from '../../../layer/files.ts';
+import { openHandins } from '../../../layer/handins.ts';
+import { openHandouts } from '../../../layer/handouts.ts';
+import { memoryStore } from '../../../layer/memory-store.ts';
+import { openTeams } from '../../../layer/teams.ts';
+import { openThings } from '../../../layer/things.ts';
 import { ask, askAs, quoted } from '../../throwaway.mjs';
 import { makeBoth, makeClasses } from './both.mjs';
 
@@ -125,6 +132,78 @@ test('going back, a page added since the switch is where today’s app looks, wi
     )
   ).split(' ');
   assert.deepEqual([files.get(`student-photos/${path}`), files.get(`student-photos/${thumb}`)], [bytes, small]);
+});
+
+const TEACHER = '00000000-0000-4000-8000-00000000000a';
+
+/** The app itself, open on the class once it has moved, as its teacher has it. */
+async function teachersApp() {
+  const exchange = async ({ device, since, changes: sent }) => {
+    const asked = `public.exchange('${device}', ${quoted(classId)}, ${since ?? 'null'}, ${quoted(JSON.stringify(sent))}::jsonb)`;
+    return JSON.parse(await askAs(TEACHER, `select ${asked}`));
+  };
+  const store = memoryStore(randomUUID());
+  const changes = openChanges({ server: { exchange }, store, now: Date.now, newId: randomUUID });
+  await changes.open(classId);
+  await changes.send();
+  const fileDoor = {
+    put: async (name, data) => put('work', name, Buffer.from(await data.arrayBuffer())),
+    arrived: async (_classId, ids) => {
+      await ask(`update fv.file set arrived_at = now() where id = any ('{${ids}}')`);
+      return ids;
+    },
+  };
+  const own = {
+    changes,
+    things: openThings(changes),
+    files: openFiles({ changes, store, door: fileDoor }),
+    newId: randomUUID,
+  };
+  return {
+    handins: openHandins({ ...own, teams: openTeams(own) }),
+    handouts: openHandouts(own),
+    send: () => own.files.send(),
+  };
+}
+const photo = says => ({
+  data: new Blob([says]),
+  type: 'image/jpeg',
+  sha256: hashOf('sha256', says),
+  width: 10,
+  height: 10,
+});
+
+test('going back, photos and a handout the teacher added since the switch are there, the first page first', async () => {
+  const [work, student] = (
+    await ask(`select a.id || ' ' || s.id from fv.assessment a, fv.student s where a.class_id = ${quoted(classId)} and s.class_id = a.class_id
+      and a.gone_at is null and s.gone_at is null and not exists (select 1 from fv.handin h where h.assessment_id = a.id) limit 1`)
+  ).split(' ');
+  const { handins, handouts, send } = await teachersApp();
+  await handins.add(classId, { student, work }, [photo('front'), photo('back')], 'new');
+  await handouts.addFile(
+    { classId, work },
+    { title: 'Checklist', file: { ...photo('%PDF'), type: 'application/pdf' }, pages: [photo('one'), photo('two')] },
+  );
+  await send();
+  await ask(`select fv_move.back(${quoted(classId)})`);
+  assert.equal((await copyFilesBack(door, classId)).failed, 0);
+
+  const paths =
+    await ask(`select f.path from public.submission_file f join public.submission s on s.id = f.submission_id
+    where s.enrollment_id = '${student}' and s.assessment_id = '${work}' order by f.page`);
+  assert.deepEqual(
+    paths.split('\n').map(path => String(files.get(`student-photos/${path}`))),
+    ['front', 'back'],
+  );
+  // Today's app opens a page only where it puts its own: the class, the work, the student, what was handed in, the page.
+  for (const path of paths.split('\n'))
+    assert.match(path, new RegExp(`^${classId}/${work}/${student}/[0-9a-f-]{36}/[0-9a-f-]{36}\\.jpg$`));
+  // Today's app finds a handout's pages by number, from 1.
+  const handout = await ask(
+    `select id from public.assessment_resource where assessment_id = '${work}' and title = 'Checklist'`,
+  );
+  const page = n => String(files.get(`student-photos/${classId}/handouts/${handout}/${n}.jpg`));
+  assert.deepEqual([page(1), page(2)], ['one', 'two']);
 });
 
 test('nobody but the storage key may ask what is left, or say what came', async () => {

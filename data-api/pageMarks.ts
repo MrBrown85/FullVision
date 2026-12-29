@@ -23,6 +23,9 @@ export const readPageMarks = kept((classId: ClassId, pageId: PageId): readonly P
   return page ? marksOf(page.marks) : NO_MARKS;
 });
 
+/** Whether this page can have marks yet: one still going up can't. */
+export const canMarkPage = kept((classId: ClassId, pageId: PageId): boolean => getPageMarkup(classId, pageId) !== null);
+
 /** Whether the class keeps marks at all. */
 export const keepsMarks = kept(
   (classId: ClassId): boolean => may(classId, 'edit') && Boolean(inDemoMode() || studentWorkLive(classId)),

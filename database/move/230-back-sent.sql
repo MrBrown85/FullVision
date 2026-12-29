@@ -52,7 +52,7 @@ begin
                f.width, f.height, f.sha256, f.rotation, case when f.by_student then 'student' else 'teacher' end as added_by,
                coalesce(t.declared_bytes, f.bytes) as declared_bytes, coalesce(t.declared_thumb_bytes, f.small_bytes, 1) as declared_thumb_bytes, coalesce(t.link_dies_at, f.arrived_at, now()) as link_dies_at
           from fv.file f join fv.handin h on h.id = f.handin_id and h.gone_at is null left join public.submission_file t on t.id = f.id
-         cross join lateral (select coalesce(t.path, concat_ws('/', p_class, h.id, f.id) || '.jpg') as path) x
+         cross join lateral (select coalesce(t.path, concat_ws('/', p_class, h.assessment_id, h.student_id, h.id, f.id) || '.jpg') as path) x
          where f.class_id = p_class and f.kind = 'page' and f.gone_at is null) r));
     perform fv_move.put_back('public.submission_original', 'submission_id', (select jsonb_agg(to_jsonb(r)) from (
         select distinct on (h.id) h.id as submission_id, h.class_id as course_id, coalesce(t.path, concat_ws('/', p_class, h.id) || '.' || fv_move.ending_of(f.type)) as path, 'ready' as status, f.bytes, f.sha256,

@@ -3,7 +3,7 @@ import type { Saving } from '../data-api/saving.ts';
 import { couldNotOpen, isDemo, isHere, openClassId } from './open.ts';
 import { layer } from './parts.ts';
 import { readClassAgain } from './readAgain.ts';
-import { readLine, sendNow } from './sending.ts';
+import { readLastAnswer, readLine, sendNow } from './sending.ts';
 
 export { hasUnsaved, keepUnsaved } from '../data-api/saving.ts';
 export type { Saving };
@@ -35,6 +35,9 @@ export function readSaving(): Saving {
   if (last.state !== now.state || last.words !== now.words) last = now;
   return last;
 }
+
+/** When the server last had everything, as an ISO time. Null when it hasn't yet since FullVision opened. */
+export const readLastSynced = (): string | null => (isDemo() ? null : readLastAnswer());
 
 /** Whether there is no internet. */
 export const isOffline = (): boolean => navigator.onLine === false;

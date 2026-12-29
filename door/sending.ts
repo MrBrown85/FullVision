@@ -3,6 +3,7 @@
 import { note } from '../data-api/news.ts';
 import { wasAnswered } from '../layer/change.ts';
 import type { ClassId } from './ids.ts';
+import { tellElsewhere } from './changes.ts';
 import { layer } from './parts.ts';
 import { meet, Refused, savedTeacher } from './session.ts';
 
@@ -33,6 +34,10 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** How the last try went. */
 export const readLine = (): Line => line;
 
+let lastAnswer: string | null = null;
+/** When the server last took everything there was to send. */
+export const readLastAnswer = (): string | null => lastAnswer;
+
 function setLine(now: Line): void {
   if (line === now) return;
   line = now;
@@ -49,6 +54,8 @@ export const hasListCome = (): boolean => hasList;
 
 async function readList(): Promise<void> {
   isListDue = false;
+  const listed = (): string => JSON.stringify(layer().classes.read());
+  const before = listed();
   try {
     await layer().classes.refresh();
   } catch (failure) {
@@ -57,6 +64,7 @@ async function readList(): Promise<void> {
   }
   hasList = true;
   note({ data: true });
+  if (listed() !== before) tellElsewhere(); // a class made on another device
 }
 
 async function sendAll(): Promise<void> {
@@ -78,6 +86,7 @@ async function sendAll(): Promise<void> {
     } while (asked);
     if (faults.length) throw faults[0];
     wait = FIRST_WAIT;
+    lastAnswer = new Date().toISOString();
     setLine('fine');
     sendIn(LOOK_AGAIN);
   } catch (failure) {

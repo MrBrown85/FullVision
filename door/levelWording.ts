@@ -1,6 +1,7 @@
 // What each level of a competency means, in words: the teacher's own, else the curriculum bank's, else the BC scale's.
 // The teacher's own is kept for them, in every class.
 import { textOf } from '../data-api/check.ts';
+import type { LevelMeaning } from '../data-api/competencyScores.ts';
 import type { LevelExplained, OwnWords } from '../data-api/levelWording.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { RubricDraft } from '../shared/rubric-draft.ts';
@@ -55,6 +56,10 @@ export async function findLevelMeaning(
   level: number,
 ): Promise<LevelExplained | null> {
   await CompetencyWording.loadBank();
+  return readLevelMeaning(classId, tagId, level);
+}
+
+export function readLevelMeaning(classId: ClassId, tagId: LinkedTagId, level: number): LevelMeaning | null {
   const tag = tagOf(classId, tagId);
   const lines = CompetencyWording.lines(tag, level);
   if (!tag || !lines) return null;
@@ -64,6 +69,7 @@ export async function findLevelMeaning(
     words: own || lines.descriptor,
     means: tag.i_can_statements.map(each => each.trim()).filter(Boolean),
     next: CompetencyWording.nextStep(tag, level),
+    isAll: lines.ready,
   };
 }
 

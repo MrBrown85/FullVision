@@ -109,9 +109,12 @@ export const readDeviceDay = (): string => getTodayStr();
 export const readBulletinsState = (classId: ClassId): BulletinsState =>
   isHere(classId) ? 'here' : couldNotOpen(classId) ? 'failed' : 'coming';
 
-/** Asks the server who has seen them now. */
+/** Asks the server who has seen them now, and answers once it has: false when there was no answer. */
+export const askForBulletins = (classId: ClassId): Promise<boolean> => askReaders(classId);
+
+/** The same, for a page that waits for nothing. */
 export function refreshBulletins(classId: ClassId): void {
-  askReaders(classId).catch(reportError);
+  askForBulletins(classId).catch(reportError);
 }
 
 let leave = (): void => {};

@@ -1,37 +1,37 @@
 {
   "proofs": {
     "a pile of files goes to the students it names, its pages in order, once each though the connection drops (F11 R2 U3 U5)": {
-      "commit": "f62270434",
+      "commit": "9f42a6811",
       "config": "playwright.saves.config.js",
-      "date": "2026-12-26",
+      "date": "2026-12-29",
       "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 5; + Received  + 1; -           330,; -         ],; -         Array [; -           \"teacher\",; -           310,; +           320,",
       "fault": {
         "find": "studentId: studentIdNow(to.studentId), assessmentId: assessmentIdNow(to.assessmentId) };",
         "replace": "studentId: (all => all[1 - all.indexOf(to.studentId)]!)([...document.querySelectorAll<HTMLElement>('[data-student]')].map(row => row.dataset['student'] as StudentId)), assessmentId: assessmentIdNow(to.assessmentId) };"
       },
-      "line": 101,
+      "line": 103,
       "result": "proved",
       "runner": "playwright",
       "source": "data-api/sendWork.ts",
-      "sourceHash": "4f9e6eb2e9d5aeec",
-      "testHash": "137d64a1e0c7557e",
+      "sourceHash": "c0148e301d3ca9c8",
+      "testHash": "da5fb122cf8efb7c",
       "why": "Two students’ pages are swapped."
     },
     "more pages go on the end of what a student handed in, and Replace Them takes only the work the teacher saw (D1 D7 V7)": {
-      "commit": "f62270434",
+      "commit": "9f42a6811",
       "config": "playwright.saves.config.js",
-      "date": "2026-12-26",
+      "date": "2026-12-29",
       "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 3; -       \"by\": \"student\",; +       \"by\": \"teacher\",; -           \"student\",; -           null,; +           \"teacher\",; +           440,",
       "fault": {
         "find": "how === 'replace' ? await whyNotReplace(cell, seen) : null;",
         "replace": "null;"
       },
-      "line": 104,
+      "line": 106,
       "result": "proved",
       "runner": "playwright",
       "source": "data-api/sendWork.ts",
-      "sourceHash": "4f9e6eb2e9d5aeec",
-      "testHash": "137d64a1e0c7557e",
+      "sourceHash": "c0148e301d3ca9c8",
+      "testHash": "da5fb122cf8efb7c",
       "why": "Work the student handed in meanwhile is deleted, and nobody has seen it."
     }
   },

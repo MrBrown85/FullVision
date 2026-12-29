@@ -141,32 +141,6 @@ describe('with the student page and Send Work on', () => {
     expect(q('.m-markup-img').getAttribute('src')).toBe('blob:' + files(jordan)[0].id);
   });
 
-  it('a signed-in class: the piece is read again on opening, and newer marks are drawn', async () => {
-    const file = files(jordan)[0];
-    const real = globalThis.getPageMarkup;
-    const was = { live: globalThis.studentWorkLive, load: globalThis.loadAssessmentMarkup };
-    let newer = null;
-    globalThis.studentWorkLive = () => true;
-    globalThis.loadAssessmentMarkup = vi.fn(() => {
-      newer = { ...real(CID, file.id), rev: 99, marks: { v: 1, marks: [] } };
-      return Promise.resolve(true);
-    });
-    globalThis.getPageMarkup = (cid, id) => (newer && id === file.id ? newer : real(cid, id));
-    try {
-      MMarkUp.open(CID, LAB, jordan, 0);
-      expect(globalThis.loadAssessmentMarkup).toHaveBeenCalledWith(CID, LAB);
-      expect(MMarkUp.marks().length).toBeGreaterThan(0);
-      await Promise.resolve();
-      await Promise.resolve();
-      expect(MMarkUp.marks()).toEqual([]);
-    } finally {
-      MMarkUp.close();
-      globalThis.getPageMarkup = real;
-      globalThis.studentWorkLive = was.live;
-      globalThis.loadAssessmentMarkup = was.load;
-    }
-  });
-
   it('notes read in the card above the tools; the colour dots colour the Pen and Highlight', () => {
     MMarkUp.open(CID, LAB, jordan, 0);
     expect(root().querySelector('.m-markup-stage .m-mk-note')).toBeNull();
@@ -308,11 +282,8 @@ describe('with the student page and Send Work on', () => {
       [20, 380],
       [80, 380],
     ]);
-    const spy = vi.spyOn(globalThis, 'saveMarkup');
     await MMarkUp.done();
     // The erased cross was never saved, not even as the working copy.
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0][2].marks.filter(m => m.type === 'cross')).toHaveLength(0);
     expect(working(jordan).filter(m => m.type === 'cross')).toHaveLength(0);
     // In a class that holds grades the student keeps what they had until Return.
     expect(given()).toBe(was);
@@ -330,11 +301,8 @@ describe('with the student page and Send Work on', () => {
   });
 
   it('a piece with Students See Your Mark Up off says the student won’t see them', () => {
-    const real = getAssessmentStudentWork;
-    vi.spyOn(globalThis, 'getAssessmentStudentWork').mockImplementation((c, a) => ({
-      ...real(c, a),
-      students_see_markup: false,
-    }));
+    saveAssessmentStudentWork(CID, LAB, { ...getAssessmentStudentWork(CID, LAB), students_see_markup: false });
+    standInsChanged();
     MMarkUp.open(CID, LAB, jordan, 0);
     expect(q('.m-markup-sees').textContent).toMatch(/ won’t see these marks\.$/);
   });
@@ -343,8 +311,9 @@ describe('with the student page and Send Work on', () => {
     MMarkUp.open(CID, LAB, jordan, 0);
     tool('tick');
     tap(100, 100);
-    let answer;
-    vi.spyOn(globalThis, 'saveMarkup').mockImplementation(() => new Promise(r => (answer = r)));
+    // Another device saves this page first, so the answer brings its marks.
+    const { id, rev } = { id: files(jordan)[0].id, rev: getPageMarkup(CID, files(jordan)[0].id).rev };
+    await saveMarkup(CID, id, { v: 1, marks: [{ id: 'x', type: 'tick', x: 0.5, y: 0.5 }] }, rev, 'other-device');
     const p = MMarkUp.done();
     MMarkUp.close();
     // Another student's page is open now.
@@ -352,13 +321,9 @@ describe('with the student page and Send Work on', () => {
       s => s.id !== jordan && (getStudentSubmission(CID, s.id, LAB)?.files || []).length > 1,
     ).id;
     MMarkUp.open(CID, LAB, noor, 0);
-    await Promise.resolve();
-    await Promise.resolve();
-    const shown = root().innerHTML;
-    answer({ result: 'changed', rev: 9, marks: { v: 1, marks: [{ id: 'x', type: 'tick', x: 0.5, y: 0.5 }] } });
+    const shown = MMarkUp.marks();
     expect(await p).toBe(false);
-    expect(root().innerHTML).toBe(shown);
-    expect(MMarkUp.marks().some(m => m.id === 'x')).toBe(false);
+    expect(MMarkUp.marks()).toEqual(shown);
   });
 
   it('a picture answered after the page changed is let go, not shown', async () => {

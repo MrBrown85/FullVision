@@ -11,6 +11,7 @@ import { assessmentIdNow, studentIdNow } from './ids.ts';
 import './layer.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import {
+  _workServerTake,
   _workUploadAbandon,
   _workUploads,
   _workUploadsSave,
@@ -20,6 +21,7 @@ import {
   refreshStudentWork,
   replaceStudentWorkPages,
 } from '../shared/data-student-work.ts';
+import { keptWork } from '../shared/work-refused-keep.ts';
 import type { Cell } from './marks.ts';
 import { isOffline } from './saving.ts';
 import type { WorkPage } from './workPages.ts';
@@ -103,13 +105,17 @@ export async function sendPages(to: Cell, pages: readonly WorkPage[], how: HowAd
   if (!may(classId, 'edit')) return refused('not_saved');
   const why = how === 'replace' ? await whyNotReplace(cell, seen) : null;
   if (why) return refused(why);
-  // One that goes again by itself would go up beside this one. One kept stays until this one is in, or is kept in turn.
-  await letUnansweredGo(cell, ({ held, kept }) => Boolean(held) && !kept);
+  // One that goes again by itself would go up beside this one. One kept stays until this one is in, or is kept in turn. The
+  // phone app keeps none and shows it as in, so there it stays, and is on its way as far as these pages go.
+  if (keptWork.keep) await letUnansweredGo(cell, ({ held, kept }) => Boolean(held) && !kept);
   const answer = fieldsOf(
     how === 'replace'
       ? await replaceStudentWorkPages(classId, studentId, assessmentId, unnamed(pages))
       : await addStudentWorkPages(classId, studentId, assessmentId, unnamed(pages), { mode: how }),
   );
+  // The answer can come before the data layer has put away the work it tells of, and the teacher is asked about that work.
+  if (answer['submission'] && !readWorkIn(classId, studentId, assessmentId))
+    _workServerTake(classId, fieldsOf(answer['submission']));
   noteChoice();
   if (answer['result'] !== 'sent')
     return refused(oneOf(answer['result'], REASONS) ?? 'not_saved', numberOf(answer['room']) ?? 0);

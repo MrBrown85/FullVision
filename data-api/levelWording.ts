@@ -1,7 +1,8 @@
 // What each level of a competency means, in words: the teacher's own, else the curriculum bank's, else the BC scale's.
 // The teacher's own is kept for them, in every class.
 import { noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, textOf } from './check.ts';
+import { readLevelMeaning } from './competencyScores.ts';
 import type { ClassId, LinkedTagId } from './ids.ts';
 import { toLinkedTagId } from './ids.ts';
 import './layer.ts';
@@ -85,11 +86,7 @@ export async function findLevelMeaning(
   level: number,
 ): Promise<LevelExplained | null> {
   await CompetencyWording.loadBank();
-  const tag = tagOf(classId, tagId);
-  const { descriptor, iCans, next } = fieldsOf(CompetencyWording.lines(tag, level));
-  if (!tag['id']) return null;
-  const title = textOf(tag['label']) || textOf(tag['code']);
-  return { title, words: textOf(descriptor), means: listOf(iCans).map(textOf), next: textOf(next) };
+  return readLevelMeaning(classId, tagId, level);
 }
 
 /** Fetches the bank's words and the teacher's own, once each. The words change when they come. */

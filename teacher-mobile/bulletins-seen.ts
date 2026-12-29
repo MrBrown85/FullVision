@@ -8,15 +8,17 @@
    counted under Page Paused and No Card Yet; Show Who Has Seen It opens the rest. Then Delete This Bulletin. No Unpin here
    (Colin, Dec 6: "i don't want unpin"): the tick on the reminder's bar clears it from this screen, as a student's
    does. */
-/** Who has seen a bulletin: student ids in class-list order (getBulletinSeen's answer). */
-export interface BulletinSeenData {
-  ok: boolean;
-  not_seen: string[];
-  seen: string[];
-  reactions: Record<BulletinReactionWord, string[]>;
-  paused: string[];
-  no_card: string[];
-}
+import type { WhoHasSeen } from '../data-api/bulletinSeen.ts';
+import { whoHasSeen } from '../data-api/bulletinSeen.ts';
+import type { BulletinId, ClassId } from '../data-api/ids.ts';
+import { toBulletinId } from '../data-api/ids.ts';
+import { openClassId } from '../data-api/open.ts';
+import type { PhoneBulletin } from './bulletins-model.ts';
+
+type People = WhoHasSeen['seen'];
+
+/** 'failed' when it could not be read. */
+export type BulletinSeenData = WhoHasSeen | 'failed';
 
 /** The Seen sheet's own state while it is open. */
 export interface BulletinSeenSheet {
@@ -30,60 +32,43 @@ export const MBulletinsSeen = (function () {
   const W = window;
   const esc = (s: string) => W.MComponents.esc(s);
 
-  /**
-   * The student with this id in the class, or null.
-   **/
-  function studentIn(cid: string, id: string) {
-    return (W.getStudents(cid) || []).find((s: FvStudent) => s.id === id) || null;
-  }
-
-  function nameOf(cid: string, id: string) {
-    const st = studentIn(cid, id);
-    return st ? W.displayName(st) : 'A student';
-  }
-
   /** "Darius Thompson and Caleb Firth", for a screen reader's label on a button the names sit above.
    **/
-  function names(cid: string, ids: string[]) {
-    const all = ids.map(id => nameOf(cid, id));
+  function names(people: People) {
+    const all = people.map(p => p.name);
     return all.length < 3 ? all.join(' and ') : all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1];
   }
 
   /**
    * The students as a list of rows, each with its coloured initials.
    **/
-  function cells(cid: string, ids: string[]) {
-    const MC = W.MComponents;
-    const row = (id: string) => {
-      const st = studentIn(cid, id);
-      return (
-        '<div class="m-cell"><div class="m-cell-avatar" style="background:' +
-        esc(MC.avatarColor(id)) +
-        '">' +
-        esc(st ? MC.avatarInitials(st) : '') +
-        '</div><div class="m-cell-body"><div class="m-cell-title">' +
-        esc(nameOf(cid, id)) +
-        '</div></div></div>'
-      );
-    };
-    return '<div class="m-list m-bulletin-names">' + ids.map(row).join('') + '</div>';
+  function cells(people: People) {
+    const row = (p: People[number]) =>
+      '<div class="m-cell"><div class="m-cell-avatar" style="background:' +
+      esc(W.MComponents.avatarColor(p.id)) +
+      '">' +
+      esc(p.initials) +
+      '</div><div class="m-cell-body"><div class="m-cell-title">' +
+      esc(p.name) +
+      '</div></div></div>';
+    return '<div class="m-list m-bulletin-names">' + people.map(row).join('') + '</div>';
   }
 
   /**
    * A heading and its names, or nothing with no names.
    **/
-  function group(cid: string, head: string, ids: string[]) {
-    return ids && ids.length ? '<h3 class="m-bulletin-sec">' + esc(head) + '</h3>' + cells(cid, ids) : '';
+  function group(head: string, people: People) {
+    return people.length ? '<h3 class="m-bulletin-sec">' + esc(head) + '</h3>' + cells(people) : '';
   }
 
   /**
    * Not Seen Yet, with its two buttons.
    **/
-  function notSeen(cid: string, d: BulletinSeenData, again: boolean) {
-    if (!d.not_seen.length) return '';
-    const who = names(cid, d.not_seen);
+  function notSeen(d: WhoHasSeen, again: boolean) {
+    if (!d.notSeen.length) return '';
+    const who = names(d.notSeen);
     return (
-      group(cid, 'Not Seen Yet', d.not_seen) +
+      group('Not Seen Yet', d.notSeen) +
       '<div class="m-bulletin-acts">' +
       '<button type="button" class="m-bulletin-btn m-bulletin-btn-main" data-m-bulletin="again"' +
       (again ? ' disabled>Shown Again' : ' aria-label="' + esc('Show It Again to ' + who) + '">Show It Again') +
@@ -97,33 +82,33 @@ export const MBulletinsSeen = (function () {
   /**
    * Who gave each reaction, in Messages' order, then the students not counted.
    **/
-  function others(cid: string, b: Bulletin, d: BulletinSeenData) {
-    const reactions = !b.reactions_on || !d.reactions ? [] : W.BULLETIN_REACTIONS;
+  function others(b: PhoneBulletin, d: WhoHasSeen) {
+    const reactions = b.reactions_on ? d.reactions : [];
     return (
-      reactions.map(r => group(cid, r.emoji + ' ' + r.name, d.reactions[r.id] || [])).join('') +
-      group(cid, 'Page Paused', d.paused) +
-      group(cid, 'No Card Yet', d.no_card)
+      reactions.map(r => group(r.emoji + ' ' + r.name, r.by)).join('') +
+      group('Page Paused', d.pausedStudents) +
+      group('No Card Yet', d.studentsWithoutCard)
     );
   }
 
   /**
    * The whole sheet. html-safe: every word and name goes through esc; the rest is fixed markup.
    *@param b the bulletin*/
-  function html(cid: string, b: Bulletin, seen: BulletinSeenSheet) {
+  function html(b: PhoneBulletin, seen: BulletinSeenSheet) {
     const d = seen.data;
     let body;
     if (!d)
       body = ''; // the names are on their way (whenRead): no Loading line
-    else if (!d.ok) body = '<p class="m-bulletin-hint">This shows once you’re back online.</p>';
+    else if (d === 'failed') body = '<p class="m-bulletin-hint">This shows once you’re back online.</p>';
     else
       body =
-        notSeen(cid, d, seen.again) +
-        others(cid, b, d) +
+        notSeen(d, seen.again) +
+        others(b, d) +
         (d.seen.length
           ? '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="show-seen" aria-expanded="' +
             (seen.open ? 'true' : 'false') +
             '">Show Who Has Seen It</button>' +
-            (seen.open ? cells(cid, d.seen) : '')
+            (seen.open ? cells(d.seen) : '')
           : '');
     return (
       '<div class="m-bulletin-sheet-head"><h2 class="m-bulletin-sheet-title" id="m-bulletin-seen-title">' +
@@ -148,12 +133,12 @@ export const MBulletinsSeen = (function () {
     { at: number; data: BulletinSeenData | null; wait: Promise<BulletinSeenData | null> | null }
   > = new Map();
 
-  function read(cid: string, id: string) {
+  function read(cid: ClassId, id: BulletinId) {
     let r = reads.get(cid + '|' + id);
     if (r && (r.wait || Date.now() - r.at < FRESH)) return r;
     const me = { at: Date.now(), data: r ? r.data : null, wait: null as Promise<BulletinSeenData | null> | null };
-    me.wait = Promise.resolve(W.getBulletinSeen(cid, id)).then(d => {
-      if ((d && d.ok) || !me.data) me.data = d;
+    me.wait = whoHasSeen(cid, id).then(d => {
+      if (d || !me.data) me.data = d || 'failed';
       me.at = Date.now();
       me.wait = null;
       return me.data;
@@ -166,8 +151,8 @@ export const MBulletinsSeen = (function () {
    * `show(data)` once the names are in, or with null after WAIT ms; `update(data)` when a read lands after that.
    **/
   function whenRead(
-    cid: string,
-    id: string,
+    cid: ClassId,
+    id: BulletinId,
     show: (d: BulletinSeenData | null) => void,
     update: (d: BulletinSeenData | null) => void,
   ) {
@@ -196,7 +181,8 @@ export const MBulletinsSeen = (function () {
     'pointerdown',
     e => {
       const el = e.target instanceof Element ? e.target.closest('.m-bulletin-seen[data-id]') : null;
-      if (el && typeof W.getActiveCourse === 'function') read(W.getActiveCourse(), el.getAttribute('data-id') || '');
+      const cid = el && openClassId();
+      if (cid) read(cid, toBulletinId(el.getAttribute('data-id')));
     },
     { capture: true, passive: true },
   );

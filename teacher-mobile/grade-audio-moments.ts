@@ -5,6 +5,7 @@
    card, so the Competencies | Rubric choice under ⋯ and the card's own order are followed with no second list.
    Every name and time goes through MComponents.esc. A moment is a real button: it opens that comment to edit. */
 import { esc } from '../shared/html.ts';
+import { RecordingModel } from '../shared/recording-model.ts';
 
 export const MGradeAudioMoments = (function () {
   'use strict';
@@ -73,9 +74,9 @@ export const MGradeAudioMoments = (function () {
             '<button type="button" class="m-ra-moment" data-mga="moment" data-id="' +
             esc(c.id) +
             '" aria-label="' +
-            esc('Comment at ' + window.RecordingModel.fmt(c.at) + ', ' + name) +
+            esc('Comment at ' + RecordingModel.fmt(c.at) + ', ' + name) +
             '">' +
-            esc(window.RecordingModel.fmt(c.at)) +
+            esc(RecordingModel.fmt(c.at)) +
             '</button>'
           );
         })

@@ -8,6 +8,7 @@ import { _classFresh } from '../shared/data-class-bundle.ts';
 import { courseLoadFailed } from '../shared/data-class-loading.ts';
 import { getActiveCourse } from '../shared/data-course-list.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
+import { GB } from '../shared/data.ts';
 import { getSyncDotState, retryFromSyncDot } from '../shared/data-sync-status.ts';
 import { _isUuid } from '../shared/data-utilities.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
@@ -30,6 +31,9 @@ export function readSaving(): Saving {
   if (last.state !== state || last.words !== words) last = { state, words };
   return last;
 }
+
+/** When the server last had everything, as an ISO time. Null when it hasn't yet since FullVision opened. */
+export const readLastSynced = (): string | null => textOf(GB.getLastSyncedAt()) || null;
 
 /** Whether there is no internet, as the dot's own words have it. */
 export const isOffline = (): boolean => fieldsOf(v2Queue.stats())['online'] === false;

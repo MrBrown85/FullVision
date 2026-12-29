@@ -1,23 +1,21 @@
 // @ts-check
 /* grade-audio-player.js — the one recording the phone is playing (docs/plans/audio-submissions-plan.md, slice A8).
-   The sound itself is AudioPlayer's (shared/audio-player.js: the kept ranges of several files as one timeline,
-   speed with the pitch kept, the lock screen's controls through AudioPlayer.mediaSession). This file opens one
-   recording for the card on screen, remembers where it is and what is playing, tells the card when that changes,
-   lets go of the files when it stops, and stops when the card goes: a swipe to the next student, a tab left, the
-   screen closed. It never stops for the screen locking, so a recording plays on with the phone in a pocket.
+   The sound itself is the door's player (data-api/recordingPlayer.ts: the kept ranges of several files as one
+   timeline, speed with the pitch kept, the lock screen's controls, each file fetched when it is needed). This file
+   opens one recording for the card on screen, remembers where it is and what is playing, tells the card when that
+   changes, and stops when the card goes: a swipe to the next student, a tab left, the screen closed. It never stops
+   for the screen locking, so a recording plays on with the phone in a pocket.
    One recording plays at a time; opening another stops the first. Nothing here is drawn. */
-/** One opened sound file: its address and how to let it go. */
-interface GaRel {
-  url: string;
-  release: () => void;
-}
+import type { Cell } from '../data-api/marks.ts';
+import { openPlayer, type RecordingPlayer } from '../data-api/recordingPlayer.ts';
+import { RecordingModel } from '../shared/recording-model.ts';
+import type { GaRec } from './grade-audio-model.ts';
 
 /** The recording open on the phone: its player and where it is (a card paints from stateOf). */
 interface GaCurrent {
   key: string;
-  rec: Recording;
-  p: AudioPlayerApi;
-  rels: GaRel[];
+  rec: GaRec;
+  p: RecordingPlayer;
   total: number;
   time: number;
   rate: number;
@@ -31,7 +29,6 @@ export const MGradeAudioPlayer = (function () {
 
   var M = window.MGradeAudioModel;
   var cur: GaCurrent | null = null;
-  var pending: { key: string; promise: Promise<GaCurrent> } | null = null;
   var listeners: Array<() => void> = [];
 
   function keyOf(cid: string, aid: string, sid: string) {
@@ -64,7 +61,7 @@ export const MGradeAudioPlayer = (function () {
   /** The lock screen's lines for the part playing now: the student and part over the piece (artboard 13). */
   function titles() {
     if (!cur) return;
-    cur.p.mediaSession(M.mediaTitles(Math.max(0, cur.part), cur.meta.student, cur.meta.piece));
+    cur.p.onLockScreen(M.mediaTitles(Math.max(0, cur.part), cur.meta.student, cur.meta.piece));
     nextPartKey();
   }
 
@@ -82,7 +79,7 @@ export const MGradeAudioPlayer = (function () {
   function nextPart() {
     if (!cur) return;
     var next = cur.rec.parts[cur.part + 1];
-    if (next) seekNow(window.RecordingModel.offsetOf(cur.rec.parts, next.id));
+    if (next) seekNow(RecordingModel.offsetOf(cur.rec.parts, next.id));
   }
 
   function seekNow(ms: number) {
@@ -94,8 +91,8 @@ export const MGradeAudioPlayer = (function () {
   function onTime(ms: number) {
     if (!cur) return;
     cur.time = ms;
-    cur.playing = !!cur.p.playing();
-    var loc = window.RecordingModel.locate(cur.rec.parts, ms);
+    cur.playing = cur.p.isPlaying();
+    var loc = RecordingModel.locate(cur.rec.parts, ms);
     var part = loc ? loc.index : -1;
     if (part !== cur.part) {
       cur.part = part;
@@ -104,7 +101,7 @@ export const MGradeAudioPlayer = (function () {
     emit();
   }
 
-  /** Let go of the files and the player. */
+  /** Let go of the player and its files. */
   function release() {
     if (!cur) return;
     var c = cur;
@@ -115,120 +112,70 @@ export const MGradeAudioPlayer = (function () {
     } catch (e) {
       /* nothing to clear */
     }
-    try {
-      c.p.pause();
-      if (c.p.destroy) c.p.destroy();
-    } catch (e) {
-      /* already gone */
-    }
-    c.rels.forEach(function (r) {
-      try {
-        r.release();
-      } catch (e) {
-        /* already let go */
-      }
-    });
+    c.p.close();
     emit();
   }
 
-  /**
-   * The player over the opened files, and the state the card reads.
-   **/
-  function start(key: string, rec: Recording, rels: GaRel[], meta: { student: string; piece: string }) {
-    var urls = {} as Record<string, string>;
-    rec.parts.forEach(function (part, i) {
-      urls[part.id] = rels[i].url;
-    });
-    var p = window.AudioPlayer.create({
-      segments: window.RecordingModel.segments(rec.parts),
-      urlOf: function (part) {
-        return urls[part.id];
-      },
-    });
-    var total = window.RecordingModel.total(rec.parts);
-    cur = { key: key, rec: rec, p: p, rels: rels, total: total, time: 0, rate: 1, playing: false, part: 0, meta: meta };
-    p.on('time', onTime);
-    p.on('part', titles);
-    p.on('end', function () {
-      if (cur) cur.playing = false;
+  /** Its sound didn't come: still again, at the start if none of it was heard. The next press asks for it again. */
+  function failed() {
+    if (cur && cur.time > 0) {
+      cur.playing = false;
       emit();
+    } else release();
+  }
+
+  /**
+   * Open a recording for playing (or find it open already). `meta`: { student, piece }. Null when it is gone.
+   **/
+  function open(cell: Cell, rec: GaRec, meta: { student: string; piece: string }) {
+    var key = keyOf(cell.classId, cell.assessmentId, cell.studentId);
+    if (cur && cur.key === key) return cur;
+    release();
+    var p = openPlayer(cell, false, {
+      onTime: onTime,
+      onEnd: function () {
+        if (cur) cur.playing = false;
+        emit();
+      },
+      onFail: failed,
     });
+    if (!p) return null;
+    var total = RecordingModel.total(rec.parts);
+    cur = { key: key, rec: rec, p: p, total: total, time: 0, rate: 1, playing: false, part: 0, meta: meta };
     titles();
     return cur;
   }
 
-  /**
-   * Open a recording for playing (or find it open already). `meta`: { student, piece }.
-   **/
-  function open(cid: string, aid: string, sid: string, rec: Recording, meta: { student: string; piece: string }) {
-    var key = keyOf(cid, aid, sid);
-    if (cur && cur.key === key) return Promise.resolve(cur);
-    // A second press while the files are still opening waits for the same opening, not a second player.
-    if (pending && pending.key === key) return pending.promise;
-    release();
-    var opening = Promise.all(
-      rec.parts.map(function (part) {
-        return window.RecordingData.openPart(cid, part);
-      }),
-    ).then(function (rels) {
-      return start(key, rec, rels, meta);
+  /** What a press does, with a recording open. */
+  function act(does: (c: GaCurrent) => void) {
+    if (!cur) return;
+    does(cur);
+    emit();
+  }
+  const play = () =>
+    act(c => {
+      c.p.play();
+      c.playing = true;
     });
-    pending = { key: key, promise: opening };
-    var done = function () {
-      if (pending && pending.promise === opening) pending = null;
-    };
-    opening.then(done, done);
-    return opening;
-  }
-
-  function ready(then: () => void) {
-    if (cur) then();
-  }
-
-  function play() {
-    ready(function () {
-      cur!.p.play();
-      cur!.playing = true;
-      emit();
+  const pause = () =>
+    act(c => {
+      c.p.pause();
+      c.playing = false;
     });
-  }
-
-  function pause() {
-    ready(function () {
-      cur!.p.pause();
-      cur!.playing = false;
-      emit();
+  const seek = (ms: number) => act(() => seekNow(ms));
+  const skip = (ms: number) => act(c => seekNow(c.time + ms));
+  const cycleSpeed = () =>
+    act(c => {
+      c.rate = M.nextSpeed(c.rate);
+      c.p.listen({ speed: c.rate, skipsSilence: false, hasBoost: false });
     });
-  }
 
-  function seek(ms: number) {
-    ready(function () {
-      seekNow(ms);
+  /** Play from `w.from` to `w.to`, then go back to where it was. */
+  const hear = (w: { from: number; to: number }) =>
+    act(c => {
+      c.p.preview(w.from, w.to);
+      c.playing = true;
     });
-  }
-
-  function skip(ms: number) {
-    ready(function () {
-      seek(cur!.time + ms);
-    });
-  }
-
-  function cycleSpeed() {
-    ready(function () {
-      cur!.rate = M.nextSpeed(cur!.rate);
-      cur!.p.rate(cur!.rate);
-      emit();
-    });
-  }
-
-  /** Play from `w.from` to `w.to`, then go back to where it was (AudioPlayer.preview).*/
-  function hear(w: { from: number; to: number }) {
-    ready(function () {
-      cur!.p.preview(w.from, w.to);
-      cur!.playing = true;
-      emit();
-    });
-  }
 
   return {
     keyOf: keyOf,

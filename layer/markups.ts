@@ -29,8 +29,9 @@ export interface Markups {
   /** Leaves the place with these, and sends only what differs. Null: nothing does. `seen`: what the page had, so any made
       on another device since stays. */
   save(classId: ClassId, place: Place, marks: readonly Markup[], seen?: readonly MarkupId[]): string | null;
-  /** Whether any was ever made there, those rubbed out too. */
-  isBegun(classId: ClassId, place: Place): boolean;
+  /** Whether any that holds this was ever made there, those rubbed out too: a recording's comments hold `at`, a writing's
+      don't, and both are on the work as a whole. */
+  isBegun(classId: ClassId, place: Place, holds: string): boolean;
   /** Whether any mark on this student's work, or any rubbed out, waits for a Return. */
   isWaiting(classId: ClassId, work: AssessmentId, student: StudentId): boolean;
   /** Whether the student has any mark on their work. */
@@ -82,7 +83,8 @@ export function openMarkups({ changes, things }: { readonly changes: Changes; re
         const { place: _place, ...drawn } = put ?? {};
         return { id, put: drawn };
       }),
-    isBegun: (classId, place) => at(classId, place).length > 0 || goneFrom(classId, place).length > 0,
+    isBegun: (classId, place, holds) =>
+      [...at(classId, place), ...goneFrom(classId, place)].some(({ put }) => put && holds in put),
     save(classId, place, marks, seen) {
       const { handin, file = null } = place;
       const now = at(classId, place);

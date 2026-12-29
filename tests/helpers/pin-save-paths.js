@@ -97,6 +97,7 @@ export function seedClass(cid, data) {
   // Class, offered in every class): the page's own read 30 s later is not due.
   if (typeof _workRead !== 'undefined') _workRead[cid] = { at: Date.now() };
   if (typeof clearProfCache === 'function') clearProfCache();
+  globalThis.standInsChanged?.(); // the phone's own tests (setup-mobile.js)
 }
 
 export function clearClass(cid) {

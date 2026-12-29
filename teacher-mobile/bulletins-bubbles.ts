@@ -20,20 +20,23 @@
    (Reduce Motion: fades). The feed opens at its newest, at the bottom, with
    Post a Photo and Write a Bulletin under it; a feed already scrolled is left
    where it is. A page of a file opens full size in a sheet. */
+import { bulletinPicture } from '../data-api/bulletinFiles.ts';
+import type { ClassId } from '../data-api/ids.ts';
+import type { PhoneBulletin } from './bulletins-model.ts';
+
 /** A bulletin in the shape s/bulletins-view.ts draws, with the class's own bulletin kept as `src`. */
 interface BubbleItem extends SBulletin {
   key: string;
   waiting: boolean;
-  src: Bulletin;
+  src: PhoneBulletin;
 }
 
 /** What the feed is drawn from (tab-bulletins.ts _drawFeed). */
 interface BubbleDrawInput {
-  cid: string;
-  list: Bulletin[];
+  cid: ClassId;
+  list: PhoneBulletin[];
   offered: boolean;
   noteOf: (id: string) => string;
-  canTakeBack: (key: string) => boolean;
 }
 
 export const MBulletinBubbles = (function () {
@@ -44,7 +47,7 @@ export const MBulletinBubbles = (function () {
   const MM = W.MBulletinsModel;
   const MC = W.MComponents;
 
-  let _cid = '';
+  let _cid: ClassId | null = null;
   let _items: BubbleItem[] = []; // the bulletins as the view draws them, oldest first
   let _urls: Record<string, string[]> = {}; // file id → its pages' addresses, as they come
   const _drawn: WeakMap<Element, { bubble: string; under: string }> = new WeakMap();
@@ -64,15 +67,15 @@ export const MBulletinBubbles = (function () {
   }
 
   /** When a bulletin happened: when it was made, for one still on this phone.*/
-  function timeOf(b: Bulletin) {
+  function timeOf(b: PhoneBulletin) {
     return String((b.waiting ? b.created_at : b.posted_at || b.created_at) || '');
   }
 
   /**
    * The class's bulletins in the shape s/bulletins-view.js draws, oldest first.
-   * Pure. @param list getBulletins' answer
+   * Pure. @param list readPhoneBulletins' answer
    */
-  function viewList(list: Bulletin[]) {
+  function viewList(list: PhoneBulletin[]) {
     return (list || [])
       .slice()
       .sort(function (a, b) {
@@ -96,7 +99,7 @@ export const MBulletinBubbles = (function () {
           edited_at: b.edited_at,
           files: (b.files || [])
             .filter(function (f) {
-              return b.waiting || f.status === 'ready' || (f.paths || []).length > 0;
+              return b.waiting || f.status === 'ready';
             })
             .map(function (f) {
               return { id: String(f.id), kind: f.kind, title: f.title, page_count: f.page_count } as SBulletinFile;
@@ -109,11 +112,28 @@ export const MBulletinBubbles = (function () {
       });
   }
 
+  /** Who has seen it. html-safe: every word through esc.*/
+  function seenButton(b: PhoneBulletin, line: { text: string; main: string; rest: string }, allSeen: boolean) {
+    return (
+      '<button type="button" class="m-bulletin-seen' +
+      (allSeen ? ' is-all' : '') +
+      '" data-m-bulletin="seen" data-id="' +
+      esc(b.id) +
+      '" aria-label="' +
+      esc(line.text) +
+      '">' +
+      (allSeen
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>All Seen'
+        : esc(line.rest || line.main)) +
+      '</button>'
+    );
+  }
+
   /**
    * The line under a bubble: html-safe, every word through esc.
    * @param b the class's bulletin @param note a refused delete's sentence, or ''
    **/
-  function underHtml(b: Bulletin, note: string, canTakeBack: boolean) {
+  function underHtml(b: PhoneBulletin, note: string, canTakeBack: boolean) {
     const line = MM.seenLine(b);
     const allSeen = !line.waiting && !line.rest && /^Seen by All/.test(line.main);
     const seen = line.waiting
@@ -124,17 +144,7 @@ export const MBulletinBubbles = (function () {
             '">Take It Back</button>'
           : '')
       : // "8 Not Seen" or "All Seen" is all it says; the full count is read out ("Seen by 19 of 27").
-        '<button type="button" class="m-bulletin-seen' +
-        (allSeen ? ' is-all' : '') +
-        '" data-m-bulletin="seen" data-id="' +
-        esc(b.id) +
-        '" aria-label="' +
-        esc(line.text) +
-        '">' +
-        (allSeen
-          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>All Seen'
-          : esc(line.rest || line.main)) +
-        '</button>' +
+        (b.seen ? seenButton(b, line, allSeen) : '') +
         // Edit and Delete, behind ⋯ (bulletins-edit.js).
         W.MBulletinsEdit.moreButton(b);
     return seen + (note ? '<p class="m-bulletin-note-line" role="status">' + esc(note) + '</p>' : '');
@@ -167,17 +177,14 @@ export const MBulletinBubbles = (function () {
     load: function (fid: string, i: number) {
       const cid = _cid;
       const hit = fileOf(fid);
-      if (!hit) return Promise.resolve('');
-      const ask = hit.b.waiting
-        ? i === 0 && hit.b.key && hit.f.kind === 'photo'
-          ? W.getBulletinWaitingPicture(hit.b.key)
-          : null
-        : W.getBulletinPage(cid, hit.f, i);
-      return Promise.resolve(ask).then(
-        function (pic) {
-          if (!pic || !pic.url || cid !== _cid) return '';
-          (_urls[fid] = _urls[fid] || [])[i] = pic.url;
-          return pic.url;
+      if (!hit || !cid) return Promise.resolve('');
+      // Of one not sent yet, the first page of a photo is here.
+      if (hit.b.waiting && (i !== 0 || hit.f.kind !== 'photo')) return Promise.resolve('');
+      return bulletinPicture(cid, hit.b.id, hit.f.id, i).then(
+        function (url) {
+          if (!url || cid !== _cid) return '';
+          (_urls[fid] = _urls[fid] || [])[i] = url;
+          return url;
         },
         function () {
           return '';
@@ -186,16 +193,13 @@ export const MBulletinBubbles = (function () {
     },
   };
 
-  /** The box the feed scrolls in.*/
   function scroller(feed: Element) {
     return feed.closest('.m-screen-content') as HTMLElement | null;
   }
 
   /* ── Drawing ─────────────────────────────────────────────────── */
 
-  /**
-   * The feed, drawn again in place.
-   **/
+  /** The feed, drawn again in place. */
   function draw(o: BubbleDrawInput) {
     const feed = document.getElementById('m-bulletin-feed');
     if (!feed) return;
@@ -236,7 +240,7 @@ export const MBulletinBubbles = (function () {
     _items.forEach(function (it) {
       const parts = {
         bubble: V.bubble(view, m, it),
-        under: underHtml(it.src, o.noteOf(it.id), !!(it.key && o.canTakeBack(it.key))),
+        under: underHtml(it.src, o.noteOf(it.id), it.src.canTakeBack),
       };
       let node = had[it.id];
       delete had[it.id];
@@ -386,7 +390,7 @@ export const MBulletinBubbles = (function () {
   /** The tab is left: the addresses go with the pictures (tab-bulletins.js lets those go). */
   function release() {
     _urls = {};
-    _cid = '';
+    _cid = null;
   }
 
   return { viewList: viewList, underHtml: underHtml, draw: draw, press: press, release: release, source: source };

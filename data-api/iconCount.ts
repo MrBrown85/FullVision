@@ -11,12 +11,16 @@ import { tellData } from '../shared/data-heard.ts';
 export const readIconCount = (): boolean | null => (AppBadge.offered('teacher') ? AppBadgeTeacher.on() === true : null);
 
 /** Why it can't be turned on, or what it can't do. Often ''. */
-export const readIconCountLimit = (): string => AppBadge.line({ demo: inDemoMode(), computer: true });
+export const readIconCountLimit = (on: 'computer' | 'phone' = 'computer'): string =>
+  AppBadge.line({ demo: inDemoMode(), computer: on === 'computer' });
 
 /** Loads the classes not opened yet, which count only then. Each is counted as it arrives. */
 export async function countEveryClass(): Promise<void> {
   if (AppBadgeTeacher.on()) await preloadClasses();
 }
+
+/** The icon's number again, a moment from now. For a page whose own count may have moved with no press. */
+export const countSoon = (): void => AppBadgeTeacher.soon();
 
 /** Turning it on asks to allow notifications, so only a press may. */
 export async function turnIconCount(isOn: boolean): Promise<void> {

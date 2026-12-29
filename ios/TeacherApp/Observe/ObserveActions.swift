@@ -11,7 +11,7 @@ extension Teacher {
   /// Takes back an observation just posted, for good.
   func takeBack(_ id: Door.ObservationId, from student: Door.StudentId) async {
     guard let openClass else { return }
-    try? await door.deleteObservation(Door.Copy(classId: openClass, studentId: student, id: id))
+    try? await door.deleteObservation(Door.Copy(classId: openClass, studentId: student, id: id, isForAll: nil))
     try? await door.deleteForGood()
   }
 

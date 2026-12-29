@@ -11,16 +11,23 @@ import { MStudents } from './tab-students.ts';
 import { MSweep } from './sweep.ts';
 import { MTabBar } from './tab-bar.ts';
 import { MTabSlide } from './tab-slide.ts';
-import { courseLoadFailed } from '../shared/data-class-loading.ts';
-import { _classUnavailable, classStateScreen } from '../shared/class-state.ts';
-import {
-  isEmailNotConfirmed,
-  promptRestoreAccount,
-  resetPasswordRedirect,
-  signUpOutcome,
-  startCheckInbox,
-  startDemoMode,
-} from '../shared/sign-in.ts';
+import { paintSyncDot, showSyncTip, watchForChanges } from './redraw.ts';
+import { closeSignIn, openSignIn } from './sign-in.ts';
+import { MWorkWall } from './work-wall.ts';
+import { signOut } from '../data-api/account.ts';
+import { readNewestFirst } from '../data-api/assessments.ts';
+import { readClassState, readClassProblem, readPicker } from '../data-api/classes.ts';
+import { readClassObservations } from '../data-api/classObservations.ts';
+import { keepOnDevice } from '../data-api/devicePrefs.ts';
+import { countEveryClass } from '../data-api/iconCount.ts';
+import type { ClassId } from '../data-api/ids.ts';
+import { toClassId } from '../data-api/ids.ts';
+import { bringOthers, isDemo, openClass, openClassId, resetDemo } from '../data-api/open.ts';
+import { readClassAgain } from '../data-api/readAgain.ts';
+import { readLastSynced } from '../data-api/saving.ts';
+import { whoIsIn } from '../data-api/signIn.ts';
+import { html as markup } from '../shared/html.ts';
+import { openOrSay } from './not-open.ts';
 
 (function () {
   'use strict';
@@ -31,65 +38,33 @@ import {
   var _navStacks: Record<string, string[]> = { students: [], observe: [], grade: [], bulletins: [] };
   // Where each tab was left: scroll, card, and the screens open on it.
   var _tabState: Record<string, PhoneTabState | null> = { students: null, observe: null, grade: null, bulletins: null };
-  var _cid = null as unknown as string; // set when the app boots, before any screen reads it
+  var _cid = null as unknown as ClassId; // set when the app boots, before any screen reads it; still null with no class yet
   var _searchTimer = null as number | null;
   // The student whose page opened the current grading screen (Grade button).
   var _gradeReturnSid: string | null = null;
-  var _userEmail = '';
-  var _userName = '';
-  // Set when Back here calls history.back(), so that popstate is not a second Back.
-  var _ignorePop = false;
-  // A swipe back in progress.
-  var _swipeActive = false;
+  var _teacher = { name: '', email: '' };
+  var _ignorePop = false; // set when Back here calls history.back(), so that popstate is not a second Back
+  var _swipeActive = false; // a swipe back in progress
 
   /* ── Boot ───────────────────────────────────────────────────── */
   async function boot() {
-    // Check auth: show login screen or proceed to app
-    var hasSession = false;
-    try {
-      var sb = typeof getSupabase === 'function' ? getSupabase() : null;
-      // Demo Mode runs local-only, like the desktop app's requireAuth: with
-      // Supabase configured it used to land on the sign-in screen.
-      if (typeof isDemoMode === 'function' && isDemoMode()) {
-        hasSession = true;
-        _userName = 'Demo Teacher';
-      } else if (sb) {
-        var result = (await sb.auth.getSession()) as unknown as {
-          data: { session: { user: { email?: string; user_metadata?: { display_name?: string } } } };
-        };
-        hasSession = !!(result && result.data && result.data.session);
-        if (hasSession && result.data.session.user) {
-          _userEmail = result.data.session.user.email || '';
-          _userName =
-            (result.data.session.user.user_metadata && result.data.session.user.user_metadata.display_name) || '';
-        }
-      } else {
-        // Local dev — no Supabase, skip auth
-        hasSession = true;
-      }
-    } catch (e) {
-      console.warn('Auth check failed:', e);
-      // Do not grant session on network error — show auth screen so the
-      // teacher can sign in once connectivity is restored.
+    // Demo Mode has no account. A session that can't be read shows the sign-in screen, to try again on.
+    const who = isDemo() ? { name: 'Demo Teacher', email: '' } : await whoIsIn();
+    if (!who) {
+      _hideLoader();
+      openSignIn(boot);
+      return;
     }
-
-    if (!hasSession) {
-      _showAuth();
-      return; // Don't boot app — wait for sign-in
-    }
-
-    _hideAuth();
+    _teacher = who;
+    closeSignIn();
     _resetHistory();
     await _bootApp();
   }
 
   async function _bootApp() {
-    await initAllCourses();
-    _cid = getActiveCourse();
-    await initData(_cid);
-    if (typeof loadSeedIfNeeded === 'function') await loadSeedIfNeeded();
-    if (typeof migrateAllStudents === 'function') migrateAllStudents();
-
+    const opened = await openOrSay();
+    if (opened === undefined) return;
+    _cid = opened as ClassId;
     MC.setupOfflineDetection();
     // The tab the teacher last used on this device; Students the first time.
     _activeTab = MTabBar.saved();
@@ -108,7 +83,7 @@ import {
     if (window.MSplitScan)
       MSplitScan.configure({
         onClass: function (cid: string) {
-          _cid = cid;
+          _cid = toClassId(cid);
           _tabState = { students: null, observe: null, grade: null };
           _gradeReturnSid = null;
         },
@@ -120,26 +95,16 @@ import {
 
     _hideLoader();
     MPullRefresh.init(_doRefresh);
-    // The teacher's other classes load in the background, so switching to one doesn't start from nothing.
-    if (typeof preloadClasses === 'function') {
-      var preload = function () {
-        preloadClasses();
-      };
-      if (typeof requestIdleCallback === 'function') requestIdleCallback(preload, { timeout: 3000 });
-      else setTimeout(preload, 1500);
-    }
+    // The teacher's other classes load in the background, for switching to one and for the icon's count.
+    var loadOthers = () => bringOthers().then(countEveryClass);
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(loadOthers, { timeout: 3000 });
+    else setTimeout(loadOthers, 1500);
 
-    // Register mobile re-render callback for cross-device sync
-    if (window.GB && window.GB.registerMobileRerender) {
-      window.GB.registerMobileRerender(function () {
-        // A sweep in progress redraws in place instead of losing its place.
-        if (_activeTab === 'observe' && MSweep.isOpen()) {
-          MSweep.refresh();
-          return;
-        }
-        _rerenderActiveTab();
-      });
-    }
+    watchForChanges(function () {
+      // A sweep in progress redraws in place instead of losing its place.
+      if (_activeTab === 'observe' && MSweep.isOpen()) MSweep.refresh();
+      else _rerenderActiveTab();
+    });
   }
 
   /* ── History ─────────────────────────────────────────────────
@@ -154,15 +119,13 @@ import {
   // Pull to refresh's reload (teacher-mobile/pull-refresh.js).
   async function _doRefresh() {
     try {
-      // refreshFromSupabase was removed, so this used to reload nothing and
-      // still say "Synced". It now reloads the class and reports the result.
       var timeout = new Promise(function (_, reject) {
         setTimeout(function () {
           reject(new Error('timeout'));
         }, 8000);
       });
-      await Promise.race([Promise.all([retryActiveCourseLoad(), window.MBulletins && MBulletins.refresh()]), timeout]);
-      if (courseLoadFailed(getActiveCourse())) throw new Error('could not reach the server');
+      await Promise.race([Promise.all([readClassAgain(_cid), window.MBulletins && MBulletins.refresh()]), timeout]);
+      if (['failed', 'offline'].includes(readClassState(_cid))) throw new Error('could not reach the server');
     } catch (e) {
       console.warn('Pull-to-refresh error:', e);
       // prettier-ignore
@@ -171,7 +134,6 @@ import {
     }
   }
 
-  /* ── Auth screen ──────────────────────────────────────────── */
   function _hideLoader() {
     var el = document.getElementById('m-loading') as HTMLElement;
     if (!el || el.style.display === 'none') return;
@@ -179,282 +141,6 @@ import {
     setTimeout(function () {
       el.style.display = 'none';
     }, 250);
-  }
-
-  function _showAuth() {
-    _hideLoader();
-    var auth = document.getElementById('m-auth');
-    var app = document.getElementById('m-app');
-    if (auth) auth.style.display = '';
-    if (app) app.style.display = 'none';
-    _bindAuthEvents();
-  }
-
-  function _hideAuth() {
-    var auth = document.getElementById('m-auth') as HTMLElement;
-    var app = document.getElementById('m-app');
-    if (auth) {
-      auth.classList.add('m-auth-exit');
-      setTimeout(function () {
-        auth.style.display = 'none';
-      }, 300);
-    }
-    if (app) app.style.display = '';
-  }
-
-  function _authError(msg: string) {
-    var el = document.getElementById('m-auth-error');
-    var success = document.getElementById('m-auth-success');
-    if (el) {
-      el.textContent = msg;
-      el.classList.add('visible');
-    }
-    if (success) success.classList.remove('visible');
-  }
-
-  function _authSuccess(msg: string) {
-    var el = document.getElementById('m-auth-success');
-    var err = document.getElementById('m-auth-error');
-    if (el) {
-      el.textContent = msg;
-      el.classList.add('visible');
-    }
-    if (err) err.classList.remove('visible');
-  }
-
-  function _authClearMessages() {
-    var err = document.getElementById('m-auth-error');
-    var success = document.getElementById('m-auth-success');
-    if (err) err.classList.remove('visible');
-    if (success) success.classList.remove('visible');
-  }
-
-  function _bindAuthEvents() {
-    // Tab switching
-    document.addEventListener('click', function _authClick(e) {
-      var target = (e.target as HTMLElement).closest('[data-action]') as HTMLInputElement | null;
-      if (!target) return;
-      var action = target.getAttribute('data-action') as string;
-
-      if (action === 'm-auth-tab') {
-        _authShowTab(target.getAttribute('data-tab') as string);
-      }
-
-      if (action === 'm-auth-forgot') {
-        e.preventDefault();
-        _handleForgot();
-      }
-
-      if (action === 'm-google-sign-in') {
-        _handleGoogle(target);
-      }
-
-      if (action === 'm-inbox-change-email') {
-        _leaveInbox('signup');
-        (document.getElementById('m-su-email') as HTMLInputElement).select();
-      }
-
-      if (action === 'm-inbox-signin') {
-        _leaveInbox('signin');
-        (document.getElementById('m-si-email') as HTMLInputElement).value = _inboxEmail;
-        (document.getElementById('m-si-password') as HTMLElement).focus();
-      }
-
-      if (action === 'm-enter-demo-mode') {
-        e.preventDefault();
-        // Same steps as login.html's Try Demo Mode; this page boots into it.
-        if (startDemoMode({ confirm: true })) location.reload();
-      }
-    });
-
-    // Sign In form
-    var signInForm = document.getElementById('m-form-signin');
-    if (signInForm) {
-      signInForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        _handleSignIn();
-      });
-    }
-
-    // Sign Up form
-    var signUpForm = document.getElementById('m-form-signup');
-    if (signUpForm) {
-      signUpForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        _handleSignUp();
-      });
-    }
-  }
-
-  function _authShowTab(tab: string) {
-    var isSignIn = tab === 'signin';
-    (document.getElementById('m-form-signin') as HTMLElement).hidden = !isSignIn;
-    (document.getElementById('m-form-signup') as HTMLElement).hidden = isSignIn;
-    document.querySelectorAll('.m-auth-tabs .m-seg-btn').forEach(function (btn) {
-      var active = btn.getAttribute('data-tab') === tab;
-      btn.classList.toggle('m-seg-active', active);
-      btn.setAttribute('aria-selected', active ? 'true' : 'false');
-    });
-    _authClearMessages();
-  }
-
-  /* Check Your Inbox, after Create Account or a sign-in refused because the
-   * address isn't confirmed yet. The steps live in shared/sign-in.js. */
-  var _stopInbox: (() => void) | null = null;
-  var _inboxEmail = '';
-
-  function _setAuthFormsHidden(hidden: boolean) {
-    (document.querySelector('.m-auth-tabs') as HTMLElement).hidden = hidden;
-    (document.querySelector('.m-auth-google') as HTMLElement).hidden = hidden;
-    (document.querySelector('.m-auth-demo') as HTMLElement).hidden = hidden;
-    if (hidden) {
-      (document.getElementById('m-form-signin') as HTMLElement).hidden = true;
-      (document.getElementById('m-form-signup') as HTMLElement).hidden = true;
-    }
-  }
-
-  function _showInbox(email: string, justSent: boolean) {
-    _inboxEmail = email;
-    _setAuthFormsHidden(true);
-    (document.getElementById('m-panel-inbox') as HTMLElement).hidden = false;
-    if (_stopInbox) _stopInbox();
-    _stopInbox = startCheckInbox({
-      email: email,
-      justSent: justSent,
-      emailEl: document.getElementById('m-inbox-email') as HTMLElement,
-      resendBtn: document.getElementById('m-inbox-resend') as HTMLButtonElement,
-      showSuccess: _authSuccess,
-      showError: _authError,
-      clearMessages: _authClearMessages,
-      onSignedIn: _enterApp,
-    });
-    (document.getElementById('m-inbox-title') as HTMLElement).focus();
-  }
-
-  function _leaveInbox(tab: string) {
-    if (_stopInbox) _stopInbox();
-    _stopInbox = null;
-    (document.getElementById('m-panel-inbox') as HTMLElement).hidden = true;
-    _setAuthFormsHidden(false);
-    _authShowTab(tab);
-  }
-
-  /* Into the app once signed in. An account set to be deleted asks Restore
-   * Account first, as on login.html. Returns false if the teacher stays out. */
-  async function _enterApp(user: Parameters<typeof promptRestoreAccount>[0]) {
-    var goOn = await promptRestoreAccount(user, _authSuccess);
-    if (!goOn) return false;
-    if (_stopInbox) _stopInbox();
-    _stopInbox = null;
-    _hideAuth();
-    _resetHistory();
-    await _bootApp();
-    return true;
-  }
-
-  /* Continue with Google leaves for Google and comes back to
-   * login.html?signin=google, which signs the teacher in and opens this app
-   * again on a phone. */
-  async function _handleGoogle(btn: HTMLButtonElement | HTMLInputElement) {
-    _authClearMessages();
-    var label = btn.querySelector('span') as HTMLElement;
-    btn.disabled = true;
-    label.textContent = 'Opening Google…';
-    try {
-      await signInWithGoogle();
-    } catch (err) {
-      btn.disabled = false;
-      label.textContent = 'Continue with Google';
-      _authError(((err && (err as Error).message) || "Couldn't open Google sign-in. Please try again.") as string);
-    }
-  }
-
-  async function _handleSignIn() {
-    _authClearMessages();
-    var btn = document.getElementById('m-si-submit') as HTMLInputElement;
-    var email = ((document.getElementById('m-si-email') || {}) as { value?: string }).value || '';
-    var password = ((document.getElementById('m-si-password') || {}) as { value?: string }).value || '';
-    if (!email.trim() || !password) {
-      _authError('Please enter email and password.');
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = 'Signing in...';
-    try {
-      var result = await signIn(email.trim(), password);
-      if (!(await _enterApp(result && result.user))) {
-        btn.disabled = false;
-        btn.textContent = 'Sign In';
-      }
-    } catch (err) {
-      btn.disabled = false;
-      btn.textContent = 'Sign In';
-      if (isEmailNotConfirmed(err as { code?: string; message?: string })) {
-        _showInbox(email.trim(), false);
-        _authError("Your email isn't confirmed yet. Open the link we sent, or send a new one.");
-        return;
-      }
-      _authError((err as Error).message || 'Sign in failed. Please try again.');
-    }
-  }
-
-  async function _handleSignUp() {
-    _authClearMessages();
-    var password = ((document.getElementById('m-su-password') || {}) as { value?: string }).value || '';
-    var confirm = ((document.getElementById('m-su-confirm') || {}) as { value?: string }).value || '';
-    if (password !== confirm) {
-      _authError('Passwords do not match.');
-      return;
-    }
-    var btn = document.getElementById('m-su-submit') as HTMLInputElement;
-    btn.disabled = true;
-    btn.textContent = 'Creating account...';
-    try {
-      var name = ((document.getElementById('m-su-name') || {}) as { value?: string }).value || '';
-      var email = ((document.getElementById('m-su-email') || {}) as { value?: string }).value || '';
-      email = email.trim();
-      var data = await signUp(email, password, name.trim());
-      var outcome = signUpOutcome(data);
-      btn.disabled = false;
-      btn.textContent = 'Create Account';
-      if (outcome === 'signed-in') {
-        await _enterApp(data.user);
-        return;
-      }
-      if (outcome === 'exists') {
-        _authShowTab('signin');
-        (document.getElementById('m-si-email') as HTMLInputElement).value = email;
-        (document.getElementById('m-si-password') as HTMLElement).focus();
-        _authError('You already have an account with this email. Sign in below.');
-        return;
-      }
-      (document.getElementById('m-su-password') as HTMLInputElement).value = '';
-      (document.getElementById('m-su-confirm') as HTMLInputElement).value = '';
-      _showInbox(email, true);
-    } catch (err) {
-      _authError((err as Error).message || 'Sign up failed. Please try again.');
-      btn.disabled = false;
-      btn.textContent = 'Create Account';
-    }
-  }
-
-  async function _handleForgot() {
-    _authClearMessages();
-    var email = ((document.getElementById('m-si-email') || {}) as { value?: string }).value || '';
-    if (!email.trim()) {
-      _authError('Enter your email address first, then tap "Forgot password?"');
-      return;
-    }
-    try {
-      var sb = getSupabase() as unknown as {
-        auth: { resetPasswordForEmail(email: string, opts: unknown): Promise<{ error?: unknown }> };
-      };
-      var result = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: resetPasswordRedirect() });
-      if (result.error) throw result.error;
-      _authSuccess('Password reset email sent. Check your inbox.');
-    } catch (err) {
-      _authError((err as Error).message || 'Could not send reset email.');
-    }
   }
 
   /* ── Tab switching ──────────────────────────────────────────── */
@@ -594,6 +280,17 @@ import {
     );
   }
 
+  // In place of the class on every tab: its bar, with the class switcher, and one sentence.
+  function _classProblemScreen(problem: 'offline' | 'failed') {
+    const sentence =
+      problem === 'offline'
+        ? 'This class needs a connection to open the first time after the update.'
+        : 'This class could not be loaded. It will try again in a moment.';
+    const bar = MC.tabBar(_cid, { id: 'class-state' });
+    const said = markup`<div class="m-empty"><div class="m-empty-subtitle">${sentence}</div></div>`;
+    return `<div class="m-screen" id="m-screen-class-state">${bar}<div class="m-screen-content">${said}</div></div>`;
+  }
+
   function _renderTab(tab: string) {
     // Clean up previous tab's resources
     if (MStudents.destroyCardStack) MStudents.destroyCardStack();
@@ -606,9 +303,9 @@ import {
 
     // as it was while the tabs' files were globals; set by the tab below
     var html!: string;
-    const unavailable = !!_classUnavailable[_cid]; // no saved copy and the load failed: no tab draws the class
-    if (unavailable) {
-      html = classStateScreen(_cid, MC.tabBar(_cid, { id: 'class-state' }));
+    const problem = readClassProblem(_cid); // no saved copy and the load failed: no tab draws the class
+    if (problem) {
+      html = _classProblemScreen(problem);
     } else if (tab === 'students') {
       html = MStudents.renderList(_cid);
     } else if (tab === 'observe') {
@@ -617,12 +314,12 @@ import {
       html = MGrade.renderPicker(_cid);
     }
     if (window.MBulletins) html = MBulletins.tab(tab, _cid, html); // the fourth tab (B1f), behind its build flag
-    // html-safe: html is MStudents.renderList, MObserve.renderFeed, MGrade.renderPicker, MBulletins.render or classStateScreen, each checked to escape its text.
+    // html-safe: html is MStudents.renderList, MObserve.renderFeed, MGrade.renderPicker, MBulletins.render or _classProblemScreen, each checked to escape its text.
     stack.innerHTML = html;
     _navStacks[tab].push(tab);
 
     // The saved filters (renderPicker draws every cell; filterAssessments hides those that don't match).
-    if (tab === 'grade' && !unavailable) MGrade.filterAssessments(_cid);
+    if (tab === 'grade' && !problem) MGrade.filterAssessments(_cid);
 
     // Setup scroll → large title collapse
     var screen = stack.querySelector('.m-screen');
@@ -632,18 +329,18 @@ import {
     }
 
     // Initialize card stack for students tab
-    if (tab === 'students' && !unavailable && MStudents.initCardStack) {
+    if (tab === 'students' && !problem && MStudents.initCardStack) {
       MStudents.initCardStack(_cid);
     }
     // The sync light is drawn fresh with each render; show the current state.
-    if (typeof _updateSyncIndicator === 'function') _updateSyncIndicator();
+    paintSyncDot();
   }
 
   // The top bar's class list, or Open Class on a photo warning.
   function _switchClass(newCid: string | null) {
     if (!newCid || newCid === _cid) return;
     MGradeLook.flush(); // a return held for Undo goes now
-    _cid = newCid;
+    const picked = (_cid = toClassId(newCid));
     // Screens left open on each tab belong to the old class.
     _tabState = { students: null, observe: null, grade: null };
     _gradeReturnSid = null;
@@ -653,7 +350,7 @@ import {
       if (switched) MC.dismissSheet(); // failed: the sheet stays
       _renderTab(_activeTab);
     };
-    switchActiveCourse(newCid).then(
+    openClass(picked).then(
       function (current) {
         if (current) settle(true);
       },
@@ -680,7 +377,7 @@ import {
     // A student's profile measures its long answers.
     if (window.MStudentDetail) MStudentDetail.opened(newScreen);
     // A pushed screen with its own sync dot shows the current state.
-    if (typeof _updateSyncIndicator === 'function') _updateSyncIndicator();
+    paintSyncDot();
 
     _navStacks[_activeTab].push('detail');
     history.pushState({ m: _navStacks[_activeTab].length - 1 }, '');
@@ -694,8 +391,8 @@ import {
       setTimeout(function () {
         if (current) {
           current.classList.remove('m-push-exit-active');
-          // Unless the new screen is already on its way back out.
-          if (newScreen.parentNode && !_swipeActive) current.style.display = 'none';
+          const isLeaving = _swipeActive || newScreen.matches('.m-pop-exit-active'); // already on its way back out
+          if (newScreen.parentNode && !isLeaving) current.style.display = 'none';
         }
         newScreen.classList.remove('m-push-enter-active');
 
@@ -914,12 +611,11 @@ import {
   /* `oneStudent` (Grade on a To Grade row, Save and Grade): the grader on
      that student's work only, a tab for each piece (S7-F4). */
   function _openWorkWall(cid: string, aid: string) {
-    if (!window.WorkWall) return false;
-    return WorkWall.open(cid, aid, {
+    return MWorkWall.open(cid, aid, {
       onGrade: function (sid: string, ids: string[]) {
         // The wall answers for the class it was opened on, while it still shows.
-        if (_cid !== cid || !WorkWall.isOpen()) return;
-        WorkWall.close(true);
+        if (_cid !== cid || !MWorkWall.isOpen()) return;
+        MWorkWall.close(true);
         _gradeInOrder(aid, sid, ids);
       },
     });
@@ -935,15 +631,8 @@ import {
   }
 
   function _openGraderAt(gradeSid: string, wantAid: string, oneStudent: boolean) {
-    var newest = wantAid
-      ? getAssignedAssessments(_cid).find(function (a: FvAssessment) {
-          return a.id === wantAid;
-        })
-      : getAssignedAssessments(_cid)
-          .slice()
-          .sort(function (a: FvAssessment, b: FvAssessment) {
-            return (b.date || '').localeCompare(a.date || '') || samePieceDateOrder(_cid, b.id, a.id);
-          })[0];
+    var pieces = readNewestFirst(_cid);
+    var newest = wantAid ? pieces.find(({ id }) => id === wantAid) : pieces[0];
     // The Grade tab opens on its list: a grading screen left there would share this one's ids.
     _tabState.grade = null;
     _switchTab('grade');
@@ -1015,26 +704,20 @@ import {
         return;
       }
 
-      if (action === 'm-sync-dot') return MC.showSyncTip(target); // the dot's words; red tries again
+      if (action === 'm-sync-dot') return showSyncTip(target); // the dot's words; red tries again
       // ⋯: the Settings sheet (Help, sign out, switch to desktop)
       if (action === 'm-settings') {
-        // getLastSyncedAt() is an ISO string (data.js). Calling .toISOString()
-        // on it threw, so the gear did nothing after the first sync.
-        var lastSyncedAt = (window.GB ? window.GB.getLastSyncedAt() : null) as string | Date | null;
-        if (lastSyncedAt instanceof Date) lastSyncedAt = lastSyncedAt.toISOString();
-        MC.presentSheet(
-          MSettingsSheet.html({ name: _userName, email: _userEmail, syncedAt: lastSyncedAt, version: APP_VERSION }),
-        );
+        MC.presentSheet(MSettingsSheet.html({ ..._teacher, syncedAt: readLastSynced(), version: APP_VERSION }));
         return;
       }
       // The class name in the top bar: the teacher's classes, the open one ticked.
       if (action === 'm-class-switch') {
-        var classes = getPickerCourses(_cid);
+        var classes = readPicker(_cid);
         MC.presentSheet(
           '<div class="m-class-sheet" role="group" aria-label="Choose a Class">' +
             '<h2 class="m-class-sheet-title">Choose a Class</h2>' +
             classes
-              .map(function (c: FvCourse) {
+              .map(function (c) {
                 var open = c.id === _cid;
                 return (
                   '<button type="button" class="m-class-row" data-action="m-class-pick" data-cid="' +
@@ -1101,44 +784,21 @@ import {
       }
       if (action === 'm-demo-reset-confirm') {
         MC.dismissSheet();
-        if (typeof resetDemoData === 'function') {
-          resetDemoData()
-            .then(function () {
-              // Photos added in Demo Mode are kept on the device in the photo
-              // queue, not in the class data: delete them too. Demo Mode only
-              // (resetDemoData does nothing outside it), and entering Demo Mode
-              // already erased this device's unsent work.
-              var q = window.PhotoQueue;
-              if (typeof isDemoMode === 'function' && isDemoMode() && q && typeof q.wipe === 'function') {
-                return q.wipe();
-              }
-            })
-            .then(function () {
-              window.location.reload();
-            });
-        }
+        resetDemo().then(() => window.location.reload()); // the photos added to it go too
         return;
       }
 
       if (action === 'm-switch-desktop') {
-        localStorage.setItem('td-mobile-pref', 'desktop');
+        keepOnDevice('td-mobile-pref', 'desktop');
         window.location.href = '/dashboard';
         return;
       }
 
       if (action === 'm-sign-out') {
         MC.dismissSheet();
-        if (typeof signOut === 'function') {
-          signOut().then(function (res) {
-            if (!res || !res.unsent) return;
-            var msg =
-              res.unsent === 1
-                ? '1 change hasn’t reached the server yet. If you sign out now, it will be lost. Sign out anyway?'
-                : res.unsent +
-                  ' changes haven’t reached the server yet. If you sign out now, they will be lost. Sign out anyway?';
-            if (window.confirm(msg)) signOut({ force: true });
-          });
-        } else window.location.href = '/login.html';
+        signOut(false).then(unsent => {
+          if (unsent && window.confirm(unsent + ' Sign out anyway?')) signOut(true);
+        });
         return;
       }
 
@@ -1241,7 +901,7 @@ import {
         var obId = target.getAttribute('data-obid');
         var obSid = target.getAttribute('data-sid');
         // One with follow-ups asks first, in the sheet itself (holdDelete).
-        var asks = obId && getObservationFollowUps(_cid, obId).length;
+        var asks = readClassObservations(_cid).find(({ id }) => id === obId)?.followUps.length;
         if (target.closest('.m-sheet')) {
           if (!asks) MC.dismissSheet();
           MObserve.resetSheetState();
@@ -1363,7 +1023,7 @@ import {
         MGrade.openRowMenu(_cid, target.getAttribute('data-aid') as string, target);
         return;
       }
-      // The row menu's Work Wall (S14): shared/work-wall.js over the Grade
+      // The row menu's Work Wall (S14): work-wall.ts over the Grade
       // tab. Grade in This Order closes it and opens the phone's grader on
       // the students the wall showed, in its order, at the one picked.
       if (action === 'm-work-wall') {

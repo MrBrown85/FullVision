@@ -1,7 +1,7 @@
 // What is waiting for the teacher in a class whose students have a page: work to grade, grades to return, and questions.
 // The rules are shared/grader.ts's (GraderWork), so every screen counts the same.
 import { kept, keptForStudent } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toStudentId } from './ids.ts';
 import './layer.ts';
@@ -66,7 +66,7 @@ export const holdsGrades = kept((classId: ClassId): boolean => {
 });
 /** Whether students hand in work for this piece. */
 export const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
-  Boolean(GraderWork.workOn(classId, pieceOf(classId, assessmentId))),
+  Boolean(GraderWork.workOn(classId, handBack(pieceOf(classId, assessmentId)))),
 );
 /** Whether work can be sent back for another try. */
 export const takesRevisions = kept((classId: ClassId): boolean => Boolean(GraderWork.revisionsOnInClass(classId)));
@@ -241,6 +241,11 @@ const NOTHING: CellWaiting = { draft: false, toGrade: false, revising: false, as
 export const readCellWaiting = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellWaiting =>
     ownCells(classId, studentId)[assessmentId]?.cell ?? NOTHING,
+);
+
+/** Those with nothing in on work that takes some, by last name: not one marked Excused, nor one whose group has sent. */
+export const readNotIn = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] =>
+  listOf(GraderWork.workCounts(classId, assessmentId).ids['notin']).map(toStudentId),
 );
 
 /** Asks the server for quiz answers to grade, which don't come with the class, and counts them as they arrive. For a page
