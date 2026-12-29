@@ -142,17 +142,19 @@ private final class Wire: URLProtocol, @unchecked Sendable {
 
 @Suite struct KeychainTests {
   @Test func keepsOneSessionAndForgetsItWhenTheAppIsReinstalled() throws {
-    let keychain = Keychain<SignedIn>(service: "test." + UUID().uuidString)
+    let service = "test." + UUID().uuidString
     let name = UUID().uuidString
     let defaults = try #require(UserDefaults(suiteName: name))
     defer { defaults.removePersistentDomain(forName: name) }
     let kept = SignedIn(token: "t", enrollment: "e")
-    keychain.forgetIfReinstalled(defaults)
+    let app = URL.temporaryDirectory.appending(path: name)
+    let keychain = Keychain<SignedIn>(service: service, folder: app, settings: defaults)
+    #expect(keychain.read() == nil)
     keychain.write(kept)
-    keychain.forgetIfReinstalled(defaults)
-    #expect(keychain.read() == kept)
+    #expect(Keychain<SignedIn>(service: service, folder: app, settings: defaults).read() == kept)
+    // What an app has on the phone goes with it, but for the Keychain.
     defaults.removePersistentDomain(forName: name)
-    keychain.forgetIfReinstalled(defaults)
+    try FileManager.default.removeItem(at: app)
     #expect(keychain.read() == nil)
   }
 }
