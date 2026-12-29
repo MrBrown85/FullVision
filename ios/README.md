@@ -14,11 +14,22 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 - `FullVisionShare/`: the share sheet (Share into FullVision). `Shared/`: what it and the app both compile, the shelf in the App Group `group.ca.fullvision.student` (`Entitlements/`). A build for a real iPhone needs that App Group on the Apple developer account; Xcode's automatic signing adds it.
 - `StudentApp/Demo/demo.json`: Demo Mode's class. Never edit it: `npx vitest run tests/ios-demo-class.test.js -u` makes it from the web page's.
 
+## On a Real iPhone
+
+1. For the teacher's app, run `npm ci` once in the repository's folder.
+2. Open `ios/TeacherApp.xcodeproj` (scheme `TeacherApp`) or `ios/StudentApp.xcodeproj` (scheme `StudentApp`).
+3. In Signing & Capabilities, choose the same Team for each target that goes on the phone: `TeacherApp` and `TeacherShare`, or `StudentApp`, `FullVisionShare` and `FullVisionWidgets`. The project names none. Use the Team that signed the app already there: with another, Xcode can't update it.
+4. Choose the iPhone at the top and press Run. The new app goes over the old one and keeps what it held. Never delete the app first: that deletes what it has not sent.
+
+With Apple's free Personal Team an app stops opening after seven days, until it is run from Xcode again, and a phone holds three such apps.
+
+## The Tests
+
 `bash ios/test.sh` builds both apps and runs their tests. `bash ios/lint.sh` checks the Swift with Apple's formatter and SwiftLint (400 lines a file, 50 a function), as CI does; `bash ios/lint.sh --fix` formats first. `node ios/local-server.mjs` runs `student-submit` on this Mac with sample cards, to try signing in, handing in, bulletins, Reflect and quizzes without the live server; its first lines say how, and how to make it fail.
 
 ## The Teachers' iPhone App
 
-`TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). Every screen reads and saves through the door the web and the Mac use (`teacher.door`, `docs/data-api.md`). The plan: `docs/plans/swift-teacher-app-plan.md`; what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first.
+`TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). Every screen reads and saves through the door the web and the Mac use (`teacher.door`, `docs/data-api.md`). The plan: `docs/plans/swift-teacher-app-plan.md`; what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first. That packs the new data layer (`layer/`, `door/`), with nothing to set; the Mac app's build still packs today's.
 
 - `TeacherKit/`: a local Swift package that hosts the data layer, for the iPhone, the Mac and the iPad (`Engine/`). `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token. `Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
 - `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. `AppStart` opens the app once the phone can read the sign-in and the store, which it can't while it is locked. There is never a second store. Each later stage fills its own folder.
