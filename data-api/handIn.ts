@@ -1,7 +1,7 @@
 // Work the teacher puts in for a student, or takes back out: files, paper, and Unsubmit.
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -119,7 +119,7 @@ export const readUnsubmit = kept(
     const sent = ownSent(classId, studentId, assessmentId);
     const student = listOf(getStudents(classId)).find(each => fieldsOf(each)['id'] === studentId);
     if (!sent || !student || !may(classId, 'edit')) return null;
-    const ask = fieldsOf(GraderWork.unsubmitAsk(pieceOf(classId, assessmentId), student, sent));
+    const ask = fieldsOf(GraderWork.unsubmitAsk(handBack(pieceOf(classId, assessmentId)), handBack(student), sent));
     return { title: textOf(ask['title']), message: textOf(ask['message']), isDanger: Boolean(ask['danger']) };
   },
 );

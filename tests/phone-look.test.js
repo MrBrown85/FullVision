@@ -35,6 +35,7 @@ function mockDataLayer(overrides) {
     originals[fn] = globalThis[fn];
     globalThis[fn] = mocks[fn];
   });
+  standInsChanged();
 }
 
 // The grading screen, parsed, so a test can look inside it.

@@ -14,6 +14,7 @@ import { MTabSlide } from './tab-slide.ts';
 import { paintSyncDot, showSyncTip, watchForChanges } from './redraw.ts';
 import { closeSignIn, openSignIn } from './sign-in.ts';
 import { signOut } from '../data-api/account.ts';
+import { readNewestFirst } from '../data-api/assessments.ts';
 import { readClassState, readClassProblem, readPicker } from '../data-api/classes.ts';
 import { readClassObservations } from '../data-api/classObservations.ts';
 import { keepOnDevice } from '../data-api/devicePrefs.ts';
@@ -630,15 +631,8 @@ import { html as markup } from '../shared/html.ts';
   }
 
   function _openGraderAt(gradeSid: string, wantAid: string, oneStudent: boolean) {
-    var newest = wantAid
-      ? getAssignedAssessments(_cid).find(function (a: FvAssessment) {
-          return a.id === wantAid;
-        })
-      : getAssignedAssessments(_cid)
-          .slice()
-          .sort(function (a: FvAssessment, b: FvAssessment) {
-            return (b.date || '').localeCompare(a.date || '') || samePieceDateOrder(_cid, b.id, a.id);
-          })[0];
+    var pieces = readNewestFirst(_cid);
+    var newest = wantAid ? pieces.find(({ id }) => id === wantAid) : pieces[0];
     // The Grade tab opens on its list: a grading screen left there would share this one's ids.
     _tabState.grade = null;
     _switchTab('grade');

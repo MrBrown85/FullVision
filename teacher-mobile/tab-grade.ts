@@ -12,7 +12,7 @@ import { MGroupMoves } from './grade-group-moves.ts';
 
 import { _holdsGrades, Grading } from './grade-shared.ts';
 
-import { askReturnAll, refreshToReturn, returnFromCard, studentDrafts } from './grade-list-return.ts';
+import { askReturnAll, refreshToReturn, returnFromCard } from './grade-list-return.ts';
 
 import { ListState } from './grade-list-filters.ts';
 
@@ -120,7 +120,6 @@ export const MGrade = (function () {
         : null;
     },
     jumpToFirstDraft: jumpToFirstDraft,
-    studentDrafts: studentDrafts,
     returnFromCard: returnFromCard,
     // Student work (S7)
     segment: function () {

@@ -109,6 +109,7 @@ export type Checked = [
   Same<typeof import('./pageSwitches.ts'), typeof import('../data-api/pageSwitches.ts')>,
   Same<typeof import('./pastWork.ts'), typeof import('../data-api/pastWork.ts')>,
   Same<typeof import('./percentSetup.ts'), typeof import('../data-api/percentSetup.ts')>,
+  Same<typeof import('./phoneLevels.ts'), typeof import('../data-api/phoneLevels.ts')>,
   Same<typeof import('./pieceFeedback.ts'), typeof import('../data-api/pieceFeedback.ts')>,
   Same<typeof import('./pieceGroups.ts'), typeof import('../data-api/pieceGroups.ts')>,
   Same<typeof import('./pins.ts'), typeof import('../data-api/pins.ts')>,

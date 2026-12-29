@@ -4,26 +4,19 @@
 // passes an object on to code that is not typed yet, the object keeps an index signature.
 // No running code reads this file.
 
-/** A group (a pair or a larger group) a piece of work is done in: shared/collab.js's group, as the tab reads it. */
-interface PhoneCollabGroup {
-  kind: string;
-  index: number;
-}
-
-/** The group a card stands for: its members' ids, and the link that makes them one card. */
+/** The group a card stands for: everyone in it, and those still graded with it, whose mark the card is. */
 interface PhoneGroupView {
-  group: PhoneCollabGroup;
-  members: string[];
-  linked: string[];
+  members: readonly import('../data-api/ids.ts').StudentId[];
+  linked: readonly import('../data-api/ids.ts').StudentId[];
 }
 
-/** One card on the grader's strip: a student, or a group shown once under its first member. */
+/** One card on the grader's strip: a student, or a group shown once under the member its mark is read from. */
 interface PhoneGradeUnit {
-  st: FvStudent;
+  st: import('../data-api/students.ts').Student;
   label: string;
-  thumb?: string;
   view?: PhoneGroupView;
-  separateFrom?: import('../shared/data-scoring.ts').GradingGroup | null;
+  /** In a group, but graded on their own. */
+  separateFrom?: import('../data-api/groupRows.ts').GroupOf | null;
 }
 
 /** A row of the To Return list: an assessment with drafts, and the ids of the students waiting. */
@@ -74,13 +67,6 @@ interface PhoneLevelState {
   mixed: boolean;
 }
 
-/** A rubric criterion. */
-interface PhoneCriterion {
-  id: string;
-  name?: string;
-  levels?: Record<string, string>;
-}
-
 /** One mark in the Full Screen reader's list: a criterion's or a competency's. */
 interface PhoneReaderItem {
   kind: 'crit' | 'tag';
@@ -91,42 +77,11 @@ interface PhoneReaderItem {
   level: number;
 }
 
-/** A criterion found in an assessment's own rubric (_findCriterion). */
-interface PhoneFoundCriterion {
-  assessment: FvAssessment | null;
-  rubric: FvRubric;
-  crit: PhoneCriterion;
-}
-
-/** One criterion key's entries before a change, for Undo. */
-interface PhoneUndoStep {
-  tid: string;
-  prev: FvScoreEntry[];
-}
-
-/** One change Undo puts back: a competency's earlier entries, or (multi) a criterion's, one set per key it wrote. */
-interface PhoneUndoEntry {
-  cid: string;
-  sid: string;
-  aid: string;
-  tid?: string;
-  prev?: FvScoreEntry[];
-  multi?: PhoneUndoStep[];
-}
-
-/** What GraderWork.returnArea says of the bar for a card (teacher-mobile/grade-look.ts reads it too). */
-type PhoneReturnArea = AssignReturnArea;
-
 /** The bar's two halves, and the For Revision button ahead of them. */
 interface PhoneBarParts {
   state: string;
   act: string;
   lead?: string;
-}
-
-/** What Grader.returnForRevision and Grader.cancelRevision answer. */
-interface PhoneRevisionReply {
-  result?: string;
 }
 
 /** How a grading screen is opened (renderSwiper's `opts`). */
@@ -138,12 +93,6 @@ interface PhoneSwiperOpts {
   kinds?: string[];
   only?: string | null;
   ids?: string[];
-}
-
-/** The assessment fields the Factor line reads (factoredPoints). */
-interface PhoneFactorSource {
-  scoreMode?: string;
-  weight?: number | string;
 }
 
 /** Scores by student id. */

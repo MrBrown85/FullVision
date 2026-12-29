@@ -2,7 +2,7 @@
 // competency that criteria feed shows their level, and a level set on it goes to each of them (teacher/assign-dibels.ts).
 import { readAssessment } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import './layer.ts';
@@ -14,8 +14,9 @@ import {
   rubricRowScoreKeys,
 } from '../shared/calc.ts';
 import { UNLINKED_TAG_ID } from '../shared/constants.ts';
-import { getTagById } from '../shared/data-learning-map.ts';
+import { getSectionForTag, getTagById } from '../shared/data-learning-map.ts';
 import { scoreKeyInfo } from '../shared/data-lookups.ts';
+import { cssColor } from '../shared/data-utilities.ts';
 import { Grader } from '../shared/grader.ts';
 import type { MarkingLevel } from './marking.ts';
 import { readFourLevels, readMarking, rubricOf } from './marking.ts';
@@ -29,17 +30,25 @@ export interface CompetencyRow {
   readonly name: string;
   /** Its words, where they say more than its name. */
   readonly words: string;
+  /** Its section's. '' for a criterion, or a competency that has none. */
+  readonly colour: string;
+}
+
+function colourOf(classId: ClassId, key: unknown): string {
+  const colour = textOf(fieldsOf(getSectionForTag(classId, textOf(key)))['color']);
+  return colour && cssColor(colour);
 }
 
 /** The competencies its criteria feed, then each criterion that feeds none. */
 export const readCompetencyRows = kept((classId: ClassId, assessmentId: AssessmentId): readonly CompetencyRow[] => {
   const piece = pieceOf(classId, assessmentId) ?? {};
-  const rows = listOf(rubricCompetencyRowKeys(classId, piece)).flatMap(key => {
-    const { label, text } = fieldsOf(scoreKeyInfo(classId, piece, textOf(key)));
+  const rows = listOf(rubricCompetencyRowKeys(classId, handBack(piece))).flatMap(key => {
+    const { label, text } = fieldsOf(scoreKeyInfo(classId, handBack(handBack(piece)), textOf(key)));
     if (!label) return [];
-    return [{ id: toRowId(key), name: textOf(label), words: textOf(text) === textOf(label) ? '' : textOf(text) }];
+    const says = { name: textOf(label), words: textOf(text) === textOf(label) ? '' : textOf(text) };
+    return [{ id: toRowId(key), ...says, colour: colourOf(classId, key) }];
   });
-  return rows.length ? rows : [{ id: toRowId(UNLINKED_TAG_ID), name: 'Overall', words: '' }];
+  return rows.length ? rows : [{ id: toRowId(UNLINKED_TAG_ID), name: 'Overall', words: '', colour: '' }];
 });
 
 /** The competencies on the work that no part of its rubric scores: "Competencies Not in the Rubric". Each has a level of its
@@ -47,14 +56,14 @@ export const readCompetencyRows = kept((classId: ClassId, assessmentId: Assessme
 export const readExtraRows = kept((classId: ClassId, assessmentId: AssessmentId): readonly CompetencyRow[] => {
   const piece = pieceOf(classId, assessmentId) ?? {};
   if (!rubricOf(classId, assessmentId).criteria.length) return [];
-  const scored = listOf(rubricCompetencyIds(classId, piece));
+  const scored = listOf(rubricCompetencyIds(classId, handBack(piece)));
   return listOf(piece['tagIds'])
     .filter(id => !scored.includes(id))
     .flatMap(id => {
       const { id: known, label, text } = fieldsOf(getTagById(classId, textOf(id)));
       if (!known) return [];
       const [name, words] = [textOf(label) || textOf(text), textOf(text)];
-      return [{ id: toRowId(id), name, words: words === name ? '' : words }];
+      return [{ id: toRowId(id), name, words: words === name ? '' : words, colour: colourOf(classId, id) }];
     });
 });
 
@@ -78,9 +87,9 @@ export const readCompetencyMarks = keptForStudent(
     const piece = pieceOf(classId, assessmentId) ?? {};
     const { levels } = readMark({ classId, studentId, assessmentId });
     const markOf = (id: RowId): CompetencyMark => {
-      if (!listOf(rubricCriteriaForTag(classId, piece, id)).length)
+      if (!listOf(rubricCriteriaForTag(classId, handBack(handBack(piece)), id)).length)
         return { level: levels[id]?.level ?? 0, plusMinus: levels[id]?.plusMinus ?? 0, isMixed: false };
-      const from = fieldsOf(competencyLevelFromCriteria(classId, studentId, piece, id));
+      const from = fieldsOf(competencyLevelFromCriteria(classId, studentId, handBack(handBack(piece)), id));
       const [isMixed, mod] = [from['mixed'] === true, numberOf(from['mod']) ?? 0];
       return {
         level: numberOf(from['score']) ?? 0,
@@ -102,7 +111,7 @@ export const readCompetencyMarks = keptForStudent(
 /** Gives a competency a level, through every criterion that feeds it, or with null clears them. */
 export function giveCompetencyLevel(cell: Cell, rowId: RowId, level: Level | null): Saved {
   const { classId, studentId, assessmentId } = cell;
-  const keys = listOf(rubricRowScoreKeys(classId, pieceOf(classId, assessmentId) ?? {}, rowId)).map(textOf);
+  const keys = listOf(rubricRowScoreKeys(classId, handBack(pieceOf(classId, assessmentId) ?? {}), rowId)).map(textOf);
   const isThere = keys.length > 0 && readAssessment(classId, assessmentId)?.scoring === 'levels';
   const write = () =>
     keys

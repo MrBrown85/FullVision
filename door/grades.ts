@@ -1,7 +1,7 @@
 // Grades as the class shows them. All of it comes from layer/grades, in the class's grading style: a screen draws these
 // words and never works out or formats a grade.
 import type { CellShown, Shown } from '../data-api/grades.ts';
-import { cellOf } from '../layer/grades/cell.ts';
+import { cellOf, givenOn } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { overallShown } from '../layer/grades/overall.ts';
@@ -74,3 +74,19 @@ export const readCellShown = keptForStudent(
       };
     }),
 );
+
+/** The grade kept under Missing or Excused, as the class shows it. '' for none. */
+export const readKeptText = keptForStudent(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): string =>
+    onPiece(classId, assessmentId, '', (grades, piece) => {
+      const given = givenOn(grades, studentId, piece);
+      if (given.kind === 'level' || given.kind === 'points') return given.text;
+      return given.kind === 'complete' || given.kind === 'incomplete' ? WORDS[given.kind] : '';
+    }),
+);
+
+/** "Proficient". '' in a class that shows no level words. */
+export function levelWordIn(classId: ClassId, level: number): string {
+  const grades = classGrades(classId);
+  return grades ? classWord(grades.of, level) : '';
+}

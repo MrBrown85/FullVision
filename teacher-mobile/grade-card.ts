@@ -1,12 +1,14 @@
 // @ts-check
 /* grade-card.ts — one student's (or group's) grading card. */
 
-import { Grading } from './grade-shared.ts';
-import { MGradeLook } from './grade-look.ts';
-import { MGroupRows } from './grade-group-rows.ts';
-import { _completionBtnsHtml, _pointsHtml, _statusTrackHtml, _tagGroupHtml } from './grade-card-rows.ts';
+import type { Assessment } from '../data-api/assessments.ts';
+import { type Cell, readMark } from '../data-api/marks.ts';
 import { _criterionGroupHtml, _notScoredHtml } from './grade-card-criteria.ts';
-import { _ownRubric, _rubricViewOn, _tagInfo } from './grade-rubric.ts';
+import { _completionBtnsHtml, _pointsHtml, _statusCode, _statusTrackHtml, _tagGroupHtml } from './grade-card-rows.ts';
+import { MGroupRows } from './grade-group-rows.ts';
+import { MGradeLook } from './grade-look.ts';
+import { _ownRubric, _rubricViewOn, _tagRows } from './grade-rubric.ts';
+import { _assessmentById, Grading, cellOf, firstNameOf, rawStudent, studentAt } from './grade-shared.ts';
 
 const MC = window.MComponents;
 
@@ -14,147 +16,108 @@ const MC = window.MComponents;
        status (Late, Missing, Excused; set from ⋯, a tap on its chip takes it off) and, on a
        pair's or group's card, whose it is; Graded Separately. Nothing when there is nothing to say. */
 // html-safe: names go through MC.esc; classes and labels are fixed words
-function _chipsHtml(cid: string, assessment: FvAssessment, unit: PhoneGradeUnit, allStatuses: Record<string, string>) {
-  var members = unit.view ? unit.view.members : [unit.st.id];
-  var students = getStudents(cid);
+function _chipsHtml(cid: string, aid: string, unit: PhoneGradeUnit) {
+  var view = unit.view;
+  var members = view ? view.members : [unit.st.id];
   var seen = {} as Record<string, boolean>;
   var html = '';
   var add = function (cls: string, text: string) {
     html += '<span class="' + cls + '">' + MC.esc(text) + '</span>';
   };
-  members.forEach(function (m: string) {
-    var st = students.find(function (x: FvStudent) {
-      return x.id === m;
-    });
-    if (!st) return;
-    (st.designations || []).forEach(function (code: string) {
-      var des = (BC_DESIGNATIONS as Record<string, { iep?: boolean; modified?: boolean }>)[code];
-      var kind = des && des.iep ? 'iep' : des && des.modified ? 'mod' : code === 'ELL' ? 'ell' : '';
+  members.forEach(function (m) {
+    (studentAt(cid, m)?.designations || []).forEach(function ({ code, needsIep, isModified }) {
+      var kind = needsIep ? 'iep' : isModified ? 'mod' : code === 'ELL' ? 'ell' : '';
       if (!kind || seen[kind]) return;
       seen[kind] = true;
       add('m-badge m-badge-' + kind, kind.toUpperCase());
     });
   });
-  members.forEach(function (m: string) {
-    var st = students.find(function (x: FvStudent) {
-      return x.id === m;
-    });
+  members.forEach(function (m) {
     // A pair's or group's chip says whose it is.
-    var who = unit.view && st ? (displayNameFirst(st) || displayName(st)) + ': ' : '';
-    if (unit.view && isGradedSeparately(assessment, m)) return add('m-grade-chip', who + 'Graded Separately');
-    var status = allStatuses[m + ':' + assessment.id] || null;
-    if (status)
-      html += MGradeLook.statusChip(m, assessment.id, status, who + (_STATUS_WORDS as Record<string, string>)[status]);
+    var st = view ? studentAt(cid, m) : null;
+    var who = st ? firstNameOf(st) + ': ' : '';
+    if (view && !view.linked.includes(m)) return add('m-grade-chip', who + 'Graded Separately');
+    var status = _statusCode(cellOf(cid, m, aid));
+    if (status) html += MGradeLook.statusChip(m, aid, status, who + _STATUS_WORDS[status]);
   });
   if (unit.separateFrom) add('m-grade-chip', 'Graded Separately');
   return html ? '<div class="m-grade-chips">' + html + '</div>' : '';
 }
 var _STATUS_WORDS = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
-// html-safe: names, labels and criterion text go through MC.esc; colours through cssColor; ids, levels and points are ours or numbers; _criterionGroupHtml, _completionBtnsHtml, _tagGroupHtml, _pointsHtml, _chipsHtml, MC.levelButtonsHTML and pointsPctHtml are checked.
-export function _renderStudentCard(
-  cid: string,
-  st: FvStudent,
-  assessment: FvAssessment,
-  allScores: PhoneScoreMap,
-  allStatuses: Record<string, string>,
-  unit: PhoneGradeUnit,
-) {
-  var stScores = allScores[st.id] || [];
-  var status = allStatuses[st.id + ':' + assessment.id] || null;
-  // Points and Complete/Incomplete are one value per assessment, so they get
-  // one control rather than one per competency.
-  var isPoints = assessment.scoreMode === 'points';
+
+/* What the card is marked on. Points and Complete/Incomplete are one value for
+   the piece, so they get one control rather than one per competency. A rubric
+   of the piece's own is scored by criterion (Competencies | Rubric, under ⋯);
+   with nothing in, its criteria under Grade From Paper, each "Not scored ›" (or
+   its level), until one is tapped (the board "Add Work for a Student"). */
+// html-safe: _criterionGroupHtml, _notScoredHtml, _completionBtnsHtml, _tagGroupHtml and _pointsHtml are checked; ids are ours
+function _marksHtml(cell: Cell, piece: Assessment, unit: PhoneGradeUnit, notInCard: boolean) {
+  var cid = cell.classId;
+  if (piece.scoring === 'complete')
+    return (
+      '<div class="m-score-group m-cmp-group" data-sid="' +
+      cell.studentId +
+      '" data-aid="' +
+      piece.id +
+      '">' +
+      _completionBtnsHtml(readMark(cell).complete) +
+      '</div>'
+    );
+  if (piece.scoring === 'points') return _pointsHtml(cell, piece, unit.label, _tagRows(cid, piece));
+  var rubric = _rubricViewOn(cid, piece) ? _ownRubric(cid, piece) : null;
+  if (!rubric)
+    return _tagRows(cid, piece)
+      .map(row => _tagGroupHtml(cell, row))
+      .join('');
+  if (notInCard && !Grading._paperOpen[cell.studentId + ':' + piece.id]) return _notScoredHtml(cell, rubric);
+  return rubric.rows.map(row => _criterionGroupHtml(cell, row.id)).join('');
+}
+// The Overall Comment: the one feedback box on the work, as on the desktop (it prints on the rubric handout).
+// html-safe: the label and the comment go through MC.esc; ids are ours
+function _overallHtml(cell: Cell, unit: PhoneGradeUnit) {
+  var id = 'm-overall-' + cell.studentId + '-' + cell.assessmentId;
+  return (
+    '<div class="m-overall"><label class="m-overall-label" for="' +
+    id +
+    '">' +
+    MC.esc(MGradeLook.commentLabel(cell.classId, unit.st, unit)) +
+    '</label><textarea class="m-overall-comment" id="' +
+    id +
+    '" rows="2" data-sid="' +
+    cell.studentId +
+    '" data-aid="' +
+    cell.assessmentId +
+    '">' +
+    MC.esc(readMark(cell).comment) +
+    '</textarea></div>'
+  );
+}
+// html-safe: ids are ours; _marksHtml, _chipsHtml, _overallHtml and MGradePhotos' own markup are checked.
+export function _renderStudentCard(cid: string, piece: Assessment, unit: PhoneGradeUnit) {
+  var cell = cellOf(cid, unit.st.id, piece.id);
+  // The student's work is drawn from the rows as today's layer has them (grade-photos.ts).
+  var a = _assessmentById(cid, piece.id) as FvAssessment;
+  var st = rawStudent(cid, unit.st.id);
   // A card with nothing in has Add Work, its own status track and Grade
   // From Paper (the board "Add Work for a Student").
-  var notInCard = MGradePhotos.notInCard(cid, assessment, st, unit);
-  var chips = _chipsHtml(cid, assessment, unit, allStatuses);
-
-  var tagGroups = '';
-  if (isCompletionScored(assessment)) {
-    tagGroups =
-      '<div class="m-score-group m-cmp-group" data-sid="' +
-      st.id +
-      '" data-aid="' +
-      assessment.id +
-      '">' +
-      _completionBtnsHtml(getCompletionMark(cid, st.id, assessment.id)) +
-      '</div>';
-  }
-  // A rubric of the assessment's own is scored by criterion (Competencies | Rubric, under ⋯).
-  var rubric = _rubricViewOn(cid, assessment) ? _ownRubric(cid, assessment) : null;
-  if (rubric) {
-    tagGroups = (rubric.criteria || [])
-      .map(function (crit: PhoneCriterion) {
-        return _criterionGroupHtml(cid, st, assessment, rubric!, crit);
-      })
-      .join('');
-  }
-  // Nothing in: the criteria under Grade From Paper, each "Not scored ›"
-  // (or its level), until one is tapped (the board "Add Work for a Student").
-  if (notInCard && rubric && !Grading._paperOpen[st.id + ':' + assessment.id])
-    tagGroups = _notScoredHtml(cid, st, assessment, rubric);
-  var ptsTagLines = '';
-  var ptsTid = null as string | null;
-  // Rubric work lists the competencies its criteria feed, as the desktop's
-  // Competencies view does (rubricCompetencyRowKeys).
-  (isCompletionScored(assessment) || rubric ? [] : rubricCompetencyRowKeys(cid, assessment)).forEach(function (
-    tid: string,
-  ) {
-    if (!(isPoints && assessment.maxPoints)) return (tagGroups += _tagGroupHtml(cid, st, assessment, tid, stScores));
-    // Points mode: one score for the assessment, drawn after the loop
-    // under every competency it assesses.
-    var info = _tagInfo(cid, assessment, tid);
-    ptsTagLines +=
-      '<div class="m-score-tag-label"><span class="m-score-tag-dot" style="background:' +
-      cssColor(info.color) +
-      '"></span>' +
-      MC.esc(info.label) +
-      '</div>';
-    if (ptsTid === null) ptsTid = tid;
-  });
-  if (ptsTid !== null) tagGroups += _pointsHtml(cid, st, assessment, unit, ptsTagLines, ptsTid);
+  var notInCard = MGradePhotos.notInCard(cid, a, st, unit);
+  var chips = _chipsHtml(cid, piece.id, unit);
   // A group's card whose piece has rows graded for each student: its parts (grade-group-rows.js).
-  tagGroups = MGroupRows.marks(cid, st, assessment, unit, tagGroups);
-
-  // The Overall Comment: the one feedback box on the work, as on the
-  // desktop (score.comment; it prints on the rubric handout).
-  var commentText = getScoreComment(cid, st.id, assessment.id);
-  var commentId = 'm-overall-' + st.id + '-' + assessment.id;
-  var commentRow =
-    '<div class="m-overall">' +
-    '<label class="m-overall-label" for="' +
-    commentId +
-    '">' +
-    MC.esc(MGradeLook.commentLabel(cid, st, unit)) +
-    '</label>' +
-    '<textarea class="m-overall-comment" id="' +
-    commentId +
-    '" rows="2" data-sid="' +
-    st.id +
-    '" data-aid="' +
-    assessment.id +
-    '">' +
-    MC.esc(commentText) +
-    '</textarea></div>';
-
+  var marks = MGroupRows.marks(cid, unit.st, piece, unit, _marksHtml(cell, piece, unit, notInCard));
   // The paper, then the marks, each a card; chips ride on the first.
-  var work = MGradePhotos.cardHtml(cid, assessment, st, unit, {
-    status: notInCard ? _statusTrackHtml(cid, st, assessment, status) : '',
-    chips: chips,
-  });
+  var work = MGradePhotos.cardHtml(cid, a, st, unit, { status: notInCard ? _statusTrackHtml(cell) : '', chips: chips });
   return (
     '<div class="m-swiper-card" data-sid="' +
-    st.id +
+    cell.studentId +
+    '"><div class="m-grade-card-surface' +
+    (readMark(cell).locked ? ' m-card-status-disabled' : '') +
     '">' +
-    '<div class="m-grade-card-surface' +
-    (status === 'NS' || status === 'EXC' ? ' m-card-status-disabled' : '') +
-    '">' +
-    MGradePhotos.pinHtml(cid, assessment, st, unit) +
+    MGradePhotos.pinHtml(cid, a, st, unit) +
     work +
     '<div class="m-grade-marks">' +
     (work ? '' : chips) +
-    tagGroups +
-    commentRow +
+    marks +
+    _overallHtml(cell, unit) +
     '</div></div></div>'
   );
 }

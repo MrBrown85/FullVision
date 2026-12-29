@@ -14,6 +14,7 @@ beforeEach(() => {
   saveAssessments(CID, [{ id: 'a1', title: 'Lab', date: '2026-10-10', type: 'summative', tagIds: ['t1'] }]);
   saveScores(CID, {});
   clearProfCache();
+  standInsChanged();
 });
 
 const level = () => ((getScores(CID).s1 || []).find(e => e.assessmentId === 'a1' && e.tagId === 't1') || {}).score;

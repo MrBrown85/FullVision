@@ -80,3 +80,15 @@ export const readCellShown = keptForStudent(
     };
   },
 );
+
+/** The grade kept under Missing or Excused, as the class shows it. '' for none. */
+export const readKeptText = keptForStudent(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): string => {
+    const piece = pieceOf(classId, assessmentId) ?? {};
+    const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece), true));
+    return cell['kind'] === 'none' || cell['kind'] === 'dibels' ? '' : textOf(cell['text']);
+  },
+);
+
+/** "Proficient". '' in a class that shows no level words. */
+export const levelWordIn = (classId: ClassId, level: number): string => textOf(levelWord(classId, level));

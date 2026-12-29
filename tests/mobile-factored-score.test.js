@@ -23,6 +23,7 @@ function seed(weight) {
   ]);
   saveScores(CID, {});
   setPointsScore(CID, SID, AID, 15);
+  standInsChanged();
 }
 
 describe('the phone grader', () => {

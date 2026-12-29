@@ -14,10 +14,7 @@ const CROSSED = {
   'teacher-mobile/redraw.ts': [],
   'teacher-mobile/sign-in.ts': ['showRestoreAccountPrompt'], // the question itself, drawn over the page: no data
   'teacher-mobile/settings-sheet.ts': [],
-  'teacher-mobile/shell.ts': [
-    ...['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
-    ...['getAssignedAssessments', 'samePieceDateOrder'], // which piece Grade opens: the grade card's ticket (07)
-  ],
+  'teacher-mobile/shell.ts': ['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
   'teacher-mobile/observe-notes.ts': [],
   'teacher-mobile/observe-follow-ups.ts': [],
   'teacher-mobile/tab-observe.ts': [],
@@ -36,6 +33,34 @@ const CROSSED = {
   'teacher-mobile/student-detail.ts': [],
   'teacher-mobile/students-list.ts': [],
   'teacher-mobile/tab-students.ts': [],
+  'teacher-mobile/crit-own.ts': [],
+  'teacher-mobile/grade-card.ts': [],
+  'teacher-mobile/grade-card-criteria.ts': [],
+  'teacher-mobile/grade-card-paint.ts': [],
+  'teacher-mobile/grade-card-reader.ts': ['levelCode'], // how a level is written, as in components.ts
+  'teacher-mobile/grade-card-rows.ts': [],
+  'teacher-mobile/grade-card-typed.ts': [],
+  'teacher-mobile/grade-card-writes.ts': [],
+  'teacher-mobile/grade-group-moves.ts': [],
+  'teacher-mobile/grade-group-rows.ts': [],
+  'teacher-mobile/grade-look.ts': [],
+  'teacher-mobile/grade-move.ts': [],
+  'teacher-mobile/grade-paper.ts': [],
+  'teacher-mobile/grade-reader.ts': [],
+  'teacher-mobile/grade-reader-bar.ts': [],
+  'teacher-mobile/grade-return-bar.ts': [],
+  'teacher-mobile/grade-revision.ts': [],
+  'teacher-mobile/grade-revision-bar.ts': [],
+  'teacher-mobile/grade-rubric.ts': [],
+  'teacher-mobile/grade-screen.ts': [],
+  // The rows as today's layer has them, for the student's work on a card (ticket 08) and the Grade tab's list (06).
+  'teacher-mobile/grade-shared.ts': ['getAssignedAssessments', 'getStudents'],
+  'teacher-mobile/grade-swiper.ts': [],
+  'teacher-mobile/grade-take-back.ts': [],
+  'teacher-mobile/grade-units.ts': [],
+  'teacher-mobile/level-sheet.ts': [],
+  'teacher-mobile/revision-sheet.ts': [],
+  'teacher-mobile/tab-grade.ts': ['GradeState'], // draftsSentence, which only tests ask for
 };
 
 /** Shared files with no data in them, which any file may use: words, markup and switches. */

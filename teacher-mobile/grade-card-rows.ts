@@ -2,8 +2,14 @@
 /* grade-card-rows.ts — a grading card's other rows: a competency, points, Complete or Incomplete, and
    Missing and Excused. */
 
+import type { Assessment } from '../data-api/assessments.ts';
+import type { CompetencyRow } from '../data-api/byCompetency.ts';
+import { readScoreBox } from '../data-api/grading.ts';
+import { levelOrder } from '../data-api/levelOrder.ts';
+import { type Cell, readMark } from '../data-api/marks.ts';
+import { pointsPctHtml } from '../shared/constants.ts';
 import { _fineTuneHtml } from './grade-card-criteria.ts';
-import { _tagInfo, _tagState } from './grade-rubric.ts';
+import { _tagState } from './grade-rubric.ts';
 
 const MC = window.MComponents;
 
@@ -11,7 +17,8 @@ const MC = window.MComponents;
        (the board "Add Work for a Student"); Late waits for ⋯, where a status
        is set on work that is in. */
 // html-safe: fixed labels; ids are ours
-export function _statusTrackHtml(cid: string, st: FvStudent, assessment: FvAssessment, status: string | null) {
+export function _statusTrackHtml(cell: Cell) {
+  var status = _statusCode(cell);
   return (
     '<div class="m-status-row" role="group" aria-label="Status">' +
     [
@@ -25,12 +32,10 @@ export function _statusTrackHtml(cid: string, st: FvStudent, assessment: FvAsses
           '" data-action="m-grade-status" data-val="' +
           pair[0] +
           '" data-sid="' +
-          st.id +
+          cell.studentId +
           '" data-aid="' +
-          assessment.id +
-          '"' +
-          (canSetAssignmentStatus(cid, st.id, assessment.id, pair[0]) ? '' : ' disabled') +
-          ' aria-pressed="' +
+          cell.assessmentId +
+          '" aria-pressed="' +
           (status === pair[0]) +
           '">' +
           pair[1] +
@@ -41,37 +46,35 @@ export function _statusTrackHtml(cid: string, st: FvStudent, assessment: FvAsses
     '</div>'
   );
 }
+/** A status by the code the phone's buttons and chips carry. '' for none. */
+export function _statusCode(cell: Cell): '' | 'NS' | 'EXC' | 'LATE' {
+  var status = readMark(cell).status;
+  return status ? ({ missing: 'NS', excused: 'EXC', late: 'LATE' } as const)[status] : '';
+}
+// html-safe: the name goes through MC.esc; the colour is the door's
+export const _tagNameHtml = (row: CompetencyRow) =>
+  '<span class="m-score-tag-dot" style="background:' + (row.colour || '#888') + '"></span>' + MC.esc(row.name);
 /* A competency's row (work scored by competency, not by rubric
        criterion): its name over a track, with − and + beside the name once a
        level is chosen, and `more` (a ⋯ on a group's split card) after them. */
-// html-safe: labels go through MC.esc; colours through cssColor; ids and levels are ours or numbers
-export function _tagGroupHtml(
-  cid: string,
-  st: FvStudent,
-  assessment: FvAssessment,
-  tid: string,
-  stScores: FvScoreEntry[] | null,
-  more?: string,
-) {
-  var rowIds = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-tid="' + tid + '"';
-  var info = _tagInfo(cid, assessment, tid);
-  var now = _tagState(cid, st.id, assessment, tid, stScores);
+// html-safe: labels go through MC.esc; colours are the door's; ids and levels are ours or numbers
+export function _tagGroupHtml(cell: Cell, row: CompetencyRow, more?: string) {
+  var rowIds = ' data-sid="' + cell.studentId + '" data-aid="' + cell.assessmentId + '" data-tid="' + row.id + '"';
+  var now = _tagState(cell, row.id);
   return (
     '<div class="m-score-group" data-level="' +
     (now.mixed ? 0 : now.level) +
-    '"><div class="m-crit-head"><span class="m-crit-name"><span class="m-score-tag-dot" style="background:' +
-    cssColor(info.color) +
-    '"></span>' +
-    MC.esc(info.label) +
+    '"><div class="m-crit-head"><span class="m-crit-name">' +
+    _tagNameHtml(row) +
     '</span><div class="m-crit-tools">' +
-    _fineTuneHtml(rowIds, now.mixed ? 0 : now.level, now.mod, info.label!) +
+    _fineTuneHtml(rowIds, now.mixed ? 0 : now.level, now.mod, row.name) +
     (more || '') +
     '</div></div>' +
     '<div class="m-score-btns" role="radiogroup" aria-label="Level for ' +
-    MC.esc(info.label) +
+    MC.esc(row.name) +
     '">' +
     MC.levelButtonsHTML({
-      order: levelOrderFor(cid),
+      order: [...levelOrder(cell.classId)],
       level: now.level,
       mod: now.mod,
       mixed: now.mixed,
@@ -81,62 +84,60 @@ export function _tagGroupHtml(
     '</div></div>'
   );
 }
-// The points control: − 17.5 / 24 +, and the percent under it.
+// The points control: − 17.5 / 24 +, and the percent under it. `who`: the student or the group.
 // html-safe: names go through MC.esc; ids and numbers are ours
-export function _pointsHtml(
-  cid: string,
-  st: FvStudent,
-  assessment: FvAssessment,
-  unit: PhoneGradeUnit,
-  tagLines: string,
-  tid: string,
-) {
-  var max = pointsPossibleFor(cid, st.id, assessment);
-  var ids = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-max="' + max + '"';
-  var rawScore = getPointsScore(cid, st.id, assessment.id);
+export function _pointsHtml(cell: Cell, piece: Assessment, who: string, rows: readonly CompetencyRow[]) {
+  var sid = cell.studentId;
+  var aid = cell.assessmentId;
+  var box = readScoreBox(cell.classId, sid, aid);
+  var max = box.outOf;
+  var ids = ' data-sid="' + sid + '" data-aid="' + aid + '" data-max="' + max + '"';
+  var lines = rows.map(row => '<div class="m-score-tag-label">' + _tagNameHtml(row) + '</div>').join('');
   return (
     '<div class="m-score-group m-pts-group" data-sid="' +
-    st.id +
+    sid +
     '" data-aid="' +
-    assessment.id +
-    '" data-tid="' +
-    tid +
+    aid +
     '">' +
-    tagLines +
+    lines +
     '<div class="m-pts-row"><button type="button" class="m-pts-step" data-action="m-grade-points-dec"' +
     ids +
     ' aria-label="Minus 1">\u2212</button>' +
     '<input class="m-pts-input" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="\u2014" aria-label="Points for ' +
-    MC.esc(unit && unit.view ? unit.label : displayNameWithLast(st)) +
+    MC.esc(who) +
     ', out of ' +
     max +
     '" id="m-pts-' +
-    st.id +
+    sid +
     '-' +
-    assessment.id +
+    aid +
     '"' +
     ids +
     ' value="' +
-    (rawScore != null ? formatPoints(rawScore) : '') +
+    box.text +
     '"><span class="m-pts-of">/ ' +
     max +
     '</span><button type="button" class="m-pts-step" data-action="m-grade-points-inc"' +
     ids +
     ' aria-label="Plus 1">+</button></div>' +
     '<div class="m-pts-result"><span class="m-pts-pct" id="m-pts-pct-' +
-    st.id +
+    sid +
     '-' +
-    assessment.id +
+    aid +
     '">' +
-    pointsPctHtml(rawScore, max, 0) +
+    pointsPctHtml(readMark(cell).points, Number(max), 0) +
     '</span>' +
-    _factoredHtml(assessment, rawScore, max, 'm-pts-fac-' + st.id + '-' + assessment.id) +
+    // The score times its Factor, as the desktop grader shows it: "= 20 / 24" for 5 / 6 at 4×.
+    (piece.factor
+      ? '<span class="m-pts-factored" id="m-pts-fac-' + sid + '-' + aid + '">' + MC.esc(box.factored) + '</span>'
+      : '') +
     '</div></div>'
   );
 }
 /* ── Complete / Incomplete ──────────────────────────────── */
 // html-safe: fixed markup; m is 'complete' or 'incomplete'.
-export function _completionBtnsHtml(mark: string | null | undefined) {
+export function _completionBtnsHtml(isComplete: boolean | null) {
+  var mark = isComplete === null ? '' : isComplete ? 'complete' : 'incomplete';
   return (
     '<div class="m-cmp-btns">' +
     ['complete', 'incomplete']
@@ -155,16 +156,4 @@ export function _completionBtnsHtml(mark: string | null | undefined) {
       .join('') +
     '</div>'
   );
-}
-/* Under the %, the score times its Factor, as the desktop grader shows it: "= 20 / 24"
-       for 5 / 6 at 4× (constants.js's factoredPoints). Read-only; points work not at 1× only. */
-export function _factoredText(a: PhoneFactorSource, value: number | null, max: number) {
-  var fp = factoredPoints(a, value, max);
-  return fp ? '= ' + formatPoints(fp.points) + ' / ' + formatPoints(fp.outOf) : '';
-}
-// html-safe: the id is ours, the factor a number and the text esc'd
-function _factoredHtml(a: PhoneFactorSource, value: number | null, max: number, id: string) {
-  if (!factoredPoints(a, 0)) return '';
-  var attrs = ' id="' + id + '" data-factor="' + MC.esc(String(a.weight)) + '"';
-  return '<span class="m-pts-factored"' + attrs + '>' + MC.esc(_factoredText(a, value, max)) + '</span>';
 }

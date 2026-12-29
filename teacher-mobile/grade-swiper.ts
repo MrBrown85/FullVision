@@ -1,7 +1,9 @@
 // @ts-check
 /* grade-swiper.ts — the grading screen's listeners: typing, saving on leaving a field, swiping and arrows. */
 
-import { Grading } from './grade-shared.ts';
+import { askForWording, readLevelMeaning } from '../data-api/competencyScores.ts';
+import { toClassId, toLinkedTagId } from '../data-api/ids.ts';
+import { parsePointsInput } from '../shared/constants.ts';
 import { MCritOwn } from './crit-own.ts';
 import {
   _closeEmptyCritComment,
@@ -12,21 +14,18 @@ import {
 } from './grade-card-typed.ts';
 import { _fitCritComment, _fitCritComments } from './grade-card.ts';
 import { _noteReturnBar } from './grade-return-bar.ts';
+import { _tagRows } from './grade-rubric.ts';
 import { _noteScroll, jumpToStudent } from './grade-screen.ts';
+import { Grading, pieceAt } from './grade-shared.ts';
 
 /* ── Swiper scroll tracking ─────────────────────────────────── */
 export function setupSwiper(cid: string, aid: string) {
   var swiper = document.getElementById('m-swiper');
   if (!swiper) return;
   // A bank competency's wording, ready for the level sheet.
-  var assess = (getAssignedAssessments(cid) || []).find(function (a: FvAssessment) {
-    return a.id === aid;
-  });
-  var hasBank = ((assess && assess.tagIds) || []).some(function (t: string) {
-    var tag = getTagById(cid, t);
-    return tag && tag.bank_id;
-  });
-  if (hasBank && window.CompetencyWording) CompetencyWording.loadBank();
+  var piece = pieceAt(cid, aid);
+  var isShort = ({ id }: { id: string }) => readLevelMeaning(toClassId(cid), toLinkedTagId(id), 1)?.isAll === false;
+  if (piece && _tagRows(cid, piece).some(isShort)) askForWording();
   _fitCritComments(swiper);
   _noteReturnBar(cid, aid);
   // The work's pages, the pinned strip and the page dots (S7-F2).
@@ -70,7 +69,7 @@ export function setupSwiper(cid: string, aid: string) {
     var inp = e.target as HTMLInputElement;
     if (!inp.classList.contains('m-pts-input')) return;
     var max = parseFloat(inp.dataset.max as string) || 100;
-    _updatePointsPct(inp.dataset.sid as string, inp.dataset.aid as string, parsePointsInput(inp.value, max), max);
+    _updatePointsPct(cid, inp.dataset.sid as string, inp.dataset.aid as string, parsePointsInput(inp.value, max), max);
   });
   swiper.addEventListener('focusout', function (e) {
     if ((e.target as HTMLInputElement).classList.contains('m-overall-comment'))

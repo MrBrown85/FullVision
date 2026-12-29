@@ -46,6 +46,7 @@ function seed(scores, rub) {
   saveAssessments(CID, [assessment]);
   saveScores(CID, { [SID]: scores || [] });
   clearProfCache();
+  standInsChanged();
 }
 
 function levels() {

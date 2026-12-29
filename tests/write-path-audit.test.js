@@ -82,6 +82,7 @@ beforeEach(() => {
 function seed(field, value) {
   _cache[field][CID] = value;
   localStorage.setItem('gb-' + _DATA_KEYS[field] + '-' + CID, JSON.stringify(value));
+  standInsChanged();
 }
 
 function studentY() {

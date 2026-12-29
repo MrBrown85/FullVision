@@ -1,6 +1,6 @@
 // A reading benchmark's results (DIBELS): each window's reading levels, and who has moved since the window before.
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -100,7 +100,7 @@ function windowOf(classId: ClassId, { periods, rows }: Results, key: string): Re
 
 export const readBenchmark = kept((classId: ClassId, assessmentId: AssessmentId): Benchmark => {
   const students = everyone(classId);
-  const results = dibelsClassResults(classId, students, pieceOf(classId, assessmentId) ?? {});
+  const results = dibelsClassResults(classId, students, handBack(pieceOf(classId, assessmentId) ?? {}));
   const latest = textOf(results.latest);
   const { moved } = results;
   const read = (key: string) => windowOf(classId, results, key);

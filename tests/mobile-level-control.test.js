@@ -45,6 +45,7 @@ beforeEach(() => {
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
   seedIfNeeded();
+  standInsChanged();
 });
 afterEach(() => {
   globalThis.document = stubDocument;
