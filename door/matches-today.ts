@@ -195,6 +195,7 @@ export type Checked = [
   Same<typeof import('./workDates.ts'), typeof import('../data-api/workDates.ts')>,
   Same<typeof import('./workFiles.ts'), typeof import('../data-api/workFiles.ts')>,
   Same<typeof import('./workOrder.ts'), typeof import('../data-api/workOrder.ts')>,
+  Same<typeof import('./workPictures.ts'), typeof import('../data-api/workPictures.ts')>,
   Same<typeof import('./workShare.ts'), typeof import('../data-api/workShare.ts')>,
   Same<typeof import('./workView.ts'), typeof import('../data-api/workView.ts')>,
   Same<typeof import('./workWall.ts'), typeof import('../data-api/workWall.ts')>,

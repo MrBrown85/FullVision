@@ -243,6 +243,11 @@ export const readCellWaiting = kept(
     ownCells(classId, studentId)[assessmentId]?.cell ?? NOTHING,
 );
 
+/** Those with nothing in on work that takes some, by last name: not one marked Excused, nor one whose group has sent. */
+export const readNotIn = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] =>
+  listOf(GraderWork.workCounts(classId, assessmentId).ids['notin']).map(toStudentId),
+);
+
 /** Asks the server for quiz answers to grade, which don't come with the class, and counts them as they arrive. For a page
  * that shows the counts, as it opens. It may be asked often: `loadEveryQuiz` keeps the pace. */
 export const lookForQuizzes = (classId: ClassId): void =>

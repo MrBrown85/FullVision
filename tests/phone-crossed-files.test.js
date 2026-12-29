@@ -36,6 +36,8 @@ const CROSSED = {
   'teacher-mobile/student-detail.ts': [],
   'teacher-mobile/students-list.ts': [],
   'teacher-mobile/tab-students.ts': [],
+  'teacher-mobile/add-work.ts': [],
+  'teacher-mobile/add-work-view.ts': [],
 };
 
 /** Shared files with no data in them, which any file may use: words, markup and switches. */

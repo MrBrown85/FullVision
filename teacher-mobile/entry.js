@@ -202,6 +202,7 @@ import './grade-audio-comment.ts';
 import './grade-audio.ts';
 import './grade-photos.ts';
 import './grade-quiz.ts';
+import './add-work-view.ts';
 import './add-work.ts';
 // Split a Scan (B7): the desktop's Add Work for the Class modules, then the phone's screen
 import '../shared/add-work-files.ts';

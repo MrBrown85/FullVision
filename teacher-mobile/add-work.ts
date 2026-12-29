@@ -1,5 +1,5 @@
 // @ts-check
-/* add-work.js — Add Work on the phone (S7-F3).
+/* add-work.ts — Add Work on the phone (S7-F3).
 
    The teacher photographs a student's paper work and it is filed as that
    student's work for the piece, the way a student's own send is. Two ways in:
@@ -11,580 +11,331 @@
    Pages, Replace Them or Skip (Adding Work for a Student Who Already Sent
    Some).
 
-   Every photo is made smaller by shared/photo-shrink.js, as a student's is,
-   and kept on the phone in the photo queue (shared/photo-queue.js) by
-   shared/data.js's addStudentWorkPages / replaceStudentWorkPages. In Demo
-   Mode nothing is ever sent. Signed in, those answer not_available until
-   the server side is wired (S7-W1), and Add Work does not show: it is drawn
-   only where MGradePhotos.on() (the build switch and Send Work) holds.
+   Every photo is made smaller as a student's is (data-api/workPages.ts),
+   and kept on the phone until it has gone up (data-api/sendWork.ts).
+   Replace Them deletes only the work this screen showed: with anything newer
+   in, it asks again. In Demo Mode nothing is ever sent. Add Work opens only
+   where the class takes work (the student page and Send Work).
 
-   The screen is one overlay over the app; it is not on the nav stack. */
+   The screen is one overlay over the app; it is not on the nav stack. What
+   it looks like and says is teacher-mobile/add-work-view.ts. */
+import { MOST_PAGES, readWorkIn, type WorkIn } from '../data-api/addWork.ts';
+import { readAssessment } from '../data-api/assessments.ts';
+import {
+  type AssessmentId,
+  type ClassId,
+  type PageId,
+  type StudentId,
+  toAssessmentId,
+  toClassId,
+  toStudentId,
+} from '../data-api/ids.ts';
+import { type HowAdded, sendPages, type Sent } from '../data-api/sendWork.ts';
+import { readStudents, type Student } from '../data-api/students.ts';
+import { readNotIn, takesWork } from '../data-api/waiting.ts';
+import { pagesFrom, type WorkPage } from '../data-api/workPages.ts';
+import { holdPictures, readPagesIn } from '../data-api/workPictures.ts';
+import { cameraHtml, conflictHtml, FILE_REFUSED, saveRefused, shutterHtml, topHtml } from './add-work-view.ts';
 
-import { WorkThumbs } from '../shared/work-thumbs.ts';
-import { replaceStudentWorkPages } from '../shared/data-student-work.ts';
+/** What the student has in, as the screen shows it. */
+interface Conflict {
+  work: WorkIn;
+  when: string;
+  pages: readonly PageId[];
+}
 
-export type AddWorkConflict = { files?: unknown[]; on_paper?: boolean; sent_at?: string; created_at?: string };
-export interface AddWorkState {
-  cid: string;
-  aid: string;
-  then: string;
-  pile: string[];
+interface AddWorkState {
+  cid: ClassId;
+  aid: AssessmentId;
+  then: 'grade' | 'next';
+  pile: StudentId[];
   idx: number;
-  pages: { thumb: Blob }[];
+  pages: WorkPage[];
   thumbs: string[];
   msg: string;
   busy: boolean;
-  conflict: AddWorkConflict | null;
+  conflict: Conflict | null;
 }
 
-export const MAddWork = (function () {
-  'use strict';
+/** What a save came to: 'sent' once the pages are kept here to go up, or are up. */
+export interface AddWorkSaved {
+  result: 'sent' | NonNullable<Sent['why']>;
+}
 
-  var MC = window.MComponents;
-  var MAX_PAGES = 30;
-  /** The open screen's state; null while it is closed. */
-  var _s = null as AddWorkState | null;
-  var _seq = 0; // goes up whenever the screen closes or moves to another student
-  var _prepare: ((file: File, opts?: unknown) => Promise<AddWorkShrunk>) | null = null; // tests pass their own PhotoShrink.prepare
-  var _onGrade: ((cid: string, aid: string, sid: string) => void) | null = null; // (aid, sid): open the grader on that work
-  var _pics = WorkThumbs.holder(); // the conflict sheet's pictures of the pages already in
+/** The open screen's state; null while it is closed. */
+let _s = null as AddWorkState | null;
+let _seq = 0; // goes up whenever the screen closes or moves to another student
+let _prepare: AddWorkConfig['prepare'] | null = null; // tests pass their own
+let _onGrade: AddWorkConfig['onGrade'] | null = null; // open the grader on that work
+const _pics = holdPictures(); // the conflict sheet's pictures of the pages already in
 
-  var SHUTTER_SVG =
-    '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function configure(opts: AddWorkConfig | null | undefined) {
+  if (opts && 'prepare' in opts) _prepare = opts.prepare;
+  if (opts && 'onGrade' in opts) _onGrade = opts.onGrade;
+}
 
-  function configure(opts: AddWorkConfig | null | undefined) {
-    opts = opts || {};
-    if ('prepare' in opts) _prepare = typeof opts.prepare === 'function' ? opts.prepare : null;
-    if ('onGrade' in opts) _onGrade = typeof opts.onGrade === 'function' ? opts.onGrade : null;
-  }
+/* ── Who and what ───────────────────────────────────────────── */
 
-  /* ── Who and what ───────────────────────────────────────────── */
+const studentOf = (cid: ClassId, sid: StudentId): Student | null =>
+  readStudents(cid, 'lastName').find(({ id }) => id === sid) ?? null;
 
-  function _student(cid: string, sid: string): FvStudent | null {
-    return (
-      (getStudents(cid).find(function (s: FvStudent) {
-        return s.id === sid;
-      }) as FvStudent | undefined) || null
-    );
-  }
+// "Olivia M."
+function shortOf(st: Student | null): string {
+  const last = st ? st.lastName.trim() : '';
+  return st ? st.shortName + (last ? ` ${last.charAt(0)}.` : '') : '';
+}
 
-  function _first(st: FvStudent | null): string {
-    return (st && (displayNameFirst(st) || displayName(st))) || '';
-  }
+const sidOf = (s: AddWorkState): StudentId => s.pile[s.idx];
 
-  // "Olivia M."
-  function _short(st: FvStudent | null): string {
-    if (!st) return '';
-    var last = String(st.lastName || '').trim();
-    return _first(st) + (last ? ' ' + last.charAt(0) + '.' : '');
-  }
+// The next student in the pile who still has nothing in, or -1.
+const nextIdx = (s: AddWorkState): number => s.pile.findIndex((sid, i) => i > s.idx && !readWorkIn(s.cid, sid, s.aid));
 
-  function _piece(cid: string, aid: string): FvAssessment | null {
-    return (
-      ((getAssessments(cid) || []) as FvAssessment[]).find(function (a) {
-        return a.id === aid;
-      }) || null
-    );
-  }
+/* ── Opening and closing ────────────────────────────────────── */
 
-  // "Oct 30, 8:41 pm"
-  function _when(ts: string | undefined): string {
-    if (!ts) return '';
-    var d = new Date(ts);
-    if (isNaN(d.getTime())) return '';
-    var h = d.getHours();
-    var m = d.getMinutes();
-    var day = formatShortDate(
-      d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'),
-    );
-    return day + ', ' + (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'am' : 'pm');
-  }
-
-  /* ── Opening and closing ────────────────────────────────────── */
-
-  /* then 'grade': one student, Save and Grade. Otherwise the students with
-     nothing in, from `sid` on, Save and Next. */
-  function open(cid: string, aid: string, sid: string, opts: AddWorkOpenOpts): boolean {
-    var a = _piece(cid, aid);
-    if (!a || !_student(cid, sid) || !window.MGradePhotos || !MGradePhotos.takes(cid, a)) return false;
-    close();
-    var then = opts && opts.then === 'grade' ? 'grade' : 'next';
-    var pile = [sid];
-    if (then === 'next') {
-      pile = MGradePhotos.notIn(cid, a);
-      if (pile.indexOf(sid) < 0) pile.unshift(sid);
-    }
-    _s = {
-      cid: cid,
-      aid: aid,
-      then: then,
-      pile: pile,
-      idx: pile.indexOf(sid),
-      pages: [],
-      thumbs: [],
-      msg: '',
-      busy: false,
-      conflict: null,
-    };
-    var root = document.createElement('div');
-    root.id = 'm-addwork';
-    root.className = 'm-addwork';
-    root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-labelledby', 'm-addwork-title');
-    document.body.appendChild(root);
-    root.addEventListener('click', _onClick);
-    root.addEventListener('change', _onChange);
-    document.addEventListener('keydown', _onKey);
-    _draw();
-    var shutter = root.querySelector('.m-addwork-shutter') as HTMLElement | null;
-    if (shutter) shutter.focus();
-    return true;
-  }
-
-  function _forgetPages() {
-    if (!_s) return;
-    _s.thumbs.forEach(function (url) {
-      URL.revokeObjectURL(url);
-    });
-    _s.thumbs = [];
-    _s.pages = [];
-  }
-
-  function close() {
-    _seq++;
-    if (!_s) return;
-    _forgetPages();
-    _pics.releaseAll();
-    var root = document.getElementById('m-addwork');
-    if (root) root.remove();
-    document.removeEventListener('keydown', _onKey);
-    _s = null as AddWorkState | null;
-  }
-
-  function isOpen() {
-    return !!_s;
-  }
-
-  /* ── Drawing ────────────────────────────────────────────────── */
-
-  function _sid() {
-    if (!_s) return '';
-    return _s.pile[_s.idx];
-  }
-
-  // The next student in the pile who still has nothing in, or null.
-  function _nextIdx() {
-    if (!_s) return null;
-    var a = _piece(_s.cid, _s.aid);
-    for (var i = _s.idx + 1; i < _s.pile.length; i++) {
-      if (a && !MGradePhotos.submission(_s.cid, _s.pile[i], a.id)) return i;
-    }
-    return null;
-  }
-
-  // html-safe: names, the title and messages go through MC.esc; urls are blob: or ours
-  function _draw() {
-    var root = document.getElementById('m-addwork');
-    if (!root || !_s) return;
-    var a = _piece(_s.cid, _s.aid);
-    var st = _student(_s.cid, _sid());
-    if (!a || !st) return close();
-    var head =
-      '<div class="m-addwork-top">' +
-      '<button type="button" class="m-addwork-close" data-aw="close">' +
-      (_s.then === 'grade' ? 'Cancel' : 'Done') +
-      '</button>' +
-      '<div class="m-addwork-title" id="m-addwork-title">' +
-      MC.esc(a.title) +
-      '</div></div>' +
-      '<div class="m-addwork-who"><span class="m-addwork-name">' +
-      MC.esc(displayName(st)) +
-      '</span>' +
-      (_s.then === 'next' && !_s.conflict
-        ? '<span class="m-addwork-count">' + (_s.idx + 1) + ' of ' + _s.pile.length + '</span>'
-        : '') +
-      '</div>';
-    var body = _s.conflict ? _conflictHtml(st) : _cameraHtml(a, st);
-    // html-safe: built above from escaped parts
-    root.innerHTML = head + body;
-    _pics.fill(root, _s.cid, _conflictFile);
-    _pics.sweep();
-  }
-
-  // html-safe: names and messages go through MC.esc; thumbs are blob: addresses this file made
-  function _cameraHtml(a: FvAssessment, st: FvStudent): string {
-    if (!_s) return '';
-    var s = _s;
-    var pile = '';
-    if (_s.then === 'next' && _s.pile.length > 1) {
-      pile =
-        '<div class="m-addwork-pile" aria-label="Students to do next">' +
-        _s.pile
-          .map(function (sid, i) {
-            var who = _student(s.cid, sid);
-            return (
-              '<span class="m-addwork-pile-name' +
-              (i === s.idx ? ' is-now' : '') +
-              (i < s.idx ? ' is-done' : '') +
-              '">' +
-              MC.esc(_short(who)) +
-              '</span>'
-            );
-          })
-          .join('') +
-        '</div>';
-    }
-    var n = _s.pages.length;
-    var taken = _s.thumbs
-      .map(function (url, i) {
-        return (
-          '<span class="m-addwork-taken"><img src="' +
-          url +
-          '" alt="' +
-          MC.esc('Page ' + (i + 1) + ', taken') +
-          '"><span class="m-addwork-taken-n">' +
-          (i + 1) +
-          '</span></span>'
-        );
-      })
-      .join('');
-    var next = _s.then === 'next' ? _nextIdx() : null;
-    var save =
-      _s.then === 'grade'
-        ? 'Save and Grade'
-        : next != null
-          ? 'Save and Next: ' + _short(_student(_s.cid, _s.pile[next]))
-          : 'Save';
-    return (
-      pile +
-      '<div class="m-addwork-view">' +
-      (n
-        ? '<div class="m-addwork-pages">' + taken + '</div>'
-        : '<div class="m-addwork-empty">Take a photo of each page.</div>') +
-      (n < MAX_PAGES ? shutterHtml({ label: 'Take page ' + (n + 1), busy: _s.busy }) : '') +
-      '</div>' +
-      '<div class="m-addwork-msg" role="status">' +
-      MC.esc(_s.msg) +
-      '</div>' +
-      '<button type="button" class="m-addwork-save" data-aw="save"' +
-      (n && !_s.busy ? '' : ' disabled') +
-      '>' +
-      MC.esc(save) +
-      '</button>'
-    );
-  }
-
-  /* The round shutter: a label over a file input that opens the phone's own
-     camera (capture="environment"). Bulletins' Post a Photo uses it too
-     (teacher-mobile/tab-bulletins.js). opts: label (what a screen reader
-     hears), busy, and for another screen accept and multiple (Add Work's
-     own: photos or a PDF, several at once). */
-  // html-safe: the label goes through MC.esc; accept is the caller's fixed text, escaped too.
-  function shutterHtml(opts: AddWorkShutterOpts): string {
-    var o = opts || {};
-    return (
-      '<label class="m-addwork-shutter" tabindex="0" aria-label="' +
-      MC.esc(o.label || 'Take a photo') +
-      '">' +
-      SHUTTER_SVG +
-      '<input type="file" class="m-addwork-input" accept="' +
-      MC.esc(o.accept || 'image/*,application/pdf') +
-      '" capture="environment"' +
-      (o.multiple === false ? '' : ' multiple') +
-      (o.busy ? ' disabled' : '') +
-      '></label>'
-    );
-  }
-
-  // html-safe: names go through MC.esc; the pictures are filled in by _pics
-  function _conflictHtml(st: FvStudent): string {
-    if (!_s) return '';
-    var sub = _s.conflict as AddWorkConflict;
-    var first = _first(st);
-    var files = sub.files || [];
-    var line = sub.on_paper
-      ? first + ' handed it in on paper'
-      : first + ' already sent ' + MGradePhotos.photosText(files.length);
-    // A white sheet over the camera; only Add as More Pages is the blue
-    // button, Replace Them and Skip grey side by side (the board "Adding Work
-    // for a Student Who Already Sent Some").
-    return (
-      '<div class="m-addwork-stage" aria-hidden="true"></div>' +
-      '<div class="m-addwork-conflict" role="group" aria-labelledby="m-addwork-conflict-line">' +
-      '<div class="m-addwork-grabber" aria-hidden="true"></div>' +
-      '<div class="m-addwork-conflict-line" id="m-addwork-conflict-line">' +
-      MC.esc(line) +
-      '</div>' +
-      '<div class="m-addwork-conflict-row">' +
-      (files.length
-        ? '<div class="m-addwork-conflict-pages">' +
-          files
-            .slice(0, 6)
-            .map(function (f, i) {
-              return (
-                '<span class="m-addwork-conflict-page"><img alt="' +
-                MC.esc(first + '’s page ' + (i + 1)) +
-                '" data-work-pic data-aw-page="' +
-                i +
-                '"></span>'
-              );
-            })
-            .join('') +
-          '</div>'
-        : '') +
-      '<div class="m-addwork-conflict-when">' +
-      MC.esc(_when(sub.sent_at || sub.created_at)) +
-      '</div></div>' +
-      '<div class="m-addwork-msg" role="status">' +
-      MC.esc(_s.msg) +
-      '</div>' +
-      '<div class="m-addwork-conflict-acts">' +
-      (sub.on_paper
-        ? ''
-        : '<button type="button" class="m-addwork-choice" data-aw="add"' +
-          (_s.busy ? ' disabled' : '') +
-          '>Add as More Pages</button>') +
-      '<div class="m-addwork-conflict-more">' +
-      '<button type="button" class="m-addwork-choice m-addwork-replace" data-aw="replace"' +
-      (_s.busy ? ' disabled' : '') +
-      '>Replace Them</button>' +
-      '<button type="button" class="m-addwork-choice m-addwork-skip" data-aw="skip"' +
-      (_s.busy ? ' disabled' : '') +
-      '>' +
-      MC.esc('Skip ' + first) +
-      '</button></div></div></div>'
-    );
-  }
-
-  // The pages already in, as small pictures (shared/work-thumbs.js).
-  function _conflictFile(img: Element) {
-    var sub = _s && _s.conflict;
-    return (sub && (sub.files || [])[Number(img.getAttribute('data-aw-page'))]) as FvWorkFile | undefined;
-  }
-
-  /* ── Taking photos ──────────────────────────────────────────── */
-
-  // What a refused file says. Mine except "Save it as a PDF first." (the plan's).
-  function _refusal(res: AddWorkShrunk | Record<string, never>): string {
-    var R = (window.PhotoShrink && PhotoShrink.REASONS) || {};
-    if (res.reason === R.OFFICE) return 'Save it as a PDF first.';
-    if (res.locked) return 'This PDF has a password. Save a copy without one, then choose it.';
-    // The PDF reader could not load (offline, on a phone that never fetched it).
-    if (res.kind === 'pdf' && res.reason === R.NO_DECODER)
-      return "PDFs can't be opened right now. Try again when you're online, or take a photo of each page.";
-    if (res.reason === R.TOO_MANY_PAGES || res.reason === R.PDF_TOO_LARGE) return 'That PDF is too long to add here.';
-    if (res.kind === 'heic' && res.reason === R.NO_DECODER) return 'Take the photo here, or save it as a JPEG first.';
-    return "That file couldn't be used. Try another photo.";
-  }
-
-  function _onChange(e: Event) {
-    var input = e.target as HTMLInputElement;
-    if (!_s || !input || !input.classList || !input.classList.contains('m-addwork-input')) return;
-    var files = Array.prototype.slice.call(input.files || []);
-    input.value = '';
-    if (!files.length || _s.busy) return;
-    addFiles(files);
-  }
-
-  /* Shrink each file and keep its pages, in order. → Promise. */
-  function addFiles(files: File[]): Promise<void> {
-    if (!_s) return Promise.resolve();
-    var prepare = (_prepare || (window.PhotoShrink && PhotoShrink.prepare)) as NonNullable<typeof _prepare>;
-    if (typeof prepare !== 'function') {
-      _s.msg = "Photos can't be added on this page.";
-      _draw();
-      return Promise.resolve();
-    }
-    var seq = _seq;
-    var state = _s;
-    state.busy = true;
-    state.msg = '';
-    _draw();
-    var said = '';
-    var chain = Promise.resolve();
-    files.forEach(function (file) {
-      chain = chain.then(function () {
-        if (seq !== _seq) return;
-        return Promise.resolve()
-          .then(function () {
-            // A PDF becomes pages through shared/photo-readers.js (pdf.js, fetched the first time).
-            return prepare(file, { openPdf: window.PhotoReaders && PhotoReaders.openPdf });
-          })
-          .then(
-            function (res) {
-              if (seq !== _seq) return;
-              if (!res || !res.ok) {
-                said = _refusal(res || {});
-                return;
-              }
-              res.pages.forEach(function (p) {
-                if (state.pages.length >= MAX_PAGES) {
-                  said = 'A piece of work can have 30 pages at most.';
-                  return;
-                }
-                state.pages.push(p);
-                state.thumbs.push(URL.createObjectURL(p.thumb));
-              });
-            },
-            function () {
-              said = "That file couldn't be used. Try another photo.";
-            },
-          );
-      });
-    });
-    return chain.then(function () {
-      if (seq !== _seq) return;
-      state.busy = false;
-      state.msg = said;
-      _draw();
-    });
-  }
-
-  /* ── Saving ─────────────────────────────────────────────────── */
-
-  function _answerText(res: AddWorkReply, st: FvStudent | null): string {
-    if (res.result === 'too_many_pages') {
-      return res.room > 0
-        ? 'Only ' +
-            res.room +
-            (res.room === 1 ? ' more page fits' : ' more pages fit') +
-            '. Work can have 30 pages at most.'
-        : 'This work already has 30 pages, the most it can have.';
-    }
-    if (res.result === 'storage_full') return 'This phone is full. Free some space, then try again.';
-    if (res.result === 'not_available') return "Adding work isn't ready for this class yet.";
-    if (res.result === 'not_found') return _first(st) + ' is no longer in this class.';
-    return "The photos couldn't be kept. Try again.";
-  }
-
-  // After work is filed: the grader, the Grade tab's count and the lists follow.
-  function _filed(cid: string, aid: string) {
-    if (window.MGrade && MGrade.refreshSwiper) MGrade.refreshSwiper(cid, aid);
-    if (window.MGradePhotos) MGradePhotos.syncTabBadge(cid);
-  }
-
-  function _advance() {
-    if (!_s) return;
-    _forgetPages();
-    _s.conflict = null;
-    _s.msg = '';
-    if (_s.then === 'grade') {
-      var cid = _s.cid;
-      var aid = _s.aid;
-      var sid = _sid();
-      close();
-      if (_onGrade) _onGrade(cid, aid, sid);
-      return;
-    }
-    var next = _nextIdx();
-    if (next == null) return close();
-    _seq++;
-    _s.idx = next;
-    _draw();
-  }
-
-  /* mode: 'new' (Save), 'add' or 'replace' (the already-sent choice). */
-  function save(mode: string): Promise<AddWorkReply | void> {
-    if (!_s || _s.busy || !_s.pages.length) return Promise.resolve();
-    var state = _s;
-    var seq = _seq;
-    var cid = state.cid;
-    var aid = state.aid;
-    var sid = _sid();
-    var st = _student(cid, sid);
-    state.busy = true;
-    state.msg = '';
-    _draw();
-    var call: Promise<AddWorkReply> =
-      mode === 'replace'
-        ? replaceStudentWorkPages(cid, sid, aid, state.pages)
-        : addStudentWorkPages(cid, sid, aid, state.pages, { mode: mode === 'add' ? 'add' : 'new' });
-    return call.then(function (res) {
-      res = (res || {}) as AddWorkReply;
-      if (res.result === 'sent') _filed(cid, aid);
-      if (seq !== _seq || _s !== state) return res;
-      state.busy = false;
-      if (res.result === 'sent') {
-        _advance();
-      } else if (res.result === 'already_sent' || res.result === 'on_paper') {
-        state.conflict = res.submission;
-        state.msg = '';
-        _draw();
-      } else if (res.result === 'nothing_sent') {
-        // The work was taken away meanwhile: file these as new.
-        state.conflict = null;
-        _draw();
-        return save('new');
-      } else {
-        state.msg = _answerText(res, st);
-        _draw();
-      }
-      return res;
-    });
-  }
-
-  function skip() {
-    if (!_s || _s.busy) return;
-    _advance();
-  }
-
-  // Done with photos taken and not saved: they are saved first.
-  function done() {
-    if (!_s || _s.busy) return Promise.resolve();
-    if (_s.then === 'grade' || !_s.pages.length || _s.conflict) {
-      close();
-      return Promise.resolve();
-    }
-    var state = _s;
-    return save('new').then(function (res) {
-      if (_s === state && res && res.result === 'sent') close();
-    });
-  }
-
-  /* ── Events ─────────────────────────────────────────────────── */
-
-  function _onClick(e: MouseEvent) {
-    var btn = (e.target as Element).closest('[data-aw]') as HTMLButtonElement | null;
-    if (!btn || btn.disabled) return;
-    var what = btn.getAttribute('data-aw');
-    if (what === 'close') done();
-    else if (what === 'save') save('new');
-    else if (what === 'add') save('add');
-    else if (what === 'replace') save('replace');
-    else if (what === 'skip') skip();
-  }
-
-  function _onKey(e: KeyboardEvent) {
-    if (!_s) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      close();
-      return;
-    }
-    // The shutter is a label: Enter and Space open the camera from the keyboard.
-    var t = e.target as HTMLElement | null;
-    if ((e.key === 'Enter' || e.key === ' ') && t && t.classList && t.classList.contains('m-addwork-shutter')) {
-      e.preventDefault();
-      var input = t.querySelector('input');
-      if (input && !input.disabled) input.click();
-    }
-  }
-
-  return {
-    configure: configure,
-    open: open,
-    close: close,
-    isOpen: isOpen,
-    addFiles: addFiles,
-    save: save,
-    skip: skip,
-    done: done,
-    shutterHtml: shutterHtml,
-    _state: function () {
-      return _s;
-    },
+/* then 'grade': one student, Save and Grade. Otherwise the students with
+   nothing in, from `sid` on, Save and Next. */
+function open(cid: string, aid: string, sid: string, opts?: AddWorkOpenOpts): boolean {
+  if (!cid || !aid || !sid) return false;
+  const [classId, id, student] = [toClassId(cid), toAssessmentId(aid), toStudentId(sid)];
+  if (!takesWork(classId, id) || !studentOf(classId, student)) return false;
+  close();
+  const then = opts && opts.then === 'grade' ? 'grade' : 'next';
+  const pile = then === 'next' ? [...readNotIn(classId, id)] : [student];
+  if (!pile.includes(student)) pile.unshift(student);
+  _s = {
+    cid: classId,
+    aid: id,
+    then,
+    pile,
+    idx: pile.indexOf(student),
+    pages: [],
+    thumbs: [],
+    msg: '',
+    busy: false,
+    conflict: null,
   };
-})();
+  const root = document.createElement('div');
+  root.id = 'm-addwork';
+  root.className = 'm-addwork';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-labelledby', 'm-addwork-title');
+  document.body.appendChild(root);
+  root.addEventListener('click', onClick);
+  root.addEventListener('change', onChange);
+  document.addEventListener('keydown', onKey);
+  draw();
+  root.querySelector<HTMLElement>('.m-addwork-shutter')?.focus();
+  return true;
+}
+
+function forgetPages(s: AddWorkState) {
+  s.thumbs.forEach(url => URL.revokeObjectURL(url));
+  s.thumbs = [];
+  s.pages = [];
+}
+
+function close() {
+  _seq++;
+  if (!_s) return;
+  forgetPages(_s);
+  _pics.letGo();
+  document.getElementById('m-addwork')?.remove();
+  document.removeEventListener('keydown', onKey);
+  _s = null as AddWorkState | null;
+}
+
+/* ── Drawing ────────────────────────────────────────────────── */
+
+function saveWords(s: AddWorkState): string {
+  if (s.then === 'grade') return 'Save and Grade';
+  const next = nextIdx(s);
+  return next < 0 ? 'Save' : `Save and Next: ${shortOf(studentOf(s.cid, s.pile[next]))}`;
+}
+
+function bodyHtml(s: AddWorkState, st: Student) {
+  const { busy, msg, conflict } = s;
+  if (conflict) {
+    const { work, when, pages } = conflict;
+    return conflictHtml({ first: st.shortName, isOnPaper: work.isOnPaper, photos: pages.length, when, busy, msg });
+  }
+  return cameraHtml({
+    pile: s.then === 'next' ? s.pile.map(sid => shortOf(studentOf(s.cid, sid))) : [],
+    at: s.idx,
+    thumbs: s.thumbs,
+    isFull: s.pages.length >= MOST_PAGES,
+    busy,
+    msg,
+    save: saveWords(s),
+  });
+}
+
+function draw() {
+  const root = document.getElementById('m-addwork');
+  if (!root || !_s) return;
+  const s = _s;
+  const piece = readAssessment(s.cid, s.aid);
+  const st = studentOf(s.cid, sidOf(s));
+  if (!piece || !st) return close();
+  const count = s.then === 'next' && !s.conflict ? `${s.idx + 1} of ${s.pile.length}` : '';
+  const top = topHtml({ title: piece.title, name: st.name, isThenGrade: s.then === 'grade', count });
+  // html-safe: both are html`…`, which escapes
+  root.innerHTML = String(top) + String(bodyHtml(s, st));
+  const cell = { classId: s.cid, studentId: sidOf(s), assessmentId: s.aid };
+  _pics.show(root, cell, img => s.conflict?.pages[Number(img.getAttribute('data-aw-page'))] ?? null);
+}
+
+/* ── Taking photos ──────────────────────────────────────────── */
+
+function onChange(e: Event) {
+  const input = e.target as HTMLInputElement;
+  if (!_s || !input || !input.classList || !input.classList.contains('m-addwork-input')) return;
+  const files = [...(input.files || [])];
+  input.value = '';
+  if (!files.length || _s.busy) return;
+  addFiles(files);
+}
+
+/** Puts a file's pages after those taken. Answers what to say of it. */
+function keep(s: AddWorkState, pages: readonly WorkPage[]): string {
+  for (const page of pages) {
+    if (s.pages.length >= MOST_PAGES) return 'A piece of work can have 30 pages at most.';
+    s.pages.push(page);
+    s.thumbs.push(URL.createObjectURL(page.thumb));
+  }
+  return '';
+}
+
+/* Shrink each file and keep its pages, in order. */
+async function addFiles(files: File[]): Promise<void> {
+  if (!_s) return;
+  const [seq, state] = [_seq, _s];
+  state.busy = true;
+  state.msg = '';
+  draw();
+  let said = '';
+  for (const file of files) {
+    const { pages, why } = await pagesFrom(file, _prepare ?? undefined);
+    if (seq !== _seq) return;
+    said = (why ? FILE_REFUSED[why] : keep(state, pages)) || said;
+  }
+  state.busy = false;
+  state.msg = said;
+  draw();
+}
+
+/* ── Saving ─────────────────────────────────────────────────── */
+
+// After work is filed: the grader, the Grade tab's count and the lists follow.
+function filed(s: AddWorkState) {
+  if (window.MGrade && MGrade.refreshSwiper) MGrade.refreshSwiper(s.cid, s.aid);
+  if (window.MGradePhotos) MGradePhotos.syncTabBadge(s.cid);
+}
+
+function advance(s: AddWorkState) {
+  forgetPages(s);
+  s.conflict = null;
+  s.msg = '';
+  if (s.then === 'grade') {
+    close();
+    if (_onGrade) _onGrade(s.cid, s.aid, sidOf(s));
+    return;
+  }
+  const next = nextIdx(s);
+  if (next < 0) return close();
+  _seq++;
+  s.idx = next;
+  draw();
+}
+
+// What the student has in now, to ask about.
+function conflictOf(cell: { classId: ClassId; studentId: StudentId; assessmentId: AssessmentId }): Conflict | null {
+  const work = readWorkIn(cell.classId, cell.studentId, cell.assessmentId);
+  return work && { work, ...readPagesIn(cell) };
+}
+
+/* mode: 'new' (Save), 'add' or 'replace' (the already-sent choice). */
+async function save(mode: HowAdded): Promise<AddWorkSaved | void> {
+  if (!_s || _s.busy || !_s.pages.length) return;
+  const [state, seq] = [_s, _seq];
+  const cell = { classId: state.cid, studentId: sidOf(state), assessmentId: state.aid };
+  const first = studentOf(cell.classId, cell.studentId)?.shortName ?? '';
+  state.busy = true;
+  state.msg = '';
+  draw();
+  const sent = await sendPages(cell, state.pages, mode, state.conflict?.work.seen ?? '');
+  const result = sent.why ?? 'sent';
+  if (result === 'sent') filed(state);
+  if (seq !== _seq || _s !== state) return { result };
+  state.busy = false;
+  if (result === 'sent') {
+    advance(state);
+  } else if (result === 'already_sent' || result === 'on_paper') {
+    state.conflict = conflictOf(cell);
+    draw();
+  } else if (result === 'nothing_sent') {
+    // The work was taken away meanwhile: file these as new.
+    state.conflict = null;
+    return save('new');
+  } else {
+    state.msg = saveRefused(result, sent.room, first);
+    draw();
+  }
+  return { result };
+}
+
+function skip() {
+  if (_s && !_s.busy) advance(_s);
+}
+
+// Done with photos taken and not saved: they are saved first.
+async function done(): Promise<void> {
+  if (!_s || _s.busy) return;
+  if (_s.then === 'grade' || !_s.pages.length || _s.conflict) return close();
+  const state = _s;
+  const saved = await save('new');
+  if (_s === state && saved?.result === 'sent') close();
+}
+
+/* ── Events ─────────────────────────────────────────────────── */
+
+function onClick(e: MouseEvent) {
+  const btn = (e.target as Element).closest('[data-aw]') as HTMLButtonElement | null;
+  if (!btn || btn.disabled) return;
+  const what = btn.getAttribute('data-aw');
+  if (what === 'close') done();
+  else if (what === 'save') save('new');
+  else if (what === 'add' || what === 'replace') save(what);
+  else if (what === 'skip') skip();
+}
+
+function onKey(e: KeyboardEvent) {
+  if (!_s) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    close();
+    return;
+  }
+  // The shutter is a label: Enter and Space open the camera from the keyboard.
+  const t = e.target as HTMLElement | null;
+  if ((e.key === 'Enter' || e.key === ' ') && t && t.classList && t.classList.contains('m-addwork-shutter')) {
+    e.preventDefault();
+    const input = t.querySelector('input');
+    if (input && !input.disabled) input.click();
+  }
+}
+
+export const MAddWork = {
+  configure,
+  open,
+  close,
+  isOpen: () => !!_s,
+  addFiles,
+  save,
+  skip,
+  done,
+  shutterHtml,
+  _state: () => _s,
+};
 
 window.MAddWork = MAddWork; // bridge until the classic files that read it import it

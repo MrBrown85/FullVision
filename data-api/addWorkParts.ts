@@ -3,6 +3,7 @@ import { oneOf } from './check.ts';
 import type { StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
+import { formatShortDate } from '../shared/data-utilities.ts';
 import { NameMatch } from '../shared/name-match.ts';
 
 /** What a student has in. */
@@ -34,6 +35,14 @@ export type WorkInState = 'coming' | 'here' | 'failed';
 export function dayOf(time: string): string {
   const day = new Date(time.length <= 10 ? `${time}T00:00:00` : time);
   return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+}
+
+/** "Oct 30, 8:41 pm", by this device's own clock, as the phone app has it. */
+export function whenCame(time: string): string {
+  const came = new Date(time);
+  if (Number.isNaN(came.getTime())) return '';
+  const [hours, minutes] = [came.getHours(), String(came.getMinutes()).padStart(2, '0')];
+  return `${formatShortDate(came)}, ${hours % 12 || 12}:${minutes} ${hours < 12 ? 'am' : 'pm'}`;
 }
 
 /** one: certain. close: one student, in doubt. many: two or more fit. */
