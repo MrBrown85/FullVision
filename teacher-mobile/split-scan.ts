@@ -37,6 +37,7 @@ import { readAssessment } from '../data-api/assessments.ts';
 import { type ClassId, toAssessmentId, toClassId } from '../data-api/ids.ts';
 import { openClass } from '../data-api/open.ts';
 import { readScan } from '../data-api/workPages.ts';
+import { html, setHtml } from '../shared/html.ts';
 import { AddWorkSplitModel } from '../teacher/add-work-split-model.ts';
 import { filed } from './add-work.ts';
 import { addAll, checkHtml, waitingRows } from './split-scan-check.ts';
@@ -195,8 +196,7 @@ const BODY = { pick: pickHtml, reading: readingHtml, split: splitHtml, check: ch
 function draw(s: ScanState) {
   if (_s !== s) return;
   const keep = s.root.querySelector('.m-ss-body')?.scrollTop ?? 0;
-  // html-safe: every part is html`…`, which escapes
-  s.root.innerHTML = String(topHtml(s)) + String(BODY[s.phase](s)) + (s.asking ? String(askHtml(s)) : '');
+  setHtml(s.root, html`${topHtml(s)}${BODY[s.phase](s)}${s.asking ? askHtml(s) : ''}`);
   const again = s.root.querySelector('.m-ss-body');
   if (again && s.drawnPhase === s.phase) again.scrollTop = keep;
   s.drawnPhase = s.phase;

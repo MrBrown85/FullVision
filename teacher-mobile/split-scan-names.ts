@@ -1,7 +1,7 @@
 // @ts-check
 /* split-scan-names.ts — the name boxes of Split a Scan. A name is taken only when it is certain: Return takes a student only
    when the letters fit exactly one; otherwise those who fit are buttons to tap. Return in an empty box takes no one. */
-import { html } from '../shared/html.ts';
+import { html, setHtml } from '../shared/html.ts';
 import { AddWorkSplitModel } from '../teacher/add-work-split-model.ts';
 import { MSplitScanModel, type ScanState } from './split-scan-model.ts';
 
@@ -45,8 +45,7 @@ export function drawFits(s: ScanState, input: HTMLInputElement) {
     const where = on === undefined ? '' : html`<span class="m-ss-fit-on"> · on piece ${on + 1}</span>`;
     return html`<button type="button" class="m-ss-fit${where ? ' is-used' : ''}" data-ss="fit" data-at="${at}" data-sid="${st.id}">${AddWorkSplitModel.full(st)}${where}</button>`;
   });
-  // html-safe: html`…` escapes
-  box.innerHTML = String(html`${buttons}`);
+  setHtml(box, html`${buttons}`);
   box.hidden = false;
 }
 

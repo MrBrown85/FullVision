@@ -35,6 +35,7 @@ import { readStudents, type Student } from '../data-api/students.ts';
 import { readNotIn, takesWork } from '../data-api/waiting.ts';
 import { pagesFrom, type WorkPage } from '../data-api/workPages.ts';
 import { holdPictures, readPagesIn } from '../data-api/workPictures.ts';
+import { html, setHtml } from '../shared/html.ts';
 import { cameraHtml, conflictHtml, FILE_REFUSED, saveRefused, shutterHtml, topHtml } from './add-work-view.ts';
 
 /** What the student has in, as the screen shows it. */
@@ -62,16 +63,23 @@ export interface AddWorkSaved {
   result: 'sent' | NonNullable<Sent['why']>;
 }
 
+interface AddWorkConfig {
+  /** A test's own, in place of the app's. */
+  prepare?: Parameters<typeof pagesFrom>[1];
+  /** Opens the grader on that work. */
+  onGrade?: ((cid: string, aid: string, sid: string) => void) | null;
+}
+
 /** The open screen's state; null while it is closed. */
 let _s = null as AddWorkState | null;
 let _seq = 0; // goes up whenever the screen closes or moves to another student
-let _prepare: AddWorkConfig['prepare'] | null = null; // tests pass their own
-let _onGrade: AddWorkConfig['onGrade'] | null = null; // open the grader on that work
+let _prepare: AddWorkConfig['prepare'];
+let _onGrade: AddWorkConfig['onGrade'];
 const _pics = holdPictures(); // the conflict sheet's pictures of the pages already in
 
-function configure(opts: AddWorkConfig | null | undefined) {
-  if (opts && 'prepare' in opts) _prepare = opts.prepare;
-  if (opts && 'onGrade' in opts) _onGrade = opts.onGrade;
+function configure(opts: AddWorkConfig) {
+  if ('prepare' in opts) _prepare = opts.prepare;
+  if ('onGrade' in opts) _onGrade = opts.onGrade;
 }
 
 /* ── Who and what ───────────────────────────────────────────── */
@@ -94,7 +102,7 @@ const nextIdx = (s: AddWorkState): number => s.pile.findIndex((sid, i) => i > s.
 
 /* then 'grade': one student, Save and Grade. Otherwise the students with
    nothing in, from `sid` on, Save and Next. */
-function open(cid: string, aid: string, sid: string, opts?: AddWorkOpenOpts): boolean {
+function open(cid: string, aid: string, sid: string, opts?: { then?: string }): boolean {
   if (!cid || !aid || !sid) return false;
   const [classId, id, student] = [toClassId(cid), toAssessmentId(aid), toStudentId(sid)];
   if (!takesWork(classId, id) || !studentOf(classId, student)) return false;
@@ -179,8 +187,7 @@ function draw() {
   if (!piece || !st) return close();
   const count = s.then === 'next' && !s.conflict ? `${s.idx + 1} of ${s.pile.length}` : '';
   const top = topHtml({ title: piece.title, name: st.name, isThenGrade: s.then === 'grade', count });
-  // html-safe: both are html`…`, which escapes
-  root.innerHTML = String(top) + String(bodyHtml(s, st));
+  setHtml(root, html`${top}${bodyHtml(s, st)}`);
   const cell = { classId: s.cid, studentId: sidOf(s), assessmentId: s.aid };
   _pics.show(root, cell, img => s.conflict?.pages[Number(img.getAttribute('data-aw-page'))] ?? null);
 }
@@ -215,7 +222,7 @@ async function addFiles(files: File[]): Promise<void> {
   draw();
   let said = '';
   for (const file of files) {
-    const { pages, why } = await pagesFrom(file, _prepare ?? undefined);
+    const { pages, why } = await pagesFrom(file, _prepare);
     if (seq !== _seq) return;
     said = (why ? FILE_REFUSED[why] : keep(state, pages)) || said;
   }

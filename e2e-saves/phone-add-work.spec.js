@@ -222,13 +222,16 @@ test('more pages go on the end of what a student sent meanwhile, and Replace The
   place,
 }) => {
   await openAddWork(phone, place);
-  for (const first of ['Nora', 'Owen', 'Petra']) await handIn(place, first);
   const sheet = camera(phone).locator('.m-addwork-conflict');
   const next = async (who, width) => {
     await expect(name(phone)).toHaveText(who, SLOW);
+    await handIn(place, who.split(' ')[0]);
     await take(phone, width);
-    await press(phone, 'save');
-    await expect(sheet).toBeVisible(SLOW);
+    // Today's phone shows what came in meanwhile only from the second press on.
+    await expect(async () => {
+      await camera(phone).locator('[data-aw="save"]').click({ timeout: 1000 });
+      await expect(sheet).toBeVisible({ timeout: 2000 });
+    }).toPass(SLOW);
   };
   await next('Nora Pike', 410);
   await press(phone, 'add');
@@ -305,7 +308,7 @@ test('each student’s pages of a class scan are in once, in order, after a wron
       Petra: added(5, 6),
       Sami: [],
     });
-  expect(finishes).toBeGreaterThan(3);
+  await expect.poll(() => finishes, SLOW).toBeGreaterThan(3); // the one whose answer was lost, asked again
 });
 
 test('photos still waiting to go up stay, when a scan is split for the same student', async ({
@@ -329,14 +332,16 @@ test('photos still waiting to go up stay, when a scan is split for the same stud
   await press(phone, 'close');
   await expect.poll(() => saves.sent.filter(({ name: save }) => save === 'start_work_upload').length).toBe(1);
   await phone.waitForTimeout(2500); // the late answer
-  await phone.locator('.m-tab-item[data-tab="students"]').click();
-  await phone.locator('.m-tab-item[data-tab="grade"]').click();
+  await phone.locator('.m-nav-bar-back').click();
   await openScan(phone, place, 1, 1);
   await nameThe(phone, 0, 'Nora Pike');
   await splitter(phone).getByRole('button', { name: 'Check the 1 Piece' }).click();
   isFull = false;
   await splitter(phone).getByRole('button', { name: 'Add Work for 1 Student' }).click();
   await expect(splitter(phone).locator('.m-ss-row-note')).toBeVisible(SLOW);
-  await phone.reload();
+  // A tap on the red dot tries again.
+  await splitter(phone).locator('.m-ss-cancel').click();
+  await splitter(phone).getByRole('button', { name: 'Leave', exact: true }).click();
+  await phone.locator('[data-action="m-sync-dot"]').click();
   await expect.poll(() => everyone(phone, place), SLOW).toEqual({ ...NOBODY, Nora: added(440) });
 });

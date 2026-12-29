@@ -3,7 +3,7 @@
    work in, and why a file or a save was refused. teacher-mobile/add-work.ts holds what is on it. */
 import type { WhyNotAdded } from '../data-api/sendWork.ts';
 import type { WhyNotMade } from '../data-api/workPages.ts';
-import { esc, html, raw, type SafeHtml } from '../shared/html.ts';
+import { html, raw, type SafeHtml } from '../shared/html.ts';
 
 const SHUTTER_SVG = raw(
   '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
@@ -82,25 +82,22 @@ export function cameraHtml(on: AddWorkCamera): SafeHtml {
   return html`${pileHtml(on)}<div class="m-addwork-view">${pages}${shutter}</div>${messageHtml(on.msg)}<button type="button" class="m-addwork-save" data-aw="save" ${n && !on.busy ? '' : 'disabled'}>${on.save}</button>`;
 }
 
+interface ShutterOpts {
+  label?: string;
+  busy?: boolean;
+  accept?: string;
+  multiple?: boolean;
+}
+
 /* The round shutter: a label over a file input that opens the phone's own
    camera (capture="environment"). Bulletins' Post a Photo uses it too
    (teacher-mobile/tab-bulletins.ts). opts: label (what a screen reader
    hears), busy, and for another screen accept and multiple (Add Work's
    own: photos or a PDF, several at once). */
-// html-safe: the label and accept go through esc; the rest is fixed
-export function shutterHtml(opts: AddWorkShutterOpts): string {
-  const o = opts || {};
-  return (
-    '<label class="m-addwork-shutter" tabindex="0" aria-label="' +
-    esc(o.label || 'Take a photo') +
-    '">' +
-    SHUTTER_SVG +
-    '<input type="file" class="m-addwork-input" accept="' +
-    esc(o.accept || 'image/*,application/pdf') +
-    '" capture="environment"' +
-    (o.multiple === false ? '' : ' multiple') +
-    (o.busy ? ' disabled' : '') +
-    '></label>'
+export function shutterHtml({ label, accept, multiple, busy }: ShutterOpts = {}): string {
+  const how = [multiple === false ? '' : 'multiple', busy ? 'disabled' : ''].filter(Boolean).join(' ');
+  return String(
+    html`<label class="m-addwork-shutter" tabindex="0" aria-label="${label || 'Take a photo'}">${SHUTTER_SVG}<input type="file" class="m-addwork-input" accept="${accept || 'image/*,application/pdf'}" capture="environment" ${raw(how)}></label>`,
   );
 }
 
