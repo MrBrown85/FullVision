@@ -4,9 +4,11 @@ import Observation
 
 /// Where the signed-in teacher's session is kept while the app is closed.
 public protocol SessionKeeper: Sendable {
-  func read() -> TeacherSession?
+  func look() -> KeptSession
   func write(_ session: TeacherSession?)
 }
+
+public typealias KeptSession = Kept<TeacherSession>
 
 extension Keychain: SessionKeeper where Value == TeacherSession {}
 
@@ -23,6 +25,9 @@ public final class Account: EngineHost {
   public enum News { case refreshed, ended }
 
   public private(set) var state: State
+  /// Whether the device could say who is signed in. If not, as on a locked phone, `state` is signedOut and nothing is
+  /// known: ask again with a new Account.
+  @ObservationIgnored public let isKnown: Bool
   /// The server has ended this session, as after a changed password: nothing more is saved until they sign in again.
   public private(set) var hasEnded = false
   /// Supabase Auth, asked over the same connection as everything else.
@@ -40,10 +45,11 @@ public final class Account: EngineHost {
 
   /// The app's own, in the Keychain.
   public convenience init(server: URLSession = .shared) {
-    let keychain = Keychain<TeacherSession>(service: "ca.fullvision.teacher.session")
-    keychain.forgetIfReinstalled()
-    self.init(keeper: keychain, server: server)
+    Self.keychain.forgetIfReinstalled()
+    self.init(keeper: Self.keychain, server: server)
   }
+
+  public nonisolated static let keychain = Keychain<TeacherSession>(service: "ca.fullvision.teacher.session")
 
   /// `line` opens a line for live changes: a WebSocket, unless a test has its own.
   public init(
@@ -54,13 +60,20 @@ public final class Account: EngineHost {
     newLine = line ?? { ServerLine($0, over: server) }
     self.defaults = defaults
     auth = Auth(server: server)
-    if let saved = keeper.read() {
+    let kept = keeper.look()
+    isKnown = kept.isKnown
+    if case .found(let saved) = kept {
       state = .signedIn(saved)
       isKept = true
       current.set(saved)
     } else {
       state = defaults.bool(forKey: demoKey) ? .demo : .signedOut
     }
+  }
+
+  /// The device is unlocked: a token that came while it was locked, and couldn't be kept then, is kept.
+  public func unlocked() {
+    if isKept, case .signedIn(let session) = state, keeper.look() != .found(session) { keeper.write(session) }
   }
 
   /// `kept: false` signs in until the app closes, or until `keep()`.
