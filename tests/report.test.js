@@ -12,6 +12,7 @@ import { fileURLToPath } from 'url';
 import { parse } from 'acorn';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
 import { runInThisContext } from 'vm';
+import { MOVED_FROM_TEACHER } from './helpers/moved-from-teacher.js';
 
 /* The Assessments part (GradeReport.listPart) as text, measured on a stage
    with no DOM: every block 50px tall, every text 7px a character.
@@ -523,6 +524,7 @@ describe('report-calc-callers', () => {
   const FILES = readdirSync(resolve(ROOT, 'teacher'))
     .filter(name => REPORT_FILE.test(name) && !name.endsWith('.d.ts'))
     .map(name => 'teacher/' + name)
+    .concat(MOVED_FROM_TEACHER.filter(file => REPORT_FILE.test(file.slice('shared/'.length))))
     .concat('shared/all-my-data.ts')
     .sort();
 

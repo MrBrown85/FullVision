@@ -7,6 +7,7 @@ import { appSource } from './helpers/app-source.js';
 import { readFileSync, readdirSync } from 'fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
+import { MOVED_FROM_TEACHER } from './helpers/moved-from-teacher.js';
 
 describe('print-fonts', () => {
   /**
@@ -35,7 +36,8 @@ describe('print-fonts', () => {
     it('names Apple system fonts only in the two tokens', () => {
       const files = readdirSync('teacher')
         .filter(f => f.endsWith('.css'))
-        .map(f => 'teacher/' + f);
+        .map(f => 'teacher/' + f)
+        .concat(MOVED_FROM_TEACHER.filter(f => f.endsWith('.css')));
       const bad = [];
       files.forEach(f =>
         readFileSync(f, 'utf-8')

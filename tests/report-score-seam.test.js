@@ -37,6 +37,7 @@ import { appSource } from './helpers/app-source.js';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { freshGenerate, surfaceOf, surfaces } from './helpers/report-surfaces.js';
 import { assignAll } from './helpers/assign-sources.js';
+import { MOVED_FROM_TEACHER } from './helpers/moved-from-teacher.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // A .ts file's text with its types blanked, so acorn can read it and a text check sees the code.
@@ -54,6 +55,7 @@ const REPORT_FILE = /^(page-reports|report-.*|comment-.*|grade-report|grades-pri
 const REPORT_FILES = readdirSync(resolve(ROOT, 'teacher'))
   .filter(name => REPORT_FILE.test(name))
   .map(name => 'teacher/' + name)
+  .concat(MOVED_FROM_TEACHER.filter(file => REPORT_FILE.test(file.slice('shared/'.length))))
   .concat('shared/all-my-data.ts')
   .sort();
 
@@ -811,9 +813,9 @@ describe('report surfaces on the Demo class', { timeout: 60000 }, () => {
       kept[name] = globalThis[name];
       globalThis[name] = function () {
         if (ReportScores.running() === null) {
-          const frame =
-            (new Error().stack || '').split('\n').find(line => /teacher\/[a-z-]+\.(?:js|ts)/.test(line)) || '';
-          outside.add(name + ' at ' + ((frame.match(/teacher\/[a-z-]+\.(?:js|ts):\d+/) || [])[0] || 'unknown'));
+          const frames = (new Error().stack || '').match(/(?:teacher|shared)\/[a-z-]+\.(?:js|ts):\d+/g) || [];
+          const reader = frames.find(at => at.startsWith('teacher/') || MOVED_FROM_TEACHER.includes(at.split(':')[0]));
+          outside.add(name + ' at ' + (reader || 'unknown'));
         } else inside++;
         return kept[name].apply(this, arguments);
       };
