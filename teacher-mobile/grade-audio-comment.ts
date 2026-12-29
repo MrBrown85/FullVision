@@ -229,7 +229,8 @@ export const MGradeAudioComment = (function () {
 
   if (typeof document !== 'undefined') {
     document.addEventListener('click', onClick);
-    window.addEventListener('pagehide', leave);
+    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
+    window.addEventListener('pagehide', leave, { capture: true });
     document.addEventListener('visibilitychange', () => document.hidden && leave());
   }
 
