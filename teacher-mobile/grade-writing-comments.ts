@@ -10,18 +10,17 @@
      the field to edit), and Comment as the one primary button;
    - tap a tinted passage, or its comment under the paragraph, and the same sheet opens on it, with Save and
      Delete.
-   Comments save as the desktop's do (saveWritingComments, shared/data-writing-comments.js: the whole list, the
-   rev last read, a key per save), and the card's writing is drawn again. Every word is escaped. */
+   Comments save as the desktop's do (data-api/pins.ts), and the card's writing is drawn again.  Every word is escaped. */
+import { type PinId, toPinId } from '../data-api/ids.ts';
+import { fillName, readKeptComments } from '../data-api/keptComments.ts';
+import { readMarking } from '../data-api/marking.ts';
+import type { Cell } from '../data-api/marks.ts';
+import { type OpenedPins, openPins, type Pin } from '../data-api/pins.ts';
+import { openWriting } from '../data-api/writing.ts';
 import { BuildFlags } from '../shared/build-flags.ts';
-import { RubricComments } from '../shared/rubric-comments.ts';
-
-/** A comment on a stretch of the writing: the characters [start, end) and what it says. */
-export interface WcComment {
-  id: string;
-  start: number;
-  end: number;
-  text: string;
-}
+import { scoreLevelText } from '../shared/constants.ts';
+import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
+import { writingOf } from './grade-writing.ts';
 
 /** A stretch of the writing. */
 interface WcRange {
@@ -35,17 +34,15 @@ export type WcSheet = HTMLElement & { _writingBody?: Parameters<typeof WritingMo
 /** The Comment sheet while it is open. */
 interface WcOpen {
   box: HTMLElement;
-  cid: string;
-  sub: NonNullable<ReturnType<typeof getStudentSubmission>>;
+  pins: OpenedPins;
   at: WcRange;
-  id: string;
-  comments: WcComment[];
-  rev: number;
+  id: PinId;
+  /** What it said when the sheet opened: null for a new one. */
+  was: string | null;
 }
 
 export const MGradeWritingComments = (function () {
   'use strict';
-  var NEW = 'new';
   var open: WcOpen | null = null;
   var pending: { box: HTMLElement; at: WcRange } | null = null; // while the Comment button shows
 
@@ -54,12 +51,6 @@ export const MGradeWritingComments = (function () {
   }
   function esc(s: string) {
     return window.WritingHtml.esc(s);
-  }
-
-  /** The card's submission for a writing box.*/
-  function subOf(box: HTMLElement) {
-    var cid = box.getAttribute('data-cid')!;
-    return { cid: cid, sub: getStudentSubmission(cid, box.getAttribute('data-sid')!, box.getAttribute('data-aid')!) };
   }
 
   /**
@@ -118,33 +109,19 @@ export const MGradeWritingComments = (function () {
   /**
    * The rubric's bank comments for this student, most used first: [{ text, label }].
    **/
-  function bank(cid: string, sub: NonNullable<ReturnType<typeof getStudentSubmission>>) {
-    if (!window.RubricComments) return [];
-    var a = _assessmentById(cid, sub.assessment_id);
-    var rubric = a && a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    if (!rubric) return [];
-    var st = (getStudents(cid) || []).find(function (x: FvStudent) {
-      return x.id === sub.enrollment_id;
-    });
-    var first = st ? displayNameFirst(st) : '';
-    var out: { text: string; label: string; n: number }[] = [];
-    (rubric.criteria || []).forEach(function (c: FvCriterion) {
-      var used = RubricComments.uses(cid, rubric!.id, c) || {};
-      RubricComments.all(c).forEach(function (x) {
-        out.push({
-          text: RubricComments.fill(x.text, first),
-          label: scoreLevelText(x.level, 0) + ' · ' + c.name,
-          n: used[x.level + '|' + x.text] || 0,
-        });
-      });
-    });
-    var overall = RubricComments.overallUses(cid, rubric.id) || {};
-    (rubric.overallComments || []).forEach(function (t: string) {
-      out.push({ text: RubricComments.fill(t, first), label: 'Overall', n: overall[t] || 0 });
-    });
-    return out.sort(function (a, b) {
-      return b.n - a.n;
-    });
+  function bank({ classId, studentId, assessmentId }: Cell) {
+    const first = firstNameOf(studentAt(classId, studentId));
+    const kept = (rowId: Parameters<typeof readKeptComments>[2], labelOf: (level: number) => string) =>
+      (readKeptComments(classId, assessmentId, rowId) || []).map(({ level, words, count }) => ({
+        text: fillName(words, first),
+        label: labelOf(level),
+        n: count,
+      }));
+    const rows = readMarking(classId, assessmentId)?.rows || [];
+    return rows
+      .flatMap(({ id, name }) => kept(id, level => scoreLevelText(level, 0) + ' · ' + name))
+      .concat(kept('', () => 'Overall'))
+      .sort((a, b) => b.n - a.n);
   }
 
   function sheetHtml(
@@ -193,73 +170,63 @@ export const MGradeWritingComments = (function () {
     );
   }
 
+  const inOrder = (a: Pin, b: Pin) => a.start - b.start || a.end - b.end;
+
   /**
    * The sheet on a new comment (`at`) or on comment `id`.
    **/
-  function openSheet(box: HTMLElement, at: WcRange | null, id: string) {
-    var got = subOf(box);
-    if (!got.sub) return;
+  async function openSheet(box: HTMLElement, at: WcRange | null, id: string) {
+    const cell = cellOf(box.dataset.cid!, box.dataset.sid!, box.dataset.aid!);
+    const writing = writingOf(cell);
+    if (!writing) return;
     clearOffer();
-    getWritingComments(got.cid, got.sub).then(function (row) {
-      var comments = (row && row.comments) || [];
-      var c = id
-        ? comments.find(function (x: WcComment) {
-            return x.id === id;
-          })
-        : null;
-      if (id && !c) return;
-      var where = (c ? { start: c.start, end: c.end } : at)!;
-      var sorted = comments.concat(c ? [] : [{ id: NEW, start: where.start, end: where.end, text: '' }]).sort(function (
-        a: WcComment,
-        b: WcComment,
-      ) {
-        return a.start - b.start || a.end - b.end;
-      });
-      var n =
-        sorted.findIndex(function (x: WcComment) {
-          return x.id === (c ? c.id : NEW);
-        }) + 1;
-      open = {
-        box: box,
-        cid: got.cid,
-        sub: got.sub,
-        at: where,
-        id: c ? c.id : '',
-        comments: comments,
-        rev: row ? row.rev : 0,
-      };
-      var quote = quoteOf(box.querySelector<WcSheet>('.m-wr-sheet')!, where);
-      MComponents.presentSheet(sheetHtml(n, quote, c ? c.text : '', bank(got.cid, got.sub), !!c), {
-        onClose: function () {
-          open = null;
-        },
-      });
-      var field = document.getElementById('m-wc-text');
-      if (field) field.focus({ preventScroll: true });
+    const words = await openWriting(cell, writing);
+    const pins = words && (await openPins(cell, writing, Array.from(words.words).length));
+    if (!pins) return;
+    const c = pins.now().find(x => x.id === id);
+    const where = c || at;
+    if (!where || (id && !c)) return;
+    const own = c ? c.id : toPinId(crypto.randomUUID());
+    const all = [...pins.now(), ...(c ? [] : [{ id: own, start: where.start, end: where.end, text: '' }])];
+    const n = all.sort(inOrder).findIndex(x => x.id === own) + 1;
+    open = {
+      box: box,
+      pins: pins,
+      at: { start: where.start, end: where.end },
+      id: own,
+      was: c ? c.text : null,
+    };
+    const quote = quoteOf(box.querySelector<WcSheet>('.m-wr-sheet')!, where);
+    MComponents.presentSheet(sheetHtml(n, quote, c ? c.text : '', bank(cell), !!c), {
+      onClose: function () {
+        open = null;
+      },
     });
+    const field = typed();
+    if (field) field.focus({ preventScroll: true });
   }
 
-  /** The list saved with this comment added, changed or (text null) taken away.*/
+  const typed = () => document.getElementById('m-wc-text') as HTMLTextAreaElement | null;
+
+  /** The writing's comments with this one as it now is, or (text null) without it. */
+  function keep({ box, pins, id, at }: WcOpen, text: string | null) {
+    const saved = pins.change(all => {
+      const others = all.filter(x => x.id !== id);
+      return text
+        ? [...others, { id: id, start: at.start, end: at.end, text: text.slice(0, 1000) }].sort(inOrder)
+        : others;
+    });
+    // The card's writing drawn again with the list as it now stands (another device's, if it saved first).
+    return saved.then(() => window.MGradeWriting.redraw(box));
+  }
+
+  /** The sheet done with, and its comment saved. */
   function save(text: string | null) {
-    if (!open) return;
-    var o = open;
-    var list = o.comments.filter(function (x: WcComment) {
-      return x.id !== o.id;
-    });
-    if (text) {
-      var id = o.id || 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      list.push({ id: id, start: o.at.start, end: o.at.end, text: text.slice(0, 1000) });
-    }
-    list.sort(function (a: WcComment, b: WcComment) {
-      return a.start - b.start || a.end - b.end;
-    });
-    var key = typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : 'k' + Date.now().toString(36);
-    var body = o.box.querySelector<WcSheet>('.m-wr-sheet')!._writingBody;
+    const o = open;
+    if (!o) return;
+    open = null;
     MComponents.dismissSheet();
-    saveWritingComments(o.cid, o.sub, list, o.rev, key, window.WritingModel.charCount(body!)).then(function () {
-      // The card's writing drawn again with the list as it now stands (another device's, if it saved first).
-      window.MGradeWriting.redraw(o.box);
-    });
+    keep(o, text);
   }
 
   /* ── Presses ───────────────────────────────────────────────────── */
@@ -273,7 +240,7 @@ export const MGradeWritingComments = (function () {
     if (w === 'save') {
       var f = document.getElementById('m-wc-text') as HTMLTextAreaElement | null;
       var text = f ? String(f.value || '').trim() : '';
-      return text ? save(text) : open && open.id ? save(null) : MComponents.dismissSheet();
+      return text ? save(text) : open && open.was !== null ? save(null) : MComponents.dismissSheet();
     }
     if (w === 'delete') return save(null);
     if (w === 'bank') {

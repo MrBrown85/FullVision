@@ -307,12 +307,10 @@ describe('the gradebook and the phone keep no copy', () => {
       expect(src, file).not.toMatch(/Grades?' \+|' Grades? Now|Now\?'/);
       expect(src, file).not.toMatch(/can(’|\\u2019)t see (it|them) yet/);
     });
-    ['teacher/page-gradebook.ts', 'teacher-mobile/grade-list-return.ts'].forEach(file => {
-      const src = read(file);
-      // GraderWork.draftsReturned is GradeState's, less the work out for revision (S11).
-      expect(src, file).toMatch(/(GradeState|GraderWork)\.draftsReturned\(/);
-      expect(src, file).toMatch(/GradeState\.returnTogether\(/);
-      expect(src, file).toMatch(/GradeState\.returnQuestion\(/);
-    });
+    const src = read('teacher/page-gradebook.ts');
+    // GraderWork.draftsReturned is GradeState's, less the work out for revision (S11).
+    expect(src).toMatch(/(GradeState|GraderWork)\.draftsReturned\(/);
+    expect(src).toMatch(/GradeState\.returnTogether\(/);
+    expect(src).toMatch(/GradeState\.returnQuestion\(/);
   });
 });

@@ -3,6 +3,11 @@
    slice A8; artboards 61 and 62). Nothing here touches the page or the data: the words a part row says, where a
    comment at a moment sits on the wave, the five seconds a comment hears again, the nudge, and which comments sit
    under which criterion. The time words come from RecordingModel (shared/recording-model.js). */
+import { RecordingModel } from '../shared/recording-model.ts';
+
+/** A recording as the card, the sheet and the player need it. */
+export type GaRec = Pick<Recording, 'parts' | 'members'>;
+
 export const MGradeAudioModel = (function () {
   'use strict';
 
@@ -13,7 +18,7 @@ export const MGradeAudioModel = (function () {
   var SPEEDS = [1, 1.5, 2];
 
   function fmt(ms: number) {
-    return window.RecordingModel.fmt(ms);
+    return RecordingModel.fmt(ms);
   }
 
   function clamp(n: number, lo: number, hi: number) {
@@ -30,7 +35,7 @@ export const MGradeAudioModel = (function () {
   /**
    * Who spoke a part, by first name: its speakers, else whoever recorded it.
    **/
-  function whoOf(rec: Recording, part: RecPart) {
+  function whoOf(rec: GaRec, part: RecPart) {
     var ids = part.speakers && part.speakers.length ? part.speakers : part.by ? [part.by] : [];
     return ids
       .map(function (id: string) {
@@ -55,12 +60,12 @@ export const MGradeAudioModel = (function () {
    * The parts as rows (artboard 61): "2 · Interview" over "Jordan · 4:05", "Playing" added on the one playing.
    *@param playingIndex  -1 when none
    */
-  function partRows(rec: Recording, playingIndex: number) {
+  function partRows(rec: GaRec, playingIndex: number) {
     return (rec.parts || []).map(function (part, i) {
       var n = i + 1;
       var name = ownName(part, n);
       var who = whoOf(rec, part);
-      var len = fmt(window.RecordingModel.partMs(part));
+      var len = fmt(RecordingModel.partMs(part));
       return {
         id: part.id,
         index: i,
@@ -76,8 +81,8 @@ export const MGradeAudioModel = (function () {
    * "Part 2 · Interview · Jordan" for the comment sheet (artboard 62); an unnamed part is "Part 2 · Jordan".
    *@param at ms into the whole recording
    */
-  function whereText(rec: Recording, at: number) {
-    var loc = window.RecordingModel.locate(rec.parts || [], at);
+  function whereText(rec: GaRec, at: number) {
+    var loc = RecordingModel.locate(rec.parts || [], at);
     if (!loc || !loc.part) return '';
     var n = loc.index + 1;
     var name = ownName(loc.part, n);
@@ -140,8 +145,8 @@ export const MGradeAudioModel = (function () {
    * with the part's kept ranges laid end to end as they play.
    **/
   function peaksOf(parts: RecPart[], n: number) {
-    var segs = window.RecordingModel.segments(parts || []);
-    var total = window.RecordingModel.total(parts || []);
+    var segs = RecordingModel.segments(parts || []);
+    var total = RecordingModel.total(parts || []);
     var out = [];
     for (var i = 0; i < n; i++) {
       var a = (i / n) * total;
