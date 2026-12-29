@@ -12,6 +12,8 @@ It prints every server call the phone reaches and every label and sentence each 
 
 The plan's calls hold: this list is the iPhone's screens, and the iPad and Mac get their own (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`); no hiding or blurring names or grades anywhere; grade math runs `shared/calc.ts` on the phone (Colin, Dec 19). Which Apple part each screen and icon becomes, and what Apple offers beyond the web page: `docs/plans/swift-teacher-app-apple-parts.md`.
 
+**Since December 29 2026** the live site runs on a new data layer and new tables. The app's pack does too when it is built with `FV_LAYER=new` (`scripts/build-teacher-pack.mjs`; `tests/phone-new-layer.test.js`); without it the app is still on the old ones. The server calls and `shared/` files named below are the old layer's.
+
 ## What the List Found for the Plan
 
 - **The tabs are Students, Observe, Grade and Bulletins.** The plan's scope line names "Room" and "Slide", but `tab-room.ts` only measures how much the tab bar covers and `tab-slide.ts` only slides one tab's page into the next. Neither is a screen; SwiftUI's own tab view does both. The other screens are Sign In, Add Work and Settings.
