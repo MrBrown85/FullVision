@@ -85,5 +85,5 @@ jobs:
           node scripts/live-report.mjs "$RESULT" \
             --label real-saves-old-app-failing \
             --title "The old app's saves are failing on a real database" \
-            --what "The old app's saves (npm run test:saves) failed on a real database (e2e-saves/). This is not the app fullvision.ca serves: the live app has its own issue, real-saves-failing" \
+            --what "This is not the app fullvision.ca serves (that one's issue is real-saves-failing): the old app's saves (npm run test:saves) failed on a real database (e2e-saves/)" \
             --reports report/real-saves-old-app/test-results/saves.json
