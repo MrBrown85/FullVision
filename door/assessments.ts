@@ -93,10 +93,16 @@ export const readAssessment = kept(
     readAssessments(classId).find(piece => piece.id === assessmentId) ?? null,
 );
 
-/** How many lines of the class's map each is linked to, which the phone app's list says. */
-export const readLinesLinked = kept((classId: ClassId): Readonly<Record<AssessmentId, number>> =>
-  Object.fromEntries(readAssessments(classId).map(({ id, competencyIds }) => [id, competencyIds.length])),
-);
+/** How many competencies each is linked to, by itself or its rubric, which the phone app's list says. */
+export const readLinesLinked = kept((classId: ClassId): Readonly<Record<AssessmentId, number>> => {
+  const { rubrics, work } = layer();
+  const linked = work.list(classId).map(({ id, competencies, rubric: on }): [AssessmentId, number] => {
+    const rubric = on && rubrics.read(classId, on);
+    const its = rubric ? [...rubric.competencies, ...rubric.rows.flatMap(row => row.competencies)] : [];
+    return [id, new Set([...competencies, ...its]).size];
+  });
+  return Object.fromEntries<number>(linked);
+});
 
 export const readCategories = kept((classId: ClassId): readonly Category[] => {
   const all = layer().things.list(classId, 'category');
