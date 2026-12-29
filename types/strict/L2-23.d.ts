@@ -58,7 +58,7 @@ export interface DocListener {
   options?: boolean | AddEventListenerOptions;
 }
 
-/* ── teacher/report-issues.ts: an issued report, as the index keeps it and as the server sends it ── */
+/* ── shared/report-issues.ts: an issued report, as the index keeps it and as the server sends it ── */
 
 /** One student's sheets in an issue: the id, name, number of sheets and the HTML. */
 export interface RiSheet {

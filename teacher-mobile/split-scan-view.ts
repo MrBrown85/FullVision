@@ -6,7 +6,7 @@ import { dayOf } from '../data-api/addWorkParts.ts';
 import { readPicker } from '../data-api/classes.ts';
 import { toAssessmentId, toStudentId } from '../data-api/ids.ts';
 import { html, raw, type SafeHtml } from '../shared/html.ts';
-import { AddWorkSplitModel } from '../teacher/add-work-split-model.ts';
+import { AddWorkSplitModel } from '../shared/add-work-split-model.ts';
 import { counted, MSplitScanModel, type ScanOffered, type ScanState } from './split-scan-model.ts';
 import { thumbOf } from './split-scan-pictures.ts';
 

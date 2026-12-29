@@ -231,7 +231,7 @@
   to = "/login.html"
   status = 200
 
-# The Student Page's code on a printed report (teacher/report-student-page.ts)
+# The Student Page's code on a printed report (shared/report-student-page.ts)
 # reads HTTPS://FULLVISION.CA/S: in capitals the code is an inch square. /s/
 # itself is a folder with a page, so this rule never shadows it.
 [[redirects]]

@@ -54,11 +54,11 @@ Until the sign-in check passes the page is locked, nothing is sent and no server
 - **Bulletins**, `page-bulletins.ts`: `bulletins-format.ts`, `bulletin-*.ts`; data in `shared/data-bulletins.ts`.
 - **Observations**, `page-observations.ts`: `obs-*.ts`.
 - **Observations › Starters**, `page-starters.ts`.
-- **Reporting**, `page-reports.ts`: two tabs. The Term Questionnaire is `report-questionnaire.ts` and `report-qn-*.ts`, with Write Comments in `report-wc*.ts`. Print Reports is One Report (`report-one*.ts`), placed by `report-sheets.ts` and drawn by `report-blocks.ts`, `report-response.ts`, `report-legend.ts`, `report-student-page.ts` and `grade-report.ts`. The Comment Bank is data in `data/comment-bank/`, built into `shared/comment-bank.js` by `scripts/build-comment-bank.mjs`, and an engine in `teacher/comment-bank.ts`; no model writes text.
+- **Reporting**, `page-reports.ts`: two tabs. The Term Questionnaire is `report-questionnaire.ts` and `report-qn-*.ts`, with Write Comments in `report-wc*.ts`. Print Reports is One Report (`report-one*.ts`), placed by `report-sheets.ts` and drawn by `report-blocks.ts`, `report-response.ts`, `report-legend.ts`, `report-student-page.ts` and `grade-report.ts`; those the new apps use too are in `shared/` ("Other shared modules"). The Comment Bank is data in `data/comment-bank/`, built into `shared/comment-bank.js` by `scripts/build-comment-bank.mjs`, and an engine in `shared/comment-bank-engine.ts`; no model writes text.
 
 Report files compute no grade. Every report surface reads scores through `shared/report-scores.ts` (`ReportScores`); `tests/report-score-seam.test.js` holds that.
 
-Quizzes on the desktop: the Quiz Creator is `teacher/quiz-creator*.ts` (with `teacher/quiz-builder.ts` and `teacher/question-cards.ts`), results are `teacher/quiz-results.ts`, and grading on the card is `teacher/quiz-card-*.ts`. Work Together groups are `teacher/team-*.ts`. Preview as Student is `teacher/preview-student.ts` and `teacher/view-as-student.ts`; its Hand In My Work (`teacher/preview-send.ts`) runs the student page's own Send screens in memory and sends nothing.
+Quizzes on the desktop: the Quiz Creator is `teacher/quiz-creator*.ts` (with `teacher/quiz-builder.ts` and `teacher/question-cards.ts`), results are `teacher/quiz-results.ts`, and grading on the card is `teacher/quiz-card-*.ts`. Work Together groups are `teacher/team-*.ts`. Preview as Student is `shared/preview-student.ts` and `teacher/view-as-student.ts`; its Hand In My Work (`shared/preview-send.ts`) runs the student page's own Send screens in memory and sends nothing.
 
 ### Files loaded on demand
 
@@ -68,7 +68,7 @@ The curriculum banks, the sentence bank, the sample class, the Word converter an
 
 ## Phone app
 
-`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through `data-api/`: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` holds them to it. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. It loads `teacher/styles.css` for tokens and reuses the shared data, outbox and grade code.
+`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through `data-api/`: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` holds them to it. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. It loads `shared/styles.css` for tokens and reuses the shared data, outbox and grade code.
 
 - Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `not-open.ts` (when the classes can't be reached and none are kept), `settings-sheet.ts`, with `tabs.css` and `styles.css`.
 - Shared pieces: `components.ts` (`MC`, and `MC.tabBar`, every tab's top bar), `card-stack.ts`, `level-sheet.ts`.
@@ -228,7 +228,7 @@ The phone loads the same list with these differences: it leaves out `shared/link
 
 ### Other shared modules
 
-Loaded after that list, or only by the page that needs them:
+Loaded after that list, or only by the page that needs them. Nothing live outside `teacher/` loads a file from it (`tests/nothing-borrows-from-teacher.test.js`). Before that folder is deleted, the names its files put on `window` (`UI`, `Router`, `ReportFeedback` and more), which some of `shared/` and `types/` still ask for, have to be cleared:
 
 - Recordings: `shared/recording-model.ts`, `shared/data-recordings.ts` with its signed-in half `shared/data-recordings-live.ts`, `shared/recording-over.ts`, and the audio engine `shared/audio-*.ts`.
 - Quizzes: `shared/data-quizzes.ts` and `shared/data-quiz-*.ts` (questions, passages, pictures, tries, overrides, corrections, Writes Later). The question kinds both sides read are `shared/quiz-blanks.ts`, `shared/quiz-match.ts`, `shared/quiz-order.ts` and `shared/quiz-number.ts`; marking is in `shared/calc.ts`.
@@ -236,6 +236,11 @@ Loaded after that list, or only by the page that needs them:
 - Photos: `shared/photo-shrink.ts` (shrinks, strips GPS), `shared/photo-readers.ts` (pdf.js), `shared/photo-queue.ts` (IndexedDB until the server has them). Mark Up: `shared/markup-draw.ts`, `shared/markup-paint.ts`, `shared/markup-snap.ts` (a highlight settles onto its line of writing).
 - Handouts: `shared/handout-files.ts`, `shared/handout-viewer.ts` and the sealed frame `shared/handout-frame.html`. `shared/website-ask.ts` asks before a link leaves FullVision.
 - Writing: `shared/writing-*.ts`, `shared/word-writing.ts`, `shared/word-equations.ts`, `shared/kept-file.ts`.
+- Print Reports, for today's app and the new ones: `shared/report-one.ts`, `shared/report-sheets.ts`, `shared/report-blocks.ts`, `shared/report-response.ts`, `shared/report-legend.ts`, `shared/report-student-page.ts`, `shared/grade-report.ts`, `shared/reports.css`, and the copies kept of what was printed (`shared/report-issues.ts`, `shared/report-issue-pages.ts`).
+- The comment engine: `shared/comment-bank-engine.ts`, `shared/comment-realiser.ts`, `shared/comment-lint.ts`, `shared/comment-bank-habits.ts`, `shared/comment-bank-families.ts`, `shared/comment-today.ts`, `shared/report-qn-browse-cases.ts` and My Bank (`shared/comment-personal.ts`).
+- Preview as Student: `shared/preview-student.ts` (and its `.css`), `shared/preview-send.ts`, `shared/preview-today.ts`, `shared/preview-quiz-turn.ts`.
+- Adding work, for the phone and today's app: `shared/add-work-stage.ts`, `shared/add-work-split-model.ts`.
+- Styles more than one page links: `shared/styles.css` (every page but the student's), `shared/obs-capture.css`, `shared/work-wall.css`, `shared/writing-work.css`, `shared/team.css`.
 - App icon number: `shared/app-badge.ts`, `shared/app-badge-teacher.ts`.
 - Other: `shared/sign-in.ts` (what both sign-in screens share), `shared/core-self.ts`, `shared/questionnaire-templates.ts` (generated by `scripts/questionnaire_templates.py`), `shared/transcribe.ts`, `shared/bank-*.js` (curriculum bank slices; do not edit).
 

@@ -53,7 +53,7 @@ describe('wanted', () => {
   });
 
   it('skips docs, tests and other files', () => {
-    expect(wanted(['docs/testing.md', 'tests/a.test.js', 'e2e/b.spec.js', 'teacher/styles.css'], '').run).toBe(false);
+    expect(wanted(['docs/testing.md', 'tests/a.test.js', 'e2e/b.spec.js', 'shared/styles.css'], '').run).toBe(false);
   });
 });
 

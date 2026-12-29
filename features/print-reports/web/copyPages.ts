@@ -56,7 +56,7 @@ export function copyPages(drawn: ParentNode): string {
   }
   const looks = sheetRules().filter(({ names }) => names.some(name => used.has(name)));
   const style = [START, ...looks.map(({ text }) => text)].join('\n').replaceAll('<', '');
-  // `data-print-date`: today's app leaves the words after it out of what it compares (teacher/report-issues.ts, hash).
+  // `data-print-date`: today's app leaves the words after it out of what it compares (shared/report-issues.ts, hash).
   return `<div ${OWN_LOOKS}><style data-print-date>${style}</style>${pages.map(page => page.innerHTML).join('')}</div>`;
 }
 
@@ -68,7 +68,7 @@ const line = () => {
 };
 
 /** Copies kept before Nov 25, 2026 have empty boxes where their writing lines were: the lines were a background, and most
- * didn't print. They are put in, as today's app does (teacher/report-sheets.ts, ruleOldCopy). */
+ * didn't print. They are put in, as today's app does (shared/report-sheets.ts, ruleOldCopy). */
 export function ruleOldCopy(copy: ParentNode): void {
   for (const box of copy.querySelectorAll<HTMLElement>('.report-write-lines:empty'))
     box.append(...Array.from({ length: Math.max(1, Math.round((parseFloat(box.style.height) || 78) / 26)) }, line));

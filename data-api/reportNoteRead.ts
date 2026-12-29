@@ -1,5 +1,5 @@
 // The sentence a student's report comment would make of the Note for the Report, worded by today's comment engine
-// (teacher/comment-bank.ts), which loads the first time it is asked for.
+// (shared/comment-bank-engine.ts), which loads the first time it is asked for.
 import { kept } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
 import type { Facts } from './commentEngine.ts';

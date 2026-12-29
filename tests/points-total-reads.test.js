@@ -28,7 +28,7 @@ const PIECE_TOTAL = {
   'teacher/factor-field.ts': 4,
   'teacher/page-assignments.ts': 2,
   'teacher/rubric-print.ts': 2,
-  'teacher/report-blocks.ts': 1,
+  'shared/report-blocks.ts': 1,
   'teacher/grades-print.ts': 1,
   'shared/all-my-data.ts': 1,
   // The fallback after the student's own total (`cell.outOf || a.maxPoints`), or a class figure over the piece
@@ -37,7 +37,7 @@ const PIECE_TOTAL = {
   'teacher/assign-ledger.ts': 2,
   'teacher/class-results.ts': 2,
   'teacher/cm-withdrawn.ts': 4,
-  'teacher/grade-report.ts': 1,
+  'shared/grade-report.ts': 1,
   'teacher/page-gradebook.ts': 10,
   'teacher/page-student.ts': 2,
   'teacher/quiz-results.ts': 4,

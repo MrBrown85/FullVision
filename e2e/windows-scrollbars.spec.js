@@ -1,7 +1,7 @@
 /**
  * Scrollbars on Windows (the older Dell audit, Nov 28 2026): Windows draws a
  * 17 px grey bar in every box that scrolls, so on Windows only (html.fv-windows,
- * shared/device.js) teacher/styles.css makes them thin and in the app's grey.
+ * shared/device.js) shared/styles.css makes them thin and in the app's grey.
  * A Mac keeps its own bars. A box that hides its bar or draws its own keeps
  * its rule. Demo Mode, Science 8.
  */
@@ -62,7 +62,7 @@ test('on a Mac nothing changes: the class is not set and the bars are the system
 
 test('on Windows a box that hides its bar keeps it hidden', async ({ browser }) => {
   const { context, page } = await open(browser, WIN_UA);
-  // The top bar's tabs hide their sideways bar on a narrow window (teacher/styles.css .tb-seg).
+  // The top bar's tabs hide their sideways bar on a narrow window (shared/styles.css .tb-seg).
   await page.setViewportSize({ width: 700, height: 640 });
   const s = await style(page, '.tb-seg');
   expect(s).not.toBeNull();

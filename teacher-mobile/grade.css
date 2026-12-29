@@ -1,6 +1,6 @@
 /* grade.css — the phone's Grade tab: the grader (one assessment's cards, the
    progress line, the bottom bar, Full Screen scoring, All Caught Up) and the
-   Grade list. Colours and sizes are the tokens in teacher/styles.css and
+   Grade list. Colours and sizes are the tokens in shared/styles.css and
    styles.css. Every tap target is at least 44 px. */
 
 /* Text a screen reader reads and the eye does not need. */
@@ -2006,7 +2006,7 @@ button.m-grade-chip:focus-visible {
 }
 
 /* ── Work Wall on the phone (shared/work-wall.js; the computer keeps
-   teacher/work-wall.css). A full-screen view over the tab bar, like Full
+   shared/work-wall.css). A full-screen view over the tab bar, like Full
    Screen grading: Back at the left, the title centred, the sort as a
    segmented control, one full-width Grade in This Order, the level chips on
    one scrolling row and the Criterion list as a form row. ── */

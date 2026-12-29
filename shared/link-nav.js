@@ -13,7 +13,7 @@
    - Cmd, Ctrl or Shift + click and a middle click open a new tab.
    - Enter on a focused link clicks it.
 
-   The CSS reset for these links is :where(a[data-href]) in teacher/styles.css
+   The CSS reset for these links is :where(a[data-href]) in shared/styles.css
    and login.css. Skip links keep their href: they are keyboard-only. */
 (function () {
   'use strict';

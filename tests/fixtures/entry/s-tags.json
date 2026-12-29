@@ -158,7 +158,7 @@
     "s/writing-marks-edit.ts",
     "s/writing-symbols.ts",
     "s/writing-symbols-press.ts",
-    "teacher/writing-marks.ts",
+    "shared/writing-marks.ts",
     "s/writing-returned.ts",
     "s/feedback.ts",
     "shared/website-ask.ts",

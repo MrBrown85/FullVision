@@ -1,5 +1,5 @@
 // Shapes for teacher/router.ts, teacher/dash-overview.ts, teacher/assign-list.ts,
-// teacher/add-work-class.ts, teacher/rubric-bank.ts and teacher/report-one.ts, written so
+// teacher/add-work-class.ts, teacher/rubric-bank.ts and shared/report-one.ts, written so
 // those files pass `tsc --strict`. The shared client shapes (FvCourse, FvStudent,
 // FvAssessment, FvRubric and the rest) are in data-shapes.d.ts. No running code reads this file.
 
@@ -93,7 +93,7 @@ interface AwcPage {
   thumb?: Blob;
 }
 
-/** One file's pages, as a student's row holds them (teacher/add-work-stage.ts). */
+/** One file's pages, as a student's row holds them (shared/add-work-stage.ts). */
 interface AwcPiece {
   id: string;
   from?: string;
@@ -159,7 +159,7 @@ interface AwcRunOut {
   said?: string;
 }
 
-/** The staging model and the set of targets (teacher/add-work-stage.ts, add-work-targets.js). */
+/** The staging model and the set of targets (shared/add-work-stage.ts, add-work-targets.js). */
 interface AwcStage {
   rows(): AwcRow[];
   row(sid: string): AwcRow | null | undefined;
@@ -306,7 +306,7 @@ interface ROChoice {
   label: string;
 }
 
-/** One option of a part (teacher/report-one.ts PARTS, or a block's own). */
+/** One option of a part (shared/report-one.ts PARTS, or a block's own). */
 interface ROOption {
   key: string;
   label: string;

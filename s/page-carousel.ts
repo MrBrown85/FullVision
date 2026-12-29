@@ -26,7 +26,7 @@
              load(piece, rid, i) -> Promise of an address, or '' }.
    The student page's source is s/handouts.js (one handout-links call per
    handout, its 60-second links asked again when they have run out); the
-   teacher's Preview as Student's is teacher/preview-student.js. A picture
+   teacher's Preview as Student's is shared/preview-student.ts. A picture
    that has not come shows a plain grey box, the same size. Nothing here
    reaches the network itself, and nothing is said when a page does not
    come. */

@@ -218,7 +218,7 @@ test.describe('the watch itself', () => {
 
   test('the watch sees a read a report file makes outside the seam', async ({ page }) => {
     // A report file as the build serves it, with a grade read of its own added, run by no report surface.
-    await page.route('**/' + builtFile('teacher/report-one.ts'), async route => {
+    await page.route('**/' + builtFile('shared/report-one.ts'), async route => {
       const res = await route.fetch();
       const peek = `
 window.__peek = () => {

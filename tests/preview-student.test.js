@@ -1,5 +1,5 @@
 /**
- * Preview as Student (teacher/preview-student.ts, S4-F6; board "Teacher:
+ * Preview as Student (shared/preview-student.ts, S4-F6; board "Teacher:
  * Preview as Student"), opened from Class Settings › Student Page.
  *
  * - The door is there only for a class whose student page is on, with the

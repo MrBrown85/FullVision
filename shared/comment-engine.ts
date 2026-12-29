@@ -1,7 +1,7 @@
 /// <reference path="../types/comment-bank-shapes.d.ts" />
 /// <reference path="../types/batch17-shapes.d.ts" />
-/* comment-engine.ts: the way the rebuilt Reporting page (data-api/commentEngine.ts) reaches today's comment engine, which
-   stays in teacher/. Everything it reads is loaded here, in the order teacher/entry.js has it: the
+/* comment-engine.ts: the way the rebuilt Reporting page (data-api/commentEngine.ts) reaches today's comment engine.
+   Everything it reads is loaded here, in the order teacher/entry.js has it: the
    engine, its words and the teacher's own sentences.
 
    All of the wording is loaded before any is handed over. Today's page starts without the course sets, and until they land
@@ -10,29 +10,29 @@ import './report-scores.ts';
 import './questionnaire-templates.ts';
 import './questionnaires.ts';
 import './student-voice.ts';
-import '../teacher/report-blocks.ts';
-import '../teacher/grade-report.ts';
-import '../teacher/report-response.ts';
-import '../teacher/report-sheets.ts';
-import '../teacher/report-legend.ts';
-import '../teacher/report-student-page.ts';
+import './report-blocks.ts';
+import './grade-report.ts';
+import './report-response.ts';
+import './report-sheets.ts';
+import './report-legend.ts';
+import './report-student-page.ts';
 import './bank-comment.js';
 import './bank-sets.js';
 import './comment-bank.js';
-import '../teacher/comment-realiser.ts';
-import { CommentLint } from '../teacher/comment-lint.ts';
-import '../teacher/comment-bank-habits.ts';
-import { CommentBank } from '../teacher/comment-bank.ts';
-import { ReportBlocks } from '../teacher/report-blocks.ts';
-import { ReportOne } from '../teacher/report-one.ts';
-import type { QnBrowseSentence } from '../teacher/report-qn-browse-cases.ts';
-import { ReportQnBrowseCases } from '../teacher/report-qn-browse-cases.ts';
+import './comment-realiser.ts';
+import { CommentLint } from './comment-lint.ts';
+import './comment-bank-habits.ts';
+import { CommentBank } from './comment-bank-engine.ts';
+import { ReportBlocks } from './report-blocks.ts';
+import { ReportOne } from './report-one.ts';
+import type { QnBrowseSentence } from './report-qn-browse-cases.ts';
+import { ReportQnBrowseCases } from './report-qn-browse-cases.ts';
 
 import { SkillWords } from './comment-skill-words.ts';
 
 export { CommentBank, ReportBlocks, SkillWords };
-export { CommentRealiser } from '../teacher/comment-realiser.ts';
-export { PersonalBank } from '../teacher/comment-personal.ts';
+export { CommentRealiser } from './comment-realiser.ts';
+export { PersonalBank } from './comment-personal.ts';
 
 /** Whether the course wording is in. Without it nothing says which competencies are sensitive, so nothing may be drafted. */
 export const knowsSensitive = (): boolean => Boolean(window.BANK_SETS);
