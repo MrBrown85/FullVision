@@ -18,7 +18,9 @@ import { todayFrom } from './to-today.js';
 
 const OWN = 'demo';
 const sample = JSON.parse(readFileSync(resolve('door/sampleClass.json'), 'utf8'));
-const TODAYS = /gb-|localStorage|window\s*\.(?:get[A-Z]|save[A-Z]|COURSES)/;
+const OLD_NAMES =
+  /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES|_classReflections|_studentFeedbackDraft|sendStudentRevision)/;
+const TODAYS = new RegExp(`gb-|localStorage|${OLD_NAMES.source}`);
 /** What the page keeps for itself under these names, in either layer. */
 const NOT_A_CLASS = /^gb-(demo|owner|data-wiped|report-zoom|nav|sidebar)/;
 
@@ -120,7 +122,6 @@ function serverOf({ opened, entries }) {
         ),
       );
     },
-    replay: () => entries,
   };
 }
 
@@ -131,10 +132,19 @@ const isDraftOf = (whole, { student, work, given }) => {
 };
 
 /** What the new layer holds now, in today's words, and the server it is on. */
-async function asToday(log, since) {
-  const at = serverOf(log);
-  const first = await at.all();
-  for (const entry of log.entries) await at.play(entry);
+async function asToday(log, since, room) {
+  // The log only grows: what was played into this test's server stays there, and the rest is played after it.
+  // What was planted is in it already, unless the page did something at the same moment.
+  if (room.planted && log.entries.length === room.played + room.planted) room.played = log.entries.length;
+  else if (room.planted) room.at = null;
+  room.planted = 0;
+  const isKnown = room.at && room.opened === log.opened && room.played <= log.entries.length;
+  if (!isKnown) {
+    const at = serverOf(log);
+    Object.assign(room, { at, opened: log.opened, played: 0, first: await at.all() });
+  }
+  const { at, first } = room;
+  for (; room.played < log.entries.length; room.played += 1) await at.play(log.entries[room.played]);
   const now = await at.all();
   const [base, was] = since ? [since.kept, since.now] : [todays(log.opened), first];
   return { at, now, kept: todayFrom(base, now, was, isDraftOf) };
@@ -142,6 +152,10 @@ async function asToday(log, since) {
 
 /** In the page: these names as today would have them, and none that today wouldn't. */
 const writeThere = kept => {
+  // What was here from this and isn't there now goes. The rest is the test's own.
+  const mine = JSON.parse(sessionStorage.getItem('a test wrote') ?? '[]');
+  for (const name of mine) if (!(name in kept)) localStorage.removeItem(name);
+  sessionStorage.setItem('a test wrote', JSON.stringify(Object.keys(kept)));
   for (const [name, text] of Object.entries(kept)) localStorage.setItem(name, text);
 };
 const readThere = names =>
@@ -172,7 +186,7 @@ export async function refusal(at, classId, edits, why) {
   );
 }
 
-async function plant(evaluate, at, was, now, moment) {
+async function plant(evaluate, at, was, now, moment, room) {
   for (const { classId, edits, took, returned } of changesFrom(was, now, await reader(), moment !== undefined)) {
     for (const [what, those] of Object.entries({ edits, took, returned })) {
       if (!those.length) continue;
@@ -183,9 +197,12 @@ async function plant(evaluate, at, was, now, moment) {
           : { ...about, sent: { device: 'a-test', changes: [{ id: randomUUID(), age: 0, edits: those }] } };
       const [{ is, why, passedOver }] = (await at.play(entry))?.outcomes ?? [{ is: 'done' }];
       if (is !== 'done') throw await refusal(at, classId, those, why);
-      if (passedOver?.length && what === 'edits')
-        throw new Error(`translator: passed over in ${classId}: ${JSON.stringify(passedOver).slice(0, 600)}`);
+      // A class that holds no grades has nothing to return: what is planted in it is given as it lands.
+      const dropped = passedOver?.filter(({ part }) => part !== 'return');
+      if (dropped?.length)
+        throw new Error(`translator: passed over in ${classId}: ${JSON.stringify(dropped).slice(0, 600)}`);
       if (moment === undefined) continue; // signed in: the server has it now
+      room.planted += 1;
       await evaluate(async entry_ => {
         const done = asked =>
           new Promise(
@@ -230,35 +247,68 @@ export const fullToo = () => {
 const isAbout = (what, arg) =>
   TODAYS.test(String(what)) || (arg !== undefined && /"gb-/.test(JSON.stringify(arg) ?? ''));
 
-/** What a test wrote that isn't there once it was planted: this can't carry it, so the test would run on less than it asked
-    for. Moments and what the old app worked out for itself are passed over. */
-const ITS_OWN = /^(created|modified|updated_at|rev|given_rev|sortName|created_at|uses|id|shortName|_\w+)$/;
+/** What the old app worked out for itself, the moments it wrote things at, and where it kept a picture. A hand-in comes in here
+    at the moment it is planted, whenever the test says it was sent: one that looks for that day fails by itself. */
+const ITS_OWN =
+  /^(created|created_at|modified|updated_at|sent_at|saved_at|posted_at|returned_at|rev|given_rev|sortName|uses|id|shortName|path|thumb_path|thumb_bytes|chars|start|grades_visible|_\w+)$/;
+/** Kept by the old app and read by none of the new one's pages: what was rated on a report before its habits, a kind of work before
+    its categories, and a student's email. When a student joined is the server's own to say. */
+const RETIRED =
+  /^gb-(?:term-ratings-.+\.dims|(?:assessments|scores)-.+\.type|students-.+\.(?:email|enrolledDate)|learningmap-.+\.family)$/;
+/** A copy of the whole of Science 8 to stand beside it comes without its students' work and what is said to its families. */
+const LEFT_BEHIND = /^gb-(?:bulletins|student-|quiz-tries|questionnaires|grade-returns)/;
 const isNone = put =>
   put === undefined ||
   put === null ||
   put === '' ||
   put === false ||
-  (typeof put === 'object' && !Object.keys(put).length);
-function lost(before, wanted, got, path = []) {
-  if (JSON.stringify(before) === JSON.stringify(wanted) || ITS_OWN.test(path.at(-1))) return [];
+  (typeof put === 'object' && Object.entries(put).every(([name, each]) => ITS_OWN.test(name) || isNone(each)));
+/** What a field that isn't there reads as. */
+const UNSAID = {
+  mod: 0,
+  after_due: 'keep',
+  students_see_markup: true,
+  recording_minutes_per: 'all',
+  self_groups: 'no',
+  group_work: 'group',
+};
+/** What a test changed, taking away counted, that isn't so once it was planted. This can't carry it, and the test would run
+    on something other than it asked for. */
+function lost(before, wanted, got, points, path = []) {
+  const name = path.join('.');
+  if (JSON.stringify(before) === JSON.stringify(wanted) || ITS_OWN.test(path.at(-1)) || RETIRED.test(name)) return [];
   if (typeof wanted === 'object' && wanted !== null && typeof got === 'object' && got !== null) {
-    // A score goes by what it is on: its id is the old app's own.
+    // A score goes by what it is on: its id is the old app's own. One in points is on the whole of the work.
     const nameOf = each =>
-      each?.assessmentId && each.tagId !== undefined ? `${each.assessmentId}/${each.tagId}` : each?.id;
+      each?.assessmentId && each.tagId !== undefined
+        ? `${each.assessmentId}/${points.has(each.assessmentId) ? 'whole' : each.tagId}`
+        : each?.id;
     const byId = list =>
       Array.isArray(list) && list.every(nameOf) ? Object.fromEntries(list.map(each => [nameOf(each), each])) : list;
     const [had, put, is] = [before, wanted, got].map(byId);
-    return Object.keys(put).flatMap(key => lost(had?.[key], put[key], is[key], [...path, key]));
+    const all = new Set([...(typeof had === 'object' && had ? Object.keys(had) : []), ...Object.keys(put)]);
+    return [...all].flatMap(key =>
+      key === 'tagId' && points.has(wanted.assessmentId)
+        ? []
+        : lost(had?.[key], put[key], is[key], points, [...path, key]),
+    );
   }
-  return (isNone(wanted) && isNone(got)) || String(wanted) === String(got)
-    ? []
-    : [`${path.join('.')}: ${JSON.stringify(wanted)?.slice(0, 80)} is ${JSON.stringify(got)?.slice(0, 80)}`];
+  const [asked, there] = [wanted, got].map(put => JSON.stringify(isNone(put) ? (UNSAID[path.at(-1)] ?? null) : put));
+  return asked === there ? [] : [`${name}: ${asked.slice(0, 80)} is ${there.slice(0, 80)}`];
 }
-/** The names whose every field is carried. Of the rest, only a change to one is said. */
 const notCarried = (before, after, kept) =>
-  Object.keys(after)
+  [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter(name => before[name] !== after[name] && !NOT_A_CLASS.test(name) && name !== 'gb-config')
-    .flatMap(name => lost(...[before, after, kept].map(all => fieldsIn(all[name], null)), [name]));
+    .filter(name => !(LEFT_BEHIND.test(name) && after[name] === after[name.replace(/-[^-]+$/, '-sci8')]))
+    .flatMap(name => {
+      const works = fieldsIn(after[name.replace(/^gb-scores-/, 'gb-assessments-')], []);
+      const points = new Set(
+        Array.isArray(works)
+          ? works.filter(({ scoreMode }) => /points|complete/.test(scoreMode)).map(({ id }) => id)
+          : [],
+      );
+      return lost(...[before, after, kept].map(all => fieldsIn(all[name], null)), points, [name]);
+    });
 
 /** In the page: the old app's functions that tests call, on what is written there. They stand in its place only while the test's
     code runs, as the app's own are the new layer's. */
@@ -296,18 +346,43 @@ const withOldNames = (run, science) => {
         each => each.enrollment_id === student && each.assessment_id === work && each.state === 'sent',
       ) ?? null,
   });
+  Object.assign(names, {
+    _studentFeedbackDraft: cid => ({ revisions: {}, ...read(`student-feedback-${cid}`, {}) }),
+    /** The student's page sends a revision: one version more. */
+    sendStudentRevision: (cid, student, work, files, note) => {
+      const all = read(`student-work-${cid}`, {});
+      const was = names.getStudentSubmission(cid, student, work);
+      const id = `${was.id}-again`;
+      const pages = files.map(page => ({ ...page, id: `${id}-${page.id}` }));
+      const sent = { ...was, id, files: pages, note, version: (was.version ?? 1) + 1, sent_by: 'student' };
+      write(`student-work-${cid}`, { ...all, submissions: [...all.submissions, sent] });
+      return { ok: true };
+    },
+    _classReflections: cid =>
+      Object.values(read(`student-feedback-${cid}`, {}).reflections ?? {}).flatMap(by => Object.values(by)),
+    getScoreReportNote: (cid, student, work) =>
+      read(`scores-${cid}`, {})[student]?.find(each => each.assessmentId === work && each.reportNote)?.reportNote ?? '',
+  });
   const had = Object.fromEntries(Object.keys(names).map(name => [name, Object.getOwnPropertyDescriptor(window, name)]));
+  // The app has a few of these itself, fixed in place: those are set, and set back.
+  const isFixed = name => had[name]?.configurable === false;
+  const was = Object.fromEntries(
+    Object.keys(names)
+      .filter(isFixed)
+      .map(name => [name, window[name]]),
+  );
   for (const [name, value] of Object.entries(names))
-    Object.defineProperty(window, name, { value, configurable: true, writable: true });
+    if (isFixed(name)) window[name] = value;
+    else Object.defineProperty(window, name, { value, configurable: true, writable: true });
   try {
     return run();
   } finally {
-    for (const [name, was] of Object.entries(had))
-      if (was) Object.defineProperty(window, name, was);
+    for (const [name, own] of Object.entries(had))
+      if (isFixed(name)) window[name] = was[name];
+      else if (own) Object.defineProperty(window, name, own);
       else delete window[name];
   }
 };
-const USES_OLD_NAMES = /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES)/;
 const SCIENCE = {
   id: 'sci8',
   name: 'Science 8',
@@ -318,13 +393,27 @@ const SCIENCE = {
   curriculumTags: ['SCI8'],
 };
 const wrapped = what =>
-  typeof what === 'function' && USES_OLD_NAMES.test(String(what))
+  typeof what === 'function' && OLD_NAMES.test(String(what))
     ? // Playwright sends a function as its text, so one is made of the two.
       new Function('asked', `return (${withOldNames})(() => (${what})(asked), ${JSON.stringify(SCIENCE)})`)
     : what;
 
 /** In the page: it is told as if another tab had changed it. */
-const tellPage = () => document.dispatchEvent(new Event('visibilitychange'));
+const tellPage = async () => {
+  document.dispatchEvent(new Event('visibilitychange'));
+  if (!(await indexedDB.databases()).some(({ name }) => name === 'fullvision demo')) return;
+  // What was planted took this device's copy of its class with it. A page with that class open soon has it again.
+  const isBack = () =>
+    new Promise(go => {
+      const asked = indexedDB.open('fullvision demo');
+      asked.onerror = () => go(true);
+      asked.onsuccess = () => {
+        const found = asked.result.transaction('classes').objectStore('classes').getKey('sci8');
+        found.onsuccess = () => (asked.result.close(), go(found.result !== undefined));
+      };
+    });
+  for (let tries = 0; tries < 12 && !(await isBack()); tries += 1) await new Promise(go => setTimeout(go, 40));
+};
 
 /** @param {(page: import('@playwright/test').Page) => boolean} isOurs whether this is a page of the new app */
 export function between(page, signed, isOurs) {
@@ -335,7 +424,9 @@ export function between(page, signed, isOurs) {
     if (!log && !signed.begun) return evaluate(what, arg);
     // Once a test has put its own there, what the app does is laid over that: `signed` is one for every page of a test.
     if (signed.planted && signed.planted.opened !== log?.opened) signed.planted = null;
-    const { at, kept } = log ? await asToday(log, signed.planted) : await signedToday(signed, signed.planted);
+    const { at, kept } = log
+      ? await asToday(log, signed.planted, signed.room)
+      : await signedToday(signed, signed.planted);
     await evaluate(writeThere, kept);
     const names = Object.keys(kept);
     const before = await evaluate(readThere, names);
@@ -345,7 +436,7 @@ export function between(page, signed, isOurs) {
       name => before[name] !== after[name] && !NOT_A_CLASS.test(name),
     );
     if (!isChanged) return said;
-    await plant(evaluate, at, before, after, log?.now);
+    await plant(evaluate, at, before, after, log?.now, signed.room);
     const then = log ? await asToday(await evaluate(logIn), signed.planted) : await signedToday(signed, signed.planted);
     const missing = notCarried(before, after, then.kept);
     if (missing.length)

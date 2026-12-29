@@ -1,6 +1,8 @@
 // What the new data layer holds, as today's app would have kept it in localStorage, for a test that looks there. It starts from
 // what today's Demo Mode keeps, and writes over that only what has changed since.
 import { fieldsIn, isSame } from './small.js';
+import { patchQuizzes } from './quizzes.js';
+import { patchMap } from './to-today-map.js';
 import { patchOwn, patchSent } from './to-today-work.js';
 
 const CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' };
@@ -11,10 +13,7 @@ const cellsOf = marks => new Map(marks.map(mark => [`${mark.student}/${mark.work
 const written = (fields, names) =>
   Object.fromEntries(names.flatMap(([name, own, as = put => put]) => (own in fields ? [[name, as(fields[own])]] : [])));
 
-const STUDENT = [
-  ['designations', 'designations'],
-  ['flagged', 'isFlagged'],
-];
+const STUDENT = [['designations', 'designations']];
 const PERSON = [
   ['firstName', 'firstName'],
   ['lastName', 'lastName'],
@@ -45,6 +44,7 @@ const WORK = [
   ['excludedStudents', 'leftOut'],
   ['eachStudent', 'eachStudent'],
   ['groupCount', 'groupCount'],
+  ['copyGroup', 'copyGroup'],
 ];
 const WAYS = { alone: 'individual', pair: 'pair', group: 'group' };
 const PERIODS = { start: 'boy', middle: 'moy', end: 'eoy' };
@@ -105,14 +105,16 @@ const OBSERVED = [
 const HABITS = ['completes', 'ready', 'others', 'part', 'feedback', 'devices'];
 
 /** One student's scores on one piece of work, as today keeps them: one for each row, with the comment on every one. */
-function scoresOf({ student, work, parts, firstDay, had = [] }, piece) {
+function scoresOf({ student, work, parts, firstDay, had = [], under }, piece) {
   const said = parts.find(({ part }) => part === 'comment')?.put ?? '';
+  const reportNote = parts.find(({ part }) => part === 'note')?.put;
   const base = {
     assessmentId: work,
     date: piece.assigned ?? firstDay ?? '',
     categoryId: piece.category ?? null,
     category_id: piece.category ?? null,
     note: said,
+    ...(reportNote && { reportNote }),
     created: `${piece.assigned ?? '2026-01-01'}T00:00:00.000Z`,
   };
   const rows = new Map();
@@ -123,7 +125,7 @@ function scoresOf({ student, work, parts, firstDay, had = [] }, piece) {
     if (put === null || put === undefined) continue;
     if (part === 'level') Object.assign(row(key), { score: put.level, ...(put.sign && { mod: put.sign }) });
     if (part === 'score')
-      Object.assign(row(piece.competencies?.[0] ?? 'overall'), {
+      Object.assign(row(under ?? piece.competencies?.[0] ?? 'overall'), {
         score: put.points ?? Number(put.complete),
         ...(put.outOf && { outOf: put.outOf }),
       });
@@ -134,7 +136,7 @@ function scoresOf({ student, work, parts, firstDay, had = [] }, piece) {
   // A level taken off one row of several is kept there as a 0.
   if (rows.size)
     for (const { part, criterion, competency } of had) if (part === 'level') row(criterion ?? competency ?? 'overall');
-  if (!rows.size && said) row(piece.competencies?.[0] ?? 'overall');
+  if (!rows.size && (said || reportNote)) row(piece.competencies?.[0] ?? 'overall');
   return [...rows.values()];
 }
 
@@ -203,6 +205,7 @@ function patchThings(at, cls, now, was) {
           ...at.read('student-work', {}),
           course: { ...at.read('student-work', {}).course, send_work: news.sendWork },
         });
+      if ('tags' in news) at.write('custom-tags', news.tags ?? []);
       if ('reportSetup' in news) at.write('report-config', news.reportSetup);
     } else if (thing === 'person') {
       const student = inOrder.find(each => each.thing === 'student' && each.fields.person === id);
@@ -220,6 +223,10 @@ function patchThings(at, cls, now, was) {
           ? null
           : { ...(before && !before.goneAt ? {} : written(who?.fields ?? {}, PERSON)), ...written(news, STUDENT) },
       );
+      if ('isFlagged' in news) {
+        const { [id]: _was, ...others } = at.read('flags', {});
+        at.write('flags', news.isFlagged ? { ...others, [id]: true } : others);
+      }
       if ('note' in news) at.write('notes', { ...at.read('notes', {}), [id]: news.note });
     } else if (thing === 'category')
       list(
@@ -277,6 +284,11 @@ function patchThings(at, cls, now, was) {
       const term = `term-${fields.report}`;
       const habits = Object.fromEntries(HABITS.filter(name => name in news).map(name => [name, news[name]]));
       const had = by[fields.student]?.[term];
+      if (isGone) {
+        delete by[fields.student]?.[term];
+        at.write('term-ratings', by);
+        continue;
+      }
       by[fields.student] = {
         ...by[fields.student],
         [term]: {
@@ -331,6 +343,7 @@ function patchThings(at, cls, now, was) {
       }));
       list('rubrics', id, {
         name: rubric.fields.name,
+        ...(rubric.fields.copyGroup && { copyGroup: rubric.fields.copyGroup }),
         style: rubric.fields.style,
         tagIds: rubric.fields.competencies ?? [],
         overallComments: rubric.fields.comments ?? [],
@@ -391,7 +404,14 @@ function patchMarks(at, now, was) {
     scores[student] = [
       ...(scores[student] ?? []).filter(each => each.assessmentId !== work),
       ...scoresOf(
-        { student, work, parts, firstDay: new_.get(key)?.firstDay, had: old.get(key)?.parts },
+        {
+          student,
+          work,
+          parts,
+          firstDay: new_.get(key)?.firstDay,
+          had: old.get(key)?.parts,
+          under: scores[student]?.find(each => each.assessmentId === work)?.tagId,
+        },
         pieces.get(work) ?? {},
       ),
     ];
@@ -441,7 +461,9 @@ export function todayFrom(base, now, first, isDraftOf) {
       write: (name, put) => void (kept[`gb-${name}-${cls}`] = JSON.stringify(put)),
     };
     patchThings(at, cls, whole, first[cls]);
+    patchMap(at, whole, first[cls]);
     patchSent(at, whole, first[cls]);
+    patchQuizzes(at, whole, first[cls]);
     patchMarks(
       at,
       { ...whole, returns: whole.returns.map(each => ({ ...each, isDraft: isDraftOf(whole, each) })) },

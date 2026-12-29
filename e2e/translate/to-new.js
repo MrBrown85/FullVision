@@ -3,8 +3,11 @@
 import { randomUUID } from 'node:crypto';
 import { editsFromRows } from '../../layer/from-rows.ts';
 import { partKey } from '../../layer/change.ts';
+import { reportIdOf } from '../../layer/reports.ts';
 import { slotId } from '../../layer/slot.ts';
 import { fieldsIn, isSame } from './small.js';
+import { quizzesInto } from './quizzes.js';
+import { workInto } from './to-new-work.js';
 
 const OWN = 'demo';
 const SCIENCE = {
@@ -123,10 +126,12 @@ export function newFrom(kept, cls, planRestore, isDemo = true) {
       position: each.display_order ?? 0,
       isDraft: each.isDraft === true,
       description: each.description ?? each.notes ?? '',
+      copyGroup: each.copyGroup ?? null,
     });
     for (const [student, day] of Object.entries(each.quizLater ?? {}))
       mark({ student, work: each.id, part: 'writeOn', put: day });
   });
+  for (const { id, copyGroup } of file.rubrics) thing('rubric', id, { copyGroup: copyGroup ?? null });
   for (const [cell, by] of Object.entries(ours('dibels'))) {
     const [student, assessment] = cell.split(':');
     for (const [period, { orfWrc, orfErrors, mazeCorrect, mazeIncorrect }] of Object.entries(by))
@@ -145,40 +150,31 @@ export function newFrom(kept, cls, planRestore, isDemo = true) {
     if (all.has(`assessment/${each.id}/here`))
       thing('assessment', each.id, {
         takes,
-        afterDue: each.after_due,
+        afterDue: each.after_due ?? 'keep',
         acceptUntil: each.accept_until ?? null,
         groupWork: each.group_work,
         showsMarkup: each.students_see_markup !== false,
+        recordingMinutes: each.recording_minutes ?? null,
+        recordingPer: each.recording_minutes_per ?? 'all',
+        selfGroups: each.self_groups ?? 'no',
       });
   }
-  for (const sent of work.submissions ?? []) {
-    thing('handin', sent.id, {
-      student: sent.enrollment_id,
-      work: sent.assessment_id,
-      version: sent.version ?? 1,
-      onPaper: sent.on_paper === true,
-      isByStudent: sent.sent_by === 'student',
-      isLate: sent.is_late === true,
-      note: sent.note ?? '',
-      writing: sent.writing?.body ?? null,
-    });
-    (sent.files ?? []).forEach((page, position) =>
-      thing('file', page.id, {
-        handin: sent.id,
-        kind: 'page',
-        position,
-        rotation: page.rotation ?? 0,
-        type: 'image/jpeg',
-        bytes: page.bytes ?? 1,
-        smallBytes: page.thumb_bytes ?? 1,
-        sha256: page.sha256 ?? 'a'.repeat(64),
-        width: page.width ?? 900,
-        height: page.height ?? 1200,
-        isByStudent: (page.added_by ?? sent.sent_by) === 'student',
-        arrivedAt: sent.sent_at,
-      }),
-    );
-  }
+  workInto(ours, thing, mark);
+  quizzesInto(ours, thing);
+  for (const [student, terms] of Object.entries(ours('term-ratings', ours('termRatings'))))
+    for (const [term, rating] of Object.entries(terms)) {
+      const report = Number(/^term-(\d)$/.exec(term)?.[1]);
+      if (report)
+        thing('report', reportIdOf({ student, report }), {
+          student,
+          report,
+          // Restoring a backup leaves these out, and a report with nothing else in it.
+          words: rating.narrative ?? '',
+          basis: rating.reportingBasis ?? 'grade',
+          absences: rating.absences ?? null,
+          lates: rating.lates ?? null,
+        });
+    }
   for (const each of ours('bulletins', { bulletins: [] }).bulletins ?? [])
     thing('bulletin', each.id, {
       kind: each.kind,
@@ -200,15 +196,23 @@ export function newFrom(kept, cls, planRestore, isDemo = true) {
   return all;
 }
 
-/** What a student sent comes in by a door of its own, never as a teacher's change. */
-const isStudents = edit => edit.thing === 'handin' || edit.thing === 'file';
+/** What a student sent, and what they have of the marks on it, comes in by a door of its own, never as a teacher's change. */
+const isStudents = ({ thing }) => thing === 'handin' || thing === 'file' || thing === 'markup';
 const tookOf = (edits, after) =>
   [...new Set(edits.map(({ thing, id }) => `${thing}/${id}`))].map(key => {
     const [thing, ...id] = key.split('/');
     const fields = [...after].flatMap(([own, { edit, put }]) =>
       own === `${key}/${edit.part}` ? [[edit.part, put]] : [],
     );
-    return { thing, id: id.join('/'), fields: fields.length ? Object.fromEntries(fields) : { here: false } };
+    return {
+      thing,
+      id: id.join('/'),
+      fields: fields.length
+        ? Object.fromEntries(fields)
+        : thing === 'markup'
+          ? { here: false, given: null }
+          : { here: false },
+    };
   });
 
 /** The teacher's own sentence starters. */

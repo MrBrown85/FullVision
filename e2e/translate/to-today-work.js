@@ -1,6 +1,7 @@
 // What the new data layer holds of students' work, the teacher's marks on it and the teacher's own words, as today's app would
 // have kept them (to-today.js).
 import { fieldsIn, isSame } from './small.js';
+import { recordingOf } from './to-new-work.js';
 
 const [here, keyed] = [row => !row.goneAt, rows => new Map((rows ?? []).map(row => [`${row.thing}/${row.id}`, row]))];
 const TAKES = { photos: 'takes_photos', writing: 'takes_writing', recording: 'takes_recording', link: 'takes_link' };
@@ -9,6 +10,9 @@ const SENDS = [
   ['accept_until', 'acceptUntil'],
   ['group_work', 'groupWork'],
   ['students_see_markup', 'showsMarkup'],
+  ['recording_minutes', 'recordingMinutes'],
+  ['recording_minutes_per', 'recordingPer'],
+  ['self_groups', 'selfGroups'],
 ];
 
 const pageOf = (had, { id, fields }, at) => ({
@@ -38,7 +42,9 @@ export function patchSent(at, now, was) {
   for (const { id, goneAt, fields } of all('assessment').filter(isChanged)) {
     const had = old.get(`assessment/${id}`)?.fields ?? {};
     const news = Object.fromEntries(
-      SENDS.flatMap(([name, own]) => (own in fields && !isSame(had[own], fields[own]) ? [[name, fields[own]]] : [])),
+      SENDS.flatMap(([name, own]) =>
+        isSame(had[own] ?? null, fields[own] ?? null) ? [] : [[name, fields[own] ?? null]],
+      ),
     );
     if (fields.takes && !isSame(had.takes, fields.takes))
       Object.assign(
@@ -76,7 +82,8 @@ export function patchSent(at, now, was) {
       sent_by: fields.isByStudent ? 'student' : 'teacher',
       on_paper: fields.onPaper === true,
       is_late: fields.isLate === true,
-      note: fields.note ?? null,
+      note: fields.note || null,
+      ...(fields.writing && { writing: { ...had?.writing, body: fields.writing } }),
       sent_at: had?.sent_at ?? madeAt,
       files: pages.map((page, place) =>
         pageOf(
@@ -89,14 +96,72 @@ export function patchSent(at, now, was) {
   }
   if (moved.size || all('assessment').some(isChanged))
     at.write('student-work', { ...work, assessments: asked, submissions: sent });
-  patchMarkups(at, new_, all('markup'), all('markup').filter(isChanged));
+  patchMarkups(at, new_, all('markup'), all('markup').filter(isChanged), sent);
   patchFeedback(at, all('feedback').filter(isChanged));
+  patchRevisions(at, now, was);
+  patchTranscripts(at, all('handin').filter(isChanged), sent);
+}
+
+function patchTranscripts(at, handins, sent) {
+  const recordings = at.read('student-recordings', { items: [] });
+  for (const { id, fields } of handins) {
+    const own = recordings.items.find(each => recordingOf(sent, each.sid, each.aid) === id);
+    if (own) own.transcript = fields.transcript ? { ...fields.transcript, by: 'teacher' } : null;
+  }
+  if (handins.length) at.write('student-recordings', recordings);
+}
+
+function patchRevisions(at, now, was) {
+  const askedOf = whole =>
+    new Map(
+      (whole?.marks ?? []).map(({ student, work, parts }) => [
+        `${student}/${work}`,
+        parts.find(({ part }) => part === 'revision')?.put ?? null,
+      ]),
+    );
+  const [asked, had] = [askedOf(now), askedOf(was)];
+  const latest = new Map();
+  for (const { thing, goneAt, fields } of now.things)
+    if (thing === 'handin' && !goneAt) {
+      const cell = `${fields.student}/${fields.work}`;
+      latest.set(cell, Math.max(latest.get(cell) ?? 0, fields.version ?? 1));
+    }
+  const feedback = at.read('student-feedback', {});
+  const all = (feedback.revisions ??= {});
+  let isChanged = false;
+  for (const [cell, put] of asked) {
+    const [student, work] = cell.split('/');
+    const own = Object.values(all).find(each => each.enrollment_id === student && each.assessment_id === work);
+    const isIn = put && !put.isDone && latest.get(cell) > put.version;
+    if (isSame(put, had.get(cell) ?? null) && !(isIn && own?.state !== 'sent')) continue;
+    isChanged = true;
+    const id = own?.id ?? `${student}-${work}-revision`;
+    if (put)
+      all[id] = {
+        ...own,
+        id,
+        assessment_id: work,
+        enrollment_id: student,
+        what_to_fix: put.whatToFix,
+        revise_by: put.reviseBy ?? null,
+        criterion_ids: put.criteria,
+        first_version: put.version,
+        cancelled_at: null,
+        state: put.isDone ? 'returned' : isIn ? 'sent' : 'asked',
+      };
+    else delete all[id];
+  }
+  if (isChanged) at.write('student-feedback', feedback);
 }
 
 const RENAMED = { criterion: 'crit' };
 const drawn = ({ id, fields }, which) => {
   const { place: _place, ...own } = fields[which];
-  return { id, ...Object.fromEntries(Object.entries(own).map(([name, value]) => [RENAMED[name] ?? name, value])) };
+  // On a page, today's marks are m1, m2 and on, by their page.
+  return {
+    id: id.replace(/^.+-(m\d+)$/, '$1'),
+    ...Object.fromEntries(Object.entries(own).map(([name, value]) => [RENAMED[name] ?? name, value])),
+  };
 };
 /** What is there, and what the student has. */
 function listsOf(markups) {
@@ -108,7 +173,7 @@ function listsOf(markups) {
   return { marks: inPlace.filter(each => here(each) && each.fields.put).map(each => drawn(each, 'put')), given };
 }
 
-function patchMarkups(at, things, markups, changed) {
+function patchMarkups(at, things, markups, changed, sent) {
   const feedback = at.read('student-feedback', {});
   const writing = at.read('student-writing', {});
   const recordings = at.read('student-recordings', { items: [] });
@@ -127,7 +192,9 @@ function patchMarkups(at, things, markups, changed) {
       continue;
     }
     const { student, work } = things.get(`handin/${handin}`)?.fields ?? {};
-    const recording = recordings.items.find(each => each.sid === student && each.aid === work);
+    const recording = recordings.items.find(
+      each => each.sid === student && each.aid === work && recordingOf(sent, student, work) === handin,
+    );
     if (recording) recording.comments = marks.filter(each => 'at' in each).sort((one, other) => one.at - other.at);
     const written = marks.filter(each => 'start' in each);
     if (written.length || writing[handin])

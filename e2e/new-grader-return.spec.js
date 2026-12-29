@@ -67,7 +67,7 @@ test('a changed grade waits, and Return & Next gives it and opens the next stude
   const blue = await done.evaluate(each => getComputedStyle(each).backgroundColor);
   await expect(foot(page)).toContainText('Returned');
   await draft(page);
-  await expect(foot(page)).toContainText('Hannah still sees the grade you returned.');
+  await expect(foot(page)).toContainText(/Hannah still sees the grade you returned [A-Z][a-z]{2} \d{1,2}\./);
   await expect(done).not.toHaveCSS('background-color', blue);
   await expect(returnNext(page)).toHaveCSS('background-color', blue);
   await returnNext(page).click();

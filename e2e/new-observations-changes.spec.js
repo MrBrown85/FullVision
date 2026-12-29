@@ -128,7 +128,7 @@ test('Delete takes a card away with Undo on every page, and closing the tab dele
 
   await button(card(page, 'Led the lab'), 'Delete observation').click();
   await expect(cards(page)).toHaveCount(1);
-  expect(await kept()).toBe(true);
+  await expect.poll(kept).toBe(false); // at once, so a tab closed now has deleted it
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
   expect(await kept()).toBe(false);

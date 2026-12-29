@@ -55,6 +55,8 @@ export const NEW_CALLS = CALLS;
 export class SignedIn {
   kept = null;
   first = null;
+  /** Demo Mode's own server, as this test's log has made it. */
+  room = {};
   #reader;
   #refusal;
   #rooms = new Map();
