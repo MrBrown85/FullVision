@@ -1,6 +1,6 @@
 # The Rebuild's Code Rules
 
-The rules for the new screens (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`): everything in `app/`, `data-api/`, `door/`, `features/` and `ui/`. Each is an error, with no exceptions list. The app in `teacher/`, `teacher-mobile/`, `s/` and `shared/` keeps its own checks (`docs/testing.md`).
+The rules for the computer app and what it stands on (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`): everything in `app/`, `data-api/`, `door/`, `features/`, `layer/` and `ui/`. Each is an error, with no exceptions list. The phone page, the student page, `shared/` and the old app in `teacher/` keep their own checks (`docs/testing.md`).
 
 ```bash
 npm run check:new              # every rule, as a pull request runs it
@@ -11,24 +11,24 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 
 ## Where Code Goes
 
-| Folder                   | Holds                                                                                                                       | May import                           |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `data-api/`              | The door: typed reads and saves over the data layer (`docs/data-api.md`)                                                    | `shared/`, `layer/`                  |
-| `door/`                  | The same door over the new data layer: a file here stands in for its namesake in `data-api/` when built with `FV_LAYER=new` | `data-api/`, `layer/`, `shared/`     |
-| `features/<page>/model/` | Page rules. No screen code, no React, no browser                                                                            | `data-api/`                          |
-| `features/<page>/web/`   | The page's React screens                                                                                                    | its own `model/`, `data-api/`, `ui/` |
-| `features/<page>/mac/`   | What the Mac app asks by name (`docs/data-api.md`): lists, no code                                                          | its own page, `data-api/`            |
-| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what                                                             | its own page, `data-api/`, `ui/`     |
-| `layer/`                 | The new data layer (`layer/README.md`)                                                                                      | nothing else                         |
-| `ui/`                    | Shared React parts                                                                                                          | nothing else                         |
-| `app/`                   | The frame that puts the pages together (`main.tsx`)                                                                         | `features/`, `data-api/`, `ui/`      |
+| Folder                   | Holds                                                                                                                        | May import                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `data-api/`              | The door over the old data layer, and the names and types screens import (`docs/data-api.md`)                                | `shared/`, `layer/`                  |
+| `door/`                  | The live door, over the new data layer: a file here stands in for its namesake in `data-api/` when built with `FV_LAYER=new` | `data-api/`, `layer/`, `shared/`     |
+| `features/<page>/model/` | Page rules. No screen code, no React, no browser                                                                             | `data-api/`                          |
+| `features/<page>/web/`   | The page's React screens                                                                                                     | its own `model/`, `data-api/`, `ui/` |
+| `features/<page>/mac/`   | What the Mac and iPhone apps ask by name (`docs/data-api.md`): lists, no code                                                | its own page, `data-api/`            |
+| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what                                                              | its own page, `data-api/`, `ui/`     |
+| `layer/`                 | The data layer and every grade (`layer/README.md`)                                                                           | nothing else                         |
+| `ui/`                    | Shared React parts                                                                                                           | nothing else                         |
+| `app/`                   | The frame that puts the pages together (`main.tsx`)                                                                          | `features/`, `data-api/`, `ui/`      |
 
 ## Lists Every Page Adds To
 
 Two pages' pull requests never edit the same line, so a page puts its own where only it writes:
 
 - What the Mac is given: `features/<page>/mac/rules.ts` and `mac/door.ts`.
-- A page: its row is already in `app/pages.ts` and its route in `app/routes.tsx`. Building it replaces what is in its own file (`app/DashboardPage.tsx`).
+- A page: its row in `app/pages.ts`, its route in `app/routes.tsx`, a file of its own (`app/DashboardPage.tsx`), and its address in `APP_PAGES` in `scripts/new-app-site.mjs`.
 - An icon (`ui/Icon.tsx`) or a shared word (`ui/labels.ts`): at its place in order of name, never at the end.
 
 ## What Is Checked
@@ -53,9 +53,9 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 - Every bug fix starts with a test that fails.
 - A comment says why, not what.
 - A page uses the `ui/` part for a button, a plain text box or a React Aria `Dialog` too, when one fits.
-- A margin, padding or gap uses a `--space-*` token where one fits. Advice, not a rule: today's screens also use sizes between the tokens.
+- A margin, padding or gap uses a `--space-*` token where one fits. Advice, not a rule: the screens also use sizes between the tokens.
 - When a page is built, it gets its accessibility check in the browser and its speed check.
 
 ## The Tools
 
-Oxlint, with its type-aware checks, reads `.oxlintrc.json`; the house's own rules are `scripts/new-code/plugin.mjs`. Stylelint reads `.stylelintrc.json`, and Knip `knip.json`, which lists the packages the current app uses until the switch. TypeScript runs twice: `tsconfig.new-code.json`, then `tsconfig.model.json`, which leaves out the browser's types. Swift keeps SwiftLint (`ios/README.md`).
+Oxlint, with its type-aware checks, reads `.oxlintrc.json`; the house's own rules are `scripts/new-code/plugin.mjs`. Stylelint reads `.stylelintrc.json`, and Knip `knip.json`, which also lists the packages that only the rest of the repo uses. TypeScript runs twice: `tsconfig.new-code.json`, then `tsconfig.model.json`, which leaves out the browser's types. Swift keeps SwiftLint (`ios/README.md`).
