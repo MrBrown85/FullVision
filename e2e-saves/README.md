@@ -27,7 +27,7 @@ The class is made up too (`seed.sql`): one teacher, four students, three assessm
 
 ## In GitHub
 
-`.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. A failure opens or updates one issue, `real-saves-failing`.
+`.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. It has two halves, side by side, each with its own machine and database, and is green only when both are: `live-app` is `test:saves:new`, the app fullvision.ca serves, and `old-app` is `test:saves`, the one it replaced. Each half runs to its end whatever the other does. A failure opens or updates that half's own issue, naming the tests: `real-saves-failing` for the live app, `real-saves-old-app-failing` for the old one.
 
 ## Adding a Test
 

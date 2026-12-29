@@ -1,0 +1,76 @@
+name: Saves to a real database, one half
+
+# One half of real-saves.yml, which calls this once for each app. Each has a machine and a PostgreSQL 17 of its own, so one
+# half failing never stops the other or touches what it saves to.
+on:
+  workflow_call:
+    inputs:
+      half:
+        description: Names its artifact, real-saves-<half>
+        required: true
+        type: string
+      script:
+        description: The npm script that runs it
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  saves:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: |
+          # live-student.yml says why each of these lines is here.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          ok=''
+          for try in 1 2 3; do
+            if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
+            # What the stopped try left running keeps the package lock, and PostgreSQL's install then fails: ci.yml's Safari job says more.
+            sudo timeout 20 killall -q -w apt-get || sudo killall -q -9 apt-get || true
+            sudo dpkg --configure -a || true
+            sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            sleep 5
+          done
+          if [ -z "$ok" ]; then npx playwright install chromium; fi
+
+      - name: Install PostgreSQL 17
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get -o Acquire::Retries=3 install -y postgresql-17
+
+      - name: Run the tests
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+          SCRIPT: ${{ inputs.script }}
+        run: npm run "$SCRIPT"
+
+      - name: Keep the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-saves-${{ inputs.half }}
+          # The repository is public: pictures of the made-up class and the tests' own words, nothing else.
+          path: |
+            test-results/**/*.png
+            test-results-new/**/*.png
+            test-results/saves.json
+          if-no-files-found: ignore
+          retention-days: 14
