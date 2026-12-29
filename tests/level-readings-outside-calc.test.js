@@ -94,10 +94,12 @@ function atLevel(v, fn) {
     real[name] = globalThis[name];
     globalThis[name] = () => v;
   });
+  standInsChanged();
   try {
     return fn();
   } finally {
     READERS.forEach(name => (globalThis[name] = real[name]));
+    standInsChanged();
   }
 }
 

@@ -123,5 +123,9 @@ for (const [name, was] of Object.entries(before))
 
 // The one name the door asks that no stand-in has. Nobody is in Demo Mode unless a test says so.
 globalThis.isDemoMode ??= () => false;
+// A browser has this one; Node doesn't. The door tells it of a row it can't read.
+globalThis.reportError ??= error => console.error(error);
+// The door keeps what it has read until it hears of a change. A test that puts a stand-in in place of a read says so here.
+globalThis.standInsChanged = (await loadModule('data-api/changes.ts')).noteChoice;
 
 for (const file of phoneTestFiles()) await loadModule(file);
