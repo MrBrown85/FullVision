@@ -175,6 +175,7 @@ test('While another class loads, choosing an assessment or a file does nothing',
   // Two classes in the picker, and a class load that waits until told.
   await page.evaluate(() => {
     const cid = getActiveCourse();
+    COURSES.other = { id: 'other', name: 'Other Class' }; // the door opens only a class it knows
     window.getPickerCourses = () => [
       { id: cid, name: 'Science 8' },
       { id: 'other', name: 'Other Class' },

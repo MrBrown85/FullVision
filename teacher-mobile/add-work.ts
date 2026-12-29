@@ -227,9 +227,9 @@ async function addFiles(files: File[]): Promise<void> {
 /* ── Saving ─────────────────────────────────────────────────── */
 
 // After work is filed: the grader, the Grade tab's count and the lists follow.
-function filed(s: AddWorkState) {
-  if (window.MGrade && MGrade.refreshSwiper) MGrade.refreshSwiper(s.cid, s.aid);
-  if (window.MGradePhotos) MGradePhotos.syncTabBadge(s.cid);
+export function filed(cid: string, aid: string) {
+  if (window.MGrade && MGrade.refreshSwiper) MGrade.refreshSwiper(cid, aid);
+  if (window.MGradePhotos) MGradePhotos.syncTabBadge(cid);
 }
 
 function advance(s: AddWorkState) {
@@ -265,7 +265,7 @@ async function save(mode: HowAdded): Promise<AddWorkSaved | void> {
   draw();
   const sent = await sendPages(cell, state.pages, mode, state.conflict?.work.seen ?? '');
   const result = sent.why ?? 'sent';
-  if (result === 'sent') filed(state);
+  if (result === 'sent') filed(state.cid, state.aid);
   if (seq !== _seq || _s !== state) return { result };
   state.busy = false;
   if (result === 'sent') {
