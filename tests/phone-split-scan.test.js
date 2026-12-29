@@ -69,7 +69,7 @@ describe('which assessment comes first', () => {
       { id: 'a2', title: 'Draft', date: '2026-11-20', isDraft: true },
       { id: 'a3', title: 'Essay', date: '2026-11-14' },
       { id: 'a4', title: 'Quiz', date: '2026-11-07' },
-      { id: 'a5', title: 'No Work Here', date: '2026-11-15' },
+      { id: 'a5', title: 'No Work Here', date: '2026-11-15', scoreMode: 'dibels' },
     ];
     // Work in: a1 from nobody, a3 from one, a4 from nobody.
     const subs = { a3: { s1: {} } };
