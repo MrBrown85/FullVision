@@ -215,6 +215,7 @@ language sql set search_path = '' as $$
     select id, course_id, enrollment_id, assessment_id, request_id, position, name, ms, keep, peaks, speakers, mime,
            coalesce(bytes, declared_bytes), sha256, file_id, created_at, updated_at, ready_at, removed_at
       from public.recording_part p where course_id = p_class and status = 'ready'
+       and not exists (select 1 from fv_move.forgotten f where f.thing = 'recording_part' and f.id = p.id)
        and (removed_at is not null or file_id is not null or exists (select 1 from fv_move.stored s where (s.bucket, s.path) = ('student-audio', p.path)))
         on conflict do nothing;
 

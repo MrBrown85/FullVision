@@ -4,6 +4,16 @@
 create schema if not exists fv_move;
 revoke all on schema fv_move from public;
 
+-- What was deleted for good on the new side since the move, by its id: today's side deletes it too (280-forget.sql).
+create table if not exists fv_move.forgotten (
+    thing    text        not null,
+    id       uuid        not null,
+    class_id uuid,       -- none: a person
+    noted_at timestamptz not null default now(),
+    done_at  timestamptz,   -- when today's side had it no more
+    primary key (thing, id)
+);
+
 -- The id of what there is one of for these, as a device works it out (layer/slot.ts).
 create or replace function fv_move.slot(variadic p text[]) returns uuid
 language sql stable set search_path = '' as $$ select fv.slot_id(to_jsonb(p)) $$;

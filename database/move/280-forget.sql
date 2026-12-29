@@ -1,24 +1,16 @@
 -- What is deleted for good on the new side goes for good from today's too, with the clock running or stopped. Each such delete
--- is noted as it is made (fv_move.forgotten), and today's row of the same id is then deleted with today's own triggers on, so
+-- is noted as it is made (fv_move.forgotten, 010-class.sql), and today's row of the same id is then deleted with today's own triggers on, so
 -- all that hangs on it goes with it and its stored files are queued as today's own deletes queue them. Only what is noted is
 -- deleted: a row that is merely missing on the new side may be a late save still to come over.
-create table if not exists fv_move.forgotten (
-    thing    text        not null,
-    id       uuid        not null,
-    class_id uuid,       -- none: a person
-    noted_at timestamptz not null default now(),
-    done_at  timestamptz,   -- when today's side had it no more
-    primary key (thing, id)
-);
 
 -- What today keeps each in, those that hold others first. What hangs on one of these goes with it.
 create or replace function fv_move.kept_in() returns table (thing text, kept text, place integer)
 language sql immutable set search_path = '' as $$
     select x.* from unnest(
         array['class',  'student',    'assessment', 'rubric', 'form',          'bulletin', 'followup',    'observation', 'handin',
-              'file',            'file',                'file',         'recording_part', 'take',           'team'],
+              'file',            'file',                'file',         'take',           'team'],
         array['course', 'enrollment', 'assessment', 'rubric', 'questionnaire', 'bulletin', 'observation', 'observation', 'submission',
-              'submission_file', 'assessment_resource', 'quiz_picture', 'recording_part', 'recording_take', 'assessment_team'])
+              'submission_file', 'assessment_resource', 'quiz_picture', 'recording_take', 'assessment_team'])
         with ordinality x (thing, kept, place)
 $$;
 
@@ -38,7 +30,7 @@ do $$
 declare
     _thing text;
 begin
-    for _thing in select distinct k.thing from fv_move.kept_in() k union all select 'person' loop
+    for _thing in select distinct k.thing from fv_move.kept_in() k union all values ('recording_part'), ('person') loop
         execute format('create or replace trigger forgotten after delete on fv.%I for each row execute function fv_move.note_forgotten()', _thing);
     end loop;
 end $$;
@@ -55,6 +47,12 @@ begin
         execute format('delete from public.%2$I t using fv_move.forgotten f where f.thing = %1$L and f.class_id = $1 and f.done_at is null and t.id = f.id',
                        _k.thing, _k.kept) using p_class;
     end loop;
+    -- A part whose sound is still in work handed in is only taken out, as today's own delete does: today deletes it with that work.
+    with part as (
+        select p.id, exists (select 1 from fv.file h where h.stored_as = coalesce(p.file_id, p.id)) as is_in from public.recording_part p
+          join fv_move.forgotten f on f.thing = 'recording_part' and f.id = p.id and f.class_id = p_class and f.done_at is null),
+    out as (update public.recording_part t set removed_at = coalesce(t.removed_at, now()) from part p where p.id = t.id and p.is_in)
+    delete from public.recording_part t using part p where p.id = t.id and not p.is_in;
     update fv_move.forgotten set done_at = now() where class_id = p_class and done_at is null;
 
     -- As today's own delete does, a person stays while they have a place in any class.

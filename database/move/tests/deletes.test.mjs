@@ -96,6 +96,83 @@ const filesOf = async (submissions, handins) =>
     .filter(Boolean);
 const without = (all, gone) => all.filter(each => !gone.includes(each));
 
+/** The days go by for something deleted, on the new side: today's hears only of what the clock or the job brings it. */
+const goneFor = (thing, id, days) =>
+  ask(`update fv.${thing} set gone_at = now() - interval '${days} days' where id = '${id}'`);
+
+test('a photo and a part of a recording are kept a day, for Undo, then gone from both and stay gone, but not the sound handed in', async () => {
+  const [photo, part] = (
+    await ask(`select concat_ws(' ', (select id from fv.file where class_id = '${full}' and kind = 'page' and handin_id is not null and gone_at is null limit 1),
+      (select id from fv.recording_part where class_id = '${full}' and plays is null limit 1))`)
+  ).split(' ');
+  const old = await ask(`select path || ' ' || thumb_path from public.submission_file where id = '${photo}'`);
+  const files = [
+    ...old.split(' ').map(path => `student-photos/${path}`),
+    `work/${full}/${photo}`,
+    `work/${full}/${photo}-small`,
+  ];
+  // One more part, recorded since the switch and never handed in.
+  const loose = randomUUID();
+  await ask(`insert into fv.recording_part (id, class_id, student_id, assessment_id, request_id, position, ms, keep, speakers, type, bytes, arrived_at)
+      select '${loose}', class_id, student_id, assessment_id, gen_random_uuid(), 9, 9000, '[[0, 9000]]', speakers, 'audio/wav', 100, now()
+        from fv.recording_part where id = '${part}';
+    update fv.class_log set number = number + 1 where class_id = '${full}'`);
+  await keep();
+  const path = await ask(`select path from public.recording_part where id = '${loose}'`);
+  await ask(
+    `insert into storage.objects (bucket_id, name) values ('work', '${full}/${loose}'), ('student-audio', '${path}')`,
+  );
+  files.push(`work/${full}/${loose}`, `student-audio/${path}`);
+  const before_ = await stored();
+  for (const each of files) assert.ok(before_.includes(each), each);
+  await here('file', photo, false);
+  await ask(`update fv.recording_part set gone_at = now() where id in ('${part}', '${loose}')`);
+  await keep();
+  await ask('call fv.clear_out()');
+  await forgetAll();
+  assert.deepEqual(await stored(), before_);
+  await here('file', photo, true);
+  await keep();
+  assert.equal(await count('public.submission_file', `id = '${photo}'`), 1);
+
+  await here('file', photo, false);
+  await keep();
+  await goneFor('file', photo, 2);
+  for (const id of [part, loose]) await goneFor('recording_part', id, 2);
+  await ask('call fv.clear_out()');
+  await keep(true);
+  await forgetAll();
+  await keep(true);
+  assert.deepEqual(
+    [
+      await tablesWith(photo),
+      await count('fv.recording_part', `id in ('${part}', '${loose}')`),
+      await count('public.recording_part', `id in ('${part}', '${loose}') and removed_at is null`),
+    ],
+    ['', 0, 0],
+  );
+  assert.deepEqual(await stored(), without(before_, files));
+});
+
+test('going back copies no file of what was deleted for good, even while it is still in storage', async () => {
+  const id = await ask(
+    `select id from fv.file where class_id = '${full}' and kind = 'handout' and gone_at is null limit 1`,
+  );
+  const list = async () => JSON.parse(await ask(`select public.move_files_back('${full}')`)).map(({ name }) => name);
+  const name = `${full}/${id}`;
+  await ask(
+    `delete from storage.objects where bucket_id = 'handout-files' and name = (select path from fv_move.to_send where name = '${name}')`,
+  );
+  assert.ok((await list()).includes(name));
+  await here('file', id, false);
+  await goneFor('file', id, 2);
+  await ask('call fv.clear_out()');
+  assert.ok((await stored()).includes(`work/${name}`));
+  assert.ok(!(await list()).includes(name));
+  await keep();
+  await forgetAll();
+});
+
 test('a student deleted for good is in neither database a minute later, nor their files in storage, and the clock never brings them back', async () => {
   const { id, person, name } = await someone();
   await keep();
@@ -124,4 +201,67 @@ test('a student deleted for good is in neither database a minute later, nor thei
   await forgetAll();
   assert.deepEqual(await stored(), without(before_, files));
   assert.equal(await others(), first);
+});
+
+/** One of the class's own that nothing deleted leans on, of those not here yet. */
+const one = (thing, inClass, apart = []) =>
+  ask(`select t.id from fv.${thing} t where t.class_id = '${inClass}' and t.gone_at is null and t.id <> all ('{${apart.join()}}'::uuid[])
+    ${thing === 'rubric' ? 'and not fv.rubric_is_needed(t.id)' : ''} order by t.id limit 1`);
+/** Change history is kept, "at most 2 years, also for a score or an assessment that was deleted" (privacy.html). */
+const HISTORY = 'score_audit';
+const count = (table, where) => ask(`select count(*) from ${table} where ${where}`).then(Number);
+
+test('work and rubrics deleted forever, at once or a minute after they were deleted, are in neither database and stay so', async () => {
+  const gone = [];
+  const others = async () =>
+    Promise.all(
+      ['fv.assessment', 'public.assessment', 'fv.rubric', 'public.rubric'].map(table =>
+        count(table, `id <> all ('{${gone.join()}}'::uuid[])`),
+      ),
+    );
+  for (const thing of ['assessment', 'rubric'])
+    for (const isAtOnce of [true, false]) {
+      const id = await one(thing, wide);
+      gone.push(id);
+      const first = await others();
+      await here(thing, id, false, wide);
+      if (!isAtOnce) await keep();
+      await forever(thing, id, wide);
+      for (const isWhole of [false, true]) {
+        await keep(isWhole);
+        assert.match(await tablesWith(id), new RegExp(`^(${HISTORY})?$`), `${thing}, at once: ${isAtOnce}`);
+      }
+      assert.deepEqual(await others(), first);
+    }
+});
+
+test('what a device deletes for good in today’s app, late, is in neither database, and a late mark can’t bring a student back', async () => {
+  const [work, ...students] = (
+    await ask(`select concat_ws(' ', (select id from fv.assessment where class_id = '${wide}' and gone_at is null and scoring = 'points' and not is_draft order by id limit 1),
+      (select string_agg(id::text, ' ') from (select id from fv.student where class_id = '${wide}' and gone_at is null order by id limit 3) x))`)
+  ).split(' ');
+  const [there, onlyHere, stays] = students;
+  const theirs = (await ask(`select person_id from fv.student where id in ('${there}', '${onlyHere}')`)).split('\n');
+  for (const id of [there, onlyHere]) await here('student', id, false, wide);
+  await keep();
+  await askAs(TEACHER, `select public.delete_withdrawn_student('${there}')`);
+  await forever('student', onlyHere, wide);
+  await keep(true);
+  assert.equal(await tablesWith(...theirs), '');
+  const sent = id => askAs(TEACHER, `select public.upsert_score('${id}', '${work}', 3, null, p_made_ms_ago => 60000)`);
+  await assert.rejects(sent(onlyHere));
+  await sent(stays);
+  await keep(true);
+  assert.equal(await tablesWith(...theirs), '');
+  assert.equal(
+    await count('fv.mark_part', `(student_id, assessment_id, part, points) = ('${stays}', '${work}', 'score', 3)`),
+    1,
+  );
+
+  await here('assessment', work, false, wide);
+  await keep();
+  const at = await ask(`select deleted_at from public.assessment where id = '${work}'`);
+  await askAs(TEACHER, `select public.delete_assessment_forever('${work}', '${at}')`);
+  await keep(true);
+  assert.equal(await tablesWith(work), HISTORY);
 });
