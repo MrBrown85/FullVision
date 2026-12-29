@@ -7,6 +7,7 @@ They exist because a stand-in server says yes to anything. Twice it passed while
 ```bash
 npm run test:saves                      # all of them
 npm run test:saves -- -g "typed score"  # one
+FV_CPU=4 npm run test:saves:new -- phone-markup --repeat-each=15  # over and over, the browser four times slower
 ```
 
 ## Where It Saves
