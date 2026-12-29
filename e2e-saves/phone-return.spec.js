@@ -83,13 +83,14 @@ test('Return from a student’s card gives their pair’s grade to both, and to 
   phone,
   database,
 }) => {
-  const work = await makeWork(database, 'Pair Talk', { Ada: 9, Ben: 12, Cleo: 12 });
-  const pair = [await database.student('Ben'), await database.student('Cleo')];
+  const work = await makeWork(database, 'Pair Talk', { Ada: 12, Ben: 9, Cleo: 12 });
+  const pair = [await database.student('Ada'), await database.student('Cleo')];
   await database.call('save_collab', { p_id: work, p_mode: 'pairs', p_config: { pairs: [pair] } });
   await phone.open('students');
   await phone.page.locator(`[data-action="m-card-return"][data-aid="${work}"][data-sid="${pair[0]}"]`).click();
   await phone.page.getByRole('button', { name: 'Return 2 Graded', exact: true }).click();
-  await expect.poll(() => returned(database, work)).toEqual(['Ben', 'Cleo']);
+  // Ben is between them in the class, so his would be in before Cleo's.
+  await expect.poll(() => returned(database, work)).toEqual(['Ada', 'Cleo']);
 });
 
 const button = (within, name) => within.getByRole('button', { name, exact: true });
