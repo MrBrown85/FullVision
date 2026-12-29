@@ -17,9 +17,11 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 ## On a Real iPhone
 
 1. For the teacher's app, run `npm ci` once in the repository's folder.
-2. Open `ios/TeacherApp.xcodeproj` (scheme `TeacherApp`) or `ios/StudentApp.xcodeproj` (scheme `StudentApp`).
-3. In Signing & Capabilities, choose the same Team for each target that goes on the phone: `TeacherApp` and `TeacherShare`, or `StudentApp`, `FullVisionShare` and `FullVisionWidgets`. The project names none. Use the Team that signed the app already there: with another, Xcode can't update it.
-4. Choose the iPhone at the top and press Run. The new app goes over the old one and keeps what it held. Never delete the app first: that deletes what it has not sent.
+2. On the iPhone, turn on Settings › Privacy & Security › Developer Mode. The phone restarts. The switch is there once the phone has been plugged into a Mac with Xcode.
+3. Open `ios/TeacherApp.xcodeproj` or `ios/StudentApp.xcodeproj`. In the menu at the top, beside the iPhone's name, choose which app to build (its scheme): `TeacherApp` or `StudentApp`.
+4. Each app is made of parts, which Xcode calls targets. Click the project's name at the top of the left column, then Signing & Capabilities, and choose the same Team for each part: `TeacherApp` and `TeacherShare`, or `StudentApp`, `FullVisionShare` and `FullVisionWidgets`. Use the Team that signed the app already there: with another, Xcode can't update it. Xcode writes the Team's id into `project.pbxproj`. Never commit that: `git checkout ios/*.xcodeproj/project.pbxproj` takes it out again.
+5. Choose the iPhone at the top and press Run. The new app goes over the old one and keeps what it held. Never delete the app first: that deletes what it has not sent.
+6. If the phone says the developer isn't trusted, open Settings › General › VPN & Device Management on it, tap your Apple Account and then Trust, and open the app.
 
 With Apple's free Personal Team an app stops opening after seven days, until it is run from Xcode again, and a phone holds three such apps.
 
