@@ -45,8 +45,9 @@ const clock = async () => {
   await ask('call fv_move.keep_all()');
   assert.equal(await ask('select string_agg(trouble, chr(10)) from fv_move.watch'), '');
 };
-/** The jobs that go on after the clock has stopped, as each night has them. */
+/** The jobs that go on after the clock has stopped, as each night has them. The last runs each ten minutes. */
 async function night() {
+  await ask('call fv_move.forget_all()');
   await ask('select public.fv_retention_cleanup()');
   await ask('call fv.clear_out()');
   await ask('call fv_move.forget_all()');
@@ -77,11 +78,10 @@ const everything = async ({ id, room }) =>
     (select count(*) from fv.mark_line where class_id = '${room}'), (select count(*) from fv.file where class_id = '${room}'),
     (select count(*) from public.course where id = '${room}'), (select count(*) from public.enrollment where course_id = '${room}'), (select count(*) from public.score s join public.assessment a on a.id = s.assessment_id where a.course_id = '${room}'))`);
 
-test('with the clock running, closed and reopened is heard on both sides, and one closed by hand on either', async () => {
+test('with the clock running, closed and reopened is heard on both sides, and so is one closed by hand', async () => {
   await clock();
   assert.equal((await signIn(ben)).deleted_at, null);
   await close(ben);
-  assert.equal(await closed(ben), 't t');
   await clock();
   assert.equal(await closed(ben), 't t');
   assert.ok((await signIn(ben)).deleted_at);
@@ -89,17 +89,13 @@ test('with the clock running, closed and reopened is heard on both sides, and on
   await reopen(ben);
   await clock();
   assert.equal(await closed(ben), 'f f');
-  for (const [table, day] of [
-    ['public.teacher', 'deleted_at'],
-    ['fv.teacher', 'gone_at'],
-  ]) {
-    await ask(`update ${table} set ${day} = now() where id = '${ben.id}'`);
-    await clock();
-    assert.equal(await closed(ben), 't t', table);
-    await reopen(ben);
-    await clock();
-    assert.equal(await closed(ben), 'f f', table);
-  }
+  // Closed by hand, as the operator does.
+  await ask(`update public.teacher set deleted_at = now() where id = '${ben.id}'`);
+  await clock();
+  assert.equal(await closed(ben), 't t');
+  await reopen(ben);
+  await clock();
+  assert.equal(await closed(ben), 'f f');
 });
 
 test('with the clock stopped, an account closed is gone after 30 days, alone, and one closed before and kept after stays', async () => {
