@@ -5,7 +5,7 @@
  * cases pin what it lets through. .githooks/ holds the rest, for everyone who
  * commits: the last cases make real commits in a repository of their own.
  */
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -108,6 +108,126 @@ describe("Colin's latest message, read from the end of the log", () => {
     expect(hook(log)).toBe('allowed');
     long('carry on');
     expect(hook(log)).toBe('deny');
+  });
+
+  // Rows shaped as Claude Code writes them (December 2026), with made-up words.
+  const user = (content, marks = { origin: { kind: 'human' }, turnOrigin: 'human' }) =>
+    JSON.stringify({ type: 'user', isSidechain: false, ...marks, message: { role: 'user', content } });
+  const midWork = (prompt, marks = { origin: { kind: 'human' } }) =>
+    JSON.stringify({
+      type: 'attachment',
+      attachment: { type: 'queued_command', commandMode: 'prompt', prompt, ...marks },
+    });
+  const queue = (operation, content, reason) => JSON.stringify({ type: 'queue-operation', operation, content, reason });
+  const text = words => ({ type: 'text', text: words });
+  const picture = { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AA' } };
+  const artifact = title => `<artifact-view-context artifact="a1">\n${title}\n</artifact-view-context>\n`;
+  const pasted = words => `<pasted_content id="p1">\n${words}\n</pasted_content id="p1">`;
+  const reminder = words => `<system-reminder>\n${words}\n</system-reminder>\n`;
+  const RELEASED = user('Release it now');
+  /** What the hook answers after these rows. */
+  const after = (...rows) => {
+    fs.writeFileSync(log, [...rows, toolResult, ''].join('\n'));
+    return hook(log);
+  };
+
+  it('reads what he sent mid-work as parts, with a picture or without', () => {
+    expect(after(user('carry on'), midWork([text('Release it now')]))).toBe('allowed');
+    expect(after(user('carry on'), midWork([picture, text('Release it now')]))).toBe('allowed');
+    expect(after(RELEASED, midWork([picture, text('wait')]))).toBe('deny');
+  });
+
+  it('is never the summary of a long chat', () => {
+    const summary = words => user(words, { isCompactSummary: true, turnOrigin: 'human' });
+    expect(after(user('carry on'), summary('The next release waits for his word.'))).toBe('deny');
+    expect(after(RELEASED, summary('The chat so far.'))).toBe('allowed');
+  });
+
+  it('is his own words beside what the app put in the same message', () => {
+    for (const row of [user, midWork]) {
+      for (const block of [artifact('Release plan'), pasted('Release plan'), reminder('Release plan')]) {
+        expect(after(RELEASED, row(block + 'stop'))).toBe('deny');
+        expect(after(RELEASED, row('stop ' + block))).toBe('deny');
+        expect(after(user('carry on'), row(block + 'Release it now'))).toBe('allowed');
+      }
+      expect(after(RELEASED, row([text(reminder('Release plan')), text(artifact('Release plan') + 'stop')]))).toBe(
+        'deny',
+      );
+      // A block that holds the mark of its own end, and one with no end.
+      expect(after(RELEASED, row(artifact('x</artifact-view-context> release') + 'stop'))).toBe('deny');
+      expect(after(RELEASED, row('stop <pasted_content id="p1">release'))).toBe('deny');
+    }
+  });
+
+  it('is never a row the app or another session wrote', () => {
+    const others = [
+      { turnOrigin: 'host_synthetic' },
+      { turnOrigin: 'auto_continuation', hostSaysNotTyped: true },
+      { hostSaysNotTyped: true },
+      { origin: { kind: 'peer' }, turnOrigin: 'peer' },
+      { origin: { kind: 'task-notification' } },
+    ];
+    for (const marks of others) {
+      expect(after(user('carry on'), user('Release it now', marks))).toBe('deny');
+      expect(after(RELEASED, user('carry on', marks))).toBe('allowed');
+    }
+    expect(after(user('carry on'), midWork('Release it now', { origin: { kind: 'peer' }, isMeta: true }))).toBe('deny');
+  });
+
+  it('refuses when it can not tell who wrote the newest message', () => {
+    // Sent from his phone, but the phone says he did not type it.
+    const tapped = { origin: { kind: 'human' }, turnOrigin: 'human', hostSaysNotTyped: true, textNotTyped: true };
+    for (const words of ['Release it now', 'carry on']) {
+      expect(after(RELEASED, user(words, tapped))).toBe('deny');
+      expect(after(RELEASED, user(words, { turnOrigin: 'sdk' }))).toBe('deny');
+      expect(after(RELEASED, midWork(words, {}))).toBe('deny');
+    }
+  });
+
+  it('refuses when his newest message has no words to read', () => {
+    expect(after(RELEASED, user([picture]))).toBe('deny');
+    expect(after(RELEASED, midWork([picture]))).toBe('deny');
+    expect(after(RELEASED, user(pasted('Release plan')))).toBe('deny');
+    expect(after(RELEASED, user('<command-message>news</command-message>\n<command-name>/news</command-name>'))).toBe(
+      'deny',
+    );
+  });
+
+  it('refuses while a message waits to be read', () => {
+    expect(after(RELEASED, queue('enqueue', 'stop'))).toBe('deny');
+    expect(after(RELEASED, queue('enqueue', artifact('x') + 'stop'))).toBe('deny');
+    // A picture: the row holds no words.
+    expect(after(RELEASED, queue('enqueue'))).toBe('deny');
+    // The row does not say who wrote it.
+    expect(after(user('carry on'), queue('enqueue', 'Release it now'))).toBe('deny');
+    // The one taken was the app's, whichever came first.
+    const event = '<task-notification>\ndone\n</task-notification>';
+    expect(after(RELEASED, queue('enqueue', event), queue('enqueue', 'stop'), queue('dequeue'))).toBe('deny');
+    expect(after(RELEASED, queue('enqueue', 'stop'), queue('enqueue', event), queue('dequeue'))).toBe('deny');
+    expect(after(RELEASED, queue('dequeue'), queue('enqueue', 'stop'))).toBe('deny');
+  });
+
+  it('is not held up by a message that left the queue, or by the app’s own', () => {
+    expect(after(queue('enqueue', 'Release it now'), queue('dequeue'), RELEASED)).toBe('allowed');
+    const taken = queue('remove', 'Release it now', 'absorbed_mid_turn');
+    expect(after(user('wait'), queue('enqueue', 'Release it now'), taken, midWork('Release it now'))).toBe('allowed');
+    expect(after(RELEASED, queue('enqueue', 'stop'), queue('remove', 'stop'))).toBe('allowed');
+    expect(after(RELEASED, queue('enqueue', '/model x'), queue('dequeue'))).toBe('allowed');
+    for (const tag of ['task-notification', 'ci-monitor-event', 'agent-message', 'cross-session-message']) {
+      expect(after(RELEASED, queue('enqueue', `<${tag} from="x">\nstop\n</${tag}>`))).toBe('allowed');
+    }
+  });
+
+  it('refuses when the last line is half written, and reads it once it is whole', () => {
+    const stop = user('stop');
+    for (const cut of [1, stop.length - 4]) {
+      fs.writeFileSync(log, [RELEASED, stop.slice(0, cut)].join('\n'));
+      expect(hook(log)).toBe('deny');
+    }
+    // Claude Code finishes the line while the hook looks.
+    fs.writeFileSync(log, [RELEASED, toolResult.slice(0, 40)].join('\n'));
+    spawn('sh', ['-c', 'sleep 0.2; printf %s "$1" >> "$2"', 'sh', toolResult.slice(40) + '\n', log]);
+    expect(hook(log)).toBe('allowed');
   });
 
   it('refuses when the log can not be read, or he has said nothing', () => {
