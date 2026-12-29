@@ -1,36 +1,38 @@
 import FullVisionKit
 import SwiftUI
 import TeacherKit
-import TeacherReports
 
 @main
 struct TeacherApp: App {
-  @State private var teacher: Teacher
+  @State private var app: AppStart
 
   init() {
-    CrashReports.start(
-      dsn: "https://9f39b499781faa1a39607f208edb2cb8@o4511109636685824.ingest.de.sentry.io/4511300618747984",
-      environment: "teacher-iphone")
     TypingInView.start()
     // Tests open the app with a store of their own, by name (TeacherAppUITests), so each starts from nothing.
     let temp = FileManager.default.temporaryDirectory
     let url =
       ProcessInfo.processInfo.environment["FV_STORE"].map { temp.appending(path: "\($0)/store.sqlite") } ?? Store.url
-    let store = Store(url: url) ?? Store(url: temp.appending(path: "store.sqlite"))!
-    let account = Account()
-    if ProcessInfo.processInfo.arguments.contains("-signedOut") { account.signOutHere() }
-    _teacher = State(initialValue: Teacher(account: account, store: store))
+    Account.keychain.forgetIfReinstalled()
+    let app = AppStart(
+      account: {
+        let account = Account(keeper: Account.keychain)
+        if ProcessInfo.processInfo.arguments.contains("-signedOut") { account.signOutHere() }
+        return account
+      }, store: { Store(url: url) })
+    _app = State(initialValue: app)
   }
 
   var body: some Scene {
     WindowGroup {
-      RootView()
-        .environment(teacher)
+      AppWindow(app: app)
         .tint(.action)
         .buttonBorderShape(.roundedRectangle(radius: 12))
         .preferredColorScheme(.light)
     }
-    .backgroundTask(.appRefresh(IconCount.refresh)) { await IconCount.refreshed(teacher) }
+    .backgroundTask(.appRefresh(IconCount.refresh)) { @MainActor in
+      app.open()
+      if let teacher = app.teacher { await IconCount.refreshed(teacher) }
+    }
   }
 }
 

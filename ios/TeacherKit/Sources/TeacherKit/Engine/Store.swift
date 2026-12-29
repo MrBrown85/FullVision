@@ -23,24 +23,28 @@ public final class Store: @unchecked Sendable {
   #endif
   let lock = NSLock()
 
-  /// The store at `url`, made the first time. Nil if the file can't be opened. A damaged file keeps nothing written to
+  /// The store at `url`, made the first time. Nil if the file can't be opened and read. A damaged file keeps nothing written to
   /// it, so it is put aside, and what could be read of it goes into a new one. A file that locks with the screen can't be
   /// opened behind it: only the tests, which run on a locked Mac too, open one that doesn't.
   public init?(url: URL, locksWithScreen: Bool = true) {
     self.url = url
     self.locksWithScreen = locksWithScreen
     guard open() else { return nil }
-    let answers = [load() & 0xff, rowsAnswer() & 0xff]
+    var answers = [load() & 0xff, rowsAnswer() & 0xff]
     if answers.contains(where: [SQLITE_CORRUPT, SQLITE_NOTADB].contains) {
       let rows = readableRows().rows
       putAside()
       guard open() else { return nil }
       for (key, value) in values { write(key, value) }
       for row in rows { put(row) }
+      answers = []
     }
-    #if os(macOS)
-      // One that can't be read, or can't be begun on a full disk, would look empty, and hide what waits in it to be sent.
-      guard query("SELECT 1 FROM kept LIMIT 1", row: { _ in }) & 0xff == SQLITE_DONE else { return nil }
+    // One that can't be read, as behind a phone's lock, or can't be begun on a full disk, would look empty, and hide what
+    // waits in it to be sent.
+    guard query("SELECT 1 FROM kept LIMIT 1", row: { _ in }) & 0xff == SQLITE_DONE else { return nil }
+    #if !os(macOS)
+      // A phone can lock while it is being read: what came before is not all there is.
+      guard answers.allSatisfy({ $0 == SQLITE_DONE }) else { return nil }
     #endif
   }
 
