@@ -12,6 +12,7 @@ import { RecordingModel } from '../shared/recording-model.ts';
 import type { GaBox } from './grade-audio.ts';
 import { commentsOf } from './grade-audio-data.ts';
 import type { GaRec } from './grade-audio-model.ts';
+import { keepOnLeaving } from './typed-sheet.ts';
 
 /** The Comment at a Moment sheet while it is open. */
 interface GaOpen {
@@ -162,6 +163,7 @@ export const MGradeAudioComment = (function () {
         if (o && o.left !== null) keep(o, o.was);
       },
     });
+    sheetOpened();
     var f = document.getElementById('m-ra-text');
     if (f) f.focus({ preventScroll: true });
   }
@@ -185,14 +187,11 @@ export const MGradeAudioComment = (function () {
     keep(o, written(o, text));
   }
 
-  /** The app left with the sheet open: the comment is saved as it stands. The sheet stays, for a teacher who comes back. */
-  function leave() {
-    const field = document.querySelector<HTMLTextAreaElement>('.m-sheet-visible #m-ra-text');
-    const text = field ? field.value.trim() : '';
-    if (!open || !text || text === (open.left ?? open.was?.text)) return;
+  const sheetOpened = keepOnLeaving('m-ra-text', text => {
+    if (!open || text === (open.left ?? open.was?.text)) return;
     open.left = text;
     keep(open, written(open, text));
-  }
+  });
 
   function move(dir: number) {
     if (!open) return;
@@ -227,12 +226,7 @@ export const MGradeAudioComment = (function () {
     }
   }
 
-  if (typeof document !== 'undefined') {
-    document.addEventListener('click', onClick);
-    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
-    window.addEventListener('pagehide', leave, { capture: true });
-    document.addEventListener('visibilitychange', () => document.hidden && leave());
-  }
+  if (typeof document !== 'undefined') document.addEventListener('click', onClick);
 
   return { openSheet: openSheet, isOpen: () => !!open };
 })();

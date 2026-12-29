@@ -22,6 +22,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import { scoreLevelText } from '../shared/constants.ts';
 import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
 import { writingOf } from './grade-writing.ts';
+import { keepOnLeaving } from './typed-sheet.ts';
 
 /** A stretch of the writing. */
 interface WcRange {
@@ -210,6 +211,7 @@ export const MGradeWritingComments = (function () {
         if (o && o.left !== null) keep(o, o.was);
       },
     });
+    sheetOpened();
     const field = typed();
     if (field) field.focus({ preventScroll: true });
   }
@@ -237,14 +239,11 @@ export const MGradeWritingComments = (function () {
     keep(o, text);
   }
 
-  /** The app left with the sheet open: the comment is saved as it stands. The sheet stays, for a teacher who comes back. */
-  function leave() {
-    const field = document.querySelector<HTMLTextAreaElement>('.m-sheet-visible #m-wc-text');
-    const text = field ? field.value.trim() : '';
-    if (!open || !text || text === (open.left ?? open.was)) return;
+  const sheetOpened = keepOnLeaving('m-wc-text', text => {
+    if (!open || text === (open.left ?? open.was)) return;
     open.left = text;
     keep(open, text);
-  }
+  });
 
   /* ── Presses ───────────────────────────────────────────────────── */
 
@@ -314,9 +313,6 @@ export const MGradeWritingComments = (function () {
 
   if (typeof document !== 'undefined') {
     document.addEventListener('click', onClick);
-    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
-    window.addEventListener('pagehide', leave, { capture: true });
-    document.addEventListener('visibilitychange', () => document.hidden && leave());
     document.addEventListener('selectionchange', function () {
       clearTimeout((onSelection as { _t?: number })._t);
       (onSelection as { _t?: number })._t = setTimeout(onSelection, 250);
