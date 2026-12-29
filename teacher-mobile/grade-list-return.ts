@@ -11,7 +11,7 @@ import {
   toClassId,
   toStudentId,
 } from '../data-api/ids.ts';
-import { readToReturn, returnGrades, returnWords, type ToReturn } from '../data-api/returns.ts';
+import { readToReturn, returnGrades as giveGrades, returnWords, type ToReturn } from '../data-api/returns.ts';
 import { readStudents } from '../data-api/students.ts';
 import { holdsGrades } from '../data-api/waiting.ts';
 import { _categoryName, _dayText, _rosterIds } from './grade-list-filters.ts';
@@ -30,7 +30,7 @@ const _newestFirst = (classId: ClassId): Assessment[] =>
        waiting now. True when any was returned. */
 function _returnDrafts(classId: ClassId, id: AssessmentId, sids: readonly StudentId[]) {
   var waiting = holdsGrades(classId) ? readToReturn(classId, id, sids) : null;
-  if (!waiting || !returnGrades(classId, id, sids)) return false;
+  if (!waiting || !giveGrades(classId, id, sids)) return false;
   phoneReturnKeeps(id, waiting.students);
   return true;
 }
