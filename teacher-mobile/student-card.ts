@@ -180,9 +180,7 @@ export const MStudentCard = (function () {
       return each.id === row.id;
     });
     if (!st) return '';
-    var boxes =
-      (W.MGradePhotos ? W.MGradePhotos.studentListHtml(cid, { id: st.id } as FvStudent) : '') +
-      _toReturnHtml(classId, st);
+    var boxes = (W.MGradePhotos ? W.MGradePhotos.studentListHtml(cid, st) : '') + _toReturnHtml(classId, st);
     return (
       '<div class="m-scard">' +
       // The name row is the chooser: the one way to the class list.

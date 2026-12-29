@@ -69,12 +69,25 @@ const CROSSED = {
   'teacher-mobile/grade-revision-bar.ts': [],
   'teacher-mobile/grade-rubric.ts': [],
   'teacher-mobile/grade-screen.ts': [],
-  // The rows as today's layer has them, for the student's work on a card (ticket 08) and the Grade tab's list (06).
-  'teacher-mobile/grade-shared.ts': ['getAssignedAssessments', 'getStudents'],
+  'teacher-mobile/grade-shared.ts': [],
+  'teacher-mobile/grade-kept.ts': [],
+  'teacher-mobile/grade-photos.ts': ['MarkupPaint'], // marks laid over a picture on the page: no data
+  'teacher-mobile/grade-quiz.ts': [],
+  'teacher-mobile/grade-work.ts': [],
+  'teacher-mobile/grade-work-card.ts': [],
+  'teacher-mobile/grade-work-in.ts': [],
+  'teacher-mobile/grade-work-tabs.ts': [],
   'teacher-mobile/grade-swiper.ts': [],
   'teacher-mobile/grade-take-back.ts': [],
   'teacher-mobile/grade-units.ts': [],
   'teacher-mobile/level-sheet.ts': [],
+  'teacher-mobile/markup.ts': [],
+  // How a mark is drawn, found under a finger, and settled on a line of writing: no data.
+  'teacher-mobile/markup-fingers.ts': ['MarkupDraw', 'MarkupSnap'],
+  'teacher-mobile/markup-icons.ts': [],
+  'teacher-mobile/markup-marks.ts': ['MarkupDraw'],
+  'teacher-mobile/markup-state.ts': [],
+  'teacher-mobile/markup-view.ts': ['MarkupDraw'],
   'teacher-mobile/revision-sheet.ts': [],
   'teacher-mobile/tab-grade.ts': [],
 };

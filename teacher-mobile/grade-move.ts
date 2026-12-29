@@ -13,7 +13,7 @@ import { MGradeLook } from './grade-look.ts';
 import { _syncReturnBar } from './grade-return-bar.ts';
 import { _isGraded } from './grade-rubric.ts';
 import { jumpToStudent } from './grade-screen.ts';
-import { _assessmentById, _holdsGrades, Grading, cellOf, pieceAt } from './grade-shared.ts';
+import { _holdsGrades, Grading, cellOf, pieceAt } from './grade-shared.ts';
 import { _cardReturnIds, _swiperUnits } from './grade-units.ts';
 import { showStudentPiece } from './grade-work.ts';
 
@@ -85,18 +85,16 @@ function _showCaughtUp(cid: string, a: Assessment) {
   var holds = _holdsGrades(cid);
   var isDone = holds ? _isBack : _isGraded;
   var done = readStudents(toClassId(cid), 'lastName').filter(({ id }) => isDone(cellOf(cid, id, a.id))).length;
-  // How much work waits is read from the rows as today's layer has them (grade-photos.ts).
-  var row = (b: Assessment) => _assessmentById(cid, b.id) as FvAssessment;
   var next = [...readAssessments(toClassId(cid))]
     .sort((x, y) => y.assigned.localeCompare(x.assigned))
-    .find(b => b.id !== a.id && MGradePhotos.toGradeCount(cid, row(b)) > 0);
+    .find(b => b.id !== a.id && MGradePhotos.toGradeCount(cid, b) > 0);
   Grading._caughtUp = true;
   var tmp = document.createElement('div');
   // html-safe: MGradeLook.caughtUp escapes the titles; counts are numbers
   tmp.innerHTML = MGradeLook.caughtUp({
     done: done,
     verb: holds ? 'returned' : 'graded',
-    notIn: MGradePhotos.notIn(cid, row(a)).length,
+    notIn: MGradePhotos.notIn(cid, a).length,
     next: next ? { id: next.id, title: next.title } : null,
   });
   screen.appendChild(tmp.firstElementChild as Node);

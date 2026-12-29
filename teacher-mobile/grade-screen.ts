@@ -8,16 +8,7 @@ import { draftsAmong } from '../data-api/waiting.ts';
 import { _fitCritComments, _renderStudentCard } from './grade-card.ts';
 import { _returnBarHtml, _syncReturnBar } from './grade-return-bar.ts';
 import { _isGraded } from './grade-rubric.ts';
-import {
-  _assessmentById,
-  _holdsGrades,
-  Grading,
-  cellOf,
-  firstNameOf,
-  pieceAt,
-  rawStudent,
-  studentAt,
-} from './grade-shared.ts';
+import { _holdsGrades, Grading, cellOf, firstNameOf, pieceAt, studentAt } from './grade-shared.ts';
 import { _cardReturnIds, _swiperUnits } from './grade-units.ts';
 import { _studentTabsHtml } from './grade-work-tabs.ts';
 
@@ -63,13 +54,9 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
     var aids = opts.aids;
     var kinds = opts.kinds;
     if (!Array.isArray(aids) || !Array.isArray(kinds) || aids.length !== kinds.length) {
-      var rows = MGradePhotos.studentList(cid, stuSid) as { a: FvAssessment; kind: string }[];
-      aids = rows.map(function (r: { a: FvAssessment; kind: string }) {
-        return r.a.id;
-      });
-      kinds = rows.map(function (r: { a: FvAssessment; kind: string }) {
-        return r.kind;
-      });
+      var rows = MGradePhotos.studentList(cid, stuSid);
+      aids = rows.map(({ a }) => a.id);
+      kinds = rows.map(({ kind }) => kind);
     }
     if (studentAt(cid, stuSid) && aids.indexOf(aid) !== -1) {
       Grading._student = { cid: cid, sid: stuSid, aids: aids.slice(), kinds: kinds.slice() };
@@ -79,7 +66,7 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
   }
   if (opts && opts.only === 'tograde') {
     // Drawn again (opts.pinned): the students it had, though one graded since no longer waits.
-    var waiting = opts.pinned || MGradePhotos.toGrade(cid, _assessmentById(cid, aid) as FvAssessment);
+    var waiting = opts.pinned || MGradePhotos.toGrade(cid, piece);
     if (waiting.length) {
       Grading._onlyAid = aid;
       Grading._onlyIds = waiting as string[];
@@ -138,7 +125,7 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
       '"></span>';
   });
   progress += '</div>';
-  if (stuSt) progress += _studentTabsHtml(cid, rawStudent(cid, stuSt.id));
+  if (stuSt) progress += _studentTabsHtml(cid, stuSt.id);
 
   var swiper = '<div class="m-swiper" id="m-swiper">';
   units.forEach(function (unit) {

@@ -9,7 +9,7 @@ import { readCellWaiting } from '../data-api/waiting.ts';
 import { _refreshCard, _updateGraded } from './grade-card-paint.ts';
 import { _syncReturnBar } from './grade-return-bar.ts';
 import { _redrawSwiper } from './grade-screen.ts';
-import { _assessmentById, Grading, cellOf, firstNameOf, pieceAt, studentAt } from './grade-shared.ts';
+import { Grading, cellOf, firstNameOf, pieceAt, studentAt } from './grade-shared.ts';
 
 const MC = window.MComponents;
 
@@ -39,8 +39,7 @@ function _onScreen(cid: string, aid: string, sid: string) {
 export function openSetTo(cid: string, aid: string, sid: string) {
   var a = pieceAt(cid, aid);
   var st = studentAt(cid, sid);
-  var row = _assessmentById(cid, aid);
-  if (!a || !st || !row || !MGradePhotos.takes(cid, row) || !MGradePhotos.paperLevels(cid, row)) return;
+  if (!a || !st || !MGradePhotos.takes(cid, a)) return;
   // None on work that is Missing or Excused.
   var cell = cellOf(cid, sid, aid);
   var levels = readPaperLevels(cell.classId, cell.studentId, cell.assessmentId);

@@ -69,6 +69,9 @@ export async function countEveryClass(): Promise<void> {
   show();
 }
 
+/** The icon's number again, a moment from now: `watch` hears every change already. */
+export const countSoon = (): void => undefined;
+
 /** Turning it on asks to allow notifications, so only a press may. */
 export async function turnIconCount(to: boolean): Promise<void> {
   const isAllowed = to && (await AppBadge.turnOn()) === 'on';

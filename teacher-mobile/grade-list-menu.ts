@@ -9,7 +9,6 @@ import { readStudents } from '../data-api/students.ts';
 import { takesWork } from '../data-api/waiting.ts';
 import { _categoryName, _dayText, _notIn, _sentToGrade } from './grade-list-filters.ts';
 import { MGradeQuiz } from './grade-quiz.ts';
-import { _assessmentById } from './grade-shared.ts';
 
 const MC = window.MComponents;
 
@@ -36,7 +35,7 @@ export function openRowMenu(cid: string, aid: string, from: HTMLElement | null |
   var classId = toClassId(cid);
   var id = toAssessmentId(aid);
   var a = readAssessment(classId, id);
-  if (!a || MGradeQuiz.menu(cid, _assessmentById(cid, aid)!)) return;
+  if (!a || MGradeQuiz.menu(cid, a)) return;
   var takes = takesWork(classId, id);
   var waiting = takes ? (readReturnLists(classId, id)?.toGrade ?? []) : [];
   var students = readStudents(classId, 'lastName');

@@ -8,7 +8,7 @@ import { _completionBtnsHtml, _pointsHtml, _statusCode, _statusTrackHtml, _tagGr
 import { MGroupRows } from './grade-group-rows.ts';
 import { MGradeLook } from './grade-look.ts';
 import { _ownRubric, _rubricViewOn, _tagRows } from './grade-rubric.ts';
-import { _assessmentById, Grading, cellOf, firstNameOf, rawStudent, studentAt } from './grade-shared.ts';
+import { Grading, cellOf, firstNameOf, studentAt } from './grade-shared.ts';
 
 const MC = window.MComponents;
 
@@ -95,24 +95,22 @@ function _overallHtml(cell: Cell, unit: PhoneGradeUnit) {
 // html-safe: ids are ours; _marksHtml, _chipsHtml, _overallHtml and MGradePhotos' own markup are checked.
 export function _renderStudentCard(cid: string, piece: Assessment, unit: PhoneGradeUnit) {
   var cell = cellOf(cid, unit.st.id, piece.id);
-  // The student's work is drawn from the rows as today's layer has them (grade-photos.ts).
-  var a = _assessmentById(cid, piece.id) as FvAssessment;
-  var st = rawStudent(cid, unit.st.id);
   // A card with nothing in has Add Work, its own status track and Grade
   // From Paper (the board "Add Work for a Student").
-  var notInCard = MGradePhotos.notInCard(cid, a, st, unit);
+  var notInCard = MGradePhotos.notInCard(cid, piece, unit.st, unit);
   var chips = _chipsHtml(cid, piece.id, unit);
   // A group's card whose piece has rows graded for each student: its parts (grade-group-rows.js).
   var marks = MGroupRows.marks(cid, unit.st, piece, unit, _marksHtml(cell, piece, unit, notInCard));
   // The paper, then the marks, each a card; chips ride on the first.
-  var work = MGradePhotos.cardHtml(cid, a, st, unit, { status: notInCard ? _statusTrackHtml(cell) : '', chips: chips });
+  var status = notInCard ? _statusTrackHtml(cell) : '';
+  var work = MGradePhotos.cardHtml(cid, piece, unit.st, unit, { status: status, chips: chips });
   return (
     '<div class="m-swiper-card" data-sid="' +
     cell.studentId +
     '"><div class="m-grade-card-surface' +
     (readMark(cell).locked ? ' m-card-status-disabled' : '') +
     '">' +
-    MGradePhotos.pinHtml(cid, a, st, unit) +
+    MGradePhotos.pinHtml(cid, piece, unit.st, unit) +
     work +
     '<div class="m-grade-marks">' +
     (work ? '' : chips) +
