@@ -13,6 +13,7 @@ import { MTabBar } from './tab-bar.ts';
 import { MTabSlide } from './tab-slide.ts';
 import { paintSyncDot, showSyncTip, watchForChanges } from './redraw.ts';
 import { closeSignIn, openSignIn } from './sign-in.ts';
+import { MWorkWall } from './work-wall.ts';
 import { signOut } from '../data-api/account.ts';
 import { readNewestFirst } from '../data-api/assessments.ts';
 import { readClassState, readClassProblem, readPicker } from '../data-api/classes.ts';
@@ -610,12 +611,11 @@ import { openOrSay } from './not-open.ts';
   /* `oneStudent` (Grade on a To Grade row, Save and Grade): the grader on
      that student's work only, a tab for each piece (S7-F4). */
   function _openWorkWall(cid: string, aid: string) {
-    if (!window.WorkWall) return false;
-    return WorkWall.open(cid, aid, {
+    return MWorkWall.open(cid, aid, {
       onGrade: function (sid: string, ids: string[]) {
         // The wall answers for the class it was opened on, while it still shows.
-        if (_cid !== cid || !WorkWall.isOpen()) return;
-        WorkWall.close(true);
+        if (_cid !== cid || !MWorkWall.isOpen()) return;
+        MWorkWall.close(true);
         _gradeInOrder(aid, sid, ids);
       },
     });
@@ -1023,7 +1023,7 @@ import { openOrSay } from './not-open.ts';
         MGrade.openRowMenu(_cid, target.getAttribute('data-aid') as string, target);
         return;
       }
-      // The row menu's Work Wall (S14): shared/work-wall.js over the Grade
+      // The row menu's Work Wall (S14): work-wall.ts over the Grade
       // tab. Grade in This Order closes it and opens the phone's grader on
       // the students the wall showed, in its order, at the one picked.
       if (action === 'm-work-wall') {

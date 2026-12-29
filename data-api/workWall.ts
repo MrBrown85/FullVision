@@ -4,7 +4,7 @@
 import { readGivenTo } from './blocks.ts';
 import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import { readGradeUnits } from './groups.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
@@ -24,10 +24,11 @@ import { GraderWork } from '../shared/grader.ts';
 import { pieceOf } from './piece.ts';
 import type { HandedInWork } from './studentHandIns.ts';
 import { markOf, readHandedIn } from './studentHandIns.ts';
+import { everyone } from './students.ts';
 
 /** Whether there is a wall: the work takes something from students, or something is in. */
 export const hasWorkWall = kept((classId: ClassId, id: AssessmentId): boolean =>
-  Boolean(GraderWork.workShown(classId, pieceOf(classId, id))),
+  Boolean(GraderWork.workShown(classId, handBack(pieceOf(classId, id)))),
 );
 
 /** A criterion or a competency to look at the work by. */
@@ -92,7 +93,7 @@ export interface WallRow extends WallMark {
 }
 
 function wholeMark(classId: ClassId, studentId: StudentId, piece: Fields): WallMark {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
+  const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
   const value = numberOf(cell['value']) ?? 0;
   const outOf = numberOf(cell['outOf']) || numberOf(pieceTotal(piece)) || 100;
   const worth = cell['kind'] === 'points' ? (value / outOf) * 4 : value;
@@ -102,11 +103,11 @@ function wholeMark(classId: ClassId, studentId: StudentId, piece: Fields): WallM
 
 /** On one criterion or competency alone. A mark that isn't a level, such as Missing, still shows. */
 function markBy(classId: ClassId, studentId: StudentId, piece: Fields, by: string): WallMark {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
+  const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
   if (cell['kind'] === 'status') return { mark: textOf(cell['text']), level: 0, worth: 0 };
   const criterion = isRubricScored(piece) && criteriaOf(classId, piece).find(({ id }) => textOf(id) === by);
   const own = criterion
-    ? rubricCriterionLevel(classId, studentId, piece, criterion)
+    ? rubricCriterionLevel(classId, studentId, handBack(piece), criterion)
     : fieldsOf(
         listOf(tagMarksByAssessment(classId, studentId, by))
           .map(fieldsOf)
@@ -118,12 +119,11 @@ function markBy(classId: ClassId, studentId: StudentId, piece: Fields, by: strin
   return { mark: textOf(formatLevel(classId, worth, '')), level, worth };
 }
 
-/** Everyone the work was given to, in order of last name. `by`: a view's id, '' for the whole of it. */
-export const readWallRows = kept((classId: ClassId, id: AssessmentId, by: string): readonly WallRow[] => {
+function rowsOf(classId: ClassId, id: AssessmentId, by: string, students: readonly StudentId[]): readonly WallRow[] {
   const piece = pieceOf(classId, id);
   if (!piece || !hasWorkWall(classId, id)) return [];
   const units = readGradeUnits(classId, id) ?? [];
-  return readGivenTo(classId, id).map(studentId => {
+  return students.map(studentId => {
     const found = textOf(GraderWork.workStateOf(classId, id, studentId));
     const isToGrade = found === 'tograde';
     const unit = units.find(({ members }) => members.length > 1 && members.includes(studentId));
@@ -140,7 +140,22 @@ export const readWallRows = kept((classId: ClassId, id: AssessmentId, by: string
           : wholeMark(classId, studentId, piece)),
     };
   });
-});
+}
+
+/** Everyone the work was given to, in order of last name. `by`: a view's id, '' for the whole of it. */
+export const readWallRows = kept((classId: ClassId, id: AssessmentId, by: string): readonly WallRow[] =>
+  rowsOf(classId, id, by, readGivenTo(classId, id)),
+);
+
+/** The same for the whole class, whoever the work was given to: the phone app's lists hide nobody. */
+export const readWholeWallRows = kept((classId: ClassId, id: AssessmentId, by: string): readonly WallRow[] =>
+  rowsOf(
+    classId,
+    id,
+    by,
+    everyone(classId).map(student => student.id),
+  ),
+);
 
 /** The four levels' names, the highest first. */
 export const WALL_LEVELS: readonly { readonly level: number; readonly name: string }[] = [4, 3, 2, 1].map(level => ({

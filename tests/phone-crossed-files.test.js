@@ -14,7 +14,7 @@ const CROSSED = {
   'teacher-mobile/redraw.ts': [],
   'teacher-mobile/sign-in.ts': ['showRestoreAccountPrompt'], // the question itself, drawn over the page: no data
   'teacher-mobile/settings-sheet.ts': [],
-  'teacher-mobile/shell.ts': ['leaveDemoMode', 'leaveDemoUnsentText', 'WorkWall'], // tests/demo-mode-pill.test.js holds the shell to these names
+  'teacher-mobile/shell.ts': ['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
   'teacher-mobile/observe-notes.ts': [],
   'teacher-mobile/observe-follow-ups.ts': [],
   'teacher-mobile/tab-observe.ts': [],
@@ -35,7 +35,7 @@ const CROSSED = {
   'teacher-mobile/tab-students.ts': [],
   'teacher-mobile/grade-list.ts': [],
   'teacher-mobile/grade-list-filters.ts': [],
-  'teacher-mobile/grade-list-menu.ts': ['WorkWall'],
+  'teacher-mobile/grade-list-menu.ts': [],
   'teacher-mobile/grade-list-return.ts': [],
   'teacher-mobile/grade-list-rows.ts': [],
   'teacher-mobile/grade-list-sheet.ts': [],
@@ -99,6 +99,8 @@ const CROSSED = {
   'teacher-mobile/markup-view.ts': ['MarkupDraw'],
   'teacher-mobile/revision-sheet.ts': [],
   'teacher-mobile/tab-grade.ts': [],
+  'teacher-mobile/work-wall.ts': [],
+  'teacher-mobile/work-wall-view.ts': [],
 };
 
 /** Files with no data in them, which any file may use: words, markup, switches, a recording's arithmetic, and how a post,
