@@ -138,8 +138,8 @@ export const MStudentsList = (function () {
   // sheet from the name at the top of a card (renderAllStudentsSheet): the one
   // way to it, since Nov 25 (there was an All Students button under the stack too).
   function renderList(cid: string) {
-    var classId = toClassId(cid);
-    var students = readStudents(classId, 'lastName');
+    var classId = cid ? toClassId(cid) : null; // a teacher with no class yet has none
+    var students = classId ? readStudents(classId, 'lastName') : [];
 
     var nav = MC.tabBar(cid, {
       id: 'students-list',
@@ -161,7 +161,7 @@ export const MStudentsList = (function () {
       '<div class="m-screen-content' +
       (students.length ? ' m-cards-mode' : '') +
       '">' +
-      _oldPhotosBox(classId) +
+      (classId ? _oldPhotosBox(classId) : '') +
       body +
       '</div></div>'
     );
