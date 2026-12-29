@@ -14,7 +14,7 @@ const CROSSED = {
   'teacher-mobile/redraw.ts': [],
   'teacher-mobile/sign-in.ts': ['showRestoreAccountPrompt'], // the question itself, drawn over the page: no data
   'teacher-mobile/settings-sheet.ts': [],
-  'teacher-mobile/shell.ts': ['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
+  'teacher-mobile/shell.ts': ['leaveDemoMode', 'leaveDemoUnsentText', 'WorkWall'], // tests/demo-mode-pill.test.js holds the shell to these names
   'teacher-mobile/observe-notes.ts': [],
   'teacher-mobile/observe-follow-ups.ts': [],
   'teacher-mobile/tab-observe.ts': [],
@@ -35,7 +35,7 @@ const CROSSED = {
   'teacher-mobile/tab-students.ts': [],
   'teacher-mobile/grade-list.ts': [],
   'teacher-mobile/grade-list-filters.ts': [],
-  'teacher-mobile/grade-list-menu.ts': [],
+  'teacher-mobile/grade-list-menu.ts': ['WorkWall'],
   'teacher-mobile/grade-list-return.ts': [],
   'teacher-mobile/grade-list-rows.ts': [],
   'teacher-mobile/grade-list-sheet.ts': [],
@@ -101,13 +101,18 @@ const CROSSED = {
   'teacher-mobile/tab-grade.ts': [],
 };
 
-/** Shared files with no data in them, which any file may use: words, markup, switches and a recording's arithmetic. */
-const NO_DATA = ['html', 'constants', 'build-flags', 'app-level', 'points-typed', 'recording-model'].map(
-  name => `shared/${name}.ts`,
-);
-/** Shared files that show today's data and that data-api/layer.ts does not start. */
-const MORE = ['class-state', 'app-badge-teacher', 'grader'].map(name => `shared/${name}.ts`);
-
+/** Files with no data in them, which any file may use: words, markup, switches, a recording's arithmetic, and how a post,
+    writing, a sound and a split scan are drawn. */
+const NO_DATA = [
+  ...['html', 'constants', 'build-flags', 'app-level', 'points-typed', 'recording-model', 'audio-wave'].map(
+    name => `shared/${name}.ts`,
+  ),
+  'shared/bulletin-reactions.ts',
+  's/bulletins-tabs.ts',
+  's/bulletins-view.ts',
+  'teacher/add-work-split-model.ts',
+  'teacher/writing-marks.ts',
+];
 const read = rel => readAppFile(rel, codeOf(rel, fs.readFileSync(rel, 'utf8')));
 const importsOf = (rel, { ast }) =>
   ast.body
@@ -117,14 +122,21 @@ const importsOf = (rel, { ast }) =>
       names: specifiers.map(({ imported, local }) => imported?.name ?? local.name),
     }));
 
+/** The rest of today's code that the phone's page still loads. */
+const LOADED = importsOf('teacher-mobile/entry.js', read('teacher-mobile/entry.js'))
+  .map(({ from }) => from)
+  .filter(rel => /^(shared|teacher|s)\/.*\.ts$/.test(rel));
+
 const layer = importsOf('data-api/layer.ts', read('data-api/layer.ts')).map(({ from }) => from);
-const files = new Set([...layer, ...MORE].filter(rel => !NO_DATA.includes(rel)));
+const files = new Set([...layer, ...LOADED].filter(rel => !NO_DATA.includes(rel)));
 const names = new Set([...files].flatMap(rel => (info => [...info.offers, ...bridgeOf(info)])(read(rel))));
 
 /** What a file asks of today's layer: a name it takes from the page, or imports. */
 function asks(rel) {
   const info = read(rel);
-  const imported = importsOf(rel, info).filter(({ from }) => from.startsWith('shared/') && !NO_DATA.includes(from));
+  const imported = importsOf(rel, info).filter(
+    ({ from }) => /^(shared|teacher|s)\//.test(from) && !NO_DATA.includes(from),
+  );
   return [...new Set([...info.reads].filter(name => names.has(name)).concat(imported.flatMap(each => each.names)))];
 }
 

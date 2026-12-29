@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-dist}"
+# From switch day the phone app is on the new data layer too (scripts/new-door.mjs).
+if [ "${FV_SITE:-}" = "new" ]; then export FV_LAYER=new; fi
 bash scripts/build-vite.sh "$OUT"
 
 # From switch day (netlify.toml sets it): the new web app in place of today's teacher pages, on the same site.
