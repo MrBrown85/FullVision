@@ -32,7 +32,9 @@ let waiting: Copy | null = null;
 export const readDeletedObservation = (): Copy | null => waiting;
 
 export const isDeleted = (studentId: StudentId, id: ObservationId): boolean =>
-  waiting !== null && observationIdNow(waiting.id) === id && studentIdNow(waiting.studentId) === studentId;
+  waiting !== null &&
+  observationIdNow(waiting.id) === id &&
+  (waiting.isForAll || studentIdNow(waiting.studentId) === studentId);
 
 /** The other students of a note the server keeps as one for several. */
 const othersOn = (classId: ClassId, studentId: StudentId, id: ObservationId): readonly string[] =>
