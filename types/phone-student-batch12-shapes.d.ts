@@ -65,7 +65,9 @@ interface PhoneWorkAnswer extends FvWorkSubmission {
   group?: boolean;
   sender?: string;
   /** Each member's own send, as GraderWorkSub's. */
-  parts?: FvWorkSubmission[];
+  parts?: PhoneWorkAnswer[];
+  /** A file kept as it is, for its download (teacher-mobile/grade-kept.ts). */
+  keptFile?: import('../data-api/workFiles.ts').KeptWorkFile;
 }
 
 // ── s/feedback.ts: the student page's feedback, reflections, revisions and See Your Work ──

@@ -267,7 +267,7 @@ const isTheirs = (path: string, { classId, assessmentId }: Cell, studentId: unkn
 const pathsOf = (file: Fields) => ({ path: textOf(file['path']), thumb_path: textOf(file['thumb_path']) });
 
 /** The page, if it is among what this student is graded on now. */
-function pageFor(cell: Cell, pageId: PageId): Fields | null {
+export function pageFor(cell: Cell, pageId: PageId): Fields | null {
   const file = [...filesOf(cell), ...filesOf(cell, true)].find(({ id }) => id === pageId);
   if (!file) return null;
   return Object.values(pathsOf(file)).every(path => isTheirs(path, cell, file['enrollment_id'])) ? file : null;

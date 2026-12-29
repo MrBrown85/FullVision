@@ -1,7 +1,7 @@
 // @ts-check
 /* grade-work.ts — the grading screen moved to another piece of work in place. */
 
-import { Grading, _assessmentById } from './grade-shared.ts';
+import { Grading, pieceAt } from './grade-shared.ts';
 import { _saveTyped } from './grade-card-typed.ts';
 import { renderSwiper } from './grade-screen.ts';
 import { setupSwiper } from './grade-swiper.ts';
@@ -12,7 +12,7 @@ const MC = window.MComponents;
 export function gradeNextPiece(aid: string) {
   var cid = Grading._swiperCid as string;
   var screen = document.getElementById('m-screen-grade-swiper');
-  if (!screen || !_assessmentById(cid, aid)) return;
+  if (!screen || !pieceAt(cid, aid)) return;
   var tmp = document.createElement('div');
   // html-safe: renderSwiper escapes its text (see _renderStudentCard)
   tmp.innerHTML = renderSwiper(cid, aid, { only: 'tograde' });

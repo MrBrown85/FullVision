@@ -189,7 +189,11 @@ function draw() {
   const top = topHtml({ title: piece.title, name: st.name, isThenGrade: s.then === 'grade', count });
   setHtml(root, html`${top}${bodyHtml(s, st)}`);
   const cell = { classId: s.cid, studentId: sidOf(s), assessmentId: s.aid };
-  _pics.show(root, cell, img => s.conflict?.pages[Number(img.getAttribute('data-aw-page'))] ?? null);
+  _pics.show(root, s.cid, img => {
+    const pageId = s.conflict?.pages[Number(img.getAttribute('data-aw-page'))];
+    return pageId ? { cell, pageId } : null;
+  });
+  _pics.sweep();
 }
 
 /* ── Taking photos ──────────────────────────────────────────── */

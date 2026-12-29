@@ -19,6 +19,9 @@ export async function countEveryClass(): Promise<void> {
   if (AppBadgeTeacher.on()) await preloadClasses();
 }
 
+/** The icon's number again, a moment from now. For a page whose own count may have moved with no press. */
+export const countSoon = (): void => AppBadgeTeacher.soon();
+
 /** Turning it on asks to allow notifications, so only a press may. */
 export async function turnIconCount(isOn: boolean): Promise<void> {
   await AppBadgeTeacher.turn(isOn, () => tellData('saving'));

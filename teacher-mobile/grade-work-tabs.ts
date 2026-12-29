@@ -1,39 +1,19 @@
 // @ts-check
 /* grade-work-tabs.ts — one student's work on the grading screen: a tab for each piece. */
 
-import { Grading, _assessmentById } from './grade-shared.ts';
-import type { GradeSwiperStudent } from './grade-shared.ts';
+import { html } from '../shared/html.ts';
+import { firstNameOf, Grading, type GradeSwiperStudent, pieceAt, studentAt } from './grade-shared.ts';
+import { isMissing } from './grade-work-in.ts';
 
-const MC = window.MComponents;
-
-// html-safe: titles go through MC.esc; ids are ours
-export function _studentTabsHtml(cid: string, st: FvStudent) {
-  var first = displayNameFirst(st) || displayName(st);
-  return (
-    '<div class="m-work-tabs" role="tablist" aria-label="' +
-    MC.esc(first + '\u2019s work to grade') +
-    '">' +
-    (Grading._student as GradeSwiperStudent).aids
-      .map(function (aid, i) {
-        var a = _assessmentById(cid, aid);
-        if (!a) return '';
-        var on = aid === Grading._swiperAid;
-        var tail = '';
-        if ((Grading._student as GradeSwiperStudent).kinds[i] === 'notin')
-          tail = ' \u00b7 ' + (getAssignmentStatus(cid, st.id, aid) === 'NS' ? 'Missing' : 'Not In');
-        return (
-          '<button type="button" role="tab" class="m-work-tab' +
-          (on ? ' m-work-tab-on' : '') +
-          '" aria-selected="' +
-          on +
-          '" data-action="m-grade-student-piece" data-aid="' +
-          aid +
-          '">' +
-          MC.esc(a.title + tail) +
-          '</button>'
-        );
-      })
-      .join('') +
-    '</div>'
-  );
+export function _studentTabsHtml(cid: string, sid: string) {
+  const { aids, kinds } = Grading._student as GradeSwiperStudent;
+  const tabs = aids.map((aid, i) => {
+    const a = pieceAt(cid, aid);
+    if (!a) return '';
+    const on = aid === Grading._swiperAid;
+    const tail = kinds[i] === 'notin' ? ' \u00b7 ' + (isMissing(cid, sid, aid) ? 'Missing' : 'Not In') : '';
+    return html`<button type="button" role="tab" class="m-work-tab${on ? ' m-work-tab-on' : ''}" aria-selected="${String(on)}" data-action="m-grade-student-piece" data-aid="${aid}">${a.title}${tail}</button>`;
+  });
+  const label = firstNameOf(studentAt(cid, sid)) + '\u2019s work to grade';
+  return String(html`<div class="m-work-tabs" role="tablist" aria-label="${label}">${tabs}</div>`);
 }

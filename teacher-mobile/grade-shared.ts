@@ -74,17 +74,3 @@ export const pieceAt = (cid: string, aid: string | null | undefined): Assessment
 export const studentAt = (cid: string, sid: string): Student | null =>
   readStudents(toClassId(cid), 'lastName').find(({ id }) => id === sid) || null;
 export const firstNameOf = (st: Student | null) => (st ? st.shortName || st.name : '');
-
-/* The rows as today's layer has them. Only for what still asks for them: the student's work on a card (grade-photos.ts,
-   grade-work-tabs.ts: ticket 08 takes these away) and the Grade tab's list (ticket 06). */
-export function _assessmentById(cid: string, aid: string | null | undefined) {
-  return (
-    (getAssignedAssessments(cid) || []).find(function (a: FvAssessment) {
-      return a.id === aid;
-    }) || null
-  );
-}
-export const rawStudent = (cid: string, sid: string): FvStudent =>
-  getStudents(cid).find(function (st: FvStudent) {
-    return st.id === sid;
-  });

@@ -3,7 +3,7 @@
 import { fieldsOf, textOf } from './check.ts';
 import './layer.ts';
 import { hearData } from '../shared/data-heard.ts';
-import { GB } from '../shared/data.ts';
+import { _invalidateAndRerender, GB } from '../shared/data.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { note, noteMoved } from './news.ts';
 
@@ -21,3 +21,5 @@ document.addEventListener('fv:id-rekeyed', event => {
     typing or pressing, so a screen that is drawn afresh loses neither. For the phone app, whose own presses change its
     screen in place. One screen hears it at a time. */
 export const onElsewhere = (hear: () => void): void => GB.registerMobileRerender(hear);
+/** Has it draw afresh now, for something this layer read late and tells nobody of. */
+export const tellElsewhere = (): void => _invalidateAndRerender();

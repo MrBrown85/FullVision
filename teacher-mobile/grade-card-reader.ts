@@ -8,7 +8,7 @@ import { MGroupRows } from './grade-group-rows.ts';
 import { MGradeLook } from './grade-look.ts';
 import { _returnBarParts } from './grade-return-bar.ts';
 import { _critState, _keyNow, _ownRubric, _rubricViewOn, _tagRows, _tagState } from './grade-rubric.ts';
-import { _assessmentById, Grading, cellOf, pieceAt, rawStudent } from './grade-shared.ts';
+import { Grading, cellOf, pieceAt } from './grade-shared.ts';
 import { _drawnUnits, _lastCard } from './grade-units.ts';
 
 /* What Full Screen scores while the paper is read (grade-reader.js): the
@@ -87,11 +87,6 @@ export function moreContext() {
     // 'rubric' or 'tags' on work with a rubric of its own, else null.
     // A group's split card is always graded by its rows (grade-group-rows.js).
     scoredBy: _ownRubric(cid, a) && !MGroupRows.on(cid, a, unit) ? (_rubricViewOn(cid, a) ? 'rubric' : 'tags') : null,
-    canUnsubmit: MGradePhotos.canUnsubmit(
-      cid,
-      _assessmentById(cid, a.id) as FvAssessment,
-      rawStudent(cid, unit.st.id),
-      unit,
-    ),
+    canUnsubmit: MGradePhotos.canUnsubmit(cid, a, unit.st, unit),
   };
 }
