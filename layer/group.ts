@@ -72,12 +72,15 @@ export class GroupPress {
     }
   }
 
-  /** Back to Group Grade: the whole work, or one row. */
+  /** Back to Group Grade: the whole work, or one row. Where the group has no grade yet, the student has none either: one of
+      their own left there would set them apart again at the group's next level. */
   rejoin(row: Omit<Held, 'part' | 'put'>): void {
     this.#edit(this.#cell.student, { ...row, part: 'separate', put: null });
     if (!this.#isLinked() || isWithheld(this.#read())) return;
     const only = row.criterion ?? row.competency;
-    const from = only ? this.#receivers().find(peer => !this.#apartFrom(peer).has(only)) : this.#source();
+    const from = only
+      ? this.#receivers().find(peer => !this.#apartFrom(peer).has(only))
+      : (this.#source() ?? this.#receivers()[0]);
     if (from) this.#bring(this.#read(from), this.#cell.student, this.#apartFrom(from), only);
   }
 
@@ -122,11 +125,11 @@ export class GroupPress {
     return !this.#isAsMine(peer, was) && !this.#isAsMine(peer, this.#read());
   }
 
-  /** Who the student's group grade is taken from: a member who has it, else, for a student with none, one who is Missing
-      or Excused and was the last to hold it. */
+  /** Who the student's group grade is taken from: a member who has it, else, for a student with none on the group's rows,
+      one who is Missing or Excused and was the last to hold it. */
   #source(): StudentId | undefined {
     const holder = this.#receivers().find(this.#hasGrade);
-    if (holder || this.#gradeOf(this.#read(), new Set(this.#work.eachStudent)).length) return holder;
+    if (holder || this.#gradeOf(this.#read(), this.#apartFrom(this.#cell.student)).length) return holder;
     return this.#peers().find(this.#hasGrade);
   }
 

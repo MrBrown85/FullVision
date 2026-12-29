@@ -6,11 +6,10 @@ FullVision wins by writing BC reports better than anything else, with the studen
 
 1. **Restore for deleted classes.** Withdraw, Re-enrol and permanent delete of students are built; a deleted class cannot be restored.
 2. **Rolling over to next year.** Duplicate Class does not copy reporting terms, rubrics or assessments (each can be copied on its own).
-3. **The first ten minutes:** bigger type, a legend for every code (CRT, QAP, NS…), phones sent to the mobile app, and three first-run tips. Unsure how much is built.
+3. **The first ten minutes:** bigger type, a legend for every code (CRT, QAP, NS…), and three first-run tips. Unsure how much is built.
 4. **One class on two computers.**
-   - Two tabs on one class: the tab that is behind saves from its old copy and can undo the other tab's work. Designed in `plans/two-tabs-design.md`, for review.
    - Teacher data kept only on one device moves to the server (Colin, Dec 15). What is left: `status/device-only-to-server.md`.
-   - Storage the browser itself clears takes category drafts with it; that cannot be kept.
+   - Storage the browser itself clears takes changes not yet sent with it; that cannot be kept.
 5. **Student card safety.**
    - Show a count of unknown card codes on the support report, so a run of guesses is seen.
    - The platform's `net` grant to every role: only Supabase can take it back.
@@ -38,7 +37,7 @@ FullVision wins by writing BC reports better than anything else, with the studen
 Small leftovers of features that are out:
 
 - **Comment bank per rubric:** the bank in the phone grader; the BC library's "Curriculum" line.
-- **Points and Proficiency:** the other dialogs built on `AssessmentCopy.dialog` keep their old look; named saved marker sets.
+- **Points and Proficiency:** named saved marker sets.
 - **Grade Individually:** in a wide font a wrapped label squeezes inside its 32 px tick; a piece made Individual and back drops `apart` and `eachStudent`.
 - **Pictures of student work:** a blurred preview while a thumbnail loads. For Colin: keeping thumbnails across a reload, which would write student work to the device.
 - **The phone's Undo after a score tap:** the shared undo is ready (`undoChange` in `data-api/undo.ts`); no design says where the button sits or when it shows.
@@ -65,15 +64,14 @@ The order is in `docs/decisions/2026-12-11-stack-for-one-owner-and-agents.md` an
 
 - **Grade math (Colin's review):** golden tests of the two worked examples. Schoology: 12/13 + 11/13 and 15/17 at 50/50 → 88.35%. Teams: 10 + 40 points in a 50% category contribute 5% and 20%.
 - **Mutation testing:** the first full run passed on GitHub (Dec 15); its survivors go to Colin as a list. The weekly run of Dec 21 failed. `teacher/calc-scale.ts` and `shared/grade-state.ts` are not mutated yet.
-- **The old class load:** remove `get_gradebook`'s path in `shared/data-class-loading.ts` and the switches `_classBundleEnabled` and `_cacheFirstEnabled`; once `pg_stat_statements` shows no callers, drop the read RPCs nothing uses. Keep `get_student_profile` and paged `get_observations`.
+- **The old class load** (the old data layer, which no live screen loads a class through): remove `get_gradebook`'s path in `shared/data-class-loading.ts` and the switches `_classBundleEnabled` and `_cacheFirstEnabled`; once `pg_stat_statements` shows no callers, drop the read RPCs nothing uses. Keep `get_student_profile` and paged `get_observations`.
 - **Old saved shapes (Colin: not now):** April-era data (`gb-units-`, learning maps with sections, old student records) can still be on a device, so its readers stay.
-- **Whole-value saves** (`upsert_rubric`, `save_report_config`, `save_collab`): two devices, the last one wins. Unsure which newer-wins rules already settle.
-- **CI's schema snapshot** leaves out `fv_private`.
-- **Unsure, each may be fixed:** Class Results never lists a same-date piece made earlier as "before"; a piece made offline takes the time it reached the server; a Best or Lowest report line can name a different piece than the comment bank when three or more tie.
+- **The report layout is saved as one value** (`reportSetup` in `layer/fields.ts`): two devices, the last one wins.
+- **CI's schema snapshot** leaves out `fv_private`, and the new database (`fv` and its functions).
+- **Unsure, each may be fixed:** Class Results never lists a same-date piece made earlier as "before"; a Best or Lowest report line can name a different piece than the comment bank when three or more tie.
 - **Parked:** coverage of `shared/calc.ts` (one hour's try); one start-up call for `bootstrap_teacher` and `list_teacher_courses` (measure first); moving the curriculum files (only with a change that already touches them).
 - **Tests not written:** Return for Revision with the grade hidden, in a browser.
 - **Live checks:** no alert beyond the GitHub issue; nothing reads the edge functions' own logs.
-- **Only if the old screens outlive the switch:** `cmShowImportPreview` is dead code only tests call; the page-file pieces of the phone's Grade tab, Class Settings, the Gradebook tables and the Reports Issue dialog.
 
 ## How to know it's worth the money
 

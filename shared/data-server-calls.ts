@@ -118,9 +118,11 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
   // a second row.
   _stampIdempotencyKey(name, params);
 
+  // old-app-only: start
   if (!options.suppressSessionExpiredModal && consumeLongFormSessionExpired()) {
     return _queueLongFormSessionRetry(name, params, options, { message: 'idle_timeout', status: 401 });
   }
+  // old-app-only: end
 
   const execRpc = () => _askServer(sb as FvSupabase, name, params);
   var res = await execRpc();
@@ -139,9 +141,11 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
       res = await execRpc();
     }
     if (res && res.error && _isSessionExpiredRpcError(res.error, res.status)) {
+      // old-app-only: start
       if (!options.suppressSessionExpiredModal && isLongFormAuthContextActive()) {
         return _queueLongFormSessionRetry(name, params, options, res.error);
       }
+      // old-app-only: end
       if (typeof showSessionExpiredToast === 'function') showSessionExpiredToast();
     }
   }

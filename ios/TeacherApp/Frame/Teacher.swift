@@ -47,6 +47,8 @@ final class Teacher {
   /// Whether the phone is online, once it has said. An engine started after that is told as it opens.
   @ObservationIgnored private var online: Bool?
 
+  static let didNotOpen = "FullVision couldn't open. Close the app and open it again."
+
   var isDemo: Bool { account.state == .demo }
   /// The class on screen, for the door.
   var openClass: Door.ClassId? { classID.map(Door.ClassId.init(rawValue:)) }
@@ -117,7 +119,7 @@ final class Teacher {
       phase = .open
       watch()
     } catch {
-      phase = .failed("FullVision couldn't open. Close the app and open it again.")
+      phase = .failed(Self.didNotOpen)
     }
   }
 

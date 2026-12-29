@@ -33,6 +33,7 @@ import {
 export const GradeReport = (function () {
   'use strict';
 
+  // old-app-only: start
   /* These parts are drawn in the set of scores Progress Reports use
      (teacher/report-scores.js): each function named here runs inside
      ReportScores.withReportScores every time it is called, so its rows,
@@ -53,6 +54,7 @@ export const GradeReport = (function () {
 
   var GAP = 12;
   var ROW_W = 720;
+  // old-app-only: end
   // ungraded: list the year's work with no mark yet, up to today (Colin,
   // Oct 29: leaving it off can mislead), its score blank (Colin,
   // 2026-11-12: no dash, no words).
@@ -88,9 +90,11 @@ export const GradeReport = (function () {
     'termComment',
     'missingOnly',
   ];
+  // old-app-only: start
   /* The table's size: its type and its row height in px (measured again
      for each student's list). */
   var TIER: GradeReportTier = { key: 'regular', rowPx: 19 };
+  // old-app-only: end
 
   /* The class's choices, with the defaults filled in. */
   function options(saved: GradeReportListOpts | null | undefined): GradeReportChoices {
@@ -106,6 +110,7 @@ export const GradeReport = (function () {
     return o;
   }
 
+  // old-app-only: start
   /* Which mark columns the class shows: the percent in a Letter or Both
      class. byName: a Proficiency or Both class prints a level as its
      proficiency ("Proficient +"), never a figure out of 4 (DECISIONS,
@@ -1621,9 +1626,11 @@ export const GradeReport = (function () {
       },
     };
   }
+  // old-app-only: end
 
   return {
     options: options,
+    // old-app-only: start
     columnsFor: columnsFor,
     rows: rows,
     resultText: resultText,
@@ -1641,6 +1648,7 @@ export const GradeReport = (function () {
     termHtml: _termHtml,
     feedbackPages: _feedbackPages,
     sideHtml: _sideHtml,
+    // old-app-only: end
   };
 })();
 

@@ -177,11 +177,6 @@ export const ReportBlocks = (function () {
      comparing two figures as they print (calc.js printedLevel). */
   const _tenths = (v: number) => Math.round(printedLevel(v) * 10);
 
-  /* sanitizeNarrativeHtml — delegates to shared sanitizeHtml in gb-ui.js */
-  function sanitizeNarrativeHtml(raw: string) {
-    return sanitizeHtml(raw);
-  }
-
   /* A student's scores as levels: points work becomes its level on the
      grading scale (18/20 is Extending, not level 18), a + or − is counted in
      (3+ = 3.33), and excused work is left out. Same as the proficiency calc. */
@@ -480,17 +475,18 @@ export const ReportBlocks = (function () {
     if (ctx && ctx.narrativeOverride != null) narrative = ctx.narrativeOverride;
     else narrative = rating && rating.narrative;
     if (!narrative || !String(narrative).trim()) return '';
-    const isHtml = HTML_COMMENT.test(String(narrative));
+    // old-app-only: start
+    if (HTML_COMMENT.test(String(narrative)))
+      return renderCommentBox(sanitizeHtml(printableComment(cid, rating, narrative).trim()));
+    // old-app-only: end
     narrative = printableComment(cid, rating, narrative);
-    const content = isHtml
-      ? sanitizeNarrativeHtml(narrative.trim())
-      : narrative
-          .trim()
-          .split(/\n+/)
-          .map(p => p.trim())
-          .filter(Boolean)
-          .map(p => `<p>${esc(p)}</p>`)
-          .join('');
+    const content = narrative
+      .trim()
+      .split(/\n+/)
+      .map(p => p.trim())
+      .filter(Boolean)
+      .map(p => `<p>${esc(p)}</p>`)
+      .join('');
     return renderCommentBox(content);
   }
 

@@ -28,6 +28,7 @@ import { commentSource } from './comment-source.ts';
 export const ReportOne = (function () {
   'use strict';
 
+  // old-app-only: start
   /* One Report is drawn in the set of scores Progress Reports use
      (teacher/report-scores.js): each function named here runs inside
      ReportScores.withReportScores every time it is called. */
@@ -37,6 +38,7 @@ export const ReportOne = (function () {
   var partHtml = _inReportScores(partHtmlBare);
   var rowsOf = _inReportScores(rowsOfBare);
   var layoutStudent = _inReportScores(layoutStudentBare);
+  // old-app-only: end
 
   function S() {
     return window.ReportSheets;
@@ -762,6 +764,7 @@ export const ReportOne = (function () {
     return (d && d.title) || '';
   }
 
+  // old-app-only: start
   /* ── Drawing a part ─────────────────────────────────────────── */
 
   function _text(el: Element | null) {
@@ -1428,6 +1431,7 @@ export const ReportOne = (function () {
       return layoutStudent(model, cid, student, ctx, opts);
     };
   }
+  // old-app-only: end
 
   return {
     GROUPS: GROUPS,
@@ -1465,11 +1469,13 @@ export const ReportOne = (function () {
     setTitle: setTitle,
     setWording: setWording,
     clearStudent: clearStudent,
+    // old-app-only: start
     partHtml: partHtml,
     pieceHtml: _pieceHtml,
     rowsOf: rowsOf,
     layoutStudent: layoutStudent,
     layoutWith: layoutWith,
+    // old-app-only: end
   };
 })();
 

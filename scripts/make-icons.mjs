@@ -1,5 +1,6 @@
 // Draws the home-screen icons in assets/icons/ from FullVision's logo
-// (favicon.svg: a blue square with four rising bars).
+// (favicon.svg: a rounded square, blue shading darker to the bottom, with
+// four rising round-ended bars).
 //
 //   node scripts/make-icons.mjs
 //
@@ -8,10 +9,10 @@
 //
 // - icon-192.png, icon-512.png: the logo as it is, rounded corners and all
 //   (manifest, purpose "any").
-// - icon-maskable-192.png, icon-maskable-512.png: blue to the edges, bars
+// - icon-maskable-192.png, icon-maskable-512.png: gradient to the edges, bars
 //   shrunk to sit inside the middle 80% circle that Android may crop to
 //   (manifest, purpose "maskable").
-// - apple-touch-icon.png (180): blue to the edges with no transparency,
+// - apple-touch-icon.png (180): gradient to the edges with no transparency,
 //   because iOS rounds the corners itself and fills clear pixels with black.
 import { chromium } from 'playwright';
 import { mkdirSync, readFileSync } from 'fs';
@@ -22,11 +23,17 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const out = resolve(root, 'assets/icons');
 const logo = readFileSync(resolve(root, 'favicon.svg'), 'utf-8');
 
-// The four bars from favicon.svg, without the rounded background square.
-const bars = logo.match(/<rect x="13"[\s\S]*<\/svg>/)[0].replace('</svg>', '');
+// The four bars from favicon.svg, without the rounded background square: the
+// bars are the rects with an x, and the background has none.
+const bars = logo
+  .match(/<rect x=[\s\S]*<\/svg>/)[0]
+  .replace('</svg>', '')
+  .trim();
 if ((bars.match(/<rect/g) || []).length !== 4) throw new Error('favicon.svg no longer has four bars');
 
-const square = '<rect width="64" height="64" fill="#0071e3"/>';
+// The logo's own gradient, for a square with no rounded corners.
+const defs = logo.match(/<defs>[\s\S]*<\/defs>/)[0];
+const square = `${defs}<rect width="64" height="64" fill="url(#g)"/>`;
 const svg = inner => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${inner}</svg>`;
 // Shrink the bars toward the centre of the square.
 const shrink = scale => `<g transform="translate(32 32) scale(${scale}) translate(-32 -32)">${bars}</g>`;

@@ -10,7 +10,6 @@ struct StudentApp: App {
   private let taps: ReminderTaps
 
   init() {
-    Keychain<SignedIn>().forgetIfReinstalled()
     TypingInView.start()
     let session = Session()
     _session = State(initialValue: session)
@@ -60,9 +59,14 @@ struct RootView: View {
     .onChange(of: phase) {
       if phase == .background { session.planRefresh() }
       guard phase == .active else { return }
+      Task { await session.resume() }
       session.tryAgain()
       Task { await session.lookAgain() }
       Task { await session.pickUpShared() }
+    }
+    // On screen a moment before what is locked can be read.
+    .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) {
+      _ in if phase == .active { Task { await session.resume() } }
     }
     .task { for await path in NWPathMonitor() where path.status == .satisfied { session.tryAgain() } }
   }
