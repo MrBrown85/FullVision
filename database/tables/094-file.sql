@@ -28,6 +28,7 @@ create table fv.file (
 
     by_student    boolean     not null default false,
     arrived_at    timestamptz,
+    cleared_at    timestamptz,  -- when what was stored was taken away, though the row stays (functions/clear-out.sql)
     gone_at       timestamptz,
     number        bigint      not null default 0,
     unique (id, class_id),
@@ -52,9 +53,10 @@ create index file_by_whole on fv.file (part_of, class_id) where part_of is not n
 create index file_by_class on fv.file (class_id, number);
 create index file_by_stored on fv.file (stored_as) where stored_as is not null;
 
--- Stored files whose rows are gone for good, to be removed from the bucket. Nothing removes them yet.
+-- Stored files whose rows are gone for good, to be removed from the bucket (functions/removal.sql).
 create table fv.file_to_remove (
     file_id  uuid        primary key,
+    number   bigint      not null generated always as identity,
     class_id uuid        not null,
     folder   text,       -- for a take (158-recording.sql): every piece of it, in the bucket "student-takes"
     asked_at timestamptz not null default now()

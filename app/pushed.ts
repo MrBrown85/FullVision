@@ -32,7 +32,7 @@ async function show({ data }: Told): Promise<void> {
 
 async function open(): Promise<void> {
   const [page] = await clients.matchAll({ type: 'window' });
-  await (page ? page.focus() : clients.openWindow('/'));
+  await (page ? page.focus() : clients.openWindow('/dashboard'));
 }
 
 addEventListener('push', event => event.waitUntil(show(event)));

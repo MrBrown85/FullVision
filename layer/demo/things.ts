@@ -21,10 +21,13 @@ interface Row {
 /** What was there before any change. */
 export const SAMPLE: Landed = { id: '', madeAt: -Infinity, undoes: undefined, number: 0, isWithdrawn: false };
 
+/** What a device can delete for good. */
+const LEAVES = new Set(['student', 'assessment', 'rubric']);
+
 /** Refuses what no device may change. */
 export function checkThing({ thing, id, part }: ThingEdit, classId: ClassId): void {
   const isField =
-    part === 'here' || (thing === 'student' && part === 'forever') || (thing in FIELDS && part in FIELDS[thing]);
+    part === 'here' || (part === 'forever' && LEAVES.has(thing)) || (thing in FIELDS && part in FIELDS[thing]);
   if (!isField || READ_ONLY[thing]?.includes(part) || (thing === 'class' && id !== classId)) throw new Refused();
 }
 
@@ -47,7 +50,7 @@ const FOR_ONE = new Set([
 const DATED = new Set(['assessment', 'handin', 'observation', 'followup', 'form', 'reminder']);
 
 export class DemoThings {
-  /** How many students have been deleted for good. */
+  /** How many times something has been deleted for good. */
   forgotten = 0;
   readonly #rows = new Map<string, Row>();
   readonly #ids = new Set<string>();
@@ -72,12 +75,45 @@ export class DemoThings {
     return Object.fromEntries(own.filter((each): each is [string, string] => typeof each[1] === 'string'));
   }
 
-  /** Drops those of these kinds whose own student, hand-in or observation has gone. */
-  #dropAll(kinds: readonly ThingRow['thing'][], owner: 'student' | 'handin' | 'observation'): void {
+  /** Drops those of these kinds whose own student, work, hand-in, observation, rubric or row has gone. */
+  #dropAll(kinds: readonly ThingRow['thing'][], owner: string): void {
     for (const { thing, id, kept } of this.#rows.values()) {
       const of = kept.put(owner);
-      if (kinds.includes(thing) && typeof of === 'string' && !this.#rows.has(`${owner}/${of}`)) this.#drop(thing, id);
+      const isLeft = typeof of === 'string' && !this.#rows.has(`${owner === 'work' ? 'assessment' : owner}/${of}`);
+      if (isLeft && kinds.includes(thing)) this.#drop(thing, id);
     }
+  }
+
+  /** Delete Forever, on work or a rubric in Recently Deleted. Null, or why it was passed over. */
+  #forgetDeleted(thing: 'assessment' | 'rubric', id: string): string | null {
+    const row = this.#rows.get(`${thing}/${id}`);
+    if (!row) return 'gone';
+    if (row.kept.put('here') === true) return 'not deleted';
+    if (thing === 'rubric' && this.#isNeeded(id)) return 'needed';
+    this.#drop(thing, id);
+    if (thing === 'assessment') {
+      this.#dropAll(
+        ['passage', 'question', 'handin', 'file', 'team', 'try', 'printed', 'observation', 'feedback'],
+        'work',
+      );
+      this.#dropAll(['file', 'markup'], 'handin');
+      this.#dropAll(['followup'], 'observation');
+    }
+    this.#dropAll(['criterion'], 'rubric');
+    this.#dropAll(['checkbox'], 'criterion');
+    this.forgotten += 1;
+    return null;
+  }
+
+  /** Deleted work is on it, or a copy's marks are kept under its rows. */
+  #isNeeded(id: string): boolean {
+    const isOwn = (row: unknown): boolean =>
+      typeof row === 'string' && this.#rows.get(`criterion/${row}`)?.kept.put('rubric') === id;
+    return [...this.#rows.values()].some(({ thing, kept }) =>
+      thing === 'assessment'
+        ? kept.put('rubric') === id && kept.put('here') !== true
+        : thing === 'criterion' && kept.put('rubric') !== id && isOwn(kept.put('copyOf')),
+    );
   }
 
   /** Deletes a withdrawn student for good, and the person with their last place. Null, or why it was passed over. */
@@ -112,7 +148,7 @@ export class DemoThings {
     const last = new Map(edits.map(edit => [`${keyOf(edit)}/${edit.part}`, edit]));
     return [...last.values()].flatMap(({ thing, id, part, put }): readonly Json[] => {
       if (part === 'forever') {
-        const kept = this.#forget(id);
+        const kept = thing === 'assessment' || thing === 'rubric' ? this.#forgetDeleted(thing, id) : this.#forget(id);
         return kept ? [{ thing, id, part, why: kept }] : [];
       }
       const key = keyOf({ thing, id });

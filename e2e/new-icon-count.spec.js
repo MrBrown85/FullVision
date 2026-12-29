@@ -130,5 +130,5 @@ test('FullVision can be installed, and a push to its worker puts the number on t
     const press = Object.assign(new Event('notificationclick'), { notification: { close() {} }, waitUntil() {} });
     dispatchEvent(press);
   });
-  await expect.poll(did).toEqual(['/']);
+  await expect.poll(did).toEqual(['/dashboard']);
 });

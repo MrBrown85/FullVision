@@ -112,15 +112,24 @@ $$;
 revoke all on function public.move_files_left(uuid), public.move_files_came(jsonb) from public, anon, authenticated;
 grant execute on function public.move_files_left(uuid), public.move_files_came(jsonb) to service_role;
 
+-- What waits to be copied, or isn't as it was. Only the move of a whole class stops for it (900-whole.sql). After that it holds
+-- back what it came with, a handout with all its pages, or work not here yet, and a page added to work already here waits alone.
+create or replace function fv_move.waiting(p_class uuid) returns table (whole uuid, handin_id uuid)
+language sql stable set search_path = '' as $$
+    select coalesce(f.part_of, f.id), f.handin_id from fv_move.files(p_class) f
+     where f.bucket is not null
+       and (not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (f.bucket, f.path) and s.sha256 is not distinct from coalesce(f.sha256, s.sha256))
+            or f.small_path is not null and not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (f.bucket, f.small_path)))
+$$;
+
 -- Work handed in. One on its way isn't moved: the page starts it again.
 create or replace function fv_move.handins(p_class uuid) returns void
 language plpgsql set search_path = '' as $$
 declare
-    _missing bigint;
+    _files   uuid[];
+    _handins uuid[];
 begin
-    select count(*) into _missing from fv_move.to_copy(p_class) c
-     where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path) and s.sha256 is not distinct from coalesce(c.sha256, s.sha256));
-    if _missing > 0 then raise exception '% of the class''s stored files are not copied, or not as they were', _missing; end if;
+    select coalesce(array_agg(whole), '{}'), coalesce(array_agg(handin_id) filter (where handin_id is not null), '{}') into _files, _handins from fv_move.waiting(p_class);
 
     insert into fv.handin (id, class_id, student_id, assessment_id, version, on_paper, by_student, is_late, note, followed_plan,
                            link, writing, recording, transcript, request_id, created_at, number)
@@ -136,7 +145,7 @@ begin
       left join public.submission_writing w on w.submission_id = s.id
       left join public.submission_recording r on r.submission_id = s.id
       left join public.recording_transcript t on t.submission_id = s.id
-     where s.course_id = p_class and s.state = 'sent'
+     where s.course_id = p_class and s.state = 'sent' and s.id <> all (_handins)
         on conflict (id) do nothing;
 
     insert into fv.file (id, class_id, handin_id, assessment_id, bulletin_id, part_of, kind, position, rotation, title, url, type, bytes,
@@ -147,12 +156,14 @@ begin
       from fv_move.files(p_class) f
       left join fv_move.stored s on (s.bucket, s.path) = (f.bucket, f.path)
       left join fv_move.stored t on (t.bucket, t.path) = (f.bucket, f.small_path)
-     where f.bulletin_id is null or exists (select 1 from fv.bulletin b where b.id = f.bulletin_id)
+     where coalesce(f.part_of, f.id) <> all (_files)
+       and (f.bulletin_id is null or exists (select 1 from fv.bulletin b where b.id = f.bulletin_id))
+       and (f.handin_id is null or exists (select 1 from fv.handin h where h.id = f.handin_id))
         on conflict do nothing;
 end;
 $$;
 
--- The teacher's marks on it, one row each. What a student was given stays as they were given it.
+-- The teacher's marks on what is here, one row each. What a student was given stays as they were given it.
 create or replace function fv_move.markups(p_class uuid) returns void
 language sql set search_path = '' as $$
     insert into fv.markup (id, class_id, handin_id, file_id, put, given, given_at, gone_at, number)
@@ -160,10 +171,11 @@ language sql set search_path = '' as $$
         select s.id as handin, f.id as file, f.id as home, coalesce(m.working->'marks', '[]') as now, m.given->'marks' as given,
                m.given_at, m.working_at
           from public.markup m join public.submission_file f on f.id = m.file_id join public.submission s on s.id = f.submission_id
-         where m.course_id = p_class and s.state = 'sent'
+         where m.course_id = p_class and s.state = 'sent' and exists (select 1 from fv.file h where h.id = f.id)
         union all
         select s.id, null, s.id, coalesce(c.working->'comments', '[]'), c.given->'comments', c.given_at, c.working_at
-          from public.writing_comments c join public.submission s on s.id = c.submission_id where s.course_id = p_class),
+          from public.writing_comments c join public.submission s on s.id = c.submission_id
+         where s.course_id = p_class and exists (select 1 from fv.handin h where h.id = s.id)),
     -- By its own id, or by its place where it has none.
     now as (select home, coalesce(m->>'id', '#' || i) as key, m - 'id' as put, i
               from page cross join lateral jsonb_array_elements(now) with ordinality x (m, i)),
@@ -187,7 +199,7 @@ language sql set search_path = '' as $$
      cross join lateral (select not public._grade_return_holds(s.enrollment_id)
                or exists (select 1 from public.grade_return x where x.enrollment_id = s.enrollment_id and x.assessment_id = s.assessment_id
                              and x.returned_at is not null) as is_given) g
-     where s.course_id = p_class and s.state = 'sent'
+     where s.course_id = p_class and s.state = 'sent' and exists (select 1 from fv.handin h where h.id = s.id)
         on conflict do nothing;
 $$;
 
@@ -202,7 +214,8 @@ language sql set search_path = '' as $$
                                    bytes, sha256, plays, created_at, updated_at, arrived_at, gone_at)
     select id, course_id, enrollment_id, assessment_id, request_id, position, name, ms, keep, peaks, speakers, mime,
            coalesce(bytes, declared_bytes), sha256, file_id, created_at, updated_at, ready_at, removed_at
-      from public.recording_part where course_id = p_class and status = 'ready'
+      from public.recording_part p where course_id = p_class and status = 'ready'
+       and (removed_at is not null or file_id is not null or exists (select 1 from fv_move.stored s where (s.bucket, s.path) = ('student-audio', p.path)))
         on conflict do nothing;
 
     insert into fv.take (id, class_id, student_id, assessment_id, type, device, lengths, named, named_at, started_at)

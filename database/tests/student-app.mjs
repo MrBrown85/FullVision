@@ -9,6 +9,7 @@ import { makeHandler as makeCardServer } from '../../supabase/functions/teacher-
 import { ask, quoted } from '../throwaway.mjs';
 
 const REGION = 'ca-central-1';
+const SWEEP = '5e'.repeat(32);
 const cardKey = await readCardKey('5a'.repeat(32));
 
 /** One statement as a server's login runs it: its parameters as text, as they are sent. */
@@ -39,8 +40,13 @@ const bucket = {
     return bytes.length > most ? 'too_large' : { bytes };
   },
   overwrite: async (path, bytes) => putFile(linkTo(path, 'work'), bytes, 'image/jpeg'),
-  remove: async () => assert.fail('nothing is removed yet'),
+  async remove(paths, bucket) {
+    for (const path of paths) files.delete(linkTo(path, bucket));
+    await ask(`delete from storage.objects where bucket_id = '${bucket}' and name = any ('{${paths.join(',')}}')`);
+  },
 };
+/** What is in storage. */
+export const storedNames = () => [...files.keys()].map(url => url.replace('https://store.test/', '')).sort();
 
 /** What a link to put a file up does. */
 export async function putFile(url, bytes, type = 'image/jpeg') {
@@ -66,7 +72,7 @@ const studentServer = makeStudentServer({
   cardKey,
   store: data.store,
   whoIs: async () => null,
-  sweepSecret: null,
+  sweepSecret: SWEEP,
   log: () => undefined,
   db: data.db,
 });
@@ -80,6 +86,11 @@ async function post(serve, body, headers = {}) {
     }),
   );
   return { status: answer.status, ...(await answer.json()) };
+}
+
+/** What the clock asks of the page's server: to take out of storage what is to be removed. */
+export async function sweep() {
+  assert.equal((await post(studentServer, { route: 'scheduled-sweep', secret: SWEEP })).ok, true);
 }
 
 /** Prints a card for a student, in place of the one they have. Answers with its code and its id. */

@@ -97,6 +97,7 @@ const handle = makeHandler({
   math: math as unknown as StudentMath,
   ipKey,
   db: data.db,
+  before: data.before,
 });
 
 Deno.serve(handle);

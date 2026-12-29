@@ -40,6 +40,8 @@ create table fv.class (
     report_setup     jsonb       check (jsonb_typeof(report_setup) = 'object'),  -- what Print Reports prints, and how
 
     created_at       timestamptz not null default now(),
+    -- When a device last asked for it, to the day (functions/exchange.sql). A year later its photos go (clear-out.sql).
+    opened_at        timestamptz not null default now(),
     gone_at          timestamptz,
     number           bigint      not null default 0
 );

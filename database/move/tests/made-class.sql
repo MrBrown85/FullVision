@@ -61,7 +61,7 @@ begin
     insert into assessment (id, course_id, title, score_mode, rubric_id, collab_mode, collab_config) values
         (a_own, c, 'On its own levels', 'proficiency', own_rubric, 'pairs', jsonb_build_object('pairs', jsonb_build_array(jsonb_build_array(e1, e2)),
             'apart', jsonb_build_object(e2, jsonb_build_array(own_row))));
-    insert into assessment (id, course_id, title, deleted_at) values (a_gone, c, 'Deleted lately', (t0 + interval '10 minutes'));
+    insert into assessment (id, course_id, title, deleted_at) values (a_gone, c, 'Deleted lately', now() - interval '1 day');
 
     -- Marks: a status, a sign, every kind of comment, and one cleared since.
     insert into score (enrollment_id, assessment_id, course_id, value, modifier, status, comment, updated_at) values
