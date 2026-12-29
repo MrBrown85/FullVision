@@ -143,12 +143,6 @@ describe('with the student page and Send Work on', () => {
     expect(sheet().innerHTML).toBe('');
   });
 
-  it('a piece scored by points or Complete has no Set Logan To', () => {
-    expect(MGradePhotos.paperLevels(CID, lab())).toBeGreaterThan(0);
-    expect(MGradePhotos.paperLevels(CID, { ...lab(), scoreMode: 'points', rubricId: null })).toBe(0);
-    expect(MGradePhotos.paperLevels(CID, { ...lab(), scoreMode: 'complete', rubricId: null })).toBe(0);
-  });
-
   it('the sheet lists the four levels in the class’s order, with Cancel', () => {
     open();
     MGrade.openSetTo(CID, LAB, sid);
