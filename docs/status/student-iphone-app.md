@@ -17,6 +17,7 @@ In `ios/`. Runs in the simulator: in Demo Mode, and signed in against `student-s
 - Answers, quizzes and reflections on feedback sent from the app to the live server. They have gone to `student-submit`'s own code on this Mac.
 - The Live Activities seen on screen: Demo Mode sends at once, so the sending one closes before it can be seen. The Hand In control, Siri and Search on a real iPhone.
 - Background Refresh on a real iPhone: the simulator never wakes an app in the background. Its work is tested.
+- A locked iPhone: started behind the lock, the app waits and keeps what is unsent, which is tested with a stand-in for the lock. Seen for real only on an iPhone: leave work unsent, lock it for some hours, restart it once, then open the app.
 - An Apple Developer account (as an organization if possible: a personal one shows Colin's own name as the seller), and a run on a real older iPhone.
 - The district's (SD36) view, before a real student uses it.
 - Some recordings are stored as WebM with Opus sound, which Apple's player reportedly cannot open. Try one on a real iPhone.
