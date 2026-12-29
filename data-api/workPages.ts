@@ -43,6 +43,36 @@ export async function makePages(file: File): Promise<PagesMade> {
   }
 }
 
+/** Why the phone app, which has its own words for each, can't use a file. */
+export type WhyNotMade = 'office' | 'locked' | 'no_pdf_reader' | 'too_long' | 'no_heic_reader' | 'unreadable';
+
+function whyNot(made: ReturnType<typeof fieldsOf>): WhyNotMade {
+  const { OFFICE, NO_DECODER, TOO_MANY_PAGES, PDF_TOO_LARGE } = PhotoShrink.REASONS;
+  const { reason, kind, locked } = made;
+  if (reason === OFFICE) return 'office';
+  if (locked) return 'locked';
+  // The reader comes the first time it is needed, so it may not be here without the internet.
+  if (kind === 'pdf' && reason === NO_DECODER) return 'no_pdf_reader';
+  if (reason === TOO_MANY_PAGES || reason === PDF_TOO_LARGE) return 'too_long';
+  return kind === 'heic' && reason === NO_DECODER ? 'no_heic_reader' : 'unreadable';
+}
+
+type Prepare = (file: File, options: { readonly openPdf: typeof PhotoReaders.openPdf }) => Promise<unknown>;
+
+/** A photo or a PDF as pages, for the phone app. `prepare`: a test's own. */
+export async function pagesFrom(
+  file: File,
+  prepare: Prepare = PhotoShrink.prepare,
+): Promise<{ readonly pages: readonly WorkPage[]; readonly why: WhyNotMade | null }> {
+  try {
+    const made = fieldsOf(await prepare(file, { openPdf: PhotoReaders.openPdf }));
+    if (!made['ok']) return { pages: [], why: whyNot(made) };
+    return { pages: listOf(made['pages']).flatMap(pageOf), why: null };
+  } catch {
+    return { pages: [], why: 'unreadable' };
+  }
+}
+
 export interface ScanPage {
   readonly page: WorkPage;
   readonly isBlank: boolean;

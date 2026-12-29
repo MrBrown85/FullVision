@@ -44,6 +44,14 @@ const CROSSED = {
   'teacher-mobile/grade-list-sheet.ts': [],
   'teacher-mobile/team-phone.ts': [],
   'teacher-mobile/team-phone-change.ts': [],
+  'teacher-mobile/add-work.ts': [],
+  'teacher-mobile/add-work-view.ts': [],
+  'teacher-mobile/split-scan.ts': [],
+  'teacher-mobile/split-scan-check.ts': [],
+  'teacher-mobile/split-scan-model.ts': [],
+  'teacher-mobile/split-scan-names.ts': [],
+  'teacher-mobile/split-scan-pictures.ts': [],
+  'teacher-mobile/split-scan-view.ts': [],
 };
 
 /** Shared files with no data in them, which any file may use: words, markup and switches. */

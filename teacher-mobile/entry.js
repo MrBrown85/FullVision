@@ -202,6 +202,7 @@ import './grade-audio-comment.ts';
 import './grade-audio.ts';
 import './grade-photos.ts';
 import './grade-quiz.ts';
+import './add-work-view.ts';
 import './add-work.ts';
 // Split a Scan (B7): the desktop's Add Work for the Class modules, then the phone's screen
 import '../shared/add-work-files.ts';
@@ -210,6 +211,10 @@ import '../teacher/add-work-split-model.ts';
 import '../teacher/add-work-class.ts';
 import '../teacher/add-work-split.ts';
 import './split-scan-model.ts';
+import './split-scan-pictures.ts';
+import './split-scan-view.ts';
+import './split-scan-check.ts';
+import './split-scan-names.ts';
 import './split-scan.ts';
 import '../shared/markup-draw.ts';
 import '../shared/markup-paint.ts';

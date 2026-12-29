@@ -135,6 +135,16 @@ export const readQuizToGrade = kept(
     everyone(classId).filter(({ id }) => quizWaiting(classId, assessmentId, id)).length,
 );
 
+/** Those with nothing in on work that takes some, by last name: not one marked Excused, nor one whose group has sent. */
+export const readNotIn = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] =>
+  thoseAt(
+    classId,
+    assessmentId,
+    everyone(classId).map(({ id }) => id),
+    'notIn',
+  ),
+);
+
 /** Adds up one kind: `find` gives the students waiting on an assessment, and how many that counts as. */
 function countOf(
   assessmentIds: readonly AssessmentId[],
