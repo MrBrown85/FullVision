@@ -42,9 +42,13 @@ language plpgsql set search_path = '' as $$
 declare
     _teacher uuid := (select teacher_id from public.course where id = p_class);
     _stops   text := (select string_agg(s.found || ' ' || s.what, '; ') from fv_move.stops(p_class) s);
+    _missing bigint;
 begin
     if _teacher is null then raise exception 'no such class'; end if;
     if _stops is not null then raise exception 'not moved: %', _stops; end if;
+    select count(*) into _missing from fv_move.to_copy(p_class) c
+     where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path) and s.sha256 is not distinct from coalesce(c.sha256, s.sha256));
+    if _missing > 0 then raise exception '% of the class''s stored files are not copied, or not as they were', _missing; end if;
     perform fv_move.teacher(_teacher);
     perform fv_move.own(_teacher);
     perform fv_move.choices(_teacher);
@@ -64,6 +68,7 @@ begin
     perform fv_move.markups(p_class);
     perform fv_move.under_way(p_class);
     perform fv_move.reports(p_class);
+    perform fv_move.agree(_teacher, true), fv_move.agree(p_class, true);
 end;
 $$;
 
