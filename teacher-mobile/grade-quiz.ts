@@ -16,6 +16,7 @@
    Signed in, the class's quizzes are read as the desktop's Inbox reads them (GraderQuiz.load, which paces itself), and
    the Grade tab is drawn again as they land. Demo Mode has them on the device. Nothing here counts or grades; text
    reaches the HTML only through esc. */
+import { noteChoice } from '../data-api/changes.ts';
 import { esc } from '../shared/html.ts';
 
 export const MGradeQuiz = (function () {
@@ -93,6 +94,7 @@ export const MGradeQuiz = (function () {
   function _landed() {
     clearTimeout(_timer);
     _timer = setTimeout(function () {
+      noteChoice(); // the list keeps what it has read until it hears of a change (redraw.ts)
       if (document.getElementById('m-screen-grade-picker') && G._invalidateAndRerender) G._invalidateAndRerender();
       else if (G.MGradePhotos && G.getActiveCourse) G.MGradePhotos.syncTabBadge(G.getActiveCourse());
     }, 300);
