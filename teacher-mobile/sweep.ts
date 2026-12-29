@@ -6,15 +6,37 @@
    surface, so the sweep composes with everything else and survives a
    reload. Skip is per device: localStorage keyed by course and date. */
 
+import type { ClassId, TagId } from '../data-api/ids.ts';
+import { toStudentId } from '../data-api/ids.ts';
+import type { ObservationContext, ObservationType } from '../data-api/observations.ts';
+import { TYPES } from '../features/observations/model/kinds.ts';
+import { addOne, classOf, notSaved, readNotes, studentsOf } from './observe-notes.ts';
+import type { QuickStarter } from './tab-observe.ts';
+import { MObserve } from './tab-observe.ts';
+
+/** A student as the grid names them. */
+interface SweepStudent {
+  id: string;
+  preferred?: string;
+  firstName?: string;
+  lastName?: string;
+}
+/** What the grid takes from an observation: whose it is and when it was written. */
+interface SweepNote {
+  studentId?: string;
+  created?: string;
+}
+
 export interface SweepState {
-  cid: string;
+  /** Null for a teacher with no class yet. */
+  cid: ClassId | null;
   day: string;
   order: string;
   skipped: Record<string, boolean>;
   ids: string[];
   sid: string | null;
-  type: string | null;
-  listType: string | null;
+  type: ObservationType | null;
+  listType: ObservationType | null;
   starterKey: string | null;
   writing: boolean;
   text: string;
@@ -28,12 +50,6 @@ export const MSweep = (function () {
   var UNDO_MS = 6000;
   var ORDER_KEY = 'gb-sweep-order';
   var SKIP_PREFIX = 'gb-sweep-skipped-';
-  var TYPES = [
-    { key: 'strength', label: 'Strength' },
-    { key: 'growth', label: 'Growth' },
-    { key: 'concern', label: 'Concern' },
-    { key: 'note', label: 'Note' },
-  ];
 
   /* ── Pure helpers ─────────────────────────────────────────── */
   function localDay(iso: string | number | Date): string {
@@ -44,21 +60,17 @@ export const MSweep = (function () {
     );
   }
 
-  function obDay(ob: FvObservation): string {
-    return ob.created ? localDay(ob.created) : ob.date || '';
-  }
-
   /* sid → true for every student with an observation dated `today`. */
-  function doneSet(obs: FvObservation[] | null | undefined, today: string): SweepIdMap {
+  function doneSet(obs: SweepNote[] | null | undefined, today: string): SweepIdMap {
     var done: SweepIdMap = {};
     (obs || []).forEach(function (ob) {
-      if (ob && ob.studentId && obDay(ob) === today) done[ob.studentId] = true;
+      if (ob && ob.studentId && localDay(ob.created || '') === today) done[ob.studentId] = true;
     });
     return done;
   }
 
   /* sid → newest `created` among that student's observations. */
-  function lastObserved(obs: FvObservation[] | null | undefined): Record<string, string> {
+  function lastObserved(obs: SweepNote[] | null | undefined): Record<string, string> {
     var last: Record<string, string> = {};
     (obs || []).forEach(function (ob) {
       if (!ob || !ob.studentId || !ob.created) return;
@@ -67,18 +79,18 @@ export const MSweep = (function () {
     return last;
   }
 
-  function firstName(st: FvStudent): string {
+  function firstName(st: SweepStudent): string {
     return st.preferred || st.firstName || st.lastName || '';
   }
 
-  function fullName(st: FvStudent): string {
+  function fullName(st: SweepStudent): string {
     return (firstName(st) + ' ' + (st.lastName || '')).trim();
   }
 
   /* sid → tile label: the first name, with a last initial when two
      students share it, and the whole last name if that still collides. */
-  function tileNames(students: FvStudent[]): Record<string, string> {
-    function count(list: FvStudent[], fn: (st: FvStudent) => string): Record<string, number> {
+  function tileNames(students: SweepStudent[]): Record<string, string> {
+    function count(list: SweepStudent[], fn: (st: SweepStudent) => string): Record<string, number> {
       var n: Record<string, number> = {};
       list.forEach(function (st) {
         var k = fn(st).toLowerCase();
@@ -86,7 +98,7 @@ export const MSweep = (function () {
       });
       return n;
     }
-    var withInitial = function (st: FvStudent) {
+    var withInitial = function (st: SweepStudent) {
       var initial = (st.lastName || '').charAt(0);
       return initial ? firstName(st) + ' ' + initial + '.' : firstName(st);
     };
@@ -104,7 +116,7 @@ export const MSweep = (function () {
   /* Student ids in sweep order. 'roster' keeps the roster as given;
      'longest' puts never-observed students first, then the longest since
      an observation, ties in roster order. */
-  function orderIds(students: FvStudent[], mode: string, last: Record<string, string>): string[] {
+  function orderIds(students: SweepStudent[], mode: string, last: Record<string, string>): string[] {
     var ids = students.map(function (st) {
       return st.id;
     });
@@ -188,20 +200,18 @@ export const MSweep = (function () {
   /** The open sweep; null while it is closed. */
   var _s = null as SweepState | null;
 
-  function _today() {
-    return typeof getTodayStr === 'function' ? getTodayStr() : localDay(new Date().toISOString());
+  function _students(cid: string | null): SweepStudent[] {
+    return studentsOf(cid).map(st => ({ ...st, preferred: st.shortName }));
   }
 
-  function _students(cid: string): FvStudent[] {
-    return sortStudents(getStudents(cid).slice(), 'alpha');
+  function _notes(cid: string | null): SweepNote[] {
+    return readNotes(cid).notes.map(({ studentId, written }) => ({ studentId, created: written }));
   }
 
-  function _starters(cid: string): SweepStarter[] {
-    return (MObserve.quickStarters as (cid: string) => ReturnType<typeof MObserve.quickStarters>)(cid).items; // quickStarters ignores the argument
-  }
+  var _starters = () => MObserve.quickStarters().items;
 
   /* Starters with the chosen type's first, otherwise in bank order. */
-  function sortStarters(items: SweepStarter[], type: string | null): SweepStarter[] {
+  function sortStarters(items: QuickStarter[], type: string | null): QuickStarter[] {
     if (!type) return items.slice();
     return items
       .filter(function (t) {
@@ -214,13 +224,13 @@ export const MSweep = (function () {
       );
   }
 
-  function _open(cid: string) {
-    var day = _today();
+  function _open(cid: ClassId | null) {
+    var day = localDay(new Date());
     _s = {
       cid: cid,
       day: day,
       order: readOrder(),
-      skipped: readSkipped(cid, day),
+      skipped: readSkipped(cid || '', day),
       ids: [],
       sid: null,
       type: null,
@@ -235,19 +245,19 @@ export const MSweep = (function () {
 
   function _reorder() {
     if (!_s) return;
-    _s.ids = orderIds(_students(_s.cid), _s.order, lastObserved(getAllQuickObs(_s.cid)));
+    _s.ids = orderIds(_students(_s.cid), _s.order, lastObserved(_notes(_s.cid)));
   }
 
   function _done(): SweepIdMap {
     if (!_s) return {};
-    return doneSet(getAllQuickObs(_s.cid), _s.day);
+    return doneSet(_notes(_s.cid), _s.day);
   }
 
-  function _starter(): SweepStarter | null {
+  function _starter(): QuickStarter | null {
     if (!_s || !_s.starterKey) return null;
     var s = _s;
     return (
-      _starters(_s.cid).find(function (t) {
+      _starters().find(function (t) {
         return t.key === s.starterKey;
       }) || null
     );
@@ -255,15 +265,14 @@ export const MSweep = (function () {
 
   /* What Save and next would write: the typed text when writing, otherwise
      the chosen starter's text. */
-  function _draft(): SweepDraft {
-    if (!_s) return { text: '', sentiment: null, context: null, dims: [] };
+  function _draft(): { text: string; context: ObservationContext | null; dims: readonly TagId[] } {
+    if (!_s) return { text: '', context: null, dims: [] };
     var st = _starter();
     var text = _s.writing ? _s.text : st ? st.text : '';
     return {
       text: (text || '').trim(),
-      sentiment: _s.type || null,
-      context: st ? st.context || null : null,
-      dims: st ? (st.dims || []).slice() : [],
+      context: st ? st.context : null,
+      dims: st ? st.dims : [],
     };
   }
 
@@ -284,7 +293,7 @@ export const MSweep = (function () {
     if (!_s) return '';
     var s = _s;
     var students = _students(_s.cid);
-    var byId: Record<string, FvStudent> = {};
+    var byId: Record<string, SweepStudent> = {};
     students.forEach(function (st) {
       byId[st.id] = st;
     });
@@ -366,7 +375,7 @@ export const MSweep = (function () {
         ? ''
         : '<div class="m-empty"><div class="m-empty-title">No students in this class</div></div>';
     }
-    var st = (getStudents(_s.cid) as FvStudent[]).find(function (x) {
+    var st = _students(_s.cid).find(function (x) {
       return x.id === s.sid;
     });
     if (!st) return '';
@@ -374,23 +383,23 @@ export const MSweep = (function () {
     var draft = _draft();
 
     var types = TYPES.map(function (t) {
-      var on = s.type === t.key;
+      var on = s.type === t.id;
       return (
         '<button class="m-sentiment-btn m-sweep-type' +
         (on ? ' m-selected' : '') +
         '" role="radio" aria-checked="' +
         on +
         '" data-action="m-sweep-type" data-val="' +
-        t.key +
+        t.id +
         '" data-sentiment="' +
-        t.key +
+        t.id +
         '">' +
-        t.label +
+        t.name +
         '</button>'
       );
     }).join('');
 
-    var starters = sortStarters(_starters(_s.cid), _s.listType)
+    var starters = sortStarters(_starters(), _s.listType)
       .map(function (t) {
         var on = t.key === s.starterKey;
         return (
@@ -445,7 +454,7 @@ export const MSweep = (function () {
 
   // `opts.keep` draws the sweep in progress again instead of starting over.
   function render(cid: string, opts?: SweepRenderOpts): string {
-    if (!(opts && opts.keep && _s && _s.cid === cid)) _open(cid);
+    if (!(opts && opts.keep && _s && _s.cid === cid)) _open(classOf(cid));
     var done = _done();
     return (
       '<div class="m-screen" id="m-screen-obs-sweep">' +
@@ -554,7 +563,7 @@ export const MSweep = (function () {
 
   function setType(type: string | null) {
     if (!_s || !_s.sid) return;
-    _s.type = _s.type === type ? null : type;
+    _s.type = _s.type === type ? null : (TYPES.find(({ id }) => id === type)?.id ?? null);
     _s.listType = _s.type;
     refresh();
   }
@@ -588,47 +597,34 @@ export const MSweep = (function () {
     refresh({ scroll: true });
   }
 
-  /* Saves through addQuickOb, offers Undo for that one observation, marks
+  /* Saves through the door, offers Undo for that one observation, marks
      the tile done and opens the next student left. */
   function saveAndNext() {
-    if (!_s || !_s.sid) return;
+    if (!_s || !_s.sid || !_s.cid) return;
     var draft = _draft();
     if (!draft.text) return;
     var cid = _s.cid;
     var sid = _s.sid;
-    var before: SweepIdMap = {};
-    getStudentQuickObs(cid, sid).forEach(function (o) {
-      before[o.id] = true;
+    // Sweep has never counted a starter as used, so it names none.
+    const { added, id } = addOne(cid, toStudentId(sid), {
+      text: draft.text,
+      type: _s.type,
+      context: draft.context,
+      tagIds: draft.dims,
+      starterId: null,
     });
-    var ok;
-    try {
-      ok = addQuickOb(cid, sid, draft.text, draft.dims, draft.sentiment, draft.context);
-    } catch (e) {
-      MC.showToast('Failed to save — try again');
-      return;
-    }
+    if (added !== 'added') return MC.showToast(notSaved(added));
     MC.haptic();
-    if (ok === false) {
-      MC.showToast("Couldn't save — local storage full. Try again after freeing space.");
-      return;
-    }
-    var saved = getStudentQuickObs(cid, sid).find(function (o) {
-      return !before[o.id];
-    });
     if (_s.skipped[sid]) {
       delete _s.skipped[sid];
       writeSkipped(cid, _s.day, _s.skipped);
     }
-    var st = (getStudents(cid) as FvStudent[]).find(function (x) {
+    var st = _students(cid).find(function (x) {
       return x.id === sid;
     });
     MC.showToast('Saved for ' + (st ? firstName(st) : 'student'), {
       duration: UNDO_MS,
-      onUndo: saved
-        ? function () {
-            undo(cid, sid, saved!.id);
-          }
-        : null,
+      onUndo: id ? () => undo(cid, sid, id) : null,
     });
     _advance(sid);
   }
@@ -636,8 +632,7 @@ export const MSweep = (function () {
   /* Removes exactly the observation Save and next wrote, through the
      phone's delete path, with no confirm. */
   function undo(cid: string, sid: string, obId: string) {
-    var id = typeof resolveObservationId === 'function' ? resolveObservationId(cid, obId) : obId;
-    MObserve.deleteObservation(cid, sid, id);
+    MObserve.deleteObservation(cid, sid, obId);
     if (_s && _s.cid === cid) {
       if (_s.finished) _resetPanel(sid);
       refresh();
@@ -645,7 +640,7 @@ export const MSweep = (function () {
   }
 
   function skip() {
-    if (!_s || !_s.sid) return;
+    if (!_s || !_s.sid || !_s.cid) return;
     var sid = _s.sid;
     if (_s.skipped[sid]) {
       delete _s.skipped[sid];

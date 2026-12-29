@@ -2,7 +2,7 @@
 // in its grading style; a search or a filter on the page never changes them.
 import { readAssessment } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { Shown } from './grades.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import './layer.ts';
@@ -65,10 +65,13 @@ function scaleOf(classId: ClassId): Parameters<typeof pointsToProf>[2] {
 /** The Class Average on one row of an assessment: a competency, or a rubric's criterion. '' when nobody counts. */
 export const readRowAverage = kept((classId: ClassId, assessmentId: AssessmentId, rowId: RowId): Shown => {
   const piece = pieceOf(classId, assessmentId) ?? {};
-  const average: unknown = classColumnAverage(classId, everyone(classId), { assessment: piece, tagIds: [rowId] });
+  const average: unknown = classColumnAverage(classId, everyone(classId), {
+    assessment: handBack(piece),
+    tagIds: [rowId],
+  });
   if (!average) return { text: '', level: 0 };
   return {
-    text: textOf(classColumnAverageText(classId, piece, average)),
+    text: textOf(classColumnAverageText(classId, handBack(piece), handBack(average))),
     level: roundLevel(numberOf(fieldsOf(average)['avg'])),
   };
 });
@@ -77,13 +80,15 @@ export const readRowAverage = kept((classId: ClassId, assessmentId: AssessmentId
 export const readClassAverage = kept((classId: ClassId, assessmentId: AssessmentId): Shown => {
   const scoring = readAssessment(classId, assessmentId)?.scoring;
   const piece = pieceOf(classId, assessmentId) ?? {};
-  const average: unknown = scoring ? classColumnAverage(classId, everyone(classId), { assessment: piece }) : null;
+  const average: unknown = scoring
+    ? classColumnAverage(classId, everyone(classId), { assessment: handBack(piece) })
+    : null;
   if (!average) return { text: '', level: 0 };
-  const words = scoring === 'points' ? classPointsAverageText(piece, average) : null;
+  const words = scoring === 'points' ? classPointsAverageText(handBack(piece), handBack(average)) : null;
   const { avg, pct } = fieldsOf(average);
   const percent = numberOf(pct);
   return {
-    text: textOf(words ?? classColumnAverageText(classId, piece, average)),
+    text: textOf(words ?? classColumnAverageText(classId, handBack(piece), handBack(average))),
     level: percent === null ? roundLevel(numberOf(avg)) : pointsToProf(percent, 100, scaleOf(classId)),
   };
 });

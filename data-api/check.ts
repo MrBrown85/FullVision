@@ -34,6 +34,10 @@ export function listOf(value: unknown): readonly unknown[] {
 export const fieldsIfAny = (value: unknown): Fields => fieldsOf(isFields(value) ? value : null);
 export const listIfAny = (value: unknown): readonly unknown[] => listOf(Array.isArray(value) ? value : null);
 
+/** A row read as unknown, given back to the data layer it came from, which has its own types for it. Changes nothing. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as said above
+export const handBack = <T>(row: unknown): T => row as T;
+
 export function textOf(value: unknown): string {
   if (typeof value === 'string') return value;
   if (typeof value === 'number') return String(value);

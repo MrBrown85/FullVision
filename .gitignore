@@ -69,3 +69,6 @@ ios/**/xcuserdata/
 ios/.tools/
 # The door and the page rules in Swift (scripts/door-swift.mjs): npm ci makes them
 ios/TeacherKit/Sources/TeacherKit/Door/*+Made.swift
+
+# What a test run writes for the tools that read it
+.vitest/

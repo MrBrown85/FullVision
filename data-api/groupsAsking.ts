@@ -68,7 +68,7 @@ export type GroupAnswered = 'saved' | 'changed' | 'failed';
 export async function answerGroup(
   classId: ClassId,
   id: AssessmentId,
-  { team, askedAt }: GroupAsking,
+  { team, askedAt }: Pick<GroupAsking, 'team' | 'askedAt'>,
   answer: 'ok' | 'no',
 ): Promise<GroupAnswered> {
   if (!may(classId, 'edit')) return 'failed';

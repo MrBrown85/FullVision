@@ -123,6 +123,8 @@ test('a pile of files goes to the students it names, its pages in order, once ea
   await row(page, 'Petra Reed').getByRole('button', { name: 'On Paper', exact: true }).click();
   await add(page).click();
   await expect.poll(() => finishes, { timeout: 45_000 }).toBeGreaterThan(2);
+  // Petra's turn comes after the photos, so the page's own word that everyone is done.
+  await expect(page.getByRole('heading', { name: 'Added Work for 2 Students' })).toBeVisible({ timeout: 45_000 });
   await saved(page);
   const sent = { state: 'sent', by: 'teacher', paper: false };
   const pages = (...widths) => widths.map(width => ['teacher', width]);

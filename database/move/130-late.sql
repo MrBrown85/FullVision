@@ -60,54 +60,58 @@ begin
 end;
 $$;
 
--- A report's words and the rest, where nobody has written on it on the new side since it moved.
-create or replace function fv_move.late_reports(p_class uuid) returns integer
-language plpgsql set search_path = '' as $$
+-- How many things carry the number of this turn: made or changed by it.
+create or replace function fv_move.turned(p_class uuid) returns bigint
+language plpgsql stable set search_path = '' as $$
 declare
-    _untouched uuid[] := array(select r.id from fv.report r join fv.change c on c.class_id = r.class_id and c.number = r.number
-                                where r.class_id = p_class and c.outcome ? 'moved');
-    _was       jsonb := (select coalesce(jsonb_object_agg(r.id, to_jsonb(r)), '{}') from fv.report r where r.class_id = p_class);
+    _thing text;
+    _some  bigint;
+    _count bigint := (select count(*) from fv.class where id = p_class and number = fv_move.turn(p_class));
 begin
-    delete from fv.report where id = any (_untouched);
-    perform fv_move.reports(p_class);
-    -- One that came back the same keeps the number it had: nothing about it is new.
-    update fv.report r set number = (_was->(r.id::text)->>'number')::bigint
-     where r.id = any (_untouched) and to_jsonb(r) - 'number' = (_was->(r.id::text)) - 'number';
-    return (select count(*) from fv.report r where r.class_id = p_class and r.number = fv_move.turn(p_class));
+    for _thing in select distinct f.thing from fv.field f where f.thing not in ('class', 'person', 'report') loop
+        execute format('select count(*) from fv.%I where class_id = $1 and number = $2', _thing) into _some using p_class, fv_move.turn(p_class);
+        _count := _count + _some;
+    end loop;
+    return _count;
 end;
 $$;
 
--- Brings over what is late, in one transaction. Answers with how much; then fv_move.missing says what it can't bring by itself:
--- a thing that was there when the class moved and was changed since (a new due date, a name), for someone to look at.
+-- A teacher's own things that are in no class: new ones, and what was changed of the others.
+create or replace function fv_move.late_own(p_teacher uuid) returns bigint
+language plpgsql set search_path = '' as $$
+begin
+    perform fv.class_turn(p_teacher), fv_move.own(p_teacher), fv_move.take(p_teacher);
+    return fv_move.turned(p_teacher);
+end;
+$$;
+
+drop function if exists fv_move.late_reports(uuid);
+
+-- Brings over what is late, in one transaction: what is new on today's side, then what was changed there. Answers with how much.
 create or replace function fv_move.late(p_class uuid) returns jsonb
 language plpgsql set search_path = '' as $$
 declare
     _teacher uuid := (select teacher_id from public.course where id = p_class);
     _stops   text := (select string_agg(s.found || ' ' || s.what, '; ') from fv_move.stops(p_class) s);
-    _things  bigint;
+    _own     bigint;
     _marks   integer;
     _reports integer;
-    _files   bigint;
 begin
     if not exists (select 1 from fv.class where id = p_class) then raise exception 'this class has not moved'; end if;
     if _stops is not null then raise exception 'not brought over: %', _stops; end if;
-    perform fv.class_turn(p_class), fv.class_turn(_teacher);
+    perform fv_move.teacher(_teacher), fv.class_turn(p_class);
+    _own := fv_move.late_own(_teacher);
     insert into fv.change (id, class_id, number, device_id, made_by, made_at, outcome)
     values (gen_random_uuid(), p_class, fv_move.turn(p_class), gen_random_uuid(), _teacher, now(), '{"moved": "late"}');
-    perform fv_move.teacher(_teacher), fv_move.own(_teacher), fv_move.map(p_class), fv_move.rubrics(p_class), fv_move.students(p_class),
-            fv_move.cards(p_class), fv_move.work(p_class), fv_move.notes(p_class), fv_move.forms(p_class), fv_move.bulletins(p_class),
-            fv_move.quizzes(p_class);
+    perform fv_move.map(p_class), fv_move.rubrics(p_class), fv_move.students(p_class), fv_move.cards(p_class), fv_move.work(p_class),
+            fv_move.notes(p_class), fv_move.forms(p_class), fv_move.bulletins(p_class), fv_move.quizzes(p_class), fv_move.reports(p_class);
+    perform fv_move.take(p_class);
     _marks := fv_move.late_marks(p_class);
     perform fv.mark_return_on_save((select c from fv.change c where c.id = fv_move.change_of(p_class)));
     perform fv_move.returns(p_class);
-    -- Work handed in late waits for its files to be copied (scripts/copy-class-files.mjs). The marks don't.
-    _files := (select count(*) from fv_move.to_copy(p_class) c where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path)));
-    if _files = 0 then perform fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class); end if;
-    _reports := fv_move.late_reports(p_class);
-    _things := (select count(*) from fv.assessment where class_id = p_class and number = fv_move.turn(p_class))
-             + (select count(*) from fv.student where class_id = p_class and number = fv_move.turn(p_class))
-             + (select count(*) from fv.observation where class_id = p_class and number = fv_move.turn(p_class))
-             + (select count(*) from fv.handin where class_id = p_class and number = fv_move.turn(p_class));
-    return jsonb_build_object('marks', _marks, 'reports', _reports, 'things', _things);
+    -- A file waits to be copied (scripts/copy-class-files.mjs), with what came with it (090-handin.sql). Nothing else does.
+    perform fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class);
+    _reports := (select count(*) from fv.report where class_id = p_class and number = fv_move.turn(p_class));
+    return jsonb_build_object('marks', _marks, 'reports', _reports, 'things', _own + fv_move.turned(p_class));
 end;
 $$;

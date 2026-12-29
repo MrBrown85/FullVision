@@ -330,6 +330,8 @@ export function teacherInventory({
   }));
   const isPhone = p => p.startsWith(web + '/') || (p.startsWith('teacher/') && pageList.includes(p));
   const phone = all.filter(f => isPhone(f.p));
+  // The phone reads and saves through data-api/, so a call one of its files makes there is one the phone reaches.
+  const asking = all.filter(f => isPhone(f.p) || f.p.startsWith('data-api/'));
   const below = all.filter(f => !isPhone(f.p));
   const declsOf = new Map(all.map(f => [f.p, declarations(f.src)]));
   const srcOf = new Map(all.map(f => [f.p, f.src]));
@@ -427,7 +429,7 @@ export function teacherInventory({
       const next = [];
       for (const chain of frontier) {
         const step = chain[chain.length - 1];
-        for (const f of phone) {
+        for (const f of asking) {
           if (!found.has(f.p) && placesOf(f, step).length)
             found.set(
               f.p,

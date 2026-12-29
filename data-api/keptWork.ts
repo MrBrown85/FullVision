@@ -9,6 +9,7 @@ import './layer.ts';
 import { _workUploadAbandon, _workUploads, _workUploadsSave, _workWriteLanded } from '../shared/data-student-work.ts';
 import { _updateSyncIndicator } from '../shared/data-sync-status.ts';
 import { PhotoQueue } from '../shared/photo-queue.ts';
+import type { WorkAnswer } from '../shared/work-refused-keep.ts';
 import { keptWork } from '../shared/work-refused-keep.ts';
 import type { WorkPlace } from './sameAssessment.ts';
 import type { WorkPage } from './workPages.ts';
@@ -17,7 +18,7 @@ import type { WorkPage } from './workPages.ts';
  * gone goes in as new. */
 const GOES_AGAIN: readonly (string | undefined)[] = ['class_full', 'nothing_sent', undefined];
 
-keptWork.keep = (key, answer) => {
+const keep = (key: string, answer: WorkAnswer): boolean => {
   const all = _workUploads();
   const upload = all[key];
   // Whatever is in by the time a Replace Them could go again may be work nobody has seen, so it never does.
@@ -32,6 +33,8 @@ keptWork.keep = (key, answer) => {
   noteChoice();
   return true;
 };
+// The phone app shows no kept work yet, so there a refusal still lets its pages go and says so on the sync dot.
+if (!fieldsOf(window)['__MOBILE']) keptWork.keep = keep;
 
 export interface KeptWork {
   /** What `readUpload` asks about it by. */

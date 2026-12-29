@@ -298,7 +298,10 @@ test.describe('the student card’s To Return list', () => {
       ([sid, aid]) => {
         const cid = getActiveCourse();
         const a = getAssessments(cid).find(x => x.id === aid);
-        return MStudentDetail.cellText(assessmentCellValue(cid, sid, a), a);
+        const cell = assessmentCellValue(cid, sid, a);
+        if (cell.kind !== 'points') return cell.text;
+        const max = cell.outOf || pieceTotal(a);
+        return formatPoints(cell.value) + '/' + formatPoints(max) + ' · ' + formatPointsPercent(cell.value, max);
       },
       [info.ids[0], QUIZ],
     );

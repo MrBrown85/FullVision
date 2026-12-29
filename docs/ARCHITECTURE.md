@@ -68,19 +68,19 @@ The curriculum banks, the sentence bank, the sample class, the Word converter an
 
 ## Phone app
 
-`teacher-mobile/shell.ts` boots the same way as the desktop (session, `initAllCourses()`, `initData`, `loadSeedIfNeeded`, `migrateAllStudents`) and draws the tabs. It loads `teacher/styles.css` for tokens and reuses the shared data, outbox and grade code.
+`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through `data-api/`: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` holds them to it. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. It loads `teacher/styles.css` for tokens and reuses the shared data, outbox and grade code.
 
-- Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `settings-sheet.ts`, with `tabs.css` and `styles.css`.
+- Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `not-open.ts` (when the classes can't be reached and none are kept), `settings-sheet.ts`, with `tabs.css` and `styles.css`.
 - Shared pieces: `components.ts` (`MC`, and `MC.tabBar`, every tab's top bar), `card-stack.ts`, `level-sheet.ts`.
 - Students: `tab-students.ts`, `students-list.ts`, `student-detail.ts`, `student-card.ts`, `students.css`.
 - Observe: `tab-observe.ts`, `sweep.ts`, `observe.css`.
 - Bulletins: `tab-bulletins.ts`, `bulletins-model.ts`, `bulletins-bubbles.ts` (drawn by `s/bulletins-view.ts`), `bulletins-seen.ts`, `bulletins-edit.ts`, `bulletins-write.ts`, `bulletins-pin-done.ts`, `bulletins-bubbles.css`. A post with a photo waits in `shared/data-bulletins-queue.ts`.
-- Grade: `tab-grade.ts` (the list and the speed grader), `grade-look.ts`, `grade-photos.ts`, `grade-quiz.ts`, `grade-writing.ts`, `grade-writing-comments.ts`, `grade-kept.ts`, `grade-reader.ts`, `grade-reader-bar.ts`, `grade-take-back.ts`, `revision-sheet.ts`, `crit-own.ts`, `grade.css`, `grade-writing.css`.
-- Recordings on the card: `grade-audio.ts`, `grade-audio-model.ts`, `grade-audio-player.ts`, `grade-audio-wave.ts`, `grade-audio-moments.ts`, `grade-audio-comment.ts`, `grade-audio.css`.
-- Group work: `grade-group-rows.ts`, `grade-group-moves.ts`, `grade-group-row-back.ts`, `group-rows.css`, and Groups Asking in `team-phone.ts`, `team-phone-change.ts`, `team.css`.
-- Adding work: `add-work.ts` (photographing paper), `split-scan.ts`, `split-scan-model.ts`, `split-scan.css`, `markup.ts` (Mark Up) with its icons in `markup-icons.ts`.
+- Grade: `tab-grade.ts` (puts `MGrade` together), `grade-shared.ts`, the list (`grade-list.ts`, `grade-list-filters.ts`, `grade-list-rows.ts`, `grade-list-menu.ts`, `grade-list-sheet.ts`, `grade-list-return.ts`), the grading screen and card (`grade-screen.ts`, `grade-swiper.ts`, `grade-units.ts`, `grade-rubric.ts`, `grade-card.ts`, `grade-card-criteria.ts`, `grade-card-rows.ts`, `grade-card-paint.ts`, `grade-card-typed.ts`, `grade-card-writes.ts`, `grade-card-reader.ts`, `grade-paper.ts`, `grade-return-bar.ts`, `grade-revision-bar.ts`, `grade-revision.ts`, `grade-move.ts`), one student's work (`grade-work.ts`, `grade-work-tabs.ts`), the Work Wall (`work-wall.ts`, drawn by `work-wall-view.ts`, its rules `features/work-wall/model/wall.ts`), `grade-look.ts`, `grade-photos.ts` (what is in, `grade-work-in.ts`, and how it is drawn, `grade-work-card.ts`), `grade-quiz.ts`, `grade-writing.ts`, `grade-writing-comments.ts`, `grade-kept.ts`, `grade-reader.ts`, `grade-reader-bar.ts`, `grade-take-back.ts`, `revision-sheet.ts`, `crit-own.ts`, `grade.css`, `grade-writing.css`.
+- Recordings on the card: `grade-audio.ts`, `grade-audio-data.ts`, `grade-audio-model.ts`, `grade-audio-player.ts`, `grade-audio-wave.ts`, `grade-audio-moments.ts`, `grade-audio-comment.ts`, `grade-audio.css`.
+- Group work: `grade-group-rows.ts`, `grade-group-moves.ts`, `group-rows.css`, and Groups Asking in `team-phone.ts`, `team-phone-change.ts`, `team.css`.
+- Adding work: `add-work.ts` (photographing paper) and `add-work-view.ts`, `split-scan.ts` with its parts (`split-scan-model.ts`, `split-scan-names.ts`, `split-scan-check.ts`, `split-scan-pictures.ts`, `split-scan-view.ts`) and `split-scan.css`, `markup.ts` (Mark Up) with its parts (`markup-state.ts`, `markup-view.ts`, `markup-marks.ts`, `markup-fingers.ts`, `markup-icons.ts`).
 
-The phone also loads the observation, work-viewer, writing and Work Wall files from `shared/`, and `shared/grader-quiz.ts` with `teacher/quiz-results.ts` for quizzes.
+The phone also loads the writing files from `shared/`, and `shared/grader-quiz.ts` with `shared/quiz-model.ts` for quizzes.
 
 ## Student page
 

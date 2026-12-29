@@ -115,7 +115,8 @@ class OpenHandins implements Handins {
 
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a hand-in
     const handin = how === 'add' && latest ? latest.id : (newId() as HandinId);
-    const start = Math.max(-1, ...(how === 'add' && latest ? latest.files.map(({ position }) => position) : [])) + 1;
+    // From 1, as a student's own pages are, and as today's database asks.
+    const start = Math.max(0, ...(how === 'add' && latest ? latest.files.map(({ position }) => position) : [])) + 1;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as above, for a file
     const kept = files.map(file => ({ ...file, id: newId() as FileId }));
     await this.#needs.files.keep(kept.map(({ id, data, small = null }) => ({ id, classId, data, small })));

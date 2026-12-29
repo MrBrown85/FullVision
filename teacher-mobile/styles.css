@@ -586,7 +586,7 @@ body.mobile-mode {
 .m-sync .tb-sync-dot {
   display: block;
 }
-/* A tap shows the dot's words under it (MComponents.showSyncTip). */
+/* A tap shows the dot's words under it (showSyncTip, redraw.ts). */
 .m-sync-tip {
   position: absolute;
   top: calc(100% - 4px);

@@ -136,11 +136,11 @@ describe('the phone loads the Work Wall', () => {
     const html = readFileSync('teacher-mobile/index.html', 'utf-8');
     // The page runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
     expect(phoneFiles()).toContain('shared/work-thumbs.ts');
-    expect(phoneFiles()).toContain('shared/work-wall.ts');
+    expect(phoneFiles()).toContain('teacher-mobile/work-wall.ts');
     expect(html).toContain('<link rel="stylesheet" href="../teacher/work-wall.css" />');
     const shell = appSource('teacher-mobile/shell.ts');
     expect(shell).toContain("action === 'm-work-wall'");
-    expect(shell).toContain('WorkWall.open(');
+    expect(shell).toContain('MWorkWall.open(');
     expect(shell).toContain('onGrade:');
   });
 });

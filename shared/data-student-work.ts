@@ -58,6 +58,7 @@
 
    Kept out of class backups and Download All My Data on purpose (S8-F2):
    this is not one of the _DATA_KEYS fields. */
+import { _isSendingOnly } from './data-server-calls.ts';
 import { _classOfAssessment, _serverKeepsRows } from './data-draft-returned.ts';
 import { tellData } from './data-heard.ts';
 import { _handoutCommit, assessmentLinkCheck } from './data-resources.ts';
@@ -1945,10 +1946,8 @@ export async function _workCommit(batch: PqCommitArg): Promise<PqResult> {
   return { error: { message: String(data.result || 'refused'), status: 409 } };
 }
 
-/* An upload the server no longer holds is started again with a new key:
-   as the same choice when the work it was for is still in, else as new
-   (or as `mode`, when the caller knows). Its pages go up again to the new
-   paths (_workUploadStarted). */
+/* An upload the server no longer holds is started again with a new key: as the same choice when the work it was for is
+   still in, or when no class is read here, else as new (or as `mode`, when the caller knows). Its pages go up again. */
 export function _workRestart(rec: WorkUploadRecord, mode?: string) {
   var all = _workUploads();
   var held = all[rec.key];
@@ -1958,7 +1957,8 @@ export function _workRestart(rec: WorkUploadRecord, mode?: string) {
   delete held.server;
   delete held.held;
   if (mode) held.mode = mode;
-  else if (held.mode !== 'new' && !getStudentSubmission(held.cid, held.sid, held.aid)) held.mode = 'new';
+  else if (held.mode !== 'new' && !_isSendingOnly && !getStudentSubmission(held.cid, held.sid, held.aid))
+    held.mode = 'new';
   if (held.mode === 'new') held.target = null;
   // Kept under its new key, so the outbox's answer finds it.
   delete all[rec.key];

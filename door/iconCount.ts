@@ -18,7 +18,8 @@ const isOn = (): boolean => AppBadge.canBadge() && AppBadge.isOn(readHere(KEY) =
 export const readIconCount = (): boolean | null => (AppBadge.offered('teacher') ? isOn() : null);
 
 /** Why it can't be turned on, or what it can't do. Often ''. */
-export const readIconCountLimit = (): string => AppBadge.line({ demo: isDemo(), computer: true });
+export const readIconCountLimit = (on: 'computer' | 'phone' = 'computer'): string =>
+  AppBadge.line({ demo: isDemo(), computer: on === 'computer' });
 
 const inUse = () =>
   layer()
@@ -67,6 +68,9 @@ export async function countEveryClass(): Promise<void> {
   await bringAll();
   show();
 }
+
+/** The icon's number again, a moment from now: `watch` hears every change already. */
+export const countSoon = (): void => undefined;
 
 /** Turning it on asks to allow notifications, so only a press may. */
 export async function turnIconCount(to: boolean): Promise<void> {

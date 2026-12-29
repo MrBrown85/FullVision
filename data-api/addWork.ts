@@ -3,7 +3,7 @@
 import type { FileMatch, Receiver, WorkIn, WorkInState } from './addWorkParts.ts';
 import { dayOf, matchAmong } from './addWorkParts.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import { isDibelsScored } from '../shared/constants.ts';
@@ -57,7 +57,7 @@ export const readReceivers = kept((classId: ClassId, assessmentId: AssessmentId)
   const students = readStudents(classId, 'lastName');
   const units = groupGradingUnits(
     classId,
-    piece,
+    handBack(piece),
     students.map(({ id }) => id),
   );
   const together = new Set<string>(units?.flatMap(unit => unit.linked ?? []));

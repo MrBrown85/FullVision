@@ -72,6 +72,6 @@ export function keepMoments(classId: ClassId, sent: Sent, first: Sent | null, mo
   keepAt(classId, { handin: sent.id }, puts, had);
 }
 
-/** Whether a comment was ever made on it. */
+/** Whether a comment was ever made at a moment of it. */
 export const isBegunOn = (classId: ClassId, sent: Sent): boolean =>
-  layer().markups.isBegun(classId, { handin: sent.id });
+  layer().markups.isBegun(classId, { handin: sent.id }, 'at');

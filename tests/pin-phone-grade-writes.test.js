@@ -8,8 +8,7 @@
  * works it: a level, + and −, a rubric criterion, the Competencies view of
  * rubric work, a checklist tick, a criterion comment, points typed and
  * stepped, Complete and Incomplete, Missing, Excused and Late, the Overall
- * Comment, pair work with Grade Separately and Back to Group Grade, and
- * Undo. A tap is sent the way teacher-mobile/shell.ts sends it: the
+ * Comment, and pair work with Grade Separately and Back to Group Grade. A tap is sent the way teacher-mobile/shell.ts sends it: the
  * control's own data attributes, to the MGrade function shell.js calls.
  *
  * After each one this records three things:
@@ -22,9 +21,6 @@
  * It records today's behaviour, oddities included; the PR that added it
  * lists them.
  *
- * Undo: no control on the phone calls MGrade.undoLastScore today (the
- * Score Cleared toast that offered it went in PR 916), so the Undo pins
- * call it directly, as the older tests do.
  */
 import './setup-mobile.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -387,8 +383,6 @@ describe('pin: the phone Grade tab’s writes', () => {
   });
   afterEach(() => {
     vi.useRealTimers();
-    // Empty the tab's undo list, so one test's taps are not undone in the next.
-    for (let i = 0; i < 25; i++) MGrade.undoLastScore();
     if (writers) writers.stop();
     writers = null;
     if (session) session.signOut();
@@ -498,10 +492,10 @@ describe('pin: the phone Grade tab’s writes', () => {
       expect(entries(CID, BEN).map(e => [e.score, e.date])).toEqual([[3, today()]]);
     });
 
-    it('a level on Missing work is asked for and refused: nothing is saved or sent', () => {
+    it('a level on Missing work is refused: nothing is saved or sent', () => {
       open(ESSAY, { statuses: { [BEN + ':' + ESSAY]: 'NS' } });
       tap(level(BEN, QUESTION, 3));
-      expect(writers.since()).toEqual([['upsertScore', CID, BEN, ESSAY, QUESTION, 3, '2026-10-10', 'summative', '']]);
+      expect(writers.since()).toEqual([]);
       expect(entries(CID, BEN)).toEqual([]);
       expect(session.sent()).toEqual([]);
     });
@@ -699,8 +693,6 @@ describe('pin: the phone Grade tab’s writes', () => {
       open(LAB);
       tap(view('tags'));
       tap(level(AVA, CARE, 2));
-      // Scored as a competency row is on work with no rubric: no + or − passed.
-      expect(writers.since()).toEqual([['upsertScore', CID, AVA, LAB, CARE, 2, '2026-10-12', 'summative', '']]);
       expect(session.sent()).toEqual([rubricScore(AVA, LAB, CARE, 2, 0)]);
     });
   });
@@ -1072,313 +1064,6 @@ describe('pin: the phone Grade tab’s writes', () => {
         ['update_assessment', TALK],
         collab(null),
       ]);
-    });
-  });
-
-  /* ── Undo ───────────────────────────────────────────────────────────
-     The tab keeps a list of the last 20 level changes (a level, a + or −,
-     a clear, a level a tick set) and Undo puts the newest one back: the
-     score entries under the keys it wrote, as they were. Points, marks,
-     statuses, ticks and comments are not on the list. */
-
-  // What Undo calls: it saves the class's score list, then sends what
-  // changed between the list before and the list after.
-  const UNDO_CALLS = [
-    ['saveScores', CID, '<scores>'],
-    ['persistScoreDiffToCanonical', CID, '<scores>', '<scores>'],
-  ];
-  // So each cell Undo puts back is sent twice: saveScores sends what
-  // changed in the list, and then the tab sends the same change itself.
-  const undoSends = cells => cells.concat(cells);
-
-  describe('Undo', () => {
-    const undo = () => MGrade.undoLastScore();
-    const toast = () => document.getElementById('m-toast').textContent;
-
-    it('after a first level: the entry goes, and a 0 is sent', () => {
-      open(ESSAY);
-      tap(level(AVA, QUESTION, 3));
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      expect(entries(CID, AVA)).toEqual([]);
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 0, 0)]));
-      expect(toast()).toBe('Score reverted');
-    });
-
-    it('after a changed level: the entry goes back as it was, last in the student’s list', () => {
-      open(ESSAY, {
-        scores: { [AVA]: [entry(AVA, ESSAY, QUESTION, 2, { mod: -1 }), entry(AVA, ESSAY, PLAN, 4)] },
-      });
-      tap(level(AVA, QUESTION, 3));
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      const was = { assessmentId: ESSAY, date: '2026-10-10', type: 'summative', note: '' };
-      expect(entries(CID, AVA)).toEqual([
-        { ...was, id: AVA + ':' + ESSAY + ':' + PLAN, tagId: PLAN, score: 4 },
-        { ...was, id: AVA + ':' + ESSAY + ':' + QUESTION, tagId: QUESTION, score: 2, mod: -1 },
-      ]);
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 2, -1)]));
-    });
-
-    it('after a +: the level without it', () => {
-      open(ESSAY, { scores: { [AVA]: [entry(AVA, ESSAY, QUESTION, 2)] } });
-      tap(plusMinus(AVA, QUESTION, 1));
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 2 });
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 2, 0)]));
-    });
-
-    it('after a clear: the level and its − go back', () => {
-      open(ESSAY, { scores: { [AVA]: [entry(AVA, ESSAY, QUESTION, 3, { mod: -1 })] } });
-      tap(level(AVA, QUESTION, 3));
-      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 0 });
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      expect(levels(CID, AVA)).toEqual({ [QUESTION]: '3-' });
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 3, -1)]));
-    });
-
-    it('twice walks back two levels; a third finds nothing and saves nothing', () => {
-      open(ESSAY, { scores: { [AVA]: [entry(AVA, ESSAY, QUESTION, 2)] } });
-      tap(level(AVA, QUESTION, 3));
-      tap(level(AVA, QUESTION, 4));
-      session.since();
-      writers.since();
-
-      undo();
-      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 3 });
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 3, 0)]));
-      undo();
-      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 2 });
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 2, 0)]));
-      expect(writers.since()).toEqual(UNDO_CALLS.concat(UNDO_CALLS));
-
-      undo();
-      expect(writers.since()).toEqual([]);
-      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 2 });
-      expect(session.since()).toEqual([]);
-    });
-
-    it('after a rubric criterion’s + and its level: one step back each time', () => {
-      open(LAB, { scores: { [AVA]: [entry(AVA, LAB, METHOD, 2)] } });
-      tap(critLevel(AVA, METHOD, 3));
-      tap(critPlusMinus(AVA, METHOD, 1));
-      session.since();
-      writers.since();
-
-      undo();
-      expect(levels(CID, AVA)).toEqual({ [METHOD]: 3 });
-      expect(session.since()).toEqual(undoSends([rubricScore(AVA, LAB, METHOD, 3, 0)]));
-      undo();
-      expect(levels(CID, AVA)).toEqual({ [METHOD]: 2 });
-      expect(session.since()).toEqual(undoSends([rubricScore(AVA, LAB, METHOD, 2, 0)]));
-      expect(writers.since()).toEqual(UNDO_CALLS.concat(UNDO_CALLS));
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-    });
-
-    it('after a level in the Competencies view of rubric work: each criterion it wrote goes back', () => {
-      open(LAB, { scores: { [AVA]: [entry(AVA, LAB, SAFETY, 2)] } });
-      tap(view('tags'));
-      tap(level(AVA, QUESTION, 3));
-      expect(levels(CID, AVA)).toEqual({ [SAFETY]: 3, [METHOD]: 3 });
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      // Safety had a 2; Method had no entry, and has none again.
-      expect(levels(CID, AVA)).toEqual({ [SAFETY]: 2 });
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      expect(session.since()).toEqual(
-        undoSends([rubricScore(AVA, LAB, SAFETY, 2, 0), rubricScore(AVA, LAB, METHOD, 0, 0)]),
-      );
-    });
-
-    it('after a tick that set a level: the level goes and the ticks stay', () => {
-      open(LAB);
-      openChecklist(AVA, SAFETY);
-      tap(box(AVA, GOGGLES), true);
-      tap(box(AVA, STATION), true);
-      expect(levels(CID, AVA)).toEqual({ [SAFETY]: 3 });
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      expect(entries(CID, AVA)).toEqual([]);
-      expect(getRubricCheckIds(CID, AVA, LAB)).toEqual([GOGGLES, STATION]);
-      expect(session.since()).toEqual(undoSends([rubricScore(AVA, LAB, SAFETY, 0, 0)]));
-    });
-
-    it('points, a status and a comment are not on the list: Undo after them does nothing', () => {
-      open(QUIZ);
-      typeAndLeave(points(AVA, QUIZ), '7');
-      tap(pill(BEN, 'NS'));
-      typeAndLeave(overall(CARA, QUIZ), 'Rewrite Friday');
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual([]);
-      expect(getPointsScore(CID, AVA, QUIZ)).toBe(7);
-      expect(statusOf(BEN, QUIZ)).toBe('NS');
-      expect(getScoreComment(CID, CARA, QUIZ)).toBe('Rewrite Friday');
-      expect(session.since()).toEqual([]);
-    });
-
-    it('a mark, and a tick that set no level, are not on the list either', () => {
-      open(EXIT);
-      tap(mark(AVA, 'complete'));
-      session.since();
-      writers.since();
-      undo();
-      expect(writers.since()).toEqual([]);
-      expect(getCompletionMark(CID, AVA, EXIT)).toBe('complete');
-      expect(session.since()).toEqual([]);
-      writers.stop();
-      session.signOut();
-      clearClass(CID);
-
-      open(LAB);
-      openChecklist(AVA, SAFETY);
-      tap(box(AVA, GOGGLES), true);
-      session.since();
-      writers.since();
-      undo();
-      expect(writers.since()).toEqual([]);
-      expect(getRubricCheckIds(CID, AVA, LAB)).toEqual([GOGGLES]);
-      expect(session.since()).toEqual([]);
-    });
-
-    it('a level, then Late: Undo takes the level off and leaves Late', () => {
-      open(ESSAY);
-      tap(level(AVA, QUESTION, 3));
-      tap(pill(AVA, 'LATE'));
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      expect(entries(CID, AVA)).toEqual([]);
-      expect(statusOf(AVA, ESSAY)).toBe('LATE');
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 0, 0)]));
-    });
-
-    it('a level cleared, then Missing: Undo writes nothing until Missing is off', () => {
-      open(ESSAY, { scores: { [AVA]: [entry(AVA, ESSAY, QUESTION, 3)] } });
-      tap(level(AVA, QUESTION, 3));
-      tap(pill(AVA, 'NS'));
-      // Missing put a 0 under each competency.
-      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 0, [PLAN]: 0 });
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual([]);
-      expect(levels(CID, AVA)).toEqual({ [QUESTION]: 0, [PLAN]: 0 });
-      expect(statusOf(AVA, ESSAY)).toBe('NS');
-      expect(session.since()).toEqual([]);
-    });
-
-    it('a level refused on Missing work: Undo writes and sends nothing', () => {
-      open(ESSAY, { statuses: { [BEN + ':' + ESSAY]: 'NS' } });
-      tap(level(BEN, QUESTION, 3));
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual([]);
-      expect(entries(CID, BEN)).toEqual([]);
-      expect(session.since()).toEqual([]);
-    });
-
-    it('a first level, then an Overall Comment: Undo takes the entry off this device, comment and all', () => {
-      open(ESSAY);
-      tap(level(AVA, QUESTION, 3));
-      typeAndLeave(overall(AVA, ESSAY), 'Good');
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      expect(entries(CID, AVA)).toEqual([]);
-      expect(getScoreComment(CID, AVA, ESSAY)).toBe('');
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      // The level is cleared on the server. Nothing is sent for the
-      // comment, so the server still holds it.
-      expect(session.since()).toEqual(undoSends([tagScore(AVA, ESSAY, QUESTION, 0, 0)]));
-    });
-
-    it('a changed level, then a criterion comment: Undo puts the entry back as it was, without the comment', () => {
-      open(LAB, { scores: { [AVA]: [entry(AVA, LAB, METHOD, 2)] } });
-      tap(critLevel(AVA, METHOD, 3));
-      typeAndLeave(critComment(AVA, METHOD), 'Label the axes');
-      session.since();
-      writers.since();
-      undo();
-
-      expect(writers.since()).toEqual(UNDO_CALLS);
-      expect(entries(CID, AVA).map(e => [e.tagId, e.score, e.critNote])).toEqual([[METHOD, 2, undefined]]);
-      expect(storedMatchesCache('scores', CID)).toBe(true);
-      // p_comment null leaves the server's comment as it is.
-      expect(session.since()).toEqual(undoSends([rubricScore(AVA, LAB, METHOD, 2, 0)]));
-    });
-
-    describe('on pair work', () => {
-      it('after the pair’s first level: both members’ entries go', () => {
-        open(TALK);
-        tap(level(AVA, QUESTION, 3));
-        session.since();
-        writers.since();
-        undo();
-
-        expect(writers.since()).toEqual(UNDO_CALLS);
-        expect(entries(CID, AVA)).toEqual([]);
-        expect(entries(CID, BEN)).toEqual([]);
-        expect(storedMatchesCache('scores', CID)).toBe(true);
-        expect(session.since()).toEqual(
-          undoSends([tagScore(AVA, TALK, QUESTION, 0, 0), tagScore(BEN, TALK, QUESTION, 0, 0)]),
-        );
-      });
-
-      it('after a changed level: both members go back to the level they had', () => {
-        open(TALK, {
-          scores: {
-            [AVA]: [entry(AVA, TALK, QUESTION, 2, { date: '2026-10-16' })],
-            [BEN]: [entry(BEN, TALK, QUESTION, 2, { date: '2026-10-16' })],
-          },
-        });
-        tap(level(AVA, QUESTION, 3));
-        expect(levels(CID, BEN)).toEqual({ [QUESTION]: 3 });
-        session.since();
-        writers.since();
-        undo();
-
-        expect(writers.since()).toEqual(UNDO_CALLS);
-        expect(levels(CID, AVA)).toEqual({ [QUESTION]: 2 });
-        expect(levels(CID, BEN)).toEqual({ [QUESTION]: 2 });
-        expect(storedMatchesCache('scores', CID)).toBe(true);
-        expect(session.since()).toEqual(
-          undoSends([tagScore(AVA, TALK, QUESTION, 2, 0), tagScore(BEN, TALK, QUESTION, 2, 0)]),
-        );
-      });
     });
   });
 });

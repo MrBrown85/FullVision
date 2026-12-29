@@ -32,6 +32,7 @@ const onReport = async ({ p_enrollment_id: student, p_term: report }, change) =>
   const id = await classOf(student, 'student');
   await on(id, ({ reports }) => reports.save(id, { student, report }, change));
 };
+const STATUSES = { NS: 'missing', EXC: 'excused', LATE: 'late' };
 const NOT_RATED = { completes: null, ready: null, others: null, part: null, feedback: null, devices: null };
 const listOf = async statement => JSON.parse(await ask(`select coalesce(jsonb_agg(x), '[]') from (${statement}) x`));
 /** What the teacher chose, by its name. */
@@ -50,7 +51,16 @@ const FUNCTIONS = {
   },
   create_assessment: ({ p_course_id: id, p_title, p_score_mode = 'levels', p_max_points, ...more }) => {
     const { p_date_assigned: assigned, p_category_id: category, p_rubric_id: rubric } = more;
-    const about = { title: p_title, scoring: p_score_mode, outOf: p_max_points, assigned, category, rubric };
+    const { p_tag_ids: competencies } = more;
+    const about = {
+      title: p_title,
+      scoring: p_score_mode,
+      outOf: p_max_points,
+      assigned,
+      category,
+      rubric,
+      competencies,
+    };
     return on(id, ({ work }) => work.make(id, about).id);
   },
   upsert_rubric: ({ p_course_id: id, p_name: name, p_style: style, p_criteria }) => {
@@ -102,6 +112,13 @@ const FUNCTIONS = {
     on(id, ({ things }) => things.set(id, 'class', id, { sendWork: p_patch.send_work })),
   upsert_score: ({ p_value: points, ...cell }) => give(cell, 'score', points === null ? null : { points, outOf: null }),
   save_score_comment: ({ p_comment, ...cell }) => give(cell, 'comment', p_comment),
+  set_score_status: ({ p_status, ...cell }) => give(cell, 'status', STATUSES[p_status] ?? null),
+  // Done in pairs or groups, some of its rows for each student.
+  save_collab: async ({ p_id, p_mode, p_config: { pairs, groups = pairs, ...rows } }) => {
+    const id = await classOf(p_id);
+    const way = p_mode === 'pairs' ? 'pair' : 'group';
+    await on(id, ({ work }) => work.set(id, p_id, { way, groups, ...rows }));
+  },
   save_writing_comments: ({ p_submission_id, p_comments }) =>
     comment(
       p_submission_id,
@@ -172,8 +189,24 @@ function saveOf({ student: p_enrollment_id, work: p_assessment_id, part, put, ..
   }
 }
 
-/** One change's. All it puts on a student's report is one save. */
+/** A bulletin's fields as today's database calls them. */
+const BULLETIN = {
+  ...{ kind: 'kind', words: 'body', link: 'link_url', linkTitle: 'link_title', isPinned: 'pinned' },
+  ...{ pinnedUntil: 'pinned_until', work: 'assessment_id', reactionsOn: 'reactions_on' },
+};
+
+/** One posted, changed or deleted is one save. */
+function bulletinSave(edits) {
+  const here = edits.find(({ part }) => part === 'here');
+  if (here) return { name: here.put ? 'post_bulletin' : 'delete_bulletin', body: { p_bulletin_id: here.id } };
+  const patch = edits.filter(({ part }) => part in BULLETIN).map(({ part, put }) => [BULLETIN[part], put]);
+  return { name: 'edit_bulletin', body: { p_bulletin_id: edits[0].id, p_patch: Object.fromEntries(patch) } };
+}
+
+/** One change's. All it puts on a student's report is one save, and so is all it does to a bulletin. */
 function savesOf({ edits }) {
+  const bulletin = edits.filter(({ thing }) => thing === 'bulletin');
+  if (bulletin.length) return [bulletinSave(bulletin)];
   const report = edits.filter(({ thing }) => thing === 'report');
   if (!report.length) return edits.map(saveOf);
   const isAttendance = report.some(({ part }) => part === 'absences');

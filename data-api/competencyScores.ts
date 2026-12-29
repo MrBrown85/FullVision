@@ -2,23 +2,25 @@
 // from one kind of work to another. The observations on it are studentNotes.ts's.
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { CompetencyLevel } from './competencyLevels.ts';
 import { entriesOn, levelOf } from './competencyLevels.ts';
-import type { AssessmentId, ClassId, CompetencyId, RowId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId, LinkedTagId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toRowId } from './ids.ts';
 import './layer.ts';
 import {
   averageLevels,
   describeCalcMethod,
+  evidenceChange,
   getSectionProficiency,
   levelBarPercent,
   roundLevel,
   samePieceDateOrder,
+  sectionCountedEvidence,
 } from '../shared/calc.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { assessmentTypeLabel, assessmentTypeOf, formatScoreLevel } from '../shared/constants.ts';
-import { getSections } from '../shared/data-learning-map.ts';
+import { getSections, getTagById } from '../shared/data-learning-map.ts';
 import { formatDate } from '../shared/data-utilities.ts';
 import '../shared/rubric-draft.ts'; // CompetencyWording finds a teacher's own wording by it
 import { pieceOf } from './piece.ts';
@@ -47,6 +49,15 @@ interface TypeAverage {
   readonly fill: number;
 }
 
+/** The levels from the first to the last of the scores that count toward the grade, as whole levels, 1 to 4. */
+interface LevelRun {
+  readonly first: number;
+  readonly last: number;
+  /** Every one between is the same level too. */
+  readonly isSame: boolean;
+  readonly count: number;
+}
+
 export interface CompetencyScores {
   /** The line of the learning map an observation on it is linked to. Null with no wording. */
   readonly mapLineId: RowId | null;
@@ -59,6 +70,8 @@ export interface CompetencyScores {
   readonly awaitsWording: boolean;
   /** The newest first; on one day, the piece made later first. */
   readonly scores: readonly EvidenceScore[];
+  /** Null with fewer than two. */
+  readonly run: LevelRun | null;
   /** The average on each kind of work, highest first. */
   readonly byType: readonly TypeAverage[];
 }
@@ -100,7 +113,7 @@ function byTypeOf(classId: ClassId, entries: readonly Fields[]): readonly TypeAv
   return [...new Set(entries.map(typeOf))]
     .flatMap(type => {
       const those = entries.filter(entry => typeOf(entry) === type);
-      const average = averageLevels(those);
+      const average = averageLevels(handBack(those));
       if (average === null) return [];
       return {
         name: textOf(assessmentTypeLabel(type)),
@@ -110,6 +123,11 @@ function byTypeOf(classId: ClassId, entries: readonly Fields[]): readonly TypeAv
       };
     })
     .sort((a, b) => b.average.value - a.average.value);
+}
+
+function runOf(classId: ClassId, studentId: StudentId, id: CompetencyId): LevelRun | null {
+  const change = evidenceChange(sectionCountedEvidence(classId, studentId, id));
+  return change && { first: change.first, last: change.last, isSame: change.same, count: change.count };
 }
 
 export const readCompetencyScores = kept(
@@ -125,6 +143,7 @@ export const readCompetencyScores = kept(
       next: words?.next ?? '',
       awaitsWording: CompetencyWording.lines(line, 3)?.ready === false,
       scores: newestFirst(classId, entries).map(entry => scoreOf(classId, entry)),
+      run: runOf(classId, studentId, id),
       byType: byTypeOf(classId, entries),
     };
   },
@@ -140,4 +159,24 @@ export function askForWording(): void {
 export function meaningsOf(classId: ClassId, id: CompetencyId): Readonly<Record<number, string>> {
   const line = lineOf(classId, id);
   return Object.fromEntries([1, 2, 3, 4].map(level => [level, CompetencyWording.lines(line, level)?.descriptor ?? '']));
+}
+
+/** What one level means in a competency, read at once. */
+export interface LevelMeaning {
+  readonly title: string;
+  readonly words: string;
+  readonly means: readonly string[];
+  readonly next: string;
+  /** None of the bank's words are still to come. */
+  readonly isAll: boolean;
+}
+
+/** Null once the competency is gone. */
+export function readLevelMeaning(classId: ClassId, tagId: LinkedTagId, level: number): LevelMeaning | null {
+  const tag = fieldsOf(getTagById(classId, tagId));
+  const { descriptor, iCans, next, ready } = fieldsOf(CompetencyWording.lines(tag, level));
+  if (!tag['id']) return null;
+  const title = textOf(tag['label']) || textOf(tag['code']);
+  const says = { title, words: textOf(descriptor), means: listOf(iCans).map(textOf), next: textOf(next) };
+  return { ...says, isAll: ready === true };
 }

@@ -22,6 +22,9 @@ export const readPageMarks = kept((classId: ClassId, pageId: PageId): readonly P
   return spot ? putsAt(classId, spot).flatMap(markOf) : NO_MARKS;
 });
 
+/** Whether this page can have marks yet. One still going up can: they are sent after it. */
+export const canMarkPage = kept((classId: ClassId, pageId: PageId): boolean => spotOf(classId, pageId) !== null);
+
 /** Whether the class keeps marks at all. */
 export const keepsMarks = (classId: ClassId): boolean => may(classId, 'edit');
 

@@ -1,6 +1,5 @@
 // A student's Profile on the iPhone, but for what the teacher has noticed (features/observations/model/onStudent.ts):
 // who they are, their own words, all their work and where they stand in each competency.
-import { readAssessments } from '../../../data-api/assessments.ts';
 import { dayOfMoment } from '../../../data-api/classClock.ts';
 import type { CompetencyLevel, CompetencyStanding } from '../../../data-api/competencyLevels.ts';
 import { readCompetencyStandings } from '../../../data-api/competencyLevels.ts';
@@ -17,9 +16,10 @@ import { readStudents } from '../../../data-api/students.ts';
 import { movedOf } from './competencies.ts';
 import { stepName } from './goals.ts';
 import { LABELS } from './labels.ts';
-import { badgesFor, scoreLine } from './phoneCards.ts';
+import { badgesFor } from './phoneCards.ts';
+import { scoreLine, unscored } from './phoneShared.ts';
 import { newestFirst } from './pieces.ts';
-import { counted, shortDay } from './words.ts';
+import { shortDay } from './words.ts';
 
 /** A question and its answer, with no question where the card's title says it. */
 interface PhoneSaid {
@@ -213,21 +213,6 @@ function workOf(classId: ClassId, studentId: StudentId, pieces: readonly Student
       line: [shortDay(piece.date), piece.category].filter(Boolean).join(' · '),
     };
   });
-}
-
-/** With nothing scored: the work there is on it. "2 assessments marked Missing". */
-function unscored(classId: ClassId, id: CompetencyId, pieces: readonly StudentPiece[]): string {
-  const on = new Set(readAssessments(classId).flatMap(piece => (piece.competencyIds.includes(id) ? [piece.id] : [])));
-  const those = pieces.filter(piece => on.has(piece.id));
-  const count = (words: string, isOne: (status: PieceStatus | null) => boolean) => {
-    const many = those.filter(({ status }) => isOne(status)).length;
-    return many ? [`${counted(many, 'assessment')} ${words}`] : [];
-  };
-  return [
-    ...count('marked Missing', status => status === 'missing'),
-    ...count('marked Excused', status => status === 'excused'),
-    ...count('assigned but not yet scored', status => status !== 'missing' && status !== 'excused'),
-  ].join('\n');
 }
 
 function competencyOf(

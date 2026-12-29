@@ -2,12 +2,13 @@
 // returns them. The rules, and the words, are the ones every screen has (shared/grade-state.ts, shared/grader.ts).
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import { readAssessment } from './assessments.ts';
 import { gradedWith } from './groups.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
+import { getGradeReturn } from '../shared/data-draft-returned.ts';
 import { getStudents } from '../shared/data-roster.ts';
 import { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
 import { displayNameFirst, formatShortDate } from '../shared/data-utilities.ts';
@@ -46,11 +47,14 @@ export const readReturnState = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): ReturnState | null => {
     const students = [...gradedWith({ classId, studentId, assessmentId })];
     const piece = pieceOf(classId, assessmentId);
-    const area = fieldsOf(GraderWork.returnArea(classId, piece, studentId, students, { revisions: true, marks: true }));
+    const area = fieldsOf(
+      GraderWork.returnArea(classId, handBack(piece), studentId, students, { revisions: true, marks: true }),
+    );
     const stands = STANDS.find(each => each === area['kind']);
     if (!stands) return null;
     const isGiven = Boolean(area['given']);
-    const at = textOf(isGiven ? fieldsOf(area['given'])['returnedAt'] : area['returnedAt']);
+    const row = stands === 'marks' ? fieldsOf(getGradeReturn(classId, studentId, assessmentId)) : {};
+    const at = textOf(isGiven ? fieldsOf(area['given'])['returnedAt'] : (area['returnedAt'] ?? row['returned_at']));
     const unassessed = QuizPiece.assessing(classId, assessmentId);
     return {
       stands,

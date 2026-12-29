@@ -9,7 +9,7 @@ import { RubricScale } from '../shared/rubric-scale.ts';
 import { readAssessment } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
 import { keyOf, WHOLE } from './classGrades.ts';
-import { gradedWith } from './groups.ts';
+import { isWithGroup } from './groups.ts';
 import type { AssessmentId, CheckId, ClassId, CompetencyId, RowId, RubricId, StudentId } from './ids.ts';
 import { toCheckId, toRowId, toRubricId } from './ids.ts';
 import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
@@ -161,7 +161,7 @@ export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comm
   // One of a group can hold any of them on a row, from before it was their own.
   const isHeld = marking?.kind === 'singlePoint' && which === 'wentBeyond';
   // On a group's row, a line for one student alone. Someone who has one can always change it.
-  const isAlone = which === 'own' && (gradedWith(cell).length > 1 || commentsOn(cell, rowId).own !== '');
+  const isAlone = which === 'own' && (isWithGroup(cell) || commentsOn(cell, rowId).own !== '');
   const mayHold = isHeld || (marking?.kind !== 'competencies' && (isAlone || isOwnRow(cell, rowId)));
   const isThere = isRow && (which === 'comment' || mayHold);
   const why = refusal(cell, 'levels') ?? (isThere ? null : 'not found');

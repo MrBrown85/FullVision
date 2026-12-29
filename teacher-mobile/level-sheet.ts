@@ -5,7 +5,13 @@
    competency, the level, its descriptor, what Proficient means (the I Can
    statements) and the next step (CompetencyWording). Letting go doesn't
    score; a quick tap still does, and a finger that moves first cancels the
-   hold. The grading screen is always on the active class. */
+   hold. */
+import { onChange } from '../data-api/changes.ts';
+import { askForWording, type LevelMeaning, readLevelMeaning } from '../data-api/competencyScores.ts';
+import { levelWordIn } from '../data-api/grades.ts';
+import { toClassId, toLinkedTagId } from '../data-api/ids.ts';
+import { Grading } from './grade-shared.ts';
+
 export const MLevelSheet = (function () {
   'use strict';
 
@@ -15,49 +21,47 @@ export const MLevelSheet = (function () {
   var HOLD_MS = 450;
   var _hold: { btn: Element; x: number; y: number; shown: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
 
-  function _levelSheetHtml(cid: string, tag: { label?: string; code?: string }, level: number) {
-    var l = W.CompetencyWording.lines(tag, level);
-    if (!l) return '';
-    var word = typeof levelWord === 'function' ? levelWord(cid, level) : l.word;
+  // html-safe: the label, level word, descriptor, I Can statements and step go through MC.esc
+  function _levelSheetHtml(says: LevelMeaning, word: string, level: number) {
     return (
       '<div class="m-level-sheet">' +
       '<h2 class="m-level-sheet-title">' +
-      MC.esc(tag.label || tag.code || '') +
+      MC.esc(says.title) +
       '</h2>' +
       '<div class="m-level-sheet-level">' +
       level +
       (word ? ' \u00b7 ' + MC.esc(word) : '') +
       '</div>' +
-      (l.descriptor ? '<p>' + MC.esc(l.descriptor) + '</p>' : '') +
-      (l.iCans.length
-        ? '<p><b>Proficient means:</b></p><ul>' +
-          l.iCans
-            .map(function (x: string) {
-              return '<li>' + MC.esc(x) + '</li>';
-            })
-            .join('') +
-          '</ul>'
+      (says.words ? '<p>' + MC.esc(says.words) + '</p>' : '') +
+      (says.means.length
+        ? '<p><b>Proficient means:</b></p><ul>' + says.means.map(x => '<li>' + MC.esc(x) + '</li>').join('') + '</ul>'
         : '') +
-      (l.next ? '<p><b>Next step:</b> ' + MC.esc(l.next) + '</p>' : '') +
+      (says.next ? '<p><b>Next step:</b> ' + MC.esc(says.next) + '</p>' : '') +
       '</div>'
     );
   }
 
   function showLevelSheet(btn: Element) {
-    var cid = typeof getActiveCourse === 'function' ? getActiveCourse() : null;
-    var tag = cid && typeof getTagById === 'function' ? getTagById(cid, btn.getAttribute('data-tid')) : null;
+    var cid = Grading._swiperCid;
+    var tid = btn.getAttribute('data-tid');
     var level = parseInt(btn.getAttribute('data-score') || '', 10);
-    if (!tag || !W.CompetencyWording) return;
-    var html = _levelSheetHtml(cid, tag, level);
-    if (!html) return;
-    MC.presentSheet(html, { half: true });
-    var l = W.CompetencyWording.lines(tag, level);
-    if (l && !l.ready)
-      W.CompetencyWording.loadBank().then(function (ok: boolean) {
-        var box = document.querySelector('#m-sheet-container .m-level-sheet');
-        // html-safe: _levelSheetHtml escapes the label, level word, descriptor, I Can statements and step (MC.esc)
-        if (ok && box) box.outerHTML = _levelSheetHtml(cid, tag!, level);
-      });
+    if (!cid || !tid || !(level >= 1 && level <= 4)) return;
+    var word = levelWordIn(toClassId(cid), level);
+    var read = () => readLevelMeaning(toClassId(cid), toLinkedTagId(tid), level);
+    var says = read();
+    if (!says) return;
+    MC.presentSheet(_levelSheetHtml(says, word, level), { half: true });
+    if (says.isAll) return;
+    // The bank's words fill the sheet when they come.
+    askForWording();
+    var stop = onChange(function () {
+      var now = read();
+      var box = document.querySelector('#m-sheet-container .m-level-sheet');
+      if (box && now && !now.isAll) return;
+      stop();
+      // html-safe: _levelSheetHtml escapes what it is given
+      if (box && now) box.outerHTML = _levelSheetHtml(now, word, level);
+    });
   }
 
   function _holdDown(e: PointerEvent) {

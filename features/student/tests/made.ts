@@ -51,6 +51,7 @@ export const levelAt = (value: number): CompetencyLevel => ({
 export const standing = (name: string, now: number, from: number | null = null, scores = 2): CompetencyStanding => ({
   id: toCompetencyId(name),
   name,
+  shortName: name,
   wording: '',
   hasWording: true,
   now: levelAt(now),

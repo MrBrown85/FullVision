@@ -13,6 +13,8 @@ interface News {
   readonly classId: ClassId;
   /** The marks that may look different, by key. */
   readonly marks: readonly string[];
+  /** Some of it was not done here: it came from the server, or another tab. */
+  readonly isElsewhere: boolean;
 }
 
 interface Saving {
@@ -199,9 +201,9 @@ class OneList implements Changes {
     return touchedBy(this.read(classId, placeKey(edit)), edit)[0]?.was ?? null;
   }
 
-  #tell(classId: ClassId, marks: readonly string[]): void {
+  #tell(classId: ClassId, marks: readonly string[], isElsewhere = false): void {
     for (const key of marks) this.#classes.get(classId)?.seen.delete(key);
-    for (const hear of this.#ears) hear({ classId, marks });
+    for (const hear of this.#ears) hear({ classId, marks, isElsewhere });
   }
 
   #put(change: Change): string {
@@ -244,7 +246,7 @@ class OneList implements Changes {
     const open = this.#at(classId);
     const before = this.keys(classId);
     open.kept = { ...loaded, waiting: [...loaded.waiting, ...this.#unkeptIn(classId)] };
-    this.#tell(classId, [...new Set([...before, ...this.keys(classId)])]);
+    this.#tell(classId, [...new Set([...before, ...this.keys(classId)])], true);
   }
 
   /** One request for a class. Answers whether there is more to send. */
@@ -278,7 +280,8 @@ class OneList implements Changes {
     const waiting = open.kept.waiting.filter(change => !answered.includes(change.id));
     open.kept = { number, marks, waiting, refused: [...open.kept.refused, ...refused] };
     const news = isBehind ? [...open.seen.keys(), ...Object.keys(marks)] : Object.keys(changed);
-    this.#tell(classId, [...new Set([...news, ...sent.flatMap(shownKeys)])]);
+    const own = sent.flatMap(shownKeys);
+    this.#tell(classId, [...new Set([...news, ...own])], isBehind || news.some(key => !own.includes(key)));
   }
 }
 

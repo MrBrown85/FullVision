@@ -1,7 +1,6 @@
 /**
  * The phone grader on group work graded two ways (G4 of docs/plans/graded-for-plan.md): what a group's card draws
- * (teacher-mobile/grade-group-rows.ts), why Missing and Excused can't be picked (grade-group-moves.js), and the
- * Grader's row action (Grader.apartOnRow in shared/grader.ts) with the real writer. The screen itself, its menus, the
+ * (teacher-mobile/grade-group-rows.ts), and the Grader's row action (Grader.apartOnRow in shared/grader.ts) with the real writer. The screen itself, its menus, the
  * question and Undo are walked in e2e/phone-group-rows.spec.js.
  */
 import './setup-mobile.js';
@@ -201,29 +200,5 @@ describe('the Grader’s row actions', () => {
     expect(level(S2, LAB, SIM)).toBe(2);
     saveRubrics(CID, rubrics);
     expect(MGroupRows.blocked(CID, a(LAB))).toBe(false);
-  });
-});
-
-describe('why Missing and Excused cannot be picked', () => {
-  it('names the member’s own rows that hold something, the rubric not loaded, or a student’s score', () => {
-    // Kid1 is apart on Simulation with nothing there: only the row that holds a level is named.
-    seed({ eachStudent: [NOTES], apart: { [S2]: [SIM] } });
-    expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe('');
-    lvl(S2, LAB, NOTES, 2);
-    expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe(
-      '<div class="m-more-hint">Clear Kid1’s Notes and Highlights to mark Missing or Excused.</div>',
-    );
-    lvl(S2, LAB, SIM, 3);
-    expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe(
-      '<div class="m-more-hint">Clear Kid1’s Notes and Highlights and Simulation to mark Missing or Excused.</div>',
-    );
-    expect(MGroupMoves.statusHint(CID, a(LAB), S4, true)).toBe(''); // one student's score: no grey sentence
-    seed();
-    expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe('');
-    seed({ eachStudent: [NOTES] });
-    saveRubrics(CID, []);
-    expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe(
-      '<div class="m-more-hint">The rubric for this piece has not loaded yet, so Missing and Excused can’t be set yet.</div>',
-    );
   });
 });

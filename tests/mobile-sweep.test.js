@@ -7,16 +7,9 @@
  * removes exactly that observation.
  */
 
-import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { resolve } from 'path';
-import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { PdtDate } from './helpers/pdt-date.js';
-
-runInThisContext(appSource(resolve(__dirname, '..', 'teacher-mobile/sweep.ts')), {
-  filename: 'teacher-mobile/sweep.ts',
-});
 
 const H = MSweep._helpers;
 const CID = 'sweep-test';
@@ -122,11 +115,13 @@ describe('sweep screen', () => {
     return q('.m-sweep-tile[data-sid="' + sid + '"]');
   }
   function open() {
+    standInsChanged();
     dom.document.getElementById('stack').innerHTML = MSweep.render(CID);
   }
 
   beforeEach(() => {
     localStorage.clear();
+    COURSES[CID] = { id: CID, name: 'Science 8', gradingSystem: 'proficiency' };
     _cache.observations[CID] = undefined;
     ['getStudents', 'getObservationTemplates'].forEach(fn => (saved[fn] = globalThis[fn]));
     globalThis.getStudents = () => STUDENTS.map(s => ({ ...s }));
@@ -138,6 +133,7 @@ describe('sweep screen', () => {
 
   afterEach(() => {
     MSweep.close();
+    delete COURSES[CID];
     globalThis.document = origDoc;
     Object.keys(saved).forEach(fn => (globalThis[fn] = saved[fn]));
   });

@@ -18,6 +18,7 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { rubricOf } from './rubricOf.ts';
 import { isDraft } from './standing.ts';
 import { cornerOf, readHandedIn, showsWork } from './studentHandIns.ts';
+import { everyone } from './students.ts';
 import { workStateOf } from './waiting.ts';
 
 export { WALL_LEVELS } from '../data-api/workWall.ts';
@@ -63,12 +64,11 @@ const wholeMark = (classId: ClassId, studentId: StudentId, piece: Assessment): W
   worth: onPiece(classId, piece.id, 0, (grades, own) => worthOf(grades, studentId, own)),
 });
 
-/** Everyone the work was given to, in order of last name. `by`: a view's id, '' for the whole of it. */
-export const readWallRows = kept((classId: ClassId, id: AssessmentId, by: string): readonly WallRow[] => {
+function rowsOf(classId: ClassId, id: AssessmentId, by: string, students: readonly StudentId[]): readonly WallRow[] {
   const piece = readAssessment(classId, id);
   if (!piece || !hasWorkWall(classId, id)) return [];
   const units = readGradeUnits(classId, id) ?? [];
-  return readGivenTo(classId, id).map(studentId => {
+  return students.map(studentId => {
     const found = workStateOf(classId, studentId, id);
     const isToGrade = found === 'toGrade';
     const unit = units.find(({ members }) => members.length > 1 && members.includes(studentId));
@@ -82,4 +82,19 @@ export const readWallRows = kept((classId: ClassId, id: AssessmentId, by: string
       ...(isToGrade ? UNMARKED : given),
     };
   });
-});
+}
+
+/** Everyone the work was given to, in order of last name. `by`: a view's id, '' for the whole of it. */
+export const readWallRows = kept((classId: ClassId, id: AssessmentId, by: string): readonly WallRow[] =>
+  rowsOf(classId, id, by, readGivenTo(classId, id)),
+);
+
+/** The same for the whole class, whoever the work was given to: the phone app's lists hide nobody. */
+export const readWholeWallRows = kept((classId: ClassId, id: AssessmentId, by: string): readonly WallRow[] =>
+  rowsOf(
+    classId,
+    id,
+    by,
+    everyone(classId).map(student => student.id),
+  ),
+);

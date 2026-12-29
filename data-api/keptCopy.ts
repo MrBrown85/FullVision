@@ -7,6 +7,7 @@ import { onCopyNotKept } from '../shared/class-state.ts';
 import { _classVersion } from '../shared/data-class-bundle.ts';
 import { _hasUnsentWrites } from '../shared/data-class-loading.ts';
 import { _handleExternalCourseUpdate } from '../shared/data-server-changes.ts';
+import { _initPromise } from '../shared/data-state.ts';
 
 /** The most times a class is downloaded for this in one visit: each can end while the teacher is saving again, and a
  * device may refuse every copy. After that the next whole download, whatever asks for it, keeps the class as usual. */
@@ -17,11 +18,13 @@ const tries = new Map<string, number>();
 const waiting = new Set<string>();
 let stop: (() => void) | null = null;
 
-function download(id: string): void {
+async function download(id: string): Promise<void> {
   tries.set(id, (tries.get(id) ?? 0) + 1);
+  // Asked while the load that kept none is still ending, the class would be answered with that same load.
+  if (_initPromise?._cid === id) await _initPromise.catch(() => {});
   // With no version to name, the server answers with the whole class. One that fails isn't asked for again from here.
   Reflect.deleteProperty(_classVersion, id);
-  _handleExternalCourseUpdate(id, 'gradebook').catch(() => {}); // once typing rests. The sync dot says how it went
+  await _handleExternalCourseUpdate(id, 'gradebook'); // once typing rests. The sync dot says how it went
 }
 
 function whenSent(): void {
@@ -30,7 +33,7 @@ function whenSent(): void {
   stop = null;
   const now = [...waiting];
   waiting.clear();
-  for (const id of now) download(id);
+  for (const id of now) download(id).catch(() => {});
 }
 
 onCopyNotKept(id => {

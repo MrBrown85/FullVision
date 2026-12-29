@@ -14,7 +14,8 @@ final class ObservationUndo {
   func delete(_ note: Rules.NoteCard, _ teacher: Teacher) async -> Bool {
     guard let classId = teacher.openClass else { return false }
     waiting?.cancel()
-    try? await teacher.door.deleteObservation(Door.Copy(classId: classId, studentId: note.studentId, id: note.id))
+    try? await teacher.door.deleteObservation(
+      Door.Copy(classId: classId, studentId: note.studentId, id: note.id, isForAll: nil))
     deleted = (try? await teacher.door.readDeletedObservation()) ?? nil
     // It holds both until then: the screen may be gone first.
     waiting = Task {

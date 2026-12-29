@@ -3,6 +3,7 @@
 import type { CompetencyMark, CompetencyRow } from '../data-api/byCompetency.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import { competencyLevel } from '../layer/grades/piece.ts';
+import { cssColor } from '../shared/data-utilities.ts';
 import { readAssessment } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
 import { keyOf, onPiece, WHOLE } from './classGrades.ts';
@@ -21,8 +22,9 @@ export type { CompetencyMark, CompetencyRow } from '../data-api/byCompetency.ts'
 function rowOf(classId: ClassId, id: CompetencyId): readonly CompetencyRow[] {
   const competency = layer().things.read(classId, 'competency', id);
   if (!competency) return [];
-  const { name, words } = competency;
-  return [{ id: toRowId(id), name: name || (words ?? ''), words: words && words !== name ? words : '' }];
+  const { name, words, colour } = competency;
+  const says = { name: name || (words ?? ''), words: words && words !== name ? words : '' };
+  return [{ id: toRowId(id), ...says, colour: cssColor(colour) }];
 }
 
 /** The competencies some criteria feed, each once. One the whole rubric scores is worked out from them all, so it takes no
@@ -40,10 +42,10 @@ export const readCompetencyRows = kept((classId: ClassId, assessmentId: Assessme
   const piece = pieceOf(classId, assessmentId);
   const loose = (rubricOf(classId, assessmentId)?.rows ?? [])
     .filter(({ competencies }) => !competencies.length)
-    .map(({ id, name }) => ({ id, name, words: `${name}: counts toward the overall grade only` }));
+    .map(({ id, name }) => ({ id, name, words: `${name}: counts toward the overall grade only`, colour: '' }));
   const ids = piece ? (piece.rubric ? fedBy(piece) : piece.competencies) : [];
   const rows = [...ids.flatMap(id => rowOf(classId, id)), ...loose];
-  return rows.length ? rows : [{ id: WHOLE, name: 'Overall', words: 'Not linked to a competency' }];
+  return rows.length ? rows : [{ id: WHOLE, name: 'Overall', words: 'Not linked to a competency', colour: '' }];
 });
 
 /** The competencies on the work that no part of its rubric scores: "Competencies Not in the Rubric". Each has a level of its
@@ -95,6 +97,14 @@ function keptUnder(classId: ClassId, assessmentId: AssessmentId, rowId: RowId) {
   return [key ? { competency: key } : {}];
 }
 
+/** A level for a row, as it is saved: on each criterion that feeds it. */
+export const partsFor = ({ classId, assessmentId }: Cell, rowId: RowId, level: Level | null) =>
+  keptUnder(classId, assessmentId, rowId).map(at => ({
+    part: 'level' as const,
+    ...at,
+    put: level && { level: level.level, sign: level.plusMinus },
+  }));
+
 /** Gives a competency a level, through every criterion that feeds it, or with null clears them. */
 export function giveCompetencyLevel(cell: Cell, rowId: RowId, level: Level | null): Saved {
   const { classId, assessmentId } = cell;
@@ -103,7 +113,6 @@ export function giveCompetencyLevel(cell: Cell, rowId: RowId, level: Level | nul
     [...readCompetencyRows(classId, assessmentId), ...readExtraRows(classId, assessmentId)].some(
       ({ id }) => id === rowId,
     );
-  const put = level && { level: level.level, sign: level.plusMinus };
-  const parts = keptUnder(classId, assessmentId, rowId).map(at => ({ part: 'level' as const, ...at, put }));
-  return undoably(cell, () => giveTo(cell, refusal(cell, 'levels') ?? (isThere ? null : 'not found'), parts));
+  const why = refusal(cell, 'levels') ?? (isThere ? null : 'not found');
+  return undoably(cell, () => giveTo(cell, why, partsFor(cell, rowId, level)));
 }

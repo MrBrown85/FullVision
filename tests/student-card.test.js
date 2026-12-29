@@ -46,6 +46,7 @@ function mock(overrides) {
     if (!(fn in originals)) originals[fn] = globalThis[fn];
     globalThis[fn] = mocks[fn];
   });
+  standInsChanged();
 }
 const doc = html => parseHTML('<!doctype html><html><body>' + html + '</body></html>').document;
 const card = () => doc(MStudentCard.render(st, CID));
@@ -139,20 +140,6 @@ describe('To Grade and To Return', () => {
       expect(boxes.nextElementSibling.className).toBe('m-sc-work');
     } finally {
       globalThis.MGradePhotos = real;
-    }
-  });
-
-  it('lists a draft with its grade, "can’t see it yet" and Return', () => {
-    const real = globalThis.MGrade;
-    globalThis.MGrade = { studentDrafts: () => [piece('a1', 'Lab One', '2026-11-01')] };
-    try {
-      const d = card();
-      const row = d.querySelector('.m-scard-return-row');
-      expect(row.querySelector('.m-scard-return-title').textContent).toBe('Lab One');
-      expect(row.querySelector('.m-scard-return-text').textContent).toContain('Cece can’t see it yet');
-      expect(row.querySelector('[data-action="m-card-return"]').getAttribute('data-aid')).toBe('a1');
-    } finally {
-      globalThis.MGrade = real;
     }
   });
 

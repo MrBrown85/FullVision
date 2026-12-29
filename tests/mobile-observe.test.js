@@ -30,6 +30,7 @@ function mockDataLayer(overrides) {
     originals[fn] = globalThis[fn];
     globalThis[fn] = mocks[fn];
   });
+  standInsChanged();
 }
 
 function restoreDataLayer() {
@@ -38,7 +39,12 @@ function restoreDataLayer() {
   });
 }
 
+beforeEach(() => {
+  COURSES[CID] = { id: CID, name: 'Science 8', gradingSystem: 'proficiency' };
+});
+
 afterEach(() => {
+  delete COURSES[CID];
   restoreDataLayer();
   MObserve.resetSheetState();
 });
@@ -284,7 +290,7 @@ describe('Sentiment button accessibility', () => {
     MComponents.presentSheet = html => {
       capturedHTML = html;
     };
-    mockDataLayer({ getStudentQuickObs: () => [EDIT_OB] });
+    mockDataLayer({ getAllQuickObs: () => [{ ...EDIT_OB, studentId: 'stu1' }] });
     MObserve.presentEditObsSheet(CID, 'stu1', 'ob1');
     MComponents.presentSheet = origPresent;
     return capturedHTML;
