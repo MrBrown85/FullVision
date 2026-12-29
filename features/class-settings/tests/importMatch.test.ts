@@ -70,3 +70,17 @@ it('asks nothing when a number is missing on either side, or when both numbers a
     expect(wantedOf(both)).toMatchObject({ added: [{ number: '99' }], changed: [] });
   }
 });
+
+it('knows a student with only a last name again, by the name they were saved under', () => {
+  const file = 'First Name,Last Name,Preferred Name\n,Okonkwo,\n,Adeyemi,Tobi\n';
+  const saved = [row('Okonkwo', '', ''), { ...row('Tobi', 'Adeyemi', ''), preferred: 'Tobi' }];
+  const again = planImport(
+    readColumns(rowsIn(file)),
+    new Map(),
+    { roster: saved, withdrawn: [] },
+    new Map(),
+    new Map(),
+  );
+  expect(wantedOf(again)).toEqual(NOBODY);
+  expect(again.missing).toEqual([]);
+});

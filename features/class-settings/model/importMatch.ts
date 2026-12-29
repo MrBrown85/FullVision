@@ -26,8 +26,13 @@ export interface AskedRow extends MatchedRow {
 }
 
 const plain = (text: string): string => text.trim().toLowerCase();
-export const nameSaid = ({ firstName, lastName }: Pick<ListedStudent, 'firstName' | 'lastName'>): string =>
-  `${firstName} ${lastName}`.trim();
+/** One with only a last name goes by what they are called too, as they are saved. */
+export const nameSaid = ({
+  firstName,
+  lastName,
+  preferred,
+}: Pick<ListedStudent, 'firstName' | 'lastName' | 'preferred'>): string =>
+  `${firstName || preferred} ${lastName}`.trim();
 
 const knownIn = (roster: readonly StudentRow[], withdrawn: readonly Withdrawn[]): readonly Known[] => [
   ...roster.map(row => ({ key: row.key, name: nameSaid(row), number: row.number, row, withdrawn: null })),
