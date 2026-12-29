@@ -86,7 +86,11 @@ begin
     _new := _w.sent is distinct from (select number from fv.class_log where class_id = p_class for update);
     _back := p_whole or _new;
     if _own or exists (select 1 from public.course where id = p_class) then
-        if not _own then perform fv_move.hold_today(p_class); end if;
+        if not _own then
+            perform fv_move.hold_today(p_class);
+            -- Before anything is brought over, or it would come back from today's side.
+            perform fv_move.forget(p_class);
+        end if;
         _now := fv_move.today_at(p_class);
         if _back or _w.seen is distinct from _now then
             begin
@@ -104,6 +108,7 @@ begin
         end if;
     end if;
     if _back then
+        if _now is not null and not _own then perform fv_move.forget_here(p_class); end if;
         perform fv_move.back(p_class);
         perform fv_move.agree(p_class);
         if not _own then perform fv_move.agree(fv_move.owner(p_class)); end if;
