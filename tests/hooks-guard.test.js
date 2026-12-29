@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { decide, isPlainRead, lastUserText, productionTouch } from '../scripts/hooks/guard.mjs';
+import { decide, isPlainRead, lastUserText, lastUserTextIn, productionTouch } from '../scripts/hooks/guard.mjs';
 
 const said = text => JSON.stringify({ type: 'user', message: { role: 'user', content: text } });
 const toolResult = JSON.stringify({
@@ -20,7 +20,7 @@ const toolResult = JSON.stringify({
 
 function env(over = {}) {
   return {
-    transcript: () => said('please tidy the memory'),
+    latest: () => 'please tidy the memory',
     branch: () => 'claude/some-branch',
     prBase: () => 'main',
     ...over,
@@ -68,6 +68,56 @@ describe("Colin's latest message", () => {
   });
 });
 
+describe("Colin's latest message, read from the end of the log", () => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-log-'));
+  afterAll(() => fs.rmSync(folder, { recursive: true, force: true }));
+  const log = path.join(folder, 'log.jsonl');
+  const RELEASE = 'gh pr create --base production --head main';
+  /** What the hook itself answers, run as Claude Code runs it. */
+  const hook = (file, command = RELEASE) => {
+    const input = JSON.stringify({ ...bash(command), transcript_path: file, cwd: folder });
+    const { stdout } = spawnSync('node', ['scripts/hooks/guard.mjs'], { input, encoding: 'utf8' });
+    return stdout ? decision(JSON.parse(stdout)) : 'allowed';
+  };
+
+  it('is the same wherever the pieces are cut', () => {
+    const lines = [said('no'), said('Oui, relâche — é'), toolResult, toolResult, ''];
+    fs.writeFileSync(log, lines.join('\n'));
+    for (const size of [1, 2, 3, 7, 64, 100, 1000]) expect(lastUserTextIn(log, size)).toBe('Oui, relâche — é');
+    fs.writeFileSync(log, said('the first line'));
+    expect(lastUserTextIn(log, 5)).toBe('the first line');
+    fs.writeFileSync(log, toolResult + '\n');
+    expect(lastUserTextIn(log, 5)).toBe('');
+  });
+
+  it('must itself say release: an older message, or a file Claude read, does not count', () => {
+    fs.writeFileSync(log, [said('Release it now'), said('wait, not yet'), toolResult].join('\n'));
+    expect(hook(log)).toBe('deny');
+    fs.writeFileSync(log, [said('wait'), said('Release it now'), toolResult].join('\n'));
+    expect(hook(log)).toBe('allowed');
+  });
+
+  it('is found in a log too long to open whole', () => {
+    // Empty space at the front, so it takes no room on the disk.
+    const long = text => {
+      fs.writeFileSync(log, '');
+      fs.truncateSync(log, 1.5e9);
+      fs.appendFileSync(log, ['', said(text), toolResult, ''].join('\n'));
+    };
+    long('Release it now');
+    expect(hook(log)).toBe('allowed');
+    long('carry on');
+    expect(hook(log)).toBe('deny');
+  });
+
+  it('refuses when the log can not be read, or he has said nothing', () => {
+    expect(hook(path.join(folder, 'none.jsonl'))).toBe('deny');
+    expect(hook(undefined)).toBe('deny');
+    fs.writeFileSync(log, toolResult);
+    expect(hook(log)).toBe('deny');
+  });
+});
+
 describe('production', () => {
   it('finds every way into production', () => {
     expect(productionTouch('gh pr create --base production --head main')).toBe('pr-create');
@@ -93,7 +143,7 @@ describe('production', () => {
   it('refuses without "release" and allows with it', () => {
     const cmd = bash('gh pr create --base production --head main --title "Release"');
     expect(decision(decide(cmd, env()))).toBe('deny');
-    expect(decide(cmd, env({ transcript: () => said('Release it now') }))).toBeNull();
+    expect(decide(cmd, env({ latest: () => 'Release it now' }))).toBeNull();
   });
 
   it('checks which branch a merged PR goes into', () => {

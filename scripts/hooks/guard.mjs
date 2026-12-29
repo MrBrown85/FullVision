@@ -18,7 +18,7 @@
 // stop all work, and CI and the reviewer still stand behind it.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { closeSync, fstatSync, openSync, readFileSync, readSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const LIVE_PROJECT = 'novsfeqjhbleyyaztmlh';
@@ -54,6 +54,36 @@ export function lastUserText(transcriptText) {
     }
   }
   return '';
+}
+
+/**
+ * The same, from the log's file, read from its end a piece at a time: a long chat's log is too big to open whole.
+ * Throws when the file can't be read.
+ */
+export function lastUserTextIn(file, size = 1 << 20) {
+  const fd = openSync(file, 'r');
+  try {
+    // The end of a line that begins in a piece not read yet.
+    let rest = [];
+    for (let end = fstatSync(fd).size; end > 0;) {
+      const start = Math.max(0, end - size);
+      const piece = Buffer.alloc(end - start);
+      if (readSync(fd, piece, 0, piece.length, start) !== piece.length) throw new Error('The log was cut short.');
+      end = start;
+      // Cut at a line's end, never inside a letter.
+      const cut = start === 0 ? 0 : piece.indexOf(10) + 1;
+      if (start > 0 && cut === 0) {
+        rest.unshift(piece);
+        continue;
+      }
+      const text = lastUserText(Buffer.concat([piece.subarray(cut), ...rest]).toString('utf-8'));
+      if (text) return text;
+      rest = [piece.subarray(0, cut)];
+    }
+    return '';
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /**
@@ -158,7 +188,7 @@ const ask = reason => ({
 
 /**
  * @param {any} event the hook's stdin JSON
- * @param {{ transcript: () => string, branch: () => string, prBase: (n: string) => string }} env
+ * @param {{ latest: () => string, branch: () => string, prBase: (n: string) => string }} env
  */
 export function decide(event, env) {
   const tool = String(event.tool_name || '');
@@ -171,7 +201,7 @@ export function decide(event, env) {
   const command = String(input.command || '');
   let touch = productionTouch(command);
   if (touch.startsWith('pr-merge:')) touch = env.prBase(touch.slice(9)) === 'production' ? 'pr-merge' : '';
-  if (touch && !saidRelease(env.transcript())) {
+  if (touch && !saidRelease(env.latest())) {
     return deny(
       'This puts work into production, and Colin\'s latest message does not say "release". ' +
         'A release happens only on his word in that moment (CLAUDE.md rule 8). Tell him it is ready and wait.',
@@ -195,10 +225,11 @@ function git(cwd, args) {
 function realEnv(event) {
   const cwd = event.cwd || process.cwd();
   return {
-    transcript: () => {
+    latest: () => {
       try {
-        return readFileSync(event.transcript_path, 'utf-8');
+        return lastUserTextIn(event.transcript_path);
       } catch {
+        // Can't read what he said: he has not said it.
         return '';
       }
     },
