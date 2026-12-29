@@ -12,7 +12,7 @@ import { classWord, levelText, methodText, NONE, pointsText, stepText } from '..
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
-import { headingOf } from './competencyNames.ts';
+import { headingOf, shortHeadingOf } from './competencyNames.ts';
 import type { ClassId, CompetencyId, FolderId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 
@@ -69,6 +69,7 @@ function standingOf(
   return {
     id,
     name: heading,
+    shortName: shortHeadingOf(competency),
     wording: name === heading ? '' : name,
     hasWording: true,
     now: levelIn(grades.of, grades.competency(student, id)),

@@ -3,7 +3,7 @@
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -93,6 +93,11 @@ export const readReflections = kept((classId: ClassId): readonly Reflection[] | 
     .map(row => toReflection(classId, row));
 });
 
+/** Each one and each Goal Check-In on its own, by the day it opens, as the server lists them. None until they are read. */
+export const readEachReflection = kept((classId: ClassId): readonly Reflection[] =>
+  rowsOf(classId).map(row => toReflection(classId, row)),
+);
+
 /** What students sent since shows when it is older than this, in milliseconds. */
 const FRESH = 15_000;
 
@@ -139,7 +144,7 @@ async function save(classId: ClassId, id: string, change: (row: Fields) => Field
     const row = rowOf(classId, id);
     if (!row) return false;
     const whole = { ...row, questions: [...liveQuestions(row)] };
-    return Boolean(await Questionnaires.save(classId, { ...whole, ...change(whole) }));
+    return Boolean(await Questionnaires.save(classId, handBack({ ...whole, ...change(whole) })));
   });
   const done = run.catch(() => {});
   saving.set(id, done);
@@ -286,7 +291,7 @@ export async function saveOwn(classId: ClassId, own: OwnReflection): Promise<boo
     opens_on: opens || null,
     closes_on: isOn && own.closes < today ? null : own.closes || null,
     is_on: isOn,
-    questions: questions.map(toRow),
+    questions: handBack(questions.map(toRow)),
   }).finally(noteChoice);
   return Boolean(row);
 }

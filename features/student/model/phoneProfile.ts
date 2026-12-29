@@ -216,7 +216,7 @@ function workOf(classId: ClassId, studentId: StudentId, pieces: readonly Student
 }
 
 /** With nothing scored: the work there is on it. "2 assessments marked Missing". */
-function unscored(classId: ClassId, id: CompetencyId, pieces: readonly StudentPiece[]): string {
+export function unscored(classId: ClassId, id: CompetencyId, pieces: readonly StudentPiece[]): string {
   const on = new Set(readAssessments(classId).flatMap(piece => (piece.competencyIds.includes(id) ? [piece.id] : [])));
   const those = pieces.filter(piece => on.has(piece.id));
   const count = (words: string, isOne: (status: PieceStatus | null) => boolean) => {

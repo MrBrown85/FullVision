@@ -1,7 +1,7 @@
 // Which rows of a pair's or group's work are each student's own (docs/decisions/2026-12-02-group-rows-and-student-rows.md).
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
-import { fieldsOf } from './check.ts';
+import { fieldsOf, handBack } from './check.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -21,7 +21,7 @@ export interface RowsApart {
 
 /** Null when every row is the whole group's. */
 export const readRowsApart = kept((classId: ClassId, assessmentId: AssessmentId): RowsApart | null => {
-  const found: unknown = _groupRowSplit(classId, pieceOf(classId, assessmentId));
+  const found: unknown = _groupRowSplit(classId, handBack(pieceOf(classId, assessmentId)));
   if (!found) return null;
   const split = fieldsOf(found);
   const rows = readAssessment(classId, assessmentId)?.rows.map(({ id }) => id) ?? [];

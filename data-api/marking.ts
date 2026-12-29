@@ -1,6 +1,6 @@
 // What work marked with levels is marked on, in full: its rubric, or its competencies. And the box ticked under a level.
 import { kept, keptForStudent } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, RubricId, StudentId } from './ids.ts';
 import { toCheckId, toRowId, toRubricId } from './ids.ts';
 import './layer.ts';
@@ -194,7 +194,7 @@ function criterionRow(classId: ClassId, criterion: Rubric['criteria'][number], k
 }
 
 function competencyRow(classId: ClassId, assessmentId: AssessmentId, id: RowId, keys: readonly number[]): MarkingRow {
-  const { label, text } = fieldsOf(scoreKeyInfo(classId, pieceOf(classId, assessmentId) ?? {}, id));
+  const { label, text } = fieldsOf(scoreKeyInfo(classId, handBack(pieceOf(classId, assessmentId) ?? {}), id));
   const [name, words, code] = [textOf(label), textOf(text), codeOf(classId, id)];
   const levels = keys.map(key => ({ key, words: '', checks: [] }));
   return { id, name, codes: code ? [code] : [], words: words === name ? '' : words, levels };

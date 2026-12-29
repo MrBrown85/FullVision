@@ -109,6 +109,10 @@ export function todaysStudent({ settings }, student, viewed) {
         .map(([work, value]) => [work, paper(value)])
         .sort(),
     ),
+    runs: settings.competencies.map(({ id }) => {
+      const run = calc.evidenceChange(calc.sectionCountedEvidence(CID, student, id));
+      return run && { first: run.first, last: run.last, isSame: run.same, count: run.count };
+    }),
   };
 }
 
@@ -140,6 +144,7 @@ export function newStudent({ settings }, grades, student, viewed) {
         .map(({ work, value }) => [work, paper(value)])
         .sort(),
     ),
+    runs: settings.competencies.map(({ id }) => time.levelRun(grades, student, id)),
   };
 }
 

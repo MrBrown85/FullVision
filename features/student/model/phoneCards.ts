@@ -112,7 +112,7 @@ function resultOf({ outOf: most }: Assessment, { kind, text, level, outOf }: Cel
 export const scoreLine = (piece: StudentPiece, { kind, text }: CellShown): string =>
   kind === 'points' ? `${piece.points.replace(' / ', '/')} · ${piece.score}` : text;
 
-function standingOf(classId: ClassId, studentId: StudentId): PhoneStanding | null {
+export function standingOf(classId: ClassId, studentId: StudentId): PhoneStanding | null {
   const names = readLevelNames(classId);
   const grade = readGrade(classId, studentId);
   // A Letter class has no levels, and its grade is the word.
@@ -174,7 +174,7 @@ function givenOn(classId: ClassId, studentId: StudentId, id: AssessmentId): stri
   return piece ? scoreLine(piece, cell) : '';
 }
 
-function draftsOf(classId: ClassId, student: Student, pieces: readonly Assessment[]): PhoneCard['drafts'] {
+export function draftsOf(classId: ClassId, student: Student, pieces: readonly Assessment[]): PhoneCard['drafts'] {
   const hidden = `${student.shortName || student.name} can’t see it yet`;
   return pieces
     .filter(({ id }) => readCellWaiting(classId, student.id, id).draft)

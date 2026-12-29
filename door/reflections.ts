@@ -61,6 +61,15 @@ export const readReflections = kept((classId: ClassId): readonly Reflection[] | 
     : null,
 );
 
+/** Each one and each Goal Check-In on its own, by the day it opens. */
+export const readEachReflection = kept((classId: ClassId): readonly Reflection[] =>
+  layer()
+    .forms.list(classId)
+    .flatMap(form => (form.checkIn ? [form, form.checkIn] : [form]))
+    .sort((one, other) => (one.opens ?? '').localeCompare(other.opens ?? ''))
+    .map(form => toReflection(classId, form)),
+);
+
 /** They come with the class. */
 export const askForReflections = (_classId: ClassId): void => undefined;
 
