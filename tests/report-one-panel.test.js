@@ -9,7 +9,7 @@ import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { runInThisContext } from 'vm';
 
-runInThisContext(appSource('teacher/report-one.ts'), { filename: 'teacher/report-one.ts' });
+runInThisContext(appSource('shared/report-one.ts'), { filename: 'shared/report-one.ts' });
 runInThisContext(appSource('teacher/report-one-panel.ts'), { filename: 'teacher/report-one-panel.ts' });
 runInThisContext(appSource('teacher/report-one-opts.ts'), { filename: 'teacher/report-one-opts.ts' });
 

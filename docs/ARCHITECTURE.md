@@ -54,11 +54,11 @@ Until the sign-in check passes the page is locked, nothing is sent and no server
 - **Bulletins**, `page-bulletins.ts`: `bulletins-format.ts`, `bulletin-*.ts`; data in `shared/data-bulletins.ts`.
 - **Observations**, `page-observations.ts`: `obs-*.ts`.
 - **Observations › Starters**, `page-starters.ts`.
-- **Reporting**, `page-reports.ts`: two tabs. The Term Questionnaire is `report-questionnaire.ts` and `report-qn-*.ts`, with Write Comments in `report-wc*.ts`. Print Reports is One Report (`report-one*.ts`), placed by `report-sheets.ts` and drawn by `report-blocks.ts`, `report-response.ts`, `report-legend.ts`, `report-student-page.ts` and `grade-report.ts`. The Comment Bank is data in `data/comment-bank/`, built into `shared/comment-bank.js` by `scripts/build-comment-bank.mjs`, and an engine in `teacher/comment-bank.ts`; no model writes text.
+- **Reporting**, `page-reports.ts`: two tabs. The Term Questionnaire is `report-questionnaire.ts` and `report-qn-*.ts`, with Write Comments in `report-wc*.ts`. Print Reports is One Report (`report-one*.ts`), placed by `report-sheets.ts` and drawn by `report-blocks.ts`, `report-response.ts`, `report-legend.ts`, `report-student-page.ts` and `grade-report.ts`. The Comment Bank is data in `data/comment-bank/`, built into `shared/comment-bank.js` by `scripts/build-comment-bank.mjs`, and an engine in `shared/comment-bank-engine.ts`; no model writes text.
 
 Report files compute no grade. Every report surface reads scores through `shared/report-scores.ts` (`ReportScores`); `tests/report-score-seam.test.js` holds that.
 
-Quizzes on the desktop: the Quiz Creator is `teacher/quiz-creator*.ts` (with `teacher/quiz-builder.ts` and `teacher/question-cards.ts`), results are `teacher/quiz-results.ts`, and grading on the card is `teacher/quiz-card-*.ts`. Work Together groups are `teacher/team-*.ts`. Preview as Student is `teacher/preview-student.ts` and `teacher/view-as-student.ts`; its Hand In My Work (`teacher/preview-send.ts`) runs the student page's own Send screens in memory and sends nothing.
+Quizzes on the desktop: the Quiz Creator is `teacher/quiz-creator*.ts` (with `teacher/quiz-builder.ts` and `teacher/question-cards.ts`), results are `teacher/quiz-results.ts`, and grading on the card is `teacher/quiz-card-*.ts`. Work Together groups are `teacher/team-*.ts`. Preview as Student is `shared/preview-student.ts` and `teacher/view-as-student.ts`; its Hand In My Work (`shared/preview-send.ts`) runs the student page's own Send screens in memory and sends nothing.
 
 ### Files loaded on demand
 
@@ -68,7 +68,7 @@ The curriculum banks, the sentence bank, the sample class, the Word converter an
 
 ## Phone app
 
-`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through `data-api/`: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` holds them to it. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. It loads `teacher/styles.css` for tokens and reuses the shared data, outbox and grade code.
+`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through `data-api/`: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` holds them to it. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. It loads `shared/styles.css` for tokens and reuses the shared data, outbox and grade code.
 
 - Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `not-open.ts` (when the classes can't be reached and none are kept), `settings-sheet.ts`, with `tabs.css` and `styles.css`.
 - Shared pieces: `components.ts` (`MC`, and `MC.tabBar`, every tab's top bar), `card-stack.ts`, `level-sheet.ts`.

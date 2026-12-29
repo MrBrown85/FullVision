@@ -329,7 +329,7 @@ export const AssignGraderNotes = (function () {
   }
 
   /* The best-piece sentence this note makes, as the comment would read it
-     (teacher/comment-bank.js), the title's quotes turned single inside the
+     (shared/comment-bank-engine.ts), the title's quotes turned single inside the
      preview's own. A note that does not start with a past-tense verb
      (CommentLint.startsPastTense) is saved but not used: the sentence
      shows its no-note form and an orange line, shown only then, says why. */

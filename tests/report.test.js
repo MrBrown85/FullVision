@@ -2322,7 +2322,7 @@ describe('report-paper-named', () => {
     });
 
     it('no report print rule gives the paper in inches', () => {
-      ['teacher/report-sheets.ts', 'teacher/page-reports.ts'].forEach(f => {
+      ['shared/report-sheets.ts', 'teacher/page-reports.ts'].forEach(f => {
         const src = readFileSync(f, 'utf8');
         expect(src).not.toMatch(/8\.5in 1[14]in/);
       });

@@ -254,7 +254,7 @@ teacher/cm-terms.ts,185,14,innerHTML,REVIEWED,helper:_cmTermFooterHtml,,foot.inn
 teacher/cm-terms.ts,205,15,innerHTML,REVIEWED,helper:_cmTermStripHtml,,strip.innerHTML = _cmTermStripHtml(rows)
 teacher/cm-terms.ts,207,14,innerHTML,REVIEWED,helper:_cmTermKeptHtml,,kept.innerHTML = _cmTermKeptHtml(cid)
 teacher/cm-withdrawn.ts,119,4,innerHTML,ESC_WRAPPED,concat,,"keep.innerHTML = '<span class=""cm-keep-copy-text""><strong>Keep a copy first</strong><span>A CSV of ' + esc(name) + '’s scores and observations in ' + esc((COURSES[cid] && COURSES[…"
-teacher/comment-personal.ts,1751,4,innerHTML,REVIEWED,helper:_sheetHtml,,o.innerHTML = _sheetHtml()
+shared/comment-personal.ts,1751,4,innerHTML,REVIEWED,helper:_sheetHtml,,o.innerHTML = _sheetHtml()
 teacher/competency-evidence.ts,325,4,innerHTML,REVIEWED,marked at the sink,,"drawer.innerHTML = innerHtml(_cid, _sid , sec , tag)"
 teacher/competency-evidence.ts,337,16,innerHTML,REVIEWED,marked at the sink,,"list.innerHTML = listHtml(_cid , _sid , ev, assessMap)"
 teacher/crit-bank.ts,269,35,innerHTML,REVIEWED,helper:_chipsHtml,,inst.chips.innerHTML = inst.chipsDrawn = chips
@@ -279,15 +279,15 @@ teacher/dash-tile-redraw.ts,96,6,insertAdjacentHTML,REVIEWED,marked at the sink,
 teacher/drafts-before-print.ts,164,4,innerHTML,REVIEWED,helper:_html,,"overlay.innerHTML = _html(found, words)"
 teacher/factor-field.ts,163,4,innerHTML,REVIEWED,helper:barHtml,,"mount.innerHTML = barHtml(info, selfTitle)"
 teacher/factor-field.ts,216,6,insertAdjacentHTML,REVIEWED,marked at the sink,,"bar.insertAdjacentHTML('afterend', factoredHtml(now.mode, now.max, now.weight, false))"
-teacher/grade-report.ts,392,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""gr-table gr-' + key + '"">' + names .map(function (n) { return ( '<div><span class=""gr-measure"" style=""display:inline-block;white-space:nowrap"">' + e…"
-teacher/grade-report.ts,473,6,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""gr-table gr-' + key + '""' + (bold ? ' style=""font-weight:700""' : '') + '>' + todo .map(function (n) { return '<div>' + span(n) + '</div><div class=""…"
-teacher/grade-report.ts,1070,4,innerHTML,REVIEWED,marked at the sink,,tpl.innerHTML = html
-teacher/grade-report.ts,1090,4,innerHTML,REVIEWED,marked at the sink,,"fresh.innerHTML = _assemble(t, items.slice(start, end), !!tpl.querySelector('.gr-cols'), HEAD_U)"
-teacher/grade-report.ts,1104,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""sheet-item"">' + html + '</div>'"
-teacher/grade-report.ts,1335,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""fb-col"" style=""width:' + FB_COL_W + 'px"">' + htmls.join('') + '</div>'"
-teacher/grade-report.ts,1429,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""fb-col"" style=""width:' + FB_COL_W + 'px"">' + _withTextSize((ReportFeedback ).cardHtml(item, { number: number }), size) + _withTextSize((ReportFeedba…"
-teacher/grade-report.ts,1472,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""fb-col"" style=""width:' + FB_COL_W + 'px"">' + _extraHtml(x) + cont + '</div>'"
-teacher/grade-report.ts,1544,4,innerHTML,ESC_WRAPPED,helper:_pageHeadHtml,,"stage.innerHTML = _pageHeadHtml(name, meta, 'Page 88 of 88')"
+shared/grade-report.ts,392,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""gr-table gr-' + key + '"">' + names .map(function (n) { return ( '<div><span class=""gr-measure"" style=""display:inline-block;white-space:nowrap"">' + e…"
+shared/grade-report.ts,473,6,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""gr-table gr-' + key + '""' + (bold ? ' style=""font-weight:700""' : '') + '>' + todo .map(function (n) { return '<div>' + span(n) + '</div><div class=""…"
+shared/grade-report.ts,1070,4,innerHTML,REVIEWED,marked at the sink,,tpl.innerHTML = html
+shared/grade-report.ts,1090,4,innerHTML,REVIEWED,marked at the sink,,"fresh.innerHTML = _assemble(t, items.slice(start, end), !!tpl.querySelector('.gr-cols'), HEAD_U)"
+shared/grade-report.ts,1104,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""sheet-item"">' + html + '</div>'"
+shared/grade-report.ts,1335,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""fb-col"" style=""width:' + FB_COL_W + 'px"">' + htmls.join('') + '</div>'"
+shared/grade-report.ts,1429,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""fb-col"" style=""width:' + FB_COL_W + 'px"">' + _withTextSize((ReportFeedback ).cardHtml(item, { number: number }), size) + _withTextSize((ReportFeedba…"
+shared/grade-report.ts,1472,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = '<div class=""fb-col"" style=""width:' + FB_COL_W + 'px"">' + _extraHtml(x) + cont + '</div>'"
+shared/grade-report.ts,1544,4,innerHTML,ESC_WRAPPED,helper:_pageHeadHtml,,"stage.innerHTML = _pageHeadHtml(name, meta, 'Page 88 of 88')"
 teacher/gradebook-chrome.ts,354,4,innerHTML,REVIEWED,marked at the sink,,"gbTip.innerHTML = StudentOutlook.cardHtml(cid, student)"
 teacher/gradebook-chrome.ts,478,21,outerHTML,REVIEWED,marked at the sink,,old.outerHTML = html
 teacher/gradebook-chrome.ts,481,29,insertAdjacentHTML,REVIEWED,marked at the sink,,"before.insertAdjacentHTML('beforebegin', html)"
@@ -373,8 +373,8 @@ teacher/page-starters.ts,425,17,innerHTML,LITERAL,,,toolbar.innerHTML = ''
 teacher/page-student.ts,1267,16,insertAdjacentHTML,REVIEWED,marked at the sink,,"row.insertAdjacentHTML('afterend', html)"
 teacher/page-student.ts,2830,6,innerHTML,LITERAL,concat,,"(document.getElementById('main') ).innerHTML = '<div style=""text-align:center;padding:60px 20px"">' + '<div style=""font-size:2rem;margin-bottom:12px;opacity:0.5"">?</div>' + '<div s…"
 teacher/page-student.ts,2916,4,innerHTML,LITERAL,,,main.innerHTML = html
-teacher/preview-student.ts,526,4,innerHTML,REVIEWED,helper:_previewHtml,,el.innerHTML = _previewHtml()
-teacher/preview-student.ts,993,4,innerHTML,REVIEWED,marked at the sink,,screen.innerHTML = _screenHtml(built)
+shared/preview-student.ts,526,4,innerHTML,REVIEWED,helper:_previewHtml,,el.innerHTML = _previewHtml()
+shared/preview-student.ts,993,4,innerHTML,REVIEWED,marked at the sink,,screen.innerHTML = _screenHtml(built)
 teacher/print-box-bind.ts,50,4,innerHTML,ESC_WRAPPED,fn-return,,"menu.innerHTML = items .map(function (it) { return ( '<button type=""button"" role=""menuitemradio"" class=""pb-menu-item"" tabindex=""-1"" aria-checked=""' + (it === cur) + '"" data-menu-i…"
 teacher/print-legal.ts,137,4,innerHTML,REVIEWED,marked at the sink,,"bar.innerHTML = '<div class=""plb-main"">' + '<div class=""plb-q""><b>Did the pages come out small?</b> If they printed narrow with wide margins, the print box was still on Letter.</d…"
 teacher/qr-slips.ts,67,6,innerHTML,REVIEWED,helper:sheetPages,,"root.innerHTML = sheetPages(items, renderCell)"
@@ -403,12 +403,12 @@ teacher/report-one-page.ts,722,6,innerHTML,REVIEWED,marked at the sink,,"d.card.
 teacher/report-one-page.ts,744,4,innerHTML,REVIEWED,marked at the sink,,list.innerHTML = vis.length ? vis .map(function (r) { var on = !r.removed; var locked = scope ? r.classOff : r.ownOff && !r.classOff; var why = locked ? (scope ? 'Left off for the…
 teacher/report-one-page.ts,991,4,innerHTML,REVIEWED,marked at the sink,,d.card.innerHTML = html
 teacher/report-one-panel.ts,471,4,innerHTML,REVIEWED,marked at the sink,,palette.innerHTML = panelHtml(api)
-teacher/report-one.ts,846,4,innerHTML,REVIEWED,marked at the sink,,tpl.innerHTML = html
-teacher/report-one.ts,986,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = (partHtml )(bare, key, cid, student, ctx, null)"
-teacher/report-one.ts,1020,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = cells .map(function (c) { return _cellTag(c.key, c.size, c.html, 0); }) .join('')"
-teacher/report-one.ts,1091,4,innerHTML,REVIEWED,marked at the sink,,tpl.innerHTML = html
-teacher/report-one.ts,1143,8,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = _cellTag(c.key, c.size, _pieceHtml(c.key, c.html, { start: start, end: end }), 0)"
-teacher/report-one.ts,1257,4,innerHTML,REVIEWED,marked at the sink,,stage.innerHTML = headLine
+shared/report-one.ts,846,4,innerHTML,REVIEWED,marked at the sink,,tpl.innerHTML = html
+shared/report-one.ts,986,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = (partHtml )(bare, key, cid, student, ctx, null)"
+shared/report-one.ts,1020,4,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = cells .map(function (c) { return _cellTag(c.key, c.size, c.html, 0); }) .join('')"
+shared/report-one.ts,1091,4,innerHTML,REVIEWED,marked at the sink,,tpl.innerHTML = html
+shared/report-one.ts,1143,8,innerHTML,REVIEWED,marked at the sink,,"stage.innerHTML = _cellTag(c.key, c.size, _pieceHtml(c.key, c.html, { start: start, end: end }), 0)"
+shared/report-one.ts,1257,4,innerHTML,REVIEWED,marked at the sink,,stage.innerHTML = headLine
 teacher/report-preview.ts,39,6,innerHTML,LITERAL,,,"preview.innerHTML = '<div class=""empty-state""><div class=""empty-state-title"">No report data yet</div><div class=""empty-state-text"">Score some assignments to generate progress repo…"
 teacher/report-preview.ts,42,6,innerHTML,LITERAL,,,"preview.innerHTML = '<div class=""empty-state""><div class=""empty-state-title"">No students selected</div></div>'"
 teacher/report-print-box.ts,132,4,innerHTML,REVIEWED,marked at the sink,,"box.innerHTML = '<div class=""rpb-page"" aria-hidden=""true""></div>' + PrintBox.navHtml(at, pages.length)"
@@ -425,7 +425,7 @@ teacher/report-questionnaire.ts,5104,4,innerHTML,REVIEWED,helper:_browseRowsHtml
 teacher/report-questionnaire.ts,5679,4,innerHTML,ESC_WRAPPED,helper:_ownOutHtml,,out.innerHTML = _ownOutHtml(c)
 teacher/report-questionnaire.ts,5686,4,outerHTML,REVIEWED,helper:_ownBoxHtml,,box.outerHTML = _ownBoxHtml(st)
 teacher/report-questionnaire.ts,6777,4,outerHTML,REVIEWED,helper:_drawerHtml,,"el.outerHTML = _drawerHtml(pageState._activeCourse, st, _facts(st))"
-teacher/report-sheets.ts,1104,4,innerHTML,REVIEWED,marked at the sink,,preview.innerHTML = html
+shared/report-sheets.ts,1104,4,innerHTML,REVIEWED,marked at the sink,,preview.innerHTML = html
 teacher/report-wc-comment.ts,87,12,innerHTML,REVIEWED,marked at the sink,,el.innerHTML = notesHtml()
 teacher/report-wc.ts,167,4,innerHTML,REVIEWED,marked at the sink,,"host.innerHTML = D.boxes(mapped(B.build(env(st, H.facts(st)))), ui)"
 teacher/report-wc.ts,189,4,innerHTML,REVIEWED,marked at the sink,,"read.innerHTML = ReportWcComment.readingHtml(H.rows(st, H.facts(st)), H.box() ? H.box().value : '')"
@@ -498,4 +498,4 @@ teacher/ui.ts,2531,2,innerHTML,ESC_WRAPPED,template,,"overlay.innerHTML = `<div 
 teacher/work-rubric-card.ts,301,4,innerHTML,REVIEWED,helper:_rubHtml,,el.innerHTML = html
 teacher/writing-comments-view.ts,121,4,innerHTML,REVIEWED,marked at the sink,,"col.innerHTML = shown .map(function (c, i) { return s.editing && c.id === s.editing.id ? editingHtml(s.editing, i + 1, bank) : savedHtml(c, i + 1, c.id === s.lit); }) .join('')"
 teacher/writing-comments-view.ts,211,6,innerHTML,REVIEWED,marked at the sink,,"f.innerHTML = '<button type=""button"" class=""rsg-crit-comment"" data-wc=""float"" aria-label=""Comment on These Words"" title=""Comment"">' + BUBBLE + 'Comment</button>'"
-teacher/writing-marks.ts,109,4,innerHTML,REVIEWED,marked at the sink,,box.innerHTML = window.WritingHtml.toHTML(read(box)) || '<p></p>'
+shared/writing-marks.ts,109,4,innerHTML,REVIEWED,marked at the sink,,box.innerHTML = window.WritingHtml.toHTML(read(box)) || '<p></p>'

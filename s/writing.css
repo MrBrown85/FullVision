@@ -288,7 +288,7 @@
 }
 
 /* Returned writing with the teacher's comments, on See Your Work (s/writing-returned.js; W7). The comments' words
-   are tinted and numbered as in the grader (teacher/writing-marks.js). */
+   are tinted and numbered as in the grader (shared/writing-marks.ts). */
 .sp-wr-returned {
   position: relative;
   margin-bottom: 16px;

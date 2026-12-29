@@ -1,6 +1,6 @@
 // Whether a draft may say other pronouns than the student has now. Today's page writes such a draft again as it opens.
 
-/** By the first word: whom, whose, whose (alone) and self. As PRONOUN_SETS (teacher/report-blocks.ts). */
+/** By the first word: whom, whose, whose (alone) and self. As PRONOUN_SETS (shared/report-blocks.ts). */
 const SETS: Readonly<Record<string, readonly [string, string, string, string]>> = {
   she: ['her', 'her', 'hers', 'herself'],
   he: ['him', 'his', 'his', 'himself'],
@@ -16,7 +16,7 @@ const SETS: Readonly<Record<string, readonly [string, string, string, string]>> 
 const THEY = ['they', 'them', 'their', 'themselves'];
 
 /** The four words a sentence uses for a student with these on file ("she/they" is she, her, her, herself). They, when
-    none are on file or they are no set of pronouns ("not set"). As getPronouns (teacher/report-blocks.ts). */
+    none are on file or they are no set of pronouns ("not set"). As getPronouns (shared/report-blocks.ts). */
 export function pronounWords(onFile: string): readonly string[] {
   const parts = onFile
     .trim()

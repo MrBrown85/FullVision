@@ -14,7 +14,7 @@
 
    One drawing for three places: the student page (s/bulletins.js builds the
    view's `bulletins`), the teacher's Preview as Student
-   (teacher/preview-student.js) and the teacher's phone, a bubble at a time
+   (shared/preview-student.ts) and the teacher's phone, a bubble at a time
    (teacher-mobile/bulletins-bubbles.js). Two halves, as s/page-carousel.js:
      body(view, ui)  pure: the tab's HTML, every word through esc
                      (shared/html.js); a teacher's words are text, never HTML

@@ -1,7 +1,7 @@
 /**
  * Add Work for the Class: Split the Scan (B2, docs/plans/add-work-for-class-plan.md).
  *
- * The model (teacher/add-work-split-model.ts): the starting Pages per
+ * The model (shared/add-work-split-model.ts): the starting Pages per
  * Student, the cut, a moved line, a blank page left out and one kept, names
  * kept against first pages through every kind of re-cut, Class List Order,
  * the name box, a student on two pieces, and the pieces handed over. The

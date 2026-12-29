@@ -23,7 +23,7 @@ const LAYOUT = `
   }
 `;
 /** What a copy of today's app stood in besides its own styles: what every element starts from (app/base.css), and on paper
- * the type and sizes that app prints in (teacher/styles.css, @media print). */
+ * the type and sizes that app prints in (shared/styles.css, @media print). */
 const START = `
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   @media print {

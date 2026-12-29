@@ -184,9 +184,9 @@ describe('grade-format-guard', () => {
   const PROF_LABELS_USES = {
     'teacher-mobile/student-detail.ts': 7,
     'teacher-mobile/tab-grade.ts': 4, // the checklist's level names; the level buttons' words are scoreLevelText's (MComponents.levelButtonsHTML)
-    'teacher/comment-bank.ts': 1,
+    'shared/comment-bank-engine.ts': 1,
     'teacher/work-rubric-card.ts': 1, // the rubric card's level column heads (a rubric column)
-    'teacher/comment-personal.ts': 1,
+    'shared/comment-personal.ts': 1,
     // The level word as a line's label ("Developing: …").
     'shared/competency-wording.ts': 1,
     'teacher/cm-std-help.ts': 1, // the sample level's scale name (moved from dash-class-manager.js)
@@ -205,10 +205,10 @@ describe('grade-format-guard', () => {
     'teacher/page-assignments.ts': 8, // + Edit My Wording's level labels (rubric rows), Nov 2; + the compact rubric editor's column heads, cell hints and points labels (rubric starts PR 5)
     'teacher/page-gradebook.ts': 1,
     'teacher/page-student.ts': 2,
-    'teacher/report-blocks.ts': 17, // the legend's four moved to report-legend.js, Nov 27
-    'teacher/report-legend.ts': 1, // the BC Proficiency Scale names each level, Nov 27
+    'shared/report-blocks.ts': 17, // the legend's four moved to report-legend.js, Nov 27
+    'shared/report-legend.ts': 1, // the BC Proficiency Scale names each level, Nov 27
     'teacher/report-feedback-cards.ts': 2,
-    'teacher/report-qn-browse-cases.ts': 1,
+    'shared/report-qn-browse-cases.ts': 1,
     'teacher/rubric-bank.ts': 2,
     'teacher/student-overrides.ts': 2,
     'teacher/ui.ts': 2,
@@ -298,8 +298,9 @@ describe('grade-format-guard', () => {
     'teacher/class-results.ts round v.value * 10': 'stacks dots that share a points value',
     'teacher/cm-grading-bars.ts round Number(v) * 10': 'a Counts As % in a preset’s sentence, as the ruler shows it',
     'teacher/cm-grading-bars.ts round Number(v)': 'a category weight being set by a drag, a whole percent',
-    'teacher/comment-bank.ts round (nx.min - Number(g.pct)) * 10': 'the gap to the next letter from the shown course %',
-    'teacher/comment-personal.ts floor Number(v[k])': 'a count',
+    'shared/comment-bank-engine.ts round (nx.min - Number(g.pct)) * 10':
+      'the gap to the next letter from the shown course %',
+    'shared/comment-personal.ts floor Number(v[k])': 'a count',
     'teacher/cm-students.ts round up ? Math.max(8, r.top - 4 - menu.offsetHeight) : r.bottom + 4': 'a menu’s position',
     'teacher/cm-pts-model.ts round v * 10': 'a Counts As % being set, to one decimal',
     'teacher/cm-pts-model.ts round Math.max(0, Math.min(100, v)) * 10': 'a Counts As % being set',
@@ -312,9 +313,9 @@ describe('grade-format-guard', () => {
     'shared/student-card.ts round all.R - R': 'points between two course % as shown',
     'shared/student-card.ts round one.R - R': 'points between two course % as shown',
     'teacher/page-student.ts round levelBarPercent(cid, r.v)': 'a bar’s width',
-    'teacher/report-blocks.ts round (nowG.pct - thenG.pct) * 10': 'the change between two course % as shown',
-    'teacher/report-blocks.ts round (profPlus / total) * 100': 'a share of scores',
-    'teacher/report-blocks.ts round (counts[level] / total) * 100': 'a share of scores',
+    'shared/report-blocks.ts round (nowG.pct - thenG.pct) * 10': 'the change between two course % as shown',
+    'shared/report-blocks.ts round (profPlus / total) * 100': 'a share of scores',
+    'shared/report-blocks.ts round (counts[level] / total) * 100': 'a share of scores',
     'teacher/report-questionnaire.ts round ((x - r.left - inset) / span) * (HS_STOPS - 1)': 'a slider stop',
     'teacher/report-one-zoom.ts round _st(_view).z * 100': 'the preview’s zoom as a percent',
     'teacher/report-questionnaire.ts round (nx.min - Number(g.pct)) * 10':
@@ -446,7 +447,7 @@ describe('grade-format-guard', () => {
 
 describe('grade-report', () => {
   /**
-   * The Grade Report (teacher/grade-report.ts): a row per assessment this
+   * The Grade Report (shared/grade-report.ts): a row per assessment this
    * term, a summary by category and the term grade, and the Feedback
    * Pages. One Report prints its parts with these pieces.
    */

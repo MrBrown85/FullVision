@@ -27,7 +27,7 @@ body.mobile-mode {
      as the student page's is (Colin, Dec 6 2026: "the user sees behind it").
      So its height is the screen with the toolbar out of the way (lvh); the
      tab bar stays above the toolbar (#m-tab-bar). From the Home Screen there
-     is no toolbar and lvh is the screen. teacher/styles.css gives every body
+     is no toolbar and lvh is the screen. shared/styles.css gives every body
      a min-height of 100vh, taken off here. */
   position: relative;
   height: 100lvh;
@@ -570,7 +570,7 @@ body.mobile-mode {
 }
 
 /* Sync light, as on the desktop top bar. The dot's colours come from
-   teacher/styles.css; data.js sets its state. */
+   shared/styles.css; data.js sets its state. */
 .m-sync {
   position: relative;
   display: flex;

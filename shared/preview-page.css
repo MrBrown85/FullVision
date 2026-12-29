@@ -1,4 +1,4 @@
-/* The desktop app's Phone and Chromebook switch (teacher/styles.css, .seg), for Preview as Student in the new FullVision. */
+/* The desktop app's Phone and Chromebook switch (shared/styles.css, .seg), for Preview as Student in the new FullVision. */
 .ps-overlay .seg {
   display: inline-flex;
   flex-shrink: 0;

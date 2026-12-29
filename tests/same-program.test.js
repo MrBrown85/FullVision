@@ -421,7 +421,7 @@ describe('same-program: which changed files it can prove', () => {
     expect(kindOf('shared/constants.ts')).toBe('protected');
     for (const other of [
       'teacher/app.html',
-      'teacher/styles.css',
+      'shared/styles.css',
       'tsconfig.json',
       'package.json',
       'scripts/typecheck-ratchet.json',

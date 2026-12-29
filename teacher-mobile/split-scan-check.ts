@@ -7,8 +7,8 @@ import { toAssessmentId, toStudentId } from '../data-api/ids.ts';
 import { type HowAdded, sendPages } from '../data-api/sendWork.ts';
 import type { WorkPage } from '../data-api/workPages.ts';
 import { html, type SafeHtml } from '../shared/html.ts';
-import { AddWorkSplitModel } from '../teacher/add-work-split-model.ts';
-import { AddWorkStage } from '../teacher/add-work-stage.ts';
+import { AddWorkSplitModel } from '../shared/add-work-split-model.ts';
+import { AddWorkStage } from '../shared/add-work-stage.ts';
 import { counted, type ScanStage, type ScanState } from './split-scan-model.ts';
 import { thumbOf } from './split-scan-pictures.ts';
 

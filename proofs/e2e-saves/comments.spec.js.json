@@ -46,7 +46,7 @@
       "line": 1499,
       "result": "proved",
       "runner": "playwright",
-      "source": "teacher/comment-personal.ts",
+      "source": "shared/comment-personal.ts",
       "sourceHash": "3c7f593ddf2c0ec0",
       "testHash": "e6a21b02f721e479",
       "why": "A sentence of the teacher’s own stays on the device it was typed on."
@@ -63,7 +63,7 @@
       "line": 1576,
       "result": "proved",
       "runner": "playwright",
-      "source": "teacher/comment-personal.ts",
+      "source": "shared/comment-personal.ts",
       "sourceHash": "3c7f593ddf2c0ec0",
       "testHash": "e6a21b02f721e479",
       "why": "A sentence taken out before it saved stays on the account and comes back."

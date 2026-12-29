@@ -15,12 +15,12 @@ describe('print-fonts', () => {
    * class set of reports went to the copier as a 466 MB print job instead of
    * 48 MB. Inter, a variable font, prints as Type 3 too. The screen uses
    * --font-base (shared/fonts.css) and --font-mono, and @media print in
-   * teacher/styles.css swaps both for fonts
+   * shared/styles.css swaps both for fonts
    * that embed (Helvetica Neue, Menlo; Arial, Consolas on Windows). So no
    * stylesheet names a system font except through those two tokens.
    */
 
-  const styles = readFileSync('teacher/styles.css', 'utf-8');
+  const styles = readFileSync('shared/styles.css', 'utf-8');
   const printBlock = styles.slice(
     styles.indexOf('@media print'),
     styles.indexOf('}', styles.indexOf('--font-mono:', styles.indexOf('@media print'))),
@@ -56,7 +56,7 @@ describe('self-hosted-fonts', () => {
    * "Self-hosted fonts"), so Windows shows the same letters as a Mac and no
    * font service sees who opens a page. Print keeps the embeddable stack:
    * Chrome prints a variable font as a Type 3 font. These checks fail when a
-   * page stops loading the font, loads it after teacher/styles.css (whose
+   * page stops loading the font, loads it after shared/styles.css (whose
    * print swap must win), or a stylesheet names its own sans stack again.
    */
   const fonts = readFileSync('shared/fonts.css', 'utf-8');
@@ -79,12 +79,12 @@ describe('self-hosted-fonts', () => {
     expect(fonts).toMatch(/--font-base: 'Inter', -apple-system,/);
   });
 
-  it('is linked by every page, before teacher/styles.css', () => {
+  it('is linked by every page, before shared/styles.css', () => {
     PAGES.forEach(page => {
       const html = readFileSync(page, 'utf-8');
       const at = html.indexOf('href="/shared/fonts.css"');
       expect(at, page).toBeGreaterThan(-1);
-      const styles = html.search(/href="[./]*teacher\/styles\.css/);
+      const styles = html.search(/href="[./]*shared\/styles\.css/);
       if (styles > -1) expect(at, page).toBeLessThan(styles);
     });
     expect(readFileSync('scripts/build-help.mjs', 'utf-8')).toContain('href="/shared/fonts.css"');

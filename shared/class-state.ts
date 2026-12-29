@@ -21,7 +21,7 @@ export function _classStateText(cid: string) {
     : 'This class could not be loaded. It will try again in a moment.';
 }
 
-/** The class on screen: its sentence is the page's data-class-state (teacher/styles.css draws it in #main, in place of
+/** The class on screen: its sentence is the page's data-class-state (shared/styles.css draws it in #main, in place of
  * the class), or none is. The dock and the class switcher stay as they are. */
 export function _showClassState() {
   const main = globalThis.document && document.getElementById('main');

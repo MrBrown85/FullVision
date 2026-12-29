@@ -5,7 +5,7 @@
    Screen only. ReportOneZoom sets --sheet-zoom (the scale), --sheet-cols
    (sides per row: 1, or an even number so a sheet's front and back share a
    row) and --pair-pad on the preview. The page itself is still scaled with
-   a transform (teacher/reports.css), so it measures as the layout engine
+   a transform (shared/reports.css), so it measures as the layout engine
    measured it. Everyone view (.studio-all) keeps its own scale. */
 
 @media screen {
@@ -147,7 +147,7 @@
   display: none;
 }
 /* At 900 px and narrower the Reports toolbar shows its own Previous and
-   Next (.report-stepper, teacher/reports.css), which step the same way
+   Next (.report-stepper, shared/reports.css), which step the same way
    (ReportOneHead.go): one pair only. */
 @media (max-width: 900px) {
   .studio-nav {
@@ -197,7 +197,7 @@
 }
 
 /* ── Everyone view at a percent (ReportOneZoom, class fit-zoom) ──────
-   Whole Class sets nothing: the Fit Map's rules in teacher/reports.css
+   Whole Class sets nothing: the Fit Map's rules in shared/reports.css
    draw it as they always have. At a percent each student's block holds
    their name and badge over their sides, two to a row, a sheet's front
    and back side by side (8 px apart, 22 px between sheets, as in One
