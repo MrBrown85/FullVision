@@ -8,6 +8,13 @@ declare
     _c     record;
     _wrong text;
 begin
+    -- While today's database is there, an account is closed and kept after all on that side (README.md, "Accounts").
+    if to_regclass('public.teacher') is not null then
+        update fv.teacher n set gone_at = t.deleted_at from public.teacher t where t.id = n.id and t.deleted_at is distinct from n.gone_at;
+    end if;
+    -- One whose sign-in was deleted is closed from the night after.
+    update fv.teacher t set gone_at = now() where t.gone_at is null and not exists (select 1 from auth.users u where u.id = t.id);
+    commit;
     delete from fv.card_guess where at < now() - interval '1 day';
     delete from fv.card_use where at < now() - interval '1 day';
     commit;
@@ -27,19 +34,13 @@ begin
 end;
 $$;
 
--- Closed 30 days ago. While today's database is there an account is closed and kept after all on that side, and this one hears
--- minutes later, or not at all while the job that tells it is off (move/280-forget.sql). So today's own row is looked at too: one
--- kept, or closed again since, stays. One with no row there any more was due there as well.
+-- Closed 30 days ago. While today's database is there, only once the account has gone from it, which its own nightly job does half an
+-- hour before this one: until then its teacher can still say Keep My Account there, and nothing of theirs may have gone.
 create function fv.account_is_over(p_teacher uuid) returns boolean
 language plpgsql stable set search_path = '' as $$
-declare
-    _due  timestamptz := now() - interval '30 days';
-    _over boolean := coalesce((select gone_at < _due from fv.teacher where id = p_teacher), false);
 begin
-    if _over and to_regclass('public.teacher') is not null then
-        _over := not exists (select 1 from public.teacher t where t.id = p_teacher and (t.deleted_at is null or t.deleted_at >= _due));
-    end if;
-    return _over;
+    if to_regclass('public.teacher') is not null and exists (select 1 from public.teacher where id = p_teacher) then return false; end if;
+    return coalesce((select gone_at < now() - interval '30 days' from fv.teacher where id = p_teacher), false);
 end;
 $$;
 

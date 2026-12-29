@@ -10,16 +10,13 @@ import { closeToday, putInStays } from './stays.mjs';
 
 let stop = () => {};
 /** Teachers, each with a class. */
-let [ada, ben, cy, dot] = [];
+let [ada, ben, cy, dot, gus] = [];
 
 before(async () => {
   stop = makeBoth();
-  [ada, ben, cy, dot] = [
-    await addTeacher('Ada'),
-    await addTeacher('Ben'),
-    await addTeacher('Cy'),
-    await addTeacher('Dot'),
-  ];
+  const teachers = [];
+  for (const name of ['Ada', 'Ben', 'Cy', 'Dot', 'Gus']) teachers.push(await addTeacher(name));
+  [ada, ben, cy, dot, gus] = teachers;
 });
 after(() => stop());
 
@@ -45,12 +42,10 @@ const clock = async () => {
   await ask('call fv_move.keep_all()');
   assert.equal(await ask('select string_agg(trouble, chr(10)) from fv_move.watch'), '');
 };
-/** The jobs that go on after the clock has stopped, as each night has them. The last runs each ten minutes. */
+/** The nightly jobs that go on after the clock has stopped, in their order. */
 async function night() {
-  await ask('call fv_move.forget_all()');
   await ask('select public.fv_retention_cleanup()');
   await ask('call fv.clear_out()');
-  await ask('call fv_move.forget_all()');
 }
 const signIn = async ({ id, email }) =>
   JSON.parse(await askAs(id, `select public.bootstrap_teacher('${email}', 'Teacher')`));
@@ -122,7 +117,7 @@ test('with the clock stopped, an account closed is gone after 30 days, alone, an
   assert.equal(await closed(cy), 'f f');
 });
 
-test('one kept on the day it was due is not deleted, though the new side has not heard, or could not for a day', async () => {
+test('while Keep My Account can say yes nothing has gone, and once anything has it says no', async () => {
   await clock();
   const fay = { id: randomUUID(), email: 'fay@example.test' };
   await ask(`insert into auth.users (id, email) values ('${fay.id}', '${fay.email}')`);
@@ -130,25 +125,38 @@ test('one kept on the day it was due is not deleted, though the new side has not
   await askAs(fay.id, "select public.me('Fay')");
   const was = await everything(ben);
   for (const each of [ben, fay]) await close(each);
-  await ask('call fv_move.forget_all()');
-  // Both sides say it is due. The job that tells the new side has not run since they kept it.
-  for (const each of [ben, fay]) {
-    await goBy(each, 31);
-    await reopen(each);
-  }
-  for (let day = 0; day < 2; day += 1) {
-    await ask('call fv.clear_out()');
-    await ask('select public.fv_retention_cleanup()');
-  }
-  assert.equal(await everything(ben), was);
-  assert.deepEqual([await closed(ben), await closed(fay)], ['t f', 't f'], 'not heard yet, and still there');
-  // Closed again since: its 30 days are from then.
-  await close(ben);
+  await night();
+  assert.deepEqual([await closed(ben), await closed(fay)], ['t t', 't t']);
+  // Due since the first of the night's two jobs ran, on both sides.
+  for (const each of [ben, fay]) await goBy(each, 31);
   await ask('call fv.clear_out()');
   assert.equal(await everything(ben), was);
-  await reopen(ben);
-  await ask('call fv_move.forget_all()');
+  for (const each of [ben, fay]) await reopen(each);
+  // Kept a minute before the second.
+  await ask('call fv.clear_out()');
+  assert.equal(await everything(ben), was);
   assert.deepEqual([await closed(ben), await closed(fay)], ['f f', 'f f']);
+  await close(fay);
+  await night();
+  await goBy(fay, 31);
+  await night();
+  assert.equal(await tablesWith({ id: fay.id, room: fay.id }), '');
+  await assert.rejects(reopen(fay), /no pending deletion/);
+});
+
+test('an account whose sign-in is deleted has its 30 days too', async () => {
+  await clock();
+  const [was, his] = [await everything(gus), await everything(ben)];
+  await ask(`delete from auth.users where id = '${gus.id}'`);
+  await night();
+  assert.deepEqual([await everything(gus), await closed(gus)], [was, 't t']);
+  await goBy(gus, 29);
+  await night();
+  assert.equal(await everything(gus), was);
+  await goBy(gus, 2);
+  await night();
+  assert.equal(await tablesWith(gus), '');
+  assert.equal(await everything(ben), his);
 });
 
 test('with today’s tables closed too, everyone still signs in, and the same holds', async () => {

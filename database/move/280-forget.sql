@@ -183,9 +183,6 @@ declare
     -- What is deleted while this runs is for the next run.
     _to_do uuid[] := array(select id from fv_move.forgotten where done_at is null);
 begin
-    -- As the clock does, and after it has stopped: an account is closed, and kept after all, on today's teacher.
-    update fv.teacher n set gone_at = t.deleted_at from public.teacher t where t.id = n.id and t.deleted_at is distinct from n.gone_at;
-    commit;
     for _c in select distinct class_id from fv_move.forgotten where done_at is null order by class_id loop
         begin
             perform 1 from fv.class_log where class_id = _c.class_id for update;
