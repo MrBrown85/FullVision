@@ -77,12 +77,12 @@ async function usedBefore(then) {
   closeIt();
 }
 /** `then` was refused, and the app closed before it tried it once more. */
-const refusedBefore = (then, names) =>
-  usedBefore(ctx => {
+const refusedBefore = (then, names, after = () => undefined) =>
+  usedBefore(async ctx => {
     then(ctx);
-    return expect
-      .poll(() => ctx.v2Queue.deadLetter().map(each => each.endpoint), { timeout: 8000 })
-      .toEqual(expect.arrayContaining(names));
+    const refused = () => ctx.v2Queue.deadLetter().map(({ endpoint }) => endpoint);
+    await expect.poll(refused, { timeout: 8000 }).toEqual(expect.arrayContaining(names));
+    after(ctx);
   });
 const mark = (ctx, level) =>
   ctx.upsertScore(classId, cell.sid, cell.aid, cell.tid, level, '2026-12-19', 'summative', '');
@@ -179,23 +179,28 @@ it('goes on saying so for what was already refused before the update, a new obse
     },
     ['upsert_tag_score', 'create_observation'],
   );
+  let ctx;
   for (let time = 0; time < 3; time++) {
-    const ctx = await open();
+    ctx = await open();
     await settle(1000);
     expect(saving(ctx)).toEqual(NOT_SAVED);
   }
   expect(kept('upsert_tag_score')).toMatchObject([{ p_value: 3 }]);
   expect(kept('create_observation')).toMatchObject([{ p_body: 'Led the lab' }]);
+  expect(String(await ctx.FullVisionDoor.signOut(false))).toMatch(/will be lost/);
 });
 
 it('does not go on about a refused mark once a newer one in its place is saved', async () => {
   const { request } = host;
   lockTodays();
-  await refusedBefore(ctx => mark(ctx, 2), ['upsert_tag_score']);
-  await usedBefore(ctx => {
-    goOffline(ctx);
-    mark(ctx, 3);
-  });
+  await refusedBefore(
+    ctx => mark(ctx, 2),
+    ['upsert_tag_score'],
+    ctx => {
+      goOffline(ctx);
+      mark(ctx, 3);
+    },
+  );
   [host.online, host.request] = [true, request];
   host.requests.length = 0;
   const ctx = await open();

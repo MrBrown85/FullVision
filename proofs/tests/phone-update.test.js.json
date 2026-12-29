@@ -1,0 +1,37 @@
+{
+  "proofs": {
+    "does not go on about a refused mark once a newer one in its place is saved": {
+      "commit": "e18e3c8f1",
+      "date": "2026-12-29",
+      "failure": "expected { state: 'problem', …(1) } to deeply equal { state: 'saved', …(1) }",
+      "fault": {
+        "find": "(isOlder(each, save) && replaces(save, each))",
+        "replace": "false"
+      },
+      "line": 49,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "layer/app/before.ts",
+      "sourceHash": "b51bb6b535e32058",
+      "testHash": "e065f1a43075a125",
+      "why": "The dot says a change couldn't be saved for good, though the newer mark is in"
+    },
+    "goes on saying so for what was already refused before the update, a new observation too": {
+      "commit": "938cca772",
+      "date": "2026-12-29",
+      "failure": "expected 'null' to match /will be lost/",
+      "fault": {
+        "find": "countUnsent() + countGivenUp() +",
+        "replace": "countUnsent() +"
+      },
+      "line": 46,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "door/account.ts",
+      "sourceHash": "04d68f26754601f9",
+      "testHash": "170485629ab3580a",
+      "why": "Sign Out takes a mark that was never saved without counting it"
+    }
+  },
+  "test": "tests/phone-update.test.js"
+}
