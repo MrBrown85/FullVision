@@ -7,4 +7,7 @@ export function fieldsIn(text, none) {
     return none;
   }
 }
+/** All of it but these. */
+export const without = (all, ...names) =>
+  Object.fromEntries(Object.entries(all).filter(([name]) => !names.includes(name)));
 export const isSame = (one, other) => JSON.stringify(one) === JSON.stringify(other);

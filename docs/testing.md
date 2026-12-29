@@ -26,6 +26,7 @@ npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
 - A run that names only specs of the new web app doesn't build today's (`scripts/new-app-only.mjs`). Write options with `=` (`--workers=2`); with `-g`, a folder or no name, both are built.
+- The new web app's specs run on the live site's data layer: `vite.e2e.config.mjs` builds it with `FV_LAYER=new`. They still plant a class in `localStorage` and read it back there, as the old app kept it. `e2e/translate/` carries it both ways and fails a test whose class it can't carry whole ("translator: can't carry …"). Those that don't run on the live layer yet are named, with why, in `e2e/waiting.js`; `FV_WAITING=1 npx playwright test` runs only them. A new spec never goes on that list.
 - To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit> --fails "<title>"` also runs a commit without the fix, where each test named must fail (`.github/workflows/proof.yml`). On GitHub the run itself ends green even when tests fail, so a red meant to be red never shows as a failed check on `main` or a pull request. Never for a branch that must stay private.
 - Fix a type error with a true type, never `any`, `@ts-ignore` or a cast that hides a real null.
 - A browser spec that lands on the teacher app, then moves pages, reloads or runs code there, first calls `await appBooted(page)` (`e2e/app-booted.js`; `gotoApp` does).

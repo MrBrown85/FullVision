@@ -1,6 +1,6 @@
 // What the new data layer holds of students' work, the teacher's marks on it and the teacher's own words, as today's app would
 // have kept them (to-today.js).
-import { fieldsIn, isSame } from './small.js';
+import { fieldsIn, isSame, without } from './small.js';
 import { recordingOf } from './to-new-work.js';
 
 const [here, keyed] = [row => !row.goneAt, rows => new Map((rows ?? []).map(row => [`${row.thing}/${row.id}`, row]))];
@@ -156,7 +156,7 @@ function patchRevisions(at, now, was) {
 
 const RENAMED = { criterion: 'crit' };
 const drawn = ({ id, fields }, which) => {
-  const { place: _place, ...own } = fields[which];
+  const own = without(fields[which], 'place');
   // On a page, today's marks are m1, m2 and on, by their page.
   return {
     id: id.replace(/^.+-(m\d+)$/, '$1'),

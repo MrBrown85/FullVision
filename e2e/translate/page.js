@@ -96,7 +96,7 @@ async function logIn() {
   };
 }
 
-function serverOf({ opened, entries }) {
+function serverOf({ opened }) {
   let moment = opened;
   const file = movedTo(sample, opened);
   const server = demoServer({

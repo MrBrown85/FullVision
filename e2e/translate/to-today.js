@@ -1,6 +1,6 @@
 // What the new data layer holds, as today's app would have kept it in localStorage, for a test that looks there. It starts from
 // what today's Demo Mode keeps, and writes over that only what has changed since.
-import { fieldsIn, isSame } from './small.js';
+import { fieldsIn, isSame, without } from './small.js';
 import { patchQuizzes } from './quizzes.js';
 import { patchMap } from './to-today-map.js';
 import { patchOwn, patchSent } from './to-today-work.js';
@@ -224,7 +224,7 @@ function patchThings(at, cls, now, was) {
           : { ...(before && !before.goneAt ? {} : written(who?.fields ?? {}, PERSON)), ...written(news, STUDENT) },
       );
       if ('isFlagged' in news) {
-        const { [id]: _was, ...others } = at.read('flags', {});
+        const others = without(at.read('flags', {}), id);
         at.write('flags', news.isFlagged ? { ...others, [id]: true } : others);
       }
       if ('note' in news) at.write('notes', { ...at.read('notes', {}), [id]: news.note });
@@ -362,7 +362,7 @@ function apartOn(piece, student, parts) {
   const isWhole = apart.some(({ criterion, competency }) => !criterion && !competency);
   const others = (piece.gradedSeparately ?? []).filter(id => id !== student);
   const rows = apart.map(({ criterion, competency }) => criterion ?? competency).filter(Boolean);
-  const { [student]: _had, ...rest } = piece.apart ?? {};
+  const rest = without(piece.apart ?? {}, student);
   if (isWhole || others.length) piece.gradedSeparately = [...others, ...(isWhole ? [student] : [])];
   else delete piece.gradedSeparately;
   if (rows.length || Object.keys(rest).length) piece.apart = { ...rest, ...(rows.length && { [student]: rows }) };
