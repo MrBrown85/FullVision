@@ -29,6 +29,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
+import { newDoor } from './new-door.mjs';
 
 const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const PORT = Number(process.env.PORT) || 8347;
@@ -147,6 +148,7 @@ function isRawScript(req, path) {
 const server = createServer();
 const vite = await createViteServer({
   configFile: false,
+  plugins: [newDoor], // with FV_LAYER=new the pages ask the new database
   root: ROOT,
   appType: 'custom',
   logLevel: 'warn',
