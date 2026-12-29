@@ -1,9 +1,9 @@
 {
   "proofs": {
     "after a sign-in that ended by itself, the next teacher on the phone sends nothing of the first": {
-      "commit": "39a0fba56",
+      "commit": "a2a5d1107",
       "date": "2026-12-28",
-      "failure": "expect(received).not.toContain(expected) // indexOf; Expected substring: not \"Seen in the hall 6857404b-9e31-4315-b6c9-e90252cdc913\"; Received string:        \"[{\\\"name\\\":\\\"bootstrap_teacher\\\",\\\"body\\\":{\\\"p_email\\\":\\\"other.e7622f99-6ecc-42c3-8382-91e7d1d191db@example.com\\\",\\\"p_display_name\\\":\\\"Ms. Ot",
+      "failure": "expect(locator).toHaveClass(expected) failed; Locator: locator('#m-app .tb-sync-dot').first(); Expected pattern: /idle/; Received string:  \"tb-sync-dot error\"",
       "fault": {
         "find": "return !!(entry && entry.owner && owner && entry.owner !== owner);",
         "replace": "return false;"
@@ -13,13 +13,13 @@
       "runner": "playwright",
       "source": "shared/offline-queue.ts",
       "sourceHash": "cd6c1b1addb645d5",
-      "testHash": "1c745f3bb910437d",
+      "testHash": "45451cbfa4457dab",
       "why": "Each teacher’s work goes up only as their own."
     },
     "after a sign-out, the next teacher on the phone sees nothing of the first": {
-      "commit": "2d1081073",
+      "commit": "a2a5d1107",
       "date": "2026-12-28",
-      "failure": "expect(locator).toHaveText(expected) failed; Locator:  locator('.m-set-email'); Expected: \"other.544b1613-0298-46d7-b060-72950332f8ab@example.com\"; Received: \"teacher.saves@example.com\"",
+      "failure": "expect(locator).toHaveText(expected) failed; Locator:  locator('.m-set-email'); Expected: \"other.76e87430-833b-4e63-b7e1-fd9330c93310@example.com\"; Received: \"teacher.saves@example.com\"",
       "fault": {
         "find": "    _teacher = who;",
         "replace": "    _teacher = JSON.parse((localStorage['whose'] ||= JSON.stringify(who)));"
@@ -28,8 +28,8 @@
       "result": "proved",
       "runner": "playwright",
       "source": "teacher-mobile/shell.ts",
-      "sourceHash": "ea3c353137f8c5bd",
-      "testHash": "1c745f3bb910437d",
+      "sourceHash": "fcadf5513c90fcfb",
+      "testHash": "45451cbfa4457dab",
       "why": "Settings shows only whoever is signed in."
     }
   },
