@@ -143,6 +143,20 @@ final class LockedPhoneTests {
     expectWorkIsThere(app)
   }
 
+  /// One that can't be read at all, as from a later version, keeps no one out. Whose the work is isn't known, so all of it
+  /// waits for them.
+  @Test func signingOutThereOpensSignInAndKeepsTheWork() throws {
+    keeper.kept = .unreadable
+    let app = start()
+    app.open()
+    app.signOut()
+    #expect(app.shut == nil)
+    #expect(app.teacher?.phase == .signIn)
+    #expect(keeper.kept == .nothing)
+    keeper.kept = .found(session)
+    expectWorkIsThere(start())
+  }
+
   @Test func withNoOneSignedInItAsksForASignIn() {
     keeper.kept = .nothing
     #expect(start().teacher?.phase == .signIn)

@@ -34,16 +34,33 @@ final class AppStart {
     shut = isUnlocked() ? failed : nil
   }
 
+  /// The way on when the sign-in can't be read, for Sign In to take its place. Nothing kept on the phone is deleted: the
+  /// data layer can't say all that is unsent without knowing whose it is, and it waits for them.
+  func signOut() {
+    guard let store = store() else {
+      shut = .store
+      return
+    }
+    let account = account()
+    account.signOutHere()
+    opened(account, store)
+  }
+
   /// Opens the app if it can. What couldn't be opened, or nil.
   private func tryToOpen() -> Shut? {
     let account = account()
     guard account.isKnown else { return .signIn }
     guard let store = store() else { return .store }
+    opened(account, store)
+    return nil
+  }
+
+  private func opened(_ account: Account, _ store: Store) {
     CrashReports.start(
       dsn: "https://9f39b499781faa1a39607f208edb2cb8@o4511109636685824.ingest.de.sentry.io/4511300618747984",
       environment: "teacher-iphone")
     teacher = Teacher(account: account, store: store)
-    return nil
+    shut = nil
   }
 }
 
@@ -59,7 +76,7 @@ struct AppWindow: View {
       } else {
         switch app.shut {
         case .store: StoreShut(tryAgain: app.open)
-        case .signIn: DidNotLoad(title: Teacher.didNotOpen) { app.open() }
+        case .signIn: SignInShut(app: app)
         case nil: ProgressView("Loading your classes")
         }
       }
@@ -70,6 +87,21 @@ struct AppWindow: View {
     .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)) {
       _ in app.open()
     }
+  }
+}
+
+/// The sign-in kept on this phone can't be read.
+private struct SignInShut: View {
+  let app: AppStart
+
+  var body: some View {
+    ContentUnavailableView {
+      Text(Teacher.didNotOpen)
+    } actions: {
+      Button("Try Again", systemImage: "arrow.clockwise", action: app.open).buttonStyle(.borderedProminent)
+      Button("Sign Out", systemImage: "rectangle.portrait.and.arrow.right", action: app.signOut)
+    }
+    .background(Color.page)
   }
 }
 
