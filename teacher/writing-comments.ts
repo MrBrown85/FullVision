@@ -9,38 +9,15 @@
      comments or one is being written; otherwise the sheet keeps its whole fit (GraderView reads data-col).
    - The card: its number, the field, From the Bank (the rubric's Comment Bank, most used first, which fills the
      field to edit), Comment, and ✕. Enter saves; Escape or ✕ closes; a card left empty goes.
-   - Each comment's words are tinted and numbered (teacher/writing-marks.js). A click on a card or its words lights
+   - Each comment's words are tinted and numbered (shared/writing-marks.ts). A click on a card or its words lights
      both; the lit card shows Edit, Delete and, for a comment not in the bank, Add to Bank.
    - Comments save as Mark Up's marks do: the whole list, with the rev last read and a key per save
      (saveWritingComments, shared/data-writing-comments.js), and Return gives them with the marks.
    Every word typed or read is escaped. */
 import { BuildFlags } from '../shared/build-flags.ts';
-import type { WritingDoc } from '../types/strict/L0-04';
 import type { WritingCommentSub } from '../shared/data-writing-comments.ts';
 import { RubricComments } from '../shared/rubric-comments.ts';
-
-export interface WritingNote {
-  id: string;
-  start: number;
-  end: number;
-  text: string;
-}
-/** One submission's comments as the screen holds them. */
-export interface WritingNoteState {
-  comments: WritingNote[];
-  rev: number;
-  lit: string | null;
-  editing: WritingNote | null;
-  loaded: boolean;
-}
-/** A mounted writing sheet: a group can send two or more. */
-export interface WritingMounted {
-  box: HTMLElement & { _writingBody?: WritingDoc; _writingOn?: WritingMounted };
-  cid: string;
-  sub: WritingCommentSub;
-  s: WritingNoteState;
-  picking?: boolean;
-}
+import type { WritingMounted, WritingNote, WritingNoteState } from '../shared/writing-marks.ts';
 
 export const WritingComments = (function () {
   'use strict';

@@ -1,6 +1,6 @@
 /// <reference path="../types/comment-bank-shapes.d.ts" />
 /// <reference path="../types/batch17-shapes.d.ts" />
-/* comment-source.ts: what the comment engine (teacher/comment-bank.ts) and My Bank (teacher/comment-personal.ts) ask of a
+/* comment-source.ts: what the comment engine (shared/comment-bank-engine.ts) and My Bank (shared/comment-personal.ts) ask of a
    class. With none given they read today's data layer themselves. The new data layer gives one (door/commentSource.ts), so
    the wording is one engine on either. */
 

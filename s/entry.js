@@ -167,7 +167,7 @@ import './writing.ts';
 import './writing-marks-edit.ts';
 import './writing-symbols.ts';
 import './writing-symbols-press.ts';
-import '../teacher/writing-marks.ts';
+import '../shared/writing-marks.ts';
 import './writing-returned.ts';
 import './feedback.ts';
 import '../shared/website-ask.ts';

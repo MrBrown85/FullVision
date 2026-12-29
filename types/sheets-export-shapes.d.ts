@@ -1,4 +1,4 @@
-// Shapes for teacher/report-sheets.ts (the report form as sides of rows), written so that file
+// Shapes for shared/report-sheets.ts (the report form as sides of rows), written so that file
 // passes `tsc --strict`. Students are FvStudent (data-shapes.d.ts) and what a block is drawn for is
 // ReportBlockCtx (report-blocks-shapes.d.ts). No running code reads this file.
 

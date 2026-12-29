@@ -1,6 +1,6 @@
 // @ts-check
 /* view-as-student.js — "View as Student": the teacher's way into Preview as
-   Student (teacher/preview-student.js) from where they already are: a
+   Student (shared/preview-student.ts) from where they already are: a
    student's own page, an assignment card's ⋯ menu, and the Bulletins page.
    Class Settings › Student Page keeps its own Open Preview.
 

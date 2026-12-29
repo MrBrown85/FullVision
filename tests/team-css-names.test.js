@@ -1,5 +1,5 @@
 /**
- * The teacher's Work Together styles (teacher/team.css) and the student page's (s/team.css) share no class name.
+ * The teacher's Work Together styles (shared/team.css) and the student page's (s/team.css) share no class name.
  * They never load on one page today, but the teacher's app loads student files for Preview as Student, and a shared
  * name would restyle one with the other's rules. The teacher's classes that once matched are now tt-*.
  */
@@ -17,7 +17,7 @@ const classes = file => {
 describe('team.css class names', () => {
   it('the teacher’s and the student’s share none', () => {
     const student = classes('s/team.css');
-    const shared = [...classes('teacher/team.css')].filter(n => student.has(n));
+    const shared = [...classes('shared/team.css')].filter(n => student.has(n));
     expect(shared).toEqual([]);
   });
 });

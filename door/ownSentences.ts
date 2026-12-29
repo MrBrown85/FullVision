@@ -1,6 +1,6 @@
 // My Bank: the sentences a teacher keeps to use again, on every device, and the ones offered to it from the comments of a
 // class once they are all approved. A kept sentence holds blanks where a student's own facts go. The wording is the comment
-// engine's own (teacher/comment-personal.ts), which reads them through commentSource.ts.
+// engine's own (shared/comment-personal.ts), which reads them through commentSource.ts.
 import type {
   About,
   Binding,

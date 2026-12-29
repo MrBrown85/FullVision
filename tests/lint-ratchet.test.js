@@ -64,7 +64,7 @@ describe('lint ratchet', () => {
   it('reads the scripts each page loads on demand from the code', () => {
     const { pages } = pageGlobals(ROOT);
     expect(pages.desktop.runtime).toEqual(
-      expect.arrayContaining(['shared/seed-data.js', 'curriculum_data.js', 'teacher/report-sheets.ts']),
+      expect.arrayContaining(['shared/seed-data.js', 'curriculum_data.js', 'shared/report-sheets.ts']),
     );
     expect(pages.phone.runtime).toEqual(
       expect.arrayContaining(['shared/seed-data.js', 'curriculum_data.js', 'shared/bank-comment.js']),

@@ -45,7 +45,7 @@ if (typeof document !== 'undefined' && document.documentElement && isTablet()) {
 }
 
 /* A Windows computer gets html.fv-windows: Windows draws a 17 px grey bar
- * in every box that scrolls (a Mac hides its bars), so teacher/styles.css
+ * in every box that scrolls (a Mac hides its bars), so shared/styles.css
  * draws thin ones in the app's colours there, and only there (the older
  * Dell audit, Nov 28 2026). */
 function isWindows() {

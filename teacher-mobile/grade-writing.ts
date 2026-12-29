@@ -6,7 +6,7 @@
 
    teacher-mobile/grade-photos.js puts the writing's place on the card before the photos (html); this file fills
    each place when it appears on the page, so no screen has to call it again: the writing, drawn by WritingHtml,
-   each commented passage tinted and numbered (teacher/writing-marks.js, the grader's own), and each comment under
+   each commented passage tinted and numbered (shared/writing-marks.ts, the grader's own), and each comment under
    its paragraph, as a student's phone shows returned writing. The comments are the teacher's working list
    (data-api/pins.ts), so the phone shows what the desktop grader shows. Nothing here writes. */
 import { type HandInId } from '../data-api/ids.ts';

@@ -6,7 +6,7 @@
    shape is documented at the top of report-feedback.js), plus the two
    simple cards for the student's observations and the Term Questionnaire
    comment. Pure: data in, an HTML string out. Pages, columns and
-   measuring are drawn elsewhere; the look is in teacher/reports.css
+   measuring are drawn elsewhere; the look is in shared/reports.css
    under "Feedback cards" (.fb-). Black and white only (it is photocopied).
 
    cardHtml(item, opts): opts.number is the grade sheet's row number

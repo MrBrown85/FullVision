@@ -21,7 +21,7 @@
      Here, Add Link; with Record Here on, Choose File comes before Use Camera (s/rec.css). The first is
      the filled one; with Text Editor alone, Write in FullVision is first and filled.
    - The line under them is today's for the ticks it was written for, and none for any other.
-   - Preview as Student (teacher/preview-send.js) has no recording screens: Record Here and Add Link show
+   - Preview as Student (shared/preview-send.ts) has no recording screens: Record Here and Add Link show
      there as the student would see them, but greyed and not pressable (nothing is sent from a preview).
 
    What the page does when the ticks change while it is open (kind_off, pages the piece no longer takes) is

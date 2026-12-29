@@ -7,7 +7,7 @@
    Still data over the photo, never burned in (DECISIONS, "Grades, photos and
    sign-in" 4), drawn by shared/markup-draw.js's svgHtml. The layer goes right
    after the img, in a parent that is positioned and the img's own size (CSS:
-   .markup-over, teacher/work-wall.css). It follows the img's object-fit and
+   .markup-over, shared/work-wall.css). It follows the img's object-fit and
    object-position, so the marks stay on the paper whether the picture is
    cropped (cover), fitted (contain) or at its own shape. Drawn again when a
    picture loads (the thumbnail, then the page) and only when the marks

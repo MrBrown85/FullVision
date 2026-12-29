@@ -3,7 +3,7 @@
    the artboard "Pinned Comments on Student Writing", rows 5 and 6). Behind the build flag studentWriting.
 
    View Work shows the writing first (s/page-work.js asks html here), its passages tinted and numbered
-   (teacher/writing-marks.js, the grader's own); on a phone each comment sits under its paragraph, on a
+   (shared/writing-marks.ts, the grader's own); on a phone each comment sits under its paragraph, on a
    Chromebook in a column beside the sheet. The comments are the ones the teacher gave, by Mark Up's rule: none
    before Return, none on a piece set not to show Mark Up, or Missing or Excused (student_submit.writing decides).
 

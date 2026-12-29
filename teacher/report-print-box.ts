@@ -1,5 +1,5 @@
 // @ts-check
-import type { ReportIssues } from './report-issues.ts';
+import type { ReportIssues } from '../shared/report-issues.ts';
 
 /** What the Print Box counts for the class (page-reports.js _issueCounts). */
 export interface ReportsIssueCounts {

@@ -4,9 +4,9 @@
    The phone's Split a Scan (teacher-mobile/split-scan.ts) does what the
    desktop's Split the Scan and Add Work for the Class do. Two of the
    desktop's own modules do it here too. They hold no data and ask for none:
-   - AddWorkSplitModel (teacher/add-work-split-model.ts): the pages, the
+   - AddWorkSplitModel (shared/add-work-split-model.ts): the pages, the
      blank ones, the cuts, the names, matches() for the name box;
-   - AddWorkStage (teacher/add-work-stage.ts): one student, one write.
+   - AddWorkStage (shared/add-work-stage.ts): one student, one write.
    Who is listed and what each has in come from data-api/addWork.ts.
    This file holds only what the phone adds: which assessment comes first,
    what Return in a name box takes, the stage built from the named pieces,
@@ -21,8 +21,8 @@ import { readReceivers, readWorkIn, type WorkIn } from '../data-api/addWork.ts';
 import { type Assessment, readAssessments } from '../data-api/assessments.ts';
 import { type AssessmentId, type ClassId, toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
 import { readStudents } from '../data-api/students.ts';
-import { AddWorkSplitModel } from '../teacher/add-work-split-model.ts';
-import { AddWorkStage } from '../teacher/add-work-stage.ts';
+import { AddWorkSplitModel } from '../shared/add-work-split-model.ts';
+import { AddWorkStage } from '../shared/add-work-stage.ts';
 
 /** A student as the name box finds them: by the name they go by, or the one they are registered under. */
 export interface ScanStudent {

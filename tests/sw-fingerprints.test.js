@@ -26,7 +26,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // sw.js with a versioned address on its list, as the build adds one from a page's tag (scripts/sw-precache.mjs).
 const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8').replace(
   'const PRECACHE_URLS = [',
-  "const PRECACHE_URLS = [\n  '/teacher/styles.css?v=3',",
+  "const PRECACHE_URLS = [\n  '/shared/styles.css?v=3',",
 );
 const read = rel => readFileSync(resolve(root, rel));
 
@@ -72,7 +72,7 @@ describe('service worker fingerprints', () => {
 
   it('an address with a query string is keyed exactly and hashed from the file without it', () => {
     const versioned = urls.filter(url => url.includes('?'));
-    expect(versioned).toEqual(expect.arrayContaining(['/teacher/styles.css?v=3']));
+    expect(versioned).toEqual(expect.arrayContaining(['/shared/styles.css?v=3']));
     for (const url of versioned) {
       expect(prints[url]).toBe(fingerprint(read(url.split('?')[0].slice(1))));
       expect(prints[url.split('?')[0]]).toBeUndefined();

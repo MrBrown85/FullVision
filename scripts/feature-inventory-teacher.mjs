@@ -631,13 +631,16 @@ export const PAGES = [
   ['Bulletins', /^teacher\/(bulletin|page-bulletins)|^shared\/bulletin|^features\/bulletins\/|^app\/Bulletins/],
   [
     'Student',
-    /^teacher\/(student-(comps|edit|evidence|groups|overrides|overview)|page-student|learner-profile|competency-evidence|view-as-student|preview-|work-rubric-card)|^shared\/(work-wall|work-glance|student-view|student-voice|preview-page)|^features\/(student|work-wall)\/|^app\/(Student|useStudentWays|useWorkWall)/,
+    /^teacher\/(student-(comps|edit|evidence|groups|overrides|overview)|page-student|learner-profile|competency-evidence|view-as-student|preview-|work-rubric-card)|^shared\/(work-wall|work-glance|student-view|student-voice|preview-)|^features\/(student|work-wall)\/|^app\/(Student|useStudentWays|useWorkWall)/,
   ],
   [
     'Print Reports',
-    /^teacher\/(report-(one|print|preview|sheets|issues|legend|blocks|feedback|student-page|toolbar)|grade-report|print-|drafts-before-print|page-reports)|^features\/(print-reports|report)\/|^app\/(PrintTab|printList|useReport\b|useReportBeside)/,
+    /^teacher\/(report-(one|print|preview|sheets|issues|legend|blocks|feedback|student-page|toolbar)|grade-report|print-|drafts-before-print|page-reports)|^shared\/(report-(one|sheets|issue|legend|blocks|student-page)|grade-report)|^features\/(print-reports|report)\/|^app\/(PrintTab|printList|useReport\b|useReportBeside)/,
   ],
-  ['Write Comments', /^teacher\/(report-|comment-)|^features\/reporting\/|^app\/(Reporting|useCommentRoster)/],
+  [
+    'Write Comments',
+    /^teacher\/report-|^shared\/(report-(response|qn-)|comment-(bank-(engine|habits|families)|lint|personal|realiser|today))|^features\/reporting\/|^app\/(Reporting|useCommentRoster)/,
+  ],
   ['Settings', /^teacher\/export-all|^shared\/(all-my-data|app-badge-teacher)|^features\/settings\/|^app\/Settings/],
   ['The Frame', /^teacher\/|^features\/help\/|^app\/|^ui\/|^shared\/(app-old|session-calls|data-sync-status)/],
 ];
