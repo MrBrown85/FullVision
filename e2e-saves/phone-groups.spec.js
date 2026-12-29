@@ -1,6 +1,6 @@
 // Groups Asking on the phone app: students make groups with a code on their own phones, and the teacher answers them from
 // the Grade tab. Each answer is on its group once, and the work's groups are the ones the teacher left. Read back from the
-// database. Today's database only, until the phone app is built on the new layer.
+// database.
 import { expect, test as base } from './saves.js';
 import { ask, quoted } from './local-database.js';
 import { answerPage, signOut } from './saves.js';
@@ -93,7 +93,6 @@ const test = base.extend({
     await context.close();
   },
 });
-test.skip(IS_NEW, 'Today’s database only');
 test.setTimeout(90_000);
 
 const listOf = async query =>

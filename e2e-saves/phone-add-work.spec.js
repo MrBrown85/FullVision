@@ -1,7 +1,6 @@
 // Work the phone app adds, read back from the database and the file storage: photos taken for a student, and a class scan
 // split between students. Each page is in once, on the right student and in order; more pages go on the end, and Replace
-// Them takes only the work the teacher was shown. Each test has a class of its own. Today's database only, until the phone
-// app is built on the new layer.
+// Them takes only the work the teacher was shown. Each test has a class of its own.
 import { pagesPdf } from '../tests/fixtures/pdf-fixtures.mjs';
 import { stored } from './files.js';
 import { ask, quoted } from './local-database.js';
@@ -57,7 +56,6 @@ const test = base.extend({
     await context.close();
   },
 });
-test.skip(IS_NEW, 'Today’s database only');
 
 /** A photo's file. Its width tells it from every other. */
 async function photo(page, width) {

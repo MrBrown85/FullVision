@@ -4,7 +4,7 @@
 import { expect, test as base } from './saves.js';
 import { answerPage, signOut } from './saves.js';
 import { openStudent } from './student.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
 const CLASS = ['Ada', 'Ben', 'Cleo', 'Dev'];
@@ -29,7 +29,6 @@ const test = base.extend({
     await context.close();
   },
 });
-test.skip(IS_NEW, 'Today’s database only');
 
 /** New work out of 20, with these scores on it, none of them returned. */
 async function makeWork(database, title, scores) {
