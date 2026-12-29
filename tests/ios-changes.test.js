@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { packDoorForMac } from '../scripts/build-door-pack.mjs';
-import { pack, packTeacherPack } from '../scripts/build-teacher-pack.mjs';
+import { pack, packForPhone } from '../scripts/build-teacher-pack.mjs';
 import { packedFrom, reached } from '../scripts/ios-changes.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -78,7 +78,7 @@ describe('a change runs the checks of the apps it reaches', () => {
   });
 
   it.each([
-    ['scripts/build-teacher-pack.mjs', packTeacherPack],
+    ['scripts/build-teacher-pack.mjs', packForPhone],
     ['scripts/build-door-pack.mjs', packDoorForMac],
   ])('%s names every file it opens', async (script, build) => {
     const { sources } = await build();
