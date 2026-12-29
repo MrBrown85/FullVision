@@ -104,13 +104,22 @@ const CROSSED = {
 /** Files with no data in them, which any file may use: words, markup, switches, a recording's arithmetic, and how a post,
     writing, a sound and a split scan are drawn. */
 const NO_DATA = [
-  ...['html', 'constants', 'build-flags', 'app-level', 'points-typed', 'recording-model', 'audio-wave'].map(
-    name => `shared/${name}.ts`,
-  ),
+  ...[
+    'html',
+    'constants',
+    'build-flags',
+    'app-level',
+    'points-typed',
+    'recording-model',
+    'audio-wave',
+    'writing-html',
+    'writing-model',
+  ].map(name => `shared/${name}.ts`),
   'shared/bulletin-reactions.ts',
   's/bulletins-tabs.ts',
   's/bulletins-view.ts',
   'teacher/add-work-split-model.ts',
+  'teacher/add-work-stage.ts',
   'teacher/writing-marks.ts',
 ];
 const read = rel => readAppFile(rel, codeOf(rel, fs.readFileSync(rel, 'utf8')));
