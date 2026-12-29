@@ -35,6 +35,20 @@ begin
     end loop;
 end $$;
 
+-- What was deleted for good before there were notes, while the clock was stopped: both sides had it when they were last made the
+-- same (fv_move.agreed), and the new side has no such row now. Without a note the clock would bring it back.
+do $$
+declare
+    _thing text;
+begin
+    for _thing in select distinct k.thing from fv_move.kept_in() k where k.thing <> 'class' union all values ('person') loop
+        execute format('insert into fv_move.forgotten (thing, id, class_id)
+                        select distinct %1$L, a.id, case when %1$L <> ''person'' then a.class_id end from fv_move.agreed a
+                         where a.thing = %1$L and not exists (select 1 from fv.%1$I n where n.id = a.id)
+                            on conflict (thing, id) do update set noted_at = now(), done_at = null', _thing);
+    end loop;
+end $$;
+
 -- Deletes from today's side what was noted in one class, and the people in no class any more.
 create or replace function fv_move.forget(p_class uuid) returns void
 language plpgsql set search_path = '' as $$
