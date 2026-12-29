@@ -1,5 +1,6 @@
 // A teacher's comments on a recording that its student then sent again: they are in the new recording once it is graded, and
 // the first one keeps its own (docs/plans/grader-parity.md, J37).
+import { randomUUID } from 'node:crypto';
 import { grader, level, openGrader } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';
 import { expect, test } from './saves.js';
@@ -75,6 +76,28 @@ test('comments on a recording sent again', async ({ page, database }) => {
     [5000, early],
     [70_000, late],
   ]);
+});
+
+test('comments on a recording sent again come over when its writing was commented on first', async ({
+  page,
+  database,
+}) => {
+  const early = `Slow down, ${Date.now().toString(36)}`;
+  const { v2 } = await sentTwice(database, [{ id: 'c1', at: 5000, crit: null, text: early }], 'Talk and Notes', 'Ada');
+  const body = quoted('{"v":1,"blocks":[{"t":"p","c":[{"x":"We saw it bend."}]}]}');
+  await ask(`insert into submission_writing (submission_id, body, plain, chars)
+             values (${quoted(v2)}, ${body}::jsonb, 'We saw it bend.', 15)`);
+  const said = [{ id: 'w1', start: 0, end: 2, text: 'Who?' }];
+  await database.call('save_writing_comments', {
+    p_submission_id: v2,
+    p_comments: said,
+    p_base_rev: 0,
+    p_idempotency_key: randomUUID(),
+  });
+  await page.reload();
+  await openGrader(page, 'Ada Birch', 'Talk and Notes');
+  await level(page, 'Method', 'Proficient').click();
+  await expect.poll(() => kept(v2)).toEqual([[5000, early]]);
 });
 
 test('at the most a recording holds, a comment changed since still saves', async ({ page, database }) => {

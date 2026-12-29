@@ -4,8 +4,11 @@ import { fieldsOf } from '../data-api/check.ts';
 import { arrive as todays, whoIsIn as whoTodays } from '../data-api/signIn.ts';
 import { forgetClasses } from '../layer/browser-store.ts';
 import { session } from './session.ts';
+import { sendTodays } from './todaysWaiting.ts';
 
 export * from '../data-api/signIn.ts';
+
+sendTodays();
 
 /** The server ended the sign-in, or there never was one. With no internet it can't be told, and what is here stays. */
 async function isNobodyIn(): Promise<boolean> {
@@ -19,7 +22,9 @@ async function forgetIfNobody(): Promise<void> {
 
 export const arrive: typeof todays = async (...asks) => {
   await forgetIfNobody();
-  return todays(...asks);
+  const came = await todays(...asks);
+  sendTodays();
+  return came;
 };
 
 export const whoIsIn: typeof whoTodays = async () => {
