@@ -1,0 +1,127 @@
+/**
+ * A browser that still holds the computer app from before December 29 2026 opens the new one: with that app's worker in
+ * charge, with the old app's own address, and with no internet once the new release is saved. What the device kept
+ * for the teacher (a mark waiting to be sent, a class) is not touched.
+ *
+ * The old app is gone from the repository. Its worker is kept as it was in e2e/old-release/, beside pages that stand in for
+ * its own. FV_UPGRADE_FROM names a whole build of it to start from instead.
+ */
+import { test, expect } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { startServer } from './sw-versions-server.mjs';
+
+test.use({ viewport: { width: 1440, height: 900 } });
+test.describe.configure({ mode: 'serial', timeout: 180_000 }); // one worker, so the new release is built once
+const INSTALL = { timeout: 60_000 };
+let TMP, OLD, NEW, server;
+
+/** The old release's worker, and a page at each address it saves. */
+function oldRelease() {
+  const root = join(TMP, 'old');
+  const page = `<!doctype html><html><head><meta name="fv-release" content="fullvision-old-release" /><title>The Old App</title></head>
+<body>The old app<script src="/bundle/old.js"></script></body></html>`;
+  for (const at of ['index.html', 'login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html']) {
+    mkdirSync(dirname(join(root, at)), { recursive: true });
+    writeFileSync(join(root, at), page);
+  }
+  mkdirSync(join(root, 'bundle'));
+  writeFileSync(join(root, 'bundle/old.js'), "navigator.serviceWorker.register('/sw.js');\n");
+  copyFileSync('e2e/old-release/sw.js', join(root, 'sw.js'));
+  return root;
+}
+
+test.beforeAll(async () => {
+  test.setTimeout(180_000);
+  TMP = mkdtempSync(join(tmpdir(), 'fv-old-app-'));
+  OLD = process.env.FV_UPGRADE_FROM || oldRelease();
+  NEW = join(TMP, 'new');
+  execFileSync('bash', ['scripts/build.sh', NEW], {
+    stdio: 'pipe',
+    env: {
+      ...process.env,
+      FV_SITE: 'new',
+      COMMIT_REF: 'the-new-release',
+      SUPABASE_URL: 'https://e2e-test.supabase.co',
+      SUPABASE_KEY: 'e2e-test-anon-key',
+    },
+  });
+  server = await startServer();
+});
+test.afterAll(() => (rmSync(TMP, { recursive: true, force: true }), server?.close()));
+
+const caches_ = page => page.evaluate(() => caches.keys()).catch(() => []); // while the page reloads
+const oldCopies = async page => (await caches_(page)).filter(name => /^fullvision-/.test(name)).length;
+
+/** The old app has been opened here: its worker runs the page, its files are saved, and a mark waits to be sent. */
+async function leaveTheOldAppHere(page) {
+  Object.assign(server.state, { root: OLD, down: false });
+  await page.goto(server.origin + '/login.html?demo=1');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await expect.poll(() => oldCopies(page), INSTALL).toBe(1);
+  await page.goto(server.origin + '/dashboard');
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), INSTALL).toBe(true);
+  // By hand, under names of the test's own beside the app's, so either app may do as it likes with its own.
+  await page.evaluate(async () => {
+    localStorage.setItem('kept-by-the-old-app', 'a class');
+    await new Promise((done, fail) => {
+      const open = indexedDB.open('kept-by-the-old-app');
+      open.onupgradeneeded = () => open.result.createObjectStore('marks', { autoIncrement: true }).add('a mark');
+      open.onsuccess = () => (open.result.close(), done());
+      open.onerror = fail;
+    });
+  });
+}
+const stillKept = page =>
+  page.evaluate(async () => {
+    const db = await new Promise(done => {
+      const open = indexedDB.open('kept-by-the-old-app');
+      open.onsuccess = () => done(open.result);
+    });
+    const marks = await new Promise(done => {
+      const all = db.transaction('marks').objectStore('marks').getAll();
+      all.onsuccess = () => done(all.result);
+    });
+    db.close();
+    return [localStorage.getItem('kept-by-the-old-app'), marks];
+  });
+
+/** The new app drew a page of its own: Demo Mode's Dashboard, or its sign-in page. */
+async function expectNewApp(page) {
+  await expect(page.locator('#root')).not.toBeEmpty();
+  await expect(page.locator('script[src*="/teacher"], #app-loading')).toHaveCount(0);
+  await expect(page).not.toHaveTitle('The Old App');
+}
+
+for (const address of ['/dashboard', '/teacher/app.html', '/gradebook', '/student?id=s1', '/login.html'])
+  test(`the old app's worker hands over at ${address}`, async ({ page }) => {
+    await leaveTheOldAppHere(page);
+    server.state.root = NEW;
+    await page.goto(server.origin + address);
+    await expectNewApp(page);
+
+    // Its copy goes, and the new release opens from its own with no internet, whatever the address.
+    await expect.poll(() => oldCopies(page), INSTALL).toBe(0);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    server.state.down = true;
+    for (const at of [address, '/dashboard']) {
+      await page.goto(server.origin + at);
+      await expectNewApp(page);
+    }
+    expect(await stillKept(page)).toEqual(['a class', ['a mark']]);
+  });
+
+test('with no internet before the new release has come, the old copy still opens, and the next visit is new', async ({
+  page,
+}) => {
+  await leaveTheOldAppHere(page);
+  server.state.root = NEW;
+  server.state.down = true;
+  await page.goto(server.origin + '/dashboard');
+  await expect(page.locator('meta[name="fv-release"]')).toHaveCount(1); // the new app's page has none
+  server.state.down = false;
+  await page.goto(server.origin + '/dashboard');
+  await expectNewApp(page);
+});
