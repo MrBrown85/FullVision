@@ -193,16 +193,13 @@ export const MBulletinBubbles = (function () {
     },
   };
 
-  /** The box the feed scrolls in.*/
   function scroller(feed: Element) {
     return feed.closest('.m-screen-content') as HTMLElement | null;
   }
 
   /* ── Drawing ─────────────────────────────────────────────────── */
 
-  /**
-   * The feed, drawn again in place.
-   **/
+  /** The feed, drawn again in place. */
   function draw(o: BubbleDrawInput) {
     const feed = document.getElementById('m-bulletin-feed');
     if (!feed) return;

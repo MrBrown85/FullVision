@@ -283,6 +283,7 @@ export const MBulletinsEdit = (function () {
     d.msg = '';
     host!.drawWrite();
     return phoneBulletinChanged(ed.cid, ed.id, asWords(d), files, d.removed).then(out => {
+      if (editing === ed) host!.readWrite(); // what was typed meanwhile
       d.busy = false;
       d.files = out.added.slice();
       d.removed = out.removed.slice();

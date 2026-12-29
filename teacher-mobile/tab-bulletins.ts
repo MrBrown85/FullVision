@@ -420,6 +420,7 @@ export const MBulletins = (function () {
         if ('key' in made) letGoOfFiles([made]);
         return;
       }
+      _readCaption(); // what was typed meanwhile
       cam.busy = false;
       if ('key' in made && made.kind === 'photo') {
         _letGoOfPhoto(cam);
@@ -457,6 +458,7 @@ export const MBulletins = (function () {
         _drawFeed();
         return;
       }
+      _readCaption();
       cam.busy = false;
       cam.msg = out.why || "The photo couldn't be posted. Try again.";
       _drawCamera();
@@ -674,6 +676,7 @@ export const MBulletins = (function () {
     d.msg = 'Getting the file ready…';
     _drawWrite();
     return makeBulletinFile(file).then(function (made) {
+      _readWrite(); // what was typed meanwhile
       d.busy = false;
       d.msg = '';
       if ('refused' in made) d.msg = _fileRefusal(made.refused);
@@ -721,6 +724,7 @@ export const MBulletins = (function () {
           delete _drafts[at];
           MC.dismissSheet();
         } else {
+          _readWrite(); // what was typed meanwhile
           d.msg = out.why || 'This was not posted. Try again.';
           if (at === _cid) _drawWrite();
         }
@@ -897,33 +901,28 @@ export const MBulletins = (function () {
     if (what === 'again') return _showAgain();
     if (what === 'observe-these') return _observeThese();
     if (what === 'show-seen') return _toggleSeen();
+    const cid = _cid;
+    if (!cid) return;
     if (what === 'kind') {
-      if (!_cid) return;
       _readWrite();
-      var d = _draft(_cid);
-      d.kind = el.getAttribute('data-kind') === 'reminder' ? 'reminder' : 'announcement';
+      _draft(cid).kind = el.getAttribute('data-kind') === 'reminder' ? 'reminder' : 'announcement';
       return _drawWrite();
     }
     if (what === 'add-link') {
-      if (!_cid) return;
       _readWrite();
-      _draft(_cid).linkOn = true;
+      _draft(cid).linkOn = true;
       _drawWrite();
       var url = document.getElementById('m-bulletin-link-url');
       if (url) url.focus();
       return;
     }
     if (what === 'drop-file') {
-      if (!_cid) return;
       _readWrite();
-      letGoOfFiles(_draft(_cid).files.splice(Number(el.getAttribute('data-i')) || 0, 1));
+      letGoOfFiles(_draft(cid).files.splice(Number(el.getAttribute('data-i')) || 0, 1));
       return _drawWrite();
     }
     if (what === 'post') return postWritten();
     var tap = typeof e.clientX === 'number' && (e.clientX || e.clientY) ? { x: e.clientX, y: e.clientY } : null;
-    var cid = _cid;
-    if (!cid) return;
-    const at = cid;
     if (what === 'put-back') return _putBack(el.getAttribute('data-key') || '', tap);
     if (what === 'drop-returned') {
       _readWrite();
@@ -938,7 +937,7 @@ export const MBulletins = (function () {
         'It is removed from every student’s phone, with who has seen it. This cannot be undone.',
         'Delete',
         function () {
-          _deleteNow(at, id);
+          _deleteNow(cid, id);
         },
         tap,
         undefined,
