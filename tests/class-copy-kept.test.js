@@ -15,7 +15,7 @@ let CID; // each test's own: what is asked for is counted by class
 let made = 100;
 const TEACHER = 'teacher-1';
 
-let asked, server, queued, fake, was, isDown, isHeld;
+let asked, server, queued, fake, was, isDown, isHeld, late;
 
 /** The server's class. The mark reached it at version 8. */
 const bundle = version => ({
@@ -54,7 +54,7 @@ const until = isSo => vi.waitFor(() => expect(isSo()).toBe(true), { timeout: 15_
 
 beforeEach(() => {
   CID = idOf((made += 1));
-  [isDown, isHeld] = [false, null];
+  [isDown, isHeld, late] = [false, null, {}];
   [asked, server, queued, fake] = [[], 7, 1, createFakeIndexedDB()];
   globalThis.indexedDB = fake.indexedDB;
   localStorage.clear();
@@ -63,9 +63,13 @@ beforeEach(() => {
     use: _useSupabase,
     teacher: _teacherId,
   };
+  const live = { on: () => live, subscribe: () => live, unsubscribe() {} };
   globalThis.getSupabase = () => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => (await late.live, { data: null }) }) }) }),
+    channel: () => live,
+    removeChannel() {},
     async rpc(name, { p_course_id: id, p_if_version: version } = {}) {
-      if (name !== 'get_class_bundle') return { data: null, error: null };
+      if (name !== 'get_class_bundle') return (await late.reads, { data: null, error: null });
       if (id !== CID) return { data: { not_modified: true }, error: null }; // the last test's class, still asking
       asked.push(version ?? null);
       if (isDown) return { data: null, error: { message: 'out of order', status: 500 } };
@@ -112,6 +116,28 @@ it(
 
     // Kept, it is not downloaded again after the next save.
     await save();
+    expect(downloads()).toBe(2);
+  },
+);
+
+// Asked again before the first load had quite ended, the class was answered with that same load, which lacks the mark.
+it.each(['reads', 'live'])(
+  'keeps the class when the mark is saved while the first load’s last %s are still coming',
+  { timeout: 40_000 },
+  async last => {
+    let ends;
+    late[last] = new Promise(done => (ends = done));
+    setActiveCourse(CID);
+    const opened = initData(CID);
+    await until(() => _classVersion[CID] === server);
+    await settled();
+    [server, queued] = [8, 0];
+    tellData('saving');
+    await settled();
+    ends();
+    await opened;
+    await until(names);
+    expect(keptScores()[0]).toContain('"score":7');
     expect(downloads()).toBe(2);
   },
 );
