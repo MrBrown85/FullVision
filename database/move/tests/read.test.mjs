@@ -11,8 +11,11 @@ let [stop, classId, cell] = [() => {}, '', null];
 
 /** As the server's web door does it with the storage key: its own login, then the key's role. */
 const byKey = (teacher, call, args) =>
-  ask(`begin; set local session authorization authenticator; set local role service_role;
-    select public.move_read('${teacher}', ${quoted(call)}, ${quoted(JSON.stringify(args))}); commit;`);
+  ask(
+    `begin; set local role service_role;
+    select public.move_read('${teacher}', ${quoted(call)}, ${quoted(JSON.stringify(args))}); commit;`,
+    'authenticator',
+  );
 const score = () =>
   ask(`select value from public.score where (enrollment_id, assessment_id) = ('${cell.student}', '${cell.work}')`);
 
@@ -20,6 +23,7 @@ before(async () => {
   stop = makeBoth();
   [, classId] = await makeClasses();
   await ask(`do $$ begin create role authenticator login noinherit; exception when duplicate_object then null; end $$;
+    alter role authenticator login;
     grant anon, authenticated, service_role to authenticator`);
   await ask(`select rls_test.seed('${OTHER}', 'other@example.test', 'Beta')`);
   await ask(`select fv_move.move('${classId}');`);

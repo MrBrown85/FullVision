@@ -52,7 +52,8 @@ declare
     _held text := current_setting('session_replication_role');
 begin
     if not exists (select 1 from fv.class where id = p_class) then raise exception 'this class is not on the new side'; end if;
-    perform set_config('session_replication_role', 'replica', true);
+    -- As a statement: Supabase lets its postgres, which is no superuser, set this only so, and refuses it through set_config.
+    set local session_replication_role = replica;
     if exists (select 1 from fv.teacher where id = p_class) then
         perform fv_move.back_own(p_class);
     else
@@ -64,7 +65,7 @@ begin
         perform fv_move.back_bulletins(p_class), fv_move.back_reports(p_class), fv_move.back_under_way(p_class), fv_move.back_gone(p_class);
     end if;
     perform fv_move.settle();
-    perform set_config('session_replication_role', _held, true);
+    execute format('set local session_replication_role = %I', _held);
 end;
 $$;
 

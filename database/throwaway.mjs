@@ -19,6 +19,16 @@ function program(name) {
 const run = (name, args, more = {}) =>
   execFileSync(program(name), args, { stdio: ['ignore', 'ignore', 'pipe'], ...more });
 
+const ADMIN = 'supabase_admin';
+const asAdmin = (...statements) =>
+  run('psql', [
+    url.replace('postgres@', `${ADMIN}@`).replace(/fullvision$/, 'postgres'),
+    '-Xq',
+    '-v',
+    'ON_ERROR_STOP=1',
+    ...statements.flatMap(each => ['-c', each]),
+  ]);
+
 const fillNew = () =>
   run('psql', [url, '-Xq1', '-v', 'ON_ERROR_STOP=1', ...filling(import.meta.dirname)], {
     stdio: ['ignore', 'ignore', 'inherit'],
@@ -35,7 +45,7 @@ export function makeDatabase(fill = fillNew) {
       rmSync(data, { recursive: true, force: true });
     }
   };
-  run('initdb', ['-D', data, '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C']);
+  run('initdb', ['-D', data, '-U', ADMIN, '-A', 'trust', '-E', 'UTF8', '--locale=C']);
   const options = `-p ${PORT} -c listen_addresses=127.0.0.1 -c unix_socket_directories='' -c fsync=off`;
   try {
     try {
@@ -43,8 +53,18 @@ export function makeDatabase(fill = fillNew) {
     } catch {
       throw new Error(`PostgreSQL did not start:\n${readFileSync(join(data, 'log'), 'utf8')}`);
     }
-    run('createdb', ['-h', '127.0.0.1', '-p', String(PORT), '-U', 'postgres', 'fullvision']);
+    asAdmin('create role postgres superuser login', 'create database fullvision owner postgres');
     fill({ url, psql: program('psql') });
+    // As on Supabase, where postgres owns everything and is no superuser: what it may not do there is refused here too.
+    asAdmin(
+      'alter role postgres nosuperuser createdb createrole bypassrls replication',
+      'grant set on parameter session_replication_role to postgres',
+      // The ones it may act as: Supabase's four, and those our own files make, which the tests stand in for.
+      `do $$ declare r name; begin
+        for r in select rolname from pg_roles where rolname in ('anon', 'authenticated', 'service_role', 'authenticator') or starts_with(rolname, 'fv_') loop
+          execute format('grant %I to postgres with admin option', r);
+        end loop; end $$`,
+    );
   } catch (error) {
     stop();
     throw error;
@@ -52,10 +72,19 @@ export function makeDatabase(fill = fillNew) {
   return stop;
 }
 
-/** Runs SQL as the database's own superuser and answers with what it printed. @returns {Promise<string>} */
-export function ask(sql) {
+/** Runs SQL as the database's owner, who is no superuser, and answers with what it printed. `login`: as another. @returns {Promise<string>} */
+export function ask(sql, login = 'postgres') {
   return new Promise((resolve, reject) => {
-    const args = [url, '-XqAt', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-f', '-'];
+    const args = [
+      url.replace('postgres@', `${login}@`),
+      '-XqAt',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-v',
+      'VERBOSITY=verbose',
+      '-f',
+      '-',
+    ];
     const child = execFile(program('psql'), args, { maxBuffer: 64 * 1024 * 1024 }, (error, out, said) => {
       if (error) reject(new Error(said.trim() || error.message));
       else resolve(out.trimEnd());
