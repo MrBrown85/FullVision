@@ -2,7 +2,9 @@ import Foundation
 import FullVisionKit
 import StudentAPI
 import Testing
+import os
 
+@testable import FullVisionKeychain
 @testable import StudentApp
 
 /// iOS can start the app while the phone is locked. It waits, and reads the sign-in once the phone is unlocked.
@@ -70,6 +72,38 @@ import Testing
     await again.resume()
     #expect(kept.filter { !$0.value }.isEmpty)
     #expect(store.kept == me)
+  }
+
+  /// The app updated from one that left only a setting to say it had been opened. Before the first unlock after a restart
+  /// that can't be read, and looks unset.
+  @Test(arguments: [(false, true), (true, true), (true, false)])
+  func anUpdateKeepsTheSignInAndTheWork(_ startsLocked: Bool, _ canReadSettings: Bool) async throws {
+    let (me, begun) = try await used()
+    let settings = try #require(UserDefaults(suiteName: UUID().uuidString))
+    if canReadSettings { settings.set(true, forKey: "opened-before") }
+    let phone = OSAllocatedUnfairLock(
+      initialState: (isLocked: startsLocked, item: try JSONEncoder().encode(me) as Data?))
+    let calls = KeychainCalls(
+      find: { _ in
+        phone.withLock { now in
+          guard now.item != nil else { return (errSecItemNotFound, nil) }
+          return now.isLocked ? (errSecInteractionNotAllowed, nil) : (errSecSuccess, now.item)
+        }
+      }, add: { _ in errSecDuplicateItem }, change: { _, _ in errSecSuccess },
+      delete: { _ in
+        phone.withLock { $0.item = nil }
+        return errSecSuccess
+      })
+    let session = Session(
+      live: server, store: Keychain<SignedIn>(service: "test", folder: Self.folder(), settings: settings, calls: calls),
+      outbox: outbox, drafts: drafts, quizWaiting: quizWaiting, device: device, shelf: shelf, lastPages: pages,
+      outside: Outside(folder: widgets), takes: takes)
+    phone.withLock { $0.isLocked = false }
+    await session.resume()
+    #expect(phone.withLock { $0.item } != nil)
+    #expect(kept.filter { !$0.value }.isEmpty)
+    #expect(session.page?.enrollment == me.enrollment)
+    #expect(drafts.read(me.enrollment, begun) == ["q": .text("Cells")])
   }
 
   @Test func thePageOpensOnceThePhoneIsUnlocked() async throws {
@@ -223,6 +257,9 @@ import Testing
     #expect(outbox.isEmpty && pages.read(last.enrollment) == nil && shelf.waiting(for: last.enrollment).isEmpty)
   }
 
+}
+
+extension LockedPhoneTests {
   // The widget's tap and the app coming on screen ask at the same moment.
   @Test func openedByAWidgetThePageIsReadOnceAndThePieceShows() async throws {
     let (me, _) = try await used()

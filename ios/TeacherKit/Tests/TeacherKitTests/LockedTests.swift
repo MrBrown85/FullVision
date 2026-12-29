@@ -82,14 +82,45 @@ struct LockedTests {
     #expect(started.look() == .found("me"))
   }
 
-  @Test(arguments: [nil] + refusals)
-  func theLastPersonsSignInIsNoOnesOnceTheAppIsPutBack(_ refusal: OSStatus?) throws {
-    keychain.write("the last person")
-    let again = try putBack()
+  /// An app from before the file, which left only its setting, updated: the first start of the new one finds the phone
+  /// unlocked, locked, or not unlocked since a restart, when the setting can't be read either and looks unset.
+  @Test(arguments: [(nil, true), (errSecInteractionNotAllowed, true), (errSecInteractionNotAllowed, false)])
+  func anUpdateCostsNoSignIn(_ refusal: OSStatus?, _ canReadSettings: Bool) throws {
+    keychain.write("me")
+    let (updated, old) = (try Scratch.made(), try Self.settings())
+    old.set(true, forKey: "opened-before")
+    func start(_ settings: UserDefaults) -> Keychain<String> {
+      Keychain(service: "test", folder: updated, settings: settings, calls: phone.calls)
+    }
     phone.refusal.set(refusal)
-    if refusal != nil { #expect(!again.look().isKnown) }
+    let first = start(canReadSettings ? old : try Self.settings())
+    #expect(first.look() == (refusal == nil ? .found("me") : .locked))
     phone.refusal.set(nil)
-    #expect(again.look() == .nothing)
+    #expect(first.look() == .found("me"))
+    #expect(first.look() == .found("me"))
+    #expect(start(old).look() == .found("me"))
+  }
+
+  @Test func theLastPersonsSignInIsNoOnesOnceTheAppIsPutBack() throws {
+    keychain.write("the last person")
+    #expect(try putBack().look() == .nothing)
+    #expect(phone.kept.get() == nil)
+  }
+
+  /// A start that couldn't read everything can't tell an app put back from one updated. The next that can, does.
+  @Test(arguments: refusals)
+  func anAppPutBackIsToldAtTheFirstStartThatCanReadEverything(_ refusal: OSStatus) throws {
+    keychain.write("the last person")
+    let (folder, settings) = (try Scratch.made(), try Self.settings())
+    func start() -> Keychain<String> {
+      Keychain(service: "test", folder: folder, settings: settings, calls: phone.calls)
+    }
+    phone.refusal.set(refusal)
+    let first = start()
+    #expect(!first.look().isKnown)
+    phone.refusal.set(nil)
+    #expect(first.look() == .found("the last person"))
+    #expect(start().look() == .nothing)
     #expect(phone.kept.get() == nil)
   }
 

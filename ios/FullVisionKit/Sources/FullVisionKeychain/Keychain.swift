@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import os
 
 /// What a device keeps, when it is asked. A locked one can't say yet: ask it again once it is unlocked.
 /// `unreadable`: something may be kept, and it couldn't be read for another reason.
@@ -36,8 +37,10 @@ public struct Keychain<Value: Codable & Sendable>: Sendable {
   // Apple says it may be used from any thread.
   private nonisolated(unsafe) let settings: UserDefaults
   private let calls: KeychainCalls
+  /// Since the app started, something couldn't be read here: its settings may look empty for as long as it runs.
+  private let hasMissed = OSAllocatedUnfairLock(initialState: false)
 
-  /// `folder` and `settings`: the app's own, unless a test gives its own. They go with a deleted app.
+  /// Made once, as the app starts, and kept while it runs. `folder` and `settings`: the app's own, unless a test gives its own. They go with a deleted app.
   public init(service: String, folder: URL = .applicationSupportDirectory, settings: UserDefaults = .standard) {
     self.init(service: service, folder: folder, settings: settings, calls: KeychainCalls())
   }
@@ -73,19 +76,23 @@ public struct Keychain<Value: Codable & Sendable>: Sendable {
   }
 
   /// The Keychain outlives a deleted app, and a phone handed on and set up again must not open the last person's page:
-  /// one from before this app was put here is let go of, and is no one's.
+  /// one from before this app was put here is let go of, and is no one's. Only a start that could read everything from the
+  /// first can tell that from an app updated. Any other deletes nothing, and leaves it to a later one.
   public func look() -> Kept<Value> {
     let (status, data) = calls.find(query.merging([kSecReturnData: true]) { $1 } as CFDictionary)
     switch status {
     case errSecSuccess, errSecItemNotFound: break
-    case errSecInteractionNotAllowed: return .locked
-    default: return .unreadable
+    default:
+      hasMissed.withLock { $0 = true }
+      return status == errSecInteractionNotAllowed ? .locked : .unreadable
     }
     if !isMarked {
-      let isOurs = settings.bool(forKey: Self.opened)
-      if !isOurs, !forget() { return .nothing }
-      markOpened()
-      if !isOurs { return .nothing }
+      if status == errSecItemNotFound || settings.bool(forKey: Self.opened) {
+        markOpened()
+      } else if !hasMissed.withLock({ $0 }) {
+        if forget() { markOpened() }
+        return .nothing
+      }
     }
     if status == errSecItemNotFound { return .nothing }
     // One this version can't make sense of is still someone's.
