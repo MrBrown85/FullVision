@@ -50,7 +50,6 @@ const test = base.extend({
     await context.close();
   },
 });
-test.skip(IS_NEW, 'Until the phone app is built for the new database');
 
 const openTab = (page, name) => page.locator(`.m-tab-item[data-tab="${name}"]`).click();
 const card = (page, words) => page.locator('#m-obs-cards .m-obs-card', { hasText: words });

@@ -1,5 +1,5 @@
 // Bulletins on the phone app: each is in the class once, with its words, its choices and its photo, and so is each change
-// to it. Read back from the database. Today's database only, until the phone app is built on the new layer.
+// to it. Read back from the database.
 import { randomUUID } from 'node:crypto';
 import { expect, test as base } from './saves.js';
 import { ask, quoted } from './local-database.js';
@@ -34,7 +34,6 @@ const test = base.extend({
     await stop();
   },
 });
-test.skip(IS_NEW, 'Today’s database only');
 
 async function openBulletins(page) {
   await page.locator('.m-tab-item[data-tab="bulletins"]').click();

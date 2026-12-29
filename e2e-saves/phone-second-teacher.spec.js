@@ -1,9 +1,10 @@
 // One phone, two teachers. The first leaves something the server hasn't had; the second signs in on the same phone, with a
-// class of their own. Nothing of the first teacher's is on any screen, and none of it is sent as the second. Today's
-// database only, until the phone app is built on the new layer.
+// class of their own. Nothing of the first teacher's is on any screen, and none of it is sent as the second.
 import { randomUUID } from 'node:crypto';
 import { expect, test as base } from '@playwright/test';
 import { ask, quoted } from './local-database.js';
+import { askAs } from './new/database.js';
+import { deviceOn } from './new/device.js';
 import { answerPage, CORS, signOut } from './saves.js';
 import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
@@ -12,6 +13,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 /** The first teacher's class and students (seed.sql). */
 const FIRST = /Science 8 Saves|Ada|Birch|Ben|Cedar|Cleo|Dale|Dev|Elm|Ms\. Saves|teacher\.saves|Points Quiz|Rubric Lab/;
 const SECOND_CLASS = 'Art 9 Other';
+/** The save of a new observation, and where its words are kept. */
+const [NOTE, KEPT] = IS_NEW
+  ? ['observation here', 'fv.observation where words']
+  : ['create_observation', 'public.observation where body'];
 
 const test = base.extend({
   phone: async ({ browser, contextOptions }, use, info) => {
@@ -22,13 +27,9 @@ const test = base.extend({
     await context.close();
   },
 });
-test.skip(IS_NEW, 'Today’s database only');
 
-/** Another made-up teacher, with one class, one student and one piece of work. */
-async function secondTeacher() {
-  const [email, id] = [`other.${randomUUID()}@example.com`, randomUUID()];
-  await ask(`insert into auth.users (id, email) values (${quoted(id)}, ${quoted(email)});
-    begin;
+const makeToday = (id, email) =>
+  ask(`begin;
     select set_config('request.jwt.claims', ${quoted(JSON.stringify({ sub: id, role: 'authenticated', email }))}, true);
     set local role authenticated;
     do $$ declare c uuid; begin
@@ -38,6 +39,23 @@ async function secondTeacher() {
       perform public.create_student_and_enroll(c, 'Nia', 'Frost', p_idempotency_key => gen_random_uuid());
     end $$;
     commit;`);
+
+async function makeNew(id) {
+  await askAs(id, `select public.me('Ms. Other')`);
+  const course = randomUUID();
+  const { things, students, send } = await deviceOn(id, course);
+  things.make(course, [
+    { thing: 'class', id: course, fields: { name: SECOND_CLASS, grade: '9', gradingStyle: 'both' } },
+  ]);
+  students.add(course, [{ firstName: 'Nia', lastName: 'Frost' }]);
+  await send();
+}
+
+/** Another made-up teacher, with one class and one student. */
+async function secondTeacher() {
+  const [email, id] = [`other.${randomUUID()}@example.com`, randomUUID()];
+  await ask(`insert into auth.users (id, email) values (${quoted(id)}, ${quoted(email)})`);
+  await (IS_NEW ? makeNew(id) : makeToday(id, email));
   return email;
 }
 
@@ -50,10 +68,12 @@ async function signIn(page, email) {
 
 const tab = (page, name) => page.locator(`.m-tab-item[data-tab="${name}"]`);
 
+/** Whether anything still waits on this phone, as the teacher is told. */
+const dot = page => page.locator('#m-app .tb-sync-dot').first();
+
 /** Writes an observation, which stays on the phone: the server can't be reached for it. */
 async function leaveOneWaiting(page, saves, words) {
-  saves.onSave = async ({ name, route, land }) =>
-    name === 'create_observation' ? route.abort('connectionfailed') : (await land())();
+  saves.onSave = async ({ name, route, land }) => (name === NOTE ? route.abort('connectionfailed') : (await land())());
   await tab(page, 'observe').click();
   await page.locator('[data-action="m-obs-new"]').click();
   await page.locator('[data-action="m-obs-picker"][data-kind="students"]').click();
@@ -61,7 +81,7 @@ async function leaveOneWaiting(page, saves, words) {
   await page.locator('[data-action="m-obs-picker-back"]').last().click();
   await page.locator('#m-obs-text').fill(words);
   await page.locator('#m-obs-submit').click();
-  await expect.poll(() => page.evaluate(() => window.v2Queue.stats().queued)).toBeGreaterThan(0);
+  await expect(dot(page)).toHaveClass(/syncing|error/);
 }
 
 /** The second teacher signs in on the phone the first has left, and looks at every screen. */
@@ -87,10 +107,11 @@ async function secondSignsIn(page, saves, words) {
   await expect(page.locator('.m-set-email')).toHaveText(email);
   await shown();
   // Whatever waits on this phone has gone up, or never will.
-  await page.evaluate(() => window.v2Queue.flush());
+  await page.reload();
+  await expect(page.locator('#m-app .m-tabbar-name').first()).toHaveText(SECOND_CLASS);
+  await expect(dot(page)).toHaveClass(/idle/);
   expect(JSON.stringify(saves.sent.slice(before))).not.toContain(words);
-  expect(await page.evaluate(() => window.v2Queue.stats().queued)).toBe(0);
-  expect(await ask(`select count(*) from public.observation where body = ${quoted(words)}`)).toBe('0');
+  expect(await ask(`select count(*) from ${KEPT} = ${quoted(words)}`)).toBe('0');
 }
 
 test('after a sign-out, the next teacher on the phone sees nothing of the first', async ({ phone }) => {
