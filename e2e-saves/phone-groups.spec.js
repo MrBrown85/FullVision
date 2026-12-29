@@ -18,6 +18,8 @@ const PAIRS = [
     { first: 'Dev', number: '9000004' },
   ],
 ];
+/** What the phone asks for a class with, on either layer. */
+const CLASS_COMES = ['my_classes', 'exchange', 'list_teacher_courses', 'get_class_bundle'];
 const button = (within, name) => within.getByRole('button', { name, exact: true });
 
 /** The teacher makes work for groups that students make themselves, each with the teacher's yes. */
@@ -84,8 +86,19 @@ const test = base.extend({
     await phone.goto(`${STUDENT_PAGE}/teacher-mobile/index.html`);
     await phone.locator('#m-si-email').fill(TEACHER);
     await phone.locator('#m-si-password').fill(SERVER.password);
+    // The class comes only once Grade is tapped, as on a slow connection: the bar shows before it, and the tap counts.
+    let isTapped = () => {};
+    const tapped = new Promise(resolve => (isTapped = resolve));
+    saves.onSave = async ({ name, land }) => {
+      if (CLASS_COMES.includes(name)) await tapped;
+      await (
+        await land()
+      )();
+    };
     await phone.locator('#m-si-submit').click();
     await phone.locator('.m-tab-item[data-tab="grade"]').click();
+    isTapped();
+    saves.onSave = null;
     await phone.locator('.m-seg-btn[data-val="all"]').click();
     // The list is drawn again as each of the class's loads lands, which can fall between Playwright's look and its press. The
     // press is on the new button then, but Playwright, still holding the old one, calls it missed. `force`: one press where the
