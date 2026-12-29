@@ -6,7 +6,7 @@ import SQLite3
 /// is (a Mac's, until the teacher first logs in after a restart) and left out of backups. Every write goes to the file
 /// before it returns, so nothing a teacher did is lost when the app is closed.
 public final class Store: @unchecked Sendable {
-  private var db: OpaquePointer?
+  private(set) var db: OpaquePointer?
   let url: URL
   private let locksWithScreen: Bool
   /// Files not yet kept (Store+Files.swift).
@@ -23,21 +23,20 @@ public final class Store: @unchecked Sendable {
   #endif
   let lock = NSLock()
 
-  /// The store at `url`, made the first time. Nil if the file can't be opened and read. A damaged file keeps nothing written to
-  /// it, so it is put aside, and what could be read of it goes into a new one. A file that locks with the screen can't be
+  /// The store at `url`, made the first time. Nil if the file can't be opened and read. A damaged file is
+  /// mended first (Store+Damaged.swift). A file that locks with the screen can't be
   /// opened behind it: only the tests, which run on a locked Mac too, open one that doesn't.
   public init?(url: URL, locksWithScreen: Bool = true) {
     self.url = url
     self.locksWithScreen = locksWithScreen
-    guard open() else { return nil }
-    var answers = [load() & 0xff, rowsAnswer() & 0xff]
-    if answers.contains(where: [SQLITE_CORRUPT, SQLITE_NOTADB].contains) {
-      let rows = readableRows().rows
-      putAside()
+    guard takeMended(), open() else { return nil }
+    var answers = [load(), rowsAnswer()]
+    if answers.contains(where: Self.isDamage) {
+      guard mend() else { return nil }
+      (values, order) = ([:], [])
       guard open() else { return nil }
-      for (key, value) in values { write(key, value) }
-      for row in rows { put(row) }
-      answers = []
+      answers = [load(), rowsAnswer()]
+      guard answers.allSatisfy({ $0 == SQLITE_DONE }) else { return nil }
     }
     // One that can't be read, as behind a phone's lock, or can't be begun on a full disk, would look empty, and hide what
     // waits in it to be sent.
@@ -48,16 +47,17 @@ public final class Store: @unchecked Sendable {
     #endif
   }
 
+  var flags: Int32 { SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | (locksWithScreen ? Self.protection : 0) }
+
+  static let tables =
+    "CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL);" + fileTables + rowTables
+
   private func open() -> Bool {
     let folder = url.deletingLastPathComponent()
     try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let lock = locksWithScreen ? Self.protection : 0
-    let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | lock
     guard sqlite3_open_v2(url.path, &db, flags, nil) == SQLITE_OK else { return false }
     exec("PRAGMA journal_mode = WAL")
-    exec("CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-    exec(Self.fileTables)
-    exec(Self.rowTables)
+    exec(Self.tables)
     var place = folder
     var values = URLResourceValues()
     values.isExcludedFromBackup = true
@@ -65,17 +65,9 @@ public final class Store: @unchecked Sendable {
     return true
   }
 
-  /// SQLite's three files: the store, and the two beside it that hold its newest writes.
-  private static func files(_ url: URL) -> [URL] { ["", "-wal", "-shm"].map { URL(filePath: url.path + $0) } }
-  private var aside: URL { url.deletingLastPathComponent().appending(path: "damaged.sqlite") }
-
-  private func putAside() {
+  func close() {
     sqlite3_close(db)
     db = nil
-    for (from, to) in zip(Self.files(url), Self.files(aside)) {
-      try? FileManager.default.removeItem(at: to)
-      try? FileManager.default.moveItem(at: from, to: to)
-    }
   }
 
   /// The app's own store.
@@ -146,7 +138,7 @@ public final class Store: @unchecked Sendable {
       values = [:]
       order = []
       exec("DELETE FROM kept; DELETE FROM copies; DELETE FROM rows")
-      for file in Self.files(aside) { try? FileManager.default.removeItem(at: file) }
+      clearDamaged()
       tell(nil)
     }
   }
@@ -171,15 +163,15 @@ public final class Store: @unchecked Sendable {
   /// Runs one statement that answers no rows. SQLITE_DONE when it worked.
   @discardableResult
   func run(_ sql: String, _ values: Any?...) -> Int32 {
-    guard let statement = prepare(sql, values) else { return sqlite3_errcode(db) }
+    guard let statement = prepare(sql, values, in: db) else { return sqlite3_errcode(db) }
     defer { sqlite3_finalize(statement) }
     return sqlite3_step(statement)
   }
 
   /// Runs a question, `row` called on each answer. SQLITE_DONE when it worked.
   @discardableResult
-  func query(_ sql: String, _ values: Any?..., row: (OpaquePointer) -> Void) -> Int32 {
-    guard let statement = prepare(sql, values) else { return sqlite3_errcode(db) }
+  func query(_ sql: String, _ values: Any?..., in other: OpaquePointer? = nil, row: (OpaquePointer) -> Void) -> Int32 {
+    guard let statement = prepare(sql, values, in: other ?? db) else { return sqlite3_errcode(other ?? db) }
     defer { sqlite3_finalize(statement) }
     var answer = sqlite3_step(statement)
     while answer == SQLITE_ROW {
@@ -194,7 +186,7 @@ public final class Store: @unchecked Sendable {
   }
 
   /// A statement with its texts, bytes and nils in place.
-  private func prepare(_ sql: String, _ values: [Any?]) -> OpaquePointer? {
+  private func prepare(_ sql: String, _ values: [Any?], in db: OpaquePointer?) -> OpaquePointer? {
     var statement: OpaquePointer?
     guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return nil }
     let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
