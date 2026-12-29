@@ -16,6 +16,9 @@ begin
         if _t.thing = 'student' and _t.puts = '{"forever": true}' then
             _passed := _passed || fv.student_forget(p_change, _t.id);
             continue;
+        elsif _t.thing in ('assessment', 'rubric') and _t.puts = '{"forever": true}' then
+            _passed := _passed || fv.thing_forget(p_change, _t.thing, _t.id);
+            continue;
         end if;
         if exists (select 1 from jsonb_object_keys(_t.puts) k
                     where not exists (select 1 from fv.field f

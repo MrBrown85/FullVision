@@ -6,6 +6,7 @@
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { CheckboxId, ClassId, CriterionId, RubricId } from './ids.ts';
+import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
 import { editsTo } from './whole.ts';
 
@@ -41,6 +42,10 @@ export interface Rubrics {
   /** The work on it has no rubric until it is put back, and then has it again, with every mark. */
   remove(classId: ClassId, id: RubricId): string;
   putBack(classId: ClassId, id: RubricId): string;
+  /** Deleted work is on it, and would come back without it; or a copy's marks are kept under its rows. */
+  isNeeded(classId: ClassId, id: RubricId): boolean;
+  /** Delete Forever. There is no Undo. Null, and nothing is done: it isn't deleted, or is needed. */
+  deleteForGood(classId: ClassId, id: RubricId): string | null;
 }
 
 interface Needs {
@@ -128,6 +133,24 @@ class OpenRubrics implements Rubrics {
 
   remove = (classId: ClassId, id: RubricId): string => this.#needs.things.remove(classId, 'rubric', id);
   putBack = (classId: ClassId, id: RubricId): string => this.#needs.things.putBack(classId, 'rubric', id);
+
+  isNeeded(classId: ClassId, id: RubricId): boolean {
+    const { things } = this.#needs;
+    const rows = [...things.list(classId, 'criterion'), ...things.deleted(classId, 'criterion')];
+    const own = new Set(rows.flatMap(row => (row.rubric === id ? [row.id] : [])));
+    return (
+      things.deleted(classId, 'assessment').some(({ rubric }) => rubric === id) ||
+      rows.some(({ rubric, copyOf }) => rubric !== id && copyOf !== null && own.has(copyOf))
+    );
+  }
+
+  deleteForGood(classId: ClassId, id: RubricId): string | null {
+    const { changes, things } = this.#needs;
+    const isThere = things.deleted(classId, 'rubric').some(each => each.id === id);
+    return isThere && !this.isNeeded(classId, id)
+      ? changes.add(classId, editsOf('rubric', id, { forever: true }))
+      : null;
+  }
 
   #nextPlace(classId: ClassId): number {
     return Math.max(-1, ...this.#needs.things.list(classId, 'rubric').map(({ position }) => position)) + 1;

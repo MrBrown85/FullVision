@@ -161,6 +161,32 @@ test('work deleted and put back has its marks, one given meanwhile too, and the 
   assert.equal(laptop.work.read(mine.id, mine.lab).rubric, null);
 });
 
+test('work deleted for good goes from every device with its marks, and nothing sent late brings it back', async () => {
+  const noted = randomUUID();
+  laptop.level(mine.ada, mine.method, 4);
+  await laptop.app.send();
+  await deviceFor(mine.owner, mine).send([
+    change(editsOf('observation', noted, { here: true, student: mine.ada, work: mine.lab, words: 'Careful.' })),
+  ]);
+  await server.addHandin(mine, { id: randomUUID(), file: randomUUID(), student: mine.ada });
+  await phone.app.send();
+  // Only work already in Recently Deleted can be.
+  assert.equal(laptop.work.deleteForGood(mine.id, mine.lab), null);
+  const soon = await deviceFor(mine.owner, mine).send([change(editsOf('assessment', mine.lab, { forever: true }))]);
+  assert.equal(soon.outcomes[0].passedOver[0].why, 'not deleted');
+  laptop.work.remove(mine.id, [mine.lab]);
+  laptop.work.deleteForGood(mine.id, mine.lab);
+  assert.deepEqual(laptop.work.deleted(mine.id), []);
+  await laptop.app.send();
+  phone.level(mine.ada, mine.method, 2);
+  phone.work.putBack(mine.id, mine.lab);
+  await phone.app.send();
+  for (const { work } of [laptop, phone, await workApp(mine)])
+    assert.deepEqual([work.read(mine.id, mine.lab), work.deleted(mine.id)], [null, []]);
+  const { things, marks } = await deviceFor(mine.owner, mine).catchUp(null);
+  assert.deepEqual([marks, things.filter(({ thing }) => ['handin', 'file', 'observation'].includes(thing))], [[], []]);
+});
+
 test('one level for the whole work goes on each competency it is then given, and on none that has a level', async () => {
   const { id } = laptop.work.make(mine.id, { title: 'Talk', scoring: 'levels' });
   const put = (student, level, about) => ({ student, work: id, part: 'level', ...about, put: { level, sign: 0 } });

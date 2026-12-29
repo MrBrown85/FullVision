@@ -201,6 +201,10 @@ function gradesWith(piece) {
 }
 
 let session, wasDemo;
+/** What was saved since it was last asked. Reads are left out, by the app's own rule (shared/app-level.ts): today's page asks
+    who wants to work together every 30 seconds by the clock, and on a slow machine that falls inside a comparison. */
+const savesSince = () =>
+  session.since().filter(([name]) => name !== 'patch_teacher_preferences' && !/^(get|list)_/.test(name));
 beforeEach(() => {
   wasDemo = window.isDemoMode;
   window.isDemoMode = () => false;
@@ -231,7 +235,7 @@ async function outcome(style, last, more, make) {
     JSON.parse(JSON.stringify(value, (key, held) => (/^(id|created|p_created_at|p_id)$/.test(key) ? '<new>' : held)));
   const made = getAssessments(CID).filter(({ id }) => id !== OLD);
   expect(made.every(({ id }) => _isUuid(id))).toBe(true); // the server's id in place of the local one
-  const sent = session.since().filter(([name]) => name !== 'patch_teacher_preferences');
+  const sent = savesSince();
   const result = { made: same(made), sent: same(sent), grades: made.map(piece => same(gradesWith(piece))) };
   closePages();
   clearClass(CID);
@@ -540,7 +544,7 @@ describe.each(['proficiency', 'both'])('in a %s class, changing work already sco
       session.since();
       await make();
       await settle();
-      const sent = session.since().filter(([name]) => name !== 'patch_teacher_preferences');
+      const sent = savesSince();
       const result = JSON.parse(JSON.stringify({ ...all(), sent }));
       closePages();
       clearClass(CID);

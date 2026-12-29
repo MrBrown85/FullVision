@@ -29,6 +29,7 @@ export function workStore(store: Store, storedAs: StoredAs): Store {
     },
     read: async (path, most, _bucket, head) => store.read(await one(path), most, WORK_BUCKET, head),
     overwrite: async (path, bytes) => store.overwrite(await one(path), bytes, WORK_BUCKET),
-    remove: async paths => store.remove(await named(paths), WORK_BUCKET),
+    // What is to go is named as it is stored: by then no row says what its other name was.
+    remove: store.remove,
   };
 }
