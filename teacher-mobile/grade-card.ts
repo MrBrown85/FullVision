@@ -170,6 +170,5 @@ export function _fitCritComments(root: HTMLElement) {
     if (el.value) _fitCritComment(el);
   });
 }
-// The Line for One Student (teacher-mobile/crit-own.js) borrows these.
 // A group's split card draws its rows here (teacher-mobile/grade-group-rows.js).
 MGroupRows.configure({ critRow: _criterionGroupHtml, tagRow: _tagGroupHtml });

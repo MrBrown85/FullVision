@@ -297,7 +297,7 @@ describe('the gradebook and the phone keep no copy', () => {
   it('neither file defines the helpers or writes the question’s words itself', async () => {
     const { readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
-    ['teacher/page-gradebook.ts', 'teacher-mobile/tab-grade.ts'].forEach(file => {
+    ['teacher/page-gradebook.ts', 'teacher-mobile/grade-list-return.ts'].forEach(file => {
       const src = readFileSync(resolve(__dirname, '..', file), 'utf8');
       expect(src, file).not.toMatch(/function _(returnTogether|draftsReturned|draftsSentence|draftNames)\b/);
       expect(src, file).not.toMatch(/Grades?' \+|' Grades? Now|Now\?'/);

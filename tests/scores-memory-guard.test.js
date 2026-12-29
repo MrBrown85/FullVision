@@ -115,11 +115,11 @@ const ALLOWED = {
     how: 'saves',
     why: "the new Gradebook's undo of a typed score: Grader.undoCell saves the list",
   },
-  'teacher-mobile/tab-grade.ts: undoLastScore': {
+  'teacher-mobile/grade-card-writes.ts: undoLastScore': {
     how: 'saves',
     why: "the phone's Undo: Grader.undoOnPhone saves the list",
   },
-  'teacher-mobile/tab-grade.ts: _undoCriterion': {
+  'teacher-mobile/grade-card-writes.ts: _undoCriterion': {
     how: 'saves',
     why: "the phone's Undo of a criterion: Grader.undoOnPhone saves the list",
   },

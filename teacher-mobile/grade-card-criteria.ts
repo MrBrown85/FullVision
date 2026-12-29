@@ -91,8 +91,6 @@ export function _checklistHtml(cid: string, sid: string, aid: string, crit: Phon
   });
   return html + '</div>';
 }
-// Not-in cards whose criteria were opened from Grade From Paper, by "sid:aid".
-
 // html-safe: criterion names go through MC.esc; level words are constants; ids are ours; indexes are numbers
 export function _notScoredHtml(cid: string, st: FvStudent, assessment: FvAssessment, rubric: FvRubric) {
   return (

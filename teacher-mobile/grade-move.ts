@@ -12,22 +12,6 @@ import { showStudentPiece } from './grade-work.ts';
 
 const MC = window.MComponents;
 
-/* ── The grading screen's bottom bar ────────────────────────────
-       Under the cards, above the tab bar, for the card on screen: For
-       Revision beside Return and Next (Return and Finish on the last card)
-       while its grade waits; "Returned Nov 3" once it is given; the button
-       greyed out with nothing in. In a class that returns as soon as it
-       saves (or has no student page) there is nothing to return, so the
-       button is Next Student. It is the desktop grader's row
-       (_graderReturnHtml, teacher/page-assignments.js) and follows its
-       rules: a change to a returned grade adds what the student still sees;
-       a status alone is not a grade, so a piece with a status and nothing
-       in shows no Return; a DIBELS benchmark is not returned; a group's
-       card returns every member still graded with the group. It is drawn
-       again only when it changes. */
-
-// Set while the next card slides in after Return and Next.
-
 var RETURN_SLIDE_MS = 500;
 /* Return and Next: the grade on screen is returned (a group's, to every
        member still graded with it, held seven seconds for Undo,

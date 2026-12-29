@@ -132,7 +132,6 @@
     "teacher-mobile/sweep.ts",
     "teacher-mobile/tab-bar.ts",
     "teacher-mobile/tab-bulletins.ts",
-    "teacher-mobile/tab-grade.ts",
     "teacher-mobile/tab-observe.ts",
     "teacher-mobile/team-phone-change.ts",
     "teacher-mobile/team-phone.ts",

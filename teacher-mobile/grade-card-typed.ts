@@ -108,6 +108,7 @@ function _markCritCommentBtn(el: HTMLElement, crit: PhoneCriterion, has: boolean
   btn.classList.toggle('is-on', has);
   btn.setAttribute('aria-label', (has ? 'Edit the comment on ' : 'Comment on ') + (crit.name || 'criterion'));
 }
+// The Line for One Student (teacher-mobile/crit-own.js) borrows these.
 MCritOwn.configure({
   findCriterion: _findCriterion,
   assessmentById: _assessmentById,

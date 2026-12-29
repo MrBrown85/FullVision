@@ -43,15 +43,6 @@ export const Grading = {
 
 export type GradeSwiperStudent = { cid: string; sid: string; aids: string[]; kinds: string[] };
 
-/* The tab is two parts, which share only the two helpers below:
-     - the list (List): the assessments under Recent, To Return and All,
-       the filter sheet, and the To Return lists, the tab's and the
-       student card's;
-     - the grader (Speed): one assessment's cards, the strip of students,
-       every write, and Return and Next. The place on a card where the
-       student's work shows is teacher-mobile/grade-photos.js's.
-     MGrade is the two together, as shell.js and the card widgets use it. */
-
 /* ── Draft and Returned (S1-F3) ───────────────────────────────
      In a class whose student page is on (the build switch) and that returns
      grades When I Return Them, a grade is a draft until it is returned

@@ -3,13 +3,6 @@
 
 import { Grading } from './grade-shared.ts';
 
-// The card a jump is sliding to: the cards it passes on the way never
-// become the one on screen. A second after the jump the cards rule again,
-// so a finger that stops the slide is followed.
-
-// Rubric view per assessment (true unless Tags is chosen) and the
-// Advanced Rubric checklists open, keyed sid:aid:critId.
-
 /* ── Student Card Swiper Screen ─────────────────────────────── */
 /* ── Group work (Group grading, shared/data.js) ─────────────────
        Pair and Group work is graded one group at a time, as on the desktop.
@@ -24,15 +17,6 @@ import { Grading } from './grade-shared.ts';
 // the member its grade comes from), each followed by its members graded
 // separately, then the students in no group (groupGradingUnits, shared
 // with the desktop); on other work a card per student.
-/* Grading only the work waiting (S7-F2: the row menu's Grade the N
-       Waiting, a To Grade row): the students are fixed when the screen
-       opens, so a card graded on the way stays in the strip and Return and
-       Next goes to the next student in it. */
-
-/* The grader on one student's work (S7-F4: Grade on a To Grade row):
-       { cid, sid, aids, kinds } with the student's pieces fixed when it
-       opens, a tab for each, one card at a time. Null otherwise. */
-
 // Is this the last card: in one student's work, the last piece.
 export function _lastCard(units: PhoneGradeUnit[], idx: number) {
   if (Grading._student)

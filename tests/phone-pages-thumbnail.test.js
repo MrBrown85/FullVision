@@ -146,7 +146,7 @@ describe('the class list’s peek', () => {
     runInThisContext(appSource('teacher-mobile/grade-look.ts'), { filename: 'teacher-mobile/grade-look.ts' });
     // tab-grade.js is a module that imports grade-look.js, so it tells the copy loaded with the app which class
     // the bar is for. Run its text too, so it reads the copy just loaded (appSource: its imports are globals).
-    runInThisContext(appSource('teacher-mobile/tab-grade.ts'), { filename: 'teacher-mobile/tab-grade.ts' });
+    runInThisContext(appSource('teacher-mobile/grade-screen.ts'), { filename: 'teacher-mobile/grade-screen.ts' });
   });
   afterEach(() => {
     globalThis.Element = wasElement;
