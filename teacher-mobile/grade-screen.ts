@@ -2,10 +2,23 @@
 /* grade-screen.ts — the grading screen: its cards, the progress line, and which card is on screen.
    MGradeLook is read as the global, not imported, so a test that loads it afresh is the one told. */
 
-import { Grading, _assessmentById, _holdsGrades } from './grade-shared.ts';
-import { _cardReturnIds, _swiperUnits } from './grade-units.ts';
+import { readStudents } from '../data-api/students.ts';
+import { toAssessmentId, toClassId } from '../data-api/ids.ts';
+import { draftsAmong } from '../data-api/waiting.ts';
 import { _fitCritComments, _renderStudentCard } from './grade-card.ts';
 import { _returnBarHtml, _syncReturnBar } from './grade-return-bar.ts';
+import { _isGraded } from './grade-rubric.ts';
+import {
+  _assessmentById,
+  _holdsGrades,
+  Grading,
+  cellOf,
+  firstNameOf,
+  pieceAt,
+  rawStudent,
+  studentAt,
+} from './grade-shared.ts';
+import { _cardReturnIds, _swiperUnits } from './grade-units.ts';
 import { _studentTabsHtml } from './grade-work-tabs.ts';
 
 const MC = window.MComponents;
@@ -32,11 +45,8 @@ export function _redrawSwiper(cid: string, aid: string) {
 export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | null) {
   Grading._swiperCid = cid;
   Grading._swiperAid = aid;
-  var assessments = getAssignedAssessments(cid);
-  var assessment = assessments.find(function (a: FvAssessment) {
-    return a.id === aid;
-  });
-  if (!assessment) return '<div class="m-screen"><div class="m-empty">Assessment not found</div></div>';
+  const piece = pieceAt(cid, aid);
+  if (!piece) return '<div class="m-screen"><div class="m-empty">Assessment not found</div></div>';
   // A redraw in place (opts.keep) keeps the students it had.
   if (!(opts && opts.keep && Grading._onlyAid === aid)) {
     Grading._onlyAid = null;
@@ -61,10 +71,7 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
         return r.kind;
       });
     }
-    var known = getStudents(cid).some(function (x: FvStudent) {
-      return x.id === stuSid;
-    });
-    if (known && aids.indexOf(aid) !== -1) {
+    if (studentAt(cid, stuSid) && aids.indexOf(aid) !== -1) {
       Grading._student = { cid: cid, sid: stuSid, aids: aids.slice(), kinds: kinds.slice() };
       Grading._onlyAid = aid;
       Grading._onlyIds = [stuSid];
@@ -72,7 +79,7 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
   }
   if (opts && opts.only === 'tograde') {
     // Drawn again (opts.pinned): the students it had, though one graded since no longer waits.
-    var waiting = opts.pinned || MGradePhotos.toGrade(cid, assessment);
+    var waiting = opts.pinned || MGradePhotos.toGrade(cid, _assessmentById(cid, aid) as FvAssessment);
     if (waiting.length) {
       Grading._onlyAid = aid;
       Grading._onlyIds = waiting as string[];
@@ -80,12 +87,9 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
   }
   // The Work Wall's Grade in This Order (S14): these students, in this order.
   if (opts && Array.isArray(opts.ids) && !opts.student && opts.only !== 'tograde') {
-    var inClass = {} as Record<string, boolean>;
-    getStudents(cid).forEach(function (x: FvStudent) {
-      inClass[x.id] = true;
-    });
+    var inClass = new Set<string>(readStudents(toClassId(cid), 'lastName').map(({ id }) => id));
     var ordered = opts.ids.filter(function (id: string, i: number) {
-      return inClass[id] && (opts.ids as string[]).indexOf(id) === i;
+      return inClass.has(id) && (opts.ids as string[]).indexOf(id) === i;
     });
     if (ordered.length) {
       Grading._onlyAid = aid;
@@ -94,12 +98,11 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
     }
   }
 
-  var units = _swiperUnits(cid, assessment);
+  var units = _swiperUnits(cid, piece);
   Grading._drawn = { cid: cid, aid: aid, units: units };
   var students = units.map(function (u: PhoneGradeUnit) {
     return u.st;
   });
-  var allScores = getScores(cid);
   Grading._currentIdx = 0;
   Grading._caughtUp = false;
 
@@ -109,9 +112,9 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
   var bar = MGradeLook.bar(cid, aid, units, !!stuSt);
   var nav = MC.navBar({
     id: 'grade-swiper',
-    title: stuSt ? displayName(stuSt) : bar.title || assessment.title,
+    title: stuSt ? stuSt.name : bar.title || piece.title,
     titleAction: bar.titleAction,
-    backLabel: stuSt ? displayNameFirst(stuSt) || displayName(stuSt) : 'Grade',
+    backLabel: stuSt ? firstNameOf(stuSt) : 'Grade',
     backIconOnly: true,
     // The sync dot is the only place sync problems show, so the grading
     // screen carries it too.
@@ -125,25 +128,21 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
   // the card count.
   var progress =
     '<div class="m-grade-progress" id="m-grade-progress" aria-hidden="true"' + (stuSt ? ' hidden' : '') + '>';
-  students.forEach(function (st: FvStudent, idx: number) {
-    var isGraded = (allScores[st.id] || []).some(function (s: FvScoreEntry) {
-      return s.assessmentId === aid && isScoreEntered(assessment, s);
-    });
+  students.forEach(function (st, idx: number) {
     progress +=
       '<span class="m-prog-seg' +
       (idx === 0 ? ' is-current' : '') +
-      (isGraded ? ' is-graded' : '') +
+      (_isGraded(cellOf(cid, st.id, aid)) ? ' is-graded' : '') +
       '" data-sid="' +
       st.id +
       '"></span>';
   });
   progress += '</div>';
-  if (stuSt) progress += _studentTabsHtml(cid, stuSt);
+  if (stuSt) progress += _studentTabsHtml(cid, rawStudent(cid, stuSt.id));
 
-  var allStatuses = getAssignmentStatuses(cid);
   var swiper = '<div class="m-swiper" id="m-swiper">';
-  students.forEach(function (st: FvStudent, idx: number) {
-    swiper += _renderStudentCard(cid, st, assessment, allScores, allStatuses, units[idx]);
+  units.forEach(function (unit) {
+    swiper += _renderStudentCard(cid, piece, unit);
   });
   swiper += '</div>';
 
@@ -152,17 +151,17 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
     nav +
     progress +
     swiper +
-    _returnBarHtml(cid, assessment, units, 0) +
+    _returnBarHtml(cid, piece, units, 0) +
     '</div>'
   );
 }
 /* The card to open a To Return row on: the first with a draft. */
 export function jumpToFirstDraft(cid: string, aid: string) {
   if (!_holdsGrades(cid)) return;
-  var a = _assessmentById(cid, aid);
+  var a = pieceAt(cid, aid);
   if (!a) return;
   var idx = _swiperUnits(cid, a).findIndex(function (unit: PhoneGradeUnit) {
-    return GraderWork.draftsIn(cid, aid, _cardReturnIds(unit)).length > 0;
+    return draftsAmong(toClassId(cid), toAssessmentId(aid), _cardReturnIds(unit)).length > 0;
   });
   if (idx > 0) jumpToStudent(idx, true);
 }

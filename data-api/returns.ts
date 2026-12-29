@@ -8,6 +8,7 @@ import { gradedWith } from './groups.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
+import { getGradeReturn } from '../shared/data-draft-returned.ts';
 import { getStudents } from '../shared/data-roster.ts';
 import { takeBackIds, takeBackReturn } from '../shared/data-take-back.ts';
 import { displayNameFirst, formatShortDate } from '../shared/data-utilities.ts';
@@ -52,7 +53,8 @@ export const readReturnState = kept(
     const stands = STANDS.find(each => each === area['kind']);
     if (!stands) return null;
     const isGiven = Boolean(area['given']);
-    const at = textOf(isGiven ? fieldsOf(area['given'])['returnedAt'] : area['returnedAt']);
+    const row = stands === 'marks' ? fieldsOf(getGradeReturn(classId, studentId, assessmentId)) : {};
+    const at = textOf(isGiven ? fieldsOf(area['given'])['returnedAt'] : (area['returnedAt'] ?? row['returned_at']));
     const unassessed = QuizPiece.assessing(classId, assessmentId);
     return {
       stands,

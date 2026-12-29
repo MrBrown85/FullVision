@@ -1,12 +1,15 @@
 // @ts-check
 /* grade-paper.ts — Grade From Paper on a not-in card: its criteria opened, and Set To. */
 
-import { Grader } from '../shared/grader.ts';
-import { Grading } from './grade-shared.ts';
-import { _levelName } from './grade-card-criteria.ts';
-import { _redrawSwiper } from './grade-screen.ts';
+import { onChange } from '../data-api/changes.ts';
+import { readPaperLevels, setFromPaper } from '../data-api/handIn.ts';
+import type { Cell, LevelNumber } from '../data-api/marks.ts';
+import { lastChange, undoChange } from '../data-api/undo.ts';
+import { readCellWaiting } from '../data-api/waiting.ts';
 import { _refreshCard, _updateGraded } from './grade-card-paint.ts';
 import { _syncReturnBar } from './grade-return-bar.ts';
+import { _redrawSwiper } from './grade-screen.ts';
+import { _assessmentById, Grading, cellOf, firstNameOf, pieceAt, studentAt } from './grade-shared.ts';
 
 const MC = window.MComponents;
 
@@ -22,7 +25,7 @@ export function openPaperCriterion(cid: string, sid: string, aid: string, idx: n
        The not-in card's Set Logan To opens a sheet of the four levels, in
        the class's order. A level sets every criterion (or competency) the
        student has no level for and records the work as handed in on paper:
-       GraderWork.setToFromPaper in shared/grader.js, the desktop's rule.
+       the desktop's rule.
        The toast's Undo puts the levels back, as on the desktop. */
 function _onScreen(cid: string, aid: string, sid: string) {
   return (
@@ -34,15 +37,15 @@ function _onScreen(cid: string, aid: string, sid: string) {
 }
 // html-safe: the name and title go through MC.esc; ids are ours; levels are numbers
 export function openSetTo(cid: string, aid: string, sid: string) {
-  var a = getAssignedAssessments(cid).find(function (x: FvAssessment) {
-    return x.id === aid;
-  });
-  var st = getStudents(cid).find(function (s: FvStudent) {
-    return s.id === sid;
-  });
-  if (!a || !st || !MGradePhotos.takes(cid, a) || !MGradePhotos.paperLevels(cid, a)) return;
-  if (isScoreLocked(cid, sid, aid) || !_onScreen(cid, aid, sid)) return;
-  var title = 'Set ' + (displayNameFirst(st) || displayName(st)) + ' To';
+  var a = pieceAt(cid, aid);
+  var st = studentAt(cid, sid);
+  var row = _assessmentById(cid, aid);
+  if (!a || !st || !row || !MGradePhotos.takes(cid, row) || !MGradePhotos.paperLevels(cid, row)) return;
+  // None on work that is Missing or Excused.
+  var cell = cellOf(cid, sid, aid);
+  var levels = readPaperLevels(cell.classId, cell.studentId, cell.assessmentId);
+  if (!levels.length || !_onScreen(cid, aid, sid)) return;
+  var title = 'Set ' + firstNameOf(st) + ' To';
   MC.presentSheet(
     '<div class="m-tg-menu m-setto-menu" role="dialog" aria-label="' +
       MC.esc(title) +
@@ -51,8 +54,8 @@ export function openSetTo(cid: string, aid: string, sid: string) {
       '</div><div class="m-tg-menu-sub">' +
       MC.esc(a.title) +
       '</div></div>' +
-      levelOrderFor(cid)
-        .map(function (lv) {
+      levels
+        .map(function ({ level: lv, name }) {
           return (
             '<button type="button" class="m-tg-menu-item m-setto-item" data-action="m-work-setto" data-level="' +
             lv +
@@ -65,7 +68,7 @@ export function openSetTo(cid: string, aid: string, sid: string) {
             '" aria-hidden="true">' +
             lv +
             '</span><span class="m-tg-menu-title">' +
-            MC.esc(_levelName(lv)) +
+            MC.esc(name) +
             '</span></button>'
           );
         })
@@ -75,32 +78,41 @@ export function openSetTo(cid: string, aid: string, sid: string) {
     { half: true },
   );
 }
+/* Calls `then` once the work is down as handed in: at once, or when the paper mark is kept. */
+function _onceIn(cell: Cell, then: () => void) {
+  var isIn = () => !!readCellWaiting(cell.classId, cell.studentId, cell.assessmentId).cameIn;
+  if (isIn()) return then();
+  var stop = onChange(function () {
+    if (!isIn()) return;
+    stop();
+    then();
+  });
+}
 export function setToFromPaper(cid: string, aid: string, sid: string, level: number) {
   MC.dismissSheet();
   // The grader moved on (another piece, another screen) while the sheet was up.
   if (!_onScreen(cid, aid, sid)) return null;
-  var before = structuredClone(getScores(cid));
-  var done = GraderWork.setToFromPaper(cid, aid, sid, level);
-  var after = structuredClone(getScores(cid));
-  _refreshCard(cid, sid, aid);
-  _updateGraded(cid, aid, sid);
-  _syncReturnBar();
+  var cell = cellOf(cid, sid, aid);
+  var before = lastChange(cell.classId);
+  var name = readPaperLevels(cell.classId, cell.studentId, cell.assessmentId).find(one => one.level === level)?.name;
+  var draw = function () {
+    if (!_onScreen(cid, aid, sid)) return;
+    _refreshCard(cid, sid, aid);
+    _updateGraded(cid, aid, sid);
+    _syncReturnBar();
+  };
+  var done = setFromPaper(cell, level as LevelNumber);
+  var change = lastChange(cell.classId);
+  draw();
   // Once the paper mark is kept, the card says Handed in on paper.
-  done.paper.then(function () {
+  _onceIn(cell, function () {
     if (_onScreen(cid, aid, sid)) _redrawSwiper(cid, aid);
   });
-  if (done.set) {
-    var st = getStudents(cid).find(function (s: FvStudent) {
-      return s.id === sid;
-    });
-    MC.showToast((st ? displayNameFirst(st) || displayName(st) : 'Student') + ' set to ' + _levelName(level), {
+  if (change && change !== before) {
+    MC.showToast((firstNameOf(studentAt(cid, sid)) || 'Student') + ' set to ' + name, {
       onUndo: function () {
-        Grader.undo(cid, before, after);
-        if (_onScreen(cid, aid, sid)) {
-          _refreshCard(cid, sid, aid);
-          _updateGraded(cid, aid, sid);
-          _syncReturnBar();
-        }
+        undoChange(change!);
+        draw();
       },
     });
   }

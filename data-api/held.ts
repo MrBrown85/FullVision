@@ -45,7 +45,7 @@ const readingsOf = ({ classId, studentId, assessmentId }: Cell) =>
     DIBELS_PERIODS.map(window => [window, fieldsOf(getDibelsScore(classId, studentId, assessmentId, window))]),
   );
 
-const isScoredIn = ({ classId, assessmentId }: Cell, entry: Entry | undefined): boolean =>
+export const isScoredIn = ({ classId, assessmentId }: Cell, entry: Entry | undefined): boolean =>
   Boolean(isScoreEntered(pieceOf(classId, assessmentId) ?? {}, entry));
 
 /** Each thing a save can change, by name, in words that can be compared: each row's score, each comment on it, the

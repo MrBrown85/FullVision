@@ -21,6 +21,7 @@ import { layer } from './parts.ts';
 import { rubricOf } from './rubricOf.ts';
 
 export type * from '../data-api/competencyScores.ts';
+export { readLevelMeaning } from './levelWording.ts';
 
 function scoreOf(classId: ClassId, { piece, row, value }: Evidence): EvidenceScore {
   const rows = row ? rubricOf(classId, piece.id)?.rows : [];

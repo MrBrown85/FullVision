@@ -2,7 +2,7 @@
 // rows graded for each of them. What is copied to whom is shared/data-group-rows.ts's.
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import { gradedWith } from './groups.ts';
 import type { Held } from './held.ts';
 import { changedIn, holdNow, isAs, putBack } from './held.ts';
@@ -36,7 +36,7 @@ export interface GroupOf {
 export const readGroupOf = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): GroupOf | null => {
     const piece = pieceOf(classId, assessmentId);
-    const group: unknown = getCollabGroupOf(piece, studentId);
+    const group: unknown = getCollabGroupOf(handBack(piece), studentId);
     if (!group) return null;
     const { kind, index, members: all } = fieldsOf(group);
     const here = readStudents(classId, 'lastName').map(({ id }) => id);
@@ -45,7 +45,7 @@ export const readGroupOf = kept(
       name: textOf(collabGroupLabel({ kind: textOf(kind), index: numberOf(index) ?? 0 })),
       isPair: kind === 'pair',
       members,
-      separate: members.filter(id => isGradedSeparately(piece, id)),
+      separate: members.filter(id => isGradedSeparately(handBack(piece), id)),
     };
   },
 );
@@ -64,7 +64,9 @@ export const readRowSource = kept(
     const from = backToGroupOnRowSource(classId, assessmentId, studentId, rowId);
     const piece = pieceOf(classId, assessmentId) ?? {};
     const isSame =
-      from && _groupRowValue(classId, piece, studentId, rowId) === _groupRowValue(classId, piece, from, rowId);
+      from &&
+      _groupRowValue(classId, handBack(piece), studentId, rowId) ===
+        _groupRowValue(classId, handBack(piece), from, rowId);
     return from && !isSame ? toStudentId(from) : null;
   },
 );

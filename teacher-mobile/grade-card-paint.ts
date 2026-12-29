@@ -1,26 +1,24 @@
 // @ts-check
 /* grade-card-paint.ts — a grading card drawn again, or its rows painted, after a change. */
 
-import { Grading, _assessmentById } from './grade-shared.ts';
-import { _checklistHtml } from './grade-card-criteria.ts';
-import { _critState, _currentEntry, _isSix, _ownRubric, _rubricRowState, _sixNow } from './grade-rubric.ts';
-import { _drawnUnits, _swiperUnits } from './grade-units.ts';
+import type { MarkingLevel } from '../data-api/marking.ts';
 import { _fitCritComments, _renderStudentCard } from './grade-card.ts';
+import { _checklistHtml } from './grade-card-criteria.ts';
+import { _critState, _findCriterion, _isGraded, _keyNow, _levelAt, _ownLabel, _tagState } from './grade-rubric.ts';
+import { Grading, cellOf, pieceAt } from './grade-shared.ts';
+import { _drawnUnits, _swiperUnits } from './grade-units.ts';
 
 const MC = window.MComponents;
 
-function _paintSix(group: HTMLElement, current: number, rubric: FvRubric) {
-  group.setAttribute(
-    'data-level',
-    (current ? (RubricScale.toStored(rubric, current) as RsStored).level : 0) as unknown as string,
-  );
+function _paintSix(group: HTMLElement, current: MarkingLevel | undefined) {
+  group.setAttribute('data-level', String(current ? current.level : 0));
   (group.querySelectorAll('.m-six-btn') as NodeListOf<HTMLElement>).forEach(function (btn: HTMLElement) {
-    var on = Number(btn.getAttribute('data-score')) === current;
+    var on = !!current && Number(btn.getAttribute('data-score')) === current.key;
     btn.classList.toggle('m-score-active', on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   var now = group.querySelector('.m-six-now');
-  if (now) now.textContent = current ? RubricScale.label(rubric, current) : '';
+  if (now) now.textContent = _ownLabel(current);
 }
 /* Redraw one student's card in place after a criterion change. */
 /* The card a student's marks are on: their own, or their group's (on a
@@ -31,20 +29,18 @@ function _cardOf(sid: string) {
 }
 export function _refreshCard(cid: string, sid: string, aid: string) {
   var card = _cardOf(sid);
-  var assessment = _assessmentById(cid, aid);
+  var piece = pieceAt(cid, aid);
   var on = card && card.getAttribute('data-sid');
-  var st = getStudents(cid).find(function (s: FvStudent) {
-    return s.id === on;
-  });
-  if (!card || !assessment || !st) return;
-  var unit = _drawnUnits(cid, assessment).find(function (u: PhoneGradeUnit) {
+  if (!card || !piece) return;
+  var unit = _drawnUnits(cid, piece).find(function (u: PhoneGradeUnit) {
     return u.st.id === on;
   });
   if (!unit) return;
   // The card is its own vertical scroller: keep its place, or every tap on
   // a lower criterion jumps back to the top.
   var top = card.scrollTop;
-  card.outerHTML = _renderStudentCard(cid, st, assessment, getScores(cid), getAssignmentStatuses(cid), unit);
+  // html-safe: _renderStudentCard is checked
+  card.outerHTML = _renderStudentCard(cid, piece, unit);
   var fresh = document.querySelector('.m-swiper-card[data-sid="' + on + '"]') as HTMLElement | null;
   if (!fresh) return;
   _fitCritComments(fresh);
@@ -52,41 +48,35 @@ export function _refreshCard(cid: string, sid: string, aid: string) {
   fresh.scrollTop = top;
 }
 /* A card's levels after a level or ± on it, without drawing the card
-       again (as _syncModBtns does for one row): each criterion's buttons, ±
-       and open checklist, and each competency row on rubric work, whose
-       level comes from its criteria. The button tapped keeps the focus. */
-export function _paintCard(cid: string, sid: string, a: FvAssessment) {
-  var card = _cardOf(sid) as HTMLElement;
-  if (card && card.querySelector('.m-paper-crits')) return _refreshCard(cid, sid, a.id);
-  var crits = (card && (_ownRubric(cid, a) || {}).criteria) || [];
-  crits.forEach(function (crit: PhoneCriterion) {
-    var group = card.querySelector(
-      '.m-crit-group[data-critid="' + crit.id + '"][data-sid="' + sid + '"]',
-    ) as HTMLElement | null;
-    if (!group) return;
-    var state = _critState(cid, sid, a.id, crit);
-    var own = _isSix(_ownRubric(cid, a));
-    if (own) _paintSix(group, _sixNow(own, state), own);
-    else _paintRow(group, state.level || 0, state);
+       again: each criterion's buttons, ± and open checklist, and each
+       competency's, whose level on rubric work comes from its criteria. The
+       button tapped keeps the focus. */
+export function _paintCard(cid: string, sid: string, aid: string) {
+  var card = _cardOf(sid) as HTMLElement | null;
+  if (!card) return;
+  if (card.querySelector('.m-paper-crits')) return _refreshCard(cid, sid, aid);
+  var cell = cellOf(cid, sid, aid);
+  var mine = '[data-sid="' + sid + '"]';
+  (card.querySelectorAll('.m-crit-group' + mine) as NodeListOf<HTMLElement>).forEach(function (group) {
+    var found = _findCriterion(cid, aid, group.getAttribute('data-critid') as string);
+    if (!found) return;
+    if (found.marking.hasOwnLevels) _paintSix(group, _levelAt(found.marking, _keyNow(cell, found.row.id)));
+    else _paintRow(group, _critState(cell, found.row.id));
     var list = group.querySelector('.m-checklist');
     // html-safe: _checklistHtml escapes its labels; ids are ours
-    if (list) list.outerHTML = _checklistHtml(cid, sid, a.id, crit, state);
+    if (list) list.outerHTML = _checklistHtml(cell, found);
   });
-  (
-    (card ? card.querySelectorAll('.m-score-mods[data-tid][data-sid="' + sid + '"]') : []) as NodeListOf<HTMLElement>
-  ).forEach(function (box) {
-    var state = _rubricRowState(cid, sid, a, box.getAttribute('data-tid') as string);
-    if (state)
-      _paintRow(box.closest('.m-score-group') as HTMLElement, state.level ? roundLevel(state.level) : 0, state);
+  (card.querySelectorAll('.m-score-mods[data-tid]' + mine) as NodeListOf<HTMLElement>).forEach(function (box) {
+    _paintRow(box.closest('.m-score-group') as HTMLElement, _tagState(cell, box.getAttribute('data-tid') as string));
   });
 }
-function _paintRow(row: HTMLElement, level: number, state: PhoneLevelState) {
+function _paintRow(row: HTMLElement, state: PhoneLevelState) {
   // − and + show once a level is chosen, in that level's colour.
-  row.setAttribute('data-level', (state.mixed ? 0 : level) as unknown as string);
-  MC.paintLevelButtons(row.querySelectorAll('.m-score-btns .m-score-btn'), level, state.mod, state.mixed);
+  var tune = state.mixed ? 0 : state.level;
+  row.setAttribute('data-level', String(tune));
+  MC.paintLevelButtons(row.querySelectorAll('.m-score-btns .m-score-btn'), state.level, state.mod, state.mixed);
   var box = row.querySelector('.m-score-mods');
   if (!box) return;
-  var tune = state.mixed ? 0 : level;
   var held = box.contains(document.activeElement) ? (document.activeElement as Element).getAttribute('data-mod') : null;
   box.setAttribute('aria-label', MC.fineTuneLabel(tune, box.getAttribute('data-name') as string));
   // html-safe: MC.fineTuneButtonsHTML is fixed markup
@@ -96,51 +86,22 @@ function _paintRow(row: HTMLElement, level: number, state: PhoneLevelState) {
 }
 export function setGradeView(cid: string, aid: string, view: string) {
   Grading._rubricView[aid] = view !== 'tags';
-  var assessment = getAssignedAssessments(cid).find(function (a: FvAssessment) {
-    return a.id === aid;
-  });
+  const piece = pieceAt(cid, aid);
   var swiper = document.getElementById('m-swiper');
-  if (!swiper || !assessment) return;
+  if (!swiper || !piece) return;
   var left = swiper.scrollLeft;
-  var scores = getScores(cid);
-  var statuses = getAssignmentStatuses(cid);
-  swiper.innerHTML = _swiperUnits(cid, assessment)
-    .map(function (u: PhoneGradeUnit) {
-      return _renderStudentCard(cid, u.st, assessment, scores, statuses, u);
-    })
+  // html-safe: _renderStudentCard is checked
+  swiper.innerHTML = _swiperUnits(cid, piece)
+    .map(unit => _renderStudentCard(cid, piece, unit))
     .join('');
   _fitCritComments(swiper);
   swiper.scrollLeft = left;
   MGradePhotos.hydrate(swiper, cid);
 }
-// A competency row after a save or an undo: its levels and Fine-tune.
-export function _syncModBtns(cid: string, sid: string, aid: string, tid: string) {
-  var card = _cardOf(sid);
-  if (!card) return;
-  var e = _currentEntry(cid, sid, aid, tid);
-  var level = e && e.score > 0 ? roundLevel(e.score) : 0;
-  var mod = level ? normalizeScoreMod(level, e.mod) : 0;
-  var row = '[data-sid="' + sid + '"][data-aid="' + aid + '"][data-tid="' + tid + '"]';
-  MC.paintLevelButtons(card.querySelectorAll('.m-score-btn' + row), level, mod);
-  var box = card.querySelector('.m-score-mods' + row);
-  if (!box) return;
-  (box.closest('.m-score-group') as HTMLElement).setAttribute('data-level', String(level));
-  box.setAttribute('aria-label', MC.fineTuneLabel(level, box.getAttribute('data-name') as string));
-  // html-safe: MC.fineTuneButtonsHTML is fixed markup
-  box.innerHTML = MC.fineTuneButtonsHTML(level, mod);
-}
 // `sid`: only that student's segment of the progress line, after a score of theirs changed.
 export function _updateGraded(cid: string, aid: string, sid?: string) {
-  var allScores = getScores(cid);
-  var assessment = _assessmentById(cid, aid);
   var segs = document.querySelectorAll('#m-grade-progress .m-prog-seg' + (sid ? '[data-sid="' + sid + '"]' : ''));
   (segs as NodeListOf<HTMLElement>).forEach(function (seg: HTMLElement) {
-    var stScores = allScores[seg.dataset.sid as string] || [];
-    seg.classList.toggle(
-      'is-graded',
-      stScores.some(function (s: FvScoreEntry) {
-        return s.assessmentId === aid && isScoreEntered(assessment, s);
-      }),
-    );
+    seg.classList.toggle('is-graded', _isGraded(cellOf(cid, seg.dataset.sid as string, aid)));
   });
 }

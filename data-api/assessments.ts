@@ -105,6 +105,15 @@ function togetherOf(piece: Readonly<Record<string, unknown>>): Together | null {
 const sectionsOf = (classId: ClassId, piece: Readonly<Record<string, unknown>>) =>
   listOf(piece['tagIds']).map(id => fieldsOf(getSectionForTag(classId, textOf(id))));
 
+const shortDays = new Map<string, string>();
+/** "Oct 10". Kept, for the class's work is read again after every tap of a level, and these were most of that time. */
+function shortDay(day: string): string {
+  const key = `${day} on ${new Date().toDateString()}`; // which school year it is decides whether the year is said
+  const words = shortDays.get(key) ?? textOf(formatShortDate(day));
+  shortDays.set(key, words);
+  return words;
+}
+
 function toAssessment(classId: ClassId, value: unknown): Assessment {
   const piece = fieldsOf(value);
   const scoring = scoringOf(piece);
@@ -121,8 +130,8 @@ function toAssessment(classId: ClassId, value: unknown): Assessment {
     competencyIds: [...new Set(sections.flatMap(({ id }) => (id ? [toCompetencyId(id)] : [])))],
     assigned: textOf(piece['date']),
     due: textOf(piece['dueDate']),
-    assignedShort: textOf(formatShortDate(textOf(piece['date']))),
-    dueShort: textOf(formatShortDate(textOf(piece['dueDate']))),
+    assignedShort: shortDay(textOf(piece['date'])),
+    dueShort: shortDay(textOf(piece['dueDate'])),
     together: togetherOf(piece),
     needsCategory: Boolean(assessmentNeedsCategory(classId, handBack(piece))),
     colour: textOf(sections.find(section => section['id'])?.['color']),

@@ -28,6 +28,8 @@ interface ReaderModel {
   act: () => string;
 }
 
+import { firstNameOf, studentAt } from './grade-shared.ts';
+
 export const MGradeReader = (function () {
   'use strict';
 
@@ -191,13 +193,11 @@ export const MGradeReader = (function () {
     var sub = W.MGradePhotos.work(cid, sid, aid);
     var files = (sub && sub.files) || [];
     var model = W.MGrade.readerModel(cid, sid, aid);
-    var st = getStudents(cid).find(function (x: FvStudent) {
-      return x.id === sid;
-    });
+    var st = studentAt(cid, sid);
     if (!files.length || !model || !st) return;
     close();
-    var name = model.name || displayName(st);
-    var first = displayNameFirst(st) || displayName(st);
+    var name = model.name || st.name;
+    var first = firstNameOf(st);
     // The first criterion not yet scored, else the first.
     var at = Math.max(
       0,

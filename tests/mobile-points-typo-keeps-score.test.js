@@ -39,6 +39,7 @@ describe('typing in the phone points box', () => {
     saveAssessments(CID, [{ id: AID, title: 'Unit 1 Quiz', scoreMode: 'points', maxPoints: 20, tagIds: ['t1'] }]);
     saveScores(CID, {});
     setPointsScore(CID, SID, AID, 17);
+    standInsChanged();
 
     listeners = {};
     const swiper = {

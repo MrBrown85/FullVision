@@ -1,12 +1,15 @@
 // @ts-check
 /* grade-return-bar.ts — the grading screen's bottom bar, for the card on screen. */
 
-import { Grading, _assessmentById, _holdsGrades } from './grade-shared.ts';
-import { MGradeLook } from './grade-look.ts';
+import type { Assessment } from '../data-api/assessments.ts';
+import { toClassId } from '../data-api/ids.ts';
+import { readReturnState, type ReturnState } from '../data-api/returns.ts';
 import { MGroupRows } from './grade-group-rows.ts';
-import { _cardReturnIds, _drawnUnits, _lastCard } from './grade-units.ts';
+import { MGradeLook } from './grade-look.ts';
 import { _revisionBarParts } from './grade-revision-bar.ts';
+import { _holdsGrades, Grading, firstNameOf, pieceAt } from './grade-shared.ts';
 import { phoneTakeBackHtml } from './grade-take-back.ts';
+import { _drawnUnits, _lastCard } from './grade-units.ts';
 
 const MC = window.MComponents;
 
@@ -26,7 +29,7 @@ const MC = window.MComponents;
 
 // { state, act }: the line that says where the grade stands, and the buttons.
 // html-safe: fixed labels; the name and the date go through MC.esc
-export function _returnBarParts(cid: string, a: FvAssessment, unit: PhoneGradeUnit, last: boolean) {
+export function _returnBarParts(cid: string, a: Assessment, unit: PhoneGradeUnit, last: boolean) {
   var parts = _returnBarOwn(cid, a, unit, last);
   // For Revision or Take Back, then the blue button.
   return { state: parts.state, act: (parts.lead || '') + parts.act };
@@ -39,7 +42,7 @@ function _nextStudentBtn(last: boolean) {
     '</button>'
   );
 }
-function _returnBarOwn(cid: string, a: FvAssessment, unit: PhoneGradeUnit, last: boolean): PhoneBarParts {
+function _returnBarOwn(cid: string, a: Assessment, unit: PhoneGradeUnit, last: boolean): PhoneBarParts {
   var none = { state: '', act: '' };
   if (!unit) return none;
   // A return held for Undo already reads as returned.
@@ -47,21 +50,20 @@ function _returnBarOwn(cid: string, a: FvAssessment, unit: PhoneGradeUnit, last:
     return { state: '<span class="m-returned-mark">Returned</span>', act: '' };
   // What the bar says is worked out once for both layouts (S11-T1),
   // revisions with it (S11-F1, the board "Phone: Return for Revision").
-  var area = GraderWork.returnArea(cid, a, unit.st.id, _cardReturnIds(unit), { revisions: true });
-  var holds = _holdsGrades(cid);
-  var base = holds
-    ? area
-      ? _returnBarArea(cid, a, unit, last, area)
-      : none
-    : { state: '', act: _nextStudentBtn(last) };
-  return area ? _revisionBarParts(cid, a, unit, area, base) : base;
+  var where = readReturnState(toClassId(cid), unit.st.id, a.id);
+  var base = !_holdsGrades(cid)
+    ? { state: '', act: _nextStudentBtn(last) }
+    : where
+      ? _returnBarArea(cid, a, unit, last, where)
+      : none;
+  return _revisionBarParts(cid, a, unit, where, base);
 }
 // html-safe: fixed labels; the name and the date go through MC.esc
-function _returnBarArea(cid: string, a: FvAssessment, unit: PhoneGradeUnit, last: boolean, area: PhoneReturnArea) {
+function _returnBarArea(cid: string, a: Assessment, unit: PhoneGradeUnit, last: boolean, where: ReturnState) {
   var label = last ? 'Return and Finish' : 'Return and Next';
   // Out for revision: no Return until the revision is in.
-  if (area.kind === 'none' || area.kind === 'revising') return { state: '', act: '' };
-  if (area.kind === 'empty' || area.kind === 'revised') {
+  if (where.stands === 'revising') return { state: '', act: '' };
+  if (where.stands === 'empty' || where.stands === 'revised') {
     return {
       state: '',
       act:
@@ -70,18 +72,17 @@ function _returnBarArea(cid: string, a: FvAssessment, unit: PhoneGradeUnit, last
         '</button>',
     };
   }
-  if (area.kind === 'returned') {
-    var on = area.returnedAt ? formatShortDate(area.returnedAt) : '';
+  // Marks made on work already returned leave it returned here: the phone's bar offers no Return for them.
+  if (where.stands === 'returned' || where.stands === 'marks') {
     return {
-      state: '<span class="m-returned-mark">' + MC.esc(on ? 'Returned ' + on : 'Returned') + '</span>',
-      act: phoneTakeBackHtml(cid, a, unit, area),
+      state: '<span class="m-returned-mark">' + MC.esc(('Returned ' + where.day).trim()) + '</span>',
+      act: phoneTakeBackHtml(cid, a, unit),
     };
   }
-  var given = area.given;
   var still = '';
-  if (given) {
-    var who = unit.view ? collabGroupLabel(unit.view.group) : displayNameFirst(unit.st) || 'The student';
-    var when = given.returnedAt ? ' ' + formatShortDate(given.returnedAt) : '';
+  if (where.isGiven) {
+    var who = unit.view ? unit.label : firstNameOf(unit.st);
+    var when = where.day ? ' ' + where.day : '';
     still =
       '<span class="m-grade-return-still">' +
       MC.esc(who + ' still sees the grade you returned' + when + '.') +
@@ -93,12 +94,12 @@ function _returnBarArea(cid: string, a: FvAssessment, unit: PhoneGradeUnit, last
   };
 }
 // The card on screen's parts.
-function _returnBarNow(cid: string, a: FvAssessment) {
+function _returnBarNow(cid: string, a: Assessment) {
   var units = _drawnUnits(cid, a);
   return _returnBarParts(cid, a, units[Grading._currentIdx], _lastCard(units, Grading._currentIdx));
 }
 // html-safe: built by _returnBarParts
-export function _returnBarHtml(cid: string, a: FvAssessment, units: PhoneGradeUnit[], idx: number) {
+export function _returnBarHtml(cid: string, a: Assessment, units: PhoneGradeUnit[], idx: number) {
   var parts = _returnBarParts(cid, a, units[idx], _lastCard(units, idx));
   return (
     '<div class="m-grade-return' +
@@ -122,7 +123,7 @@ export function _returnBarHtml(cid: string, a: FvAssessment, units: PhoneGradeUn
 export function _syncReturnBar(scrolled?: boolean) {
   MGroupRows.paint(); // each member's grade on a group's split card
   var cid = Grading._swiperCid as string;
-  var a = _assessmentById(cid, Grading._swiperAid);
+  var a = pieceAt(cid, Grading._swiperAid);
   if (!a) return;
   if (scrolled && Grading._returnSliding) return;
   var bar = document.getElementById('m-grade-return') as
@@ -155,7 +156,7 @@ export function _syncReturnBar(scrolled?: boolean) {
 /* A grading screen just drawn (renderSwiper) shows its first card's bar:
        the bar is told so, and is not drawn a second time. */
 export function _noteReturnBar(cid: string, aid: string) {
-  var a = _assessmentById(cid, aid);
+  var a = pieceAt(cid, aid);
   if (!a) return;
   var bar = document.getElementById('m-grade-return') as
     (HTMLElement & { _fvShown?: { state?: unknown; act?: unknown } }) | null;

@@ -8,6 +8,10 @@
 
    tab-grade.js draws the screen and asks this file for those pieces as it
    does; the taps on them are heard here. */
+import type { Student } from '../data-api/students.ts';
+import { _statusCode } from './grade-card-rows.ts';
+import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
+
 export const MGradeLook = (function () {
   'use strict';
 
@@ -21,21 +25,12 @@ export const MGradeLook = (function () {
   function _esc(s: string) {
     return W.MComponents.esc(s);
   }
-  function _first(st: FvStudent) {
-    return displayNameFirst(st) || displayName(st);
-  }
 
   /* Who a card is: the student; a pair by its two first names; a bigger
      group by its label ("Group 2"). */
   function unitName(cid: string, unit: PhoneGradeUnit) {
-    if (!unit.view) return displayName(unit.st);
-    var students = getStudents(cid);
-    var firsts = unit.view.members.map(function (m: string) {
-      var st = students.find(function (x: FvStudent) {
-        return x.id === m;
-      });
-      return st ? _first(st) : '';
-    });
+    if (!unit.view) return unit.st.name;
+    var firsts = unit.view.members.map(m => firstNameOf(studentAt(cid, m)));
     return firsts.length === 2 && firsts[0] && firsts[1] ? firsts[0] + ' and ' + firsts[1] : unit.label;
   }
 
@@ -65,9 +60,9 @@ export const MGradeLook = (function () {
   }
 
   // "Comment for Maya": the Overall Comment, named for who it is to.
-  function commentLabel(cid: string, st: FvStudent, unit: PhoneGradeUnit) {
+  function commentLabel(cid: string, st: Student, unit: PhoneGradeUnit) {
     if (unit && unit.view) return 'Comment for ' + (unit.view.members.length === 2 ? 'Both' : 'the Group');
-    return 'Comment for ' + _first(st);
+    return 'Comment for ' + firstNameOf(st);
   }
 
   /* The class list, from the name in the bar: the cards in their order, each
@@ -179,14 +174,10 @@ export const MGradeLook = (function () {
      on their own; Grade by Competencies or Rubric; Unsubmit. A choice
      closes the sheet. */
   // html-safe: names go through esc; ids are ours; labels are fixed words
-  function _statusHtml(cid: string, a: FvAssessment, sid: string, single: boolean) {
-    var status = getAssignmentStatus(cid, sid, a.id);
-    var may = canSetAssignmentStatus(cid, sid, a.id, 'NS');
-    var ids = ' data-sid="' + sid + '" data-aid="' + a.id + '"';
+  function _statusHtml(cid: string, aid: string, sid: string) {
+    var status = _statusCode(cellOf(cid, sid, aid));
+    var ids = ' data-sid="' + sid + '" data-aid="' + aid + '"';
     var pill = function (val: string, label: string) {
-      // The status that is on can always come off (canSetAssignmentStatus):
-      // a comment or rubric row left on Excused work locked it on.
-      var locked = val !== 'LATE' && val !== status && !may;
       return (
         '<button type="button" class="m-status-pill' +
         (status === val ? ' m-status-active' : '') +
@@ -194,7 +185,6 @@ export const MGradeLook = (function () {
         val +
         '"' +
         ids +
-        (locked ? ' disabled' : '') +
         ' aria-pressed="' +
         (status === val) +
         '">' +
@@ -207,9 +197,7 @@ export const MGradeLook = (function () {
       pill('LATE', 'Late') +
       pill('NS', 'Missing') +
       pill('EXC', 'Excused') +
-      '</div>' +
-      // Why Missing and Excused can't be picked, where they can't (grade-group-moves.js).
-      (!may && status !== 'NS' && status !== 'EXC' ? W.MGroupMoves.statusHint(cid, a, sid, single) : '')
+      '</div>'
     );
   }
 
@@ -245,7 +233,7 @@ export const MGradeLook = (function () {
       low: true,
       onUndo: function () {
         // Only while the status is still the one the toast names.
-        if (getAssignmentStatus(cid, sid, aid) === now) put();
+        if ((_statusCode(cellOf(cid, sid, aid)) || null) === now) put();
       },
     });
   }
@@ -256,27 +244,24 @@ export const MGradeLook = (function () {
     var cid = ctx.cid;
     var a = ctx.a;
     var unit = ctx.unit;
-    var students = getStudents(cid);
     var html = '<div class="m-group-sheet-title">' + _esc(unitName(cid, unit)) + '</div>';
     if (unit.view) {
-      unit.view.members.forEach(function (m: string) {
-        var st = students.find(function (x: FvStudent) {
-          return x.id === m;
-        });
-        if (!st || isGradedSeparately(a, m)) return;
+      unit.view.linked.forEach(function (m) {
+        var st = studentAt(cid, m);
+        if (!st) return;
         html +=
           '<div class="m-more-member"><div class="m-more-member-head"><span class="m-more-member-name">' +
-          _esc(displayNameWithLast(st)) +
+          _esc(st.name) +
           '</span><button type="button" class="m-more-chip" data-action="m-grade-separate" data-sid="' +
           m +
           '" data-aid="' +
           a.id +
           '">Grade Separately</button></div>' +
-          _statusHtml(cid, a, m, false) +
+          _statusHtml(cid, a.id, m) +
           '</div>';
       });
     } else {
-      html += _statusHtml(cid, a, unit.st.id, true);
+      html += _statusHtml(cid, a.id, unit.st.id);
       if (unit.separateFrom)
         html +=
           '<button type="button" class="m-more-btn" data-action="m-grade-rejoin" data-sid="' +
@@ -350,7 +335,7 @@ export const MGradeLook = (function () {
       if (_held === h) flush();
     }, HOLD_MS);
     _held = h;
-    W.MComponents.showToast('Returned to ' + (unit.view ? unitName(cid, unit) : _first(unit.st)), {
+    W.MComponents.showToast('Returned to ' + (unit.view ? unitName(cid, unit) : firstNameOf(unit.st)), {
       onUndo: undo,
       duration: HOLD_MS,
       low: true,

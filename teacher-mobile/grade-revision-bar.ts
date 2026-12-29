@@ -1,6 +1,10 @@
 // @ts-check
 /* grade-revision-bar.ts — what the grading screen's bottom bar says about a revision. */
 
+import type { Assessment } from '../data-api/assessments.ts';
+import { toClassId } from '../data-api/ids.ts';
+import type { ReturnState } from '../data-api/returns.ts';
+import { mayRevise, readRevision } from '../data-api/revisions.ts';
 import { Grading } from './grade-shared.ts';
 
 const MC = window.MComponents;
@@ -16,22 +20,17 @@ const MC = window.MComponents;
        the grading screen still shows the same class, piece and student, and
        the sheet's only while that sheet is still up. */
 
-// "Tue, Nov 10" for a 'YYYY-MM-DD'.
-function _reviseByText(day: string | null | undefined) {
-  var d = parseLocalDate(String(day || ''));
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-}
-// html-safe: fixed labels; dates through MC.esc; ids are ours or escaped
+// html-safe: fixed labels; dates through MC.esc; ids are ours
 export function _revisionBarParts(
   cid: string,
-  a: FvAssessment,
+  a: Assessment,
   unit: PhoneGradeUnit,
-  area: PhoneReturnArea,
+  where: ReturnState | null,
   parts: PhoneBarParts,
 ) {
+  var classId = toClassId(cid);
   var ids = ' data-sid="' + unit.st.id + '" data-aid="' + a.id + '"';
-  if (area.revise) {
+  if (mayRevise(classId, unit.st.id, a.id)) {
     return {
       state: parts.state,
       lead:
@@ -42,13 +41,15 @@ export function _revisionBarParts(
       act: parts.act,
     };
   }
-  var r = area.revision;
-  if (!r) return parts;
+  var out = !!where && where.stands === 'revising';
+  var r = unit.view ? null : readRevision(classId, unit.st.id, a.id);
+  var open = out || (!!where && (where.stands === 'revised' || (!!r && r.stands === 'grading')));
+  if (!open) return parts;
   var state = parts.state;
-  if (area.kind === 'revising') {
+  if (out) {
     state =
       '<span class="m-revising-mark">Revising</span><span class="m-grade-return-text">' +
-      MC.esc('Returned for Revision' + (r.revise_by ? ' · Revise by ' + _reviseByText(r.revise_by) : '')) +
+      MC.esc('Returned for Revision' + (r && r.reviseBy ? ' · Revise by ' + r.reviseBy : '')) +
       '</span>';
   }
   if (Grading._revisionMsg) state += '<span class="m-grade-return-still">' + MC.esc(Grading._revisionMsg) + '</span>';
@@ -57,9 +58,6 @@ export function _revisionBarParts(
     lead:
       '<button type="button" class="m-grade-revise-btn" data-action="m-grade-revision-takeback"' +
       ids +
-      ' data-id="' +
-      MC.esc(r.id) +
-      '"' +
       (Grading._revisionBusy ? ' disabled' : '') +
       '>' +
       (Grading._revisionBusy ? 'Taking Back…' : 'Take Back') +

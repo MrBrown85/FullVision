@@ -5,7 +5,7 @@ import type { Fields } from './check.ts';
 import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
 import type { CompetencyLevel } from './competencyLevels.ts';
 import { entriesOn, levelOf } from './competencyLevels.ts';
-import type { AssessmentId, ClassId, CompetencyId, RowId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId, LinkedTagId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toRowId } from './ids.ts';
 import './layer.ts';
 import {
@@ -20,7 +20,7 @@ import {
 } from '../shared/calc.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { assessmentTypeLabel, assessmentTypeOf, formatScoreLevel } from '../shared/constants.ts';
-import { getSections } from '../shared/data-learning-map.ts';
+import { getSections, getTagById } from '../shared/data-learning-map.ts';
 import { formatDate } from '../shared/data-utilities.ts';
 import '../shared/rubric-draft.ts'; // CompetencyWording finds a teacher's own wording by it
 import { pieceOf } from './piece.ts';
@@ -159,4 +159,24 @@ export function askForWording(): void {
 export function meaningsOf(classId: ClassId, id: CompetencyId): Readonly<Record<number, string>> {
   const line = lineOf(classId, id);
   return Object.fromEntries([1, 2, 3, 4].map(level => [level, CompetencyWording.lines(line, level)?.descriptor ?? '']));
+}
+
+/** What one level means in a competency, read at once. */
+export interface LevelMeaning {
+  readonly title: string;
+  readonly words: string;
+  readonly means: readonly string[];
+  readonly next: string;
+  /** None of the bank's words are still to come. */
+  readonly isAll: boolean;
+}
+
+/** Null once the competency is gone. */
+export function readLevelMeaning(classId: ClassId, tagId: LinkedTagId, level: number): LevelMeaning | null {
+  const tag = fieldsOf(getTagById(classId, tagId));
+  const { descriptor, iCans, next, ready } = fieldsOf(CompetencyWording.lines(tag, level));
+  if (!tag['id']) return null;
+  const title = textOf(tag['label']) || textOf(tag['code']);
+  const says = { title, words: textOf(descriptor), means: listOf(iCans).map(textOf), next: textOf(next) };
+  return { ...says, isAll: ready === true };
 }

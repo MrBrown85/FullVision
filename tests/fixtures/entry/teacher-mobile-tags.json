@@ -165,7 +165,6 @@
     "teacher-mobile/markup.ts",
     "teacher-mobile/crit-own.ts",
     "teacher-mobile/grade-group-rows.ts",
-    "teacher-mobile/grade-group-row-back.ts",
     "teacher-mobile/grade-group-moves.ts",
     "teacher-mobile/grade-look.ts",
     "teacher-mobile/grade-reader.ts",
