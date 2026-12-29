@@ -156,7 +156,6 @@ import '../shared/audio-wave.ts';
 // Mobile-specific modules
 import '../shared/obs-capture.ts';
 import '../shared/obs-card.ts';
-import '../shared/obs-follow-ups.ts';
 import '../shared/questionnaire-templates.ts';
 import '../shared/questionnaires.ts';
 import '../shared/student-voice.ts';
@@ -178,6 +177,8 @@ import './student-card.ts';
 import './students-list.ts';
 import './student-detail.ts';
 import './tab-students.ts';
+import './observe-notes.ts';
+import './observe-follow-ups.ts';
 import './tab-observe.ts';
 import './sweep.ts';
 import '../shared/rubric-comments.ts';

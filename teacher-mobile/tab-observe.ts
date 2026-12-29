@@ -1,9 +1,61 @@
 // @ts-check
-/* m-observe.js — Feature 2: Observations Notepad */
+/* tab-observe.ts: the Observe tab, its sheet for writing or changing an observation, and a student's one-tap starters.
+   What it reads is in observe-notes.ts, and the follow-ups are observe-follow-ups.ts. */
 
-import { ObsCapture } from '../shared/obs-capture.ts';
-import { ObsFollowUps } from '../shared/obs-follow-ups.ts';
-import { resolveObservationId, updateQuickOb } from '../shared/data-observations.ts';
+import { readAssessments } from '../data-api/assessments.ts';
+import { rowKeyOf } from '../data-api/changes.ts';
+import type { ClassObservation } from '../data-api/classObservations.ts';
+import type { Copy } from '../data-api/deletedObservation.ts';
+import {
+  deleteForGood,
+  deleteObservation as takeAway,
+  readDeletedObservation,
+  undoDelete,
+} from '../data-api/deletedObservation.ts';
+import type { AssessmentId, RowId, StarterId, StudentId, TagId } from '../data-api/ids.ts';
+import {
+  assessmentIdNow,
+  observationIdNow,
+  studentIdNow,
+  toAssessmentId,
+  toObservationId,
+  toRowId,
+  toStudentId,
+  toTagId,
+} from '../data-api/ids.ts';
+import type { NewStarter, ObservationContext, ObservationType } from '../data-api/observations.ts';
+import { addStarter, changeObservation, readMap, readTags, toTag } from '../data-api/observations.ts';
+import { openClassId } from '../data-api/open.ts';
+import type { Student } from '../data-api/students.ts';
+import { setFlagged } from '../data-api/students.ts';
+import { changeable, noticeOf } from '../features/observations/model/edit.ts';
+import type { NoteCard } from '../features/observations/model/feed.ts';
+import { CONTEXTS, typeName, TYPES } from '../features/observations/model/kinds.ts';
+import { readPhoneStarters } from '../features/observations/model/phoneBox.ts';
+import { parsed } from '../features/observations/model/shorthand.ts';
+import { askWithFollowUps, followUpPanel, followUpStrip, startFollowUps } from './observe-follow-ups.ts';
+import {
+  addOne,
+  classOf,
+  findNote,
+  notSaved,
+  privateLabel,
+  readNotes,
+  studentsOf,
+  whenWords,
+} from './observe-notes.ts';
+
+/** A sentence starter in a student's menu, or in Sweep. */
+export interface QuickStarter {
+  /** Its row's own name, which stays when the server names a new one. */
+  key: string;
+  /** Null for one of the six suggested to a teacher with none. */
+  id: StarterId | null;
+  text: string;
+  sentiment: ObservationType | null;
+  context: ObservationContext | null;
+  dims: readonly TagId[];
+}
 
 export type ObserveSwipe = { card: HTMLElement; x: number; y: number; dx: number; on: boolean };
 
@@ -13,9 +65,7 @@ export const MObserve = (function () {
   var MC = window.MComponents;
   var _activeFilter = 'all'; // 'all', student id, sentiment, or dimension
 
-  /* Deleted observations stay in the data layer until their Undo toast
-     times out; until then the feed hides them. obId → timer. */
-  var _pendingDeletes: Record<string, number> = {};
+  /* How long a deleted observation's toast offers Undo. No read has it meanwhile (data-api/deletedObservation.ts). */
   var UNDO_MS = 6000;
 
   /* The feed draws the newest FEED_PAGE observations, and FEED_PAGE more on
@@ -29,28 +79,25 @@ export const MObserve = (function () {
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.5-3.3 2.8-5 5.5-5s5 1.7 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M16 14.2c2.6-.3 4.2 1.3 4.6 4.3"/></svg>';
 
   /* Type, context and tags render as text; tags keep their colour dot. */
-  function typePill(sentiment: string | null | undefined) {
-    var s = (OBS_SENTIMENTS as Record<string, { label: string }>)[sentiment as string];
-    if (!s) return '';
-    return '<span class="m-obs-type-pill" data-sentiment="' + sentiment + '">' + MC.esc(s.label) + '</span>';
+  function typePill(type: ObservationType | null) {
+    if (!type) return '';
+    return '<span class="m-obs-type-pill" data-sentiment="' + type + '">' + MC.esc(typeName(type)) + '</span>';
   }
   /* The card's type: a solid word block in a fixed width so names line
      up. An untyped note is an empty outline. */
-  function typeBlock(sentiment: string | null | undefined) {
-    var s = (OBS_SENTIMENTS as Record<string, { label: string }>)[sentiment as string];
-    if (!s) return '<span class="m-obs-type m-obs-type-none" aria-hidden="true"></span>';
-    return '<span class="m-obs-type" data-sentiment="' + sentiment + '">' + MC.esc(s.label) + '</span>';
+  function typeBlock(type: ObservationType | null) {
+    if (!type) return '<span class="m-obs-type m-obs-type-none" aria-hidden="true"></span>';
+    return '<span class="m-obs-type" data-sentiment="' + type + '">' + MC.esc(typeName(type)) + '</span>';
   }
-  function tagChips(dims: string[] | null | undefined) {
-    return (dims || [])
+  function tagChips(dims: readonly TagId[]) {
+    return dims
       .map(function (dim) {
-        var label =
-          typeof resolveTag === 'function' ? resolveTag(dim).label : (OBS_LABELS as Record<string, string>)[dim] || dim;
+        var tag = toTag(dim);
         return (
           '<span class="m-obs-tag-chip"><span class="m-obs-tag-dot" style="background:' +
-          obsTagColor(dim) +
+          tag.colour +
           '"></span>' +
-          MC.esc(label) +
+          MC.esc(tag.name) +
           '</span>'
         );
       })
@@ -58,61 +105,70 @@ export const MObserve = (function () {
   }
 
   /* "Today", "Yesterday", the weekday within the week, else "Fri, Oct 16", as the Bulletins tab words a day. */
-  function dayLabel(ymd: string) {
-    return window.MBulletinsModel.dayLabel(ymd + 'T12:00:00');
+  function dayLabel(note: ClassObservation) {
+    return window.MBulletinsModel.dayLabel(note.written);
   }
 
-  /* One observation card, as the desktop feed draws it (shared/obs-card.js):
-     type block, name, the note, and a meta line of context, linked
-     assessment or competency, tags, and "Quoted in Report N". The whole
-     card opens the edit sheet; the name filters the feed to that student.
+  // html-safe: the words go through MC.esc; the class is ours.
+  function _said(cls: string, words: string) {
+    return words ? '<span class="' + cls + '">' + MC.esc(words) + '</span>' : '';
+  }
+
+  // html-safe: privateLabel, _said and tagChips escape their own text.
+  function _metaHtml(note: ClassObservation, card: NoteCard) {
+    var tags = tagChips(note.tags.map(({ id }) => id));
+    return (
+      privateLabel(note) +
+      _said('m-obs-context', card.context) +
+      _said('m-obs-assessment', card.work) +
+      (card.competency
+        ? '<span class="m-obs-link obsc-pill-competency" title="Linked competency">' +
+          MC.esc(card.competency) +
+          '</span>'
+        : '') +
+      (tags ? '<span class="m-obs-tags">' + tags + '</span>' : '') +
+      _said('m-obs-quoted', card.quoted)
+    );
+  }
+
+  /* One observation card: type block, name, the note, and a meta line of
+     context, linked assessment or competency, tags, and "Quoted in Report N".
+     The whole card opens the edit sheet; the name filters the feed to that student.
      opts: showStudent (default true), when ('date': the card says its day, as
            on a profile; the feed's day headings say it there),
            editable (default true: tap opens the sheet, swipe deletes). */
-  // html-safe: every text value goes through MC.esc; ids, OBS_SENTIMENTS labels and obsTagColor's constant colours are ours; obsPrivateLabelHtml and linkPillsHtml escape their own text.
-  function cardHtml(
-    cid: string,
-    ob: FvObservation,
-    ctx: ObserveCardContext,
-    opts?: { showStudent?: boolean; when?: string; editable?: boolean },
+  // html-safe: every text value goes through MC.esc; ids, type names and tag colours are ours; privateLabel and followUpStrip escape their own text.
+  function drawCard(
+    note: ClassObservation,
+    card: NoteCard,
+    opts: { showStudent?: boolean; when?: string; editable?: boolean } = {},
   ) {
-    opts = opts || {};
-    var p = ObsCard.parts(ob, ctx as OcContext);
-    var st = ctx.studentsById[ob.studentId as string];
     var editable = opts.editable !== false;
-    var when = opts.when === 'date' ? ObsCard.cardWhen(ob) : '';
-    var tags = tagChips(ob.dims);
-    var meta =
-      obsPrivateLabelHtml(ob) +
-      (p.context ? '<span class="m-obs-context">' + MC.esc(p.context) + '</span>' : '') +
-      (p.assessment ? '<span class="m-obs-assessment">' + MC.esc(p.assessment) + '</span>' : '') +
-      ObsCapture.linkPillsHtml(cid, ob, 'm-obs-link') +
-      (tags ? '<span class="m-obs-tags">' + tags + '</span>' : '') +
-      (p.quoted ? '<span class="m-obs-quoted">' + MC.esc(p.quoted) + '</span>' : '');
-    var ids = ' data-obid="' + ob.id + '" data-sid="' + ob.studentId + '"';
+    var meta = _metaHtml(note, card);
+    var ids = ' data-obid="' + note.id + '" data-sid="' + note.studentId + '"';
+    var name =
+      '<button type="button" class="m-obs-student-name" data-action="m-obs-filter" data-filter="student:' +
+      note.studentId +
+      '">' +
+      MC.esc(card.name || 'Unknown') +
+      '</button>';
     return (
       '<div class="m-obs-card"' +
       (editable ? ' data-action="m-obs-edit"' : '') +
       ' data-sentiment="' +
-      MC.esc(ob.sentiment) +
+      (note.type || '') +
       '"' +
       ids +
       '><div class="m-obs-main"><div class="m-obs-header">' +
-      typeBlock(ob.sentiment) +
-      (opts.showStudent === false
-        ? ''
-        : '<button type="button" class="m-obs-student-name" data-action="m-obs-filter" data-filter="student:' +
-          ob.studentId +
-          '">' +
-          MC.esc(st ? displayName(st) : 'Unknown') +
-          '</button>') +
-      (p.withText ? '<span class="m-obs-with">' + MC.esc(p.withText) + '</span>' : '') +
-      (when ? '<span class="m-obs-time">' + MC.esc(when) + '</span>' : '') +
+      typeBlock(note.type) +
+      (opts.showStudent === false ? '' : name) +
+      _said('m-obs-with', card.others) +
+      _said('m-obs-time', opts.when === 'date' ? whenWords(note) : '') +
       '</div><div class="m-obs-text">' +
-      MC.esc(ob.text) +
+      MC.esc(note.text) +
       '</div>' +
       (meta ? '<div class="m-obs-meta">' + meta + '</div>' : '') +
-      (editable ? ObsFollowUps.cardHtml(cid, ob) : '') +
+      (editable ? followUpStrip(card) : '') +
       '</div>' +
       (editable
         ? '<button type="button" class="m-obs-chev" data-action="m-obs-edit"' +
@@ -123,17 +179,28 @@ export const MObserve = (function () {
     );
   }
 
+  /* The card of an observation the caller has. The student's page asks this until it asks studentCards (ticket 03). */
+  function cardHtml(
+    cid: string,
+    ob: { id: string; studentId?: string },
+    _ctx: unknown,
+    opts?: { showStudent?: boolean; when?: string; editable?: boolean },
+  ) {
+    var read = readNotes(cid);
+    var note = findNote(read, ob.studentId as string, ob.id);
+    return note ? drawCard(note, read.toCard(note), opts) : '';
+  }
+
   /* One student's own cards, the newest first, for their page: without the name, saying their day. One waiting on its
      Undo is left out. */
   function studentCards(cid: string, sid: string): { id: string; html: string }[] {
-    var ctx = ObsCard.context(cid, { hidden: _pendingDeletes }) as ObserveCardContext;
-    return getStudentQuickObs(cid, sid)
-      .filter(function (ob) {
-        return !isPending(ob.id);
+    var read = readNotes(cid);
+    return read.notes
+      .filter(function (note) {
+        return note.studentId === sid;
       })
-      .map(function (ob) {
-        var full = Object.assign({ studentId: sid }, ob);
-        return { id: ob.id, html: cardHtml(cid, full, ctx, { showStudent: false, when: 'date' }) };
+      .map(function (note) {
+        return { id: note.id, html: drawCard(note, read.toCard(note), { showStudent: false, when: 'date' }) };
       });
   }
 
@@ -143,23 +210,22 @@ export const MObserve = (function () {
 
     // The sweep, then each student's face in alphabetical order (a teacher
     // finds a face by where it is, so the row never reorders itself).
-    var students = sortStudents(getStudents(cid).slice(), 'alpha') as FvStudent[];
     var faces =
       '<div class="m-obs-faces">' +
       '<button type="button" class="m-obs-face m-obs-face-sweep" data-action="m-sweep-start">' +
       '<span class="m-obs-face-dot">' +
       SWEEP_ICON +
       '</span>Sweep</button>';
-    students.forEach(function (st) {
+    studentsOf(cid).forEach(function (st) {
       faces +=
         '<button type="button" class="m-obs-face" data-action="m-obs-quick-menu" data-sid="' +
         st.id +
         '"><span class="m-obs-face-dot" style="background:' +
         MC.avatarColor(st.id) +
         '">' +
-        MC.esc(MC.avatarInitials(st)) +
+        MC.esc(st.initials) +
         '</span>' +
-        MC.esc(st.preferred || st.firstName || displayName(st)) +
+        MC.esc(callName(st)) +
         '</button>';
     });
     faces += '</div>';
@@ -168,19 +234,19 @@ export const MObserve = (function () {
     var track =
       '<div class="m-segmented m-obs-track" role="group" aria-label="Show">' +
       '<button type="button" class="m-seg-btn m-seg-active" aria-pressed="true" data-action="m-obs-filter" data-filter="all">All</button>';
-    Object.keys(OBS_SENTIMENTS).forEach(function (key) {
+    TYPES.forEach(function (type) {
       track +=
         '<button type="button" class="m-seg-btn" aria-pressed="false" data-action="m-obs-filter" data-filter="sentiment:' +
-        key +
+        type.id +
         '">' +
-        MC.esc((OBS_SENTIMENTS as Record<string, { label: string }>)[key].label) +
+        MC.esc(type.name) +
         '</button>';
     });
     track += '</div>';
 
     // The cards grouped by day, the newest first page of them
     _feedShown = FEED_PAGE;
-    var cardHTML = _renderObsCards(cid, getAllQuickObs(cid), 'all');
+    var cardHTML = _renderObsCards(cid, 'all');
 
     var fab =
       '<button class="m-fab" data-action="m-obs-new" aria-label="New observation">' + MC.ICONS.plus + '</button>';
@@ -202,51 +268,34 @@ export const MObserve = (function () {
   }
 
   // The feed's observations under a filter, newest first.
-  function _feedList(allObs: FvObservation[], filter: string) {
-    var filtered = allObs.filter(function (ob) {
-      return !_pendingDeletes[ob.id];
+  function _feedList(notes: readonly ClassObservation[], filter: string) {
+    var at = filter.indexOf(':');
+    var value = filter.substring(at + 1);
+    return notes.filter(function (note) {
+      if (filter.startsWith('student:')) return note.studentId === studentIdNow(toStudentId(value));
+      if (filter.startsWith('sentiment:')) return note.type === value;
+      if (filter.startsWith('dim:')) return note.tags.some(({ id }) => id === value);
+      return true;
     });
-
-    if (filter && filter !== 'all') {
-      if (filter.indexOf('student:') === 0) {
-        var sid = filter.substring(8);
-        filtered = filtered.filter(function (ob) {
-          return ob.studentId === sid;
-        });
-      } else if (filter.indexOf('sentiment:') === 0) {
-        var sent = filter.substring(10);
-        filtered = filtered.filter(function (ob) {
-          return ob.sentiment === sent;
-        });
-      } else if (filter.indexOf('dim:') === 0) {
-        var dim = filter.substring(4);
-        filtered = filtered.filter(function (ob) {
-          return ob.dims && ob.dims.indexOf(dim) >= 0;
-        });
-      }
-    }
-
-    // Sort newest first
-    filtered.sort(function (a, b) {
-      return new Date(b.created).getTime() - new Date(a.created).getTime();
-    });
-    return filtered;
   }
 
   // The cards from `from` up to `to`, each day's header once (a page that
   // starts mid-day goes on under the day already shown).
-  // html-safe: fixed markup, the escaped day label, and cardHtml (checked above).
-  function _feedCardsHtml(cid: string, list: FvObservation[], from: number, to: number) {
-    var ctx = ObsCard.context(cid, { hidden: _pendingDeletes }) as ObserveCardContext;
+  // html-safe: fixed markup, the escaped day label, and drawCard (checked above).
+  function _feedCardsHtml(
+    list: readonly ClassObservation[],
+    toCard: (note: ClassObservation) => NoteCard,
+    from: number,
+  ) {
     var html = '';
-    var lastGroup = from > 0 ? dayLabel(ObsCard.obDay(list[from - 1])) : '';
-    list.slice(from, to).forEach(function (ob) {
-      var group = dayLabel(ObsCard.obDay(ob));
+    var lastGroup = from > 0 ? dayLabel(list[from - 1]) : '';
+    list.slice(from, _feedShown).forEach(function (note) {
+      var group = dayLabel(note);
       if (group !== lastGroup) {
         html += '<h2 class="m-obs-day">' + MC.esc(group) + '</h2>';
         lastGroup = group;
       }
-      html += cardHtml(cid, ob, ctx);
+      html += drawCard(note, toCard(note));
     });
     return html;
   }
@@ -258,13 +307,13 @@ export const MObserve = (function () {
   }
 
   // html-safe: the empty state is fixed markup; the rest is _feedCardsHtml and _feedMoreHtml.
-  function _renderObsCards(cid: string, allObs: FvObservation[], filter: string) {
-    var list = _feedList(allObs, filter);
+  function _renderObsCards(cid: string, filter: string) {
+    var read = readNotes(cid);
+    var list = _feedList(read.notes, filter);
     if (!list.length) {
       return '<div class="m-empty"><div class="m-empty-title">No observations</div><div class="m-empty-subtitle">Tap + to record one</div></div>';
     }
-    var shown = Math.min(_feedShown, list.length);
-    return _feedCardsHtml(cid, list, 0, shown) + _feedMoreHtml(shown, list.length);
+    return _feedCardsHtml(list, read.toCard, 0) + _feedMoreHtml(_feedShown, list.length);
   }
 
   /* Show More: the next page of cards goes under the ones drawn; nothing
@@ -272,14 +321,17 @@ export const MObserve = (function () {
   function showMore(cid: string) {
     var container = document.getElementById('m-obs-cards');
     if (!container) return;
-    var list = _feedList(getAllQuickObs(cid), _activeFilter);
+    var read = readNotes(cid);
+    var list = _feedList(read.notes, _activeFilter);
     var from = Math.min(_feedShown, list.length);
     _feedShown = from + FEED_PAGE;
-    var to = Math.min(_feedShown, list.length);
     var more = container.querySelector('.m-obs-more-wrap');
     if (more) more.remove();
     // html-safe: _feedCardsHtml and _feedMoreHtml are checked above.
-    container.insertAdjacentHTML('beforeend', _feedCardsHtml(cid, list, from, to) + _feedMoreHtml(to, list.length));
+    container.insertAdjacentHTML(
+      'beforeend',
+      _feedCardsHtml(list, read.toCard, from) + _feedMoreHtml(_feedShown, list.length),
+    );
   }
 
   /* ── Apply filter ───────────────────────────────────────────── */
@@ -293,10 +345,9 @@ export const MObserve = (function () {
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     // Re-render cards
-    var allObs = getAllQuickObs(cid);
     var container = document.getElementById('m-obs-cards');
     if (container) {
-      container.innerHTML = _renderObsCards(cid, allObs, filter);
+      container.innerHTML = _renderObsCards(cid, filter);
     }
   }
 
@@ -307,22 +358,53 @@ export const MObserve = (function () {
      (Student and the links for a new note; Context), tags as chips with
      "+ Add Tag", and Delete Observation last when editing. The pickers
      replace the form inside the same sheet. */
-  function shortName(st: FvStudent | null | undefined) {
+  /* What the teacher calls them: "Amara". */
+  function callName(st: Student) {
+    return st.shortName || st.name;
+  }
+  function shortName(st: Student | null | undefined) {
     if (!st) return 'Student';
-    var first = st.preferred || st.firstName || displayName(st);
-    return st.lastName ? first + ' ' + st.lastName.charAt(0) + '.' : first;
+    return st.lastName ? callName(st) + ' ' + st.lastName.charAt(0) + '.' : callName(st);
   }
 
-  function _quotedNoticeHtml(label: string | null) {
-    if (!label) return '';
-    var lead = label === 'Quoted' ? 'Quoted in a report.' : label + '.';
+  function _studentNow(id: StudentId) {
+    return studentsOf(_sheetCid).find(function (st) {
+      return st.id === studentIdNow(id);
+    });
+  }
+
+  function _quotedNoticeHtml(quoted: string) {
+    var notice = noticeOf(quoted);
+    if (!notice) return '';
     return (
       '<div class="obs-notice" role="note"><b>' +
-      MC.esc(lead) +
-      '</b> Changes here show in ' +
-      (/Reports /.test(label) ? 'those reports.' : 'that report.') +
+      MC.esc(notice[0]) +
+      '</b> ' +
+      MC.esc(notice.slice(1).join(' ')) +
       '</div>'
     );
+  }
+
+  /* The four types as tabs in a folder band, the chosen one filled. */
+  // html-safe: the types' ids and names are constants.
+  function _typeBandHtml() {
+    var tabs = TYPES.map(function (type) {
+      var on = _selectedSentiment === type.id;
+      return (
+        '<button type="button" class="obs-band-tab' +
+        (on ? ' on' : '') +
+        '" data-sentiment="' +
+        type.id +
+        '" aria-pressed="' +
+        on +
+        '" data-action="m-obs-sentiment" data-val="' +
+        type.id +
+        '">' +
+        type.name +
+        '</button>'
+      );
+    });
+    return '<div class="obs-band" role="group" aria-label="Type">' + tabs.join('') + '</div>';
   }
 
   /* A settings-style row: "Context · Independent ›". */
@@ -343,42 +425,41 @@ export const MObserve = (function () {
     );
   }
 
-  // html-safe: _rowHtml escapes the value; id, kind and key are our constants; obsPrivateLabelHtml is constant markup.
+  // html-safe: _rowHtml escapes the value; id, kind and key are our constants; privateLabel is constant markup.
   function _contextRowHtml() {
     // An observation from a reflection keeps its context for good
-    // (updateQuickOb refuses to change it): a fixed row, no picker.
+    // (changeObservation refuses to change it): a fixed row, no picker.
     if (_contextFixed()) {
       return (
         '<div class="m-edit-row m-form-row m-edit-row-fixed" id="m-obs-ctx-row">' +
         '<span class="m-edit-row-k">Context</span><span class="m-edit-row-v">' +
-        obsPrivateLabelHtml({ context: _selectedContext }) +
+        privateLabel({ type: null, isFromReflection: true }) +
         '</span></div>'
       );
     }
-    var c = _selectedContext && (OBS_CONTEXTS as Record<string, { label: string }>)[_selectedContext];
-    return _rowHtml('m-obs-ctx-row', 'context', 'Context', c ? _title(c.label) : '');
+    var context = CONTEXTS.find(({ id }) => id === _selectedContext);
+    return _rowHtml('m-obs-ctx-row', 'context', 'Context', context ? _title(context.name) : '');
   }
 
   function _studentRowValue() {
-    var cid = getActiveCourse();
-    var students = getStudents(cid) as FvStudent[];
     var names = _selectedStudents.map(function (sid) {
-      return shortName(
-        students.find(function (s) {
-          return s.id === sid;
-        }),
-      );
+      return shortName(_studentNow(sid));
     });
-    if (!names.length) return '';
-    if (names.length <= 2) return names.join(', ');
-    return names.length + ' students';
+    return names.length <= 2 ? names.join(', ') : names.length + ' students';
   }
 
-  function _assessmentTitle(cid: string, aid: string | null) {
-    var a = ((getAssignedAssessments(cid) || []) as FvAssessment[]).find(function (x) {
-      return x.id === aid;
-    });
-    return a ? a.title || 'Assessment' : '';
+  function _assessmentTitle() {
+    var classId = classOf(_sheetCid);
+    var chosen = _selectedAssessment && assessmentIdNow(_selectedAssessment);
+    var piece = classId ? readAssessments(classId).find(({ id }) => id === chosen) : null;
+    return piece ? piece.title || 'Assessment' : '';
+  }
+
+  function _competencyName() {
+    var classId = classOf(_sheetCid);
+    if (!classId || !_selectedCompetency) return '';
+    var lines = readMap(classId).flatMap(section => section.lines);
+    return lines.find(({ id }) => id === _selectedCompetency)?.name || 'Competency';
   }
 
   /* The rows only a new note has: Student first; Assessment and Competency last (they were + Link on the strip).
@@ -386,26 +467,20 @@ export const MObserve = (function () {
   function _studentRowHtml() {
     return _rowHtml('m-obs-stu-row', 'students', 'Student', _studentRowValue());
   }
-  function _linkRowsHtml(cid: string) {
-    var h =
-      _rowHtml('m-obs-asm-row', 'assessment', 'Assessment', _assessmentTitle(cid, _selectedAssessment)) +
-      _rowHtml(
-        'm-obs-comp-row',
-        'competency',
-        'Competency',
-        _selectedCompetency ? ObsCapture.competencyLabel(cid, _selectedCompetency) || 'Competency' : '',
-      );
-    return '<div id="m-obs-link-rows">' + h + '</div>';
+  function _linkRowsHtml() {
+    return (
+      '<div id="m-obs-link-rows">' +
+      _rowHtml('m-obs-asm-row', 'assessment', 'Assessment', _assessmentTitle()) +
+      _rowHtml('m-obs-comp-row', 'competency', 'Competency', _competencyName()) +
+      '</div>'
+    );
   }
 
   function _refreshRows() {
-    var cid = getActiveCourse();
     var map: Record<string, () => string> = {
       'm-obs-ctx-row': _contextRowHtml,
       'm-obs-stu-row': _studentRowHtml,
-      'm-obs-link-rows': function () {
-        return _linkRowsHtml(cid);
-      },
+      'm-obs-link-rows': _linkRowsHtml,
     };
     Object.keys(map).forEach(function (id) {
       var el = document.getElementById(id);
@@ -413,36 +488,30 @@ export const MObserve = (function () {
       if (el) el.outerHTML = map[id]();
     });
     var title = document.querySelector('#m-obs-edit .m-edit-form .m-edit-title');
-    if (title && !_editingObId) title.textContent = _newTitle();
+    if (title && !_editing) title.textContent = _newTitle();
     _updateSubmitState();
   }
 
   function _newTitle() {
     if (_selectedStudents.length !== 1) return 'New Observation';
-    var st = (getStudents(getActiveCourse()) as FvStudent[]).find(function (s) {
-      return s.id === _selectedStudents[0];
-    });
-    return shortName(st);
+    return shortName(_studentNow(_selectedStudents[0]));
   }
 
-  function _tagLabel(t: string) {
-    return typeof resolveTag === 'function' ? resolveTag(t).label : (OBS_LABELS as Record<string, string>)[t] || t;
-  }
-
-  // html-safe: tag keys and labels go through MC.esc; obsTagColor returns only constant colours.
+  // html-safe: tag keys and names go through MC.esc; a tag's colour is a constant.
   function _tagChipsHtml() {
     return (
       _selectedDims
-        .map(function (t) {
+        .map(function (key) {
+          var tag = toTag(key);
           return (
             '<span class="obs-tag-chip m-edit-tag"><span class="dim-dot" style="background:' +
-            obsTagColor(t) +
+            tag.colour +
             '"></span>' +
-            MC.esc(_tagLabel(t)) +
+            MC.esc(tag.name) +
             '<button type="button" class="obs-tag-chip-x" data-action="m-obs-dim" data-val="' +
-            MC.esc(t) +
+            MC.esc(key) +
             '" aria-label="Remove ' +
-            MC.esc(_tagLabel(t)) +
+            MC.esc(tag.name) +
             '">&times;</button></span>'
           );
         })
@@ -451,46 +520,36 @@ export const MObserve = (function () {
     );
   }
 
-  /* ob is null for a new observation. */
-  function _editSheetHtml(
-    cid: string,
-    ob: FvObservation | null,
-    st: FvStudent | null | undefined,
-    quoted: string | null,
-  ) {
-    var isNew = !ob;
+  /* No note for a new observation. */
+  function _editSheetHtml(note?: ClassObservation, card?: NoteCard) {
+    var isNew = !note || !card;
     return (
       '<div class="m-obs-edit" id="m-obs-edit">' +
       '<div class="m-edit-form"><div class="m-edit-top">' +
       '<button type="button" class="m-edit-cancel" data-action="m-obs-edit-cancel">Cancel</button>' +
       '<div class="m-edit-title">' +
-      MC.esc(isNew ? _newTitle() : shortName(st)) +
+      MC.esc(note ? shortName(_studentNow(note.studentId)) : _newTitle()) +
       '</div><span class="m-edit-top-sp" aria-hidden="true"></span></div>' +
-      ObsCard.typeBandHtml({
-        value: _selectedSentiment,
-        tabAttrs: function (k: string) {
-          return 'data-action="m-obs-sentiment" data-val="' + k + '"';
-        },
-      }) +
+      _typeBandHtml() +
       '<div class="m-edit-body">' +
-      (isNew ? _studentRowHtml() : _quotedNoticeHtml(quoted)) +
+      (card ? _quotedNoticeHtml(card.quoted) : _studentRowHtml()) +
       '<textarea class="m-sheet-textarea m-edit-text" id="m-obs-text" aria-label="Observation" placeholder="What did you notice?" rows="3">' +
-      MC.esc(isNew ? _newDraft : (ob as FvObservation).text || '') +
+      MC.esc(note ? note.text : _newDraft) +
       '</textarea>' +
       _contextRowHtml() +
       '<div class="m-sheet-label m-edit-label" id="m-obs-tags-label">Tags</div>' +
       '<div class="m-edit-tags" id="m-obs-edit-tags" role="group" aria-labelledby="m-obs-tags-label">' +
       _tagChipsHtml() +
       '</div>' +
-      (isNew ? '' : ObsFollowUps.panelHtml(cid, ob as FvObservation)) +
-      (isNew
+      (card ? followUpPanel(card) : '') +
+      (!note
         ? '<label class="m-edit-switch m-form-row"><span class="m-edit-row-k">Also Save as Starter</span>' +
           '<input type="checkbox" role="switch" id="m-obs-save-starter"></label>' +
-          _linkRowsHtml(cid)
+          _linkRowsHtml()
         : '<button type="button" class="m-obs-sheet-delete" data-action="m-obs-delete" data-obid="' +
-          (ob as FvObservation).id +
+          note.id +
           '" data-sid="' +
-          (ob as FvObservation).studentId +
+          note.studentId +
           '">Delete Observation</button>') +
       '<button type="button" class="m-btn-primary m-edit-primary" id="m-obs-submit" data-action="m-obs-save"' +
       (isNew ? ' disabled>Add' : '>Save') +
@@ -548,58 +607,67 @@ export const MObserve = (function () {
     );
   }
 
-  function _pickerRowsHtml(kind: string, cid: string) {
-    var rows = '';
-    if (kind === 'context') {
-      Object.keys(OBS_CONTEXTS).forEach(function (k) {
-        rows += _pickRow(
-          kind,
-          k,
-          _title((OBS_CONTEXTS as Record<string, { label: string }>)[k].label),
-          _selectedContext === k,
-        );
-      });
-      rows += _pickRow(kind, '', 'None', !_selectedContext, { none: true });
-    } else if (kind === 'tags') {
-      ObsCapture.tagMenuItems(cid).forEach(function (item: ObsCapTagMenuItem) {
-        if (item.type === 'section') rows += '<div class="m-pick-section">' + MC.esc(_title(item.label)) + '</div>';
-        else rows += _pickRow(kind, item.key, item.label, _selectedDims.indexOf(item.key) >= 0, { dot: item.color });
-      });
-    } else if (kind === 'students') {
-      rows +=
-        '<input type="search" class="m-pick-search" data-pick-search placeholder="Search students" aria-label="Search students">';
-      (sortStudents(getStudents(cid).slice(), 'alpha') as FvStudent[]).forEach(function (st) {
-        var name = displayName(st);
-        rows += _pickRow(kind, st.id, name, _selectedStudents.indexOf(st.id) >= 0, { search: name });
-      });
-    } else if (kind === 'assessment') {
-      rows +=
-        '<input type="search" class="m-pick-search" data-pick-search placeholder="Search assessments" aria-label="Search assessments">';
-      ((getAssignedAssessments(cid) || []) as FvAssessment[]).forEach(function (a) {
-        var title = a.title || 'Untitled';
-        var date = a.date ? parseLocalDate(a.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
-        rows += _pickRow(kind, a.id, title, _selectedAssessment === a.id, { search: title, meta: date });
-      });
-      rows += _pickRow(kind, '', 'None', !_selectedAssessment, { none: true });
-    } else if (kind === 'competency') {
-      rows +=
-        '<input type="search" class="m-pick-search" data-pick-search placeholder="Search competencies" aria-label="Search competencies">';
-      ObsCapture.competencyItems(cid).forEach(function (
-        c: ObsCapCompetencyMenuItem,
-        i: number,
-        all: { label?: string; type?: string }[],
-      ) {
-        var next = all[i + 1] || {};
-        // A heading over one competency of the same name only says it twice.
-        var twice = next.label === c.label && !(all[i + 2] && all[i + 2].type !== 'section');
-        if (c.type !== 'section')
-          rows += _pickRow(kind, c.id, c.label, _selectedCompetency === c.id, { search: c.label });
-        else if (!twice) rows += '<div class="m-pick-section">' + MC.esc(c.label) + '</div>';
-      });
-      rows += _pickRow(kind, '', 'None', !_selectedCompetency, { none: true });
-    }
-    return rows;
+  function _searchHtml(words: string) {
+    return (
+      '<input type="search" class="m-pick-search" data-pick-search placeholder="' +
+      words +
+      '" aria-label="' +
+      words +
+      '">'
+    );
   }
+
+  /* Each picker's rows. A teacher with no class yet has none to pick from. */
+  var PICKER_ROWS: Record<string, () => string> = {
+    context: function () {
+      var rows = CONTEXTS.map(({ id, name }) => _pickRow('context', id, _title(name), _selectedContext === id));
+      return rows.join('') + _pickRow('context', '', 'None', !_selectedContext, { none: true });
+    },
+    tags: function () {
+      var classId = classOf(_sheetCid);
+      var rows = (classId ? readTags(classId) : []).flatMap(({ name, tags }) => [
+        '<div class="m-pick-section">' + MC.esc(_title(name)) + '</div>',
+        ...tags.map(tag => _pickRow('tags', tag.id, tag.name, _selectedDims.includes(tag.id), { dot: tag.colour })),
+      ]);
+      return rows.join('');
+    },
+    students: function () {
+      var picked = _selectedStudents.map(studentIdNow);
+      var rows = studentsOf(_sheetCid).map(({ id, name }) =>
+        _pickRow('students', id, name, picked.includes(id), { search: name }),
+      );
+      return _searchHtml('Search students') + rows.join('');
+    },
+    assessment: function () {
+      var classId = classOf(_sheetCid);
+      var rows = (classId ? readAssessments(classId) : []).map(function ({ id, title, assigned }) {
+        var name = title || 'Untitled';
+        var day = { month: 'short', day: 'numeric' } as const;
+        var meta = assigned ? new Date(assigned + 'T12:00:00').toLocaleDateString('en-CA', day) : '';
+        return _pickRow('assessment', id, name, _selectedAssessment === id, { search: name, meta: meta });
+      });
+      return (
+        _searchHtml('Search assessments') +
+        rows.join('') +
+        _pickRow('assessment', '', 'None', !_selectedAssessment, { none: true })
+      );
+    },
+    competency: function () {
+      var classId = classOf(_sheetCid);
+      var rows = (classId ? readMap(classId) : []).flatMap(({ name, lines }) => [
+        // A heading over one competency of the same name only says it twice.
+        lines.length === 1 && lines[0].name === name ? '' : '<div class="m-pick-section">' + MC.esc(name) + '</div>',
+        ...lines.map(line =>
+          _pickRow('competency', line.id, line.name, _selectedCompetency === line.id, { search: line.name }),
+        ),
+      ]);
+      return (
+        _searchHtml('Search competencies') +
+        rows.join('') +
+        _pickRow('competency', '', 'None', !_selectedCompetency, { none: true })
+      );
+    },
+  };
 
   /* A picker inside the sheet, in place of the form. */
   function openPicker(kind: string) {
@@ -607,9 +675,8 @@ export const MObserve = (function () {
     var form = document.querySelector('#m-obs-edit .m-edit-form') as HTMLElement | null;
     var pick = document.getElementById('m-obs-edit-picker') as HTMLElement | null;
     if (!form || !pick) return;
-    var cid = getActiveCourse();
     pick.setAttribute('data-kind', kind);
-    // html-safe: PICKER_TITLE is a constant map; _pickerRowsHtml's rows (_pickRow) escape every value and label; dots are obsTagColor constants.
+    // html-safe: PICKER_TITLE is a constant map; PICKER_ROWS' rows (_pickRow) escape every value and label; dots are constants.
     pick.innerHTML =
       '<div class="m-edit-top">' +
       '<button type="button" class="m-edit-cancel" data-action="m-obs-picker-back">\u2039 Back</button>' +
@@ -622,7 +689,7 @@ export const MObserve = (function () {
       '</div><div class="m-pick-list" role="menu" aria-label="' +
       PICKER_TITLE[kind] +
       '">' +
-      _pickerRowsHtml(kind, cid) +
+      PICKER_ROWS[kind]() +
       '</div>';
     form.hidden = true;
     pick.hidden = false;
@@ -632,25 +699,19 @@ export const MObserve = (function () {
 
   /* Editing an observation from a reflection: its context stays. */
   function _contextFixed() {
-    return !!_editingObId && isReflectionObservation({ context: _selectedContext });
+    return _isFromReflection;
   }
 
   /* A tap in a picker: one-choice pickers close, the others tick. */
   function pick(kind: string, val: string, btn: HTMLElement | null | undefined) {
     if (kind === 'context') {
-      if (!_contextFixed()) _selectedContext = val || null;
-    } else if (kind === 'assessment') _selectedAssessment = val || null;
-    else if (kind === 'competency') {
-      if (_selectedCompetency !== (val || null)) _selectedLevel = null;
-      _selectedCompetency = val || null;
-    } else if (kind === 'tags') toggleDim(val);
-    else if (kind === 'students') {
-      var i = _selectedStudents.indexOf(val);
-      if (i >= 0) _selectedStudents.splice(i, 1);
-      else _selectedStudents.push(val);
-    }
+      if (!_contextFixed()) _selectedContext = _contextNamed(val);
+    } else if (kind === 'assessment') _selectedAssessment = val ? toAssessmentId(val) : null;
+    else if (kind === 'competency') _selectedCompetency = val ? toRowId(val) : null;
+    else if (kind === 'tags') toggleDim(val);
+    else if (kind === 'students') selectStudent(val);
     if (PICKER_MULTI[kind]) {
-      var on = kind === 'tags' ? _selectedDims.indexOf(val) >= 0 : _selectedStudents.indexOf(val) >= 0;
+      var on = (kind === 'tags' ? _selectedDims : _selectedStudents).some(id => id === val);
       if (btn) {
         btn.setAttribute('aria-checked', String(on));
         var chk = btn.querySelector('.m-pick-check');
@@ -706,9 +767,10 @@ export const MObserve = (function () {
   var _newDraft = '';
   function presentNewObsSheet(cid: string, presetSid?: string | string[] | null | undefined) {
     resetSheetState();
+    _sheetCid = cid;
     // presetSid: one student's id, or a list of them (the students who have not seen a bulletin).
-    _selectedStudents = Array.isArray(presetSid) ? presetSid.slice() : presetSid ? [presetSid] : [];
-    MC.presentSheet(_editSheetHtml(cid, null, null, null), {
+    _selectedStudents = [presetSid || []].flat().map(toStudentId);
+    MC.presentSheet(_editSheetHtml(), {
       onClose: function () {
         var ta = document.getElementById('m-obs-text') as HTMLTextAreaElement | null;
         if (ta && !_saved) _newDraft = ta.value;
@@ -727,132 +789,79 @@ export const MObserve = (function () {
 
   /* ── Edit Observation Sheet ──────────────────────────────────── */
   function presentEditObsSheet(cid: string, sid: string, obId: string) {
-    var obs = getStudentQuickObs(cid, sid);
-    var ob = obs.find(function (o) {
-      return o.id === obId;
-    });
-    if (!ob) {
+    var read = readNotes(cid);
+    var note = findNote(read, sid, obId);
+    if (!note) {
       MC.showToast('Observation not found');
       return;
     }
 
-    _editingObId = obId;
-    _editingSid = sid;
-    _selectedStudents = [sid];
-    _selectedSentiment = ob.sentiment || null;
-    _selectedContext = ob.context || null;
-    _selectedDims = (ob.dims || []).slice();
-
-    var full = Object.assign({ studentId: sid }, ob);
-    var student = (getStudents(cid) as FvStudent[]).find(function (s) {
-      return s.id === sid;
-    });
-    var quoted = ObsCard.parts(full, ObsCard.context(cid)).quoted;
-    MC.presentSheet(_editSheetHtml(cid, full, student, quoted), { onClose: resetSheetState });
+    var words = changeable(note);
+    _sheetCid = cid;
+    _editing = note;
+    _selectedStudents = [note.studentId];
+    _selectedSentiment = words.type;
+    _selectedContext = words.context;
+    _isFromReflection = note.isFromReflection;
+    _selectedDims = words.tagIds.slice();
+    MC.presentSheet(_editSheetHtml(note, read.toCard(note)), { onClose: resetSheetState });
     _focusWords();
   }
 
   /* ── Sheet state management ─────────────────────────────────── */
-  var _selectedStudents: string[] = [];
-  var _selectedSentiment: string | null = null;
-  var _selectedContext: string | null = null;
-  var _selectedDims: string[] = [];
-  var _selectedAssessment: string | null = null;
-  var _selectedCompetency: string | null = null;
-  var _selectedLevel: number | null = null;
+  var _sheetCid: string | null = null; // the class the sheet was opened on
+  var _editing: ClassObservation | null = null; // the observation being changed; null for a new one
+  var _selectedStudents: StudentId[] = [];
+  var _selectedSentiment: ObservationType | null = null;
+  var _selectedContext: ObservationContext | null = null;
+  var _isFromReflection = false;
+  var _selectedDims: TagId[] = [];
+  var _selectedAssessment: AssessmentId | null = null;
+  var _selectedCompetency: RowId | null = null;
   var _saved = false;
 
-  var _editingObId: string | null = null; // non-null = edit mode
-  var _editingSid: string | null = null;
-
   function resetSheetState() {
+    _editing = null;
     _selectedStudents = [];
     _selectedSentiment = null;
     _selectedContext = null;
+    _isFromReflection = false;
     _selectedDims = [];
     _selectedAssessment = null;
     _selectedCompetency = null;
-    _selectedLevel = null;
     _saved = false;
-    _editingObId = null;
-    _editingSid = null;
   }
 
-  function toggleStudentPicker() {
-    var wrap = document.getElementById('m-obs-student-list-wrap');
-    if (wrap) wrap.style.display = wrap.style.display === 'none' ? '' : 'none';
+  function _contextNamed(val: string) {
+    return CONTEXTS.find(({ id }) => id === val)?.id ?? null;
   }
 
   function selectStudent(sid: string) {
-    var idx = _selectedStudents.indexOf(sid);
-    if (idx >= 0) {
-      _selectedStudents.splice(idx, 1);
-    } else {
-      _selectedStudents.push(sid);
-    }
-    _updateStudentPicker();
+    var id = toStudentId(sid);
+    var rest = _selectedStudents.filter(each => studentIdNow(each) !== id);
+    _selectedStudents = rest.length < _selectedStudents.length ? rest : rest.concat(id);
     _updateSubmitState();
   }
 
-  function filterStudentPicker(query: string) {
-    var items = document.querySelectorAll('#m-obs-student-options .m-picker-item');
-    var q = (query || '').toLowerCase();
-    (items as NodeListOf<HTMLElement>).forEach(function (item) {
-      var name = (item.textContent as string).toLowerCase();
-      item.style.display = name.indexOf(q) >= 0 ? '' : 'none';
-    });
-  }
-
-  function _updateStudentPicker() {
-    var picker = document.getElementById('m-obs-student-picker');
-    if (!picker) return;
-    var cid = getActiveCourse();
-    var students = getStudents(cid) as FvStudent[];
-    if (!_selectedStudents.length) {
-      picker.innerHTML = '<span class="m-student-picker-placeholder">Select student...</span>';
-    } else {
-      // html-safe: names go through MC.esc; sid is a student id.
-      picker.innerHTML = _selectedStudents
-        .map(function (sid) {
-          var st = students.find(function (s) {
-            return s.id === sid;
-          });
-          return (
-            '<span class="m-student-chip">' +
-            MC.esc(st ? displayName(st) : sid) +
-            ' <span class="m-student-chip-remove" data-action="m-obs-remove-student" data-sid="' +
-            sid +
-            '">✕</span></span>'
-          );
-        })
-        .join('');
-    }
-    // Update checkmarks
-    document.querySelectorAll('#m-obs-student-options .m-picker-item').forEach(function (item) {
-      var sid = item.getAttribute('data-sid') as string;
-      var selected = _selectedStudents.indexOf(sid) >= 0;
-      item.classList.toggle('m-picker-selected', selected);
-      (item.querySelector('.m-picker-check') as HTMLElement).textContent = selected ? '✓' : '';
-    });
-  }
-
   function setSentiment(val: string) {
-    _selectedSentiment = _selectedSentiment === val ? null : val;
-    var sheet = document.getElementById('m-obs-edit') as HTMLElement | null;
-    if (sheet) ObsCard.syncTypeBand(sheet, _selectedSentiment);
+    _selectedSentiment = _selectedSentiment === val ? null : (TYPES.find(({ id }) => id === val)?.id ?? null);
+    document.querySelectorAll('#m-obs-edit .obs-band-tab').forEach(function (tab) {
+      var on = tab.getAttribute('data-sentiment') === _selectedSentiment;
+      tab.classList.toggle('on', on);
+      tab.setAttribute('aria-pressed', String(on));
+    });
   }
 
   function setContext(val: string) {
     if (_contextFixed()) return;
-    _selectedContext = _selectedContext === val ? null : val;
+    _selectedContext = _selectedContext === val ? null : _contextNamed(val);
     var row = document.getElementById('m-obs-ctx-row');
     if (row) row.outerHTML = _contextRowHtml();
   }
 
   function toggleDim(val: string) {
-    var idx = _selectedDims.indexOf(val);
-    if (idx >= 0) _selectedDims.splice(idx, 1);
-    else _selectedDims.push(val);
+    var id = toTagId(val);
+    _selectedDims = _selectedDims.includes(id) ? _selectedDims.filter(each => each !== id) : _selectedDims.concat(id);
     _refreshEditTags();
   }
 
@@ -861,122 +870,103 @@ export const MObserve = (function () {
     var text = document.getElementById('m-obs-text') as HTMLTextAreaElement | null;
     if (btn) {
       btn.disabled = !_selectedStudents.length || !(text && text.value.trim());
-      if (text && !_editingObId) _newDraft = text.value;
+      if (text && !_editing) _newDraft = text.value;
     }
   }
 
   function saveObservation(cid: string) {
     var text = ((document.getElementById('m-obs-text') || {}) as { value?: string }).value || '';
-    var isEdit = _editingObId && _editingSid;
-    if (!isEdit) {
-      // @name, #tag and !type work here as they do on the strip.
-      var parsed = ObsCapture._helpers.parseShorthand(text, {
-        students: ObsCapture._helpers.studentList(cid),
-        tags: ObsCapture.tagMenuItems(cid),
-      });
-      parsed.studentIds.forEach(function (id: string) {
-        if (_selectedStudents.indexOf(id) < 0) _selectedStudents.push(id);
-      });
-      parsed.dims.forEach(function (k: string) {
-        if (_selectedDims.indexOf(k) < 0) _selectedDims.push(k);
-      });
-      if (parsed.sentiment) _selectedSentiment = parsed.sentiment;
-      text = parsed.text;
-    }
-    if (!text.trim()) return;
+    if (_editing) _saveChange(cid, _editing, text);
+    else _saveNew(cid, text);
+  }
 
-    // P7.1: gate the success toast on the underlying persistence result so
-    // a silent LS-quota failure can't pretend the observation was saved.
-    var allOk = true;
-    var sids = _selectedStudents.slice();
-    var sentiment = _selectedSentiment;
-    if (isEdit) {
-      var okU = updateQuickOb(cid, _editingSid, _editingObId, {
-        text: text.trim(),
-        dims: _selectedDims,
-        sentiment: _selectedSentiment,
-        context: _selectedContext,
-      });
-      if (okU === false) allOk = false;
-    } else {
-      if (!sids.length) return;
-      var ac = _selectedAssessment
-        ? { assessmentId: _selectedAssessment, assessmentTitle: _assessmentTitle(cid, _selectedAssessment) }
-        : null;
-      var link = _selectedCompetency ? { competencyId: _selectedCompetency, level: _selectedLevel } : null;
-      // "Also Save as Starter": the starter is saved first, so this
-      // observation counts as written from it.
-      var starterId: string | null = null;
-      var saveStarter = document.getElementById('m-obs-save-starter') as HTMLInputElement | null;
-      if (saveStarter && saveStarter.checked && typeof addObservationTemplate === 'function') {
-        var tpl = addObservationTemplate(null, {
-          text: text.trim(),
-          sentiment: _selectedSentiment,
-          context: _selectedContext,
-          dims: _selectedDims.slice(),
-        });
-        if (tpl) starterId = tpl.id;
-      }
-      sids.forEach(function (sid) {
-        var okA = addQuickOb(
-          cid,
-          sid,
-          text.trim(),
-          _selectedDims.slice(),
-          _selectedSentiment,
-          _selectedContext,
-          ac ? Object.assign({}, ac) : null,
-          link,
-          starterId,
-        );
-        if (okA === false) allOk = false;
-      });
+  function _saveChange(cid: string, note: ClassObservation, text: string) {
+    var classId = classOf(cid);
+    if (!classId || !text.trim()) return;
+    var words = { text: text, type: _selectedSentiment, context: _selectedContext, tagIds: _selectedDims };
+    var said = changeObservation(classId, studentIdNow(note.studentId), observationIdNow(note.id), words);
+    MC.haptic();
+    if (said !== 'changed') {
+      MC.showToast(notSaved('no room'));
+      return;
     }
+    _saveDone(cid, 'Observation updated');
+  }
+
+  /* The words without @name, #tag and !type, which pick here as they do on the computer. */
+  function _withoutShorthand(cid: string, text: string) {
+    var classId = classOf(cid);
+    var tags = classId ? readTags(classId).flatMap(group => group.tags) : [];
+    var said = parsed(text, tags, studentsOf(cid));
+    _selectedStudents = [...new Set([..._selectedStudents.map(studentIdNow), ...said.students.map(({ id }) => id)])];
+    _selectedDims = [...new Set([..._selectedDims, ...said.tags.map(({ id }) => id)])];
+    _selectedSentiment = said.type ?? _selectedSentiment;
+    // The phone closes up a space before any stop, before a number too (" .5"). The shared rule leaves that one.
+    return said.text.replace(/[ \t]+([.,;:!?])/g, '$1');
+  }
+
+  /* The words as a starter, first, so this observation counts as written from it. Null when it isn't asked for. */
+  function _keepStarter(words: NewStarter) {
+    var box = document.getElementById('m-obs-save-starter') as HTMLInputElement | null;
+    return box && box.checked ? addStarter(words) : null;
+  }
+
+  function _saveNew(cid: string, typed: string) {
+    var classId = classOf(cid);
+    var text = _withoutShorthand(cid, typed);
+    if (!classId || !text || !_selectedStudents.length) return;
+    var words = { text: text, type: _selectedSentiment, context: _selectedContext, tagIds: _selectedDims };
+    var assessmentId = _selectedAssessment && assessmentIdNow(_selectedAssessment);
+    var more = { assessmentId: assessmentId, mapLineId: _selectedCompetency, starterId: _keepStarter(words) };
+    var sids = _selectedStudents;
+    var said = sids.map(sid => addOne(classId!, sid, { ...words, ...more }).added);
 
     MC.haptic();
-    if (!allOk) {
-      MC.showToast("Couldn't save — local storage full. Try again after freeing space.");
+    if (said.some(each => each !== 'added')) {
+      // Only the ones it wasn't added for are tried again.
+      _selectedStudents = sids.filter((_, i) => said[i] !== 'added');
+      _refreshRows();
+      MC.showToast(notSaved(said.includes('no room') ? 'no room' : 'failed'));
+      return;
+    }
+    _newDraft = '';
+    // A new concern offers to flag the students who aren't flagged yet.
+    var toFlag =
+      words.type === 'concern'
+        ? sids.flatMap(sid => studentsOf(cid).filter(({ id, flagged }) => id === sid && !flagged))
+        : [];
+    if (!toFlag.length) {
+      _saveDone(cid, 'Observation saved');
       return;
     }
     _saved = true;
-    if (!isEdit) _newDraft = '';
-    _refreshFeed(cid, !isEdit);
-    // A new concern offers to flag the students who aren't flagged yet.
-    var toFlag =
-      !isEdit && sentiment === 'concern' && typeof isStudentFlagged === 'function'
-        ? sids.filter(function (sid) {
-            return !isStudentFlagged(cid, sid);
-          })
-        : [];
-    if (toFlag.length) {
-      _showFlagOffer(cid, toFlag);
-      return;
-    }
-    MC.dismissSheet();
-    resetSheetState();
-    MC.showToast(isEdit ? 'Observation updated' : 'Observation saved');
+    _refreshFeed(cid, true);
+    _showFlagOffer(toFlag);
   }
 
-  function _showFlagOffer(cid: string, sids: string[]) {
+  function _saveDone(cid: string, words: string) {
+    _refreshFeed(cid, !_editing);
+    MC.dismissSheet();
+    resetSheetState();
+    MC.showToast(words);
+  }
+
+  function _showFlagOffer(students: Student[]) {
     var pickEl = document.getElementById('m-obs-edit-picker') as HTMLElement | null;
     var form = document.querySelector('#m-obs-edit .m-edit-form') as HTMLElement | null;
     if (!pickEl || !form) return;
-    var students = getStudents(cid) as FvStudent[];
-    // html-safe: names go through MC.esc; sid is a student id.
+    // html-safe: names go through MC.esc; the ids are students' ids.
     pickEl.innerHTML =
       '<div class="m-edit-top"><span class="m-edit-top-sp"></span><div class="m-edit-title">Concern Added</div>' +
       '<button type="button" class="m-edit-save" data-action="m-obs-flag-done">Done</button></div>' +
       '<div class="m-flag-offer"><p>Flag the student so the concern stays in view?</p>' +
-      sids
-        .map(function (sid) {
-          var st = students.find(function (s) {
-            return s.id === sid;
-          });
+      students
+        .map(function (st) {
           return (
             '<button type="button" class="m-flag-btn" data-action="m-obs-flag" data-sid="' +
-            sid +
+            st.id +
             '">Flag ' +
-            MC.esc(st ? st.preferred || st.firstName || displayName(st) : 'Student') +
+            MC.esc(callName(st)) +
             '</button>'
           );
         })
@@ -987,9 +977,8 @@ export const MObserve = (function () {
   }
 
   function flagFromSheet(cid: string, sid: string, btn: HTMLElement | null | undefined) {
-    if (typeof isStudentFlagged === 'function' && !isStudentFlagged(cid, sid) && typeof toggleFlag === 'function') {
-      toggleFlag(cid, sid);
-    }
+    var classId = classOf(cid);
+    if (classId) setFlagged(classId, studentIdNow(toStudentId(sid)), true);
     if (btn) (btn.parentNode as Node).removeChild(btn);
     if (!document.querySelector('#m-obs-edit-picker .m-flag-btn')) {
       MC.dismissSheet();
@@ -1002,34 +991,49 @@ export const MObserve = (function () {
     MC.showToast('Observation saved');
   }
 
+  /* The phone deletes a note kept as one for several students for all of them, and says nothing of the others. */
+  function _copyOf(cid: string, sid: string, obId: string): Copy | null {
+    var classId = classOf(cid);
+    var note = findNote(readNotes(cid), sid, obId);
+    return classId && note && { classId: classId, studentId: note.studentId, id: note.id, isForAll: true };
+  }
+
+  /* At once and for good: the Undo of one just posted. */
   function deleteObservation(cid: string, sid: string, obId: string) {
-    deleteQuickOb(cid, sid, obId);
+    var copy = _copyOf(cid, sid, obId);
+    if (copy) takeAway(copy);
+    if (copy && readDeletedObservation() === copy) deleteForGood();
     _refreshFeed(cid, false);
   }
 
-  /* One tap hides the card and offers Undo for six seconds; the delete
-     reaches the data layer when that time is up. */
-  function holdDelete(cid: string, sid: string | null, obId: string | null, asked?: boolean) {
-    if (!obId || !sid || _pendingDeletes[obId]) return;
+  /* One tap hides the card and offers Undo for six seconds. */
+  function holdDelete(cid: string, sid: string | null, obId: string | null) {
+    var note = sid && obId ? findNote(readNotes(cid), sid, obId) : null;
+    if (!note) return _refreshFeed(cid, false);
     // One with follow-ups asks first; a swiped card goes back meanwhile.
-    if (!asked && getObservationFollowUps(cid, obId).length) {
-      _refreshFeed(cid, false);
-      return ObsFollowUps.confirmDelete(cid, obId, function () {
-        holdDelete(cid, sid, obId, true);
-      });
-    }
+    if (note.followUps.length) _refreshFeed(cid, false);
+    askWithFollowUps(note, function () {
+      _hold(cid, sid as string, obId as string);
+    });
+  }
+
+  function _hold(cid: string, sid: string, obId: string) {
+    var copy = _copyOf(cid, sid, obId);
+    if (copy) takeAway(copy);
+    var isWaiting = function () {
+      return copy !== null && readDeletedObservation() === copy;
+    };
     MC.haptic();
-    _pendingDeletes[obId] = setTimeout(function () {
-      delete _pendingDeletes[obId];
-      deleteObservation(cid, sid, obId);
-    }, UNDO_MS);
     _refreshFeed(cid, false);
+    if (!isWaiting()) return;
+    setTimeout(function () {
+      if (isWaiting()) deleteForGood();
+    }, UNDO_MS);
     MC.showToast('Observation deleted', {
       duration: UNDO_MS,
       onUndo: function () {
-        if (!_pendingDeletes[obId]) return;
-        clearTimeout(_pendingDeletes[obId]);
-        delete _pendingDeletes[obId];
+        if (!isWaiting()) return;
+        undoDelete();
         _refreshFeed(cid, false);
       },
     });
@@ -1040,52 +1044,35 @@ export const MObserve = (function () {
      Sentence Starters on a computer, or added with "Also Save as Starter").
      A teacher with none gets the six suggestions, which work the same way
      but are never saved as their own.
-     → { items: [{ key, text, sentiment, context, dims }], suggested } */
+     → { items: QuickStarter[], suggested } */
   function quickStarters() {
-    var own = (typeof getObservationTemplatesByUse === 'function' ? getObservationTemplatesByUse() : []).filter(
-      function (t) {
-        return t && t.text;
-      },
-    );
-    if (own.length) {
+    var { areSuggested, starters } = readPhoneStarters(null);
+    var items = starters.map(function ({ starter }, i): QuickStarter {
       return {
-        suggested: false,
-        items: own.map(function (t) {
-          return { key: t.id, text: t.text, sentiment: t.sentiment, context: t.context, dims: t.dims || [] };
-        }),
+        key: areSuggested ? 'suggested-' + i : rowKeyOf(starter.id),
+        id: areSuggested ? null : starter.id,
+        text: starter.text,
+        sentiment: starter.type,
+        context: starter.context,
+        dims: starter.tags.map(({ id }) => id),
       };
-    }
-    var six = typeof OBS_STARTER_SUGGESTIONS !== 'undefined' ? OBS_STARTER_SUGGESTIONS : [];
-    return {
-      suggested: true,
-      items: six.map(function (t, i) {
-        return { key: 'suggested-' + i, text: t.text, sentiment: t.sentiment, context: t.context, dims: t.dims || [] };
-      }),
-    };
-  }
-
-  function _findQuickStarter(cid: string, key: string) {
-    var items = quickStarters().items;
-    var want = typeof resolveObservationTemplateId === 'function' ? resolveObservationTemplateId(cid, key) : key;
-    return items.find(function (t) {
-      return t.key === key || t.key === want;
     });
+    return { suggested: areSuggested, items: items };
   }
 
   /* Tap a student: their name, then one-tap starter rows with the type
      block in the feed's 74 px column, and "Write Your Own…" last, which
      opens the observation sheet for that student. */
   function presentQuickMenu(cid: string, sid: string) {
-    var students = getStudents(cid) as FvStudent[];
-    var st = students.find(function (s) {
-      return s.id === sid;
+    var st = studentsOf(cid).find(function (each) {
+      return each.id === studentIdNow(toStudentId(sid));
     });
     if (!st) return;
 
     var html =
       '<div class="m-quick-top">' +
       '<div class="m-quick-title" id="m-quick-title">' +
-      MC.esc(displayName(st)) +
+      MC.esc(st.name) +
       '</div><button type="button" class="m-edit-cancel m-quick-cancel" data-action="m-sheet-cancel">Cancel</button></div>' +
       '<div class="m-quick-rows" role="list" aria-labelledby="m-quick-title">';
 
@@ -1117,39 +1104,30 @@ export const MObserve = (function () {
   }
 
   function quickPost(cid: string, sid: string, templateKey: string) {
-    var tmpl = _findQuickStarter(cid, templateKey);
-    if (!tmpl) return;
-
-    try {
-      var fromStarter = /^suggested-/.test(tmpl.key) ? null : tmpl.key;
-      addQuickOb(
-        cid,
-        sid,
-        tmpl.text,
-        (tmpl.dims || []).slice(),
-        tmpl.sentiment || null,
-        tmpl.context || null,
-        null,
-        null,
-        fromStarter,
-      );
-    } catch (e) {
-      MC.dismissSheet();
-      MC.showToast('Failed to save \u2014 try again');
+    var classId = classOf(cid);
+    var starter = quickStarters().items.find(function (each) {
+      return each.key === templateKey;
+    });
+    if (!classId || !starter) return;
+    var { added, id } = addOne(classId, toStudentId(sid), {
+      text: starter.text,
+      type: starter.sentiment,
+      context: starter.context,
+      tagIds: starter.dims,
+      starterId: starter.id,
+    });
+    MC.dismissSheet();
+    if (added !== 'added' && added !== 'no room') {
+      MC.showToast(notSaved(added));
       return;
     }
-    var mine = getQuickObs(cid)[sid] || [];
-    var postedId = mine.length ? mine[mine.length - 1].id : null;
     MC.haptic();
-    MC.dismissSheet();
     _refreshFeed(cid, true);
     // A misfired tap can be taken back.
     MC.showToast('Observation added', {
       duration: UNDO_MS,
       onUndo: function () {
-        if (!postedId) return;
-        deleteQuickOb(cid, sid, resolveObservationId(cid, postedId));
-        _refreshFeed(cid, false);
+        if (id) deleteObservation(cid, sid, id);
       },
     });
   }
@@ -1192,7 +1170,7 @@ export const MObserve = (function () {
       var sid = sw.card.getAttribute('data-sid');
       var obId = sw.card.getAttribute('data-obid');
       setTimeout(function () {
-        holdDelete(getActiveCourse(), sid, obId);
+        holdDelete(openClassId() || '', sid, obId);
       }, 150);
     } else {
       sw.card.style.transform = '';
@@ -1217,15 +1195,14 @@ export const MObserve = (function () {
     document.addEventListener('click', _swipeClick, true);
     document.addEventListener('click', function (e) {
       if ((e.target as HTMLElement).closest && (e.target as HTMLElement).closest('#m-obs-cards .m-obs-more'))
-        showMore(getActiveCourse());
+        showMore(openClassId() || '');
     });
   }
 
   function _refreshFeed(cid: string, highlightFirst: boolean) {
-    var allObs = getAllQuickObs(cid);
     var container = document.getElementById('m-obs-cards');
     if (container) {
-      container.innerHTML = _renderObsCards(cid, allObs, _activeFilter);
+      container.innerHTML = _renderObsCards(cid, _activeFilter);
       if (highlightFirst) {
         var first = container.querySelector('.m-obs-card');
         if (first) first.classList.add('m-post-new');
@@ -1235,9 +1212,16 @@ export const MObserve = (function () {
     if (window.MStudentDetail && MStudentDetail.refreshEvidence) MStudentDetail.refreshEvidence(cid);
   }
 
+  /* Deleted, and waiting on its Undo. */
   function isPending(obId: string) {
-    return !!_pendingDeletes[obId];
+    var waiting = readDeletedObservation();
+    return !!waiting && observationIdNow(waiting.id) === observationIdNow(toObservationId(obId));
   }
+
+  /* The old student picker, which nothing draws. shell.ts still hears its presses. */
+  function noPicker(_query?: string) {}
+
+  startFollowUps({ open: presentEditObsSheet, forget: resetSheetState });
 
   return {
     renderFeed: renderFeed,
@@ -1246,9 +1230,9 @@ export const MObserve = (function () {
     showMore: showMore,
     presentNewObsSheet: presentNewObsSheet,
     resetSheetState: resetSheetState,
-    toggleStudentPicker: toggleStudentPicker,
+    toggleStudentPicker: noPicker,
     selectStudent: selectStudent,
-    filterStudentPicker: filterStudentPicker,
+    filterStudentPicker: noPicker,
     setSentiment: setSentiment,
     setContext: setContext,
     toggleDim: toggleDim,

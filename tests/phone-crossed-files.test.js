@@ -22,6 +22,10 @@ const CROSSED = {
     ...['assessmentCellValue', 'assessmentInYearToDate', 'getAssignedAssessments'], // N Scored: the Students tab's (03)
     ...['levelCode', 'roundLevel'], // how a level is written and coloured, from the one grade file (shared/calc.ts)
   ],
+  'teacher-mobile/observe-notes.ts': [],
+  'teacher-mobile/observe-follow-ups.ts': [],
+  'teacher-mobile/tab-observe.ts': [],
+  'teacher-mobile/sweep.ts': [],
 };
 
 /** Shared files with no data in them, which any file may use: words, markup and switches. */

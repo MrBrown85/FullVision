@@ -2,23 +2,6 @@
 // teacher/add-work-tray.ts, gradebook-chrome.js, dash-student-cards.js, grader-view.js,
 // s/assignments.ts, s/reflect.ts and shared/obs-card.ts.
 
-/** A sentence starter as MObserve.quickStarters hands it out (a bank row plus its key). */
-interface SweepStarter {
-  key: string;
-  text: string;
-  sentiment: string | null;
-  context?: string | null;
-  dims?: string[];
-}
-
-/** What the sweep would save for the student on screen. */
-interface SweepDraft {
-  text: string;
-  sentiment: string | null;
-  context: string | null;
-  dims: string[];
-}
-
 /** Options for MSweep.refresh. */
 interface SweepRefreshOpts {
   scroll?: boolean;

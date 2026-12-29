@@ -21,6 +21,9 @@ export interface Copy {
   readonly classId: ClassId;
   readonly studentId: StudentId;
   readonly id: ObservationId;
+  /** The phone app's: a note the server keeps as one for several students goes for all of them, as it always has there.
+   * The new database keeps one for each, so nothing there asks this. */
+  readonly isForAll?: boolean;
 }
 
 let waiting: Copy | null = null;
@@ -41,11 +44,11 @@ const othersOn = (classId: ClassId, studentId: StudentId, id: ObservationId): re
 /** For good. A note the server keeps as one for several students stays with the others. */
 export function deleteForGood(): void {
   if (!waiting) return;
-  const { classId } = waiting;
+  const { classId, isForAll } = waiting;
   const [id, studentId] = [observationIdNow(waiting.id), studentIdNow(waiting.studentId)];
   const others = othersOn(classId, studentId, id);
   waiting = null;
-  if (!others.length) deleteQuickOb(classId, studentId, id);
+  if (isForAll || !others.length) deleteQuickOb(classId, studentId, id);
   else dropCopy(classId, studentId, id, others);
   noteChoice();
 }
@@ -59,7 +62,8 @@ function dropCopy(classId: ClassId, studentId: StudentId, id: ObservationId, oth
 
 /** Taking one student off a shared note names who stays, and a withdrawn student on it can't be seen from here: they would
  * be taken off too. So in a class with one, a shared note is left alone. */
-const mayLoseWithdrawn = ({ classId, studentId, id }: Copy): boolean =>
+const mayLoseWithdrawn = ({ classId, studentId, id, isForAll }: Copy): boolean =>
+  !isForAll &&
   Object.keys(_withdrawnIds(classId)).length > 0 &&
   othersOn(classId, studentIdNow(studentId), observationIdNow(id)).length > 0;
 
