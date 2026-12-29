@@ -82,28 +82,31 @@ export interface CompetencyMark {
   readonly isMixed: boolean;
 }
 
+const ownMark = (own: Level | null | undefined): CompetencyMark => ({
+  level: own?.level ?? 0,
+  plusMinus: own?.plusMinus ?? 0,
+  isMixed: false,
+});
+
+/** From the criteria that feed it, else its own. */
+function fedMark({ classId, studentId, assessmentId }: Cell, id: RowId, own: Level | null | undefined): CompetencyMark {
+  const piece = pieceOf(classId, assessmentId) ?? {};
+  if (!listOf(rubricCriteriaForTag(classId, handBack(handBack(piece)), id)).length) return ownMark(own);
+  const from = fieldsOf(competencyLevelFromCriteria(classId, studentId, handBack(handBack(piece)), id));
+  const [isMixed, mod] = [from['mixed'] === true, numberOf(from['mod']) ?? 0];
+  return { level: numberOf(from['score']) ?? 0, plusMinus: isMixed || !mod ? 0 : mod > 0 ? 1 : -1, isMixed };
+}
+
+/** The mark on any row, one the class's learning map doesn't have too. */
+export const competencyMarkOn = (cell: Cell, id: RowId): CompetencyMark => fedMark(cell, id, levelOn(cell, id));
+
 export const readCompetencyMarks = keptForStudent(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Readonly<Record<RowId, CompetencyMark>> => {
-    const piece = pieceOf(classId, assessmentId) ?? {};
-    const { levels } = readMark({ classId, studentId, assessmentId });
-    const markOf = (id: RowId): CompetencyMark => {
-      if (!listOf(rubricCriteriaForTag(classId, handBack(handBack(piece)), id)).length)
-        return { level: levels[id]?.level ?? 0, plusMinus: levels[id]?.plusMinus ?? 0, isMixed: false };
-      const from = fieldsOf(competencyLevelFromCriteria(classId, studentId, handBack(handBack(piece)), id));
-      const [isMixed, mod] = [from['mixed'] === true, numberOf(from['mod']) ?? 0];
-      return {
-        level: numberOf(from['score']) ?? 0,
-        plusMinus: isMixed || !mod ? 0 : mod > 0 ? 1 : -1,
-        isMixed,
-      };
-    };
     const cell = { classId, studentId, assessmentId };
+    const { levels } = readMark(cell);
     return Object.fromEntries([
-      ...readCompetencyRows(classId, assessmentId).map(({ id }) => [id, markOf(id)] as const),
-      ...readExtraRows(classId, assessmentId).map(({ id }) => {
-        const own = levelOn(cell, id);
-        return [id, { level: own?.level ?? 0, plusMinus: own?.plusMinus ?? 0, isMixed: false }] as const;
-      }),
+      ...readCompetencyRows(classId, assessmentId).map(({ id }) => [id, fedMark(cell, id, levels[id])] as const),
+      ...readExtraRows(classId, assessmentId).map(({ id }) => [id, ownMark(levelOn(cell, id))] as const),
     ]);
   },
 );

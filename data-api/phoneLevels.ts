@@ -1,18 +1,38 @@
 // The levels the phone app gives (teacher-mobile/). They differ from every other screen's (marks.ts) in three ways, kept as
 // the phone has them: on work with no date each change is dated today, a competency's + or − sends the Overall Comment
 // again with it, and a chosen level can be taken off Missing or Excused work.
-import type { CheckId, RowId } from './ids.ts';
+import type { AssessmentId, CheckId, ClassId, RowId } from './ids.ts';
+import { toRowId } from './ids.ts';
 import { readAssessment } from './assessments.ts';
+import { competencyMarkOn, readCompetencyMarks, readCompetencyRows } from './byCompetency.ts';
+import type { CompetencyMark, CompetencyRow } from './byCompetency.ts';
+import { kept } from './changes.ts';
 import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import './layer.ts';
-import { rubricRowScoreKeys } from '../shared/calc.ts';
+import { rubricCompetencyRowKeys, rubricRowScoreKeys } from '../shared/calc.ts';
 import { Grader } from '../shared/grader.ts';
-import { entriesOf } from './held.ts';
+import { entriesOf, isScoredIn } from './held.ts';
 import { rubricOf, tickWith } from './marking.ts';
 import type { Cell, Level, Saved } from './marks.ts';
 import { readMark, refusal, save } from './marks.ts';
 import { pieceOf } from './piece.ts';
 import { undoably } from './typed.ts';
+
+/** The competencies on the phone's card. One the class's learning map doesn't have, or that hasn't loaded, keeps its row, so
+ * a level on it is seen, and one given now is kept under it. */
+export const readPhoneRows = kept((classId: ClassId, assessmentId: AssessmentId): readonly CompetencyRow[] => {
+  const known = readCompetencyRows(classId, assessmentId);
+  const keys = listOf(rubricCompetencyRowKeys(classId, handBack(pieceOf(classId, assessmentId) ?? {}))).map(toRowId);
+  const gone = { name: 'No longer in the learning map', words: '', colour: '' };
+  return keys.length ? keys.map(id => known.find(row => row.id === id) ?? { id, ...gone }) : known;
+});
+
+export const readPhoneMark = (cell: Cell, rowId: RowId): CompetencyMark =>
+  readCompetencyMarks(cell.classId, cell.studentId, cell.assessmentId)[rowId] ?? competencyMarkOn(cell, rowId);
+
+/** Whether the student has a level or a score on the work, on a row it no longer has too. */
+export const isGradedOnPhone = (cell: Cell): boolean =>
+  entriesOf(cell).some(entry => isScoredIn(cell, fieldsOf(entry)));
 
 /** Every criterion that feeds the row, or the row itself. */
 const keysOf = ({ classId, assessmentId }: Cell, rowId: RowId): readonly string[] =>

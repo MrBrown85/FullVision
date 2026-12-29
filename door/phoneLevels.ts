@@ -1,13 +1,27 @@
 // The levels the phone app gives. The new database keeps the day work was first graded, and an Overall Comment apart from
 // a level, so here only one thing is the phone's own: a chosen level can be taken off Missing or Excused work.
-import { readCompetencyRows, readExtraRows, partsFor } from './byCompetency.ts';
+import type { CompetencyMark } from '../data-api/byCompetency.ts';
+import { readCompetencyMarks, readCompetencyRows, readExtraRows, partsFor } from './byCompetency.ts';
 import { readAssessment } from './assessments.ts';
 import type { RowId } from './ids.ts';
 import type { Cell, Level, Saved } from './marks.ts';
 import { giveTo, readMark, refusal } from './marks.ts';
+import { markOn } from './separate.ts';
 import { undoably } from './typed.ts';
 
+export { readCompetencyRows as readPhoneRows } from './byCompetency.ts';
 export { typeTick as typePhoneTick } from './marking.ts';
+
+export const readPhoneMark = (cell: Cell, rowId: RowId): CompetencyMark =>
+  readCompetencyMarks(cell.classId, cell.studentId, cell.assessmentId)[rowId] ?? {
+    level: 0,
+    plusMinus: 0,
+    isMixed: false,
+  };
+
+/** Whether the student has a level or a score on the work, on a row it no longer has too. */
+export const isGradedOnPhone = (cell: Cell): boolean =>
+  Object.values(markOn(cell).parts).some(({ part, put }) => (part === 'level' || part === 'score') && put !== null);
 
 function rowRefusal(cell: Cell, rowId: RowId) {
   const { classId, assessmentId } = cell;
