@@ -159,3 +159,32 @@ test('a file today’s app made is read whole', async () => {
     [ada, 1, 'Ada plans with care.', 4],
   );
 });
+
+test('a file today’s app made with a student who has only a last name, or no name, makes the class', async () => {
+  const [last, called, none] = [randomUUID(), randomUUID(), randomUUID()];
+  const file = {
+    ...structuredClone(TODAYS),
+    students: [
+      { id: ADA, personId: last, firstName: '', lastName: 'Okonkwo', studentNumber: '72' },
+      { id: BEN, personId: called, firstName: ' ', lastName: 'Adeyemi', preferred: 'Tobi' },
+      { id: uuid(8), personId: none, firstName: '', lastName: '', studentNumber: '73' },
+    ],
+  };
+  const { cid: id, payload } = FVBackupRestore.planRestore(file, { name: 'Again' });
+  const about = { classId: id, newId: randomUUID, personOf: () => null, now: '2026-12-01T20:00:00Z' };
+  const edits = editsFromRows(payload, { ...about, dayOf: at => at.slice(0, 10) }, words => words);
+  const device = await make(id, edits);
+  const people = new Map(device.things.list(id, 'person').map(each => [each.id, each]));
+  const said = device.things.list(id, 'student').map(({ person }) => {
+    const { firstName, lastName, preferred } = people.get(person);
+    return [firstName, lastName, preferred];
+  });
+  assert.deepEqual(said, [
+    ['Okonkwo', '', ''],
+    ['Tobi', 'Adeyemi', 'Tobi'],
+    ['—', '', ''],
+  ]);
+  const [okonkwo] = device.things.list(id, 'student');
+  const quiz = named(device, id, 'assessment', 'Map Quiz');
+  assert.equal((await stored({ ...mine, id }, okonkwo.id, 'score', { work: quiz.id })).points, 17.5);
+});
