@@ -15,7 +15,9 @@ import { _hasLocalCopy } from '../shared/data-class-loading.ts';
 import { _evictOldestSavedCopy, _purgeStaleSavedCopies } from '../shared/saved-copy-cleanup.ts';
 
 const DB = 'fv-class-copies';
-const CID = 'c0000000-0000-4000-8000-000000000001';
+const idOf = n => `c0000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+let CID; // each test's own: a check the last test set going is still asking about its class
+let made = 100;
 const OTHER = 'c0000000-0000-4000-8000-000000000002';
 const SID = 'c0000000-0000-4000-8000-000000000011';
 const EID = 'c0000000-0000-4000-8000-000000000021';
@@ -49,6 +51,8 @@ const bundle = version => ({
 let fake, calls, answer;
 const supabase = () => ({
   rpc(name, payload) {
+    if (payload?.p_course_id && payload.p_course_id !== CID)
+      return Promise.resolve({ data: name === 'get_class_bundle' ? { not_modified: true } : null, error: null });
     calls.push([name, payload && payload.p_if_version]);
     if (name === 'get_class_bundle') return Promise.resolve(answer(payload));
     return Promise.resolve({ data: null, error: null });
@@ -70,6 +74,7 @@ const reload = () => {
 describe('a class downloaded into the saved copies in IndexedDB', () => {
   let was;
   beforeEach(async () => {
+    CID = idOf((made += 1));
     fake = createFakeIndexedDB();
     globalThis.indexedDB = fake.indexedDB;
     localStorage.clear();
