@@ -23,15 +23,23 @@ struct StudentsTests {
     (() => {
       const door = FullVisionDoor, cid = 'sci8';
       const names = '\(style.rawValue)' === 'letter' ? null : ['', 'Emerging', 'Developing', 'Proficient', 'Extending'];
-      const work = door.readAssessments(cid).map(({ id }) => id);
+      const works = door.readAssessments(cid);
+      const totals = Object.fromEntries(works.map(({ id, outOf }) => [id, outOf]));
+      const work = works.map(({ id }) => id);
       return Object.fromEntries(door.readStudents(cid, 'lastName').map(({ id }) => {
         const { grades } = door.readOverall(cid, id);
         const cells = work.map(one => [one, door.readCellShown(cid, id, one)]);
+        // The profile says points in full, "65/80 · 81%", where the cell says "65".
+        const inFull = (one, { kind, text, outOf }) => {
+          if (kind !== 'points') return text;
+          const most = outOf ?? totals[one] ?? 100;
+          return `${formatPoints(+text)}/${formatPoints(most)} · ${formatPointsPercent(+text, most)}`;
+        };
         return [id, {
           word: names ? names[grades[0]?.level ?? 0] : door.readGrade(cid, id).text,
           pills: grades.map(({ text }) => text),
           levels: Object.fromEntries(cells.map(([one, { level }]) => [one, level])),
-          work: Object.fromEntries(cells.map(([one, { text }]) => [one, text])),
+          work: Object.fromEntries(cells.map(([one, cell]) => [one, inFull(one, cell)])),
         }];
       }));
     })()
@@ -80,13 +88,9 @@ struct StudentsTests {
 
       let profile = try #require(await model.profile(teacher, card.id)?.student, "\(card.name)")
       #expect(!profile.work.isEmpty)
-      // "65/80 · 81%" for points, which the cell says as "65".
-      for row in profile.work {
-        let cell = try #require(want.work[row.id.rawValue])
-        #expect(row.score == cell || row.score.hasPrefix(cell + "/"), "\(card.name) \(row.title)")
-      }
+      for row in profile.work { #expect(row.score == want.work[row.id.rawValue], "\(card.name) \(row.title)") }
       // The Mac's page says each competency by rules of its own.
-      let shown = profile.folders.flatMap(\.competencies).filter { !$0.scores.isEmpty }
+      let shown = profile.folders.flatMap(\.competencies)
       #expect(!shown.isEmpty)
       let mac = try await teacher.door.rules.readCompetenciesOpen(
         science, studentId: card.id, sort: .map, open: shown.map(\.id), uncovered: [], isWhole: true)

@@ -1,6 +1,7 @@
 import CoreImage.CIFilterBuiltins
 import Foundation
 import FullVisionKit
+import SQLite3
 import Testing
 import UIKit
 
@@ -63,6 +64,20 @@ struct AddWorkTests {
     return pages
   }
 
+  /// Demo Mode's pretend server keeps every file, one taken away too, until the visitor leaves. Then none is on the phone.
+  func leavingTakesEveryFile(_ engine: Engine) async throws {
+    func kept() -> Int {
+      store.lock.withLock {
+        var count = -1
+        store.query("SELECT COUNT(*) FROM files") { count = Int(sqlite3_column_int64($0, 0)) }
+        return count
+      }
+    }
+    #expect(kept() > 0)
+    #expect(try await Door(engine).signOut(true) == nil)
+    #expect(kept() == 0 && store.waiting() == "[]")
+  }
+
   func id(_ name: String, _ sheet: Rules.PhoneAddWork) throws -> Door.StudentId {
     try #require(sheet.shown.page.rows.first { $0.name == name }).studentId
   }
@@ -89,7 +104,7 @@ struct AddWorkTests {
     stack += try ["noor-1", "noor-2", "sam-1", "liam-1"].map { try sample("cell-lab-\($0)", teacher) }
     stack.append(try stuck(code, on: sample("cell-lab-mateo-1", teacher)))
     let pdf = try #require(HandoutFile.pdf(of: stack))
-    let read = await PageReading.read([pdf], scan: true, straightening: true) { _, _ in }.pages.map(\.page.jpeg)
+    let read = await PageReading.read([pdf], scan: true, straightening: true) { _, _ in }.pages.map(\.page)
     #expect(read.count == 7)
 
     await work.split([pdf], straightening: true)
@@ -121,8 +136,8 @@ struct AddWorkTests {
     ]
     for (name, at) in theirs {
       let student = cell(try id(name, sheet).rawValue)
-      #expect(try await pagesIn(again, student) == at.map { read[$0] }, "\(name)")
-      #expect(try await pagesIn(again, student, .thumb).allSatisfy { UIImage(data: $0) != nil }, "\(name)")
+      #expect(try await pagesIn(again, student) == at.map { read[$0].jpeg }, "\(name)")
+      #expect(try await pagesIn(again, student, .thumb) == at.map { read[$0].thumb }, "\(name)")
     }
     #expect(sheet.shown.page.rows.filter { $0.paper != nil }.count == 18)
 
@@ -131,7 +146,8 @@ struct AddWorkTests {
     let last = Engine(store: store, host: nil)
     try await last.openAgain()
     #expect(try await pagesIn(last, cell(mateo.rawValue)).isEmpty)
-    #expect(try await pagesIn(last, cell(id("Liam Chen", sheet).rawValue)) == [read[5]])
+    #expect(try await pagesIn(last, cell(id("Liam Chen", sheet).rawValue)) == [read[5].jpeg])
+    try await leavingTakesEveryFile(last)
   }
 
   /// Vision fails on Sam's page, or gives nothing: it is read again, and the name offered.
