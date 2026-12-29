@@ -3,8 +3,10 @@
 const g = globalThis;
 
 // Photos waiting to send are kept by the app (files.mjs), where the web page keeps them in IndexedDB. The new layer has no
-// photo queue: its files go as its changes do.
-g.PhotoQueue?.configure({ store: g.FullVisionTeacher.photoStore });
+// photo queue: its files go as its changes do. The app keeps both kinds in one place, and only the queue's own have `ids`.
+const { photoStore } = g.FullVisionTeacher;
+const queued = async () => (await photoStore.list()).filter(({ ids }) => ids);
+g.PhotoQueue?.configure({ store: { ...photoStore, list: queued } });
 g.__MOBILE = true;
 
 g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {

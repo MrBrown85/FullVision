@@ -4,6 +4,7 @@ import { couldNotOpen, isDemo, isHere, openClassId } from './open.ts';
 import { layer } from './parts.ts';
 import { readClassAgain } from './readAgain.ts';
 import { readLastAnswer, readLine, sendNow } from './sending.ts';
+import { readBefore, sendBeforeAgain } from './todaysWaiting.ts';
 
 export { hasUnsaved, keepUnsaved } from '../data-api/saving.ts';
 export type { Saving };
@@ -15,10 +16,10 @@ const NOT_LOADED = "Couldn't load this class.";
 function problem(): string {
   const { hasProblem, isDeviceFull } = layer().changes.saving();
   if (isDeviceFull) return "This device's storage is full, so recent changes may not be saved";
-  if (hasProblem) return "Some changes couldn't be saved";
+  if (hasProblem || readBefore() === 'refused') return "Some changes couldn't be saved";
   const open = openClassId();
   if (open && couldNotOpen(open) && !isHere(open)) return NOT_LOADED;
-  if (!countWaiting()) return '';
+  if (!isAnyWaiting()) return '';
   if (isSignedOut()) return 'Signed out — changes are waiting until you sign in';
   return isOffline() ? 'Offline — changes are saved on this device' : '';
 }
@@ -26,12 +27,14 @@ function problem(): string {
 /** How much has yet to reach the server: changes, and files. */
 export const countWaiting = (): number => layer().changes.saving().waiting + layer().files.left();
 
+const isAnyWaiting = (): boolean => countWaiting() > 0 || readBefore() !== null;
+
 let last: Saving = SAVED;
 
 /** The same object until the answer changes, so React can compare it. */
 export function readSaving(): Saving {
   const words = problem();
-  const now: Saving = words ? { state: 'problem', words } : countWaiting() && !isDemo() ? SYNCING : SAVED;
+  const now: Saving = words ? { state: 'problem', words } : isAnyWaiting() && !isDemo() ? SYNCING : SAVED;
   if (last.state !== now.state || last.words !== now.words) last = now;
   return last;
 }
@@ -50,6 +53,7 @@ export const canTryAgain = (): boolean => !isOffline() && !isSignedOut();
 
 /** A click on the dot when there is a problem, or Try Again on a page. */
 export const trySavingAgain = (): void => {
+  sendBeforeAgain();
   const open = openClassId();
   const again = open && !isHere(open) ? readClassAgain(open) : sendNow();
   again.catch(() => undefined); // the dot says so

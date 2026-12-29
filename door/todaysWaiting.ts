@@ -6,9 +6,17 @@ import { _scopeLocalDataToTeacher } from '../shared/data-landing.ts';
 import { _resumeHandoutUploads } from '../shared/data-resources.ts';
 import { _sendOnlyFor } from '../shared/data-server-calls.ts';
 import { _resumeWorkUploads } from '../shared/data-student-work.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
+import { PhotoQueue } from '../shared/photo-queue.ts';
+import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
+import { openBefore } from '../layer/before.ts';
+import type { Before } from '../layer/before.ts';
+import type { TeacherId } from '../layer/ids.ts';
 import { savedTeacher } from './session.ts';
 
 let sendsFor: string | null = null;
+/** The iPhone app's own copy of it. Null in a browser, whose dot and Sign Out go by today's outbox alone. */
+let before: Before | null = null;
 
 /** As the page opens, and again once someone has signed in. */
 export function sendTodays(): void {
@@ -16,6 +24,7 @@ export function sendTodays(): void {
   if (!teacher || teacher.id === sendsFor) return;
   sendsFor = teacher.id;
   _scopeLocalDataToTeacher(teacher.id); // what another teacher left here is not sent as this one's
+  keepBefore(teacher.id);
   _sendOnlyFor(teacher.id);
   if (document.readyState !== 'complete') {
     window.addEventListener('load', () => resumeBulletinUploads(), { once: true }); // today's code starts the others itself then
@@ -24,4 +33,38 @@ export function sendTodays(): void {
   resumeBulletinUploads();
   _resumeWorkUploads();
   _resumeHandoutUploads();
+}
+
+function keepBefore(teacher: TeacherId): void {
+  try {
+    before = openBefore(teacher);
+  } catch (error) {
+    reportError(error); // a full phone: today's outbox still has it, and sends it
+  }
+  if (!before) return;
+  v2Queue.subscribe((event: unknown) => {
+    const { kind, meta } = fieldsOf(event);
+    if (kind === 'flush:success') before?.taken(textOf(fieldsOf(meta)['id']));
+  });
+}
+
+const photosNow = (which: 'queued' | 'failed'): number => numberOf(fieldsOf(PhotoQueue.stats())[which]) ?? 0;
+
+/** Where the iPhone app's old saves are: null once today's tables have them all. */
+export function readBefore(): 'on its way' | 'refused' | null {
+  if (!before) return null;
+  const left = before.left();
+  if (photosNow('failed') || left.some(id => !v2Queue.has(id))) return 'refused';
+  return left.length || photosNow('queued') ? 'on its way' : null;
+}
+
+/** How many of them today's outbox has given up on. It counts the rest itself. */
+export function countGivenUp(): number {
+  const failed = new Set(listOf(v2Queue.deadLetter()).map(each => textOf(fieldsOf(each)['id'])));
+  return before?.left().filter(id => !v2Queue.has(id) && !failed.has(id)).length ?? 0;
+}
+
+/** Tries again now, not when its next try is due. */
+export function sendBeforeAgain(): void {
+  if (before) v2Queue.resume().catch(() => undefined); // the dot says so
 }
