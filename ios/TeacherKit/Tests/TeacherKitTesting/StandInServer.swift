@@ -213,10 +213,15 @@ private final class Wire: URLProtocol, @unchecked Sendable {
   }
 }
 
-/// Keeps a session in memory, as the Keychain keeps the app's.
+/// Keeps a session in memory, as the Keychain keeps the app's. While it is locked it says nothing and keeps nothing new.
 public final class KeptInMemory: SessionKeeper {
+  public let isLocked = Locked(false)
   private let kept: Locked<TeacherSession?>
   public init(_ session: TeacherSession? = nil) { kept = Locked(session) }
   public func read() -> TeacherSession? { kept.get() }
-  public func write(_ session: TeacherSession?) { kept.set(session) }
+  public func look() -> KeptSession {
+    if isLocked.get() { return .locked }
+    return kept.get().map { .found($0) } ?? .nothing
+  }
+  public func write(_ session: TeacherSession?) { if !isLocked.get() { kept.set(session) } }
 }

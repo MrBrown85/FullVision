@@ -1,7 +1,13 @@
-# Rebuilding the database from the repo
+# Rebuilding the old tables from the repo
+
+**This page is about the old tables** (`public`, `student_submit` and `fv_private`),
+which are kept until after July 2027. The live ones (`fv`) are made from the
+files in `database/`: `npm run test:database` makes them, tests them and throws
+them away (`database/README.md`), and `npm run test:saves:new` runs the app on
+them (`e2e-saves/README.md`).
 
 An empty PostgreSQL 17 on your own computer, loaded from files in this repo,
-ends up with the same structure as `gradebook-prod`. Structure means schemas,
+ends up with the same structure as the old part of `gradebook-prod`. Structure means schemas,
 tables, columns, keys, indexes, triggers, row security policies, functions,
 procedures and grants. No data.
 
@@ -13,7 +19,9 @@ any Supabase project. `scripts/db-rebuild.mjs` refuses any host but
 ## Where the structure comes from
 
 Two committed sources, both read from the live database's system catalogs,
-never from a row of an app table:
+never from a row of an app table. Both leave out the new database's functions in
+`public` (the `new_database` list in `scripts/schema-snapshot.sql` and
+`scripts/db-baseline.sql`):
 
 - **`docs/schema.generated.sql`**, the snapshot CI keeps equal to live. It
   gives the tables: columns, defaults, constraints, indexes and triggers.
@@ -59,8 +67,8 @@ first error, printing the statement that failed:
 
 ## The local copy
 
-A bigger rebuild that stays on this Mac, full of made-up classes, for load tests and for trying the app's functions at
-size. No row comes from the live database, and it costs nothing.
+A bigger rebuild of the old tables that stays on this Mac, full of made-up classes, for load tests and for trying their
+functions at size. No row comes from the live database, and it costs nothing.
 
 ```bash
 npm run local-db -- build        # 1,000 teachers, 4,000 classes, 112,000 students; about 9 GB, replaces the last one
@@ -92,7 +100,7 @@ Each night `.github/workflows/load-nightly.yml` runs it on a GitHub runner with 
 is over its limit: about three times what that runner took on its first run (at 100 at once, 407 ms to open a class and
 100 ms to save a mark). The runner has a few cores, so its times are many times the Mac's below.
 
-Dec 22 2026, 1,000 teachers and 7.9 million marks, on an M5 Pro Mac. Nothing failed.
+Dec 22 2026, the old tables, 1,000 teachers and 7.9 million marks, on an M5 Pro Mac. Nothing failed.
 
 | At once | Open a class: middle | Slowest 1 in 20 | Save a mark: middle | Slowest 1 in 20 | Marks a second |
 | ------- | -------------------- | --------------- | ------------------- | --------------- | -------------- |
@@ -227,7 +235,7 @@ functions as soon as `docs/schema.generated.sql` moves on.
 
 `types/database.d.ts` holds TypeScript types for the tables and functions in
 `public`. The type check (`npm run typecheck`) uses it to check each server
-call in `shared/data-rpc-wrappers.js` against the real function. It is
+call in `shared/data-rpc-wrappers.ts` against the real function. It is
 generated from a local rebuild, never from `gradebook-prod`, and never edited
 by hand. Refresh it after the baseline is refreshed (step 5 above).
 

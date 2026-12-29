@@ -1,6 +1,6 @@
 # The New Database
 
-The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). It runs only on a throwaway PostgreSQL, on this computer and on GitHub, until Colin says otherwise.
+The live database since December 29 2026 (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). It is inside the Supabase project `gradebook-prod`, beside the old tables, which this page calls today's. The files here make an empty one, on a throwaway PostgreSQL on this computer and on GitHub, and that is the only place the tests run. Changing a file here changes nothing live: how a change gets there is in `docs/migrations.md`.
 
 - `tables/`: one file per table, loaded in the order of their numbers. Each carries its own rules.
 - `functions/`: one file per function.
@@ -21,15 +21,15 @@ The database that replaces today's (`docs/decisions/2026-12-26-a-new-data-layer-
 11. **A teacher's own things are in their own place.** Starters, kept sentences, wording and choices sit under the teacher's id, as a class's things do under the class's (`functions/me.sql`). No other adult reaches them.
 12. **A student's page has functions of its own.** They are in the schema `student_submit` (`functions/student-*.sql`), with the names and answers the page's server and the iPhone app already use. Only that server's login runs them, and each asks `fv.visit_of` first whose page it is.
 13. **Work a student sends is a hand-in only once every file of it is stored.** Until then it is in `fv.sending`, for two hours (`functions/student-send.sql`). A recording's parts are the group's in `fv.recording_part`, before it is handed in and after; the hand-in has a copy of them as they were sent (`functions/student-soundsend.sql`). One cut off is in `fv.take`, its pieces in a bucket of their own, `student-takes`.
-14. **Three things delete for good.** Delete Permanently on a student (`functions/student.sql`) and Delete Forever on work or a rubric (`functions/clear-out.sql`), the nightly `fv.clear_out()` on the privacy page's schedule (the same file), and the page's server, which takes out of storage the files that leaves behind (`functions/removal.sql`). Everything else deleted is only gone, and can come back until then. Change a length of time there and `privacy.html` changes with it. An account goes 30 days after `gone_at` on its `fv.teacher` row; until the month after the switch is over, the clock copies that from Delete My Account.
+14. **Three things delete for good.** Delete Permanently on a student (`functions/student.sql`) and Delete Forever on work or a rubric (`functions/clear-out.sql`), the nightly `fv.clear_out()` on the privacy page's schedule (the same file), and the page's server, which takes out of storage the files that leaves behind (`functions/removal.sql`). Everything else deleted is only gone, and can come back until then. Change a length of time there and `privacy.html` changes with it. An account goes 30 days after `gone_at` on its `fv.teacher` row; until the old tables are locked, the clock copies that from Delete My Account.
 
 ## Beside today's database, and the move
 
-The new database goes inside today's Supabase project, in schemas of its own (`fv`, and `student_new` until the switch). `node scripts/beside-today.mjs` prints the SQL that adds it; `beside-undo.sql` takes it out. Neither touches today's tables or functions.
+The new database is in schemas of its own: `fv`, and `student_new` for what the page's server calls (`student_submit` in these files). `node scripts/beside-today.mjs` prints the SQL that added it; `beside-undo.sql` takes it out. Neither touches today's tables or functions.
 
 `move/` moves one class whole from today's tables, which it only reads: `select fv_move.move('<class>')`. It stops at anything the new tables have no place for (`900-whole.sql`), and until every stored file is copied. Then `select * from fv_move.missing('<class>')` must be empty: each value in today's rows is in the new ones, or named in `fv_move.left_behind` with why (`910-check.sql`).
 
-For a month after the switch, `call fv_move.keep_all()` runs by the clock (pg_cron, each minute). It takes each class with something new in a transaction of its own (`290-keep.sql`), so a save waits for no class but its own, and does two things:
+Until the old tables are locked, which has no date, `call fv_move.keep_all()` runs by the clock (`fv-move-keep` in pg_cron, each minute). It takes each class with something new in a transaction of its own (`290-keep.sql`), so a save waits for no class but its own, and does two things:
 
 - **Late marks:** what a device still sends to today's tables is brought to the new ones, by the time it was really made (`130-late.sql`).
 - **Late changes:** what a teacher adds, changes or deletes in today's app lands on the new side as an edit of its own time, so the newer stands (`125-take.sql`). Today's rows don't say what was changed in them, so each field is compared with a fingerprint of what it said when both sides were last the same (`fv_move.agreed`). An old edit a device sends late counts from when it arrived, as it does in today's app.

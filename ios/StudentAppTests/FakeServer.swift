@@ -281,8 +281,21 @@ actor FakeServer: StudentServer {
 
 final class FakeStore: SessionStore, @unchecked Sendable {
   var kept: SignedIn?
-  func read() -> SignedIn? { kept }
-  func write(_ signedIn: SignedIn?) { kept = signedIn }
+  /// The phone is locked: what is kept can't be read, or changed for another.
+  var isLocked = false
+  /// What is kept can't be read for another reason.
+  var isUnreadable = false
+  /// What is kept can't be deleted.
+  var isStuck = false
+  func look() -> Kept<SignedIn> {
+    if isLocked { return .locked }
+    return isUnreadable ? .unreadable : kept.map { .found($0) } ?? .nothing
+  }
+  func forget() -> Bool {
+    if !isStuck { kept = nil }
+    return kept == nil
+  }
+  func write(_ signedIn: SignedIn?) { if signedIn == nil || !isLocked { kept = signedIn } }
 }
 
 /// Waits until `done` is true, up to 10 s. A save lands after a timer and a reply, and GitHub's simulator can be
