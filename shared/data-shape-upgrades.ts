@@ -310,7 +310,9 @@ export function saveScores(cid: string, obj: Record<string, FvScoreEntry[]>, fil
       '(>50% loss). This likely indicates a bug or corrupted state. Stack:',
       new Error().stack,
     );
+    // old-app-only: start
     if (typeof showSyncToast === 'function') showSyncToast('Score save blocked — data loss prevented', 'error');
+    // old-app-only: end
     return false;
   }
   // Also count total score entries for a more granular check
@@ -327,7 +329,9 @@ export function saveScores(cid: string, obj: Record<string, FvScoreEntry[]>, fil
       '(>70% loss). Stack:',
       new Error().stack,
     );
+    // old-app-only: start
     if (typeof showSyncToast === 'function') showSyncToast('Score save blocked — data loss prevented', 'error');
+    // old-app-only: end
     return false;
   }
   var gradesWere = _gradeBefore(cid, 'scores');

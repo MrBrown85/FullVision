@@ -21,6 +21,7 @@ window.getSaveProblem = getSaveProblem;
 export let _syncStatus = 'idle';
 export let _pendingSyncs = 0;
 export let _lastSyncedAt: string | null = null;
+// old-app-only: start
 // What a long-form editor tells the data layer about itself (teacher/ui.ts setLongFormAuthContext callers).
 export interface LongFormAuthContext {
   active: boolean;
@@ -29,6 +30,7 @@ export interface LongFormAuthContext {
 }
 export let _longFormAuthContext: LongFormAuthContext | null = null;
 export let _longFormSessionExpired = false;
+// old-app-only: end
 
 export function getSyncStatus() {
   return { status: _syncStatus, pending: _pendingSyncs };
@@ -38,6 +40,7 @@ export function getLastSyncedAt() {
   return _lastSyncedAt;
 }
 
+// old-app-only: start
 export function getLongFormAuthContext() {
   return _longFormAuthContext;
 }
@@ -86,6 +89,7 @@ window.isLongFormAuthContextActive = isLongFormAuthContextActive;
 window.setLongFormAuthContext = setLongFormAuthContext;
 window.clearLongFormAuthContext = clearLongFormAuthContext;
 window.markLongFormSessionExpired = markLongFormSessionExpired;
+// old-app-only: end
 
 /** Returns a promise that resolves when all pending syncs complete.
     Passing a numeric timeout preserves the old bounded-wait behavior for tests
@@ -101,9 +105,11 @@ export function waitForPendingSyncs(timeoutMs: number) {
       if (!warned && elapsed > 10000) {
         warned = true;
         console.warn('Still waiting for pending Supabase writes before sign-out:', _pendingSyncs);
+        // old-app-only: start
         if (typeof showSyncToast === 'function') {
           showSyncToast('Still saving changes before sign-out...', 'info');
         }
+        // old-app-only: end
       }
       if (_pendingSyncs <= 0 || (typeof timeoutMs === 'number' && Number.isFinite(timeoutMs) && elapsed > timeoutMs)) {
         clearInterval(check);

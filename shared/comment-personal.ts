@@ -1229,11 +1229,12 @@ export const PersonalBank = (function () {
     var out: CpSuggestion[] = [];
     (rows || []).forEach(function (row) {
       if (!row || !row.edited || row.classLine || !stepAllowed(row.step)) return;
-      var parts =
-        window.ReportQuestionnaire && ReportQuestionnaire.sentencesOf
-          ? ReportQuestionnaire.sentencesOf(row.text)
-          : [row.text];
-      (parts as string[]).forEach(function (t) {
+      var parts = [row.text] as string[];
+      // old-app-only: start
+      if (window.ReportQuestionnaire && ReportQuestionnaire.sentencesOf)
+        parts = ReportQuestionnaire.sentencesOf(row.text) as string[];
+      // old-app-only: end
+      parts.forEach(function (t) {
         out.push(suggest(t, row, ctx, f, student, opts));
       });
     });

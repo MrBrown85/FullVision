@@ -24,15 +24,21 @@
     return t && t.closest ? t.closest('a[data-href]') : null;
   }
 
-  // A page of the desktop app opens in place through its router; going
-  // there by location.assign would reload the whole app.
   /** @param {HTMLAnchorElement} link @param {boolean} newTab */
   function follow(link, newTab) {
     var url = new URL(/** @type {string} */ (link.getAttribute('data-href')), location.href);
-    if (newTab) window.open(url.href, '_blank', 'noopener');
-    else if (url.origin === location.origin && window.Router && window.Router.isRoute(url.pathname)) {
+    if (newTab) {
+      window.open(url.href, '_blank', 'noopener');
+      return;
+    }
+    // old-app-only: start
+    // A page of the desktop app opens in place through its router; going there by location.assign would reload it all.
+    if (url.origin === location.origin && window.Router && window.Router.isRoute(url.pathname)) {
       window.Router.navigate(url.pathname + url.search);
-    } else location.assign(url.href);
+      return;
+    }
+    // old-app-only: end
+    location.assign(url.href);
   }
 
   // Capture at the window so this runs whatever the page's handlers do;
