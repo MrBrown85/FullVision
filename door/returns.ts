@@ -34,8 +34,8 @@ function standsOf(cell: Cell, cells: readonly Cell[], isMarked: boolean): Stands
   if (drafts.length)
     return { stands: 'draft', isGiven: Boolean(given), at: given && markOn(given).returned.returnedAt };
   if (standOf(cell) === 'returned') {
-    if (cells.some(hasMarksWaiting)) return { stands: 'marks', isGiven: false };
-    return { stands: 'returned', isGiven: false, at: markOn(cell).returned.returnedAt };
+    const stands = cells.some(hasMarksWaiting) ? 'marks' : 'returned';
+    return { stands, isGiven: false, at: markOn(cell).returned.returnedAt };
   }
   return markOn(cell).parts['status/'] && !isMarked ? null : nothing;
 }

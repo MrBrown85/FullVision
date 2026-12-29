@@ -82,6 +82,7 @@ beforeEach(() => {
 function seed(field, value) {
   _cache[field][CID] = value;
   localStorage.setItem('gb-' + _DATA_KEYS[field] + '-' + CID, JSON.stringify(value));
+  standInsChanged();
 }
 
 function studentY() {
@@ -527,6 +528,8 @@ describe('write-path audit: data layer', () => {
     seed('scores', {});
     seed('statuses', {});
 
+    COURSES[CID] = { id: CID, name: 'Science 8' };
+    standInsChanged();
     MGrade.setStatus(CID, ENR_Y, AID, 'NS');
     await settle();
 

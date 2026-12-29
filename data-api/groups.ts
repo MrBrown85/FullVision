@@ -44,3 +44,7 @@ export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId
 /** Everyone a save or a Return for this student reaches: the group still graded with them, or the student alone. */
 export const gradedWith = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
   readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];
+
+/** Whether their grade is a group's, though everyone else in it is graded separately. */
+export const isWithGroup = ({ classId, studentId, assessmentId }: Cell): boolean =>
+  Boolean(readGradeUnits(classId, assessmentId)?.some(({ group, members }) => group && members.includes(studentId)));

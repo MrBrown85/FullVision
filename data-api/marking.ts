@@ -21,7 +21,7 @@ import { RubricScale } from '../shared/rubric-scale.ts';
 import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
 import { readMark, refusal, save, setLevel } from './marks.ts';
 import { readAssessment } from './assessments.ts';
-import { gradedWith } from './groups.ts';
+import { isWithGroup } from './groups.ts';
 import { pieceOf } from './piece.ts';
 import { isOwnRow } from './rowsApart.ts';
 import { typeRowComment, undoably } from './typed.ts';
@@ -284,7 +284,7 @@ export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comm
   // One of a group can hold any of them on a row, from before it was their own.
   const isHeld = marking?.kind === 'singlePoint' && which === 'wentBeyond';
   // On a group's row, a line for one student alone. Someone who has one can always change it.
-  const isAlone = which === 'own' && (gradedWith(cell).length > 1 || hasOwn(cell, rowId));
+  const isAlone = which === 'own' && (isWithGroup(cell) || hasOwn(cell, rowId));
   const mayHold = isHeld || (marking?.kind !== 'competencies' && (isAlone || isOwnRow(cell, rowId)));
   const isThere = isRow && (which === 'comment' || mayHold);
   const onRow = marking?.kind === 'competencies' ? Grader.setCompetencyComment : Grader.setCriterionComment;
@@ -296,7 +296,17 @@ export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comm
 }
 
 /** Ticks a box or clears it, and gives the level the boxes now come to, unless the teacher picked another by hand. */
-export function typeTick(cell: Cell, rowId: RowId, checkId: CheckId, isOn: boolean): Saved {
+export const typeTick = (cell: Cell, rowId: RowId, checkId: CheckId, isOn: boolean): Saved =>
+  tickWith(Grader.setLevel, cell, rowId, checkId, isOn);
+
+/** The same, giving the level with `give`: the phone app has its own (phoneLevels.ts). */
+export function tickWith(
+  give: typeof Grader.setLevel,
+  cell: Cell,
+  rowId: RowId,
+  checkId: CheckId,
+  isOn: boolean,
+): Saved {
   const { classId, studentId, assessmentId } = cell;
   const rubric = rubricOf(classId, assessmentId);
   const criterion = rubric.criteria.find(({ id }) => id === rowId);
@@ -307,7 +317,7 @@ export function typeTick(cell: Cell, rowId: RowId, checkId: CheckId, isOn: boole
     const next = RubricChecks.levelAfterTick(criterion, now, before, ticksOf(cell));
     if (next === now) return true;
     const level = RubricScale.toStored(rubric, next);
-    return Grader.setLevel(classId, studentId, assessmentId, rowId, level?.level ?? 0, level?.mod ?? 0);
+    return give(classId, studentId, assessmentId, rowId, level?.level ?? 0, level?.mod ?? 0);
   };
   return undoably(cell, () => save(cell, refusal(cell, 'levels') ?? (isThere ? null : 'not found'), write), rowId);
 }

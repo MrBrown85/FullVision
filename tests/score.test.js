@@ -211,15 +211,6 @@ describe('score-save-parity', () => {
       expect(src).not.toMatch(/\(assessment && assessment\.type\) \|\| 'summative'/);
     });
 
-    // Through Grader.setStatus since S1-T2; tests/grader.test.js holds that
-    // setStatus calls applyAssignmentStatus with the same arguments.
-    it('the phone status toggle calls applyAssignmentStatus', () => {
-      const src = appSource(new URL('../teacher-mobile/grade-card-writes.ts', import.meta.url));
-      const fn = src.slice(src.indexOf('function setStatus('), src.indexOf('function undoLastScore('));
-      expect(fn).toContain('Grader.setStatus(cid, sid, aid, newStatus)');
-      expect(fn).not.toContain('upsertScore(');
-    });
-
     // Through Grader.setPoints since S1-T3; tests/grader.test.js holds that
     // setPoints calls setPointsScore with the same arguments.
     it('desktop points entry saves the score once, through setPointsScore', () => {

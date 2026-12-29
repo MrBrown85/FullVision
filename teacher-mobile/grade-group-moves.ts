@@ -7,55 +7,61 @@
    moves no mark and asks nothing. When the data layer refuses because the piece's rubric is not loaded, a toast
    says so. The rows themselves are drawn by grade-group-rows.js; the writes go through the Grader
    (shared/grader.js, Grader.apartOnRow on a row). */
+import type { Assessment } from '../data-api/assessments.ts';
+import {
+  backToGroup as rejoin,
+  backToGroupOnRow,
+  gradeRowSeparately,
+  gradeSeparately as separate,
+  readGroupOf,
+  readGroupSource,
+} from '../data-api/groupRows.ts';
+import { toClassId, toRowId } from '../data-api/ids.ts';
+import type { Student } from '../data-api/students.ts';
+import { lastChange, undoChange } from '../data-api/undo.ts';
+import { rowBackQuestion } from '../features/grader/model/rowBack.ts';
+import { cellOf, firstNameOf, pieceAt, studentAt } from './grade-shared.ts';
+
 export const MGroupMoves = (function () {
   'use strict';
 
   var W = window;
   var R = W.MGroupRows;
-  var B = W.MGroupRowBack;
   var MC = W.MComponents;
 
   function _redraw(cid: string, aid: string) {
     W.MGrade.refreshSwiper(cid, aid);
   }
-  function _refused(cid: string, a: FvAssessment) {
-    if (R.blocked(cid, a)) MC.showToast(R.NOT_LOADED, { low: true });
+  function _refused(cid: string, aid: string) {
+    if (R.blocked(cid, { id: aid })) MC.showToast(R.NOT_LOADED, { low: true });
   }
 
   /* ── The whole piece ────────────────────────────────────────── */
 
   function gradeSeparately(cid: string, aid: string, sid: string) {
     MC.dismissSheet();
-    W.Grader.gradeSeparately(cid, aid, sid);
+    separate(cellOf(cid, sid, aid));
     MC.haptic();
     _redraw(cid, aid);
   }
 
   /* What Back to Group Grade replaces: the whole grade; on a split piece only the group's rows (and the Overall
      Comment, which is the group's), named. */
-  function _replaced(cid: string, a: FvAssessment, st: FvStudent, group: PhoneCollabGroup) {
-    var who = collabGroupLabel(group);
-    var rows = groupRowIds(cid, a);
-    var mine = (rows || []).filter(function (r: string) {
-      return isRowForEachStudent(cid, a, r) || isApartOnRow(cid, a, st.id, r);
-    });
-    if (!mine.length)
-      return R._first(st) + '’s own levels, comments and Overall Comment will be replaced by ' + who + '’s.';
-    var theirs = (rows as string[])
-      .filter(function (r: string) {
-        return mine.indexOf(r) < 0;
-      })
-      .map(function (r: string) {
-        return R.rowName(cid, a, r);
-      });
+  function _replaced(cid: string, a: Assessment, st: Student, who: string) {
+    var split = R.split(cid, a.id);
+    var name = firstNameOf(st);
+    var known = split && !split.isUnknown ? split : null;
+    var theirs = known ? a.rows.filter(({ id }) => !R.isTheirs(known!, st.id, id)) : a.rows;
+    if (theirs.length === a.rows.length)
+      return name + '’s own levels, comments and Overall Comment will be replaced by ' + who + '’s.';
     return theirs.length
-      ? R._first(st) +
+      ? name +
           '’s levels and comments on ' +
-          _list(theirs) +
+          _list(theirs.map(row => row.name)) +
           ', and the Overall Comment, will be replaced by ' +
           who +
           '’s.'
-      : R._first(st) + '’s Overall Comment will be replaced by ' + who + '’s.';
+      : name + '’s Overall Comment will be replaced by ' + who + '’s.';
   }
   function _list(names: string[]) {
     return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
@@ -64,17 +70,17 @@ export const MGroupMoves = (function () {
   // Back to Group Grade asks first: it replaces the member's own grade.
   // html-safe: the sentence goes through _esc; ids are ours; labels are fixed words
   function confirmBackToGroup(cid: string, aid: string, sid: string) {
-    var a = R._a(cid, aid);
-    var st = R._st(cid, sid);
-    var group = getCollabGroupOf(a, sid);
-    if (!st || !group) return;
+    var a = pieceAt(cid, aid);
+    var st = studentAt(cid, sid);
+    var group = a && st && readGroupOf(toClassId(cid), st.id, a.id);
+    if (!a || !st || !group) return;
     // Nobody to copy from: nothing is replaced, so nothing to ask.
-    if (!backToGroupGradeSource(cid, aid, sid)) return backToGroup(cid, aid, sid);
+    if (!readGroupSource(toClassId(cid), st.id, a.id)) return backToGroup(cid, aid, sid);
     MC.presentSheet(
       '<div class="m-group-sheet">' +
         '<div class="m-group-sheet-title is-question">Back to Group Grade?</div>' +
         '<p class="m-group-sheet-text">' +
-        R._esc(_replaced(cid, a, st, group)) +
+        R._esc(_replaced(cid, a, st, group.name)) +
         '</p>' +
         '<button class="m-group-sheet-btn" data-action="m-grade-rejoin-yes" data-sid="' +
         sid +
@@ -88,9 +94,7 @@ export const MGroupMoves = (function () {
   }
   function backToGroup(cid: string, aid: string, sid: string) {
     MC.dismissSheet();
-    W.Grader.backToGroupGrade(cid, aid, sid);
-    var a = R._a(cid, aid);
-    if (isGradedSeparately(a, sid)) _refused(cid, a);
+    if (!rejoin(cellOf(cid, sid, aid))) _refused(cid, aid);
     MC.haptic();
     _redraw(cid, aid);
   }
@@ -126,99 +130,54 @@ export const MGroupMoves = (function () {
     var html = '<div class="m-group-sheet-title">' + R._esc(name) + '</div>';
     if (sid) html += item('m-gr-back', sid, 'Back to Group Grade on ' + name);
     else
-      ctx.unit.view.linked.forEach(function (m: string) {
-        var st = R._st(cid, m);
-        if (st && !isApartOnRow(cid, ctx!.a, m, row))
-          html += item('m-gr-apart', m, 'Grade ' + displayNameWithLast(st) + ' Separately on ' + name);
+      ctx.unit.view.linked.forEach(function (m) {
+        var st = studentAt(cid, m);
+        var split = R.split(cid, aid);
+        if (st && !(split && R.isApart(split, m, toRowId(row))))
+          html += item('m-gr-apart', m, 'Grade ' + st.name + ' Separately on ' + name);
       });
     MC.presentSheet('<div class="m-more-sheet m-gr-sheet">' + html + '</div>', { half: true });
   }
 
   function apart(cid: string, aid: string, sid: string, row: string) {
     MC.dismissSheet();
-    if (!W.Grader.apartOnRow(cid, aid, sid, row, true)) return _refused(cid, R._a(cid, aid));
+    if (!gradeRowSeparately(cellOf(cid, sid, aid), toRowId(row))) return _refused(cid, aid);
     MC.haptic();
     _redraw(cid, aid);
   }
 
-  /* Back to Group Grade on one row: asks first when the group's mark would change what `sid` holds there (G1's
-     answers, through grade-group-row-back.js), naming the piece and what moves. */
+  /* Back to Group Grade on one row: asks first when the group's mark would change what `sid` holds there, naming the
+     piece and what moves (features/grader/model/rowBack.ts). */
   function back(cid: string, aid: string, sid: string, row: string) {
     MC.dismissSheet();
-    var a = R._a(cid, aid);
-    var st = R._st(cid, sid);
+    var a = pieceAt(cid, aid);
+    var st = studentAt(cid, sid);
     if (!a || !st) return;
-    var mine = B.held(cid, a, sid, row);
-    var from = B.source(cid, a, sid, row);
-    var go = function () {
-      _back(cid, a, st, row, mine);
-    };
-    if (!from) return go();
+    var asks = rowBackQuestion(cellOf(cid, sid, aid), toRowId(row), a.title);
+    var go = () => _back(cid, aid, st as Student, row);
+    if (!asks) return go();
+    var { title, message, yes } = asks;
     var opener = document.querySelector('#m-swiper .m-gr-more[data-row="' + row + '"][data-sid="' + sid + '"]');
     // After the sheet that offered it has gone, so the question is not shut with it.
     setTimeout(function () {
-      MC.confirmSheet(
-        B.title(cid, a, row),
-        B.sentence(cid, a, st, row, mine, B.held(cid, a, from!, row)),
-        'Back to Group Grade',
-        go,
-        opener as HTMLElement | null,
-      );
+      MC.confirmSheet(title, message, yes, go, opener as HTMLElement | null);
     }, 240);
   }
-  function _back(cid: string, a: FvAssessment, st: FvStudent, row: string, mine: ReturnType<typeof B.held>) {
-    if (!W.Grader.apartOnRow(cid, a.id, st.id, row, false)) return _refused(cid, a);
+  function _back(cid: string, aid: string, st: Student, row: string) {
+    var cell = cellOf(cid, st.id, aid);
+    if (!backToGroupOnRow(cell, toRowId(row))) return _refused(cid, aid);
+    var change = lastChange(cell.classId);
     MC.haptic();
-    _redraw(cid, a.id);
-    MC.showToast(displayNameWithLast(st) + ' Back to Group Grade on ' + R.rowName(cid, a, row), {
+    _redraw(cid, aid);
+    MC.showToast(st.name + ' Back to Group Grade on ' + R.rowName(cid, { id: aid }, row), {
       low: true,
+      // Apart on the row again with what they held. Said plainly when it can't be done.
       onUndo: function () {
-        _undoBack(cid, a.id, st, row, mine);
+        if (change && undoChange(change)) return _redraw(cid, aid);
+        if (R.blocked(cid, { id: aid })) return _refused(cid, aid);
+        MC.showToast('Undo could not put ' + firstNameOf(st) + '’s mark back, so nothing was changed.', { low: true });
       },
     });
-  }
-  /* Undo: apart on the row again with what they held. Said plainly when it can't be done. */
-  function _undoBack(cid: string, aid: string, st: FvStudent, row: string, mine: ReturnType<typeof B.held>) {
-    var a = R._a(cid, aid);
-    if (!B.restore(cid, aid, st.id, row, mine)) {
-      if (a && R.blocked(cid, a)) return _refused(cid, a);
-      return MC.showToast('Undo could not put ' + R._first(st) + '’s mark back, so nothing was changed.', {
-        low: true,
-      });
-    }
-    _redraw(cid, aid);
-  }
-
-  /* ── Missing and Excused ────────────────────────────────────── */
-
-  /* Why Missing and Excused can't be picked for `sid` (grade-look.js's ⋯ sheet), or '': the piece's rubric is not
-     loaded; a member has levels or comments on rows of their own; one student has a score or comment. */
-  // html-safe: names go through _esc; the rest is fixed markup
-  function statusHint(cid: string, a: FvAssessment, sid: string, single: boolean) {
-    var say = function (text: string) {
-      return '<div class="m-more-hint">' + R._esc(text) + '</div>';
-    };
-    if (isLinkedGroupMember(cid, a.id, sid) && R.blocked(cid, a))
-      return say(R.NOT_LOADED.split(',')[0] + ', so Missing and Excused can’t be set yet.');
-    if (single) return ''; // no grey sentence: Missing and Excused are greyed out while a score or comment is there
-    // G1's answer decides; the sentence names the member's own rows that hold something.
-    if (!_ownGroupRowsHeld(cid, a.id, sid)) return '';
-    var first = R._first(R._st(cid, sid));
-    var names = (groupRowIds(cid, a) || [])
-      .filter(function (r: string) {
-        return (isRowForEachStudent(cid, a, r) || isApartOnRow(cid, a, sid, r)) && _rowHeld(cid, a, sid, r);
-      })
-      .map(function (r: string) {
-        return R.rowName(cid, a, r);
-      });
-    if (!names.length) return say('Clear ' + first + '’s own rows to mark Missing or Excused.');
-    return say('Clear ' + first + '’s ' + _list(names) + ' to mark Missing or Excused.');
-  }
-  /* A row that holds something of `sid`'s that keeps Missing and Excused off: a level, a comment, a Went Beyond
-     note or a line of their own (as G1's _ownGroupRowsHeld reads each row). */
-  function _rowHeld(cid: string, a: FvAssessment, sid: string, r: string) {
-    var e = B.held(cid, a, sid, r).entry;
-    return !!e && (isScoreEntered(a, e) || !!e.critNote || !!e.critBeyond || !!e.critOwn);
   }
 
   document.addEventListener('click', function (e) {
@@ -241,7 +200,6 @@ export const MGroupMoves = (function () {
     confirmBackToGroup: confirmBackToGroup,
     backToGroup: backToGroup,
     openRow: openRow,
-    statusHint: statusHint,
   };
 })();
 

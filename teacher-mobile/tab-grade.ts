@@ -12,7 +12,7 @@ import { MGroupMoves } from './grade-group-moves.ts';
 
 import { _holdsGrades, Grading } from './grade-shared.ts';
 
-import { askReturnAll, refreshToReturn, returnFromCard, studentDrafts } from './grade-list-return.ts';
+import { askReturnAll, refreshToReturn, returnFromCard } from './grade-list-return.ts';
 
 import { ListState } from './grade-list-filters.ts';
 
@@ -45,7 +45,6 @@ import {
   setStatus,
   tickCheck,
   toggleChecklist,
-  undoLastScore,
 } from './grade-card-writes.ts';
 
 import { openPaperCriterion, openSetTo, setToFromPaper } from './grade-paper.ts';
@@ -83,7 +82,6 @@ export const MGrade = (function () {
     setStatus: setStatus,
     adjustPointsScore: adjustPointsScore,
     setCompletion: setCompletion,
-    undoLastScore: undoLastScore,
     setupSwiper: setupSwiper,
     jumpToStudent: jumpToStudent,
     studentCardIndex: studentCardIndex,
@@ -92,9 +90,6 @@ export const MGrade = (function () {
     backToGroup: MGroupMoves.backToGroup,
     // Draft and Returned (S1-F3)
     holdsGrades: _holdsGrades,
-    draftsSentence: function (cid: string, sids: string[]) {
-      return GradeState.draftsSentence(cid, sids);
-    },
     refreshToReturn: refreshToReturn,
     askReturnAll: askReturnAll,
     returnAndNext: returnAndNext,
@@ -120,7 +115,6 @@ export const MGrade = (function () {
         : null;
     },
     jumpToFirstDraft: jumpToFirstDraft,
-    studentDrafts: studentDrafts,
     returnFromCard: returnFromCard,
     // Student work (S7)
     segment: function () {

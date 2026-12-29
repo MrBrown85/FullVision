@@ -84,9 +84,4 @@ describe('the phone student page: same-date pieces in the order they were made',
     expect(first).toBeGreaterThan(0);
     expect(later).toBeGreaterThan(first);
   });
-
-  it('shell.js picks the newest piece to grade with the same tie-break', () => {
-    const shell = appSource('teacher-mobile/shell.ts');
-    expect(shell).toContain("(b.date || '').localeCompare(a.date || '') || samePieceDateOrder(_cid, b.id, a.id)");
-  });
 });

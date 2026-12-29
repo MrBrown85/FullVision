@@ -10,16 +10,19 @@
    and the phone shows no line of explanation (DECISIONS, "The phone's new
    look" 8). tab-grade.js opens it and sends it (sendRevision reads
    .m-revision-fix, .m-revision-by and .m-revision-crit). */
+import { readMarking } from '../data-api/marking.ts';
+import { toAssessmentId, toClassId } from '../data-api/ids.ts';
+
 (function () {
   'use strict';
   var w = window;
 
   /** html-safe: names, titles and criterion names go through MComponents.esc; ids are ours; labels are fixed words.
    *@param a the assessment @param st the student */
-  function html(cid: string, a: FvAssessment, st: FvStudent) {
+  function html(cid: string, a: { id: string }, st: { id: string }) {
     var esc = w.MComponents.esc;
-    var rubric = a.rubricId ? w.getRubricById(cid, a.rubricId) : null;
-    var criteria = ((rubric && rubric.criteria) || []).filter(Boolean);
+    var marking = readMarking(toClassId(cid), toAssessmentId(a.id));
+    var criteria = marking && marking.kind !== 'competencies' ? marking.rows : [];
     return (
       '<div class="m-revision-sheet" role="dialog" aria-labelledby="m-revision-title">' +
       '<div class="m-revision-head"><button type="button" class="m-revision-cancel" data-action="m-sheet-cancel">Cancel</button>' +
@@ -33,8 +36,8 @@
         ? '<label class="m-form-row m-form-pick" for="m-revision-crit"><span>Revise</span>' +
           '<select id="m-revision-crit" class="m-revision-crit"><option value="">The Whole Assignment</option>' +
           criteria
-            .map(function (c: FvCriterion) {
-              return '<option value="' + esc(c.id) + '">' + esc((c.name || 'Criterion') + ' only') + '</option>';
+            .map(function (c) {
+              return '<option value="' + esc(c.id) + '">' + esc(c.name + ' only') + '</option>';
             })
             .join('') +
           '</select></label>'
@@ -63,6 +66,3 @@
 
   w.MRevisionSheet = { html: html, wire: wire };
 })();
-
-// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
-export {};

@@ -1,11 +1,15 @@
 // @ts-check
 /* grade-shared.ts — what the Grade tab's list, card and work share: whether the class holds grades, an
-   assessment by its id, and the grading screen as it stands now (one copy, which its files read and write). */
+   assessment and a student by id, and the grading screen as it stands now (one copy, which its files read and write). */
+import { type Assessment, readAssessment } from '../data-api/assessments.ts';
+import { toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
+import type { Cell } from '../data-api/marks.ts';
+import { readStudents, type Student } from '../data-api/students.ts';
+import { holdsGrades } from '../data-api/waiting.ts';
 
 /* The grading screen as it stands: one copy, read and written by the files that draw and work it. */
 export const Grading = {
   _currentIdx: 0,
-  _undoStack: [] as PhoneUndoEntry[],
   _scrollRAF: null as number | null,
   // The card a jump is sliding to: the cards it passes on the way never
   // become the one on screen. A second after the jump the cards rule again,
@@ -46,30 +50,32 @@ export type GradeSwiperStudent = { cid: string; sid: string; aids: string[]; kin
 /* ── Draft and Returned (S1-F3) ───────────────────────────────
      In a class whose student page is on (the build switch) and that returns
      grades When I Return Them, a grade is a draft until it is returned
-     (shared/grade-state.js). The phone then has three more things:
+     (data-api/returns.ts). The phone then has three more things:
      - the grading screen's bar above the tab bar: the Draft mark, "Saved.
        Not returned yet." and Return and Next, or "Returned Nov 3";
      - the Grade tab's To Return list: each assessment with drafts, who is
        waiting, and Return N, which asks first;
      - the student card's To Return list (teacher-mobile/card-widgets.js).
      In any other class none of it is drawn and nothing here runs past
-     _holdsGrades: the phone's HTML is what it was
-     (tests/phone-return.test.js).
-
-     Every count is GradeState.draftsIn, which asks GradeState.stateOf, as
-     the desktop's grader, gradebook and Class Settings do: a Missing or
-     Excused piece is never a draft, a DIBELS benchmark has no state, and
-     the To Return list's rows add up to GradeState.draftsWaiting. Every
-     return goes through Grader.returnGrades.
-
-     Who a Return returns (pair and group partners included), the line of
-     names and the question's words are shared/grade-state.js's, as they
-     are the gradebook's (S1-T5). */
+     _holdsGrades (tests/phone-return.test.js). */
 export function _holdsGrades(cid: string) {
-  if (!cid || typeof getReturnSettings !== 'function' || !window.GradeState) return false;
-  var klass = getReturnSettings(cid);
-  return !!klass.student_page && GradeState.holds(klass);
+  return !!cid && holdsGrades(toClassId(cid));
 }
+
+/** One student's mark on one piece, as the data door names it. */
+export const cellOf = (cid: string, sid: string, aid: string): Cell => ({
+  classId: toClassId(cid),
+  studentId: toStudentId(sid),
+  assessmentId: toAssessmentId(aid),
+});
+export const pieceAt = (cid: string, aid: string | null | undefined): Assessment | null =>
+  cid && aid ? readAssessment(toClassId(cid), toAssessmentId(aid)) : null;
+export const studentAt = (cid: string, sid: string): Student | null =>
+  readStudents(toClassId(cid), 'lastName').find(({ id }) => id === sid) || null;
+export const firstNameOf = (st: Student | null) => (st ? st.shortName || st.name : '');
+
+/* The rows as today's layer has them. Only for what still asks for them: the student's work on a card (grade-photos.ts,
+   grade-work-tabs.ts: ticket 08 takes these away) and the Grade tab's list (ticket 06). */
 export function _assessmentById(cid: string, aid: string | null | undefined) {
   return (
     (getAssignedAssessments(cid) || []).find(function (a: FvAssessment) {
@@ -77,3 +83,7 @@ export function _assessmentById(cid: string, aid: string | null | undefined) {
     }) || null
   );
 }
+export const rawStudent = (cid: string, sid: string): FvStudent =>
+  getStudents(cid).find(function (st: FvStudent) {
+    return st.id === sid;
+  });

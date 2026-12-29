@@ -1035,7 +1035,6 @@ describe('with the switch on and When I Return Them', () => {
       MGrade.setScore(CID, AVA, TALK, QUESTION, 4);
       Grader.setDibels(CID, BEN, BENCH, 'boy', { orfWrc: 90 });
       expect(card(BEN)).toBe(null);
-      expect(MGrade.studentDrafts(CID, BEN)).toEqual([]);
     });
 
     it('no number on the card moves because a grade is a draft', () => {
@@ -1060,19 +1059,6 @@ describe('with the switch on and When I Return Them', () => {
       seed({ config: { student_page_enabled: true, return_grades: 'on_save' } });
       grading();
       expect(withDrafts).toEqual(numbers(cardHtml(BEN)));
-    });
-  });
-
-  describe('the words are the desktop’s', () => {
-    it.each([
-      [[BEN], '1 draft: Ben can’t see it yet.'],
-      [[BEN, AVA], '2 drafts: Ava and Ben can’t see them yet.'],
-      [[DEV, BEN, AVA], '3 drafts: Ava, Ben and Dev can’t see them yet.'],
-      [[DEV, BEN, AVA, CARA], '4 drafts: Ava, Ben, Cara and 1 other can’t see them yet.'],
-      [[ELI, DEV, BEN, AVA, CARA], '5 drafts: Ava, Ben, Cara and 2 others can’t see them yet.'],
-    ])('the drafts line for %#', (sids, line) => {
-      held();
-      expect(MGrade.draftsSentence(CID, sids)).toBe(line);
     });
   });
 });
@@ -1101,7 +1087,6 @@ describe('a class that stops holding grades has nothing to return on the phone',
       throw new Error('nothing to return');
     });
     expect(returned).not.toHaveBeenCalled();
-    expect(MGrade.studentDrafts(CID, BEN)).toEqual([]);
     expect(stack().innerHTML).not.toMatch(/m-draft-mark|data-action="m-grade-return-next"|To Return/);
     expect(cardHtml(BEN)).not.toMatch(/m-scard-return|Draft/);
     returned.mockRestore();

@@ -4,40 +4,31 @@
    alone (rubric_score.own_comment; the desktop's is teacher/crit-comment.js).
    tab-grade.js draws it through html, and passes its taps, typing and
    leaving here. */
+import { readGroupOf } from '../data-api/groupRows.ts';
+import { type RowId, type StudentId, toRowId } from '../data-api/ids.ts';
+import { giveRowComment, readMarked } from '../data-api/marking.ts';
+import { type Cell, readMark } from '../data-api/marks.ts';
+import { isOwnRow } from '../data-api/rowsApart.ts';
+import type { Student } from '../data-api/students.ts';
+import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
+
+const _said = (cell: Cell, rowId: RowId) => readMarked(cell.classId, cell.studentId, cell.assessmentId).comments[rowId];
+/** The comment under a criterion, '' for none. */
+export const _critComment = (cell: Cell, rowId: RowId): string => _said(cell, rowId)?.comment || '';
+const _ownLine = (cell: Cell, rowId: RowId): string => _said(cell, rowId)?.own || '';
+
 export const MCritOwn = (function () {
   'use strict';
 
   // What tab-grade.js lends (configure, at its load).
   type CritOwnDeps = {
-    findCriterion: (
-      cid: string,
-      aid: string,
-      critId: string,
-    ) => {
-      assessment: FvAssessment | null | undefined;
-      rubric: FvRubric | null | undefined;
-      crit: PhoneCriterion;
-    } | null;
-    assessmentById: (cid: string, aid: string | null | undefined) => FvAssessment | null | undefined;
     syncReturnBar: (scrolled?: boolean) => void;
     fit: (el: HTMLElement) => void;
     timers: Record<string, number>;
   };
-  var _deps: CritOwnDeps = {
-    findCriterion: function () {
-      return null;
-    },
-    assessmentById: function () {
-      return null;
-    },
-    syncReturnBar: function () {},
-    fit: function () {},
-    timers: {},
-  };
-  function configure(deps: Partial<CritOwnDeps>) {
-    Object.keys(deps || {}).forEach(function (k) {
-      (_deps as Record<string, unknown>)[k] = (deps as Record<string, unknown>)[k];
-    });
+  var _deps: CritOwnDeps = { syncReturnBar: function () {}, fit: function () {}, timers: {} };
+  function configure(deps: CritOwnDeps) {
+    _deps = deps;
   }
   function _esc(s: string) {
     return window.MComponents.esc(s);
@@ -49,71 +40,63 @@ export const MCritOwn = (function () {
      and the group's grade is never copied over it. On a group's card the
      members who take its grade (not Missing or Excused) each have a name
      under the comment; tapped, it opens that member's box. */
-  function _critOwnMembers(cid: string, a: FvAssessment | null | undefined, sid: string, crit: FvCriterion) {
-    if (!a || !isLinkedGroupMember(cid, a.id, sid)) return { group: false, ids: [sid] };
+  function _critOwnMembers(cell: Cell, rowId: RowId): { group: boolean; own?: boolean; ids: readonly StudentId[] } {
+    var group = readGroupOf(cell.classId, cell.studentId, cell.assessmentId);
+    if (!group || group.separate.includes(cell.studentId)) return { group: false, ids: [cell.studentId] };
     // A row that is the member's own (graded for each student, or they are
     // apart on it; grade-group-rows.js): the line is theirs alone.
-    if (isRowForEachStudent(cid, a, crit.id) || isApartOnRow(cid, a, sid, crit.id))
-      return { group: false, own: true, ids: [sid] };
-    var g = getCollabGroupOf(a, sid);
+    if (isOwnRow(cell, rowId)) return { group: false, own: true, ids: [cell.studentId] };
+    var separate = group.separate;
     return {
       group: true,
       // Not a member apart on this row: their line is in their own part, under their own row.
-      ids: ((g && g.members) || []).filter(function (m) {
-        return isLinkedGroupMember(cid, a.id, m) && !isGroupWithheld(cid, m, a.id) && !isApartOnRow(cid, a, m, crit.id);
+      ids: group.members.filter(function (m) {
+        var theirs = { ...cell, studentId: m };
+        return !separate.includes(m) && !readMark(theirs).locked && !isOwnRow(theirs, rowId);
       }),
     };
   }
-  function _critOwnLines(cid: string, sid: string, aid: string, crit: FvCriterion) {
-    var a = _deps.assessmentById(cid, aid);
-    return _critOwnMembers(cid, a, sid, crit).ids.filter(function (m) {
-      return !!getRubricCriterionOwn(cid, m, aid, crit);
+  // Whether anyone whose line shows on this row has one.
+  function _hasLines(cell: Cell, rowId: RowId) {
+    return _critOwnMembers(cell, rowId).ids.some(function (m) {
+      return !!_ownLine({ ...cell, studentId: m }, rowId);
     });
   }
   /* One member's box: named "<Name> Only", or not named on a row that is the
      member's own (their part of a group's split card already names them). */
   // html-safe: names and lines go through MC.esc; ids are ids; the rest is fixed markup.
-  function _critOwnBoxHtml(
-    st: FvStudent | undefined,
-    m: string,
-    a: FvAssessment,
-    crit: FvCriterion,
-    text: string,
-    own: boolean,
-  ) {
+  function _critOwnBoxHtml(st: Student | null, cell: Cell, rowId: RowId, text: string, own: boolean) {
     return (
       '<label class="m-crit-own"' +
       (text ? '' : ' hidden') +
       '>' +
-      (own ? '' : '<span class="m-crit-own-label">' + _esc((st ? displayNameWithLast(st) : '') + ' Only') + '</span>') +
+      (own ? '' : '<span class="m-crit-own-label">' + _esc((st ? st.name : '') + ' Only') + '</span>') +
       '<textarea class="m-crit-own-input" rows="1" maxlength="500" placeholder="' +
-      _esc('Only on ' + (st ? displayNameFirst(st) : '') + '\u2019s sheet and page') +
+      _esc('Only on ' + firstNameOf(st) + '\u2019s sheet and page') +
       '" data-sid="' +
-      m +
+      cell.studentId +
       '" data-aid="' +
-      a.id +
+      cell.assessmentId +
       '" data-critid="' +
-      crit.id +
+      rowId +
       '">' +
       _esc(text) +
       '</textarea></label>'
     );
   }
   // html-safe: names and lines go through MC.esc; ids are ids; _critOwnBoxHtml is checked; the rest is fixed markup.
-  function _critOwnHtml(cid: string, sid: string, a: FvAssessment, crit: FvCriterion) {
-    var who = _critOwnMembers(cid, a, sid, crit);
-    var students = getStudents(cid);
+  function _critOwnHtml(cell: Cell, rowId: RowId) {
+    var who = _critOwnMembers(cell, rowId);
     var html = '';
     var buttons = '';
     var any = false;
     who.ids.forEach(function (m) {
-      var st = students.find(function (x: FvStudent) {
-        return x.id === m;
-      });
-      var text = getRubricCriterionOwn(cid, m, a.id, crit);
+      var st = studentAt(cell.classId, m);
+      var theirs = { ...cell, studentId: m };
+      var text = _ownLine(theirs, rowId);
       if (text) any = true;
       if (!text && !who.group && !who.own) return;
-      html += _critOwnBoxHtml(st, m, a, crit, text, !!who.own);
+      html += _critOwnBoxHtml(st, theirs, rowId, text, !!who.own);
       if (who.group)
         buttons +=
           '<button type="button" class="m-crit-own-btn" data-action="m-grade-crit-own" data-own="' +
@@ -121,11 +104,11 @@ export const MCritOwn = (function () {
           '"' +
           (text ? ' hidden' : '') +
           '>' +
-          _esc(st ? displayNameFirst(st) : '') +
+          _esc(firstNameOf(st)) +
           '</button>';
     });
     if (!html) return '';
-    var open = any || !!getRubricCriterionComment(cid, sid, a.id, crit);
+    var open = any || !!_critComment(cell, rowId);
     return (
       '<div class="m-crit-own-wrap' +
       (who.own ? ' is-own' : '') +
@@ -165,21 +148,19 @@ export const MCritOwn = (function () {
     var key = 'own:' + el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
     clearTimeout(_deps.timers[key]);
     delete _deps.timers[key];
-    var found = _deps.findCriterion(cid, el.dataset.aid as string, el.dataset.critid as string);
-    if (!found) return;
+    var cell = cellOf(cid, el.dataset.sid as string, el.dataset.aid as string);
+    var rowId = toRowId(el.dataset.critid);
+    var said = _said(cell, rowId);
     var text = el.value.trim();
-    if (text === getRubricCriterionOwn(cid, el.dataset.sid as string, el.dataset.aid as string, found.crit)) return;
-    window.Grader.setCriterionOwn(cid, el.dataset.sid!, el.dataset.aid!, el.dataset.critid!, text);
+    if (!said || text === said.own) return;
+    giveRowComment(cell, rowId, 'own', text);
     var group = el.closest('.m-crit-group');
     var btn = group && group.querySelector('.m-crit-comment-btn');
     var card: HTMLElement | null = el.closest('.m-swiper-card');
     if (btn && card) {
       // Whose row it is: the member's own on a group's split card, else the card's.
-      var sid = ((group as Element).getAttribute('data-sid') || card.dataset.sid) as string;
-      var has =
-        !!getRubricCriterionComment(cid, sid, el.dataset.aid as string, found.crit) ||
-        _critOwnLines(cid, sid, el.dataset.aid as string, found.crit).length > 0;
-      btn.classList.toggle('is-on', has);
+      var theirs = cellOf(cid, ((group as Element).getAttribute('data-sid') || card.dataset.sid)!, cell.assessmentId);
+      btn.classList.toggle('is-on', !!_critComment(theirs, rowId) || _hasLines(theirs, rowId));
     }
     _deps.syncReturnBar();
   }
@@ -208,7 +189,7 @@ export const MCritOwn = (function () {
   return {
     configure: configure,
     html: _critOwnHtml,
-    lines: _critOwnLines,
+    hasLines: _hasLines,
     open: openCritOwn,
     openOwnRow: openOwnRow,
     save: _saveCritOwn,

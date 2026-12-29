@@ -1,7 +1,13 @@
 // @ts-check
 /* grade-units.ts — the grading screen's cards in order: a student each, or a group each. */
 
-import { Grading } from './grade-shared.ts';
+import type { Assessment } from '../data-api/assessments.ts';
+import { readGroupOf } from '../data-api/groupRows.ts';
+import { readGradeUnits } from '../data-api/groups.ts';
+import { type StudentId, toClassId } from '../data-api/ids.ts';
+import { readMark } from '../data-api/marks.ts';
+import { readStudents } from '../data-api/students.ts';
+import { Grading, cellOf, pieceAt } from './grade-shared.ts';
 
 /* ── Student Card Swiper Screen ─────────────────────────────── */
 /* ── Group work (Group grading, shared/data.js) ─────────────────
@@ -26,12 +32,12 @@ export function _lastCard(units: PhoneGradeUnit[], idx: number) {
     );
   return idx >= units.length - 1;
 }
-export function _swiperUnits(cid: string, a: FvAssessment | null) {
+export function _swiperUnits(cid: string, a: Assessment | null) {
   var all = _allUnits(cid, a);
   if (!Grading._onlyIds || !a || a.id !== Grading._onlyAid) return all;
   // Where a unit (a group shows once) falls in the list: its first member's place.
   var at = function (u: PhoneGradeUnit) {
-    var ids = u.view ? u.view.members : [u.st.id];
+    var ids: readonly string[] = u.view ? u.view.members : [u.st.id];
     var best = -1;
     ids.forEach(function (m: string) {
       var i = (Grading._onlyIds as string[]).indexOf(m);
@@ -48,52 +54,40 @@ export function _swiperUnits(cid: string, a: FvAssessment | null) {
     });
   return kept;
 }
-function _allUnits(cid: string, a: FvAssessment | null): PhoneGradeUnit[] {
-  var students = sortStudents(getStudents(cid).slice(), 'alpha');
-  var byId = {} as Record<string, FvStudent>;
-  students.forEach(function (st: FvStudent) {
-    byId[st.id] = st;
-  });
-  var units = groupGradingUnits(
-    cid,
-    a,
-    students.map(function (st: FvStudent) {
-      return st.id;
-    }),
-  );
-  if (!units)
-    return students.map(function (st: FvStudent) {
-      return { st: st, label: displayName(st) };
+function _allUnits(cid: string, a: Assessment | null): PhoneGradeUnit[] {
+  var classId = toClassId(cid);
+  var students = readStudents(classId, 'lastName');
+  var units = a && readGradeUnits(classId, a.id);
+  if (!a || !units)
+    return students.map(function (st) {
+      return { st: st, label: st.name };
     });
-  return units.map(function (u) {
-    if (u.linked)
-      return {
-        st: byId[u.source],
-        label: collabGroupLabel(u.group),
-        thumb: (u.group.kind === 'pair' ? 'P' : 'G') + (u.group.index + 1),
-        view: { group: u.group, members: u.members, linked: u.linked },
-      };
-    return { st: byId[u.sid], label: displayNameWithLast(byId[u.sid]), separateFrom: u.separateFrom || null };
+  var byId = new Map(students.map(st => [st.id, st]));
+  return units.flatMap(function (u): PhoneGradeUnit[] {
+    // A group's card is the mark of its first member who isn't Missing or Excused.
+    var isOut = (id: StudentId) => readMark(cellOf(cid, id, a.id)).locked;
+    var source = u.group ? u.members.find(id => !isOut(id)) || u.members[0] : u.studentId;
+    var st = byId.get(source || u.studentId);
+    if (!st) return [];
+    var group = readGroupOf(classId, st.id, a.id);
+    if (!u.group || !group) return [{ st: st, label: st.name, separateFrom: group }];
+    return [{ st: st, label: u.group, view: { members: group.members, linked: u.members } }];
   });
 }
 // Which card a student is graded on: their own, or their group's.
 export function studentCardIndex(cid: string, aid: string, sid: string) {
-  var a = (getAssignedAssessments(cid) || []).find(function (x: FvAssessment) {
-    return x.id === aid;
-  });
+  var a = pieceAt(cid, aid);
   if (!a) return -1;
   return _swiperUnits(cid, a).findIndex(function (u: PhoneGradeUnit) {
-    if (u.view) return u.view.members.indexOf(sid) !== -1 && !isGradedSeparately(a, sid);
-    return u.st.id === sid;
+    return u.view ? u.view.linked.some(id => id === sid) : u.st.id === sid;
   });
 }
 // The students a card's Return returns: the group's linked members, or the one student.
-export function _cardReturnIds(unit: PhoneGradeUnit) {
-  return unit.view ? (unit.view.linked || []).slice() : [unit.st.id];
+export function _cardReturnIds(unit: PhoneGradeUnit): readonly StudentId[] {
+  return unit.view ? unit.view.linked : [unit.st.id];
 }
 // The cards' units as renderSwiper drew them: a save does not sort the class again.
-
-export function _drawnUnits(cid: string, a: FvAssessment) {
+export function _drawnUnits(cid: string, a: Assessment) {
   return Grading._drawn && Grading._drawn.cid === cid && Grading._drawn.aid === a.id
     ? Grading._drawn.units
     : _swiperUnits(cid, a);
