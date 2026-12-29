@@ -48,6 +48,8 @@ interface LatestScore {
 export interface CompetencyStanding {
   readonly id: CompetencyId;
   readonly name: string;
+  /** Where there is little room. */
+  readonly shortName: string;
   /** What it asks for, in its own words. '' when that only repeats the name. */
   readonly wording: string;
   /** Whether it has any wording. One with none can't be scored, so there is nothing to open. */
@@ -124,7 +126,7 @@ export const entriesOn = (classId: ClassId, studentId: StudentId, lineId: string
     .sort((a, b) => textOf(a['date']).localeCompare(textOf(b['date'])));
 
 function standingOf(classId: ClassId, studentId: StudentId, section: unknown): CompetencyStanding {
-  const { id, name, tags } = fieldsOf(section);
+  const { id, name, shortName, tags } = fieldsOf(section);
   const { id: tagId, label } = fieldsOf(listOf(tags)[0]);
   const [sectionId, tag] = [textOf(id), textOf(tagId)];
   const entries = tag ? entriesOn(classId, studentId, tag) : [];
@@ -132,6 +134,7 @@ function standingOf(classId: ClassId, studentId: StudentId, section: unknown): C
   return {
     id: toCompetencyId(sectionId),
     name: textOf(name),
+    shortName: textOf(shortName) || textOf(name),
     wording: label === name ? '' : textOf(label),
     hasWording: tag !== '',
     now: levelOf(classId, getSectionProficiency(classId, studentId, sectionId)),

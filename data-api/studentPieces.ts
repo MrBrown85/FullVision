@@ -3,7 +3,7 @@
 // returned yet are among them: this is the teacher's page.
 import { kept } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { CompetencyLevel } from './competencyLevels.ts';
 import { entriesOn, levelOf } from './competencyLevels.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
@@ -98,12 +98,12 @@ function isNotIn(classId: ClassId, studentId: StudentId, assessmentId: Assessmen
 /** Nothing on this page looks at one report: it is the year so far. */
 const outlookOf = kept((classId: ClassId, studentId: StudentId) => {
   const pieces = listOf(getAssignedAssessments(classId)).map(fieldsOf);
-  const outlook = studentOutlook(classId, studentId, pieces);
+  const outlook = studentOutlook(classId, studentId, handBack(pieces));
   const { proj, gains, statusOf, dueOf } = outlook;
   const known = new Set([...idsIn(outlook.marked), ...idsIn(outlook.missing)]);
   const notIn = listOf(outlook.assigned).filter(piece => {
     const id = textOf(fieldsOf(piece)['id']);
-    return !known.has(id) && statusOf(piece) !== 'LATE' && isNotIn(classId, studentId, toAssessmentId(id));
+    return !known.has(id) && statusOf(handBack(piece)) !== 'LATE' && isNotIn(classId, studentId, toAssessmentId(id));
   });
   return {
     now: letterOf(outlook.lg),
@@ -115,9 +115,9 @@ const outlookOf = kept((classId: ClassId, studentId: StudentId) => {
     assessed: idsIn(outlook.marked),
     missing: idsIn(outlook.missing),
     pieces: pieces.map(piece => {
-      const [id, status] = [textOf(piece['id']), STATUSES[textOf(statusOf(piece))] ?? null];
+      const [id, status] = [textOf(piece['id']), STATUSES[textOf(statusOf(handBack(piece)))] ?? null];
       const gain = status === 'missing' && proj ? (numberOf(gains[id]) ?? 0) : 0;
-      return { id, piece, status, gain, wasDue: textOf(dueOf(piece)).slice(0, 10) };
+      return { id, piece, status, gain, wasDue: textOf(dueOf(handBack(piece))).slice(0, 10) };
     }),
   };
 });
@@ -139,7 +139,7 @@ export const readOutlook = kept((classId: ClassId, studentId: StudentId): Studen
 
 /** The score as the student reads it: points as a percent with the points under it. */
 function scoreOf(classId: ClassId, studentId: StudentId, piece: Fields) {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
+  const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
   const kind = oneOf(cell['kind'], ['points', 'level', 'complete', 'dibels']);
   if (!kind) return { isScored: false, score: '', points: '', level: 0 };
   const value = numberOf(cell['level']) ?? 0;
@@ -182,7 +182,9 @@ export const readPieces = kept((classId: ClassId, studentId: StudentId): readonl
     ...scoreOf(classId, studentId, piece),
     counts: counting.has(id),
     gain,
-    category: showsCategoryBadge(classId, piece) ? textOf(getAssessmentCategoryName(classId, piece)) : '',
+    category: showsCategoryBadge(classId, handBack(piece))
+      ? textOf(getAssessmentCategoryName(classId, handBack(piece)))
+      : '',
     competencyIds: scored.get(id) ?? [],
   }));
 });

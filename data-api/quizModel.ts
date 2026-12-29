@@ -2,7 +2,7 @@
 // This is the only file of a quiz's marking that reads the data layer; the new one has its own (door/quizModel.ts).
 // Everything is shared/quiz-model.ts's and calc.ts's.
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import './layer.ts';
@@ -36,7 +36,8 @@ export const passagesOf = (model: Fields): readonly Fields[] =>
   listOf(fieldsOf(getQuiz(textOf(model['cid']), textOf(model['aid'])))['passages']).map(fieldsOf);
 
 /** How a question marks the first of these when it isn't dropped or given to everyone. `sent`: as the model has a try. */
-export const plainMark = (question: Fields, sent: Fields): Fields => fieldsOf(QuizModel.markPlain(question, [sent]));
+export const plainMark = (question: Fields, sent: Fields): Fields =>
+  fieldsOf(QuizModel.markPlain(handBack(question), [handBack(sent)]));
 
 /** What each competency comes to on one try, as if it were the only one sent. */
 export function aloneOn(model: Fields, sent: Fields): readonly Fields[] {
@@ -48,12 +49,16 @@ export function aloneOn(model: Fields, sent: Fields): readonly Fields[] {
   };
   const scale: unknown = getGradingScale(textOf(model['cid']));
   const questions = [...listOf(model['questions'])].map(fieldsOf);
-  return listOf(fieldsOf(quizSuggestions(questions, null, [sent], settings, scale))['competencies']).map(fieldsOf);
+  return listOf(
+    fieldsOf(quizSuggestions(handBack(questions), null, [handBack(sent)], handBack(settings), handBack(scale)))[
+      'competencies'
+    ],
+  ).map(fieldsOf);
 }
 
 /** "8", "10", "80%" and "8 / 10 · 80%", out of the student's own total, or of `total`. */
 export function pointsRead(model: Fields, studentId: unknown, points: number, total?: number | null) {
-  const read = studentPointsReading(textOf(model['cid']), textOf(studentId), fieldsOf(model['a']), points, total);
+  const read = studentPointsReading(textOf(model['cid']), textOf(studentId), handBack(model['a']), points, total);
   const { score, outOf, percent, text } = fieldsOf(read);
   return { score: textOf(score), outOf: textOf(outOf), percent: textOf(percent), text: textOf(text) };
 }

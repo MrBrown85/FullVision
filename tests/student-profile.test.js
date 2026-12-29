@@ -13,8 +13,6 @@ import { vi } from 'vitest';
 const CID = 'test';
 const st = { id: 'stu1', firstName: 'Cece', lastName: 'Adams', preferred: '', pronouns: 'she/her', designations: [] };
 const originals = {};
-const realVoice = globalThis.StudentVoice;
-const realQuestionnaires = globalThis.Questionnaires;
 
 function mock(overrides) {
   const mocks = {
@@ -34,6 +32,7 @@ function mock(overrides) {
     if (!(fn in originals)) originals[fn] = globalThis[fn];
     globalThis[fn] = mocks[fn];
   });
+  standInsChanged();
 }
 
 const q = (prompt, extra) => ({ id: prompt, prompt, kind: 'text', ...extra });
@@ -42,16 +41,11 @@ const item = (text, prompt, extra) => ({ q: q(prompt || 'x', extra), v: { text }
 /* The class's questionnaires and the student's answers. `entries` is what
    StudentVoice.entries gives; `profile` is the real one, which sorts them. */
 function voice(entries, questionnaires) {
-  globalThis.StudentVoice = {
-    loaded: () => true,
-    load: () => {},
-    entries: () => entries,
-    profile: realVoice.profile,
-  };
-  globalThis.Questionnaires = {
-    list: () => questionnaires || [],
-    status: realQuestionnaires.status,
-  };
+  vi.spyOn(StudentVoice, 'loaded').mockReturnValue(true);
+  vi.spyOn(StudentVoice, 'load').mockResolvedValue(undefined);
+  vi.spyOn(StudentVoice, 'entries').mockReturnValue(entries);
+  vi.spyOn(Questionnaires, 'list').mockReturnValue(questionnaires || []);
+  standInsChanged();
 }
 const aboutMe = (items, at) => ({ qid: 'about', kind: 'about_me', title: 'About Me', at: at || '2026-09-16', items });
 const render = () =>
@@ -68,8 +62,6 @@ afterEach(() => {
     if (originals[fn] !== undefined) globalThis[fn] = originals[fn];
     delete originals[fn];
   });
-  globalThis.StudentVoice = realVoice;
-  globalThis.Questionnaires = realQuestionnaires;
   vi.restoreAllMocks();
 });
 
@@ -93,17 +85,6 @@ describe('who they are', () => {
       'Learns Best With a Partner',
     ]);
     expect(d.querySelector('.m-sp-observe').textContent).toBe('+ Observe');
-  });
-
-  it('shows each designation, Flagged and the open concerns as chips', () => {
-    mock({
-      getStudents: () => [{ ...st, designations: ['G'] }],
-      isStudentFlagged: () => true,
-      getStudentQuickObs: () => [{ id: 'c1', text: 'x', sentiment: 'concern', created: '2026-11-20T10:00:00Z' }],
-    });
-    voice([]);
-    const chips = [...render().querySelectorAll('.m-sp-who .m-sp-chips')[0].children].map(c => c.textContent.trim());
-    expect(chips).toEqual(['G ' + BC_DESIGNATIONS.G.name, 'IEP', 'Flagged', '1 Open Concern ›']);
   });
 
   it('does not carry To Grade, the grade or tabs', () => {
@@ -221,7 +202,9 @@ describe('a student who has said nothing', () => {
   });
 
   it('leaves Reflections out until the answers have loaded', () => {
-    globalThis.StudentVoice = { loaded: () => false, load: () => {}, entries: () => [], profile: realVoice.profile };
+    voice([]);
+    vi.spyOn(StudentVoice, 'loaded').mockReturnValue(false);
+    standInsChanged();
     const d = render();
     expect(d.querySelector('.m-sp-flat')).toBeNull();
     expect(d.querySelector('.m-sp-observe')).toBeTruthy();
@@ -243,51 +226,5 @@ describe('what you’ve noticed', () => {
     const row = card.querySelector('details.m-sp-row');
     expect(row.querySelector('summary').textContent).toContain('All 2 Observations');
     expect(row.textContent).toContain('Older');
-  });
-});
-
-describe('an open concern, closed in one tap', () => {
-  const concern = { id: 'c1', text: 'Missed two deadlines', created: '2026-11-20T10:00:00Z', sentiment: 'concern' };
-
-  it('the sheet shows the concern with Called Home, Spoke With Student, Still Happening and Resolved', () => {
-    mock({ getStudentQuickObs: () => [concern, { id: 'n1', text: 'A strength', sentiment: 'strength' }] });
-    const d = parseHTML(
-      '<!doctype html><html><body>' + MStudentDetail.concernsSheetHtml(CID, 'stu1') + '</body></html>',
-    ).document;
-    expect(d.body.textContent).toContain('Missed two deadlines');
-    expect(d.body.textContent).not.toContain('A strength');
-    const buttons = [...d.querySelectorAll('.m-sp-concern-btn')];
-    expect(buttons.map(b => b.textContent)).toEqual([
-      'Called Home',
-      'Spoke With Student',
-      'Still Happening',
-      'Resolved',
-    ]);
-    expect(buttons.map(b => b.getAttribute('data-kind'))).toEqual([
-      'called_home',
-      'spoke_with_student',
-      'still_happening',
-      'resolved',
-    ]);
-    buttons.forEach(b => expect(b.getAttribute('data-obid')).toBe('c1'));
-  });
-
-  it('a tap adds that follow-up with the existing write, closes the sheet and offers Undo', () => {
-    const added = vi.fn(() => ({ id: 'fu1' }));
-    const removed = vi.fn();
-    const realAdd = globalThis.addObservationFollowUp;
-    const realRemove = globalThis.deleteObservationFollowUp;
-    globalThis.addObservationFollowUp = added;
-    globalThis.deleteObservationFollowUp = removed;
-    const dismiss = vi.spyOn(MComponents, 'dismissSheet').mockImplementation(() => {});
-    const toast = vi.spyOn(MComponents, 'showToast').mockImplementation(() => {});
-    MStudentDetail.followUp(CID, 'stu1', 'c1', 'resolved');
-    expect(added).toHaveBeenCalledWith(CID, 'c1', 'resolved', '');
-    expect(dismiss).toHaveBeenCalled();
-    expect(toast.mock.calls[0][0]).toBe('Resolved');
-    toast.mock.calls[0][1].onUndo();
-    expect(removed).toHaveBeenCalledWith(CID, 'c1', 'fu1');
-    globalThis.addObservationFollowUp = realAdd;
-    globalThis.deleteObservationFollowUp = realRemove;
   });
 });

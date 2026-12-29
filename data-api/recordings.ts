@@ -3,7 +3,7 @@
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, SoundPartId, StudentId } from './ids.ts';
 import { toMomentId, toPartId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
@@ -104,7 +104,7 @@ export const readRecording = kept(
       parts: parts.map(partOf),
       people: peopleOf(people),
       link: parts.length ? null : linkOf(fields['link']),
-      length: textOf(RecordingOver.length(classId, assessmentId, { ...fields, parts, members: people })),
+      length: textOf(RecordingOver.length(classId, assessmentId, handBack({ ...fields, parts, members: people }))),
       day: sent && dayOf(classId, sent),
       first: parts.length ? firstOf(cell, raw) : null,
     };

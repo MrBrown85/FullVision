@@ -76,6 +76,12 @@ function placeIn(classId: ClassId, order: StudentOrder, grades: Grades | null): 
 export const rowsByName = (classId: ClassId, order: 'firstName' | 'lastName') =>
   [...layer().students.list(classId)].sort(order === 'firstName' ? byFirst : byLast);
 
+/** Those on one place keep the order they are given in. */
+function sorted(students: readonly Student[], placeOf: (student: Student) => number): readonly Student[] {
+  const placed = students.map(student => ({ student, at: placeOf(student) }));
+  return placed.sort((one, other) => (one.at === other.at ? 0 : one.at - other.at)).map(({ student }) => student);
+}
+
 /** Students who tie keep last-name order. `grades`: those an order by grade goes by. `readStudents` is the one to ask for. */
 export function studentsInOrder(
   classId: ClassId,
@@ -83,13 +89,19 @@ export function studentsInOrder(
   grades = classGrades(classId),
 ): readonly Student[] {
   const all = rowsByName(classId, order === 'firstName' ? 'firstName' : 'lastName').map(toStudent);
-  const place = placeIn(classId, order, grades);
-  const placed = all.map(student => ({ student, at: place(student) }));
-  return placed.sort((one, other) => (one.at === other.at ? 0 : one.at - other.at)).map(({ student }) => student);
+  return sorted(all, placeIn(classId, order, grades));
 }
 
 export const readStudents = kept((classId: ClassId, order: StudentOrder): readonly Student[] =>
   studentsInOrder(classId, order),
+);
+
+/** The class in the order they were added, or by this with those who tie in that order, as the phone app lists them. */
+export const readStudentsAsAdded = kept(
+  (classId: ClassId, order: 'added' | 'proficiency' | 'missing'): readonly Student[] => {
+    const added = layer().students.list(classId).map(toStudent);
+    return order === 'added' ? added : sorted(added, placeIn(classId, order, classGrades(classId)));
+  },
 );
 
 /** The whole class, by last name. Not for a screen. */

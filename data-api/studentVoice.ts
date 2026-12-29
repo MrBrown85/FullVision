@@ -5,7 +5,7 @@ import type { Fields } from './check.ts';
 import { fieldsIfAny, fieldsOf, listIfAny, listOf, numberOf, textOf } from './check.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import './layer.ts';
-import { CORE_COMPETENCIES } from '../shared/constants.ts';
+import { CONFIDENCE_LABELS, CORE_COMPETENCIES } from '../shared/constants.ts';
 import { Questionnaires } from '../shared/questionnaires.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 
@@ -72,12 +72,24 @@ export interface Reflection {
   readonly parts: readonly ReflectionPart[];
 }
 
+/** Anything they sent, About Me and the Goal Check-In too, as it was asked. */
+interface SentAnswers {
+  /** The questionnaire's. */
+  readonly id: string;
+  readonly title: string;
+  readonly at: string;
+  /** Those with an answer, but none meant only for the teacher. */
+  readonly answers: readonly QuestionAnswered[];
+}
+
 export interface Voice {
   readonly isAboutOn: boolean;
   readonly about: AboutMe | null;
   readonly checkIn: CheckIn | null;
   /** The newest first. */
   readonly reflections: readonly Reflection[];
+  /** The same, with the rest. */
+  readonly sent: readonly SentAnswers[];
 }
 
 const hasAsked = (classId: ClassId, kind: string): boolean =>
@@ -191,6 +203,45 @@ function reflectionOf(entry: Fields): Reflection {
   };
 }
 
+/** "Thinking: Confident. I asked why", a line for each Core Competency. */
+function stepLines(item: Fields): string {
+  const { levels: chosen, why: whys } = fieldsIfAny(fieldsOf(item['v'])['json']);
+  const [levels, why] = [fieldsOf(chosen), fieldsIfAny(whys)];
+  const asked = listOf(fieldsOf(item['q'])['core_ids']).map(textOf);
+  return (asked.length ? asked : Object.keys(levels))
+    .filter(core => levels[core] || why[core])
+    .map(core => {
+      const step = textOf(fieldsOf(CONFIDENCE_LABELS)[textOf(levels[core])]) || 'No step';
+      return `${coreNameOf(core)}: ${step}${why[core] ? `. ${textOf(why[core])}` : ''}`;
+    })
+    .join('\n');
+}
+
+/** The whole answer in one piece of text. '' for none. */
+function inWords(item: Fields): string {
+  if (!item['v']) return '';
+  if (kindOf(item) === 'scale4') return stepLines(item);
+  if (!READY_MADE.includes(kindOf(item))) return wordsOf(item);
+  const { text, num, json } = fieldsOf(item['v']);
+  const picks = listIfAny(json)
+    .map(textOf)
+    .filter(pick => pick.trim());
+  if (picks.length) return picks.join(', ');
+  if (!textOf(text).trim()) return String(numberOf(num) ?? '');
+  return kindOf(item) === 'core_pick' ? coreNameOf(textOf(text).trim()) : textOf(text);
+}
+
+const sentOf = (entry: Fields): SentAnswers => ({
+  id: textOf(entry['qid']),
+  title: textOf(entry['title']),
+  at: textOf(entry['at']),
+  answers: listOf(entry['items'])
+    .map(fieldsOf)
+    .filter(item => !fieldsOf(item['q'])['teacher_only'])
+    .map(item => ({ question: promptOf(item), answer: inWords(item) }))
+    .filter(({ answer }) => answer),
+});
+
 /** `sent`: the student's answers as StudentVoice.entries has them, the newest first. */
 export function voiceIn(sent: Parameters<typeof StudentVoice.profile>[0], isAboutOn: boolean): Voice {
   const { about, checkin, reflections } = StudentVoice.profile(sent);
@@ -199,6 +250,7 @@ export function voiceIn(sent: Parameters<typeof StudentVoice.profile>[0], isAbou
     about: about ? aboutOf(fieldsOf(about)) : null,
     checkIn: checkin ? checkInOf(fieldsOf(checkin)) : null,
     reflections: listOf(reflections).map(entry => reflectionOf(fieldsOf(entry))),
+    sent: sent.map(entry => sentOf(fieldsOf(entry))),
   };
 }
 

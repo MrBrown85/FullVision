@@ -4,7 +4,7 @@ import type { Fields } from '../layer/fields.ts';
 import { categoryTintByIndex, formatFactor } from '../shared/constants.ts';
 import { cssColor, formatShortDate } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
-import { onPiece, WHOLE } from './classGrades.ts';
+import { classGrades, onPiece, WHOLE } from './classGrades.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import { layer } from './parts.ts';
@@ -75,6 +75,15 @@ export const readAssessments = kept((classId: ClassId): readonly Assessment[] =>
     .filter(({ isDraft }) => !isDraft)
     .map(work => toAssessment(classId, work)),
 );
+
+/** The same, the newest first. Of two on one day, the one made later comes first. */
+export const readNewestFirst = kept((classId: ClassId): readonly Assessment[] => {
+  const made = new Map(classGrades(classId)?.of.work.map(({ id }, at) => [id, at]));
+  const placeOf = ({ id }: Assessment): number => made.get(id) ?? 0;
+  return [...readAssessments(classId)].sort(
+    (one, other) => other.assigned.localeCompare(one.assigned) || placeOf(other) - placeOf(one),
+  );
+});
 
 /** How many there are, with the drafts `readAssessments` leaves out. */
 export const readAssessmentCount = kept((classId: ClassId): number => layer().work.list(classId).length);

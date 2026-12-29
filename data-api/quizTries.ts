@@ -1,7 +1,7 @@
 // A student's tries at a quiz, and the level each competency comes to on them: in all, and on each try alone. The levels
 // are calc.ts's. quizzes.ts puts them beside the rest of what a card shows.
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { CompetencyId, QuestionId } from './ids.ts';
 import { toCompetencyId } from './ids.ts';
 import './layer.ts';
@@ -52,7 +52,7 @@ export interface QuizLevel {
 }
 
 function evidenceOf(cell: Fields): string {
-  const { points, levels } = fieldsOf(quizCompetencyEvidence(cell));
+  const { points, levels } = fieldsOf(quizCompetencyEvidence(handBack(cell)));
   const { earned, possible } = fieldsOf(points);
   const words = listOf(levels).map(level => scoreLevelText(level));
   return [...(points ? [outOf(earned, possible)] : []), ...words].join(' · ');

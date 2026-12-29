@@ -93,6 +93,15 @@ export const readStudents = kept((classId: ClassId, order: StudentOrder): readon
   studentsInOrder(classId, order),
 );
 
+/** The class in the order they were added, or by this with those who tie in that order, as the phone app lists them. */
+export const readStudentsAsAdded = kept(
+  (classId: ClassId, order: 'added' | 'proficiency' | 'missing'): readonly Student[] => {
+    const [flags, added] = [fieldsOf(getFlags(classId)), listOf(getStudents(classId))];
+    const rows = order === 'added' ? added : sortStudents(handBack([...added]), order, classId);
+    return listOf(rows).map(row => toStudent(row, flags));
+  },
+);
+
 /** The whole class, by last name, for the reads that hand it back to calc.ts. Not for a screen. */
 export const everyone = (classId: ClassId) => readStudents(classId, 'lastName').map(({ id }) => ({ id }));
 

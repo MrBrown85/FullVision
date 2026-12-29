@@ -70,6 +70,14 @@ export function startAndNow(scores: readonly Dated[]): { readonly start: number;
   return { start: within(day => day <= first + span), now: within(day => day >= last - span) };
 }
 
+/** The levels a competency's counted scores run from and to, by day, whole: 3 to 3+ has not moved. Null: fewer than two. */
+export function levelRun(grades: Grades, student: StudentId, competency: CompetencyId) {
+  const levels = grades.countedEvidence(student, competency).map(({ value }) => wordLevel(value));
+  const [first, last] = [levels[0], levels.at(-1)];
+  if (first === undefined || last === undefined || levels.length < 2) return null;
+  return { first, last, isSame: levels.every(level => level === first), count: levels.length };
+}
+
 /** The one that moved most, as levels are printed; of two alike, the lower now. One with no level before comes last.
     `hasMoved` is false when none did, and then it is only the lowest. */
 export function biggestChange<T extends { readonly before: number; readonly now: number }>(rows: readonly T[]) {

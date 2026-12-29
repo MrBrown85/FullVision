@@ -25,10 +25,13 @@ const CROSSED = {
   'teacher-mobile/bulletins-pin-done.ts': [],
   'teacher-mobile/bulletins-seen.ts': [],
   'teacher-mobile/bulletins-write.ts': [],
-  'teacher-mobile/components.ts': [
-    ...['assessmentCellValue', 'assessmentInYearToDate', 'getAssignedAssessments'], // N Scored: the Students tab's (03)
-    ...['levelCode', 'roundLevel'], // how a level is written and coloured, from the one grade file (shared/calc.ts)
-  ],
+  // How a level is written and coloured, from the one grade file (shared/calc.ts).
+  'teacher-mobile/components.ts': ['levelCode', 'roundLevel'],
+  'teacher-mobile/card-stack.ts': [],
+  'teacher-mobile/student-card.ts': [],
+  'teacher-mobile/student-detail.ts': [],
+  'teacher-mobile/students-list.ts': [],
+  'teacher-mobile/tab-students.ts': [],
 };
 
 /** Shared files with no data in them, which any file may use: words, markup and switches. */
