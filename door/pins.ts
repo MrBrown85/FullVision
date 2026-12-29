@@ -16,13 +16,16 @@ export const LONGEST_PIN = 1000;
 export function openPins(cell: Cell, id: HandInId, _length: number): Promise<OpenedPins | null> {
   const { classId } = cell;
   if (!writingIn(cell, id)) return Promise.resolve(null);
+  // A hand-in can hold a recording too, and the comments at its moments are not the writing's (moments.ts).
   const now = (): readonly Pin[] =>
-    putsAt(classId, { handin: id }).map(pin => ({
-      id: toPinId(pin.id),
-      start: number(pin['start']),
-      end: number(pin['end']),
-      text: text(pin['text']),
-    }));
+    putsAt(classId, { handin: id })
+      .filter(put => 'start' in put)
+      .map(pin => ({
+        id: toPinId(pin.id),
+        start: number(pin['start']),
+        end: number(pin['end']),
+        text: text(pin['text']),
+      }));
   return Promise.resolve({
     now,
     change: change => {

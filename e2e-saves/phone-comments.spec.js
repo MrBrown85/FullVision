@@ -133,10 +133,10 @@ async function typeOnRecording(page, talk, words) {
   await box(page).fill(words);
 }
 async function commentOnBoth(page, talk, [pinned, heard]) {
-  await typeOnWriting(page, talk, pinned);
-  await press(page, 'Comment');
   await typeOnRecording(page, talk, heard);
   await press(page, 'Save');
+  await typeOnWriting(page, talk, pinned);
+  await press(page, 'Comment');
 }
 
 const said = () => [fresh('Which one bent?'), fresh('Slow down here')];
