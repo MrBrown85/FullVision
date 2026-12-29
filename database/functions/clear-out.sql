@@ -39,7 +39,9 @@ $$;
 create function fv.account_is_over(p_teacher uuid) returns boolean
 language plpgsql stable set search_path = '' as $$
 begin
-    if to_regclass('public.teacher') is not null and exists (select 1 from public.teacher where id = p_teacher) then return false; end if;
+    if to_regclass('public.teacher') is not null then
+        if exists (select 1 from public.teacher where id = p_teacher) then return false; end if;
+    end if;
     return coalesce((select gone_at < now() - interval '30 days' from fv.teacher where id = p_teacher), false);
 end;
 $$;
