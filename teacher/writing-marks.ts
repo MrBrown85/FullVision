@@ -10,7 +10,32 @@
      and end, so overlapping comments both show) and its number after its last word;
    - sentenceAt(box, x, y): the sentence under a point, for Comment with nothing selected.
    The numbers are not text of the writing: the index skips them. */
-import type { WritingMounted, WritingNote } from './writing-comments.ts';
+import type { WritingDoc } from '../types/strict/L0-04';
+import type { WritingCommentSub } from '../shared/data-writing-comments.ts';
+
+export interface WritingNote {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+}
+/** One submission's comments as the screen holds them. */
+export interface WritingNoteState {
+  comments: WritingNote[];
+  rev: number;
+  lit: string | null;
+  editing: WritingNote | null;
+  loaded: boolean;
+}
+/** A mounted writing sheet: a group can send two or more. */
+export interface WritingMounted {
+  box: HTMLElement & { _writingBody?: WritingDoc; _writingOn?: WritingMounted };
+  cid: string;
+  sub: WritingCommentSub;
+  s: WritingNoteState;
+  picking?: boolean;
+}
+
 type MarkBox = WritingMounted['box'];
 /** A text node of the writing, with where it starts and how many characters it holds. */
 interface MarkNode {
