@@ -4,7 +4,7 @@ import { servesNewApp, signInPageIsStrict, studentPageAnswers, watch } from './w
 /**
  * The deployed site after a release (.github/workflows/live-site.yml), once it serves the new app: the sign-in page's
  * policy, a teacher making a class and a mark in the app's own screens, the mark on a second device, which only the server
- * could have given it, and the student page answered by the live function. For the shared test account, with a class of its
+ * could have given it, today's phone app opening on a phone, and the student page answered by the live function. For the shared test account, with a class of its
  * own that it deletes. site.spec.js is for the app before it.
  */
 
@@ -31,12 +31,12 @@ const markOf = on =>
     .locator('[data-column]')
     .last();
 
-async function signIn(on) {
+async function signIn(on, opens = /\/dashboard/) {
   await on.goto('/login.html');
   await on.getByLabel('Email').fill(TEST_USER_EMAIL);
   await on.getByLabel('Password', { exact: true }).fill(TEST_USER_PASSWORD);
   await button(on, 'Sign In').click();
-  await expect(on).toHaveURL(/\/dashboard/, { timeout: 15_000 });
+  await expect(on).toHaveURL(opens, { timeout: 15_000 });
 }
 
 /** This check's classes, this run's and any an earlier failed run left. */
@@ -115,15 +115,29 @@ test.describe.serial('one signed-in visit', () => {
     }
   });
 
-  test('4 its class is deleted', deleteCheckClasses);
+  test('4 a phone signs in on the same page and opens the phone app', async ({ browser, baseURL }) => {
+    const size = { width: 390, height: 844 };
+    const phone = await browser.newContext({ baseURL, viewport: size, screen: size });
+    try {
+      await watch(phone, new URL(baseURL).origin, problems);
+      const small = await phone.newPage();
+      await signIn(small, /\/teacher-mobile\//);
+      await expect(small.locator('#m-loading')).toBeHidden({ timeout: 20_000 });
+      await expect(small.locator('#m-auth')).toBeHidden();
+    } finally {
+      await phone.close();
+    }
+  });
+
+  test('5 its class is deleted', deleteCheckClasses);
 });
 
-test('5 the student page asks for a card, and the live function says an unknown code is not found', ({
+test('6 the student page asks for a card, and the live function says an unknown code is not found', ({
   browser,
   baseURL,
 }) => studentPageAnswers(browser, baseURL, problems));
 
-test('6 the front page, Help and Privacy are still there', async () => {
+test('7 the front page, Help and Privacy are still there', async () => {
   for (const [address, heading] of [
     ['/', /FullVision/],
     ['/help/', /Help/],
@@ -135,6 +149,6 @@ test('6 the front page, Help and Privacy are still there', async () => {
   }
 });
 
-test('7 no page showed an error, a policy violation, or a missing or broken file', () => {
+test('8 no page showed an error, a policy violation, or a missing or broken file', () => {
   expect(problems).toEqual([]);
 });
