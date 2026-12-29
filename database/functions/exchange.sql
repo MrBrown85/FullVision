@@ -94,6 +94,11 @@ begin
         end loop;
     end if;
 
+    -- After the class's log, as everything else that takes both does. A look that may only read leaves it (public.move_read).
+    if current_setting('transaction_read_only') = 'off' then
+        update fv.class set opened_at = now() where id = p_class and opened_at < now() - interval '1 day';
+    end if;
+
     -- The number first, the marks after: a change landing between the two is sent again, never missed.
     select * into _log from fv.class_log where class_id = p_class;
     _log.number := coalesce(_log.number, 0);

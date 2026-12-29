@@ -80,7 +80,17 @@ describe("the new app's site", () => {
     expect(served.sort()).toEqual(routes.filter(path => path !== '/').sort());
     const kept = new RegExp(pagesKept(true));
     for (const page of [...served, '/dashboard?course=1', '/gradebook/']) expect(page).toMatch(kept);
-    for (const page of ['/', '/s/', '/s/?dashboard', '/help', '/help/reports', '/health', '/privacy.html', '/students'])
+    for (const page of [
+      '/',
+      '/teacher-mobile/',
+      '/s/',
+      '/s/?dashboard',
+      '/help',
+      '/help/reports',
+      '/health',
+      '/privacy.html',
+      '/students',
+    ])
       expect(page).not.toMatch(kept);
   });
 });

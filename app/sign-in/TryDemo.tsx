@@ -1,3 +1,4 @@
+import { startPage } from '../../data-api/phoneApp.ts';
 import { startDemo } from '../../data-api/signIn.ts';
 import css from './SignIn.module.css';
 
@@ -9,7 +10,7 @@ export function TryDemo() {
         type="button"
         className={css['quiet']}
         onClick={() => {
-          if (startDemo(true)) location.assign('/dashboard');
+          if (startDemo(true)) location.assign(startPage());
         }}
       >
         Try Demo Mode

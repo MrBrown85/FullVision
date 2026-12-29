@@ -38,6 +38,7 @@ function setup(extra = {}) {
       call: world.db.call,
     },
     store: 'store' in extra ? extra.store : world.store,
+    before: extra.before,
     whoIs: null,
     log: entry => logs.push(entry),
     defer: extra.defer,
@@ -84,6 +85,19 @@ describe('scheduled-sweep: the database timer runs the removal worker', () => {
       `${C1}/handouts/${R}/2.jpg`,
     ]);
     expect(t.world.queue.map(q => q.done)).toEqual([true, true, false]);
+  });
+
+  it('on the new database, what was deleted on today’s is still taken out of storage too', async () => {
+    const today = fakeWorld();
+    const t = setup({ before: { db: { call: today.db.call }, store: today.store } });
+    const work = `${C1}/${FILE}-small`;
+    t.world.queue.push({ id: 1, bucket: 'work', path: work, done: false });
+    t.world.queue.push({ id: 2, bucket: 'work', path: `${C1}/../${FILE}`, done: false });
+    queueSome(today, 2);
+    await t.send({ route: 'scheduled-sweep', secret: SECRET });
+    const removed = world => world.storeCalls.filter(c => c[0] === 'remove').flatMap(c => c[1]);
+    expect(removed(t.world)).toEqual([work]);
+    expect(removed(today)).toEqual([path(1), path(2)]);
   });
 
   it('nothing else in the body is read: no path, class or limit a caller sends is used', async () => {

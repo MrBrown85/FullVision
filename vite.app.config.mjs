@@ -71,7 +71,7 @@ const copyAsWritten = {
     ))
       cpSync(resolve(ROOT, folder), resolve(OUT, folder), { recursive: true });
     copyHelpMedia(ROOT, OUT);
-    await buildWorker(ROOT, OUT);
+    await buildWorker(ROOT, OUT, process.env.FV_BESIDE);
   },
 };
 

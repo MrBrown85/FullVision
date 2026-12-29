@@ -49,8 +49,4 @@ begin
 end;
 $$;
 
--- Nothing is taken out of the bucket yet: that is Colin's to say (README.md). So the page's server is given nothing to remove.
-create function student_submit.removal_batch(p_most integer) returns jsonb
-language sql stable security definer set search_path = '' as $$ select '{"ok": true, "items": [], "left": 0}'::jsonb $$;
-
-grant execute on function student_submit.work(text, uuid, text), student_submit.removal_batch(integer) to fv_student_submit;
+grant execute on function student_submit.work(text, uuid, text) to fv_student_submit;
