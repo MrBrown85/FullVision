@@ -180,6 +180,8 @@ language plpgsql as $$
 declare
     _c     record;
     _wrong text;
+    -- What is deleted while this runs is for the next run.
+    _to_do uuid[] := array(select id from fv_move.forgotten where done_at is null);
 begin
     for _c in select distinct class_id from fv_move.forgotten where done_at is null order by class_id loop
         begin
@@ -196,7 +198,7 @@ begin
     delete from fv.preference p where p.key like 'gb-bank-offer-%' and not exists (select 1 from fv.student s where s.id::text = substr(p.key, 15, 36));
     commit;
     select concat_ws(', ', _wrong, string_agg(count || ' ' || thing, ', ')) into _wrong
-      from (select thing, count(*) from fv_move.forgotten where done_at is null group by thing) x;
+      from (select thing, count(*) from fv_move.forgotten where done_at is null and id = any (_to_do) group by thing) x;
     if _wrong <> '' then raise exception 'still on today''s side: %', _wrong; end if;
 end;
 $$;
