@@ -183,6 +183,38 @@ test('Back to Group Grade gives a member the group’s grade again, except on a 
   assert.deepEqual(await all('level', 'method'), [3, 2, 3, 3]);
 });
 
+test('Back to Group Grade before the group has a grade takes a member’s own off, and the group’s next level is theirs', async () => {
+  const { room, team, marks, cell, level, comment, all } = await groupWork();
+  const [ada, ben] = team;
+  marks.separate(room.id, cell(ben), true);
+  level(ben, 'method', 1);
+  comment(ben, 'Your graph is sharp');
+  marks.separate(room.id, cell(ben), false);
+  assert.deepEqual(await all('level', 'method'), [null, null, null, null]);
+  assert.deepEqual(await all('comment'), [null, null, null, null]);
+  marks.undo(room.id);
+  assert.deepEqual(await all('level', 'method'), [null, 1, null, null]);
+  assert.deepEqual(await all('comment'), [null, 'Your graph is sharp', null, null]);
+  marks.redo(room.id);
+  level(ada, 'method', 3);
+  assert.deepEqual(await all('level', 'method'), [3, 3, 3, 3]);
+  assert.deepEqual(await all('separate'), [null, null, null, null]);
+});
+
+test('Back to Group Grade with everyone else excused gives the grade the last of them kept, beside a row of one’s own', async () => {
+  const { room, team, marks, cell, level, status, all } = await groupWork();
+  const [ada, ben, cal, dee] = team;
+  level(ada, 'method', 3);
+  marks.separate(room.id, cell(ben), true, { criterion: room.results });
+  level(ben, 'results', 1);
+  marks.separate(room.id, cell(ben), true);
+  level(ben, 'method', null);
+  for (const student of [cal, dee, ada]) status(student, 'excused');
+  marks.separate(room.id, cell(ben), false);
+  assert.deepEqual(await all('level', 'method'), [3, 3, null, null]);
+  assert.deepEqual(await all('level', 'results'), [null, 1, null, null]);
+});
+
 test('Missing work takes no score and says why, while the rest of the press lands; it can still be cleared', async () => {
   const { room, team, marks, changes } = await groupWork();
   const [ada, ben] = team;
