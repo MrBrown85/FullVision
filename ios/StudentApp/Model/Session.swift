@@ -35,8 +35,8 @@ final class Session {
   private(set) var signedIn: SignedIn?
   /// Who is signed in couldn't be read, as on a locked phone: `resume()` asks again, and until then nothing is cleared.
   private(set) var isLocked = false
-  /// `resume()` under way.
-  @ObservationIgnored private(set) var resuming: Task<Void, Never>?
+  /// A page being opened, by whatever way.
+  @ObservationIgnored private(set) var opening: Task<Void, Never>?
   /// The open class's handouts; gone with the session.
   private(set) var handouts: Handouts?
   private(set) var bulletins: Bulletins?
@@ -93,7 +93,9 @@ final class Session {
     isLocked = !kept.isKnown
     switch kept {
     case .found(let me): signedIn = me
-    case .locked, .unreadable: break
+    case .locked: break
+    // Nothing says when it can be: the student may ask again, or sign out.
+    case .unreadable: place = .unreached
     case .nothing:
       outbox.empty()
       drafts.empty()
@@ -190,7 +192,7 @@ final class Session {
     await open(SignedIn(token: token, enrollment: enrollment))
   }
 
-  private func open(_ next: SignedIn, staying: Bool = false) async {
+  private func load(_ next: SignedIn, staying: Bool) async {
     turn += 1
     let mine = turn
     signedIn = next
@@ -322,12 +324,6 @@ final class Session {
     Task { try? await server.seen([piece.id], signedIn) }
     Task { await showOutside() }
   }
-
-  /// Brings a piece's card up on Assignments.
-  func showOnAssignments(_ piece: String) {
-    section = .assignments
-    bringUp = piece
-  }
 }
 
 extension Session {
@@ -341,15 +337,29 @@ extension Session {
     if device.bool(forKey: Self.overKey), store.look() == .found(me) { device.removeObject(forKey: Self.overKey) }
   }
 
-  /// The app opened with a student signed in, or Try Again. Asked for twice at once, the page opens once and both wait.
+  private func open(_ next: SignedIn, staying: Bool = false) async {
+    let mine = Task { await load(next, staying: staying) }
+    opening = mine
+    await mine.value
+    if opening == mine { opening = nil }
+  }
+
+  /// Reads who is signed in, if the phone couldn't say before. If it couldn't keep them, as when the card's answer came
+  /// as it locked, they are kept now.
+  func unlocked() {
+    if isLocked {
+      readKept()
+    } else if demo == nil, let signedIn, store.look() != .found(signedIn) {
+      keep(signedIn)
+    }
+  }
+
+  /// The app is on screen, the phone was unlocked, or Try Again: with someone signed in and no page open, theirs is
+  /// opened. Asked for twice at once, it opens once and both wait.
   func resume() async {
-    if isLocked, readKept() == .unreadable { place = .unreached }
-    if let resuming { return await resuming.value }
-    guard let signedIn, page == nil else { return }
-    let opening = Task { await open(signedIn) }
-    resuming = opening
-    await opening.value
-    resuming = nil
+    unlocked()
+    if let opening { return await opening.value }
+    if let signedIn, page == nil { return await open(signedIn) }
   }
 
   /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that

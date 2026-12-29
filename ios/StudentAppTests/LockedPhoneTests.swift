@@ -86,7 +86,7 @@ import Testing
 
   /// Woken again by Background Refresh, the phone unlocked since: every class but the open one is read for the widgets.
   @Test func aRefreshOnceThePhoneIsUnlockedReadsForTheWidgets() async throws {
-    _ = try await used()
+    let (me, _) = try await used()
     Glance(enrollment: try await otherClass().enrollment_id, course: "Stale", items: []).write(to: widgets)
     store.isLocked = true
     let again = start()
@@ -96,6 +96,27 @@ import Testing
     await again.refreshInBackground()
     #expect(!Glance.all(in: widgets).contains { $0.course == "Stale" })
     #expect(kept.filter { !$0.value }.isEmpty)
+    // It has read who is signed in, and opened nothing: that is for when the app is on screen.
+    await again.resume()
+    #expect(again.page?.enrollment == me.enrollment)
+  }
+
+  /// The card's answer comes as the phone locks, and the Keychain can't take it until it is unlocked.
+  @Test func aSignInThatComesAsThePhoneLocksIsKeptOnceItIsUnlocked() async throws {
+    let session = start()
+    store.isLocked = true
+    await session.start(try await server.verify("P3R8WDK4", Proof()))
+    let me = try #require(session.signedIn)
+    #expect(store.kept == nil)
+    store.isLocked = false
+    await session.resume()
+    drafts.keep(["q": Answer.text("Cells")], me.enrollment, "begun")
+    #expect(start().signedIn == me)
+    #expect(drafts.read(me.enrollment, "begun") == ["q": .text("Cells")])
+    // Signed out, it isn't put back.
+    session.signOut()
+    await session.resume()
+    #expect(store.kept == nil)
   }
 
   @Test func aWidgetTappedFirstOpensItsPiece() async throws {

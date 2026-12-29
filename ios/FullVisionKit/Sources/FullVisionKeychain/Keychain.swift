@@ -32,11 +32,19 @@ struct KeychainCalls: Sendable {
 /// value under one service name, so each app keeps its own (the students' app: `ca.fullvision.student.session`).
 public struct Keychain<Value: Codable & Sendable>: Sendable {
   public let service: String
+  private let folder: URL
+  // Apple says it may be used from any thread.
+  private nonisolated(unsafe) let settings: UserDefaults
   private let calls: KeychainCalls
 
-  public init(service: String) { self.init(service: service, calls: KeychainCalls()) }
+  /// `folder` and `settings`: the app's own, unless a test gives its own. They go with a deleted app.
+  public init(service: String, folder: URL = .applicationSupportDirectory, settings: UserDefaults = .standard) {
+    self.init(service: service, folder: folder, settings: settings, calls: KeychainCalls())
+  }
 
-  init(service: String, calls: KeychainCalls) { (self.service, self.calls) = (service, calls) }
+  init(service: String, folder: URL, settings: UserDefaults, calls: KeychainCalls) {
+    (self.service, self.folder, self.settings, self.calls) = (service, folder, settings, calls)
+  }
 
   private var query: [CFString: Any] {
     let one: [CFString: Any] = [
@@ -64,16 +72,25 @@ public struct Keychain<Value: Codable & Sendable>: Sendable {
     if case .found(let value) = look() { value } else { nil }
   }
 
+  /// The Keychain outlives a deleted app, and a phone handed on and set up again must not open the last person's page:
+  /// one from before this app was put here is let go of, and is no one's.
   public func look() -> Kept<Value> {
     let (status, data) = calls.find(query.merging([kSecReturnData: true]) { $1 } as CFDictionary)
     switch status {
-    case errSecSuccess:
-      guard let data else { return .unreadable }
-      return (try? JSONDecoder().decode(Value.self, from: data)).map { .found($0) } ?? .nothing
-    case errSecItemNotFound: return .nothing
+    case errSecSuccess, errSecItemNotFound: break
     case errSecInteractionNotAllowed: return .locked
     default: return .unreadable
     }
+    if !isMarked {
+      let isOurs = settings.bool(forKey: Self.opened)
+      if !isOurs, !forget() { return .nothing }
+      markOpened()
+      if !isOurs { return .nothing }
+    }
+    if status == errSecItemNotFound { return .nothing }
+    // One this version can't make sense of is still someone's.
+    guard let data, let value = try? JSONDecoder().decode(Value.self, from: data) else { return .unreadable }
+    return .found(value)
   }
 
   /// A new value takes the place of the one there in one step. Where it can't, as on a locked device, the one there stays.
@@ -82,11 +99,16 @@ public struct Keychain<Value: Codable & Sendable>: Sendable {
       _ = forget()
       return
     }
-    guard let data = try? JSONEncoder().encode(value),
-      calls.change(query as CFDictionary, [kSecValueData: data] as CFDictionary) == errSecItemNotFound
-    else { return }
-    let item: [CFString: Any] = [kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
-    _ = calls.add(query.merging(item) { $1 } as CFDictionary)
+    guard let data = try? JSONEncoder().encode(value) else { return }
+    var answer = calls.change(query as CFDictionary, [kSecValueData: data] as CFDictionary)
+    if answer == errSecItemNotFound {
+      let item: [CFString: Any] = [
+        kSecValueData: data, kSecAttrAccessible: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+      ]
+      answer = calls.add(query.merging(item) { $1 } as CFDictionary)
+    }
+    // What is there now was put there by this app, whether or not it could look before.
+    if answer == errSecSuccess, !isMarked { markOpened() }
   }
 
   /// Whether nothing is kept any more.
@@ -94,12 +116,19 @@ public struct Keychain<Value: Codable & Sendable>: Sendable {
     [errSecSuccess, errSecItemNotFound].contains(calls.delete(query as CFDictionary))
   }
 
-  /// The Keychain outlives a deleted app. A phone handed on and set up again must not open the last person's page.
-  /// A locked phone's settings can look like those of an app never opened, so nothing is decided there. Call it once, as
-  /// the app starts: settings first read behind the lock may look empty until the app is started again.
-  public func forgetIfReinstalled(_ defaults: UserDefaults = .standard) {
-    guard look().isKnown else { return }
-    if !defaults.bool(forKey: "opened-before") { write(nil) }
-    defaults.set(true, forKey: "opened-before")
+  // MARK: Whether this app has been opened since it was put on the device
+
+  /// In the app's settings before Dec 29 2026, and still set there.
+  private static var opened: String { "opened-before" }
+
+  /// A file, because whether it is there can be told behind the lock. Settings can look empty there.
+  private var mark: URL { folder.appending(path: "FullVision/\(service).opened") }
+  private var isMarked: Bool { FileManager.default.fileExists(atPath: mark.path) }
+
+  private func markOpened() {
+    try? FileManager.default.createDirectory(at: mark.deletingLastPathComponent(), withIntermediateDirectories: true)
+    FileManager.default.createFile(
+      atPath: mark.path, contents: nil, attributes: [.protectionKey: FileProtectionType.none])
+    settings.set(true, forKey: Self.opened)
   }
 }

@@ -19,7 +19,7 @@ extension Session {
   /// is read on its own (its work, what came back and its newest bulletin), kept for offline too. A refusal here signs no one out; the app says so when it is opened.
   func refreshInBackground() async {
     defer { planRefresh() }
-    if isLocked { readKept() }
+    unlocked()
     guard demo == nil, let me = signedIn else { return }
     if page != nil {
       await lookAgain(force: true)

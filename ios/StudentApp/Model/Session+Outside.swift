@@ -39,7 +39,7 @@ extension Session {
   /// A widget, the Hand In control, a reminder or Search was tapped: fullvision://<place>/<id>?class=<enrollment>
   /// (Glance.link), in that class.
   func follow(_ url: URL) async {
-    if isLocked || resuming != nil { await resume() }
+    if isLocked || opening != nil { await resume() }
     guard url.scheme == "fullvision", signedIn != nil else { return }
     followed += 1
     everyClass = false
@@ -77,5 +77,11 @@ extension Session {
       await handIns.showing?.add(files)
       (section, bringUp) = (.assignments, piece.id)
     }
+  }
+
+  /// Brings a piece's card up on Assignments.
+  func showOnAssignments(_ piece: String) {
+    section = .assignments
+    bringUp = piece
   }
 }

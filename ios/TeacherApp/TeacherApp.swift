@@ -12,7 +12,6 @@ struct TeacherApp: App {
     let temp = FileManager.default.temporaryDirectory
     let url =
       ProcessInfo.processInfo.environment["FV_STORE"].map { temp.appending(path: "\($0)/store.sqlite") } ?? Store.url
-    Account.keychain.forgetIfReinstalled()
     let app = AppStart(
       account: {
         let account = Account(keeper: Account.keychain)

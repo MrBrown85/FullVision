@@ -45,7 +45,6 @@ public final class Account: EngineHost {
 
   /// The app's own, in the Keychain.
   public convenience init(server: URLSession = .shared) {
-    Self.keychain.forgetIfReinstalled()
     self.init(keeper: Self.keychain, server: server)
   }
 
