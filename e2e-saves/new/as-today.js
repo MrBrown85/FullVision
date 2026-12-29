@@ -32,6 +32,7 @@ const onReport = async ({ p_enrollment_id: student, p_term: report }, change) =>
   const id = await classOf(student, 'student');
   await on(id, ({ reports }) => reports.save(id, { student, report }, change));
 };
+const STATUSES = { NS: 'missing', EXC: 'excused', LATE: 'late' };
 const NOT_RATED = { completes: null, ready: null, others: null, part: null, feedback: null, devices: null };
 const listOf = async statement => JSON.parse(await ask(`select coalesce(jsonb_agg(x), '[]') from (${statement}) x`));
 /** What the teacher chose, by its name. */
@@ -102,6 +103,12 @@ const FUNCTIONS = {
     on(id, ({ things }) => things.set(id, 'class', id, { sendWork: p_patch.send_work })),
   upsert_score: ({ p_value: points, ...cell }) => give(cell, 'score', points === null ? null : { points, outOf: null }),
   save_score_comment: ({ p_comment, ...cell }) => give(cell, 'comment', p_comment),
+  set_score_status: ({ p_status, ...cell }) => give(cell, 'status', STATUSES[p_status] ?? null),
+  save_collab: async ({ p_id: work, p_mode, p_config: { pairs, groups = pairs } }) => {
+    const id = await classOf(work);
+    const way = p_mode === 'pairs' ? 'pair' : 'group';
+    await on(id, ({ things }) => things.set(id, 'assessment', work, { way, groups }));
+  },
   save_writing_comments: ({ p_submission_id, p_comments }) =>
     comment(
       p_submission_id,
