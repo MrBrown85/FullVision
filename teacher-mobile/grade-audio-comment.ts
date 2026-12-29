@@ -5,22 +5,29 @@
 
    The sheet: Cancel, "Comment at 5:06", Save; "Hear 5:01 to 5:06 Again" with the part and who spoke it and
    −5s / +5s to move the moment; About (the piece's criteria, and General); the comment field. Editing also offers
-   Delete Comment. Comments are saved as the whole list through RecordingData.saveComments, like the desktop's.
+   Delete Comment. One still being typed as the teacher leaves the app is saved as it stands (grade-audio.ts, change).
    Every word of a name or a comment goes through MComponents.esc. Playback itself belongs to grade-audio.js. */
 import { esc } from '../shared/html.ts';
-
+import { RecordingModel } from '../shared/recording-model.ts';
 import type { GaBox } from './grade-audio.ts';
+import { commentsOf } from './grade-audio-data.ts';
+import type { GaRec } from './grade-audio-model.ts';
 
 /** The Comment at a Moment sheet while it is open. */
 interface GaOpen {
   box: GaBox;
-  rec: Recording;
+  rec: GaRec;
   total: number;
   criteria: { id: string; name: string }[];
   at: number;
   crit: string | null;
+  /** Its own from the start, so that one saved twice is still one. */
   id: string;
   text: string;
+  /** As it was when the sheet opened: null for a new one. */
+  was: RecComment | null;
+  /** What it was saved as while the teacher was away from the app. */
+  left: string | null;
 }
 
 export const MGradeAudioComment = (function () {
@@ -40,7 +47,7 @@ export const MGradeAudioComment = (function () {
 
   /** The words a screen reader and the title say for this moment. */
   function whenText() {
-    return window.RecordingModel.fmt(open!.at);
+    return RecordingModel.fmt(open!.at);
   }
 
   // html-safe: names and the comment go through esc; ids and times are ours
@@ -96,7 +103,7 @@ export const MGradeAudioComment = (function () {
       '">' +
       esc(open!.text) +
       '</textarea>' +
-      (open!.id
+      (open!.was
         ? '<button type="button" class="m-ra-delete" data-mga="delete">' + ICON.trash + 'Delete Comment</button>'
         : '') +
       '</div>'
@@ -133,11 +140,7 @@ export const MGradeAudioComment = (function () {
   function openSheet(box: GaBox, at: number, id: string) {
     var s = window.MGradeAudio.sessionOf(box);
     if (!s) return;
-    var old = id
-      ? s.comments.find(function (c) {
-          return c.id === id;
-        })
-      : null;
+    const old = (id && commentsOf(s.cell, s.owner).find(c => c.id === id)) || null;
     open = {
       box: box,
       rec: s.rec,
@@ -145,37 +148,50 @@ export const MGradeAudioComment = (function () {
       criteria: window.MGradeAudio.criteriaOn(box),
       at: old ? old.at : M.clamp(at, 0, s.total),
       crit: old ? old.crit : null,
-      id: old ? old.id : '',
+      id: old ? old.id : crypto.randomUUID(),
       text: old ? old.text : '',
+      was: old,
+      left: null,
     };
     window.MGradeAudio.pause();
     window.MComponents.presentSheet(sheetHtml(), {
       onClose: function () {
+        const o = open;
         open = null;
+        // Cancelled after all: what was saved while the teacher was away goes back to what it was.
+        if (o && o.left !== null) keep(o, o.was);
       },
     });
     var f = document.getElementById('m-ra-text');
     if (f) f.focus({ preventScroll: true });
   }
 
-  /** The list as it stands with this comment added, changed or (text '') taken away.*/
+  /** The recording's comments with this one as it now is, or (null) without it. */
+  function keep({ box, id }: GaOpen, comment: RecComment | null) {
+    window.MGradeAudio.change(box, function (all) {
+      const others = all.filter(c => c.id !== id);
+      return comment ? others.concat(comment) : others;
+    });
+  }
+  const written = ({ id, at, crit }: GaOpen, text: string): RecComment | null =>
+    text ? { id: id, at: at, crit: crit || null, text: text.slice(0, 1000) } : null;
+
+  /** The sheet done with, and its comment saved, or (text '') taken away. */
   function save(text: string) {
-    var o = open;
+    const o = open;
     if (!o) return;
-    var s = window.MGradeAudio.sessionOf(o.box);
-    if (!s) return;
-    var list = s.comments.filter(function (c) {
-      return c.id !== o!.id;
-    });
-    if (text) {
-      var id = o.id || 'rc' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-      list.push({ id: id, at: o.at, crit: o.crit || null, text: text.slice(0, 1000) });
-    }
-    list.sort(function (a, b) {
-      return a.at - b.at;
-    });
+    open = null;
     window.MComponents.dismissSheet();
-    window.MGradeAudio.saved(o.box, list);
+    keep(o, written(o, text));
+  }
+
+  /** The app left with the sheet open: the comment is saved as it stands. The sheet stays, for a teacher who comes back. */
+  function leave() {
+    const field = document.querySelector<HTMLTextAreaElement>('.m-sheet-visible #m-ra-text');
+    const text = field ? field.value.trim() : '';
+    if (!open || !text || text === (open.left ?? open.was?.text)) return;
+    open.left = text;
+    keep(open, written(open, text));
   }
 
   function move(dir: number) {
@@ -207,11 +223,15 @@ export const MGradeAudioComment = (function () {
       var f = document.getElementById('m-ra-text') as HTMLTextAreaElement | null;
       var text = f ? String(f.value || '').trim() : '';
       // A new comment with no words is nothing to save; an old one emptied is taken away.
-      return text || open.id ? save(text) : window.MComponents.dismissSheet();
+      return text || open.was ? save(text) : window.MComponents.dismissSheet();
     }
   }
 
-  if (typeof document !== 'undefined') document.addEventListener('click', onClick);
+  if (typeof document !== 'undefined') {
+    document.addEventListener('click', onClick);
+    window.addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', () => document.hidden && leave());
+  }
 
   return { openSheet: openSheet, isOpen: () => !!open };
 })();

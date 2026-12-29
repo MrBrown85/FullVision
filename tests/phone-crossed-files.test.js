@@ -50,6 +50,13 @@ const CROSSED = {
   'teacher-mobile/split-scan-pictures.ts': [],
   'teacher-mobile/split-scan-view.ts': [],
   'teacher-mobile/crit-own.ts': [],
+  'teacher-mobile/grade-audio.ts': [],
+  'teacher-mobile/grade-audio-comment.ts': [],
+  'teacher-mobile/grade-audio-data.ts': [],
+  'teacher-mobile/grade-audio-model.ts': [],
+  'teacher-mobile/grade-audio-moments.ts': [],
+  'teacher-mobile/grade-audio-player.ts': [],
+  'teacher-mobile/grade-audio-wave.ts': [],
   'teacher-mobile/grade-card.ts': [],
   'teacher-mobile/grade-card-criteria.ts': [],
   'teacher-mobile/grade-card-paint.ts': [],
@@ -74,13 +81,17 @@ const CROSSED = {
   'teacher-mobile/grade-swiper.ts': [],
   'teacher-mobile/grade-take-back.ts': [],
   'teacher-mobile/grade-units.ts': [],
+  'teacher-mobile/grade-writing.ts': [],
+  'teacher-mobile/grade-writing-comments.ts': [],
   'teacher-mobile/level-sheet.ts': [],
   'teacher-mobile/revision-sheet.ts': [],
   'teacher-mobile/tab-grade.ts': ['GradeState'], // draftsSentence, which only tests ask for
 };
 
-/** Shared files with no data in them, which any file may use: words, markup and switches. */
-const NO_DATA = ['html', 'constants', 'build-flags', 'app-level', 'points-typed'].map(name => `shared/${name}.ts`);
+/** Shared files with no data in them, which any file may use: words, markup, switches and a recording's arithmetic. */
+const NO_DATA = ['html', 'constants', 'build-flags', 'app-level', 'points-typed', 'recording-model'].map(
+  name => `shared/${name}.ts`,
+);
 /** Shared files that show today's data and that data-api/layer.ts does not start. */
 const MORE = ['class-state', 'app-badge-teacher', 'grader'].map(name => `shared/${name}.ts`);
 
