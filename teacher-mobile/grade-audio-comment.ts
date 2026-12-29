@@ -5,14 +5,13 @@
 
    The sheet: Cancel, "Comment at 5:06", Save; "Hear 5:01 to 5:06 Again" with the part and who spoke it and
    −5s / +5s to move the moment; About (the piece's criteria, and General); the comment field. Editing also offers
-   Delete Comment. One still being typed as the teacher leaves the app is saved as it stands (grade-audio.ts, change).
+   Delete Comment.
    Every word of a name or a comment goes through MComponents.esc. Playback itself belongs to grade-audio.js. */
 import { esc } from '../shared/html.ts';
 import { RecordingModel } from '../shared/recording-model.ts';
 import type { GaBox } from './grade-audio.ts';
 import { commentsOf } from './grade-audio-data.ts';
 import type { GaRec } from './grade-audio-model.ts';
-import { keepOnLeaving } from './typed-sheet.ts';
 
 /** The Comment at a Moment sheet while it is open. */
 interface GaOpen {
@@ -22,13 +21,10 @@ interface GaOpen {
   criteria: { id: string; name: string }[];
   at: number;
   crit: string | null;
-  /** Its own from the start, so that one saved twice is still one. */
   id: string;
   text: string;
   /** As it was when the sheet opened: null for a new one. */
   was: RecComment | null;
-  /** What it was saved as while the teacher was away from the app. */
-  left: string | null;
 }
 
 export const MGradeAudioComment = (function () {
@@ -152,18 +148,13 @@ export const MGradeAudioComment = (function () {
       id: old ? old.id : crypto.randomUUID(),
       text: old ? old.text : '',
       was: old,
-      left: null,
     };
     window.MGradeAudio.pause();
     window.MComponents.presentSheet(sheetHtml(), {
       onClose: function () {
-        const o = open;
         open = null;
-        // Cancelled after all: what was saved while the teacher was away goes back to what it was.
-        if (o && o.left !== null) keep(o, o.was);
       },
     });
-    sheetOpened();
     var f = document.getElementById('m-ra-text');
     if (f) f.focus({ preventScroll: true });
   }
@@ -186,12 +177,6 @@ export const MGradeAudioComment = (function () {
     window.MComponents.dismissSheet();
     keep(o, written(o, text));
   }
-
-  const sheetOpened = keepOnLeaving('m-ra-text', text => {
-    if (!open || text === (open.left ?? open.was?.text)) return;
-    open.left = text;
-    keep(open, written(open, text));
-  });
 
   function move(dir: number) {
     if (!open) return;

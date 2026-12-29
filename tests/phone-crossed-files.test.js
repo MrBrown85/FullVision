@@ -84,7 +84,6 @@ const CROSSED = {
   'teacher-mobile/grade-writing.ts': [],
   'teacher-mobile/grade-writing-comments.ts': [],
   'teacher-mobile/level-sheet.ts': [],
-  'teacher-mobile/typed-sheet.ts': [],
   'teacher-mobile/revision-sheet.ts': [],
   'teacher-mobile/tab-grade.ts': ['GradeState'], // draftsSentence, which only tests ask for
 };

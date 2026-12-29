@@ -17,23 +17,6 @@
       "testHash": "0d020d7b842e148c",
       "why": "A comment at a moment in a recording would show on the card and never be saved."
     },
-    "a comment still being typed when the teacher leaves the app is there once": {
-      "commit": "2d0cd81d6",
-      "config": "playwright.saves.config.js",
-      "date": "2026-12-29",
-      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 1; -   Array [; -     \"Slow down here my8jif60\",; -   ],; +   Array [],; - Timeout 15000ms exceeded while waiting on the predicate",
-      "fault": {
-        "find": "    keep(open, written(open, text));",
-        "replace": ""
-      },
-      "line": 193,
-      "result": "proved",
-      "runner": "playwright",
-      "source": "teacher-mobile/grade-audio-comment.ts",
-      "sourceHash": "c26f53dca3a16a35",
-      "testHash": "0d020d7b842e148c",
-      "why": "What was typed at a moment would be gone once the teacher left the app."
-    },
     "both made with no internet, and the app closed, are each there once when it is next open": {
       "commit": "2d0cd81d6",
       "config": "playwright.saves.config.js",

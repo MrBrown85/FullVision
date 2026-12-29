@@ -211,16 +211,3 @@ test('both refused by the server are kept on the phone, and are each there once 
   await phone.goto(APP);
   await expect.poll(talk.onCleo).toEqual(inBoth(words));
 });
-
-test('a comment still being typed when the teacher leaves the app is there once', async ({ phone, talk }) => {
-  const words = said();
-  await typeOnWriting(phone, talk, words[0]);
-  await phone.goto('about:blank');
-  await phone.goto(APP);
-  await expect.poll(talk.onCleo).toEqual([[words[0]], []]);
-  await openCard(phone, talk);
-  await typeOnRecording(phone, talk, words[1]);
-  await phone.goto('about:blank');
-  await phone.goto(APP);
-  await expect.poll(talk.onCleo).toEqual(inBoth(words));
-});

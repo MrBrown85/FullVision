@@ -10,8 +10,7 @@
      the field to edit), and Comment as the one primary button;
    - tap a tinted passage, or its comment under the paragraph, and the same sheet opens on it, with Save and
      Delete.
-   Comments save as the desktop's do (data-api/pins.ts), and the card's writing is drawn again. One still being typed as
-   the teacher leaves the app is saved as it stands. Every word is escaped. */
+   Comments save as the desktop's do (data-api/pins.ts), and the card's writing is drawn again.  Every word is escaped. */
 import { type PinId, toPinId } from '../data-api/ids.ts';
 import { fillName, readKeptComments } from '../data-api/keptComments.ts';
 import { readMarking } from '../data-api/marking.ts';
@@ -22,7 +21,6 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import { scoreLevelText } from '../shared/constants.ts';
 import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
 import { writingOf } from './grade-writing.ts';
-import { keepOnLeaving } from './typed-sheet.ts';
 
 /** A stretch of the writing. */
 interface WcRange {
@@ -38,12 +36,9 @@ interface WcOpen {
   box: HTMLElement;
   pins: OpenedPins;
   at: WcRange;
-  /** Its own from the start, so that one saved twice is still one. */
   id: PinId;
   /** What it said when the sheet opened: null for a new one. */
   was: string | null;
-  /** What it was saved as while the teacher was away from the app. */
-  left: string | null;
 }
 
 export const MGradeWritingComments = (function () {
@@ -200,18 +195,13 @@ export const MGradeWritingComments = (function () {
       at: { start: where.start, end: where.end },
       id: own,
       was: c ? c.text : null,
-      left: null,
     };
     const quote = quoteOf(box.querySelector<WcSheet>('.m-wr-sheet')!, where);
     MComponents.presentSheet(sheetHtml(n, quote, c ? c.text : '', bank(cell), !!c), {
       onClose: function () {
-        const o = open;
         open = null;
-        // Cancelled after all: what was saved while the teacher was away goes back to what it said.
-        if (o && o.left !== null) keep(o, o.was);
       },
     });
-    sheetOpened();
     const field = typed();
     if (field) field.focus({ preventScroll: true });
   }
@@ -238,12 +228,6 @@ export const MGradeWritingComments = (function () {
     MComponents.dismissSheet();
     keep(o, text);
   }
-
-  const sheetOpened = keepOnLeaving('m-wc-text', text => {
-    if (!open || text === (open.left ?? open.was)) return;
-    open.left = text;
-    keep(open, text);
-  });
 
   /* ── Presses ───────────────────────────────────────────────────── */
 
