@@ -121,4 +121,7 @@ for (const [name, was] of Object.entries(before))
   if (was.configurable && 'value' in was && globalThis[name] !== was.value)
     Object.defineProperty(globalThis, name, was);
 
+// The one name the door asks that no stand-in has. Nobody is in Demo Mode unless a test says so.
+globalThis.isDemoMode ??= () => false;
+
 for (const file of phoneTestFiles()) await loadModule(file);

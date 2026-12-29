@@ -14,9 +14,9 @@ const tokens = new Map(); // refresh token -> user id
 const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
 const sign = text => createHmac('sha256', secret).update(text).digest('base64url');
 
-function signedToken(id) {
+function signedToken(id, email) {
   const now = Math.floor(Date.now() / 1000);
-  const claims = { sub: id, role: 'authenticated', aud: 'authenticated', email: TEACHER, iat: now, exp: now + HOUR };
+  const claims = { sub: id, role: 'authenticated', aud: 'authenticated', email, iat: now, exp: now + HOUR };
   const text = `${part({ alg: 'HS256', typ: 'JWT' })}.${part(claims)}`;
   return `${text}.${sign(text)}`;
 }
@@ -35,28 +35,31 @@ function claimsOf(headers, key) {
 
 const answer = (status, body) => ({ status, body });
 
-const userOf = id => ({
+const emailOf = id => ask(`select email from auth.users where id = ${quoted(id)}`);
+
+const userOf = (id, email) => ({
   id,
   aud: 'authenticated',
   role: 'authenticated',
-  email: TEACHER,
+  email,
   email_confirmed_at: '2026-09-01T00:00:00Z',
   app_metadata: { provider: 'email', providers: ['email'] },
-  user_metadata: { display_name: 'Ms. Saves' },
+  user_metadata: { display_name: email === TEACHER ? 'Ms. Saves' : 'Ms. Other' },
   identities: [],
   created_at: '2026-09-01T00:00:00Z',
 });
 
-function sessionFor(id) {
+async function sessionFor(id) {
+  const email = await emailOf(id);
   const refresh = randomUUID();
   tokens.set(refresh, id);
   return answer(200, {
-    access_token: signedToken(id),
+    access_token: signedToken(id, email),
     token_type: 'bearer',
     expires_in: HOUR,
     expires_at: Math.floor(Date.now() / 1000) + HOUR,
     refresh_token: refresh,
-    user: userOf(id),
+    user: userOf(id, email),
   });
 }
 
@@ -71,7 +74,8 @@ async function signIn(where, path, params, body, claims) {
     const id = tokens.get(body.refresh_token);
     return id ? sessionFor(id) : answer(400, { code: 400, error_code: 'refresh_token_not_found', msg: 'Not found' });
   }
-  if (path === 'user') return claims?.sub ? answer(200, userOf(claims.sub)) : answer(401, { msg: 'Not signed in' });
+  if (path === 'user')
+    return claims?.sub ? answer(200, userOf(claims.sub, claims.email)) : answer(401, { msg: 'Not signed in' });
   if (path === 'logout') return answer(204, null);
   return null;
 }
