@@ -250,6 +250,7 @@ import './grade-revision.ts';
 import './grade-swiper.ts';
 import './grade-work.ts';
 import './grade-move.ts';
+import './grade-card-reader.ts';
 import './tab-grade.ts';
 import './level-sheet.ts';
 import './pull-refresh.ts';
