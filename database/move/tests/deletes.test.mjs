@@ -192,6 +192,8 @@ test('a student deleted for good is in neither database a minute later, nor thei
 
   await forever('student', id);
   await keep();
+  assert.equal(await tablesWith(person, name), '');
+  await ask('call fv_move.forget_all()');
   for (const isWhole of [false, true]) {
     await keep(isWhole);
     assert.equal(await tablesWith(person, name), '');
@@ -283,6 +285,27 @@ test('what a device deletes for good in today’s app, late, is in neither datab
   await keep(true);
   assert.match(await tablesWith(work), HISTORY);
 });
+
+/** What there is of each kind on each side, by its id. */
+const rows = async () =>
+  (
+    await ask(
+      [
+        'class course',
+        'person student',
+        'student enrollment',
+        'assessment assessment',
+        'rubric rubric',
+        'handin submission',
+      ]
+        .map(pair => pair.split(' '))
+        .map(
+          ([thing, table]) =>
+            `select 'new ' || id as x from fv.${thing} union all select 'today ' || id from public.${table}`,
+        )
+        .join(' union all ') + ' order by x',
+    )
+  ).split('\n');
 
 test('nothing goes too soon, or that was not asked: undone, restored, in two classes, moved afresh, or another teacher’s', async () => {
   const [student, person] = (
@@ -420,6 +443,17 @@ test('with the clock stopped and today’s tables closed, each thing deleted sti
     await ask(`select concat_ws(' ', (select string_agg(id::text, ' ') from (select id from fv.student where class_id = '${wide}' and gone_at is null order by id limit 2) x),
       (select id from fv.assessment where class_id = '${wide}' and gone_at is null and not is_draft order by id desc limit 1))`)
   ).split(' ');
+  // Beside them, work deleted a day less long ago and a student only withdrawn, whom nobody asked to delete.
+  const [resting, away] = [
+    await one('assessment', wide, [work]),
+    await ask(
+      `select id from fv.student where class_id = '${wide}' and gone_at is null and id not in ('${a}', '${b}') order by id limit 1`,
+    ),
+  ];
+  await here('student', away, false, wide);
+  await here('assessment', resting, false, wide);
+  await keep();
+  await goneFor('assessment', resting, 29);
   // The second handed in a recording they made together.
   const [handin, his, hers] = [randomUUID(), randomUUID(), randomUUID()];
   const part = (
@@ -439,10 +473,14 @@ test('with the clock stopped and today’s tables closed, each thing deleted sti
   await ask(`insert into storage.objects (bucket_id, name) select t.bucket, t.path from fv_move.to_send t where t.class_id = '${wide}' and t.bucket = 'student-audio'
       union all select 'work', t.name from fv_move.to_send t where t.class_id = '${wide}' and t.bucket = 'student-audio'`);
 
-  await ask('revoke all on all tables in schema public from anon, authenticated, service_role');
   const person = await ask(`select person_id from fv.student where id = '${a}'`);
   const files = (await stored()).filter(each => each.includes(his) || each.includes(full));
   const before_ = await stored();
+  await ask('revoke all on all tables in schema public from anon, authenticated, service_role');
+  const [there, handins] = [
+    await rows(),
+    await ask(`select id from fv.handin where student_id = '${a}' or assessment_id = '${things.assessment}'`),
+  ];
   const lasts = { assessment: 31, rubric: 31, observation: 2, bulletin: 2, form: 2, class: 31 };
   for (const [thing, id] of Object.entries(things)) {
     await here(thing, id, false, wide);
@@ -457,6 +495,12 @@ test('with the clock stopped and today’s tables closed, each thing deleted sti
   assert.equal(
     await count('public.submission_recording', `submission_id = '${handin}' and jsonb_array_length(parts) = 1`),
     1,
+  );
+
+  const asked = [a, person, things.assessment, things.rubric, ...handins.split('\n')];
+  assert.deepEqual(
+    await rows(),
+    there.filter(each => !asked.includes(each.split(' ')[1])),
   );
 
   // Then the class with a file of every kind.

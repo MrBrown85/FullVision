@@ -68,13 +68,13 @@ begin
     end if;
     update fv_move.forgotten set done_at = now() where class_id = p_class and done_at is null;
 
-    -- As today's own delete does, a person stays while they have a place in any class.
+    -- As today's own delete does, a person stays while they have a place in any class. One brought over in the moment they were
+    -- deleted, with no place, goes again.
+    delete from fv.person p using fv_move.forgotten f where f.thing = 'person' and p.id = f.id and not exists (select 1 from fv.student s where s.person_id = p.id);
     delete from fv_move.forgotten f using fv.student s where f.thing = 'person' and f.done_at is null and s.person_id = f.id;
     delete from public.student t using fv_move.forgotten f
      where f.thing = 'person' and f.done_at is null and t.id = f.id and not exists (select 1 from public.enrollment e where e.student_id = t.id);
     update fv_move.forgotten f set done_at = now() where f.thing = 'person' and f.done_at is null and not exists (select 1 from public.student t where t.id = f.id);
-    -- Sentences today's app offered from a report, with the student's name, kept with the teacher's choices as each class moved.
-    delete from fv.preference p where p.key like 'gb-bank-offer-%' and not exists (select 1 from fv.student s where s.id::text = substr(p.key, 15, 36));
 end;
 $$;
 
@@ -136,6 +136,8 @@ begin
         commit;
     end loop;
     perform fv_move.forget_files();
+    -- Sentences today's app offered from a report, with the student's name, kept with the teacher's choices as each class moved.
+    delete from fv.preference p where p.key like 'gb-bank-offer-%' and not exists (select 1 from fv.student s where s.id::text = substr(p.key, 15, 36));
     commit;
     select concat_ws(', ', _wrong, string_agg(count || ' ' || thing, ', ')) into _wrong
       from (select thing, count(*) from fv_move.forgotten where done_at is null group by thing) x;
