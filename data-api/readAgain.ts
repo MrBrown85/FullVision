@@ -2,12 +2,12 @@
 import type { ClassId } from './ids.ts';
 import './layer.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
-import { initData, reloadOpenClass } from '../shared/data-class-loading.ts';
+import { initData } from '../shared/data-class-loading.ts';
 import { getActiveCourse } from '../shared/data-course-list.ts';
 import { tellData } from '../shared/data-heard.ts';
 import { retrySupabaseRecovery } from '../shared/data-landing.ts';
 import { _handleExternalCourseUpdate } from '../shared/data-server-changes.ts';
-import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { isSupabaseDegraded, reloadOpenClass } from '../shared/data-sync-status.ts';
 
 /** Milliseconds a page waits for the answer, as today's "Checking for updates…" does. */
 const LONGEST = 30_000;

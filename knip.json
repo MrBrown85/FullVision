@@ -3,6 +3,7 @@
   "entry": [
     "app/main.tsx",
     "app/worker.ts",
+    "teacher-mobile/*.ts",
     "features/*/tests/**/*.test.{ts,tsx}",
     "database/tests/*.mjs",
     "door/*.ts",

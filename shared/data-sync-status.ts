@@ -280,8 +280,10 @@ export function retryFromSyncDot() {
     return;
   }
   var cid = getActiveCourse();
-  if (cid && courseLoadFailed(cid)) window.retryActiveCourseLoad(); // through window, as before: a spec replaces it there
+  if (cid && courseLoadFailed(cid)) reloadOpenClass();
 }
+/** Loads the open class again. Through window, as before: a spec replaces it there. */
+export const reloadOpenClass = () => window.retryActiveCourseLoad();
 window.retryFromSyncDot = retryFromSyncDot;
 
 export function isSupabaseDegraded() {

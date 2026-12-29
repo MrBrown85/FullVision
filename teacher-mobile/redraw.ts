@@ -12,7 +12,7 @@
    7. The phone's own words and grades stay as they are: a grade is the door's, never worked out here.
    8. Add the file to CROSSED in tests/phone-crossed-files.test.js, which fails if it asks today's layer again. */
 import { onChange, onElsewhere } from '../data-api/changes.ts';
-import { readSaving } from '../data-api/saving.ts';
+import { readSaving, trySavingAgain } from '../data-api/saving.ts';
 
 const DOT = { saved: 'idle', saving: 'syncing', problem: 'error' } as const;
 
@@ -24,6 +24,26 @@ export function paintSyncDot() {
     dot.title = words;
     dot.setAttribute('aria-label', words);
   });
+}
+
+let tipTimer = 0;
+
+/** A tap on the dot: its words under it for four seconds, as the desktop's hover title shows them. A red one also tries
+    again. */
+export function showSyncTip(button: HTMLElement) {
+  const dot = button.querySelector<HTMLElement>('.tb-sync-dot');
+  if (!dot) return;
+  if (dot.classList.contains('error')) trySavingAgain();
+  let tip = button.querySelector('.m-sync-tip');
+  if (!tip) {
+    tip = document.createElement('span');
+    tip.className = 'm-sync-tip';
+    button.append(tip);
+  }
+  tip.textContent = dot.title || 'All changes saved';
+  clearTimeout(tipTimer);
+  const shown = tip;
+  tipTimer = window.setTimeout(() => shown.remove(), 4000);
 }
 
 /** `redraw` draws the open tab again. It is not called while the teacher types or presses. */

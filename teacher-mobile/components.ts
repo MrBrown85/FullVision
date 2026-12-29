@@ -5,7 +5,6 @@ import { readClassDetails } from '../data-api/classDetails.ts';
 import { readPicker } from '../data-api/classes.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { isDemo } from '../data-api/open.ts';
-import { trySavingAgain } from '../data-api/saving.ts';
 
 export const MComponents = (function () {
   'use strict';
@@ -125,36 +124,15 @@ export const MComponents = (function () {
     );
   }
 
-  /* The sync dot, as every phone bar carries it. data.js sets its colour
+  /* The sync dot, as every phone bar carries it. redraw.ts sets its colour
      and words; a tap says them (a phone has no hover) and, when red, tries
-     again (showSyncTip). */
+     again (showSyncTip, redraw.ts). */
   function syncDot(): string {
     return (
       '<button type="button" class="m-sync" data-action="m-sync-dot" aria-label="Sync Status">' +
       '<span class="tb-sync-dot idle" id="sync-indicator-dot" role="status" title="All changes saved" aria-label="All changes saved"></span>' +
       '</button>'
     );
-  }
-
-  /* The sync dot's words under it for four seconds, as the desktop's
-     hover title shows them; a red dot also tries again. Plain
-     text, and only on the dot: sync problems show nowhere else. */
-  var _syncTipTimer = null as number | null;
-  function showSyncTip(btn: HTMLElement) {
-    var dot = btn.querySelector('.tb-sync-dot') as HTMLElement | null;
-    if (!dot) return;
-    if (/\berror\b/.test(dot.className)) trySavingAgain();
-    var tip = btn.querySelector('.m-sync-tip') as Element;
-    if (!tip) {
-      tip = document.createElement('span');
-      tip.className = 'm-sync-tip';
-      btn.appendChild(tip);
-    }
-    tip.textContent = dot.title || 'All changes saved';
-    if (_syncTipTimer) clearTimeout(_syncTipTimer);
-    _syncTipTimer = setTimeout(function () {
-      if (tip.parentNode) tip.parentNode.removeChild(tip);
-    }, 4000);
   }
 
   /* ── Sheet (present / dismiss) ─────────────────────────────── */
@@ -580,7 +558,6 @@ export const MComponents = (function () {
 
   return {
     syncDot: syncDot,
-    showSyncTip: showSyncTip,
     levelButtonsHTML: levelButtonsHTML,
     paintLevelButtons: paintLevelButtons,
     fineTuneLabel: fineTuneLabel,

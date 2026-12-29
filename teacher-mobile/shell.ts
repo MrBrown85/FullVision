@@ -11,7 +11,7 @@ import { MStudents } from './tab-students.ts';
 import { MSweep } from './sweep.ts';
 import { MTabBar } from './tab-bar.ts';
 import { MTabSlide } from './tab-slide.ts';
-import { paintSyncDot, watchForChanges } from './redraw.ts';
+import { paintSyncDot, showSyncTip, watchForChanges } from './redraw.ts';
 import { closeSignIn, openSignIn } from './sign-in.ts';
 import { signOut } from '../data-api/account.ts';
 import { readClassState, readClassProblem, readPicker } from '../data-api/classes.ts';
@@ -710,7 +710,7 @@ import { html as markup } from '../shared/html.ts';
         return;
       }
 
-      if (action === 'm-sync-dot') return MC.showSyncTip(target); // the dot's words; red tries again
+      if (action === 'm-sync-dot') return showSyncTip(target); // the dot's words; red tries again
       // ⋯: the Settings sheet (Help, sign out, switch to desktop)
       if (action === 'm-settings') {
         MC.presentSheet(MSettingsSheet.html({ ..._teacher, syncedAt: readLastSynced(), version: APP_VERSION }));

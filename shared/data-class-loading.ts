@@ -367,8 +367,6 @@ export function retryActiveCourseLoad() {
   return Promise.resolve();
 }
 window.retryActiveCourseLoad = retryActiveCourseLoad;
-/** The same for data-api/, through window: a browser spec stands in for it there. */
-export const reloadOpenClass = () => window.retryActiveCourseLoad();
 
 export function courseLoadFailed(cid: string) {
   return !!(cid && _loadError[cid]);
