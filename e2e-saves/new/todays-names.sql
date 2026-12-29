@@ -34,10 +34,16 @@ create view public.score as
 -- A mark is kept under the first of a row's copies, and stays when the row is taken off, to come back with Undo. These are
 -- the marks on the rows and boxes the work's rubric has now, as the student's page reads them (fv.grade_rows).
 create view public.rubric_score as
-  select p.student_id as enrollment_id, p.assessment_id, r.id as criterion_id, p.level + p.sign * 0.5 as value
+  select p.student_id as enrollment_id, p.assessment_id, r.id as criterion_id, p.level + p.sign * 0.5 as value,
+         (select l.words from fv.mark_part l where l.part = 'line' and l.student_id = p.student_id
+             and l.assessment_id = p.assessment_id and l.criterion_id = p.criterion_id) as comment
     from fv.mark_part p join fv.assessment a on a.id = p.assessment_id
     join fv.criterion r on r.rubric_id = a.rubric_id and r.gone_at is null and coalesce(r.copy_of, r.id) = p.criterion_id
    where p.part = 'level' and p.level is not null;
+create view public.tag as select id, name as label from fv.competency where gone_at is null;
+create view public.tag_score as
+  select student_id as enrollment_id, assessment_id, competency_id as tag_id, level as value, sign as modifier
+    from fv.mark_part where part = 'level' and level is not null and competency_id is not null;
 create view public.rubric_check_score as
   select p.student_id as enrollment_id, p.assessment_id, b.id as check_id
     from fv.mark_part p join fv.assessment a on a.id = p.assessment_id
@@ -81,5 +87,5 @@ create view public.bulletin_file as
 create view public.student_card as select id, student_id as enrollment_id, stopped_at from fv.card;
 
 grant select on public.course, public.student, public.enrollment, public.observation_student, public.assessment, public.criterion,
-  public.criterion_check, public.score, public.rubric_score, public.rubric_check_score, public.score_audit, public.grade_return,
+  public.criterion_check, public.score, public.rubric_score, public.tag, public.tag_score, public.rubric_check_score, public.score_audit, public.grade_return,
   public.report_config, public.term_rating, public.report_issue to authenticated;

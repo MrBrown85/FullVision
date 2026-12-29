@@ -50,8 +50,22 @@ const FUNCTIONS = {
   },
   create_assessment: ({ p_course_id: id, p_title, p_score_mode = 'levels', p_max_points, ...more }) => {
     const { p_date_assigned: assigned, p_category_id: category, p_rubric_id: rubric } = more;
-    const about = { title: p_title, scoring: p_score_mode, outOf: p_max_points, assigned, category, rubric };
+    const { p_tag_ids: competencies } = more;
+    const about = {
+      title: p_title,
+      scoring: p_score_mode,
+      outOf: p_max_points,
+      assigned,
+      category,
+      rubric,
+      competencies,
+    };
     return on(id, ({ work }) => work.make(id, about).id);
+  },
+  // Done in groups, some of its rows for each student.
+  save_collab: async ({ p_id, p_config }) => {
+    const id = await classOf(p_id);
+    await on(id, ({ work }) => work.set(id, p_id, { way: 'group', ...p_config }));
   },
   upsert_rubric: ({ p_course_id: id, p_name: name, p_style: style, p_criteria }) => {
     const rubric = randomUUID();
