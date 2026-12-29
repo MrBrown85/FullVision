@@ -3,8 +3,9 @@
 
 import { type Assessment, readAssessments } from '../data-api/assessments.ts';
 import { toClassId } from '../data-api/ids.ts';
-import { type Cell, readMark } from '../data-api/marks.ts';
-import { readReturnState, returnGrades as giveBack } from '../data-api/returns.ts';
+import type { Cell } from '../data-api/marks.ts';
+import { standsAt } from '../data-api/quizModel.ts';
+import { returnGrades as giveBack } from '../data-api/returns.ts';
 import { readStudents } from '../data-api/students.ts';
 import { draftsAmong } from '../data-api/waiting.ts';
 import { _saveTyped } from './grade-card-typed.ts';
@@ -76,12 +77,8 @@ function _moveOn(cid: string, a: Assessment, units: PhoneGradeUnit[]) {
        class that returns nothing), what is not handed in, and the next piece
        with work waiting. Undo on the held return takes the grader back. */
 
-// Whether the student has the grade back. One sent back for another try keeps the grade it had.
-function _isBack(cell: Cell) {
-  var stands = readReturnState(cell.classId, cell.studentId, cell.assessmentId)?.stands;
-  if (stands === 'revising' || stands === 'revised') return _isGraded(cell) || !!readMark(cell).comment;
-  return stands === 'returned' || stands === 'marks';
-}
+// Each student's own grade: one of a group can have theirs back while another's waits.
+var _isBack = (cell: Cell) => standsAt(cell) === 'returned';
 function _showCaughtUp(cid: string, a: Assessment) {
   var screen = document.getElementById('m-screen-grade-swiper');
   if (!screen || Grading._caughtUp) return _syncReturnBar();
