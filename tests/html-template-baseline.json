@@ -97,6 +97,7 @@
     "teacher-mobile/grade-group-moves.ts",
     "teacher-mobile/grade-group-rows.ts",
     "teacher-mobile/grade-kept.ts",
+    "teacher-mobile/grade-list-menu.ts",
     "teacher-mobile/grade-list-return.ts",
     "teacher-mobile/grade-list-rows.ts",
     "teacher-mobile/grade-look.ts",
