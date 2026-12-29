@@ -108,6 +108,7 @@
     "teacher-mobile/grade-list-rows.ts",
     "teacher-mobile/grade-list-sheet.ts",
     "teacher-mobile/grade-look.ts",
+    "teacher-mobile/grade-move.ts",
     "teacher-mobile/grade-paper.ts",
     "teacher-mobile/grade-photos.ts",
     "teacher-mobile/grade-quiz.ts",
