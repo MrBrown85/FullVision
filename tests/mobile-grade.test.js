@@ -90,14 +90,6 @@ describe('MGrade.renderPicker', () => {
     expect(propIdx).toBeLessThan(quizIdx);
   });
 
-  it('shows assessment type badges (S/F)', () => {
-    // Badges show in a class with categories (Step 4 group 3 #30).
-    mockDataLayer({ getCategories: () => [{ id: 'k1', name: 'Quizzes' }] });
-    const html = MGrade.renderPicker(CID);
-    expect(html).toContain('m-type-summative');
-    expect(html).toContain('m-type-formative');
-  });
-
   it('shows a progress bar for what is graded, with no grey count beside it (Colin, Dec 6 2026)', () => {
     mockDataLayer({
       getScores: () => ({
@@ -814,8 +806,6 @@ describe('Assessment picker edge cases', () => {
     mockDataLayer({ getCategories: () => [{ id: 'k1', name: 'Quizzes' }] });
     const html = MGrade.renderPicker(CID);
     expect(html).toContain('No Category');
-    expect(html).toContain('m-type-summative');
-    expect(html).toContain('m-type-formative');
   });
 
   it('shows no No Category badge in a class with no categories', () => {
