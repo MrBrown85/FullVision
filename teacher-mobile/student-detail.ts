@@ -549,6 +549,7 @@ export const MStudentDetail = (function () {
   /* Competencies, by folder, each opening in place. */
   // html-safe: a folder's name and note go through MC.esc; its level's words are the data layer's
   function _competenciesHtml(classId: ClassId, sid: StudentId) {
+    _bankAsked = false; // asked again with each profile, since it doesn't come without the internet
     var all = readCompetencyStandings(classId, sid);
     var cards = function (ids: CompetencyStanding['id'][] | readonly CompetencyStanding['id'][]) {
       return all.competencies
