@@ -1,6 +1,18 @@
-# Writing and applying a migration
+# Writing and applying a change to the live database
 
-What must be true before a migration goes to Colin (CLAUDE.md rule 1). Rehearse it on `migrations/local-test/` (one file per migration in its `sections/`); an empty copy of live: `docs/database-rebuild.md`.
+What must be true before a change goes to Colin (CLAUDE.md rule 1).
+
+## Which tables it is for
+
+**The live tables** (`fv`) and their functions come from `database/`, one file each. `database/README.md` has their rules.
+
+1. Change the file in `database/`, with a test: `npm run test:database` on a throwaway PostgreSQL, and `npm run test:demo-server` for a rule Demo Mode's server (`layer/demo/`) also keeps.
+2. The files only make an empty database, so live needs SQL of its own that takes it from what it is to what the file says. On live the schema these files call `student_submit` is `student_new`.
+3. A new function in `public` also goes in the `new_database` list in `scripts/schema-snapshot.sql` and `scripts/db-baseline.sql`, which leave the new database out. Without it CI finds a function the old snapshot doesn't have.
+
+**The old tables** (`public`) come from `migrations/`, one file per change. They are out of use but for what "The database" in `docs/ARCHITECTURE.md` lists, and `database/move/` reads and writes them every minute, so a change to one can stop the copying. Rehearse on `migrations/local-test/` (one file per migration in its `sections/`); an empty copy of them: `docs/database-rebuild.md`. `tests/migration-rules.test.js` checks the files in `migrations/` only.
+
+The rest of this page holds for both, except where it says.
 
 ## Only through Supabase's own tools
 
@@ -25,6 +37,8 @@ Colin applies it with the Supabase MCP `apply_migration`, or in the SQL editor f
 
 ## When the old shape can't be kept
 
+This is for the old tables' functions. No function in `database/` asks for the app's number.
+
 A tab left open runs the old app; keep what it sends working (a default for a new parameter). Only when that can't be done, refuse it, so its saves wait and the page reloads (`docs/plans/old-app-version-check-plan.md`):
 
 1. Raise `FV_APP_LEVEL` in `shared/app-level.ts` to N in the pull request whose app sends the new shape. That app also works before the migration and is released first.
@@ -37,7 +51,9 @@ Edge functions and the student page are not covered by this.
 
 ## Edge functions
 
-A function `student-submit` calls is granted to `fv_student_submit` in its migration (`teacher-cards`: `fv_teacher_cards`), inside `if exists (select 1 from pg_roles where rolname = ...)`; `service_role` alone refuses every student.
+`student-submit` and `teacher-cards` ask the new database when the secret `FV_DATA` is `new`, as it is since December 29 2026, and the old one otherwise (`supabase/functions/_shared/which-data.ts`). It is read as the function starts, so changing it needs no deploy.
+
+A function `student-submit` calls is granted to `fv_student_submit` where it is made (`teacher-cards`: `fv_teacher_cards`); `service_role` alone refuses every student. In a migration to the old tables the grant goes inside `if exists (select 1 from pg_roles where rolname = ...)`.
 
 Deploy from a checkout at the commit with Supabase's CLI, never through the Supabase tool (it rewrites `\uXXXX`). `student-submit` needs the packed grade math, which is not in Git, so build it first:
 
@@ -46,7 +62,7 @@ node scripts/build-student-math.mjs
 npx --yes supabase@latest functions deploy student-submit --project-ref novsfeqjhbleyyaztmlh --no-verify-jwt --use-api --yes
 ```
 
-`supabase/config.toml` holds each function's sign-in check (`verify_jwt`), which the deploy reads: on for `teacher-cards`, off for the other two. Deploy `teacher-cards` with the same command less `--no-verify-jwt`, then make a card on the live site: `PORT=8392 npx playwright test --config=playwright.real.config.js e2e-real/persistence/student-page-settings.spec.js -g "Cards Work Until"` (see "Live checks" in `docs/testing.md`).
+`supabase/config.toml` holds each function's sign-in check (`verify_jwt`), which the deploy reads: on for `teacher-cards`, off for the other two. Deploy `teacher-cards` with the same command less `--no-verify-jwt`, then make a card on the live site and open it. (The card test in `e2e-real/` opens the old computer app, so it doesn't show this.)
 
 Then `functions download` the live function and `cmp` each file with the commit (the packed math with the one just built).
 

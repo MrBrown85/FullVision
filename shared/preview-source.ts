@@ -1,6 +1,6 @@
 // @ts-check
-/* preview-source.ts: what Preview as a Student (teacher/preview-student.ts) asks of a class. Today's data layer answers it
-   in teacher/preview-today.ts, and the new one through shared/preview-replies.ts. */
+/* preview-source.ts: what Preview as a Student (shared/preview-student.ts) asks of a class. Today's data layer answers it
+   in shared/preview-today.ts, and the new one through shared/preview-replies.ts. */
 import type { QuizTryOrder } from './quiz-try-rules.ts';
 
 export interface PvOpened {

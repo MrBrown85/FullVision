@@ -1,7 +1,7 @@
 // @ts-check
 /* work-wall-view.ts — how the phone's Work Wall is drawn: the bar with its three orders and Grade in This Order, the row of
    filters, and a card per student under a heading for each level. What is on it is features/work-wall/model/wall.ts's;
-   its look is teacher/work-wall.css with grade.css over it. */
+   its look is shared/work-wall.css with grade.css over it. */
 import type { HandedInWork } from '../data-api/studentHandIns.ts';
 import { LABELS } from '../features/work-wall/model/labels.ts';
 import {

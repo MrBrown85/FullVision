@@ -37,8 +37,8 @@ const ROOT = resolve(HERE, '../..');
    told each class, and picks the least used. Loading its file again starts
    that memory empty, as a reload of the page does. */
 export function freshGenerate() {
-  runInThisContext(appScript(resolve(ROOT, 'teacher/comment-bank.ts')), {
-    filename: 'teacher/comment-bank.ts',
+  runInThisContext(appScript(resolve(ROOT, 'shared/comment-bank-engine.ts')), {
+    filename: 'shared/comment-bank-engine.ts',
   });
 }
 

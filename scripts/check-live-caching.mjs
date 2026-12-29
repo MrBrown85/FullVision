@@ -32,7 +32,7 @@ const USER_AGENT = 'Mozilla/5.0 (compatible; cache-check/1.0)';
 export const FILES = [
   '/shared/device.js',
   '/shared/sentry-init.js',
-  '/teacher/styles.css',
+  '/shared/styles.css',
   '/sw.js',
   '/manifest.json',
   '/curriculum_by_course.json',

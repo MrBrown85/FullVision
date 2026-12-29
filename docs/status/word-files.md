@@ -4,7 +4,7 @@ A student's .docx becomes writing in the browser (mammoth.js, `vendor/mammoth/`)
 
 Not built:
 
-- A Word file in Add Work for the Class and the phone's Add Work (they still say "Save it as a PDF first"; `teacher-mobile/add-work.ts`).
+- A Word file in Add Work for the Class and the phone's Add Work (they still say "Save it as a PDF first"; `features/add-work/`, `teacher-mobile/add-work.ts`).
 - A revision sent as a kept file; the student's sent card naming a kept file; the Work Wall's tile for one.
 
 Waits on Colin:

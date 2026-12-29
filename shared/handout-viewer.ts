@@ -4,7 +4,7 @@
    Colin, Nov 17 2026: a teacher can attach a web page (HTML), a text file
    (TXT) or an EPUB to an assessment, and the student opens it from For This
    Assignment. The student page (s/handouts.js) and Preview as Student
-   (teacher/preview-student.js) both open it here, so the teacher sees what
+   (shared/preview-student.ts) both open it here, so the teacher sees what
    the student sees.
 
      HandoutViewer.open({ host, title, kind, load, returnTo, onClose })

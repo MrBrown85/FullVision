@@ -12,7 +12,7 @@
    heading (data-whead="4", its first statement). Everything this file adds
    is no-print and carries report-one-page.js's class (one-pg), so its
    _clear takes it off before each decorate. */
-import { ReportOne } from './report-one.ts';
+import { ReportOne } from '../shared/report-one.ts';
 
 export const ReportOneWords = (function () {
   'use strict';

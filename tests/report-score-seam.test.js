@@ -37,6 +37,7 @@ import { appSource } from './helpers/app-source.js';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { freshGenerate, surfaceOf, surfaces } from './helpers/report-surfaces.js';
 import { assignAll } from './helpers/assign-sources.js';
+import { MOVED_FROM_TEACHER } from './helpers/moved-from-teacher.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // A .ts file's text with its types blanked, so acorn can read it and a text check sees the code.
@@ -54,6 +55,7 @@ const REPORT_FILE = /^(page-reports|report-.*|comment-.*|grade-report|grades-pri
 const REPORT_FILES = readdirSync(resolve(ROOT, 'teacher'))
   .filter(name => REPORT_FILE.test(name))
   .map(name => 'teacher/' + name)
+  .concat(MOVED_FROM_TEACHER.filter(file => REPORT_FILE.test(file.slice('shared/'.length))))
   .concat('shared/all-my-data.ts')
   .sort();
 
@@ -274,8 +276,8 @@ const BLOCKS = [
   'renderBlockSelfAssessment',
 ];
 const DOORS = {
-  'teacher/report-blocks.ts': { surface: 'progress', names: BLOCKS },
-  'teacher/grade-report.ts': {
+  'shared/report-blocks.ts': { surface: 'progress', names: BLOCKS },
+  'shared/grade-report.ts': {
     surface: 'progress',
     names: [
       'rows',
@@ -291,13 +293,13 @@ const DOORS = {
   },
   // One Report draws its parts with the blocks' and grade-report.js's own
   // code; these are the functions the Reports page calls it through.
-  'teacher/report-one.ts': { surface: 'progress', names: ['partHtml', 'rowsOf', 'layoutStudent'] },
+  'shared/report-one.ts': { surface: 'progress', names: ['partHtml', 'rowsOf', 'layoutStudent'] },
   'teacher/report-feedback.ts': { surface: 'progress', names: ['forStudent'] },
   'teacher/page-reports.ts': {
     surface: 'progress',
     names: ['renderReportPreview', 'renderStudioPanels', '_classSummary', '_draftsInPrint'],
   },
-  'teacher/comment-today.ts': { surface: 'questionnaire', names: ['compsOf', 'markedCounts', 'read'] },
+  'shared/comment-today.ts': { surface: 'questionnaire', names: ['compsOf', 'markedCounts', 'read'] },
   'teacher/report-questionnaire.ts': {
     surface: 'questionnaire',
     names: ['headerGrade', 'notHandedIn', 'missingAndLate', '_basisHtml', '_requiredSource'],
@@ -327,20 +329,20 @@ describe('report files read scores only through ReportScores', () => {
   it('covers the report files S2 names, and their neighbours', () => {
     [
       'teacher/page-reports.ts',
-      'teacher/report-blocks.ts',
+      'shared/report-blocks.ts',
       'teacher/report-questionnaire.ts',
-      'teacher/comment-bank.ts',
-      'teacher/grade-report.ts',
+      'shared/comment-bank-engine.ts',
+      'shared/grade-report.ts',
       'teacher/report-feedback.ts',
       'teacher/rubric-print.ts',
       'teacher/grades-print.ts',
       'teacher/export-all.ts',
       'shared/all-my-data.ts',
       'teacher/report-preview.ts',
-      'teacher/report-sheets.ts',
-      'teacher/report-issues.ts',
+      'shared/report-sheets.ts',
+      'shared/report-issues.ts',
       'teacher/report-feedback-cards.ts',
-      'teacher/comment-personal.ts',
+      'shared/comment-personal.ts',
     ].forEach(file => expect(REPORT_FILES, file).toContain(file));
     expect(REPORT_FILES).not.toContain(SEAM);
   });
@@ -464,7 +466,7 @@ describe('report files read scores only through ReportScores', () => {
   /* What a report keeps to draw faster holds the set of scores in its key,
      so a level or a page read from one set is never given to the other. */
   it.each([
-    ['teacher/report-blocks.ts', '_passCache', "key = ReportScores.setInUse() + '#' + key;"],
+    ['shared/report-blocks.ts', '_passCache', "key = ReportScores.setInUse() + '#' + key;"],
     [
       'teacher/report-questionnaire.ts',
       '_factsCache',
@@ -811,9 +813,9 @@ describe('report surfaces on the Demo class', { timeout: 60000 }, () => {
       kept[name] = globalThis[name];
       globalThis[name] = function () {
         if (ReportScores.running() === null) {
-          const frame =
-            (new Error().stack || '').split('\n').find(line => /teacher\/[a-z-]+\.(?:js|ts)/.test(line)) || '';
-          outside.add(name + ' at ' + ((frame.match(/teacher\/[a-z-]+\.(?:js|ts):\d+/) || [])[0] || 'unknown'));
+          const frames = (new Error().stack || '').match(/(?:teacher|shared)\/[a-z-]+\.(?:js|ts):\d+/g) || [];
+          const reader = frames.find(at => at.startsWith('teacher/') || MOVED_FROM_TEACHER.includes(at.split(':')[0]));
+          outside.add(name + ' at ' + (reader || 'unknown'));
         } else inside++;
         return kept[name].apply(this, arguments);
       };

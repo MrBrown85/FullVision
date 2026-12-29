@@ -12,7 +12,7 @@
  *    ENTRIES THE CALLER PASSES BYPASS THE SET: calc.js uses them as given.
  *    That is pinned here so it is seen when it is fixed. The callers today,
  *    both reading every score themselves (getScores) and passing it in:
- *      - teacher/report-blocks.ts, the Score Distribution block
+ *      - shared/report-blocks.ts, the Score Distribution block
  *        (`rawScores` into getRubricAssessmentScore): a family-facing report;
  *      - teacher/page-gradebook.ts, the gradebook's rubric cell
  *        (a teacher's view, all work by design).
@@ -232,7 +232,7 @@ describe('a whole-rubric competency in returned-only grades', () => {
   });
 
   it('PINNED: entries the caller passes bypass the set (wholeRubricLevel)', () => {
-    // What teacher/report-blocks.ts and teacher/page-gradebook.ts do: read
+    // What shared/report-blocks.ts and teacher/page-gradebook.ts do: read
     // every score themselves, then hand the entries to calc.js.
     const everyScore = getScores(CID).s1;
     const inReturned = withReturnedOnly(() => wholeRubricLevel(CID, 's1', LAB, everyScore));

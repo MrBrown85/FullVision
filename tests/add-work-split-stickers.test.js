@@ -1,6 +1,6 @@
 /**
  * Stickers name the pieces of a scan (teacher/add-work-split-stickers.ts, B4
- * phase 2), over Split the Scan's model (teacher/add-work-split-model.ts).
+ * phase 2), over Split the Scan's model (shared/add-work-split-model.ts).
  *
  * The worst fault is a page under the wrong student, so every test says who
  * gets which piece: a sticker names a piece only from that piece's first

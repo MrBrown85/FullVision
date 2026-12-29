@@ -1,6 +1,6 @@
 /**
  * What a printed report says of a student's grades (data-api/reportCard.ts, features/print-reports/model/) against
- * today's One Report, really drawn (teacher/report-one.ts): made-up classes, every student in every report, and again
+ * today's One Report, really drawn (shared/report-one.ts): made-up classes, every student in every report, and again
  * after a real save. The same words and figures in the same places. FC_RUNS sets how many classes. It goes when the old
  * page does. How a report reads while its class loads is tests/report-card-loading.test.js.
  */

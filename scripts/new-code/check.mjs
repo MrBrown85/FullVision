@@ -36,7 +36,7 @@ function run(root, tool, args) {
 }
 
 /* The current app is checked by the old, looser settings (npm run typecheck). data-api/ imports shared/, which imports a
-   few files of teacher/ and s/, so all of it is read here under these stricter ones and its errors are left out. Every
+   few files of s/, so all of it is read here under these stricter ones and its errors are left out. Every
    other line counts, whatever it names. */
 const CURRENT_APP = /^(shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
 /* A page rule imports the door, which runs in a browser and is checked as such above. Only the rule's own lines count. */

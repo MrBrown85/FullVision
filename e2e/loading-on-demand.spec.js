@@ -24,9 +24,9 @@ import { builtFile } from '../scripts/e2e-build.mjs';
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const REPORTS = [
-  '/teacher/report-sheets.ts',
-  '/teacher/report-issues.ts',
-  '/teacher/report-qn-browse-cases.ts',
+  '/shared/report-sheets.ts',
+  '/shared/report-issues.ts',
+  '/shared/report-qn-browse-cases.ts',
   '/teacher/report-qn-voice-observations.ts',
   '/teacher/report-qn-motion.ts',
   '/teacher/report-wc-parts.ts',
@@ -43,12 +43,12 @@ const REPORTS = [
   '/teacher/report-wc-act.ts',
   '/teacher/report-wc.ts',
   '/teacher/report-questionnaire.ts',
-  '/teacher/grade-report.ts',
+  '/shared/grade-report.ts',
   '/teacher/report-preview.ts',
   '/teacher/report-feedback.ts',
   '/teacher/report-feedback-cards.ts',
   '/teacher/report-feedback-recording.ts',
-  '/teacher/report-one.ts',
+  '/shared/report-one.ts',
   '/teacher/report-one-panel.ts',
   '/teacher/report-one-page.ts',
   '/teacher/report-one-comment.ts',
@@ -153,7 +153,7 @@ test.describe('Reports loads its scripts when opened', () => {
   test('a file that cannot be fetched: a message, then Try Again opens Reports', async ({ page }) => {
     await demo(page);
     let blocked = true;
-    await page.route('**/' + builtFile('teacher/report-one.ts'), route => (blocked ? route.abort() : route.continue()));
+    await page.route('**/' + builtFile('shared/report-one.ts'), route => (blocked ? route.abort() : route.continue()));
     await page.evaluate(r => window.Router.navigate(r), '/reports');
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('Reporting Could Not Open');

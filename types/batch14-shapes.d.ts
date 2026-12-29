@@ -94,7 +94,7 @@ interface AwsHanded {
   pages: AwsPage[];
 }
 
-/** The model (teacher/add-work-split-model.ts): only what the screen file calls. page() is null for a number not in the scan; the callers here ask for numbers that are. */
+/** The model (shared/add-work-split-model.ts): only what the screen file calls. page() is null for a number not in the scan; the callers here ask for numbers that are. */
 interface AwsModel {
   pages(): AwsSlot[];
   page(no: number): AwsSlot | null;

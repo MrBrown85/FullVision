@@ -3,7 +3,7 @@
  * once the file arrives) is a plain page in a page's shape, not the
  * browser's broken-picture mark with its alt text (Colin, Nov 16), and not
  * the grey of "No work sent" (Colin, Dec 10). One rule in
- * teacher/styles.css, which the desktop and phone apps both load.
+ * shared/styles.css, which the desktop and phone apps both load.
  * e2e/work-waiting-page.spec.js checks it on screen.
  */
 import { appSource } from './helpers/app-source.js';
@@ -12,7 +12,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(import.meta.dirname, '..');
-const css = readFileSync(resolve(root, 'teacher/styles.css'), 'utf-8');
+const css = readFileSync(resolve(root, 'shared/styles.css'), 'utf-8');
 const thumbs = appSource(resolve(root, 'shared/work-thumbs.ts'));
 const wall = appSource(resolve(root, 'shared/work-wall.ts'));
 

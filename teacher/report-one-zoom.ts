@@ -14,7 +14,7 @@
    two or more sides fit across, the sides per row are even.
 
    In Everyone view Whole Class sets nothing: the Fit Map's own rules in
-   teacher/reports.css draw it. A percent sets the class fit-zoom and
+   shared/reports.css draw it. A percent sets the class fit-zoom and
    --fit-zoom on the preview, read only by @media screen rules in
    teacher/report-one-zoom.css; Print Reports and reprints print from this
    view, and print as they always did. Nothing is set inside a student's
@@ -44,7 +44,7 @@ export const ReportOneZoom = (function () {
   var SAFETY = 1; // a pixel spare, for the browser's rounding of each width
   var MIN = 0.3;
   var MAX = 1.5;
-  var FIT_MAP = 0.13; // the Fit Map's scale (teacher/reports.css .report-fitmap)
+  var FIT_MAP = 0.13; // the Fit Map's scale (shared/reports.css .report-fitmap)
   var FITS = ['auto', 'width', 'page', 'all'];
   var NAMES: Record<string, string> = {
     auto: 'Automatic',

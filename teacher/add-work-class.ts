@@ -8,7 +8,7 @@
 
    This file is the screen: a page over the Assignments page (or the Work
    Wall), like the Work Wall, in Column or Grid. Beside it:
-   - teacher/add-work-stage.js (AddWorkStage.stage, AddWorkStage.run): the
+   - shared/add-work-stage.ts (AddWorkStage.stage, AddWorkStage.run): the
      staging model and the run, with no DOM. For each student, the pages
      waiting, in pieces (a piece is one file's pages, in order), where each
      came from (for the screen only), the choice for a student who already

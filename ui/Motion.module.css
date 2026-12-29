@@ -1,4 +1,4 @@
-/* How what opens over a page comes in, in today's app's time and way (teacher/styles.css, "Motion"). A part's own rule
+/* How what opens over a page comes in, in today's app's time and way (shared/styles.css, "Motion"). A part's own rule
    takes one with `composes`. Under Reduce Motion `--move` is 0, and each only fades. */
 .behind {
   animation: appear var(--motion-base) var(--motion-ease);

@@ -291,7 +291,7 @@ Object.assign(window, { esc, icon16, ICON16_GRIP, html, raw, setHtml });
    way, no connection) shows a light grey box with a small picture icon,
    not the browser's broken-picture mark (Colin, 2026-11-14). Every page
    loads this file first, so one listener covers them all: an image's
-   error marks it fv-img-broken, and teacher/styles.css and s/student.css
+   error marks it fv-img-broken, and shared/styles.css and s/student.css
    draw the box in the image's own size. Its source and alt text are not
    touched. A later load takes the mark off. Errors do not bubble, so it
    listens on the way down. */

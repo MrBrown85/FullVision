@@ -53,10 +53,10 @@ const WORD = /Emerging|Developing|Proficient|Extending/;
 /* ── 1. The guard ───────────────────────────────────────────────── */
 
 const STUDENT_FACING = [
-  'teacher/report-blocks.ts',
-  'teacher/report-legend.ts',
-  'teacher/report-student-page.ts',
-  'teacher/grade-report.ts',
+  'shared/report-blocks.ts',
+  'shared/report-legend.ts',
+  'shared/report-student-page.ts',
+  'shared/grade-report.ts',
   'teacher/report-feedback.ts',
   'teacher/report-feedback-cards.ts',
   'teacher/rubric-print.ts',
@@ -82,22 +82,19 @@ const FIGURE_CALLS = [
 /* 'file needle' → how many there are today, and why each is not a level a
    student in a Proficiency or Both class reads as a figure. */
 const ALLOWED = {
-  "teacher/report-blocks.ts ' / 4'": [2, 'Assignment Grades in a Letter class (_rowMarks), as before'],
-  'teacher/report-blocks.ts levelFigure(': [2, 'the same two Letter-class marks'],
-  'teacher/report-blocks.ts formatLevel(': [
+  "shared/report-blocks.ts ' / 4'": [2, 'Assignment Grades in a Letter class (_rowMarks), as before'],
+  'shared/report-blocks.ts levelFigure(': [2, 'the same two Letter-class marks'],
+  'shared/report-blocks.ts formatLevel(': [
     4,
     'a Letter class only (_levelHtml, the override note, the Proficiency block), or the % of a Both class (_levelHtml)',
   ],
-  'teacher/report-legend.ts formatLevel(': [1, 'the legend in a Letter class only: the % each level counts as'],
-  'teacher/report-blocks.ts formatLevelAs(': [4, "always 'percent': a piece's % in a Letter or Both class"],
-  'teacher/grade-report.ts levelFigure(': [
+  'shared/report-legend.ts formatLevel(': [1, 'the legend in a Letter class only: the % each level counts as'],
+  'shared/report-blocks.ts formatLevelAs(': [4, "always 'percent': a piece's % in a Letter or Both class"],
+  'shared/grade-report.ts levelFigure(': [
     2,
     'the Assessments list in a Letter class: a piece, and a piece’s mark on one competency (By Competency)',
   ],
-  'teacher/grade-report.ts formatLevelAs(': [
-    2,
-    "always 'percent': a piece's % on one competency, Letter or Both class",
-  ],
+  'shared/grade-report.ts formatLevelAs(': [2, "always 'percent': a piece's % on one competency, Letter or Both class"],
   'shared/student-view.ts formatLevel(': [2, 'My Learning in a Letter class: the %'],
   'shared/student-view.ts studentGradeSummary(': [1, 'the level and whether there is any grade, not its text'],
 };

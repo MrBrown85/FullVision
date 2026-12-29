@@ -102,8 +102,13 @@ export const _storageFullKeys = new Set();
 export let _outboxRefused = false;
 
 export function _saveProblemChanged() {
-  if (typeof refreshSyncStatusUI === 'function') refreshSyncStatusUI();
-  else _updateSyncIndicator();
+  // old-app-only: start
+  if (typeof refreshSyncStatusUI === 'function') {
+    refreshSyncStatusUI();
+    return;
+  }
+  // old-app-only: end
+  _updateSyncIndicator();
 }
 
 /* Degraded-mode state (P6.1).

@@ -879,7 +879,7 @@ export function isPrivateObservation(ob: ObsPrivacy | null | undefined): boolean
   return !!ob && (isReflectionObservation(ob) || PRIVATE_OBS_SENTIMENTS.indexOf(ob.sentiment) >= 0);
 }
 /* The small "Private" label every observation list shows on a private one
-   (styled in teacher/obs-capture.css, which the desktop and phone apps
+   (styled in shared/obs-capture.css, which the desktop and phone apps
    both load); on one from a reflection it says why it is not offered to a
    report. '' for any other observation. */
 export function obsPrivateLabelHtml(ob: ObsPrivacy | null | undefined): string {

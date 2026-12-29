@@ -2,7 +2,7 @@
 /* split-scan-names.ts — the name boxes of Split a Scan. A name is taken only when it is certain: Return takes a student only
    when the letters fit exactly one; otherwise those who fit are buttons to tap. Return in an empty box takes no one. */
 import { html, setHtml } from '../shared/html.ts';
-import { AddWorkSplitModel } from '../teacher/add-work-split-model.ts';
+import { AddWorkSplitModel } from '../shared/add-work-split-model.ts';
 import { MSplitScanModel, type ScanState } from './split-scan-model.ts';
 
 const MOST_FITS = 5;

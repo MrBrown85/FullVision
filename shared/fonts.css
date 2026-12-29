@@ -14,8 +14,8 @@
    the file loads, falls back to the system stack after Inter in --font-base.
 
    Print does not use Inter: Chrome prints a variable font as a Type 3 font,
-   which copiers process slowly (teacher/styles.css, @media print). Link this
-   file before teacher/styles.css so that print swap wins. */
+   which copiers process slowly (shared/styles.css, @media print). Link this
+   file before shared/styles.css so that print swap wins. */
 
 @font-face {
   font-family: 'Inter';

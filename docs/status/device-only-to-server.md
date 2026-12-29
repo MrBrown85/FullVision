@@ -2,6 +2,8 @@
 
 Every piece of teacher data that lived only on a device goes to the server; a device keeps only a copy, and works offline as before (Colin, Dec 15 2026: "move all of it"). Built and released: the daily count (#2724), idempotency keys on seven saves (M1, M1b), and steps 1 to 5c (#2753, #2760; migrations 2026121601 to 2026121608 applied Dec 16).
 
+**Since December 29 2026 the live screens save through the new data layer** (`layer/README.md`), where what a teacher makes is sent as a change to the new tables. Of what is below, Undo Last Marking is still kept on the device, and the backup gap still stands. The rest names the old data layer and the old tables, and has not been worked out again for the new ones.
+
 ## The Rules Every Slice Follows
 
 1. Everything a teacher made goes up. Only queues of unsent work, locks and marks with no teacher content, view settings and Demo Mode stay on the device (`shared/storage-kinds.ts` lists them).
@@ -12,14 +14,14 @@ Every piece of teacher data that lived only on a device goes to the server; a de
 
 ## Not Built
 
-**Undo Last Marking (item F, migration M4).** What the last Mark Row and the last Mark Blank Cells Missing or Excused changed, so Undo can put it back (`gb_rowStatus_<class>_<student>`, `gb_bulkStatus_<class>_<piece>`; `teacher/gradebook-student-menu.ts`, `teacher/page-gradebook.ts`). Undo puts back only a cell still showing what the marking set, so an Undo from another device cannot take back a later change.
+**Undo Last Marking (item F, migration M4).** What the last Mark Row and the last Mark Blank Cells Missing or Excused changed, so Undo can put it back (`gb_filled …` in localStorage; `door/fill.ts`). Undo puts back only a cell still showing what the marking set, so an Undo from another device cannot take back a later change.
 
 - **Goes to:** a new table `marking_undo (course_id, scope text check (scope in ('row', 'column')), target_id uuid, changes jsonb, made_at, primary key (course_id, scope, target_id))`, RLS `fv_owns_course`, with `set_marking_undo` (a null `p_changes` clears it) and `list_marking_undo`. One row per student or piece; the later marking wins.
 - **Colin's review:** Missing and Excused change grades, so Undo from a second device changes them.
 
 **Gaps from the built steps:**
 
-- Restoring a backup still turns an IE with no deadline back to Letter Grade (`shared/backup-restore.ts`).
+- Restoring a backup the old app made still turns an IE with no deadline back to Letter Grade (`shared/backup-restore.ts`).
 - The daily count's A3 (`shared/device-only-held.ts`) still counts saved IE choices.
 - A student withdrawn before their create reached the server is sent if they hold any work (`shared/withdrawn-never-sent.ts`, #2761), but the daily count of such entries ("W") and the `fv-sent-up:<class>:withdrawn` note are not built.
 

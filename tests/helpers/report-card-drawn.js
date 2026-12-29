@@ -1,4 +1,4 @@
-/** Today's One Report really drawn (teacher/report-one.ts), and the new report's parts, each read into one shape for
+/** Today's One Report really drawn (shared/report-one.ts), and the new report's parts, each read into one shape for
  * tests/report-card-same-as-today.test.js. What today's page draws and the new parts don't build yet is read too, and named. */
 import { LABELS } from '../../features/print-reports/model/labels.ts';
 
@@ -19,7 +19,7 @@ function drawnRow(row) {
 }
 
 /** A difference found here, and sent to be decided. With every competency under a folder's heading left off, today's page
- * means to take the heading off too (teacher/report-one.ts, _tidy), but leaves it when the next row is another folder's own.
+ * means to take the heading off too (shared/report-one.ts, _tidy), but leaves it when the next row is another folder's own.
  * The new parts always take it off. A folder's own row is under no heading, so one straight after is that and nothing else. */
 const isBareHeading = row =>
   row.classList.contains('report-ct-group') && row.nextElementSibling?.classList.contains('report-prof-group');
