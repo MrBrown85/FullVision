@@ -73,16 +73,16 @@ export const MTabBar = (function () {
     }
   }
 
-  var _go: ((tab: string) => void) | null = null;
-  var _asked: string | null = null;
+  let _go: ((tab: string) => void) | null = null;
+  let _asked: string | null = null;
 
   // Hears the bar's taps from the moment it shows. The classes may still be on their way: then the last tab tapped
   // shows as the open one, and is the one the app opens on.
   function listen() {
     (document.getElementById('m-tab-bar') as HTMLElement).addEventListener('click', function (e) {
-      var item = (e.target as HTMLElement).closest('.m-tab-item');
+      const item = (e.target as HTMLElement).closest('.m-tab-item');
       if (!item) return;
-      var tab = item.getAttribute('data-tab') as string;
+      const tab = item.getAttribute('data-tab') as string;
       if (_go) return _go(tab);
       _asked = tab;
       paint(tab);
@@ -91,7 +91,7 @@ export const MTabBar = (function () {
 
   // The classes are here: the tab to open on. Every tap from now on goes to `go`.
   function open(go: (tab: string) => void) {
-    var tab = _asked || saved();
+    const tab = _asked || saved();
     if (_asked) remember(_asked);
     _asked = null;
     _go = go;
