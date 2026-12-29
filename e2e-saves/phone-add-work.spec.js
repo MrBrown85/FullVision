@@ -113,7 +113,7 @@ async function everyone(page, place, tell) {
 }
 const NOBODY = { Nora: [], Owen: [], Petra: [], Sami: [] };
 const added = (...pages) => [{ state: 'sent', by: 'teacher', pages: pages.map(page => ['teacher', page]) }];
-const SLOW = { timeout: 60_000 };
+const SLOW = { timeout: 25_000 };
 
 /** A student hands in one photo, in place of what they had. Only their own page can, so it is written straight in. */
 async function handIn({ course, lab, ids }, first) {
@@ -227,11 +227,8 @@ test('more pages go on the end of what a student sent meanwhile, and Replace The
     await expect(name(phone)).toHaveText(who, SLOW);
     await handIn(place, who.split(' ')[0]);
     await take(phone, width);
-    // Today's phone shows what came in meanwhile only from the second press on.
-    await expect(async () => {
-      await camera(phone).locator('[data-aw="save"]').click({ timeout: 1000 });
-      await expect(sheet).toBeVisible({ timeout: 2000 });
-    }).toPass(SLOW);
+    await press(phone, 'save');
+    await expect(sheet).toBeVisible(SLOW);
   };
   await next('Nora Pike', 410);
   await press(phone, 'add');
