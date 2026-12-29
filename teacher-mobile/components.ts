@@ -93,9 +93,9 @@ export const MComponents = (function () {
      opts.id names the bar; opts.rightHTML adds a button before the dot. */
   function tabBar(cid: string, opts: McTabOpts): string {
     opts = opts || {};
-    var open = toClassId(cid);
-    var name = readClassDetails(open)?.name || 'FullVision';
-    var several = readPicker(open).length > 1;
+    var open = cid ? toClassId(cid) : null; // null: a teacher with no class yet
+    var name = (open && readClassDetails(open)?.name) || 'FullVision';
+    var several = !!open && readPicker(open).length > 1;
     var chevron =
       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     var title = several

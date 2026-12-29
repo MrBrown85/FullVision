@@ -35,7 +35,7 @@ import { html as markup } from '../shared/html.ts';
   var _navStacks: Record<string, string[]> = { students: [], observe: [], grade: [], bulletins: [] };
   // Where each tab was left: scroll, card, and the screens open on it.
   var _tabState: Record<string, PhoneTabState | null> = { students: null, observe: null, grade: null, bulletins: null };
-  var _cid = null as unknown as ClassId; // set when the app boots, before any screen reads it
+  var _cid = null as unknown as ClassId; // set when the app boots, before any screen reads it; still null with no class yet
   var _searchTimer = null as number | null;
   // The student whose page opened the current grading screen (Grade button).
   var _gradeReturnSid: string | null = null;
