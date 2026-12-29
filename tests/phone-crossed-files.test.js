@@ -18,6 +18,13 @@ const CROSSED = {
     ...['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
     ...['getAssignedAssessments', 'samePieceDateOrder'], // which piece Grade opens: the grade card's ticket (07)
   ],
+  'teacher-mobile/tab-bulletins.ts': [],
+  'teacher-mobile/bulletins-bubbles.ts': [],
+  'teacher-mobile/bulletins-edit.ts': [],
+  'teacher-mobile/bulletins-model.ts': [],
+  'teacher-mobile/bulletins-pin-done.ts': [],
+  'teacher-mobile/bulletins-seen.ts': [],
+  'teacher-mobile/bulletins-write.ts': [],
   'teacher-mobile/components.ts': [
     ...['assessmentCellValue', 'assessmentInYearToDate', 'getAssignedAssessments'], // N Scored: the Students tab's (03)
     ...['levelCode', 'roundLevel'], // how a level is written and coloured, from the one grade file (shared/calc.ts)
