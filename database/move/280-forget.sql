@@ -139,6 +139,8 @@ declare
     _c     record;
     _wrong text;
 begin
+    perform fv_move.teachers_agree();
+    commit;
     for _c in select distinct class_id from fv_move.forgotten where done_at is null order by class_id loop
         begin
             perform 1 from fv.class_log where class_id = _c.class_id for update;

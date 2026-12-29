@@ -134,8 +134,7 @@ language plpgsql as $$
 declare
     _c record;
 begin
-    -- Delete My Account marks today's teacher, and signing in again within 30 days takes that back.
-    update fv.teacher n set gone_at = t.deleted_at from public.teacher t where t.id = n.id and t.deleted_at is distinct from n.gone_at;
+    perform fv_move.teachers_agree();
     commit;
     for _c in
         select l.class_id, coalesce(w.looked_at < now() - interval '1 hour', true) as is_whole from fv.class_log l left join fv_move.watch w using (class_id)
