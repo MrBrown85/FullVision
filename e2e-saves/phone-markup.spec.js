@@ -151,8 +151,9 @@ test('marks made with no internet, whose first answer is lost, are each stored o
   await phone.context().setOffline(false);
   await again.goto(APP);
   const stored = { 'Nora 1': ['tick at 0.3, 0.2'], 'Nora 2': ['cross at 0.6, 0.7', words], 'Owen 1': [] };
-  await expect.poll(() => marksIn(place), SLOW).toEqual(stored);
-  expect(lost).toBe(1);
+  await expect.poll(() => lost, SLOW).toBe(1);
+  await expect(again.locator('#m-app .tb-sync-dot').first()).toHaveClass(/idle/, SLOW); // sent again, and answered
+  expect(await marksIn(place)).toEqual(stored);
 
   await openCard(again, place, 'Nora');
   await openMarkUp(again, place.ids.Nora);
