@@ -127,3 +127,37 @@ test('a phone that has the class open is given what was made in the new app, and
   await keep();
   assert.equal((await load(null)).version, own.version);
 });
+
+test('a photo waiting to be copied holds back only itself: marks and comments cross, and none is lost', async () => {
+  const [marked, essay] = (
+    await ask(`select concat_ws(' ', (select file_id from public.markup where course_id = '${classId}' and jsonb_array_length(working->'marks') > 0 limit 1),
+      (select w.submission_id from public.writing_comments w join public.submission s on s.id = w.submission_id where s.course_id = '${classId}' limit 1))`)
+  ).split(' ');
+  const [photo, id] = [randomUUID(), await observed('While it waits')];
+  await ask(`insert into public.submission_file select (jsonb_populate_record(f, jsonb_build_object('id', '${photo}', 'page', 90,
+    'path', '${classId}/${photo}.jpg', 'thumb_path', '${classId}/${photo}-thumb.jpg'))).* from public.submission_file f where f.id = '${marked}'`);
+  const add = (table, key, home, list) =>
+    ask(`update public.${table} set working = jsonb_set(working, '{${list}}', (working->'${list}') || (working->'${list}'->0 || '{"id": "added"}')),
+      working_rev = working_rev + 1, working_at = now() where ${key} = '${home}'`);
+  await add('markup', 'file_id', marked, 'marks');
+  await add('writing_comments', 'submission_id', essay, 'comments');
+  const counts = async () =>
+    JSON.parse(
+      await ask(`select jsonb_build_object(
+        'page', array[(select jsonb_array_length(working->'marks') from public.markup where file_id = '${marked}'),
+                      (select count(*) from fv.markup where file_id = '${marked}' and gone_at is null)],
+        'writing', array[(select jsonb_array_length(working->'comments') from public.writing_comments where submission_id = '${essay}'),
+                         (select count(*) from fv.markup where handin_id = '${essay}' and file_id is null and gone_at is null and not put ? 'at')],
+        'photo', array[(select count(*) from public.submission_file where id = '${photo}'), (select count(*) from fv.file where id = '${photo}')])`),
+    );
+  const { page: onPage, writing } = await counts();
+  const all = { page: [onPage[0], onPage[0]], writing: [writing[0], writing[0]] };
+  assert.ok(onPage[0] > onPage[1] && writing[0] > writing[1]);
+  await keep();
+  assert.deepEqual(await counts(), { ...all, photo: [1, 0] });
+  assert.deepEqual(await observation(id), ['While it waits', 'While it waits']);
+  await ask(`insert into fv_move.stored (bucket, path, bytes, sha256)
+    select bucket, path, 100, sha256 from fv_move.to_copy('${classId}') on conflict do nothing`);
+  await keep(true);
+  assert.deepEqual(await counts(), { ...all, photo: [1, 1] });
+});

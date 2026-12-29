@@ -55,8 +55,8 @@ begin
             delete from fv.class_adult a where a.class_id = p_class;
             delete from fv.class_log l where l.class_id = p_class;
             delete from fv.change c where c.class_id = p_class and c.number = 1;
-            insert into fv_move.stored (bucket, path, bytes, sha256) select c.bucket, c.path, 0, coalesce(c.sha256, '') from fv_move.to_copy(p_class) c
-                on conflict (bucket, path) do update set sha256 = excluded.sha256 where excluded.sha256 <> '';
+            insert into fv_move.stored (bucket, path, bytes, sha256) select c.bucket, c.path, 1, coalesce(c.sha256, repeat('0', 64)) from fv_move.to_copy(p_class) c
+                on conflict (bucket, path) do update set sha256 = excluded.sha256 where excluded.sha256 <> repeat('0', 64);
             perform fv_move.class(p_class), fv_move.map(p_class), fv_move.rubrics(p_class), fv_move.students(p_class), fv_move.work(p_class),
                     fv_move.notes(p_class), fv_move.forms(p_class), fv_move.bulletins(p_class), fv_move.quizzes(p_class), fv_move.handins(p_class),
                     fv_move.markups(p_class), fv_move.under_way(p_class), fv_move.reports(p_class);

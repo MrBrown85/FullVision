@@ -96,7 +96,6 @@ declare
     _own     bigint;
     _marks   integer;
     _reports integer;
-    _files   bigint;
 begin
     if not exists (select 1 from fv.class where id = p_class) then raise exception 'this class has not moved'; end if;
     if _stops is not null then raise exception 'not brought over: %', _stops; end if;
@@ -110,9 +109,8 @@ begin
     _marks := fv_move.late_marks(p_class);
     perform fv.mark_return_on_save((select c from fv.change c where c.id = fv_move.change_of(p_class)));
     perform fv_move.returns(p_class);
-    -- Work handed in late waits for its files to be copied (scripts/copy-class-files.mjs). The marks don't.
-    _files := (select count(*) from fv_move.to_copy(p_class) c where not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (c.bucket, c.path)));
-    if _files = 0 then perform fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class); end if;
+    -- A file waits to be copied (scripts/copy-class-files.mjs), with what came with it (090-handin.sql). Nothing else does.
+    perform fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class);
     _reports := (select count(*) from fv.report where class_id = p_class and number = fv_move.turn(p_class));
     return jsonb_build_object('marks', _marks, 'reports', _reports, 'things', _own + fv_move.turned(p_class));
 end;
