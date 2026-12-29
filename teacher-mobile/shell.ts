@@ -389,8 +389,7 @@ import { html as markup } from '../shared/html.ts';
       setTimeout(function () {
         if (current) {
           current.classList.remove('m-push-exit-active');
-          // Unless the new screen is already on its way back out: swiped, or let go and sliding away.
-          const isLeaving = _swipeActive || newScreen.classList.contains('m-pop-exit-active');
+          const isLeaving = _swipeActive || newScreen.matches('.m-pop-exit-active'); // already on its way back out
           if (newScreen.parentNode && !isLeaving) current.style.display = 'none';
         }
         newScreen.classList.remove('m-push-enter-active');
