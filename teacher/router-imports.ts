@@ -6,9 +6,9 @@
    when it converts a file the router loads, in the router's order; tests/reports-on-demand.test.js checks that
    each key is the file its import() names. */
 export const RouterImports: Record<string, () => Promise<unknown>> = {
-  '/teacher/report-sheets.ts': () => import('./report-sheets.ts'),
-  '/teacher/report-issues.ts': () => import('./report-issues.ts'),
-  '/teacher/report-qn-browse-cases.ts': () => import('./report-qn-browse-cases.ts'),
+  '/shared/report-sheets.ts': () => import('../shared/report-sheets.ts'),
+  '/shared/report-issues.ts': () => import('../shared/report-issues.ts'),
+  '/shared/report-qn-browse-cases.ts': () => import('../shared/report-qn-browse-cases.ts'),
   '/teacher/report-qn-voice-observations.ts': () => import('./report-qn-voice-observations.ts'),
   '/teacher/report-qn-motion.ts': () => import('./report-qn-motion.ts'),
   '/teacher/report-wc-parts.ts': () => import('./report-wc-parts.ts'),
@@ -25,12 +25,12 @@ export const RouterImports: Record<string, () => Promise<unknown>> = {
   '/teacher/report-wc-act.ts': () => import('./report-wc-act.ts'),
   '/teacher/report-wc.ts': () => import('./report-wc.ts'),
   '/teacher/report-questionnaire.ts': () => import('./report-questionnaire.ts'),
-  '/teacher/grade-report.ts': () => import('./grade-report.ts'),
+  '/shared/grade-report.ts': () => import('../shared/grade-report.ts'),
   '/teacher/report-preview.ts': () => import('./report-preview.ts'),
   '/teacher/report-feedback.ts': () => import('./report-feedback.ts'),
   '/teacher/report-feedback-cards.ts': () => import('./report-feedback-cards.ts'),
   '/teacher/report-feedback-recording.ts': () => import('./report-feedback-recording.ts'),
-  '/teacher/report-one.ts': () => import('./report-one.ts'),
+  '/shared/report-one.ts': () => import('../shared/report-one.ts'),
   '/teacher/report-one-panel.ts': () => import('./report-one-panel.ts'),
   '/teacher/report-one-page.ts': () => import('./report-one-page.ts'),
   '/teacher/report-one-comment.ts': () => import('./report-one-comment.ts'),

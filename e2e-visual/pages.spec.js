@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs';
 
    A state passes only when its picture matches main's to the pixel.
 
-   VISUAL_SHEET=teacher/reports.css runs only the states whose page loads
+   VISUAL_SHEET=shared/reports.css runs only the states whose page loads
    that sheet (a path from the repo root, as the pages link it).
 
    VISUAL_DEAD=selectors.json, a JSON array of selectors, also checks that
@@ -35,30 +35,30 @@ import { readFileSync } from 'node:fs';
 const DESKTOP_APP = [
   // teacher/app.html's <head>, in its order.
   'shared/tokens.css',
-  'teacher/styles.css',
+  'shared/styles.css',
   'shared/loading-screen.css',
   'teacher/dashboard.css',
   'teacher/assignments.css',
   'teacher/student.css',
-  'teacher/work-wall.css',
+  'shared/work-wall.css',
   'teacher/gradebook.css',
   'teacher/class-results.css',
   'teacher/observations.css',
-  'teacher/obs-capture.css',
-  'teacher/reports.css',
+  'shared/obs-capture.css',
+  'shared/reports.css',
   'teacher/rubric-print.css',
   'teacher/qr-slips.css',
-  'teacher/preview-student.css',
+  'shared/preview-student.css',
   's/page-view.css',
   'teacher/grades-print.css',
 ];
 const PHONE_APP = [
   // teacher-mobile/index.html's <head>.
   'shared/tokens.css',
-  'teacher/styles.css',
+  'shared/styles.css',
   'shared/loading-screen.css',
-  'teacher/obs-capture.css',
-  'teacher/work-wall.css',
+  'shared/obs-capture.css',
+  'shared/work-wall.css',
   'teacher-mobile/styles.css',
 ];
 const STUDENT_PAGE = [
@@ -68,8 +68,8 @@ const STUDENT_PAGE = [
   's/student.css',
   's/page-view.css',
 ];
-const LOGIN = ['shared/tokens.css', 'teacher/styles.css', 'login.css'];
-const PRIVACY = ['shared/tokens.css', 'teacher/styles.css'];
+const LOGIN = ['shared/tokens.css', 'shared/styles.css', 'login.css'];
+const PRIVACY = ['shared/tokens.css', 'shared/styles.css'];
 
 const NOW = new Date('2026-11-12T09:00:00');
 

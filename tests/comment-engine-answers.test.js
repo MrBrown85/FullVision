@@ -21,7 +21,7 @@ afterAll(() => {
 
 it('writes the same sentences for every student, on a first report and a second', async () => {
   // Empty of what classmates were given, as a page just opened is.
-  const { CommentBank: engine } = await import('../teacher/comment-bank.ts?answers');
+  const { CommentBank: engine } = await import('../shared/comment-bank-engine.ts?answers');
   const lines = [];
   for (const cid of cids)
     for (const report of [1, 2])

@@ -88,7 +88,7 @@ it('puts the name and the block where a student’s page and a report read them,
     saveClassDetail(CID, 'name', 'Science 9');
     saveClassDetail(CID, 'block', 'b');
   });
-  // course.name and course.block: student_submit.page, and teacher/report-blocks.ts.
+  // course.name and course.block: student_submit.page, and shared/report-blocks.ts.
   expect(stored).toEqual({ ...CLASS, name: 'Science 9', block: 'B' });
   expect(readClassDetails(CID)).toMatchObject({ name: 'Science 9', block: 'B', blockLabel: 'Block B' });
 });

@@ -1,7 +1,7 @@
 // @ts-check
 /* A quiz on the student's page, drawn (docs/plans/quizzes-plan.md, slice Q3b;
    the board's "Taking It on a Phone"). State in, HTML out: s/quiz.js draws
-   it on the student's page and teacher/preview-student.js draws it inside
+   it on the student's page and shared/preview-student.ts draws it inside
    Preview as Student's device, so the two cannot differ.
 
    One scrolling page, numbered in the student's own order, with a count of

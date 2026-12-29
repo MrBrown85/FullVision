@@ -511,7 +511,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     if ('caches' in window) {
       caches.keys().then(names => names.forEach(n => n.startsWith('workbox-precache-') || caches.delete(n)));
     }
-    // Printed report copies (teacher/report-issues.js) hold every student's full report, in IndexedDB.
+    // Printed report copies (shared/report-issues.ts) hold every student's full report, in IndexedDB.
     await _deleteDatabase('fv-report-issues', 'printed report copies');
     // Photos of student work waiting on this device (shared/photo-queue.js,
     // IndexedDB) never outlive a sign-out on a shared device.

@@ -1,6 +1,6 @@
 // @ts-check
 /* preview-page.ts: Preview as Student for the new FullVision (data-api/preview.ts), fetched the first time it is opened. It
-   is the preview the desktop app has (teacher/preview-student.ts), which draws the student's page with the student's own
+   is the preview the desktop app has (shared/preview-student.ts), which draws the student's page with the student's own
    code (s/), so the two can't differ. The files are in teacher/entry.js's order, and the styles in teacher/app.html's. */
 import './motion-safety.js'; // the picture arrows ask it
 import './student-view.ts';
@@ -33,7 +33,7 @@ import '../s/quiz-later.ts';
 import '../s/quiz-fix.ts';
 import '../s/quiz-fix-demo.ts';
 import './writing-html.ts'; // a Word file, shown before it is sent
-import '../teacher/preview-send.ts';
+import './preview-send.ts';
 import '../s/send-note.ts';
 import '../s/send-writing.ts';
 import '../s/send-word-from.ts';
@@ -43,7 +43,7 @@ import '../s/send-word.ts';
 import '../s/send-ways.ts';
 import '../s/send-ways-held.ts';
 import '../s/send.ts';
-import '../teacher/preview-student.css';
+import './preview-student.css';
 import '../s/page-view.css';
 import '../s/fb-rubric.css';
 import './handout-viewer.css';
@@ -54,8 +54,8 @@ import '../s/send.css';
 import '../s/button-icons.css';
 import './preview-page.css';
 
-import { PreviewStudent } from '../teacher/preview-student.ts';
-import { PreviewToday } from '../teacher/preview-today.ts';
+import { PreviewStudent } from './preview-student.ts';
+import { PreviewToday } from './preview-today.ts';
 import { previewSource } from './preview-source.ts';
 import { StudentPageView } from '../s/page-view.ts';
 import { StudentView } from './student-view.ts';

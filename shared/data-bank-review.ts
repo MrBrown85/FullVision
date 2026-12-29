@@ -2,7 +2,7 @@
 /* data-bank-review.js — Suggested for Your Bank, on the device and on the server
    (migrations/2026121604_bank_offer_and_review.sql): the sentences offered from each approved comment, the
    teacher's Keep or Skip on each, and the sheet's status, so the same sheet is offered with the same answers on
-   every device and Done is done everywhere. teacher/comment-personal.js draws the sheet and calls this.
+   every device and Done is done everywhere. shared/comment-personal.ts draws the sheet and calls this.
 
    The device's copy is gb-bank-suggest:<class>:<report> ({ by: { student: { name, items } },
    decided: { "student:item": "kept" | "skipped" }, status, done }); Demo Mode's is gb-bank-suggest-demo:, and is

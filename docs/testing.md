@@ -174,7 +174,7 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 ## Live checks
 
-`live-site.yml` checks fullvision.ca after each push to `production`; `live-student.yml` runs main's code against the live database nightly at 10:00 UTC. Neither gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
+`live-site.yml` checks fullvision.ca after each push to `production` and nightly at 10:30 UTC. `live-student.yml` tests the app before the new one and runs only by hand. Neither gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
 
 `load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
 

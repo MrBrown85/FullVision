@@ -38,7 +38,7 @@ import { type ClassId, toAssessmentId, toClassId } from '../data-api/ids.ts';
 import { openClass } from '../data-api/open.ts';
 import { readScan } from '../data-api/workPages.ts';
 import { html, setHtml } from '../shared/html.ts';
-import { AddWorkSplitModel } from '../teacher/add-work-split-model.ts';
+import { AddWorkSplitModel } from '../shared/add-work-split-model.ts';
 import { filed } from './add-work.ts';
 import { addAll, checkHtml, waitingRows } from './split-scan-check.ts';
 import { MSplitScanModel, type ScanState } from './split-scan-model.ts';

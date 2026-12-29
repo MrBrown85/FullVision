@@ -31,7 +31,7 @@ html.wm-marks-on :is(.sp-wr-sheet, .m-wr-sheet, .grader-work-writing) :is(sup, s
 
 /* A teacher's comment on writing is an outline, never a fill, so it is never taken for a student's highlight
    (Colin, Dec 1 2026): a line above and below every piece of its words, and the sides where it starts and ends
-   (teacher/writing-marks.js marks those pieces), so the pieces read as one box. #8a4b00 is 6.8:1 on white and
+   (shared/writing-marks.ts marks those pieces), so the pieces read as one box. #8a4b00 is 6.8:1 on white and
    5.8:1 on the yellow. */
 html.wm-marks-on .wc-mark,
 html.wm-marks-on .m-wr-sheet .wc-mark,

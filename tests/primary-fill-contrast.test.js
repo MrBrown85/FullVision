@@ -27,7 +27,7 @@ function tokens(css, name) {
 describe('white on the primary blue fill', () => {
   // The house tokens, which the desktop, the teacher's phone and the student page all load.
   const tokenCss = read('shared/tokens.css');
-  const styles = read('teacher/styles.css');
+  const styles = read('shared/styles.css');
 
   /* The dark mode `:root` block, and the light one at the top of the file. */
   const darkAt = tokenCss.indexOf('@media (prefers-color-scheme: dark) {\n  :root:not(.fv-light) {');

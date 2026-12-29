@@ -7663,7 +7663,7 @@ button.grader-member-name {
    in its end, Show, a chip for each filter, then ⋯ and + New Assessment
    with its ▾. What this bar shares with the Gradebook's (Search and its
    Filter button, Show's badges, the chips, ⋯, the checklist rows) is in
-   teacher/styles.css. One row while it fits; a row that doesn't (a narrow
+   shared/styles.css. One row while it fits; a row that doesn't (a narrow
    window, a wide font) wraps rather than push the buttons out of sight or
    scroll sideways. Search gives way first (300 down to 180), then the chips. */
 .assess-toolbar {

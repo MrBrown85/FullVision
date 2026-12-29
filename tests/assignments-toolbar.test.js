@@ -278,7 +278,7 @@ describe('a card’s category pill', () => {
   });
 
   it('leaves .type-badge as it was on the grader’s heading (a span)', async () => {
-    const src = (await import('node:fs')).readFileSync(new URL('../teacher/styles.css', import.meta.url), 'utf-8');
+    const src = (await import('node:fs')).readFileSync(new URL('../shared/styles.css', import.meta.url), 'utf-8');
     expect(src).toContain('.type-badge {');
     const css = (await import('node:fs')).readFileSync(new URL('../teacher/assignments.css', import.meta.url), 'utf-8');
     // The button look is scoped to the cards' meta line.

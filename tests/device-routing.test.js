@@ -108,7 +108,7 @@ describe('isTablet', () => {
 });
 
 // Windows draws a 17 px grey scrollbar in every scrolling box; html.fv-windows lets
-// teacher/styles.css draw thin ones there only (the older Dell audit, Nov 28 2026).
+// shared/styles.css draw thin ones there only (the older Dell audit, Nov 28 2026).
 describe('isWindows', () => {
   const savedNav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
   afterEach(() => {

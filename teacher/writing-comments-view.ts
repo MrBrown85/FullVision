@@ -1,6 +1,6 @@
-import type { WritingMounted } from './writing-comments.ts';
-import type { WritingNoteState } from './writing-comments.ts';
-import type { WritingNote } from './writing-comments.ts'; // @ts-check
+import type { WritingMounted } from '../shared/writing-marks.ts';
+import type { WritingNoteState } from '../shared/writing-marks.ts';
+import type { WritingNote } from '../shared/writing-marks.ts'; // @ts-check
 /* writing-comments-view.js — what the grader draws for comments on a student's writing (Write Your Work, W6;
    teacher/writing-comments.js keeps the state and saves). The column of cards beside the sheet, each level with its
    words; the card being written; the Comment button by a selection; the sentence lit while Comment is on; the

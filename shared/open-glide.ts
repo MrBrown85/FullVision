@@ -17,7 +17,7 @@ export const OpenGlide = (function () {
   'use strict';
 
   var MS = 220;
-  // --motion-ease (teacher/styles.css): no value above 1, so no overshoot.
+  // --motion-ease (shared/styles.css): no value above 1, so no overshoot.
   var EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
   // A press this recent opened the dialog.
   var PRESS_MS = 1500;

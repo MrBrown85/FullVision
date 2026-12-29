@@ -15,7 +15,7 @@
      Unlock and Unlock All (teacher/student-cards.js).
    - S0-W1: the Student Page switch itself.
    - S4-F6: Preview as Student, a student list and Preview
-     (teacher/preview-student.js).
+     (shared/preview-student.ts).
 
    What later PRs add, none of which needs to change dash-class-manager.js:
 

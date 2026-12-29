@@ -127,9 +127,9 @@ const NO_DATA = [
   'shared/bulletin-reactions.ts',
   's/bulletins-tabs.ts',
   's/bulletins-view.ts',
-  'teacher/add-work-split-model.ts',
-  'teacher/add-work-stage.ts',
-  'teacher/writing-marks.ts',
+  'shared/add-work-split-model.ts',
+  'shared/add-work-stage.ts',
+  'shared/writing-marks.ts',
 ];
 const read = rel => readAppFile(rel, codeOf(rel, fs.readFileSync(rel, 'utf8')));
 const importsOf = (rel, { ast }) =>

@@ -1,5 +1,5 @@
 /**
- * The personal bank (plan PR 10, teacher/comment-personal.ts): after a
+ * The personal bank (plan PR 10, shared/comment-personal.ts): after a
  * comment is approved, each sentence the teacher wrote or changed is split
  * out, the student's details become slots, and the template is bound to the
  * condition that was true. Filters leave out another student's name, a

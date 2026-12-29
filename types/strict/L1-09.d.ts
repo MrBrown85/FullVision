@@ -107,7 +107,7 @@ export interface CarSlide {
   at: number;
 }
 
-/** Where a carousel gets its pictures (the student page's s/handouts.ts; the preview's teacher/preview-student.ts). */
+/** Where a carousel gets its pictures (the student page's s/handouts.ts; the preview's shared/preview-student.ts). */
 export interface CarSource {
   known(rid: string | null, i: number): string;
   load(piece: string | null, rid: string | null, i: number, again?: boolean): Promise<string> | string;
