@@ -2,7 +2,7 @@
 /* grade-shared.ts — what the Grade tab's list, card and work share: whether the class holds grades, an
    assessment and a student by id, and the grading screen as it stands now (one copy, which its files read and write). */
 import { type Assessment, readAssessment } from '../data-api/assessments.ts';
-import { type ChangeId, toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
+import { toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
 import type { Cell } from '../data-api/marks.ts';
 import { readStudents, type Student } from '../data-api/students.ts';
 import { holdsGrades } from '../data-api/waiting.ts';
@@ -10,7 +10,6 @@ import { holdsGrades } from '../data-api/waiting.ts';
 /* The grading screen as it stands: one copy, read and written by the files that draw and work it. */
 export const Grading = {
   _currentIdx: 0,
-  _undoStack: [] as { cell: Cell; change: ChangeId }[],
   _scrollRAF: null as number | null,
   // The card a jump is sliding to: the cards it passes on the way never
   // become the one on screen. A second after the jump the cards rule again,

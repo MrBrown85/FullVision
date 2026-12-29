@@ -76,7 +76,7 @@ const CROSSED = {
   'teacher-mobile/grade-units.ts': [],
   'teacher-mobile/level-sheet.ts': [],
   'teacher-mobile/revision-sheet.ts': [],
-  'teacher-mobile/tab-grade.ts': ['GradeState'], // draftsSentence, which only tests ask for
+  'teacher-mobile/tab-grade.ts': [],
 };
 
 /** Shared files with no data in them, which any file may use: words, markup and switches. */

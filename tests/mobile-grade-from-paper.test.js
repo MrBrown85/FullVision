@@ -170,9 +170,8 @@ describe('with the student page and Send Work on', () => {
     expect(keysOn(sid, LAB)).toHaveLength(0);
     const done = MGrade.setToFromPaper(CID, LAB, sid, 3);
     expect(spy).toHaveBeenCalledWith(CID, LAB, sid, 3);
-    expect(done.set).toBeGreaterThan(0);
-    expect(keysOn(sid, LAB).every(e => e.score === 3)).toBe(true);
-    expect(keysOn(sid, LAB)).toHaveLength(done.set);
+    const crits = getRubricById(CID, lab().rubricId).criteria;
+    expect(keysOn(sid, LAB).map(e => [e.tagId, e.score])).toEqual(crits.map(c => [c.id, 3]));
     expect(document.querySelector('#m-toast').textContent).toContain(
       displayNameFirst(name(sid)) + ' set to ' + PROF_LABELS[3],
     );

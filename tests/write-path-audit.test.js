@@ -528,6 +528,8 @@ describe('write-path audit: data layer', () => {
     seed('scores', {});
     seed('statuses', {});
 
+    COURSES[CID] = { id: CID, name: 'Science 8' };
+    standInsChanged();
     MGrade.setStatus(CID, ENR_Y, AID, 'NS');
     await settle();
 

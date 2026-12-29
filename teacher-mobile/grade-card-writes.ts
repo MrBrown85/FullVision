@@ -1,12 +1,11 @@
 // @ts-check
-/* grade-card-writes.ts — a tap on a grading card: levels, checks, statuses, Complete or Incomplete, and undo. */
+/* grade-card-writes.ts — a tap on a grading card: levels, checks, statuses, and Complete or Incomplete. */
 
 import { readGradeUnits } from '../data-api/groups.ts';
 import { type RowId, toCheckId, toRowId } from '../data-api/ids.ts';
-import { type Cell, type Level, readMark, type Saved, type Status } from '../data-api/marks.ts';
+import { type Cell, type Level, readMark, type Status } from '../data-api/marks.ts';
 import { givePhoneLevel, givePhoneSign, typePhoneTick } from '../data-api/phoneLevels.ts';
 import { typeComplete, typeStatus } from '../data-api/typed.ts';
-import { lastChange, undoChange } from '../data-api/undo.ts';
 import { normalizeScoreMod } from '../shared/constants.ts';
 import { _paintCard, _refreshCard, _updateGraded } from './grade-card-paint.ts';
 import { _completionBtnsHtml, _statusCode } from './grade-card-rows.ts';
@@ -19,15 +18,6 @@ import { Grading, cellOf } from './grade-shared.ts';
 
 const MC = window.MComponents;
 
-/** Saves, and keeps the change's name for Undo, twenty at most, where it moved the level. */
-function _undoable(cell: Cell, save: () => Saved, moved = () => true) {
-  var before = lastChange(cell.classId);
-  save();
-  var change = lastChange(cell.classId);
-  if (!change || change === before || !moved()) return;
-  Grading._undoStack.push({ cell: cell, change: change });
-  if (Grading._undoStack.length > 20) Grading._undoStack.shift();
-}
 // A level given or taken off: the row's buttons, the progress line and the bar. Saves are silent, clearing included: a
 // toast over the card got in the way (Colin, 2026-11-05).
 function _afterLevel(cell: Cell) {
@@ -46,7 +36,7 @@ export function setCriterionScore(cid: string, sid: string, aid: string, critId:
   var cell = cellOf(cid, sid, aid);
   var row = found.row.id;
   var given = _keyNow(cell, row) === key ? null : _asLevel(level.level, level.plusMinus);
-  _undoable(cell, () => givePhoneLevel(cell, row, given));
+  givePhoneLevel(cell, row, given);
   _afterLevel(cell);
 }
 // − or + on a level. Tapping the active one again clears it.
@@ -54,7 +44,7 @@ function _setSign(cell: Cell, row: RowId, now: PhoneLevelState, mod: number) {
   if (!(now.level > 0) || now.mixed) return;
   var next = now.mod === mod ? 0 : mod;
   if (normalizeScoreMod(now.level, next) !== next) return;
-  _undoable(cell, () => givePhoneSign(cell, row, _asLevel(now.level, next)));
+  givePhoneSign(cell, row, _asLevel(now.level, next));
   _afterLevel(cell);
 }
 export function setCriterionMod(cid: string, sid: string, aid: string, critId: string, mod: number) {
@@ -80,12 +70,7 @@ export function tickCheck(cid: string, sid: string, aid: string, critId: string,
   if (!found) return;
   var row = found.row.id;
   var cell = cellOf(cid, sid, aid);
-  var was = _keyNow(cell, row);
-  _undoable(
-    cell,
-    () => typePhoneTick(cell, row, toCheckId(checkId), on),
-    () => _keyNow(cell, row) !== was,
-  );
+  typePhoneTick(cell, row, toCheckId(checkId), on);
   MC.haptic();
   _refreshCard(cid, sid, aid);
   _updateGraded(cid, aid, sid);
@@ -98,7 +83,7 @@ export function setScore(cid: string, sid: string, aid: string, tid: string, sco
   var cell = cellOf(cid, sid, aid);
   var now = _tagState(cell, tid);
   var cleared = !score || (now.level === score && !now.mixed);
-  _undoable(cell, () => givePhoneLevel(cell, toRowId(tid), cleared ? null : _asLevel(score, 0)));
+  givePhoneLevel(cell, toRowId(tid), cleared ? null : _asLevel(score, 0));
   _afterLevel(cell);
 }
 
@@ -124,18 +109,6 @@ export function setStatus(cid: string, sid: string, aid: string, status: string)
   MGradeLook.statusUndo(cid, sid, aid, current, newStatus, () =>
     setStatus(cid, sid, aid, (current || newStatus) as string),
   );
-}
-export function undoLastScore() {
-  var last = Grading._undoStack[Grading._undoStack.length - 1];
-  if (!last) return;
-  var cell = last.cell;
-  // Such work takes no score: undoing it there lost the new score and the old.
-  if (readMark(cell).locked) return MC.showToast('Take off Missing or Excused to undo this score');
-  Grading._undoStack.pop();
-  undoChange(last.change);
-  _refreshCard(cell.classId, cell.studentId, cell.assessmentId);
-  _updateGraded(cell.classId, cell.assessmentId, cell.studentId);
-  MC.showToast('Score reverted');
 }
 // Tapping the active mark again clears it.
 export function setCompletion(cid: string, sid: string, aid: string, mark: string | null | undefined) {

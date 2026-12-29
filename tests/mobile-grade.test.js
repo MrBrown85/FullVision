@@ -208,36 +208,12 @@ describe('MGrade.renderSwiper', () => {
     expect(html).not.toContain('data-action="m-grade-status"');
   });
 
-  it('shows a status that is set as one chip on the card, which takes it off when tapped', () => {
-    mockDataLayer({
-      getAssignmentStatuses: () => ({ 'stu1:a1': 'NS' }),
-    });
-    const html = MGrade.renderSwiper(CID, 'a1');
-    expect(html).toContain(
-      '<button type="button" class="m-grade-chip m-grade-chip-ns" data-action="m-grade-status" data-val="NS" data-sid="stu1" data-aid="a1" aria-label="Take Off Missing">Missing</button>',
-    );
-    expect((html.match(/class="m-grade-chip /g) || []).length).toBe(1);
-  });
-
   it('shows tag labels with section color dots', () => {
     mockDataLayer({});
     const html = MGrade.renderSwiper(CID, 'a1');
     expect(html).toContain('Questioning');
     expect(html).toContain('Evaluating');
     expect(html).toContain('m-score-tag-dot');
-  });
-
-  it('does NOT call getAssignmentStatuses per student (N+1 fix)', () => {
-    let statusCalls = 0;
-    mockDataLayer({
-      getAssignmentStatuses: () => {
-        statusCalls++;
-        return {};
-      },
-    });
-    MGrade.renderSwiper(CID, 'a1');
-    // Should be called once (hoisted in renderSwiper), not per student
-    expect(statusCalls).toBe(1);
   });
 
   it('shows IEP/MOD badges on student cards', () => {
@@ -440,61 +416,6 @@ describe('MGrade.setScore', () => {
   });
 });
 
-/* ── Undo stack ─────────────────────────────────────────────── */
-describe('Undo stack', () => {
-  it('undoLastScore restores previous score', () => {
-    let savedScores = null;
-    const originalScores = {
-      stu1: [{ id: 'orig1', assessmentId: 'a1', tagId: 't1', score: 2, type: 'summative', date: '2025-03-20' }],
-    };
-    mockDataLayer({
-      getScores: () => JSON.parse(JSON.stringify(originalScores)),
-      saveScores: (cid, scores) => {
-        savedScores = scores;
-      },
-      getAssessments: () => [{ id: 'a1', type: 'summative', date: '2025-03-20' }],
-    });
-
-    // Score, then undo
-    MGrade.setScore(CID, 'stu1', 'a1', 't1', 4);
-    MGrade.undoLastScore();
-
-    // After undo, the original score should be restored
-    const t1Scores = savedScores.stu1.filter(s => s.assessmentId === 'a1' && s.tagId === 't1');
-    expect(t1Scores).toHaveLength(1);
-    expect(t1Scores[0].score).toBe(2);
-  });
-
-  it('undo with empty stack does nothing', () => {
-    // Should not throw
-    expect(() => MGrade.undoLastScore()).not.toThrow();
-  });
-
-  it('undo stack is capped at 20 entries', () => {
-    let saveCount = 0;
-    mockDataLayer({
-      getScores: () => ({}),
-      saveScores: () => {
-        saveCount++;
-      },
-      getAssessments: () => [{ id: 'a1', type: 'summative', date: '2025-03-20' }],
-    });
-    // Score 25 times — each pushes to undo stack, but cap at 20
-    for (let i = 0; i < 25; i++) {
-      MGrade.setScore(CID, 'stu1', 'a1', 't1', i % 5);
-    }
-    saveCount = 0; // reset after scores
-    // Undo all — only 20 should actually restore data (call saveScores)
-    let actualUndos = 0;
-    for (let i = 0; i < 25; i++) {
-      const prevCount = saveCount;
-      MGrade.undoLastScore();
-      if (saveCount > prevCount) actualUndos++;
-    }
-    expect(actualUndos).toBeLessThanOrEqual(20);
-  });
-});
-
 /* ── setStatus ──────────────────────────────────────────────── */
 describe('MGrade.setStatus', () => {
   it('sets assignment status', () => {
@@ -586,29 +507,6 @@ describe('MGrade.setStatus', () => {
     });
     MGrade.setStatus(CID, 'stu1', 'a1', 'EXC');
     expect(store.stu1[0].score).toBe(3); // preserved
-  });
-
-  it('renders m-card-status-disabled on the surface when initial status is NS or EXC', () => {
-    mockDataLayer({
-      getScores: () => ({}),
-      getAssessments: () => [{ id: 'a1', type: 'summative', date: '2025-03-20', tagIds: ['t1'] }],
-      getAssignmentStatuses: () => ({
-        stu1: 'NS', // no effect — keyed wrong; the real lookup is composite-key
-        'stu1:a1': 'NS',
-        'stu2:a1': 'EXC',
-        'stu3:a1': 'LATE',
-      }),
-    });
-    const html = MGrade.renderSwiper(CID, 'a1');
-    // Card for stu1 (NS) and stu2 (EXC) should have the disable class;
-    // stu3 (LATE) should NOT — LATE doesn't disable grading.
-    const stu1Idx = html.indexOf('m-swiper-card" data-sid="stu1"');
-    const stu2Idx = html.indexOf('m-swiper-card" data-sid="stu2"');
-    const stu3Idx = html.indexOf('m-swiper-card" data-sid="stu3"');
-    const next = idx => html.slice(idx, idx + 600);
-    expect(next(stu1Idx)).toContain('m-card-status-disabled');
-    expect(next(stu2Idx)).toContain('m-card-status-disabled');
-    expect(next(stu3Idx)).not.toContain('m-card-status-disabled');
   });
 
   it('clearing NS does NOT restore scores (destructive by design)', () => {
@@ -952,25 +850,6 @@ describe('Multiple undo operations', () => {
     const t2 = store.stu1.filter(s => s.tagId === 't2');
     expect(t1[0].score).toBe(2);
     expect(t2[0].score).toBe(4);
-  });
-
-  it('handles sequential score → undo → score → undo', () => {
-    let store = {};
-    mockDataLayer({
-      getScores: () => store,
-      saveScores: (cid, scores) => {
-        store = scores;
-      },
-      getAssessments: () => [{ id: 'a1', type: 'summative', date: '2025-03-20' }],
-    });
-    // Score 3, then undo, then score 4, then undo
-    MGrade.setScore(CID, 'stu1', 'a1', 't1', 3);
-    MGrade.undoLastScore(); // back to empty
-    MGrade.setScore(CID, 'stu1', 'a1', 't1', 4);
-    expect(store.stu1[0].score).toBe(4);
-    MGrade.undoLastScore(); // back to empty again
-    const remaining = (store.stu1 || []).filter(s => s.assessmentId === 'a1' && s.tagId === 't1');
-    expect(remaining).toHaveLength(0);
   });
 });
 

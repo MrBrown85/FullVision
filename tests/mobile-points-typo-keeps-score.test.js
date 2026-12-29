@@ -33,6 +33,8 @@ describe('typing in the phone points box', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    COURSES[CID] = { id: CID, name: 'Science 8' };
+    saveStudents(CID, [{ id: SID, firstName: 'Ava', lastName: 'Adams' }]);
     _cache.scores[CID] = undefined;
     _cache.assessments[CID] = undefined;
     _cache.statuses[CID] = undefined;

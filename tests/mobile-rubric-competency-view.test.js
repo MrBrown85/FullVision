@@ -57,6 +57,7 @@ function levels() {
 
 beforeEach(() => {
   localStorage.clear();
+  COURSES[CID] = { id: CID, name: 'Science 8' };
   ['scores', 'assessments', 'rubrics', 'students', 'statuses'].forEach(function (field) {
     if (_cache[field]) delete _cache[field][CID];
   });
@@ -126,16 +127,5 @@ describe('scoring a competency on the phone', () => {
     seed();
     MGrade.setScore(CID, SID, AID, CRIT_OWN, 4);
     expect(levels()).toEqual({ [CRIT_OWN]: [4, 0] });
-  });
-
-  it('undoes a competency level on all its criteria at once', () => {
-    seed();
-    MGrade.setScore(CID, SID, AID, CI, 3);
-    expect(levels()[CRIT_Q1]).toEqual([3, 0]);
-    expect(levels()[CRIT_Q2]).toEqual([3, 0]);
-    MGrade.undoLastScore();
-    const after = levels();
-    expect(after[CRIT_Q1] ? after[CRIT_Q1][0] : 0).toBe(0);
-    expect(after[CRIT_Q2] ? after[CRIT_Q2][0] : 0).toBe(0);
   });
 });
