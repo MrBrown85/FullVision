@@ -26,12 +26,6 @@ interface PhoneGradeUnit {
   separateFrom?: import('../shared/data-scoring.ts').GradingGroup | null;
 }
 
-/** A row of the To Return list: an assessment with drafts, and the ids of the students waiting. */
-interface PhoneToReturnRow {
-  a: FvAssessment;
-  waiting: string[];
-}
-
 /** The filter sheet's state, per class (`gb-grade-filters-<cid>`). */
 interface PhoneFilterState {
   category: string[];
@@ -42,30 +36,6 @@ interface PhoneFilterState {
 
 /** A field of PhoneFilterState: the `data-kind` of a chip. */
 type PhoneFilterKind = keyof PhoneFilterState;
-
-/** What the list's filters are checked against: the class, and the oldest date Recent keeps. */
-interface PhoneListContext {
-  cid: string;
-  recentCutoff?: Date | null;
-  students: FvStudent[];
-  allScores: Record<string, FvScoreEntry[]>;
-  dateCutoffs: Record<string, Date>;
-  term: PhoneReportingTerm | null;
-}
-
-/** One chip of the filter sheet's Category or Module group. */
-interface PhoneFilterOption {
-  id: string;
-  name: string;
-}
-
-/** A reporting term, as the filter sheet lists it. */
-interface PhoneReportingTerm {
-  ordinal: number;
-  label: string;
-  starts_on: string;
-  ends_on: string;
-}
 
 /** A level and ± as a criterion or competency row shows them. */
 interface PhoneLevelState {

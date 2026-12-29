@@ -1,6 +1,10 @@
 // @ts-check
 /* grade-list-sheet.ts — the Grade tab's filter sheet, which applies as it is tapped. */
 
+import { readCategories } from '../data-api/assessments.ts';
+import { readTerms } from '../data-api/classes.ts';
+import { readModules } from '../data-api/competencies.ts';
+import { toClassId } from '../data-api/ids.ts';
 import {
   ListState,
   _FILTER_DEFAULTS,
@@ -8,7 +12,6 @@ import {
   _cloneFilters,
   _saveFilters,
   _termValue,
-  _terms,
 } from './grade-list-filters.ts';
 import { filterAssessments } from './grade-list.ts';
 
@@ -23,8 +26,9 @@ const MC = window.MComponents;
 
 // html-safe: labels go through MC.esc; values are ours or category ids through MC.esc
 function _renderLiveFilterSheet(cid: string) {
-  var categories = typeof getCategories === 'function' ? getCategories(cid) : [];
-  var modules = typeof getModules === 'function' ? getModules(cid) : [];
+  var classId = cid ? toClassId(cid) : null; // a teacher with no class yet has none
+  var categories = classId ? readCategories(classId) : [];
+  var modules = classId ? readModules(classId) : [];
   var chip = function (action: string, kind: PhoneFilterKind, value: string, label: string, on: boolean) {
     return (
       '<button type="button" class="m-filter-row' +
@@ -46,10 +50,10 @@ function _renderLiveFilterSheet(cid: string) {
     return chip('m-grade-filter-seg', kind, value, label, ListState._filters[kind] === value);
   };
   // Category and Module: any number of chips, and their None.
-  var many = function (kind: PhoneFilterKind, list: PhoneFilterOption[], none: string) {
+  var many = function (kind: PhoneFilterKind, list: readonly { id: string; name: string }[], none: string) {
     return (
       list
-        .map(function (x: PhoneFilterOption) {
+        .map(function (x) {
           return chip('m-grade-filter-toggle', kind, x.id, x.name, ListState._filters[kind].indexOf(x.id) >= 0);
         })
         .join('') + chip('m-grade-filter-toggle', kind, '__none', none, ListState._filters[kind].indexOf('__none') >= 0)
@@ -81,14 +85,10 @@ function _renderLiveFilterSheet(cid: string) {
       'Date',
       one('dateRange', 'week', 'This Week') +
         one('dateRange', '30d', 'Last 30 Days') +
-        _terms(cid)
-          .map(function (t: PhoneReportingTerm) {
-            return one('dateRange', _termValue(t), t.label);
-          })
-          .join(''),
+        (classId ? readTerms(classId) : []).map(t => one('dateRange', _termValue(t), t.name)).join(''),
     ) +
-    ((categories || []).length ? section('Category', many('category', categories, 'No Category')) : '') +
-    ((modules || []).length ? section('Module', many('module', modules, 'No Module')) : '') +
+    (categories.length ? section('Category', many('category', categories, 'No Category')) : '') +
+    (modules.length ? section('Module', many('module', modules, 'No Module')) : '') +
     '</div>'
   );
 }
