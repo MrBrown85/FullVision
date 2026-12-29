@@ -195,6 +195,9 @@ test('going back, photos and a handout the teacher added since the switch are th
     paths.split('\n').map(path => String(files.get(`student-photos/${path}`))),
     ['front', 'back'],
   );
+  // Today's app opens a page only where it puts its own: the class, the work, the student, what was handed in, the page.
+  for (const path of paths.split('\n'))
+    assert.match(path, new RegExp(`^${classId}/${work}/${student}/[0-9a-f-]{36}/[0-9a-f-]{36}\\.jpg$`));
   // Today's app finds a handout's pages by number, from 1.
   const handout = await ask(
     `select id from public.assessment_resource where assessment_id = '${work}' and title = 'Checklist'`,
