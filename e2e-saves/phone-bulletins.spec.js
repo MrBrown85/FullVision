@@ -196,8 +196,8 @@ test('one sent twice, its first answer lost, is there once', async ({ phone, dat
   await write(phone, words);
   await post(phone);
   await expect.poll(() => sent, { timeout: 40_000 }).toBeGreaterThan(1);
-  await expect(bubble(phone, words).locator('[data-m-bulletin="more"]')).toBeVisible();
   expect(await said(database.course)).toEqual([words]);
+  await expect(bubble(phone, words).locator('[data-m-bulletin="more"]')).toBeVisible();
 });
 
 /** A picture of a board, drawn in the page. */
@@ -222,6 +222,7 @@ test('a photo posted with no internet goes up when the app is next open, and is 
   await phone.locator('#m-bulletin-caption').fill(words);
   await phone.locator('[data-m-bulletin-cam="post"]').click();
   await expect(bubble(phone, words)).toContainText('Not Sent Yet');
+  await phone.locator('.m-tab-item[data-tab="students"]').click(); // it opens there next time, and sends all the same
   await phone.close();
   expect(await said(database.course)).toEqual([]);
 
