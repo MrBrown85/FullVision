@@ -21,7 +21,6 @@ import { describe, expect, it } from 'vitest';
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 const WORDS = ['Extending', 'Proficient', 'Developing', 'Emerging'];
-const RQ = ReportQuestionnaire;
 
 function day(n) {
   const d = new Date(2026, 8, 1 + n);
@@ -374,15 +373,5 @@ describe('the highest-marked skill frames', () => {
     const pv = CommentBank.provenance(s, first);
     expect(pv.sources.highestSkill).toEqual(['comp:b']);
     expect(verified(s, text, pv, f).replaced).toEqual([]);
-  });
-});
-
-describe('Browse Sentences', () => {
-  it('lists Highest Marks by proficiency word under Strengths, and the student’s own first', () => {
-    const cases = RQ.browseCases('strengths');
-    WORDS.forEach(w => expect(cases.find(c => c.id === 'high:' + w).label).toBe('Highest Marks · ' + w));
-    frames.forEach(s => expect(RQ.browseCase('strengths', s), s.id).toEqual(['high:' + s.when.highestWord]));
-    const ctx = CommentBank.context(facts(stairs()), {});
-    expect(RQ.browseOwn('strengths', ctx)[0]).toBe('high:Proficient');
   });
 });

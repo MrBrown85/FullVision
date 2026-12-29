@@ -3,6 +3,20 @@
 import { parseAst } from 'vite';
 
 const TEST = new Set(['it', 'test']);
+/** Playwright's own, asked of `test` itself. */
+const OF_TEST = new Set([
+  'describe',
+  'beforeAll',
+  'beforeEach',
+  'afterAll',
+  'afterEach',
+  'use',
+  'step',
+  'info',
+  'setTimeout',
+  'slow',
+  'extend',
+]);
 const FUNCTIONS = /^(?:Function|Arrow|Class)/;
 
 /** Every node, with the ones round it. @param {any} node @param {(node: any, round: any[]) => void} see */
@@ -15,11 +29,16 @@ function walk(node, see, round = []) {
     if (value && typeof value === 'object' && key !== 'loc') walk(value, see, [...round, node]);
 }
 
-/** The name first called: "it" of it(…), it.each(…)(…) and it.each`…`(…). */
+/** What a call is, by the name it starts from: "it" of it(…), it.each(…)(…) and it.each`…`(…); "describe" of describe(…) and
+    test.describe(…); "beforeEach" of beforeEach(…) and test.beforeEach(…). */
 function calledFirst(node) {
   let at = node;
-  while (at && at.type !== 'Identifier') at = at.callee ?? at.object ?? at.tag;
-  return at?.name;
+  let last = null;
+  while (at && at.type !== 'Identifier') {
+    if (at.type === 'MemberExpression') last = at.property.name;
+    at = at.callee ?? at.object ?? at.tag;
+  }
+  return at && TEST.has(at.name) && OF_TEST.has(last) ? last : at?.name;
 }
 
 const wordsOf = node => {
@@ -181,6 +200,7 @@ export function withoutOldApp(code, gone) {
     if (node.type === 'Property' && isOldPath(node.key)) spans.push([node.start, node.end, 'item']);
     if (!isSetUp(round) || spans.some(([start, end]) => start <= node.start && node.end <= end)) return;
     if (node.type === 'ImportDeclaration' && isOldPath(node.source)) spans.push([node.start, node.end]);
+    if (node.type === 'IfStatement' && leansOn(node)) return spans.push([node.start, node.end]);
     if (node.type === 'ExpressionStatement') {
       const by = calledFirst(node.expression);
       const isGroup = TEST.has(by) || HOOKS.has(by) || by === 'describe';

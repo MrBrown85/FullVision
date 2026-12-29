@@ -133,12 +133,6 @@ describe('gradebook-letter-all-missing-average', () => {
       seed('letter');
     });
 
-    it('averages 0 and reads 0%', () => {
-      const res = classColumnAverage(CID, STUDENTS, { assessment: essay });
-      expect(res).toEqual({ avg: 0, percent: 0, count: 2 });
-      expect(classColumnAverageText(CID, essay, res)).toBe('0%');
-    });
-
     it('prints 0% on the grade sheet, as percent or as proficiency', () => {
       const col = { id: 'a1', assessment: essay };
       expect(GradesPrint.columnAverageText(CID, STUDENTS, col, { scoresAs: 'percent' })).toBe('0%');
@@ -147,7 +141,6 @@ describe('gradebook-letter-all-missing-average', () => {
 
     it('still reads "—" in a Proficiency class, where Missing is left out', () => {
       seed('proficiency');
-      expect(classColumnAverage(CID, STUDENTS, { assessment: essay })).toBeNull();
       expect(GradesPrint.columnAverageText(CID, STUDENTS, { id: 'a1', assessment: essay }, {})).toBe('—');
     });
   });
@@ -484,51 +477,12 @@ describe('gradebook-rubric-criterion-columns', () => {
       { id: 'crit-neat', name: 'Neatness', tagIds: [], levels: {} },
     ],
   };
-  const labAssessment = { id: 'a-lab', title: 'Lab', tagIds: ['QAP', 'PI', 'IP', 'EM'], rubricId: RUBRIC };
 
   beforeEach(() => {
     _cache.rubrics[CID] = [rubric];
   });
   afterEach(() => {
     delete _cache.rubrics[CID];
-  });
-
-  describe('rubricCriterionColumns', () => {
-    it('lists one column per criterion with its score keys', () => {
-      const cols = rubricCriterionColumns(labAssessment, CID);
-      expect(cols.map(c => c.criterion.name)).toEqual(['Scientific Inquiry', 'Data & Analysis', 'Neatness']);
-      // A criterion's score is kept under the criterion's own id.
-      expect(cols.map(c => c.keys)).toEqual([['crit-inquiry'], ['crit-data'], ['crit-neat']]);
-    });
-
-    it('shows a criterion under its own key', () => {
-      const cols = rubricCriterionColumns(labAssessment, CID);
-      expect(cols[0].keys[0]).toBe('crit-inquiry');
-      expect(cols[2].keys[0]).toBe('crit-neat');
-    });
-
-    it('gives fewer columns than one per competency', () => {
-      expect(rubricCriterionColumns(labAssessment, CID).length).toBe(3);
-      expect(rubricCompetencyIds(CID, labAssessment)).toEqual(['QAP', 'PI', 'IP', 'EM']);
-    });
-
-    it('is empty for an assessment with no rubric', () => {
-      expect(rubricCriterionColumns({ id: 'a-quiz', tagIds: ['QAP'] }, CID)).toEqual([]);
-    });
-
-    it('is empty for a points assessment, even with a rubric', () => {
-      expect(rubricCriterionColumns({ ...labAssessment, scoreMode: 'points', maxPoints: 20 }, CID)).toEqual([]);
-    });
-
-    it('is empty when the rubric is gone or no class is given', () => {
-      expect(rubricCriterionColumns({ id: 'a', rubricId: 'missing', tagIds: ['QAP'] }, CID)).toEqual([]);
-      expect(rubricCriterionColumns(labAssessment)).toEqual([]);
-    });
-
-    it('skips a criterion with no id', () => {
-      _cache.rubrics[CID] = [{ id: RUBRIC, criteria: [{ name: 'Broken', tagIds: ['QAP'] }, rubric.criteria[0]] }];
-      expect(rubricCriterionColumns(labAssessment, CID).map(c => c.criterion.id)).toEqual(['crit-inquiry']);
-    });
   });
 
   describe('the Competencies view uses them', () => {
@@ -562,19 +516,8 @@ describe('gradebook-status-range-average', () => {
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const CID = 'course-gb';
-  const STUDENTS = ['s1', 's2', 's3', 's4'].map(id => ({ id, firstName: id, lastName: 'Test' }));
 
   const points = (id, max) => ({ id, title: id, scoreMode: 'points', maxPoints: max, tagIds: [], type: 'summative' });
-  const complete = id => ({ id, title: id, scoreMode: 'complete', maxPoints: 1, tagIds: [], type: 'summative' });
-  const score = (assessmentId, value) => ({ assessmentId, tagId: 'overall', score: value, date: '2026-10-10' });
-
-  function seed(assessments, scoresBySid, statuses = {}) {
-    _cache.assessments[CID] = assessments;
-    _cache.scores[CID] = scoresBySid;
-    _cache.statuses[CID] = statuses;
-    _cache.courseConfigs[CID] = {};
-    clearProfCache();
-  }
 
   describe('scoreStatusMarker', () => {
     it('marks Not submitted and Excused', () => {
@@ -586,54 +529,6 @@ describe('gradebook-status-range-average', () => {
     it('leaves Late and no status to the score', () => {
       expect(scoreStatusMarker('LATE')).toBe('');
       expect(scoreStatusMarker(null)).toBe('');
-    });
-  });
-
-  describe('isScoreOutOfRange', () => {
-    it('allows extra credit up to twice the maximum on points work', () => {
-      expect(isScoreOutOfRange(points('a', 10), 10)).toBe(false);
-      expect(isScoreOutOfRange(points('a', 10), 15)).toBe(false);
-      expect(isScoreOutOfRange(points('a', 10), 20)).toBe(false);
-      expect(isScoreOutOfRange(points('a', 10), 21)).toBe(true);
-    });
-
-    it('flags a level above 4 and Complete above 1', () => {
-      expect(isScoreOutOfRange({ id: 'p', scoreMode: 'proficiency' }, 4)).toBe(false);
-      expect(isScoreOutOfRange({ id: 'p', scoreMode: 'proficiency' }, 4.5)).toBe(true);
-      expect(isScoreOutOfRange(complete('c'), 1)).toBe(false);
-      expect(isScoreOutOfRange(complete('c'), 2)).toBe(true);
-    });
-  });
-
-  describe('getClassPointsAverage', () => {
-    beforeEach(() => localStorage.clear());
-
-    it('counts not submitted as 0 and leaves out excused and ungraded work', () => {
-      const a = points('quiz', 20);
-      seed(
-        [a],
-        { s1: [score('quiz', 18)], s2: [], s3: [score('quiz', 20)], s4: [] },
-        { 's2:quiz': 'NS', 's3:quiz': 'EXC' },
-      );
-      expect(getClassPointsAverage(CID, STUDENTS, a)).toEqual({ avg: 9, pct: 45, count: 2 });
-    });
-
-    it('counts extra credit', () => {
-      const a = points('quiz', 20);
-      seed([a], { s1: [score('quiz', 30)], s2: [score('quiz', 10)], s3: [], s4: [] });
-      expect(getClassPointsAverage(CID, STUDENTS, a)).toEqual({ avg: 20, pct: 100, count: 2 });
-    });
-
-    it('gives the % complete on Complete/Incomplete work', () => {
-      const a = complete('hw');
-      seed([a], { s1: [score('hw', 1)], s2: [score('hw', 0)], s3: [score('hw', 1)], s4: [] });
-      expect(getClassPointsAverage(CID, STUDENTS, a).pct).toBeCloseTo(66.67, 1);
-    });
-
-    it('is null when nobody has a grade', () => {
-      const a = points('quiz', 20);
-      seed([a], { s1: [], s2: [], s3: [], s4: [] });
-      expect(getClassPointsAverage(CID, STUDENTS, a)).toBeNull();
     });
   });
 
@@ -655,72 +550,6 @@ describe('gradebook-status-range-average', () => {
 
     it('fills the Class Average for points columns', () => {
       expect(src).toContain('getClassPointsAverage(cid, students, assess)');
-    });
-  });
-
-  // Every Class Average (Competencies view, printed sheet, CSV export) comes
-  // from calc.js's one column rule, classColumnAverage. A status counts as it
-  // does in the student's own grade for that work: on points and
-  // Complete/Incomplete work Excused is left out and Not Submitted is 0; on
-  // proficiency work both are left out (no evidence).
-  describe('classColumnAverage', () => {
-    const level = { id: 'lv', title: 'lv', scoreMode: 'proficiency', tagIds: ['T1'], type: 'summative' };
-    const entry = (value, mod, tagId = 'T1') => ({ assessmentId: 'lv', tagId, score: value, mod, date: '2026-10-10' });
-    const comp = tagIds => ({ assessment: level, tagIds });
-
-    it('averages the scored students on a competency, + and − included', () => {
-      seed([level], { s1: [entry(3, 1)], s2: [entry(3, -1)], s3: [entry(2)], s4: [] });
-      const stats = classColumnAverage(CID, STUDENTS, comp(['T1']));
-      expect(stats.count).toBe(3);
-      expect(stats.avg).toBeCloseTo((scoreModValue(entry(3, 1)) + scoreModValue(entry(3, -1)) + 2) / 3, 10);
-    });
-
-    it('returns null when nobody counts', () => {
-      seed([level], { s1: [entry(0)], s2: [] });
-      expect(classColumnAverage(CID, STUDENTS, comp(['T1']))).toBeNull();
-    });
-
-    it('leaves Excused and Not Submitted out of proficiency work, even with a score left', () => {
-      seed([level], { s1: [entry(4)], s2: [entry(2)], s3: [entry(1)] }, { 's2:lv': 'EXC', 's3:lv': 'NS' });
-      expect(classColumnAverage(CID, STUDENTS, comp(['T1']))).toEqual({ avg: 4, percent: 100, count: 1 });
-      // The whole assessment, as the printed sheet reads it, follows the same rule.
-      expect(classColumnAverage(CID, STUDENTS, { assessment: level })).toEqual({ avg: 4, percent: 100, count: 1 });
-    });
-
-    it('averages every competency a rubric criterion feeds, each student once', () => {
-      const twoKeys = { ...level, tagIds: ['T1', 'T2'] };
-      seed([twoKeys], { s1: [entry(4, 0, 'T1'), entry(2, 0, 'T2')], s2: [entry(3, 0, 'T1')] });
-      expect(classColumnAverage(CID, STUDENTS, { assessment: twoKeys, tagIds: ['T1', 'T2'] })).toEqual({
-        avg: 3,
-        percent: 75,
-        count: 2,
-      });
-    });
-
-    it('counts Not Submitted as 0 and leaves Excused out on points work', () => {
-      const pts = points('pt', 10);
-      seed(
-        [pts],
-        { s1: [score('pt', 8)], s2: [score('pt', 6)], s3: [score('pt', 9)], s4: [] },
-        {
-          's2:pt': 'NS',
-          's3:pt': 'EXC',
-        },
-      );
-      expect(classColumnAverage(CID, STUDENTS, { assessment: pts })).toEqual({ avg: 4, pct: 40, count: 2 });
-      // Read as a proficiency (the printed sheet's Proficiency choice), the same students count.
-      expect(classColumnAverage(CID, STUDENTS, { assessment: pts, measure: 'level' }).count).toBe(2);
-      // getClassPointsAverage is the same rule.
-      expect(getClassPointsAverage(CID, STUDENTS, pts)).toEqual(classColumnAverage(CID, STUDENTS, { assessment: pts }));
-    });
-
-    it('writes each status rule once, matching how the course % counts points work', () => {
-      expect(COLUMN_STATUS_RULES.points).toEqual({ EXC: 'out', NS: 'zero' });
-      expect(COLUMN_STATUS_RULES.proficiency).toEqual({ EXC: 'out', NS: 'out' });
-      const pts = points('pt', 10);
-      seed([pts], { s1: [score('pt', 8)], s2: [score('pt', 8)] }, { 's1:pt': 'NS', 's2:pt': 'EXC' });
-      expect(getAssessmentOverallScore(CID, 's1', 'pt')).toBe(0);
-      expect(getAssessmentOverallScore(CID, 's2', 'pt')).toBeNull();
     });
   });
 

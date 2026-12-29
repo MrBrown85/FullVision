@@ -1,1 +1,1 @@
-export const OLD_TESTS = [];
+export const OLD_TESTS = { whole: [], parts: {} };

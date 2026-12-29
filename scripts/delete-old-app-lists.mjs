@@ -15,12 +15,10 @@ export const ALSO_GOES = [
   'scripts/differential-run.mjs',
   'scripts/differential',
   'docs/differential-run.md',
-  // What led here.
-  'scripts/move-out-of-teacher.mjs',
   'tests/bundle-budget/teacher-app.json',
 ];
 
-/** Its unit and browser tests, and the helpers only they use. */
+/** Its unit and browser tests, and the helpers only they use: files that go whole, and files that lose the tests named. */
 export const TESTS = OLD_TESTS;
 
 /** Type files that stay as they are. */
@@ -93,4 +91,65 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
 
   /* What the unit tests load first */
   ['tests/setup.js', ["// The same for teacher/held-score.ts (a score kept under Missing or Excused), which the grader imports.\nObject.assign(globalThis, await loadModule('teacher/held-score.ts'));\n// The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.\nObject.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));\n", ''], ["import { desktopTestFiles } from './helpers/entry-files.js';", "import { SHARED_TEST_FILES } from './helpers/entry-files.js';"], ["of desktopTestFiles()) {", 'of SHARED_TEST_FILES) {'], ["  // Demo Mode's class, where it always came: right after line-icons-more.js.\n  if (file === 'shared/line-icons-more.ts') seedClass();\n", "  // Demo Mode's class, where it always came: right after the first typed-score file.\n  if (file === 'shared/points-typed.ts') seedClass();\n"], [/\/\/ Page module stubs \(required by teacher\/router\.ts\)\n[\s\S]*?\n\}\);\n\n/, ''], ['// Boot dependency stubs (required by teacher/router.ts boot())', '// What starts a page, which no unit test does'], ["// Override setTimeout to prevent teacher/ui.ts _populateDockUser from firing", "// A file that sets a timer as it loads sets none here"], [/\/\/ Write Comments' boxes start closed[\s\S]*?\n\};\n\n/, ''], ['  wcOpenAll();\n', ''], [/\/\/ The desktop's files, in the order teacher\/app\.html runs them[\s\S]*?with no line here\.\n/, '// The files the pages share, in the order a page runs them (tests/helpers/entry-files.js, SHARED_TEST_FILES).\n']], // prettier-ignore
+
+  /* Docs */
+  [
+    'docs/ARCHITECTURE.md',
+    [
+      /^## The old computer app\n\n[\s\S]*?\n(?=\n## The old data layer)/m,
+      "## The old computer app\n\nThe computer app from before December 29 2026 was in `teacher/`. It is deleted; git history has it (`git log --diff-filter=D -- teacher/app.html`). Its address opens the Dashboard, and a browser that still holds its saved copy moves to the new app (`e2e/old-app-saved.spec.js`, which keeps its last worker in `e2e/old-release/`). What it said of made-up classes is in `tests/fixtures/old-answers/`, for the new app's grades to be held to. `sw.js` and `login.html` at the top of the repo were its worker and sign-in page, and still serve a build without the new app, which the phone page's browser tests run on; `scripts/new-app-worker.mjs` reads from `sw.js` which files the phone page needs offline.\n",
+    ],
+    [
+      /^Shared runtime modules load before the page modules, in this order in the old computer app: .*$/m,
+      'Shared runtime modules, in the order a page runs them:',
+    ],
+    [/^- `shared\/open-glide\.ts`.*\n/m, ''],
+    [/^- `shared\/line-icons-more\.ts`.*\n/m, ''],
+    ['The phone loads the same list with these differences:', 'The phone loads that list with these differences:'],
+    [' `shared/open-glide.ts`, `shared/link-nav.js`, `shared/line-icons-more.ts`,', ' `shared/link-nav.js`,'],
+    [
+      /; nothing live outside `teacher\/` loads a file from there \(`tests\/nothing-borrows-from-teacher\.test\.js`\)/,
+      '',
+    ],
+  ],
+  ['CLAUDE.md', ['`teacher/` is out of use. ', ''], [' `teacher/`: the old computer app.', '']],
+  [
+    'docs/new-code.md',
+    [
+      'The phone page, the student page, `shared/` and the old app in `teacher/` keep',
+      'The phone page, the student page and `shared/` keep',
+    ],
+  ],
+  [
+    'docs/ROADMAP.md',
+    [
+      '`teacher/calc-scale.ts` and `shared/grade-state.ts` are not mutated yet.',
+      '`shared/grade-state.ts` is not mutated yet.',
+    ],
+  ],
+  [
+    'docs/status/type-check-the-rest.md',
+    [/^\| `teacher\/ui\.ts` .*\n/m, ''],
+    [/^\| `teacher\/page-student\.ts` .*\n/m, ''],
+    [
+      /^`teacher\/page-gradebook\.ts` \(177 lines\)[\s\S]*?\n\n\*\*`teacher\/report-questionnaire\.ts`\*\*.*\n/m,
+      '`s/page-view.ts` (153) has one loose section; it leaves when someone next works in the file.\n',
+    ],
+  ],
+  [
+    'README.md',
+    [
+      '- a desktop single-page app at `teacher/app.html`',
+      '- the computer app at `app/index.html`, with its screens in `features/`',
+    ],
+    ['The desktop and phone apps share', 'The computer and phone apps share'],
+    [
+      '- entry point: `teacher/app.html`\n- router: `teacher/router.js`\n- page modules in `teacher/`',
+      '- entry point: `app/main.tsx`\n- routes: `app/routes.tsx`\n- screens in `features/`, over `door/` and `layer/`',
+    ],
+    [
+      '├── teacher/                 desktop SPA\n',
+      '├── app/                     the computer app: its start and routes\n├── features/                the computer app: a folder a screen\n├── door/, layer/            the data the screens read and save\n',
+    ],
+  ],
 ];

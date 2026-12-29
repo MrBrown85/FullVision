@@ -1,8 +1,7 @@
 /**
- * The new Grader's side for the student's work (data-api/studentWork.ts, features/grader/model/studentWork.ts) against
- * today's Grader, opened on the same made-up class: the same pages in the same order, the same chips, line and note. It
- * goes when today's Grader does. Then a signed-in class, where the work comes from a server: what each student is shown
- * before it has come, when it doesn't, and when it comes too late.
+ * The new Grader's side for the student's work (data-api/studentWork.ts, features/grader/model/studentWork.ts): the pages
+ * in their order, the chip, the line and the note, each as the Grader before it had them. Then a signed-in class, where
+ * the work comes from a server: what each student is shown before it has come, when it doesn't, and when it comes too late.
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -12,13 +11,11 @@ import { openWriting } from '../data-api/writing.ts';
 import { readGrader } from '../features/grader/model/grader.ts';
 import { openOn } from '../features/grader/model/queue.ts';
 import { settle } from './helpers/fake-supabase.js';
-import { clearClass, closePages, openGrader, seedClass, signIn, U } from './helpers/pin-save-paths.js';
+import { clearClass, seedClass, signIn, U } from './helpers/pin-save-paths.js';
 
 const NAMES = ['Ana Avila', 'Bo Bell', 'Cy Cole', 'Dee Dunn', 'Eva Ernst', 'Flo Fry', 'Gus Gray'];
 let made = 0;
 let cid, piece, who;
-/** Today's Grader opens on a page of its own, which puts the class away first. */
-let again;
 
 /** A class of its own for each test, so nothing drawn or read for one is there for the next. */
 function newClass(more = {}, marked = {}) {
@@ -39,15 +36,13 @@ function newClass(more = {}, marked = {}) {
   };
   const sections = [{ id: U(made + 51), name: 'Ideas', tags: [{ id: U(made + 41), label: 'Ideas', text: 'Ideas' }] }];
   const statuses = Object.fromEntries(Object.entries(marked).map(([at, code]) => [`${who[at]}:${piece}`, code]));
-  again = () =>
-    seedClass(cid, {
-      statuses,
-      students,
-      learningMaps: { subjects: [], sections, _customized: true, _version: 1, _flatVersion: 2 },
-      assessments: [work],
-      courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
-    });
-  again();
+  seedClass(cid, {
+    statuses,
+    students,
+    learningMaps: { subjects: [], sections, _customized: true, _version: 1, _flatVersion: 2 },
+    assessments: [work],
+    courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
+  });
 }
 
 function sent(at, pages, more = {}) {
@@ -74,9 +69,7 @@ function sent(at, pages, more = {}) {
 
 function keepWork(submissions, settings = {}, course = { send_work: true }) {
   const assessments = [{ id: piece, students_send: 'photos', ...settings }];
-  const [seed, keep] = [again, () => saveDemoStudentWork(cid, { course, assessments, submissions })];
-  keep();
-  again = () => (seed(), keep());
+  saveDemoStudentWork(cid, { course, assessments, submissions });
 }
 
 const rebuilt = at =>
@@ -84,34 +77,22 @@ const rebuilt = at =>
     openOn({ classId: cid, assessmentId: piece, studentId: who[at], order: [], byGroup: false, opened: null }, who[at]),
   );
 
-/** What the new one says, then what today's does. */
-function both(at) {
+/** What the Grader says of a student's work: the chip and its words in full, late, each page's id, and the note. */
+function shown(at) {
   const { work } = rebuilt(at);
-  const ours = work && {
-    chip: work.chip.words,
-    // Both name one thing, and it is Handed In (docs/plans/grader-parity.md, Not Carried Over).
-    line: work.chip.line.replace(/^Handed In (?!on)/, 'Submitted ').replace('Handed In on Paper', 'Handed in on paper'),
-    late: work.late,
-    pages: work.pages.map(({ id }) => id),
-    note: work.note ? [work.note.title, work.note.text] : [],
-  };
-  const page = openGrader(again, cid, piece, who[at]);
-  const text = part => page.querySelector(part)?.textContent ?? '';
-  const todays = page.querySelector('.grader-dialog.has-work') && {
-    chip: text('.grader-work-what'),
-    line: page.querySelector('.grader-work-what').getAttribute('aria-label'),
-    late: text('.grader-work-line .is-late'),
-    pages: [...page.querySelectorAll('.grader-work-surface')].map(each => each.dataset.fileId),
-    note: [...page.querySelectorAll('.grader-work-note > *')].map(each => each.textContent),
-  };
-  closePages();
-  return [ours, todays];
+  return (
+    work && {
+      chip: work.chip.words,
+      line: work.chip.line,
+      late: work.late,
+      pages: work.pages.map(({ id }) => id),
+      note: work.note ? [work.note.title, work.note.text] : [],
+    }
+  );
 }
-const isTheSame = at => {
-  const [ours, todays] = both(at);
-  expect(ours, NAMES[at]).toEqual(todays);
-  return ours;
-};
+const NOT_IN = { chip: 'Not In', line: 'Not In · 6 days late', late: '6 Days Late', pages: [], note: [] };
+/** The pages of what `at` sent, in the order they are shown: the page's own number says it. */
+const pagesOf = (at, count) => Array.from({ length: count }, (_, n) => U(made + 301 + at * 10 + count - 1 - n));
 
 let wasDemo;
 beforeEach(() => {
@@ -122,14 +103,13 @@ beforeEach(() => {
   localStorage.clear();
 });
 afterEach(() => {
-  closePages();
   clearClass(cid);
   window.isDemoMode = wasDemo;
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-it('shows each student what today’s does: pages, chips, late, the line and the note (B4 to B6, B8, B10, D1, D22)', () => {
+it('shows each student their work: pages, chips, late, the line and the note (B4 to B6, B8, B10, D1, D22)', () => {
   newClass({}, { 5: 'EXC', 6: 'NS' });
   keepWork([
     sent(0, 3, { note: 'I spent the most time on the letter.' }),
@@ -139,25 +119,56 @@ it('shows each student what today’s does: pages, chips, late, the line and the
     sent(3, 1, { sent_at: '2026-10-31T03:41:00Z' }),
     sent(6, 1, { sent_at: '2026-11-02T20:00:00Z' }),
   ]);
-  expect(isTheSame(0)).toMatchObject({ chip: 'Handed In Oct 29', late: '', pages: { length: 3 } });
-  expect(isTheSame(1).chip).toBe('Added by You Oct 29');
-  expect(isTheSame(2).chip).toBe('Handed In on Paper');
-  expect(isTheSame(3)).toMatchObject({ chip: 'Handed In Oct 30', late: '' });
-  expect(isTheSame(4)).toMatchObject({ chip: 'Not In', line: 'Not In · 6 days late', late: '6 Days Late' });
-  expect(isTheSame(5)).toMatchObject({ chip: 'Excused', late: '' });
-  expect(isTheSame(6)).toMatchObject({ chip: 'Handed In Nov 2', late: 'Late' });
+  expect(shown(0)).toEqual({
+    chip: 'Handed In Oct 29',
+    line: 'Handed In Oct 29, 1:41 pm · 3 photos',
+    late: '',
+    pages: pagesOf(0, 3),
+    note: ['Ana’s Note, Sent With the Work', 'I spent the most time on the letter.'],
+  });
+  expect(shown(1)).toEqual({
+    chip: 'Added by You Oct 29',
+    line: 'Added by you Oct 29, 1:41 pm · 1 photo',
+    late: '',
+    pages: pagesOf(1, 1),
+    note: [],
+  });
+  expect(shown(2)).toEqual({
+    chip: 'Handed In on Paper',
+    line: 'Handed In on Paper',
+    late: '',
+    pages: [],
+    note: [],
+  });
+  expect(shown(3)).toEqual({
+    chip: 'Handed In Oct 30',
+    line: 'Handed In Oct 30, 8:41 pm · 1 photo',
+    late: '',
+    pages: pagesOf(3, 1),
+    note: [],
+  });
+  expect(shown(4)).toEqual(NOT_IN);
+  expect(shown(5)).toEqual({ chip: 'Excused', line: 'Excused', late: '', pages: [], note: [] });
+  expect(shown(6)).toEqual({
+    chip: 'Handed In Nov 2',
+    line: 'Handed In Nov 2, 1:00 pm · 1 photo',
+    late: 'Late',
+    pages: pagesOf(6, 1),
+    note: [],
+  });
 });
 
 it('shows a group’s work together, by who sent it first (B7)', () => {
   newClass({ collaboration: 'group', groups: [[U(made + 1101), U(made + 1102), U(made + 1103)]] });
   keepWork([sent(1, 2, { note: 'Ours.' }), sent(2, 1, { sent_at: '2026-10-28T20:00:00Z' })], { group_work: 'group' });
-  const ours = isTheSame(0);
-  expect(ours).toMatchObject({
+  expect(shown(0)).toEqual({
     chip: 'Sent by Cy C. Oct 28',
-    pages: { length: 3 },
+    line: 'Sent by Cy C. for the group, Oct 28 · 3 photos',
+    late: '',
+    pages: [...pagesOf(1, 2), ...pagesOf(2, 1)],
     note: ['Bo’s Note, Sent for the Group', 'Ours.'],
   });
-  expect(isTheSame(3).chip).toBe('Not In');
+  expect(shown(3)).toEqual(NOT_IN);
 });
 
 it('shows the second hand-in in place of the first, and a revision in its own words (B8, B9, F16 but looking back)', () => {
@@ -171,7 +182,13 @@ it('shows the second hand-in in place of the first, and a revision in its own wo
     [second, first],
   ]) {
     keepWork(kept);
-    expect(isTheSame(0)).toMatchObject({ chip: 'Handed In Nov 3', late: 'Late', pages: [U(made + 402)] });
+    expect(shown(0)).toEqual({
+      chip: 'Handed In Nov 3',
+      line: 'Handed In Nov 3, 1:00 pm · 1 photo',
+      late: 'Late',
+      pages: [U(made + 402)],
+      note: [],
+    });
   }
 
   newClass();
@@ -183,19 +200,16 @@ it('shows the second hand-in in place of the first, and a revision in its own wo
     created_at: '2026-11-01T20:00:00Z',
   };
   const page = { path: 'cell-lab-cece-1.jpg', thumb_path: 'cell-lab-cece-1-thumb.jpg' };
-  const keep = again;
-  again = () => {
-    keep();
-    expect(saveDemoRevisions(cid, [asked])).toBe(true);
-    expect(sendStudentRevision(cid, who[0], piece, [page], null, who[0])).toMatchObject({ ok: true });
-  };
-  again();
-  const [ours] = both(0);
-  expect(ours).toMatchObject({ chip: 'Revised Nov 5', late: '', pages: { length: 1 } });
-  // The page's id is made afresh for today's, so only its words are held to it.
-  const [mine, todays] = both(0);
-  expect({ ...mine, pages: 1 }).toEqual({ ...todays, pages: 1 });
-  expect(mine.line).toBe('Revised Nov 5, 12:00 pm · 1 new page');
+  expect(saveDemoRevisions(cid, [asked])).toBe(true);
+  expect(sendStudentRevision(cid, who[0], piece, [page], null, who[0])).toMatchObject({ ok: true });
+  noteChoice();
+  expect(shown(0)).toEqual({
+    chip: 'Revised Nov 5',
+    line: 'Revised Nov 5, 12:00 pm · 1 new page',
+    late: '',
+    pages: [expect.any(String)],
+    note: [],
+  });
 });
 
 it('says the day and the hour by the class’s clock, whatever the computer’s is', () => {
@@ -222,14 +236,20 @@ it('says the day and the hour by the class’s clock, whatever the computer’s 
   }
 });
 
-it('has the side only where today’s does (A6, A7 but a draft)', () => {
+it('has the side only where the piece takes work (A6, A7 but a draft)', () => {
   newClass();
   keepWork([], { students_send: 'nothing' });
-  expect(isTheSame(0)).toBe(null);
+  expect(shown(0)).toBe(null);
   keepWork([sent(1, 1)], { students_send: 'nothing' });
-  expect(isTheSame(0).chip).toBe('Not In');
+  expect(shown(0)).toEqual(NOT_IN);
   keepWork([sent(1, 1)], {}, { send_work: false });
-  expect(isTheSame(1).chip).toBe('Handed In Oct 29');
+  expect(shown(1)).toEqual({
+    chip: 'Handed In Oct 29',
+    line: 'Handed In Oct 29, 1:41 pm · 1 photo',
+    late: '',
+    pages: pagesOf(1, 1),
+    note: [],
+  });
   newClass({ scoreMode: 'dibels', evidenceType: 'dibels' });
   keepWork([]);
   expect(rebuilt(0).work).toBe(null);

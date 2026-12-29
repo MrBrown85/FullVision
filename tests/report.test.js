@@ -326,28 +326,6 @@ describe('report-blocks-calc', () => {
     });
   });
 
-  describe('rollUpSectionLevels', () => {
-    afterEach(() => delete COURSES[CID]);
-
-    it('rolls up through groups exactly as the overall level does', () => {
-      seed({
-        sections: [
-          { id: 's1', name: 'S1', groupId: 'g', tags: [{ id: 't1' }] },
-          { id: 's2', name: 'S2', groupId: 'g', tags: [{ id: 't2' }] },
-          { id: 's3', name: 'S3', tags: [{ id: 't3' }] },
-        ],
-        groups: [{ id: 'g', name: 'G' }],
-        assessments: [{ id: 'a', title: 'a', tagIds: ['t1', 't2', 't3'] }],
-        scores: [sc('a', 2), sc('a', 4, { tagId: 't2' }), sc('a', 1, { tagId: 't3' })],
-      });
-      // group (2 + 4) / 2 = 3, then (3 + 1) / 2 = 2; a flat mean would be 2.33
-      expect(getOverallProficiency(CID, SID)).toBe(2);
-      const then = { s1: 2, s2: 4, s3: 1 };
-      expect(rollUpSectionLevels(CID, sec => then[sec.id])).toBe(2);
-      expect(rollUpSectionLevels(CID, () => 0)).toBe(0);
-    });
-  });
-
   /* Progress in One Area and Generate named a competency's level "now" as the
    mean of its last four weeks of scores (startAndNow), so a report could
    print Evidence at 3.0 Proficient in the Proficiency block and 4.0
@@ -634,18 +612,6 @@ describe('report-card-name', () => {
    */
 
   const NORA = { id: 'st-nora', firstName: 'Eleanor', preferred: 'Nora', lastName: 'Kim' };
-
-  describe('printed student name', () => {
-    it('is the preferred name, or the first name, then the last name', () => {
-      expect(printedStudentName(NORA, 'preferred')).toBe('Nora Kim');
-      expect(printedStudentName(NORA, 'first')).toBe('Eleanor Kim');
-      expect(printedStudentName(NORA)).toBe('Nora Kim');
-    });
-
-    it('falls back to the first name when there is no preferred name', () => {
-      expect(printedStudentName({ firstName: 'Alan', lastName: 'Turing' }, 'preferred')).toBe('Alan Turing');
-    });
-  });
 
   describe('report card Letterhead', () => {
     it('offers Preferred Name or First Name, Preferred by default', () => {
@@ -1793,55 +1759,6 @@ describe('report-feedback', () => {
   });
 });
 
-describe('report-generation', () => {
-  /**
-   * Report-specific data-layer tests — shared/data.ts
-   *
-   * Pins the two contracts the report generator uniquely depends on:
-   * saveReportConfig/getReportConfig shape, and the reportAsPercentage
-   * course-config toggle. Proficiency/trend functions are covered in
-   * calc-integration.test.js and calc-advanced.test.js.
-   */
-
-  const CID = 'rpttest';
-
-  beforeEach(() => {
-    localStorage.clear();
-    _cache.reportConfig[CID] = undefined;
-    _cache.courseConfigs[CID] = undefined;
-  });
-
-  describe('report config persistence', () => {
-    it('saveReportConfig stores and getReportConfig retrieves blocks + preset', () => {
-      const config = {
-        preset: 'standard',
-        blocks: [
-          { id: 'header', label: 'Header', enabled: true, locked: true },
-          { id: 'academic-summary', label: 'Academic Summary', enabled: true, locked: false },
-        ],
-      };
-      saveReportConfig(CID, config);
-      const loaded = getReportConfig(CID);
-      expect(loaded.preset).toBe('standard');
-      expect(loaded.blocks).toHaveLength(2);
-      expect(loaded.blocks[0].id).toBe('header');
-    });
-
-    it('getReportConfig returns null for an unconfigured course', () => {
-      expect(getReportConfig(CID)).toBeNull();
-    });
-  });
-
-  describe('course config reportAsPercentage toggle', () => {
-    it('roundtrips the reportAsPercentage flag alongside calcMethod', () => {
-      saveCourseConfig(CID, { reportAsPercentage: true, calcMethod: 'mostRecent' });
-      const cc = getCourseConfig(CID);
-      expect(cc.reportAsPercentage).toBe(true);
-      expect(cc.calcMethod).toBe('mostRecent');
-    });
-  });
-});
-
 describe('report-grades-competency-range', () => {
   /**
    * The Assessments list by Competency (Assignment Grades by Competency
@@ -2095,60 +2012,10 @@ describe('report-issues', () => {
    * issuing still records the index when IndexedDB is not there.
    */
 
-  const CID = 'course-issues';
-
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.useRealTimers());
 
   describe('ReportIssues', () => {
-    it('hashes stably and differently', () => {
-      expect(ReportIssues.hash('<div>a</div>')).toBe(ReportIssues.hash('<div>a</div>'));
-      expect(ReportIssues.hash('<div>a</div>')).not.toBe(ReportIssues.hash('<div>b</div>'));
-    });
-
-    it('issues into the index without IndexedDB and lists newest first', async () => {
-      const one = await ReportIssues.issue({
-        cid: CID,
-        termId: 'term-1',
-        termLabel: 'Nov Report Card',
-        paper: 'letter',
-        students: [{ sid: 's1', name: 'A', sheets: 1, html: '<p>a</p>' }],
-      });
-      expect(one.stored).toBe(false);
-      expect(one.entry.count).toBe(1);
-      expect(one.entry.hashes.s1).toBe(ReportIssues.hash('<p>a</p>'));
-      const two = await ReportIssues.issue({
-        cid: CID,
-        termId: 'term-1',
-        termLabel: 'Nov Report Card',
-        paper: 'letter',
-        students: [{ sid: 's1', name: 'A', sheets: 1, html: '<p>b</p>' }],
-      });
-      expect(ReportIssues.list(CID, 'term-1').map(e => e.id)).toEqual([two.entry.id, one.entry.id]);
-      expect(ReportIssues.list(CID, 'term-2')).toEqual([]);
-      expect(ReportIssues.latest(CID, 'term-1').id).toBe(two.entry.id);
-    });
-
-    it('changedSince names the students whose sheets differ or who are new', async () => {
-      const res = await ReportIssues.issue({
-        cid: CID,
-        termId: 'term-1',
-        termLabel: 'Nov Report Card',
-        paper: 'letter',
-        students: [
-          { sid: 's1', name: 'A', sheets: 1, html: '<p>a</p>' },
-          { sid: 's2', name: 'B', sheets: 1, html: '<p>b</p>' },
-        ],
-      });
-      const now = {
-        s1: ReportIssues.hash('<p>a</p>'),
-        s2: ReportIssues.hash('<p>b2</p>'),
-        s3: ReportIssues.hash('<p>c</p>'),
-      };
-      expect(ReportIssues.changedSince(res.entry, now)).toEqual(['s2', 's3']);
-      expect(ReportIssues.changedSince(null, now)).toEqual(['s1', 's2', 's3']);
-    });
-
     it('a report printed another day is not changed: Only Missing Work’s "As of" date is left out of the hash', () => {
       vi.useFakeTimers({ toFake: ['Date'] });
       const MW = 'course-issues-asof';
@@ -2179,38 +2046,6 @@ describe('report-issues', () => {
       // Anything else in the report still counts.
       expect(ReportIssues.hash(on('2026-11-21') + '<p>a</p>')).not.toBe(ReportIssues.hash(on('2026-11-20')));
       delete COURSES[MW];
-    });
-
-    it('after a partial print each student is compared with their own last printed copy', async () => {
-      const s = (sid, html) => ({ sid, name: sid, sheets: 1, html });
-      const issue = students =>
-        ReportIssues.issue({ cid: CID, termId: 'term-1', termLabel: 'Nov Report Card', paper: 'letter', students });
-      await issue([s('s1', '<p>a</p>'), s('s2', '<p>b</p>'), s('s3', '<p>c</p>')]);
-      // s2 changed and was printed alone ("Changed since the last print").
-      await issue([s('s2', '<p>b2</p>')]);
-      const printed = ReportIssues.printedHashes(CID, 'term-1');
-      const now = h => ReportIssues.hash(h);
-      expect(
-        ReportIssues.changedSince(
-          { hashes: printed },
-          { s1: now('<p>a</p>'), s2: now('<p>b2</p>'), s3: now('<p>c</p>') },
-        ),
-      ).toEqual([]);
-      expect(
-        ReportIssues.changedSince(
-          { hashes: printed },
-          { s1: now('<p>a2</p>'), s2: now('<p>b</p>'), s3: now('<p>c</p>'), s4: now('<p>d</p>') },
-        ),
-      ).toEqual(['s1', 's2', 's4']);
-      // Another term's copies are not used.
-      expect(ReportIssues.printedHashes(CID, 'term-2')).toEqual({});
-    });
-
-    it('labels an issue by when it went home', () => {
-      expect(ReportIssues.label({ issuedAt: '2026-10-20T22:40:00.000Z' }, '2026-11-01')).toMatch(/^Printed Oct 20, \d/);
-      expect(ReportIssues.label({ issuedAt: '2026-10-20T22:40:00.000Z' }, '2027-02-01')).toMatch(
-        /^Printed Oct 20, 2026/,
-      );
     });
   });
 });
@@ -2593,15 +2428,6 @@ describe('report-problem', () => {
       const src = appSource(resolve(root, 'shared/data-server-calls.ts'));
       expect(src).toContain("_rpcOrNoop('submit_support_report', {");
       expect(typeof window.submitSupportReport).toBe('function');
-    });
-
-    it('caps each field at the database limits before sending', () => {
-      const src = appSource(resolve(root, 'shared/data-server-calls.ts'));
-      const body = src.slice(src.indexOf('const submitSupportReport = function'));
-      expect(body).toContain('.slice(0, 200)');
-      expect(body).toContain('.slice(0, 5000)');
-      expect(body).toContain('.slice(0, 300)');
-      expect(body).toContain('.slice(0, 100)');
     });
   });
 });

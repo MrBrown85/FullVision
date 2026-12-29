@@ -9,6 +9,8 @@
 import './setup-mobile.js';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { noteChoice } from '../data-api/changes.ts';
+import { readReportFeedback } from '../data-api/reportFeedback.ts';
 
 const CID = 'f1111111-1111-4111-8111-1111111111dd';
 const SID = 'f3333333-3333-4333-8333-3333333333dd';
@@ -101,7 +103,21 @@ describe('the phone’s edit sheet, for an observation from a reflection', () =>
     expect(theOb().sentiment).toBe('strength');
     expect(theOb().context).toBe('reflection');
     expect(ReportBlocks.renderBlockObservations(CID, ST)).not.toContain(WORDS);
-    expect(ReportFeedback.observations(CID, ST, null)).toEqual([]);
+    const onReport = () => {
+      noteChoice();
+      return readReportFeedback(CID, SID, 1).observations.map(note => note.text);
+    };
+    expect(onReport()).toEqual([]);
+    // Another note of the same student is on it.
+    const plain = {
+      id: 'plain',
+      text: 'Led the group.',
+      sentiment: 'strength',
+      dims: [],
+      created: '2026-10-11T18:00:00Z',
+    };
+    saveQuickObs(CID, { [SID]: [...getQuickObs(CID)[SID], plain] });
+    expect(onReport()).toEqual(['Led the group.']);
   });
 
   it('another observation still opens the Context picker', () => {

@@ -13,6 +13,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseAst } from 'vite';
+import { cut as cutTests, cutUnused, withoutOldApp } from './cut-old-tests.mjs';
 import { ALSO_GOES, EDITS, KEEPS, TESTS } from './delete-old-app-lists.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -33,6 +34,17 @@ const before = sizeOf();
 const { desktopTestFiles } = await import('../tests/helpers/entry-files.js');
 const testFiles = desktopTestFiles().filter(file => !file.startsWith('teacher/') && !ALSO_GOES.includes(file));
 
+/** Names only the old app put on the page. */
+const oldNames = (() => {
+  const named = under =>
+    files()
+      .filter(file => file.startsWith('types/') && file.startsWith('types/globals/teacher/') === under)
+      .flatMap(file => [...read(file).matchAll(/^\s*(?:declare )?(?:var|let|const|function|class) (\w+)/gm)])
+      .map(([, name]) => name);
+  const left = new Set(named(false));
+  return new Set(named(true).filter(name => !left.has(name)));
+})();
+
 const gone = [];
 const remove = file => {
   if (!fs.existsSync(file)) throw new Error(`${file} was expected and is not there.`);
@@ -40,7 +52,7 @@ const remove = file => {
   gone.push(file);
 };
 remove('teacher');
-for (const file of [...ALSO_GOES, ...TESTS]) {
+for (const file of [...ALSO_GOES, ...TESTS.whole]) {
   remove(file);
   for (const beside of [`tests/size-baseline/${file}.json`, `types/globals/${file.replace(/\.(ts|js)$/, '.d.ts')}`])
     if (file.startsWith('shared/') && fs.existsSync(beside)) fs.rmSync(beside);
@@ -106,6 +118,12 @@ for (const [file, ...changes] of EDITS) {
     Dec 2026; the order still matters). shared/supabase.ts and shared/offline-queue.ts are left out on purpose: a test
     that wants the outbox loads it itself. */\n`;
   write(file, `${text.slice(0, from)}${about}export const SHARED_TEST_FILES = [\n${list}];\n\n${text.slice(to)}`);
+}
+
+/** Tests that stay lose what set the old app up for them, and the ones beside them that were about it. */
+for (const [file, names] of Object.entries(TESTS.parts)) {
+  const text = withoutOldApp(read(file), oldNames);
+  write(file, names.length ? cutTests(text, names) : cutUnused(text));
 }
 
 /* ── 3. types/ ──────────────────────────────────────────────────── */
@@ -241,6 +259,10 @@ const emptied = dropEmptyFiles();
 if (left.trim()) throw new Error(`The type check still fails:\n${left}`);
 
 /* ── 5. Tidy ────────────────────────────────────────────────────── */
+
+// This script, what it reads and the one before it have done their work.
+for (const file of files())
+  if (/^scripts\/(?:delete-old-app[\w-]*|cut-old-tests|move-out-of-teacher)\.mjs$/.test(file)) fs.rmSync(file);
 
 const changed = git('diff', '--name-only', '--diff-filter=M').split('\n');
 execFileSync('npx', ['prettier', '--log-level', 'warn', '--write', ...changed.filter(file => /\.(ts|tsx|js|mjs|css|html|json|md)$/.test(file))], { stdio: 'inherit' }); // prettier-ignore

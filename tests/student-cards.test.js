@@ -1,31 +1,20 @@
 /**
- * Student cards, the teacher's side (S0-W1, S3-W1; the card-codes design,
- * sections 2, 4, 7 and 8): the list in Class Settings › Student Page,
- * Make and Print, and Print Again.
- *
- * The database cannot read a card's code. So:
- *
- * - shared/data.ts: making cards asks the teacher-cards edge function with
- *   the teacher's own sign-in, one request_id per press reused on a retry,
- *   never through the outbox; the reply's codes are handed back and kept
- *   nowhere. The list (list_student_cards) keeps no code or password,
- *   whether the server still sends them (today) or not (after S3-M1). A
- *   lost reply is made good without the teacher. Demo Mode keeps the same
- *   contract on the device.
- * - teacher/student-cards.ts: Student, Card, Status and no code anywhere;
- *   Make and Print N Cards; Print Again from memory until the screen goes.
- *   An answer that comes after the screen that asked has gone is ignored.
+ * Student cards in the old computer app (teacher/student-cards.ts): the list
+ * in Class Settings, Student Page, Make and Print, Print Again, Print New
+ * Card, New Codes for This Class, Unlock, Cards Work Until and the filters.
+ * An answer that comes after the screen that asked has gone is ignored. The
+ * shared data code is tests/student-cards-demo.test.js,
+ * student-cards-signed-in.test.js and student-cards-calls.test.js. This file
+ * goes with teacher/.
  *
  * Signed-in tests run the real teacher-cards handler over a stand-in
  * database (tests/helpers/fake-teacher-cards.js).
  */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, signIn, seedClass, clearClass, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
-
 import { fakeTeacherCards, fetchFrom } from './helpers/fake-teacher-cards.js';
 import { notAdded } from './helpers/kept-secret.js';
 
@@ -36,7 +25,6 @@ const LETTER = '[ABCDEFGHJKMNPQRTUVWXYZ2346789]';
 const CODE = new RegExp('^' + LETTER + '{4}-' + LETTER + '{4}$');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN = 'teacher-access-token-0123456789';
-const FN_URL = 'https://sb.test/functions/v1/teacher-cards?forceFunctionRegion=ca-central-1';
 
 const STUDENTS = [
   { id: 's1', firstName: 'Jordan', lastName: 'Abel', dateOfBirth: '2012-03-04' },
@@ -295,382 +283,6 @@ async function signedIn(opts = {}) {
   session.fake.on('mark_student_cards_printed', p => ({ data: fn.markPrinted(p.p_card_ids), error: null }));
   return { session, fn, fetcher, tokens };
 }
-
-describe('Demo Mode: the same contract, on this device', () => {
-  beforeEach(() => seedDemo());
-  const firsts = ids => ids.map(enrollment_id => ({ enrollment_id, replaces: null }));
-
-  it('making cards returns each code once, eight characters; the saved card keeps no code or password', async () => {
-    expect((await listStudentCards(CID)).data).toEqual([]);
-    const keptBefore = everythingKept();
-    const out = (await makeStudentCards(CID, firsts(['s1', 's2', 's3']))).data;
-    expect(out.results.map(r => [r.enrollment_id, r.result, r.seq])).toEqual([
-      ['s1', 'made', 1],
-      ['s2', 'made', 1],
-      ['s3', 'made', 1],
-    ]);
-    out.results.forEach(r => {
-      expect(r.code).toMatch(CODE);
-      expect(r.card_id).toBeTruthy();
-      expect(r.works_until).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    });
-    expect(new Set(out.results.map(r => r.code)).size).toBe(3);
-    // A password only for the student with nothing on file.
-    expect(out.results.map(r => 'password' in r)).toEqual([false, false, true]);
-    expect(out.results[2].password).toMatch(/^\d{4}$/);
-    // Saved: the cards, and not one code or password.
-    const kept = storedCards();
-    expect(kept.length).toBe(3);
-    kept.forEach(c => {
-      expect('code' in c).toBe(false);
-      expect('password' in c).toBe(false);
-    });
-    out.results.forEach(r => expect(everythingKept()).not.toContain(r.code));
-    passwordNotKept(keptBefore, out.results[2].password);
-    const listed = (await listStudentCards(CID)).data;
-    expect(listed.map(c => [c.id, c.enrollment_id, c.seq, c.has_password])).toEqual(
-      out.results.map((r, i) => [r.card_id, r.enrollment_id, 1, i === 2]),
-    );
-    expect(JSON.stringify(listed)).not.toMatch(/"(code|password)":/);
-  });
-
-  it('a new card replaces the one named, with the next number; one whose live card is another is changed', async () => {
-    const one = (await makeStudentCards(CID, firsts(['s1', 's2']))).data.results;
-    const two = (
-      await makeStudentCards(CID, [
-        { enrollment_id: 's1', replaces: one[0].card_id },
-        { enrollment_id: 's2', replaces: null }, // s2 has a card: another tab's view
-        { enrollment_id: 'gone', replaces: null },
-      ])
-    ).data.results;
-    expect(two.map(r => [r.enrollment_id, r.result, r.seq || null])).toEqual([
-      ['s1', 'made', 2],
-      ['s2', 'changed', null],
-      ['gone', 'not_found', null],
-    ]);
-    expect(two[0].code).toMatch(CODE);
-    expect(two[0].code).not.toBe(one[0].code);
-    expect('code' in two[1]).toBe(false);
-    const listed = (await listStudentCards(CID)).data;
-    expect(listed.map(c => [c.id, c.seq])).toEqual([
-      [two[0].card_id, 2],
-      [one[1].card_id, 1],
-    ]);
-  });
-
-  it('a code and password an older build saved are dropped on read, and from the device', async () => {
-    const keptBefore = everythingKept();
-    localStorage.setItem(
-      'gb-student-cards-' + CID,
-      JSON.stringify([{ ...todays(1, 's3'), id: 'old-1', code: 'K7M-4QX', check: 'password', password: '4821' }]),
-    );
-    const listed = (await listStudentCards(CID)).data;
-    expect(listed.length).toBe(1);
-    expect(listed[0]).not.toHaveProperty('code');
-    expect(listed[0]).not.toHaveProperty('password');
-    expect(listed[0].check).toBe('password');
-    expect(everythingKept()).not.toContain('K7M-4QX');
-    passwordNotKept(keptBefore, '4821');
-  });
-
-  it('when the app starts, codes an older build saved are erased for every class at once', () => {
-    const old = (id, code) => ({ ...todays(1, 's1'), id, code, check: 'password', password: '4821' });
-    const keptBefore = everythingKept();
-    localStorage.setItem('gb-student-cards-c-one', JSON.stringify([old('a', 'K7M-4QX')]));
-    localStorage.setItem('gb-student-cards-c-two', JSON.stringify([old('b', 'P3R-8WD')]));
-    _dropOldCardCodes();
-    expect(everythingKept()).not.toMatch(/K7M-4QX|P3R-8WD/);
-    passwordNotKept(keptBefore, '4821');
-    expect(storedCards('c-one').map(c => c.id)).toEqual(['a']);
-    expect(storedCards('c-two').map(c => c.id)).toEqual(['b']);
-    // shared/data.ts does this as it loads.
-    const src = appSource(new URL('../shared/data-student-cards.ts', import.meta.url));
-    expect(src).toMatch(/\n_dropOldCardCodes\(\);\n/);
-  });
-
-  it('the list is in roster order and leaves out a student no longer in the class', async () => {
-    await makeStudentCards(CID, firsts(['s1', 's3']));
-    saveStudents(CID, [STUDENTS[2], STUDENTS[0]]);
-    expect((await listStudentCards(CID)).data.map(c => c.enrollment_id)).toEqual(['s3', 's1']);
-  });
-
-  it('a card works until the class’s last reporting date, or the next June 30 with none ahead', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    try {
-      vi.setSystemTime(new Date('2026-11-10T18:00:00.000Z'));
-      expect((await makeStudentCards(CID, firsts(['s1']))).data.results[0].works_until).toBe('2027-06-30');
-      seedDemo({
-        ...ON,
-        reportingTerms: [
-          { ordinal: 1, label: 'Term 1', starts_on: '2026-09-08', ends_on: '2026-11-06' },
-          { ordinal: 2, label: 'Term 2', starts_on: '2026-11-09', ends_on: '2027-01-29' },
-        ],
-      });
-      localStorage.removeItem('gb-student-cards-' + CID);
-      expect((await makeStudentCards(CID, firsts(['s1']))).data.results[0].works_until).toBe('2027-01-29');
-      vi.setSystemTime(new Date('2027-07-02T18:00:00.000Z'));
-      localStorage.removeItem('gb-student-cards-' + CID);
-      expect((await makeStudentCards(CID, firsts(['s1']))).data.results[0].works_until).toBe('2028-06-30');
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('marking cards printed keeps the time', async () => {
-    const made = (await makeStudentCards(CID, firsts(['s1', 's2', 's3']))).data.results;
-    const out = (await markStudentCardsPrinted(CID, [made[0].card_id, made[2].card_id])).data;
-    expect(out.printed).toBe(2);
-    const now = (await listStudentCards(CID)).data;
-    expect(now.map(c => c.printed_at)).toEqual([out.printed_at, null, out.printed_at]);
-  });
-
-  it('nothing is fetched: Demo Mode never asks the function', async () => {
-    let fetched = 0;
-    globalThis.fetch = async () => {
-      fetched += 1;
-      throw new TypeError('no');
-    };
-    await makeStudentCards(CID, firsts(['s1']));
-    expect(fetched).toBe(0);
-  });
-
-  it('a class whose student page is off has no cards: nothing is made, read or kept', async () => {
-    seedDemo({ return_grades: 'on_return' });
-    expect((await listStudentCards(CID)).data).toBe(null);
-    expect((await makeStudentCards(CID, firsts(['s1']))).data).toBe(null);
-    expect((await markStudentCardsPrinted(CID, ['x'])).data).toBe(null);
-    expect(cardKeys()).toEqual([]);
-  });
-
-  it('deleting the class takes its cards off the device', async () => {
-    await makeStudentCards(CID, firsts(['s1']));
-    expect(cardKeys()).toEqual(['gb-student-cards-' + CID]);
-    _clearCourseLocalState(CID);
-    expect(cardKeys()).toEqual([]);
-  });
-});
-
-describe('a signed-in teacher: the list', () => {
-  afterEach(() => {
-    if (globalThis.__session) globalThis.__session.signOut();
-    delete globalThis.__session;
-  });
-
-  it('today’s reply still carries the code and password: both are dropped as it arrives', async () => {
-    const t = await signedIn({
-      list: () => [todays(1, U(11)), todays(2, U(12), { check: 'password', password: '4821' })],
-    });
-    globalThis.__session = t.session;
-    const keptBefore = everythingKept();
-    const out = await listStudentCards(LIVE);
-    expect(out.error).toBe(null);
-    expect(out.data.map(c => c.id)).toEqual([U(901), U(902)]);
-    out.data.forEach(c => {
-      expect(c).not.toHaveProperty('code');
-      expect(c).not.toHaveProperty('password');
-      expect(c).not.toHaveProperty('seq');
-    });
-    expect(t.session.sent()).toEqual([['list_student_cards', { p_course_id: LIVE }]]);
-    expect(cardKeys()).toEqual([]);
-    expect(everythingKept()).not.toContain('K7M-4Q');
-    passwordNotKept(keptBefore, '4821');
-  });
-
-  it('the reply after S3-M1 is kept as it is: card number, has_password, needs_new', async () => {
-    const t = await signedIn({ list: () => [after(1, U(11), { seq: 2, has_password: true, needs_new: true })] });
-    globalThis.__session = t.session;
-    const out = await listStudentCards(LIVE);
-    expect(out.data).toEqual([after(1, U(11), { seq: 2, has_password: true, needs_new: true })]);
-  });
-
-  it('a list that could not be read answers no data and its error', async () => {
-    const t = await signedIn();
-    globalThis.__session = t.session;
-    t.session.fake.on('list_student_cards', () => ({ data: null, error: { message: 'network: failed to fetch' } }));
-    expect((await listStudentCards(LIVE)).data).toBe(null);
-  });
-});
-
-describe('a signed-in teacher: making cards asks teacher-cards', () => {
-  let t;
-  afterEach(() => t && t.session.signOut());
-  const firsts = ids => ids.map(enrollment_id => ({ enrollment_id, replaces: null }));
-
-  it('one POST with the teacher’s own sign-in; the codes come back once and are kept nowhere', async () => {
-    t = await signedIn();
-    const warned = [];
-    const warn = vi.spyOn(console, 'warn').mockImplementation((...a) => warned.push(a));
-    try {
-      const keptBefore = everythingKept();
-      const out = await makeStudentCards(LIVE, firsts([U(11), U(12), U(13)]));
-      expect(out.error).toBe(null);
-      expect(out.data.results.map(r => [r.enrollment_id, r.result, r.seq])).toEqual([
-        [U(11), 'made', 1],
-        [U(12), 'made', 1],
-        [U(13), 'made', 1],
-      ]);
-      out.data.results.forEach(r => {
-        expect(r.code).toMatch(CODE);
-        expect(r.card_id).toBe(t.fn.live(r.enrollment_id).id);
-      });
-      // Avery has nothing on file: only her card carries a password.
-      expect(out.data.results.map(r => typeof r.password)).toEqual(['undefined', 'string', 'undefined']);
-      // The request: the function's address in Canada, the teacher's own token, a request id, and ids only.
-      expect(t.fn.posts.length).toBe(1);
-      const post = t.fn.posts[0];
-      expect(post.url).toBe(FN_URL);
-      expect(post.headers.authorization).toBe('Bearer ' + TOKEN);
-      expect(post.headers.apikey).toBe('anon-key-for-tests');
-      expect(Object.keys(post.body).sort()).toEqual(['course_id', 'items', 'request_id']);
-      expect(post.body.course_id).toBe(LIVE);
-      expect(post.body.request_id).toMatch(UUID);
-      expect(post.body.items).toEqual(firsts([U(11), U(12), U(13)]));
-      // No cache anywhere keeps the reply, and no cookie goes with it.
-      expect(t.fetcher.inits.map(i => [i.method, i.cache, i.credentials])).toEqual([['POST', 'no-store', 'omit']]);
-      // No RPC, nothing queued, nothing kept, nothing logged.
-      expect(t.session.sent()).toEqual([]);
-      expect(localStorage.getItem('fv-sync-queue-v1')).toBe(null);
-      const password = out.data.results[1].password;
-      const codes = out.data.results.map(r => r.code);
-      codes.forEach(code => {
-        expect(everythingKept()).not.toContain(code);
-        expect(everythingKept()).not.toContain(code.replace('-', ''));
-        expect(JSON.stringify(warned)).not.toContain(code);
-      });
-      passwordNotKept(keptBefore, password);
-      expect(JSON.stringify(warned)).not.toContain(password);
-      // The database was handed tags, never a code.
-      expect(JSON.stringify(t.fn.db.state.handed)).not.toContain(codes[0].replace('-', ''));
-    } finally {
-      warn.mockRestore();
-    }
-  });
-
-  it('a card is replaced by naming it; one another tab replaced first is changed and gets no code', async () => {
-    t = await signedIn();
-    const one = (await makeStudentCards(LIVE, firsts([U(11), U(12)]))).data.results;
-    const two = (
-      await makeStudentCards(LIVE, [
-        { enrollment_id: U(11), replaces: one[0].card_id },
-        { enrollment_id: U(12), replaces: null },
-      ])
-    ).data.results;
-    expect(two.map(r => [r.result, r.seq || null])).toEqual([
-      ['made', 2],
-      ['changed', null],
-    ]);
-    expect(two[0].code).toMatch(CODE);
-    expect('code' in two[1]).toBe(false);
-    // Each press is a request of its own.
-    expect(t.fn.posts[1].body.request_id).not.toBe(t.fn.posts[0].body.request_id);
-  });
-
-  it('a request that never arrived is sent again under the same request id, and makes each card once', async () => {
-    t = await signedIn({ fetch: { fail: (post, n) => n === 1 } });
-    const out = await makeStudentCards(LIVE, firsts([U(11)]));
-    expect(out.data.results[0].code).toMatch(CODE);
-    expect(t.fetcher.count()).toBe(2);
-    expect(t.fn.posts.length).toBe(1);
-    expect(t.fn.db.state.cards.length).toBe(1);
-  });
-
-  it('a reply lost on the way back: the retry is a replay with no codes, and the cards are asked for again', async () => {
-    t = await signedIn({ fetch: { lose: (post, n) => n === 1 } });
-    const out = await makeStudentCards(LIVE, firsts([U(11), U(12)]));
-    expect(out.error).toBe(null);
-    const [lost, retry, again] = t.fn.posts;
-    expect(t.fn.posts.length).toBe(3);
-    // The retry is the same request: the server answers what it did, with no codes.
-    expect(retry.body).toEqual(lost.body);
-    // Then a new request naming the cards the first one made.
-    const firstCards = t.fn.db.state.cards.slice(0, 2);
-    expect(again.body.request_id).not.toBe(lost.body.request_id);
-    expect(again.body.items).toEqual(firstCards.map(k => ({ enrollment_id: k.enrollment_id, replaces: k.id })));
-    // Fresh codes, for the live cards, numbered 2; the unprinted first cards are stopped.
-    expect(out.data.results.map(r => [r.result, r.seq])).toEqual([
-      ['made', 2],
-      ['made', 2],
-    ]);
-    out.data.results.forEach(r => {
-      expect(r.code).toMatch(CODE);
-      expect(r.card_id).toBe(t.fn.live(r.enrollment_id).id);
-    });
-    expect(firstCards.every(k => k.stopped)).toBe(true);
-  });
-
-  it('if the second ask fails too, the cards are answered made with no code: unprinted, and nothing is said', async () => {
-    t = await signedIn({ fetch: { lose: (post, n) => n === 1, fail: (post, n) => n >= 3 } });
-    const out = await makeStudentCards(LIVE, firsts([U(11)]));
-    expect(out.error).toBe(null);
-    expect(out.data.results).toEqual([
-      expect.objectContaining({ enrollment_id: U(11), result: 'made', card_id: t.fn.live(U(11)).id }),
-    ]);
-    expect(out.data.results[0].code).toBe(undefined);
-  });
-
-  it.each([
-    [404, 'not_found'],
-    [400, 'bad_request'],
-    [500, 'server'],
-    [421, 'wrong_region'],
-  ])('a refusal (%i) answers no data and makes nothing', async (status, error) => {
-    t = await signedIn({ fetch: { answer: () => ({ status, json: { ok: false, error } }) } });
-    const out = await makeStudentCards(LIVE, firsts([U(11)]));
-    expect(out.data).toBe(null);
-    expect(out.error).toEqual({ status, error });
-    expect(t.fn.db.state.cards).toEqual([]);
-  });
-
-  it('no connection at all: no data, after one retry', async () => {
-    t = await signedIn({ fetch: { fail: () => true } });
-    const out = await makeStudentCards(LIVE, firsts([U(11)]));
-    expect(out).toEqual({ data: null, error: { status: 0, error: 'network' } });
-    expect(t.fetcher.count()).toBe(2);
-  });
-
-  it('a sign-in that ran out is renewed once, and the same request is sent again', async () => {
-    t = await signedIn();
-    t.tokens[0] = 'an-expired-token-0123456789';
-    const was = globalThis.refreshSupabaseSession;
-    globalThis.refreshSupabaseSession = async () => ({ session: { access_token: TOKEN } });
-    try {
-      const out = await makeStudentCards(LIVE, firsts([U(11)]));
-      expect(out.data.results[0].code).toMatch(CODE);
-      expect(t.fn.posts.map(p => p.headers.authorization)).toEqual([
-        'Bearer an-expired-token-0123456789',
-        'Bearer ' + TOKEN,
-      ]);
-      expect(t.fn.posts[1].body).toEqual(t.fn.posts[0].body);
-    } finally {
-      globalThis.refreshSupabaseSession = was;
-    }
-  });
-
-  it('only server ids are sent; a class whose student page is off is sent nothing', async () => {
-    t = await signedIn();
-    await makeStudentCards(LIVE, [
-      { enrollment_id: U(11), replaces: null },
-      { enrollment_id: 'slocal-1', replaces: null },
-      { enrollment_id: U(12), replaces: 'c-local' },
-    ]);
-    expect(t.fn.posts[0].body.items).toEqual([{ enrollment_id: U(11), replaces: null }]);
-    seedClass(LIVE, { students: LIVE_STUDENTS, courseConfigs: { return_grades: 'on_return' } });
-    expect((await makeStudentCards(LIVE, firsts([U(11)]))).data).toBe(null);
-    expect(t.fetcher.count()).toBe(1);
-  });
-
-  it('marking cards printed is mark_student_cards_printed, with a key and server ids only', async () => {
-    t = await signedIn();
-    const out = await markStudentCardsPrinted(LIVE, [U(901), 'not-a-card', U(902)]);
-    expect(out.data.printed).toBe(2);
-    await quiet();
-    const sent = t.session.fake.calls;
-    expect(sent.map(c => c.name)).toEqual(['mark_student_cards_printed']);
-    expect(Object.keys(sent[0].params).sort()).toEqual(['p_card_ids', 'p_idempotency_key']);
-    expect(sent[0].params.p_card_ids).toEqual([U(901), U(902)]);
-    expect(sent[0].params.p_idempotency_key).toMatch(UUID);
-  });
-});
 
 describe('the list in Class Settings › Student Page', () => {
   it('first says it is loading, then lists every student, A to Z, with no card yet', async () => {
@@ -1342,30 +954,6 @@ describe('after the review', () => {
       expect(t.fn.posts[1].body.items).toEqual([{ enrollment_id: U(13), replaces: U(950) }]);
       expect(sheets[1].names).toEqual(['Cam Cole']);
     } finally {
-      t.session.signOut();
-    }
-  });
-
-  it('a mark still waiting in the outbox from before a reload is laid over the list', async () => {
-    const t = await signedIn({ list: () => [after(1, U(11)), after(2, U(12))] });
-    try {
-      localStorage.setItem(
-        'fv-sync-queue-v1',
-        JSON.stringify({
-          entries: [
-            {
-              id: 'e1',
-              endpoint: 'mark_student_cards_printed',
-              payload: { p_card_ids: [U(901)] },
-              created_at: '2026-11-12T19:30:00.000Z',
-            },
-          ],
-        }),
-      );
-      const listed = (await listStudentCards(LIVE)).data;
-      expect(listed.map(c => c.printed_at)).toEqual(['2026-11-12T19:30:00.000Z', null]);
-    } finally {
-      localStorage.removeItem('fv-sync-queue-v1');
       t.session.signOut();
     }
   });
@@ -2455,22 +2043,6 @@ describe('the three faults the review of S3-W1 left', () => {
       t.session.signOut();
     }
   });
-
-  it('a mark kept on the device goes once the server shows the card printed, or the card is replaced', async () => {
-    const t = await signedIn();
-    try {
-      await shown(LIVE);
-      await StudentCards.makeAndPrint(LIVE);
-      await afterDraw();
-      expect(Object.keys(JSON.parse(localStorage.getItem('gb-cards-printed-here'))).length).toBe(3);
-      // The server has the mark: its list shows the cards printed.
-      await until(() => t.fn.cardsListed().every(c => !!c.printed_at), 'the server to have the mark');
-      await StudentCards.load(LIVE);
-      expect(localStorage.getItem('gb-cards-printed-here')).toBe(null);
-    } finally {
-      t.session.signOut();
-    }
-  });
 });
 
 /* The review of S3-F2. */
@@ -2766,49 +2338,6 @@ describe('a read and a press never cross', () => {
       const box = parse(StudentCards.render(LIVE));
       expect(rowsOf(box).map(r => r[2].replace(/ .*/, ''))).toEqual(['Printed', 'Printed', 'Printed']);
       expect(Object.keys(JSON.parse(localStorage.getItem('gb-cards-printed-here'))).length).toBe(3);
-    } finally {
-      t.session.signOut();
-    }
-  });
-
-  it('data.js: a printed note is erased only by a read that began after it was made', async () => {
-    const t = await signedIn();
-    try {
-      let land;
-      t.session.fake.on('list_student_cards', () => new Promise(r => (land = r)));
-      const reading = listStudentCards(LIVE);
-      const began = Date.now();
-      await until(() => land, 'the read to reach the database');
-      await until(() => Date.now() > began, 'the clock to pass the read’s start');
-      await markStudentCardsPrinted(LIVE, [U(901)]);
-      land({ data: [], error: null });
-      await reading;
-      expect(Object.keys(JSON.parse(localStorage.getItem('gb-cards-printed-here')))).toEqual([U(901)]);
-      // A read begun after the note, with no such card: it was replaced, and the note goes.
-      const noted = Date.now();
-      await until(() => Date.now() > noted, 'the clock to pass the note');
-      t.session.fake.on('list_student_cards', () => ({ data: [], error: null }));
-      await listStudentCards(LIVE);
-      expect(localStorage.getItem('gb-cards-printed-here')).toBe(null);
-    } finally {
-      t.session.signOut();
-    }
-  });
-
-  it('data.js: another tab’s printed notes survive this tab’s', async () => {
-    const t = await signedIn();
-    try {
-      await markStudentCardsPrinted(LIVE, [U(901)]);
-      // Another tab of the app writes its own note.
-      const kept = JSON.parse(localStorage.getItem('gb-cards-printed-here'));
-      kept[U(902)] = { at: new Date().toISOString(), cid: LIVE };
-      localStorage.setItem('gb-cards-printed-here', JSON.stringify(kept));
-      await markStudentCardsPrinted(LIVE, [U(903)]);
-      expect(Object.keys(JSON.parse(localStorage.getItem('gb-cards-printed-here'))).sort()).toEqual([
-        U(901),
-        U(902),
-        U(903),
-      ]);
     } finally {
       t.session.signOut();
     }
@@ -3212,38 +2741,5 @@ describe('what the files name', () => {
     const src = source('teacher/student-cards.ts');
     expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
     expect(src).not.toMatch(/localStorage|sessionStorage|indexedDB|Sentry|console\.|v2Queue/);
-  });
-
-  it('shared/data.ts: the two card RPCs once each, teacher-cards once, and no RPC the migration drops', () => {
-    const src = source('shared/data-student-cards.ts');
-    expect(src.match(/_callRpcWithAuthGuard\('list_student_cards'/g).length).toBe(1);
-    expect(src.match(/_writeRpc\('mark_student_cards_printed'/g).length).toBe(1);
-    expect(src.match(/functions\/v1\/teacher-cards\?forceFunctionRegion=ca-central-1/g).length).toBe(1);
-    expect(src).not.toMatch(/issue_student_cards|reissue_student_card/);
-    // Unlock, Unlock All and Cards Work Until through the outbox, once each, named at the call.
-    expect(src.match(/_writeRpc\('unlock_student_card'/g).length).toBe(1);
-    expect(src.match(/_writeRpc\('unlock_all_student_cards'/g).length).toBe(1);
-    expect(src.match(/_writeRpc\('set_cards_work_until'/g).length).toBe(1);
-  });
-
-  it('the database drift check sees every card RPC the client calls', async () => {
-    const { extractRpcNames } = await import('../scripts/check-db-drift.mjs');
-    const names = extractRpcNames(source('shared/data-student-cards.ts'));
-    [
-      'list_student_cards',
-      'mark_student_cards_printed',
-      'unlock_student_card',
-      'unlock_all_student_cards',
-      'set_cards_work_until',
-    ].forEach(name => expect(names.has(name), name).toBe(true));
-  });
-
-  it('the card block keeps no reply anywhere: no storage, outbox or Sentry inside makeStudentCards', () => {
-    const src = source('shared/data-student-cards.ts');
-    const block = src.slice(src.indexOf('function _teacherCardsUrl'), src.indexOf('function markStudentCardsPrinted'));
-    expect(block).not.toMatch(/localStorage|sessionStorage|indexedDB|_safeLSSet|_writeRpc|v2Queue|Sentry|_cache\b/);
-    // The only log line names the status and the refusal, never the reply.
-    expect(block.match(/console\.\w+\(/g)).toEqual(['console.warn(']);
-    expect(block).toContain("console.warn('teacher-cards failed:', got.status, error);");
   });
 });

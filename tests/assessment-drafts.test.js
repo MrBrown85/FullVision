@@ -86,32 +86,6 @@ afterEach(() => {
   window.isDemoMode = wasDemo;
 });
 
-describe('which screens list a Draft', () => {
-  it('getAssignedAssessments leaves Drafts out; with none it is the class’s own list', () => {
-    seed();
-    expect(getAssignedAssessments(CID).map(a => a.id)).toEqual([LAB, QUIZ]);
-    // The same list while nothing changes, so what is kept against it holds.
-    expect(getAssignedAssessments(CID)).toBe(getAssignedAssessments(CID));
-    const list = getAssessments(CID);
-    list.find(a => a.id === PLAN).isDraft = false;
-    expect(getAssignedAssessments(CID)).toBe(list);
-  });
-
-  it('a Draft takes no work, so it is in no To Grade or Not In', () => {
-    seed();
-    expect(GraderWork.workOn(CID, piece(PLAN))).toBe(false);
-  });
-
-  it('Preview as Student reads a Draft as work students can’t see yet', () => {
-    seed();
-    let later = null;
-    withStudentsToday(CID, () => {
-      later = _studentsTodayScope && _studentsTodayScope.later;
-    });
-    expect(later).toEqual({ [PLAN]: true });
-  });
-});
-
 describe('the Assignments page', () => {
   it('a Draft card: the Draft chip and Assign, and no grading in its ⋯ menu', () => {
     openAssignments(seed, CID, {});
@@ -245,12 +219,5 @@ describe('the List view', () => {
     expect(piece(PLAN).isDraft).toBeFalsy();
     expect(calls('update_assessment')).toHaveLength(1);
     expect(main().querySelector('.alv-bar').textContent).toContain('Assigned 1 assessment.');
-  });
-});
-
-describe('the server row', () => {
-  it('a class load reads is_draft; a missing one is assigned', () => {
-    expect(_assessmentFieldsPatchOf({ title: 'x', isDraft: true }).is_draft).toBe(true);
-    expect(_assessmentFieldsPatchOf({ title: 'x' }).is_draft).toBe(false);
   });
 });

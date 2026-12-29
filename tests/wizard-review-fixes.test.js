@@ -1,8 +1,8 @@
 /**
- * Stage 5 review fixes for the New Class wizard and the importer (group 3 of
- * 3): an empty class name goes back to Name Your Class, a typed name survives
- * Back, old-bank competencies that share an id tick separately, and two
- * courses with the same name get folder names that differ.
+ * Stage 5 review fixes for the old computer app's New Class wizard: an empty
+ * class name goes back to Name Your Class, a typed name survives Back, and
+ * old-bank competencies that share an id tick separately. This file goes with
+ * teacher/.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -124,15 +124,5 @@ describe('the wizard', () => {
     expect((main.innerHTML.match(/class="cw-cc-check" checked/g) || []).length).toBe(1);
     var map = buildLearningMapFromTags(['CS11'], { skip: [keys[0]] });
     expect(map.sections.map(s => s.tags[0].code)).toEqual(['IC']);
-  });
-});
-
-describe('the importer', () => {
-  it('gives two courses with the same name folder names that differ', () => {
-    CURRICULUM_INDEX = newBankIndex(['EFPLS10', 'LS10']);
-    var names = buildLearningMapFromTags(['EFPLS10', 'LS10']).competencyGroups.map(g => g.name);
-    expect(new Set(names).size).toBe(names.length);
-    expect(names).toContain('Literary Studies 10 (EFPLS10): Comprehend and Connect');
-    expect(names).toContain('Literary Studies 10 (LS10): Comprehend and Connect');
   });
 });

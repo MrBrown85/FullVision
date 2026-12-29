@@ -7,16 +7,14 @@
  *   - an update_course carries fewer keys (only what the teacher changed);
  *   - a save that changes nothing sends no request;
  *   - a whole-list category save is preceded by one list_categories read.
- * runSession() drives the real data layer, outbox and Class Settings against
- * the stand-in server (class-settings-server.js) and returns the log.
+ * runSession() drives the real data layer, the outbox and what Class
+ * Settings' screens call (class-settings-presses.js) against the stand-in
+ * server (class-settings-server.js) and returns the log.
  * compareLogs() walks two logs and sorts every difference into one of those
  * three, or into `notAllowed`.
  *
- * The same session runs on the commit before the fix:
- * scripts/settings-session-main-log.mjs copies this file there and saves
- * what it sent as tests/fixtures/settings-session-main.json. So everything
- * here must run on that commit too: only Class Settings' own actions and
- * the data layer's long-standing functions.
+ * tests/fixtures/settings-session-main.json is the same session on the
+ * commit before the fix, pressed in the old computer app.
  *
  * Not in the session: a category save made with no connection. The fix
  * stops that one on purpose (it cannot check the server's list), which is a
@@ -28,6 +26,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { settle } from './fake-supabase.js';
 import { CID, applyUpdateCourse, classSettingsServer } from './class-settings-server.js';
+import { forgetPage, openClassSettings } from './class-settings-presses.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.ts'));
@@ -35,46 +34,6 @@ const clone = v => JSON.parse(JSON.stringify(v));
 const SRC = 'e0000000-0000-4000-8000-0000000000b2';
 
 const setOnline = on => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
-
-/* Everything a page holds in memory goes, as on a reload. localStorage (the
-   saved classes and the outbox) stays. As in stale-settings-revert.test.js. */
-function forgetPage() {
-  Object.keys(_cache).forEach(function (field) {
-    _cache[field] = field === 'courses' || field === 'config' ? null : {};
-  });
-  COURSES = loadCourses();
-  _classVersion = {};
-  _classFresh = {};
-  _refreshState = {};
-  _loadError = {};
-  _localWrites = {};
-  _serverState = {};
-  _dirtyMarked = {};
-  _classLoads = {};
-  _initPromise = null;
-  _gradeReturnsLoadedFor = {};
-  _studentSaveQueue = {};
-  _assessmentSaveQueue = {};
-  _categorySaveQueue = {};
-  _learningMapSaveQueue = {};
-  _learningMapIdRemap = {};
-  _noteSaveQueue = {};
-  _idRekeys = {};
-  _pendingSyncs = 0;
-  _pendingLocalCids.clear();
-  _idmapRaw = null;
-  _idmapCache = null;
-  _echoNeedsReload = false;
-  _classBundleMissing = false;
-  _useSupabase = false;
-  _supabaseDegraded = false;
-  _teacherId = null;
-  _outboxConfigured = false;
-  if (_loadRetryTimer) clearTimeout(_loadRetryTimer);
-  _loadRetryTimer = null;
-  clearProfCache();
-  DashClassManager.resetState();
-}
 
 /* What a request is in the log. Two things would differ from run to run for
    no reason and are named instead: an idempotency key, and the version a
@@ -96,13 +55,11 @@ export async function runSession() {
     teacher: _teacherId,
     quiet: _REFRESH_QUIET_MS,
     bundle: globalThis.__FV_CLASS_BUNDLE,
-    confirm: globalThis.showConfirm,
-    undo: globalThis.showUndoToast,
-    dismiss: globalThis.dismissUndoToast,
     queue: window.v2Queue,
     store: localStorage._store,
   };
   const tabs = [];
+  let form;
   const server = classSettingsServer();
   const start = clone(server.course);
   const log = [];
@@ -117,21 +74,12 @@ export async function runSession() {
 
   _REFRESH_QUIET_MS = 0;
   globalThis.__FV_CLASS_BUNDLE = true;
-  globalThis.showConfirm = (title, message, ok, style, onConfirm) => onConfirm();
-  // Points and Proficiency offers Undo after Save; nothing here presses it.
-  globalThis.showUndoToast = () => {};
-  globalThis.dismissUndoToast = () => {};
   localStorage._store = {};
   globalThis.getSupabase = () => server.fake;
   setOnline(true);
 
-  /* Class Settings asks for the categories a timer tick after a draw
-     (_cmCatPrepare). settle() turns over only setImmediate rounds, which can
-     all run before a setTimeout(0) is due, so a timer of our own goes first:
-     timers fire in the order they were set, so the draw's has run by then. */
   async function quiet() {
     for (let i = 0; i < 80; i++) {
-      await new Promise(r => setTimeout(r, 0));
       await settle();
       const refresh = _refreshState[CID];
       if (!(refresh && refresh.running) && !_hasUnsentWrites()) return;
@@ -149,34 +97,8 @@ export async function runSession() {
     await initAllCourses();
     await initData(CID);
     await quiet();
-    DashClassManager.configure({ activeCourse: CID, onRender() {}, onCourseChange() {} });
-    DashClassManager.openClassManager();
-    DashClassManager.handleAction('cmTermCancel', { dataset: {} });
-    await settle();
-    await quiet();
+    form = openClassSettings(CID);
   }
-  const act = (action, dataset) => DashClassManager.handleAction(action, { dataset: dataset || {} });
-  // Points and Proficiency is locked until Edit and saves with Save: edit, press a preset, save.
-  const pointsScale = name => {
-    act('cmSetTab', { tab: 'grading' });
-    act('cmPtsEdit');
-    act(name);
-    act('cmPtsSave');
-    act('cmPtsCancel');
-  };
-  const input = (action, dataset, value) =>
-    DashClassManager.handleInput({ dataset: Object.assign({ actionInput: action }, dataset), value: String(value) });
-  const change = (action, props) =>
-    DashClassManager.handleChange(Object.assign({ dataset: { actionChange: action } }, props));
-  const blur = (action, value) =>
-    DashClassManager.handleBlur({ dataset: { actionBlur: action }, value: value, style: {} });
-  const terms = rows => {
-    act('cmTermPreset', { value: 'semesters' });
-    rows.forEach((r, i) =>
-      ['label', 'starts_on', 'ends_on'].forEach(f => input('cmTermLive', { idx: String(i), field: f }, r[f])),
-    );
-    act('cmTermSave');
-  };
   const each = async actions => {
     for (const [what, run] of actions) {
       step(what);
@@ -190,60 +112,53 @@ export async function runSession() {
     await openApp();
 
     await each([
-      ['Calculation Method: Most Recent', () => act('cmSetCalcMethod', { value: 'mostRecent' })],
-      ['Calculation Method: Decaying Average', () => act('cmSetCalcMethod', { value: 'decayingAvg' })],
-      // The slider saves when it is let go (its change event), as a drag ends.
-      [
-        'Decay Weight: 70%',
-        () => {
-          input('cmDecaySlider', {}, 70);
-          change('cmDecayCommit', { value: '70' });
-        },
-      ],
-      ['Count Only the Most Recent: 3', () => change('cmRecentLimit', { value: '3' })],
-      ['Folders Count as One: off', () => change('cmFoldersCountAsOne', { checked: false })],
-      ['Each Course Counts Equally: on', () => change('cmCoursesCountEqually', { checked: true })],
-      ['Grading Scale: BC Letter Bands', () => pointsScale('cmPointsScaleBc')],
-      ['Round to a Whole %: whole', () => act('cmSetRoundPercent', { value: 'whole' })],
-      ['Grading Style: Letter', () => act('cmSetGradingSystem', { value: 'letter' })],
+      ['Calculation Method: Most Recent', () => form.method('mostRecent')],
+      ['Calculation Method: Decaying Average', () => form.method('decayingAvg')],
+      ['Decay Weight: 70%', () => form.newer(70)],
+      ['Count Only the Most Recent: 3', () => form.recent(3)],
+      ['Folders Count as One: off', () => form.foldersAsOne(false)],
+      ['Each Course Counts Equally: on', () => form.coursesEqual(true)],
+      ['Grading Scale: BC Letter Bands', () => form.scale('bc')],
+      ['Round to a Whole %: whole', () => form.whole(true)],
+      ['Grading Style: Letter', () => form.style('letter')],
       [
         'Reporting Terms: two semesters',
         () =>
-          terms([
+          form.semesters([
             { label: 'Semester 1', starts_on: '2026-09-08', ends_on: '2027-01-22' },
             { label: 'Semester 2', starts_on: '2027-01-25', ends_on: '2027-06-29' },
           ]),
       ],
-      ['Rubric Levels: Emerging First', () => act('cmSetLevelOrder', { value: 'asc' })],
-      ['Late Work Policy', () => blur('cmLateWorkPolicy', 'Two days of grace.')],
-      ['Class Name', () => blur('cmUpdateName', 'History 12 (Block C)')],
+      ['Rubric Levels: Emerging First', () => form.levels('asc')],
+      ['Late Work Policy', () => form.lateWork('Two days of grace.')],
+      ['Class Name', () => form.name('History 12 (Block C)')],
     ]);
 
     await each([
-      ['Choose what is already chosen: Emerging First', () => act('cmSetLevelOrder', { value: 'asc' })],
-      ['Choose what is already chosen: whole %', () => act('cmSetRoundPercent', { value: 'whole' })],
-      ['Choose what is already chosen: BC Letter Bands', () => pointsScale('cmPointsScaleBc')],
+      ['Choose what is already chosen: Emerging First', () => form.levels('asc')],
+      ['Choose what is already chosen: whole %', () => form.whole(true)],
+      ['Choose what is already chosen: BC Letter Bands', () => form.scale('bc')],
     ]);
 
     await each([
       [
         'Save Categories: new weights',
         () => {
-          input('cmCatWeightLive', { idx: '0' }, 70);
-          input('cmCatWeightLive', { idx: '1' }, 30);
-          act('cmCatSave');
+          form.category(0, { weight: 70 });
+          form.category(1, { weight: 30 });
+          return form.saveCategories();
         },
       ],
       [
         'Save Categories: a rename and a new category',
         () => {
-          act('cmCatAdd');
-          input('cmCatNameLive', { idx: '1' }, 'Quizzes');
-          input('cmCatNameLive', { idx: '2' }, 'Projects');
-          input('cmCatWeightLive', { idx: '0' }, 50);
-          input('cmCatWeightLive', { idx: '1' }, 30);
-          input('cmCatWeightLive', { idx: '2' }, 20);
-          act('cmCatSave');
+          form.addCategory();
+          form.category(1, { name: 'Quizzes' });
+          form.category(2, { name: 'Projects' });
+          form.category(0, { weight: 50 });
+          form.category(1, { weight: 30 });
+          form.category(2, { weight: 20 });
+          return form.saveCategories();
         },
       ],
       [
@@ -256,8 +171,7 @@ export async function runSession() {
             { id: 's2', name: 'Quizzes', weight: 40, displayOrder: 1 },
             { id: 's3', name: 'Projects', weight: 20, displayOrder: 2 },
           ];
-          const plan = GradingSetupCopy.planSetup(SRC, CID, { roundPercent: true, levelOrder: true, categories: true });
-          await GradingSetupCopy.applySetup(plan, {});
+          await form.copy(form.planCopy(SRC, ['roundPercent', 'levelOrder', 'categories']));
           delete COURSES[SRC];
           delete _cache.courseConfigs[SRC];
           delete _cache.categories[SRC];
@@ -268,10 +182,10 @@ export async function runSession() {
     step('No connection: four settings changed, then the connection comes back');
     setOnline(false);
     server.reachable = false;
-    act('cmSetRoundPercent', { value: 'whole' });
-    act('cmSetLevelOrder', { value: 'asc' });
-    act('cmSetCalcMethod', { value: 'highest' });
-    blur('cmLateWorkPolicy', 'No late work after the unit test.');
+    form.whole(true);
+    form.levels('asc');
+    form.method('highest');
+    form.lateWork('No late work after the unit test.');
     await settle();
     server.reachable = true;
     setOnline(true);
@@ -286,19 +200,16 @@ export async function runSession() {
     await openApp();
 
     await each([
-      ['After reopening, Count Only the Most Recent: All Scores', () => change('cmRecentLimit', { value: '' })],
+      ['After reopening, Count Only the Most Recent: All Scores', () => form.recent(null)],
       [
         'After reopening, Save Categories: new weights',
         () => {
-          input('cmCatWeightLive', { idx: '0' }, 45);
-          input('cmCatWeightLive', { idx: '1' }, 35);
-          act('cmCatSave');
+          form.category(0, { weight: 45 });
+          form.category(1, { weight: 35 });
+          return form.saveCategories();
         },
       ],
-      [
-        'After reopening, choose what is already chosen: Emerging First',
-        () => act('cmSetLevelOrder', { value: 'asc' }),
-      ],
+      ['After reopening, choose what is already chosen: Emerging First', () => form.levels('asc')],
     ]);
 
     const course = clone(server.course);
@@ -313,9 +224,6 @@ export async function runSession() {
     window.v2Queue = original.queue;
     if (original.queue && typeof original.queue.claim === 'function') original.queue.claim();
     globalThis.getSupabase = original.getSupabase;
-    globalThis.showConfirm = original.confirm;
-    globalThis.showUndoToast = original.undo;
-    globalThis.dismissUndoToast = original.dismiss;
     globalThis.__FV_CLASS_BUNDLE = original.bundle;
     _useSupabase = original.useSupabase;
     _teacherId = original.teacher;

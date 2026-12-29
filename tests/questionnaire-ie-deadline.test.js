@@ -73,58 +73,11 @@ const rate = data => upsertTermRating(CID, NOOR.id, TERM, data);
 const saved = () => getStudentTermRating(CID, NOOR.id, TERM) || {};
 const draftNow = seedN => CommentBank.draft(CommentBank.context(factsNow(), {}), { seed: seedN || 1, quiet: true });
 const stepText = (d, step) => (d.sentences.find(x => x.step === step) || {}).text || '';
-const DEADLINE_IDS = COMMENT_BANK.sentences.filter(s => s.group === 'IE Deadline').map(s => s.id);
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   delete COURSES[CID];
   clearProfCache();
-});
-
-describe('Generate withholds the deadline until a date is picked', () => {
-  it('drafts no Deadline sentence and no [date] while ie_deadline is empty, in any seed', () => {
-    seed();
-    rate({ reportingBasis: 'ie' });
-    for (let n = 1; n <= 8; n++) {
-      const d = draftNow(n);
-      expect(
-        d.sentences.some(x => x.step === 'ieDeadline'),
-        'seed ' + n,
-      ).toBe(false);
-      expect(
-        d.ids.filter(id => DEADLINE_IDS.indexOf(id) >= 0),
-        'seed ' + n,
-      ).toEqual([]);
-      expect(d.text, 'seed ' + n).not.toContain('[date]');
-      expect(d.replaced, 'seed ' + n).toEqual([]);
-    }
-    // The Required part has no sentence until then.
-    const parts = CommentBank.requiredParts(CommentBank.context(factsNow(), {}));
-    expect(parts.find(p => p.key === 'ieDeadline')).toMatchObject({ id: null, text: '' });
-  });
-
-  it('with a date picked, drafts the Deadline sentence between the Plan and the Meeting', () => {
-    seed();
-    rate({ reportingBasis: 'ie', ieDeadline: '2026-12-18' });
-    for (let n = 1; n <= 4; n++) {
-      const d = draftNow(n);
-      const steps = d.sentences.map(x => x.step);
-      expect(stepText(d, 'ieDeadline'), 'seed ' + n).toContain('December 18');
-      expect(steps.indexOf('ieDeadline'), 'seed ' + n).toBe(steps.indexOf('iePlan') + 1);
-      expect(steps.indexOf('ieDeadline'), 'seed ' + n).toBeLessThan(steps.indexOf('ieMeeting'));
-    }
-  });
-
-  it('verify drops a deadline sentence once the date is cleared, with no stand-in', () => {
-    seed();
-    rate({ reportingBasis: 'ie', ieDeadline: '2026-12-18' });
-    const d = draftNow(1);
-    rate({ reportingBasis: 'ie', ieDeadline: null });
-    const v = CommentBank.verify(d, factsNow(), {});
-    expect(v.sentences.some(x => x.step === 'ieDeadline')).toBe(false);
-    expect(v.text).not.toContain('December 18');
-    expect(v.replaced).toEqual([expect.objectContaining({ failed: expect.arrayContaining(['deadline']), by: null })]);
-  });
 });
 
 describe('withDeadline: the old [date] placeholder', () => {
