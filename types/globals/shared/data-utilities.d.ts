@@ -28,6 +28,5 @@ declare var _norm: typeof import('../../../shared/data-utilities.ts')._norm;
 declare var _demo: typeof import('../../../shared/data-utilities.ts')._demo;
 declare var _read: typeof import('../../../shared/data-utilities.ts')._read;
 declare var _had: typeof import('../../../shared/data-utilities.ts')._had;
-declare var _dayNum: typeof import('../../../shared/data-utilities.ts')._dayNum;
 declare var _piece: typeof import('../../../shared/data-utilities.ts')._piece;
 declare var _el: typeof import('../../../shared/data-utilities.ts')._el;

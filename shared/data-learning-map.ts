@@ -808,9 +808,7 @@ export function getSectionForTag(cid: string, tagId: string | null | undefined) 
 Object.assign(window, {
   saveLearningMap,
   withFreshLearningMapIds,
-  ensureCustomLearningMap,
   mergeRemovedSectionsFromServer,
-  resolveLearningMapId,
   _learningMapTags,
   _patchLearningMapEntityId,
   _learningMapSignatures,

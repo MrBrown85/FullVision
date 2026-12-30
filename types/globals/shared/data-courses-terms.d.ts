@@ -5,7 +5,6 @@ declare var updateCourse: typeof import('../../../shared/data-courses-terms.ts')
 declare var _clearCourseLocalState: typeof import('../../../shared/data-courses-terms.ts')._clearCourseLocalState;
 declare var deleteCourseData: typeof import('../../../shared/data-courses-terms.ts').deleteCourseData;
 declare var getGradingScale: typeof import('../../../shared/data-courses-terms.ts').getGradingScale;
-declare var REPORTING_TERMS_MAX: typeof import('../../../shared/data-courses-terms.ts').REPORTING_TERMS_MAX;
 declare var getReportingTerms: typeof import('../../../shared/data-courses-terms.ts').getReportingTerms;
 declare var reportingTermsError: typeof import('../../../shared/data-courses-terms.ts').reportingTermsError;
 declare var normalizeTermOrdinals: typeof import('../../../shared/data-courses-terms.ts').normalizeTermOrdinals;
@@ -19,8 +18,6 @@ declare var switchActiveCourse: typeof import('../../../shared/data-courses-term
 declare var _classOpenedHere: typeof import('../../../shared/data-courses-terms.ts')._classOpenedHere;
 declare var noteClassOpened: typeof import('../../../shared/data-courses-terms.ts').noteClassOpened;
 declare var noteClassOpenedSoon: typeof import('../../../shared/data-courses-terms.ts').noteClassOpenedSoon;
-declare var recordLoadTiming: typeof import('../../../shared/data-courses-terms.ts').recordLoadTiming;
-declare var COURSE_BLOCK_MAX: typeof import('../../../shared/data-courses-terms.ts').COURSE_BLOCK_MAX;
 declare var normalizeCourseBlock: typeof import('../../../shared/data-courses-terms.ts').normalizeCourseBlock;
 declare var courseBlockLabel: typeof import('../../../shared/data-courses-terms.ts').courseBlockLabel;
 declare var courseDisplayName: typeof import('../../../shared/data-courses-terms.ts').courseDisplayName;

@@ -661,7 +661,6 @@ export const NEEDS_CATEGORY_LABEL = 'Needs a Category';
 export const NEEDS_CATEGORY_TIP =
   'This class has categories, so this work needs one. Edit the assignment to choose one.';
 if (typeof window !== 'undefined') {
-  window.categoryTintByIndex = categoryTintByIndex;
 }
 export const PROF_COLORS: Record<number, string> = {
   0: '#bbb',
@@ -1110,9 +1109,7 @@ export const KEYBOARD_SHORTCUTS = [
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  PRONOUNS_OPTIONS,
   BC_DESIGNATIONS,
-  SUPPORT_FLAGS,
   designationInfo,
   PROF_LABELS,
   PROF_CODES,
@@ -1127,8 +1124,6 @@ Object.assign(window, {
   isDibelsScored,
   DIBELS_COURSE_TAGS,
   courseOffersDibels,
-  DIBELS_CUTS,
-  DIBELS_PERIOD_NAMES,
   DIBELS_LEVELS,
   dibelsAccuracy,
   dibelsMazeAdjusted,
@@ -1152,12 +1147,9 @@ Object.assign(window, {
   assessmentTypeKey,
   assessmentTypeOf,
   assessmentTypeLabel,
-  isAddedAssessmentType,
   addedAssessmentTypes,
-  NEEDS_CATEGORY_LABEL,
   NEEDS_CATEGORY_TIP,
   PROF_COLORS,
-  tintText,
   PROF_TINT,
   CORE_COMPETENCIES,
   getCoreCompetency,
@@ -1167,7 +1159,6 @@ Object.assign(window, {
   BC_LETTER_BAND_PERCENTS,
   SUBJECT_COLOURS,
   _AVATAR_COLORS,
-  CONFIDENCE_LABELS,
   LEARNING_DIMS,
   RELATIONAL_DIMS,
   OBS_LABELS,
@@ -1178,10 +1169,8 @@ Object.assign(window, {
   obsPrivateLabelHtml,
   OBS_FOLLOW_UP_KINDS,
   OBS_STARTER_SUGGESTIONS,
-  obsTagColor,
   WIDGET_REGISTRY,
   WIDGET_KEYS,
-  _LINE_SVG,
   LINE_ICONS,
   FV_IDEMPOTENT_RPCS,
   FV_CACHE_FIRST,

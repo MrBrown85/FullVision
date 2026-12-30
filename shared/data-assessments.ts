@@ -610,7 +610,6 @@ Object.assign(window, {
   _rubricWorkSig,
   _assessmentFieldsAgree,
   saveAssessments,
-  _persistAssessmentsToCanonical,
   _assessmentChanged,
   _localCollabModeFromCanonical,
   _canonicalCollabModeFromAssessment,

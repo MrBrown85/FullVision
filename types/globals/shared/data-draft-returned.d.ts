@@ -1,6 +1,3 @@
-// What shared/data-draft-returned.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var _serverSaysStudentPage: typeof import('../../../shared/data-draft-returned.ts')._serverSaysStudentPage;
 declare var _setServerStudentPage: typeof import('../../../shared/data-draft-returned.ts')._setServerStudentPage;
 declare var getReturnSettings: typeof import('../../../shared/data-draft-returned.ts').getReturnSettings;
 declare var _gradesKept: typeof import('../../../shared/data-draft-returned.ts')._gradesKept;

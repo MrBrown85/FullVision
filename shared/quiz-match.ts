@@ -44,4 +44,4 @@ export function quizMatchWords(q: Pick<CalcQuizQuestion, 'body' | 'choices'>, an
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { quizMatchItems, quizMatchForm, quizMatchWords });
+Object.assign(window, { quizMatchForm, quizMatchWords });

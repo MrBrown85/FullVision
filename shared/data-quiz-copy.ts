@@ -89,4 +89,4 @@ export function _quizGradeWrite<T>(cid: string, aid: string, write: () => T): T 
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { _quizCopies, _quizPart, _quizGradeWrite });
+Object.assign(window, { _quizPart, _quizGradeWrite });

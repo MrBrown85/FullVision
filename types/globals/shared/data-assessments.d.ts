@@ -9,7 +9,6 @@ declare var _assessmentFieldsAgree: typeof import('../../../shared/data-assessme
 declare var saveAssessments: typeof import('../../../shared/data-assessments.ts').saveAssessments;
 declare var _assessmentSaveQueue: typeof import('../../../shared/data-assessments.ts')._assessmentSaveQueue;
 declare var _assessmentDispatchQueue: typeof import('../../../shared/data-assessments.ts')._assessmentDispatchQueue;
-declare var _persistAssessmentsToCanonical: typeof import('../../../shared/data-assessments.ts')._persistAssessmentsToCanonical;
 declare var _assessmentChanged: typeof import('../../../shared/data-assessments.ts')._assessmentChanged;
 declare var _localCollabModeFromCanonical: typeof import('../../../shared/data-assessments.ts')._localCollabModeFromCanonical;
 declare var _canonicalCollabModeFromAssessment: typeof import('../../../shared/data-assessments.ts')._canonicalCollabModeFromAssessment;

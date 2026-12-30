@@ -15,5 +15,4 @@ declare var _bltQueuedEvent: typeof import('../../../shared/data-bulletins-queue
 declare var bulletinTakeBackState: typeof import('../../../shared/data-bulletins-queue.ts').bulletinTakeBackState;
 declare var _bltQueuedTakeBack: typeof import('../../../shared/data-bulletins-queue.ts')._bltQueuedTakeBack;
 declare var getBulletinWaitingPicture: typeof import('../../../shared/data-bulletins-queue.ts').getBulletinWaitingPicture;
-declare var releaseBulletinWaitingPictures: typeof import('../../../shared/data-bulletins-queue.ts').releaseBulletinWaitingPictures;
 declare var resumeBulletinUploads: typeof import('../../../shared/data-bulletins-queue.ts').resumeBulletinUploads;

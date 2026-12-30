@@ -18,10 +18,8 @@ declare var _studentWorkWindow: typeof import('../../../shared/data-student-work
 declare var getStudentWork: typeof import('../../../shared/data-student-work.ts').getStudentWork;
 declare var studentWorkPageUrl: typeof import('../../../shared/data-student-work.ts').studentWorkPageUrl;
 declare var getStudentWorkGroup: typeof import('../../../shared/data-student-work.ts').getStudentWorkGroup;
-declare var _workIndexOf: typeof import('../../../shared/data-student-work.ts')._workIndexOf;
 declare var _workSentIn: typeof import('../../../shared/data-student-work.ts')._workSentIn;
 declare var _workPagesInOrder: typeof import('../../../shared/data-student-work.ts')._workPagesInOrder;
-declare var _newestSubmissionsOf: typeof import('../../../shared/data-student-work.ts')._newestSubmissionsOf;
 declare var getGroupSubmissions: typeof import('../../../shared/data-student-work.ts').getGroupSubmissions;
 declare var groupWorkIn: typeof import('../../../shared/data-student-work.ts').groupWorkIn;
 declare var getGroupWorkFiles: typeof import('../../../shared/data-student-work.ts').getGroupWorkFiles;

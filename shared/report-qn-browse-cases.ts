@@ -409,5 +409,3 @@ export const ReportQnBrowseCases = (function () {
 
   return { browseCases: browseCases, browseCase: browseCase, _caseFill: _caseFill, browseOwn: browseOwn };
 })();
-
-window.ReportQnBrowseCases = ReportQnBrowseCases; // bridge until the classic files that read it import it

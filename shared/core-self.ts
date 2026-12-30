@@ -35,6 +35,3 @@ export function coreSelfTerm(
   }
   return { terms: terms, pick: pick, key: 'T' + pick.ordinal };
 }
-
-// The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { coreSelfTerm });

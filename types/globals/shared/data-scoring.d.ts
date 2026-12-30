@@ -10,10 +10,8 @@ declare var setAssignmentStatus: typeof import('../../../shared/data-scoring.ts'
 declare var applyAssignmentStatus: typeof import('../../../shared/data-scoring.ts').applyAssignmentStatus;
 declare var getPointsScore: typeof import('../../../shared/data-scoring.ts').getPointsScore;
 declare var getCompletionMark: typeof import('../../../shared/data-scoring.ts').getCompletionMark;
-declare var _setCompletionMarkOne: typeof import('../../../shared/data-scoring.ts')._setCompletionMarkOne;
 declare var _setPointsScoreOne: typeof import('../../../shared/data-scoring.ts')._setPointsScoreOne;
 declare var getCollabGroupOf: typeof import('../../../shared/data-scoring.ts').getCollabGroupOf;
-declare var collabGroupLabel: typeof import('../../../shared/data-scoring.ts').collabGroupLabel;
 declare var isGradedSeparately: typeof import('../../../shared/data-scoring.ts').isGradedSeparately;
 declare var isLinkedGroupMember: typeof import('../../../shared/data-scoring.ts').isLinkedGroupMember;
 declare var isGroupWithheld: typeof import('../../../shared/data-scoring.ts').isGroupWithheld;

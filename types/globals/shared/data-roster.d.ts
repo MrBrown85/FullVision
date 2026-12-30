@@ -4,7 +4,6 @@ declare var getStudents: typeof import('../../../shared/data-roster.ts').getStud
 declare var saveStudents: typeof import('../../../shared/data-roster.ts').saveStudents;
 declare var _studentSaveQueue: typeof import('../../../shared/data-roster.ts')._studentSaveQueue;
 declare var _studentDispatchQueue: typeof import('../../../shared/data-roster.ts')._studentDispatchQueue;
-declare var _persistStudentsToCanonical: typeof import('../../../shared/data-roster.ts')._persistStudentsToCanonical;
 declare var _canonicalEnrollStudent: typeof import('../../../shared/data-roster.ts')._canonicalEnrollStudent;
 declare var _dropUnqueuedPending: typeof import('../../../shared/data-roster.ts')._dropUnqueuedPending;
 declare var _cancelPendingCreateOrResolve: typeof import('../../../shared/data-roster.ts')._cancelPendingCreateOrResolve;

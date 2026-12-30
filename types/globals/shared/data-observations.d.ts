@@ -7,7 +7,6 @@ declare var saveQuickObs: typeof import('../../../shared/data-observations.ts').
 declare var getStudentQuickObs: typeof import('../../../shared/data-observations.ts').getStudentQuickObs;
 declare var getAllQuickObs: typeof import('../../../shared/data-observations.ts').getAllQuickObs;
 declare var addQuickOb: typeof import('../../../shared/data-observations.ts').addQuickOb;
-declare var resolveObservationId: typeof import('../../../shared/data-observations.ts').resolveObservationId;
 declare var deleteQuickOb: typeof import('../../../shared/data-observations.ts').deleteQuickOb;
 declare var deleteAssessmentObservations: typeof import('../../../shared/data-observations.ts').deleteAssessmentObservations;
 declare var updateQuickOb: typeof import('../../../shared/data-observations.ts').updateQuickOb;
@@ -42,7 +41,6 @@ declare var hasAssignmentFeedback: typeof import('../../../shared/data-observati
 declare var getCustomTags: typeof import('../../../shared/data-observations.ts').getCustomTags;
 declare var _customTagIds: typeof import('../../../shared/data-observations.ts')._customTagIds;
 declare var saveCustomTags: typeof import('../../../shared/data-observations.ts').saveCustomTags;
-declare var _persistCustomTagsToCanonical: typeof import('../../../shared/data-observations.ts')._persistCustomTagsToCanonical;
 declare var addCustomTag: typeof import('../../../shared/data-observations.ts').addCustomTag;
 declare var removeCustomTag: typeof import('../../../shared/data-observations.ts').removeCustomTag;
 declare var resolveTag: typeof import('../../../shared/data-observations.ts').resolveTag;

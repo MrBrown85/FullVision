@@ -1,8 +1,4 @@
-// What shared/constants.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var PRONOUNS_OPTIONS: typeof import('../../../shared/constants.ts').PRONOUNS_OPTIONS;
 declare var BC_DESIGNATIONS: typeof import('../../../shared/constants.ts').BC_DESIGNATIONS;
-declare var SUPPORT_FLAGS: typeof import('../../../shared/constants.ts').SUPPORT_FLAGS;
 declare var designationInfo: typeof import('../../../shared/constants.ts').designationInfo;
 declare var PROF_LABELS: typeof import('../../../shared/constants.ts').PROF_LABELS;
 declare var PROF_CODES: typeof import('../../../shared/constants.ts').PROF_CODES;
@@ -19,8 +15,6 @@ declare var isCompletionScored: typeof import('../../../shared/constants.ts').is
 declare var isDibelsScored: typeof import('../../../shared/constants.ts').isDibelsScored;
 declare var DIBELS_COURSE_TAGS: typeof import('../../../shared/constants.ts').DIBELS_COURSE_TAGS;
 declare var courseOffersDibels: typeof import('../../../shared/constants.ts').courseOffersDibels;
-declare var DIBELS_CUTS: typeof import('../../../shared/constants.ts').DIBELS_CUTS;
-declare var DIBELS_PERIOD_NAMES: typeof import('../../../shared/constants.ts').DIBELS_PERIOD_NAMES;
 declare var DIBELS_LEVELS: typeof import('../../../shared/constants.ts').DIBELS_LEVELS;
 declare var dibelsAccuracy: typeof import('../../../shared/constants.ts').dibelsAccuracy;
 declare var dibelsMazeAdjusted: typeof import('../../../shared/constants.ts').dibelsMazeAdjusted;
@@ -39,19 +33,15 @@ declare var pointsPctHtml: typeof import('../../../shared/constants.ts').pointsP
 declare var formatPoints: typeof import('../../../shared/constants.ts').formatPoints;
 declare var formatFactor: typeof import('../../../shared/constants.ts').formatFactor;
 declare var factoredPoints: typeof import('../../../shared/constants.ts').factoredPoints;
-declare var categoryTintByIndex: typeof import('../../../shared/constants.ts').categoryTintByIndex;
 declare var ASSESSMENT_TYPES: typeof import('../../../shared/constants.ts').ASSESSMENT_TYPES;
 declare var ASSESSMENT_TYPES_RETIRED: typeof import('../../../shared/constants.ts').ASSESSMENT_TYPES_RETIRED;
 declare var ASSESSMENT_TYPE_MAX_LENGTH: typeof import('../../../shared/constants.ts').ASSESSMENT_TYPE_MAX_LENGTH;
 declare var assessmentTypeKey: typeof import('../../../shared/constants.ts').assessmentTypeKey;
 declare var assessmentTypeOf: typeof import('../../../shared/constants.ts').assessmentTypeOf;
 declare var assessmentTypeLabel: typeof import('../../../shared/constants.ts').assessmentTypeLabel;
-declare var isAddedAssessmentType: typeof import('../../../shared/constants.ts').isAddedAssessmentType;
 declare var addedAssessmentTypes: typeof import('../../../shared/constants.ts').addedAssessmentTypes;
-declare var NEEDS_CATEGORY_LABEL: typeof import('../../../shared/constants.ts').NEEDS_CATEGORY_LABEL;
 declare var NEEDS_CATEGORY_TIP: typeof import('../../../shared/constants.ts').NEEDS_CATEGORY_TIP;
 declare var PROF_COLORS: typeof import('../../../shared/constants.ts').PROF_COLORS;
-declare var tintText: typeof import('../../../shared/constants.ts').tintText;
 declare var PROF_TINT: typeof import('../../../shared/constants.ts').PROF_TINT;
 declare var CORE_COMPETENCIES: typeof import('../../../shared/constants.ts').CORE_COMPETENCIES;
 declare var getCoreCompetency: typeof import('../../../shared/constants.ts').getCoreCompetency;
@@ -61,7 +51,6 @@ declare var BC_LETTER_BANDS: typeof import('../../../shared/constants.ts').BC_LE
 declare var BC_LETTER_BAND_PERCENTS: typeof import('../../../shared/constants.ts').BC_LETTER_BAND_PERCENTS;
 declare var SUBJECT_COLOURS: typeof import('../../../shared/constants.ts').SUBJECT_COLOURS;
 declare var _AVATAR_COLORS: typeof import('../../../shared/constants.ts')._AVATAR_COLORS;
-declare var CONFIDENCE_LABELS: typeof import('../../../shared/constants.ts').CONFIDENCE_LABELS;
 declare var LEARNING_DIMS: typeof import('../../../shared/constants.ts').LEARNING_DIMS;
 declare var RELATIONAL_DIMS: typeof import('../../../shared/constants.ts').RELATIONAL_DIMS;
 declare var OBS_LABELS: typeof import('../../../shared/constants.ts').OBS_LABELS;
@@ -72,10 +61,8 @@ declare var isPrivateObservation: typeof import('../../../shared/constants.ts').
 declare var obsPrivateLabelHtml: typeof import('../../../shared/constants.ts').obsPrivateLabelHtml;
 declare var OBS_FOLLOW_UP_KINDS: typeof import('../../../shared/constants.ts').OBS_FOLLOW_UP_KINDS;
 declare var OBS_STARTER_SUGGESTIONS: typeof import('../../../shared/constants.ts').OBS_STARTER_SUGGESTIONS;
-declare var obsTagColor: typeof import('../../../shared/constants.ts').obsTagColor;
 declare var WIDGET_REGISTRY: typeof import('../../../shared/constants.ts').WIDGET_REGISTRY;
 declare var WIDGET_KEYS: typeof import('../../../shared/constants.ts').WIDGET_KEYS;
-declare var _LINE_SVG: typeof import('../../../shared/constants.ts')._LINE_SVG;
 declare var LINE_ICONS: typeof import('../../../shared/constants.ts').LINE_ICONS;
 declare var FV_IDEMPOTENT_RPCS: typeof import('../../../shared/constants.ts').FV_IDEMPOTENT_RPCS;
 declare var FV_CACHE_FIRST: typeof import('../../../shared/constants.ts').FV_CACHE_FIRST;

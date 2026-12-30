@@ -5,7 +5,6 @@ declare var _courseSyncCourseId: typeof import('../../../shared/data-server-chan
 declare var _isGradebookField: typeof import('../../../shared/data-server-changes.ts')._isGradebookField;
 declare var _refreshState: typeof import('../../../shared/data-server-changes.ts')._refreshState;
 declare var _handleExternalCourseUpdate: typeof import('../../../shared/data-server-changes.ts')._handleExternalCourseUpdate;
-declare var _runCourseRefresh: typeof import('../../../shared/data-server-changes.ts')._runCourseRefresh;
 declare var _waitForQuietCourse: typeof import('../../../shared/data-server-changes.ts')._waitForQuietCourse;
 declare var _refreshMustSkip: typeof import('../../../shared/data-server-changes.ts')._refreshMustSkip;
 declare var _ECHO_SAFE_RPCS: typeof import('../../../shared/data-server-changes.ts')._ECHO_SAFE_RPCS;

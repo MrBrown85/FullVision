@@ -1,6 +1,3 @@
-// What shared/data-markup.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var MARKUP_NOTE_MAX: typeof import('../../../shared/data-markup.ts').MARKUP_NOTE_MAX;
 declare var _studentFeedback: typeof import('../../../shared/data-markup.ts')._studentFeedback;
 declare var _studentFeedbackStored: typeof import('../../../shared/data-markup.ts')._studentFeedbackStored;
 declare var _studentFeedbackDraft: typeof import('../../../shared/data-markup.ts')._studentFeedbackDraft;

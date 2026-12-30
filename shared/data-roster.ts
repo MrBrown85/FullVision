@@ -350,7 +350,6 @@ export const setEnrollmentFlag: (
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   saveStudents,
-  _persistStudentsToCanonical,
   _dropUnqueuedPending,
   _cancelPendingCreateOrResolve,
   reorderRoster,

@@ -24,7 +24,6 @@ declare var saveDemoQuizSeed: typeof import('../../../shared/data-quizzes.ts').s
 declare var _quizUnsentFind: typeof import('../../../shared/data-quizzes.ts')._quizUnsentFind;
 declare var getQuiz: typeof import('../../../shared/data-quizzes.ts').getQuiz;
 declare var loadQuiz: typeof import('../../../shared/data-quizzes.ts').loadQuiz;
-declare var saveQuiz: typeof import('../../../shared/data-quizzes.ts').saveQuiz;
 declare var forgetQuiz: typeof import('../../../shared/data-quizzes.ts').forgetQuiz;
 declare var copyQuiz: typeof import('../../../shared/data-quizzes.ts').copyQuiz;
 

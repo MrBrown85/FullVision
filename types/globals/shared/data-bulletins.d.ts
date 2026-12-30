@@ -1,6 +1,3 @@
-// What shared/data-bulletins.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var BULLETIN_WORDS_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_WORDS_MAX;
 declare var BULLETIN_NAME_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_NAME_MAX;
 declare var BULLETIN_PAGES_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_PAGES_MAX;
 declare var BULLETIN_BUCKET: typeof import('../../../shared/data-bulletins.ts').BULLETIN_BUCKET;
@@ -13,7 +10,6 @@ declare var bulletinLinkShown: typeof import('../../../shared/data-bulletins.ts'
 declare var bulletinLinkHost: typeof import('../../../shared/data-bulletins.ts').bulletinLinkHost;
 declare var bulletinDraftProblem: typeof import('../../../shared/data-bulletins.ts').bulletinDraftProblem;
 declare var bulletinPayload: typeof import('../../../shared/data-bulletins.ts').bulletinPayload;
-declare var _bltAssessmentOk: typeof import('../../../shared/data-bulletins.ts')._bltAssessmentOk;
 declare var bulletinSeenText: typeof import('../../../shared/data-bulletins.ts').bulletinSeenText;
 declare var bulletinReactionText: typeof import('../../../shared/data-bulletins.ts').bulletinReactionText;
 declare var bulletinsSorted: typeof import('../../../shared/data-bulletins.ts').bulletinsSorted;
@@ -33,7 +29,6 @@ declare var _bltDeletingFor: typeof import('../../../shared/data-bulletins.ts').
 declare var getBulletinsMeta: typeof import('../../../shared/data-bulletins.ts').getBulletinsMeta;
 declare var getBulletinSeen: typeof import('../../../shared/data-bulletins.ts').getBulletinSeen;
 declare var getBulletinPage: typeof import('../../../shared/data-bulletins.ts').getBulletinPage;
-declare var releaseBulletinPictures: typeof import('../../../shared/data-bulletins.ts').releaseBulletinPictures;
 declare var getReturnedBulletins: typeof import('../../../shared/data-bulletins.ts').getReturnedBulletins;
 declare var dropReturnedBulletin: typeof import('../../../shared/data-bulletins.ts').dropReturnedBulletin;
 declare var _bltReturn: typeof import('../../../shared/data-bulletins.ts')._bltReturn;

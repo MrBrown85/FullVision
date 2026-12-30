@@ -325,7 +325,6 @@ Object.assign(window, {
   _demo,
   _read,
   _had,
-  _dayNum,
   _piece,
   _el,
 });

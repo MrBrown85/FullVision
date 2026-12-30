@@ -6,7 +6,6 @@ declare var _revisionWorking: typeof import('../../../shared/data-revisions.ts')
 declare var _revisionSubmission: typeof import('../../../shared/data-revisions.ts')._revisionSubmission;
 declare var _revisionsAfterRowSave: typeof import('../../../shared/data-revisions.ts')._revisionsAfterRowSave;
 declare var _classRevisions: typeof import('../../../shared/data-revisions.ts')._classRevisions;
-declare var _revisionsByTime: typeof import('../../../shared/data-revisions.ts')._revisionsByTime;
 declare var _revisionNewest: typeof import('../../../shared/data-revisions.ts')._revisionNewest;
 declare var _revisionOpen: typeof import('../../../shared/data-revisions.ts')._revisionOpen;
 declare var _revisionRow: typeof import('../../../shared/data-revisions.ts')._revisionRow;

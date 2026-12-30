@@ -7,14 +7,12 @@ declare var migrateReflectionsForFlatMap: typeof import('../../../shared/data-le
 declare var getLearningMap: typeof import('../../../shared/data-learning-map.ts').getLearningMap;
 declare var saveLearningMap: typeof import('../../../shared/data-learning-map.ts').saveLearningMap;
 declare var withFreshLearningMapIds: typeof import('../../../shared/data-learning-map.ts').withFreshLearningMapIds;
-declare var ensureCustomLearningMap: typeof import('../../../shared/data-learning-map.ts').ensureCustomLearningMap;
 declare var getRemovedSections: typeof import('../../../shared/data-learning-map.ts').getRemovedSections;
 declare var mergeRemovedSectionsFromServer: typeof import('../../../shared/data-learning-map.ts').mergeRemovedSectionsFromServer;
 declare var removeCompetencies: typeof import('../../../shared/data-learning-map.ts').removeCompetencies;
 declare var restoreCompetency: typeof import('../../../shared/data-learning-map.ts').restoreCompetency;
 declare var _learningMapSaveQueue: typeof import('../../../shared/data-learning-map.ts')._learningMapSaveQueue;
 declare var _learningMapIdRemap: typeof import('../../../shared/data-learning-map.ts')._learningMapIdRemap;
-declare var resolveLearningMapId: typeof import('../../../shared/data-learning-map.ts').resolveLearningMapId;
 declare var _learningMapTags: typeof import('../../../shared/data-learning-map.ts')._learningMapTags;
 declare var _patchLearningMapEntityId: typeof import('../../../shared/data-learning-map.ts')._patchLearningMapEntityId;
 declare var _learningMapSignatures: typeof import('../../../shared/data-learning-map.ts')._learningMapSignatures;

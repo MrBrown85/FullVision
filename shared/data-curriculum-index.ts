@@ -299,7 +299,6 @@ export function _curriculumCategoryShortName(name: string | null | undefined) {
 Object.assign(window, {
   loadCurriculumIndex,
   buildLearningMapFromTags,
-  curriculumCompKey,
   curriculumGradingDefaults,
 });
 
