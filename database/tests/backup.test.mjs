@@ -395,6 +395,32 @@ test('a quiz with a question dropped for everyone is out of the same total in a 
   assert.equal(laptop.grades().course(mine.ada).percent, 80);
 });
 
+test('a group students made with a code is one in the restored class, and its grade is each member’s', async () => {
+  laptop.work.set(mine.id, mine.lab, { selfGroups: 'yes' });
+  await laptop.app.send();
+  await server.addTeam(mine, { id: randomUUID(), work: mine.lab, code: 'WQRT', members: [mine.ben, mine.ada] });
+  await laptop.app.send();
+  onAda(mine.lab, 'level', level(3), { criterion: mine.method });
+  await laptop.app.send();
+  const again = await restored(classFile((await workApp(mine)).app, mine.id));
+  const [ada, ben] = [mine.adaPerson, mine.benPerson].map(
+    person => again.things.list(again.of, 'student').find(each => each.person === person).id,
+  );
+  const lab = named(again, again.of, 'assessment', 'Lab 1');
+  const { method, results } = Object.fromEntries(
+    again.rubrics.read(again.of, lab.rubric).rows.map(row => [row.name.toLowerCase(), row.origin]),
+  );
+  const groups = again.teams
+    .on(again.of, lab.id)
+    .map(({ members, ...of }) => ({ ...of, members: [...members].sort() }));
+  assert.deepEqual(groups, [{ isTogether: true, members: [ada, ben].sort() }]);
+  again.marks.give(again.of, [{ student: ada, work: lab.id, part: 'level', criterion: results, put: level(4) }]);
+  await again.app.send();
+  const room = { ...mine, id: again.of };
+  assert.deepEqual(await stored(room, ben, 'level', { work: lab.id, criterion: method }), level(3));
+  assert.deepEqual(await stored(room, ben, 'level', { work: lab.id, criterion: results }), level(4));
+});
+
 /** A class made of the old app's file as Restore Class from Backup makes it. */
 async function restoredOld(file) {
   const { changes } = await openDoor(mine);

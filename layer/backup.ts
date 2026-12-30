@@ -14,6 +14,7 @@ import { isFields, number, text } from './reads.ts';
 import type { Put } from './reads.ts';
 import { reportIdOf } from './reports.ts';
 import { slotId } from './slot.ts';
+import { openTeams } from './teams.ts';
 import { editsOf, isHere, openThings } from './things.ts';
 import { madeAt } from './view.ts';
 
@@ -53,21 +54,30 @@ export interface ClassFile {
   readonly marks: readonly SavedMark[];
 }
 
-/** The total of each quiz with questions dropped for everyone. The questions stay out, so the file has what is left. */
-function totalsLeft(changes: Changes, classId: ClassId): ReadonlyMap<string, number> {
+/** What the file says otherwise of a piece of work, for what it goes by stays out: a quiz's questions, and the groups
+    students made with a code. Its total is without the questions dropped for everyone. Those groups are the piece's own, and
+    hand in as one. */
+function workAsKept(changes: Changes, classId: ClassId): (id: string) => Readonly<Record<string, Json>> {
   const things = openThings(changes);
-  const quizzes = things.list(classId, 'assessment').filter(({ quiz, outOf }) => quiz && outOf !== null);
-  return new Map(
-    quizzes.map(({ id, outOf }) => [
-      id,
-      totalLess(outOf ?? 0, droppedPoints(questionsOf(things, classId, id).questions)),
-    ]),
-  );
+  const teams = openTeams({ changes, things });
+  const made = new Set(teams.list(classId).flatMap(({ work, members }) => (members.length > 1 ? work : [])));
+  const all = things.list(classId, 'assessment').map(({ id, quiz, outOf }) => {
+    const dropped = quiz ? droppedPoints(questionsOf(things, classId, id).questions) : 0;
+    const total = outOf !== null && dropped > 0 && { outOf: totalLess(outOf, dropped) };
+    const grouped = made.has(id) && {
+      way: 'group',
+      groups: teams.on(classId, id).map(({ members }) => members),
+      groupWork: 'group',
+    };
+    return [id, { ...total, ...grouped }] as const;
+  });
+  const kept = new Map<string, Readonly<Record<string, Json>>>(all);
+  return id => kept.get(id) ?? {};
 }
 
 /** Everything the class holds that a backup keeps. */
 export function classFile(changes: Changes, classId: ClassId): ClassFile {
-  const totals = totalsLeft(changes, classId);
+  const asKept = workAsKept(changes, classId);
   const kept = changes.keys(classId).map(key => ({ key, state: changes.read(classId, key) }));
   const all = KINDS.flatMap(thing =>
     kept.flatMap(({ key, state }): readonly SavedThing[] => {
@@ -78,9 +88,7 @@ export function classFile(changes: Changes, classId: ClassId): ClassFile {
       });
       const id = key.slice(thing.length + 1);
       if (thing !== 'assessment') return [{ thing, id, fields: Object.fromEntries(fields) }];
-      const outOf = totals.get(id);
-      const own = { ...Object.fromEntries(fields), ...(outOf !== undefined && { outOf }) };
-      return [{ thing, id, madeAt: madeAt(state), fields: own }];
+      return [{ thing, id, madeAt: madeAt(state), fields: { ...Object.fromEntries(fields), ...asKept(id) } }];
     }),
   );
   const [people, students, work] = [
