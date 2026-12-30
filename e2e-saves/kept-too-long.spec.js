@@ -4,9 +4,9 @@
 import { randomUUID } from 'node:crypto';
 import { cell, chooseCell, comment, grader, openGrader } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';
-import { onDay, open } from './on-day.js';
+import { COMES_BACK, isCounting, onDay, open, shut } from './on-day.js';
 import { expect, test } from './saves.js';
-import { leftSignedOut, secondTeacher, signIn } from './second-teacher.js';
+import { endSignIn, leftSignedOut, secondTeacher, signIn } from './second-teacher.js';
 import { IS_NEW, TEACHER } from './where.js';
 
 test.skip(!IS_NEW, 'The new layer only');
@@ -68,6 +68,26 @@ const lasts = page =>
     localStorage.setItem(key, JSON.stringify({ ...session, expires_at: session.expires_at + 90 * 24 * 3600 }));
   });
 
+/** The sign-in has ended, and FullVision has been opened since: their days away have begun. */
+async function goesAway(page) {
+  await leftSignedOut(page);
+  await open(page);
+}
+
+/** On each of these days, what is still here. */
+async function staysUntil(page, said, days, kinds = ALL) {
+  for (const day of days) {
+    await onDay(page, day);
+    await open(page);
+    expect(await held(page, said), `day ${day}`).toEqual(kinds);
+  }
+}
+async function goesOn(page, said, day) {
+  await onDay(page, day);
+  await open(page);
+  await expect.poll(() => held(page, said)).toEqual([]);
+}
+
 test('what a teacher left stays on day 30, and on day 31 it is gone and is never sent', async ({
   page,
   database,
@@ -76,14 +96,9 @@ test('what a teacher left stays on day 30, and on day 31 it is gone and is never
   const said = fresh();
   await onDay(page, 0);
   await leaveAll(page, saves, database.course, BEN, said);
-  await open(page, '/dashboard');
-  await leftSignedOut(page);
-  await onDay(page, 30);
-  await open(page);
-  expect(await held(page, said)).toEqual(ALL);
-  await onDay(page, 31);
-  await open(page);
-  await expect.poll(() => held(page, said)).toEqual([]);
+  await goesAway(page);
+  await staysUntil(page, said, [30]);
+  await goesOn(page, said, 31);
 
   await onDay(page, 0);
   saves.onSave = null;
@@ -93,7 +108,7 @@ test('what a teacher left stays on day 30, and on day 31 it is gone and is never
   expect(await stored(`${said} mark`)).toBe('0');
 });
 
-test('one who has been in since loses nothing: the days are counted again, and the mark goes', async ({
+test('one who has been in since loses nothing: the mark goes, and the days are counted again', async ({
   page,
   database,
   saves,
@@ -101,22 +116,61 @@ test('one who has been in since loses nothing: the days are counted again, and t
   const said = fresh();
   await onDay(page, 0);
   await leaveAll(page, saves, database.course, BEN, said);
-  await open(page, '/dashboard');
-  await lasts(page);
-  await onDay(page, 20);
-  await open(page, '/dashboard');
-  await leftSignedOut(page);
-  await onDay(page, 50);
-  await open(page);
-  expect(await held(page, said)).toEqual(ALL);
-
-  await onDay(page, 0);
+  await goesAway(page);
   // The old app's save goes to the old tables, which aren't here.
   saves.onSave = async ({ name, route, land }) =>
     name === 'create_observation' ? route.abort('connectionfailed') : (await land())();
   await signIn(page, TEACHER);
   await expect.poll(() => stored(`${said} mark`), { timeout: 45_000 }).toBe('1');
+  await lasts(page);
+  await onDay(page, 20);
+  await open(page, '/dashboard');
+  const left = ALL.filter(kind => kind !== 'mark');
+  await goesAway(page);
+  await staysUntil(page, said, [50], left);
+  await goesOn(page, said, 51);
 });
+
+for (const address of ['/gradebook', '/login.html'])
+  test(`one signed in until the server ends it as ${address} opens, on day 80, has 30 days from then`, async ({
+    page,
+    database,
+    saves,
+  }) => {
+    const said = fresh();
+    await onDay(page, 0);
+    await leaveAll(page, saves, database.course, BEN, said);
+    await open(page, '/dashboard');
+    await shut(page);
+    await endSignIn(page);
+    await onDay(page, 80);
+    await open(page, address);
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await staysUntil(page, said, [80, 110]);
+    await goesOn(page, said, 111);
+  });
+
+for (const [how, site] of COMES_BACK)
+  test(`one back on day 10${how}, whose sign-in the server ends on day 45, has 30 days from then`, async ({
+    page,
+    database,
+    saves,
+  }) => {
+    const said = fresh();
+    await onDay(page, -10);
+    await goesAway(page);
+    expect(await isCounting(page)).toBe(true);
+    await onDay(page, 0, site);
+    await signIn(page, TEACHER);
+    await leaveAll(page, saves, database.course, BEN, said);
+    await shut(page);
+    await endSignIn(page);
+    await onDay(page, 35);
+    await open(page, '/gradebook');
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await staysUntil(page, said, [35, 65]);
+    await goesOn(page, said, 66);
+  });
 
 test('a teacher still signed in loses nothing, however long ago it was', async ({ page, database, saves }) => {
   const said = fresh();
@@ -135,37 +189,27 @@ test('work from before any day was noted counts from the day it is first found',
   await onDay(page, 0, null);
   await leaveAll(page, saves, database.course, BEN, said);
   await leftSignedOut(page);
-  for (const day of [100, 130]) {
-    await onDay(page, day);
-    await open(page);
-    expect(await held(page, said), `day ${day}`).toEqual(ALL);
-  }
-  await onDay(page, 131);
-  await open(page);
-  await expect.poll(() => held(page, said)).toEqual([]);
+  await staysUntil(page, said, [100, 130]);
+  await goesOn(page, said, 131);
 });
 
 test('a device whose clock is wrong deletes nothing, then or once it is right', async ({ page, database, saves }) => {
   const said = fresh();
   await onDay(page, 0);
   await leaveAll(page, saves, database.course, BEN, said);
-  await open(page, '/dashboard');
-  // Back a year while its teacher is in: that isn't noted as the last day they were.
-  await onDay(page, -365, 1);
-  await open(page, '/dashboard');
-  await onDay(page, 1);
-  await leftSignedOut(page);
-  await open(page);
-  expect(await held(page, said)).toEqual(ALL);
-  // Ahead a year, on two different days.
+  // Back a year as they are first found away: that isn't the day it counts from.
+  await shut(page);
+  await onDay(page, -365, 0);
+  await goesAway(page);
+  await staysUntil(page, said, [1]);
+  // Ahead a year, on two different days, and by as long as the site's copy of the file is old.
   for (const day of [365, 366]) {
-    await onDay(page, day, 2);
+    await onDay(page, day, 2, day - 2);
     await open(page);
     expect(await held(page, said), `day ${day}`).toEqual(ALL);
   }
-  await onDay(page, 3);
-  await open(page);
-  expect(await held(page, said)).toEqual(ALL);
+  await staysUntil(page, said, [3, 31]);
+  await goesOn(page, said, 32);
 });
 
 test('two teachers on one computer: only the one who hasn’t been in loses anything, and what is nobody’s goes in its own time', async ({
@@ -177,8 +221,7 @@ test('two teachers on one computer: only the one who hasn’t been in loses anyt
   const email = await secondTeacher();
   await onDay(page, 0);
   await leaveAll(page, saves, database.course, BEN, first);
-  await open(page, '/dashboard');
-  await leftSignedOut(page);
+  await goesAway(page);
   await signIn(page, email);
   await lasts(page);
   // The second is in on day 10, and leaves what they have too. A save the old app kept with no name on it turns up then.
@@ -236,8 +279,7 @@ test('in Demo Mode nothing is looked at: what a teacher left stays, and so does 
   // Demo Mode asks before it lets go of one of the old app's saves, and that question isn't this rule's.
   await page.evaluate(() => window.v2Queue.clear());
   const left = ALL.filter(kind => kind !== 'save');
-  await open(page, '/dashboard');
-  await leftSignedOut(page);
+  await goesAway(page);
   await page.goto('/login.html?demo=1');
   await expect(button(page, 'Demo Mode')).toBeVisible();
   await page.goto('/gradebook');

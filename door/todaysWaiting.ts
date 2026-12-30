@@ -26,9 +26,9 @@ let before: Before | null = null;
 export function sendTodays(): void {
   if (inDemoMode()) return;
   const teacher = savedTeacher();
+  if (teacher) isHereNow(teacher.id); // at each sign-in, the same teacher's in the same page too
   if (!teacher || teacher.id === sendsFor) return;
   sendsFor = teacher.id;
-  isHereNow(teacher.id);
   takeOldNewClass(teacher.id);
   const left = leftByAnother(teacher.id);
   _scopeLocalDataToTeacher(teacher.id); // what another teacher left here is not sent as this one's
