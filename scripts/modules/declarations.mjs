@@ -1,12 +1,8 @@
-// scripts/modules/declarations.mjs: a file's types/globals/ declaration, pointed at the module (docs/plans/
-// es-modules-plan.md, "The Bridge", rule 3, as the pilot rewrote types/globals/teacher/dash-bulletins-strip.d.ts).
-// Each bridged name becomes `declare var X: typeof import('…').X;`, and what the file said about X before (a
-// `declare var X: any`, an `interface Window` member, however many lines) goes. Every other declaration stays.
-import { dtsOf, importPath } from './repo.mjs';
+// scripts/modules/declarations.mjs: the globals a types/globals/ file declares.
 
 /* The file cut into top-level pieces: each statement with the comments above it and a comment after it on its
    line. A statement ends at `;` with no bracket open, or at the `}` that closes an interface or namespace. */
-export function pieces(text, depth0 = 0) {
+function pieces(text, depth0 = 0) {
   const out = [];
   let start = 0;
   let depth = depth0;
@@ -45,30 +41,6 @@ export function pieces(text, depth0 = 0) {
 
 const code = piece => piece.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '').trim();
 
-/** Takes out what `piece` says about the names; null when nothing of it is left. */
-function without(piece, names) {
-  const c = code(piece);
-  const declared = /^declare\s+(?:var|let|const|function)\s+([\w$]+)/.exec(c);
-  if (declared) return names.has(declared[1]) ? null : piece;
-  const win = /^interface\s+Window\s*\{/.exec(c);
-  if (!win) return piece;
-  const open = piece.indexOf('{', piece.indexOf('interface')) + 1;
-  const end = piece.lastIndexOf('}');
-  const members = pieces(piece.slice(open, end).replace(/^\n/, ''));
-  const kept = members.filter(m => !names.has((/^([\w$]+)\??\s*[:(]/.exec(code(m)) || [])[1]));
-  if (!kept.some(m => code(m))) return null;
-  return piece.slice(0, open) + '\n' + kept.join('') + piece.slice(end);
-}
-
-/** Another file's declarations with what they say about `names` taken out (a `declare` line, an `interface Window`
-    member, with the comments above it), every other line kept as it was: rule 2 (rules.mjs, DECLARATION_MOVES). */
-export function withoutNames(text, names) {
-  return pieces(text)
-    .map(p => without(p, names))
-    .filter(p => p !== null)
-    .join('');
-}
-
 /** The globals a declaration file declares: `declare var|let|const|function|class X`, and each member of an
     `interface Window`, inside `declare global { … }` too. */
 export function declaredNames(text) {
@@ -89,21 +61,4 @@ export function declaredNames(text) {
   };
   look(text);
   return names;
-}
-
-/** The new declaration file for `rel`, given the old one (or null) and the names on its bridge. */
-export function declarationText(rel, old, bridge) {
-  const from = importPath(dtsOf(rel), rel);
-  const head =
-    `// What ${rel} sets for other files to use through its bridge, as the type check sees it: the module's own\n` +
-    `// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.\n`;
-  const lines = bridge.map(n => `declare var ${n}: typeof import('${from}').${n};\n`);
-  const names = new Set(bridge);
-  const body = (old || '').replace(/^\/\/ What .*\n/, '');
-  const kept = pieces(body)
-    .map(p => without(p, names))
-    .filter(p => p !== null)
-    .join('')
-    .trim();
-  return head + lines.join('') + (kept ? '\n' + kept + '\n' : '');
 }

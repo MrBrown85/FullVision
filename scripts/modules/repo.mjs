@@ -1,4 +1,4 @@
-// scripts/modules/repo.mjs: what the converter (convert.mjs) reads of the repository. Every app file is parsed
+// scripts/modules/repo.mjs: what the module tools read of the repository. Every app file is parsed
 // once, for the globals it offers, reads and writes; every page, for its script tags. A repo is { list, read }, so
 // the same code reads the working tree, a commit (for --prove) or a fixture folder (the tests).
 import fs from 'node:fs';
@@ -11,7 +11,6 @@ import { scriptTags, srcPath, topNames } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
 import { codeOf, isCodeFile } from '../source-code.mjs';
 import { definedIn } from '../lint-globals.mjs';
-import { guardedBridgeOf } from './rules.mjs';
 import { ENTRY_ATTR, entryImports } from './entry-list.mjs';
 
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: 'pipe' });
@@ -47,7 +46,7 @@ export function gitRepo(root, ref) {
   return { root, list: () => files, read: rel => (have.has(rel) ? git(root, ['show', `${ref}:${rel}`]) : null) };
 }
 
-/** A repo with some files' text replaced: the converter's result before it is written, for the proof. */
+/** A repo with some files' text replaced: a result before it is written. */
 export function overlay(repo, edits) {
   const files = [...new Set([...repo.list(), ...edits.keys()])];
   return { root: repo.root, list: () => files, read: rel => (edits.has(rel) ? edits.get(rel) : repo.read(rel)) };
@@ -56,7 +55,6 @@ export function overlay(repo, edits) {
 export const isAppFile = rel => isCodeFile(rel) && DIRS.some(d => rel.startsWith(d + '/'));
 export const isPage = rel => rel.endsWith('.html') && !rel.startsWith('docs/');
 export const WINDOW = new Set(['window', 'globalThis', 'self']);
-export const SETUPS = ['tests/setup.js', 'tests/setup-mobile.js'];
 export const dtsOf = rel => 'types/globals/' + rel.replace(/\.(js|ts)$/, '.d.ts');
 
 /** A module's path as an import from `from`: './x.js', '../shared/x.js'. */
@@ -105,7 +103,7 @@ export function windowAliases(ast) {
 
 /** One app file: what it offers, reads and writes as globals. */
 export function readAppFile(rel, src) {
-  const { ast, comments } = parse(src);
+  const { ast, comments } = parse(codeOf(rel, src));
   const manager = scopes(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
   const bare = new Set();
   const writes = new Set();
@@ -113,30 +111,16 @@ export function readAppFile(rel, src) {
     if (r.isRead()) bare.add(r.identifier.name);
     if (r.isWrite()) writes.add(r.identifier.name);
   }
-  /* Each `window.X = …`, where it stands: a whole top-level statement, a line of a guarded bridge at the top level
-     (rule 4, rules.mjs GUARDED_BRIDGE), or anywhere else. */
   const reads = new Set(bare);
   /* A global the file asks about before it uses it (`window.X`, `typeof X`): one it can do without. An import
-     would make the file fail whenever X's file fails to load (convert.mjs importPlan keeps it a global). */
+     would make the file fail whenever X's file fails to load. */
   const optional = new Set();
-  const windowSets = [];
   /* Window by another name, a lookup whose key is worked out (`window[name]`: its position), and every whole string:
      a name one of those lookups could be handed (unbridge.mjs holds each). */
   const aliases = windowAliases(ast);
   const computed = [];
   const strings = new Set();
-  const top = new Set(ast.body);
-  const guarded = new Set(
-    ast.body.filter(st => guardedBridgeOf(st)).flatMap(st => guardedLines(st).map(line => line.expression)),
-  );
   walk.ancestor(ast, {
-    AssignmentExpression(n, _s, anc) {
-      const name = windowName(n.left);
-      if (!name) return;
-      const st = anc[1];
-      const whole = anc.length === 3 && top.has(st) && st.type === 'ExpressionStatement' && n.operator === '=';
-      windowSets.push({ name, node: n, statement: whole ? st : null, guarded: guarded.has(n) });
-    },
     MemberExpression(n, _s, anc) {
       const name = windowName(n, aliases);
       const parent = anc[anc.length - 2];
@@ -162,12 +146,6 @@ export function readAppFile(rel, src) {
       if (n.operator === 'typeof' && n.argument.type === 'Identifier') optional.add(n.argument.name);
     },
   });
-  /* A top-level name the file itself sets again after its declaration (no stand-in on window can follow it). */
-  const own = manager.acquire(ast, ast.sourceType === 'module') || manager.globalScope;
-  const reassigned = new Set(
-    own.variables.filter(v => v.references.some(r => r.isWrite() && !r.init)).map(v => v.name),
-  );
-  for (const s of windowSets) if (windowSets.filter(o => o.name === s.name).length > 1) reassigned.add(s.name);
   return {
     rel,
     src,
@@ -176,19 +154,50 @@ export function readAppFile(rel, src) {
     module: ast.sourceType === 'module',
     offers: new Set(definedIn(ast)),
     top: topNames(src, rel),
-    windowSets,
     bare,
     reads,
     optional,
     writes,
-    reassigned,
     computed,
     strings,
   };
 }
 
-/* The lines a guarded bridge guards (rule 4). */
-const guardedLines = st => (st.consequent.type === 'BlockStatement' ? st.consequent.body : [st.consequent]);
+/** `window.X = e;` as { name, right }, else null. */
+function windowSetOf(st) {
+  const e = st && st.type === 'ExpressionStatement' ? st.expression : null;
+  const name = e && e.type === 'AssignmentExpression' && e.operator === '=' ? windowName(e.left) : null;
+  return name ? { name, right: e.right } : null;
+}
+
+/* `typeof window !== 'undefined'`, either way round, `!==` or `!=`. */
+function isWindowGuard(test) {
+  if (!test || test.type !== 'BinaryExpression' || !/^!==?$/.test(test.operator)) return false;
+  const isTypeof = n =>
+    n.type === 'UnaryExpression' &&
+    n.operator === 'typeof' &&
+    n.argument.type === 'Identifier' &&
+    n.argument.name === 'window';
+  const isUndefined = n => n.type === 'Literal' && n.value === 'undefined';
+  return (isTypeof(test.left) && isUndefined(test.right)) || (isUndefined(test.left) && isTypeof(test.right));
+}
+
+/**
+ * The names a top-level `if (typeof window !== 'undefined') window.X = X;` (or a block of such lines) puts
+ * on window, else null when `st` is not exactly that shape. Whether the file declares each X is the caller's check.
+ */
+export function guardedBridgeOf(st) {
+  if (!st || st.type !== 'IfStatement' || st.alternate || !isWindowGuard(st.test)) return null;
+  const body = st.consequent.type === 'BlockStatement' ? st.consequent.body : [st.consequent];
+  if (!body.length) return null;
+  const names = [];
+  for (const line of body) {
+    const set = windowSetOf(line);
+    if (!set || set.right.type !== 'Identifier' || set.right.name !== set.name) return null;
+    names.push(set.name);
+  }
+  return names;
+}
 
 /* The names a file declares at its top level, exported or not. */
 function declaredAtTop(ast) {
@@ -204,7 +213,7 @@ function declaredAtTop(ast) {
 }
 
 /** What a module puts on window for the classic files: the names in its bridge lines, and the names it declares
-    that a guarded bridge (rule 4) sets. */
+    that a guarded bridge sets. */
 export function bridgeOf(info) {
   const names = new Set();
   const own = declaredAtTop(info.ast);
@@ -220,7 +229,7 @@ export function bridgeOf(info) {
   return names;
 }
 
-/** The names a module shares through SHARED_VARIABLES's getter and setter (rules.mjs, SHARED_VARIABLES). */
+/** The names a module shares through a getter and setter on window. */
 export function sharedOf(info) {
   const names = new Set();
   for (const st of info.ast.body)
@@ -229,7 +238,7 @@ export function sharedOf(info) {
 }
 
 /**
- * `Object.defineProperties(window, { X: { get: () => X, set: value => (X = value) }, … })`, SHARED_VARIABLES's bridge: its
+ * `Object.defineProperties(window, { X: { get: () => X, set: value => (X = value) }, … })`: its
  * names, else null. Every property must have exactly that shape, so the getter reads X and the setter sets X.
  */
 export function sharedBridgeNames(e) {
@@ -252,7 +261,7 @@ export function sharedBridgeNames(e) {
     if (!name || p.value.type !== 'ObjectExpression' || !/^[23]$/.test(String(p.value.properties.length))) return null;
     const [get, set, conf] = p.value.properties.map(q => (q.type === 'Property' && !q.computed ? q : null));
     if (!get || !set || get.key.name !== 'get' || set.key.name !== 'set') return null;
-    /* TEST_SEAMS adds `configurable: true`, so vi.spyOn can put its spy on the getter (rules.mjs). */
+    /* A name a test sets has `configurable: true`, so vi.spyOn can put its spy on the getter. */
     if (p.value.properties.length === 3 && !(conf && conf.key.name === 'configurable' && conf.value.value === true))
       return null;
     const g = get.value;
@@ -294,10 +303,9 @@ export function isAssignBridge(e) {
   );
 }
 
-/** Every page and its script tags, each tag with the repo path it loads; then the router's on-demand lists, each as
-    a page of its own (onDemandPages). */
+/** Every page and its script tags, each tag with the repo path it loads. */
 export function readPages(repo) {
-  const pages = repo
+  return repo
     .list()
     .filter(isPage)
     .map(rel => {
@@ -317,76 +325,9 @@ export function readPages(repo) {
       return { rel, html, tags };
     })
     .filter(p => p.tags.some(t => t.path && isAppFile(t.path)));
-  return [...pages, ...onDemandPages(repo, pages)];
 }
 
-/* ── Files the router loads on demand ───────────────────────── */
-
-// The old computer app's, deleted on Dec 29 2026. A checkout without them has no such lists, and what follows gives none.
-export const ROUTER = 'teacher/router.ts';
-export const ROUTER_IMPORTS = 'teacher/router-imports.ts';
-
-/** The router's _onDemand lists (Reports' scripts, Assignments' rubric scripts, the scripts one button uses): key →
-    the app files it runs, in order. Read by running the table's own text, as tests/reports-on-demand.test.js does. */
-export function onDemandLists(repo) {
-  const src = repo.read(ROUTER);
-  const m = src && /var _onDemand = (\{[\s\S]*?\n {2}\});/.exec(src);
-  if (!m) return new Map();
-  const table = new Function('return ' + m[1])();
-  return new Map(
-    Object.entries(table).map(([key, spec]) => [
-      key,
-      (spec.scripts || []).map(s => s.replace(/^\//, '')).filter(isAppFile),
-    ]),
-  );
-}
-
-/** The files teacher/router-imports.ts has the router load with import(). Each entry must be
-    `'/teacher/x.js': () => import('./x.js')`, its key the very file its literal path names; anything else throws. */
-export function routerImports(repo) {
-  const src = repo.read(ROUTER_IMPORTS);
-  const out = new Set();
-  if (src === null) return out;
-  walk.simple(parse(codeOf(ROUTER_IMPORTS, src)).ast, {
-    Property(p) {
-      const key = p.key.type === 'Literal' && typeof p.key.value === 'string' ? p.key.value : null;
-      if (!key || !key.startsWith('/')) return;
-      const body = p.value.type === 'ArrowFunctionExpression' && !p.value.params.length ? p.value.body : null;
-      if (!body || body.type !== 'ImportExpression' || body.source.type !== 'Literal')
-        throw new Error(`${ROUTER_IMPORTS}: ${key} is not () => import('…') with a literal path`);
-      const file = path.posix.normalize(path.posix.join(path.posix.dirname(ROUTER_IMPORTS), body.source.value));
-      if ('/' + file !== key) throw new Error(`${ROUTER_IMPORTS}: ${key} imports ${file}`);
-      out.add(file);
-    },
-  });
-  return out;
-}
-
-/** Each on-demand list as a page: the tags of the page that loads the router (all of which run first), then the
-    list's files in the router's order, as module tags when router-imports.js loads them with import() and as defer
-    tags when the router adds a classic script tag. The converter treats such a file as one a page loads, and its
-    "tag swap" is the file's line in router-imports.js. */
-export function onDemandPages(repo, pages) {
-  const host = pages.find(p => p.tags.some(t => t.path === ROUTER));
-  if (!host) return [];
-  const imported = routerImports(repo);
-  return [...onDemandLists(repo)].map(([key, files]) => ({
-    rel: `${ROUTER}#${key}`,
-    html: '',
-    onDemand: key,
-    tags: [
-      ...host.tags,
-      ...files.map(file => ({
-        path: file,
-        attrs: imported.has(file) ? { type: 'module', src: '/' + file } : { defer: '', src: '/' + file },
-        content: '',
-        onDemand: true,
-      })),
-    ],
-  }));
-}
-
-/** The repository as the converter needs it. */
+/** Every app file and page of the repository, read. */
 export function study(repo) {
   const files = new Map();
   for (const rel of repo.list().filter(isAppFile)) {

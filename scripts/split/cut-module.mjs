@@ -13,7 +13,7 @@
 //     name the part needs from what is left must be on the global table, and not read as the new file loads, or the
 //     cut refuses.
 //   - The module imports the moved names it still reads. A name with a getter and setter on the global table is never
-//     imported (scripts/modules/rules.mjs): it is read and set by its bare name, as before.
+//     imported: it is read and set by its bare name, as before.
 //   - Each moved name's line of the bridge, and its line in the global type declarations, moves with it.
 //   - Every other file's import of a moved name, and every `import('…').Name` of one, points at the new file.
 //   - The lists that name the module, and docs/ARCHITECTURE.md, gain the new file, right before it.
