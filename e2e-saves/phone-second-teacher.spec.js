@@ -3,16 +3,12 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base } from '@playwright/test';
 import { ask, quoted } from './local-database.js';
-import { askAs } from './new/database.js';
-import { deviceOn } from './new/device.js';
-import { answerPage, CORS, signOut } from './saves.js';
+import { answerPage, signOut } from './saves.js';
+import { endSignIn, FIRST, SECOND_CLASS, secondTeacher } from './second-teacher.js';
 import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
-/** The first teacher's class and students (seed.sql). */
-const FIRST = /Science 8 Saves|Ada|Birch|Ben|Cedar|Cleo|Dale|Dev|Elm|Ms\. Saves|teacher\.saves|Points Quiz|Rubric Lab/;
-const SECOND_CLASS = 'Art 9 Other';
 /** The save of a new observation, and where its words are kept. */
 const [NOTE, KEPT] = IS_NEW
   ? ['observation here', 'fv.observation where words']
@@ -27,37 +23,6 @@ const test = base.extend({
     await context.close();
   },
 });
-
-const makeToday = (id, email) =>
-  ask(`begin;
-    select set_config('request.jwt.claims', ${quoted(JSON.stringify({ sub: id, role: 'authenticated', email }))}, true);
-    set local role authenticated;
-    do $$ declare c uuid; begin
-      perform public.bootstrap_teacher(${quoted(email)}, 'Ms. Other');
-      c := public.create_course(p_name => ${quoted(SECOND_CLASS)}, p_grade_level => '9', p_subjects => array['Art'],
-                                p_grading_system => 'both', p_idempotency_key => gen_random_uuid());
-      perform public.create_student_and_enroll(c, 'Nia', 'Frost', p_idempotency_key => gen_random_uuid());
-    end $$;
-    commit;`);
-
-async function makeNew(id) {
-  await askAs(id, `select public.me('Ms. Other')`);
-  const course = randomUUID();
-  const { things, students, send } = await deviceOn(id, course);
-  things.make(course, [
-    { thing: 'class', id: course, fields: { name: SECOND_CLASS, grade: '9', gradingStyle: 'both' } },
-  ]);
-  students.add(course, [{ firstName: 'Nia', lastName: 'Frost' }]);
-  await send();
-}
-
-/** Another made-up teacher, with one class and one student. */
-async function secondTeacher() {
-  const [email, id] = [`other.${randomUUID()}@example.com`, randomUUID()];
-  await ask(`insert into auth.users (id, email) values (${quoted(id)}, ${quoted(email)})`);
-  await (IS_NEW ? makeNew(id) : makeToday(id, email));
-  return email;
-}
 
 async function signIn(page, email) {
   await page.locator('#m-si-email').fill(email);
@@ -142,19 +107,9 @@ test('after a sign-in that ended by itself, the next teacher on the phone sends 
   await signIn(phone, TEACHER);
   await leaveOneWaiting(phone, saves, words);
 
-  const isSignIn = url => url.pathname.startsWith('/auth/v1/');
-  const ended = JSON.stringify({ code: 400, error_code: 'refresh_token_not_found', msg: 'Refresh Token Not Found' });
-  await phone
-    .context()
-    .route(isSignIn, route =>
-      route.fulfill({ status: 400, headers: CORS, contentType: 'application/json', body: ended }),
-    );
-  await phone.evaluate(() => {
-    const key = Object.keys(localStorage).find(each => each.endsWith('-auth-token'));
-    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), expires_at: 1 }));
-  });
+  const letSignIn = await endSignIn(phone);
   await phone.reload();
   await expect(phone.locator('#m-form-signin')).toBeVisible();
-  await phone.context().unroute(isSignIn);
+  await letSignIn();
   await secondSignsIn(phone, saves, words);
 });
