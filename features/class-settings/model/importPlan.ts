@@ -48,7 +48,7 @@ export interface Trouble {
 
 export interface ImportPlan {
   readonly added: readonly Added[];
-  /** The same name with a different number. */
+  /** Rows only the teacher can say are, or aren't, a student they have. */
   readonly asked: readonly AskedRow[];
   /** In the file, and withdrawn from the class: ticked, they are re-enrolled. */
   readonly returning: readonly (Tick & { readonly student: Withdrawn })[];
@@ -150,6 +150,12 @@ export function planImport(
       .map(({ line, cells }) => ({ line, cells: cells.filter(Boolean).slice(0, 4) })),
   };
 }
+
+/** A row with only the last name of a student in the class, listed with the new ones until it is said to be them. */
+export const maybeNew = ({ asked }: ImportPlan): readonly AskedRow[] => asked.filter(({ isSameName }) => !isSameName);
+/** How many are new, or may be. */
+export const countNew = (plan: ImportPlan): number =>
+  plan.added.length + maybeNew(plan).filter(({ answer }) => !answer).length;
 
 export interface Counts {
   readonly added: number;

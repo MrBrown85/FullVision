@@ -1,5 +1,6 @@
 import { Segments } from '../../../ui/Segments.tsx';
 import { IMPORT_LABELS } from '../model/importLabels.ts';
+import type { AskedRow } from '../model/importMatch.ts';
 import { askedSaid, withdrawnIn } from '../model/importWords.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './Import.module.css';
@@ -14,34 +15,39 @@ const CHOICES = [
 /** Rows about a student the teacher has to name: the same name with a different number, and one who was withdrawn. */
 export function ImportWho({ importing }: { readonly importing: Importing }) {
   const { asked, returning } = importing.plan;
+  const same = asked.filter(({ isSameName }) => isSameName);
   return (
     <>
-      {asked.length > 0 && <Asked importing={importing} />}
+      {same.length > 0 && (
+        <section className={css['group']}>
+          <h3>
+            {IMPORT_LABELS.sameName} ({same.length})
+          </h3>
+          {same.map(row => (
+            <Asked key={row.student.line} row={row} importing={importing} />
+          ))}
+        </section>
+      )}
       {returning.length > 0 && <Returning importing={importing} />}
     </>
   );
 }
 
-function Asked({ importing: { plan, answer } }: { readonly importing: Importing }) {
+/** One row, and Same Student or New Student. */
+export function Asked({ row, importing }: { readonly row: AskedRow; readonly importing: Importing }) {
+  const { name, says } = askedSaid(row);
   return (
-    <section className={css['group']}>
-      <h3>
-        {IMPORT_LABELS.sameName} ({plan.asked.length})
-      </h3>
-      {plan.asked.map(row => (
-        <div key={row.student.line} className={css['change']}>
-          <strong>{row.known.name}</strong>
-          <span>{askedSaid(row)}</span>
-          <Segments
-            label={row.known.name}
-            kind="toggles"
-            segments={CHOICES}
-            chosen={row.answer ?? ''}
-            onChoose={is => is && answer(row.student.line, is)}
-          />
-        </div>
-      ))}
-    </section>
+    <div className={css['change']}>
+      <strong>{name}</strong>
+      <span>{says}</span>
+      <Segments
+        label={name}
+        kind="toggles"
+        segments={CHOICES}
+        chosen={row.answer ?? ''}
+        onChoose={is => is && importing.answer(row.student.line, is)}
+      />
+    </div>
   );
 }
 
