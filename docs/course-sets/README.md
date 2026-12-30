@@ -10,8 +10,6 @@ Every curricular competency's comment wording comes from its **course set**: the
 | `scripts/check-course-sets.mjs`     | Checks one batch: structure, slots, `[s-form\|plain]` verbs, the comment lint, Canadian spelling, repeats.   |
 | `scripts/build-course-sets.mjs`     | Builds `data/bc-curriculum-sets.json` and `shared/bank-sets.js` from the batches (never edit those by hand). |
 | `WRITE-BRIEF.md`, `REVIEW-BRIEF.md` | The instructions the wording was written and independently reviewed to (Nov 4 2026).                         |
-| `approved-sample.md`                | The sample Colin approved as the quality bar.                                                                |
-| `review/<batch>.md`                 | Each batch's review log: every change and why.                                                               |
 
 ## Editing
 
